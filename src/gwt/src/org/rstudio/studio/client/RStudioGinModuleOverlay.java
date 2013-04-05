@@ -14,6 +14,9 @@
  */
 package org.rstudio.studio.client;
 
+import org.rstudio.studio.client.workbench.views.presentation.PresentationDispatcher;
+import org.rstudio.studio.client.workbench.views.presentation.PresentationDispatcherPro;
+
 public class RStudioGinModuleOverlay extends RStudioGinModule
 {
    @Override
@@ -21,6 +24,6 @@ public class RStudioGinModuleOverlay extends RStudioGinModule
    {
       super.configure();
 
-      
+      bind(PresentationDispatcher.class).to(PresentationDispatcherPro.class);
    }
 }
