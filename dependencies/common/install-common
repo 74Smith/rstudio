@@ -1,5 +1,7 @@
+#!/bin/bash
+
 #
-# CMakeOverlay.txt
+# install-common
 #
 # Copyright (C) 2009-12 by RStudio, Inc.
 #
@@ -13,4 +15,15 @@
 #
 #
 
-add_subdirectory(enterprise)
+set -e
+
+./install-gwt
+./install-dictionaries
+./install-mathjax
+./install-boost
+
+if [ -e install-overlay ]
+then
+  ./install-overlay
+fi
+>>>>>>> open-source/master:dependencies/common/install-common

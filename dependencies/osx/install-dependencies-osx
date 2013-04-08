@@ -18,19 +18,7 @@
 set -e
 
 cd ../common
-
-# gwt
-./install-gwt
-
-# boost
-./install-boost
-
-# dictionaries
-./install-dictionaries
-
-# mathjax
-./install-mathjax
-
+./install-common
 cd ../osx
 
 # enable PAM
