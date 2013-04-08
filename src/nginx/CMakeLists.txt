@@ -29,7 +29,7 @@ endif()
 set(NGINX_RELEASE nginx-1.2.8)
 ExternalProject_Add(
    ${NGINX_RELEASE}
-   URL ${RSTUDIO_DEPENDENCIES_DIR}/common/nginx/releases/${NGINX_RELEASE}.tar.gz
+   URL ${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/nginx/${NGINX_RELEASE}.tar.gz
    DOWNLOAD_DIR download/${NGINX_RELEASE}
    SOURCE_DIR src/${NGINX_RELEASE}
    BUILD_IN_SOURCE 1
