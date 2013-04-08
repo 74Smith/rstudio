@@ -35,7 +35,6 @@ ExternalProject_Add(
    BUILD_IN_SOURCE 1
    CONFIGURE_COMMAND ./configure
        --prefix=${NGINX_PREFIX}
-       --without-http_rewrite_module
    INSTALL_COMMAND ${NGINX_INSTALL}
 )
 
