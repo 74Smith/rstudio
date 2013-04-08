@@ -13,23 +13,33 @@
 #
 #
 
-cmake_minimum_required(VERSION 2.8)
+
 project(NGINX)
 
 include(ExternalProject)
 
+if(RSTUDIO_DEVELOPMENT)
+  set(NGINX_PREFIX ${CMAKE_CURRENT_BINARY_DIR}/install)
+  set(NGINX_INSTALL $(MAKE) install)
+else()
+  set(NGINX_PREFIX ${CMAKE_INSTALL_PREFIX}/nginx)
+  set(NGINX_INSTALL "")
+endif()
 
 set(NGINX_RELEASE nginx-1.2.8)
-ExternalProject_add(
+ExternalProject_Add(
    ${NGINX_RELEASE}
-   URL http://nginx.org/download/nginx-1.2.8.tar.gz
+   URL ${RSTUDIO_DEPENDENCIES_DIR}/common/nginx/releases/${NGINX_RELEASE}.tar.gz
    DOWNLOAD_DIR download/${NGINX_RELEASE}
    SOURCE_DIR src/${NGINX_RELEASE}
    BUILD_IN_SOURCE 1
    CONFIGURE_COMMAND ./configure
-       --prefix=${CMAKE_CURRENT_BINARY_DIR}/${NGINX_RELEASE}
+       --prefix=${NGINX_PREFIX}
        --without-http_rewrite_module
+   INSTALL_COMMAND ${NGINX_INSTALL}
 )
+
+
 
 
 

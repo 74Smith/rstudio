@@ -1,0 +1,58 @@
+#!/bin/bash
+
+#
+# install-nginx
+#
+# Copyright (C) 2009-12 by RStudio, Inc.
+#
+# Unless you have received this program directly from RStudio pursuant
+# to the terms of a commercial license agreement with RStudio, then
+# this program is licensed to you under the terms of version 3 of the
+# GNU Affero General Public License. This program is distributed WITHOUT
+# ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+# MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+# AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+#
+#
+
+set -e
+
+# install dir
+INSTALL_DIR=`pwd`
+
+# determine platform
+PLATFORM=`uname`
+
+# use curl or wget as appropriate
+download()
+{
+  if [ "$PLATFORM" == "Darwin" ]
+  then
+    curl -L https://s3.amazonaws.com/rstudio-dictionaries/$1 > $1
+  else
+    wget https://s3.amazonaws.com/rstudio-dictionaries/$1 -O $1
+  fi
+}
+
+# setup nginx variables
+NGINX_DIR=nginx
+NGINX_RELEASES_DIR=$NGINX_DIR/releases
+NGINX_RELEASE=nginx-1.2.8.tar.gz
+NGINX_DOWNLOADS=http://nginx.org/download
+mkdir -p $NGINX_RELEASES_DIR
+
+cd $NGINX_RELEASES_DIR
+if [ -e "$NGINX_RELEASE" ]
+then
+   echo "nginx already installed"
+else
+  if [ "$PLATFORM" == "Darwin" ]
+  then
+  	curl -L $NGINX_DOWNLOADS/$NGINX_RELEASE > $NGINX_RELEASE
+  else
+    wget $NGINX_DOWNLOADS/$NGINX_RELEASE -O $NGINX_RELEASE
+  fi
+fi
+
+# back to install dir
+cd $INSTALL_DIR
