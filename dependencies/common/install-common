@@ -26,4 +26,3 @@ if [ -e install-overlay ]
 then
   ./install-overlay
 fi
->>>>>>> open-source/master:dependencies/common/install-common

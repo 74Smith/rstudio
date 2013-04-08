@@ -1,7 +1,7 @@
 #!/bin/bash
 
 #
-# install-nginx
+# install-overlay
 #
 # Copyright (C) 2009-12 by RStudio, Inc.
 #
@@ -23,34 +23,22 @@ INSTALL_DIR=`pwd`
 # determine platform
 PLATFORM=`uname`
 
-# use curl or wget as appropriate
-download()
-{
-  if [ "$PLATFORM" == "Darwin" ]
-  then
-    curl -L https://s3.amazonaws.com/rstudio-dictionaries/$1 > $1
-  else
-    wget https://s3.amazonaws.com/rstudio-dictionaries/$1 -O $1
-  fi
-}
-
 # setup nginx variables
-NGINX_DIR=nginx
-NGINX_RELEASES_DIR=$NGINX_DIR/releases
+NGINX_DIR=overlay/nginx
 NGINX_RELEASE=nginx-1.2.8.tar.gz
 NGINX_DOWNLOADS=http://nginx.org/download
-mkdir -p $NGINX_RELEASES_DIR
+mkdir -p $NGINX_DIR
 
-cd $NGINX_RELEASES_DIR
+cd $NGINX_DIR
 if [ -e "$NGINX_RELEASE" ]
 then
    echo "nginx already installed"
 else
   if [ "$PLATFORM" == "Darwin" ]
   then
-  	curl -L $NGINX_DOWNLOADS/$NGINX_RELEASE > $NGINX_RELEASE
+    curl -L http://nginx.org/download/$NGINX_RELEASE > $NGINX_RELEASE
   else
-    wget $NGINX_DOWNLOADS/$NGINX_RELEASE -O $NGINX_RELEASE
+    wget http://nginx.org/download/$NGINX_RELEASE -O $NGINX_RELEASE
   fi
 fi
 
