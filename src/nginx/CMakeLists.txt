@@ -18,14 +18,6 @@ project(NGINX)
 
 include(ExternalProject)
 
-if(RSTUDIO_DEVELOPMENT)
-  set(NGINX_PREFIX ${CMAKE_CURRENT_BINARY_DIR}/install)
-  set(NGINX_INSTALL $(MAKE) install)
-else()
-  set(NGINX_PREFIX ${CMAKE_INSTALL_PREFIX}/nginx)
-  set(NGINX_INSTALL "")
-endif()
-
 set(NGINX_RELEASE nginx-1.2.8)
 ExternalProject_Add(
    ${NGINX_RELEASE}
@@ -34,9 +26,12 @@ ExternalProject_Add(
    SOURCE_DIR src/${NGINX_RELEASE}
    BUILD_IN_SOURCE 1
    CONFIGURE_COMMAND ./configure
-       --prefix=${NGINX_PREFIX}
-   INSTALL_COMMAND ${NGINX_INSTALL}
+   INSTALL_COMMAND ""
 )
+
+install(PROGRAMS "${CMAKE_CURRENT_BINARY_DIR}/src/${NGINX_RELEASE}/objs/nginx"
+                  DESTINATION ${RSTUDIO_INSTALL_BIN}
+                  RENAME rserver-nginx)
 
 
 
