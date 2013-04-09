@@ -17,7 +17,7 @@
 
 #include <core/Error.hpp>
 
-#include <core/http/TcpIpAsyncServer.hpp>
+#include <core/http/LocalStreamAsyncServer.hpp>
 
 #include <server/ServerOptions.hpp>
 
@@ -27,14 +27,13 @@ namespace server {
 
 http::AsyncServer* httpServerCreate()
 {
-   return new http::TcpIpAsyncServer("RStudio");
+   return new http::LocalStreamAsyncServer("RStudio");
 }
 
 Error httpServerInit(http::AsyncServer* pAsyncServer)
 {
-   Options& options = server::options();
-   return dynamic_cast<http::TcpIpAsyncServer*>(pAsyncServer)->init(
-                                 options.wwwAddress(), options.wwwPort());
+   return dynamic_cast<http::LocalStreamAsyncServer*>(pAsyncServer)->init(
+                                  FilePath("/tmp/rstudio-rserver.socket"));
 }
 
 } // namespace server
