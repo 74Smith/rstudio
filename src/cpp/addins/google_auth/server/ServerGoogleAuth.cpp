@@ -1218,6 +1218,8 @@ void handleLegacyAuthRequest(const core::http::Request& request,
 
 Error initialize()
 {
+   return Success();
+   /*
    // register ourselves as the auth handler
    server::auth::handler::Handler gaHandler;
    gaHandler.getUserIdentifier = getUserIdentifier;
@@ -1245,6 +1247,7 @@ Error initialize()
 
    // initialize openid
    return open_id::initialize();
+   */
 }
 
 } // namespace google_auth
