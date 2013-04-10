@@ -32,6 +32,13 @@ namespace {
 
 Error initialize()
 {
+   // TODO: does the process monitor need some type of retry queue
+   // for processes which can't be started right away?
+
+   // TODO: do we need to ensure that existing processes are dead
+   // before we try to start new ones (or have the retry logic
+   // described above)
+
 
    
    return Success();
