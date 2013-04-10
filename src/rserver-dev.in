@@ -16,7 +16,7 @@
 #
 
 # stop nginx if it's running
-if [ -e nginx/run/rstudio-server/nginx.pid ]
+if [ -e nginx/run/rstudio-server/rserver-nginx.pid ]
 then
    nginx/build/objs/nginx -s quit
 fi
@@ -24,9 +24,18 @@ fi
 # launch nginx
 nginx/build/objs/nginx
 
-# quit nginx on cleanup
+# remove stream files/dirs
+cleanupStreams()
+{
+   rm -rf /tmp/rsession
+   rm -f /tmp/rstudio-rserver.socket
+}
+cleanupStreams
+
+# generic cleanup routine
 cleanup()
 {
+   cleanupStreams
    nginx/build/objs/nginx -s quit
    exit $?
 }
