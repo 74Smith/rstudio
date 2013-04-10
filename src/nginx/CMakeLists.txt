@@ -20,7 +20,6 @@ project(NGINX)
 # development configuration
 set(RSTUDIO_SCOPE rstudio-server)
 set(NGINX_NAME rserver-nginx)
-set(NGINX_SCOPE ${RSTUDIO_SCOPE}/${NGINX_NAME})
 if(RSTUDIO_DEVELOPMENT)
    set(NGINX_PID_DIR ${CMAKE_CURRENT_BINARY_DIR}/run)
    file(MAKE_DIRECTORY ${NGINX_PID_DIR}/${RSTUDIO_SCOPE})
@@ -28,7 +27,8 @@ if(RSTUDIO_DEVELOPMENT)
    set(NGINX_LOCK_DIR ${CMAKE_CURRENT_BINARY_DIR}/lock)
    file(MAKE_DIRECTORY ${NGINX_LOCK_DIR}/${RSTUDIO_SCOPE})
 
-   set(NGINX_CONF_PATH ${CMAKE_CURRENT_SOURCE_DIR}/conf/nginx-dev.conf)
+   set(NGINX_CONF_DIR ${CMAKE_CURRENT_SOURCE_DIR}/conf)
+   set(NGINX_CONF_PATH ${NGINX_CONF_DIR}/nginx-dev.conf)
    set(NGINX_LOG_DIR ${CMAKE_CURRENT_BINARY_DIR})
 
    set(NGINX_BODY_TEMP_DIR ${CMAKE_CURRENT_BINARY_DIR}/body)
@@ -37,23 +37,13 @@ if(RSTUDIO_DEVELOPMENT)
    set(NGINX_PROXY_TEMP_DIR ${CMAKE_CURRENT_BINARY_DIR}/proxy)
    file(MAKE_DIRECTORY ${NGINX_PROXY_TEMP_DIR})
 else()
-   set(NGINX_PID_DIR /var/run)
-   file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/run/${RSTUDIO_SCOPE})
-
-   set(NGINX_LOCK_DIR /var/lock)
-   file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/lock/${RSTUDIO_SCOPE})
-
-   set(NGINX_CONF_PATH /var/lib/${NGINX_SCOPE}/conf/nginx.conf)
-   file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/lib/${NGINX_SCOPE}/conf)
-
-   set(NGINX_LOG_DIR /var/log/${NGINX_SCOPE})
-   file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/log/${NGINX_SCOPE})
-
-   set(NGINX_BODY_TEMP_DIR /var/lib/${NGINX_SCOPE}/body)
-   file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/lib/${NGINX_SCOPE}/body)
-
-   set(NGINX_PROXY_TEMP_DIR /var/lib/${NGINX_SCOPE}/proxy)
-   file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/lib/${NGINX_SCOPE}/proxy)
+   set(NGINX_PID_DIR /var/run/${RSTUDIO_SCOPE})
+   set(NGINX_LOCK_DIR /var/lock/${RSTUDIO_SCOPE})
+   set(NGINX_LOG_DIR /var/log/${RSTUDIO_SCOPE})
+   set(NGINX_CONF_DIR /var/lib/${RSTUDIO_SCOPE}/conf)
+   set(NGINX_CONF_PATH ${NGINX_CONF_DIR}/${NGINX_NAME}.conf)
+   set(NGINX_BODY_TEMP_DIR /var/lib/${RSTUDIO_SCOPE}/body)
+   set(NGINX_PROXY_TEMP_DIR /var/lib/${RSTUDIO_SCOPE}/proxy)
 endif()
 
 
@@ -66,11 +56,11 @@ ExternalProject_Add(
    SOURCE_DIR build
    BUILD_IN_SOURCE 1
    CONFIGURE_COMMAND ./configure
-      --pid-path=${NGINX_PID_DIR}/${NGINX_SCOPE}.pid
-      --lock-path=${NGINX_LOCK_DIR}/${NGINX_SCOPE}.lock
+      --pid-path=${NGINX_PID_DIR}/${NGINX_NAME}.pid
+      --lock-path=${NGINX_LOCK_DIR}/${NGINX_NAME}.lock
       --conf-path=${NGINX_CONF_PATH}
-      --http-log-path=${NGINX_LOG_DIR}/access.log
-      --error-log-path=${NGINX_LOG_DIR}/error.log
+      --http-log-path=${NGINX_LOG_DIR}/${NGINX_NAME}-access.log
+      --error-log-path=${NGINX_LOG_DIR}/${NGINX_NAME}-error.log
       --http-client-body-temp-path=${NGINX_BODY_TEMP_DIR}
       --http-proxy-temp-path=${NGINX_PROXY_TEMP_DIR}
       --with-http_ssl_module
@@ -87,21 +77,6 @@ install(PROGRAMS "${CMAKE_CURRENT_BINARY_DIR}/build/objs/nginx"
                   RENAME ${NGINX_NAME})
 
 install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/conf
-        DESTINATION ${RSTUDIO_INSTALL_SUPPORTING}/resources/nginx
+        DESTINATION ${NGINX_CONF_DIR}
         PATTERN *-dev.* EXCLUDE)
-
-install(DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/run/${RSTUDIO_SCOPE}
-        DESTINATION /var/run)
-
-install(DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/lock/${RSTUDIO_SCOPE}
-        DESTINATION /var/lock)
-
-install(DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/log/${RSTUDIO_SCOPE}
-        DESTINATION /var/log)
-
-install(DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/lib/${RSTUDIO_SCOPE}
-        DESTINATION /var/lib)
-
-
-
 
