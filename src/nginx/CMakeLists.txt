@@ -19,7 +19,8 @@ project(NGINX)
 
 # development configuration
 set(RSTUDIO_SCOPE rstudio-server)
-set(NGINX_SCOPE ${RSTUDIO_SCOPE}/nginx)
+set(NGINX_NAME rserver-nginx)
+set(NGINX_SCOPE ${RSTUDIO_SCOPE}/${NGINX_NAME})
 if(RSTUDIO_DEVELOPMENT)
    set(NGINX_PID_DIR ${CMAKE_CURRENT_BINARY_DIR}/run)
    file(MAKE_DIRECTORY ${NGINX_PID_DIR}/${RSTUDIO_SCOPE})
@@ -82,7 +83,8 @@ ExternalProject_Add(
 
 
 install(PROGRAMS "${CMAKE_CURRENT_BINARY_DIR}/build/objs/nginx"
-                  DESTINATION ${RSTUDIO_INSTALL_BIN})
+                  DESTINATION ${RSTUDIO_INSTALL_BIN}
+                  RENAME ${NGINX_NAME})
 
 install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/conf
         DESTINATION ${RSTUDIO_INSTALL_SUPPORTING}/resources/nginx
