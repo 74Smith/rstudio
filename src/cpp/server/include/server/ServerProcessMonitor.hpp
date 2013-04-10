@@ -1,0 +1,90 @@
+/*
+ * ServerProcessMonitor.hpp
+ *
+ * Copyright (C) 2009-12 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#ifndef SERVER_PROCESS_MONITOR_HPP
+#define SERVER_PROCESS_MONITOR_HPP
+
+#include <string>
+#include <vector>
+
+#include <boost/utility.hpp>
+
+#include <core/FilePath.hpp>
+
+#include <core/system/Process.hpp>
+
+namespace server {
+
+class ProcessMonitor;
+ProcessMonitor& processMonitor();
+
+class ProcessMonitor : boost::noncopyable
+{
+private:
+   ProcessMonitor() {}
+   friend ProcessMonitor& processMonitor();
+
+public:
+
+   // register a process to be run by the monitor -- must be done
+   // during server initialization
+   void registerProcess(const core::FilePath& executablePath,
+                        const std::vector<std::string>& args,
+                        bool runAsRoot);
+
+   // run all of the processes, monitoring them for termination (and restarting
+   // them if they are terminated). this function is run immediately prior
+   // to starting the http listener, and works on a background thread
+   void runProcesses();
+
+private:
+
+   struct Process
+   {
+      Process(const core::FilePath& executablePath,
+              const std::vector<std::string>& args,
+              bool runAsRoot)
+         : executablePath(executablePath),
+           args(args),
+           runAsRoot(runAsRoot)
+      {
+      }
+      core::FilePath executablePath;
+      std::vector<std::string> args;
+      bool runAsRoot;
+   };
+
+   // helper to launch a process
+   void launchProcess(const Process& process);
+
+   // handler for process exit
+   void onProcessExit(const Process& process,
+                      const core::system::ProcessResult& result);
+
+   // thread main for running and monitoring processes
+   void monitorMain();
+
+private:
+   // list of processes to run
+   std::vector<Process> processes_;
+
+   // process supervisor
+   core::system::ProcessSupervisor supervisor_;
+};
+
+} // namespace server
+
+#endif // SERVER_PROCESS_MONITOR_HPP
+

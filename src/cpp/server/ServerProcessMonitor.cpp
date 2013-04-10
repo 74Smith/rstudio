@@ -1,0 +1,137 @@
+/*
+ * ServerProcessMonitor.cpp
+ *
+ * Copyright (C) 2009-12 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#include <server/ServerProcessMonitor.hpp>
+
+#include <core/Thread.hpp>
+#include <core/BoostThread.hpp>
+#include <core/system/PosixSystem.hpp>
+#include <core/system/Process.hpp>
+
+#include <server/ServerOptions.hpp>
+
+#include <sys/types.h>
+#include <sys/prctl.h>
+#include <signal.h>
+
+using namespace core;
+
+namespace server {
+
+namespace {
+
+// code we execute after fork and before exec
+void onAfterFork(bool runAsRoot)
+{
+   if (runAsRoot && !core::system::effectiveUserIsRoot())
+   {
+      Error error = core::system::restorePriv();
+      if (error)
+         LOG_ERROR(error);
+   }
+
+   // set a bit indicating we want to die when our parent dies
+   // (note that this call is linux only)
+   int res = ::prctl(PR_SET_PDEATHSIG, SIGTERM);
+   if (res == -1)
+      LOG_ERROR(systemError(errno, ERROR_LOCATION));
+}
+
+} // anonymous namespace
+
+ProcessMonitor& processMonitor()
+{
+   static ProcessMonitor instance;
+   return instance;
+}
+
+void ProcessMonitor::registerProcess(const FilePath& executablePath,
+                                     const std::vector<std::string>& args,
+                                     bool runAsRoot)
+{
+   Process process(executablePath,
+                   args,
+                   runAsRoot && core::system::realUserIsRoot());
+
+   processes_.push_back(process);
+}
+
+void ProcessMonitor::runProcesses()
+{
+   thread::safeLaunchThread(boost::bind(&ProcessMonitor::monitorMain, this));
+}
+
+// thread to run the processes
+void ProcessMonitor::monitorMain()
+{
+   try
+   {
+      // launch all of the processes
+      std::for_each(processes_.begin(),
+                    processes_.end(),
+                    boost::bind(&ProcessMonitor::launchProcess, this, _1));
+
+      // poll the process supervisor
+      while(true)
+      {
+         supervisor_.poll();
+         boost::this_thread::sleep(boost::posix_time::milliseconds(100));
+      }
+   }
+   CATCH_UNEXPECTED_EXCEPTION
+}
+
+// launch a process
+void ProcessMonitor::launchProcess(const Process& process)
+{
+   core::system::ProcessOptions options;
+   options.onAfterFork = boost::bind(onAfterFork, process.runAsRoot);
+
+   Error error = supervisor_.runProgram(
+            process.executablePath.absolutePath(),
+            process.args,
+            std::string(),
+            options,
+            boost::bind(&ProcessMonitor::onProcessExit, this, process, _1));
+
+   if (error)
+      LOG_ERROR(error);
+}
+
+
+// process exit handler (relaunches the process)
+void ProcessMonitor::onProcessExit(const Process& process,
+                                   const core::system::ProcessResult& result)
+{
+   // log a warning
+   std::ostringstream ostr;
+   ostr << "Process " << process.executablePath << " terminated unexpectedly "
+           "(status " << result.exitStatus << ", " << result.stdErr << ")" <<
+           std::endl;
+   LOG_WARNING_MESSAGE(ostr.str());
+
+   // relaunch the process
+   launchProcess(process);
+}
+
+
+
+
+
+
+
+
+} // namespace server
+

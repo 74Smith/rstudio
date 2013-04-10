@@ -39,6 +39,11 @@ set(SERVER_SOURCE_FILES
    ${CMAKE_CURRENT_BINARY_DIR}/ServerAddins.cpp
 )
 
+# pro source files
+set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
+   ServerProcessMonitor.cpp
+)
+
 # define core include dirs
 set(CORE_INCLUDE_DIRS ${CORE_SOURCE_DIR}/include)
 
