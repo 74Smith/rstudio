@@ -22,6 +22,8 @@
 #define kServerNginxConfTemplatePathOption   "server-nginx-conf-template-path"
 #define kServerNginxConfPathOption           "server-nginx-conf-path"
 
+#define kAuthGoogleAccounts                  "auth-google-accounts"
+
 namespace server {
 
 

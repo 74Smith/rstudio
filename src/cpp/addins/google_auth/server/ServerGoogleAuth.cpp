@@ -88,7 +88,7 @@
 #include <server/auth/ServerSecureCookie.hpp>
 #include <server/auth/ServerValidateUser.hpp>
 
-#include <server/ServerOptions.hpp>
+#include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerUriHandlers.hpp>
 
 #include "open_id/OpenId.hpp"
@@ -1218,36 +1218,42 @@ void handleLegacyAuthRequest(const core::http::Request& request,
 
 Error initialize()
 {
-   return Success();
-   /*
-   // register ourselves as the auth handler
-   server::auth::handler::Handler gaHandler;
-   gaHandler.getUserIdentifier = getUserIdentifier;
-   gaHandler.userIdentifierToLocalUsername = userIdentifierToLocalUsername;
-   gaHandler.mainPageFilter = mainPageFilter;
-   gaHandler.signInThenContinue = signInThenContinue;
-   gaHandler.refreshCredentialsThenContinue = refreshCredentialsThenContinue;
-   gaHandler.updateCredentials = opUpdateCredentials;
-   gaHandler.signIn = signIn;
-   gaHandler.signOut = signOut;
-   auth::handler::registerHandler(gaHandler);
 
-   // add open-id specific handlers
-   uri_handlers::add(kOpSignIn, opSignIn);
-   uri_handlers::add(kOpUserResponse, opUserResponse);
-   uri_handlers::add(kOpJsonResponse, opJsonResponse);
+   if (server::options().getOverlayOption(kAuthGoogleAccounts) == "1")
+   {
+      // register ourselves as the auth handler
+      server::auth::handler::Handler gaHandler;
+      gaHandler.getUserIdentifier = getUserIdentifier;
+      gaHandler.userIdentifierToLocalUsername = userIdentifierToLocalUsername;
+      gaHandler.mainPageFilter = mainPageFilter;
+      gaHandler.signInThenContinue = signInThenContinue;
+      gaHandler.refreshCredentialsThenContinue = refreshCredentialsThenContinue;
+      gaHandler.updateCredentials = opUpdateCredentials;
+      gaHandler.signIn = signIn;
+      gaHandler.signOut = signOut;
+      auth::handler::registerHandler(gaHandler);
 
-   // register to handle legacy auth/ urls (so the logs don't get cluttered)
-   uri_handlers::addBlocking("/auth/", handleLegacyAuthRequest);
+      // add open-id specific handlers
+      uri_handlers::add(kOpSignIn, opSignIn);
+      uri_handlers::add(kOpUserResponse, opUserResponse);
+      uri_handlers::add(kOpJsonResponse, opJsonResponse);
 
-   // initialize open-id settings
-   Error error = s_openIdSettings.initialize();
-   if (error)
-      return error;
+      // register to handle legacy auth/ urls (so the logs don't get cluttered)
+      uri_handlers::addBlocking("/auth/", handleLegacyAuthRequest);
 
-   // initialize openid
-   return open_id::initialize();
-   */
+      // initialize open-id settings
+      Error error = s_openIdSettings.initialize();
+      if (error)
+         return error;
+
+      // initialize openid
+      return open_id::initialize();
+   }
+   else
+   {
+      return Success();
+   }
+
 }
 
 } // namespace google_auth

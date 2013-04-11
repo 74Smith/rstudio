@@ -47,6 +47,11 @@ void Options::addOverlayOptions(
                              ->default_value("/var/lib/rstudio-server/conf"),
        "path to nginx config files");
 
+   pAuth->add_options()
+       (kAuthGoogleAccounts,
+        value<std::string>(&overlayOptions_[kAuthGoogleAccounts])
+                             ->default_value("0"),
+        "authenticate users with google accounts");
 }
 
 void Options::resolveOverlayOptions()
