@@ -9,6 +9,7 @@
 
 #include <vector>
 
+#include <boost/format.hpp>
 
 #include <core/Error.hpp>
 #include <core/Log.hpp>
@@ -66,10 +67,21 @@ Error initialize()
       return error;
 
    // process the main config file template
+   const server::Options& options = server::options();
    std::map<std::string,std::string> vars;
-   vars["www-address"] = server::options().wwwAddress();
-   vars["www-port"] = server::options().wwwPort();
+   vars["www-address"] = options.wwwAddress();
+   vars["www-port"] = options.wwwPort();
    vars["rserver-socket"] = "http://unix:/tmp/rstudio-rserver.socket:/";
+   if (!options.serverUser().empty())
+   {
+      boost::format fmt("user %1% %1%;");
+      vars["user-directive"] = boost::str(fmt % options.serverUser());
+   }
+   else
+   {
+      vars["user-directive"] = "";
+   }
+
    std::string nginxConfig;
    error = core::readStringFromFile(confTemplatePath.childPath(kNginxConf),
                                     text::TemplateFilter(vars),
