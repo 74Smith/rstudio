@@ -56,6 +56,7 @@ ExternalProject_Add(
    SOURCE_DIR build
    BUILD_IN_SOURCE 1
    CONFIGURE_COMMAND ./configure
+      --sbin-path=${NGINX_NAME}
       --pid-path=${NGINX_PID_DIR}/${NGINX_NAME}.pid
       --lock-path=${NGINX_LOCK_DIR}/${NGINX_NAME}.lock
       --conf-path=${NGINX_CONF_PATH}
@@ -65,6 +66,13 @@ ExternalProject_Add(
       --http-proxy-temp-path=${NGINX_PROXY_TEMP_DIR}
       --with-http_ssl_module
       --with-http_stub_status_module
+      --with-http_realip_module
+      --without-http_auth_basic_module
+      --without-http_autoindex_module
+      --without-http_geo_module
+      --without-http_split_clients_module
+      --without-http_browser_module
+      --without-http_rewrite_module
       --without-http_fastcgi_module
       --without-http_uwsgi_module
       --without-http_scgi_module
@@ -75,8 +83,4 @@ ExternalProject_Add(
 install(PROGRAMS "${CMAKE_CURRENT_BINARY_DIR}/build/objs/nginx"
                   DESTINATION ${RSTUDIO_INSTALL_BIN}
                   RENAME ${NGINX_NAME})
-
-install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/conf
-        DESTINATION ${NGINX_CONF_DIR}
-        PATTERN *-dev.* EXCLUDE)
 
