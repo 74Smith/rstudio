@@ -16,7 +16,3 @@
 
 add_subdirectory(nginx)
 
-configure_file(rserver-dev.in
-               ${CMAKE_CURRENT_BINARY_DIR}/rserver-dev)
-
-
