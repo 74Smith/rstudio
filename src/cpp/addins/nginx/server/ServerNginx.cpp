@@ -71,7 +71,7 @@ Error initialize()
    std::map<std::string,std::string> vars;
    vars["www-address"] = options.wwwAddress();
    vars["www-port"] = options.wwwPort();
-   vars["rserver-socket"] = "http://unix:/tmp/rstudio-rserver.socket:/";
+   vars["rserver-socket"] = "http://unix:/tmp/rstudio-rserver/rserver.socket:/";
    if (!options.serverUser().empty())
    {
       boost::format fmt("user %1% %1%;");

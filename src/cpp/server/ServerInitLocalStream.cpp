@@ -27,13 +27,15 @@ namespace server {
 
 http::AsyncServer* httpServerCreate()
 {
-   return new http::LocalStreamAsyncServer("RStudio");
+   return new http::LocalStreamAsyncServer("RStudio",
+                                           std::string(),
+                                           core::system::UserReadWriteMode);
 }
 
 Error httpServerInit(http::AsyncServer* pAsyncServer)
 {
    return dynamic_cast<http::LocalStreamAsyncServer*>(pAsyncServer)->init(
-                                  FilePath("/tmp/rstudio-rserver.socket"));
+                          FilePath("/tmp/rstudio-rserver/rserver.socket"));
 }
 
 } // namespace server
