@@ -55,8 +55,6 @@
 #include "ServerREnvironment.hpp"
 #include "ServerSessionManager.hpp"
 
-// pro includes
-#include <server/ServerProcessMonitor.hpp>
 
 using namespace core ;
 using namespace server;
@@ -432,9 +430,6 @@ int main(int argc, char * const argv[])
 
          return EXIT_SUCCESS;
       }
-
-      // run processes managed by the process monitor
-      server::processMonitor().runProcesses();
 
       // run http server
       error = s_pHttpServer->run(options.wwwThreadPoolSize());
