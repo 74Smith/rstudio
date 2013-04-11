@@ -46,7 +46,8 @@ void onAfterFork(bool runAsRoot)
 
 #ifndef __APPLE__
    // set a bit indicating we want to die when our parent dies
-   // (note that this call is linux only)
+   // this is extra protection since we already send a SIGTERM
+   // in terminateProcesses below
    int res = ::prctl(PR_SET_PDEATHSIG, SIGTERM);
    if (res == -1)
       LOG_ERROR(systemError(errno, ERROR_LOCATION));
