@@ -15,6 +15,8 @@
 
 #include <core/Error.hpp>
 
+#include <server/ServerProcessMonitor.hpp>
+
 using namespace core ;
 
 namespace server {
@@ -22,11 +24,17 @@ namespace overlay {
 
 Error startup()
 {
+   server::processMonitor().runProcesses();
    return Success();
 }
 
 void shutdown()
 {
+   // on osx we need an alternate way to shutdown child processes
+#ifdef __APPLE__
+   server::processMonitor().terminateProcesses(
+                              boost::posix_time::milliseconds(500));
+#endif
 }
 
 } // namespace overlay

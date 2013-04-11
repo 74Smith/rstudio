@@ -22,9 +22,11 @@
 
 #include <server/ServerOptions.hpp>
 
+#ifndef __APPLE__
 #include <sys/types.h>
 #include <sys/prctl.h>
 #include <signal.h>
+#endif
 
 using namespace core;
 
@@ -42,11 +44,13 @@ void onAfterFork(bool runAsRoot)
          LOG_ERROR(error);
    }
 
+#ifndef __APPLE__
    // set a bit indicating we want to die when our parent dies
    // (note that this call is linux only)
    int res = ::prctl(PR_SET_PDEATHSIG, SIGTERM);
    if (res == -1)
       LOG_ERROR(systemError(errno, ERROR_LOCATION));
+#endif
 }
 
 } // anonymous namespace
@@ -70,8 +74,28 @@ void ProcessMonitor::registerProcess(const FilePath& executablePath,
 
 void ProcessMonitor::runProcesses()
 {
-   thread::safeLaunchThread(boost::bind(&ProcessMonitor::monitorMain, this));
+   thread::safeLaunchThread(boost::bind(&ProcessMonitor::monitorMain, this),
+                            &monitorThread_);
 }
+
+// terminate all running processes
+void ProcessMonitor::terminateProcesses(
+                    const boost::posix_time::time_duration& maxWait)
+{
+   if (monitorThread_.joinable())
+   {
+      monitorThread_.interrupt();
+
+      // wait for for the thread to stop
+      if (!monitorThread_.timed_join(maxWait))
+      {
+         LOG_WARNING_MESSAGE("process monitor thread didn't stop on its own");
+      }
+
+      monitorThread_.detach();
+   }
+}
+
 
 // thread to run the processes
 void ProcessMonitor::monitorMain()
@@ -89,6 +113,12 @@ void ProcessMonitor::monitorMain()
          supervisor_.poll();
          boost::this_thread::sleep(boost::posix_time::milliseconds(100));
       }
+   }
+   catch(const boost::thread_interrupted& e)
+   {
+      terminating_ = true;
+      supervisor_.terminateAll();
+      supervisor_.wait();
    }
    CATCH_UNEXPECTED_EXCEPTION
 }
@@ -115,6 +145,10 @@ void ProcessMonitor::launchProcess(const Process& process)
 void ProcessMonitor::onProcessExit(const Process& process,
                                    const core::system::ProcessResult& result)
 {
+   // don't relaunch if we are terminating
+   if (terminating_)
+      return;
+
    // log a warning
    std::ostringstream ostr;
    ostr << "Process " << process.executablePath << " terminated unexpectedly "

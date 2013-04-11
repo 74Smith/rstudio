@@ -22,6 +22,7 @@
 #include <boost/utility.hpp>
 
 #include <core/FilePath.hpp>
+#include <core/BoostThread.hpp>
 
 #include <core/system/Process.hpp>
 
@@ -33,7 +34,7 @@ ProcessMonitor& processMonitor();
 class ProcessMonitor : boost::noncopyable
 {
 private:
-   ProcessMonitor() {}
+   ProcessMonitor() : terminating_(false) {}
    friend ProcessMonitor& processMonitor();
 
 public:
@@ -48,6 +49,9 @@ public:
    // them if they are terminated). this function is run immediately prior
    // to starting the http listener, and works on a background thread
    void runProcesses();
+
+   // terminate all running processes
+   void terminateProcesses(const boost::posix_time::time_duration& maxWait);
 
 private:
 
@@ -82,6 +86,12 @@ private:
 
    // process supervisor
    core::system::ProcessSupervisor supervisor_;
+
+   // track the monitor thread
+   boost::thread monitorThread_;
+
+   // flag indicating that we are terminating
+   bool terminating_;
 };
 
 } // namespace server
