@@ -18,6 +18,8 @@
 
 #include <server/ServerProcessMonitor.hpp>
 
+#include <server/ServerOptionsOverlay.hpp>
+
 using namespace core;
 
 namespace server {
@@ -32,14 +34,19 @@ namespace {
 
 Error initialize()
 {
-   // TODO: does the process monitor need some type of retry queue
-   // for processes which can't be started right away?
+   // read the option
+   std::string nginxPathOption = server::options().getOverlayOption(
+                                                kServerNginxPathOption);
 
-   // TODO: do we need to ensure that existing processes are dead
-   // before we try to start new ones (or have the retry logic
-   // described above)
+   // calculate the real path
+   FilePath nginxPath;
+   Error error = core::system::realPath(nginxPathOption, &nginxPath);
+   if (error)
+      return error;
 
-
+   // register with the process monitor
+   std::vector<std::string> args;
+   processMonitor().registerProcess(nginxPath, args, true);
    
    return Success();
 }

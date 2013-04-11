@@ -13,11 +13,15 @@
  *
  */
 
+#include <iostream>
+
 #include <server/ServerOptions.hpp>
+#include <server/ServerOptionsOverlay.hpp>
 
 using namespace core ;
 
 namespace server {
+
 
 void Options::addOverlayOptions(
                        boost::program_options::options_description* pServer,
@@ -25,10 +29,18 @@ void Options::addOverlayOptions(
                        boost::program_options::options_description* pRSession,
                        boost::program_options::options_description* pAuth)
 {
+   using namespace boost::program_options;
+
+   pServer->add_options()
+      (kServerNginxPathOption,
+      value<std::string>(&overlayOptions_[kServerNginxPathOption])
+                                          ->default_value("bin/rserver-nginx"),
+      "path to nginx binary");
 }
 
 void Options::resolveOverlayOptions()
 {
+   resolvePath(&overlayOptions_[kServerNginxPathOption]);
 }
 
 } // namespace server

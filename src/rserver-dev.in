@@ -15,15 +15,6 @@
 #
 #
 
-# stop nginx if it's running
-if [ -e nginx/run/rstudio-server/rserver-nginx.pid ]
-then
-   nginx/build/objs/nginx -s quit
-fi
-
-# launch nginx
-nginx/build/objs/nginx
-
 # remove stream files/dirs
 cleanupStreams()
 {
@@ -36,7 +27,6 @@ cleanupStreams
 cleanup()
 {
    cleanupStreams
-   nginx/build/objs/nginx -s quit
    exit $?
 }
 trap cleanup SIGINT
