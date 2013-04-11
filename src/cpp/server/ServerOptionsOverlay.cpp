@@ -33,14 +33,27 @@ void Options::addOverlayOptions(
 
    pServer->add_options()
       (kServerNginxPathOption,
-      value<std::string>(&overlayOptions_[kServerNginxPathOption])
+       value<std::string>(&overlayOptions_[kServerNginxPathOption])
                                           ->default_value("bin/rserver-nginx"),
-      "path to nginx binary");
+       "path to nginx binary")
+
+      (kServerNginxConfTemplatePathOption,
+       value<std::string>(&overlayOptions_[kServerNginxConfTemplatePathOption])
+                                                   ->default_value("conf"),
+       "path to nginx config file templates")
+
+      (kServerNginxConfPathOption,
+       value<std::string>(&overlayOptions_[kServerNginxConfPathOption])
+                             ->default_value("/var/lib/rstudio-server/conf"),
+       "path to nginx config files");
+
 }
 
 void Options::resolveOverlayOptions()
 {
    resolvePath(&overlayOptions_[kServerNginxPathOption]);
+   resolvePath(&overlayOptions_[kServerNginxConfTemplatePathOption]);
+   resolvePath(&overlayOptions_[kServerNginxConfPathOption]);
 }
 
 } // namespace server

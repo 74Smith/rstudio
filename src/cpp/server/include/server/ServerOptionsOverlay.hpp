@@ -18,7 +18,9 @@
 
 #include <server/ServerOptions.hpp>
 
-#define kServerNginxPathOption "server-nginx-path"
+#define kServerNginxPathOption               "server-nginx-path"
+#define kServerNginxConfTemplatePathOption   "server-nginx-conf-template-path"
+#define kServerNginxConfPathOption           "server-nginx-conf-path"
 
 namespace server {
 
