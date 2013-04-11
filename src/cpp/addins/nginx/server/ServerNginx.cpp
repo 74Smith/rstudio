@@ -94,9 +94,23 @@ Error initialize()
    if (error)
       return error;
 
-   // register the nginx path with the process monitor
+   // run the stop command in case there is an existing instance running
    std::vector<std::string> args;
-   processMonitor().registerProcess(nginxPath, args, true);
+   args.push_back("-s");
+   args.push_back("stop");
+   core::system::ProcessResult result;
+   error = core::system::runProgram(nginxPath.absolutePath(),
+                                    args,
+                                    std::string(),
+                                    core::system::ProcessOptions(),
+                                    &result);
+   if (error)
+      LOG_ERROR(error);
+
+   // register the nginx executable with the process monitor
+   processMonitor().registerProcess(nginxPath,
+                                    std::vector<std::string>(),
+                                    true);
    
    return Success();
 }
