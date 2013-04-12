@@ -20,7 +20,7 @@ project(NGINX)
 # development configuration
 set(RSTUDIO_SCOPE rstudio-server)
 set(NGINX_NAME rserver-nginx)
-if(RSTUDIO_DEVELOPMENT)
+if(RSTUDIO_DEVELOPMENT OR RSTUDIO_RUN_IN_PLACE)
    set(NGINX_PID_DIR ${CMAKE_CURRENT_BINARY_DIR}/run)
    file(MAKE_DIRECTORY ${NGINX_PID_DIR})
 
