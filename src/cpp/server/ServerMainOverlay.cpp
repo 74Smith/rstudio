@@ -17,6 +17,8 @@
 
 #include <server/ServerProcessMonitor.hpp>
 
+#include "ServerNginx.hpp"
+
 using namespace core ;
 
 namespace server {
@@ -24,6 +26,10 @@ namespace overlay {
 
 Error initialize()
 {
+   Error error = server::nginx::initialize();
+   if (error)
+      return error;
+
    return Success();
 }
 

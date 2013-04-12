@@ -26,9 +26,8 @@
 using namespace core;
 
 namespace server {
-namespace addins {
 namespace nginx {
-      
+
 namespace {
 
 FilePath getPathOption(const std::string& name)
@@ -116,6 +115,5 @@ Error initialize()
 }
 
 } // namespace nginx
-} // namespace addins
 } // namespace server
 
