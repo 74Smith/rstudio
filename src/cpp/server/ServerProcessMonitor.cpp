@@ -125,14 +125,16 @@ void ProcessMonitor::monitorMain()
 }
 
 // launch a process
-void ProcessMonitor::launchProcess(const Process& process)
+void ProcessMonitor::launchProcess(Process process)
 {
+   process.setLaunchTime();
+
    core::system::ProcessOptions options;
-   options.onAfterFork = boost::bind(onAfterFork, process.runAsRoot);
+   options.onAfterFork = boost::bind(onAfterFork, process.runAsRoot());
 
    Error error = supervisor_.runProgram(
-            process.executablePath.absolutePath(),
-            process.args,
+            process.executablePath().absolutePath(),
+            process.args(),
             std::string(),
             options,
             boost::bind(&ProcessMonitor::onProcessExit, this, process, _1));
@@ -143,7 +145,7 @@ void ProcessMonitor::launchProcess(const Process& process)
 
 
 // process exit handler (relaunches the process)
-void ProcessMonitor::onProcessExit(const Process& process,
+void ProcessMonitor::onProcessExit(Process process,
                                    const core::system::ProcessResult& result)
 {
    // don't relaunch if we are terminating
@@ -152,13 +154,27 @@ void ProcessMonitor::onProcessExit(const Process& process,
 
    // log a warning
    std::ostringstream ostr;
-   ostr << "Process " << process.executablePath << " terminated unexpectedly "
+   ostr << "Process " << process.executablePath() << " terminated unexpectedly "
            "(status " << result.exitStatus << ", " << result.stdErr << ")" <<
            std::endl;
    LOG_WARNING_MESSAGE(ostr.str());
 
-   // relaunch the process
-   launchProcess(process);
+   // check for fast exits
+   const int kFastExitMax = 10;
+   process.checkForFastExit(boost::posix_time::seconds(5));
+   if (process.fastExitCount() > kFastExitMax)
+   {
+      // log a warning and stop trying
+       std::ostringstream ostr;
+       ostr << "Stopping attempts to launch " << process.executablePath() <<
+               " after " << kFastExitMax << " tries.";
+       LOG_ERROR_MESSAGE(ostr.str());
+   }
+   else
+   {
+      // relaunch the process
+      launchProcess(process);
+   }
 }
 
 

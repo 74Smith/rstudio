@@ -55,26 +55,57 @@ public:
 
 private:
 
-   struct Process
+   class Process
    {
+   public:
       Process(const core::FilePath& executablePath,
               const std::vector<std::string>& args,
               bool runAsRoot)
-         : executablePath(executablePath),
-           args(args),
-           runAsRoot(runAsRoot)
+         : executablePath_(executablePath),
+           args_(args),
+           runAsRoot_(runAsRoot),
+           launchTime_(boost::posix_time::not_a_date_time),
+           fastExitCount_(0)
       {
       }
-      core::FilePath executablePath;
-      std::vector<std::string> args;
-      bool runAsRoot;
+
+      core::FilePath executablePath() const { return executablePath_; }
+      std::vector<std::string> args() const { return args_; }
+      bool runAsRoot() const { return runAsRoot_; }
+      int fastExitCount() const { return fastExitCount_; }
+
+      void setLaunchTime()
+      {
+         launchTime_ = now();
+      }
+
+      void checkForFastExit(boost::posix_time::time_duration interval)
+      {
+         if ((launchTime_ + interval) > now())
+            fastExitCount_++;
+         else
+            fastExitCount_ = 0;
+      }
+
+   private:
+      boost::posix_time::ptime now() const
+      {
+         return boost::posix_time::microsec_clock::universal_time();
+      }
+
+   private:
+      core::FilePath executablePath_;
+      std::vector<std::string> args_;
+      bool runAsRoot_;
+      boost::posix_time::ptime launchTime_;
+      int fastExitCount_;
    };
 
    // helper to launch a process
-   void launchProcess(const Process& process);
+   void launchProcess(Process process);
 
    // handler for process exit
-   void onProcessExit(const Process& process,
+   void onProcessExit(Process process,
                       const core::system::ProcessResult& result);
 
    // thread main for running and monitoring processes
