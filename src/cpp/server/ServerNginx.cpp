@@ -37,7 +37,10 @@ FilePath getPathOption(const std::string& name)
    FilePath pathOption(optionValue);
    Error error = core::system::realPath(optionValue, &pathOption);
    if (error)
+   {
+      error.addProperty("path", optionValue);
       LOG_ERROR(error);
+   }
 
    return pathOption;
 }
