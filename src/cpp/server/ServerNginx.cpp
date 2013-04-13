@@ -14,6 +14,7 @@
 #include <core/Error.hpp>
 #include <core/Log.hpp>
 #include <core/FilePath.hpp>
+#include <core/Exec.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/text/TemplateFilter.hpp>
 
@@ -45,6 +46,11 @@ FilePath getPathOption(const std::string& name)
    return pathOption;
 }
 
+Error createDir(const std::string& dir)
+{
+   return FilePath(dir).ensureDirectory();
+}
+
 const char * const kMimeTypes = "mime.types";
 const char * const kNginxConf = "rserver-nginx.conf";
 
@@ -53,6 +59,23 @@ const char * const kNginxConf = "rserver-nginx.conf";
 
 Error initialize()
 {
+   // auto-create /var/*/rstudio-server directories (allows make install
+   // to work correctly -- these directories are typically created by
+   // post-install scripts). note that we don't fail if an error occurs
+   // since this is merly a convenience
+   ExecBlock dirBlock;
+   dirBlock.addFunctions()
+      (boost::bind(createDir, "/var/run/rstudio-server"))
+      (boost::bind(createDir, "/var/lock/rstudio-server"))
+      (boost::bind(createDir, "/var/log/rstudio-server"))
+      (boost::bind(createDir, "/var/lib/rstudio-server"))
+      (boost::bind(createDir, "/var/lib/rstudio-server/conf"))
+      (boost::bind(createDir, "/var/lib/rstudio-server/body"))
+      (boost::bind(createDir, "/var/lib/rstudio-server/proxy"));
+   Error error = dirBlock.execute();
+   if (error)
+      LOG_ERROR(error);
+
    // get paths
    FilePath nginxPath = getPathOption(kServerNginxPathOption);
    FilePath confTemplatePath = getPathOption(kServerNginxConfTemplatePathOption);
@@ -60,7 +83,7 @@ Error initialize()
 
    // copy the config files to the target directory
    FilePath mimeTypesPath = confPath.childPath(kMimeTypes);
-   Error error = mimeTypesPath.removeIfExists();
+   error = mimeTypesPath.removeIfExists();
    if (error)
       return error;
    error = confTemplatePath.childPath(kMimeTypes).copy(
