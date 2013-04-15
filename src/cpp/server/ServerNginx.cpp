@@ -63,18 +63,21 @@ Error initialize()
    // to work correctly -- these directories are typically created by
    // post-install scripts). note that we don't fail if an error occurs
    // since this is merly a convenience
-   ExecBlock dirBlock;
-   dirBlock.addFunctions()
-      (boost::bind(createDir, "/var/run/rstudio-server"))
-      (boost::bind(createDir, "/var/lock/rstudio-server"))
-      (boost::bind(createDir, "/var/log/rstudio-server"))
-      (boost::bind(createDir, "/var/lib/rstudio-server"))
-      (boost::bind(createDir, "/var/lib/rstudio-server/conf"))
-      (boost::bind(createDir, "/var/lib/rstudio-server/body"))
-      (boost::bind(createDir, "/var/lib/rstudio-server/proxy"));
-   Error error = dirBlock.execute();
-   if (error)
-      LOG_ERROR(error);
+   if (core::system::effectiveUserIsRoot())
+   {
+      ExecBlock dirBlock;
+      dirBlock.addFunctions()
+         (boost::bind(createDir, "/var/run/rstudio-server"))
+         (boost::bind(createDir, "/var/lock/rstudio-server"))
+         (boost::bind(createDir, "/var/log/rstudio-server"))
+         (boost::bind(createDir, "/var/lib/rstudio-server"))
+         (boost::bind(createDir, "/var/lib/rstudio-server/conf"))
+         (boost::bind(createDir, "/var/lib/rstudio-server/body"))
+         (boost::bind(createDir, "/var/lib/rstudio-server/proxy"));
+      Error error = dirBlock.execute();
+      if (error)
+         LOG_ERROR(error);
+   }
 
    // get paths
    FilePath nginxPath = getPathOption(kServerNginxPathOption);
@@ -83,7 +86,7 @@ Error initialize()
 
    // copy the config files to the target directory
    FilePath mimeTypesPath = confPath.childPath(kMimeTypes);
-   error = mimeTypesPath.removeIfExists();
+   Error error = mimeTypesPath.removeIfExists();
    if (error)
       return error;
    error = confTemplatePath.childPath(kMimeTypes).copy(
