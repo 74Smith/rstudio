@@ -50,7 +50,7 @@ endif()
 # configure conf files so they show up in the src tree
 file(GLOB NGINX_CONF_FILES ${CMAKE_CURRENT_SOURCE_DIR}/conf/*)
 foreach(NGINX_CONF_FILE ${NGINX_CONF_FILES})
-   configure_file(${NGINX_CONF_FILE} conf COPYONLY)
+   configure_file(${NGINX_CONF_FILE} conf-configured COPYONLY)
 endforeach()
 
 include(ExternalProject)
