@@ -63,6 +63,7 @@ Error initialize()
    // to work correctly -- these directories are typically created by
    // post-install scripts). note that we don't fail if an error occurs
    // since this is merly a convenience
+#ifndef __APPLE__
    if (core::system::effectiveUserIsRoot())
    {
       ExecBlock dirBlock;
@@ -78,6 +79,7 @@ Error initialize()
       if (error)
          LOG_ERROR(error);
    }
+#endif
 
    // get paths
    FilePath nginxPath = getPathOption(kServerNginxPathOption);
