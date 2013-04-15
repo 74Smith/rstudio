@@ -47,6 +47,11 @@ else()
    set(NGINX_PROXY_TEMP_DIR /var/lib/${RSTUDIO_SCOPE}/proxy)
 endif()
 
+# configure conf files so they show up in the src tree
+file(GLOB NGINX_CONF_FILES ${CMAKE_CURRENT_SOURCE_DIR}/conf/*)
+foreach(NGINX_CONF_FILE ${NGINX_CONF_FILES})
+   configure_file(${NGINX_CONF_FILE} conf COPYONLY)
+endforeach()
 
 include(ExternalProject)
 set(NGINX_RELEASE nginx-1.2.8)
@@ -85,6 +90,6 @@ install(PROGRAMS "${CMAKE_CURRENT_BINARY_DIR}/build/objs/nginx"
                   DESTINATION ${RSTUDIO_INSTALL_BIN}
                   RENAME ${NGINX_NAME})
 
-install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/conf
+install(DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/conf"
         DESTINATION ${RSTUDIO_INSTALL_SUPPORTING})
 
