@@ -46,10 +46,12 @@ FilePath getPathOption(const std::string& name)
    return pathOption;
 }
 
+#ifndef __APPLE__
 Error createDir(const std::string& dir)
 {
    return FilePath(dir).ensureDirectory();
 }
+#endif
 
 const char * const kMimeTypes = "mime.types";
 const char * const kNginxConf = "rserver-nginx.conf";
