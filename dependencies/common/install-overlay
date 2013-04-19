@@ -41,6 +41,23 @@ else
     wget http://nginx.org/download/$NGINX_RELEASE -O $NGINX_RELEASE
   fi
 fi
+cd ..
+
+# download pcre on osx
+PCRE_VERSION=8.32
+PCRE_RELEASE=pcre-$PCRE_VERSION
+PCRE_TARBALL=$PCRE_RELEASE.tar.bz2
+if [ "$PLATFORM" == "Darwin" ]
+then
+   if [ -d $PCRE_RELEASE ]
+   then
+      echo "$PCRE_RELEASE already installed"
+   else
+      curl -L http://sourceforge.net/projects/pcre/files/pcre/$PCRE_VERSION/$PCRE_TARBALL/download > $PCRE_TARBALL
+      tar --bzip2 -xf $PCRE_TARBALL
+      rm $PCRE_TARBALL
+   fi
+fi
 
 # back to install dir
 cd $INSTALL_DIR

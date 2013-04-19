@@ -53,6 +53,13 @@ foreach(NGINX_CONF_FILE ${NGINX_CONF_FILES})
    configure_file(${NGINX_CONF_FILE} conf-configured COPYONLY)
 endforeach()
 
+# extra os specific configure options
+if(APPLE)
+   set(OS_NGINX_CONFIG "--with-pcre=${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/pcre-8.32")
+else()
+   set(OS_NGINX_CONFIG "")
+endif()
+
 include(ExternalProject)
 set(NGINX_RELEASE nginx-1.2.8)
 ExternalProject_Add(
@@ -73,12 +80,12 @@ ExternalProject_Add(
       --with-http_ssl_module
       --with-http_stub_status_module
       --with-http_realip_module
+      ${OS_NGINX_CONFIG}
       --without-http_auth_basic_module
       --without-http_autoindex_module
       --without-http_geo_module
       --without-http_split_clients_module
       --without-http_browser_module
-      --without-http_rewrite_module
       --without-http_fastcgi_module
       --without-http_uwsgi_module
       --without-http_scgi_module
