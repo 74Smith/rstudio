@@ -127,17 +127,23 @@ Error initialize()
       return error;
 
    // run the stop command in case there is an existing instance running
-   std::vector<std::string> args;
-   args.push_back("-s");
-   args.push_back("stop");
-   core::system::ProcessResult result;
-   error = core::system::runProgram(nginxPath.absolutePath(),
-                                    args,
-                                    std::string(),
-                                    core::system::ProcessOptions(),
-                                    &result);
-   if (error)
-      LOG_ERROR(error);
+#ifndef __APPLE__
+   if (FilePath("/var/run/rstudio-server/rserver-nginx.pid").exists())
+   {
+      std::vector<std::string> args;
+      args.push_back("-s");
+      args.push_back("stop");
+      core::system::ProcessResult result;
+      error = core::system::runProgram(nginxPath.absolutePath(),
+                                       args,
+                                       std::string(),
+                                       core::system::ProcessOptions(),
+                                       &result);
+      if (error)
+         LOG_ERROR(error);
+   }
+#endif
+
 
    // register the nginx executable with the process monitor
    processMonitor().registerProcess(nginxPath,
