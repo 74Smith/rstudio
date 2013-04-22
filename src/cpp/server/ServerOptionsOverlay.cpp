@@ -75,7 +75,12 @@ void Options::addOverlayOptions(
        (kAuthGoogleAccounts,
         value<std::string>(&overlayOptions_[kAuthGoogleAccounts])
                              ->default_value("0"),
-        "authenticate users with google accounts");
+        "authenticate users with google accounts")
+         (kAuthRequiredAdminGroup,
+         value<std::string>(&overlayOptions_[kAuthRequiredAdminGroup])
+                             ->default_value(""),
+         "limit admin to users belonging to the specified group");
+
 }
 
 void Options::resolveOverlayOptions()

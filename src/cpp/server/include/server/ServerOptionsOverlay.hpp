@@ -28,6 +28,8 @@
 
 #define kAuthGoogleAccounts                  "auth-google-accounts"
 
+#define kAuthRequiredAdminGroup              "auth-required-admin-group"
+
 namespace core {
    class FilePath;
 }

@@ -14,6 +14,7 @@
 #include <server/ServerProcessMonitor.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerUriHandlers.hpp>
+#include <server/auth/ServerValidateUser.hpp>
 #include <server/auth/ServerSecureUriHandler.hpp>
 
 #include "admin/AdminConstants.hpp"
@@ -30,7 +31,15 @@ void proxyAdminRequest(
          boost::shared_ptr<http::AsyncConnection> ptrConnection)
 {
    // validate that user belongs to admin group
-
+   std::string adminGroup = server::options().getOverlayOption(
+                                                kAuthRequiredAdminGroup);
+   if (!auth::validateUser(username, adminGroup))
+   {
+      http::Response response;
+      response.setError(http::status::Unauthorized, "Unauthorized");
+      ptrConnection->writeResponse(response);
+      return;
+   }
 
    // create async client
    FilePath streamPath(kServerAdminSocketPath);
