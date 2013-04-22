@@ -19,6 +19,8 @@
 
 #include <core/Error.hpp>
 #include <core/Log.hpp>
+#include <core/http/Request.hpp>
+#include <core/http/Response.hpp>
 #include <core/system/System.hpp>
 
 #include <core/http/LocalStreamAsyncServer.hpp>
@@ -29,6 +31,12 @@ using namespace core ;
 
 namespace {
 
+void defaultRequestHandler(const http::Request& request,
+                           http::Response* pResponse)
+{
+   pResponse->setContentType("text/plain");
+   pResponse->setBody("Hello admin!");
+}
 
 } // anonymous namespace
 
@@ -53,6 +61,9 @@ int main(int argc, char * const argv[])
       if (error)
          return core::system::exitFailure(error, ERROR_LOCATION);
 
+
+      // setup request handlers
+      httpServer.setBlockingDefaultHandler(defaultRequestHandler);
 
       // run the server
       error = httpServer.runSingleThreaded();

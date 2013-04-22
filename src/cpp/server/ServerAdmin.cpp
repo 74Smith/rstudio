@@ -7,9 +7,16 @@
  * 
  */
 
-#include <server/ServerProcessMonitor.hpp>
+#include <core/FilePath.hpp>
+#include <core/http/AsyncConnection.hpp>
+#include <core/http/LocalStreamAsyncClient.hpp>
 
+#include <server/ServerProcessMonitor.hpp>
 #include <server/ServerOptionsOverlay.hpp>
+#include <server/ServerUriHandlers.hpp>
+#include <server/auth/ServerSecureUriHandler.hpp>
+
+#include "admin/AdminConstants.hpp"
 
 using namespace core;
 
@@ -18,11 +25,36 @@ namespace admin {
 
 namespace {
 
+void proxyAdminRequest(
+         const std::string& username,
+         boost::shared_ptr<http::AsyncConnection> ptrConnection)
+{
+   // validate that user belongs to admin group
+
+
+   // create async client
+   FilePath streamPath(kServerAdminSocketPath);
+   boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
+    new http::LocalStreamAsyncClient(ptrConnection->ioService(), streamPath));
+
+   // assign request
+   pClient->request().assign(ptrConnection->request());
+
+   // execute
+   pClient->execute(
+        boost::bind(&http::AsyncConnection::writeResponse, ptrConnection, _1),
+        boost::bind(&http::AsyncConnection::writeError, ptrConnection, _1));
+}
+
 
 } // anonymous namespace
 
 Error initialize()
 {
+   // add uri handlers
+   uri_handlers::add("/admin", auth::secureAsyncHttpHandler(proxyAdminRequest,
+                                                            true));
+
    // register the admin executable with the process monitor
    FilePath adminPath = getServerPathOption(kServerAdminPathOption);
    processMonitor().registerProcess(adminPath,
