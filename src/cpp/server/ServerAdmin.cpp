@@ -60,15 +60,18 @@ void proxyAdminRequest(
 
 Error initialize()
 {
-   // add uri handlers
-   uri_handlers::add("/admin", auth::secureAsyncHttpHandler(proxyAdminRequest,
-                                                            true));
+   if (getServerBoolOption(kServerAdminEnabled))
+   {
+      // add uri handlers
+      uri_handlers::add("/admin",
+                        auth::secureAsyncHttpHandler(proxyAdminRequest, true));
 
-   // register the admin executable with the process monitor
-   FilePath adminPath = getServerPathOption(kServerAdminPathOption);
-   processMonitor().registerProcess(adminPath,
-                                    std::vector<std::string>(),
-                                    false);
+      // register the admin executable with the process monitor
+      FilePath adminPath = getServerPathOption(kServerAdminPathOption);
+      processMonitor().registerProcess(adminPath,
+                                       std::vector<std::string>(),
+                                       false);
+   }
    
    return Success();
 }

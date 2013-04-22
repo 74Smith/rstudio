@@ -15,6 +15,8 @@
 
 #include <iostream>
 
+#include <boost/algorithm/string/trim.hpp>
+
 #include <core/FilePath.hpp>
 
 #include <core/system/System.hpp>
@@ -42,6 +44,12 @@ FilePath getServerPathOption(const std::string& name)
 }
 
 
+bool getServerBoolOption(const std::string& name)
+{
+   std::string optionValue = server::options().getOverlayOption(name);
+   return boost::algorithm::trim_copy(optionValue) == "1";
+}
+
 void Options::addOverlayOptions(
                        boost::program_options::options_description* pServer,
                        boost::program_options::options_description* pWWW,
@@ -66,10 +74,15 @@ void Options::addOverlayOptions(
                              ->default_value("/var/lib/rstudio-server/conf"),
        "path to nginx config files")
 
+      (kServerAdminEnabled,
+       value<std::string>(&overlayOptions_[kServerAdminEnabled])
+                                                 ->default_value("0"),
+       "allow access to admin")
+
       (kServerAdminPathOption,
        value<std::string>(&overlayOptions_[kServerAdminPathOption])
                                           ->default_value("bin/rserver-admin"),
-       "path to nginx binary");
+       "path to admin binary");
 
    pAuth->add_options()
        (kAuthGoogleAccounts,

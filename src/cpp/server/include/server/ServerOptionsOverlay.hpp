@@ -24,6 +24,7 @@
 #define kServerNginxConfTemplatePathOption   "server-nginx-conf-template-path"
 #define kServerNginxConfPathOption           "server-nginx-conf-path"
 
+#define kServerAdminEnabled                  "server-admin-enabled"
 #define kServerAdminPathOption               "server-admin-path"
 
 #define kAuthGoogleAccounts                  "auth-google-accounts"
@@ -37,6 +38,8 @@ namespace core {
 namespace server {
 
 core::FilePath getServerPathOption(const std::string& name);
+
+bool getServerBoolOption(const std::string& name);
 
 } // namespace server
 
