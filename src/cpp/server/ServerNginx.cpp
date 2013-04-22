@@ -31,21 +31,6 @@ namespace nginx {
 
 namespace {
 
-FilePath getPathOption(const std::string& name)
-{
-   std::string optionValue = server::options().getOverlayOption(name);
-
-   FilePath pathOption(optionValue);
-   Error error = core::system::realPath(optionValue, &pathOption);
-   if (error)
-   {
-      error.addProperty("path", optionValue);
-      LOG_ERROR(error);
-   }
-
-   return pathOption;
-}
-
 #ifndef __APPLE__
 Error createDir(const std::string& dir)
 {
@@ -84,9 +69,10 @@ Error initialize()
 #endif
 
    // get paths
-   FilePath nginxPath = getPathOption(kServerNginxPathOption);
-   FilePath confTemplatePath = getPathOption(kServerNginxConfTemplatePathOption);
-   FilePath confPath = getPathOption(kServerNginxConfPathOption);
+   FilePath nginxPath = getServerPathOption(kServerNginxPathOption);
+   FilePath confTemplatePath = getServerPathOption(
+                                          kServerNginxConfTemplatePathOption);
+   FilePath confPath = getServerPathOption(kServerNginxConfPathOption);
 
    // copy the config files to the target directory
    FilePath mimeTypesPath = confPath.childPath(kMimeTypes);

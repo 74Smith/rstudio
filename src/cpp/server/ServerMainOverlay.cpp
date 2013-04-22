@@ -14,9 +14,12 @@
  */
 
 #include <core/Error.hpp>
+#include <core/Exec.hpp>
+
 
 #include <server/ServerProcessMonitor.hpp>
 
+#include "ServerAdmin.hpp"
 #include "ServerNginx.hpp"
 
 using namespace core ;
@@ -26,11 +29,11 @@ namespace overlay {
 
 Error initialize()
 {
-   Error error = server::nginx::initialize();
-   if (error)
-      return error;
-
-   return Success();
+   ExecBlock exec;
+   exec.addFunctions()
+      (server::admin::initialize)
+      (server::nginx::initialize);
+   return exec.execute();
 }
 
 Error startup()

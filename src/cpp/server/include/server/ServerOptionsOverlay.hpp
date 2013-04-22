@@ -16,16 +16,25 @@
 #ifndef SERVER_OPTIONS_OVERLAY_HPP
 #define SERVER_OPTIONS_OVERLAY_HPP
 
+#include <string>
+
 #include <server/ServerOptions.hpp>
 
 #define kServerNginxPathOption               "server-nginx-path"
 #define kServerNginxConfTemplatePathOption   "server-nginx-conf-template-path"
 #define kServerNginxConfPathOption           "server-nginx-conf-path"
 
+#define kServerAdminPathOption               "server-admin-path"
+
 #define kAuthGoogleAccounts                  "auth-google-accounts"
+
+namespace core {
+   class FilePath;
+}
 
 namespace server {
 
+core::FilePath getServerPathOption(const std::string& name);
 
 } // namespace server
 

@@ -43,6 +43,7 @@ set(SERVER_SOURCE_FILES
 
 # pro source files
 set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
+   ServerAdmin.cpp
    ServerNginx.cpp
    ServerProcessMonitor.cpp
 )

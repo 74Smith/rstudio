@@ -15,12 +15,31 @@
 
 #include <iostream>
 
+#include <core/FilePath.hpp>
+
+#include <core/system/System.hpp>
+
 #include <server/ServerOptions.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 
 using namespace core ;
 
 namespace server {
+
+FilePath getServerPathOption(const std::string& name)
+{
+   std::string optionValue = server::options().getOverlayOption(name);
+
+   FilePath pathOption(optionValue);
+   Error error = core::system::realPath(optionValue, &pathOption);
+   if (error)
+   {
+      error.addProperty("path", optionValue);
+      LOG_ERROR(error);
+   }
+
+   return pathOption;
+}
 
 
 void Options::addOverlayOptions(
@@ -45,7 +64,12 @@ void Options::addOverlayOptions(
       (kServerNginxConfPathOption,
        value<std::string>(&overlayOptions_[kServerNginxConfPathOption])
                              ->default_value("/var/lib/rstudio-server/conf"),
-       "path to nginx config files");
+       "path to nginx config files")
+
+      (kServerAdminPathOption,
+       value<std::string>(&overlayOptions_[kServerAdminPathOption])
+                                          ->default_value("bin/rserver-admin"),
+       "path to nginx binary");
 
    pAuth->add_options()
        (kAuthGoogleAccounts,
