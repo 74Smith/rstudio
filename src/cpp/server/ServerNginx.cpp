@@ -95,7 +95,7 @@ Error initialize()
       std::ostringstream ostr;
       ostr << "ssl_certificate " << getServerPathOption(kSslCertificate)
            << ";" << std::endl
-           << "ssl_certificate_key" << getServerPathOption(kSslCertificateKey)
+           << "ssl_certificate_key " << getServerPathOption(kSslCertificateKey)
            << ";" << std::endl;
       vars["ssl-directives"] = ostr.str();
    }

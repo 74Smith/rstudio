@@ -28,11 +28,37 @@ using namespace core ;
 
 namespace server {
 
+namespace {
+
+bool validateSslPathOption(const std::string& name, std::string* pErrMsg)
+{
+   FilePath path = getServerPathOption(name);
+   if (path.empty())
+   {
+      *pErrMsg = "Required option '" + name + "' not specified";
+      return false;
+   }
+
+   if (!path.exists())
+   {
+      *pErrMsg = "Specified '" + name + "' file not found (" +
+                  path.absolutePath() + ")";
+      return false;
+   }
+
+   return true;
+}
+
+} // anonymous namespace
+
 FilePath getServerPathOption(const std::string& name)
 {
    std::string optionValue = server::options().getOverlayOption(name);
-
    FilePath pathOption(optionValue);
+   if (pathOption.empty())
+      return FilePath();
+
+
    Error error = core::system::realPath(optionValue, &pathOption);
    if (error)
    {
@@ -111,7 +137,20 @@ void Options::addOverlayOptions(
 
 bool Options::validateOverlayOptions(std::string* pErrMsg)
 {
-   return true;
+   if (getServerBoolOption(kSslEnabled))
+   {
+      if (!validateSslPathOption(kSslCertificate, pErrMsg))
+         return false;
+
+      if (!validateSslPathOption(kSslCertificateKey, pErrMsg))
+         return false;
+
+      return true;
+   }
+   else
+   {
+      return true;
+   }
 }
 
 void Options::resolveOverlayOptions()
