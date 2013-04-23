@@ -89,9 +89,23 @@ Error initialize()
    std::map<std::string,std::string> vars;
    bool sslEnabled = getServerBoolOption(kSslEnabled);
    vars["www-address"] = options.wwwAddress();
-   vars["www-port"] = options.wwwPort(sslEnabled);
+   std::string wwwPort = options.wwwPort(sslEnabled);
+   vars["www-port"] = wwwPort;
+   vars["ssl-redirect-http"] = "";
+   vars["ssl-directives"] = "";
+   vars["ssl-headers"] = "";
    if (sslEnabled)
    {
+      if (getServerBoolOption(kSslRedirectHttp) && (wwwPort=="443"))
+      {
+         std::ostringstream ostr;
+         ostr << "server {" << std::endl
+                 << "   listen " << options.wwwAddress() << ":80;" << std::endl
+                 << "   return 301 https://$host$request_uri;" << std::endl
+                 << "}";
+         vars["ssl-redirect-http"] = ostr.str();
+      }
+
       std::ostringstream ostr;
       ostr << "ssl on;" << std::endl
            << "ssl_certificate " << getServerPathOption(kSslCertificate)
@@ -102,11 +116,7 @@ Error initialize()
       vars["ssl-directives"] = ostr.str();
       vars["ssl-headers"] = "proxy_set_header X-Forwarded-Proto https;";
    }
-   else
-   {
-      vars["ssl-directives"] = "";
-      vars["ssl-headers"] = "";
-   }
+
    vars["rserver-socket"] = "http://unix:/tmp/rstudio-rserver/rserver.socket:/";
    if (!options.serverUser().empty())
    {

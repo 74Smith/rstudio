@@ -33,6 +33,7 @@
 #define kSslEnabled                          "ssl-enabled"
 #define kSslCertificate                      "ssl-certificate"
 #define kSslCertificateKey                   "ssl-certificate-key"
+#define kSslRedirectHttp                     "ssl-redirect-http"
 
 namespace core {
    class FilePath;
