@@ -59,7 +59,10 @@ int main(int argc, char * const argv[])
                                               core::system::UserReadWriteMode);
       error = httpServer.init(FilePath(kServerAdminSocketPath));
       if (error)
+      {
+         LOG_ERROR(error);
          return core::system::exitFailure(error, ERROR_LOCATION);
+      }
 
 
       // setup request handlers
@@ -68,8 +71,10 @@ int main(int argc, char * const argv[])
       // run the server
       error = httpServer.runSingleThreaded();
       if (error)
+      {
+         LOG_ERROR(error);
          return core::system::exitFailure(error, ERROR_LOCATION);
-
+      }
 
       return EXIT_SUCCESS;
    }
