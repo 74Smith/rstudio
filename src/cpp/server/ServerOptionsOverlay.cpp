@@ -101,6 +101,8 @@ void Options::resolveOverlayOptions()
    resolvePath(&overlayOptions_[kServerNginxPathOption]);
    resolvePath(&overlayOptions_[kServerNginxConfTemplatePathOption]);
    resolvePath(&overlayOptions_[kServerNginxConfPathOption]);
+   resolvePath(&overlayOptions_[kServerAdminPathOption]);
 }
+
 
 } // namespace server
