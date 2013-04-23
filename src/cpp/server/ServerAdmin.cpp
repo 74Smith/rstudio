@@ -32,7 +32,7 @@ void proxyAdminRequest(
 {
    // validate that user belongs to admin group
    std::string adminGroup = server::options().getOverlayOption(
-                                                kAuthRequiredAdminGroup);
+                                                kAdminRequiredGroup);
    if (!auth::validateUser(username, adminGroup))
    {
       http::Response response;
@@ -60,14 +60,14 @@ void proxyAdminRequest(
 
 Error initialize()
 {
-   if (getServerBoolOption(kServerAdminEnabled))
+   if (getServerBoolOption(kAdminEnabled))
    {
       // add uri handlers
       uri_handlers::add("/admin",
                         auth::secureAsyncHttpHandler(proxyAdminRequest, true));
 
       // register the admin executable with the process monitor
-      FilePath adminPath = getServerPathOption(kServerAdminPathOption);
+      FilePath adminPath = getServerPathOption(kAdminPath);
       processMonitor().registerProcess(adminPath,
                                        std::vector<std::string>(),
                                        false);

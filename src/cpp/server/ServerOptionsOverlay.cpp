@@ -100,25 +100,25 @@ void Options::addOverlayOptions(
                              ->default_value("/var/lib/rstudio-server/conf"),
        "path to nginx config files")
 
-      (kServerAdminEnabled,
-       value<std::string>(&overlayOptions_[kServerAdminEnabled])
+      (kAdminEnabled,
+       value<std::string>(&overlayOptions_[kAdminEnabled])
                                                  ->default_value("0"),
        "allow access to admin")
 
-      (kServerAdminPathOption,
-       value<std::string>(&overlayOptions_[kServerAdminPathOption])
+      (kAdminPath,
+       value<std::string>(&overlayOptions_[kAdminPath])
                                           ->default_value("bin/rserver-admin"),
-       "path to admin binary");
+       "path to admin binary")
+      (kAdminRequiredGroup,
+       value<std::string>(&overlayOptions_[kAdminRequiredGroup])
+                             ->default_value(""),
+       "limit admin to users belonging to the specified group");
 
    pAuth->add_options()
        (kAuthGoogleAccounts,
         value<std::string>(&overlayOptions_[kAuthGoogleAccounts])
                              ->default_value("0"),
-        "authenticate users with google accounts")
-         (kAuthRequiredAdminGroup,
-         value<std::string>(&overlayOptions_[kAuthRequiredAdminGroup])
-                             ->default_value(""),
-         "limit admin to users belonging to the specified group");
+        "authenticate users with google accounts");
 
    pWWW->add_options()
         (kSslEnabled,
@@ -162,7 +162,7 @@ void Options::resolveOverlayOptions()
    resolvePath(&overlayOptions_[kServerNginxPathOption]);
    resolvePath(&overlayOptions_[kServerNginxConfTemplatePathOption]);
    resolvePath(&overlayOptions_[kServerNginxConfPathOption]);
-   resolvePath(&overlayOptions_[kServerAdminPathOption]);
+   resolvePath(&overlayOptions_[kAdminPath]);
    resolvePath(&overlayOptions_[kSslCertificate]);
    resolvePath(&overlayOptions_[kSslCertificateKey]);
 }

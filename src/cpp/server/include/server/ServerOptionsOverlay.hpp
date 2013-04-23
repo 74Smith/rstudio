@@ -24,11 +24,12 @@
 #define kServerNginxConfTemplatePathOption   "server-nginx-conf-template-path"
 #define kServerNginxConfPathOption           "server-nginx-conf-path"
 
-#define kServerAdminEnabled                  "server-admin-enabled"
-#define kServerAdminPathOption               "server-admin-path"
+#define kAdminEnabled                        "admin-enabled"
+#define kAdminPath                           "admin-path"
+#define kAdminRequiredGroup                  "admin-required-group"
 
 #define kAuthGoogleAccounts                  "auth-google-accounts"
-#define kAuthRequiredAdminGroup              "auth-required-admin-group"
+
 
 #define kSslEnabled                          "ssl-enabled"
 #define kSslCertificate                      "ssl-certificate"
