@@ -87,22 +87,25 @@ Error initialize()
    // process the main config file template
    const server::Options& options = server::options();
    std::map<std::string,std::string> vars;
+   bool sslEnabled = getServerBoolOption(kSslEnabled);
    vars["www-address"] = options.wwwAddress();
-   vars["www-port"] = options.wwwPort();
-   if (getServerBoolOption(kSslEnabled))
+   vars["www-port"] = options.wwwPort(sslEnabled);
+   if (sslEnabled)
    {
-      vars["ssl"] = "ssl";
       std::ostringstream ostr;
-      ostr << "ssl_certificate " << getServerPathOption(kSslCertificate)
+      ostr << "ssl on;" << std::endl
+           << "ssl_certificate " << getServerPathOption(kSslCertificate)
            << ";" << std::endl
            << "ssl_certificate_key " << getServerPathOption(kSslCertificateKey)
            << ";" << std::endl;
+
       vars["ssl-directives"] = ostr.str();
+      vars["ssl-headers"] = "proxy_set_header X-Forwarded-Proto https;";
    }
    else
    {
-      vars["ssl"] = "";
       vars["ssl-directives"] = "";
+      vars["ssl-headers"] = "";
    }
    vars["rserver-socket"] = "http://unix:/tmp/rstudio-rserver/rserver.socket:/";
    if (!options.serverUser().empty())
