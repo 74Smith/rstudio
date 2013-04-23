@@ -109,6 +109,11 @@ void Options::addOverlayOptions(
 
 }
 
+bool Options::validateOverlayOptions(std::string* pErrMsg)
+{
+   return true;
+}
+
 void Options::resolveOverlayOptions()
 {
    resolvePath(&overlayOptions_[kServerNginxPathOption]);
