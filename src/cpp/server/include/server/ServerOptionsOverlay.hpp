@@ -28,8 +28,11 @@
 #define kServerAdminPathOption               "server-admin-path"
 
 #define kAuthGoogleAccounts                  "auth-google-accounts"
-
 #define kAuthRequiredAdminGroup              "auth-required-admin-group"
+
+#define kSslEnabled                          "ssl-enabled"
+#define kSslCertificate                      "ssl-certificate"
+#define kSslCertificateKey                   "ssl-certificate-key"
 
 namespace core {
    class FilePath;

@@ -89,6 +89,21 @@ Error initialize()
    std::map<std::string,std::string> vars;
    vars["www-address"] = options.wwwAddress();
    vars["www-port"] = options.wwwPort();
+   if (getServerBoolOption(kSslEnabled))
+   {
+      vars["ssl"] = "ssl";
+      std::ostringstream ostr;
+      ostr << "ssl_certificate " << getServerPathOption(kSslCertificate)
+           << ";" << std::endl
+           << "ssl_certificate_key" << getServerPathOption(kSslCertificateKey)
+           << ";" << std::endl;
+      vars["ssl-directives"] = ostr.str();
+   }
+   else
+   {
+      vars["ssl"] = "";
+      vars["ssl-directives"] = "";
+   }
    vars["rserver-socket"] = "http://unix:/tmp/rstudio-rserver/rserver.socket:/";
    if (!options.serverUser().empty())
    {

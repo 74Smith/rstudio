@@ -94,6 +94,19 @@ void Options::addOverlayOptions(
                              ->default_value(""),
          "limit admin to users belonging to the specified group");
 
+   pWWW->add_options()
+        (kSslEnabled,
+         value<std::string>(&overlayOptions_[kSslEnabled])->default_value("0"),
+         "enable ssl")
+         (kSslCertificate,
+          value<std::string>(&overlayOptions_[kSslCertificate])
+                             ->default_value(""),
+          "path to ssl certificate")
+         (kSslCertificateKey,
+          value<std::string>(&overlayOptions_[kSslCertificateKey])
+                             ->default_value(""),
+          "path to ssl certificate key");
+
 }
 
 void Options::resolveOverlayOptions()
@@ -102,6 +115,8 @@ void Options::resolveOverlayOptions()
    resolvePath(&overlayOptions_[kServerNginxConfTemplatePathOption]);
    resolvePath(&overlayOptions_[kServerNginxConfPathOption]);
    resolvePath(&overlayOptions_[kServerAdminPathOption]);
+   resolvePath(&overlayOptions_[kSslCertificate]);
+   resolvePath(&overlayOptions_[kSslCertificateKey]);
 }
 
 
