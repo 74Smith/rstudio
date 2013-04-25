@@ -61,7 +61,7 @@ else()
 endif()
 
 include(ExternalProject)
-set(NGINX_RELEASE nginx-1.2.8)
+set(NGINX_RELEASE nginx-1.4.0)
 ExternalProject_Add(
    ${NGINX_RELEASE}
    URL ${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/nginx/${NGINX_RELEASE}.tar.gz

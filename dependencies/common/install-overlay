@@ -25,7 +25,7 @@ PLATFORM=`uname`
 
 # setup nginx variables
 NGINX_DIR=overlay/nginx
-NGINX_RELEASE=nginx-1.2.8.tar.gz
+NGINX_RELEASE=nginx-1.4.0.tar.gz
 NGINX_DOWNLOADS=http://nginx.org/download
 mkdir -p $NGINX_DIR
 
