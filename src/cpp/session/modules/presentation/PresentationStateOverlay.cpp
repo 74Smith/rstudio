@@ -18,6 +18,8 @@
 
 #include <core/Error.hpp>
 
+#include <session/projects/SessionProjects.hpp>
+
 using namespace core;
 
 namespace session {
@@ -27,6 +29,10 @@ namespace state {
 
 Error initializeOverlay()
 {
+   // check for a tutorial tied to this project
+
+
+
    return Success();
 }
 
