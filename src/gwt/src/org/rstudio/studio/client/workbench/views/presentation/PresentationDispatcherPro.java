@@ -24,13 +24,18 @@ import org.rstudio.studio.client.common.filetypes.FileTypeRegistry;
 import org.rstudio.studio.client.common.filetypes.TextFileType;
 import org.rstudio.studio.client.common.filetypes.events.OpenPresentationSourceFileEvent;
 import org.rstudio.studio.client.server.VoidServerRequestCallback;
+import org.rstudio.studio.client.workbench.WorkbenchContext;
 import org.rstudio.studio.client.workbench.commands.Commands;
+import org.rstudio.studio.client.workbench.model.Session;
+import org.rstudio.studio.client.workbench.model.SessionInfo;
 import org.rstudio.studio.client.workbench.views.console.events.SendToConsoleEvent;
 import org.rstudio.studio.client.workbench.views.help.events.ShowHelpEvent;
 import org.rstudio.studio.client.workbench.views.presentation.model.PresentationCommand;
 import org.rstudio.studio.client.workbench.views.presentation.model.PresentationServerOperations;
+import org.rstudio.studio.client.workbench.views.presentation.model.PresentationState;
 
 import com.google.gwt.core.client.JavaScriptObject;
+import com.google.gwt.event.shared.GwtEvent;
 import com.google.gwt.http.client.URL;
 import com.google.inject.Inject;
 
@@ -41,13 +46,17 @@ public class PresentationDispatcherPro extends PresentationDispatcher
                                     GlobalDisplay globalDisplay,
                                     EventBus eventBus,
                                     Commands commands,
-                                    FileTypeRegistry fileTypeRegistry)
+                                    FileTypeRegistry fileTypeRegistry,
+                                    Session session,
+                                    WorkbenchContext workbenchContext)
    {
       server_ = server;
       globalDisplay_ = globalDisplay;
       eventBus_ = eventBus;
       commands_ = commands;
       fileTypeRegistry_ = fileTypeRegistry;
+      session_ = session;
+      workbenchContext_ = workbenchContext;
    }
    
    public void setContext(Context context)
@@ -159,7 +168,8 @@ public class PresentationDispatcherPro extends PresentationDispatcher
          }
          
          // dispatch
-         eventBus_.fireEvent(new OpenPresentationSourceFileEvent(file, 
+         fireEventFromTutorialDirectory(new OpenPresentationSourceFileEvent(
+                                                             file, 
                                                              fileType,
                                                              pos,
                                                              pattern));
@@ -188,12 +198,45 @@ public class PresentationDispatcherPro extends PresentationDispatcher
    
    private void performConsoleInputCommand(String params)
    {
-      eventBus_.fireEvent(new SendToConsoleEvent(params, true, false, true));
+      fireEventFromTutorialDirectory(new SendToConsoleEvent(params, 
+                                                            true, 
+                                                            false, 
+                                                            true));
    }
    
    private void performExecuteCommand(String params)
    {
       server_.presentationExecuteCode(params, new VoidServerRequestCallback());
+   }
+   
+   private void fireEventFromTutorialDirectory(final GwtEvent<?> event)
+   {
+      SessionInfo sessionInfo = session_.getSessionInfo();
+      PresentationState state = sessionInfo.getPresentationState();
+      FileSystemItem projectDir = sessionInfo.getActiveProjectDir();
+      if (state.isTutorial() && (projectDir != null))
+      {
+         if (!workbenchContext_.getCurrentWorkingDir().equalTo(projectDir))
+         {
+            server_.setWorkingDirectory(projectDir.getPath(),
+                                        new VoidServerRequestCallback() {
+               @Override
+               protected void onSuccess()
+               {
+                  eventBus_.fireEvent(event);
+               }
+            });
+            
+         }
+         else
+         {
+            eventBus_.fireEvent(event);
+         }
+      }
+      else
+      {
+         eventBus_.fireEvent(event);
+      }
    }
    
    
@@ -210,4 +253,6 @@ public class PresentationDispatcherPro extends PresentationDispatcher
    private final EventBus eventBus_;
    private final Commands commands_;
    private final FileTypeRegistry fileTypeRegistry_;
+   private final Session session_;
+   private final WorkbenchContext workbenchContext_;
 }
