@@ -29,11 +29,15 @@ namespace presentation {
 namespace state {
 
 
-void init(const core::FilePath& filePath);
+void init(const core::FilePath& filePath,
+          const std::string& caption = "Presentation",
+          bool isTutorial = false);
 void setSlideIndex(int index);
 
 
 bool isActive();
+
+bool isTutorial();
 
 core::FilePath filePath();
 
@@ -48,6 +52,8 @@ core::json::Value asJson();
 
 
 core::Error initialize();
+core::Error initializeOverlay();
+
 
 } // namespace state
 } // namespace presentation
