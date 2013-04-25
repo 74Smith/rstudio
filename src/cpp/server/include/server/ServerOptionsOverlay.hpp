@@ -36,6 +36,9 @@
 #define kSslCertificateKey                   "ssl-certificate-key"
 #define kSslRedirectHttp                     "ssl-redirect-http"
 
+#define kSpdyEnabled                         "spdy-enabled"
+#define kSpdyHeadersComp                     "spdy-headers-comp"
+
 namespace core {
    class FilePath;
 }
@@ -45,6 +48,8 @@ namespace server {
 core::FilePath getServerPathOption(const std::string& name);
 
 bool getServerBoolOption(const std::string& name);
+
+int getServerIntOption(const std::string& name, int defaultValue);
 
 } // namespace server
 

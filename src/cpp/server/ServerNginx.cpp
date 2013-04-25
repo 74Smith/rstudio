@@ -91,11 +91,18 @@ Error initialize()
    vars["www-address"] = options.wwwAddress();
    std::string wwwPort = options.wwwPort(sslEnabled);
    vars["www-port"] = wwwPort;
+   vars["ssl"] = "";
    vars["ssl-redirect-http"] = "";
    vars["ssl-directives"] = "";
    vars["ssl-headers"] = "";
    if (sslEnabled)
    {
+      std::string ssl = "ssl";
+      bool spdyEnabled = getServerBoolOption(kSpdyEnabled);
+      if (spdyEnabled)
+         ssl += " spdy";
+      vars["ssl"] = ssl;
+
       if (getServerBoolOption(kSslRedirectHttp) && (wwwPort=="443"))
       {
          std::ostringstream ostr;
@@ -107,11 +114,19 @@ Error initialize()
       }
 
       std::ostringstream ostr;
-      ostr << "ssl on;" << std::endl
-           << "ssl_certificate " << getServerPathOption(kSslCertificate)
+      std::string indent(8, ' ');
+      ostr << "ssl_certificate " << getServerPathOption(kSslCertificate)
            << ";" << std::endl
-           << "ssl_certificate_key " << getServerPathOption(kSslCertificateKey)
+           << indent << "ssl_certificate_key "
+           << getServerPathOption(kSslCertificateKey)
            << ";" << std::endl;
+      if (spdyEnabled)
+      {
+         boost::format fmt("spdy_headers_comp %1%;");
+         ostr << indent
+              << boost::str(fmt % getServerIntOption(kSpdyHeadersComp, 0))
+              << std::endl;
+      }
 
       vars["ssl-directives"] = ostr.str();
       vars["ssl-headers"] = "proxy_set_header X-Forwarded-Proto https;";

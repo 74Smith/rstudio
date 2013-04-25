@@ -18,6 +18,7 @@
 #include <boost/algorithm/string/trim.hpp>
 
 #include <core/FilePath.hpp>
+#include <core/SafeConvert.hpp>
 
 #include <core/system/System.hpp>
 
@@ -74,6 +75,13 @@ bool getServerBoolOption(const std::string& name)
 {
    std::string optionValue = server::options().getOverlayOption(name);
    return boost::algorithm::trim_copy(optionValue) == "1";
+}
+
+int getServerIntOption(const std::string& name, int defaultValue)
+{
+   std::string optionValue = server::options().getOverlayOption(name);
+   boost::algorithm::trim(optionValue);
+   return safe_convert::stringTo<int>(optionValue, defaultValue);
 }
 
 void Options::addOverlayOptions(
@@ -135,26 +143,51 @@ void Options::addOverlayOptions(
          (kSslRedirectHttp,
           value<std::string>(&overlayOptions_[kSslRedirectHttp])
                              ->default_value("0"),
-          "redirect http requests to https");
+          "redirect http requests to https")
+         (kSpdyEnabled,
+          value<std::string>(&overlayOptions_[kSpdyEnabled])->default_value("0"),
+          "enable spdy")
+         (kSpdyHeadersComp,
+          value<std::string>(&overlayOptions_[kSpdyHeadersComp])
+                                              ->default_value("0"),
+          "spdy header compression level (0-9)");
+
 
 }
 
 bool Options::validateOverlayOptions(std::string* pErrMsg)
 {
-   if (getServerBoolOption(kSslEnabled))
+   bool sslEnabled = getServerBoolOption(kSslEnabled);
+
+   if (sslEnabled)
    {
       if (!validateSslPathOption(kSslCertificate, pErrMsg))
          return false;
 
       if (!validateSslPathOption(kSslCertificateKey, pErrMsg))
          return false;
+   }
 
-      return true;
-   }
-   else
+   if (getServerBoolOption(kSpdyEnabled))
    {
-      return true;
+      if (!sslEnabled)
+      {
+         *pErrMsg = "The " + std::string(kSpdyEnabled) + " option requires " +
+                    "that " + std::string(kSslEnabled) + " also be true";
+         return false;
+      }
    }
+
+   int spdyHeadersComp = getServerIntOption(kSpdyHeadersComp, -1);
+   if (spdyHeadersComp < 0 || spdyHeadersComp > 9)
+   {
+      *pErrMsg = "Invalid value for " + std::string(kSpdyHeadersComp) +
+                 " (must be between 0 and 9)";
+      return false;
+   }
+
+
+   return true;
 }
 
 void Options::resolveOverlayOptions()
