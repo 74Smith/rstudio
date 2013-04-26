@@ -103,6 +103,12 @@ set (SESSION_SOURCE_FILES
    ${CMAKE_CURRENT_BINARY_DIR}/SessionAddins.cpp
 )
 
+# pro source files
+set(SESSION_SOURCE_FILES ${SESSION_SOURCE_FILES}
+   modules/presentation/TutorialInstaller.cpp
+)
+
+
 # platform specific source files
 if(UNIX)
    set(SESSION_SOURCE_FILES ${SESSION_SOURCE_FILES}

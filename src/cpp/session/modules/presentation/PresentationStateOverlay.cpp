@@ -16,9 +16,19 @@
 
 #include "PresentationState.hpp"
 
+#include <boost/foreach.hpp>
+#include <boost/algorithm/string/compare.hpp>
+
 #include <core/Error.hpp>
 
+#include <core/FileSerializer.hpp>
+#include <core/text/DcfParser.hpp>
+
+#include <session/SessionModuleContext.hpp>
 #include <session/projects/SessionProjects.hpp>
+
+#include "PresentationState.hpp"
+#include "TutorialInstaller.hpp"
 
 using namespace core;
 
@@ -27,11 +37,130 @@ namespace modules {
 namespace presentation {
 namespace state {
 
+namespace {
+
+void readTutorialField(const FilePath& tutorialPath,
+                       const std::pair<std::string,std::string>& field,
+                       Tutorial* pTutorial)
+{
+   std::string name = field.first;
+   std::string value = field.second;
+   if (boost::iequals(name, "slides"))
+   {
+      pTutorial->slidesPath = tutorialPath.complete(value);
+   }
+   else if (boost::iequals(name, "caption"))
+   {
+      pTutorial->caption = value;
+   }
+   else if (boost::iequals(name, "install"))
+   {
+      pTutorial->installFiles.push_back(value);
+   }
+   else if (boost::iequals(name, "installreadonly"))
+   {
+      pTutorial->installReadonlyFiles.push_back(value);
+   }
+   else
+   {
+      module_context::consoleWriteError(
+               "Unrecognized field in TUTORIAL file: " + name + "\n");
+   }
+}
+
+
+bool readTutorialManifest(const FilePath& tutorialPath,
+                          Tutorial* pTutorial,
+                          std::string* pUserErrMsg)
+{
+   // look for the DCF file
+   FilePath manifestPath = tutorialPath.childPath("TUTORIAL");
+   if (!manifestPath.exists())
+   {
+      *pUserErrMsg = "TUTORIAL file not found at " +
+                     module_context::createAliasedPath(manifestPath);
+      return false;
+   }
+
+   // read it's contents
+   std::string manifest;
+   Error error = core::readStringFromFile(manifestPath,
+                                          &manifest,
+                                          string_utils::LineEndingPosix);
+   if (error)
+   {
+      LOG_ERROR(error);
+      *pUserErrMsg = error.summary();
+      return false;
+   }
+
+   // parse the dcf file
+   error = core::text::parseDcfFile(manifest,
+                                    false,
+                                    boost::bind(readTutorialField,
+                                                 tutorialPath, _1, pTutorial),
+                                    pUserErrMsg);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return false;
+   }
+
+   return true;
+}
+
+void initializeTutorial(const FilePath& tutorialPath)
+{
+   std::string errMsg;
+   Tutorial tutorial;
+   if (!readTutorialManifest(tutorialPath, &tutorial, &errMsg))
+   {
+      module_context::consoleWriteError(errMsg + "\n");
+      return;
+   }
+
+   // if the slides path isn't the same as the current presentation
+   // state then re-initialize it
+   if (!presentation::state::isActive() ||
+       (presentation::state::filePath() != tutorial.slidesPath))
+   {
+      presentation::state::init(tutorial.slidesPath, tutorial.caption, true);
+   }
+   else
+   {
+      presentation::state::setCaption(tutorial.caption);
+   }
+
+   // install the tutorial
+   installTutorial(tutorialPath,
+                   tutorial,
+                   projects::projectContext().directory());
+}
+
+} // anonymous namespace
+
 Error initializeOverlay()
 {
+   // bail if there is no project
+   if (!projects::projectContext().hasProject())
+      return Success();
+
    // check for a tutorial tied to this project
-
-
+   std::string tutorial = projects::projectContext().config().tutorialPath;
+   if (!tutorial.empty())
+   {
+      FilePath tutorialPath = module_context::resolveAliasedPath(tutorial);
+      if (tutorialPath.exists())
+      {
+         initializeTutorial(tutorialPath);
+      }
+      else
+      {
+         module_context::consoleWriteError(
+           "Tutorial directory specified in project does not exist (" +
+           module_context::createAliasedPath(tutorialPath) + ")\n");
+      }
+   }
 
    return Success();
 }
