@@ -45,6 +45,7 @@
 #include <core/ProgramStatus.hpp>
 #include <core/system/System.hpp>
 #include <core/FileSerializer.hpp>
+#include <core/http/URL.hpp>
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
 #include <core/http/UriHandler.hpp>
@@ -77,6 +78,7 @@ extern "C" const char *locale2charset(const char *);
 #include <session/SessionUserSettings.hpp>
 #include <session/SessionSourceDatabase.hpp>
 #include <session/SessionPersistentState.hpp>
+#include <session/SessionContentUrls.hpp>
 
 #include "SessionAddins.hpp"
 
@@ -97,7 +99,6 @@ extern "C" const char *locale2charset(const char *);
 #include "modules/SessionFind.hpp"
 #include "modules/SessionWorkspace.hpp"
 #include "modules/SessionWorkbench.hpp"
-#include "modules/SessionData.hpp"
 #include "modules/SessionHelp.hpp"
 #include "modules/SessionPlots.hpp"
 #include "modules/SessionPath.hpp"
@@ -109,8 +110,9 @@ extern "C" const char *locale2charset(const char *);
 #include "modules/SessionHistory.hpp"
 #include "modules/SessionLimits.hpp"
 #include "modules/SessionLists.hpp"
-#include "modules/SessionContentUrls.hpp"
 #include "modules/build/SessionBuild.hpp"
+#include "modules/data/SessionData.hpp"
+#include "modules/environment/SessionEnvironment.hpp"
 #include "modules/presentation/SessionPresentation.hpp"
 
 #include "modules/SessionGit.hpp"
@@ -316,6 +318,51 @@ FilePath getInitialWorkingDirectory()
    }
 }
 
+std::string switchToProject(const http::Request& request)
+{
+   std::string referrer = request.headerValue("referer");
+   std::string baseURL, queryString;
+   http::URL(referrer).split(&baseURL, &queryString);
+   http::Fields fields;
+   http::util::parseQueryString(queryString, &fields);
+   std::string project = http::util::fieldValue(fields, "project");
+
+   if (!project.empty())
+   {
+      // resolve project
+      FilePath projectPath = module_context::resolveAliasedPath(project);
+      if ((projectPath.extensionLowerCase() != ".rproj") &&
+          projectPath.isDirectory())
+      {
+         FilePath discoveredPath = r_util::projectFromDirectory(projectPath);
+         if (!discoveredPath.empty())
+            projectPath = discoveredPath;
+      }
+      project = module_context::createAliasedPath(projectPath);
+
+      // check if we're already in this project
+      if (projects::projectContext().hasProject())
+      {
+         std::string currentProject = module_context::createAliasedPath(
+                                          projects::projectContext().file());
+         if (project != currentProject)
+            return project;
+         else
+            return std::string();
+      }
+      // no project active so need to switch
+      else
+      {
+         return project;
+      }
+   }
+   // no project in the query string
+   else
+   {
+      return std::string();
+   }
+}
+
 
 void handleClientInit(const boost::function<void()>& initFunction,
                       boost::shared_ptr<HttpConnection> ptrConnection)
@@ -491,6 +538,8 @@ void handleClientInit(const boost::function<void()>& initFunction,
 
    sessionInfo["presentation_state"] = modules::presentation::presentationStateAsJson();
 
+   sessionInfo["show_environment_tab"] = userSettings().showEnvironmentTab();
+
    sessionInfo["build_state"] = modules::build::buildStateAsJson();
    sessionInfo["devtools_installed"] = module_context::isPackageInstalled(
                                                                   "devtools");
@@ -514,6 +563,9 @@ void handleClientInit(const boost::function<void()>& initFunction,
    sessionInfo["allow_shell"] = options.allowShell();
    sessionInfo["allow_file_download"] = options.allowFileDownloads();
    sessionInfo["allow_remove_public_folder"] = options.allowRemovePublicFolder();
+
+   // check whether a switch project is required
+   sessionInfo["switch_to_project"] = switchToProject(ptrConnection->request());
 
    // send response  (we always set kEventsPending to false so that the client
    // won't poll for events until it is ready)
@@ -1395,6 +1447,9 @@ Error rInit(const r::session::RInitInfo& rInitInfo)
       // source database
       (source_database::initialize)
 
+      // content urls
+      (content_urls::initialize)
+
       // overlay R
       (bind(sourceModuleRFile, "SessionOverlay.R"))
    
@@ -1402,7 +1457,6 @@ Error rInit(const r::session::RInitInfo& rInitInfo)
       (modules::spelling::initialize)
       (modules::lists::initialize)
       (modules::path::initialize)
-      (modules::content_urls::initialize)
       (modules::limits::initialize)
       (modules::ask_pass::initialize)
       (modules::agreement::initialize)
@@ -1413,6 +1467,7 @@ Error rInit(const r::session::RInitInfo& rInitInfo)
 #endif
       (modules::files::initialize)
       (modules::find::initialize)
+      (modules::environment::initialize)
       (modules::workspace::initialize)
       (modules::workbench::initialize)
       (modules::data::initialize)

@@ -1,5 +1,5 @@
 /*
- * SessionData.hpp
+ * RObject.java
  *
  * Copyright (C) 2009-12 by RStudio, Inc.
  *
@@ -13,21 +13,26 @@
  *
  */
 
-#ifndef SESSION_DATA_HPP
-#define SESSION_DATA_HPP
+package org.rstudio.studio.client.workbench.views.environment.model;
 
-namespace core {
-   class Error;
-}
- 
-namespace session {
-namespace modules { 
-namespace data {
+import com.google.gwt.core.client.JavaScriptObject;
+
+public class RObject extends JavaScriptObject
+{
+   protected RObject()
+   {
+   }
    
-core::Error initialize();
-                       
-} // namespace data
-} // namespace modules
-} // namesapce session
+   public final native String getName() /*-{
+      return this.name;
+   }-*/;
 
-#endif // SESSION_DATA_HPP
+   public final native String getType() /*-{
+      return this.type;
+   }-*/;
+
+   public final native int getLength() /*-{
+      return this.len;
+   }-*/;
+}
+
