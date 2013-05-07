@@ -34,9 +34,11 @@ import org.rstudio.studio.client.workbench.views.presentation.model.Presentation
 import org.rstudio.studio.client.workbench.views.presentation.model.PresentationServerOperations;
 import org.rstudio.studio.client.workbench.views.presentation.model.PresentationState;
 
+import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.event.shared.GwtEvent;
 import com.google.gwt.http.client.URL;
+import com.google.gwt.user.client.Window;
 import com.google.inject.Inject;
 
 public class PresentationDispatcherPro extends PresentationDispatcher
@@ -104,6 +106,8 @@ public class PresentationDispatcherPro extends PresentationDispatcher
          performExecuteCommand(params);
       else if (cmdName.equals("pause"))
          performPauseCommand();
+      else if (cmdName.equals("tutorial"))
+         performTutorialCommand(params);
       else 
       {
          globalDisplay_.showErrorMessage(
@@ -194,6 +198,13 @@ public class PresentationDispatcherPro extends PresentationDispatcher
    private void performPauseCommand()
    {
       context_.pauseMedia();
+   }
+   
+   private void performTutorialCommand(String params)
+   {
+      String projectParam = URL.encodeQueryString(params);
+      String url = GWT.getHostPageBaseURL() + "?project=" + projectParam;
+      Window.Location.assign(url);
    }
    
    private void performConsoleInputCommand(String params)
