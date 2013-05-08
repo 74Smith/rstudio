@@ -64,10 +64,12 @@ ProcessMonitor& processMonitor()
 
 void ProcessMonitor::registerProcess(const FilePath& executablePath,
                                      const std::vector<std::string>& args,
+                                     const core::system::Options& environment,
                                      bool runAsRoot)
 {
    Process process(executablePath,
                    args,
+                   environment,
                    runAsRoot && core::system::realUserIsRoot());
 
    processes_.push_back(process);
@@ -130,6 +132,8 @@ void ProcessMonitor::launchProcess(Process process)
    process.setLaunchTime();
 
    core::system::ProcessOptions options;
+   if (!process.environment().empty())
+      options.environment = process.environment();
    options.onAfterFork = boost::bind(onAfterFork, process.runAsRoot());
 
    Error error = supervisor_.runProgram(

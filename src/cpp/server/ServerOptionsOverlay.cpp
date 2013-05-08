@@ -107,6 +107,10 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kServerNginxConfPathOption])
                              ->default_value("/var/lib/rstudio-server/conf"),
        "path to nginx config files")
+      (kServerNginxLdLibraryPathOption,
+       value<std::string>(&overlayOptions_[kServerNginxLdLibraryPathOption])
+                               ->default_value(""),
+       "ld library path for nginx executable")
 
       (kAdminEnabled,
        value<std::string>(&overlayOptions_[kAdminEnabled])

@@ -70,6 +70,7 @@ Error initialize()
       FilePath adminPath = getServerPathOption(kAdminPath);
       processMonitor().registerProcess(adminPath,
                                        std::vector<std::string>(),
+                                       core::system::Options(),
                                        false);
    }
    

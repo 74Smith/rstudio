@@ -19,6 +19,7 @@
 #include <core/text/TemplateFilter.hpp>
 
 #include <core/system/PosixSystem.hpp>
+#include <core/system/Environment.hpp>
 
 #include <server/ServerProcessMonitor.hpp>
 
@@ -179,10 +180,19 @@ Error initialize()
    }
 #endif
 
+   // check for ld-library-path
+   core::system::Options nginxOptions;
+   FilePath ldPath = getServerPathOption(kServerNginxLdLibraryPathOption);
+   if (!ldPath.empty())
+   {
+      nginxOptions.push_back(std::make_pair("LD_LIBRARY_PATH",
+                                            ldPath.absolutePath()));
+   }
 
    // register the nginx executable with the process monitor
    processMonitor().registerProcess(nginxPath,
                                     std::vector<std::string>(),
+                                    nginxOptions,
                                     true);
    
    return Success();

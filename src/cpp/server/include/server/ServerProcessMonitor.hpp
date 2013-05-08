@@ -43,6 +43,7 @@ public:
    // during server initialization
    void registerProcess(const core::FilePath& executablePath,
                         const std::vector<std::string>& args,
+                        const core::system::Options& environment,
                         bool runAsRoot);
 
    // run all of the processes, monitoring them for termination (and restarting
@@ -60,9 +61,11 @@ private:
    public:
       Process(const core::FilePath& executablePath,
               const std::vector<std::string>& args,
+              const core::system::Options& environment,
               bool runAsRoot)
          : executablePath_(executablePath),
            args_(args),
+           environment_(environment),
            runAsRoot_(runAsRoot),
            launchTime_(boost::posix_time::not_a_date_time),
            fastExitCount_(0)
@@ -71,6 +74,7 @@ private:
 
       core::FilePath executablePath() const { return executablePath_; }
       std::vector<std::string> args() const { return args_; }
+      core::system::Options environment() const { return environment_; }
       bool runAsRoot() const { return runAsRoot_; }
       int fastExitCount() const { return fastExitCount_; }
 
@@ -96,6 +100,7 @@ private:
    private:
       core::FilePath executablePath_;
       std::vector<std::string> args_;
+      core::system::Options environment_;
       bool runAsRoot_;
       boost::posix_time::ptime launchTime_;
       int fastExitCount_;
