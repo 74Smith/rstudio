@@ -60,6 +60,10 @@ else()
    set(OS_NGINX_CONFIG "")
 endif()
 
+# gcc hardening options
+set(CC_OPT "-Wformat -Wformat-security -Wp,-D_FORTIFY_SOURCE=2 -fstack-protector --param ssp-buffer-size=4 -pie -fPIE")
+set(LD_OPT "-Wl,-z,relro,-z,now")
+
 include(ExternalProject)
 set(NGINX_RELEASE nginx-1.2.8)
 ExternalProject_Add(
@@ -69,6 +73,8 @@ ExternalProject_Add(
    SOURCE_DIR build
    BUILD_IN_SOURCE 1
    CONFIGURE_COMMAND ./configure
+      --with-cc-opt=${CC_OPT}
+      --with-ld-opt=${LD_OPT}
       --sbin-path=${NGINX_NAME}
       --pid-path=${NGINX_PID_DIR}/${NGINX_NAME}.pid
       --lock-path=${NGINX_LOCK_DIR}/${NGINX_NAME}.lock
