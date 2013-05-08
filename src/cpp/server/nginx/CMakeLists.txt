@@ -61,7 +61,7 @@ else()
 endif()
 
 include(ExternalProject)
-set(NGINX_RELEASE nginx-1.4.0)
+set(NGINX_RELEASE nginx-1.2.8)
 ExternalProject_Add(
    ${NGINX_RELEASE}
    URL ${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/nginx/${NGINX_RELEASE}.tar.gz
@@ -80,7 +80,6 @@ ExternalProject_Add(
       --with-http_ssl_module
       --with-http_stub_status_module
       --with-http_realip_module
-      --with-http_spdy_module
       ${OS_NGINX_CONFIG}
       --without-http_auth_basic_module
       --without-http_autoindex_module

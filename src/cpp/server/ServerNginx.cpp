@@ -98,7 +98,13 @@ Error initialize()
    if (sslEnabled)
    {
       std::string ssl = "ssl";
-      bool spdyEnabled = getServerBoolOption(kSpdyEnabled);
+
+      // no spdy support until we update to 1.4+ (which is currently
+      // incompatible with nginx_lua, see:
+      // https://github.com/chaoslawful/lua-nginx-module/issues/173
+      // bool spdyEnabled = getServerBoolOption(kSpdyEnabled);
+      bool spdyEnabled = false;
+
       if (spdyEnabled)
          ssl += " spdy";
       vars["ssl"] = ssl;
