@@ -78,9 +78,8 @@ ExternalProject_Add(
       --http-client-body-temp-path=${NGINX_BODY_TEMP_DIR}
       --http-proxy-temp-path=${NGINX_PROXY_TEMP_DIR}
       --with-http_ssl_module
-      --with-http_stub_status_module
-      --with-http_realip_module
       ${OS_NGINX_CONFIG}
+      --without-http_ssi_module
       --without-http_auth_basic_module
       --without-http_autoindex_module
       --without-http_geo_module
