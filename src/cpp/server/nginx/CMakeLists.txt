@@ -66,8 +66,10 @@ include(ExternalProject)
 # luajit
 set(LUAJIT LuaJIT)
 set(LUAJIT_RELEASE ${LUAJIT}-2.0.1)
-set(LUAJIT_CC_OPT "-Wformat -Wformat-security -Wp,-D_FORTIFY_SOURCE=2 -fstack-protector --param ssp-buffer-size=4 -pic -fPIC")
-set(LUAJIT_LD_OPT "-Wl,-z,relro,-z,now")
+if(NOT APPLE)
+   set(LUAJIT_CC_OPT "-Wformat -Wformat-security -Wp,-D_FORTIFY_SOURCE=2 -fstack-protector --param ssp-buffer-size=4 -pic -fPIC")
+   set(LUAJIT_LD_OPT "-Wl,-z,relro,-z,now")
+endif()
 file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/${LUAJIT}")
 ExternalProject_Add(
    ${LUAJIT_RELEASE}
@@ -82,8 +84,10 @@ ExternalProject_Add(
 
 
 set(NGINX_RELEASE nginx-1.2.8)
-set(NGINX_CC_OPT "-Wformat -Wformat-security -Wp,-D_FORTIFY_SOURCE=2 -fstack-protector --param ssp-buffer-size=4 -pie -fPIE")
-set(NGINX_LD_OPT "-Wl,-z,relro,-z,now -Wl,-rpath,${CMAKE_INSTALL_PREFIX}/bin/luajit/lib")
+if(NOT APPLE)
+   set(NGINX_CC_OPT "-Wformat -Wformat-security -Wp,-D_FORTIFY_SOURCE=2 -fstack-protector --param ssp-buffer-size=4 -pie -fPIE")
+   set(NGINX_LD_OPT "-Wl,-z,relro,-z,now -Wl,-rpath,${CMAKE_INSTALL_PREFIX}/bin/luajit/lib")
+endif()
 ExternalProject_Add(
    ${NGINX_RELEASE}
    DEPENDS ${LUAJIT_RELEASE}
