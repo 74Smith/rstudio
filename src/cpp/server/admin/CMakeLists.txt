@@ -37,7 +37,6 @@ add_executable(rserver-admin ${ADMIN_SOURCE_FILES} ${ADMIN_HEADER_FILES})
 # set link dependencies
 target_link_libraries(rserver-admin
    rstudio-core
-   ${PAM_LIBRARIES}
 )
 
 # installation rules
