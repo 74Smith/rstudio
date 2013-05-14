@@ -21,6 +21,7 @@
 
 #include "ServerAdmin.hpp"
 #include "ServerNginx.hpp"
+#include "ServerSupervisor.hpp"
 
 #include "google_auth/ServerGoogleAuth.hpp"
 
@@ -35,6 +36,7 @@ Error initialize()
    exec.addFunctions()
       (server::admin::initialize)
       (server::nginx::initialize)
+      (server::supervisor::initialize)
       (server::google_auth::initialize);
    return exec.execute();
 }

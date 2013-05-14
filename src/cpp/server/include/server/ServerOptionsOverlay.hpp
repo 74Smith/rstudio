@@ -30,7 +30,9 @@
 #define kAdminRequiredGroup                  "admin-required-group"
 
 #define kAuthGoogleAccounts                  "auth-google-accounts"
+#define kAuthPamSessionsEnabled              "auth-pam-sessions-enabled"
 
+#define kSupervisorPath                      "supervisor-path"
 
 #define kSslEnabled                          "ssl-enabled"
 #define kSslCertificate                      "ssl-certificate"

@@ -7,6 +7,9 @@
  * 
  */
 
+#ifndef SERVER_NGINX_HPP
+#define SERVER_NGINX_HPP
+
 namespace core {
    class Error;
 }
@@ -18,4 +21,7 @@ core::Error initialize();
 
 } // namespace nginx
 } // namespace server
+
+#endif // SERVER_NGINX_HPP
+
 

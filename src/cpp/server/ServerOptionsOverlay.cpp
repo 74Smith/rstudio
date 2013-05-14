@@ -130,7 +130,15 @@ void Options::addOverlayOptions(
        (kAuthGoogleAccounts,
         value<std::string>(&overlayOptions_[kAuthGoogleAccounts])
                              ->default_value("0"),
-        "authenticate users with google accounts");
+        "authenticate users with google accounts")
+       (kAuthPamSessionsEnabled,
+        value<std::string>(&overlayOptions_[kAuthPamSessionsEnabled])
+                             ->default_value("0"),
+        "call the pam session api")
+       (kSupervisorPath,
+        value<std::string>(&overlayOptions_[kSupervisorPath])
+                                      ->default_value("bin/rserver-supervisor"),
+        "path to supervisor binary");
 
    pWWW->add_options()
         (kSslEnabled,
