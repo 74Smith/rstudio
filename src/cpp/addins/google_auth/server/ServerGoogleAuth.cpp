@@ -1190,8 +1190,7 @@ void opJsonResponse(boost::shared_ptr<core::http::AsyncConnection> pConnection)
 }
  
 
-void signOut(const std::string& username,
-             const core::http::Request& request, 
+void signOut(const core::http::Request& request,
              core::http::Response* pResponse)
 {
    // clear cookies
