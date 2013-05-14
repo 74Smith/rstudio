@@ -31,7 +31,6 @@ namespace core {
 }
 
 namespace server {
-namespace addins {
 namespace google_auth {
 namespace open_id {
 
@@ -110,7 +109,6 @@ core::Error initialize();
    
 } // namespace open_id
 } // namespace google_auth
-} // namespace addins
 } // namespace server
 
 #endif // SERVER_ADDINS_GOOGLE_AUTH_OPEN_ID_HPP

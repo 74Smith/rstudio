@@ -32,7 +32,6 @@
 using namespace core;
 
 namespace server {
-namespace addins {
 namespace google_auth {
 namespace open_id {
 
@@ -302,7 +301,6 @@ void extractKeyValueMessage(const std::string& message, http::Fields* pFields)
 
 } // namespace open_id
 } // namespace google_auth
-} // namespace addins
 } // namespace server
 
 

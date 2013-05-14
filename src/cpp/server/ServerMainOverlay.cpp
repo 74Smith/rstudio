@@ -22,6 +22,8 @@
 #include "ServerAdmin.hpp"
 #include "ServerNginx.hpp"
 
+#include "google_auth/ServerGoogleAuth.hpp"
+
 using namespace core ;
 
 namespace server {
@@ -32,7 +34,8 @@ Error initialize()
    ExecBlock exec;
    exec.addFunctions()
       (server::admin::initialize)
-      (server::nginx::initialize);
+      (server::nginx::initialize)
+      (server::google_auth::initialize);
    return exec.execute();
 }
 

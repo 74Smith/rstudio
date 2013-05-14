@@ -26,7 +26,6 @@
 using namespace core;
 
 namespace server {
-namespace addins {
 namespace google_auth {
 namespace open_id {
    
@@ -686,7 +685,6 @@ Error initialize()
 
 } // namespace open_id
 } // namespace google_auth
-} // namespace addins
 } // namespace server
 
 

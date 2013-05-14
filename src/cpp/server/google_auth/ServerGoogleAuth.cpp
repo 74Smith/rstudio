@@ -66,6 +66,8 @@
 // about the claimed identifier
 
 
+#include "ServerGoogleAuth.hpp"
+
 #include <string>
 
 #include <boost/function.hpp>
@@ -96,7 +98,6 @@
 using namespace core ;
 
 namespace server {
-namespace addins {
 namespace google_auth {
 
 // Cookie manipulation
@@ -1022,7 +1023,7 @@ void signIn(const core::http::Request& request,
    // get the path to the login file
    Options& options = server::options();
    FilePath wwwPath(options.wwwLocalPath());
-   FilePath signInFilePath = wwwPath.complete("templates/addins/google-sign-in.htm");
+   FilePath signInFilePath = wwwPath.complete("templates/google-sign-in.htm");
    
    // setup template variables 
    std::string error = request.queryParamValue(kErrorParam);
@@ -1256,5 +1257,4 @@ Error initialize()
 }
 
 } // namespace google_auth
-} // namespace addins
 } // namespace server

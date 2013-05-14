@@ -15,7 +15,6 @@
 using namespace core;
 
 namespace server {
-namespace addins {
 namespace google_auth {
 namespace open_id {
 
@@ -111,6 +110,5 @@ Error invalidServiceRequestError(const std::string errorCause,
 
 } // namespace open_id
 } // namespace google_auth
-} // namespace addins
 } // namespace server
 

@@ -46,6 +46,11 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerAdmin.cpp
    ServerNginx.cpp
    ServerProcessMonitor.cpp
+   google_auth/ServerGoogleAuth.cpp
+   google_auth/open_id/OpenId.cpp
+   google_auth/open_id/OpenIdErrorCategory.cpp
+   google_auth/open_id/OpenIdNonces.cpp
+   google_auth/open_id/OpenIdUtil.cpp
 )
 
 # define core include dirs

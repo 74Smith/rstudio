@@ -25,7 +25,6 @@
 using namespace core;
 
 namespace server {
-namespace addins {
 namespace google_auth {
 namespace open_id {
    
@@ -214,7 +213,6 @@ bool checkNonce(const std::string& scope, const std::string& value)
 
 } // namespace open_id
 } // namespace google_auth
-} // namespace addins
 } // namespace server
 
 

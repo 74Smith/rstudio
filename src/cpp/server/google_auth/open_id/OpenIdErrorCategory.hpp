@@ -13,7 +13,6 @@
 #include <boost/system/error_code.hpp>
 
 namespace server {
-namespace addins {
 namespace google_auth {
 namespace open_id {
 namespace errc {
@@ -33,14 +32,13 @@ enum errc_t
 } // namespace errc
 } // namespace open_id
 } // namespace google_auth
-} // namespace addins
 } // namespace server
 
 
 namespace boost {
 namespace system {
 template <>
-struct is_error_code_enum<server::addins::google_auth::open_id::errc::errc_t>
+struct is_error_code_enum<server::google_auth::open_id::errc::errc_t>
  { static const bool value = true; };
 } // namespace system
 } // namespace boost
@@ -57,7 +55,6 @@ namespace core {
 }
 
 namespace server {
-namespace addins {
 namespace google_auth {
 namespace open_id {
 
@@ -88,7 +85,6 @@ core::Error invalidServiceRequestError(const std::string errorCause,
    
 } // namespace open_id
 } // namespace google_auth
-} // namespace addins
 } // namespace server
 
 

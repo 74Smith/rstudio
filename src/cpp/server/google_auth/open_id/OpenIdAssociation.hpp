@@ -19,7 +19,6 @@
 // defend std::string against ref-counting
 
 namespace server {
-namespace addins {
 namespace google_auth {
 namespace open_id {
   
@@ -102,7 +101,6 @@ private:
 
 } // namespace open_id
 } // namespace google_auth
-} // namespace addins
 } // namespace server
 
 #endif // SERVER_ADDINS_GOOGLE_AUTH_OPEN_ID_ASSOCIATION_HPP
