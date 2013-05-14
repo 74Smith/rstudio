@@ -148,13 +148,16 @@ void Options::addOverlayOptions(
           value<std::string>(&overlayOptions_[kSslRedirectHttp])
                              ->default_value("0"),
           "redirect http requests to https")
+         /*
          (kSpdyEnabled,
           value<std::string>(&overlayOptions_[kSpdyEnabled])->default_value("0"),
           "enable spdy")
          (kSpdyHeadersComp,
           value<std::string>(&overlayOptions_[kSpdyHeadersComp])
                                               ->default_value("0"),
-          "spdy header compression level (0-9)");
+          "spdy header compression level (0-9)")
+         */
+         ;
 
 
 }
@@ -172,6 +175,7 @@ bool Options::validateOverlayOptions(std::string* pErrMsg)
          return false;
    }
 
+   /*
    if (getServerBoolOption(kSpdyEnabled))
    {
       if (!sslEnabled)
@@ -189,6 +193,7 @@ bool Options::validateOverlayOptions(std::string* pErrMsg)
                  " (must be between 0 and 9)";
       return false;
    }
+   */
 
 
    return true;
