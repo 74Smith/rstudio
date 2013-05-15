@@ -97,7 +97,10 @@ Error initialize()
       FilePath supervisorPath = getServerPathOption(kSupervisorPath);
       std::vector<std::string> args;
       if (!server::options().serverUser().empty())
+      {
+         args.push_back("--run-as-user");
          args.push_back(server::options().serverUser());
+      }
       processMonitor().registerProcess(supervisorPath,
                                        args,
                                        core::system::Options(),
