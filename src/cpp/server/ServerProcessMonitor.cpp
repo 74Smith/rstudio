@@ -155,12 +155,9 @@ void ProcessMonitor::launchProcess(Process proc)
 
 
 // process stderr handler
-void ProcessMonitor::onProcessStderr(Process process,
-                                     const std::string& output)
+void ProcessMonitor::onProcessStderr(Process, const std::string& output)
 {
-   std::ostringstream ostr;
-   ostr << process.executablePath() << ": " << output << std::endl;
-   LOG_WARNING_MESSAGE(ostr.str());
+   std::cerr << output;
 }
 
 // process exit handler (relaunches the process)
