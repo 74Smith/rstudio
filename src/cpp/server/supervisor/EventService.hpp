@@ -38,7 +38,7 @@ public:
       : ioService_(),
         stdInput_(ioService_, ::dup(STDIN_FILENO)),
         stdInputHandler_(stdInputHandler),
-        signalSet_(ioService_, SIGINT),
+        signalSet_(ioService_, SIGCHLD),
         sigChildHandler_(sigChildHandler)
    {
       waitForStdInput();

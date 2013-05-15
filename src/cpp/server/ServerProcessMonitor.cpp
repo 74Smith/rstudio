@@ -62,15 +62,18 @@ ProcessMonitor& processMonitor()
    return instance;
 }
 
-void ProcessMonitor::registerProcess(const FilePath& executablePath,
-                                     const std::vector<std::string>& args,
-                                     const core::system::Options& environment,
-                                     bool runAsRoot)
+void ProcessMonitor::registerProcess(
+      const FilePath& executablePath,
+      const std::vector<std::string>& args,
+      const core::system::Options& environment,
+      bool runAsRoot,
+      const boost::function<bool(core::system::ProcessOperations&)>& onContinue)
 {
    Process process(executablePath,
                    args,
                    environment,
-                   runAsRoot && core::system::realUserIsRoot());
+                   runAsRoot && core::system::realUserIsRoot(),
+                   onContinue);
 
    processes_.push_back(process);
 }
@@ -127,30 +130,41 @@ void ProcessMonitor::monitorMain()
 }
 
 // launch a process
-void ProcessMonitor::launchProcess(Process process)
+void ProcessMonitor::launchProcess(Process proc)
 {
-   process.setLaunchTime();
+   proc.setLaunchTime();
 
    core::system::ProcessOptions options;
-   if (!process.environment().empty())
-      options.environment = process.environment();
-   options.onAfterFork = boost::bind(onAfterFork, process.runAsRoot());
+   if (!proc.environment().empty())
+      options.environment = proc.environment();
+   options.onAfterFork = boost::bind(onAfterFork, proc.runAsRoot());
 
+   core::system::ProcessCallbacks cb;
+   cb.onContinue = proc.onContinue();
+   cb.onStderr = boost::bind(&ProcessMonitor::onProcessStderr, this, proc, _2);
+   cb.onExit = boost::bind(&ProcessMonitor::onProcessExit, this, proc, _1);
    Error error = supervisor_.runProgram(
-            process.executablePath().absolutePath(),
-            process.args(),
-            std::string(),
+            proc.executablePath().absolutePath(),
+            proc.args(),
             options,
-            boost::bind(&ProcessMonitor::onProcessExit, this, process, _1));
+            cb);
 
    if (error)
       LOG_ERROR(error);
 }
 
 
+// process stderr handler
+void ProcessMonitor::onProcessStderr(Process process,
+                                     const std::string& output)
+{
+   std::ostringstream ostr;
+   ostr << process.executablePath() << ": " << output << std::endl;
+   LOG_WARNING_MESSAGE(ostr.str());
+}
+
 // process exit handler (relaunches the process)
-void ProcessMonitor::onProcessExit(Process process,
-                                   const core::system::ProcessResult& result)
+void ProcessMonitor::onProcessExit(Process process, int exitStatus)
 {
    // don't relaunch if we are terminating
    if (terminating_)
@@ -159,7 +173,7 @@ void ProcessMonitor::onProcessExit(Process process,
    // log a warning
    std::ostringstream ostr;
    ostr << "Process " << process.executablePath() << " terminated unexpectedly "
-           "(status " << result.exitStatus << ", " << result.stdErr << ")" <<
+           "(status " << exitStatus << ")" <<
            std::endl;
    LOG_WARNING_MESSAGE(ostr.str());
 

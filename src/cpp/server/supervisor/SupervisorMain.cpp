@@ -21,24 +21,68 @@
 #include <core/Log.hpp>
 
 #include <core/system/System.hpp>
+#include <core/system/PosixChildProcessTracker.hpp>
+
+#include <core/r_util/RSessionLaunchProfile.hpp>
 
 #include "EventService.hpp"
+
+// TODO: main process needs to tell us what user to run as
+
 
 using namespace core;
 using namespace supervisor;
 
 namespace {
 
+// use a child process tracker for reaping sessions
+core::system::ChildProcessTracker& childProcessTracker()
+{
+   static core::system::ChildProcessTracker instance;
+   return instance;
+}
+
 void handleStdInput(const std::string& input)
 {
+   // parse to json object
+   json::Value inputJsonValue;
+   if (!json::parse(input, &inputJsonValue))
+   {
+      LOG_ERROR_MESSAGE("Unable to parse input: " + input);
+      return;
+   }
+   if (inputJsonValue.type() != json::ObjectType)
+   {
+      LOG_ERROR_MESSAGE("Input json was not a json object: " + input);
+      return;
+   }
 
+   // convert json to launch profile
+   json::Object inputJson = inputJsonValue.get_obj();
+   r_util::SessionLaunchProfile profile =
+                     r_util::sessionLaunchProfileFromJson(inputJson);
+
+
+   // launch the process
+   PidType pid = -1;
+   Error error = core::system::launchChildProcess(profile.executablePath,
+                                                  profile.runAsUser,
+                                                  profile.config,
+                                                  &pid);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   // track the pid
+   childProcessTracker().addProcess(pid);
 }
 
 void handleSigChild()
 {
-
+   childProcessTracker().notifySIGCHILD();
 }
-
 
 } // anonymous namespace
 
@@ -55,11 +99,11 @@ int main(int argc, char * const argv[])
       if (error)
          LOG_ERROR(error);
 
+      // run event service
       supervisor::EventService eventService(handleStdInput, handleSigChild);
       error = eventService.run();
       if (error)
          return core::system::exitFailure(error, ERROR_LOCATION);
-
 
       return EXIT_SUCCESS;
    }

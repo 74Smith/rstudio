@@ -9,10 +9,17 @@
 
 #include "ServerSupervisor.hpp"
 
+#include <queue>
+
+#include <core/Thread.hpp>
+
+#include <core/r_util/RSessionLaunchProfile.hpp>
+
 #include <server/ServerProcessMonitor.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 
 #include "ServerSessionProxy.hpp"
+#include "ServerSessionManager.hpp"
 
 using namespace core;
 
@@ -20,6 +27,46 @@ namespace server {
 namespace supervisor {
 
 namespace {
+
+class SupervisorInputQueue : boost::noncopyable
+{
+private:
+   SupervisorInputQueue() {}
+   friend SupervisorInputQueue& supervisorInputQueue();
+
+public:
+
+   Error enqueSessionLaunch(const r_util::SessionLaunchProfile& profile)
+   {
+      // write the profile as json
+      json::Object profileJson = r_util::sessionLaunchProfileToJson(profile);
+      std::ostringstream ostr;
+      json::write(profileJson, ostr);
+
+      // add to queue
+      inputQueue_.enque(ostr.str());
+
+      return Success();
+   }
+
+   bool onSupervisorRunning(core::system::ProcessOperations& process)
+   {
+      std::string input;
+      while (inputQueue_.deque(&input))
+         process.writeToStdin(input + "\n", false);
+
+      return true;
+   }
+
+private:
+   core::thread::ThreadsafeQueue<std::string> inputQueue_;
+};
+
+SupervisorInputQueue& supervisorInputQueue()
+{
+   static SupervisorInputQueue instance;
+   return instance;
+}
 
 
 
@@ -36,17 +83,23 @@ Error initialize()
       // will replay it into the pam auth pipeline
       session_proxy::setSessionLaunchRequiresAuth(true);
 
-      // install a custom handler
+      // install a custom handler for process launching
+      sessionManager().setSessionLaunchFunction(
+               boost::bind(&SupervisorInputQueue::enqueSessionLaunch,
+                           &supervisorInputQueue(), _1));
 
+      // callback during running for enquing input
+      boost::function<bool(core::system::ProcessOperations& process)> onContinue
+            = boost::bind(&SupervisorInputQueue::onSupervisorRunning,
+                          &supervisorInputQueue(), _1);
 
       // register the supervisor executable with the process monitor
       FilePath supervisorPath = getServerPathOption(kSupervisorPath);
       processMonitor().registerProcess(supervisorPath,
                                        std::vector<std::string>(),
                                        core::system::Options(),
-                                       true);
-
-
+                                       true,
+                                       onContinue);
    }
 
    return Success();

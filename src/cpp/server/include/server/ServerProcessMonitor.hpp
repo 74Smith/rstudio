@@ -41,10 +41,13 @@ public:
 
    // register a process to be run by the monitor -- must be done
    // during server initialization
-   void registerProcess(const core::FilePath& executablePath,
-                        const std::vector<std::string>& args,
-                        const core::system::Options& environment,
-                        bool runAsRoot);
+   void registerProcess(
+     const core::FilePath& executablePath,
+     const std::vector<std::string>& args,
+     const core::system::Options& environment,
+     bool runAsRoot,
+     const boost::function<bool(core::system::ProcessOperations&)>& onContinue =
+         boost::function<bool(core::system::ProcessOperations&)>());
 
    // run all of the processes, monitoring them for termination (and restarting
    // them if they are terminated). this function is run immediately prior
@@ -62,11 +65,14 @@ private:
       Process(const core::FilePath& executablePath,
               const std::vector<std::string>& args,
               const core::system::Options& environment,
-              bool runAsRoot)
+              bool runAsRoot,
+              boost::function<bool(core::system::ProcessOperations&)> onContinue
+             )
          : executablePath_(executablePath),
            args_(args),
            environment_(environment),
            runAsRoot_(runAsRoot),
+           onContinue_(onContinue),
            launchTime_(boost::posix_time::not_a_date_time),
            fastExitCount_(0)
       {
@@ -76,6 +82,10 @@ private:
       std::vector<std::string> args() const { return args_; }
       core::system::Options environment() const { return environment_; }
       bool runAsRoot() const { return runAsRoot_; }
+      boost::function<bool(core::system::ProcessOperations&)> onContinue() const
+      {
+         return onContinue_;
+      }
       int fastExitCount() const { return fastExitCount_; }
 
       void setLaunchTime()
@@ -102,6 +112,7 @@ private:
       std::vector<std::string> args_;
       core::system::Options environment_;
       bool runAsRoot_;
+      boost::function<bool(core::system::ProcessOperations&)> onContinue_;
       boost::posix_time::ptime launchTime_;
       int fastExitCount_;
    };
@@ -109,9 +120,9 @@ private:
    // helper to launch a process
    void launchProcess(Process process);
 
-   // handler for process exit
-   void onProcessExit(Process process,
-                      const core::system::ProcessResult& result);
+   // handler for process
+   void onProcessStderr(Process process, const std::string& output);
+   void onProcessExit(Process process, int exitStatus);
 
    // thread main for running and monitoring processes
    void monitorMain();
