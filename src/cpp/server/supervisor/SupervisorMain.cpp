@@ -59,14 +59,8 @@ void executePrivileged(boost::function<void()> func)
    }
 }
 
-// use a child process tracker for reaping sessions
-core::system::ChildProcessTracker& childProcessTracker()
-{
-   static core::system::ChildProcessTracker instance;
-   return instance;
-}
-
-void handleStdInput(const std::string& input)
+void handleStdInput(const std::string& input,
+                    core::system::ChildProcessTracker* pChildTracker)
 {
    // parse to json object
    json::Value inputJsonValue;
@@ -111,16 +105,8 @@ void handleStdInput(const std::string& input)
 
    // call PAMSession close (assuming priv) when the process dies
    boost::function<void()> closePAM = boost::bind(&PAMSession::close, pPAM);
-   childProcessTracker().addProcess(pid, boost::bind(executePrivileged,
-                                                       closePAM));
+   pChildTracker->addProcess(pid, boost::bind(executePrivileged, closePAM));
 }
-
-void handleSigChild()
-{
-   childProcessTracker().notifySIGCHILD();
-}
-
-
 
 } // anonymous namespace
 
@@ -152,8 +138,14 @@ int main(int argc, char * const argv[])
             return core::system::exitFailure(error, ERROR_LOCATION);
       }
 
+      // create a child process tracker
+      using namespace core::system;
+      ChildProcessTracker childTracker;
+
       // run event service
-      supervisor::EventService eventService(handleStdInput, handleSigChild);
+      supervisor::EventService eventService(
+          boost::bind(handleStdInput, _1,  &childTracker),
+          boost::bind(&ChildProcessTracker::notifySIGCHILD, &childTracker));
       error = eventService.run();
       if (error)
          return core::system::exitFailure(error, ERROR_LOCATION);
