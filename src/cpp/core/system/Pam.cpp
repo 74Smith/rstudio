@@ -200,7 +200,7 @@ void PAM::close()
 {
    if (pamh_)
    {
-      ::pam_end(pamh_, status_ | (defaultFlags_ & PAM_SILENT));
+      ::pam_end(pamh_, status_);
       pamh_ = NULL;
    }
 }

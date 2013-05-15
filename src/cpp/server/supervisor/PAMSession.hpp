@@ -12,6 +12,23 @@
 
 #include <core/system/Pam.hpp>
 
+// see: http://www.freebsd.org/doc/en/articles/pam/pam-sample-appl.html
+
+// should we map the PAM user and export the PAM environment (as
+// the example above does)
+
+// should we provide an easy path for using PAM sessions even when
+// we aren't autenticating with PAM?
+
+// should we provide to ALWAYS call the supervisor in pro mode
+// (for testing). this would require the sufficient rootok setting
+// but we should be able to sniff for that
+
+// do we need a way to surface PAM error messages into the web ui
+// (i.e. for pam_acct_mgmt)
+
+// investigate all of the PAM apis more deeply
+
 namespace supervisor {
 
 class PAMSession : public core::system::PAM
@@ -22,19 +39,44 @@ public:
    {
    }
 
-   virtual int login(const std::string &username, const std::string &password)
+   virtual int login(const std::string& username, const std::string& password)
    {
       // call base
       int status = PAM::login(username, password);
       if (status != PAM_SUCCESS)
          return status;
 
+      // set credentials
+      status_ = ::pam_setcred(pamh_, PAM_ESTABLISH_CRED | defaultFlags_);
+      if (status_ != PAM_SUCCESS)
+      {
+         LOG_ERROR_MESSAGE("pam_setcred failed: " + lastError().second);
+         return status_;
+      }
+
+      // open session
+      status_ = ::pam_open_session(pamh_, defaultFlags_);
+      if (status_ != PAM_SUCCESS)
+      {
+         LOG_ERROR_MESSAGE("pam_open_session failed: " + lastError().second);
+         return status_;
+      }
 
       return PAM_SUCCESS;
    }
 
    virtual void close()
    {
+      // close the session
+      status_ = ::pam_close_session(pamh_, defaultFlags_);
+      if (status_ != PAM_SUCCESS)
+         LOG_ERROR_MESSAGE("pam_close_session failed: " + lastError().second);
+
+      // delete the credentials
+      status_ = ::pam_setcred(pamh_, PAM_DELETE_CRED | defaultFlags_);
+      if (status_ != PAM_SUCCESS)
+         LOG_ERROR_MESSAGE("pam_setcred failed: " + lastError().second);
+
       // call base
       PAM::close();
    }
