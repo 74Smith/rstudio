@@ -7,6 +7,10 @@
  * 
  */
 
+
+#ifndef SERVER_ADMIN_HPP
+#define SERVER_ADMIN_HPP
+
 namespace core {
    class Error;
 }
@@ -18,4 +22,6 @@ core::Error initialize();
 
 } // namespace admin
 } // namespace server
+
+#endif // SERVER_ADMIN_HPP
 
