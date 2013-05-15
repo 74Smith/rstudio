@@ -19,13 +19,25 @@
 
 #include <core/Error.hpp>
 #include <core/Log.hpp>
-#include <core/BoostThread.hpp>
 
 #include <core/system/System.hpp>
 
-using namespace core ;
+#include "EventService.hpp"
+
+using namespace core;
+using namespace supervisor;
 
 namespace {
+
+void handleStdInput(const std::string& input)
+{
+
+}
+
+void handleSigChild()
+{
+
+}
 
 
 } // anonymous namespace
@@ -43,8 +55,10 @@ int main(int argc, char * const argv[])
       if (error)
          LOG_ERROR(error);
 
-      while(true)
-         boost::this_thread::sleep(boost::posix_time::milliseconds(100));
+      supervisor::EventService eventService(handleStdInput, handleSigChild);
+      error = eventService.run();
+      if (error)
+         return core::system::exitFailure(error, ERROR_LOCATION);
 
 
       return EXIT_SUCCESS;
