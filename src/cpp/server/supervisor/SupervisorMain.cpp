@@ -17,6 +17,8 @@
 #include <iostream>
 #include <stdio.h>
 
+#include <boost/make_shared.hpp>
+
 #include <core/Error.hpp>
 #include <core/Log.hpp>
 #include <core/ProgramStatus.hpp>
@@ -27,12 +29,35 @@
 #include <core/r_util/RSessionLaunchProfile.hpp>
 
 #include "EventService.hpp"
+#include "PAMSession.hpp"
 #include "SupervisorOptions.hpp"
 
 using namespace core;
 using namespace supervisor;
 
 namespace {
+
+// utility to execute a priviliged operation
+void executePrivileged(boost::function<void()> func)
+{
+   std::string runAsUser = supervisor::options().runAsUser();
+   if (core::system::realUserIsRoot() && !runAsUser.empty())
+   {
+      Error error = core::system::restorePriv();
+      if (error)
+         LOG_ERROR(error);
+
+      func();
+
+      error = core::system::temporarilyDropPriv(runAsUser);
+      if (error)
+         LOG_ERROR(error);
+   }
+   else
+   {
+      func();
+   }
+}
 
 // use a child process tracker for reaping sessions
 core::system::ChildProcessTracker& childProcessTracker()
@@ -62,6 +87,16 @@ void handleStdInput(const std::string& input)
                      r_util::sessionLaunchProfileFromJson(inputJson);
 
 
+   // initiate a PAM session -- create as shared_ptr so that we
+   // can bind it into the child process exit handler
+   boost::shared_ptr<PAMSession> pPAM = boost::make_shared<PAMSession>(false);
+
+   // login (assume priv first)
+   executePrivileged(boost::bind(&PAMSession::login, pPAM,
+                                 profile.username, profile.password));
+   if (pPAM->status() != PAM_SUCCESS)
+      return;
+
    // launch the process
    PidType pid = -1;
    Error error = core::system::launchChildProcess(profile.executablePath,
@@ -74,14 +109,18 @@ void handleStdInput(const std::string& input)
       return;
    }
 
-   // track the pid
-   childProcessTracker().addProcess(pid);
+   // call PAMSession close (assuming priv) when the process dies
+   boost::function<void()> closePAM = boost::bind(&PAMSession::close, pPAM);
+   childProcessTracker().addProcess(pid, boost::bind(executePrivileged,
+                                                       closePAM));
 }
 
 void handleSigChild()
 {
    childProcessTracker().notifySIGCHILD();
 }
+
+
 
 } // anonymous namespace
 

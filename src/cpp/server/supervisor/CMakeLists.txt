@@ -18,6 +18,9 @@ project (SUPERVISOR)
 # include files
 file(GLOB_RECURSE SUPERVISOR_HEADER_FILES "*.h*")
 
+# find PAM
+find_package(PAM REQUIRED)
+
 # source files
 set(SUPERVISOR_SOURCE_FILES
    SupervisorMain.cpp
@@ -28,6 +31,7 @@ set(SUPERVISOR_SOURCE_FILES
 include_directories(
    ${Boost_INCLUDE_DIRS}
    ${CORE_SOURCE_DIR}/include
+   ${PAM_INCLUDE_DIR}
 )
 
 
@@ -38,6 +42,7 @@ add_executable(rserver-supervisor
 # set link dependencies
 target_link_libraries(rserver-supervisor
    rstudio-core
+   ${PAM_LIBRARIES}
 )
 
 # installation rules
