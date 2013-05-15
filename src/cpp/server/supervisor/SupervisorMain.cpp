@@ -99,6 +99,15 @@ int main(int argc, char * const argv[])
       if (error)
          LOG_ERROR(error);
 
+      // drop priv if requested
+      if (core::system::realUserIsRoot() && (argc > 1))
+      {
+         std::string runAsUser(argv[1]);
+         Error error = core::system::temporarilyDropPriv(runAsUser);
+         if (error)
+            return core::system::exitFailure(error, ERROR_LOCATION);
+      }
+
       // run event service
       supervisor::EventService eventService(handleStdInput, handleSigChild);
       error = eventService.run();

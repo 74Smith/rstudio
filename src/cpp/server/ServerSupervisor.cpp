@@ -95,8 +95,11 @@ Error initialize()
 
       // register the supervisor executable with the process monitor
       FilePath supervisorPath = getServerPathOption(kSupervisorPath);
+      std::vector<std::string> args;
+      if (!server::options().serverUser().empty())
+         args.push_back(server::options().serverUser());
       processMonitor().registerProcess(supervisorPath,
-                                       std::vector<std::string>(),
+                                       args,
                                        core::system::Options(),
                                        true,
                                        onContinue);
