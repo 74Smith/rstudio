@@ -21,6 +21,7 @@ file(GLOB_RECURSE SUPERVISOR_HEADER_FILES "*.h*")
 # source files
 set(SUPERVISOR_SOURCE_FILES
    SupervisorMain.cpp
+   SupervisorOptions.cpp
 )
 
 # set include directories

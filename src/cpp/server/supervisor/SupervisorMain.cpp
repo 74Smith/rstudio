@@ -19,6 +19,7 @@
 
 #include <core/Error.hpp>
 #include <core/Log.hpp>
+#include <core/ProgramStatus.hpp>
 
 #include <core/system/System.hpp>
 #include <core/system/PosixChildProcessTracker.hpp>
@@ -26,9 +27,7 @@
 #include <core/r_util/RSessionLaunchProfile.hpp>
 
 #include "EventService.hpp"
-
-// TODO: main process needs to tell us what user to run as
-
+#include "SupervisorOptions.hpp"
 
 using namespace core;
 using namespace supervisor;
@@ -99,11 +98,17 @@ int main(int argc, char * const argv[])
       if (error)
          LOG_ERROR(error);
 
+      // read options
+      Options& options = supervisor::options();
+      ProgramStatus status = options.read(argc, argv);
+      if ( status.exit() )
+         return status.exitCode() ;
+
       // drop priv if requested
-      if (core::system::realUserIsRoot() && (argc > 1))
+      if (core::system::realUserIsRoot() && !options.runAsUser().empty())
       {
          std::string runAsUser(argv[1]);
-         Error error = core::system::temporarilyDropPriv(runAsUser);
+         Error error = core::system::temporarilyDropPriv(options.runAsUser());
          if (error)
             return core::system::exitFailure(error, ERROR_LOCATION);
       }
