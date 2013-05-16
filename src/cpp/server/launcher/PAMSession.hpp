@@ -16,9 +16,7 @@
 // validate the custom profile and pam_rootok
 // validate running as root to invoke the launcher
 
-// include rstudio-launcher default config files in extras
-
-// are username and runAsUser ever different?
+// test on redhat with enclosure of rstudio profile
 
 // see: http://www.freebsd.org/doc/en/articles/pam/pam-sample-appl.html
 // should we map the PAM user and export the PAM environment (as
@@ -26,6 +24,7 @@
 
 // should we try to get SIGTERM on stop so we can explicitly close
 // PAM sessions (note this could interfere with timely shutdowns)
+// -- perhaps change restart so it forces a shutdown?
 
 
 namespace launcher {

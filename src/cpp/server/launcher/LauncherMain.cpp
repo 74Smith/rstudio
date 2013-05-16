@@ -88,7 +88,7 @@ void handleStdInput(const std::string& input,
    // launch the process
    PidType pid = -1;
    Error error = core::system::launchChildProcess(profile.executablePath,
-                                                  profile.runAsUser,
+                                                  profile.username,
                                                   profile.config,
                                                   &pid);
    if (error)
