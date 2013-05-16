@@ -13,10 +13,9 @@
 #include <core/system/Pam.hpp>
 
 
-// validate the custom profile and pam_rootok
-// validate running as root to invoke the launcher
-
 // test on redhat with enclosure of rstudio profile
+
+// test installed version w/ apparmor
 
 // see: http://www.freebsd.org/doc/en/articles/pam/pam-sample-appl.html
 // should we map the PAM user and export the PAM environment (as

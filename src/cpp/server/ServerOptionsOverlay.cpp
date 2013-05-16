@@ -15,10 +15,12 @@
 
 #include <iostream>
 
+#include <boost/regex.hpp>
 #include <boost/algorithm/string/trim.hpp>
 
 #include <core/FilePath.hpp>
 #include <core/SafeConvert.hpp>
+#include <core/FileSerializer.hpp>
 
 #include <core/system/System.hpp>
 
@@ -203,6 +205,39 @@ bool Options::validateOverlayOptions(std::string* pErrMsg)
    }
    */
 
+   bool usePamSessions = getServerBoolOption(kAuthPamSessionsEnabled);
+   if (usePamSessions)
+   {
+      // ensure that the rstudio-launch pam profile exists
+      FilePath pamConfigPath("/etc/pam.d/rstudio-launcher");
+      if (!pamConfigPath.exists())
+      {
+         *pErrMsg = "When specifying " + std::string(kAuthPamSessionsEnabled) +
+                    " you must also provide a PAM profile for the rstudio"
+                    " session launcher at " + pamConfigPath.absolutePath();
+         return false;
+      }
+
+      // ensure that it contains auth sufficient pam_rootok.so
+      std::string contents;
+      Error error = core::readStringFromFile(pamConfigPath, &contents);
+      if (!error)
+      {
+         boost::regex re("^\\s*auth\\s+sufficient\\s+pam_rootok\\.so");
+         if (!boost::regex_search(contents, re))
+         {
+            *pErrMsg = pamConfigPath.absolutePath() + " must contain an "
+                  "auth directive that allows root to authenticate users "
+                  "without a password, for example: '"
+                  "auth   sufficient    pam_rootok.so'";
+            return false;
+         }
+      }
+      else
+      {
+         LOG_ERROR(error);
+      }
+   }
 
    return true;
 }
