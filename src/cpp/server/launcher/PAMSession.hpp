@@ -16,10 +16,6 @@
 
 // test on redhat with enclosure of rstudio profile
 
-// see: http://www.freebsd.org/doc/en/articles/pam/pam-sample-appl.html
-// should we map the PAM user and export the PAM environment (as
-// the example above does)
-
 // should we try to get SIGTERM on stop so we can explicitly close
 // PAM sessions (note this could interfere with timely shutdowns)
 // -- perhaps change restart so it forces a shutdown?
@@ -37,6 +33,9 @@ public:
 
    virtual int login(const std::string& username, const std::string& password)
    {
+      // defualt value for user
+      user_ = username;
+
       // call base
       int status = PAM::login(username, password);
       if (status != PAM_SUCCESS)
@@ -58,6 +57,17 @@ public:
          return status_;
       }
 
+      // get mapped user name;
+      char* pUser = NULL;
+      status_ = ::pam_get_item(pamh_, PAM_USER, (const void **)&pUser);
+      if (status_ != PAM_SUCCESS)
+      {
+         LOG_ERROR_MESSAGE("pam_get_item failed: " + lastError().second);
+         return status_;
+      }
+      if (pUser != NULL)
+         user_ = std::string(pUser);
+
       // get environment
       char** pamEnvlist = ::pam_getenvlist(pamh_);
       if (pamEnvlist != NULL)
@@ -76,7 +86,12 @@ public:
       return PAM_SUCCESS;
    }
 
-   const core::system::Options& environment()
+   const std::string& user() const
+   {
+      return user_;
+   }
+
+   const core::system::Options& environment() const
    {
       return environment_;
    }
@@ -98,6 +113,7 @@ public:
    }
 
 private:
+   std::string user_;
    core::system::Options environment_;
 };
 
