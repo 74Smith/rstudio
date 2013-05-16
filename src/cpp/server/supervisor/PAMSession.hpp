@@ -34,8 +34,8 @@ namespace supervisor {
 class PAMSession : public core::system::PAM
 {
 public:
-   explicit PAMSession(bool silent)
-      : PAM(silent)
+   PAMSession(const std::string& service, bool silent)
+      : PAM(service, silent)
    {
    }
 
