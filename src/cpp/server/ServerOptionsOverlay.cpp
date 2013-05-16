@@ -248,6 +248,7 @@ void Options::resolveOverlayOptions()
    resolvePath(&overlayOptions_[kServerNginxConfTemplatePathOption]);
    resolvePath(&overlayOptions_[kServerNginxConfPathOption]);
    resolvePath(&overlayOptions_[kAdminPath]);
+   resolvePath(&overlayOptions_[kLauncherPath]);
    resolvePath(&overlayOptions_[kSslCertificate]);
    resolvePath(&overlayOptions_[kSslCertificateKey]);
 }
