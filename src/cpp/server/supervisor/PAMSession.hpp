@@ -13,8 +13,6 @@
 #include <core/system/Pam.hpp>
 
 
-// rename rserver-nginx to rserver-http
-
 // rename rserver-supervisor to rserver-launcher
 
 // auth-pam-sessions-enabled requires the use of custom PAM profile, this

@@ -18,7 +18,7 @@ project(NGINX)
 
 # development configuration
 set(RSTUDIO_SCOPE rstudio-server)
-set(NGINX_NAME rserver-nginx)
+set(NGINX_NAME rserver-http)
 if(RSTUDIO_DEVELOPMENT OR RSTUDIO_RUN_IN_PLACE)
    set(NGINX_PID_DIR ${CMAKE_CURRENT_BINARY_DIR}/run)
    file(MAKE_DIRECTORY ${NGINX_PID_DIR})
@@ -28,7 +28,7 @@ if(RSTUDIO_DEVELOPMENT OR RSTUDIO_RUN_IN_PLACE)
 
    set(NGINX_CONF_DIR ${CMAKE_CURRENT_BINARY_DIR}/conf)
    file(MAKE_DIRECTORY ${NGINX_CONF_DIR})
-   set(NGINX_CONF_PATH ${NGINX_CONF_DIR}/rserver-nginx.conf)
+   set(NGINX_CONF_PATH ${NGINX_CONF_DIR}/${NGINX_NAME}.conf)
    set(NGINX_LOG_DIR /tmp)
 
    set(NGINX_BODY_TEMP_DIR ${CMAKE_CURRENT_BINARY_DIR}/body)

@@ -95,7 +95,7 @@ void Options::addOverlayOptions(
    pServer->add_options()
       (kServerNginxPathOption,
        value<std::string>(&overlayOptions_[kServerNginxPathOption])
-                                          ->default_value("bin/rserver-nginx"),
+                                          ->default_value("bin/rserver-http"),
        "path to nginx binary")
 
       (kServerNginxConfTemplatePathOption,

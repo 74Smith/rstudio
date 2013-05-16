@@ -40,7 +40,7 @@ Error createDir(const std::string& dir)
 #endif
 
 const char * const kMimeTypes = "mime.types";
-const char * const kNginxConf = "rserver-nginx.conf";
+const char * const kNginxConf = "rserver-http.conf";
 
 
 } // anonymous namespace
@@ -164,7 +164,7 @@ Error initialize()
 
    // run the stop command in case there is an existing instance running
 #ifndef __APPLE__
-   if (FilePath("/var/run/rstudio-server/rserver-nginx.pid").exists())
+   if (FilePath("/var/run/rstudio-server/rserver-http.pid").exists())
    {
       std::vector<std::string> args;
       args.push_back("-s");
