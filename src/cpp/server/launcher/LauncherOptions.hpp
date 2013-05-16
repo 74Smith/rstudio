@@ -40,13 +40,13 @@ private:
 public:
    core::ProgramStatus read(int argc, char * const argv[]);
 
-   std::string runAsUser() const
+   std::string serverUser() const
    {
-      return std::string(runAsUser_.c_str());
+      return std::string(serverUser_.c_str());
    }
    
 private:
-   std::string runAsUser_;
+   std::string serverUser_;
 };
 
 } // namespace launcher

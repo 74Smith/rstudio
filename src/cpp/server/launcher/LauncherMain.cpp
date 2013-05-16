@@ -40,23 +40,16 @@ namespace {
 // utility to execute a priviliged operation
 void executePrivileged(boost::function<void()> func)
 {
-   std::string runAsUser = launcher::options().runAsUser();
-   if (core::system::realUserIsRoot() && !runAsUser.empty())
-   {
-      Error error = core::system::restorePriv();
-      if (error)
-         LOG_ERROR(error);
+   using namespace core::system;
+   Error error = restorePriv();
+   if (error)
+      LOG_ERROR(error);
 
-      func();
+   func();
 
-      error = core::system::temporarilyDropPriv(runAsUser);
-      if (error)
-         LOG_ERROR(error);
-   }
-   else
-   {
-      func();
-   }
+   error = temporarilyDropPriv(launcher::options().serverUser());
+   if (error)
+      LOG_ERROR(error);
 }
 
 void handleStdInput(const std::string& input,
@@ -84,11 +77,11 @@ void handleStdInput(const std::string& input,
    // initiate a PAM session -- create as shared_ptr so that we
    // can bind it into the child process exit handler
    boost::shared_ptr<PAMSession> pPAM =
-                   boost::make_shared<PAMSession>("rstudio", false);
+         boost::make_shared<PAMSession>("rstudio-launcher", false);
 
    // login (assume priv first)
    executePrivileged(boost::bind(&PAMSession::login, pPAM,
-                                 profile.username, profile.password));
+                                 profile.username, "password"));
    if (pPAM->status() != PAM_SUCCESS)
       return;
 
@@ -124,19 +117,23 @@ int main(int argc, char * const argv[])
       if (error)
          LOG_ERROR(error);
 
+      // must have priv to run
+      if (!core::system::realUserIsRoot())
+      {
+         LOG_ERROR_MESSAGE("Must run rserver-launcher as root");
+         return EXIT_FAILURE;
+      }
+
       // read options
       Options& options = launcher::options();
       ProgramStatus status = options.read(argc, argv);
       if ( status.exit() )
          return status.exitCode() ;
 
-      // drop priv if requested
-      if (core::system::realUserIsRoot() && !options.runAsUser().empty())
-      {
-         Error error = core::system::temporarilyDropPriv(options.runAsUser());
-         if (error)
-            return core::system::exitFailure(error, ERROR_LOCATION);
-      }
+      // drop priv
+      error = core::system::temporarilyDropPriv(options.serverUser());
+      if (error)
+         return core::system::exitFailure(error, ERROR_LOCATION);
 
       // create a child process tracker
       using namespace core::system;

@@ -18,7 +18,6 @@
 #include <server/ServerProcessMonitor.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 
-#include "ServerSessionProxy.hpp"
 #include "ServerSessionManager.hpp"
 
 using namespace core;
@@ -79,24 +78,16 @@ Error initialize()
    bool pamSessionsEnabled = getServerBoolOption(kAuthPamSessionsEnabled);
    if (pamSessionsEnabled)
    {
-      // launching sessions now requires auth -- this is so we can
-      // capture the password in close proximity to when we we
-      // will replay it into the pam auth pipeline
-      session_proxy::setSessionLaunchRequiresAuth(true);
-
       // install a custom handler for process launching. this simply enques
       // the launch in the LaunchQueue for subsequent transmission to the
       // launcher process
       sessionManager().setSessionLaunchFunction(
          boost::bind(&LaunchQueue::enqueSessionLaunch, &launchQueue(), _1));
 
-      // build argument list
+      // pass server-user
       std::vector<std::string> args;
-      if (!server::options().serverUser().empty())
-      {
-         args.push_back("--run-as-user");
-         args.push_back(server::options().serverUser());
-      }
+      args.push_back("--server-user");
+      args.push_back(server::options().serverUser());
 
       // register the launcher executable with the process monitor
       // the onContinue callback will peridocially transmit any pending

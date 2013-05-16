@@ -12,12 +12,11 @@
 
 #include <core/system/Pam.hpp>
 
-// auth-pam-sessions-enabled requires the use of custom PAM profile, this
-// profile needs to have pam_rootok
 
 // validate the custom profile and pam_rootok
+// validate running as root to invoke the launcher
 
-// eliminate the password cache/collect business
+// include rstudio-launcher default config files in extras
 
 // are username and runAsUser ever different?
 
