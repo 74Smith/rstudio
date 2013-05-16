@@ -12,6 +12,7 @@
 
 #include <core/system/Pam.hpp>
 
+#include <core/system/Environment.hpp>
 
 // test on redhat with enclosure of rstudio profile
 
@@ -57,7 +58,27 @@ public:
          return status_;
       }
 
+      // get environment
+      char** pamEnvlist = ::pam_getenvlist(pamh_);
+      if (pamEnvlist != NULL)
+      {
+         for (char** pamEnv = pamEnvlist; *pamEnv != NULL; ++pamEnv)
+         {
+            core::system::Option envVar;
+            if (core::system::parseEnvVar(std::string(*pamEnv), &envVar))
+               environment_.push_back(envVar);
+
+            ::free(*pamEnv);
+         }
+         ::free(pamEnvlist);
+      }
+
       return PAM_SUCCESS;
+   }
+
+   const core::system::Options& environment()
+   {
+      return environment_;
    }
 
    virtual void close()
@@ -76,6 +97,8 @@ public:
       PAM::close();
    }
 
+private:
+   core::system::Options environment_;
 };
 
 

@@ -85,6 +85,15 @@ void handleStdInput(const std::string& input,
    if (pPAM->status() != PAM_SUCCESS)
       return;
 
+   // append PAM environment to config
+   for (core::system::Options::const_iterator
+          it = pPAM->environment().begin();
+          it != pPAM->environment().end();
+          ++it)
+   {
+      core::system::setenv(&profile.config.environment, it->first, it->second);
+   }
+
    // launch the process
    PidType pid = -1;
    Error error = core::system::launchChildProcess(profile.executablePath,
