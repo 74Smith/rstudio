@@ -135,10 +135,10 @@ void Options::addOverlayOptions(
         value<std::string>(&overlayOptions_[kAuthPamSessionsEnabled])
                              ->default_value("0"),
         "call the pam session api")
-       (kSupervisorPath,
-        value<std::string>(&overlayOptions_[kSupervisorPath])
-                                      ->default_value("bin/rserver-supervisor"),
-        "path to supervisor binary");
+       (kLauncherPath,
+        value<std::string>(&overlayOptions_[kLauncherPath])
+                                      ->default_value("bin/rserver-launcher"),
+        "path to launcher binary");
 
    pWWW->add_options()
         (kSslEnabled,

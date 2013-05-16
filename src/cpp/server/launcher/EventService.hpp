@@ -7,8 +7,8 @@
  * 
  */
 
-#ifndef SUPERVISOR_EVENT_SERVICE_HPP
-#define SUPERVISOR_EVENT_SERVICE_HPP
+#ifndef LAUNCHER_EVENT_SERVICE_HPP
+#define LAUNCHER_EVENT_SERVICE_HPP
 
 #include <string>
 #include <iostream>
@@ -28,7 +28,7 @@
 #include <core/Error.hpp>
 #include <core/Log.hpp>
 
-namespace supervisor {
+namespace launcher {
 
 class EventService : boost::noncopyable
 {
@@ -130,6 +130,6 @@ private:
    boost::function<void()> sigChildHandler_;
 };
 
-} // namespace supervisor
+} // namespace launcher
 
-#endif // SUPERVISOR_EVENT_SERVICE_HPP
+#endif // LAUNCHER_EVENT_SERVICE_HPP

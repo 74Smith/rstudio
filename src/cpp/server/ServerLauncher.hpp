@@ -1,5 +1,5 @@
 /*
- * ServerSupervisor.hpp
+ * ServerLauncher.hpp
  * 
  * Created by J.J. Allaire.
  * 
@@ -7,20 +7,20 @@
  * 
  */
 
-#ifndef SERVER_SUPERVISOR_HPP
-#define SERVER_SUPERVISOR_HPP
+#ifndef SERVER_LAUNCHER_HPP
+#define SERVER_LAUNCHER_HPP
 
 namespace core {
    class Error;
 }
 
 namespace server {
-namespace supervisor {
+namespace launcher {
 
 core::Error initialize();
 
-} // namespace supervisor
+} // namespace launcher
 } // namespace server
 
-#endif // SERVER_SUPERVISOR_HPP
+#endif // SERVER_LAUNCHER_HPP
 

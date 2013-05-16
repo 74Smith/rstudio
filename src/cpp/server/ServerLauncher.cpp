@@ -1,5 +1,5 @@
 /*
- * ServerSupervisor.cpp
+ * ServerLauncher.cpp
  * 
  * Created by J.J. Allaire.
  * 
@@ -7,7 +7,7 @@
  * 
  */
 
-#include "ServerSupervisor.hpp"
+#include "ServerLauncher.hpp"
 
 #include <queue>
 
@@ -24,15 +24,15 @@
 using namespace core;
 
 namespace server {
-namespace supervisor {
+namespace launcher {
 
 namespace {
 
-class SupervisorInputQueue : boost::noncopyable
+class LaunchQueue : boost::noncopyable
 {
 private:
-   SupervisorInputQueue() {}
-   friend SupervisorInputQueue& supervisorInputQueue();
+   LaunchQueue() {}
+   friend LaunchQueue& launchQueue();
 
 public:
 
@@ -44,31 +44,32 @@ public:
       json::write(profileJson, ostr);
 
       // add to queue
-      inputQueue_.enque(ostr.str());
+      launchQueue_.enque(ostr.str());
 
       return Success();
    }
 
-   bool onSupervisorRunning(core::system::ProcessOperations& process)
+   // called periodically while the launcher process is running -- take
+   // this opportunity to deque any pending launch requests and send them
+   // on to the launcher
+   bool transmitLaunchRequests(core::system::ProcessOperations& process)
    {
-      std::string input;
-      while (inputQueue_.deque(&input))
-         process.writeToStdin(input + "\n", false);
+      std::string launchRequest;
+      while (launchQueue_.deque(&launchRequest))
+         process.writeToStdin(launchRequest + "\n", false);
 
       return true;
    }
 
 private:
-   core::thread::ThreadsafeQueue<std::string> inputQueue_;
+   core::thread::ThreadsafeQueue<std::string> launchQueue_;
 };
 
-SupervisorInputQueue& supervisorInputQueue()
+LaunchQueue& launchQueue()
 {
-   static SupervisorInputQueue instance;
+   static LaunchQueue instance;
    return instance;
 }
-
-
 
 } // anonymous namespace
 
@@ -83,34 +84,34 @@ Error initialize()
       // will replay it into the pam auth pipeline
       session_proxy::setSessionLaunchRequiresAuth(true);
 
-      // install a custom handler for process launching
+      // install a custom handler for process launching. this simply enques
+      // the launch in the LaunchQueue for subsequent transmission to the
+      // launcher process
       sessionManager().setSessionLaunchFunction(
-               boost::bind(&SupervisorInputQueue::enqueSessionLaunch,
-                           &supervisorInputQueue(), _1));
+         boost::bind(&LaunchQueue::enqueSessionLaunch, &launchQueue(), _1));
 
-      // callback during running for enquing input
-      boost::function<bool(core::system::ProcessOperations& process)> onContinue
-            = boost::bind(&SupervisorInputQueue::onSupervisorRunning,
-                          &supervisorInputQueue(), _1);
-
-      // register the supervisor executable with the process monitor
-      FilePath supervisorPath = getServerPathOption(kSupervisorPath);
+      // build argument list
       std::vector<std::string> args;
       if (!server::options().serverUser().empty())
       {
          args.push_back("--run-as-user");
          args.push_back(server::options().serverUser());
       }
-      processMonitor().registerProcess(supervisorPath,
-                                       args,
-                                       core::system::Options(),
-                                       true,
-                                       onContinue);
+
+      // register the launcher executable with the process monitor
+      // the onContinue callback will peridocially transmit any pending
+      // launch requests to the launcher via std input)
+      processMonitor().registerProcess(
+        getServerPathOption(kLauncherPath),
+        args,
+        core::system::Options(),
+        true,
+        boost::bind(&LaunchQueue::transmitLaunchRequests, &launchQueue(), _1));
    }
 
    return Success();
 }
 
-} // namespace supervisor
+} // namespace launcher
 } // namespace server
 

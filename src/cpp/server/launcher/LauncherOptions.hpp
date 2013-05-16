@@ -1,5 +1,5 @@
 /*
- * SupervisorOptions.hpp
+ * LauncherOptions.hpp
  *
  * Copyright (C) 2009-12 by RStudio, Inc.
  *
@@ -13,8 +13,8 @@
  *
  */
 
-#ifndef SUPERVISOR_OPTIONS_HPP
-#define SUPERVISOR_OPTIONS_HPP
+#ifndef LAUNCHER_OPTIONS_HPP
+#define LAUNCHER_OPTIONS_HPP
 
 #include <string>
 
@@ -24,7 +24,7 @@ namespace core {
    class ProgramStatus;
 }
 
-namespace supervisor {
+namespace launcher {
 
 // singleton
 class Options ;
@@ -49,7 +49,7 @@ private:
    std::string runAsUser_;
 };
 
-} // namespace supervisor
+} // namespace launcher
 
-#endif // SUPERVISOR_OPTIONS_HPP
+#endif // LAUNCHER_OPTIONS_HPP
 

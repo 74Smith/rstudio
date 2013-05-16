@@ -32,7 +32,7 @@
 #define kAuthGoogleAccounts                  "auth-google-accounts"
 #define kAuthPamSessionsEnabled              "auth-pam-sessions-enabled"
 
-#define kSupervisorPath                      "supervisor-path"
+#define kLauncherPath                        "launcher-path"
 
 #define kSslEnabled                          "ssl-enabled"
 #define kSslCertificate                      "ssl-certificate"

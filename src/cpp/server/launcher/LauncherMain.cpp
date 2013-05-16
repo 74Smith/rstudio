@@ -1,5 +1,5 @@
 /*
- * SupervisorMain.cpp
+ * LauncherMain.cpp
  *
  * Copyright (C) 2009-12 by RStudio, Inc.
  *
@@ -30,17 +30,17 @@
 
 #include "EventService.hpp"
 #include "PAMSession.hpp"
-#include "SupervisorOptions.hpp"
+#include "LauncherOptions.hpp"
 
 using namespace core;
-using namespace supervisor;
+using namespace launcher;
 
 namespace {
 
 // utility to execute a priviliged operation
 void executePrivileged(boost::function<void()> func)
 {
-   std::string runAsUser = supervisor::options().runAsUser();
+   std::string runAsUser = launcher::options().runAsUser();
    if (core::system::realUserIsRoot() && !runAsUser.empty())
    {
       Error error = core::system::restorePriv();
@@ -117,7 +117,7 @@ int main(int argc, char * const argv[])
    try
    { 
       // initialize log
-      initializeSystemLog("rserver-supervisor", core::system::kLogLevelWarning);
+      initializeSystemLog("rserver-launcher", core::system::kLogLevelWarning);
 
       // ignore SIGPIPE
       Error error = core::system::ignoreSignal(core::system::SigPipe);
@@ -125,7 +125,7 @@ int main(int argc, char * const argv[])
          LOG_ERROR(error);
 
       // read options
-      Options& options = supervisor::options();
+      Options& options = launcher::options();
       ProgramStatus status = options.read(argc, argv);
       if ( status.exit() )
          return status.exitCode() ;
@@ -133,7 +133,6 @@ int main(int argc, char * const argv[])
       // drop priv if requested
       if (core::system::realUserIsRoot() && !options.runAsUser().empty())
       {
-         std::string runAsUser(argv[1]);
          Error error = core::system::temporarilyDropPriv(options.runAsUser());
          if (error)
             return core::system::exitFailure(error, ERROR_LOCATION);
@@ -144,7 +143,7 @@ int main(int argc, char * const argv[])
       ChildProcessTracker childTracker;
 
       // run event service
-      supervisor::EventService eventService(
+      launcher::EventService eventService(
           boost::bind(handleStdInput, _1,  &childTracker),
           boost::bind(&ChildProcessTracker::notifySIGCHILD, &childTracker));
       error = eventService.run();

@@ -1,5 +1,5 @@
 /*
- * SupervisorOptions.cpp
+ * LauncherOptions.cpp
  *
  * Copyright (C) 2009-12 by RStudio, Inc.
  *
@@ -13,14 +13,14 @@
  *
  */
 
-#include "SupervisorOptions.hpp"
+#include "LauncherOptions.hpp"
 
 #include <core/ProgramStatus.hpp>
 #include <core/ProgramOptions.hpp>
 
 using namespace core ;
 
-namespace supervisor {
+namespace launcher {
 
 Options& options()
 {
@@ -32,16 +32,16 @@ ProgramStatus Options::read(int argc, char * const argv[])
 {
    using namespace boost::program_options ;
    
-   // supervisor options
-   options_description supervisor("supervisor");
-   supervisor.add_options()
+   // launcher options
+   options_description launcher("launcher");
+   launcher.add_options()
       ("run-as-user",
        value<std::string>(&runAsUser_)->default_value(""),
        "run as user");
    
    // define program options (allow positional specification)
-   program_options::OptionsDescription optionsDesc("rserver-supervisor");
-   optionsDesc.commandLine.add(supervisor);
+   program_options::OptionsDescription optionsDesc("rserver-launcher");
+   optionsDesc.commandLine.add(launcher);
 
    // read options
    ProgramStatus status = core::program_options::read(optionsDesc, argc, argv);
@@ -52,4 +52,4 @@ ProgramStatus Options::read(int argc, char * const argv[])
    return ProgramStatus::run();
 }
 
-} // namespace supervisor
+} // namespace launcher

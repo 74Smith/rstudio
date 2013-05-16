@@ -13,18 +13,18 @@
 #
 #
 
-project (SUPERVISOR)
+project (LAUNCHER)
 
 # include files
-file(GLOB_RECURSE SUPERVISOR_HEADER_FILES "*.h*")
+file(GLOB_RECURSE LAUNCHER_HEADER_FILES "*.h*")
 
 # find PAM
 find_package(PAM REQUIRED)
 
 # source files
-set(SUPERVISOR_SOURCE_FILES
-   SupervisorMain.cpp
-   SupervisorOptions.cpp
+set(LAUNCHER_SOURCE_FILES
+   LauncherMain.cpp
+   LauncherOptions.cpp
 )
 
 # set include directories
@@ -36,17 +36,17 @@ include_directories(
 
 
 # define executable
-add_executable(rserver-supervisor
-               ${SUPERVISOR_SOURCE_FILES} ${SUPERVISOR_HEADER_FILES})
+add_executable(rserver-launcher
+               ${LAUNCHER_SOURCE_FILES} ${LAUNCHER_HEADER_FILES})
 
 # set link dependencies
-target_link_libraries(rserver-supervisor
+target_link_libraries(rserver-launcher
    rstudio-core
    ${PAM_LIBRARIES}
 )
 
 # installation rules
-install(TARGETS rserver-supervisor DESTINATION ${RSTUDIO_INSTALL_BIN})
+install(TARGETS rserver-launcher DESTINATION ${RSTUDIO_INSTALL_BIN})
 
 
 

@@ -7,13 +7,10 @@
  * 
  */
 
-#ifndef SUPERVISOR_PAM_SESSION_HPP
-#define SUPERVISOR_PAM_SESSION_HPP
+#ifndef LAUNCHER_PAM_SESSION_HPP
+#define LAUNCHER_PAM_SESSION_HPP
 
 #include <core/system/Pam.hpp>
-
-
-// rename rserver-supervisor to rserver-launcher
 
 // auth-pam-sessions-enabled requires the use of custom PAM profile, this
 // profile needs to have pam_rootok
@@ -32,7 +29,7 @@
 // PAM sessions (note this could interfere with timely shutdowns)
 
 
-namespace supervisor {
+namespace launcher {
 
 class PAMSession : public core::system::PAM
 {
@@ -87,6 +84,6 @@ public:
 };
 
 
-} // namespace supervisor
+} // namespace launcher
 
-#endif // SUPERVISOR_PAM_SESSION_HPP
+#endif // LAUNCHER_PAM_SESSION_HPP
