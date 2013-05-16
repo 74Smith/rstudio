@@ -12,31 +12,23 @@
 
 #include <core/system/Pam.hpp>
 
-// see: http://www.freebsd.org/doc/en/articles/pam/pam-sample-appl.html
 
+// rename rserver-nginx to rserver-http
+
+// rename rserver-supervisor to rserver-launcher
+
+// auth-pam-sessions-enabled requires the use of custom PAM profile, this
+// profile needs to have pam_rootok
+
+// validate the custom profile and pam_rootok
+
+// eliminate the password cache/collect business
+
+// are username and runAsUser ever different?
+
+// see: http://www.freebsd.org/doc/en/articles/pam/pam-sample-appl.html
 // should we map the PAM user and export the PAM environment (as
 // the example above does)
-
-// should we provide an easy path for using PAM sessions even when
-// we aren't autenticating with PAM?
-
-// should we provide to ALWAYS call the supervisor in pro mode
-// (for testing). this would require the sufficient rootok setting
-// but we should be able to sniff for that. this would require a special
-// rstudio-supervisor profile since rootok can't be in the core profile
-
-// do we need a way to surface PAM error messages into the web ui
-// (i.e. for pam_acct_mgmt)
-
-// investigate all of the PAM apis more deeply
-
-// docs for pam_setcred say it should be done after initgroups, however
-// the example above doesn't do this and I believe either login or ssh
-// doesn't do it -- investigate
-
-// do some hardcore testing of process quit/switch under supervisor
-// do some scenarios cause us to collect the pasword too soon and not work
-// the dance we do around no retries seems a bit risky, probe this a bit
 
 // should we try to get SIGTERM on stop so we can explicitly close
 // PAM sessions (note this could interfere with timely shutdowns)
