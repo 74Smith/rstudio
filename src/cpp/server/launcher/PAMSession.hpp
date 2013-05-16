@@ -16,9 +16,7 @@
 
 // test on redhat with enclosure of rstudio profile
 
-// should we try to get SIGTERM on stop so we can explicitly close
-// PAM sessions (note this could interfere with timely shutdowns)
-// -- perhaps change restart so it forces a shutdown?
+// does test-config test the overlay config values?
 
 
 namespace launcher {
