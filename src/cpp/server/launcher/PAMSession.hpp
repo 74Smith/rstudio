@@ -20,6 +20,8 @@
 
 // verify-installation permission problem
 
+// delpoy to test
+
 namespace launcher {
 
 class PAMSession : public core::system::PAM
