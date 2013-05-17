@@ -14,12 +14,6 @@
 
 #include <core/system/Environment.hpp>
 
-// test on redhat with enclosure of rstudio profile
-
-// verify-installation permission problem
-
-// delpoy to test
-
 namespace launcher {
 
 class PAMSession : public core::system::PAM
