@@ -22,6 +22,7 @@
 #include "ServerAdmin.hpp"
 #include "ServerNginx.hpp"
 #include "ServerLauncher.hpp"
+#include "ServerPingdom.hpp"
 
 #include "google_auth/ServerGoogleAuth.hpp"
 
@@ -37,6 +38,7 @@ Error initialize()
       (server::admin::initialize)
       (server::nginx::initialize)
       (server::launcher::initialize)
+      (server::pingdom::initialize)
       (server::google_auth::initialize);
    return exec.execute();
 }
