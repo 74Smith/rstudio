@@ -73,6 +73,11 @@ FilePath getServerPathOption(const std::string& name)
 }
 
 
+std::string getServerStringOption(const std::string& name)
+{
+   return boost::algorithm::trim_copy(server::options().getOverlayOption(name));
+}
+
 bool getServerBoolOption(const std::string& name)
 {
    std::string optionValue = server::options().getOverlayOption(name);
@@ -135,8 +140,12 @@ void Options::addOverlayOptions(
         "authenticate users with google accounts")
        (kAuthPamSessionsEnabled,
         value<std::string>(&overlayOptions_[kAuthPamSessionsEnabled])
-                             ->default_value("0"),
-        "call the pam session api")
+                             ->default_value("1"),
+        "call the PAM session api")
+       (kAuthPamSessionsProfile,
+         value<std::string>(&overlayOptions_[kAuthPamSessionsProfile])
+                             ->default_value("su"),
+        "profile to use for PAM sessions")
        (kLauncherPath,
         value<std::string>(&overlayOptions_[kLauncherPath])
                                       ->default_value("bin/rserver-launcher"),
@@ -201,38 +210,52 @@ bool Options::validateOverlayOptions(std::string* pErrMsg)
       return false;
    }
 
+   // validate that the conditions for using PAM sessions exist, and if
+   // they don't then disable PAM sessions
    bool usePamSessions = getServerBoolOption(kAuthPamSessionsEnabled);
    if (usePamSessions)
    {
-      // ensure that the rstudio-launch pam profile exists
-      FilePath pamConfigPath("/etc/pam.d/rstudio-launcher");
-      if (!pamConfigPath.exists())
-      {
-         *pErrMsg = "When specifying " + std::string(kAuthPamSessionsEnabled) +
-                    " you must also provide a PAM profile for the rstudio"
-                    " session launcher at " + pamConfigPath.absolutePath();
-         return false;
-      }
+      // get the pam profile path
+      std::string pamProfile = getServerStringOption(kAuthPamSessionsProfile);
+      FilePath pamProfilePath = FilePath("/etc/pam.d").childPath(pamProfile);
 
-      // ensure that it contains auth sufficient pam_rootok.so
-      std::string contents;
-      Error error = core::readStringFromFile(pamConfigPath, &contents);
-      if (!error)
+      // ensure that the profile exists
+      if (!pamProfilePath.exists())
       {
-         boost::regex re("^\\s*auth\\s+sufficient\\s+pam_rootok\\.so");
-         if (!boost::regex_search(contents, re))
-         {
-            *pErrMsg = pamConfigPath.absolutePath() + " must contain an "
-                  "auth directive that allows root to authenticate users "
-                  "without a password, for example: '"
-                  "auth   sufficient    pam_rootok.so'";
-            return false;
-         }
+         program_options::reportWarning(
+           "The " + std::string(kAuthPamSessionsEnabled) + " option"
+           " requires the PAM profile " + pamProfilePath.absolutePath() +
+           " however that profile does not exist. Disabling support for"
+           " PAM sessions.",
+           ERROR_LOCATION);
+         setOverlayOption(kAuthPamSessionsEnabled, false);
       }
       else
       {
-         LOG_ERROR(error);
+         // ensure that it contains auth sufficient pam_rootok.so
+         std::string contents;
+         Error error = core::readStringFromFile(pamProfilePath, &contents);
+         if (!error)
+         {
+            boost::regex re("^\\s*auth\\s+sufficient\\s+pam_rootok\\.so");
+            if (!boost::regex_search(contents, re))
+            {
+               program_options::reportWarning(
+                 "The " + std::string(kAuthPamSessionsEnabled) + " option"
+                 " requires that PAM profile " + pamProfilePath.absolutePath() +
+                 " contain an auth directive that allows root to authenticate" +
+                 " users without a password (pam_rootok.so). This directive" +
+                 " was not found so PAM sessions have been disabled.",
+                 ERROR_LOCATION);
+               setOverlayOption(kAuthPamSessionsEnabled, false);
+            }
+         }
+         else
+         {
+            LOG_ERROR(error);
+         }
       }
+
    }
 
    return true;

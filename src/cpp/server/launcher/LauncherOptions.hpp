@@ -44,9 +44,15 @@ public:
    {
       return std::string(serverUser_.c_str());
    }
+
+   std::string pamProfile() const
+   {
+      return pamProfile_;
+   }
    
 private:
    std::string serverUser_;
+   std::string pamProfile_;
 };
 
 } // namespace launcher

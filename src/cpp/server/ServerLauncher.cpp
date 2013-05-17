@@ -88,6 +88,8 @@ Error initialize()
       std::vector<std::string> args;
       args.push_back("--server-user");
       args.push_back(server::options().serverUser());
+      args.push_back("--pam-profile");
+      args.push_back(server::getServerStringOption(kAuthPamSessionsProfile));
 
       // register the launcher executable with the process monitor
       // the onContinue callback will peridocially transmit any pending

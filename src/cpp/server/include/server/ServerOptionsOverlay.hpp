@@ -31,6 +31,7 @@
 
 #define kAuthGoogleAccounts                  "auth-google-accounts"
 #define kAuthPamSessionsEnabled              "auth-pam-sessions-enabled"
+#define kAuthPamSessionsProfile              "auth-pam-sessions-profile"
 
 #define kLauncherPath                        "launcher-path"
 
@@ -49,6 +50,8 @@ namespace core {
 namespace server {
 
 core::FilePath getServerPathOption(const std::string& name);
+
+std::string getServerStringOption(const std::string& name);
 
 bool getServerBoolOption(const std::string& name);
 

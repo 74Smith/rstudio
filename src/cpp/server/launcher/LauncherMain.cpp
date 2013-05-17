@@ -77,7 +77,7 @@ void handleStdInput(const std::string& input,
    // initiate a PAM session -- create as shared_ptr so that we
    // can bind it into the child process exit handler
    boost::shared_ptr<PAMSession> pPAM =
-         boost::make_shared<PAMSession>("rstudio-launcher", false);
+         boost::make_shared<PAMSession>(options().pamProfile(), false);
 
    // login (assume priv first)
    executePrivileged(boost::bind(&PAMSession::login, pPAM,

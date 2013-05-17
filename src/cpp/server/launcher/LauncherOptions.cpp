@@ -37,7 +37,9 @@ ProgramStatus Options::read(int argc, char * const argv[])
    launcher.add_options()
       ("server-user",
        value<std::string>(&serverUser_),
-       "user to run server as");
+       "user to run server as")
+      ("pam-profile",
+       value<std::string>(&pamProfile_));
    
    // define program options (allow positional specification)
    program_options::OptionsDescription optionsDesc("rserver-launcher");

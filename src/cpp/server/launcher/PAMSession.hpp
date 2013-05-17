@@ -14,15 +14,11 @@
 
 #include <core/system/Environment.hpp>
 
-
 // test on redhat with enclosure of rstudio profile
 
-// does test-config test the overlay config values?
+// bring server-pingdom back
 
-// try running with pam sessions on test/topaz/beta
-
-// use pam sessions and su by default
-
+// verify-installation permission problem
 
 namespace launcher {
 
