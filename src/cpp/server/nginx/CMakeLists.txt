@@ -63,41 +63,18 @@ endif()
 # external project module
 include(ExternalProject)
 
-# luajit
-set(LUAJIT LuaJIT)
-set(LUAJIT_RELEASE ${LUAJIT}-2.0.1)
-if(NOT APPLE)
-   set(LUAJIT_CC_OPT "-Wformat -Wformat-security -Wp,-D_FORTIFY_SOURCE=2 -fstack-protector --param ssp-buffer-size=4 -pic -fPIC")
-   set(LUAJIT_LD_OPT "-Wl,-z,relro,-z,now")
-endif()
-file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/${LUAJIT}")
-ExternalProject_Add(
-   ${LUAJIT_RELEASE}
-   URL ${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/nginx/${LUAJIT_RELEASE}.tar.gz
-   DOWNLOAD_DIR download
-   SOURCE_DIR build-${LUAJIT_RELEASE}
-   BUILD_IN_SOURCE 1
-   CONFIGURE_COMMAND ""
-   BUILD_COMMAND make PREFIX=${CMAKE_CURRENT_BINARY_DIR}/${LUAJIT} CFLAGS=${CC_OPT} LDFLAGS=${LD_OPT}
-   INSTALL_COMMAND make install PREFIX=${CMAKE_CURRENT_BINARY_DIR}/${LUAJIT}
-)
-
-
 set(NGINX_RELEASE nginx-1.2.8)
 if(NOT APPLE)
    set(NGINX_CC_OPT "-Wformat -Wformat-security -Wp,-D_FORTIFY_SOURCE=2 -fstack-protector --param ssp-buffer-size=4 -pie -fPIE")
-   set(NGINX_LD_OPT "-Wl,-z,relro,-z,now -Wl,-rpath,${CMAKE_INSTALL_PREFIX}/bin/luajit/lib")
+   set(NGINX_LD_OPT "-Wl,-z,relro,-z,now")
 endif()
 ExternalProject_Add(
    ${NGINX_RELEASE}
-   DEPENDS ${LUAJIT_RELEASE}
    URL ${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/nginx/${NGINX_RELEASE}.tar.gz
    DOWNLOAD_DIR download
    SOURCE_DIR build
    BUILD_IN_SOURCE 1
-   CONFIGURE_COMMAND export LUAJIT_LIB=${CMAKE_CURRENT_BINARY_DIR}/${LUAJIT}/lib &&
-                     export LUAJIT_INC=${CMAKE_CURRENT_BINARY_DIR}/${LUAJIT}/include/luajit-2.0 &&
-                     ./configure
+   CONFIGURE_COMMAND ./configure
                          --with-cc-opt=${NGINX_CC_OPT}
                          --with-ld-opt=${NGINX_LD_OPT}
                          --sbin-path=${NGINX_NAME}
@@ -119,8 +96,6 @@ ExternalProject_Add(
                          --without-http_fastcgi_module
                          --without-http_uwsgi_module
                          --without-http_scgi_module
-                         --add-module=${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/nginx/ngx_devel_kit-0.2.18
-                         --add-module=${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/nginx/lua-nginx-module-0.8.1
    BUILD_COMMAND make
    INSTALL_COMMAND ""
 )
@@ -128,10 +103,6 @@ ExternalProject_Add(
 install(PROGRAMS "${CMAKE_CURRENT_BINARY_DIR}/build/objs/nginx"
                   DESTINATION ${RSTUDIO_INSTALL_BIN}
                   RENAME ${NGINX_NAME})
-
-install(DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/${LUAJIT}/lib
-        DESTINATION ${RSTUDIO_INSTALL_BIN}/luajit
-        USE_SOURCE_PERMISSIONS)
 
 install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/conf
         DESTINATION ${RSTUDIO_INSTALL_SUPPORTING})

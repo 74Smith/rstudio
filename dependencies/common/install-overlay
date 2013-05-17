@@ -48,42 +48,6 @@ else
    download $NGINX_DOWNLOADS $NGINX_RELEASE
 fi
 
-# download luagit
-LUAJIT_RELEASE=LuaJIT-2.0.1.tar.gz
-if [ -e "$LUAJIT_RELEASE" ]
-then
-   echo "luagit already installed"
-else
-   download http://luajit.org/download $LUAJIT_RELEASE
-fi
-
-
-# download devel_kit
-DEVKIT_VERSION=0.2.18
-DEVKIT_TARBALL=v$DEVKIT_VERSION.tar.gz
-DEVKIT_PATH=ngx_devel_kit-$DEVKIT_VERSION
-if [ -e "$DEVKIT_PATH" ]
-then
-   echo "nginx devel_kit already installed"
-else
-   download https://github.com/simpl/ngx_devel_kit/archive $DEVKIT_TARBALL
-   tar -xf $DEVKIT_TARBALL
-   rm $DEVKIT_TARBALL
-fi
-
-# download nginx_lua
-LUA_VERSION=0.8.1
-LUA_TARBALL=v$LUA_VERSION.tar.gz
-LUA_PATH=lua-nginx-module-${LUA_VERSION}
-if [ -e "$LUA_PATH" ]
-then
-   echo "nginx lua module already installed"
-else
-   download https://github.com/chaoslawful/lua-nginx-module/archive $LUA_TARBALL
-   tar -xf $LUA_TARBALL
-   rm $LUA_TARBALL
-fi
-
 cd ..
 
 # download pcre on osx
