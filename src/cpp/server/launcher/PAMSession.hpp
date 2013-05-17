@@ -16,8 +16,6 @@
 
 // test on redhat with enclosure of rstudio profile
 
-// bring server-pingdom back
-
 // verify-installation permission problem
 
 // delpoy to test
