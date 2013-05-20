@@ -13,8 +13,4 @@
 #
 #
 
-if(RSTUDIO_SERVER)
-   add_subdirectory(server/nginx)
-   add_subdirectory(server/admin)
-   add_subdirectory(server/launcher)
-endif()
+
