@@ -15,13 +15,10 @@
 
 package org.rstudio.studio.client.workbench.views.presentation;
 
-import org.rstudio.core.client.FilePosition;
-import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.common.filetypes.FileTypeRegistry;
-import org.rstudio.studio.client.common.filetypes.TextFileType;
 import org.rstudio.studio.client.common.filetypes.events.OpenPresentationSourceFileEvent;
 import org.rstudio.studio.client.server.VoidServerRequestCallback;
 import org.rstudio.studio.client.workbench.WorkbenchContext;
@@ -30,12 +27,10 @@ import org.rstudio.studio.client.workbench.model.Session;
 import org.rstudio.studio.client.workbench.model.SessionInfo;
 import org.rstudio.studio.client.workbench.views.console.events.SendToConsoleEvent;
 import org.rstudio.studio.client.workbench.views.help.events.ShowHelpEvent;
-import org.rstudio.studio.client.workbench.views.presentation.model.PresentationCommand;
 import org.rstudio.studio.client.workbench.views.presentation.model.PresentationServerOperations;
 import org.rstudio.studio.client.workbench.views.presentation.model.PresentationState;
 
 import com.google.gwt.core.client.GWT;
-import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.event.shared.GwtEvent;
 import com.google.gwt.http.client.URL;
 import com.google.gwt.user.client.Window;
@@ -52,52 +47,24 @@ public class PresentationDispatcherPro extends PresentationDispatcher
                                     Session session,
                                     WorkbenchContext workbenchContext)
    {
+      super(eventBus, fileTypeRegistry);
       server_ = server;
       globalDisplay_ = globalDisplay;
-      eventBus_ = eventBus;
       commands_ = commands;
-      fileTypeRegistry_ = fileTypeRegistry;
       session_ = session;
       workbenchContext_ = workbenchContext;
    }
    
-   public void setContext(Context context)
-   {
-      context_ = context;
-   }
-  
    @Override
-   public void dispatchCommand(JavaScriptObject jsCommand)
+   protected void performOtherCommand(String cmdName, 
+                                      String params, 
+                                      String param1, 
+                                      String param2)
    {
-      // cast
-      PresentationCommand command = jsCommand.cast();
-      
-      // crack parameters
-      String param1 = null, param2 = null;
-      String params = command.getParams();
-      if (params.length() > 0)
-      {
-         // find the first space and split on that
-         int spaceLoc = params.indexOf(' ');
-         if (spaceLoc == -1)
-         {
-            param1 = params;
-         }
-         else
-         {
-            param1 = params.substring(0, spaceLoc);
-            param2 = params.substring(spaceLoc+1);
-         } 
-      }
-      
-      String cmdName = command.getName().toLowerCase();
-            
       if (cmdName.equals("help-doc"))
          performHelpDocCommand(param1, param2);
       else if (cmdName.equals("help-topic"))
          performHelpTopicCommand(param1, param2);
-      else if (cmdName.equals("source"))
-         performSourceCommand(param1, param2);
       else if (cmdName.equals("console"))
          performConsoleCommand(params);
       else if (cmdName.equals("console-input"))
@@ -112,9 +79,16 @@ public class PresentationDispatcherPro extends PresentationDispatcher
       {
          globalDisplay_.showErrorMessage(
                         "Unknown Presentation Command", 
-                        command.getName() + ": " + command.getParams());
+                        cmdName + ": " + params);
       }
    }
+   
+   @Override
+   protected void fireOpenSourceFileEvent(OpenPresentationSourceFileEvent event) 
+   {
+      fireEventFromTutorialDirectory(event);
+   }
+   
    
    private void performHelpDocCommand(String param1, String param2)
    {
@@ -143,43 +117,7 @@ public class PresentationDispatcherPro extends PresentationDispatcher
          server_.showHelpTopic(topic, packageName);
       }
    }
-   
-   private void performSourceCommand(String param1, String param2)
-   {   
-      if (param1 != null)
-      {
-         // get filename and type
-         FileSystemItem file = FileSystemItem.createFile(
-                                                  getPresentationPath(param1));
-         TextFileType fileType = fileTypeRegistry_.getTextTypeForFile(file); 
-         
-         // check for a file position and/or pattern
-         FilePosition pos = null;
-         String pattern = null;
-         if (param2 != null)
-         {
-            if (param2.length() > 2 && 
-                param2.startsWith("/") && param2.endsWith("/"))
-            {
-               pattern = param2.substring(1, param2.length()-1);
-            }
-            else
-            {
-               int line = StringUtil.parseInt(param2, 0);
-               if (line > 0)
-                  pos = FilePosition.create(line, 1);
-            }
-         }
-         
-         // dispatch
-         fireEventFromTutorialDirectory(new OpenPresentationSourceFileEvent(
-                                                             file, 
-                                                             fileType,
-                                                             pos,
-                                                             pattern));
-      }  
-   }
-   
+      
    private void performConsoleCommand(String params)
    {  
       String[] cmds = params.split(",");
@@ -249,21 +187,10 @@ public class PresentationDispatcherPro extends PresentationDispatcher
          eventBus_.fireEvent(event);
       }
    }
-   
-   
-   private String getPresentationPath(String file)
-   {
-      FileSystemItem presentationFile = FileSystemItem.createFile(
-                                         context_.getPresentationFilePath());
-      return presentationFile.getParentPath().completePath(file);
-   }
-   
-   private Context context_;
+    
    private final PresentationServerOperations server_;
    private final GlobalDisplay globalDisplay_;
-   private final EventBus eventBus_;
    private final Commands commands_;
-   private final FileTypeRegistry fileTypeRegistry_;
    private final Session session_;
    private final WorkbenchContext workbenchContext_;
 }
