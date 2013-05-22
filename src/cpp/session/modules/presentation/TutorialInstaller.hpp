@@ -30,6 +30,7 @@ struct Tutorial
    Tutorial() : caption("Tutorial") {}
    core::FilePath slidesPath;
    std::string caption;
+   std::vector<std::string> depends;
    std::vector<std::string> installFiles;
    std::vector<std::string> installReadonlyFiles;
 };

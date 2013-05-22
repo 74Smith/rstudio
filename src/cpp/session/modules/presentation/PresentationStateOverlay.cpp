@@ -18,11 +18,15 @@
 
 #include <boost/foreach.hpp>
 #include <boost/algorithm/string/compare.hpp>
+#include <boost/algorithm/string/split.hpp>
+#include <boost/algorithm/string/trim.hpp>
 
 #include <core/Error.hpp>
 
 #include <core/FileSerializer.hpp>
 #include <core/text/DcfParser.hpp>
+
+#include <r/RExec.hpp>
 
 #include <session/SessionModuleContext.hpp>
 #include <session/projects/SessionProjects.hpp>
@@ -52,6 +56,15 @@ void readTutorialField(const FilePath& tutorialPath,
    else if (boost::iequals(name, "caption"))
    {
       pTutorial->caption = value;
+   }
+   else if (boost::iequals(name, "depends"))
+   {
+      std::vector<std::string> depends;
+      boost::algorithm::split(depends, value, boost::algorithm::is_any_of(","));
+      BOOST_FOREACH(const std::string& pkg, depends)
+      {
+         pTutorial->depends.push_back(boost::algorithm::trim_copy(pkg));
+      }
    }
    else if (boost::iequals(name, "install"))
    {
@@ -135,6 +148,20 @@ void initializeTutorial(const FilePath& tutorialPath)
    installTutorial(tutorialPath,
                    tutorial,
                    projects::projectContext().directory());
+
+   // load tutorial libraries if this is new session
+   if (!module_context::rSessionResumed())
+   {
+      BOOST_FOREACH(const std::string& pkg, tutorial.depends)
+      {
+         if (module_context::isPackageInstalled(pkg))
+         {
+            Error error = r::exec::RFunction(".rs.loadPackage", pkg, "").call();
+            if (error)
+               LOG_ERROR(error);
+         }
+      }
+   }
 }
 
 } // anonymous namespace
