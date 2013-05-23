@@ -45,7 +45,6 @@ set(SERVER_SOURCE_FILES
 set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerAdmin.cpp
    ServerNginx.cpp
-   ServerPingdom.cpp
    ServerProcessMonitor.cpp
    ServerLauncher.cpp
    google_auth/ServerGoogleAuth.cpp
