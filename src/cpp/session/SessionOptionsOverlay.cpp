@@ -13,7 +13,7 @@
  *
  */
 
-#include <session/SessionOptions.hpp>
+#include <session/SessionOptionsOverlay.hpp>
 
 using namespace core ;
 
@@ -22,6 +22,13 @@ namespace session {
 void Options::addOverlayOptions(
                            boost::program_options::options_description* pOpt)
 {
+   using namespace boost::program_options;
+
+   pOpt->add_options()
+      (kTutorialsEnabledOption,
+       value<std::string>(&overlayOptions_[kTutorialsEnabledOption])
+                                          ->default_value("0"),
+       "tutorials enabled");
 }
 
 bool Options::validateOverlayOptions(std::string* pErrMsg)

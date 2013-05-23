@@ -30,6 +30,7 @@
 
 #include <session/SessionModuleContext.hpp>
 #include <session/projects/SessionProjects.hpp>
+#include <session/SessionOptionsOverlay.hpp>
 
 #include "PresentationState.hpp"
 #include "TutorialInstaller.hpp"
@@ -170,6 +171,10 @@ Error initializeOverlay()
 {
    // bail if there is no project
    if (!projects::projectContext().hasProject())
+      return Success();
+
+   // bail if tutorials are not enabled
+   if (!session::options().getBoolOverlayOption(kTutorialsEnabledOption))
       return Success();
 
    // check for a tutorial tied to this project
