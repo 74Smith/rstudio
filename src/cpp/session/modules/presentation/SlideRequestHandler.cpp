@@ -408,6 +408,29 @@ boost::iostreams::regex_filter linkFilter()
             fixupLink);
 }
 
+std::string userSlidesCss(const SlideDeck& slideDeck)
+{
+   // first determine the path to the css file -- check for a css field
+   // first and if that doesn't exist form one from the basename of
+   // the presentation
+   std::string cssFile = slideDeck.css();
+   if (cssFile.empty())
+      cssFile = presentation::state::filePath().stem() + ".css";
+   FilePath cssPath = presentation::state::directory().complete(cssFile);
+
+   // read user css if it exists
+   std::string userSlidesCss;
+   if (cssPath.exists())
+   {
+      Error error = core::readStringFromFile(cssPath, &userSlidesCss);
+      if (error)
+         LOG_ERROR(error);
+   }
+
+   // return it
+   return userSlidesCss;
+}
+
 
 bool readPresentation(SlideDeck* pSlideDeck,
                       std::string* pSlides,
@@ -464,6 +487,7 @@ bool readPresentation(SlideDeck* pSlideDeck,
    vars["slides_head"] = slidesHead;
    vars["slides"] = *pSlides;
    vars["slides_css"] =  resourceFiles().get("presentation/slides.css");
+   vars["user_slides_css"] = userSlidesCss(*pSlideDeck);
    vars["r_highlight"] = resourceFiles().get("r_highlight.html");
    vars["reveal_config"] = revealConfig;
    vars["preamble"] = pSlideDeck->preamble();
@@ -677,20 +701,6 @@ bool createStandalonePresentation(const FilePath& targetFile,
    return renderPresentation(vars, filters, *pOfs, &errMsg);
 }
 
-FilePath viewInBrowserPath()
-{
-   static FilePath previewPath;
-   if (previewPath.empty())
-   {
-      previewPath = module_context::tempFile("view", "dir");
-      Error error = previewPath.ensureDirectory();
-      if (error)
-         LOG_ERROR(error);
-   }
-
-   return previewPath.complete("presentation.html");
-}
-
 
 void handlePresentationRootRequest(const std::string& path,
                                    http::Response* pResponse)
@@ -759,9 +769,20 @@ void handlePresentationRootRequest(const std::string& path,
    filters.push_back(linkFilter());
    if (renderPresentation(vars, filters, previewOutputStream, &errMsg))
    {
+      // set response
       pResponse->setNoCacheHeaders();
       pResponse->setContentType("text/html");
       pResponse->setBody(previewOutputStream);
+
+      // also save a view in browser version if that path already exists
+      // (allows the user to do a simple browser refresh to see changes)
+      FilePath viewInBrowserPath = presentation::state::viewInBrowserPath();
+      if (viewInBrowserPath.exists())
+      {
+         std::string errMsg;
+         if (!savePresentationAsStandalone(viewInBrowserPath, &errMsg))
+            LOG_ERROR_MESSAGE(errMsg);
+      }
    }
    else
    {
@@ -1072,14 +1093,10 @@ void handlePresentationHelpRequest(const core::http::Request& request,
    }
 }
 
-bool savePresentationAsStandalone(core::FilePath* pFilePath,
+bool savePresentationAsStandalone(const core::FilePath& filePath,
                                   std::string* pErrMsg)
 {
-   // provide default if necessary
-   if (pFilePath->empty())
-      *pFilePath = viewInBrowserPath();
-
-   return createStandalonePresentation(*pFilePath,
+   return createStandalonePresentation(filePath,
                                        saveAsStandaloneVars,
                                        pErrMsg);
 }

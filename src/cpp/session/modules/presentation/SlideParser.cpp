@@ -73,16 +73,17 @@ bool isValidField(const std::string& name)
           boost::iequals(name, "title") ||
           boost::iequals(name, "author") ||
           boost::iequals(name, "date") ||
+          boost::iequals(name, "depends") ||
           boost::iequals(name, "transition") ||
           boost::iequals(name, "font-family") ||
           boost::iequals(name, "font-import") ||
+          boost::iequals(name, "css") ||
           boost::iequals(name, "navigation") ||
           boost::iequals(name, "incremental") ||
           boost::iequals(name, "id") ||
           boost::iequals(name, "audio") ||
           boost::iequals(name, "video") ||
           boost::iequals(name, "type") ||
-          boost::iequals(name, "answer") ||
           boost::iequals(name, "at");
 }
 
@@ -240,6 +241,14 @@ std::string SlideDeck::fontFamily() const
       return std::string();
 }
 
+std::string SlideDeck::css() const
+{
+   if (!slides_.empty())
+      return slides_[0].css();
+   else
+      return std::string();
+}
+
 std::string SlideDeck::transition() const
 {
    if (!slides_.empty())
@@ -263,6 +272,14 @@ std::string SlideDeck::incremental() const
       return val;
    else
       return "false";
+}
+
+std::string SlideDeck::depends() const
+{
+   if (!slides_.empty())
+      return slides_[0].depends();
+   else
+      return "slides";
 }
 
 
