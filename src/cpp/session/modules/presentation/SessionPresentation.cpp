@@ -14,14 +14,17 @@
  */
 
 
-// TODO: consider updating to reveal 2.4
-
 // TODO: more generous default width
 // TODO: align scaling with default width
 
-// TODO: one more shot at printing
-
 // TODO: add class field to slides
+
+// TODO: consider per-slide transition and
+//       transition speed settings (change
+//       name of field to transition)
+
+// TODO: investigate why pdf doesn't work
+// TODO: investigate why overview doesn't work
 
 // TODO: custom code navigator for presentations
 
