@@ -19,13 +19,11 @@
 // TODO: more generous default width
 // TODO: align scaling with default width
 
-// TODO: keyword highlight only after ===
-// TODO: custom code navigator for presentations
-// TODO: run all chunks doesn't work for Rpres
-// TODO: add "edit" button to pres preview mode
+// TODO: one more shot at printing
 
-// TODO: depends should be a feature of presentations
-// TODO: auto-prompt for installation of pres packages
+// TODO: add class field to slides
+
+// TODO: custom code navigator for presentations
 
 // TODO: (docs) expand current documentation into multiple pages
 // TODO: (docs) presentations quick reference

@@ -67,6 +67,9 @@ public class PresentationPane extends WorkbenchPane implements Presentation.Disp
       
       toolbar.addLeftWidget(commands_.presentationHome().createToolbarButton());
       toolbar.addLeftSeparator();
+      
+      titleLabel_.addStyleName(ThemeResources.INSTANCE.themeStyles()
+                                                .presentationNavigatorLabel());
       menuWidget_ = toolbar.addLeftPopupMenu(titleLabel_, slidesMenu_); 
       getSlideMenu().setDropDownVisible(false);
       toolbar.addLeftSeparator();
@@ -75,6 +78,9 @@ public class PresentationPane extends WorkbenchPane implements Presentation.Disp
       // More
       if (!session_.getSessionInfo().getPresentationState().isTutorial())
       {
+         toolbar.addLeftSeparator();
+         toolbar.addLeftWidget(commands_.presentationEdit().createToolbarButton());
+         
          ToolbarPopupMenu moreMenu = new ToolbarPopupMenu();
          moreMenu.addItem(commands_.presentationViewInBrowser().createMenuItem(false));
          moreMenu.addItem(commands_.presentationSaveAsStandalone().createMenuItem(false));
