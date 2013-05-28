@@ -14,24 +14,14 @@
  */
 
 
-// TODO: more generous default width
-// TODO: align scaling with default width
-
-// TODO: add class field to slides
-
-// TODO: consider per-slide transition and
-//       transition speed settings (change
-//       name of field to transition)
-
-// TODO: investigate why pdf doesn't work
-// TODO: investigate why overview doesn't work
-
 // TODO: custom code navigator for presentations
 
-// TODO: (docs) expand current documentation into multiple pages
-// TODO: (docs) presentations quick reference
 // TODO: (docs) custom css mechanisms
-// TODO: (docs) depends for presentations
+// TODO: (docs) per-slide transitions / transition speed
+// TODO: (docs) document rtl
+// TODO: (docs) columns left and right widths
+// TODO: (docs) use 'o' for overview
+// TODO: (docs) new autosize and width/height options
 
 #include "SessionPresentation.hpp"
 
@@ -320,10 +310,7 @@ Error createStandalonePresentation(const json::JsonRpcRequest& request,
    Error error = json::readParam(request.params, 0, &pathParam);
    if (error)
       return error;
-
    FilePath targetPath = module_context::resolveAliasedPath(pathParam);
-   if (!targetPath.exists())
-      return core::fileNotFoundError(targetPath, ERROR_LOCATION);
 
    std::string errMsg;
    if (!savePresentationAsStandalone(targetPath, &errMsg))

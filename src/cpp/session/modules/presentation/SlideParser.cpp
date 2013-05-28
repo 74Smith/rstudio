@@ -73,13 +73,21 @@ bool isValidField(const std::string& name)
           boost::iequals(name, "title") ||
           boost::iequals(name, "author") ||
           boost::iequals(name, "date") ||
+          boost::iequals(name, "autosize") ||
+          boost::iequals(name, "width") ||
+          boost::iequals(name, "height") ||
+          boost::iequals(name, "rtl") ||
           boost::iequals(name, "depends") ||
           boost::iequals(name, "transition") ||
+          boost::iequals(name, "transition-speed") ||
           boost::iequals(name, "font-family") ||
           boost::iequals(name, "font-import") ||
           boost::iequals(name, "css") ||
+          boost::iequals(name, "class") ||
           boost::iequals(name, "navigation") ||
           boost::iequals(name, "incremental") ||
+          boost::iequals(name, "left") ||
+          boost::iequals(name, "right") ||
           boost::iequals(name, "id") ||
           boost::iequals(name, "audio") ||
           boost::iequals(name, "video") ||
@@ -219,10 +227,25 @@ void insertField(std::vector<Slide::Field>* pFields, const Slide::Field& field)
 
 std::string Slide::transition() const
 {
-   std::string value = fieldValue("transition", "linear");
+   std::string value = fieldValue("transition");
    if (value == "rotate")
       value = "default";
    return value;
+}
+
+std::string Slide::rtl() const
+{
+   std::string value = fieldValue("rtl");
+   if (value == "true")
+      return value;
+   else
+      return "false";
+}
+
+bool Slide::autosize() const
+{
+   std::string value = fieldValue("autosize");
+   return value == "true";
 }
 
 std::string SlideDeck::title() const
@@ -231,6 +254,41 @@ std::string SlideDeck::title() const
       return slides_[0].title();
    else
       return std::string();
+}
+
+std::string SlideDeck::rtl() const
+{
+   if (!slides_.empty())
+      return slides_[0].rtl();
+   else
+      return "false";
+}
+
+bool SlideDeck::autosize() const
+{
+   if (!slides_.empty())
+      return slides_[0].autosize();
+   else
+      return false;
+}
+
+int SlideDeck::width() const
+{
+   const int kDefaultWidth = 960;
+   if (!slides_.empty() && !slides_[0].width().empty())
+      return safe_convert::stringTo<int>(slides_[0].width(), kDefaultWidth);
+   else
+      return kDefaultWidth;
+}
+
+
+int SlideDeck::height() const
+{
+   const int kDefaultHeight = 700;
+   if (!slides_.empty() && !slides_[0].height().empty())
+      return safe_convert::stringTo<int>(slides_[0].height(), kDefaultHeight);
+   else
+      return kDefaultHeight;
 }
 
 std::string SlideDeck::fontFamily() const
@@ -251,10 +309,26 @@ std::string SlideDeck::css() const
 
 std::string SlideDeck::transition() const
 {
+   std::string transition;
    if (!slides_.empty())
-      return slides_[0].transition();
+      transition = slides_[0].transition();
+
+   if (transition.empty())
+      transition = "linear";
+
+   return transition;
+}
+
+std::string SlideDeck::transitionSpeed() const
+{
+   std::string speed;
+   if (!slides_.empty())
+      speed = slides_[0].transitionSpeed();
+
+   if (!speed.empty())
+      return speed;
    else
-      return "linear";
+      return "default";
 }
 
 std::string SlideDeck::navigation() const

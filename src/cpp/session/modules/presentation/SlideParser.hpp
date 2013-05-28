@@ -89,10 +89,18 @@ public:
 
    std::string author() const { return fieldValue("author"); }
    std::string date() const { return fieldValue("date"); }
+   std::string rtl() const;
+   bool autosize() const;
+   std::string width() const { return fieldValue("width"); }
+   std::string height() const { return fieldValue("height"); }
    std::string depends() const { return fieldValue("depends"); }
    std::string fontFamily() const { return fieldValue("font-family"); }
    std::string css() const { return fieldValue("css"); }
    std::string transition() const;
+   std::string transitionSpeed() const
+   {
+      return fieldValue("transition-speed");
+   }
    std::string navigation() const { return fieldValue("navigation", "slides"); }
 
 public:
@@ -104,6 +112,9 @@ public:
    std::string type() const { return fieldValue("type"); }
    std::string video() const { return fieldValue("video"); }
    std::string audio() const { return fieldValue("audio"); }
+   std::string cssClass() const { return fieldValue("class"); }
+   std::string left() const { return fieldValue("left"); }
+   std::string right() const { return fieldValue("right"); }
 
    std::vector<Command> commands() const;
 
@@ -135,12 +146,17 @@ public:
    core::Error readSlides(const core::FilePath& filePath);
 
    std::string title() const;
+   std::string rtl() const;
+   bool autosize() const;
+   int width() const;
+   int height() const;
 
    std::string fontFamily() const;
 
    std::string css() const;
 
    std::string transition() const;
+   std::string transitionSpeed() const;
    std::string navigation() const;
    std::string incremental() const;
 
