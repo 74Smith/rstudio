@@ -16,11 +16,6 @@
 
 #include "PresentationState.hpp"
 
-#include <boost/foreach.hpp>
-#include <boost/algorithm/string/compare.hpp>
-#include <boost/algorithm/string/split.hpp>
-#include <boost/algorithm/string/trim.hpp>
-
 #include <core/Error.hpp>
 
 #include <core/FileSerializer.hpp>
@@ -45,23 +40,6 @@ namespace presentation {
 
 void onSlideDeckChangedOverlay(const SlideDeck& slideDeck)
 {
-   // see if there is a depends field
-   std::string dependsField = slideDeck.depends();
-   std::vector<std::string> depends;
-   boost::algorithm::split(depends,
-                           dependsField,
-                           boost::algorithm::is_any_of(","));
-
-   // load any dependencies
-   BOOST_FOREACH(const std::string& pkg, depends)
-   {
-      if (module_context::isPackageInstalled(pkg))
-      {
-         Error error = r::exec::RFunction(".rs.loadPackage", pkg, "").call();
-         if (error)
-            LOG_ERROR(error);
-      }
-   }
 }
 
 namespace state {
