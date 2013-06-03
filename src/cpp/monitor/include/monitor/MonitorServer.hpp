@@ -16,8 +16,19 @@
 #ifndef MONITOR_SERVER_HPP
 #define MONITOR_SERVER_HPP
 
+#include <boost/utility.hpp>
+
+#include <core/http/LocalStreamAsyncServer.hpp>
+
 namespace monitor {
 
+class Server : boost::noncopyable
+{
+
+
+private:
+   core::http::LocalStreamAsyncServer httpServer_;
+};
 
 
 
