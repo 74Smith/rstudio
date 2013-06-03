@@ -13,31 +13,33 @@
 #
 #
 
-project (MONITOR)
+project (RSERVER_MONITOR)
 
 # include files
-file(GLOB_RECURSE ADMIN_HEADER_FILES "*.h*")
+file(GLOB_RECURSE RSERVER_MONITOR_HEADER_FILES "*.h*")
 
 
 # source files
-set(MONITOR_SOURCE_FILES
+set(RSERVER_MONITOR_SOURCE_FILES
    MonitorMain.cpp
-   rrd/RRDTool.cpp
 )
 
 # set include directories
 include_directories(
    ${Boost_INCLUDE_DIRS}
    ${CORE_SOURCE_DIR}/include
+   ${MONITOR_SOURCE_DIR}/include
 )
 
 
 # define executable
-add_executable(rserver-monitor ${MONITOR_SOURCE_FILES} ${MONITOR_HEADER_FILES})
+add_executable(rserver-monitor ${RSERVER_MONITOR_SOURCE_FILES}
+                               ${RSERVER_MONITOR_HEADER_FILES})
 
 # set link dependencies
 target_link_libraries(rserver-monitor
    rstudio-core
+   rstudio-monitor
 )
 
 # installation rules

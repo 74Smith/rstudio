@@ -16,11 +16,34 @@
 
 #include <core/Error.hpp>
 #include <core/Log.hpp>
-#include <core/system/System.hpp>
+#include <core/Thread.hpp>
 
-using namespace core ;
+#include <core/system/System.hpp>
+#include <core/system/Process.hpp>
+
+#include <monitor/rrd/RRDTool.hpp>
+
+using namespace core;
+using namespace monitor;
 
 namespace {
+
+void onCommandResponse(const rrd::CommandResponse& response)
+{
+   if (response)
+   {
+      std::cout
+            << "CMD: " << response.command.name
+            << ", USER: " << response.userTime.total_milliseconds() << "ms"
+            << ", SYST: " << response.systemTime.total_milliseconds() << "ms"
+            << std::endl;
+
+   }
+   else
+   {
+      std::cerr << "ERROR: " << response.error << std::endl;
+   }
+}
 
 
 } // anonymous namespace
@@ -38,6 +61,24 @@ int main(int argc, char * const argv[])
       if (error)
          LOG_ERROR(error);
 
+      // create process supervisor
+      core::system::ProcessSupervisor supervisor;
+
+      // start rrdtool
+      rrd::RRDTool rrdTool;
+      error = rrdTool.initialize(&supervisor);
+      if (error)
+         return core::system::exitFailure(error, ERROR_LOCATION);
+
+      // submit some test commands
+      rrdTool.submitCommand(rrd::Command("cd", "/tmp"), onCommandResponse);
+
+      // run the supervisor
+      while (true)
+      {
+         supervisor.poll();
+         boost::this_thread::sleep(boost::posix_time::milliseconds(100));
+      }
 
       return EXIT_SUCCESS;
    }
