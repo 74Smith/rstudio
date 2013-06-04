@@ -56,18 +56,8 @@ public:
    }
 
 public:
-   // empty metric handling
+   // check for empty
    bool isEmpty() const { return !name_.empty(); }
-   typedef void (*unspecified_bool_type)();
-   static void unspecified_bool_true() {}
-   operator unspecified_bool_type() const
-   {
-      return isEmpty() ? 0 : unspecified_bool_true;
-   }
-   bool operator!() const
-   {
-      return isEmpty();
-   }
 
    // property accessors
    const std::string& scope() const { return scope_; }

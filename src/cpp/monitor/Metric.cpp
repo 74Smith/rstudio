@@ -20,6 +20,8 @@
 #include <core/Error.hpp>
 #include <core/DateTime.hpp>
 
+#include <core/json/JsonRpc.hpp>
+
 using namespace core;
 
 namespace monitor {
@@ -48,25 +50,40 @@ std::string metricToJson(const Metric& metric)
 
 Error metricFromJson(const std::string& metricJson, Metric* pMetric)
 {
-   /*
-   std::string scope, name, unit;
-   double value, timestamp;
-   int type;
-   */
-
+   // parse the json into an object
    json::Value jsonValue;
-   if (!json::parse(metricJson, &jsonValue))
+   if (!json::parse(metricJson, &jsonValue) ||
+       !json::isType<json::Object>(jsonValue))
    {
       Error error = systemError(boost::system::errc::protocol_error,
                                 "Error parsing metric json: " + metricJson,
                                  ERROR_LOCATION);
       return error;
    }
+   json::Object jsonObject = jsonValue.get_obj();
 
+   // read the fields
+   std::string scope, name, unit;
+   double value, ts;
+   int type;
+   Error error = json::readObject(jsonObject,
+                                  "scope", &scope,
+                                  "name", &name,
+                                  "value", &value,
+                                  "type", &type,
+                                  "unit", &unit,
+                                  "ts", &ts);
+   if (error)
+      return error;
+
+   *pMetric = Metric(scope,
+                     name,
+                     value,
+                     (MetricType)type,
+                     unit,
+                     date_time::timeFromMillisecondsSinceEpoch(ts));
 
    return Success();
-
-
 }
 
 
