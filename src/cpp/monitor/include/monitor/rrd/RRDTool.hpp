@@ -94,6 +94,10 @@ struct CommandResponse
 };
 
 
+// function that transforms a metric into a set of rrd commands
+typedef boost::function<std::vector<Command>(const metrics::Metric&)>
+                                                           MetricToCommands;
+
 class RRDTool : boost::noncopyable
 {
 public:
@@ -102,7 +106,8 @@ public:
 
    // submit a metric to rrdtool (high level fire and forget interface for
    // metrics, errors are automatically logged)
-   void submitMetric(const metrics::Metric& metric);
+   void submitMetric(const metrics::Metric& metric,
+                     const MetricToCommands& metricToCommands);
 
    // submit a command to rrdtool (low level interface)
    typedef boost::function<void(CommandResponse)> CommandResponseHandler;
@@ -111,7 +116,7 @@ public:
                                                    CommandResponseHandler());
 
    // poll to submit commands and process responses
-   bool poll();
+   void poll();
 
 private:
    bool onContinue(core::system::ProcessOperations& process);

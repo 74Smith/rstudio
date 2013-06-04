@@ -15,21 +15,74 @@
 
 #include <monitor/http/Client.hpp>
 
+#include <boost/shared_ptr.hpp>
+
 #include <core/Log.hpp>
 #include <core/Error.hpp>
+
+#include <core/http/Request.hpp>
+
+#include <core/http/LocalStreamBlockingClient.hpp>
+#include <core/http/LocalStreamAsyncClient.hpp>
+
+#include <monitor/metrics/Metric.hpp>
+
+#include "Constants.hpp"
 
 using namespace core;
 
 namespace monitor {
 namespace http {
 
-
 namespace {
 
+void responseHandler(const core::http::Response& response)
+{
+   // do nothing (it's always 200)
+}
 
+void errorHandler(const Error& error)
+{
+   LOG_ERROR(error);
+}
+
+void createLogMetricRequest(const metrics::Metric& metric,
+                            core::http::Request* pRequest)
+{
+   pRequest->setMethod("POST");
+   pRequest->setUri(kMonitorLogMetric);
+   pRequest->setHeader("Accept", "*/*");
+   pRequest->setHeader("Connection", "close");
+   pRequest->setBody(metrics::metricToJson(metric));
+}
 
 } // anonymous namespace
    
+
+void sendMetric(const std::string& metricsSocket, const metrics::Metric& metric)
+{
+   core::http::Request request;
+   createLogMetricRequest(metric, &request);
+   core::http::Response response;
+   Error error = core::http::sendRequest(FilePath(metricsSocket),
+                                         request,
+                                         &response);
+   if (error)
+      LOG_ERROR(error);
+}
+
+void sendMetricAsync(boost::asio::io_service& ioService,
+                     const std::string& metricsSocket,
+                     const metrics::Metric& metric)
+{
+   FilePath streamPath(metricsSocket);
+   boost::shared_ptr<core::http::LocalStreamAsyncClient> pClient(
+       new core::http::LocalStreamAsyncClient(ioService, streamPath));
+
+   createLogMetricRequest(metric, &(pClient->request()));
+
+   pClient->execute(responseHandler, errorHandler);
+}
 
 
 } // namespace http

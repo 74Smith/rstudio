@@ -16,6 +16,7 @@
 #include <monitor/rrd/RRDTool.hpp>
 
 #include <boost/bind.hpp>
+#include <boost/foreach.hpp>
 #include <boost/algorithm/string/join.hpp>
 #include <boost/algorithm/string/predicate.hpp>
 
@@ -76,6 +77,19 @@ CommandResponse parseCommandResponse(const Command& command,
 }
 
 
+void logCommandResponse(const CommandResponse& response)
+{
+   if (!response)
+   {
+      std::string command = response.command.name + " " +
+                            boost::algorithm::join(response.command.args, " ");
+      LOG_ERROR_MESSAGE("ERROR: " + response.error +
+                        " (CMD: " + command + ")");
+   }
+}
+
+
+
 } // anonymous namespace
    
 
@@ -99,10 +113,17 @@ Error RRDTool::initialize()
    return processSupervisor_.runCommand(rrdtoolCmd, options, cb);
 }
 
-void RRDTool::submitMetric(const metrics::Metric& metric)
+void RRDTool::submitMetric(const metrics::Metric& metric,
+                           const MetricToCommands& metricToCommands)
 {
-   // TODO: handle the metric
+   std::vector<Command> commands = metricToCommands(metric);
+   BOOST_FOREACH(const Command& command, commands)
+   {
+      submitCommand(command, logCommandResponse);
+   }
 }
+
+
 
 void RRDTool::submitCommand(const Command& command,
                             const CommandResponseHandler& onResponse)
@@ -110,9 +131,9 @@ void RRDTool::submitCommand(const Command& command,
    commandQueue_.push(std::make_pair(command, onResponse));
 }
 
-bool RRDTool::poll()
+void RRDTool::poll()
 {
-   return processSupervisor_.poll();
+   processSupervisor_.poll();
 }
 
 bool RRDTool::onContinue(core::system::ProcessOperations& process)

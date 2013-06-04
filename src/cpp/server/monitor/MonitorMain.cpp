@@ -21,20 +21,45 @@
 #include <core/system/System.hpp>
 #include <core/system/Process.hpp>
 
-#include <monitor/rrd/RRDTool.hpp>
-
-#include <monitor/metrics/MetricStream.hpp>
-
-#include <monitor/http/Server.hpp>
+#include <monitor/Monitor.hpp>
 
 using namespace core;
+using namespace monitor;
+
+namespace {
+
+using namespace metrics;
+
+std::vector<Metric> scanForMetrics()
+{
+   std::vector<Metric> metrics;
+
+   return metrics;
+}
+
+std::vector<rrd::Command> metricToRRDCommands(const Metric& metric)
+{
+   std::vector<rrd::Command> commands;
+
+
+   return commands;
+}
+
+std::vector<graphite::Command> metricToGraphiteCommands(const Metric& metric)
+{
+   std::vector<graphite::Command> commands;
+
+   return commands;
+}
+
+} // anonymous namespace
+
 
 int main(int argc, char * const argv[]) 
 {
    try
    { 
       using namespace boost;
-      using namespace monitor;
       using namespace monitor::rrd;
       using namespace monitor::metrics;
 
@@ -46,49 +71,22 @@ int main(int argc, char * const argv[])
       if (error)
          LOG_ERROR(error);
 
-      // create a metrics stream
-      MetricStream metricStream;
+      // configure monitor
+      monitor::Configuration config;
+      config.metricsSocket = "/tmp/rstudio-rserver/rserver-monitor.socket";
+      config.metricsScanner = scanForMetrics;
+      config.metricsScanInterval = boost::posix_time::seconds(60);
+      config.metricToRRDCommands = metricToRRDCommands;
+      config.graphiteServer = "127.0.0.1:2100";
+      config.metricToGraphiteCommands = metricToGraphiteCommands;
 
-      // create a metrics server so other processes can send us metrics
-      // (hook it up directly to the metric stream)
-      FilePath streamPath("/tmp/rstudio-rserver/rserver-monitor.socket");
-      monitor::http::Server server(
-                               "RStudio Server Monitor",
-                               streamPath,
-                               bind(&MetricStream::insert, &metricStream, _1));
-
-
-      // do some direct scanning of the proc table in this process
-      // and pump the results into the metric stream
-
-
-
-      // start rrdtool, register it as a metrics handler, and arrange for
-      // it to be called periodically to poll the rrdtool child process
-      RRDTool rrdTool;
-      error = rrdTool.initialize();
+      // run the monitor
+      error = monitor::run(config);
       if (error)
          return core::system::exitFailure(error, ERROR_LOCATION);
 
-      metricStream.connect(bind(&RRDTool::submitMetric, &rrdTool, _1));
-
-      server.addPeriodicWork(bind(&RRDTool::poll, &rrdTool),
-                             posix_time::milliseconds(250));
 
 
-      // initialize graphite, register it as a metrics handler, and arrange for
-      // it to be called periodically to process network io
-
-
-
-
-
-
-
-      // run the server
-      error = server.run();
-      if (error)
-         return core::system::exitFailure(error, ERROR_LOCATION);
 
       return EXIT_SUCCESS;
    }

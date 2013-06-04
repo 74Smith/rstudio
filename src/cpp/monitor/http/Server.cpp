@@ -24,6 +24,8 @@
 
 #include <monitor/metrics/Metric.hpp>
 
+#include "Constants.hpp"
+
 using namespace core;
 
 namespace monitor {
@@ -31,18 +33,22 @@ namespace http {
 
 namespace {
 
-
+bool executeWork(boost::function<void()> work)
+{
+   work();
+   return true;
+}
 
 
 } // anonymous namespace
    
 
 // add some work to perform periodically
-void Server::addPeriodicWork(const boost::function<bool()>& work,
+void Server::addPeriodicWork(const boost::function<void()>& work,
                              boost::posix_time::time_duration interval)
 {
-   boost::shared_ptr<ScheduledCommand> pCommand(
-                                          new PeriodicCommand(interval, work));
+   boost::shared_ptr<ScheduledCommand>
+      pCommand(new PeriodicCommand(interval, boost::bind(executeWork, work)));
    httpServer_.addScheduledCommand(pCommand);
 }
 
@@ -55,7 +61,7 @@ Error Server::run()
       return error;
 
    // add handlers
-   httpServer_.addBlockingHandler("/log_metric",
+   httpServer_.addBlockingHandler(kMonitorLogMetric,
                                   boost::bind(&Server::logMetricHandler,
                                               this, _1, _2));
 

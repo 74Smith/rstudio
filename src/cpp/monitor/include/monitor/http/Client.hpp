@@ -16,10 +16,24 @@
 #ifndef MONITOR_HTTP_CLIENT_HPP
 #define MONITOR_HTTP_CLIENT_HPP
 
+#include <string>
+
+#include <boost/asio/io_service.hpp>
 
 namespace monitor {
+
+namespace metrics {
+   class Metric;
+}
+
 namespace http {
 
+void sendMetric(const std::string& metricsSocket,
+                const metrics::Metric& metric);
+
+void sendMetricAsync(boost::asio::io_service& ioService,
+                     const std::string& metricsSocket,
+                     const metrics::Metric& metric);
 
 
 } // namespace http

@@ -57,7 +57,7 @@ public:
 
 public:
    // add some work to perform periodically
-   void addPeriodicWork(const boost::function<bool()>& work,
+   void addPeriodicWork(const boost::function<void()>& work,
                         boost::posix_time::time_duration interval);
 
    // run the server (doesn't return)
