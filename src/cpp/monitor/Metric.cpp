@@ -32,8 +32,6 @@ namespace {
 } // anonymous namespace
    
 
-
-
 std::string metricToJson(const Metric& metric)
 {
    json::Object metricJson;

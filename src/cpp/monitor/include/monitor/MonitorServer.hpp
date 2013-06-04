@@ -17,17 +17,31 @@
 #define MONITOR_SERVER_HPP
 
 #include <boost/utility.hpp>
+#include <core/FilePath.hpp>
 
 #include <core/http/LocalStreamAsyncServer.hpp>
+
+namespace core {
+   class Error;
+}
 
 namespace monitor {
 
 class Server : boost::noncopyable
 {
-
+public:
+   Server(const std::string& name,
+          const core::FilePath& localStreamPath)
+      : httpServer_(name,
+                    std::string(),
+                    core::system::EveryoneReadWriteMode),
+        localStreamPath_(localStreamPath)
+   {
+   }
 
 private:
    core::http::LocalStreamAsyncServer httpServer_;
+   const core::FilePath localStreamPath_;
 };
 
 
