@@ -23,36 +23,21 @@
 
 #include <monitor/rrd/RRDTool.hpp>
 
+#include <monitor/metrics/MetricStream.hpp>
+
+#include <monitor/http/Server.hpp>
+
 using namespace core;
-using namespace monitor;
-
-namespace {
-
-void onCommandResponse(const rrd::CommandResponse& response)
-{
-   if (response)
-   {
-      std::cout
-            << "CMD: " << response.command.name
-            << ", USER: " << response.userTime.total_milliseconds() << "ms"
-            << ", SYST: " << response.systemTime.total_milliseconds() << "ms"
-            << std::endl;
-
-   }
-   else
-   {
-      std::cerr << "ERROR: " << response.error << std::endl;
-   }
-}
-
-
-} // anonymous namespace
-
 
 int main(int argc, char * const argv[]) 
 {
    try
    { 
+      using namespace boost;
+      using namespace monitor;
+      using namespace monitor::rrd;
+      using namespace monitor::metrics;
+
       // initialize log
       initializeSystemLog("rserver-monitor", core::system::kLogLevelWarning);
 
@@ -61,24 +46,49 @@ int main(int argc, char * const argv[])
       if (error)
          LOG_ERROR(error);
 
-      // create process supervisor
-      core::system::ProcessSupervisor supervisor;
+      // create a metrics stream
+      MetricStream metricStream;
 
-      // start rrdtool
-      rrd::RRDTool rrdTool;
-      error = rrdTool.initialize(&supervisor);
+      // create a metrics server so other processes can send us metrics
+      // (hook it up directly to the metric stream)
+      FilePath streamPath("/tmp/rstudio-rserver/rserver-monitor.socket");
+      monitor::http::Server server(
+                               "RStudio Server Monitor",
+                               streamPath,
+                               bind(&MetricStream::insert, &metricStream, _1));
+
+
+      // do some direct scanning of the proc table in this process
+      // and pump the results into the metric stream
+
+
+
+      // start rrdtool, register it as a metrics handler, and arrange for
+      // it to be called periodically to poll the rrdtool child process
+      RRDTool rrdTool;
+      error = rrdTool.initialize();
       if (error)
          return core::system::exitFailure(error, ERROR_LOCATION);
 
-      // submit some test commands
-      rrdTool.submitCommand(rrd::Command("cd", "/tmp"), onCommandResponse);
+      metricStream.connect(bind(&RRDTool::submitMetric, &rrdTool, _1));
 
-      // run the supervisor
-      while (true)
-      {
-         supervisor.poll();
-         boost::this_thread::sleep(boost::posix_time::milliseconds(100));
-      }
+      server.addPeriodicWork(bind(&RRDTool::poll, &rrdTool),
+                             posix_time::milliseconds(250));
+
+
+      // initialize graphite, register it as a metrics handler, and arrange for
+      // it to be called periodically to process network io
+
+
+
+
+
+
+
+      // run the server
+      error = server.run();
+      if (error)
+         return core::system::exitFailure(error, ERROR_LOCATION);
 
       return EXIT_SUCCESS;
    }

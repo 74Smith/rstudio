@@ -1,5 +1,5 @@
 /*
- * MonitorServer.cpp
+ * Client.hpp
  *
  * Copyright (C) 2009-12 by RStudio, Inc.
  *
@@ -13,23 +13,17 @@
  *
  */
 
-#include <monitor/MonitorServer.hpp>
+#ifndef MONITOR_HTTP_CLIENT_HPP
+#define MONITOR_HTTP_CLIENT_HPP
 
-#include <core/Error.hpp>
-#include <core/Log.hpp>
-
-using namespace core;
 
 namespace monitor {
-  
-namespace {
+namespace http {
 
 
 
-} // anonymous namespace
-   
-
-
-
+} // namespace http
 } // namespace monitor
+
+#endif // MONITOR_HTTP_CLIENT_HPP
 

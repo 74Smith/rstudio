@@ -79,7 +79,7 @@ CommandResponse parseCommandResponse(const Command& command,
 } // anonymous namespace
    
 
-Error RRDTool::initialize(core::system::ProcessSupervisor* pSupervisor)
+Error RRDTool::initialize()
 {
    // form command to rrdtool (tell it to wait for commands on stdin)
    shell_utils::ShellCommand rrdtoolCmd("rrdtool");
@@ -96,14 +96,23 @@ Error RRDTool::initialize(core::system::ProcessSupervisor* pSupervisor)
    cb.onExit = boost::bind(&RRDTool::onExit, this, _1);
 
    // launch process
-   return pSupervisor->runCommand(rrdtoolCmd, options, cb);
+   return processSupervisor_.runCommand(rrdtoolCmd, options, cb);
 }
 
+void RRDTool::submitMetric(const metrics::Metric& metric)
+{
+   // TODO: handle the metric
+}
 
 void RRDTool::submitCommand(const Command& command,
                             const CommandResponseHandler& onResponse)
 {
    commandQueue_.push(std::make_pair(command, onResponse));
+}
+
+bool RRDTool::poll()
+{
+   return processSupervisor_.poll();
 }
 
 bool RRDTool::onContinue(core::system::ProcessOperations& process)

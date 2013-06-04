@@ -25,14 +25,9 @@
 #include <boost/asio/streambuf.hpp>
 
 #include <core/DateTime.hpp>
+#include <core/system/Process.hpp>
 
-namespace core {
-   class Error;
-   namespace system {
-      class ProcessOperations;
-      class ProcessSupervisor;
-   }
-}
+#include <monitor/metrics/Metric.hpp>
 
 namespace monitor {
 namespace rrd {
@@ -103,16 +98,20 @@ class RRDTool : boost::noncopyable
 {
 public:
    // initialize the rrdtool service
-   core::Error initialize(core::system::ProcessSupervisor* pSupervisor);
+   core::Error initialize();
 
-   // submit a command to rrdtool
+   // submit a metric to rrdtool (high level fire and forget interface for
+   // metrics, errors are automatically logged)
+   void submitMetric(const metrics::Metric& metric);
+
+   // submit a command to rrdtool (low level interface)
    typedef boost::function<void(CommandResponse)> CommandResponseHandler;
    void submitCommand(const Command& command,
                       const CommandResponseHandler& onResponse =
                                                    CommandResponseHandler());
 
    // poll to submit commands and process responses
-   void poll();
+   bool poll();
 
 private:
    bool onContinue(core::system::ProcessOperations& process);
@@ -125,6 +124,7 @@ private:
    std::queue<CommandQueueItem> commandQueue_;
    std::queue<CommandQueueItem> runningCommandQueue_;
    boost::asio::streambuf outputBuffer_;
+   core::system::ProcessSupervisor processSupervisor_;
 };
 
 } // namespace rrd

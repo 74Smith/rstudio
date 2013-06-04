@@ -13,8 +13,8 @@
  *
  */
 
-#ifndef MONITOR_METRIC_STREAM_HPP
-#define MONITOR_METRIC_STREAM_HPP
+#ifndef MONITOR_METRIC_METRIC_STREAM_HPP
+#define MONITOR_METRIC_METRIC_STREAM_HPP
 
 #include <queue>
 #include <vector>
@@ -23,9 +23,10 @@
 #include <boost/utility.hpp>
 #include <boost/signals.hpp>
 
-#include <monitor/Metric.hpp>
+#include <monitor/metrics/Metric.hpp>
 
 namespace monitor {
+namespace metrics {
 
 class MetricStream : boost::noncopyable
 {
@@ -38,7 +39,7 @@ public:
 
    // connect a signal to receive notifications of metrics
    typedef boost::signal<void(const Metric&)> MetricSignal;
-   boost::signals::connection connect(MetricSignal::slot_function_type handler)
+   boost::signals::connection connect(const MetricHandler& handler)
    {
       return metricSignal_.connect(handler);
    }
@@ -48,8 +49,8 @@ private:
 };
 
 
-
+} // namespace metrics
 } // namespace monitor
 
-#endif // MONITOR_METRIC_STREAM_HPP
+#endif // MONITOR_METRIC_METRIC_STREAM_HPP
 

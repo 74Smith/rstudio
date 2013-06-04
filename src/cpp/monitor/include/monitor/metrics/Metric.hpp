@@ -13,11 +13,12 @@
  *
  */
 
-#ifndef MONITOR_METRIC_HPP
-#define MONITOR_METRIC_HPP
+#ifndef MONITOR_METRIC_METRIC_HPP
+#define MONITOR_METRIC_METRIC_HPP
 
 #include <string>
 
+#include <boost/function.hpp>
 #include <boost/date_time/posix_time/ptime.hpp>
 
 #include <core/json/Json.hpp>
@@ -27,6 +28,7 @@ namespace core {
 }
 
 namespace monitor {
+namespace metrics {
 
 enum MetricType
 {
@@ -76,12 +78,16 @@ private:
    boost::posix_time::ptime timestamp_;
 };
 
+// metric handler
+typedef boost::function<void(const Metric&)> MetricHandler;
+
 // json serialization
 std::string metricToJson(const Metric& metric);
 core::Error metricFromJson(const std::string& metricJson, Metric* pMetric);
 
 
+} // namespace metrics
 } // namespace monitor
 
-#endif // MONITOR_METRIC_HPP
+#endif // MONITOR_METRIC_METRIC_HPP
 

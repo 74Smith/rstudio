@@ -1,5 +1,5 @@
 /*
- * MonitorClient.cpp
+ * Client.cpp
  *
  * Copyright (C) 2009-12 by RStudio, Inc.
  *
@@ -13,7 +13,7 @@
  *
  */
 
-#include <monitor/MonitorClient.hpp>
+#include <monitor/http/Client.hpp>
 
 #include <core/Log.hpp>
 #include <core/Error.hpp>
@@ -21,7 +21,9 @@
 using namespace core;
 
 namespace monitor {
-  
+namespace http {
+
+
 namespace {
 
 
@@ -30,7 +32,6 @@ namespace {
    
 
 
-
-
+} // namespace http
 } // namespace monitor
 

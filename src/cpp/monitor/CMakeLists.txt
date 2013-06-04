@@ -20,9 +20,9 @@ file(GLOB_RECURSE MONITOR_HEADER_FILES "*.h*")
 
 # source files
 set (MONITOR_SOURCE_FILES
-   Metric.cpp
-   MonitorClient.cpp
-   MonitorServer.cpp
+   http/Client.cpp
+   http/Server.cpp
+   metrics/Metric.cpp
    rrd/RRDTool.cpp
 )
 

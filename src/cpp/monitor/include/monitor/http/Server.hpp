@@ -1,5 +1,5 @@
 /*
- * MonitorServer.hpp
+ * Server.hpp
  *
  * Copyright (C) 2009-12 by RStudio, Inc.
  *
@@ -13,40 +13,70 @@
  *
  */
 
-#ifndef MONITOR_SERVER_HPP
-#define MONITOR_SERVER_HPP
+#ifndef MONITOR_HTTP_SERVER_HPP
+#define MONITOR_HTTP_SERVER_HPP
 
 #include <boost/utility.hpp>
+#include <boost/function.hpp>
+
 #include <core/FilePath.hpp>
 
 #include <core/http/LocalStreamAsyncServer.hpp>
 
 namespace core {
    class Error;
+   namespace http {
+      class Request;
+      class Response;
+   }
 }
 
 namespace monitor {
+
+namespace metrics {
+   class Metric;
+}
+
+namespace http {
 
 class Server : boost::noncopyable
 {
 public:
    Server(const std::string& name,
-          const core::FilePath& localStreamPath)
+          const core::FilePath& localStreamPath,
+          boost::function<void(const metrics::Metric&)> metricHandler)
       : httpServer_(name,
                     std::string(),
                     core::system::EveryoneReadWriteMode),
-        localStreamPath_(localStreamPath)
+        localStreamPath_(localStreamPath),
+        metricHandler_(metricHandler)
    {
+      httpServer_.setScheduledCommandInterval(
+                        boost::posix_time::milliseconds(50));
    }
+
+public:
+   // add some work to perform periodically
+   void addPeriodicWork(const boost::function<bool()>& work,
+                        boost::posix_time::time_duration interval);
+
+   // run the server (doesn't return)
+   core::Error run();
+
+private:
+   void logMetricHandler(const core::http::Request& request,
+                         core::http::Response* pResponse);
 
 private:
    core::http::LocalStreamAsyncServer httpServer_;
    const core::FilePath localStreamPath_;
+   boost::function<void(const metrics::Metric&)> metricHandler_;
+
 };
 
 
-
+} // namespace http
 } // namespace monitor
 
-#endif // MONITOR_SERVER_HPP
+#endif // MONITOR_HTTP_SERVER_HPP
 

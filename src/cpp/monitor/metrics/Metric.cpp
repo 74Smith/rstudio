@@ -13,7 +13,7 @@
  *
  */
 
-#include <monitor/Metric.hpp>
+#include <monitor/metrics/Metric.hpp>
 
 #include <ostream>
 
@@ -25,6 +25,7 @@
 using namespace core;
 
 namespace monitor {
+namespace metrics {
   
 namespace {
 
@@ -85,6 +86,6 @@ Error metricFromJson(const std::string& metricJson, Metric* pMetric)
 }
 
 
-
+} // namespace metrics
 } // namespace monitor
 
