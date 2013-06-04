@@ -22,78 +22,44 @@
 #include <core/Error.hpp>
 
 #include <monitor/http/Server.hpp>
-#include <monitor/rrd/RRDTool.hpp>
 #include <monitor/metrics/MetricStream.hpp>
 
 using namespace core;
 
 namespace monitor {
 
-namespace {
-
-// scan for metrics and add them to  the metric stream
-void performMetricsScan(
-      boost::function<std::vector<metrics::Metric>()> metricsScanner,
-      metrics::MetricStream* pMetricStream)
+Error run(const std::string& socketPath,
+          const std::vector<MetricCollector>& collectors,
+          const std::vector<MetricBackend>& backends)
 {
-   std::vector<metrics::Metric> metrics = metricsScanner();
-   BOOST_FOREACH(const metrics::Metric& metric, metrics)
-   {
-      pMetricStream->insert(metric);
-   }
-}
-
-} // anonymous namespace
-
-Error run(const Configuration& config)
-{
-   using namespace boost;
-   using namespace monitor::rrd;
-   using namespace monitor::metrics;
-
-   // create a metrics stream
+   // create a metrics stream and a convenience alias for the insert function
+   using namespace metrics;
    MetricStream metricStream;
+   MetricHandler recordMetric = bind(&MetricStream::insert, &metricStream, _1);
 
    // create a metrics server so other processes can send us metrics
    // (hook it up directly to the metric stream)
-   monitor::http::Server server(
-                            "RStudio Monitor",
-                            FilePath(config.metricsSocket),
-                            bind(&MetricStream::insert, &metricStream, _1));
+   monitor::http::Server server("RStudio Monitor",
+                                FilePath(socketPath),
+                                recordMetric);
 
-   // periodically execute direct scan for metrics
-   if (config.metricsScanner)
+   // add scanners
+   BOOST_FOREACH(const MetricCollector& collector, collectors)
    {
-      server.addPeriodicWork(
-            bind(performMetricsScan, config.metricsScanner, &metricStream),
-            config.metricsScanInterval);
+      server.addPeriodicWork(boost::bind(collector.collect, recordMetric),
+                             collector.interval);
    }
 
-   // start rrdtool, register it as a metrics handler, and arrange for
-   // it to be called periodically to poll the rrdtool child process
-   RRDTool rrdTool;
-   if (config.metricToRRDCommands)
+   // add collectors
+   BOOST_FOREACH(const MetricBackend& backend, backends)
    {
-      Error error = rrdTool.initialize();
-      if (error)
-         return error;
+      // connect to the metrics stream
+      metricStream.connect(backend.dispatch);
 
-      metricStream.connect(bind(&RRDTool::submitMetric, &rrdTool,
-                                _1, config.metricToRRDCommands));
-
-      server.addPeriodicWork(bind(&RRDTool::poll, &rrdTool),
-                             posix_time::milliseconds(250));
+      // arrange for periodic polling
+      if (backend.poll)
+         server.addPeriodicWork(backend.poll, boost::posix_time::seconds(1));
    }
-
-
-   // initialize graphite, register it as a metrics handler, and arrange for
-   // it to be called periodically to process network io
-
-
-
-
-
-
 
    // run the server
    return server.run();

@@ -18,8 +18,9 @@
 
 #include <string>
 
-#include <monitor/rrd/RRDTool.hpp>
-#include <monitor/graphite/Graphite.hpp>
+#include <boost/date_time/time_duration.hpp>
+
+#include <monitor/metrics/Metric.hpp>
 
 namespace core {
    class Error;
@@ -27,28 +28,37 @@ namespace core {
 
 namespace monitor {
 
-struct Configuration
+// function that can be passed a metric
+typedef boost::function<void(const metrics::Metric&)> MetricHandler;
+
+// metric scanner
+struct MetricCollector
 {
-   // function to scan the system for metrics
-   boost::function<std::vector<metrics::Metric>()> metricsScanner;
+   MetricCollector(boost::function<void(const MetricHandler&)> collect,
+                   boost::posix_time::time_duration interval)
+      : collect(collect), interval(interval)
+   {
+   }
 
-   // interval upon which to call metricsScanner
-   boost::posix_time::time_duration metricsScanInterval;
-
-   // domain socket exposed by the monitor for other processes to send metrics
-   std::string metricsSocket;
-
-   // function to transform metrics into RRD commands
-   rrd::MetricToCommands metricToRRDCommands;
-
-   // address of graphite server (including port)
-   std::string graphiteServer;
-
-   // function to transform metrics into Graphite commands
-   graphite::MetricToCommands metricToGraphiteCommands;
+   boost::function<void(const MetricHandler&)> collect;
+   boost::posix_time::time_duration interval;
 };
 
-core::Error run(const Configuration& config);
+// back end collector of metrics
+struct MetricBackend
+{
+   MetricBackend(MetricHandler dispatch, boost::function<void()> poll)
+      : dispatch(dispatch), poll(poll)
+   {
+   }
+
+   MetricHandler dispatch;
+   boost::function<void()> poll;
+};
+
+core::Error run(const std::string& socketPath,
+                const std::vector<MetricCollector>& scanners,
+                const std::vector<MetricBackend>& backends);
 
 } // namespace monitor
 

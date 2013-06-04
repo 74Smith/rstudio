@@ -93,21 +93,11 @@ struct CommandResponse
    boost::posix_time::time_duration systemTime;
 };
 
-
-// function that transforms a metric into a set of rrd commands
-typedef boost::function<std::vector<Command>(const metrics::Metric&)>
-                                                           MetricToCommands;
-
 class RRDTool : boost::noncopyable
 {
 public:
    // initialize the rrdtool service
    core::Error initialize();
-
-   // submit a metric to rrdtool (high level fire and forget interface for
-   // metrics, errors are automatically logged)
-   void submitMetric(const metrics::Metric& metric,
-                     const MetricToCommands& metricToCommands);
 
    // submit a command to rrdtool (low level interface)
    typedef boost::function<void(CommandResponse)> CommandResponseHandler;

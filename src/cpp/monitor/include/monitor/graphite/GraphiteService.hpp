@@ -1,5 +1,5 @@
 /*
- * Graphite.hpp
+ * GraphiteService.hpp
  *
  * Copyright (C) 2009-12 by RStudio, Inc.
  *
@@ -18,7 +18,11 @@
 
 #include <vector>
 
-#include <boost/function.hpp>
+#include <boost/noncopyable.hpp>
+#include <boost/scoped_ptr.hpp>
+#include <boost/asio/io_service.hpp>
+#include <boost/asio/ip/tcp.hpp>
+
 #include <boost/date_time/posix_time/ptime.hpp>
 
 #include <monitor/metrics/Metric.hpp>
@@ -43,9 +47,29 @@ struct Command
    boost::posix_time::ptime ts;
 };
 
-typedef boost::function<std::vector<Command>(const metrics::Metric& metric)>
-                                                          MetricToCommands;
+class GraphiteService : boost::noncopyable
+{
 
+public:
+   GraphiteService(const std::string& address, const std::string& port)
+      : address_(address),
+        port_(port),
+        pSocket_(new boost::asio::ip::tcp::socket(ioService_))
+   {
+   }
+
+   core::Error initialize();
+
+   void submitCommand(const Command& command);
+
+   void poll();
+
+private:
+   std::string address_;
+   std::string port_;
+   boost::asio::io_service ioService_;
+   boost::scoped_ptr<boost::asio::ip::tcp::socket> pSocket_;
+};
 
 
 } // namespace graphite

@@ -23,34 +23,32 @@
 
 #include <monitor/Monitor.hpp>
 
+#include <monitor/rrd/RRDTool.hpp>
+#include <monitor/graphite/GraphiteService.hpp>
+
 using namespace core;
 using namespace monitor;
-
+    
 namespace {
 
 using namespace metrics;
 
-std::vector<Metric> scanForMetrics()
+void scanProcessTableForMetrics(const MetricHandler& metricHandler)
 {
-   std::vector<Metric> metrics;
 
-   return metrics;
 }
 
-std::vector<rrd::Command> metricToRRDCommands(const Metric& metric)
+void submitRRDCommands(const Metric& metric, rrd::RRDTool* pRRDTool)
 {
-   std::vector<rrd::Command> commands;
 
-
-   return commands;
 }
 
-std::vector<graphite::Command> metricToGraphiteCommands(const Metric& metric)
+void submitGraphiteCommands(const Metric& metric,
+                            graphite::GraphiteService* pGraphite)
 {
-   std::vector<graphite::Command> commands;
 
-   return commands;
 }
+
 
 } // anonymous namespace
 
@@ -58,11 +56,7 @@ std::vector<graphite::Command> metricToGraphiteCommands(const Metric& metric)
 int main(int argc, char * const argv[]) 
 {
    try
-   { 
-      using namespace boost;
-      using namespace monitor::rrd;
-      using namespace monitor::metrics;
-
+   {       
       // initialize log
       initializeSystemLog("rserver-monitor", core::system::kLogLevelWarning);
 
@@ -71,22 +65,46 @@ int main(int argc, char * const argv[])
       if (error)
          LOG_ERROR(error);
 
-      // configure monitor
-      monitor::Configuration config;
-      config.metricsSocket = "/tmp/rstudio-rserver/rserver-monitor.socket";
-      config.metricsScanner = scanForMetrics;
-      config.metricsScanInterval = boost::posix_time::seconds(60);
-      config.metricToRRDCommands = metricToRRDCommands;
-      config.graphiteServer = "127.0.0.1:2100";
-      config.metricToGraphiteCommands = metricToGraphiteCommands;
+      // scanners and collectors we will pass to the monitor
+      std::vector<MetricCollector> collectors;
+      std::vector<MetricBackend> backends;
 
-      // run the monitor
-      error = monitor::run(config);
+      // create process table scanner
+      MetricCollector procTableCollector(scanProcessTableForMetrics,
+                                         boost::posix_time::seconds(60));
+      collectors.push_back(procTableCollector);
+
+      // initialize rrdtool
+      rrd::RRDTool rrdTool;
+      error = rrdTool.initialize();
       if (error)
          return core::system::exitFailure(error, ERROR_LOCATION);
 
+      // create an rrdtool collector
+      MetricBackend rrdBackend(boost::bind(submitRRDCommands, _1, &rrdTool),
+                               boost::bind(&rrd::RRDTool::poll, &rrdTool));
+      backends.push_back(rrdBackend);
 
+      // initialize graphite
+      std::string address = "127.0.0.1";
+      std::string port = "2100";
+      graphite::GraphiteService graphiteService(address, port);
+      error = graphiteService.initialize();
+      if (error)
+         return core::system::exitFailure(error, ERROR_LOCATION);
 
+      // create a graphite collector
+      MetricBackend graphiteBackend(
+         boost::bind(submitGraphiteCommands, _1, &graphiteService),
+         boost::bind(&graphite::GraphiteService::poll, &graphiteService));
+      backends.push_back(graphiteBackend);
+
+      // run the monitor
+      error = monitor::run("/tmp/rstudio-rserver/rserver-monitor.socket",
+                           collectors,
+                           backends);
+      if (error)
+         return core::system::exitFailure(error, ERROR_LOCATION);
 
       return EXIT_SUCCESS;
    }

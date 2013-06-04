@@ -113,18 +113,6 @@ Error RRDTool::initialize()
    return processSupervisor_.runCommand(rrdtoolCmd, options, cb);
 }
 
-void RRDTool::submitMetric(const metrics::Metric& metric,
-                           const MetricToCommands& metricToCommands)
-{
-   std::vector<Command> commands = metricToCommands(metric);
-   BOOST_FOREACH(const Command& command, commands)
-   {
-      submitCommand(command, logCommandResponse);
-   }
-}
-
-
-
 void RRDTool::submitCommand(const Command& command,
                             const CommandResponseHandler& onResponse)
 {

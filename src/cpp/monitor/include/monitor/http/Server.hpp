@@ -52,7 +52,7 @@ public:
         metricHandler_(metricHandler)
    {
       httpServer_.setScheduledCommandInterval(
-                        boost::posix_time::milliseconds(50));
+                        boost::posix_time::milliseconds(250));
    }
 
 public:
