@@ -71,7 +71,7 @@ ProgramStatus Options::read(int argc, char * const argv[])
      (kMonitorGraphitePort,
      value<int>(&graphitePort)->default_value(kDefaultGraphitePort),
      "port to send graphite metrics to")
-     ("monitor-interval-seconds",
+     (kMonitorIntervalSeconds,
      value<int>(&intervalSeconds_)->default_value(300),
      "frequency of metric collection in seconds");
 

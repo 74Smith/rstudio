@@ -37,7 +37,7 @@ Error initialize()
    forwardOption(kMonitorStderrEnabled, &args);
    forwardOption(kMonitorRrdEnabled, &args);
    forwardOption(kMonitorGraphiteEnabled, &args);
-   args.push_back("--monitor-interval-seconds");
+   args.push_back("--" kMonitorIntervalSeconds);
    args.push_back(
       safe_convert::numberToString(server::options().monitorIntervalSeconds()));
 
