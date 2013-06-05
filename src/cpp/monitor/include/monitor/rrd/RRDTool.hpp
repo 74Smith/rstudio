@@ -96,6 +96,11 @@ struct CommandResponse
 class RRDTool : boost::noncopyable
 {
 public:
+   explicit RRDTool(const std::string& rrdtoolPath)
+      : rrdtoolPath_(rrdtoolPath)
+   {
+   }
+
    // initialize the rrdtool service
    core::Error initialize();
 
@@ -115,6 +120,7 @@ private:
    void onExit(int exitStatus);
 
 private:
+   std::string rrdtoolPath_;
    typedef std::pair<Command,CommandResponseHandler> CommandQueueItem;
    std::queue<CommandQueueItem> commandQueue_;
    std::queue<CommandQueueItem> runningCommandQueue_;

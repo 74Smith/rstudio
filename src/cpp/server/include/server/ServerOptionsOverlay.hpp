@@ -36,6 +36,12 @@
 #define kLauncherPath                        "launcher-path"
 
 #define kMonitorPath                         "monitor-path"
+#define kMonitorStderrEnabled                "monitor-stderr-enabled"
+#define kMonitorRrdEnabled                   "monitor-rrd-enabled"
+#define kMonitorRrdPath                      "monitor-rrd-path"
+#define kMonitorGraphiteEnabled              "monitor-graphite-enabled"
+#define kMonitorGraphiteHost                 "monitor-graphite-host"
+#define kMonitorGraphitePort                 "monitor-graphite-port"
 
 #define kSslEnabled                          "ssl-enabled"
 #define kSslCertificate                      "ssl-certificate"

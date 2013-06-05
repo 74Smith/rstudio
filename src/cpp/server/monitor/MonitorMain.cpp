@@ -84,7 +84,7 @@ int main(int argc, char * const argv[])
       // create process table scanner
       MetricCollector procTableCollector(
                  scanProcessTableForMetrics,
-                 boost::posix_time::seconds(options.collectFrequencySeconds()));
+                 boost::posix_time::seconds(options.intervalSeconds()));
       collectors.push_back(procTableCollector);
 
       // initialize stderr
@@ -94,7 +94,7 @@ int main(int argc, char * const argv[])
       }
 
       // initialize rrdtool
-      rrd::RRDTool rrdTool;
+      rrd::RRDTool rrdTool(options.rrdPath());
       if (options.rrdEnabled())
       {
          Error error = rrdTool.initialize();

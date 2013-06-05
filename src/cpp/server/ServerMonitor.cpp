@@ -19,9 +19,39 @@ using namespace core;
 namespace server {
 namespace monitor {
 
+namespace {
+
+void forwardOption(const std::string& option, std::vector<std::string>* pArgs)
+{
+   pArgs->push_back("--" + option);
+   pArgs->push_back(server::options().getOverlayOption(option));
+}
+
+} // anonymous namespace
 
 Error initialize()
 {
+   // pass monitor args
+   std::vector<std::string> args;
+
+   forwardOption(kMonitorStderrEnabled, &args);
+   forwardOption(kMonitorRrdEnabled, &args);
+   forwardOption(kMonitorGraphiteEnabled, &args);
+   args.push_back("--monitor-interval-seconds");
+   args.push_back(
+      safe_convert::numberToString(server::options().monitorIntervalSeconds()));
+
+   // pass back-end dependent args
+   if (server::getServerBoolOption(kMonitorRrdEnabled))
+   {
+      forwardOption(kMonitorRrdPath, &args);
+   }
+   if (server::getServerBoolOption(kMonitorGraphiteEnabled))
+   {
+      forwardOption(kMonitorGraphiteHost, &args);
+      forwardOption(kMonitorGraphitePort, &args);
+   }
+
    // pass monitor shared secret in environment
    core::system::Options environment;
    environment.push_back(std::make_pair(
@@ -31,7 +61,7 @@ Error initialize()
    // register the admin executable with the process monitor
    FilePath monitorPath = getServerPathOption(kMonitorPath);
    processMonitor().registerProcess(monitorPath,
-                                    std::vector<std::string>(),
+                                    args,
                                     environment,
                                     false);
 

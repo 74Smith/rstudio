@@ -132,11 +132,7 @@ void Options::addOverlayOptions(
       (kAdminRequiredGroup,
        value<std::string>(&overlayOptions_[kAdminRequiredGroup])
                              ->default_value(""),
-       "limit admin to users belonging to the specified group")
-      (kMonitorPath,
-       value<std::string>(&overlayOptions_[kMonitorPath])
-                                      ->default_value("bin/rserver-monitor"),
-       "path to monitor binary");
+       "limit admin to users belonging to the specified group");
 
    pAuth->add_options()
        (kAuthGoogleAccounts,
@@ -181,6 +177,35 @@ void Options::addOverlayOptions(
           "spdy header compression level (0-9)")
          ;
 
+   pMonitor->add_options()
+         (kMonitorPath,
+          value<std::string>(&overlayOptions_[kMonitorPath])
+                                         ->default_value("bin/rserver-monitor"),
+          "path to monitor binary")
+         (kMonitorStderrEnabled,
+          value<std::string>(&overlayOptions_[kMonitorStderrEnabled])
+                                                      ->default_value("0"),
+          "enable logging of metrics to stderr")
+         (kMonitorRrdEnabled,
+          value<std::string>(&overlayOptions_[kMonitorRrdEnabled])
+                                                      ->default_value("1"),
+          "enable logging of metrics to rrd")
+         (kMonitorRrdPath,
+          value<std::string>(&overlayOptions_[kMonitorRrdPath])
+                                                   ->default_value("rrdtool"),
+          "path to rrdtool binary")
+         (kMonitorGraphiteEnabled,
+          value<std::string>(&overlayOptions_[kMonitorGraphiteEnabled])
+                                                   ->default_value("0"),
+          "enable logging of metrics to graphite")
+         (kMonitorGraphiteHost,
+          value<std::string>(&overlayOptions_[kMonitorGraphiteHost])
+                                                   ->default_value("127.0.0.1"),
+          "host to send graphite metrics to")
+         (kMonitorGraphitePort,
+          value<std::string>(&overlayOptions_[kMonitorGraphiteHost])
+                                                   ->default_value("2003"),
+          "port to send graphite metrics to");
 
 }
 
