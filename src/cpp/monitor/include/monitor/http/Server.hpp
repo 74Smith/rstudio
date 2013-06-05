@@ -47,10 +47,9 @@ public:
           boost::function<void(const metrics::Metric&)> metricHandler)
       : httpServer_(name,
                     std::string(),
-                    core::system::UserReadWriteMode),
+                    core::system::EveryoneReadWriteMode),
         localStreamPath_(localStreamPath),
-        metricHandler_(metricHandler),
-        permittedUser_(-1)
+        metricHandler_(metricHandler)
    {
       httpServer_.setScheduledCommandInterval(
                         boost::posix_time::milliseconds(250));
@@ -72,7 +71,6 @@ private:
    core::http::LocalStreamAsyncServer httpServer_;
    const core::FilePath localStreamPath_;
    boost::function<void(const metrics::Metric&)> metricHandler_;
-   int permittedUser_;
 };
 
 
