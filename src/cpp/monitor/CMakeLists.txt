@@ -20,11 +20,15 @@ file(GLOB_RECURSE MONITOR_HEADER_FILES "*.h*")
 
 # source files
 set (MONITOR_SOURCE_FILES
-   graphite/GraphiteService.cpp
    http/Client.cpp
-   http/Server.cpp
    metrics/Metric.cpp
+)
+
+# overlay source files
+set (MONITOR_SOURCE_FILES ${MONITOR_SOURCE_FILES}
+   http/Server.cpp
    rrd/RRDTool.cpp
+   graphite/GraphiteService.cpp
    Monitor.cpp
 )
 

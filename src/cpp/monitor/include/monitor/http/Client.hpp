@@ -29,10 +29,12 @@ namespace metrics {
 namespace http {
 
 void sendMetric(const std::string& metricsSocket,
+                const std::string& sharedSecret,
                 const metrics::Metric& metric);
 
 void sendMetricAsync(boost::asio::io_service& ioService,
                      const std::string& metricsSocket,
+                     const std::string& sharedSecret,
                      const metrics::Metric& metric);
 
 

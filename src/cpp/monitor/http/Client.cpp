@@ -59,7 +59,9 @@ void createLogMetricRequest(const metrics::Metric& metric,
 } // anonymous namespace
    
 
-void sendMetric(const std::string& metricsSocket, const metrics::Metric& metric)
+void sendMetric(const std::string& metricsSocket,
+                const std::string& sharedSecret,
+                const metrics::Metric& metric)
 {
    core::http::Request request;
    createLogMetricRequest(metric, &request);
@@ -73,6 +75,7 @@ void sendMetric(const std::string& metricsSocket, const metrics::Metric& metric)
 
 void sendMetricAsync(boost::asio::io_service& ioService,
                      const std::string& metricsSocket,
+                     const std::string& sharedSecret,
                      const metrics::Metric& metric)
 {
    FilePath streamPath(metricsSocket);
