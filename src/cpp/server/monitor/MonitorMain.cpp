@@ -41,16 +41,10 @@ namespace {
 
 using namespace metrics;
 
-typedef boost::shared_ptr<graphite::GraphiteService> graphite_ptr;
 
 void scanProcessTableForMetrics(const MetricHandler& metricHandler)
 {
-   // get current time
-   boost::posix_time::ptime now = date_time::timeFromMillisecondsSinceEpoch(
-         date_time::millisecondsSinceEpoch());
 
-   Metric metric("scope", "name", 3.1459f, GaugeMetric, "muffins", now);
-   metricHandler(metric);
 }
 
 void submitRRDCommands(const Metric& metric, rrd::RRDTool* pRRDTool)
@@ -59,19 +53,17 @@ void submitRRDCommands(const Metric& metric, rrd::RRDTool* pRRDTool)
 }
 
 void submitGraphiteCommands(const Metric& metric,
-                            graphite_ptr pGraphite)
+                            graphite::graphite_ptr pGraphite)
 {
-   // format: <hostname>.<scope>.name <value> <timestamp>\n
-
+   // format: <hostname>.<scope>.<name>
    std::string hostname = boost::asio::ip::host_name();
-   std::stringstream commandName;
-   commandName << hostname << "." << metric.scope() << "." << metric.name();
+   std::stringstream ss;
+   ss << hostname << "." << metric.scope() << "." << metric.name();
 
-   graphite::Command command;
-   command.name = commandName.str();
-   command.value = metric.value();
-   command.ts = metric.timestamp();
+   // create graphite command
+   graphite::Command command(ss.str(), metric.value(), metric.timestamp());
 
+   // submit command to graphite service
    pGraphite->submitCommand(command);
 }
 
@@ -131,8 +123,9 @@ int main(int argc, char * const argv[])
       }
 
       // initialize graphite
-      graphite_ptr graphite(new graphite::GraphiteService(options.graphiteHost(),
-                                                          options.graphitePort()));
+      graphite::graphite_ptr graphite(
+           new graphite::GraphiteService(options.graphiteHost(),
+                                         options.graphitePort()));
 
       if (options.graphiteEnabled())
       {

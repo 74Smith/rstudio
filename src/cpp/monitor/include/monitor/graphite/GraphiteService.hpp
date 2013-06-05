@@ -26,8 +26,11 @@
 #include <boost/enable_shared_from_this.hpp>
 #include <boost/date_time/posix_time/ptime.hpp>
 
+#include <core/Error.hpp>
 
 #include <monitor/metrics/Metric.hpp>
+
+using namespace core;
 
 namespace monitor {
 namespace graphite {
@@ -49,31 +52,36 @@ struct Command
    boost::posix_time::ptime ts;
 };
 
-// A reference-counted non-modifiable buffer class
-class shared_const_buffer
-{
-public:
-   explicit shared_const_buffer(const std::string& data)
-    : data_(new std::vector<char>(data.begin(), data.end())),
-      buffer_(boost::asio::buffer(*data_))
-   {
-   }
-
-   // Implement the ConstBufferSequence requirements
-   typedef boost::asio::const_buffer value_type;
-   typedef const boost::asio::const_buffer* const_iterator;
-   const boost::asio::const_buffer* begin() const { return &buffer_; }
-   const boost::asio::const_buffer* end() const { return &buffer_ + 1; }
-
-private:
-   boost::shared_ptr<std::vector<char> > data_;
-   boost::asio::const_buffer buffer_;
-};
-
 class GraphiteService :
       public boost::enable_shared_from_this<GraphiteService>,
       boost::noncopyable
 {
+
+   // A reference-counted non-modifiable buffer class
+   class SharedBuffer
+   {
+   public:
+      explicit SharedBuffer(const std::string& data)
+       : data_(new std::vector<char>(data.begin(), data.end())),
+         buffer_(boost::asio::buffer(*data_))
+      {
+      }
+
+      // Implement the ConstBufferSequence requirements
+      typedef boost::asio::const_buffer value_type;
+      typedef const boost::asio::const_buffer* const_iterator;
+      const boost::asio::const_buffer* begin() const
+      {
+         return &buffer_;
+      }
+      const boost::asio::const_buffer* end() const {
+         return &buffer_ + 1;
+      }
+
+   private:
+      boost::shared_ptr<std::vector<char> > data_;
+      boost::asio::const_buffer buffer_;
+   };
 
 public:
    GraphiteService(const std::string& address, const std::string& port)
@@ -90,13 +98,14 @@ public:
 
    void poll();
 
-protected:
+   void close();
 
+protected:
    void doWrite(const std::string& data);
 
    void handleWrite(const boost::system::error_code& ec);
 
-   void handleError(const boost::system::error_code& ec);
+   void handleError(Error error);
 
 private:
    std::string serializeCommand(const Command& command);
@@ -108,6 +117,7 @@ private:
    boost::scoped_ptr<boost::asio::ip::tcp::socket> pSocket_;
 };
 
+typedef boost::shared_ptr<GraphiteService> graphite_ptr;
 
 } // namespace graphite
 } // namespace monitor
