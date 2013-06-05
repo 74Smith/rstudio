@@ -22,6 +22,8 @@
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
 
+#include <core/system/PosixUser.hpp>
+
 #include <monitor/metrics/Metric.hpp>
 
 #include "Constants.hpp"
@@ -55,8 +57,15 @@ void Server::addPeriodicWork(const boost::function<void()>& work,
 // run the server
 Error Server::run()
 {
+   // set permitted user based on current user
+   core::system::user::User user;
+   Error error = currentUser(&user);
+   if (error)
+      return error;
+   permittedUser_ = user.userId;
+
    // initialize the local stream
-   Error error = httpServer_.init(localStreamPath_);
+   error = httpServer_.init(localStreamPath_);
    if (error)
       return error;
 
@@ -72,6 +81,14 @@ Error Server::run()
 void Server::logMetricHandler(const core::http::Request& request,
                               core::http::Response* pResponse)
 {
+   // validate userid of requestor
+   if (request.remoteUid() != permittedUser_)
+   {
+      pResponse->setError(core::http::status::Forbidden,
+                          "User not permitted");
+      return;
+   }
+
    // read the metric
    metrics::Metric metric;
    Error error = monitor::metrics::metricFromJson(request.body(), &metric);
