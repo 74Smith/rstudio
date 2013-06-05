@@ -35,6 +35,8 @@
 
 #define kLauncherPath                        "launcher-path"
 
+#define kMonitorPath                         "monitor-path"
+
 #define kSslEnabled                          "ssl-enabled"
 #define kSslCertificate                      "ssl-certificate"
 #define kSslCertificateKey                   "ssl-certificate-key"
