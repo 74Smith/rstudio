@@ -203,7 +203,7 @@ void Options::addOverlayOptions(
                                                    ->default_value("127.0.0.1"),
           "host to send graphite metrics to")
          (kMonitorGraphitePort,
-          value<std::string>(&overlayOptions_[kMonitorGraphiteHost])
+          value<std::string>(&overlayOptions_[kMonitorGraphitePort])
                                                    ->default_value("2003"),
           "port to send graphite metrics to");
 
@@ -286,6 +286,15 @@ bool Options::validateOverlayOptions(std::string* pErrMsg)
          }
       }
 
+   }
+
+   // validate that integers were provided for monitor options
+   int graphitePort = getServerIntOption(kMonitorGraphitePort, -1);
+   if (graphitePort <= 0)
+   {
+      *pErrMsg = "Invalid value for " + std::string(kMonitorGraphitePort) +
+                 " (must be an integer)";
+      return false;
    }
 
    return true;
