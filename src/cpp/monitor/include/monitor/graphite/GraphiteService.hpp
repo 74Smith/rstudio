@@ -23,8 +23,9 @@
 #include <boost/asio/buffer.hpp>
 #include <boost/asio/io_service.hpp>
 #include <boost/asio/ip/tcp.hpp>
-
+#include <boost/enable_shared_from_this.hpp>
 #include <boost/date_time/posix_time/ptime.hpp>
+
 
 #include <monitor/metrics/Metric.hpp>
 
@@ -48,7 +49,30 @@ struct Command
    boost::posix_time::ptime ts;
 };
 
-class GraphiteService : boost::noncopyable
+// A reference-counted non-modifiable buffer class
+class shared_const_buffer
+{
+public:
+   explicit shared_const_buffer(const std::string& data)
+    : data_(new std::vector<char>(data.begin(), data.end())),
+      buffer_(boost::asio::buffer(*data_))
+   {
+   }
+
+   // Implement the ConstBufferSequence requirements
+   typedef boost::asio::const_buffer value_type;
+   typedef const boost::asio::const_buffer* const_iterator;
+   const boost::asio::const_buffer* begin() const { return &buffer_; }
+   const boost::asio::const_buffer* end() const { return &buffer_ + 1; }
+
+private:
+   boost::shared_ptr<std::vector<char> > data_;
+   boost::asio::const_buffer buffer_;
+};
+
+class GraphiteService :
+      public boost::enable_shared_from_this<GraphiteService>,
+      boost::noncopyable
 {
 
 public:
@@ -67,6 +91,9 @@ public:
    void poll();
 
 protected:
+
+   void doWrite(const std::string& data);
+
    void handleWrite(const boost::system::error_code& ec);
 
    void handleError(const boost::system::error_code& ec);

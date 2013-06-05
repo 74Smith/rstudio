@@ -41,6 +41,8 @@ namespace {
 
 using namespace metrics;
 
+typedef boost::shared_ptr<graphite::GraphiteService> graphite_ptr;
+
 void scanProcessTableForMetrics(const MetricHandler& metricHandler)
 {
    // get current time
@@ -57,7 +59,7 @@ void submitRRDCommands(const Metric& metric, rrd::RRDTool* pRRDTool)
 }
 
 void submitGraphiteCommands(const Metric& metric,
-                            graphite::GraphiteService* pGraphite)
+                            graphite_ptr pGraphite)
 {
    // format: <hostname>.<scope>.name <value> <timestamp>\n
 
@@ -129,17 +131,18 @@ int main(int argc, char * const argv[])
       }
 
       // initialize graphite
-      graphite::GraphiteService graphiteService(options.graphiteHost(),
-                                                options.graphitePort());
+      graphite_ptr graphite(new graphite::GraphiteService(options.graphiteHost(),
+                                                          options.graphitePort()));
+
       if (options.graphiteEnabled())
       {
-         Error error = graphiteService.initialize();
+         Error error = graphite->initialize();
          if (!error)
          {
             // create a graphite collector
             MetricBackend graphiteBackend(
-                   bind(submitGraphiteCommands, _1, &graphiteService),
-                   bind(&graphite::GraphiteService::poll, &graphiteService));
+                   bind(&submitGraphiteCommands, _1, graphite),
+                   bind(&graphite::GraphiteService::poll, graphite));
             backends.push_back(graphiteBackend);
          }
          else

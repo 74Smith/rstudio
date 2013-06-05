@@ -40,7 +40,6 @@ namespace {
 } // anonymous namespace
    
 
-
 Error GraphiteService::initialize()
 {
    // connect to socket synchronously
@@ -66,11 +65,9 @@ void GraphiteService::submitCommand(const Command& command)
       }
    }
 
-   // serialize command and start async write
-   boost::asio::async_write(*pSocket_.get(),
-             boost::asio::buffer(serializeCommand(command)),
-             boost::bind(&GraphiteService::handleWrite, this,
-               boost::asio::placeholders::error));
+   std::string data = serializeCommand(command);
+
+   doWrite(data);
 }
 
 void GraphiteService::poll()
@@ -88,6 +85,18 @@ std::string GraphiteService::serializeCommand(const Command& command)
    ss << command.name << " " << command.value << " ";
    ss << std::fixed << std::setprecision(0) << timestampSec << "\n";
    return ss.str();
+}
+
+void GraphiteService::doWrite(const std::string& data) {
+
+   shared_const_buffer buffer(data);
+
+   // serialize command and start async write
+   boost::asio::async_write(*pSocket_,
+             buffer,
+             boost::bind(&GraphiteService::handleWrite,
+                         shared_from_this(),
+                         boost::asio::placeholders::error));
 }
 
 void GraphiteService::handleWrite(const boost::system::error_code& ec)
