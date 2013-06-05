@@ -20,6 +20,11 @@
 #include <core/SafeConvert.hpp>
 #include <core/FilePath.hpp>
 
+#include <core/system/Environment.hpp>
+
+#include <server/ServerConstants.hpp>
+#include <server/ServerOptionsOverlay.hpp>
+
 using namespace core ;
 
 namespace monitor {
@@ -40,37 +45,39 @@ ProgramStatus Options::read(int argc, char * const argv[])
 {
    using namespace boost::program_options ;
    
+   // get the shared secret
+   sharedSecret_ = core::system::getenv(kMonitorSharedSecretEnvVar);
+   core::system::unsetenv(kMonitorSharedSecretEnvVar);
+
    // monitor options
    int graphitePort;
    options_description monitor("monitor");
    monitor.add_options()
-     ("stderr-enabled",
+     (kMonitorStderrEnabled,
      value<bool>(&stderrEnabled_)->default_value(false),
      "enable logging of metrics to stderr")
-     ("rrd-enabled",
+     (kMonitorRrdEnabled,
      value<bool>(&rrdEnabled_)->default_value(true),
      "enable logging of metrics to rrd")
-     ("graphite-enabled",
+     (kMonitorRrdPath,
+      value<std::string>(&rrdPath_)->default_value("rrdtool"),
+      "path to rrdtool binary")
+     (kMonitorGraphiteEnabled,
      value<bool>(&graphiteEnabled_)->default_value(false),
      "enable logging of metrics to graphite")
-     ("graphite-host",
+     (kMonitorGraphiteHost,
      value<std::string>(&graphiteHost_)->default_value("127.0.0.1"),
      "host to send graphite metrics to")
-     ("graphite-port",
+     (kMonitorGraphitePort,
      value<int>(&graphitePort)->default_value(kDefaultGraphitePort),
      "port to send graphite metrics to")
-     ("collect-frequency-seconds",
-     value<int>(&collectFrequencySeconds_)->default_value(60),
-     "frequently of metric collection in seconds");
+     (kMonitorIntervalSeconds,
+     value<int>(&intervalSeconds_)->default_value(300),
+     "frequency of metric collection in seconds");
 
-   // define options (allow positional specification)
-   FilePath defaultConfigPath("/etc/rstudio/monitor.conf");
-   std::string configFile = defaultConfigPath.exists() ?
-                                 defaultConfigPath.absolutePath() : "";
-   program_options::OptionsDescription optionsDesc("rserver-monitor",
-                                                   configFile);
+   // define options
+   program_options::OptionsDescription optionsDesc("rserver-monitor");
    optionsDesc.commandLine.add(monitor);
-   optionsDesc.configFile.add(monitor);
 
    // read options
    ProgramStatus status = core::program_options::read(optionsDesc, argc, argv);

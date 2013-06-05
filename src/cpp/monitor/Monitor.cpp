@@ -53,6 +53,7 @@ MetricBackend stderrBackend()
 
 
 Error run(const std::string& socketPath,
+          const std::string& sharedSecret,
           const std::vector<MetricCollector>& collectors,
           const std::vector<MetricBackend>& backends)
 {
@@ -65,6 +66,7 @@ Error run(const std::string& socketPath,
    // (hook it up directly to the metric stream)
    monitor::http::Server server("RStudio Monitor",
                                 FilePath(socketPath),
+                                sharedSecret,
                                 recordMetric);
 
    // add scanners

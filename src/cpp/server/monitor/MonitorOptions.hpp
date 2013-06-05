@@ -43,20 +43,25 @@ public:
    bool stderrEnabled() const { return stderrEnabled_; }
 
    bool rrdEnabled() const { return rrdEnabled_; }
+   std::string rrdPath() const { return rrdPath_; }
 
    bool graphiteEnabled() const { return graphiteEnabled_; }
    std::string graphiteHost() const { return graphiteHost_; }
    std::string graphitePort() const { return graphitePort_; }
 
-   int collectFrequencySeconds() const { return collectFrequencySeconds_; }
+   int intervalSeconds() const { return intervalSeconds_; }
+
+   std::string sharedSecret() const { return sharedSecret_; }
 
 private:
    bool stderrEnabled_;
    bool rrdEnabled_;
+   std::string rrdPath_;
    bool graphiteEnabled_;
    std::string graphiteHost_;
    std::string graphitePort_;
-   int collectFrequencySeconds_;
+   int intervalSeconds_;
+   std::string sharedSecret_;
 };
 
 } // namespace monitor

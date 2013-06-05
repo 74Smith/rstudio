@@ -82,7 +82,7 @@ CommandResponse parseCommandResponse(const Command& command,
 Error RRDTool::initialize()
 {
    // form command to rrdtool (tell it to wait for commands on stdin)
-   shell_utils::ShellCommand rrdtoolCmd("rrdtool");
+   shell_utils::ShellCommand rrdtoolCmd(rrdtoolPath_);
    rrdtoolCmd << "-";
 
    // use default options

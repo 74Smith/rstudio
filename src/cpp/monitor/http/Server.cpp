@@ -74,6 +74,14 @@ Error Server::run()
 void Server::logMetricHandler(const core::http::Request& request,
                               core::http::Response* pResponse)
 {
+   // verify we have the shared secret
+   std::string sharedSecret = request.headerValue(kMonitorSharedSecretHeader);
+   if (sharedSecret != sharedSecret_)
+   {
+      pResponse->setStatusCode(core::http::status::Unauthorized);
+      return;
+   }
+
    // read the metric
    metrics::Metric metric;
    Error error = monitor::metrics::metricFromJson(request.body(), &metric);
