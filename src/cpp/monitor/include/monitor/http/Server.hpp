@@ -44,11 +44,13 @@ class Server : boost::noncopyable
 public:
    Server(const std::string& name,
           const core::FilePath& localStreamPath,
+          const std::string& sharedSecret,
           boost::function<void(const metrics::Metric&)> metricHandler)
       : httpServer_(name,
                     std::string(),
                     core::system::EveryoneReadWriteMode),
         localStreamPath_(localStreamPath),
+        sharedSecret_(sharedSecret),
         metricHandler_(metricHandler)
    {
       httpServer_.setScheduledCommandInterval(
@@ -70,6 +72,7 @@ private:
 private:
    core::http::LocalStreamAsyncServer httpServer_;
    const core::FilePath localStreamPath_;
+   std::string sharedSecret_;
    boost::function<void(const metrics::Metric&)> metricHandler_;
 };
 

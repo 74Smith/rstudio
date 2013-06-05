@@ -20,6 +20,10 @@
 #include <core/SafeConvert.hpp>
 #include <core/FilePath.hpp>
 
+#include <core/system/Environment.hpp>
+
+#include <server/ServerConstants.hpp>
+
 using namespace core ;
 
 namespace monitor {
@@ -40,6 +44,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
 {
    using namespace boost::program_options ;
    
+   // get the shared secret
+   sharedSecret_ = core::system::getenv(kMonitorSharedSecretEnvVar);
+   core::system::unsetenv(kMonitorSharedSecretEnvVar);
+
    // monitor options
    int graphitePort;
    options_description monitor("monitor");

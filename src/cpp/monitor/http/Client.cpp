@@ -47,12 +47,14 @@ void errorHandler(const Error& error)
 }
 
 void createLogMetricRequest(const metrics::Metric& metric,
+                            const std::string& sharedSecret,
                             core::http::Request* pRequest)
 {
    pRequest->setMethod("POST");
    pRequest->setUri(kMonitorLogMetric);
    pRequest->setHeader("Accept", "*/*");
    pRequest->setHeader("Connection", "close");
+   pRequest->setHeader(kMonitorSharedSecretHeader, sharedSecret);
    pRequest->setBody(metrics::metricToJson(metric));
 }
 
@@ -64,7 +66,7 @@ void sendMetric(const std::string& metricsSocket,
                 const metrics::Metric& metric)
 {
    core::http::Request request;
-   createLogMetricRequest(metric, &request);
+   createLogMetricRequest(metric, sharedSecret, &request);
    core::http::Response response;
    Error error = core::http::sendRequest(FilePath(metricsSocket),
                                          request,
@@ -82,7 +84,7 @@ void sendMetricAsync(boost::asio::io_service& ioService,
    boost::shared_ptr<core::http::LocalStreamAsyncClient> pClient(
        new core::http::LocalStreamAsyncClient(ioService, streamPath));
 
-   createLogMetricRequest(metric, &(pClient->request()));
+   createLogMetricRequest(metric, sharedSecret, &(pClient->request()));
 
    pClient->execute(responseHandler, errorHandler);
 }

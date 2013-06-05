@@ -61,6 +61,7 @@ MetricBackend stderrBackend();
 
 
 core::Error run(const std::string& socketPath,
+                const std::string& sharedSecret,
                 const std::vector<MetricCollector>& scanners,
                 const std::vector<MetricBackend>& backends);
 

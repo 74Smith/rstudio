@@ -27,6 +27,8 @@
 #include <monitor/rrd/RRDTool.hpp>
 #include <monitor/graphite/GraphiteService.hpp>
 
+#include <server/ServerConstants.hpp>
+
 #include "MonitorOptions.hpp"
 
 using namespace core;
@@ -129,7 +131,8 @@ int main(int argc, char * const argv[])
       }
 
       // run the monitor
-      error = monitor::run("/tmp/rstudio-rserver/rserver-monitor.socket",
+      error = monitor::run(kMonitorSocketPath,
+                           options.sharedSecret(),
                            collectors,
                            backends);
       if (error)

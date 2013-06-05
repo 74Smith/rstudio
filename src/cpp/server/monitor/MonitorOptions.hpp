@@ -50,6 +50,8 @@ public:
 
    int collectFrequencySeconds() const { return collectFrequencySeconds_; }
 
+   std::string sharedSecret() const { return sharedSecret_; }
+
 private:
    bool stderrEnabled_;
    bool rrdEnabled_;
@@ -57,6 +59,7 @@ private:
    std::string graphiteHost_;
    std::string graphitePort_;
    int collectFrequencySeconds_;
+   std::string sharedSecret_;
 };
 
 } // namespace monitor

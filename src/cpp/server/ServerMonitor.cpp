@@ -10,6 +10,7 @@
 #include <core/Error.hpp>
 #include <core/FilePath.hpp>
 
+#include <server/ServerConstants.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerProcessMonitor.hpp>
 
@@ -21,11 +22,17 @@ namespace monitor {
 
 Error initialize()
 {
+   // pass monitor shared secret in environment
+   core::system::Options environment;
+   environment.push_back(std::make_pair(
+                            kMonitorSharedSecretEnvVar,
+                            server::options().monitorSharedSecret()));
+
    // register the admin executable with the process monitor
    FilePath monitorPath = getServerPathOption(kMonitorPath);
    processMonitor().registerProcess(monitorPath,
                                     std::vector<std::string>(),
-                                    core::system::Options(),
+                                    environment,
                                     false);
 
    return Success();
