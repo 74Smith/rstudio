@@ -76,20 +76,6 @@ CommandResponse parseCommandResponse(const Command& command,
    return response;
 }
 
-
-void logCommandResponse(const CommandResponse& response)
-{
-   if (!response)
-   {
-      std::string command = response.command.name + " " +
-                            boost::algorithm::join(response.command.args, " ");
-      LOG_ERROR_MESSAGE("ERROR: " + response.error +
-                        " (CMD: " + command + ")");
-   }
-}
-
-
-
 } // anonymous namespace
    
 
