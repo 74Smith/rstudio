@@ -48,12 +48,15 @@ public:
    std::string graphiteHost() const { return graphiteHost_; }
    std::string graphitePort() const { return graphitePort_; }
 
+   int collectFrequencySeconds() const { return collectFrequencySeconds_; }
+
 private:
    bool stderrEnabled_;
    bool rrdEnabled_;
    bool graphiteEnabled_;
    std::string graphiteHost_;
    std::string graphitePort_;
+   int collectFrequencySeconds_;
 };
 
 } // namespace monitor

@@ -80,8 +80,9 @@ int main(int argc, char * const argv[])
       std::vector<MetricBackend> backends;
 
       // create process table scanner
-      MetricCollector procTableCollector(scanProcessTableForMetrics,
-                                         boost::posix_time::seconds(60));
+      MetricCollector procTableCollector(
+                 scanProcessTableForMetrics,
+                 boost::posix_time::seconds(options.collectFrequencySeconds()));
       collectors.push_back(procTableCollector);
 
       // initialize stderr

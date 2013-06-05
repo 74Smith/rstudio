@@ -58,7 +58,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
      "host to send graphite metrics to")
      ("graphite-port",
      value<int>(&graphitePort)->default_value(kDefaultGraphitePort),
-     "port to send graphite metrics to");
+     "port to send graphite metrics to")
+     ("collect-frequency-seconds",
+     value<int>(&collectFrequencySeconds_)->default_value(60),
+     "frequently of metric collection in seconds");
 
    // define options (allow positional specification)
    FilePath defaultConfigPath("/etc/rstudio/monitor.conf");
