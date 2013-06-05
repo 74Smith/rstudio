@@ -22,6 +22,7 @@
 #include "ServerAdmin.hpp"
 #include "ServerNginx.hpp"
 #include "ServerLauncher.hpp"
+#include "ServerMonitor.hpp"
 
 #include "google_auth/ServerGoogleAuth.hpp"
 
@@ -35,6 +36,7 @@ Error initialize()
    ExecBlock exec;
    exec.addFunctions()
       (server::admin::initialize)
+      (server::monitor::initialize)
       (server::nginx::initialize)
       (server::launcher::initialize)
       (server::google_auth::initialize);

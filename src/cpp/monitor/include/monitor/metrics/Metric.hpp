@@ -19,7 +19,7 @@
 #include <string>
 
 #include <boost/function.hpp>
-#include <boost/date_time/posix_time/ptime.hpp>
+#include <boost/date_time/posix_time/posix_time.hpp>
 
 #include <core/json/Json.hpp>
 
@@ -45,9 +45,10 @@ public:
    Metric(const std::string& scope,
           const std::string& name,
           double value,
-          MetricType type,
-          const std::string& unit,
-          boost::posix_time::ptime timestamp)
+          MetricType type = GaugeMetric,
+          const std::string& unit = std::string(),
+          boost::posix_time::ptime timestamp =
+                     boost::posix_time::microsec_clock::universal_time())
       : scope_(scope),
         name_(name),
         value_(value),

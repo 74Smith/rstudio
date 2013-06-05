@@ -21,6 +21,7 @@
 
 #include <core/system/System.hpp>
 #include <core/system/Process.hpp>
+#include <core/ProgramStatus.hpp>
 
 #include <monitor/Monitor.hpp>
 
@@ -28,9 +29,11 @@
 #include <monitor/graphite/GraphiteService.hpp>
 
 #include <boost/asio/ip/host_name.hpp>
+#include "MonitorOptions.hpp"
 
 using namespace core;
 using namespace monitor;
+using boost::bind;
     
 namespace {
 
@@ -51,9 +54,6 @@ void submitRRDCommands(const Metric& metric, rrd::RRDTool* pRRDTool)
 
 }
 
-/*
- * Serialize Metric into graphite::Command
- */
 void submitGraphiteCommands(const Metric& metric,
                             graphite::GraphiteService* pGraphite)
 {
@@ -87,39 +87,64 @@ int main(int argc, char * const argv[])
       if (error)
          LOG_ERROR(error);
 
+      // read program options
+      monitor::Options& options = monitor::options();
+      core::ProgramStatus status = options.read(argc, argv);
+      if ( status.exit() )
+         return status.exitCode() ;
+
       // scanners and collectors we will pass to the monitor
       std::vector<MetricCollector> collectors;
       std::vector<MetricBackend> backends;
 
       // create process table scanner
-      MetricCollector procTableCollector(scanProcessTableForMetrics,
-                                         boost::posix_time::seconds(60));
+      MetricCollector procTableCollector(
+                 scanProcessTableForMetrics,
+                 boost::posix_time::seconds(options.collectFrequencySeconds()));
       collectors.push_back(procTableCollector);
+
+      // initialize stderr
+      if (options.stderrEnabled())
+      {
+         backends.push_back(monitor::stderrBackend());
+      }
 
       // initialize rrdtool
       rrd::RRDTool rrdTool;
-      error = rrdTool.initialize();
-      if (error)
-         return core::system::exitFailure(error, ERROR_LOCATION);
-
-      // create an rrdtool collector
-      MetricBackend rrdBackend(boost::bind(submitRRDCommands, _1, &rrdTool),
-                               boost::bind(&rrd::RRDTool::poll, &rrdTool));
-      backends.push_back(rrdBackend);
+      if (options.rrdEnabled())
+      {
+         Error error = rrdTool.initialize();
+         if (!error)
+         {
+            MetricBackend rrdBackend(bind(submitRRDCommands, _1, &rrdTool),
+                                     bind(&rrd::RRDTool::poll, &rrdTool));
+            backends.push_back(rrdBackend);
+         }
+         else
+         {
+            LOG_ERROR(error);
+         }
+      }
 
       // initialize graphite
-      std::string address = "127.0.0.1";
-      std::string port = "2003";
-      graphite::GraphiteService graphiteService(address, port);
-      error = graphiteService.initialize();
-      if (error)
-         return core::system::exitFailure(error, ERROR_LOCATION);
-
-      // create a graphite collector
-      MetricBackend graphiteBackend(
-         boost::bind(submitGraphiteCommands, _1, &graphiteService),
-         boost::bind(&graphite::GraphiteService::poll, &graphiteService));
-      backends.push_back(graphiteBackend);
+      graphite::GraphiteService graphiteService(options.graphiteHost(),
+                                                options.graphitePort());
+      if (options.graphiteEnabled())
+      {
+         Error error = graphiteService.initialize();
+         if (!error)
+         {
+            // create a graphite collector
+            MetricBackend graphiteBackend(
+                   bind(submitGraphiteCommands, _1, &graphiteService),
+                   bind(&graphite::GraphiteService::poll, &graphiteService));
+            backends.push_back(graphiteBackend);
+         }
+         else
+         {
+            LOG_ERROR(error);
+         }
+      }
 
       // run the monitor
       error = monitor::run("/tmp/rstudio-rserver/rserver-monitor.socket",

@@ -71,7 +71,6 @@ private:
    core::http::LocalStreamAsyncServer httpServer_;
    const core::FilePath localStreamPath_;
    boost::function<void(const metrics::Metric&)> metricHandler_;
-
 };
 
 

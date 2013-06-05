@@ -22,6 +22,8 @@
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
 
+#include <core/system/PosixUser.hpp>
+
 #include <monitor/metrics/Metric.hpp>
 
 #include "Constants.hpp"

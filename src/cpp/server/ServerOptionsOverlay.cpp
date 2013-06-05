@@ -95,7 +95,8 @@ void Options::addOverlayOptions(
                        boost::program_options::options_description* pServer,
                        boost::program_options::options_description* pWWW,
                        boost::program_options::options_description* pRSession,
-                       boost::program_options::options_description* pAuth)
+                       boost::program_options::options_description* pAuth,
+                       boost::program_options::options_description* pMonitor)
 {
    using namespace boost::program_options;
 
@@ -131,7 +132,11 @@ void Options::addOverlayOptions(
       (kAdminRequiredGroup,
        value<std::string>(&overlayOptions_[kAdminRequiredGroup])
                              ->default_value(""),
-       "limit admin to users belonging to the specified group");
+       "limit admin to users belonging to the specified group")
+      (kMonitorPath,
+       value<std::string>(&overlayOptions_[kMonitorPath])
+                                      ->default_value("bin/rserver-monitor"),
+       "path to monitor binary");
 
    pAuth->add_options()
        (kAuthGoogleAccounts,
@@ -268,6 +273,7 @@ void Options::resolveOverlayOptions()
    resolvePath(&overlayOptions_[kServerNginxConfPathOption]);
    resolvePath(&overlayOptions_[kAdminPath]);
    resolvePath(&overlayOptions_[kLauncherPath]);
+   resolvePath(&overlayOptions_[kMonitorPath]);
    resolvePath(&overlayOptions_[kSslCertificate]);
    resolvePath(&overlayOptions_[kSslCertificateKey]);
 }

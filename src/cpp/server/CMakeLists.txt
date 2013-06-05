@@ -27,6 +27,7 @@ set(SERVER_SOURCE_FILES
    ServerInitLocalStream.cpp
    ServerMain.cpp
    ServerMainOverlay.cpp
+   ServerMetrics.cpp
    ServerOffline.cpp
    ServerOptions.cpp
    ServerOptionsOverlay.cpp
@@ -44,6 +45,7 @@ set(SERVER_SOURCE_FILES
 # pro source files
 set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerAdmin.cpp
+   ServerMonitor.cpp
    ServerNginx.cpp
    ServerProcessMonitor.cpp
    ServerLauncher.cpp
@@ -124,6 +126,7 @@ include_directories(
    ${Boost_INCLUDE_DIRS}
    ${SERVER_SYSTEM_INCLUDE_DIRS}
    ${CORE_INCLUDE_DIRS}
+   ${MONITOR_SOURCE_DIR}/include
    ${SESSION_SOURCE_DIR}/include
 )
 
@@ -133,6 +136,7 @@ add_executable(rserver ${SERVER_SOURCE_FILES} ${SERVER_HEADER_FILES})
 # set link dependencies
 target_link_libraries(rserver 
    rstudio-core
+   rstudio-monitor
    ${SERVER_SYSTEM_LIBRARIES}
 )
 
