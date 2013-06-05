@@ -17,6 +17,7 @@
 #include <core/Error.hpp>
 #include <core/Log.hpp>
 #include <core/Thread.hpp>
+#include <core/DateTime.hpp>
 
 #include <core/system/System.hpp>
 #include <core/system/Process.hpp>
@@ -25,6 +26,8 @@
 
 #include <monitor/rrd/RRDTool.hpp>
 #include <monitor/graphite/GraphiteService.hpp>
+
+#include <boost/asio/ip/host_name.hpp>
 
 using namespace core;
 using namespace monitor;
@@ -35,7 +38,12 @@ using namespace metrics;
 
 void scanProcessTableForMetrics(const MetricHandler& metricHandler)
 {
+   // get current time
+   boost::posix_time::ptime now = date_time::timeFromMillisecondsSinceEpoch(
+         date_time::millisecondsSinceEpoch());
 
+   Metric metric("scope", "name", 3.1459f, GaugeMetric, "muffins", now);
+   metricHandler(metric);
 }
 
 void submitRRDCommands(const Metric& metric, rrd::RRDTool* pRRDTool)
@@ -43,10 +51,24 @@ void submitRRDCommands(const Metric& metric, rrd::RRDTool* pRRDTool)
 
 }
 
+/*
+ * Serialize Metric into graphite::Command
+ */
 void submitGraphiteCommands(const Metric& metric,
                             graphite::GraphiteService* pGraphite)
 {
+   // format: <hostname>.<scope>.name <value> <timestamp>\n
 
+   std::string hostname = boost::asio::ip::host_name();
+   std::stringstream commandName;
+   commandName << hostname << "." << metric.scope() << "." << metric.name();
+
+   graphite::Command command;
+   command.name = commandName.str();
+   command.value = metric.value();
+   command.ts = metric.timestamp();
+
+   pGraphite->submitCommand(command);
 }
 
 
@@ -87,7 +109,7 @@ int main(int argc, char * const argv[])
 
       // initialize graphite
       std::string address = "127.0.0.1";
-      std::string port = "2100";
+      std::string port = "2003";
       graphite::GraphiteService graphiteService(address, port);
       error = graphiteService.initialize();
       if (error)
