@@ -20,6 +20,7 @@
 
 #include <boost/noncopyable.hpp>
 #include <boost/scoped_ptr.hpp>
+#include <boost/asio/buffer.hpp>
 #include <boost/asio/io_service.hpp>
 #include <boost/asio/ip/tcp.hpp>
 
@@ -52,7 +53,8 @@ class GraphiteService : boost::noncopyable
 
 public:
    GraphiteService(const std::string& address, const std::string& port)
-      : address_(address),
+      : connected_(false),
+        address_(address),
         port_(port),
         pSocket_(new boost::asio::ip::tcp::socket(ioService_))
    {
@@ -64,7 +66,15 @@ public:
 
    void poll();
 
+protected:
+   void handleWrite(const boost::system::error_code& ec);
+
+   void handleError(const boost::system::error_code& ec);
+
 private:
+   std::string serializeCommand(const Command& command);
+
+   bool connected_;
    std::string address_;
    std::string port_;
    boost::asio::io_service ioService_;

@@ -15,7 +15,11 @@
 
 #include <monitor/graphite/GraphiteService.hpp>
 
+#include <boost/function.hpp>
+#include <boost/bind.hpp>
 #include <boost/asio/write.hpp>
+#include <boost/asio/io_service.hpp>
+#include <boost/asio/placeholders.hpp>
 
 #include <core/Log.hpp>
 #include <core/Error.hpp>
@@ -39,36 +43,34 @@ namespace {
 
 Error GraphiteService::initialize()
 {
-   return Success();
-
-   /*
-   return core::http::connect(ioService_,
+   // connect to socket synchronously
+   Error error = core::http::connect(ioService_,
                               address_,
                               port_,
                               pSocket_.get());
-   */
+   if (!error) {
+      connected_ = true;
+   }
+   return error;
 }
 
 void GraphiteService::submitCommand(const Command& command)
 {
-   // to extract the timestamp in milliseconds or seconds
-   /*
-   double timestampMs = date_time::millisecondsSinceEpoch(command.ts());
-   double timestampSec = date_time::secondsSinceEpoch(command.ts());
-   */
+   // initialize if not connected
+   if (!connected_) {
+      Error error = initialize();
 
-   // some variation of boost::asio::async_write should be used here
+      if (error) {
+         LOG_ERROR(error);
+         return;
+      }
+   }
 
-
-   // on error
-   /*
-   Error error = core::http::closeSocket(*pSocket_);
-   if (error)
-      LOG_ERROR(error);
-   pSocket_.reset(new boost::asio::ip::tcp::socket(ioService_));
-   */
-
-
+   // serialize command and start async write
+   boost::asio::async_write(*pSocket_.get(),
+             boost::asio::buffer(serializeCommand(command)),
+             boost::bind(&GraphiteService::handleWrite, this,
+               boost::asio::placeholders::error));
 }
 
 void GraphiteService::poll()
@@ -76,6 +78,42 @@ void GraphiteService::poll()
    ioService_.poll();
 }
 
+std::string GraphiteService::serializeCommand(const Command& command)
+{
+   // convert ts unix epoch
+   double timestampSec = date_time::secondsSinceEpoch(command.ts);
+
+   // convert command to string
+   std::stringstream ss;
+   ss << command.name << " " << command.value << " ";
+   ss << std::fixed << std::setprecision(0) << timestampSec << "\n";
+   return ss.str();
+}
+
+void GraphiteService::handleWrite(const boost::system::error_code& ec)
+{
+   // check if there was an error
+   if (ec)
+   {
+      handleError(ec);
+   }
+}
+
+void GraphiteService::handleError(const boost::system::error_code& ec)
+{
+   // Log Error
+   LOG_ERROR(Error(ec, ERROR_LOCATION));
+
+   Error error = core::http::closeSocket(*pSocket_);
+   if (error) {
+      LOG_ERROR(error);
+   }
+
+   // reset socket
+   pSocket_.reset(new boost::asio::ip::tcp::socket(ioService_));
+
+   connected_ = false;
+}
 
 } // namespace graphite
 } // namespace monitor
