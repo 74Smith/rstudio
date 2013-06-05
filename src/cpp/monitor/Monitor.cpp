@@ -15,11 +15,14 @@
 
 #include <monitor/Monitor.hpp>
 
+#include <iostream>
+
 #include <boost/function.hpp>
 #include <boost/foreach.hpp>
 
 #include <core/Log.hpp>
 #include <core/Error.hpp>
+#include <core/DateTime.hpp>
 
 #include <monitor/http/Server.hpp>
 #include <monitor/metrics/MetricStream.hpp>
@@ -27,6 +30,27 @@
 using namespace core;
 
 namespace monitor {
+
+namespace {
+
+void logMetricToStream(const metrics::Metric& metric, std::ostream& ostr)
+{
+   ostr << metric.scope() << "::" << metric.name() << " " << metric.value()
+        << metric.unit() << " "
+        << date_time::millisecondsSinceEpoch(metric.timestamp())
+        << std::endl;
+}
+
+
+} // anonymous namespace
+
+MetricBackend stderrBackend()
+{
+   return MetricBackend(boost::bind(logMetricToStream,
+                                    _1, boost::ref(std::cerr)),
+                        boost::function<void()>());
+}
+
 
 Error run(const std::string& socketPath,
           const std::vector<MetricCollector>& collectors,

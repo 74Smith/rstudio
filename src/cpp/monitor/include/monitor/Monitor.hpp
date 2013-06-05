@@ -56,6 +56,10 @@ struct MetricBackend
    boost::function<void()> poll;
 };
 
+// create stderr backend
+MetricBackend stderrBackend();
+
+
 core::Error run(const std::string& socketPath,
                 const std::vector<MetricCollector>& scanners,
                 const std::vector<MetricBackend>& backends);

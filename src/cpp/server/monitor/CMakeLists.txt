@@ -22,6 +22,7 @@ file(GLOB_RECURSE RSERVER_MONITOR_HEADER_FILES "*.h*")
 # source files
 set(RSERVER_MONITOR_SOURCE_FILES
    MonitorMain.cpp
+   MonitorOptions.cpp
 )
 
 # set include directories
