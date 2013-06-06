@@ -44,6 +44,7 @@ Error initialize()
    // pass back-end dependent args
    if (server::getServerBoolOption(kMonitorRrdEnabled))
    {
+      forwardOption(kMonitorRrdPath, &args);
       forwardOption(kMonitorRrdRrdtoolBinary, &args);
    }
    if (server::getServerBoolOption(kMonitorGraphiteEnabled))

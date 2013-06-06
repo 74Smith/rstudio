@@ -38,6 +38,7 @@
 #define kMonitorPath                         "monitor-path"
 #define kMonitorStderrEnabled                "monitor-stderr-enabled"
 #define kMonitorRrdEnabled                   "monitor-rrd-enabled"
+#define kMonitorRrdPath                      "monitor-rrd-path"
 #define kMonitorRrdRrdtoolBinary             "monitor-rrd-rrdtool-binary"
 #define kMonitorGraphiteEnabled              "monitor-graphite-enabled"
 #define kMonitorGraphiteHost                 "monitor-graphite-host"

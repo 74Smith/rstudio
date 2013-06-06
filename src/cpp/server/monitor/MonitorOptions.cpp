@@ -59,8 +59,12 @@ ProgramStatus Options::read(int argc, char * const argv[])
      (kMonitorRrdEnabled,
      value<bool>(&rrdEnabled_)->default_value(true),
      "enable logging of metrics to rrd")
+     (kMonitorRrdPath,
+     value<std::string>(&rrdPath_)
+                     ->default_value("/var/lib/rstudio-server/rrd"),
+      "path to write rrd database files to")
      (kMonitorRrdRrdtoolBinary,
-      value<std::string>(&rrdPath_)->default_value("rrdtool"),
+      value<std::string>(&rrdRrdtoolBinary_)->default_value("rrdtool"),
       "path to rrdtool binary")
      (kMonitorGraphiteEnabled,
      value<bool>(&graphiteEnabled_)->default_value(false),

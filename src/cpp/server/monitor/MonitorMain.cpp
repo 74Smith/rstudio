@@ -94,7 +94,7 @@ int main(int argc, char * const argv[])
       }
 
       // initialize rrdtool
-      rrd::RRDTool rrdTool(options.rrdPath());
+      rrd::RRDTool rrdTool(options.rrdRrdtoolBinary());
       if (options.rrdEnabled())
       {
          Error error = rrdTool.initialize();

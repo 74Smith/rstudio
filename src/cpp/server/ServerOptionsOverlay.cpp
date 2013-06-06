@@ -190,6 +190,10 @@ void Options::addOverlayOptions(
           value<std::string>(&overlayOptions_[kMonitorRrdEnabled])
                                                       ->default_value("1"),
           "enable logging of metrics to rrd")
+         (kMonitorRrdPath,
+          value<std::string>(&overlayOptions_[kMonitorRrdPath])
+                            ->default_value("/var/lib/rstudio-server/rrd"),
+         "path to write rrd database files to")
          (kMonitorRrdRrdtoolBinary,
           value<std::string>(&overlayOptions_[kMonitorRrdRrdtoolBinary])
                                                    ->default_value("rrdtool"),
