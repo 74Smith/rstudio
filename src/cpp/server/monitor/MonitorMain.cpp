@@ -27,9 +27,8 @@
 #include <monitor/rrd/RRDTool.hpp>
 #include <monitor/graphite/GraphiteService.hpp>
 
-#include <server/ServerConstants.hpp>
-
 #include "MonitorOptions.hpp"
+#include "MonitorConstants.hpp"
 
 using namespace core;
 using namespace monitor;
@@ -63,11 +62,18 @@ int main(int argc, char * const argv[])
 {
    try
    {       
-      // initialize log
-      initializeSystemLog("rserver-monitor", core::system::kLogLevelWarning);
+      // initialize log based on executable name
+      FilePath exePath;
+      Error error = core::system::executablePath(argc, argv, &exePath);
+      if (error)
+      {
+         std::cerr << error << std::endl;
+         return EXIT_FAILURE;
+      }
+      initializeSystemLog(exePath.stem(), core::system::kLogLevelWarning);
 
       // ignore SIGPIPE
-      Error error = core::system::ignoreSignal(core::system::SigPipe);
+      error = core::system::ignoreSignal(core::system::SigPipe);
       if (error)
          LOG_ERROR(error);
 
@@ -94,7 +100,8 @@ int main(int argc, char * const argv[])
       }
 
       // initialize rrdtool
-      rrd::RRDTool rrdTool(options.rrdRrdtoolBinary());
+      rrd::RRDTool rrdTool(options.rrdRrdtoolBinary(),
+                           options.rrdPath());
       if (options.rrdEnabled())
       {
          Error error = rrdTool.initialize();
@@ -131,7 +138,7 @@ int main(int argc, char * const argv[])
       }
 
       // run the monitor
-      error = monitor::run(kMonitorSocketPath,
+      error = monitor::run(options.domainSocket(),
                            options.sharedSecret(),
                            collectors,
                            backends);

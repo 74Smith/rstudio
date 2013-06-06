@@ -82,7 +82,7 @@ CommandResponse parseCommandResponse(const Command& command,
 Error RRDTool::initialize()
 {
    // form command to rrdtool (tell it to wait for commands on stdin)
-   shell_utils::ShellCommand rrdtoolCmd(rrdtoolPath_);
+   shell_utils::ShellCommand rrdtoolCmd(rrdtoolBinary_);
    rrdtoolCmd << "-";
 
    // use default options
@@ -96,7 +96,14 @@ Error RRDTool::initialize()
    cb.onExit = boost::bind(&RRDTool::onExit, this, _1);
 
    // launch process
-   return processSupervisor_.runCommand(rrdtoolCmd, options, cb);
+   Error error = processSupervisor_.runCommand(rrdtoolCmd, options, cb);
+   if (error)
+      return error;
+
+   // change to rrd path
+   submitCommand(Command("cd", rrdPath_));
+
+   return Success();
 }
 
 void RRDTool::submitCommand(const Command& command,

@@ -20,6 +20,8 @@
 
 #include <server/ServerOptionsOverlay.hpp>
 
+#include "AdminConstants.hpp"
+
 using namespace core ;
 
 namespace admin {
@@ -37,7 +39,7 @@ ProgramStatus Options::read(int argc, char * const argv[])
    // admin options
    options_description admin("admin");
    admin.add_options()
-      (kMonitorRrdPath,
+      (kAdminRrdPath,
        value<std::string>(&rrdPath_),
        "path for rrd database files");
    

@@ -12,10 +12,13 @@
 
 #include <core/system/PosixSystem.hpp>
 #include <core/system/PosixUser.hpp>
+#include <core/system/FileMode.hpp>
 
 #include <server/ServerConstants.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerProcessMonitor.hpp>
+
+#include "monitor/MonitorConstants.hpp"
 
 #include <unistd.h>
 
@@ -42,12 +45,24 @@ void ensureRRDPath()
       Error error = userFromUsername(server::options().serverUser(), &user);
       if (!error)
       {
+         // change owner
          std::string path = rrdPath.absolutePath();
          int res = ::chown(path.c_str(), user.userId, user.groupId);
          if (res == -1)
          {
             Error error = systemError(errno, ERROR_LOCATION);
             error.addProperty("rrd-path", path);
+            LOG_ERROR(error);
+         }
+
+         // change permissions to owner read/write
+         using namespace core::system;
+         Error error = core::system::changeFileMode(rrdPath,
+                                                    UserReadWriteMode,
+                                                    true);
+         if (error)
+         {
+            error.addProperty("rrd-path", rrdPath);
             LOG_ERROR(error);
          }
       }
@@ -69,6 +84,9 @@ void registerMonitorProcess()
 {
    // pass monitor args
    std::vector<std::string> args;
+
+   args.push_back("--" kMonitorDomainSocket);
+   args.push_back(kMonitorDefaultSocketPath);
 
    forwardOption(kMonitorStderrEnabled, &args);
    forwardOption(kMonitorRrdEnabled, &args);

@@ -96,8 +96,9 @@ struct CommandResponse
 class RRDTool : boost::noncopyable
 {
 public:
-   explicit RRDTool(const std::string& rrdtoolPath)
-      : rrdtoolPath_(rrdtoolPath)
+   RRDTool(const std::string& rrdtoolBinary,
+           const std::string& rrdPath)
+      : rrdtoolBinary_(rrdtoolBinary), rrdPath_(rrdPath)
    {
    }
 
@@ -120,7 +121,8 @@ private:
    void onExit(int exitStatus);
 
 private:
-   std::string rrdtoolPath_;
+   std::string rrdtoolBinary_;
+   std::string rrdPath_;
    typedef std::pair<Command,CommandResponseHandler> CommandQueueItem;
    std::queue<CommandQueueItem> commandQueue_;
    std::queue<CommandQueueItem> runningCommandQueue_;

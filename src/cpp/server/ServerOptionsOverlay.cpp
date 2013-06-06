@@ -27,6 +27,8 @@
 #include <server/ServerOptions.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 
+#include "monitor/MonitorConstants.hpp"
+
 using namespace core ;
 
 namespace server {
@@ -210,7 +212,8 @@ void Options::addOverlayOptions(
           "host to send graphite metrics to")
          (kMonitorGraphitePort,
           value<std::string>(&overlayOptions_[kMonitorGraphitePort])
-                                                   ->default_value("2003"),
+               ->default_value(
+                   safe_convert::numberToString(kMonitorDefaultGraphitePort)),
           "port to send graphite metrics to");
 
 }
