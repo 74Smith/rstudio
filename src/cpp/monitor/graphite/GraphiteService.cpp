@@ -139,7 +139,7 @@ std::string GraphiteService::serializeMetric(const Metric& metric)
    std::stringstream ss;
    ss << hostname << "." << metric.scope() << "." << metric.name() << " ";
    ss << std::fixed << metric.value() << " ";
-   ss << std::fixed << std::setprecision(0) << timestampSeconds;
+   ss << std::fixed << std::setprecision(0) << timestampSeconds << std::endl;
 
    return ss.str();
 }
