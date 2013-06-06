@@ -60,6 +60,8 @@ public:
 
    core::Error initialize();
 
+   void submitMetric(const metrics::Metric& metric) {}
+
    void submitCommand(const Command& command);
 
    void poll();

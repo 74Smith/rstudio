@@ -34,23 +34,6 @@ using namespace core;
 using namespace monitor;
 using boost::bind;
     
-namespace {
-
-using namespace metrics;
-
-void submitRRDCommands(const Metric& metric, rrd::RRDTool* pRRDTool)
-{
-
-}
-
-void submitGraphiteCommands(const Metric& metric,
-                            graphite::GraphiteService* pGraphite)
-{
-
-}
-
-
-} // anonymous namespace
 
 
 int main(int argc, char * const argv[]) 
@@ -88,15 +71,15 @@ int main(int argc, char * const argv[])
       }
 
       // initialize rrdtool
-      rrd::RRDTool rrdTool(options.rrdRrdtoolBinary(),
-                           options.rrdPath());
+      rrd::RRDTool rrdTool(options.rrdRrdtoolBinary(), options.rrdPath());
       if (options.rrdEnabled())
       {
          Error error = rrdTool.initialize();
          if (!error)
          {
-            MetricBackend rrdBackend(bind(submitRRDCommands, _1, &rrdTool),
-                                     bind(&rrd::RRDTool::poll, &rrdTool));
+            MetricBackend rrdBackend(
+                              bind(&rrd::RRDTool::submitMetric, &rrdTool, _1),
+                              bind(&rrd::RRDTool::poll, &rrdTool));
             backends.push_back(rrdBackend);
          }
          else
@@ -115,7 +98,8 @@ int main(int argc, char * const argv[])
          {
             // create a graphite collector
             MetricBackend graphiteBackend(
-                   bind(submitGraphiteCommands, _1, &graphiteService),
+                   bind(&graphite::GraphiteService::submitMetric,
+                        &graphiteService, _1),
                    bind(&graphite::GraphiteService::poll, &graphiteService));
             backends.push_back(graphiteBackend);
          }

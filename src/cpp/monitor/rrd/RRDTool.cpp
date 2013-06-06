@@ -106,6 +106,11 @@ Error RRDTool::initialize()
    return Success();
 }
 
+void RRDTool::submitMetric(const metrics::Metric& metric)
+{
+   // TODO: create RRD database file and write metric
+}
+
 void RRDTool::submitCommand(const Command& command,
                             const CommandResponseHandler& onResponse)
 {

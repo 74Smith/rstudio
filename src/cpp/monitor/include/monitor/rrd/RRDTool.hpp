@@ -105,6 +105,9 @@ public:
    // initialize the rrdtool service
    core::Error initialize();
 
+   // high level interface to submit a metric
+   void submitMetric(const metrics::Metric& metric);
+
    // submit a command to rrdtool (low level interface)
    typedef boost::function<void(CommandResponse)> CommandResponseHandler;
    void submitCommand(const Command& command,
