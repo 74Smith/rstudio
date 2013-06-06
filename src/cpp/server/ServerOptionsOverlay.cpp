@@ -190,8 +190,8 @@ void Options::addOverlayOptions(
           value<std::string>(&overlayOptions_[kMonitorRrdEnabled])
                                                       ->default_value("1"),
           "enable logging of metrics to rrd")
-         (kMonitorRrdPath,
-          value<std::string>(&overlayOptions_[kMonitorRrdPath])
+         (kMonitorRrdRrdtoolBinary,
+          value<std::string>(&overlayOptions_[kMonitorRrdRrdtoolBinary])
                                                    ->default_value("rrdtool"),
           "path to rrdtool binary")
          (kMonitorGraphiteEnabled,

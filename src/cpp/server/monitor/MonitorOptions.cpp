@@ -59,7 +59,7 @@ ProgramStatus Options::read(int argc, char * const argv[])
      (kMonitorRrdEnabled,
      value<bool>(&rrdEnabled_)->default_value(true),
      "enable logging of metrics to rrd")
-     (kMonitorRrdPath,
+     (kMonitorRrdRrdtoolBinary,
       value<std::string>(&rrdPath_)->default_value("rrdtool"),
       "path to rrdtool binary")
      (kMonitorGraphiteEnabled,
