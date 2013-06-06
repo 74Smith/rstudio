@@ -40,10 +40,13 @@ private:
 public:
    core::ProgramStatus read(int argc, char * const argv[]);
 
+   std::string domainSocket() const { return domainSocket_; }
+
    bool stderrEnabled() const { return stderrEnabled_; }
 
    bool rrdEnabled() const { return rrdEnabled_; }
    std::string rrdPath() const { return rrdPath_; }
+   std::string rrdRrdtoolBinary() const { return rrdRrdtoolBinary_; }
 
    bool graphiteEnabled() const { return graphiteEnabled_; }
    std::string graphiteHost() const { return graphiteHost_; }
@@ -54,9 +57,11 @@ public:
    std::string sharedSecret() const { return sharedSecret_; }
 
 private:
+   std::string domainSocket_;
    bool stderrEnabled_;
    bool rrdEnabled_;
    std::string rrdPath_;
+   std::string rrdRrdtoolBinary_;
    bool graphiteEnabled_;
    std::string graphiteHost_;
    std::string graphitePort_;

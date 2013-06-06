@@ -16,6 +16,8 @@
 #ifndef SERVER_ADMIN_CONSTANTS_HPP
 #define SERVER_ADMIN_CONSTANTS_HPP
 
+
+#define kAdminRrdPath              "rrd-path"
 #define kServerAdminSocketPath     "/tmp/rstudio-rserver/rserver-admin.socket"
 
 #endif // SERVER_ADMIN_CONSTANTS_HPP

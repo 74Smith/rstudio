@@ -31,19 +31,6 @@ namespace monitor {
 // function that can be passed a metric
 typedef boost::function<void(const metrics::Metric&)> MetricHandler;
 
-// metric scanner
-struct MetricCollector
-{
-   MetricCollector(boost::function<void(const MetricHandler&)> collect,
-                   boost::posix_time::time_duration interval)
-      : collect(collect), interval(interval)
-   {
-   }
-
-   boost::function<void(const MetricHandler&)> collect;
-   boost::posix_time::time_duration interval;
-};
-
 // back end collector of metrics
 struct MetricBackend
 {
@@ -62,7 +49,6 @@ MetricBackend stderrBackend();
 
 core::Error run(const std::string& socketPath,
                 const std::string& sharedSecret,
-                const std::vector<MetricCollector>& scanners,
                 const std::vector<MetricBackend>& backends);
 
 } // namespace monitor

@@ -96,13 +96,17 @@ struct CommandResponse
 class RRDTool : boost::noncopyable
 {
 public:
-   explicit RRDTool(const std::string& rrdtoolPath)
-      : rrdtoolPath_(rrdtoolPath)
+   RRDTool(const std::string& rrdtoolBinary,
+           const std::string& rrdPath)
+      : rrdtoolBinary_(rrdtoolBinary), rrdPath_(rrdPath)
    {
    }
 
    // initialize the rrdtool service
    core::Error initialize();
+
+   // high level interface to submit a metric
+   void submitMetric(const metrics::Metric& metric);
 
    // submit a command to rrdtool (low level interface)
    typedef boost::function<void(CommandResponse)> CommandResponseHandler;
@@ -120,7 +124,8 @@ private:
    void onExit(int exitStatus);
 
 private:
-   std::string rrdtoolPath_;
+   std::string rrdtoolBinary_;
+   std::string rrdPath_;
    typedef std::pair<Command,CommandResponseHandler> CommandQueueItem;
    std::queue<CommandQueueItem> commandQueue_;
    std::queue<CommandQueueItem> runningCommandQueue_;

@@ -17,7 +17,6 @@
 #include <core/Error.hpp>
 #include <core/Log.hpp>
 #include <core/Thread.hpp>
-#include <core/DateTime.hpp>
 
 #include <core/system/System.hpp>
 #include <core/system/Process.hpp>
@@ -28,58 +27,31 @@
 #include <monitor/rrd/RRDTool.hpp>
 #include <monitor/graphite/GraphiteService.hpp>
 
-#include <boost/asio/ip/host_name.hpp>
-#include <server/ServerConstants.hpp>
-
 #include "MonitorOptions.hpp"
+#include "MonitorConstants.hpp"
 
 using namespace core;
 using namespace monitor;
 using boost::bind;
     
-namespace {
-
-using namespace metrics;
-
-
-void scanProcessTableForMetrics(const MetricHandler& metricHandler)
-{
-
-}
-
-void submitRRDCommands(const Metric& metric, rrd::RRDTool* pRRDTool)
-{
-
-}
-
-void submitGraphiteCommands(const Metric& metric,
-                            graphite::graphite_ptr pGraphite)
-{
-   // format: <hostname>.<scope>.<name>
-   std::string hostname = boost::asio::ip::host_name();
-   std::stringstream ss;
-   ss << hostname << "." << metric.scope() << "." << metric.name();
-
-   // create graphite command
-   graphite::Command command(ss.str(), metric.value(), metric.timestamp());
-
-   // submit command to graphite service
-   pGraphite->submitCommand(command);
-}
-
-
-} // anonymous namespace
 
 
 int main(int argc, char * const argv[]) 
 {
    try
    {       
-      // initialize log
-      initializeSystemLog("rserver-monitor", core::system::kLogLevelWarning);
+      // initialize log based on executable name
+      FilePath exePath;
+      Error error = core::system::executablePath(argc, argv, &exePath);
+      if (error)
+      {
+         std::cerr << error << std::endl;
+         return EXIT_FAILURE;
+      }
+      initializeSystemLog(exePath.stem(), core::system::kLogLevelWarning);
 
       // ignore SIGPIPE
-      Error error = core::system::ignoreSignal(core::system::SigPipe);
+      error = core::system::ignoreSignal(core::system::SigPipe);
       if (error)
          LOG_ERROR(error);
 
@@ -89,15 +61,8 @@ int main(int argc, char * const argv[])
       if ( status.exit() )
          return status.exitCode() ;
 
-      // scanners and collectors we will pass to the monitor
-      std::vector<MetricCollector> collectors;
+      // backends we will pass to the monitor
       std::vector<MetricBackend> backends;
-
-      // create process table scanner
-      MetricCollector procTableCollector(
-                 scanProcessTableForMetrics,
-                 boost::posix_time::seconds(options.intervalSeconds()));
-      collectors.push_back(procTableCollector);
 
       // initialize stderr
       if (options.stderrEnabled())
@@ -106,14 +71,15 @@ int main(int argc, char * const argv[])
       }
 
       // initialize rrdtool
-      rrd::RRDTool rrdTool(options.rrdPath());
+      rrd::RRDTool rrdTool(options.rrdRrdtoolBinary(), options.rrdPath());
       if (options.rrdEnabled())
       {
          Error error = rrdTool.initialize();
          if (!error)
          {
-            MetricBackend rrdBackend(bind(submitRRDCommands, _1, &rrdTool),
-                                     bind(&rrd::RRDTool::poll, &rrdTool));
+            MetricBackend rrdBackend(
+                              bind(&rrd::RRDTool::submitMetric, &rrdTool, _1),
+                              bind(&rrd::RRDTool::poll, &rrdTool));
             backends.push_back(rrdBackend);
          }
          else
@@ -123,19 +89,18 @@ int main(int argc, char * const argv[])
       }
 
       // initialize graphite
-      graphite::graphite_ptr graphite(
-           new graphite::GraphiteService(options.graphiteHost(),
-                                         options.graphitePort()));
-
+      graphite::GraphiteService graphiteService(options.graphiteHost(),
+                                                options.graphitePort());
       if (options.graphiteEnabled())
       {
-         Error error = graphite->initialize();
+         Error error = graphiteService.initialize();
          if (!error)
          {
             // create a graphite collector
             MetricBackend graphiteBackend(
-                   bind(&submitGraphiteCommands, _1, graphite),
-                   bind(&graphite::GraphiteService::poll, graphite));
+                   bind(&graphite::GraphiteService::submitMetric,
+                        &graphiteService, _1),
+                   bind(&graphite::GraphiteService::poll, &graphiteService));
             backends.push_back(graphiteBackend);
          }
          else
@@ -145,9 +110,8 @@ int main(int argc, char * const argv[])
       }
 
       // run the monitor
-      error = monitor::run(kMonitorSocketPath,
+      error = monitor::run(options.domainSocket(),
                            options.sharedSecret(),
-                           collectors,
                            backends);
       if (error)
          return core::system::exitFailure(error, ERROR_LOCATION);

@@ -76,7 +76,7 @@ void Server::logMetricHandler(const core::http::Request& request,
 {
    // verify we have the shared secret
    std::string sharedSecret = request.headerValue(kMonitorSharedSecretHeader);
-   if (sharedSecret != sharedSecret_)
+   if (!sharedSecret_.empty() && (sharedSecret != sharedSecret_))
    {
       pResponse->setStatusCode(core::http::status::Unauthorized);
       return;

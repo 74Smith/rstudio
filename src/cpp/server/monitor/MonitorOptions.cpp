@@ -22,18 +22,11 @@
 
 #include <core/system/Environment.hpp>
 
-#include <server/ServerConstants.hpp>
-#include <server/ServerOptionsOverlay.hpp>
+#include "MonitorConstants.hpp"
 
 using namespace core ;
 
 namespace monitor {
-
-namespace {
-
-const int kDefaultGraphitePort = 2003;
-
-} // anonymous namespace
 
 Options& options()
 {
@@ -53,6 +46,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
    int graphitePort;
    options_description monitor("monitor");
    monitor.add_options()
+     (kMonitorDomainSocket,
+      value<std::string>(&domainSocket_)
+                           ->default_value(kMonitorDefaultSocketPath),
+     "path for unix domain socket to listen on")
      (kMonitorStderrEnabled,
      value<bool>(&stderrEnabled_)->default_value(false),
      "enable logging of metrics to stderr")
@@ -60,7 +57,11 @@ ProgramStatus Options::read(int argc, char * const argv[])
      value<bool>(&rrdEnabled_)->default_value(true),
      "enable logging of metrics to rrd")
      (kMonitorRrdPath,
-      value<std::string>(&rrdPath_)->default_value("rrdtool"),
+     value<std::string>(&rrdPath_)
+                     ->default_value("/var/lib/rstudio-server/rrd"),
+      "path to write rrd database files to")
+     (kMonitorRrdRrdtoolBinary,
+      value<std::string>(&rrdRrdtoolBinary_)->default_value("rrdtool"),
       "path to rrdtool binary")
      (kMonitorGraphiteEnabled,
      value<bool>(&graphiteEnabled_)->default_value(false),
@@ -69,7 +70,7 @@ ProgramStatus Options::read(int argc, char * const argv[])
      value<std::string>(&graphiteHost_)->default_value("127.0.0.1"),
      "host to send graphite metrics to")
      (kMonitorGraphitePort,
-     value<int>(&graphitePort)->default_value(kDefaultGraphitePort),
+     value<int>(&graphitePort)->default_value(kMonitorDefaultGraphitePort),
      "port to send graphite metrics to")
      (kMonitorIntervalSeconds,
      value<int>(&intervalSeconds_)->default_value(300),
@@ -78,6 +79,7 @@ ProgramStatus Options::read(int argc, char * const argv[])
    // define options
    program_options::OptionsDescription optionsDesc("rserver-monitor");
    optionsDesc.commandLine.add(monitor);
+   optionsDesc.configFile.add(monitor);
 
    // read options
    ProgramStatus status = core::program_options::read(optionsDesc, argc, argv);
@@ -86,7 +88,7 @@ ProgramStatus Options::read(int argc, char * const argv[])
 
    // convert port to string
    graphitePort_ = safe_convert::numberToString(graphitePort,
-                                                kDefaultGraphitePort);
+                                                kMonitorDefaultGraphitePort);
    
    // return status
    return ProgramStatus::run();

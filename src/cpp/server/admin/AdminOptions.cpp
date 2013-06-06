@@ -1,0 +1,59 @@
+/*
+ * AdminOptions.cpp
+ *
+ * Copyright (C) 2009-12 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#include "AdminOptions.hpp"
+
+#include <core/ProgramStatus.hpp>
+#include <core/ProgramOptions.hpp>
+
+#include <server/ServerOptionsOverlay.hpp>
+
+#include "AdminConstants.hpp"
+
+using namespace core ;
+
+namespace admin {
+
+Options& options()
+{
+   static Options instance ;
+   return instance ;
+}
+   
+ProgramStatus Options::read(int argc, char * const argv[])
+{
+   using namespace boost::program_options ;
+   
+   // admin options
+   options_description admin("admin");
+   admin.add_options()
+      (kAdminRrdPath,
+       value<std::string>(&rrdPath_),
+       "path for rrd database files");
+   
+   // define program options
+   program_options::OptionsDescription optionsDesc("rserver-admin");
+   optionsDesc.commandLine.add(admin);
+
+   // read options
+   ProgramStatus status = core::program_options::read(optionsDesc, argc, argv);
+   if (status.exit())
+      return status;
+   
+   // return status
+   return ProgramStatus::run();
+}
+
+} // namespace admin

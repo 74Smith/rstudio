@@ -27,6 +27,8 @@
 #include <server/ServerOptions.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 
+#include "monitor/MonitorConstants.hpp"
+
 using namespace core ;
 
 namespace server {
@@ -61,12 +63,14 @@ FilePath getServerPathOption(const std::string& name)
    if (pathOption.empty())
       return FilePath();
 
-
-   Error error = core::system::realPath(optionValue, &pathOption);
-   if (error)
+   if (pathOption.exists())
    {
-      error.addProperty("path", optionValue);
-      LOG_ERROR(error);
+      Error error = core::system::realPath(optionValue, &pathOption);
+      if (error)
+      {
+         error.addProperty("path", optionValue);
+         LOG_ERROR(error);
+      }
    }
 
    return pathOption;
@@ -192,6 +196,10 @@ void Options::addOverlayOptions(
           "enable logging of metrics to rrd")
          (kMonitorRrdPath,
           value<std::string>(&overlayOptions_[kMonitorRrdPath])
+                            ->default_value("/var/lib/rstudio-server/rrd"),
+         "path to write rrd database files to")
+         (kMonitorRrdRrdtoolBinary,
+          value<std::string>(&overlayOptions_[kMonitorRrdRrdtoolBinary])
                                                    ->default_value("rrdtool"),
           "path to rrdtool binary")
          (kMonitorGraphiteEnabled,
@@ -204,7 +212,8 @@ void Options::addOverlayOptions(
           "host to send graphite metrics to")
          (kMonitorGraphitePort,
           value<std::string>(&overlayOptions_[kMonitorGraphitePort])
-                                                   ->default_value("2003"),
+               ->default_value(
+                   safe_convert::numberToString(kMonitorDefaultGraphitePort)),
           "port to send graphite metrics to");
 
 }
