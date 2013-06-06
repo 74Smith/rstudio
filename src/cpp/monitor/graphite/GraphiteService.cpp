@@ -30,6 +30,8 @@
 #include <core/http/SocketUtils.hpp>
 #include <core/http/TcpIpSocketUtils.hpp>
 
+// test with: netcat -k -l 2003
+
 using namespace core;
 
 namespace monitor {
