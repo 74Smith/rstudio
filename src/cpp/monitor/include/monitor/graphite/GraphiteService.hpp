@@ -41,33 +41,6 @@ namespace graphite {
 
 class GraphiteService : boost::noncopyable
 {
-
-   // A reference-counted non-modifiable buffer class
-   class SharedConstBuffer
-   {
-   public:
-      explicit SharedConstBuffer(const std::string& data)
-       : data_(new std::vector<char>(data.begin(), data.end())),
-         buffer_(boost::asio::buffer(*data_))
-      {
-      }
-
-      // Implement the ConstBufferSequence requirements
-      typedef boost::asio::const_buffer value_type;
-      typedef const boost::asio::const_buffer* const_iterator;
-      const boost::asio::const_buffer* begin() const
-      {
-         return &buffer_;
-      }
-      const boost::asio::const_buffer* end() const {
-         return &buffer_ + 1;
-      }
-
-   private:
-      boost::shared_ptr<std::vector<char> > data_;
-      boost::asio::const_buffer buffer_;
-   };
-
 public:
    GraphiteService(const std::string& address, const std::string& port)
       : connected_(false),
@@ -84,13 +57,6 @@ public:
    void poll();
 
    void close();
-
-protected:
-   void doWrite(const std::string& data);
-
-   void handleWrite(const boost::system::error_code& ec);
-
-   void handleError(Error error);
 
 private:
    std::string serializeMetric(const Metric& metric);

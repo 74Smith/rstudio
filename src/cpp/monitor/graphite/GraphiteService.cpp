@@ -17,6 +17,7 @@
 
 #include <boost/function.hpp>
 #include <boost/bind.hpp>
+#include <boost/make_shared.hpp>
 #include <boost/asio/write.hpp>
 #include <boost/asio/io_service.hpp>
 #include <boost/asio/placeholders.hpp>
@@ -36,6 +37,43 @@ namespace graphite {
 
 namespace {
 
+class AsyncWriter : public boost::enable_shared_from_this<AsyncWriter>
+{
+public:
+   void write(boost::asio::ip::tcp::socket* pSocket,
+              const std::string& data,
+              boost::function<void()> onFailed)
+   {
+      // store data and callback
+      data_ = data;
+      onFailed_ = onFailed;
+
+      // start async write
+      boost::asio::async_write(
+               *pSocket,
+               boost::asio::buffer(data_),
+               boost::bind(&AsyncWriter::handleWrite,
+                           AsyncWriter::shared_from_this(),
+                           boost::asio::placeholders::error));
+   }
+
+private:
+   void handleWrite(const boost::system::error_code& ec)
+   {
+      if (ec)
+      {
+         LOG_ERROR(Error(ec, ERROR_LOCATION));
+
+         onFailed_();
+      }
+   }
+
+private:
+   std::string data_;
+   boost::function<void()> onFailed_;
+};
+
+
 } // anonymous namespace
    
 
@@ -43,9 +81,9 @@ Error GraphiteService::initialize()
 {
    // connect to socket synchronously
    Error error = core::http::connect(ioService_,
-                              address_,
-                              port_,
-                              pSocket_.get());
+                                     address_,
+                                     port_,
+                                     pSocket_.get());
 
    if (!error) {
       connected_ = true;
@@ -70,8 +108,13 @@ void GraphiteService::submitMetric(const Metric& metric)
    // serialize command
    std::string data = serializeMetric(metric);
 
-   // write command
-   doWrite(data);
+   // write command -- use the shared async writer so it can keep the
+   // data buffer around long enough to have the write complete
+   boost::make_shared<AsyncWriter>()->write(
+                  pSocket_.get(),
+                  data,
+                  boost::bind(&GraphiteService::close, this));
+
 }
 
 void GraphiteService::poll()
@@ -91,38 +134,6 @@ void GraphiteService::close()
 
    // reset socket
    pSocket_.reset(new boost::asio::ip::tcp::socket(ioService_));
-}
-
-void GraphiteService::doWrite(const std::string& data)
-{
-
-   // create SharedBuffer from data
-   SharedConstBuffer buffer(data);
-
-   // start async write
-   boost::asio::async_write(*pSocket_,
-             buffer,
-             boost::bind(&GraphiteService::handleWrite,
-                         this,
-                         boost::asio::placeholders::error));
-}
-
-void GraphiteService::handleWrite(const boost::system::error_code& ec)
-{
-   // check if there was an error
-   if (ec)
-   {
-      handleError(Error(ec, ERROR_LOCATION));
-   }
-}
-
-void GraphiteService::handleError(Error error)
-{
-   // log error
-   LOG_ERROR(error);
-
-   // close socket
-   close();
 }
 
 std::string GraphiteService::serializeMetric(const Metric& metric)
