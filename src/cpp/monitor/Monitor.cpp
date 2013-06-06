@@ -37,7 +37,7 @@ void logMetricToStream(const metrics::Metric& metric, std::ostream& ostr)
 {
    ostr << metric.scope() << "::" << metric.name() << " " << metric.value()
         << metric.unit() << " "
-        << date_time::millisecondsSinceEpoch(metric.timestamp())
+        << metric.timestamp()
         << std::endl;
 }
 
