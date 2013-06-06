@@ -38,11 +38,6 @@ namespace {
 
 using namespace metrics;
 
-void scanProcessTableForMetrics(const MetricHandler& metricHandler)
-{
-
-}
-
 void submitRRDCommands(const Metric& metric, rrd::RRDTool* pRRDTool)
 {
 
@@ -83,15 +78,8 @@ int main(int argc, char * const argv[])
       if ( status.exit() )
          return status.exitCode() ;
 
-      // scanners and collectors we will pass to the monitor
-      std::vector<MetricCollector> collectors;
+      // backends we will pass to the monitor
       std::vector<MetricBackend> backends;
-
-      // create process table scanner
-      MetricCollector procTableCollector(
-                 scanProcessTableForMetrics,
-                 boost::posix_time::seconds(options.intervalSeconds()));
-      collectors.push_back(procTableCollector);
 
       // initialize stderr
       if (options.stderrEnabled())
@@ -140,7 +128,6 @@ int main(int argc, char * const argv[])
       // run the monitor
       error = monitor::run(options.domainSocket(),
                            options.sharedSecret(),
-                           collectors,
                            backends);
       if (error)
          return core::system::exitFailure(error, ERROR_LOCATION);

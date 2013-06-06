@@ -54,7 +54,6 @@ MetricBackend stderrBackend()
 
 Error run(const std::string& socketPath,
           const std::string& sharedSecret,
-          const std::vector<MetricCollector>& collectors,
           const std::vector<MetricBackend>& backends)
 {
    // create a metrics stream and a convenience alias for the insert function
@@ -69,14 +68,7 @@ Error run(const std::string& socketPath,
                                 sharedSecret,
                                 recordMetric);
 
-   // add scanners
-   BOOST_FOREACH(const MetricCollector& collector, collectors)
-   {
-      server.addPeriodicWork(boost::bind(collector.collect, recordMetric),
-                             collector.interval);
-   }
-
-   // add collectors
+   // add backends
    BOOST_FOREACH(const MetricBackend& backend, backends)
    {
       // connect to the metrics stream
