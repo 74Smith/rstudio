@@ -81,8 +81,6 @@ public:
 
    void submitMetric(const metrics::Metric& metric);
 
-   void submitCommand(const Command& command);
-
    void poll();
 
    void close();
