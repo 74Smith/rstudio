@@ -198,6 +198,10 @@ void Options::addOverlayOptions(
           value<std::string>(&overlayOptions_[kMonitorRrdPath])
                             ->default_value("/var/lib/rstudio-server/rrd"),
          "path to write rrd database files to")
+         (kMonitorRrdArchiveDays,
+          value<std::string>(&overlayOptions_[kMonitorRrdArchiveDays])
+                             ->default_value("30"),
+         "number of days to collect data before archiving")
          (kMonitorRrdRrdtoolBinary,
           value<std::string>(&overlayOptions_[kMonitorRrdRrdtoolBinary])
                                                    ->default_value("rrdtool"),
@@ -302,6 +306,14 @@ bool Options::validateOverlayOptions(std::string* pErrMsg)
    if (graphitePort <= 0)
    {
       *pErrMsg = "Invalid value for " + std::string(kMonitorGraphitePort) +
+                 " (must be an integer)";
+      return false;
+   }
+
+   int rrdArchiveDays = getServerIntOption(kMonitorRrdArchiveDays, -1);
+   if (rrdArchiveDays <= 0)
+   {
+      *pErrMsg = "Invalid value for " + std::string(kMonitorRrdArchiveDays) +
                  " (must be an integer)";
       return false;
    }

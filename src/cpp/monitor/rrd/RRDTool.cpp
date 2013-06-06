@@ -17,6 +17,7 @@
 
 #include <boost/bind.hpp>
 #include <boost/foreach.hpp>
+#include <boost/format.hpp>
 #include <boost/algorithm/string/join.hpp>
 #include <boost/algorithm/string/predicate.hpp>
 
@@ -76,8 +77,35 @@ CommandResponse parseCommandResponse(const Command& command,
    return response;
 }
 
+std::string rrdType(const std::string& metricType)
+{
+   if (boost::algorithm::iequals(metricType, "gauge"))
+      return "GAUGE";
+   else if (boost::algorithm::iequals(metricType, "counter"))
+      return "COUNTER";
+   else
+      return "GAUGE";
+}
+
+void handleCommandResponse(const CommandResponse& response)
+{
+   if (!response)
+   {
+      std::ostringstream ostr;
+      ostr << "Error executing RRD command: [" << response.command << "] "
+           << "(" << response.error << ")";
+      LOG_ERROR_MESSAGE(ostr.str());
+   }
+}
+
 } // anonymous namespace
    
+
+std::ostream& operator << (std::ostream& ostr, const Command& command)
+{
+   ostr << command.name << " " << boost::algorithm::join(command.args, " ");
+   return ostr;
+}
 
 Error RRDTool::initialize()
 {
@@ -101,15 +129,88 @@ Error RRDTool::initialize()
       return error;
 
    // change to rrd path
-   submitCommand(Command("cd", rrdPath_));
+   submitCommand(Command("cd", rrdRootPath_.absolutePath()));
 
    return Success();
 }
 
 void RRDTool::submitMetric(const metrics::Metric& metric)
 {
-   // TODO: create RRD database file and write metric
+   // create an rrd file if necessary
+   FilePath rrdPath = rrdPathForMetric(metric);
+   if (!rrdPath.exists())
+      createRRDFileForMetric(rrdPath, metric);
+
+   // update the database
+   updateRRDFile(rrdPath, metric);
 }
+
+FilePath RRDTool::rrdPathForMetric(const metrics::Metric& metric)
+{
+   boost::format fmt("%1%.%2%.%3%.rrd");
+   std::string dbFile = boost::str(fmt % metric.scope()
+                                       % metric.name()
+                                       % metric.intervalSeconds());
+
+   return rrdRootPath_.childPath(dbFile);
+}
+
+
+void RRDTool::createRRDFileForMetric(const FilePath& rrdPath,
+                                     const metrics::Metric& metric)
+{
+   // build args to create call
+   std::vector<std::string> args;
+
+   // filename
+   args.push_back(rrdPath.filename());
+
+   // specify interval
+   args.push_back("--step");
+   args.push_back(safe_convert::numberToString(metric.intervalSeconds()));
+
+   // just to be safe don't allow overwrites
+   args.push_back("--no-overwrite");
+
+   // build data source definition
+   boost::format fmt("DS:%1%:%2%:%3%:U:U");
+   std::string ds = boost::str(fmt % metric.name()
+                                   % rrdType(metric.type())
+                                   % (metric.intervalSeconds() * 2));
+   args.push_back(ds);
+
+   // build rra
+   boost::format rraFmt("RRA:AVERAGE:0.5:%1%:1");
+   int totalSecs = archiveDays_ * 86400;
+   int steps = totalSecs / metric.intervalSeconds();
+   std::string rra = boost::str(rraFmt % steps);
+   args.push_back(rra);
+
+   // submit command
+   submitCommand(Command("create", args), handleCommandResponse);
+}
+
+void RRDTool::updateRRDFile(const FilePath& rrdPath,
+                            const metrics::Metric& metric)
+{
+   // build args to update call
+   std::vector<std::string> args;
+
+   // filename
+   args.push_back(rrdPath.filename());
+
+   // args (timestamp and value)
+   std::ostringstream ostr;
+   int ts = date_time::secondsSinceEpoch(metric.timestamp());
+   ostr << std::fixed << ts << ":";
+   ostr.unsetf(std::ios_base::floatfield);
+   ostr << std::fixed << metric.value();
+   args.push_back(ostr.str());
+
+   // submit command
+   submitCommand(Command("update", args), handleCommandResponse);
+}
+
 
 void RRDTool::submitCommand(const Command& command,
                             const CommandResponseHandler& onResponse)

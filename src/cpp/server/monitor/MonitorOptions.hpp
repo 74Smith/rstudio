@@ -46,6 +46,7 @@ public:
 
    bool rrdEnabled() const { return rrdEnabled_; }
    std::string rrdPath() const { return rrdPath_; }
+   int rrdArchiveDays() const { return rrdArchiveDays_; }
    std::string rrdRrdtoolBinary() const { return rrdRrdtoolBinary_; }
 
    bool graphiteEnabled() const { return graphiteEnabled_; }
@@ -61,6 +62,7 @@ private:
    bool stderrEnabled_;
    bool rrdEnabled_;
    std::string rrdPath_;
+   int rrdArchiveDays_;
    std::string rrdRrdtoolBinary_;
    bool graphiteEnabled_;
    std::string graphiteHost_;

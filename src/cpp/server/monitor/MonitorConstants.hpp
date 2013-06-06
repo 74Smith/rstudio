@@ -29,6 +29,7 @@
 #define kMonitorStderrEnabled      "monitor-stderr-enabled"
 #define kMonitorRrdEnabled         "monitor-rrd-enabled"
 #define kMonitorRrdPath            "monitor-rrd-path"
+#define kMonitorRrdArchiveDays     "monitor-rrd-archive-days"
 #define kMonitorRrdRrdtoolBinary   "monitor-rrd-rrdtool-binary"
 #define kMonitorGraphiteEnabled    "monitor-graphite-enabled"
 #define kMonitorGraphiteHost       "monitor-graphite-host"

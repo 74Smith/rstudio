@@ -18,12 +18,14 @@
 
 #include <string>
 #include <queue>
+#include <iosfwd>
 
 #include <boost/utility.hpp>
 #include <boost/function.hpp>
 
 #include <boost/asio/streambuf.hpp>
 
+#include <core/FilePath.hpp>
 #include <core/DateTime.hpp>
 #include <core/system/Process.hpp>
 
@@ -63,6 +65,8 @@ struct Command
    std::vector<std::string> args;
 };
 
+std::ostream& operator << (std::ostream& ostr, const Command& command);
+
 struct CommandResponse
 {
    explicit CommandResponse(const Command& command)
@@ -97,8 +101,11 @@ class RRDTool : boost::noncopyable
 {
 public:
    RRDTool(const std::string& rrdtoolBinary,
-           const std::string& rrdPath)
-      : rrdtoolBinary_(rrdtoolBinary), rrdPath_(rrdPath)
+           const std::string& rrdRootPath,
+           int archiveDays)
+      : rrdtoolBinary_(rrdtoolBinary),
+        rrdRootPath_(rrdRootPath),
+        archiveDays_(archiveDays)
    {
    }
 
@@ -123,9 +130,16 @@ private:
    void onStderr(const std::string& output);
    void onExit(int exitStatus);
 
+   core::FilePath rrdPathForMetric(const metrics::Metric& metric);
+   void createRRDFileForMetric(const core::FilePath& rrdPath,
+                               const metrics::Metric& metric);
+   void updateRRDFile(const core::FilePath& rrdPath,
+                      const metrics::Metric& metric);
+
 private:
    std::string rrdtoolBinary_;
-   std::string rrdPath_;
+   core::FilePath rrdRootPath_;
+   int archiveDays_;
    typedef std::pair<Command,CommandResponseHandler> CommandQueueItem;
    std::queue<CommandQueueItem> commandQueue_;
    std::queue<CommandQueueItem> runningCommandQueue_;

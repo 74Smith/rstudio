@@ -71,7 +71,9 @@ int main(int argc, char * const argv[])
       }
 
       // initialize rrdtool
-      rrd::RRDTool rrdTool(options.rrdRrdtoolBinary(), options.rrdPath());
+      rrd::RRDTool rrdTool(options.rrdRrdtoolBinary(),
+                           options.rrdPath(),
+                           options.rrdArchiveDays());
       if (options.rrdEnabled())
       {
          Error error = rrdTool.initialize();
