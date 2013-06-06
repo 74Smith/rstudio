@@ -67,9 +67,12 @@ Error initialize()
                         auth::secureAsyncHttpHandler(proxyAdminRequest, true));
 
       // register the admin executable with the process monitor
+      std::vector<std::string> args;
+      args.push_back("--" kMonitorRrdPath);
+      args.push_back(getServerPathOption(kMonitorRrdPath).absolutePath());
       FilePath adminPath = getServerPathOption(kAdminPath);
       processMonitor().registerProcess(adminPath,
-                                       std::vector<std::string>(),
+                                       args,
                                        core::system::Options(),
                                        false);
    }

@@ -10,9 +10,14 @@
 #include <core/Error.hpp>
 #include <core/FilePath.hpp>
 
+#include <core/system/PosixSystem.hpp>
+#include <core/system/PosixUser.hpp>
+
 #include <server/ServerConstants.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerProcessMonitor.hpp>
+
+#include <unistd.h>
 
 using namespace core;
 
@@ -21,15 +26,46 @@ namespace monitor {
 
 namespace {
 
+void ensureRRDPath()
+{
+   // ensure rrd path is created and change it's owner if necessary
+   FilePath rrdPath = getServerPathOption(kMonitorRrdPath);
+   Error error = rrdPath.ensureDirectory();
+   if (error)
+      LOG_ERROR(error);
+
+#ifndef __APPLE__
+   if (core::system::effectiveUserIsRoot())
+   {
+      using namespace core::system::user;
+      User user;
+      Error error = userFromUsername(server::options().serverUser(), &user);
+      if (!error)
+      {
+         std::string path = rrdPath.absolutePath();
+         int res = ::chown(path.c_str(), user.userId, user.groupId);
+         if (res == -1)
+         {
+            Error error = systemError(errno, ERROR_LOCATION);
+            error.addProperty("rrd-path", path);
+            LOG_ERROR(error);
+         }
+      }
+      else
+      {
+         LOG_ERROR(error);
+      }
+   }
+#endif
+}
+
 void forwardOption(const std::string& option, std::vector<std::string>* pArgs)
 {
    pArgs->push_back("--" + option);
    pArgs->push_back(server::options().getOverlayOption(option));
 }
 
-} // anonymous namespace
-
-Error initialize()
+void registerMonitorProcess()
 {
    // pass monitor args
    std::vector<std::string> args;
@@ -59,12 +95,23 @@ Error initialize()
                             kMonitorSharedSecretEnvVar,
                             server::options().monitorSharedSecret()));
 
-   // register the admin executable with the process monitor
+   // register the monitor executable with the process monitor
    FilePath monitorPath = getServerPathOption(kMonitorPath);
    processMonitor().registerProcess(monitorPath,
                                     args,
                                     environment,
                                     false);
+}
+
+} // anonymous namespace
+
+Error initialize()
+{
+   // ensure the rrd path exists and has the right permissions
+   ensureRRDPath();
+
+   // register the monitor process
+   registerMonitorProcess();
 
    return Success();
 }

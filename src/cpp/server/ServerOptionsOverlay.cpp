@@ -61,12 +61,14 @@ FilePath getServerPathOption(const std::string& name)
    if (pathOption.empty())
       return FilePath();
 
-
-   Error error = core::system::realPath(optionValue, &pathOption);
-   if (error)
+   if (pathOption.exists())
    {
-      error.addProperty("path", optionValue);
-      LOG_ERROR(error);
+      Error error = core::system::realPath(optionValue, &pathOption);
+      if (error)
+      {
+         error.addProperty("path", optionValue);
+         LOG_ERROR(error);
+      }
    }
 
    return pathOption;

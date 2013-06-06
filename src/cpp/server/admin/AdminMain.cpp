@@ -19,6 +19,7 @@
 
 #include <core/Error.hpp>
 #include <core/Log.hpp>
+#include <core/ProgramStatus.hpp>
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
 #include <core/system/System.hpp>
@@ -26,6 +27,7 @@
 #include <core/http/LocalStreamAsyncServer.hpp>
 
 #include "AdminConstants.hpp"
+#include "AdminOptions.hpp"
 
 using namespace core ;
 
@@ -52,6 +54,13 @@ int main(int argc, char * const argv[])
       Error error = core::system::ignoreSignal(core::system::SigPipe);
       if (error)
          LOG_ERROR(error);
+
+      // read options
+      admin::Options& options = admin::options();
+      ProgramStatus status = options.read(argc, argv);
+      if ( status.exit() )
+         return status.exitCode() ;
+
 
       // create local stream async server
       http::LocalStreamAsyncServer httpServer("RStudio Admin",
