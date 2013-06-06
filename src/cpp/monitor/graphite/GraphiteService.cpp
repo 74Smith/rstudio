@@ -84,7 +84,10 @@ void GraphiteService::close()
    connected_ = false;
 
    // shutdown and close socket
-   core::http::closeSocket(*pSocket_);
+   Error error = core::http::closeSocket(*pSocket_);
+   if (error) {
+      LOG_ERROR(error);
+   }
 
    // reset socket
    pSocket_.reset(new boost::asio::ip::tcp::socket(ioService_));
