@@ -20,39 +20,58 @@
 
 #include <boost/noncopyable.hpp>
 #include <boost/scoped_ptr.hpp>
+#include <boost/asio/buffer.hpp>
 #include <boost/asio/io_service.hpp>
 #include <boost/asio/ip/tcp.hpp>
-
+#include <boost/enable_shared_from_this.hpp>
 #include <boost/date_time/posix_time/ptime.hpp>
+
+#include <core/Error.hpp>
 
 #include <monitor/metrics/Metric.hpp>
 
+using namespace core;
+
+
 namespace monitor {
+
+using namespace metrics;
+
 namespace graphite {
-
-struct Command
-{
-   Command()
-      : value(0), ts(boost::date_time::not_a_date_time)
-   {
-   }
-
-   Command(const std::string& name, double value, boost::posix_time::ptime ts)
-      : name(name), value(value), ts(ts)
-   {
-   }
-
-   std::string name;
-   double value;
-   boost::posix_time::ptime ts;
-};
 
 class GraphiteService : boost::noncopyable
 {
 
+   // A reference-counted non-modifiable buffer class
+   class SharedConstBuffer
+   {
+   public:
+      explicit SharedConstBuffer(const std::string& data)
+       : data_(new std::vector<char>(data.begin(), data.end())),
+         buffer_(boost::asio::buffer(*data_))
+      {
+      }
+
+      // Implement the ConstBufferSequence requirements
+      typedef boost::asio::const_buffer value_type;
+      typedef const boost::asio::const_buffer* const_iterator;
+      const boost::asio::const_buffer* begin() const
+      {
+         return &buffer_;
+      }
+      const boost::asio::const_buffer* end() const {
+         return &buffer_ + 1;
+      }
+
+   private:
+      boost::shared_ptr<std::vector<char> > data_;
+      boost::asio::const_buffer buffer_;
+   };
+
 public:
    GraphiteService(const std::string& address, const std::string& port)
-      : address_(address),
+      : connected_(false),
+        address_(address),
         port_(port),
         pSocket_(new boost::asio::ip::tcp::socket(ioService_))
    {
@@ -60,19 +79,28 @@ public:
 
    core::Error initialize();
 
-   void submitMetric(const metrics::Metric& metric) {}
-
-   void submitCommand(const Command& command);
+   void submitMetric(const metrics::Metric& metric);
 
    void poll();
 
+   void close();
+
+protected:
+   void doWrite(const std::string& data);
+
+   void handleWrite(const boost::system::error_code& ec);
+
+   void handleError(Error error);
+
 private:
+   std::string serializeMetric(const Metric& metric);
+
+   bool connected_;
    std::string address_;
    std::string port_;
    boost::asio::io_service ioService_;
    boost::scoped_ptr<boost::asio::ip::tcp::socket> pSocket_;
 };
-
 
 } // namespace graphite
 } // namespace monitor

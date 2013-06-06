@@ -15,7 +15,12 @@
 
 #include <monitor/graphite/GraphiteService.hpp>
 
+#include <boost/function.hpp>
+#include <boost/bind.hpp>
 #include <boost/asio/write.hpp>
+#include <boost/asio/io_service.hpp>
+#include <boost/asio/placeholders.hpp>
+#include <boost/asio/ip/host_name.hpp>
 
 #include <core/Log.hpp>
 #include <core/Error.hpp>
@@ -31,49 +36,112 @@ namespace graphite {
 
 namespace {
 
-
-
 } // anonymous namespace
    
 
-
 Error GraphiteService::initialize()
 {
-   return Success();
-
-   /*
-   return core::http::connect(ioService_,
+   // connect to socket synchronously
+   Error error = core::http::connect(ioService_,
                               address_,
                               port_,
                               pSocket_.get());
-   */
+
+   if (!error) {
+      connected_ = true;
+   }
+
+   return error;
 }
 
-void GraphiteService::submitCommand(const Command& command)
+void GraphiteService::submitMetric(const Metric& metric)
 {
-   // to extract the timestamp in milliseconds or seconds
-   /*
-   double timestampMs = date_time::millisecondsSinceEpoch(command.ts());
-   double timestampSec = date_time::secondsSinceEpoch(command.ts());
-   */
+   // initialize if not connected
+   if (!connected_)
+   {
+      Error error = initialize();
+      if (error)
+      {
+         LOG_ERROR(error);
+         return;
+      }
+   }
 
-   // some variation of boost::asio::async_write should be used here
+   // serialize command
+   std::string data = serializeMetric(metric);
 
-
-   // on error
-   /*
-   Error error = core::http::closeSocket(*pSocket_);
-   if (error)
-      LOG_ERROR(error);
-   pSocket_.reset(new boost::asio::ip::tcp::socket(ioService_));
-   */
-
-
+   // write command
+   doWrite(data);
 }
 
 void GraphiteService::poll()
 {
    ioService_.poll();
+}
+
+void GraphiteService::close()
+{
+   connected_ = false;
+
+   // shutdown and close socket
+   Error error = core::http::closeSocket(*pSocket_);
+   if (error) {
+      LOG_ERROR(error);
+   }
+
+   // reset socket
+   pSocket_.reset(new boost::asio::ip::tcp::socket(ioService_));
+}
+
+void GraphiteService::doWrite(const std::string& data)
+{
+
+   // create SharedBuffer from data
+   SharedConstBuffer buffer(data);
+
+   // start async write
+   boost::asio::async_write(*pSocket_,
+             buffer,
+             boost::bind(&GraphiteService::handleWrite,
+                         this,
+                         boost::asio::placeholders::error));
+}
+
+void GraphiteService::handleWrite(const boost::system::error_code& ec)
+{
+   // check if there was an error
+   if (ec)
+   {
+      handleError(Error(ec, ERROR_LOCATION));
+   }
+}
+
+void GraphiteService::handleError(Error error)
+{
+   // log error
+   LOG_ERROR(error);
+
+   // close socket
+   close();
+}
+
+std::string GraphiteService::serializeMetric(const Metric& metric)
+{
+   // format: <hostname>.<scope>.<name> <value> <timestamp>\n
+
+   // convert timestamp to unix epoch
+   double timestampSeconds = date_time::secondsSinceEpoch(metric.timestamp());
+
+   // get hostname
+   std::string hostname = boost::asio::ip::host_name();
+
+   // format metric into graphite string
+   std::stringstream ss;
+   ss << hostname << "." << metric.scope() << "." << metric.name() << " ";
+   ss << std::fixed << metric.value() << " ";
+   ss << std::fixed << std::setprecision(0) << timestampSeconds;
+
+   return ss.str();
 }
 
 
