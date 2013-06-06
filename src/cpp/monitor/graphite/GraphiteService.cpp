@@ -20,6 +20,7 @@
 #include <boost/asio/write.hpp>
 #include <boost/asio/io_service.hpp>
 #include <boost/asio/placeholders.hpp>
+#include <boost/asio/ip/host_name.hpp>
 
 #include <core/Log.hpp>
 #include <core/Error.hpp>
@@ -53,7 +54,7 @@ Error GraphiteService::initialize()
    return error;
 }
 
-void GraphiteService::submitCommand(const Command& command)
+void GraphiteService::submitMetric(const Metric& metric)
 {
    // initialize if not connected
    if (!connected_)
@@ -67,7 +68,7 @@ void GraphiteService::submitCommand(const Command& command)
    }
 
    // serialize command
-   std::string data = serializeCommand(command);
+   std::string data = serializeMetric(metric);
 
    // write command
    doWrite(data);
@@ -93,13 +94,13 @@ void GraphiteService::doWrite(const std::string& data)
 {
 
    // create SharedBuffer from data
-   SharedBuffer buffer(data);
+   SharedConstBuffer buffer(data);
 
    // start async write
    boost::asio::async_write(*pSocket_,
              buffer,
              boost::bind(&GraphiteService::handleWrite,
-                         shared_from_this(),
+                         this,
                          boost::asio::placeholders::error));
 }
 
@@ -121,16 +122,22 @@ void GraphiteService::handleError(Error error)
    close();
 }
 
-std::string GraphiteService::serializeCommand(const Command& command)
+std::string GraphiteService::serializeMetric(const Metric& metric)
 {
-   // convert ts to unix epoch
-   double timestampSec = date_time::secondsSinceEpoch(command.ts);
+   // format: <hostname>.<scope>.<name> <value> <timestamp>\n
 
-   // convert command to graphite string
+   // convert timestamp to unix epoch
+   double timestampSeconds = date_time::secondsSinceEpoch(metric.timestamp());
+
+   // get hostname
+   std::string hostname = boost::asio::ip::host_name();
+
+   // format metric into graphite string
    std::stringstream ss;
-   ss << command.name << " ";
-   ss << std::fixed << command.value << " ";
-   ss << std::fixed << std::setprecision(0) << timestampSec << "\n";
+   ss << hostname << "." << metric.scope() << "." << metric.name() < " ";
+   ss << std::fixed << metric.value() << " ";
+   ss << std::fixed << std::setprecision(0) << timestampSeconds;
+
    return ss.str();
 }
 

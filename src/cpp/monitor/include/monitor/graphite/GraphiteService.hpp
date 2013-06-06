@@ -32,36 +32,21 @@
 
 using namespace core;
 
+
 namespace monitor {
+
+using namespace metrics;
+
 namespace graphite {
 
-struct Command
-{
-   Command()
-      : value(0), ts(boost::date_time::not_a_date_time)
-   {
-   }
-
-   Command(const std::string& name, double value, boost::posix_time::ptime ts)
-      : name(name), value(value), ts(ts)
-   {
-   }
-
-   std::string name;
-   double value;
-   boost::posix_time::ptime ts;
-};
-
-class GraphiteService :
-      public boost::enable_shared_from_this<GraphiteService>,
-      boost::noncopyable
+class GraphiteService : boost::noncopyable
 {
 
    // A reference-counted non-modifiable buffer class
-   class SharedBuffer
+   class SharedConstBuffer
    {
    public:
-      explicit SharedBuffer(const std::string& data)
+      explicit SharedConstBuffer(const std::string& data)
        : data_(new std::vector<char>(data.begin(), data.end())),
          buffer_(boost::asio::buffer(*data_))
       {
@@ -94,7 +79,7 @@ public:
 
    core::Error initialize();
 
-   void submitCommand(const Command& command);
+   void submitMetric(const Metric& metric);
 
    void poll();
 
@@ -108,7 +93,7 @@ protected:
    void handleError(Error error);
 
 private:
-   std::string serializeCommand(const Command& command);
+   std::string serializeMetric(const Metric& metric);
 
    bool connected_;
    std::string address_;
@@ -116,8 +101,6 @@ private:
    boost::asio::io_service ioService_;
    boost::scoped_ptr<boost::asio::ip::tcp::socket> pSocket_;
 };
-
-typedef boost::shared_ptr<GraphiteService> graphite_ptr;
 
 } // namespace graphite
 } // namespace monitor
