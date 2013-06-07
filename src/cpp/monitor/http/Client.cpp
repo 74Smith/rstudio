@@ -52,11 +52,15 @@ void createLogMetricRequest(const T& metric,
                             core::http::Request* pRequest)
 {
    pRequest->setMethod("POST");
-   pRequest->setUri(kMonitorLogMetric);
+   pRequest->setUri(kMonitorLogMetrics);
    pRequest->setHeader("Accept", "*/*");
    pRequest->setHeader("Connection", "close");
    pRequest->setHeader(kMonitorSharedSecretHeader, sharedSecret);
-   pRequest->setBody(metrics::metricToJson(metric));
+
+   json::Object metricJson = metrics::metricToJson(metric);
+   std::ostringstream ostr;
+   json::write(metricJson, ostr);
+   pRequest->setBody(ostr.str());
 }
 
 template <typename T>

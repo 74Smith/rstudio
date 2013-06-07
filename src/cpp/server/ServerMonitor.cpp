@@ -7,6 +7,8 @@
  * 
  */
 
+#include "ServerMonitor.hpp"
+
 #include <core/Error.hpp>
 #include <core/FilePath.hpp>
 

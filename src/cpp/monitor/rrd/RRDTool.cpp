@@ -149,7 +149,7 @@ FilePath RRDTool::rrdPathForMetric(const metrics::Metric& metric)
 {
    boost::format fmt("%1%.%2%.%3%.rrd");
    std::string dbFile = boost::str(fmt % metric.scope()
-                                       % metric.name()
+                                       % metric.data().name
                                        % metric.intervalSeconds());
 
    return rrdRootPath_.childPath(dbFile);
@@ -174,7 +174,7 @@ void RRDTool::createRRDFileForMetric(const FilePath& rrdPath,
 
    // build data source definition
    boost::format fmt("DS:%1%:%2%:%3%:U:U");
-   std::string ds = boost::str(fmt % metric.name()
+   std::string ds = boost::str(fmt % metric.data().name
                                    % rrdType(metric.type())
                                    % (metric.intervalSeconds() * 2));
    args.push_back(ds);
@@ -204,7 +204,7 @@ void RRDTool::updateRRDFile(const FilePath& rrdPath,
    int ts = date_time::secondsSinceEpoch(metric.timestamp());
    ostr << std::fixed << ts << ":";
    ostr.unsetf(std::ios_base::floatfield);
-   ostr << std::fixed << metric.value();
+   ostr << std::fixed << metric.data().value;
    args.push_back(ostr.str());
 
    // submit command

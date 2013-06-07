@@ -122,8 +122,8 @@ void GraphiteService::enqueMetric(const metrics::Metric& metric)
 
    // format metric into graphite string and add it to pending metrics
    std::ostream& os = pendingMetrics_;
-   os << hostname << "." << metric.scope() << "." << metric.name() << " ";
-   os << std::fixed << metric.value() << " ";
+   os << hostname << "." << metric.scope() << "." << metric.data().name << " ";
+   os << std::fixed << metric.data().value << " ";
    os << std::setprecision(0) << timestampSeconds << std::endl;
 }
 
