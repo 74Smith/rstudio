@@ -15,27 +15,34 @@ import time
 from lib.log import *
 
 class Metric(object):
-
-    def __init__(self, scope, name, value, type="gauge", unit="", interval=None, ts=None):
+    """A Metric"""
+    def __init__(self, scope, name, value, unit="", type="gauge", ts=None):
         self.scope = scope
         self.name = name
         self.value = value
-        self.type = type
         self.unit = unit
-        self.interval = interval
-        if ts is None:
-            self.ts = time.time()
-        else:
-            self.ts = ts
+        self.type = type
+        self.timestamp = None
+        self.interval = None
 
     def __repr__(self):
         return str(self.__dict__)
 
 
 class MultiMetric(object):
+    """A MultiMetric"""
 
-    def __init__(self):
-        pass
+    def __init__(self, scope, data=None, unit="", type="gauge", ts=None):
+        if data is None:
+            data = []
+        self.scope = scope
+        self.data = data
+        self.type = type
+        self.timestamp = None
+        self.interval = None
+
+    def __repr__(self):
+        return str(self.__dict__)
 
 
 class MetricServiceError(Exception):
@@ -80,6 +87,7 @@ class MetricService(object):
 
     def _prepare_payload(self, metric):
         """Return a payload for the request"""
+        # metrics may not have an interval, so add it
         return json.dumps(metric.__dict__)
 
     def _raise_for_status(self, response):

@@ -137,9 +137,10 @@ class RServerMetrics(object):
 
     def _submit_metric(self, metric):
         """Send metric to MetricService"""
-        # metrics may not have an interval, so add it
         if metric.interval is None:
             metric.interval = self.interval
+        if metric.timestamp is None:
+            metric.timestamp = time.time()
         self._metrics.submit(metric)
 
     def _initialize_plugins(self, plugins):
