@@ -22,7 +22,7 @@ class Metric(object):
         self.value = value
         self.unit = unit
         self.type = type
-        self.timestamp = None
+        self.ts = None
         self.interval = None
 
     def __repr__(self):
@@ -37,8 +37,9 @@ class MultiMetric(object):
             data = []
         self.scope = scope
         self.data = data
+        self.unit = unit
         self.type = type
-        self.timestamp = None
+        self.ts = None
         self.interval = None
 
     def __repr__(self):
@@ -88,7 +89,7 @@ class MetricService(object):
     def _prepare_payload(self, metric):
         """Return a payload for the request"""
         # metrics may not have an interval, so add it
-        return json.dumps(metric.__dict__)
+        return json.dumps([metric.__dict__])
 
     def _raise_for_status(self, response):
         """Raise an error if response status is not 200"""
@@ -129,7 +130,15 @@ class MetricService(object):
         headers = self._prepare_headers()
         payload = self._prepare_payload(metric)
 
-        LOG.debug("sending metric: %r", payload)
+        if isinstance(metric, Metric):
+            endpoint = self.ENDPOINT_METRICS
+        elif isinstance(metric, MultiMetric):
+            endpoint = self.ENDPOINT_MULTI_METRICS
+        else:
+            raise ValueError("Unknown metric type: %s",
+                metric.__class__.__name__)
+
+        LOG.debug("sending metric: %s: %s", endpoint, payload)
 
         # do request
-        self._do_request(self.ENDPOINT_METRICS, payload, headers)
+        self._do_request(endpoint, payload, headers)
