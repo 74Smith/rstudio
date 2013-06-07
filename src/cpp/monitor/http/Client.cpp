@@ -96,17 +96,16 @@ void sendMetricAsyncImpl(boost::asio::io_service& ioService,
 } // anonymous namespace
    
 
-void sendMetric(const std::string& metricsSocket,
-                const std::string& sharedSecret,
-                const metrics::Metric& metric)
+void sendMetrics(const std::string& metricsSocket,
+                 const std::string& sharedSecret,
+                 const std::vector<metrics::Metric>& metrics)
 {
    sendMetricImpl(metricsSocket, sharedSecret, metric);
 }
 
-void sendMetricAsync(boost::asio::io_service& ioService,
-                     const std::string& metricsSocket,
-                     const std::string& sharedSecret,
-                     const metrics::Metric& metric)
+void sendMultiMetrics(const std::string& metricsSocket,
+                      const std::string& sharedSecret,
+                      const std::vector<metrics::MultiMetric>& metrics)
 {
    sendMetricAsyncImpl(ioService,
                        metricsSocket,
@@ -114,18 +113,19 @@ void sendMetricAsync(boost::asio::io_service& ioService,
                        metric);
 }
 
-void sendMultiMetric(const std::string& metricsSocket,
-                     const std::string& sharedSecret,
-                     const metrics::MultiMetric& metric)
+void sendMetricsAsync(boost::asio::io_service& ioService,
+                      const std::string& metricsSocket,
+                      const std::string& sharedSecret,
+                      const std::vector<metrics::Metric>& metrics)
 {
    sendMetricImpl(metricsSocket, sharedSecret, metric);
 }
 
 
-void sendMultiMetricAsync(boost::asio::io_service& ioService,
-                          const std::string& metricsSocket,
-                          const std::string& sharedSecret,
-                          const metrics::MultiMetric& metric)
+void sendMultiMetricsAsync(boost::asio::io_service& ioService,
+                           const std::string& metricsSocket,
+                           const std::string& sharedSecret,
+                           const std::vector<metrics::MultiMetric>& metrics)
 {
    sendMetricAsyncImpl(ioService,
                        metricsSocket,
