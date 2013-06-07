@@ -1,0 +1,92 @@
+# Copyright (C) 2009-12 by RStudio, Inc.
+#
+# Unless you have received this program directly from RStudio pursuant
+# to the terms of a commercial license agreement with RStudio, then
+# this program is licensed to you under the terms of version 3 of the
+# GNU Affero General Public License. This program is distributed WITHOUT
+# ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+# MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+# AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+
+import json
+import socket
+import httplib
+import time
+
+class Metric(object):
+
+    def __init__(self, scope, name, value, type="gauge", unit="", interval=None, ts=None):
+        self.scope = scope
+        self.name = name
+        self.value = value
+        self.type = type
+        self.unit = unit
+        self.interval = interval
+        if ts is None:
+            self.ts = time.time()
+        else:
+            self.ts = ts
+
+    def __repr__(self):
+        return str(self.__dict__)
+
+
+class MultiMetric(object):
+
+    def __init__(self):
+        pass
+
+
+class MetricServiceError(Exception):
+    pass
+
+
+class MetricService(object):
+
+    class UnixHTTPConnection(httplib.HTTPConnection):
+        """Subclass of httplib.HTTPConnection that uses a unix-domain socket """
+
+        def __init__(self, path):
+            httplib.HTTPConnection.__init__(self, 'localhost')
+            self.path = path
+
+        def connect(self):
+            sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            sock.connect(self.path)
+            self.sock = sock
+
+    ### Constants
+    METRIC_AUTH_HEADER = 'X-RS-Monitor-Shared-Secret'
+    METRIC_ENDPOINT = '/log_metric'
+
+    def __init__(self, socket, secret):
+        self._socket = socket
+        self._secret = secret
+
+        self._http = self.UnixHTTPConnection(self._socket)
+
+    def _prepare_headers(self):
+        """Return a dict of headers for the request"""
+        return { self.METRIC_AUTH_HEADER: self._secret }
+
+    def _prepare_payload(self, metric):
+        """Return a payload for the request"""
+        return json.dumps(metric.__dict__)
+
+    def _raise_for_status(self, response):
+        """Raise an error if response status is not 200"""
+        if response.status != httplib.OK:
+            raise MetricServiceError("Server Response: {0} {1} : Body {2}".format(
+                response.status, response.reason, response.read()))
+
+    def submit(self, metric):
+        """Send a metric"""
+
+        # prepare metric
+        headers = self._prepare_headers()
+        payload = self._prepare_payload(metric)
+
+        # make request
+        self._http.request('POST', self.METRIC_ENDPOINT, payload, headers)
+        self._raise_for_status(self._http.getresponse())
+

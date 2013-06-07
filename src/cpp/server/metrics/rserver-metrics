@@ -5,11 +5,9 @@ Usage:
     rserver-metrics [options]
 
 Options:
-    -c, --config-file PATH              Config file
-    -p, --plugin-path=<arg>             Plugin directory
-    -i, --interval SECONDS              Plugin collection interval
+    -c, --config-file PATH              Config file [default: conf/rserver-metrics.conf]
+    -i, --monitor-interval SECONDS      Monitor collection interval
     -s, --monitor-socket PATH           Monitor server socket
-    -A, --monitor-secret SECRET         Monitor server secret
     --log-file PATH                     Log file
     --log-level LEVEL                   Log level
     --log-stdout                        Log to STDOUT
@@ -18,240 +16,121 @@ Options:
 from __future__ import print_function
 import docopt
 import time
-import json
 import os
 import sys
-import socket
-import httplib
 import traceback
 import logging
-import imp
-import pkgutil
+
+from lib.metrics import *
+from lib.config import *
+
+#==============================================================================
+# Constants
+#==============================================================================
+
+SECRET_ENV = 'RS_MONITOR_SHARED_SECRET'
+PLUGIN_DIR = 'plugins'
 
 # global logger
-log = logging.getLogger('rstudio-metrics')
+LOG = logging.getLogger('rstudio-metrics')
 
-class ConfigParserError(Exception):
-    pass
-
-class ConfigParser(object):
-
-    def read_file(self, filename):
-        """Parse config from filename"""
-        fh = None
-        try:
-            fh = open(filename, 'r')
-            return self.read(fh)
-        finally:
-            if fh is not None:
-                fh.close()
-        return None
-
-    def read(self, fh):
-        """Parse config from file object"""
-        config = dict()
-
-        # parse file into a list of tuples (key, value)
-        items = list(self._parse(fh))
-        keys = [k for k, v in items]
-        values = [v for k, v in items]
-
-        # gather a list of all duplicate keys
-        duplicate_keys = set([x for x in keys if keys.count(x) > 1])
-
-        # make dict from keys and values 
-        for k, v in zip(keys, values):
-            # duplicate keys should be lists
-            if k in duplicate_keys:
-                if k not in config:
-                    config[k] = list()
-                config[k].append(v)
-            else:
-                config[k] = v
-        return config
-
-    def _parse(self, fh):
-        for line in fh:
-            item = self._parse_line(line.strip())
-            if item:
-                yield item
-
-    def _parse_line(self, line):
-        try:
-            # skip blank lines
-            if line == "":
-                return None
-            # skip comments
-            if line.startswith('#'):
-                return None
-
-            # parse out key=value
-            delim = line.index('=')
-            key = line[0:delim].strip()
-            value = line[delim+1:].strip()
-            return (key, value)
-        except Exception, e:
-            raise ConfigParserError(e)
-
-
-class Metric(object):
-
-    def __init__(self, scope, name, value, type="gauge", unit="", interval=None, ts=None):
-        self.scope = scope
+class Plugin(object):
+    """Dynamically created plugin"""
+    def __init__(self, name, init_func=None, collect_func=None):
         self.name = name
-        self.value = value
-        self.type = type
-        self.unit = unit
-        self.interval = interval
-        if ts is None:
-            self.ts = time.time()
+        self._init = init_func
+        self._collect = collect_func
+
+    def init(self):
+        if self._init is not None:
+            init_func = getattr(self, '_init')
+            init_func()
+
+    def collect(self):
+        if self._collect is not None:
+            collect_func = getattr(self, '_collect')
+            for metric in collect_func():
+                yield metric
         else:
-            self.ts = ts
+            raise NotImplementedError
 
-    def __repr__(self):
-        return "{0}::{1} {2} type={3} unit={4}".format(self.scope,
-                                                              self.name,
-                                                              self.value,
-                                                              self.type,
-                                                              self.unit)
-
-class MetricServiceError(Exception):
-    pass
-
-
-class MetricService(object):
-
-    class UnixHTTPConnection(httplib.HTTPConnection):
-        """Subclass of httplib.HTTPConnection that uses a unix-domain socket """
-
-        def __init__(self, path):
-            httplib.HTTPConnection.__init__(self, 'localhost')
-            self.path = path
-
-        def connect(self):
-            sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-            sock.connect(self.path)
-            self.sock = sock
-
-    ### Constants
-    METRIC_AUTH_HEADER = 'X-RS-Monitor-Shared-Secret'
-    METRIC_ENDPOINT = '/log_metric'
-
-    def __init__(self, socket, secret):
-        self._socket = socket
-        self._secret = secret
-
-        self._http = self.UnixHTTPConnection(self._socket)
-
-    def _prepare_headers(self):
-        """Return a dict of headers for the request"""
-        return { self.METRIC_AUTH_HEADER: self._secret }
-
-    def _prepare_payload(self, metric):
-        """Return a payload for the request"""
-        return json.dumps(metric.__dict__)
-
-    def _raise_for_status(self, response):
-        """Raise an error if response status is not 200"""
-        if response.status != httplib.OK:
-            raise MetricServiceError("Server Response: {0} {1}".format(
-                response.status, response.reason))
-
-    def submit(self, metric):
-        """Send a metric"""
-
-        # prepare metric
-        headers = self._prepare_headers()
-        payload = self._prepare_payload(metric)
-
-        # make request
-        self._http.request('POST', self.METRIC_ENDPOINT, payload, headers)
-        self._raise_for_status(self._http.getresponse())
 
 class PluginLoader(object):
-    """Dynamically loads plugins without importing them"""
+    """Dynmically loads Plugins"""
 
     def load_plugin(self, plugin_name):
-        return self._load_plugin_module(plugin_name)
+        """load a plugin"""
+        plugin_module = self._load_plugin_module(plugin_name)
+        return self._load_plugin_from_module(plugin_name, plugin_module)
 
-    def _get_plugin_filename(self, loader, plugin_name):
-        for attr in ("get_filename", "_get_filename"):
-            meth = getattr(loader, attr, None)
-            if meth is not None:
-                return meth(plugin_name)
-        return None
+    def _load_plugin_from_module(self, plugin_name, plugin_module):
+        """Create plugin from plugin_module"""
+        # TODO: dectect subclasses of plugin
+        if hasattr(plugin_module, 'init'):
+            init_func = getattr(plugin_module, 'init')
+        else:
+            init_func = None
+        if hasattr(plugin_module, 'collect'):
+            collect_func = getattr(plugin_module, 'collect')
+        else:
+            collect_func = None
 
-    def _get_plugin_impl(self, plugin_name):
-        # get module loader
-        loader = pkgutil.get_loader(plugin_name)
-        if loader is None:
-            raise ImportError("No module named %s" % plugin_name)
-        if loader.is_package(plugin_name):
-            raise ImportError(("%r is a package and cannot be + " +
-                               "directly executed") %(plugin_name))
-        # get module code
-        code = loader.get_code(plugin_name)
-        if code is None:
-            raise ImportError("No code object available for %s" % plugin_name)
-        filename = self._get_plugin_filename(loader, plugin_name)
-        return loader, code, filename
+        return Plugin(plugin_name, init_func, collect_func)
 
     def _load_plugin_module(self, plugin_name):
-        """Return imported plugin"""
+        """Load plugin module"""
         try:
-            # create module
-            plugin_module = imp.new_module(plugin_name)
-            setattr(plugin_module, 'Metric', Metric)
-
-            # get plugin details 
-            (plugin_loader,
-             plugin_code,
-             plugin_filename) = self._get_plugin_impl(plugin_name)
-
-            # initialize globals
-            run_globals = {}
-            run_globals.update({'Metric': Metric})
-            run_globals.update(__name__ = plugin_name,
-                               __file__ = plugin_filename,
-                               __loader__ = plugin_loader)
-
-            # exec plugin code
-            exec plugin_code in plugin_module.__dict__
-
+            path = os.path.normpath(PLUGIN_DIR)
+            plugin_package = path.split(os.sep)
+            plugin_mod_name = '.'.join(plugin_package + [plugin_name])
+            LOG.debug("import module: %s", plugin_mod_name)
+            __import__(plugin_mod_name)
+            plugin_module = sys.modules[plugin_mod_name]
             return plugin_module
         except ImportError:
             print(traceback.format_exc())
             sys.exit(1)
         return None
 
+
 class RServerMetrics(object):
 
-    def __init__(self, config):
-        self._config = config
+    def __init__(self, config, load_plugins=None):
+        if load_plugins is None:
+            load_plugins = list()
+        self.config = config
         self.plugins = list()
+        self.interval = config.getint('monitor', 'interval')
 
         # initialize plugins
-        self._initialize_plugins(self._config['plugin'])
+        self._initialize_plugins(load_plugins)
 
         # initialize metric service
-        self._metrics = MetricService(config['monitor-socket'],
-                                      config['monitor-secret'])
-
+        self._metrics = MetricService(config.get('monitor', 'socket'),
+                                      config.get('monitor', 'secret'))
 
     def run(self):
-        """Run plugins"""
+        """Run Plugins"""
         while True:
-            for plugin_name, plugin_module, plugin in self.plugins:
+            for plugin in self.plugins:
                 # run plugin
-                self._run_plugin(plugin_name, plugin)
+                self._run_plugin(plugin)
 
             # sleep for interval
-            time.sleep(float(self._config['interval']))
+            time.sleep(self.interval)
 
-    def _run_plugin(self, plugin_name, plugin):
-        log.debug("running plugin: %s", plugin_name)
-        for metric in plugin():
-            print(metric)
+    def _run_plugin(self, plugin):
+        """Collect metrics from Plugin"""
+        LOG.debug("running plugin: %s", plugin.name)
+        for metric in plugin.collect():
+            self._submit_metric(metric) 
+
+    def _submit_metric(self, metric):
+        """Send metric to MetricService"""
+        # metrics may not have an interval, so add it
+        if metric.interval is None:
+            metric.interval = self.interval
+        self._metrics.submit(metric)
 
     def _initialize_plugins(self, plugins):
         """Initialize list of plugins"""
@@ -262,28 +141,18 @@ class RServerMetrics(object):
         plugin_loader = PluginLoader()
 
         for plugin_name in plugins: 
-            plugin_module = plugin_loader.load_plugin(plugin_name)
-            plugin = self._initialize_plugin(plugin_name, plugin_module)
+            plugin = plugin_loader.load_plugin(plugin_name)
+            self._initialize_plugin(plugin)
             self.plugins.append(plugin)
 
-    def _initialize_plugin(self, plugin_name, plugin_module):
-        """Initialize and return plugin (name, module, func)"""
+    def _initialize_plugin(self, plugin):
+        """Initialize plugin """
         try:
-            log.debug("initialize module: %s", plugin_name)
-            # if module has init function run that 
-            if hasattr(plugin_module, 'init'):
-                plugin_init = getattr(plugin_module, 'init')
-                plugin_init()
-
-            # get module function called collect
-            plugin = getattr(plugin_module, 'collect')
-
-            # return tuple
-            return (plugin_name, plugin_module, plugin)
+            LOG.debug("initialize plugin: %s", plugin.name)
+            plugin.init()
         except AttributeError:
             print(traceback.format_exc())
             sys.exit(1)
-
 
 
 #==============================================================================
@@ -299,32 +168,43 @@ def _initialize_config(configpath, args):
     """Return parsed config from configfile"""
 
     # parse config
-    parser = ConfigParser()
-    config = parser.read_file(configpath)
+    config = parse_config(configpath)
 
     # merge command line arguments to config
-    for key, value in args.iteritems():
-        # dont merge None values
-        if value is None:
-            continue
-        if key.startswith('--'):
-            name = key[2:]
-            # filter arguments that are not config keys
-            if name not in ['help']:
-                config[name] = value
+    if args['--log-level'] is not None:
+        config.set('logging', 'log-levle', args['--log-level'])
+    if args['--log-file'] is not None:
+        config.set('logging', 'log-file', args['--log-file'])
+    if args['--log-stdout'] is not None:
+        config.set('logging', 'log-stdout', str(args['--log-stdout']))
+    if args['--monitor-socket'] is not None:
+        config.set('monitor', 'socket', args['--monitor-socket'])
+    if args['--monitor-interval'] is not None:
+        config.set('monitor', 'interval', args['--monitor-interval'])
+
+    # read monitor secret from env
+    try:
+        secret = os.environ[SECRET_ENV]
+        del os.environ[SECRET_ENV]
+    except KeyError:
+        secret = None
+
+    if secret is not None:
+        config.set('monitor', 'secret', secret)
+
     return config
 
 
-def _initialize_log(log_level, log_format, log_file=None, log_stream=None):
+def _initialize_log(log_level, log_format, log_file=None, log_stdout=None):
     # clear existing log handlers
-    log.handlers = []
+    LOG.handlers = []
 
     # configure log formatting
     formatter = logging.Formatter(log_format)
 
     # configure logging level
     try:
-        log.setLevel(getattr(logging, log_level.upper()))
+        LOG.setLevel(getattr(logging, log_level.upper()))
     except AttributeError:
         log.setLevel(logging.INFO)
         log.warn("Unknown logging level: %s" % (log_level))
@@ -333,13 +213,13 @@ def _initialize_log(log_level, log_format, log_file=None, log_stream=None):
     if log_file is not None:
         filehandler = logging.FileHandler(log_file)
         filehandler.setFormatter(formatter)
-        log.addHandler(filehandler)
+        LOG.addHandler(filehandler)
 
     # add streamhandler for stdout
-    if log_stream is not None:
-        streamhandler = logging.StreamHandler(log_stream)
+    if log_stdout is not None:
+        streamhandler = logging.StreamHandler(sys.stdout)
         streamhandler.setFormatter(formatter)
-        log.addHandler(streamhandler)
+        LOG.addHandler(streamhandler)
 
 
 if __name__ == "__main__":
@@ -350,19 +230,14 @@ if __name__ == "__main__":
     config = _initialize_config(args['--config-file'], args)
 
     # configure logging
-    if config['log-stdout']:
-        log_stream = sys.stdout
-    else:
-        log_stream = None
+    _initialize_log(config.get('logging', 'log-level'),
+                    config.get('logging', 'log-format'),
+                    config.get('logging', 'log-file'),
+                    config.get('logging', 'log-stdout'))
 
-    _initialize_log(config['log-level'],
-                    config['log-format'],
-                    config['log-file'],
-                    log_stream)
-
-    # configure path for plugins
-    sys.path.append(os.path.join(_get_root_directory(), config['plugin-path']))
+    # get list of plugins to load
+    load_plugins = config.get('plugins', 'enable').split(',')
 
     # collect metrics
-    metrics = RServerMetrics(config)
+    metrics = RServerMetrics(config, load_plugins)
     metrics.run()

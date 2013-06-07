@@ -1,3 +1,5 @@
+from lib.metrics import Metric, MultiMetric
+
 def init():
     pass
 
