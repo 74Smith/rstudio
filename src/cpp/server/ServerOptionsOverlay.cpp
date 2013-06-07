@@ -218,8 +218,11 @@ void Options::addOverlayOptions(
           value<std::string>(&overlayOptions_[kMonitorGraphitePort])
                ->default_value(
                    safe_convert::numberToString(kMonitorDefaultGraphitePort)),
-          "port to send graphite metrics to");
-
+          "port to send graphite metrics to")
+         (kMetricsPath,
+          value<std::string>(&overlayOptions_[kMetricsPath])
+                                   ->default_value("metrics"),
+          "path to metrics script and configuration");
 }
 
 bool Options::validateOverlayOptions(std::string* pErrMsg)
@@ -329,6 +332,7 @@ void Options::resolveOverlayOptions()
    resolvePath(&overlayOptions_[kAdminPath]);
    resolvePath(&overlayOptions_[kLauncherPath]);
    resolvePath(&overlayOptions_[kMonitorPath]);
+   resolvePath(&overlayOptions_[kMetricsPath]);
    resolvePath(&overlayOptions_[kSslCertificate]);
    resolvePath(&overlayOptions_[kSslCertificateKey]);
 }

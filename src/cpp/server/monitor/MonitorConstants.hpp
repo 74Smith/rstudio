@@ -35,6 +35,7 @@
 #define kMonitorGraphiteHost       "monitor-graphite-host"
 #define kMonitorGraphitePort       "monitor-graphite-port"
 
+#define kMetricsPath               "metrics-path"
 
 #endif // MONITOR_CONSTANTS_HPP
 
