@@ -23,6 +23,8 @@
 
 #include <core/http/LocalStreamAsyncServer.hpp>
 
+#include <monitor/metrics/Metric.hpp>
+
 namespace core {
    class Error;
    namespace http {
@@ -33,10 +35,6 @@ namespace core {
 
 namespace monitor {
 
-namespace metrics {
-   class Metric;
-}
-
 namespace http {
 
 class Server : boost::noncopyable
@@ -45,13 +43,15 @@ public:
    Server(const std::string& name,
           const core::FilePath& localStreamPath,
           const std::string& sharedSecret,
-          boost::function<void(const metrics::Metric&)> metricHandler)
+          metrics::MetricHandler metricHandler,
+          metrics::MultiMetricHandler multiMetricHandler)
       : httpServer_(name,
                     std::string(),
                     core::system::EveryoneReadWriteMode),
         localStreamPath_(localStreamPath),
         sharedSecret_(sharedSecret),
-        metricHandler_(metricHandler)
+        metricHandler_(metricHandler),
+        multiMetricHandler_(multiMetricHandler)
    {
       httpServer_.setScheduledCommandInterval(
                         boost::posix_time::milliseconds(250));
@@ -69,11 +69,17 @@ private:
    void logMetricsHandler(const core::http::Request& request,
                           core::http::Response* pResponse);
 
+   void logMultiMetricsHandler(const core::http::Request& request,
+                               core::http::Response* pResponse);
+
+   bool verifySharedSecret(const core::http::Request& request);
+
 private:
    core::http::LocalStreamAsyncServer httpServer_;
    const core::FilePath localStreamPath_;
    std::string sharedSecret_;
-   boost::function<void(const metrics::Metric&)> metricHandler_;
+   metrics::MetricHandler metricHandler_;
+   metrics::MultiMetricHandler multiMetricHandler_;
 };
 
 

@@ -37,6 +37,12 @@ public:
       metricSignal_(metric);
    }
 
+   // insert a multi metric into the stream
+   void insertMulti(const MultiMetric& metric)
+   {
+      multiMetricSignal_(metric);
+   }
+
    // connect a signal to receive notifications of metrics
    typedef boost::signal<void(const Metric&)> MetricSignal;
    boost::signals::connection connect(const MetricHandler& handler)
@@ -44,8 +50,16 @@ public:
       return metricSignal_.connect(handler);
    }
 
+   // connect a signal to receive notifications of multi metrics
+   typedef boost::signal<void(const MultiMetric&)> MultiMetricSignal;
+   boost::signals::connection connect(const MultiMetricHandler& handler)
+   {
+      return multiMetricSignal_.connect(handler);
+   }
+
 private:
    MetricSignal metricSignal_;
+   MultiMetricSignal multiMetricSignal_;
 };
 
 

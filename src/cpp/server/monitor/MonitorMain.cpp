@@ -82,8 +82,9 @@ int main(int argc, char * const argv[])
          if (!error)
          {
             MetricBackend rrdBackend(
-                        bind(&rrd::RRDTool::submitMetric, pRRDTool.get(), _1),
-                        bind(&rrd::RRDTool::poll, pRRDTool.get()));
+              bind(&rrd::RRDTool::submitMetric, pRRDTool.get(), _1),
+              bind(&rrd::RRDTool::submitMultiMetric, pRRDTool.get(), _1),
+              bind(&rrd::RRDTool::poll, pRRDTool.get()));
             backends.push_back(rrdBackend);
          }
          else
@@ -102,9 +103,10 @@ int main(int argc, char * const argv[])
 
          // create a graphite backend
          MetricBackend graphiteBackend(
-                bind(&graphite::GraphiteService::submitMetric,
-                     pGraphite.get(), _1),
-                bind(&graphite::GraphiteService::poll, pGraphite.get()));
+           bind(&graphite::GraphiteService::submitMetric, pGraphite.get(), _1),
+           bind(&graphite::GraphiteService::submitMultiMetric,
+                pGraphite.get(), _1),
+           bind(&graphite::GraphiteService::poll, pGraphite.get()));
          backends.push_back(graphiteBackend);
       }
 

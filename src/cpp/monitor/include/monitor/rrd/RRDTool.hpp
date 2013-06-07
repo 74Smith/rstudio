@@ -115,6 +115,9 @@ public:
    // high level interface to submit a metric
    void submitMetric(const metrics::Metric& metric);
 
+   void submitMultiMetric(const metrics::MultiMetric& metric);
+
+
    // submit a command to rrdtool (low level interface)
    typedef boost::function<void(CommandResponse)> CommandResponseHandler;
    void submitCommand(const Command& command,

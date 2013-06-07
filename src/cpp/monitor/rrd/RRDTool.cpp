@@ -145,6 +145,11 @@ void RRDTool::submitMetric(const metrics::Metric& metric)
    updateRRDFile(rrdPath, metric);
 }
 
+void RRDTool::submitMultiMetric(const metrics::MultiMetric& metric)
+{
+
+}
+
 FilePath RRDTool::rrdPathForMetric(const metrics::Metric& metric)
 {
    boost::format fmt("%1%.%2%.%3%.rrd");

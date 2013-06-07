@@ -49,10 +49,11 @@ void errorHandler(const Error& error)
 template<typename T>
 void createLogMetricRequest(const T& metrics,
                             const std::string& sharedSecret,
+                            const std::string& uri,
                             core::http::Request* pRequest)
 {
    pRequest->setMethod("POST");
-   pRequest->setUri(kMonitorLogMetrics);
+   pRequest->setUri(uri);
    pRequest->setHeader("Accept", "*/*");
    pRequest->setHeader("Connection", "close");
    pRequest->setHeader(kMonitorSharedSecretHeader, sharedSecret);
@@ -72,10 +73,11 @@ void createLogMetricRequest(const T& metrics,
 template <typename T>
 void sendMetricsImpl(const std::string& metricsSocket,
                      const std::string& sharedSecret,
+                     const std::string& uri,
                      const T& metrics)
 {
    core::http::Request request;
-   createLogMetricRequest(metrics, sharedSecret, &request);
+   createLogMetricRequest(metrics, sharedSecret, uri, &request);
    core::http::Response response;
    Error error = core::http::sendRequest(FilePath(metricsSocket),
                                          request,
@@ -88,13 +90,14 @@ template <typename T>
 void sendMetricsAsyncImpl(boost::asio::io_service& ioService,
                           const std::string& metricsSocket,
                           const std::string& sharedSecret,
+                          const std::string& uri,
                           const T& metrics)
 {
    FilePath streamPath(metricsSocket);
    boost::shared_ptr<core::http::LocalStreamAsyncClient> pClient(
        new core::http::LocalStreamAsyncClient(ioService, streamPath));
 
-   createLogMetricRequest(metrics, sharedSecret, &(pClient->request()));
+   createLogMetricRequest(metrics, sharedSecret, uri, &(pClient->request()));
 
    pClient->execute(responseHandler, errorHandler);
 }
@@ -106,7 +109,7 @@ void sendMetrics(const std::string& metricsSocket,
                  const std::string& sharedSecret,
                  const std::vector<monitor::metrics::Metric>& metrics)
 {
-   sendMetricsImpl(metricsSocket, sharedSecret, metrics);
+   sendMetricsImpl(metricsSocket, sharedSecret, kMonitorLogMetrics, metrics);
 }
 
 void sendMultiMetrics(const std::string& metricsSocket,
@@ -115,6 +118,7 @@ void sendMultiMetrics(const std::string& metricsSocket,
 {
    sendMetricsImpl(metricsSocket,
                    sharedSecret,
+                   kMonitorLogMultiMetrics,
                    metrics);
 }
 
@@ -123,7 +127,11 @@ void sendMetricsAsync(boost::asio::io_service& ioService,
                       const std::string& sharedSecret,
                       const std::vector<monitor::metrics::Metric>& metrics)
 {
-   sendMetricsAsyncImpl(ioService, metricsSocket, sharedSecret, metrics);
+   sendMetricsAsyncImpl(ioService,
+                        metricsSocket,
+                        sharedSecret,
+                        kMonitorLogMetrics,
+                        metrics);
 }
 
 
@@ -136,6 +144,7 @@ void sendMultiMetricsAsync(
    sendMetricsAsyncImpl(ioService,
                         metricsSocket,
                         sharedSecret,
+                        kMonitorLogMultiMetrics,
                         metrics);
 }
 
