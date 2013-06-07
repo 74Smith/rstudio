@@ -140,7 +140,7 @@ void registerMetricsProcess()
    args.push_back("--monitor-socket");
    args.push_back(kMonitorDefaultSocketPath);
 
-   args.push_back("--interval");
+   args.push_back("--monitor-interval");
    args.push_back(monitorInterval());
 
    // pass monitor shared secret in environment
