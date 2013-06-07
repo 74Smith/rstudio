@@ -4,5 +4,5 @@ def init():
     pass
 
 def collect():
-    yield Metric("system", "some.metric", 42)
+    yield Metric("system.cpu", "some", 42)
 

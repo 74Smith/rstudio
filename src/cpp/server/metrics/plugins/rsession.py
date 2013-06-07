@@ -4,5 +4,5 @@ def init():
     pass
 
 def collect():
-    yield Metric("rsession", "some.metric", 42)
+    yield Metric("rsession.foo", "bar", 42)
 

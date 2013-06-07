@@ -7,11 +7,12 @@
 # ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
 # MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
 # AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
-
 import json
 import socket
 import httplib
 import time
+
+from lib.log import *
 
 class Metric(object):
 
@@ -56,18 +57,26 @@ class MetricService(object):
             self.sock = sock
 
     ### Constants
-    METRIC_AUTH_HEADER = 'X-RS-Monitor-Shared-Secret'
-    METRIC_ENDPOINT = '/log_metric'
+    AUTH_HEADER_NAME = 'X-RS-Monitor-Shared-Secret'
+    ENDPOINT_METRICS = '/log_metric'
+    ENDPOINT_MULTI_METRICS = '/log_multi_metric'
 
     def __init__(self, socket, secret):
         self._socket = socket
         self._secret = secret
+        self._connected = False
 
+    def _connect(self):
         self._http = self.UnixHTTPConnection(self._socket)
+        self._connected = True
+
+    def _close(self):
+        self._http.close()
+        self._connected = False
 
     def _prepare_headers(self):
         """Return a dict of headers for the request"""
-        return { self.METRIC_AUTH_HEADER: self._secret }
+        return { self.AUTH_HEADER_NAME: self._secret }
 
     def _prepare_payload(self, metric):
         """Return a payload for the request"""
@@ -79,6 +88,32 @@ class MetricService(object):
             raise MetricServiceError("Server Response: {0} {1} : Body {2}".format(
                 response.status, response.reason, response.read()))
 
+    def _do_request(self, endpoint, payload, headers, retries=3):
+        while retries > 0:
+            try:
+                if not self._connected:
+                    self._connect()
+
+                self._http.request('POST', endpoint, payload, headers)
+                self._raise_for_status(self._http.getresponse())
+                break
+            except socket.error, e:
+                LOG.warning(e)
+
+                # close 
+                self._close()
+
+                # retry
+                retries = retries - 1
+                if retries < 1:
+                    raise MetricServiceError("Failed to send metric:", e)
+
+                time.sleep(1)
+
+
+    def submit_many(self, metrics):
+        pass
+
     def submit(self, metric):
         """Send a metric"""
 
@@ -86,7 +121,7 @@ class MetricService(object):
         headers = self._prepare_headers()
         payload = self._prepare_payload(metric)
 
-        # make request
-        self._http.request('POST', self.METRIC_ENDPOINT, payload, headers)
-        self._raise_for_status(self._http.getresponse())
+        LOG.debug("sending metric: %r", payload)
 
+        # do request
+        self._do_request(self.ENDPOINT_METRICS, payload, headers)

@@ -8,9 +8,11 @@ Options:
     -c, --config-file PATH              Config file [default: conf/rserver-metrics.conf]
     -i, --monitor-interval SECONDS      Monitor collection interval
     -s, --monitor-socket PATH           Monitor server socket
-    --log-file PATH                     Log file
+    -a, --monitor-secret PATH           Monitor server shared secret
     --log-level LEVEL                   Log level
-    --log-stdout                        Log to STDOUT
+    --log-file PATH                     Log to FILE
+    --log-stderr                        Log to STDERR
+    --log-syslog                        Log to SYSLOG
     -h, --help                          Display help
 """
 from __future__ import print_function
@@ -21,6 +23,7 @@ import sys
 import traceback
 import logging
 
+from lib.log import *
 from lib.metrics import *
 from lib.config import *
 
@@ -30,9 +33,6 @@ from lib.config import *
 
 SECRET_ENV = 'RS_MONITOR_SHARED_SECRET'
 PLUGIN_DIR = 'plugins'
-
-# global logger
-LOG = logging.getLogger('rstudio-metrics')
 
 class Plugin(object):
     """Dynamically created plugin"""
@@ -166,17 +166,18 @@ def _get_root_directory():
 
 def _initialize_config(configpath, args):
     """Return parsed config from configfile"""
-
     # parse config
-    config = parse_config(configpath)
+    config = parse_config(os.path.join(_get_root_directory(), configpath))
 
     # merge command line arguments to config
     if args['--log-level'] is not None:
         config.set('logging', 'log-levle', args['--log-level'])
     if args['--log-file'] is not None:
         config.set('logging', 'log-file', args['--log-file'])
-    if args['--log-stdout'] is not None:
-        config.set('logging', 'log-stdout', str(args['--log-stdout']))
+    if args['--log-stderr'] is not None:
+        config.set('logging', 'log-stderr', str(args['--log-stderr']))
+    if args['--log-syslog'] is not None:
+        config.set('logging', 'log-syslog', str(args['--log-syslog']))
     if args['--monitor-socket'] is not None:
         config.set('monitor', 'socket', args['--monitor-socket'])
     if args['--monitor-interval'] is not None:
@@ -195,7 +196,7 @@ def _initialize_config(configpath, args):
     return config
 
 
-def _initialize_log(log_level, log_format, log_file=None, log_stdout=None):
+def _initialize_log(log_level, log_format, log_file=None, log_syslog=False, log_stderr=False):
     # clear existing log handlers
     LOG.handlers = []
 
@@ -206,17 +207,23 @@ def _initialize_log(log_level, log_format, log_file=None, log_stdout=None):
     try:
         LOG.setLevel(getattr(logging, log_level.upper()))
     except AttributeError:
-        log.setLevel(logging.INFO)
-        log.warn("Unknown logging level: %s" % (log_level))
+        LOG.setLevel(logging.INFO)
+        LOG.warn("Unknown logging level: %s" % (log_level))
 
     # add filehandler for log file
-    if log_file is not None:
+    if log_file:
         filehandler = logging.FileHandler(log_file)
         filehandler.setFormatter(formatter)
         LOG.addHandler(filehandler)
 
-    # add streamhandler for stdout
-    if log_stdout is not None:
+    # add sysloghandler
+    if log_syslog:
+        sysloghandler = logging.handlers.SysLogHandler(facility=SysLogHandler.LOG_USER)
+        sysloghandler.setFormatter(formatter)
+        LOG.addHandler(syslogandler)
+
+    # add streamhandler for stderr
+    if log_stderr:
         streamhandler = logging.StreamHandler(sys.stdout)
         streamhandler.setFormatter(formatter)
         LOG.addHandler(streamhandler)
@@ -233,10 +240,13 @@ if __name__ == "__main__":
     _initialize_log(config.get('logging', 'log-level'),
                     config.get('logging', 'log-format'),
                     config.get('logging', 'log-file'),
-                    config.get('logging', 'log-stdout'))
+                    config.getboolean('logging', 'log-syslog'),
+                    config.getboolean('logging', 'log-stderr'))
 
     # get list of plugins to load
     load_plugins = config.get('plugins', 'enable').split(',')
+
+    LOG.error("test")
 
     # collect metrics
     metrics = RServerMetrics(config, load_plugins)
