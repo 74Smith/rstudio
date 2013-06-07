@@ -95,20 +95,12 @@ int main(int argc, char * const argv[])
                                                 options.graphitePort());
       if (options.graphiteEnabled())
       {
-         Error error = graphiteService.initialize();
-         if (!error)
-         {
-            // create a graphite collector
-            MetricBackend graphiteBackend(
-                   bind(&graphite::GraphiteService::submitMetric,
-                        &graphiteService, _1),
-                   bind(&graphite::GraphiteService::poll, &graphiteService));
-            backends.push_back(graphiteBackend);
-         }
-         else
-         {
-            LOG_ERROR(error);
-         }
+         // create a graphite collector
+         MetricBackend graphiteBackend(
+                bind(&graphite::GraphiteService::submitMetric,
+                     &graphiteService, _1),
+                bind(&graphite::GraphiteService::poll, &graphiteService));
+         backends.push_back(graphiteBackend);
       }
 
       // run the monitor

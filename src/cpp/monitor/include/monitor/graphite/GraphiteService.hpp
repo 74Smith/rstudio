@@ -13,29 +13,20 @@
  *
  */
 
-#ifndef MONITOR_GRAPHITE_GRAPHITE_HPP
-#define MONITOR_GRAPHITE_GRAPHITE_HPP
+#ifndef MONITOR_GRAPHITE_GRAPHITE_SERVICE_HPP
+#define MONITOR_GRAPHITE_GRAPHITE_SERVICE_HPP
 
-#include <vector>
+#include <string>
+#include <sstream>
 
 #include <boost/noncopyable.hpp>
-#include <boost/scoped_ptr.hpp>
-#include <boost/asio/buffer.hpp>
 #include <boost/asio/io_service.hpp>
-#include <boost/asio/ip/tcp.hpp>
-#include <boost/enable_shared_from_this.hpp>
-#include <boost/date_time/posix_time/ptime.hpp>
-
-#include <core/Error.hpp>
-
-#include <monitor/metrics/Metric.hpp>
-
-using namespace core;
-
 
 namespace monitor {
 
-using namespace metrics;
+namespace metrics {
+   class Metric;
+}
 
 namespace graphite {
 
@@ -43,33 +34,30 @@ class GraphiteService : boost::noncopyable
 {
 public:
    GraphiteService(const std::string& address, const std::string& port)
-      : connected_(false),
-        address_(address),
-        port_(port),
-        pSocket_(new boost::asio::ip::tcp::socket(ioService_))
+      : address_(address),
+        port_(port)
    {
    }
-
-   core::Error initialize();
 
    void submitMetric(const metrics::Metric& metric);
 
    void poll();
 
-   void close();
+private:
+
+   void enqueMetric(const metrics::Metric& metric);
+
+   void writePendingMetrics();
 
 private:
-   std::string serializeMetric(const Metric& metric);
-
-   bool connected_;
    std::string address_;
    std::string port_;
    boost::asio::io_service ioService_;
-   boost::scoped_ptr<boost::asio::ip::tcp::socket> pSocket_;
+   std::ostringstream pendingMetrics_;
 };
 
 } // namespace graphite
 } // namespace monitor
 
-#endif // MONITOR_GRAPHITE_GRAPHITE_HPP
+#endif // MONITOR_GRAPHITE_GRAPHITE_SERVICE_HPP
 
