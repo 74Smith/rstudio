@@ -80,6 +80,19 @@ void forwardOption(const std::string& option, std::vector<std::string>* pArgs)
    pArgs->push_back(server::options().getOverlayOption(option));
 }
 
+std::string monitorInterval()
+{
+   return safe_convert::numberToString(
+               server::options().monitorIntervalSeconds());
+}
+
+void setSharedSecret(core::system::Options* pEnvironment)
+{
+   pEnvironment->push_back(std::make_pair(
+                              kMonitorSharedSecretEnvVar,
+                              server::options().monitorSharedSecret()));
+}
+
 void registerMonitorProcess()
 {
    // pass monitor args
@@ -92,8 +105,7 @@ void registerMonitorProcess()
    forwardOption(kMonitorRrdEnabled, &args);
    forwardOption(kMonitorGraphiteEnabled, &args);
    args.push_back("--" kMonitorIntervalSeconds);
-   args.push_back(
-      safe_convert::numberToString(server::options().monitorIntervalSeconds()));
+   args.push_back(monitorInterval());
 
    // pass back-end dependent args
    if (server::getServerBoolOption(kMonitorRrdEnabled))
@@ -110,13 +122,33 @@ void registerMonitorProcess()
 
    // pass monitor shared secret in environment
    core::system::Options environment;
-   environment.push_back(std::make_pair(
-                            kMonitorSharedSecretEnvVar,
-                            server::options().monitorSharedSecret()));
+   setSharedSecret(&environment);
 
    // register the monitor executable with the process monitor
    FilePath monitorPath = getServerPathOption(kMonitorPath);
    processMonitor().registerProcess(monitorPath,
+                                    args,
+                                    environment,
+                                    false);
+}
+
+void registerMetricsProcess()
+{
+   // pass metrics args
+   std::vector<std::string> args;
+
+   args.push_back("--monitor-socket");
+   args.push_back(kMonitorDefaultSocketPath);
+
+   args.push_back("--interval");
+   args.push_back(monitorInterval());
+
+   // pass monitor shared secret in environment
+   core::system::Options environment;
+   setSharedSecret(&environment);
+
+   FilePath metricsPath = getServerPathOption(kMetricsPath);
+   processMonitor().registerProcess(metricsPath.childPath("rserver-metrics"),
                                     args,
                                     environment,
                                     false);
@@ -131,6 +163,9 @@ Error initialize()
 
    // register the monitor process
    registerMonitorProcess();
+
+   // register the metrics process
+   registerMetricsProcess();
 
    return Success();
 }
