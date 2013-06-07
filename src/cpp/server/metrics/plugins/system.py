@@ -17,7 +17,7 @@ PLUGIN_SCOPE="system"
 
 def _collect_cpu_times():
     metric_scope = '.'.join([PLUGIN_SCOPE, 'cpu'])
-    metric = MultiMetric(metric_scope, unit="%")
+    metric = MultiMetric(metric_scope, unit='percent')
 
     cpu_times = psutil.cpu_times_percent()._asdict()
     for name, value in cpu_times.iteritems():
