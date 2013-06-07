@@ -35,7 +35,8 @@ namespace {
 
 void logMetricToStream(const metrics::Metric& metric, std::ostream& ostr)
 {
-   ostr << metric.scope() << "::" << metric.name() << " " << metric.value()
+   metrics::MetricData data = metric.data();
+   ostr << metric.scope() << "::" << data.name << " " << data.value
         << metric.unit() << " "
         << metric.timestamp()
         << std::endl;

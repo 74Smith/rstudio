@@ -66,8 +66,8 @@ public:
    core::Error run();
 
 private:
-   void logMetricHandler(const core::http::Request& request,
-                         core::http::Response* pResponse);
+   void logMetricsHandler(const core::http::Request& request,
+                          core::http::Response* pResponse);
 
 private:
    core::http::LocalStreamAsyncServer httpServer_;

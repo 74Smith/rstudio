@@ -24,18 +24,29 @@ namespace monitor {
 
 namespace metrics {
    class Metric;
+   class MultiMetric;
 }
 
 namespace http {
 
-void sendMetric(const std::string& metricsSocket,
-                const std::string& sharedSecret,
-                const metrics::Metric& metric);
+void sendMetrics(const std::string& metricsSocket,
+                 const std::string& sharedSecret,
+                 const std::vector<metrics::Metric>& metrics);
 
-void sendMetricAsync(boost::asio::io_service& ioService,
-                     const std::string& metricsSocket,
-                     const std::string& sharedSecret,
-                     const metrics::Metric& metric);
+void sendMultiMetrics(const std::string& metricsSocket,
+                      const std::string& sharedSecret,
+                      const std::vector<metrics::MultiMetric>& metrics);
+
+void sendMetricsAsync(boost::asio::io_service& ioService,
+                      const std::string& metricsSocket,
+                      const std::string& sharedSecret,
+                      const std::vector<metrics::Metric>& metrics);
+
+
+void sendMultiMetricsAsync(boost::asio::io_service& ioService,
+                           const std::string& metricsSocket,
+                           const std::string& sharedSecret,
+                           const std::vector<metrics::MultiMetric>& metrics);
 
 
 } // namespace http

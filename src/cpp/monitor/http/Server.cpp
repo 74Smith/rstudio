@@ -15,12 +15,16 @@
 
 #include <monitor/http/Server.hpp>
 
+#include <boost/foreach.hpp>
+
 #include <core/Error.hpp>
 #include <core/Log.hpp>
 #include <core/PeriodicCommand.hpp>
 
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
+
+#include <core/json/JsonRpc.hpp>
 
 #include <core/system/PosixUser.hpp>
 
@@ -41,6 +45,63 @@ bool executeWork(boost::function<void()> work)
    return true;
 }
 
+void setResponse(const Error& error, core::http::Response* pResponse)
+{
+   if (error.code() == json::errc::ParseError ||
+       error.code() == json::errc::ParamMissing ||
+       error.code() == json::errc::ParamTypeMismatch)
+   {
+      pResponse->setError(core::http::status::BadRequest,
+                          "Missing or invalid JSON parameter");
+   }
+   else
+   {
+      pResponse->setError(error);
+   }
+}
+
+Error parseMetrics(const std::string& body,
+                   std::vector<metrics::Metric>* pMetrics)
+{
+   // parse the json
+   json::Value bodyJson;
+   if (!json::parse(body, &bodyJson))
+      return Error(json::errc::ParseError, ERROR_LOCATION);
+
+
+   // check for a single value or an array of values
+   if (json::isType<json::Array>(bodyJson))
+   {
+      json::Array metricsJson = bodyJson.get_array();
+      BOOST_FOREACH(const json::Value& metricJson, metricsJson)
+      {
+         if (!json::isType<json::Object>(metricJson))
+            return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
+
+         metrics::Metric metric;
+         Error error = metrics::metricFromJson(metricJson.get_obj(), &metric);
+         if (error)
+            return error;
+
+         pMetrics->push_back(metric);
+      }
+   }
+   else if (json::isType<json::Object>(bodyJson))
+   {
+      metrics::Metric metric;
+      Error error = metrics::metricFromJson(bodyJson.get_obj(), &metric);
+      if (error)
+         return error;
+
+      pMetrics->push_back(metric);
+   }
+   else
+   {
+      return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
+   }
+
+   return Success();
+}
 
 } // anonymous namespace
    
@@ -63,15 +124,15 @@ Error Server::run()
       return error;
 
    // add handlers
-   httpServer_.addBlockingHandler(kMonitorLogMetric,
-                                  boost::bind(&Server::logMetricHandler,
+   httpServer_.addBlockingHandler(kMonitorLogMetrics,
+                                  boost::bind(&Server::logMetricsHandler,
                                               this, _1, _2));
 
    // run the server
    return httpServer_.runSingleThreaded();
 }
 
-void Server::logMetricHandler(const core::http::Request& request,
+void Server::logMetricsHandler(const core::http::Request& request,
                               core::http::Response* pResponse)
 {
    // verify we have the shared secret
@@ -82,17 +143,17 @@ void Server::logMetricHandler(const core::http::Request& request,
       return;
    }
 
-   // read the metric
-   metrics::Metric metric;
-   Error error = monitor::metrics::metricFromJson(request.body(), &metric);
+   // read metrics
+   std::vector<metrics::Metric> metrics;
+   Error error = parseMetrics(request.body(), &metrics);
    if (error)
    {
-      pResponse->setError(error);
+      setResponse(error, pResponse);
       return;
    }
 
-   // pass it off to the metric handler
-   metricHandler_(metric);
+   // pass them off to the metric handler
+   std::for_each(metrics.begin(), metrics.end(), metricHandler_);
 
    // return success
    pResponse->setStatusCode(core::http::status::Ok);
