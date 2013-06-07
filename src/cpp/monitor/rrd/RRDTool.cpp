@@ -251,7 +251,10 @@ void RRDTool::updateRRDFile(const FilePath& rrdPath,
 
 FilePath RRDTool::rrdPathForMetric(const metrics::MultiMetric& metric)
 {
-   return rrdRootPath_.childPath(metric.scope());
+   boost::format fmt("%1%.%2%.rrd");
+   std::string dbFile = boost::str(fmt % metric.scope()
+                                       % metric.intervalSeconds());
+   return rrdRootPath_.childPath(dbFile);
 }
 
 void RRDTool::createRRDFileForMetric(const FilePath& rrdPath,
