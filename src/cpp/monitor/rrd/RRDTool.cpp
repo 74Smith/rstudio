@@ -87,6 +87,18 @@ std::string rrdType(const std::string& metricType)
       return "GAUGE";
 }
 
+std::string dsArg(const std::string& name,
+                  const std::string& metricType,
+                  int intervalSeconds)
+{
+   boost::format fmt("DS:%1%:%2%:%3%:U:U");
+   std::string arg = boost::str(fmt % name
+                                    % rrdType(metricType)
+                                    % (intervalSeconds * 2));
+   return arg;
+}
+
+
 void handleCommandResponse(const CommandResponse& response)
 {
    if (!response)
@@ -136,33 +148,17 @@ Error RRDTool::initialize()
 
 void RRDTool::submitMetric(const metrics::Metric& metric)
 {
-   // create an rrd file if necessary
-   FilePath rrdPath = rrdPathForMetric(metric);
-   if (!rrdPath.exists())
-      createRRDFileForMetric(rrdPath, metric);
-
-   // update the database
-   updateRRDFile(rrdPath, metric);
+   doSubmitMetric(metric);
 }
 
 void RRDTool::submitMultiMetric(const metrics::MultiMetric& metric)
 {
-
+   doSubmitMetric(metric);
 }
 
-FilePath RRDTool::rrdPathForMetric(const metrics::Metric& metric)
-{
-   boost::format fmt("%1%.%2%.%3%.rrd");
-   std::string dbFile = boost::str(fmt % metric.scope()
-                                       % metric.data().name
-                                       % metric.intervalSeconds());
-
-   return rrdRootPath_.childPath(dbFile);
-}
-
-
-void RRDTool::createRRDFileForMetric(const FilePath& rrdPath,
-                                     const metrics::Metric& metric)
+void RRDTool::createRRDFile(const core::FilePath& rrdPath,
+                            const metrics::MetricBase& metric,
+                            const std::vector<std::string>& dsArgs)
 {
    // build args to create call
    std::vector<std::string> args;
@@ -178,11 +174,7 @@ void RRDTool::createRRDFileForMetric(const FilePath& rrdPath,
    args.push_back("--no-overwrite");
 
    // build data source definition
-   boost::format fmt("DS:%1%:%2%:%3%:U:U");
-   std::string ds = boost::str(fmt % metric.data().name
-                                   % rrdType(metric.type())
-                                   % (metric.intervalSeconds() * 2));
-   args.push_back(ds);
+   std::copy(dsArgs.begin(), dsArgs.end(), std::back_inserter(args));
 
    // build rra
    boost::format rraFmt("RRA:AVERAGE:0.5:%1%:1");
@@ -195,8 +187,9 @@ void RRDTool::createRRDFileForMetric(const FilePath& rrdPath,
    submitCommand(Command("create", args), handleCommandResponse);
 }
 
-void RRDTool::updateRRDFile(const FilePath& rrdPath,
-                            const metrics::Metric& metric)
+void RRDTool::updateRRDFile(const core::FilePath& rrdPath,
+                            const metrics::MetricBase& metric,
+                            const std::vector<double>& values)
 {
    // build args to update call
    std::vector<std::string> args;
@@ -207,15 +200,88 @@ void RRDTool::updateRRDFile(const FilePath& rrdPath,
    // args (timestamp and value)
    std::ostringstream ostr;
    int ts = date_time::secondsSinceEpoch(metric.timestamp());
-   ostr << std::fixed << ts << ":";
+   ostr << std::fixed << ts;
    ostr.unsetf(std::ios_base::floatfield);
-   ostr << std::fixed << metric.data().value;
+   ostr << std::fixed;
+   BOOST_FOREACH(double value, values)
+   {
+      ostr << ":" << value;
+   }
    args.push_back(ostr.str());
 
    // submit command
    submitCommand(Command("update", args), handleCommandResponse);
 }
 
+
+
+FilePath RRDTool::rrdPathForMetric(const metrics::Metric& metric)
+{
+   boost::format fmt("%1%.%2%.%3%.rrd");
+   std::string dbFile = boost::str(fmt % metric.scope()
+                                       % metric.data().name
+                                       % metric.intervalSeconds());
+
+   return rrdRootPath_.childPath(dbFile);
+}
+
+
+void RRDTool::createRRDFileForMetric(const FilePath& rrdPath,
+                                     const metrics::Metric& metric)
+{
+   // build ds args to create call
+   std::vector<std::string> dsArgs;
+   dsArgs.push_back(dsArg(metric.data().name,
+                          metric.type(),
+                          metric.intervalSeconds()));
+
+   createRRDFile(rrdPath, metric, dsArgs);
+}
+
+void RRDTool::updateRRDFile(const FilePath& rrdPath,
+                            const metrics::Metric& metric)
+{
+   // build value list
+   std::vector<double> values;
+   values.push_back(metric.data().value);
+
+   // update
+   updateRRDFile(rrdPath, metric, values);
+}
+
+FilePath RRDTool::rrdPathForMetric(const metrics::MultiMetric& metric)
+{
+   return rrdRootPath_.childPath(metric.scope());
+}
+
+void RRDTool::createRRDFileForMetric(const FilePath& rrdPath,
+                                     const metrics::MultiMetric& metric)
+{
+   // build ds args to create call
+   std::vector<std::string> dsArgs;
+   BOOST_FOREACH(const metrics::MetricData& data, metric.data())
+   {
+      dsArgs.push_back(dsArg(data.name,
+                       metric.type(),
+                       metric.intervalSeconds()));
+   }
+
+   createRRDFile(rrdPath, metric, dsArgs);
+}
+
+void RRDTool::updateRRDFile(const FilePath& rrdPath,
+                            const metrics::MultiMetric& metric)
+{
+   // build value list
+   std::vector<double> values;
+   BOOST_FOREACH(const metrics::MetricData& data, metric.data())
+   {
+      values.push_back(data.value);
+   }
+
+   // update
+   updateRRDFile(rrdPath, metric, values);
+}
 
 void RRDTool::submitCommand(const Command& command,
                             const CommandResponseHandler& onResponse)

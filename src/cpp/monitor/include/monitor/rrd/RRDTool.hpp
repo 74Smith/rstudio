@@ -133,11 +133,37 @@ private:
    void onStderr(const std::string& output);
    void onExit(int exitStatus);
 
+   void createRRDFile(const core::FilePath& rrdPath,
+                      const metrics::MetricBase& metric,
+                      const std::vector<std::string>& dsArgs);
+
+   void updateRRDFile(const core::FilePath& rrdPath,
+                      const metrics::MetricBase& metric,
+                      const std::vector<double>& values);
+
    core::FilePath rrdPathForMetric(const metrics::Metric& metric);
    void createRRDFileForMetric(const core::FilePath& rrdPath,
                                const metrics::Metric& metric);
    void updateRRDFile(const core::FilePath& rrdPath,
                       const metrics::Metric& metric);
+
+   core::FilePath rrdPathForMetric(const metrics::MultiMetric& metric);
+   void createRRDFileForMetric(const core::FilePath& rrdPath,
+                               const metrics::MultiMetric& metric);
+   void updateRRDFile(const core::FilePath& rrdPath,
+                      const metrics::MultiMetric& metric);
+
+   template <typename T>
+   void doSubmitMetric(const T& metric)
+   {
+      // create an rrd file if necessary
+      core::FilePath rrdPath = rrdPathForMetric(metric);
+      if (!rrdPath.exists())
+         createRRDFileForMetric(rrdPath, metric);
+
+      // update the database
+      updateRRDFile(rrdPath, metric);
+   }
 
 private:
    std::string rrdtoolBinary_;
