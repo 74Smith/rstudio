@@ -1,3 +1,6 @@
+def init():
+    pass
 
 def collect():
-    print "im collecting" 
+    yield Metric("rsession", "some.metric", 42)
+

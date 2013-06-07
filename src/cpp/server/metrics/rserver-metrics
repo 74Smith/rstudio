@@ -25,6 +25,8 @@ import socket
 import httplib
 import traceback
 import logging
+import imp
+import pkgutil
 
 # global logger
 log = logging.getLogger('rstudio-metrics')
@@ -94,7 +96,7 @@ class ConfigParser(object):
 
 class Metric(object):
 
-    def __init__(self, scope, name, value, type, unit, interval, ts=None):
+    def __init__(self, scope, name, value, type="gauge", unit="", interval=None, ts=None):
         self.scope = scope
         self.name = name
         self.value = value
@@ -106,6 +108,12 @@ class Metric(object):
         else:
             self.ts = ts
 
+    def __repr__(self):
+        return "{0}::{1} {2} type={3} unit={4}".format(self.scope,
+                                                              self.name,
+                                                              self.value,
+                                                              self.type,
+                                                              self.unit)
 
 class MetricServiceError(Exception):
     pass
@@ -160,6 +168,61 @@ class MetricService(object):
         self._http.request('POST', self.METRIC_ENDPOINT, payload, headers)
         self._raise_for_status(self._http.getresponse())
 
+class PluginLoader(object):
+    """Dynamically loads plugins without importing them"""
+
+    def load_plugin(self, plugin_name):
+        return self._load_plugin_module(plugin_name)
+
+    def _get_plugin_filename(self, loader, plugin_name):
+        for attr in ("get_filename", "_get_filename"):
+            meth = getattr(loader, attr, None)
+            if meth is not None:
+                return meth(plugin_name)
+        return None
+
+    def _get_plugin_impl(self, plugin_name):
+        # get module loader
+        loader = pkgutil.get_loader(plugin_name)
+        if loader is None:
+            raise ImportError("No module named %s" % plugin_name)
+        if loader.is_package(plugin_name):
+            raise ImportError(("%r is a package and cannot be + " +
+                               "directly executed") %(plugin_name))
+        # get module code
+        code = loader.get_code(plugin_name)
+        if code is None:
+            raise ImportError("No code object available for %s" % plugin_name)
+        filename = self._get_plugin_filename(loader, plugin_name)
+        return loader, code, filename
+
+    def _load_plugin_module(self, plugin_name):
+        """Return imported plugin"""
+        try:
+            # create module
+            plugin_module = imp.new_module(plugin_name)
+            setattr(plugin_module, 'Metric', Metric)
+
+            # get plugin details 
+            (plugin_loader,
+             plugin_code,
+             plugin_filename) = self._get_plugin_impl(plugin_name)
+
+            # initialize globals
+            run_globals = {}
+            run_globals.update({'Metric': Metric})
+            run_globals.update(__name__ = plugin_name,
+                               __file__ = plugin_filename,
+                               __loader__ = plugin_loader)
+
+            # exec plugin code
+            exec plugin_code in plugin_module.__dict__
+
+            return plugin_module
+        except ImportError:
+            print(traceback.format_exc())
+            sys.exit(1)
+        return None
 
 class RServerMetrics(object):
 
@@ -176,26 +239,35 @@ class RServerMetrics(object):
 
 
     def run(self):
-        # run plugins
+        """Run plugins"""
         while True:
             for plugin_name, plugin_module, plugin in self.plugins:
-                log.debug("running plugin: %s", plugin_name)
-                plugin()
+                # run plugin
+                self._run_plugin(plugin_name, plugin)
 
+            # sleep for interval
             time.sleep(float(self._config['interval']))
 
+    def _run_plugin(self, plugin_name, plugin):
+        log.debug("running plugin: %s", plugin_name)
+        for metric in plugin():
+            print(metric)
+
     def _initialize_plugins(self, plugins):
-        """Import a list of plugins"""
+        """Initialize list of plugins"""
         if not isinstance(plugins, list):
             plugins = [plugins]
 
+        # load plugins using the plugin loader
+        plugin_loader = PluginLoader()
+
         for plugin_name in plugins: 
-            plugin_module = self._load_plugin_module(plugin_name)
+            plugin_module = plugin_loader.load_plugin(plugin_name)
             plugin = self._initialize_plugin(plugin_name, plugin_module)
             self.plugins.append(plugin)
 
     def _initialize_plugin(self, plugin_name, plugin_module):
-        """Return plugin from plugin_module"""
+        """Initialize and return plugin (name, module, func)"""
         try:
             log.debug("initialize module: %s", plugin_name)
             # if module has init function run that 
@@ -208,21 +280,10 @@ class RServerMetrics(object):
 
             # return tuple
             return (plugin_name, plugin_module, plugin)
-        except AttributeError, e:
+        except AttributeError:
             print(traceback.format_exc())
             sys.exit(1)
 
-    def _load_plugin_module(self, plugin_name):
-        """Return imported plugin"""
-        try:
-            log.debug("import plugin module: %s", plugin_name)
-            # import module called plugin_name
-            __import__(plugin_name)
-            return sys.modules[plugin_name]
-        except ImportError:
-            print(traceback.format_exc())
-            sys.exit(1)
-        return None
 
 
 #==============================================================================
