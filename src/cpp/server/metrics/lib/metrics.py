@@ -58,8 +58,8 @@ class MetricService(object):
 
     ### Constants
     AUTH_HEADER_NAME = 'X-RS-Monitor-Shared-Secret'
-    ENDPOINT_METRICS = '/log_metric'
-    ENDPOINT_MULTI_METRICS = '/log_multi_metric'
+    ENDPOINT_METRICS = '/log_metrics'
+    ENDPOINT_MULTI_METRICS = '/log_multi_metrics'
 
     def __init__(self, socket, secret):
         self._socket = socket

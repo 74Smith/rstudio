@@ -7,6 +7,56 @@
 # ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
 # MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
 # AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
-import logging
 
+import sys
+import logging
+from logging import FileHandler, StreamHandler
+from logging.handlers import SysLogHandler
+
+# global logger
 LOG = logging.getLogger('rserver-metrics')
+
+
+def initialize_log(log, options):
+    # clear existing log handlers
+    log.handlers = []
+
+    # configure log formatting
+    formatter = logging.Formatter(options['log-format'])
+
+    # configure logging level
+    try:
+        LOG.setLevel(getattr(logging, options['log-level'].upper()))
+    except AttributeError:
+        LOG.setLevel(logging.INFO)
+        LOG.warn("Unknown logging level: %s" % (options['log-level']))
+
+    # add filehandler for log file
+    if options['log-file']:
+        _configure_file(log, options)
+
+    # add sysloghandler
+    if options['log-syslog'] == 'True':
+        _configure_syslog(log, options)
+
+    # add streamhandler for stderr
+    if options['log-stderr'] == 'True':
+        _configure_stream(log, options)
+
+    for handler in log.handlers:
+        handler.setFormatter(formatter)
+
+def _configure_stream(log, options):
+    streamhandler = StreamHandler(sys.stdout)
+    log.addHandler(streamhandler)
+
+
+def _configure_file(log, options):
+    filehandler = FileHandler(options['log-file'])
+    log.addHandler(filehandler)
+
+
+def _configure_syslog(log, options):
+    sysloghandler = SysLogHandler(facility=SysLogHandler.LOG_USER)
+    log.addHandler(sysloghandler)
+
