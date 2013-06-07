@@ -33,8 +33,6 @@
 using namespace core;
 using namespace monitor;
 using boost::bind;
-    
-
 
 int main(int argc, char * const argv[]) 
 {
@@ -71,17 +69,21 @@ int main(int argc, char * const argv[])
       }
 
       // initialize rrdtool
-      rrd::RRDTool rrdTool(options.rrdRrdtoolBinary(),
-                           options.rrdPath(),
-                           options.rrdArchiveDays());
+      boost::scoped_ptr<rrd::RRDTool> pRRDTool;
       if (options.rrdEnabled())
       {
-         Error error = rrdTool.initialize();
+         // create rrd tool
+         pRRDTool.reset(new rrd::RRDTool(options.rrdRrdtoolBinary(),
+                                         options.rrdPath(),
+                                         options.rrdArchiveDays()));
+
+         // initialize it
+         Error error = pRRDTool->initialize();
          if (!error)
          {
             MetricBackend rrdBackend(
-                              bind(&rrd::RRDTool::submitMetric, &rrdTool, _1),
-                              bind(&rrd::RRDTool::poll, &rrdTool));
+                        bind(&rrd::RRDTool::submitMetric, pRRDTool.get(), _1),
+                        bind(&rrd::RRDTool::poll, pRRDTool.get()));
             backends.push_back(rrdBackend);
          }
          else
@@ -91,24 +93,19 @@ int main(int argc, char * const argv[])
       }
 
       // initialize graphite
-      graphite::GraphiteService graphiteService(options.graphiteHost(),
-                                                options.graphitePort());
+      boost::scoped_ptr<graphite::GraphiteService> pGraphite;
       if (options.graphiteEnabled())
       {
-         Error error = graphiteService.initialize();
-         if (!error)
-         {
-            // create a graphite collector
-            MetricBackend graphiteBackend(
-                   bind(&graphite::GraphiteService::submitMetric,
-                        &graphiteService, _1),
-                   bind(&graphite::GraphiteService::poll, &graphiteService));
-            backends.push_back(graphiteBackend);
-         }
-         else
-         {
-            LOG_ERROR(error);
-         }
+         // initialize graphite
+         pGraphite.reset(new graphite::GraphiteService(options.graphiteHost(),
+                                                       options.graphitePort()));
+
+         // create a graphite backend
+         MetricBackend graphiteBackend(
+                bind(&graphite::GraphiteService::submitMetric,
+                     pGraphite.get(), _1),
+                bind(&graphite::GraphiteService::poll, pGraphite.get()));
+         backends.push_back(graphiteBackend);
       }
 
       // run the monitor

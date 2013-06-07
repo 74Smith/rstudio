@@ -15,20 +15,19 @@
 
 #include <monitor/graphite/GraphiteService.hpp>
 
-#include <boost/function.hpp>
 #include <boost/bind.hpp>
-#include <boost/make_shared.hpp>
+#include <boost/enable_shared_from_this.hpp>
+
 #include <boost/asio/write.hpp>
-#include <boost/asio/io_service.hpp>
 #include <boost/asio/placeholders.hpp>
 #include <boost/asio/ip/host_name.hpp>
+#include <boost/asio/ip/tcp.hpp>
 
-#include <core/Log.hpp>
-#include <core/Error.hpp>
 #include <core/DateTime.hpp>
 
-#include <core/http/SocketUtils.hpp>
-#include <core/http/TcpIpSocketUtils.hpp>
+#include <core/http/TcpIpAsyncConnector.hpp>
+
+#include <monitor/metrics/Metric.hpp>
 
 // test with: netcat -k -l 2003
 
@@ -39,106 +38,79 @@ namespace graphite {
 
 namespace {
 
-class AsyncWriter : public boost::enable_shared_from_this<AsyncWriter>
+class GraphiteConnection :
+   boost::noncopyable, public boost::enable_shared_from_this<GraphiteConnection>
 {
 public:
-   void write(boost::asio::ip::tcp::socket* pSocket,
-              const std::string& data,
-              boost::function<void()> onFailed)
+   GraphiteConnection(boost::asio::io_service& ioService)
+      : ioService_(ioService), socket_(ioService)
    {
-      // store data and callback
-      data_ = data;
-      onFailed_ = onFailed;
+   }
 
-      // start async write
-      boost::asio::async_write(
-               *pSocket,
-               boost::asio::buffer(data_),
-               boost::bind(&AsyncWriter::handleWrite,
-                           AsyncWriter::shared_from_this(),
-                           boost::asio::placeholders::error));
+   void writeMetrics(const std::string& address,
+                     const std::string& port,
+                     const std::string& metrics)
+   {
+      // store metrics for use after connection
+      metrics_ = metrics;
+
+      // connect to graphite
+      boost::shared_ptr<http::TcpIpAsyncConnector> pConnector(
+                     new http::TcpIpAsyncConnector(ioService_, &socket_));
+      pConnector->connect(
+                     address,
+                     port,
+                     boost::bind(&GraphiteConnection::handleConnection,
+                                 GraphiteConnection::shared_from_this()),
+                     boost::bind(&GraphiteConnection::handleConnectionError,
+                                 GraphiteConnection::shared_from_this(), _1));
    }
 
 private:
+   void handleConnection()
+   {
+      // write metrics to graphite
+      boost::asio::async_write(
+                     socket_,
+                     boost::asio::buffer(metrics_),
+                     boost::bind(&GraphiteConnection::handleWrite,
+                                 GraphiteConnection::shared_from_this(),
+                                 boost::asio::placeholders::error));
+   }
+
+   void handleConnectionError(const Error& error)
+   {
+      LOG_ERROR(error);
+   }
+
    void handleWrite(const boost::system::error_code& ec)
    {
       if (ec)
-      {
          LOG_ERROR(Error(ec, ERROR_LOCATION));
-
-         onFailed_();
-      }
    }
 
 private:
-   std::string data_;
-   boost::function<void()> onFailed_;
+   boost::asio::io_service& ioService_;
+   boost::asio::ip::tcp::socket socket_;
+   std::string metrics_;
 };
 
-
 } // anonymous namespace
-   
 
-Error GraphiteService::initialize()
+void GraphiteService::submitMetric(const metrics::Metric& metric)
 {
-   // connect to socket synchronously
-   Error error = core::http::connect(ioService_,
-                                     address_,
-                                     port_,
-                                     pSocket_.get());
-
-   if (!error) {
-      connected_ = true;
-   }
-
-   return error;
-}
-
-void GraphiteService::submitMetric(const Metric& metric)
-{
-   // initialize if not connected
-   if (!connected_)
-   {
-      Error error = initialize();
-      if (error)
-      {
-         LOG_ERROR(error);
-         return;
-      }
-   }
-
-   // serialize command
-   std::string data = serializeMetric(metric);
-
-   // write command -- use the shared async writer so it can keep the
-   // data buffer around long enough to have the write complete
-   boost::make_shared<AsyncWriter>()->write(
-                  pSocket_.get(),
-                  data,
-                  boost::bind(&GraphiteService::close, this));
-
+   enqueMetric(metric);
 }
 
 void GraphiteService::poll()
 {
+   writePendingMetrics();
+
    ioService_.poll();
+   ioService_.reset();
 }
 
-void GraphiteService::close()
-{
-   connected_ = false;
-
-   // shutdown and close socket
-   Error error = core::http::closeSocket(*pSocket_);
-   if (error) {
-      LOG_ERROR(error);
-   }
-
-   // reset socket
-   pSocket_.reset(new boost::asio::ip::tcp::socket(ioService_));
-}
-
-std::string GraphiteService::serializeMetric(const Metric& metric)
+void GraphiteService::enqueMetric(const metrics::Metric& metric)
 {
    // format: <hostname>.<scope>.<name> <value> <timestamp>\n
 
@@ -148,15 +120,27 @@ std::string GraphiteService::serializeMetric(const Metric& metric)
    // get hostname
    std::string hostname = boost::asio::ip::host_name();
 
-   // format metric into graphite string
-   std::stringstream ss;
-   ss << hostname << "." << metric.scope() << "." << metric.name() << " ";
-   ss << std::fixed << metric.value() << " ";
-   ss << std::fixed << std::setprecision(0) << timestampSeconds << std::endl;
-
-   return ss.str();
+   // format metric into graphite string and add it to pending metrics
+   std::ostream& os = pendingMetrics_;
+   os << hostname << "." << metric.scope() << "." << metric.name() << " ";
+   os << std::fixed << metric.value() << " ";
+   os << std::setprecision(0) << timestampSeconds << std::endl;
 }
 
+void GraphiteService::writePendingMetrics()
+{
+   // attempt to collect pending metrics
+   std::string metrics = pendingMetrics_.str();
+   pendingMetrics_.str("");
+
+   // if there are pending metrics then kickoff a write
+   if (!metrics.empty())
+   {
+      boost::shared_ptr<GraphiteConnection> pConnection(
+                                       new GraphiteConnection(ioService_));
+      pConnection->writeMetrics(address_, port_, metrics);
+   }
+}
 
 } // namespace graphite
 } // namespace monitor
