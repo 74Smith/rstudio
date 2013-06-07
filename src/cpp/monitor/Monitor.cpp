@@ -42,12 +42,25 @@ void logMetricToStream(const metrics::Metric& metric, std::ostream& ostr)
         << std::endl;
 }
 
+void logMultiMetricToStream(const metrics::MultiMetric& metric,
+                            std::ostream& ostr)
+{
+   ostr << metric.scope() << std::endl;
+   BOOST_FOREACH(const metrics::MetricData& data, metric.data())
+   {
+      ostr << "   " << data.name << "=" << data.value << std::endl;
+   }
+   ostr << metric.unit() << " " << metric.timestamp() << std::endl;
+}
+
 
 } // anonymous namespace
 
 MetricBackend stderrBackend()
 {
    return MetricBackend(boost::bind(logMetricToStream,
+                                    _1, boost::ref(std::cerr)),
+                        boost::bind(logMultiMetricToStream,
                                     _1, boost::ref(std::cerr)),
                         boost::function<void()>());
 }
@@ -61,19 +74,23 @@ Error run(const std::string& socketPath,
    using namespace metrics;
    MetricStream metricStream;
    MetricHandler recordMetric = bind(&MetricStream::insert, &metricStream, _1);
+   MultiMetricHandler recordMultiMetric = bind(&MetricStream::insertMulti,
+                                               &metricStream, _1);
 
    // create a metrics server so other processes can send us metrics
    // (hook it up directly to the metric stream)
    monitor::http::Server server("RStudio Monitor",
                                 FilePath(socketPath),
                                 sharedSecret,
-                                recordMetric);
+                                recordMetric,
+                                recordMultiMetric);
 
    // add backends
    BOOST_FOREACH(const MetricBackend& backend, backends)
    {
       // connect to the metrics stream
       metricStream.connect(backend.dispatch);
+      metricStream.connect(backend.dispatchMulti);
 
       // arrange for periodic polling
       if (backend.poll)

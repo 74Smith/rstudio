@@ -60,8 +60,8 @@ void setResponse(const Error& error, core::http::Response* pResponse)
    }
 }
 
-Error parseMetrics(const std::string& body,
-                   std::vector<metrics::Metric>* pMetrics)
+template <typename T>
+Error parseMetrics(const std::string& body, T* pMetrics)
 {
    // parse the json
    json::Value bodyJson;
@@ -78,7 +78,7 @@ Error parseMetrics(const std::string& body,
          if (!json::isType<json::Object>(metricJson))
             return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
 
-         metrics::Metric metric;
+         typename T::value_type metric;
          Error error = metrics::metricFromJson(metricJson.get_obj(), &metric);
          if (error)
             return error;
@@ -88,7 +88,7 @@ Error parseMetrics(const std::string& body,
    }
    else if (json::isType<json::Object>(bodyJson))
    {
-      metrics::Metric metric;
+      typename T::value_type metric;
       Error error = metrics::metricFromJson(bodyJson.get_obj(), &metric);
       if (error)
          return error;
@@ -128,6 +128,11 @@ Error Server::run()
                                   boost::bind(&Server::logMetricsHandler,
                                               this, _1, _2));
 
+   // add handlers
+   httpServer_.addBlockingHandler(kMonitorLogMultiMetrics,
+                                  boost::bind(&Server::logMultiMetricsHandler,
+                                              this, _1, _2));
+
    // run the server
    return httpServer_.runSingleThreaded();
 }
@@ -136,8 +141,7 @@ void Server::logMetricsHandler(const core::http::Request& request,
                               core::http::Response* pResponse)
 {
    // verify we have the shared secret
-   std::string sharedSecret = request.headerValue(kMonitorSharedSecretHeader);
-   if (!sharedSecret_.empty() && (sharedSecret != sharedSecret_))
+   if (!verifySharedSecret(request))
    {
       pResponse->setStatusCode(core::http::status::Unauthorized);
       return;
@@ -157,6 +161,38 @@ void Server::logMetricsHandler(const core::http::Request& request,
 
    // return success
    pResponse->setStatusCode(core::http::status::Ok);
+}
+
+void Server::logMultiMetricsHandler(const core::http::Request& request,
+                                    core::http::Response* pResponse)
+{
+   // verify we have the shared secret
+   if (!verifySharedSecret(request))
+   {
+      pResponse->setStatusCode(core::http::status::Unauthorized);
+      return;
+   }
+
+   // read metrics
+   std::vector<metrics::MultiMetric> metrics;
+   Error error = parseMetrics(request.body(), &metrics);
+   if (error)
+   {
+      setResponse(error, pResponse);
+      return;
+   }
+
+   // pass them off to the multi metric handler
+   std::for_each(metrics.begin(), metrics.end(), multiMetricHandler_);
+
+   // return success
+   pResponse->setStatusCode(core::http::status::Ok);
+}
+
+bool Server::verifySharedSecret(const core::http::Request& request)
+{
+   std::string sharedSecret = request.headerValue(kMonitorSharedSecretHeader);
+   return sharedSecret_.empty() || (sharedSecret == sharedSecret_);
 }
 
 } // namespace http

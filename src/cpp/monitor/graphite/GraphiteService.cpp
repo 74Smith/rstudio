@@ -17,6 +17,7 @@
 
 #include <boost/bind.hpp>
 #include <boost/enable_shared_from_this.hpp>
+#include <boost/foreach.hpp>
 
 #include <boost/asio/write.hpp>
 #include <boost/asio/placeholders.hpp>
@@ -102,6 +103,19 @@ void GraphiteService::submitMetric(const metrics::Metric& metric)
    enqueMetric(metric);
 }
 
+void GraphiteService::submitMultiMetric(const metrics::MultiMetric& metric)
+{
+   BOOST_FOREACH(const metrics::MetricData& data, metric.data())
+   {
+      enqueMetric(metrics::Metric(metric.scope(),
+                                  metric.intervalSeconds(),
+                                  data,
+                                  metric.type(),
+                                  metric.unit(),
+                                  metric.timestamp()));
+   }
+}
+
 void GraphiteService::poll()
 {
    writePendingMetrics();
@@ -121,10 +135,11 @@ void GraphiteService::enqueMetric(const metrics::Metric& metric)
    std::string hostname = boost::asio::ip::host_name();
 
    // format metric into graphite string and add it to pending metrics
-   std::ostream& os = pendingMetrics_;
+   std::ostringstream os;
    os << hostname << "." << metric.scope() << "." << metric.data().name << " ";
    os << std::fixed << metric.data().value << " ";
    os << std::setprecision(0) << timestampSeconds << std::endl;
+   pendingMetrics_ << os.str();
 }
 
 void GraphiteService::writePendingMetrics()

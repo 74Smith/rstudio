@@ -26,6 +26,7 @@ namespace monitor {
 
 namespace metrics {
    class Metric;
+   class MultiMetric;
 }
 
 namespace graphite {
@@ -40,6 +41,8 @@ public:
    }
 
    void submitMetric(const metrics::Metric& metric);
+
+   void submitMultiMetric(const metrics::MultiMetric& metric);
 
    void poll();
 

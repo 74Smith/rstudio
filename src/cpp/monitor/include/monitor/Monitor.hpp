@@ -28,18 +28,18 @@ namespace core {
 
 namespace monitor {
 
-// function that can be passed a metric
-typedef boost::function<void(const metrics::Metric&)> MetricHandler;
-
 // back end collector of metrics
 struct MetricBackend
 {
-   MetricBackend(MetricHandler dispatch, boost::function<void()> poll)
-      : dispatch(dispatch), poll(poll)
+   MetricBackend(metrics::MetricHandler dispatch,
+                 metrics::MultiMetricHandler dispatchMulti,
+                 boost::function<void()> poll)
+      : dispatch(dispatch), dispatchMulti(dispatchMulti), poll(poll)
    {
    }
 
-   MetricHandler dispatch;
+   metrics::MetricHandler dispatch;
+   metrics::MultiMetricHandler dispatchMulti;
    boost::function<void()> poll;
 };
 
