@@ -1,8 +1,8 @@
 
 # add rrdtool dependency
 if(RSTUDIO_SERVER)
-  set(RSTUDIO_DEBIAN_DEPENDS "rrdtool, python-psutil ${RSTUDIO_DEBIAN_DEPENDS}")
-  set(RSTUDIO_RPM_DEPENDS "rrdtool, python-psutil ${RSTUDIO_RPM_DEPENDS}")
+  set(RSTUDIO_DEBIAN_DEPENDS "rrdtool, python-psutil, ${RSTUDIO_DEBIAN_DEPENDS}")
+  set(RSTUDIO_RPM_DEPENDS "rrdtool, python-psutil, ${RSTUDIO_RPM_DEPENDS}")
 endif()
 
 
