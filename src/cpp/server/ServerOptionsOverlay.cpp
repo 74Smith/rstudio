@@ -136,7 +136,11 @@ void Options::addOverlayOptions(
       (kAdminRequiredGroup,
        value<std::string>(&overlayOptions_[kAdminRequiredGroup])
                              ->default_value(""),
-       "limit admin to users belonging to the specified group");
+       "limit admin to users belonging to the specified group")
+      (kAdminWwwPath,
+       value<std::string>(&overlayOptions_[kAdminWwwPath])
+                                          ->default_value("www-admin"),
+       "path to www files for admin application");
 
    pAuth->add_options()
        (kAuthGoogleAccounts,
@@ -148,7 +152,7 @@ void Options::addOverlayOptions(
                              ->default_value("1"),
         "call the PAM session api")
        (kAuthPamSessionsProfile,
-         value<std::string>(&overlayOptions_[kAuthPamSessionsProfile])
+        value<std::string>(&overlayOptions_[kAuthPamSessionsProfile])
                              ->default_value("su"),
         "profile to use for PAM sessions")
        (kLauncherPath,
@@ -330,6 +334,7 @@ void Options::resolveOverlayOptions()
    resolvePath(&overlayOptions_[kServerNginxConfTemplatePathOption]);
    resolvePath(&overlayOptions_[kServerNginxConfPathOption]);
    resolvePath(&overlayOptions_[kAdminPath]);
+   resolvePath(&overlayOptions_[kAdminWwwPath]);
    resolvePath(&overlayOptions_[kLauncherPath]);
    resolvePath(&overlayOptions_[kMonitorPath]);
    resolvePath(&overlayOptions_[kMetricsPath]);

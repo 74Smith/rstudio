@@ -40,6 +40,13 @@ void defaultRequestHandler(const http::Request& request,
    pResponse->setBody("Hello admin!");
 }
 
+void handleCacheableFileRequest(const http::Request& request,
+                                http::Response* pResponse)
+{
+
+}
+
+
 } // anonymous namespace
 
 
@@ -73,6 +80,9 @@ int main(int argc, char * const argv[])
          return core::system::exitFailure(error, ERROR_LOCATION);
       }
 
+      // add handler for bootstrap files
+      httpServer.addBlockingHandler("/admin/boostrap",
+                                    handleCacheableFileRequest);
 
       // setup request handlers
       httpServer.setBlockingDefaultHandler(defaultRequestHandler);
