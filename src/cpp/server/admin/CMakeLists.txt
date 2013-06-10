@@ -43,7 +43,5 @@ target_link_libraries(rserver-admin
 
 # installation rules
 install(TARGETS rserver-admin DESTINATION ${RSTUDIO_INSTALL_BIN})
-
-
-
+install(DIRECTORY www-admin DESTINATION ${RSTUDIO_INSTALL_SUPPORTING})
 

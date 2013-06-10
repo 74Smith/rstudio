@@ -18,4 +18,5 @@
 set -e
 
 sudo port install rrdtool
+sudo easy_install psutil
 

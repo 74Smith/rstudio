@@ -41,7 +41,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
    admin.add_options()
       (kAdminRrdPath,
        value<std::string>(&rrdPath_),
-       "path for rrd database files");
+       "path for rrd database files")
+      (kAdminWwwPath,
+       value<std::string>(&wwwPath_),
+       "path for admin www files");
    
    // define program options
    program_options::OptionsDescription optionsDesc("rserver-admin");

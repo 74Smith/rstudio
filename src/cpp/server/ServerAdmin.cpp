@@ -17,6 +17,7 @@
 #include <server/auth/ServerValidateUser.hpp>
 #include <server/auth/ServerSecureUriHandler.hpp>
 
+#include "monitor/MonitorConstants.hpp"
 #include "admin/AdminConstants.hpp"
 
 using namespace core;
@@ -69,7 +70,9 @@ Error initialize()
       // register the admin executable with the process monitor
       std::vector<std::string> args;
       args.push_back("--" kAdminRrdPath);
-      args.push_back(getServerPathOption(kAdminRrdPath).absolutePath());
+      args.push_back(getServerPathOption(kMonitorRrdPath).absolutePath());
+      args.push_back("--" kAdminWwwPath);
+      args.push_back(getServerPathOption(kAdminWwwPath).absolutePath());
       FilePath adminPath = getServerPathOption(kAdminPath);
       processMonitor().registerProcess(adminPath,
                                        args,
