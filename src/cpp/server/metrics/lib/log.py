@@ -14,8 +14,11 @@ from logging import FileHandler, StreamHandler
 from logging.handlers import SysLogHandler
 
 # global logger
-LOG = logging.getLogger('rserver-metrics')
+_log = logging.getLogger('rserver-metrics')
 
+def get_log():
+    global _log
+    return _log
 
 def initialize_log(log, options):
     # clear existing log handlers
@@ -26,10 +29,10 @@ def initialize_log(log, options):
 
     # configure logging level
     try:
-        LOG.setLevel(getattr(logging, options['log-level'].upper()))
+        log.setLevel(getattr(logging, options['log-level'].upper()))
     except AttributeError:
-        LOG.setLevel(logging.INFO)
-        LOG.warn("Unknown logging level: %s" % (options['log-level']))
+        log.setLevel(logging.INFO)
+        log.warn("Unknown logging level: %s" % (options['log-level']))
 
     # add filehandler for log file
     if options['log-file']:

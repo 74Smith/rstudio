@@ -16,9 +16,13 @@ import sys
 import traceback
 import optparse
 
-from lib.log import *
-from lib.metrics import *
-from lib.config import *
+from lib.log import get_log, initialize_log
+from lib.config import get_config, initialize_config
+from lib.metrics import MetricService
+
+# Globals
+config = get_config()
+log = get_log()
 
 
 class Plugin(object):
@@ -28,16 +32,16 @@ class Plugin(object):
         self._init = init_func
         self._collect = collect_func
 
-    def init(self):
+    def init(self, *args, **kwargs):
         if self._init is not None:
             init_func = getattr(self, '_init')
-            init_func()
+            init_func(*args, **kwargs)
 
-    def collect(self):
+    def collect(self, *args, **kwargs):
         if self._collect is not None:
             collect_func = getattr(self, '_collect')
-            for metric in collect_func():
-                yield metric
+            for result in collect_func(*args, **kwargs):
+                yield result
         else:
             raise NotImplementedError
 
@@ -73,7 +77,7 @@ class PluginLoader(object):
             path = os.path.normpath(self.plugin_dir)
             plugin_package = path.split(os.sep)
             plugin_mod_name = '.'.join(plugin_package + [plugin_name])
-            LOG.debug("import module: %s", plugin_mod_name)
+            log.debug("import module: %s", plugin_mod_name)
             __import__(plugin_mod_name)
             plugin_module = sys.modules[plugin_mod_name]
             return plugin_module
@@ -113,17 +117,13 @@ class RServerMetrics(object):
 
     def _run_plugin(self, plugin):
         """Collect metrics from Plugin"""
-        LOG.debug("running plugin: %s", plugin.name)
-        for metric in plugin.collect():
-            self._submit_metric(metric) 
+        log.debug("running plugin: %s", plugin.name)
 
-    def _submit_metric(self, metric):
-        """Send metric to MetricService"""
-        if metric.interval is None:
-            metric.interval = self.interval
-        if metric.ts is None:
-            metric.ts = int(time.time())
-        self._metrics.submit(metric)
+        for result in plugin.collect():
+            if isinstance(result, list):
+                self._metrics.submit_many(result)
+            else:
+                self._metrics.submit(result)
 
     def _initialize_plugins(self, plugins):
         """Initialize list of Plugins"""
@@ -141,7 +141,7 @@ class RServerMetrics(object):
     def _initialize_plugin(self, plugin):
         """Initialize plugin """
         try:
-            LOG.debug("initialize plugin: %s", plugin.name)
+            log.debug("initialize plugin: %s", plugin.name)
             plugin.init()
         except AttributeError:
             print(traceback.format_exc())
@@ -210,12 +210,12 @@ if __name__ == "__main__":
     # change to root directory
     os.chdir(_get_root_directory())
 
-    # read config
+    # initialize config
     configfile = os.path.join(os.path.abspath(options.config_file))
-    config = initialize_config(configfile, options)
+    initialize_config(config, configfile, options)
 
     # configure logging
-    initialize_log(LOG, dict(config.items('logging')))
+    initialize_log(log, dict(config.items('logging')))
 
     # get list of plugins to load
     # TODO: enable plugins via command line

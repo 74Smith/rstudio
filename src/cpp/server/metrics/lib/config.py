@@ -10,28 +10,38 @@
 import os
 import ConfigParser
 
+# Globals
+_config = None
+
 ENV_MONITOR_SECRET = 'RS_MONITOR_SHARED_SECRET'
 
-def initialize_config(configfile, options):
-    """Return parsed config from configfile"""
-    # parse config
-    config = _parse_config(configfile)
+def get_config():
+    global _config
+    if _config is None:
+        _config = ConfigParser.RawConfigParser()
+    return _config
 
-    # merge command line arguments to config
+
+def initialize_config(cfg, configfile, options):
+    """Return parsed g from configfile"""
+    # parse cfg
+    cfg.read(configfile)
+
+    # merge command line arguments to cfg
     if options.log_level is not None:
-        config.set('logging', 'log-level', options.log_level)
+        cfg.set('logging', 'log-level', options.log_level)
     if options.log_file is not None:
-        config.set('logging', 'log-file', options.log_file)
+        cfg.set('logging', 'log-file', options.log_file)
     if options.log_stderr is not None: 
-        config.set('logging', 'log-stderr', str(options.log_stderr))
+        cfg.set('logging', 'log-stderr', str(options.log_stderr))
     if options.log_syslog is not None:
-        config.set('logging', 'log-syslog', str(options.log_syslog))
+        cfg.set('logging', 'log-syslog', str(options.log_syslog))
     if options.monitor_socket is not None: 
-        config.set('monitor', 'socket', options.monitor_socket)
+        cfg.set('monitor', 'socket', options.monitor_socket)
     if options.monitor_interval is not None:
-        config.set('monitor', 'interval', options.monitor_interval)
+        cfg.set('monitor', 'interval', options.monitor_interval)
     if options.monitor_secret is not None:
-        config.set('monitor', 'secret', options.monitor_secret)
+        cfg.set('monitor', 'secret', options.monitor_secret)
 
     # read monitor secret from env
     try:
@@ -41,15 +51,4 @@ def initialize_config(configfile, options):
         secret = None
 
     if secret is not None:
-        config.set('monitor', 'secret', secret)
-
-    return config
-
-def _parse_config(filename):
-
-    if not os.path.exists(filename):
-        raise OSError("No such file or directory: {0}".format(filename))
-
-    config = ConfigParser.RawConfigParser()
-    config.read(filename)
-    return config
+        cfg.set('monitor', 'secret', secret)
