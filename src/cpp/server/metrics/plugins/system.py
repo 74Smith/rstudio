@@ -10,19 +10,37 @@
 
 from __future__ import print_function
 import psutil
-
+import time
 from lib.metrics import Metric, MultiMetric
 
 PLUGIN_SCOPE="system"
 
-def _collect_cpu_times():
+
+def _collect_cpu_usage():
+    """Collect CPU usage metrics"""
+    def _sample_cpu_usage(interval):
+        t1 = psutil.cpu_times()
+        time.sleep(interval)
+        t2 = psutil.cpu_times()
+        return (t1, t2)
+
+    def _calculate_cpu_usage(interval=0.1):
+        t1, t2 = _sample_cpu_usage(interval)
+        all_delta = sum(t2) - sum(t1)
+        for field in t1._fields:
+            field_delta = getattr(t2, field) - getattr(t1, field)
+            try:
+                field_perc = (100 * field_delta) / all_delta
+            except ZeroDivisionError:
+                field_perc = 0.0
+            yield (field, round(field_perc, 1))
+
+    # create multimetric
     metric_scope = '.'.join([PLUGIN_SCOPE, 'cpu'])
     metric = MultiMetric(metric_scope, unit='percent')
-
-    cpu_times = psutil.cpu_times_percent()._asdict()
-    for name, value in cpu_times.iteritems():
+    # add metric data for cpu usage
+    for name, value in _calculate_cpu_usage():
         metric.data.append({'name': name, 'value': value})
-
     yield metric
 
 def init():
@@ -30,6 +48,6 @@ def init():
 
 def collect():
     metrics = []
-    metrics.extend(list(_collect_cpu_times()))
+    metrics.extend(list(_collect_cpu_usage()))
     for metric in metrics:
         yield metric
