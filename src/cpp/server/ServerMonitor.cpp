@@ -56,17 +56,6 @@ void ensureRRDPath()
             error.addProperty("rrd-path", path);
             LOG_ERROR(error);
          }
-
-         // change permissions to owner read/write
-         using namespace core::system;
-         Error error = core::system::changeFileMode(rrdPath,
-                                                    UserReadWriteMode,
-                                                    true);
-         if (error)
-         {
-            error.addProperty("rrd-path", rrdPath);
-            LOG_ERROR(error);
-         }
       }
       else
       {
