@@ -10,7 +10,6 @@
 # AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
 
 from __future__ import print_function
-import docopt
 import time
 import os
 import sys

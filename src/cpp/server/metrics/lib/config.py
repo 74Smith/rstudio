@@ -17,7 +17,6 @@ def initialize_config(configfile, options):
     # parse config
     config = _parse_config(configfile)
 
-    print(options)
     # merge command line arguments to config
     if options.log_level is not None:
         config.set('logging', 'log-level', options.log_level)
