@@ -10,24 +10,44 @@
 from __future__ import print_function
 import psutil
 
-if __name__ == "__main__":
-    import os
-    import sys
-    sys.path.append(os.path.join(os.path.dirname(os.path.realpath(__file__)), os.pardir))
-
 from lib.metrics import make_multi_metric, make_metric
 from lib.util import BinaryUnitConverter
+
 
 def init():
     pass
 
 
+def _get_process_username(proc):
+    return proc.username
+
+
 def _collect_rsession_cpu_usage(proc):
-    pass
+    proc_cpu_usage = proc.get_cpu_percent()
+
+    # create multimetric for memory
+    metric_scope = "rsession.%s.cpu" % (_get_process_username(proc))
+    metric = make_metric(metric_scope, 'usage', proc_cpu_usage,
+                         unit='percent')
+    return metric
 
 
 def _collect_rsession_memory_usage(proc):
-    print(proc.get_memory_info())
+    proc_memory_usage = proc.get_memory_info()
+
+    # create multimetric for memory
+    metric_scope = "rsession.%s.memory" % (_get_process_username(proc))
+    metric = make_multi_metric(metric_scope, unit='MB')
+    metric.add_data_point('rss',
+                          BinaryUnitConverter.convert(proc_memory_usage.rss,
+                                                      oldUnit='byte',
+                                                      newUnit='megabyte'))
+    metric.add_data_point('vms',
+                          BinaryUnitConverter.convert(proc_memory_usage.vms,
+                                                      oldUnit='byte',
+                                                      newUnit='megabyte'))
+
+    return metric
 
 
 def _collect_resssion_file_handles(proc):
@@ -45,16 +65,11 @@ def _rsession_process_iter():
 
 def _collect_rsession_metrics():
     for proc in _rsession_process_iter():
-        yield _collect_rsession_memory_usage() 
+        yield _collect_rsession_memory_usage(proc)
+        yield _collect_rsession_cpu_usage(proc)
 
 
 def collect():
     metrics = list()
     metrics.extend(list(_collect_rsession_metrics()))
     yield metrics
-
-
-if __name__ == "__main__":
-    for result in collect():
-        print(result)
-
