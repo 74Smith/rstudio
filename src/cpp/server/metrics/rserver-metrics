@@ -9,30 +9,13 @@
 # MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
 # AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
 
-"""rserver-metrics - RStudio Server Metric Collection Tool
-
-Usage: 
-    rserver-metrics [options]
-
-Options:
-    -c, --config-file PATH              Config file [default: ./conf/rserver-metrics.conf]
-    -i, --monitor-interval SECONDS      Monitor collection interval
-    -s, --monitor-socket PATH           Monitor server socket
-    -a, --monitor-secret SECRET         Monitor server shared secret
-    --log-level LEVEL                   Log level
-    --log-file PATH                     Log to FILE
-    --log-stderr                        Log to STDERR
-    --log-syslog                        Log to SYSLOG
-    -h, --help                          Display help
-"""
-
 from __future__ import print_function
 import docopt
 import time
 import os
 import sys
 import traceback
-import logging
+import optparse
 
 from lib.log import *
 from lib.metrics import *
@@ -174,16 +157,63 @@ def _get_root_directory():
     """Return root directory"""
     return os.path.dirname(os.path.realpath(__file__))
 
+
+def _parse_options():
+    usage = "Usage: %prog [options]"
+    parser = optparse.OptionParser(usage=usage)
+    parser.add_option("--config-file",
+               metavar="FILE",
+               help="Config FILE",
+               default="./conf/rserver-metrics.conf")
+
+    # Monitoring Options 
+    group = optparse.OptionGroup(parser, "Monitoring Options")
+    parser.add_option_group(group)
+
+    group.add_option("--monitor-interval",
+                     metavar="SECONDS",
+                     help="Monitor collection interval SECONDS")
+
+    group.add_option("--monitor-socket",
+                     metavar="FILE",
+                     help="Monitor server socket FILE")
+
+    group.add_option("--monitor-secret",
+                     metavar="SECRET",
+                     help="Monitor server shared SECRET")
+
+    # Logging options
+    group = optparse.OptionGroup(parser, "Logging Options")
+    parser.add_option_group(group)
+
+    group.add_option("--log-level",
+                     metavar="LEVEL",
+                     help="Log level")
+
+    group.add_option("--log-file",
+                     metavar="FILE",
+                     help="Log to FILE")
+
+    group.add_option("--log-stderr",
+                     action="store_true",
+                     help="Log to stderr")
+
+    group.add_option("--log-syslog",
+                     action="store_true",
+                     help="Log to syslog")
+
+    return parser.parse_args()
+
 if __name__ == "__main__":
     # parse arguments
-    args = docopt.docopt(__doc__)
+    (options, args) = _parse_options()
 
     # change to root directory
     os.chdir(_get_root_directory())
 
     # read config
-    configfile = os.path.join(os.path.abspath(args['--config-file']))
-    config = initialize_config(configfile, args)
+    configfile = os.path.join(os.path.abspath(options.config_file))
+    config = initialize_config(configfile, options)
 
     # configure logging
     initialize_log(LOG, dict(config.items('logging')))

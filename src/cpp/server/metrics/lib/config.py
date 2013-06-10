@@ -12,26 +12,27 @@ import ConfigParser
 
 ENV_MONITOR_SECRET = 'RS_MONITOR_SHARED_SECRET'
 
-def initialize_config(configfile, args):
+def initialize_config(configfile, options):
     """Return parsed config from configfile"""
     # parse config
     config = _parse_config(configfile)
 
+    print(options)
     # merge command line arguments to config
-    if args['--log-level'] is not None:
-        config.set('logging', 'log-level', args['--log-level'])
-    if args['--log-file'] is not None:
-        config.set('logging', 'log-file', args['--log-file'])
-    if args['--log-stderr'] and not config.getboolean('logging', 'log-stderr'):
-        config.set('logging', 'log-stderr', str(args['--log-stderr']))
-    if args['--log-syslog'] and not config.getboolean('logging', 'log-syslog'):
-        config.set('logging', 'log-syslog', str(args['--log-syslog']))
-    if args['--monitor-socket'] is not None:
-        config.set('monitor', 'socket', args['--monitor-socket'])
-    if args['--monitor-interval'] is not None:
-        config.set('monitor', 'interval', args['--monitor-interval'])
-    if args['--monitor-secret'] is not None:
-        config.set('monitor', 'secret', args['--monitor-secret'])
+    if options.log_level is not None:
+        config.set('logging', 'log-level', options.log_level)
+    if options.log_file is not None:
+        config.set('logging', 'log-file', options.log_file)
+    if options.log_stderr is not None: 
+        config.set('logging', 'log-stderr', str(options.log_stderr))
+    if options.log_syslog is not None:
+        config.set('logging', 'log-syslog', str(options.log_syslog))
+    if options.monitor_socket is not None: 
+        config.set('monitor', 'socket', options.monitor_socket)
+    if options.monitor_interval is not None:
+        config.set('monitor', 'interval', options.monitor_interval)
+    if options.monitor_secret is not None:
+        config.set('monitor', 'secret', options.monitor_secret)
 
     # read monitor secret from env
     try:
