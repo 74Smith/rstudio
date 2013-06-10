@@ -22,12 +22,16 @@
 #include <core/ProgramStatus.hpp>
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
+#include <core/http/Util.hpp>
 #include <core/system/System.hpp>
 
 #include <core/http/LocalStreamAsyncServer.hpp>
 
 #include "AdminConstants.hpp"
 #include "AdminOptions.hpp"
+
+#define kBootstrapDir "bootstrap"
+#define kBootstrapUri "/admin/" kBootstrapDir "/"
 
 using namespace core ;
 
@@ -40,10 +44,13 @@ void defaultRequestHandler(const http::Request& request,
    pResponse->setBody("Hello admin!");
 }
 
-void handleCacheableFileRequest(const http::Request& request,
+void handleCacheableFileRequest(const std::string& prefix,
+                                const core::FilePath& srcPath,
+                                const http::Request& request,
                                 http::Response* pResponse)
 {
-
+   std::string requestedFile = http::util::pathAfterPrefix(request, prefix);
+   pResponse->setCacheableFile(srcPath.childPath(requestedFile), request);
 }
 
 
@@ -81,8 +88,13 @@ int main(int argc, char * const argv[])
       }
 
       // add handler for bootstrap files
-      httpServer.addBlockingHandler("/admin/boostrap",
-                                    handleCacheableFileRequest);
+      httpServer.addBlockingHandler(
+               kBootstrapUri,
+               boost::bind(handleCacheableFileRequest,
+                              kBootstrapUri,
+                              options.wwwPath().childPath(kBootstrapDir),
+                              _1,
+                              _2));
 
       // setup request handlers
       httpServer.setBlockingDefaultHandler(defaultRequestHandler);

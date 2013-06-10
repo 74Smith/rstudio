@@ -27,6 +27,7 @@
 #include <server/ServerOptions.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 
+#include "admin/AdminConstants.hpp"
 #include "monitor/MonitorConstants.hpp"
 
 using namespace core ;

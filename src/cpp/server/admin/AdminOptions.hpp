@@ -20,6 +20,8 @@
 
 #include <boost/utility.hpp>
 
+#include <core/FilePath.hpp>
+
 namespace core {
    class ProgramStatus;
 }
@@ -44,9 +46,15 @@ public:
    {
       return std::string(rrdPath_.c_str());
    }
+
+   core::FilePath wwwPath() const
+   {
+      return core::FilePath(wwwPath_.c_str());
+   }
    
 private:
    std::string rrdPath_;
+   std::string wwwPath_;
 };
 
 } // namespace admin
