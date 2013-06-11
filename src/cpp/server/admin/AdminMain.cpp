@@ -37,6 +37,15 @@ using namespace core ;
 namespace {
 
 
+void handlePaneRequest(const http::Request& request,
+                       http::Response* pResponse)
+{
+   //std::string requestedPane = http::util::pathAfterPrefix(request, prefix);
+
+   FilePath indexPath = admin::options().wwwPath().complete("index.html");
+   pResponse->setCacheableFile(indexPath, request);
+}
+
 void handleCacheableFileRequest(const std::string& prefix,
                                 const core::FilePath& srcPath,
                                 const http::Request& request,
@@ -79,6 +88,9 @@ int main(int argc, char * const argv[])
          LOG_ERROR(error);
          return core::system::exitFailure(error, ERROR_LOCATION);
       }
+
+      httpServer.addBlockingHandler(kAdminUri "dashboard",
+                                    handlePaneRequest);
 
       // add default handler for static files
       httpServer.addBlockingHandler(

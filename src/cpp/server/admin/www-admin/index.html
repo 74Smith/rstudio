@@ -39,8 +39,8 @@
 <div class="span3 well">
 <ul class = "nav nav-list">
    <li class="nav-header">Management</li>
-    <li class="active">
-      <a target="_self" href="#">Dashboard</a>
+    <li>
+      <a target="_self" href="dashboard">Dashboard</a>
    </li>
    <li>
       <a target="_self" href="#">Users</a>
@@ -75,7 +75,7 @@
       <a target="_self" href="#">CPU</a>
    </li>
    <li>
-      <a target="_self" href="#">Memory</a>
+      <a target="_self" href="index.html">Memory</a>
    </li>
    <li>
       <a target="_self" href="#">File Handles</a>
@@ -93,6 +93,14 @@
 
 
 <script src="bootstrap/js/bootstrap.min.js"></script>
+
+<script>
+
+$(document).ready(function () {
+   $('a[href="' + this.location.pathname.split('/').pop() + '"]').parent().addClass('active');
+});
+
+</script>
 
 </body>
 
