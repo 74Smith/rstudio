@@ -23,7 +23,7 @@ file(GLOB_RECURSE ADMIN_HEADER_FILES "*.h*")
 set(ADMIN_SOURCE_FILES
    AdminMain.cpp
    AdminOptions.cpp
-   AdminTemplates.cpp
+   AdminUtils.cpp
    pages/DashboardPage.cpp
    pages/LogsPage.cpp
    pages/Reports.cpp

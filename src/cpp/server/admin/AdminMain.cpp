@@ -23,6 +23,7 @@
 #include <core/Log.hpp>
 #include <core/Exec.hpp>
 #include <core/ProgramStatus.hpp>
+#include <core/PeriodicCommand.hpp>
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
 #include <core/http/Util.hpp>
@@ -30,7 +31,7 @@
 
 #include <core/http/LocalStreamAsyncServer.hpp>
 
-#include <admin/AdminTemplates.hpp>
+#include <admin/AdminUtils.hpp>
 #include <admin/AdminRouter.hpp>
 #include <admin/AdminOptions.hpp>
 
@@ -46,6 +47,12 @@
 using namespace core ;
 
 namespace {
+
+bool pollProcessSupervisor()
+{
+   admin::utils::processSupervisor().poll();
+   return true;
+}
 
 void defaultRequestHandler(const http::Request& request,
                            http::Response* pResponse)
@@ -81,7 +88,7 @@ void pageRequestHandler(const admin::PageHandlerFunction& handler,
    std::map<std::string,std::string> vars;
    vars["page_content"] = ostr.str();
    std::ostringstream pageStream;
-   admin::renderTemplate("page.html", vars, pageStream);
+   admin::utils::renderTemplate("page.html", vars, pageStream);
    pResponse->setCacheableBody(pageStream.str(), request);
 }
 
@@ -164,6 +171,11 @@ int main(int argc, char * const argv[])
 
       // add default handler
       s_pHttpServer->addBlockingHandler(kAdmin, defaultRequestHandler);
+
+      // poll the process supervisor periodically
+      s_pHttpServer->addScheduledCommand(
+         boost::shared_ptr<ScheduledCommand>(new PeriodicCommand(
+            boost::posix_time::seconds(1), pollProcessSupervisor, false)));
 
       // run the server
       error = s_pHttpServer->runSingleThreaded();

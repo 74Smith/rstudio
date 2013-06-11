@@ -1,5 +1,5 @@
 /*
- * AdminTemplates.hpp
+ * AdminUtils.hpp
  *
  * Copyright (C) 2009-12 by RStudio, Inc.
  *
@@ -13,24 +13,30 @@
  *
  */
 
-#ifndef SERVER_ADMIN_TEMPLATES_HPP
-#define SERVER_ADMIN_TEMPLATES_HPP
+#ifndef SERVER_ADMIN_UTILS_HPP
+#define SERVER_ADMIN_UTILS_HPP
 
 #include <iosfwd>
 #include <string>
 #include <map>
+
+#include <core/system/Process.hpp>
 
 namespace core {
    class Error;
 }
 
 namespace admin {
+namespace utils {
+
+core::system::ProcessSupervisor& processSupervisor();
 
 core::Error renderTemplate(const std::string& name,
                            const std::map<std::string,std::string>& vars,
                            std::ostream& ostr);
 
+} // namesapce utils
 } // namespace admin
 
-#endif // SERVER_ADMIN_TEMPLATES_HPP
+#endif // SERVER_ADMIN_UTILS_HPP
 

@@ -20,7 +20,7 @@
 #include <core/Error.hpp>
 
 #include <admin/AdminRouter.hpp>
-#include <admin/AdminTemplates.hpp>
+#include <admin/AdminUtils.hpp>
 
 using namespace core;
 
@@ -33,7 +33,7 @@ namespace {
 Error renderLogs(std::ostream& ostr)
 {
    std::map<std::string,std::string> vars;
-   return admin::renderTemplate("pages/logs.html", vars, ostr);
+   return utils::renderTemplate("pages/logs.html", vars, ostr);
 }
 
 } // anonymous namespace
