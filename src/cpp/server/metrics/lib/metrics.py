@@ -20,13 +20,12 @@ log = get_log()
 class Metric(object):
     """A Metric"""
 
-    def __init__(self, scope, name, value, unit, type, interval, ts=None):
+    def __init__(self, scope, name, value, unit, type, ts=None):
         self.scope = scope
         self.name = name
         self.value = value
         self.unit = unit
         self.type = type
-        self.interval = interval
         if ts is None:
             ts = time.time()
         self.ts = ts
@@ -38,12 +37,11 @@ class Metric(object):
 class MultiMetric(object):
     """A MultiMetric"""
 
-    def __init__(self, scope, unit, type, interval, ts=None):
+    def __init__(self, scope, unit, type, ts=None):
         self.scope = scope
         self.data = []
         self.unit = unit
         self.type = type
-        self.interval = interval
         if ts is None:
             ts = time.time()
         self.ts = ts
@@ -58,17 +56,13 @@ class MultiMetric(object):
         return str(self.__dict__)
 
 
-def make_metric(scope, name, value, unit="", type="gauge", interval=None):
-    if interval is None:
-        interval = get_config().getint('monitor', 'interval')
-    metric = Metric(scope, name, value, unit, type, interval)
+def make_metric(scope, name, value, unit="", type="gauge"):
+    metric = Metric(scope, name, value, unit, type)
     return metric
 
 
-def make_multi_metric(scope, unit="", type="gauge", interval=None):
-    if interval is None:
-        interval = get_config().getint('monitor', 'interval')
-    metric = MultiMetric(scope, unit, type, interval)
+def make_multi_metric(scope, unit="", type="gauge"):
+    metric = MultiMetric(scope, unit, type)
     return metric
 
 

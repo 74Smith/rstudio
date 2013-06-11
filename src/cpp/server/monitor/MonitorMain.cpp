@@ -75,7 +75,14 @@ int main(int argc, char * const argv[])
          // create rrd tool
          pRRDTool.reset(new rrd::RRDTool(options.rrdRrdtoolBinary(),
                                          options.rrdPath(),
-                                         options.rrdArchiveDays()));
+                                         kMonitorRrdStep,
+                                         kMonitorRrdHeartbeat,
+                                         options.rrdArchiveOneMinute(),
+                                         options.rrdArchiveFiveMinute(),
+                                         options.rrdArchiveHourly(),
+                                         options.rrdArchiveDaily()));
+
+
 
          // initialize it
          Error error = pRRDTool->initialize();

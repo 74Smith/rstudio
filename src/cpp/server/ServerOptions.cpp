@@ -190,7 +190,7 @@ ProgramStatus Options::read(int argc, char * const argv[])
    options_description monitor("monitor");
    monitor.add_options()
       (kMonitorIntervalSeconds,
-       value<int>(&monitorIntervalSeconds_)->default_value(300),
+       value<int>(&monitorIntervalSeconds_)->default_value(60),
        "monitoring interval");
 
    // define program options
