@@ -102,10 +102,6 @@ void registerMonitorProcess()
    if (server::getServerBoolOption(kMonitorRrdEnabled))
    {
       forwardOption(kMonitorRrdPath, &args);
-      forwardOption(kMonitorRrdArchiveOneMinute, &args);
-      forwardOption(kMonitorRrdArchiveFiveMinute, &args);
-      forwardOption(kMonitorRrdArchiveHourly, &args);
-      forwardOption(kMonitorRrdArchiveDaily, &args);
       forwardOption(kMonitorRrdRrdtoolBinary, &args);
    }
    if (server::getServerBoolOption(kMonitorGraphiteEnabled))

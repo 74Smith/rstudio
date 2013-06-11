@@ -77,10 +77,10 @@ int main(int argc, char * const argv[])
                                          options.rrdPath(),
                                          kMonitorRrdStep,
                                          kMonitorRrdHeartbeat,
-                                         options.rrdArchiveOneMinute(),
-                                         options.rrdArchiveFiveMinute(),
-                                         options.rrdArchiveHourly(),
-                                         options.rrdArchiveDaily()));
+                                         kMonitorRrdArchiveOneMinute,
+                                         kMonitorRrdArchiveFiveMinute,
+                                         kMonitorRrdArchiveHourly,
+                                         kMonitorRrdArchiveDaily));
 
 
 

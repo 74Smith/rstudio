@@ -203,22 +203,6 @@ void Options::addOverlayOptions(
           value<std::string>(&overlayOptions_[kMonitorRrdPath])
                             ->default_value("/var/lib/rstudio-server/rrd"),
          "path to write rrd database files to")
-         (kMonitorRrdArchiveOneMinute,
-           value<std::string>(&overlayOptions_[kMonitorRrdArchiveOneMinute])
-                              ->default_value("43200"),
-          "number of minutes to archive metrics")
-         (kMonitorRrdArchiveFiveMinute,
-            value<std::string>(&overlayOptions_[kMonitorRrdArchiveFiveMinute])
-                               ->default_value("25920"),
-           "number of minutes to archive metrics")
-         (kMonitorRrdArchiveHourly,
-           value<std::string>(&overlayOptions_[kMonitorRrdArchiveHourly])
-                              ->default_value("8760"),
-          "number of hours to archive hourly metrics")
-         (kMonitorRrdArchiveDaily,
-          value<std::string>(&overlayOptions_[kMonitorRrdArchiveDaily])
-                             ->default_value("1825"),
-         "number of days to archive daily metrics")
          (kMonitorRrdRrdtoolBinary,
           value<std::string>(&overlayOptions_[kMonitorRrdRrdtoolBinary])
                                                    ->default_value("rrdtool"),
@@ -326,38 +310,6 @@ bool Options::validateOverlayOptions(std::string* pErrMsg)
    if (graphitePort <= 0)
    {
       *pErrMsg = "Invalid value for " + std::string(kMonitorGraphitePort) +
-                 " (must be an integer)";
-      return false;
-   }
-
-   int rrdArchiveOneMin = getServerIntOption(kMonitorRrdArchiveOneMinute, -1);
-   if (rrdArchiveOneMin <= 0)
-   {
-      *pErrMsg = "Invalid value for " + std::string(kMonitorRrdArchiveOneMinute) +
-                 " (must be an integer)";
-      return false;
-   }
-
-   int rrdArchiveFiveMin = getServerIntOption(kMonitorRrdArchiveFiveMinute, -1);
-   if (rrdArchiveFiveMin <= 0)
-   {
-      *pErrMsg = "Invalid value for " + std::string(kMonitorRrdArchiveFiveMinute) +
-                 " (must be an integer)";
-      return false;
-   }
-
-   int rrdArchiveHourly = getServerIntOption(kMonitorRrdArchiveHourly, -1);
-   if (rrdArchiveHourly <= 0)
-   {
-      *pErrMsg = "Invalid value for " + std::string(kMonitorRrdArchiveHourly) +
-                 " (must be an integer)";
-      return false;
-   }
-
-   int rrdArchiveDaily = getServerIntOption(kMonitorRrdArchiveDaily, -1);
-   if (rrdArchiveDaily <= 0)
-   {
-      *pErrMsg = "Invalid value for " + std::string(kMonitorRrdArchiveDaily) +
                  " (must be an integer)";
       return false;
    }

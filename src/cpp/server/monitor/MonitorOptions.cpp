@@ -60,18 +60,6 @@ ProgramStatus Options::read(int argc, char * const argv[])
      value<std::string>(&rrdPath_)
                      ->default_value("/var/lib/rstudio-server/rrd"),
       "path to write rrd database files to")
-     (kMonitorRrdArchiveOneMinute,
-       value<int>(&rrdArchiveOneMinute_)->default_value(43200), // 30 days
-       "number of minutes to archive one minute metrics")
-     (kMonitorRrdArchiveFiveMinute,
-         value<int>(&rrdArchiveFiveMinute_)->default_value(25920), // 90 days
-         "number of minutes to archive five minute metrics")
-     (kMonitorRrdArchiveHourly,
-       value<int>(&rrdArchiveHourly_)->default_value(8760), // 365 days
-       "number of hours to archive hourly metrics")
-     (kMonitorRrdArchiveDaily,
-      value<int>(&rrdArchiveDaily_)->default_value(1825), // 5 years
-      "number of days to archive daily metrics")
      (kMonitorRrdRrdtoolBinary,
       value<std::string>(&rrdRrdtoolBinary_)->default_value("rrdtool"),
       "path to rrdtool binary")
