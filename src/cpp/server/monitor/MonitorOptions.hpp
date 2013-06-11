@@ -46,9 +46,11 @@ public:
 
    bool rrdEnabled() const { return rrdEnabled_; }
    std::string rrdPath() const { return rrdPath_; }
-   int rrdArchiveDays() const { return rrdArchiveDays_; }
+   int rrdArchiveOneMinute() const { return rrdArchiveOneMinute_; };
+   int rrdArchiveFiveMinute() const { return rrdArchiveFiveMinute_; };
+   int rrdArchiveHourly() const { return rrdArchiveHourly_; }
+   int rrdArchiveDaily() const { return rrdArchiveDaily_; }
    std::string rrdRrdtoolBinary() const { return rrdRrdtoolBinary_; }
-
    bool graphiteEnabled() const { return graphiteEnabled_; }
    std::string graphiteHost() const { return graphiteHost_; }
    std::string graphitePort() const { return graphitePort_; }
@@ -62,7 +64,10 @@ private:
    bool stderrEnabled_;
    bool rrdEnabled_;
    std::string rrdPath_;
-   int rrdArchiveDays_;
+   int rrdArchiveOneMinute_;
+   int rrdArchiveFiveMinute_;
+   int rrdArchiveHourly_;
+   int rrdArchiveDaily_;
    std::string rrdRrdtoolBinary_;
    bool graphiteEnabled_;
    std::string graphiteHost_;

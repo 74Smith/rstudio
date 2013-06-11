@@ -19,23 +19,29 @@
 // NOTE: these three constants are shared with <server/ServerConstants.hpp>
 // (because they are used from within the upstream)
 #define kMonitorDefaultSocketPath  "/tmp/rstudio-rserver/rserver-monitor.socket"
-#define kMonitorSharedSecretEnvVar "RS_MONITOR_SHARED_SECRET"
-#define kMonitorIntervalSeconds    "monitor-interval-seconds"
+#define kMonitorSharedSecretEnvVar     "RS_MONITOR_SHARED_SECRET"
+#define kMonitorIntervalSeconds        "monitor-interval-seconds"
 
-#define kMonitorDefaultGraphitePort 2003
+#define kMonitorDefaultGraphitePort    2003
 
-#define kMonitorPath               "monitor-path"
-#define kMonitorDomainSocket       "monitor-domain-socket"
-#define kMonitorStderrEnabled      "monitor-stderr-enabled"
-#define kMonitorRrdEnabled         "monitor-rrd-enabled"
-#define kMonitorRrdPath            "monitor-rrd-path"
-#define kMonitorRrdArchiveDays     "monitor-rrd-archive-days"
-#define kMonitorRrdRrdtoolBinary   "monitor-rrd-rrdtool-binary"
-#define kMonitorGraphiteEnabled    "monitor-graphite-enabled"
-#define kMonitorGraphiteHost       "monitor-graphite-host"
-#define kMonitorGraphitePort       "monitor-graphite-port"
+#define kMonitorPath                   "monitor-path"
+#define kMonitorDomainSocket           "monitor-domain-socket"
+#define kMonitorStderrEnabled          "monitor-stderr-enabled"
+#define kMonitorRrdEnabled             "monitor-rrd-enabled"
+#define kMonitorRrdPath                "monitor-rrd-path"
+#define kMonitorRrdArchiveOneMinute    "monitor-rrd-archive-one-minute"
+#define kMonitorRrdArchiveFiveMinute   "monitor-rrd-archive-five-minute"
+#define kMonitorRrdArchiveHourly       "monitor-rrd-archive-hourly"
+#define kMonitorRrdArchiveDaily        "monitor-rrd-archive-daily"
+#define kMonitorRrdRrdtoolBinary       "monitor-rrd-rrdtool-binary"
+#define kMonitorGraphiteEnabled        "monitor-graphite-enabled"
+#define kMonitorGraphiteHost           "monitor-graphite-host"
+#define kMonitorGraphitePort           "monitor-graphite-port"
 
-#define kMetricsPath               "metrics-path"
+#define kMetricsPath                   "metrics-path"
+
+#define kMonitorRrdStep                60
+#define kMonitorRrdHeartbeat           300
 
 #endif // MONITOR_CONSTANTS_HPP
 

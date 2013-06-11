@@ -102,10 +102,20 @@ class RRDTool : boost::noncopyable
 public:
    RRDTool(const std::string& rrdtoolBinary,
            const std::string& rrdRootPath,
-           int archiveDays)
+           int step,
+           int heartbeat,
+           int archiveOneMinute,
+           int archiveFiveMinute,
+           int archiveHourly,
+           int archiveDaily)
       : rrdtoolBinary_(rrdtoolBinary),
         rrdRootPath_(rrdRootPath),
-        archiveDays_(archiveDays)
+        step_(step),
+        heartbeat_(heartbeat),
+        archiveOneMinute_(archiveOneMinute),
+        archiveFiveMinute_(archiveFiveMinute),
+        archiveHourly_(archiveHourly),
+        archiveDaily_(archiveDaily)
    {
    }
 
@@ -168,7 +178,12 @@ private:
 private:
    std::string rrdtoolBinary_;
    core::FilePath rrdRootPath_;
-   int archiveDays_;
+   int step_; // seconds
+   int heartbeat_; // seconds
+   int archiveOneMinute_; // minutes
+   int archiveFiveMinute_; // minutes
+   int archiveHourly_; // hours
+   int archiveDaily_; // days
    typedef std::pair<Command,CommandResponseHandler> CommandQueueItem;
    std::queue<CommandQueueItem> commandQueue_;
    std::queue<CommandQueueItem> runningCommandQueue_;
