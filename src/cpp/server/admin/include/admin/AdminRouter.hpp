@@ -17,10 +17,11 @@
 #define SERVER_ADMIN_ROUTER_HPP
 
 #include <iosfwd>
-#include <map>
 
-#include <boost/utility.hpp>
 #include <boost/function.hpp>
+
+#include <core/http/UriHandler.hpp>
+#include <core/http/AsyncUriHandler.hpp>
 
 namespace core {
    class Error;
@@ -28,25 +29,20 @@ namespace core {
 
 namespace admin {
 
-class Router;
-Router& router();
+// add an async handler for the specified prefix within the admin dir
+void addHandler(const std::string& prefix,
+                const core::http::AsyncUriHandlerFunction& handler);
 
-typedef boost::function<core::Error(std::ostream&)> PageHandler;
+// add a blocking handler for the specified prefix within the admin dir
+void addBlockingHandler(const std::string& prefix,
+                        const core::http::UriHandlerFunction& handler);
 
-class Router
-{
-private:
-   Router() {}
-   friend Router& router();
 
-public:
-
-   void addPage(const std::string& page, PageHandler pageHandler);
-
-private:
-   std::map<std::string,PageHandler> pageHandlers_;
-};
-
+// add a high level page handler (will render it's content inside
+// the bootstrap scaffolding for the admin)
+typedef boost::function<core::Error(std::ostream&)> PageHandlerFunction;
+void addPageHandler(const std::string& page,
+                    const PageHandlerFunction& handler);
 
 
 } // namespace admin

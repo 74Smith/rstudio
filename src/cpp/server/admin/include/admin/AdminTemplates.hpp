@@ -16,6 +16,7 @@
 #ifndef SERVER_ADMIN_TEMPLATES_HPP
 #define SERVER_ADMIN_TEMPLATES_HPP
 
+#include <iosfwd>
 #include <string>
 #include <map>
 
@@ -27,7 +28,7 @@ namespace admin {
 
 core::Error renderTemplate(const std::string& name,
                            const std::map<std::string,std::string>& vars,
-                           std::string* pOutput);
+                           std::ostream& ostr);
 
 } // namespace admin
 

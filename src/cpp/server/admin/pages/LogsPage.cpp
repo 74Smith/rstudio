@@ -1,5 +1,5 @@
 /*
- * LogPage.hpp
+ * LogsPage.cpp
  *
  * Copyright (C) 2009-12 by RStudio, Inc.
  *
@@ -13,22 +13,38 @@
  *
  */
 
-#ifndef ADMIN_PAGES_LOG_PAGE
-#define ADMIN_PAGES_LOG_PAGE
+#include "LogsPage.hpp"
 
-namespace core {
-   class Error;
-}
+#include <iostream>
+
+#include <core/Error.hpp>
+
+#include <admin/AdminRouter.hpp>
+#include <admin/AdminTemplates.hpp>
+
+using namespace core;
 
 namespace admin {
 namespace pages {
-namespace log {
+namespace logs {
 
-core::Error initialize();
+namespace {
 
-} // namespace log
+Error renderLogs(std::ostream& ostr)
+{
+   std::map<std::string,std::string> vars;
+   return admin::renderTemplate("pages/logs.html", vars, ostr);
+}
+
+} // anonymous namespace
+
+Error initialize()
+{
+   admin::addPageHandler("logs", renderLogs);
+
+   return Success();
+}
+
+} // namespace logs
 } // namespace pages
 } // namespace admin
-
-#endif // ADMIN_PAGES_LOG_PAGE
-

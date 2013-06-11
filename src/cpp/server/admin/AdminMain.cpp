@@ -30,11 +30,14 @@
 
 #include <core/http/LocalStreamAsyncServer.hpp>
 
+#include <admin/AdminTemplates.hpp>
+#include <admin/AdminRouter.hpp>
+
 #include "AdminConstants.hpp"
 #include "AdminOptions.hpp"
 
 #include "pages/DashboardPage.hpp"
-#include "pages/LogPage.hpp"
+#include "pages/LogsPage.hpp"
 
 #define kAdmin    "/admin"
 #define kAdminUri kAdmin "/"
@@ -60,7 +63,60 @@ void defaultRequestHandler(const http::Request& request,
    pResponse->setCacheableFile(wwwPath.childPath(requestedFile), request);
 }
 
+void pageRequestHandler(const admin::PageHandlerFunction& handler,
+                        const http::Request& request,
+                        http::Response* pResponse)
+{
+   // first render the page contents
+   std::ostringstream ostr;
+   Error error = handler(ostr);
+   if (error)
+   {
+      pResponse->setError(error);
+      return;
+   }
+
+   // now process the main page template and return it
+   std::map<std::string,std::string> vars;
+   vars["page_content"] = ostr.str();
+   std::ostringstream pageStream;
+   admin::renderTemplate("page.html", vars, pageStream);
+   pResponse->setCacheableBody(pageStream.str(), request);
+}
+
+// core http server
+boost::scoped_ptr<core::http::LocalStreamAsyncServer> s_pHttpServer;
+
 } // anonymous namespace
+
+
+namespace admin {
+
+// add an async handler for the specified prefix within the admin dir
+void addHandler(const std::string& prefix,
+                const core::http::AsyncUriHandlerFunction& handler)
+{
+   s_pHttpServer->addHandler(kAdminUri + prefix, handler);
+}
+
+// add a blocking handler for the specified prefix within the admin dir
+void addBlockingHandler(const std::string& prefix,
+                        const core::http::UriHandlerFunction& handler)
+{
+   s_pHttpServer->addBlockingHandler(kAdminUri + prefix, handler);
+}
+
+
+// add a high level page handler (will render it's content inside
+// the bootstrap scaffolding for the admin)
+typedef boost::function<core::Error(std::ostream&)> PageHandlerFunction;
+void addPageHandler(const std::string& page,
+                    const PageHandlerFunction& handler)
+{
+   addBlockingHandler(page, boost::bind(pageRequestHandler, handler, _1, _2));
+}
+
+} // namespace admin
 
 
 int main(int argc, char * const argv[]) 
@@ -83,10 +139,11 @@ int main(int argc, char * const argv[])
 
 
       // create local stream async server
-      http::LocalStreamAsyncServer httpServer("RStudio Admin",
+      s_pHttpServer.reset(new http::LocalStreamAsyncServer(
+                                              "RStudio Admin",
                                               std::string(),
-                                              core::system::UserReadWriteMode);
-      error = httpServer.init(FilePath(kServerAdminSocketPath));
+                                              core::system::UserReadWriteMode));
+      error = s_pHttpServer->init(FilePath(kServerAdminSocketPath));
       if (error)
       {
          LOG_ERROR(error);
@@ -97,17 +154,17 @@ int main(int argc, char * const argv[])
       ExecBlock pageBlock;
       pageBlock.addFunctions()
          (admin::pages::dashboard::initialize)
-         (admin::pages::log::initialize)
+         (admin::pages::logs::initialize)
       ;
       error = pageBlock.execute();
       if (error)
          return core::system::exitFailure(error, ERROR_LOCATION);
 
       // add default handler
-      httpServer.addBlockingHandler(kAdmin, defaultRequestHandler);
+      s_pHttpServer->addBlockingHandler(kAdmin, defaultRequestHandler);
 
       // run the server
-      error = httpServer.runSingleThreaded();
+      error = s_pHttpServer->runSingleThreaded();
       if (error)
       {
          LOG_ERROR(error);
