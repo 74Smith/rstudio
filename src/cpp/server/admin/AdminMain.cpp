@@ -17,12 +17,16 @@
 #include <iostream>
 #include <stdio.h>
 
+#include <boost/foreach.hpp>
+
 #include <core/Error.hpp>
 #include <core/Log.hpp>
 #include <core/ProgramStatus.hpp>
+#include <core/FileSerializer.hpp>
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
 #include <core/http/Util.hpp>
+#include <core/text/TemplateFilter.hpp>
 #include <core/system/System.hpp>
 
 #include <core/http/LocalStreamAsyncServer.hpp>
@@ -36,24 +40,57 @@ using namespace core ;
 
 namespace {
 
+void handleFileRequest(const http::Request& request, http::Response* pResponse)
+{
+   std::string requestedFile = http::util::pathAfterPrefix(request, kAdminUri);
+   FilePath wwwPath = admin::options().wwwPath();
+   pResponse->setCacheableFile(wwwPath.childPath(requestedFile), request);
+}
 
-void handlePaneRequest(const http::Request& request,
+void handlePageRequest(const std::string& page,
+                       const http::Request& request,
                        http::Response* pResponse)
 {
-   //std::string requestedPane = http::util::pathAfterPrefix(request, prefix);
+   // alias www path
+   FilePath wwwPath = admin::options().wwwPath();
 
-   FilePath indexPath = admin::options().wwwPath().complete("index.html");
-   pResponse->setCacheableFile(indexPath, request);
+   // determine the requested page and read it from disk
+   FilePath pagePath = wwwPath.complete("pages/" + page + ".html");
+   std::string pageContent;
+   Error error = core::readStringFromFile(pagePath, &pageContent);
+   if (error)
+   {
+      pResponse->setError(error);
+      return;
+   }
+
+   // send it back using the page template
+   FilePath pageTemplatePath = wwwPath.childPath("templates/page.html");
+   std::map<std::string,std::string> vars;
+   vars["page_content"] = pageContent;
+   text::TemplateFilter filter(vars);
+   pResponse->setFile(pageTemplatePath, request, filter);
 }
 
-void handleCacheableFileRequest(const std::string& prefix,
-                                const core::FilePath& srcPath,
-                                const http::Request& request,
-                                http::Response* pResponse)
+void addPageHandlers(http::AsyncServer* pServer)
 {
-   std::string requestedFile = http::util::pathAfterPrefix(request, prefix);
-   pResponse->setCacheableFile(srcPath.childPath(requestedFile), request);
+   std::vector<FilePath> pageFiles;
+   FilePath pagesDir = admin::options().wwwPath().childPath("pages");
+   Error error = pagesDir.children(&pageFiles);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   BOOST_FOREACH(const FilePath& pageFile, pageFiles)
+   {
+      std::string page = pageFile.stem();
+      pServer->addBlockingHandler(kAdminUri + page,
+                                  boost::bind(handlePageRequest, page, _1, _2));
+   }
 }
+
 
 
 } // anonymous namespace
@@ -89,17 +126,11 @@ int main(int argc, char * const argv[])
          return core::system::exitFailure(error, ERROR_LOCATION);
       }
 
-      httpServer.addBlockingHandler(kAdminUri "dashboard",
-                                    handlePaneRequest);
+      // add main page handlers
+      addPageHandlers(&httpServer);
 
       // add default handler for static files
-      httpServer.addBlockingHandler(
-               kAdminUri,
-               boost::bind(handleCacheableFileRequest,
-                           kAdminUri,
-                           options.wwwPath(),
-                           _1, _2));
-
+      httpServer.addBlockingHandler(kAdminUri, handleFileRequest);
 
       // run the server
       error = httpServer.runSingleThreaded();
