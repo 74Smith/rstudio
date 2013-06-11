@@ -25,7 +25,7 @@
 #include <core/http/Response.hpp>
 
 #include <admin/AdminRouter.hpp>
-#include <admin/AdminTemplates.hpp>
+#include <admin/AdminUtils.hpp>
 #include <admin/AdminOptions.hpp>
 
 
@@ -40,7 +40,7 @@ namespace {
 Error renderOverviewPage(std::ostream& ostr)
 {
    std::map<std::string,std::string> vars;
-   return admin::renderTemplate("pages/reports/overview.html", vars, ostr);
+   return utils::renderTemplate("pages/reports/overview.html", vars, ostr);
 }
 
 void handleRrdGraphRequest(const http::Request& request,

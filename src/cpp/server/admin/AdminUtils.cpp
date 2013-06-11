@@ -13,7 +13,7 @@
  *
  */
 
-#include <admin/AdminTemplates.hpp>
+#include <admin/AdminUtils.hpp>
 
 #include <iostream>
 
@@ -27,6 +27,14 @@
 using namespace core;
 
 namespace admin {
+namespace utils {
+
+
+core::system::ProcessSupervisor& processSupervisor()
+{
+   static core::system::ProcessSupervisor instance;
+   return instance;
+}
 
 Error renderTemplate(const std::string& name,
                      const std::map<std::string, std::string> &vars,
@@ -68,6 +76,7 @@ Error renderTemplate(const std::string& name,
    return Success();
 }
 
+} // namespace utils
 } // namespace admin
 
 
