@@ -34,6 +34,7 @@ include_directories(
    include
    ${Boost_INCLUDE_DIRS}
    ${CORE_SOURCE_DIR}/include
+   ${MONITOR_SOURCE_DIR}/include
 )
 
 
@@ -43,6 +44,7 @@ add_executable(rserver-admin ${ADMIN_SOURCE_FILES} ${ADMIN_HEADER_FILES})
 # set link dependencies
 target_link_libraries(rserver-admin
    rstudio-core
+   rstudio-monitor
 )
 
 # installation rules

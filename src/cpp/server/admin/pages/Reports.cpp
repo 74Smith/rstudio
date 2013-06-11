@@ -47,11 +47,12 @@ void handleRrdGraphRequest(const http::Request& request,
                            http::Response* pResponse)
 {
    // build arguments to rrd call
-   std::vector<std::string> args;
+   std::vector<std::string> args; 
 
    // options for rrd call
    core::system::ProcessOptions options;
    options.workingDir = FilePath(admin::options().rrdPath());
+
 
    // run rrd and capture output
    core::system::ProcessResult result;
@@ -67,6 +68,8 @@ void handleRrdGraphRequest(const http::Request& request,
    }
    else
    {
+      pResponse->setNoCacheHeaders();
+      pResponse->setContentType("image/png");
       pResponse->setBody(result.stdOut);
    }
 }
@@ -75,7 +78,7 @@ void handleRrdGraphRequest(const http::Request& request,
 
 Error initialize()
 {
-   // rest endpoints
+   // REST endpoints
    admin::addBlockingHandler("rrd_graph", handleRrdGraphRequest);
 
    // page handlers for reports
