@@ -34,18 +34,12 @@
 #include "AdminConstants.hpp"
 #include "AdminOptions.hpp"
 
-#define kAdminUri "/admin/"
+#define kAdmin    "/admin"
+#define kAdminUri kAdmin "/"
 
 using namespace core ;
 
 namespace {
-
-void handleFileRequest(const http::Request& request, http::Response* pResponse)
-{
-   std::string requestedFile = http::util::pathAfterPrefix(request, kAdminUri);
-   FilePath wwwPath = admin::options().wwwPath();
-   pResponse->setCacheableFile(wwwPath.childPath(requestedFile), request);
-}
 
 void handlePageRequest(const std::string& page,
                        const http::Request& request,
@@ -70,6 +64,23 @@ void handlePageRequest(const std::string& page,
    vars["page_content"] = pageContent;
    text::TemplateFilter filter(vars);
    pResponse->setFile(pageTemplatePath, request, filter);
+}
+
+void defaultRequestHandler(const http::Request& request,
+                           http::Response* pResponse)
+{
+   // request for one-character short of root location or
+   // root location redirects to dashboard
+   if (request.uri() == kAdmin || request.uri() == kAdminUri)
+   {
+      pResponse->setMovedPermanently(request, kAdminUri "dashboard");
+      return;
+   }
+
+   // cacheable file
+   std::string requestedFile = http::util::pathAfterPrefix(request, kAdminUri);
+   FilePath wwwPath = admin::options().wwwPath();
+   pResponse->setCacheableFile(wwwPath.childPath(requestedFile), request);
 }
 
 void addPageHandlers(http::AsyncServer* pServer)
@@ -129,8 +140,8 @@ int main(int argc, char * const argv[])
       // add main page handlers
       addPageHandlers(&httpServer);
 
-      // add default handler for static files
-      httpServer.addBlockingHandler(kAdminUri, handleFileRequest);
+      // add default handler
+      httpServer.addBlockingHandler(kAdmin, defaultRequestHandler);
 
       // run the server
       error = httpServer.runSingleThreaded();
