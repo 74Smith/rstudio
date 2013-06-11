@@ -15,12 +15,14 @@
 
 #include <admin/AdminTemplates.hpp>
 
+#include <iostream>
+
 #include <core/Error.hpp>
 #include <core/FilePath.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/text/TemplateFilter.hpp>
 
-#include "AdminOptions.hpp"
+#include <admin/AdminOptions.hpp>
 
 using namespace core;
 
@@ -28,15 +30,42 @@ namespace admin {
 
 Error renderTemplate(const std::string& name,
                      const std::map<std::string, std::string> &vars,
-                     std::string* pOutput)
+                     std::ostream& os)
 {
-   // determine path to template
+   // open input stream to template
    FilePath wwwPath = admin::options().wwwPath();
    FilePath templatePath = wwwPath.childPath("templates/" + name);
+   boost::shared_ptr<std::istream> pIfs;
+   Error error = templatePath.open_r(&pIfs);
+   if (error)
+      return error;
 
-   // create template filter and render it
-   text::TemplateFilter filter(vars);
-   return core::readStringFromFile(templatePath, filter, pOutput);
+   try
+   {
+      // ensure that errors are reported with exceptions (compatible
+      // with behavior of boost::iostreams::copy)
+      pIfs->exceptions(std::istream::failbit | std::istream::badbit);
+      os.exceptions(std::istream::failbit | std::istream::badbit);
+
+      // create a filtered stream w/ the template filter and std::ostream
+      boost::iostreams::filtering_ostream filteredStream ;
+      text::TemplateFilter templateFilter(vars);
+      filteredStream.push(templateFilter);
+      filteredStream.push(os);
+
+      // process the template
+      boost::iostreams::copy(*pIfs, filteredStream, 128);
+   }
+   catch(const std::exception& e)
+   {
+      Error error = systemError(boost::system::errc::io_error,
+                                ERROR_LOCATION);
+      error.addProperty("what", e.what());
+      error.addProperty("template-path", templatePath);
+      return error;
+   }
+
+   return Success();
 }
 
 } // namespace admin

@@ -13,7 +13,7 @@
  *
  */
 
-#include "AdminOptions.hpp"
+#include <admin/AdminOptions.hpp>
 
 #include <core/ProgramStatus.hpp>
 #include <core/ProgramOptions.hpp>
@@ -42,6 +42,9 @@ ProgramStatus Options::read(int argc, char * const argv[])
       (kAdminRrdPath,
        value<std::string>(&rrdPath_),
        "path for rrd database files")
+      (kAdminRrdRrdToolBinary,
+       value<std::string>(&rrdRrdtoolBinary_),
+       "path to rrdtool binary")
       (kAdminWwwPath,
        value<std::string>(&wwwPath_),
        "path for admin www files");

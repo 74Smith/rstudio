@@ -71,6 +71,9 @@ Error initialize()
       std::vector<std::string> args;
       args.push_back("--" kAdminRrdPath);
       args.push_back(getServerPathOption(kMonitorRrdPath).absolutePath());
+      args.push_back("--" kAdminRrdRrdToolBinary);
+      args.push_back(getServerPathOption(kMonitorRrdRrdtoolBinary)
+                                                            .absolutePath());
       args.push_back("--" kAdminWwwPath);
       args.push_back(getServerPathOption(kAdminWwwPath).absolutePath());
       FilePath adminPath = getServerPathOption(kAdminPath);

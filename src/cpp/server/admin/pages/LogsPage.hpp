@@ -1,5 +1,5 @@
 /*
- * LogPage.cpp
+ * LogsPage.hpp
  *
  * Copyright (C) 2009-12 by RStudio, Inc.
  *
@@ -13,24 +13,22 @@
  *
  */
 
-#include "LogPage.hpp"
+#ifndef ADMIN_PAGES_LOGS_PAGE
+#define ADMIN_PAGES_LOGS_PAGE
 
-#include <core/Error.hpp>
-
-using namespace core;
+namespace core {
+   class Error;
+}
 
 namespace admin {
 namespace pages {
-namespace log {
+namespace logs {
 
-Error initialize()
-{
-   return Success();
-}
+core::Error initialize();
 
-} // namespace log
+} // namespace logs
 } // namespace pages
 } // namespace admin
 
-
+#endif // ADMIN_PAGES_LOGS_PAGE
 

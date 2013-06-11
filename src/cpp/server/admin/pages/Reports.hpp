@@ -1,5 +1,5 @@
 /*
- * LogPage.hpp
+ * Reports.hpp
  *
  * Copyright (C) 2009-12 by RStudio, Inc.
  *
@@ -13,8 +13,8 @@
  *
  */
 
-#ifndef ADMIN_PAGES_LOG_PAGE
-#define ADMIN_PAGES_LOG_PAGE
+#ifndef ADMIN_PAGES_REPORTS
+#define ADMIN_PAGES_REPORTS
 
 namespace core {
    class Error;
@@ -22,13 +22,13 @@ namespace core {
 
 namespace admin {
 namespace pages {
-namespace log {
+namespace reports {
 
 core::Error initialize();
 
-} // namespace log
+} // namespace reports
 } // namespace pages
 } // namespace admin
 
-#endif // ADMIN_PAGES_LOG_PAGE
+#endif // ADMIN_PAGES_REPORTS
 

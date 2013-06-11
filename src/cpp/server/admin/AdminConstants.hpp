@@ -18,6 +18,7 @@
 
 
 #define kAdminRrdPath              "admin-rrd-path"
+#define kAdminRrdRrdToolBinary     "admin-rrd-rrdtool-binary"
 #define kAdminWwwPath              "admin-www-path"
 #define kServerAdminSocketPath     "/tmp/rstudio-rserver/rserver-admin.socket"
 
