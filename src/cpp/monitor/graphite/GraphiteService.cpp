@@ -108,7 +108,6 @@ void GraphiteService::submitMultiMetric(const metrics::MultiMetric& metric)
    BOOST_FOREACH(const metrics::MetricData& data, metric.data())
    {
       enqueMetric(metrics::Metric(metric.scope(),
-                                  metric.intervalSeconds(),
                                   data,
                                   metric.type(),
                                   metric.unit(),

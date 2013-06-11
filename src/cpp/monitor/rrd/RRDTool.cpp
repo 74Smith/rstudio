@@ -89,12 +89,21 @@ std::string rrdType(const std::string& metricType)
 
 std::string dsArg(const std::string& name,
                   const std::string& metricType,
-                  int intervalSeconds)
+                  int heartbeat)
 {
    boost::format fmt("DS:%1%:%2%:%3%:U:U");
    std::string arg = boost::str(fmt % name
                                     % rrdType(metricType)
-                                    % (intervalSeconds * 2));
+                                    % heartbeat);
+   return arg;
+}
+
+std::string rraArg(const std::string& consolidationFunc, int steps, int rows)
+{
+   boost::format rraFmt("RRA:%1%:0.5:%2%:%3%");
+   std::string arg = boost::str(rraFmt % consolidationFunc
+                                       % steps
+                                       % rows);
    return arg;
 }
 
@@ -168,7 +177,8 @@ void RRDTool::createRRDFile(const core::FilePath& rrdPath,
 
    // specify interval
    args.push_back("--step");
-   args.push_back(safe_convert::numberToString(metric.intervalSeconds()));
+
+   args.push_back(safe_convert::numberToString(step_));
 
    // just to be safe don't allow overwrites
    args.push_back("--no-overwrite");
@@ -176,12 +186,26 @@ void RRDTool::createRRDFile(const core::FilePath& rrdPath,
    // build data source definition
    std::copy(dsArgs.begin(), dsArgs.end(), std::back_inserter(args));
 
-   // build rra
-   boost::format rraFmt("RRA:AVERAGE:0.5:%1%:1");
-   int totalSecs = archiveDays_ * 86400;
-   int steps = totalSecs / metric.intervalSeconds();
-   std::string rra = boost::str(rraFmt % steps);
-   args.push_back(rra);
+   // setup RRAs
+   args.push_back(rraArg("AVERAGE", 1, archiveOneMinute_));
+
+   // archive five minute
+   int stepsPer5Min = 300 / step_;
+   args.push_back(rraArg("AVERAGE", stepsPer5Min, archiveFiveMinute_));
+   args.push_back(rraArg("MIN", stepsPer5Min, archiveFiveMinute_));
+   args.push_back(rraArg("MAX", stepsPer5Min, archiveFiveMinute_));
+
+   // archive hourly metrics
+   int stepsPerHour = 3600 / step_;
+   args.push_back(rraArg("AVERAGE", stepsPerHour, archiveHourly_));
+   args.push_back(rraArg("MIN", stepsPerHour, archiveHourly_));
+   args.push_back(rraArg("MAX", stepsPerHour, archiveHourly_));
+
+   // archive daily metrics
+   int stepsPerDay = stepsPerHour * 24;
+   args.push_back(rraArg("AVERAGE", stepsPerDay, archiveDaily_));
+   args.push_back(rraArg("MIN", stepsPerDay, archiveDaily_));
+   args.push_back(rraArg("MAX", stepsPerDay, archiveDaily_));
 
    // submit command
    submitCommand(Command("create", args), handleCommandResponse);
@@ -217,10 +241,9 @@ void RRDTool::updateRRDFile(const core::FilePath& rrdPath,
 
 FilePath RRDTool::rrdPathForMetric(const metrics::Metric& metric)
 {
-   boost::format fmt("%1%.%2%.%3%.rrd");
+   boost::format fmt("%1%.%2%.rrd");
    std::string dbFile = boost::str(fmt % metric.scope()
-                                       % metric.data().name
-                                       % metric.intervalSeconds());
+                                       % metric.data().name);
 
    return rrdRootPath_.childPath(dbFile);
 }
@@ -233,7 +256,7 @@ void RRDTool::createRRDFileForMetric(const FilePath& rrdPath,
    std::vector<std::string> dsArgs;
    dsArgs.push_back(dsArg(metric.data().name,
                           metric.type(),
-                          metric.intervalSeconds()));
+                          heartbeat_));
 
    createRRDFile(rrdPath, metric, dsArgs);
 }
@@ -251,9 +274,8 @@ void RRDTool::updateRRDFile(const FilePath& rrdPath,
 
 FilePath RRDTool::rrdPathForMetric(const metrics::MultiMetric& metric)
 {
-   boost::format fmt("%1%.%2%.rrd");
-   std::string dbFile = boost::str(fmt % metric.scope()
-                                       % metric.intervalSeconds());
+   boost::format fmt("%1%.rrd");
+   std::string dbFile = boost::str(fmt % metric.scope());
    return rrdRootPath_.childPath(dbFile);
 }
 
@@ -266,7 +288,7 @@ void RRDTool::createRRDFileForMetric(const FilePath& rrdPath,
    {
       dsArgs.push_back(dsArg(data.name,
                        metric.type(),
-                       metric.intervalSeconds()));
+                       heartbeat_));
    }
 
    createRRDFile(rrdPath, metric, dsArgs);

@@ -60,9 +60,6 @@ ProgramStatus Options::read(int argc, char * const argv[])
      value<std::string>(&rrdPath_)
                      ->default_value("/var/lib/rstudio-server/rrd"),
       "path to write rrd database files to")
-     (kMonitorRrdArchiveDays,
-      value<int>(&rrdArchiveDays_)->default_value(30),
-      "number of days to collect data before archiving")
      (kMonitorRrdRrdtoolBinary,
       value<std::string>(&rrdRrdtoolBinary_)->default_value("rrdtool"),
       "path to rrdtool binary")
@@ -76,7 +73,7 @@ ProgramStatus Options::read(int argc, char * const argv[])
      value<int>(&graphitePort)->default_value(kMonitorDefaultGraphitePort),
      "port to send graphite metrics to")
      (kMonitorIntervalSeconds,
-     value<int>(&intervalSeconds_)->default_value(300),
+     value<int>(&intervalSeconds_)->default_value(60),
      "frequency of metric collection in seconds");
 
    // define options

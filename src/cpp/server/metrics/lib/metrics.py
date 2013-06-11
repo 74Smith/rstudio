@@ -20,13 +20,12 @@ log = get_log()
 class Metric(object):
     """A Metric"""
 
-    def __init__(self, scope, name, value, unit, type, interval, ts=None):
+    def __init__(self, scope, name, value, unit, type, ts=None):
         self.scope = scope
         self.name = name
         self.value = value
         self.unit = unit
         self.type = type
-        self.interval = interval
         if ts is None:
             ts = time.time()
         self.ts = ts
@@ -38,12 +37,11 @@ class Metric(object):
 class MultiMetric(object):
     """A MultiMetric"""
 
-    def __init__(self, scope, unit, type, interval, ts=None):
+    def __init__(self, scope, unit, type, ts=None):
         self.scope = scope
         self.data = []
         self.unit = unit
         self.type = type
-        self.interval = interval
         if ts is None:
             ts = time.time()
         self.ts = ts
@@ -58,17 +56,13 @@ class MultiMetric(object):
         return str(self.__dict__)
 
 
-def make_metric(scope, name, value, unit="", type="gauge", interval=None):
-    if interval is None:
-        interval = get_config().getint('monitor', 'interval')
-    metric = Metric(scope, name, value, unit, type, interval)
+def make_metric(scope, name, value, unit="", type="gauge"):
+    metric = Metric(scope, name, value, unit, type)
     return metric
 
 
-def make_multi_metric(scope, unit="", type="gauge", interval=None):
-    if interval is None:
-        interval = get_config().getint('monitor', 'interval')
-    metric = MultiMetric(scope, unit, type, interval)
+def make_multi_metric(scope, unit="", type="gauge"):
+    metric = MultiMetric(scope, unit, type)
     return metric
 
 
@@ -130,6 +124,8 @@ class MetricService(object):
     def _raise_for_status(self, response):
         """Raise an error if response status is not 200"""
         if response.status != httplib.OK:
+            # close
+            self._close()
             raise MetricServiceError("Server Response: {0} {1} : Body {2}".format(
                 response.status, response.reason, response.read()))
 
@@ -140,7 +136,11 @@ class MetricService(object):
                     self._connect()
 
                 self._http.request('POST', endpoint, payload, headers)
-                self._raise_for_status(self._http.getresponse())
+                response = self._http.getresponse()
+                log.debug("server response: %d (%s)",
+                          response.status,
+                          response.reason)
+                self._raise_for_status(response)
                 break
             except socket.error, e:
                 log.warning(e)
@@ -151,8 +151,7 @@ class MetricService(object):
                 # retry
                 retries = retries - 1
                 if retries < 1:
-                    return
-                    #raise MetricServiceError("Failed to send metric", e)
+                    raise MetricServiceError("Failed to send metric", e)
 
                 time.sleep(1)
 
@@ -170,11 +169,12 @@ class MetricService(object):
             send_metrics[endpoint].append(metric)
 
         # send metrics
-        for endpoint in send_metrics.iterkeys():
-            payload = self._prepare_payload(send_metrics[endpoint])
-            log.debug("sending metrics: %s: %s", endpoint, metrics)
-            # do request
-            self._do_request(endpoint, payload, headers)
+        for endpoint in send_metrics:
+            if len(send_metrics[endpoint]) > 0:
+                payload = self._prepare_payload(send_metrics[endpoint])
+                log.debug("sending %s %s", endpoint, send_metrics[endpoint])
+                # do request
+                self._do_request(endpoint, payload, headers)
 
     def submit(self, metric):
         """Send a metric"""
