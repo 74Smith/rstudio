@@ -17,12 +17,16 @@
 #include <iostream>
 #include <stdio.h>
 
+#include <boost/foreach.hpp>
+
 #include <core/Error.hpp>
 #include <core/Log.hpp>
 #include <core/ProgramStatus.hpp>
+#include <core/FileSerializer.hpp>
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
 #include <core/http/Util.hpp>
+#include <core/text/TemplateFilter.hpp>
 #include <core/system/System.hpp>
 
 #include <core/http/LocalStreamAsyncServer.hpp>
@@ -30,28 +34,74 @@
 #include "AdminConstants.hpp"
 #include "AdminOptions.hpp"
 
-#define kBootstrapDir "bootstrap"
-#define kBootstrapUri "/admin/" kBootstrapDir "/"
+#define kAdmin    "/admin"
+#define kAdminUri kAdmin "/"
 
 using namespace core ;
 
 namespace {
 
+void handlePageRequest(const std::string& page,
+                       const http::Request& request,
+                       http::Response* pResponse)
+{
+   // alias www path
+   FilePath wwwPath = admin::options().wwwPath();
+
+   // determine the requested page and read it from disk
+   FilePath pagePath = wwwPath.complete("pages/" + page + ".html");
+   std::string pageContent;
+   Error error = core::readStringFromFile(pagePath, &pageContent);
+   if (error)
+   {
+      pResponse->setError(error);
+      return;
+   }
+
+   // send it back using the page template
+   FilePath pageTemplatePath = wwwPath.childPath("templates/page.html");
+   std::map<std::string,std::string> vars;
+   vars["page_content"] = pageContent;
+   text::TemplateFilter filter(vars);
+   pResponse->setFile(pageTemplatePath, request, filter);
+}
+
 void defaultRequestHandler(const http::Request& request,
                            http::Response* pResponse)
 {
-   pResponse->setContentType("text/plain");
-   pResponse->setBody("Hello admin!");
+   // request for one-character short of root location or
+   // root location redirects to dashboard
+   if (request.uri() == kAdmin || request.uri() == kAdminUri)
+   {
+      pResponse->setMovedPermanently(request, kAdminUri "dashboard");
+      return;
+   }
+
+   // cacheable file
+   std::string requestedFile = http::util::pathAfterPrefix(request, kAdminUri);
+   FilePath wwwPath = admin::options().wwwPath();
+   pResponse->setCacheableFile(wwwPath.childPath(requestedFile), request);
 }
 
-void handleCacheableFileRequest(const std::string& prefix,
-                                const core::FilePath& srcPath,
-                                const http::Request& request,
-                                http::Response* pResponse)
+void addPageHandlers(http::AsyncServer* pServer)
 {
-   std::string requestedFile = http::util::pathAfterPrefix(request, prefix);
-   pResponse->setCacheableFile(srcPath.childPath(requestedFile), request);
+   std::vector<FilePath> pageFiles;
+   FilePath pagesDir = admin::options().wwwPath().childPath("pages");
+   Error error = pagesDir.children(&pageFiles);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   BOOST_FOREACH(const FilePath& pageFile, pageFiles)
+   {
+      std::string page = pageFile.stem();
+      pServer->addBlockingHandler(kAdminUri + page,
+                                  boost::bind(handlePageRequest, page, _1, _2));
+   }
 }
+
 
 
 } // anonymous namespace
@@ -87,17 +137,11 @@ int main(int argc, char * const argv[])
          return core::system::exitFailure(error, ERROR_LOCATION);
       }
 
-      // add handler for bootstrap files
-      httpServer.addBlockingHandler(
-               kBootstrapUri,
-               boost::bind(handleCacheableFileRequest,
-                              kBootstrapUri,
-                              options.wwwPath().childPath(kBootstrapDir),
-                              _1,
-                              _2));
+      // add main page handlers
+      addPageHandlers(&httpServer);
 
-      // setup request handlers
-      httpServer.setBlockingDefaultHandler(defaultRequestHandler);
+      // add default handler
+      httpServer.addBlockingHandler(kAdmin, defaultRequestHandler);
 
       // run the server
       error = httpServer.runSingleThreaded();
