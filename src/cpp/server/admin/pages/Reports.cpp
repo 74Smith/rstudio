@@ -28,8 +28,10 @@
 #include <admin/AdminTemplates.hpp>
 #include <admin/AdminOptions.hpp>
 
+#include <monitor/rrd/RRDGraph.hpp>
 
 using namespace core;
+using namespace monitor;
 
 namespace admin {
 namespace pages {
@@ -87,6 +89,6 @@ Error initialize()
    return Success();
 }
 
-} // namespace logs
+} // namespace reports
 } // namespace pages
 } // namespace admin
