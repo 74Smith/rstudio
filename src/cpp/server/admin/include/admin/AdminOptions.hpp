@@ -47,6 +47,11 @@ public:
       return std::string(rrdPath_.c_str());
    }
 
+   std::string rrdRrdtoolBinary() const
+   {
+      return rrdRrdtoolBinary_.c_str();
+   }
+
    core::FilePath wwwPath() const
    {
       return core::FilePath(wwwPath_.c_str());
@@ -55,6 +60,7 @@ public:
 private:
    std::string rrdPath_;
    std::string wwwPath_;
+   std::string rrdRrdtoolBinary_;
 };
 
 } // namespace admin

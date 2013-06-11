@@ -26,6 +26,7 @@ set(ADMIN_SOURCE_FILES
    AdminTemplates.cpp
    pages/DashboardPage.cpp
    pages/LogsPage.cpp
+   pages/Reports.cpp
 )
 
 # set include directories

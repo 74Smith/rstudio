@@ -22,7 +22,7 @@
 #include <core/FileSerializer.hpp>
 #include <core/text/TemplateFilter.hpp>
 
-#include "AdminOptions.hpp"
+#include <admin/AdminOptions.hpp>
 
 using namespace core;
 

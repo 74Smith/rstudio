@@ -32,12 +32,13 @@
 
 #include <admin/AdminTemplates.hpp>
 #include <admin/AdminRouter.hpp>
+#include <admin/AdminOptions.hpp>
 
 #include "AdminConstants.hpp"
-#include "AdminOptions.hpp"
 
 #include "pages/DashboardPage.hpp"
 #include "pages/LogsPage.hpp"
+#include "pages/Reports.hpp"
 
 #define kAdmin    "/admin"
 #define kAdminUri kAdmin "/"
@@ -155,6 +156,7 @@ int main(int argc, char * const argv[])
       pageBlock.addFunctions()
          (admin::pages::dashboard::initialize)
          (admin::pages::logs::initialize)
+         (admin::pages::reports::initialize)
       ;
       error = pageBlock.execute();
       if (error)
