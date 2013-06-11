@@ -30,19 +30,12 @@
 #include "AdminConstants.hpp"
 #include "AdminOptions.hpp"
 
-#define kBootstrapDir "bootstrap"
-#define kBootstrapUri "/admin/" kBootstrapDir "/"
+#define kAdminUri "/admin/"
 
 using namespace core ;
 
 namespace {
 
-void defaultRequestHandler(const http::Request& request,
-                           http::Response* pResponse)
-{
-   pResponse->setContentType("text/plain");
-   pResponse->setBody("Hello admin!");
-}
 
 void handleCacheableFileRequest(const std::string& prefix,
                                 const core::FilePath& srcPath,
@@ -87,17 +80,14 @@ int main(int argc, char * const argv[])
          return core::system::exitFailure(error, ERROR_LOCATION);
       }
 
-      // add handler for bootstrap files
+      // add default handler for static files
       httpServer.addBlockingHandler(
-               kBootstrapUri,
+               kAdminUri,
                boost::bind(handleCacheableFileRequest,
-                              kBootstrapUri,
-                              options.wwwPath().childPath(kBootstrapDir),
-                              _1,
-                              _2));
+                           kAdminUri,
+                           options.wwwPath(),
+                           _1, _2));
 
-      // setup request handlers
-      httpServer.setBlockingDefaultHandler(defaultRequestHandler);
 
       // run the server
       error = httpServer.runSingleThreaded();
