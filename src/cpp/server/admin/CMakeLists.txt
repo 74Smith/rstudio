@@ -23,13 +23,17 @@ file(GLOB_RECURSE ADMIN_HEADER_FILES "*.h*")
 set(ADMIN_SOURCE_FILES
    AdminMain.cpp
    AdminOptions.cpp
+   AdminRouter.cpp
+   AdminTemplates.cpp
+   pages/DashboardPage.cpp
+   pages/LogPage.cpp
 )
 
 # set include directories
 include_directories(
+   include
    ${Boost_INCLUDE_DIRS}
    ${CORE_SOURCE_DIR}/include
-   ${SERVER_SOURCE_DIR}/include
 )
 
 
