@@ -47,8 +47,9 @@ void proxyAdminRequest(
    boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
     new http::LocalStreamAsyncClient(ptrConnection->ioService(), streamPath));
 
-   // assign request
+   // assign request and set extra header with username
    pClient->request().assign(ptrConnection->request());
+   pClient->request().setHeader(kAdminUsernameHeader, username);
 
    // execute
    pClient->execute(

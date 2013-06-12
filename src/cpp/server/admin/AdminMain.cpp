@@ -86,6 +86,8 @@ void pageRequestHandler(const admin::PageHandlerFunction& handler,
 
    // now process the main page template and return it
    std::map<std::string,std::string> vars;
+   vars["username"] = request.headerValue(kAdminUsernameHeader);
+   vars["host"] = request.host();
    vars["page_content"] = ostr.str();
    std::ostringstream pageStream;
    admin::utils::renderTemplate("page.html", vars, pageStream);
