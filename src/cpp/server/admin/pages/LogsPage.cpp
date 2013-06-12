@@ -22,31 +22,12 @@
 #include <boost/format.hpp>
 #include <boost/foreach.hpp>
 
-#include <boost/date_time/c_local_time_adjustor.hpp>
-
-
 #include <core/Error.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/system/System.hpp>
 
 #include <admin/AdminRouter.hpp>
 #include <admin/AdminUtils.hpp>
-
-// use bootstrap popover:
-// http://twitter.github.io/bootstrap/javascript.html#popovers
-
-
-/*
-<tr>
-<td>4:42PM</td>
-<td>rserver</td>
-<td>Log message</td>
-<td><i class="icon-zoom-in" id="zoom1" data-content="somepopup<b>content</b>thatgoesonandonand on"></i></td>
-</tr>
-*/
-/*
-$("#zoom1").popover({placement:'left', html: true});
-*/
 
 using namespace core;
 
@@ -68,13 +49,8 @@ struct LogEntry
 {
    LogEntry() : id(core::system::generateShortenedUuid()) {}
    std::string id;
-   boost::posix_time::ptime timestamp;
-   std::string processId;
-   std::string userId;
    std::string message;
-   std::map<std::string,std::string> properties;
-   SourceReference occurredAt;
-   SourceReference loggedFrom;
+   std::string location;
 };
 
 FilePath logFilePath()
@@ -105,15 +81,28 @@ Error parseLog(const FilePath& logFilePath, std::vector<LogEntry>* pEntries)
    if (error)
       return error;
 
+   // reverse to show most recent first
+   std::reverse(lines.begin(), lines.end());
+
    // look for our log entries
    boost::regex re(
-      "^.*?((?:rserver|rsession)[^\\[]*\\[\\d+\\])(?: <\\w+>)?\\:(.*)");
+      "(^.*?(?:rserver|rsession)[^\\[]*\\[\\d+\\](?: <\\w+>)?\\:[^;]+);(.*)");
    BOOST_FOREACH(const std::string& line, lines)
    {
       boost::smatch match;
       if (boost::regex_match(line, match, re))
       {
-         //std::cerr << match[1] << std::endl;
+         // convert newlines back then trim
+         using namespace boost::algorithm;
+         std::string message = match[1];
+         replace_all(message, "|||", "<br/>");
+         trim(message);
+
+         // entry to return
+         LogEntry entry;
+         entry.message = message;
+         entry.location = match[2];
+         pEntries->push_back(entry);
       }
    }
 
@@ -121,41 +110,25 @@ Error parseLog(const FilePath& logFilePath, std::vector<LogEntry>* pEntries)
    return Success();
 }
 
-std::string logEntryDate(const boost::posix_time::ptime& timestamp)
-{
-   // convert to local time
-   using namespace boost::posix_time;
-   boost::posix_time::ptime localTime =
-         boost::date_time::c_local_adjustor<ptime>::utc_to_local(timestamp);
-
-   // facet for date (construct w/ a_ref == 1 so we manage memory)
-   time_facet dateFacet(1);
-   dateFacet.format("%b %d %H:%M:%S");
-
-   // output and return the date
-   std::ostringstream dateStream;
-   dateStream.imbue(std::locale(dateStream.getloc(), &dateFacet));
-   dateStream << localTime;
-   return dateStream.str();
-}
-
 std::string htmlForEntry(const LogEntry& logEntry)
 {
    boost::format fmt(
-      "<tr>"
-      "<td>%1%</td>"
-      "<td>%2%</td>"
-      "<td>%3%</td>"
-      "<td><i class=\"icon-zoom-in\" id=\"%4%\""
-            " data-content=\"%5%\"></i></td>"
-      "</tr>"
+    "<tr>"
+      "<td>"
+         "<div>%1%</div>"
+         "<div id=\"%2%\" class=\"collapse\">%3%</div>"
+      "</td>"
+      "<td>"
+        "<i class=\"icon-chevron-down\" "
+           "data-toggle=\"collapse\" "
+           "data-target=\"#%2%\"></i>"
+      "</td>"
+    "</tr>"
    );
 
-   return boost::str(fmt % logEntryDate(logEntry.timestamp)
-                         % logEntry.processId
-                         % logEntry.message
-                         % logEntry.id
-                         % "some popup content");
+   return boost::str(fmt % logEntry.message
+                         % (logEntry.id + "_location")
+                         % logEntry.location);
 }
 
 std::string jsForEntry(const LogEntry& logEntry)
@@ -175,7 +148,7 @@ Error renderLogs(std::ostream& ostr)
    if (logPath.empty())
    {
       std::map<std::string,std::string> vars;
-      vars["log_file"] = "(No system log file found)";
+      vars["caption"] = "(No system log file found)";
       vars["log_entries"] = "";
       vars["log_entries_js"] = "";
       return utils::renderTemplate(kLogsTemplate, vars, ostr);
@@ -197,7 +170,7 @@ Error renderLogs(std::ostream& ostr)
 
    // render template
    std::map<std::string,std::string> vars;   
-   vars["log_file"] = logFilePath().absolutePath();
+   vars["caption"] = "RStudio messages from " + logFilePath().absolutePath();
    vars["log_entries"] = htmlOstr.str();
    vars["log_entries_js"] = jsOstr.str();
    return utils::renderTemplate(kLogsTemplate, vars, ostr);
