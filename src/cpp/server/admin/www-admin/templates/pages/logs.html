@@ -22,5 +22,9 @@
 
 
 <script>
-
+$('.collapse').on('show', function(){
+    $(this).parent().parent().find(".icon-chevron-down").removeClass("icon-chevron-down").addClass("icon-chevron-up");
+}).on('hide', function(){
+    $(this).parent().parent().find(".icon-chevron-up").removeClass("icon-chevron-up").addClass("icon-chevron-down");
+});
 </script>
