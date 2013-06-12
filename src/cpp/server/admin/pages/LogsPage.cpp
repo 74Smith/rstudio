@@ -131,13 +131,6 @@ std::string htmlForEntry(const LogEntry& logEntry)
                          % logEntry.location);
 }
 
-std::string jsForEntry(const LogEntry& logEntry)
-{
-   boost::format fmt("$('#%1%').popover({placement:'left', html: true});");
-   return boost::str(fmt % logEntry.id);
-}
-
-
 Error renderLogs(std::ostream& ostr)
 {
    // logs template
@@ -160,19 +153,17 @@ Error renderLogs(std::ostream& ostr)
    if (error)
       return error;
 
-   // generate html and js for log entries
-   std::ostringstream htmlOstr, jsOstr;
+   // generate html for log entries
+   std::ostringstream htmlOstr;
    BOOST_FOREACH(const LogEntry& entry, entries)
    {
       htmlOstr << htmlForEntry(entry) << std::endl;
-      jsOstr << jsForEntry(entry) << std::endl;
    }
 
    // render template
    std::map<std::string,std::string> vars;   
    vars["caption"] = "RStudio messages from " + logFilePath().absolutePath();
    vars["log_entries"] = htmlOstr.str();
-   vars["log_entries_js"] = jsOstr.str();
    return utils::renderTemplate(kLogsTemplate, vars, ostr);
 }
 
