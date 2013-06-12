@@ -30,9 +30,19 @@ namespace logs {
 
 namespace {
 
+std::string logFileName()
+{
+#if defined(__APPLE__)
+   return "/var/log/system.log";
+#else
+   return "/var/log/syslog";
+#endif
+}
+
 Error renderLogs(std::ostream& ostr)
 {
-   std::map<std::string,std::string> vars;
+   std::map<std::string,std::string> vars;   
+   vars["log_file"] = logFileName();
    return utils::renderTemplate("pages/logs.html", vars, ostr);
 }
 
