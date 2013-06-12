@@ -13,9 +13,22 @@
 
 <table class="table table-condensed table-striped">
 
-<tr>
-<td>4:42PM</td>
-<td>rserver</td>
-<td>Log message</td>
-</tr>
+#!log_entries#
+
 </table>
+
+
+<script>
+$(function () {
+#!log_entries_js#
+});
+
+// auto-close popovers on click
+$('html').on('mouseup', function(e) {
+    if(!$(e.target).closest('.popover').length) {
+        $('.popover').each(function(){
+            $(this.previousSibling).popover('hide');
+        });
+    }
+});
+</script>
