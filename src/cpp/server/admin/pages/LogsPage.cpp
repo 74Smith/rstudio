@@ -175,7 +175,7 @@ Error renderLogs(std::ostream& ostr)
 void viewFullLogHandler(const http::Request& request,
                         http::Response* pResponse)
 {
-   pResponse->setFile(logFilePath(), request);
+   pResponse->setCacheableFile(logFilePath(), request);
    pResponse->setContentType("text/plain");
 }
 
