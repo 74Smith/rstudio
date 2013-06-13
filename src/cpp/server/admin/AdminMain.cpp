@@ -180,12 +180,12 @@ int main(int argc, char * const argv[])
             boost::posix_time::seconds(1), pollProcessSupervisor, false)));
 
       // run the server
-      error = s_pHttpServer->runSingleThreaded();
+      error = s_pHttpServer->run();
       if (error)
-      {
-         LOG_ERROR(error);
          return core::system::exitFailure(error, ERROR_LOCATION);
-      }
+
+      // wait forever
+      s_pHttpServer->waitUntilStopped();
 
       return EXIT_SUCCESS;
    }
