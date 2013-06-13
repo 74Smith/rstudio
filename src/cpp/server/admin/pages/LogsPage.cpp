@@ -21,6 +21,7 @@
 #include <boost/regex.hpp>
 #include <boost/format.hpp>
 #include <boost/foreach.hpp>
+#include <boost/algorithm/string/split.hpp>
 
 #include <core/Error.hpp>
 #include <core/FileSerializer.hpp>
@@ -29,6 +30,7 @@
 
 #include <admin/AdminRouter.hpp>
 #include <admin/AdminUtils.hpp>
+#include <admin/AdminOptions.hpp>
 
 using namespace core;
 
@@ -37,14 +39,6 @@ namespace pages {
 namespace logs {
 
 namespace {
-
-struct SourceReference
-{
-   SourceReference() : lineNumber(0) {}
-   std::string filename;
-   int lineNumber;
-   std::string url;
-};
 
 struct LogEntry
 {
@@ -72,6 +66,81 @@ FilePath logFilePath()
 
    // no log file found
    return FilePath();
+}
+
+bool isProSourceLocation(const std::string& loc)
+{
+   return boost::algorithm::starts_with(loc, "monitor/") ||
+          boost::algorithm::starts_with(loc, "server/admin") ||
+          boost::algorithm::starts_with(loc, "server/google_auth") ||
+          boost::algorithm::starts_with(loc, "server/launcher") ||
+          boost::algorithm::starts_with(loc, "server/metrics") ||
+          boost::algorithm::starts_with(loc, "server/monitor") ||
+          boost::algorithm::starts_with(loc, "server/nginx") ||
+          boost::algorithm::starts_with(loc, "server/ServerAdmin") ||
+          boost::algorithm::starts_with(loc, "server/ServerLauncher") ||
+          boost::algorithm::starts_with(loc, "server/ServerAdmin") ||
+          boost::algorithm::starts_with(loc, "server/ServerMainOverlay") ||
+          boost::algorithm::starts_with(loc, "server/ServerMonitor") ||
+          boost::algorithm::starts_with(loc, "server/ServerNginx") ||
+          boost::algorithm::starts_with(loc, "server/ServerOptionsOverlay") ||
+          boost::algorithm::starts_with(loc, "server/ServerProcessMonitor");
+}
+
+std::string locationAsHtml(const std::string& location)
+{
+   // first split on semicolon
+   std::vector<std::string> locations;
+   boost::algorithm::split(locations, location, boost::is_any_of(";"));
+
+   // html format for plain text references
+   boost::format plainFmt("<div>%1%</div>");
+
+   // html format for location references
+   boost::format linkedFmt(
+       "<div>"
+         "%1%: <a href='https://github.com/rstudio/rstudio/blob/%2%/%3%#L%4%' "
+                  "target='_blank'>%5%</a>"
+       "</div>"
+   );
+
+   // html stream
+   std::ostringstream ostr;
+
+   // look for location references
+   boost::regex re(
+     "^\\s*(LOGGED FROM|OCCURRED AT):.*?/rstudio-pro/src/cpp/([^:]+):(\\d+)");
+   BOOST_FOREACH(const std::string& loc, locations)
+   {
+      // format html
+      std::string html;
+      using namespace string_utils;
+      boost::smatch match;
+      if (boost::regex_match(loc, match, re) && !isProSourceLocation(match[2]))
+      {
+         html = boost::str(linkedFmt
+                 % htmlEscape(match[1], true)
+                 % admin::options().upstreamVersion()
+                 % (std::string("src/cpp/") + htmlEscape(match[2], true))
+                 % htmlEscape(match[3], true)
+                 % htmlEscape(match[2], true)
+         );
+      }
+      else
+      {
+         html = boost::str(plainFmt % htmlEscape(loc));
+      }
+
+      // append to stream
+      ostr << html << std::endl;
+   }
+
+   // if there were no locations found then return the original location text
+   std::string html = ostr.str();
+   if (!html.empty())
+      return html;
+   else
+      return string_utils::htmlEscape(location);
 }
 
 Error parseLog(const FilePath& logFilePath, std::vector<LogEntry>* pEntries)
@@ -106,7 +175,7 @@ Error parseLog(const FilePath& logFilePath, std::vector<LogEntry>* pEntries)
          // entry to return
          LogEntry entry;
          entry.message = message;
-         entry.location = string_utils::htmlEscape(match[2]);
+         entry.location = locationAsHtml(match[2]);
          pEntries->push_back(entry);
       }
    }
