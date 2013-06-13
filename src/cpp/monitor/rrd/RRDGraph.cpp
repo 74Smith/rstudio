@@ -32,16 +32,13 @@ std::string rrdGraphOptionArg(const std::string& name,
                               const std::string& value)
 {
    boost::format fmt("--%s=%s");
-   std::string arg = boost::str(fmt % name % value);
-   return arg;
+   return boost::str(fmt % name % value);
 }
 
 std::string rrdGraphOptionArg(const std::string& name, int value)
 {
-   std::string arg;
    boost::format fmt("--%s=%d");
-   arg = boost::str(fmt % name % value);
-   return arg;
+   return boost::str(fmt % name % value);
 }
 
 std::string rrdGraphOptionArg(const std::string& name, bool value)
@@ -73,7 +70,8 @@ std::string rrdGraphLineArg(const RRDGraphLine& line)
                                            % line.value
                                            % line.color
                                            % line.label);
-   if (line.stack) {
+   if (line.stack)
+   {
       arg += ":STACK";
    }
    return arg;
@@ -85,7 +83,8 @@ std::string rrdGraphAreaArg(const RRDGraphArea& area)
    std::string arg = boost::str(areaFormat % area.value
                                            % area.color
                                            % area.label);
-   if (area.stack) {
+   if (area.stack)
+   {
       arg += ":STACK";
    }
    return arg;
@@ -111,21 +110,19 @@ Error RRDGraph::renderGraph(const RRDGraphOptions& options,
    return error;
 }
 
-Error RRDGraph::runRRD(std::vector<std::string> args,
+Error RRDGraph::runRRD(const std::vector<std::string>& args,
                        system::ProcessResult* pResult)
 {
    // options for rrdtool call
    system::ProcessOptions options;
    options.workingDir = FilePath(rrdPath_);
 
-   BOOST_FOREACH(std::string arg, args) {
-      std::cerr << arg << " ";
-   }
-   std::cerr << std::endl;
-
    // run rrd and capture output
-   Error error = core::system::runProgram(rrdtoolBinary_, args,
-                                          "", options, pResult);
+   Error error = core::system::runProgram(rrdtoolBinary_,
+                                          args,
+                                          "",
+                                          options,
+                                          pResult);
 
    return error;
 }

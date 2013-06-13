@@ -16,6 +16,7 @@
 #include "Reports.hpp"
 
 #include <boost/foreach.hpp>
+#include <boost/format.hpp>
 #include <boost/algorithm/string.hpp>
 
 #include <iostream>
@@ -53,8 +54,9 @@ Error renderOverviewPage(std::ostream& ostr)
    return utils::renderTemplate("pages/reports/overview.html", vars, ostr);
 }
 
-Error parseRrdGraphDataQueryArg(const std::string& value,
-                                rrd::RRDGraphOptions* pGraphOptions)
+bool parseRrdGraphDataQueryArg(const std::string& value,
+                                rrd::RRDGraphOptions* pGraphOptions,
+                                std::string* pParseError)
 {
    // FORMAT: DEF,user,system.cpu,user,AVERAGE
 
@@ -62,19 +64,22 @@ Error parseRrdGraphDataQueryArg(const std::string& value,
    boost::split(parts, value, boost::is_any_of(","));
 
    // ensure number of parts is enough for RRDGraphData
-   if (parts.size() < 5) {
-      return Error();
+   if (parts.size() < 5)
+   {
+      *pParseError = std::string("Not enough arguments for DATA");
+      return false;
    }
 
    // Create RRDGraphData
    rrd::RRDGraphData data(parts[0], parts[1], parts[2], parts[3], parts[4]);
    pGraphOptions->data.push_back(data);
 
-   return Success();
+   return true;
 }
 
-Error parseRrdGraphAreaQueryArg(const std::string& value,
-                                rrd::RRDGraphOptions* pGraphOptions)
+bool parseRrdGraphAreaQueryArg(const std::string& value,
+                                rrd::RRDGraphOptions* pGraphOptions,
+                                std::string* pParseError)
 {
    // FORMAT: idle,#4ECDC4,"Idle",STACK
 
@@ -82,34 +87,42 @@ Error parseRrdGraphAreaQueryArg(const std::string& value,
    boost::split(parts, value, boost::is_any_of(","));
 
    // ensure number of parts is enough for RRDGraphArea
-   if (parts.size() < 3) {
-      return Error();
+   if (parts.size() < 3)
+   {
+      *pParseError = std::string("Not enough arguments for AREA");
+      return false;
    }
 
    // create RRDGraphArea
    rrd::RRDGraphArea area(parts[0], parts[1], parts[2]);
 
    // parse additional area arguments
-   if (parts.size() > 3) {
-      for (unsigned int p = 3; p < parts.size(); p++) {
+   if (parts.size() > 3)
+   {
+      for (unsigned int p = 3; p < parts.size(); p++)
+      {
          std::string part = parts[p];
-         if (part == std::string("STACK")) {
+         if (part == std::string("STACK"))
+         {
             area.stack = true;
          }
          else
          {
-            return Error();
+            boost::format errFmt("Unknown AREA argument: %s");
+            *pParseError = boost::str(errFmt % part);
+            return false;
          }
       }
    }
 
    pGraphOptions->areas.push_back(area);
 
-   return Success();
+   return true;
 }
 
-Error parseRrdGraphLineQueryArg(const std::string& value,
-                                rrd::RRDGraphOptions* pGraphOptions)
+bool parseRrdGraphLineQueryArg(const std::string& value,
+                                rrd::RRDGraphOptions* pGraphOptions,
+                                std::string* pParseError)
 {
    // FORMAT: 1,idle,#4ECDC4,"Idle",STACK
 
@@ -117,8 +130,10 @@ Error parseRrdGraphLineQueryArg(const std::string& value,
    boost::split(parts, value, boost::is_any_of(","));
 
    // ensure number of parts is enough for RRDGraphLine
-   if (parts.size() < 4) {
-      return Error();
+   if (parts.size() < 4)
+   {
+      *pParseError = std::string("Not enough arguments for LINE");
+      return false;
    }
 
    int lineWidth = safe_convert::stringTo(parts[0], 1);
@@ -127,76 +142,76 @@ Error parseRrdGraphLineQueryArg(const std::string& value,
    rrd::RRDGraphLine line(lineWidth, parts[1], parts[2], parts[3]);
 
    // parse additional area arguments
-   if (parts.size() > 4) {
-      for (unsigned int p = 4; p < parts.size(); p++) {
+   if (parts.size() > 4)
+   {
+      for (unsigned int p = 4; p < parts.size(); p++)
+      {
          std::string part = parts[p];
-         if (part == std::string("STACK")) {
+         if (part == std::string("STACK"))
+         {
             line.stack = true;
          }
          else
          {
-            return Error();
+            boost::format errFmt("Unknown LINE argument: %s");
+            *pParseError = boost::str(errFmt % part);
+            return false;
          }
       }
    }
 
    pGraphOptions->lines.push_back(line);
 
-   return Success();
+   return true;
 }
 
-Error parseRrdGraphQueryArgs(const http::Request& request,
-                             rrd::RRDGraphOptions* pGraphOptions)
+bool parseRrdGraphQueryArgs(const http::Request& request,
+                             rrd::RRDGraphOptions* pGraphOptions,
+                             std::string* pParseError)
 {
 
-   pGraphOptions->title = request.queryParamValue("title", std::string());
+   pGraphOptions->title = request.queryParamValue("title");
    pGraphOptions->height = request.queryParamValue("height", 250);
    pGraphOptions->width = request.queryParamValue("width", 800);
    pGraphOptions->start = request.queryParamValue("start",
                                                   std::string("-1days"));
-   pGraphOptions->end = request.queryParamValue("end", std::string("now"));
-   pGraphOptions->upperLimit = request.queryParamValue("upperlimit",
-                                                       std::string());
-   pGraphOptions->lowerLimit = request.queryParamValue("lowerlimit",
-                                                       std::string());
+   pGraphOptions->end = request.queryParamValue("end",
+                                                std::string("now"));
+   pGraphOptions->upperLimit = request.queryParamValue("upperlimit");
+   pGraphOptions->lowerLimit = request.queryParamValue("lowerlimit");
    pGraphOptions->slope = request.queryParamValue("slope", false);
    pGraphOptions->rigid = request.queryParamValue("rigid", false);
-   pGraphOptions->label = request.queryParamValue("label", std::string());
+   pGraphOptions->label = request.queryParamValue("label");
 
-   BOOST_FOREACH(http::Field f, request.queryParams()) {
+   BOOST_FOREACH(http::Field f, request.queryParams())
+   {
          std::string name = f.first;
          std::string value = f.second;
 
          if(name == std::string("data[]"))
          {
-            Error error = parseRrdGraphDataQueryArg(value, pGraphOptions);
-            if (error)
+            if (!parseRrdGraphDataQueryArg(value, pGraphOptions, pParseError))
             {
-               LOG_ERROR(error);
-               return error;
+               return false;
             }
          }
          else if (name == std::string("area[]"))
          {
-            Error error = parseRrdGraphAreaQueryArg(value, pGraphOptions);
-            if (error)
+            if (!parseRrdGraphAreaQueryArg(value, pGraphOptions, pParseError))
             {
-               LOG_ERROR(error);
-               return error;
+               return false;
             }
          }
          else if (name == std::string("line[]"))
          {
-            Error error = parseRrdGraphLineQueryArg(value, pGraphOptions);
-            if (error)
+            if (!parseRrdGraphLineQueryArg(value, pGraphOptions, pParseError))
             {
-               LOG_ERROR(error);
-               return error;
+               return false;
             }
          }
    }
 
-   return Success();
+   return true;
 }
 
 void handleRrdGraphRequest(const http::Request& request,
@@ -205,11 +220,10 @@ void handleRrdGraphRequest(const http::Request& request,
 
    // Parse query args for RRDGraphOptions
    rrd::RRDGraphOptions graphOptions;
-   Error error = parseRrdGraphQueryArgs(request, &graphOptions);
-   if (error)
+   std::string parseError;
+   if (!parseRrdGraphQueryArgs(request, &graphOptions, &parseError))
    {
-      LOG_ERROR(error);
-      pResponse->setError(http::status::BadRequest, error.summary());
+      pResponse->setError(http::status::BadRequest, parseError);
       return;
    }
 
@@ -219,7 +233,7 @@ void handleRrdGraphRequest(const http::Request& request,
 
    // run rrd and capture output
    core::system::ProcessResult result;
-   error = rrdGraph.renderGraph(graphOptions, &result);
+   Error error = rrdGraph.renderGraph(graphOptions, &result);
 
    if (error)
    {

@@ -13,7 +13,6 @@ function buildRRDGraphUrl(options, data, lines, areas) {
   		args.lines.push(lines[i].join(","))
 	}
 	
-	url =  'http://localhost:8787/admin/rrd/graph?' + $.param(args);
-	console.debug(url);
+	url =  'rrd/graph?' + $.param(args);
 	return url;
 }

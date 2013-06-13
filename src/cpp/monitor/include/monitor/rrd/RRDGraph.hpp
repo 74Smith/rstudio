@@ -1,5 +1,5 @@
 /*
- * RRDTool.hpp
+ * RRDGraph.hpp
  *
  * Copyright (C) 2009-12 by RStudio, Inc.
  *
@@ -22,8 +22,6 @@
 
 #include <core/Error.hpp>
 #include <core/system/Process.hpp>
-
-using namespace core;
 
 namespace monitor {
 namespace rrd {
@@ -92,13 +90,18 @@ struct RRDGraphPrint
 
 struct RRDGraphOptions
 {
+   RRDGraphOptions()
+      : height(250), width(800), rigid(false), slope(false)
+   {
+
+   }
+
    std::string title;
    std::string label;
    std::string start;
    std::string end;
    int height;
    int width;
-   int step;
    std::string upperLimit;
    std::string lowerLimit;
    bool rigid;
@@ -111,7 +114,7 @@ struct RRDGraphOptions
 
 };
 
-class RRDGraph : boost::noncopyable
+class RRDGraph
 {
 
 public:
@@ -121,14 +124,15 @@ public:
    {
    }
 
-   Error renderGraph(const RRDGraphOptions& options,
-                     system::ProcessResult* result);
+   core::Error renderGraph(const RRDGraphOptions& options,
+                     core::system::ProcessResult* pResult);
 
 
 private:
    std::vector<std::string> prepareArguments(const RRDGraphOptions& options);
 
-   Error runRRD(std::vector<std::string> args, system::ProcessResult* result);
+   core::Error runRRD(const std::vector<std::string>& args,
+                      core::system::ProcessResult* pResult);
 
    std::string rrdtoolBinary_;
    std::string rrdPath_;
