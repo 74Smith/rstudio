@@ -209,7 +209,7 @@ void Options::addOverlayOptions(
          "path to write rrd database files to")
          (kMonitorRrdRrdtoolBinary,
           value<std::string>(&overlayOptions_[kMonitorRrdRrdtoolBinary])
-                                                   ->default_value("rrdtool"),
+                                          ->default_value("/usr/bin/rrdtool"),
           "path to rrdtool binary")
          (kMonitorGraphiteEnabled,
           value<std::string>(&overlayOptions_[kMonitorGraphiteEnabled])
