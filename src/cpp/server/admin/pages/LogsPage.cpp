@@ -85,13 +85,17 @@ Error parseLog(const FilePath& logFilePath, std::vector<LogEntry>* pEntries)
    std::reverse(lines.begin(), lines.end());
 
    // look for our log entries
-   boost::regex re(
-      "(^.*?(?:rserver|rsession)[^\\[]*\\[\\d+\\](?: <\\w+>)?\\:[^;]+);(.*)");
+   boost::regex re("(^.*?(?:rserver|rsession|rpostback)[^\\[]*\\[\\d+\\]"
+                   "(?: <\\w+>)?\\:[^;]+);(.*)");
    BOOST_FOREACH(const std::string& line, lines)
    {
       boost::smatch match;
       if (boost::regex_match(line, match, re))
       {
+         // skip if this is a CLIENT ERROR
+         if (line.find("CLIENT ERROR") != std::string::npos)
+            continue;
+
          // convert newlines back then trim
          using namespace boost::algorithm;
          std::string message = match[1];
