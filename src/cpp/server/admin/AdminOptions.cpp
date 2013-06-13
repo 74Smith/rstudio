@@ -47,7 +47,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
        "path to rrdtool binary")
       (kAdminWwwPath,
        value<std::string>(&wwwPath_),
-       "path for admin www files");
+       "path for admin www files")
+      (kAdminUpstreamVersion,
+       value<std::string>(&upstreamVersion_),
+       "upstream version");
    
    // define program options
    program_options::OptionsDescription optionsDesc("rserver-admin");

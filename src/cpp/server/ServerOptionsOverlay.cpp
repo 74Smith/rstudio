@@ -124,6 +124,10 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kServerNginxLdLibraryPathOption])
                                ->default_value(""),
        "ld library path for nginx executable")
+      (kServerUpstreamVersionPathOption,
+       value<std::string>(&overlayOptions_[kServerUpstreamVersionPathOption])
+                               ->default_value("UPSTREAM_VERSION"),
+       "path to upstream version file")
 
       (kAdminEnabled,
        value<std::string>(&overlayOptions_[kAdminEnabled])
@@ -322,6 +326,7 @@ void Options::resolveOverlayOptions()
    resolvePath(&overlayOptions_[kServerNginxPathOption]);
    resolvePath(&overlayOptions_[kServerNginxConfTemplatePathOption]);
    resolvePath(&overlayOptions_[kServerNginxConfPathOption]);
+   resolvePath(&overlayOptions_[kServerUpstreamVersionPathOption]);
    resolvePath(&overlayOptions_[kAdminPath]);
    resolvePath(&overlayOptions_[kAdminWwwPath]);
    resolvePath(&overlayOptions_[kLauncherPath]);

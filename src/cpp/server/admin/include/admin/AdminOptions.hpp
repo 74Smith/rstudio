@@ -56,11 +56,17 @@ public:
    {
       return core::FilePath(wwwPath_.c_str());
    }
+
+   std::string upstreamVersion() const
+   {
+      return upstreamVersion_.c_str();
+   }
    
 private:
    std::string rrdPath_;
    std::string wwwPath_;
    std::string rrdRrdtoolBinary_;
+   std::string upstreamVersion_;
 };
 
 } // namespace admin

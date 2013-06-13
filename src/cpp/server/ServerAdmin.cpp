@@ -8,6 +8,7 @@
  */
 
 #include <core/FilePath.hpp>
+#include <core/FileSerializer.hpp>
 #include <core/http/AsyncConnection.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
 
@@ -57,6 +58,35 @@ void proxyAdminRequest(
         boost::bind(&http::AsyncConnection::writeError, ptrConnection, _1));
 }
 
+std::string upstreamVersion()
+{
+   // value to return if we fail
+   const char * const kUnknownVersion = "(Unknown)";
+
+   // read the version then trim it
+   std::string version;
+   FilePath upstreamVersionPath = getServerPathOption(
+                                          kServerUpstreamVersionPathOption);
+   Error error = core::readStringFromFile(upstreamVersionPath, &version);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return kUnknownVersion;
+   }
+   boost::algorithm::trim(version);
+
+   // if it's empty then log an error and swap in unknown value
+   if (version.empty())
+   {
+      LOG_WARNING_MESSAGE("Unable to read upstream version from " +
+                          upstreamVersionPath.absolutePath());
+      version = kUnknownVersion;
+   }
+
+   // return the version
+   return version;
+}
+
 
 } // anonymous namespace
 
@@ -77,6 +107,8 @@ Error initialize()
                                                             .absolutePath());
       args.push_back("--" kAdminWwwPath);
       args.push_back(getServerPathOption(kAdminWwwPath).absolutePath());
+      args.push_back("--" kAdminUpstreamVersion);
+      args.push_back(upstreamVersion());
       FilePath adminPath = getServerPathOption(kAdminPath);
       processMonitor().registerProcess(adminPath,
                                        args,
