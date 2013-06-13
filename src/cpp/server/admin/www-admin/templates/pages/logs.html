@@ -37,10 +37,10 @@
 $('.collapse').on('show', function(){
     var trElement = $(this).parent().parent();
     trElement.find(".icon-zoom-in").removeClass("icon-zoom-in").addClass("icon-zoom-out");
-    trElement.addClass("info");
+    trElement.addClass("warning");
 }).on('hide', function(){
     var trElement = $(this).parent().parent();
     trElement.find(".icon-zoom-out").removeClass("icon-zoom-out").addClass("icon-zoom-in");
-    trElement.removeClass("info");
+    trElement.removeClass("warning");
 });
 </script>

@@ -61,7 +61,7 @@ ProgramStatus Options::read(int argc, char * const argv[])
                      ->default_value("/var/lib/rstudio-server/rrd"),
       "path to write rrd database files to")
      (kMonitorRrdRrdtoolBinary,
-      value<std::string>(&rrdRrdtoolBinary_)->default_value("rrdtool"),
+      value<std::string>(&rrdRrdtoolBinary_)->default_value("/usr/bin/rrdtool"),
       "path to rrdtool binary")
      (kMonitorGraphiteEnabled,
      value<bool>(&graphiteEnabled_)->default_value(false),
