@@ -35,8 +35,12 @@
 
 <script>
 $('.collapse').on('show', function(){
-    $(this).parent().parent().find(".icon-chevron-down").removeClass("icon-chevron-down").addClass("icon-chevron-up");
+    var trElement = $(this).parent().parent();
+    trElement.find(".icon-chevron-down").removeClass("icon-chevron-down").addClass("icon-chevron-up");
+    trElement.addClass("info");
 }).on('hide', function(){
-    $(this).parent().parent().find(".icon-chevron-up").removeClass("icon-chevron-up").addClass("icon-chevron-down");
+    var trElement = $(this).parent().parent();
+    trElement.find(".icon-chevron-up").removeClass("icon-chevron-up").addClass("icon-chevron-down");
+    trElement.removeClass("info");
 });
 </script>
