@@ -171,11 +171,22 @@ Error renderLogs(std::ostream& ostr)
    return utils::renderTemplate(kLogsTemplate, vars, ostr);
 }
 
+void viewFullLogHandler(const http::Request& request,
+                        http::Response* pResponse)
+{
+   pResponse->setFile(logFilePath(), request);
+   pResponse->setContentType("text/plain");
+}
+
 } // anonymous namespace
 
 Error initialize()
 {
+   // page handler for logs admin page
    admin::addPageHandler("logs", renderLogs);
+
+   // handler for view full log
+   admin::addBlockingHandler("view-full-log", viewFullLogHandler);
 
    return Success();
 }
