@@ -34,7 +34,7 @@
 <div class="navbar-inner">
   <div class="container">
    <img class="pull-left" src="images/rstudio.png"/>
-   <a class="brand pull-left" href="dashboard">&nbsp;RStudio Server &mdash; Admin</a>
+   <a class="brand pull-left" target="_self" href="#dashboard">&nbsp;RStudio Server &mdash; Admin</a>
    <span class="navbar-text pull-right">
        #host# | #username# | <a href="../auth-sign-out">Sign out</a>
    </span>
@@ -52,65 +52,92 @@
 <ul class = "nav nav-list" >
    <li class="nav-header">Management</li>
     <li>
-      <a target="_self" href="dashboard">Dashboard</a>
+      <a target="_self" href="#dashboard">Dashboard</a>
    </li>
    <li>
-      <a target="_self" href="users">Users</a>
+      <a target="_self" href="#users">Users</a>
    </li>
    <li>
-      <a target="_self" href="packages">Packages</a>
+      <a target="_self" href="#packages">Packages</a>
    </li>
    <li>
-      <a target="_self" href="tools">Tools</a>
+      <a target="_self" href="#tools">Tools</a>
    </li>
    <li>
-      <a target="_self" href="logs">Logs</a>
+      <a target="_self" href="#logs">Logs</a>
    </li>
    <li class="nav-header">Configuration</li>
    <li>
-      <a target="_self" href="protocols">Protocols</a>
+      <a target="_self" href="#protocols">Protocols</a>
    </li>
    <li>
-      <a target="_self" href="authentication">Authentication</a>
+      <a target="_self" href="#authentication">Authentication</a>
    </li>
    <li>
-      <a target="_self" href="r-sessions">R Sessions</a>
+      <a target="_self" href="#r-sessions">R Sessions</a>
    </li>
    <li>
-      <a target="_self" href="monitoring">Monitoring</a>
+      <a target="_self" href="#monitoring">Monitoring</a>
    </li>
    <li>
-      <a target="_self" href="restrictions">Restrictions</a>
+      <a target="_self" href="#restrictions">Restrictions</a>
    </li>
    <li class="nav-header">Reports</li>
    <li>
-      <a target="_self" href="reports-overview">Overview</a>
+      <a target="_self" href="#reports-overview">Overview</a>
    </li>
 </ul>
 </div>
 </div>
 
 <!-- Panes -->
-<div class="span9">
+<div class="span9 tab-content">
 
-#!page_content#
+<div class="tab-pane active" id="dashboard">
+
+#!dashboard_page#
 
 </div>
 
+
+<div class="tab-pane" id="logs">
+
+#!logs_page#
+
 </div>
+
+<div class="tab-pane" id="reports-overview">
+
+#!reports_overview_page#
+
 </div>
 
 
+</div>
+</div>
+</div>
+
+<script src="js/jquery.ba-hashchange.min.js"></script>
 <script src="bootstrap/js/bootstrap.min.js"></script>
 
 <script>
 
 $(document).ready(function () {
-   $('a[href="' + this.location.pathname.split('/').pop() + '"]').parent().addClass('active');
 
    $('#sidenav').affix({
       offset: $('#nav').position()
    });
+
+   $(window).hashchange(function() {
+      $('.tab-pane').hide();
+      var tab = location.hash || '#dashboard';
+      $(tab + '.tab-pane').show();
+
+      $('.nav li.active').removeClass('active');
+      $('.nav li a[href="' + tab + '"]').parent().addClass('active');
+   });
+
+   $(window).hashchange();
 });
 </script>
 

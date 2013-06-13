@@ -48,6 +48,37 @@ using namespace core ;
 
 namespace {
 
+// core http server
+boost::scoped_ptr<core::http::LocalStreamAsyncServer> s_pHttpServer;
+
+// dictionary of page handlers
+typedef boost::function<core::Error(std::ostream&)> PageHandlerFunction;
+std::map<std::string,PageHandlerFunction> s_pageHandlers;
+
+// render page
+std::string renderPage(const std::string& page)
+{
+   PageHandlerFunction handler = s_pageHandlers[page];
+   if (handler)
+   {
+       std::ostringstream ostr;
+       Error error = handler(ostr);
+       if (error)
+       {
+          LOG_ERROR(error);
+          return std::string();
+       }
+       else
+       {
+          return ostr.str();
+       }
+   }
+   else
+   {
+      return std::string();
+   }
+}
+
 bool pollProcessSupervisor()
 {
    admin::utils::processSupervisor().poll();
@@ -57,45 +88,31 @@ bool pollProcessSupervisor()
 void defaultRequestHandler(const http::Request& request,
                            http::Response* pResponse)
 {
-   // request for one-character short of root location or
-   // root location redirects to dashboard
-   if (request.uri() == kAdmin || request.uri() == kAdminUri)
+   // request for one-character short of root location redirects
+   if (request.uri() == kAdmin)
    {
-      pResponse->setMovedPermanently(request, kAdminUri "dashboard");
-      return;
+      pResponse->setMovedTemporarily(request, kAdminUri);
    }
-
-   // cacheable file
-   std::string requestedFile = http::util::pathAfterPrefix(request, kAdminUri);
-   FilePath wwwPath = admin::options().wwwPath();
-   pResponse->setCacheableFile(wwwPath.childPath(requestedFile), request);
-}
-
-void pageRequestHandler(const admin::PageHandlerFunction& handler,
-                        const http::Request& request,
-                        http::Response* pResponse)
-{
-   // first render the page contents
-   std::ostringstream ostr;
-   Error error = handler(ostr);
-   if (error)
+   else if (request.uri() == kAdminUri)
    {
-      pResponse->setError(error);
-      return;
+      // process the main page template and return it
+      std::map<std::string,std::string> vars;
+      vars["username"] = request.headerValue(kAdminUsernameHeader);
+      vars["host"] = request.host();
+      vars["dashboard_page"] = renderPage("dashboard");
+      vars["logs_page"] = renderPage("logs");
+      vars["reports_overview_page"] = renderPage("reports_overview");
+      std::ostringstream pageStream;
+      admin::utils::renderTemplate("page.html", vars, pageStream);
+      pResponse->setCacheableBody(pageStream.str(), request);
    }
-
-   // now process the main page template and return it
-   std::map<std::string,std::string> vars;
-   vars["username"] = request.headerValue(kAdminUsernameHeader);
-   vars["host"] = request.host();
-   vars["page_content"] = ostr.str();
-   std::ostringstream pageStream;
-   admin::utils::renderTemplate("page.html", vars, pageStream);
-   pResponse->setCacheableBody(pageStream.str(), request);
+   else
+   {
+      std::string file = http::util::pathAfterPrefix(request, kAdminUri);
+      FilePath wwwPath = admin::options().wwwPath();
+      pResponse->setCacheableFile(wwwPath.childPath(file), request);
+   }
 }
-
-// core http server
-boost::scoped_ptr<core::http::LocalStreamAsyncServer> s_pHttpServer;
 
 } // anonymous namespace
 
@@ -119,11 +136,10 @@ void addBlockingHandler(const std::string& prefix,
 
 // add a high level page handler (will render it's content inside
 // the bootstrap scaffolding for the admin)
-typedef boost::function<core::Error(std::ostream&)> PageHandlerFunction;
 void addPageHandler(const std::string& page,
                     const PageHandlerFunction& handler)
 {
-   addBlockingHandler(page, boost::bind(pageRequestHandler, handler, _1, _2));
+   s_pageHandlers[page] = handler;
 }
 
 } // namespace admin
