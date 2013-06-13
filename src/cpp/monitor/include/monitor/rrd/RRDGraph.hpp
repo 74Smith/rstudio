@@ -47,7 +47,8 @@ struct RRDGraphData
 struct RRDGraphArea
 {
 
-   RRDGraphArea(const std::string& value, const std::string& color,
+   RRDGraphArea(const std::string& value,
+                const std::string& color,
                 const std::string& label)
       : value(value), color(color), label(label), stack(false)
    {
@@ -62,7 +63,9 @@ struct RRDGraphArea
 
 struct RRDGraphLine
 {
-   RRDGraphLine(int width, const std::string& value, const std::string& color,
+   RRDGraphLine(int width,
+                const std::string& value,
+                const std::string& color,
                 const std::string& label)
       : width(width), value(value), color(color), label(label), stack(false)
    {

@@ -43,11 +43,6 @@ namespace reports {
 
 namespace {
 
-enum errc_t {
-   InvalidDataFormat = 1,
-   InvalidAreaFormat = 2
-};
-
 Error renderOverviewPage(std::ostream& ostr)
 {
    std::map<std::string,std::string> vars;
@@ -55,8 +50,8 @@ Error renderOverviewPage(std::ostream& ostr)
 }
 
 bool parseRrdGraphDataQueryArg(const std::string& value,
-                                rrd::RRDGraphOptions* pGraphOptions,
-                                std::string* pParseError)
+                               rrd::RRDGraphOptions* pGraphOptions,
+                               std::string* pParseError)
 {
    // FORMAT: DEF,user,system.cpu,user,AVERAGE
 
@@ -78,8 +73,8 @@ bool parseRrdGraphDataQueryArg(const std::string& value,
 }
 
 bool parseRrdGraphAreaQueryArg(const std::string& value,
-                                rrd::RRDGraphOptions* pGraphOptions,
-                                std::string* pParseError)
+                               rrd::RRDGraphOptions* pGraphOptions,
+                               std::string* pParseError)
 {
    // FORMAT: idle,#4ECDC4,"Idle",STACK
 
@@ -121,8 +116,8 @@ bool parseRrdGraphAreaQueryArg(const std::string& value,
 }
 
 bool parseRrdGraphLineQueryArg(const std::string& value,
-                                rrd::RRDGraphOptions* pGraphOptions,
-                                std::string* pParseError)
+                               rrd::RRDGraphOptions* pGraphOptions,
+                               std::string* pParseError)
 {
    // FORMAT: 1,idle,#4ECDC4,"Idle",STACK
 
@@ -141,7 +136,7 @@ bool parseRrdGraphLineQueryArg(const std::string& value,
    // create RRDGraphLine
    rrd::RRDGraphLine line(lineWidth, parts[1], parts[2], parts[3]);
 
-   // parse additional area arguments
+   // parse additional line arguments
    if (parts.size() > 4)
    {
       for (unsigned int p = 4; p < parts.size(); p++)
