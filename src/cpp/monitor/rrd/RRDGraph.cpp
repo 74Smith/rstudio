@@ -21,12 +21,27 @@
 #include <core/system/ShellUtils.hpp>
 #include <core/SafeConvert.hpp>
 
+#include <core/rapidxml/rapidxml.hpp>
+
 using namespace core;
 
 namespace monitor {
 namespace rrd {
 
 namespace {
+
+Error parseDumpXml(const std::string& data,
+                  std::string* pDataBuffer,
+                  rapidxml::xml_document<>* pDoc) {
+   // copy data into buffer
+   pDataBuffer->reserve(data.size() + 1);
+   std::copy(data.begin(),
+             data.end(),
+             std::back_inserter(*pDataBuffer));
+   pDataBuffer->push_back('\0'); // null terminator
+
+   return Success();
+}
 
 std::string rrdGraphOptionArg(const std::string& name,
                               const std::string& value)
@@ -98,13 +113,31 @@ std::string rrdGraphPrintArg(const RRDGraphPrint& print)
    return arg;
 }
 
+std::string rrdGraphXportArg(const RRDGraphXport& xport)
+{
+   boost::format areaFormat("XPORT:%1%");
+   std::string arg = boost::str(areaFormat % xport.value);
+
+   if (!xport.label.empty())
+   {
+      arg += boost::str(boost::format(":%s") % xport.label);
+   }
+   return arg;
+}
+
 } // anonymous namespace
 
-Error RRDGraph::renderGraph(const RRDGraphOptions& options,
-                            system::ProcessResult* pResult)
+Error RRDGraph::render(const RRDGraphOptions& options,
+                       system::ProcessResult* pResult)
 {
-   std::vector<std::string> args = prepareArguments(options);
+   std::vector<std::string> args = buildGraphArgs(options);
+   return runRRD(args, pResult);
+}
 
+Error RRDGraph::dump(const RRDDumpOptions& options,
+                     system::ProcessResult* pResult)
+{
+   std::vector<std::string> args = buildDumpArgs(options);
    return runRRD(args, pResult);
 }
 
@@ -123,8 +156,7 @@ Error RRDGraph::runRRD(const std::vector<std::string>& args,
                                    pResult);
 }
 
-std::vector<std::string> RRDGraph::prepareArguments(
-      const RRDGraphOptions& options)
+std::vector<std::string> RRDGraph::buildGraphArgs(const RRDGraphOptions& options)
 {
    std::vector<std::string> args;
    args.push_back("graph");
@@ -149,6 +181,10 @@ std::vector<std::string> RRDGraph::prepareArguments(
    args.push_back(end_arg);
 
    // optional args
+   if (options.step > 0)
+   {
+      args.push_back(rrdGraphOptionArg("step", options.step));
+   }
 
    if (!options.title.empty())
    {
@@ -199,6 +235,44 @@ std::vector<std::string> RRDGraph::prepareArguments(
    BOOST_FOREACH(RRDGraphPrint print, options.prints)
    {
       args.push_back(rrdGraphPrintArg(print));
+   }
+
+   return args;
+}
+
+std::vector<std::string> RRDGraph::buildDumpArgs(const RRDDumpOptions& options)
+{
+   std::vector<std::string> args;
+   args.push_back("xport");
+
+   // required args
+   std::string start_arg = rrdGraphOptionArg("start", options.start);
+   args.push_back(start_arg);
+
+   std::string end_arg = rrdGraphOptionArg("end", options.end);
+   args.push_back(end_arg);
+
+   std::string maxrows_arg = rrdGraphOptionArg("maxrows", options.maxrows);
+   args.push_back(maxrows_arg);
+
+   if (options.step > 0)
+   {
+      args.push_back(rrdGraphOptionArg("step", options.step));
+   }
+
+   if (options.json)
+   {
+      args.push_back(rrdGraphOptionArg("json", options.json));
+   }
+
+   BOOST_FOREACH(RRDGraphData data, options.data)
+   {
+      args.push_back(rrdGraphDataArg(data));
+   }
+
+   BOOST_FOREACH(RRDGraphXport xport, options.xports)
+   {
+      args.push_back(rrdGraphXportArg(xport));
    }
 
    return args;
