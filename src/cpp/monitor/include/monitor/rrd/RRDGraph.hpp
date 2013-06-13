@@ -30,16 +30,30 @@ namespace rrd{
 
 struct RRDGraphData
 {
+
+   RRDGraphData(const std::string& type, const std::string& value,
+                const std::string& rrd, const std::string& dataseries,
+                const std::string& func)
+      : type(type), value(value), rrd(rrd), dataseries(dataseries), func(func)
+   {
+   }
+
    std::string type;
    std::string value;
    std::string rrd;
-   std::string func;
    std::string dataseries;
+   std::string func;
 
 };
 
 struct RRDGraphArea
 {
+
+   RRDGraphArea(const std::string& value, const std::string& color,
+                const std::string& label)
+      : value(value), color(color), label(label), stack(false)
+   {
+   }
 
    std::string value;
    std::string color;
@@ -62,21 +76,21 @@ struct RRDGraphLine
 struct RRDGraphOptions
 {
 
-   RRDGraphOptions (const std::string& title)
-      : title(title), start("-1day"), end("now"), step(-1), height(800),
-        width(250), upperLimit(""), lowerLimit(""), verticalLabel("")
+   RRDGraphOptions ()
    {
    }
 
    std::string title;
+   std::string label;
    std::string start;
    std::string end;
-   int step;
    int height;
    int width;
+   int step;
    std::string upperLimit;
    std::string lowerLimit;
-   std::string verticalLabel;
+   bool rigid;
+   bool slope;
 
    std::vector<RRDGraphData> data;
    std::vector<RRDGraphArea> areas;
@@ -86,9 +100,9 @@ struct RRDGraphOptions
 class RRDGraph : boost::noncopyable {
 
 public:
-   RRDGraph(const std::string rrdToolBinary,
-            const std::string rrdWorkingDir)
-      : rrdToolBinary_(rrdToolBinary), rrdWorkingDir_(rrdWorkingDir)
+   RRDGraph(const std::string& rrdtoolBinary,
+            const std::string& rrdPath)
+      : rrdtoolBinary_(rrdtoolBinary), rrdPath_(rrdPath)
    {
    }
 
@@ -102,8 +116,8 @@ private:
 
    Error runRRD(std::vector<std::string> args, system::ProcessResult* result);
 
-   std::string rrdToolBinary_;
-   std::string rrdWorkingDir_;
+   std::string rrdtoolBinary_;
+   std::string rrdPath_;
 
 };
 

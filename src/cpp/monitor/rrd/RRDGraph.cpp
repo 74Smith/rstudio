@@ -18,6 +18,7 @@
 #include <boost/format.hpp>
 #include <boost/foreach.hpp>
 
+#include <core/system/ShellUtils.hpp>
 #include <core/SafeConvert.hpp>
 
 using namespace core;
@@ -27,16 +28,35 @@ namespace rrd {
 
 namespace {
 
-std::string rrdGraphOptionArg(const std::string& name, const std::string& value)
+std::string rrdGraphOptionArg(const std::string& name,
+                              const std::string& value)
 {
-   boost::format argFormat("--%1% %2%");
-   std::string arg = boost::str(argFormat % name
-                                          % value);
+   boost::format fmt("--%s=%s");
+   std::string arg = boost::str(fmt % name % value);
+   return arg;
+}
+
+std::string rrdGraphOptionArg(const std::string& name, int value)
+{
+   std::string arg;
+   boost::format fmt("--%s=%s");
+   arg = boost::str(fmt % name % value);
+   return arg;
+}
+
+std::string rrdGraphOptionArg(const std::string& name, bool value)
+{
+   std::string arg;
+   if (value)
+   {
+      boost::format fmt("--%s");
+      arg = boost::str(fmt % name);
+   }
    return arg;
 }
 
 std::string rrdGraphDataArg(const RRDGraphData& data) {
-   boost::format dataFormat("%1%:%2%=%3%:%4%:%5%");
+   boost::format dataFormat("%1%:%2%=%3%.rrd:%4%:%5%");
    std::string arg = boost::str(dataFormat % data.type
                                            % data.value
                                            % data.rrd
@@ -46,7 +66,7 @@ std::string rrdGraphDataArg(const RRDGraphData& data) {
 }
 
 std::string rrdGraphLineArg(const RRDGraphLine& line) {
-   boost::format lineFormat("LINE%1%:%2%%3%:\"%4%\"");
+   boost::format lineFormat("LINE%1%:%2%%3%:%4%");
    std::string arg = boost::str(lineFormat % line.width
                                            % line.value
                                            % line.color
@@ -58,7 +78,7 @@ std::string rrdGraphLineArg(const RRDGraphLine& line) {
 }
 
 std::string rrdGraphAreaArg(const RRDGraphArea& area) {
-   boost::format areaFormat("AREA:%1%%2%:\"%3%\"");
+   boost::format areaFormat("AREA:%1%%2%:%3%");
    std::string arg = boost::str(areaFormat % area.value
                                            % area.color
                                            % area.label);
@@ -83,15 +103,18 @@ Error RRDGraph::renderGraph(const RRDGraphOptions& options,
 Error RRDGraph::runRRD(std::vector<std::string> args,
                        system::ProcessResult* result)
 {
-
    // options for rrdtool call
    system::ProcessOptions options;
-   options.workingDir = FilePath(rrdWorkingDir_);
+   options.workingDir = FilePath(rrdPath_);
 
+   BOOST_FOREACH(std::string arg, args) {
+      std::cerr << arg << " ";
+   }
+   std::cerr << std::endl;
 
    // run rrd and capture output
-   Error error = core::system::runProgram(rrdToolBinary_,
-                                          args, "", options, result);
+   Error error = core::system::runProgram(rrdtoolBinary_, args,
+                                          "", options, result);
 
    return error;
 }
@@ -100,14 +123,21 @@ std::vector<std::string> RRDGraph::prepareArguments(
       const RRDGraphOptions& options)
 {
    std::vector<std::string> args;
+   args.push_back("graph");
 
-   std::string width_arg = rrdGraphOptionArg("width",
-                                 safe_convert::numberToString(options.width));
+   // output to stdout
+   args.push_back("-");
+
+   // output image as PNG
+   args.push_back(rrdGraphOptionArg("imgformat", std::string("PNG")));
+
+   // required args
+   std::string width_arg = rrdGraphOptionArg("width", options.width);
+
    args.push_back(width_arg);
 
-   std::string height_arg = rrdGraphOptionArg("height",
-                                 safe_convert::numberToString(options.height));
-   args.push_back(width_arg);
+   std::string height_arg = rrdGraphOptionArg("height", options.height);
+   args.push_back(height_arg);
 
    std::string title_arg = rrdGraphOptionArg("title", options.title);
    args.push_back(title_arg);
@@ -117,6 +147,28 @@ std::vector<std::string> RRDGraph::prepareArguments(
 
    std::string end_arg = rrdGraphOptionArg("end", options.end);
    args.push_back(end_arg);
+
+   // optional args
+   if (!options.lowerLimit.empty()) {
+      args.push_back(rrdGraphOptionArg("lower-limit", options.lowerLimit));
+   }
+
+   if (!options.upperLimit.empty()) {
+      args.push_back(rrdGraphOptionArg("upper-limit", options.upperLimit));
+   }
+
+   if (options.slope) {
+      args.push_back(rrdGraphOptionArg("slope-mode", options.slope));
+   }
+
+   if (options.rigid) {
+      args.push_back(rrdGraphOptionArg("rigid", options.rigid));
+   }
+
+   if (!options.label.empty()) {
+      args.push_back(rrdGraphOptionArg("vertical-label",
+                                       options.label));
+   }
 
    BOOST_FOREACH(RRDGraphData data, options.data) {
       args.push_back(rrdGraphDataArg(data));

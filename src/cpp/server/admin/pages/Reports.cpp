@@ -15,10 +15,13 @@
 
 #include "Reports.hpp"
 
+#include <boost/foreach.hpp>
+#include <boost/algorithm/string.hpp>
+
 #include <iostream>
 
 #include <core/Error.hpp>
-
+#include <core/SafeConvert.hpp>
 #include <core/system/Process.hpp>
 
 #include <core/http/Request.hpp>
@@ -39,29 +42,139 @@ namespace reports {
 
 namespace {
 
+enum errc_t {
+   InvalidDataFormat = 1,
+   InvalidAreaFormat = 2
+};
+
 Error renderOverviewPage(std::ostream& ostr)
 {
    std::map<std::string,std::string> vars;
    return utils::renderTemplate("pages/reports/overview.html", vars, ostr);
 }
 
+Error parseRrdGraphDataQueryArg(const std::string& value,
+                                rrd::RRDGraphOptions* graph)
+{
+   // FORMAT: DEF,user,system.cpu,user,AVERAGE
+
+   std::vector<std::string> parts;
+   boost::split(parts, value, boost::is_any_of(","));
+
+   // ensure number of parts is enough for RRDGraphData
+   if (parts.size() < 5) {
+      return Error();
+   }
+
+   // Create RRDGraphData
+   rrd::RRDGraphData data(parts[0], parts[1], parts[2], parts[3], parts[4]);
+   graph->data.push_back(data);
+
+   return Success();
+}
+
+Error parseRrdGraphAreaQueryArg(const std::string& value,
+                                rrd::RRDGraphOptions* graph)
+{
+   // FORMAT: idle,#4ECDC4,"Idle",STACK
+
+   std::vector<std::string> parts;
+   boost::split(parts, value, boost::is_any_of(","));
+
+   // ensure number of parts is enough for RRDGraphArea
+   if (parts.size() < 3) {
+      return Error();
+   }
+
+   // create RRDGraphArea
+   rrd::RRDGraphArea area(parts[0], parts[1], parts[2]);
+
+   // parse additional area arguments
+   if (parts.size() > 3) {
+      for (int p = 3; p < parts.size(); p++) {
+         std::string part = parts[p];
+         if (part == std::string("STACK")) {
+            area.stack = true;
+         }
+         else
+         {
+            return Error();
+         }
+      }
+   }
+
+   graph->areas.push_back(area);
+
+   return Success();
+}
+
+Error parseRrdGraphQueryArgs(const http::Request& request,
+                             rrd::RRDGraphOptions* graph)
+{
+
+   graph->title = request.queryParamValue("title", std::string());
+   graph->height = request.queryParamValue("height", 250);
+   graph->width = request.queryParamValue("width", 800);
+   graph->start = request.queryParamValue("start", std::string("-1days"));
+   graph->end = request.queryParamValue("end", std::string("now"));
+   graph->upperLimit = request.queryParamValue("upperlimit", std::string());
+   graph->lowerLimit = request.queryParamValue("lowerlimit", std::string());
+   graph->slope = request.queryParamValue("slope", false);
+   graph->rigid = request.queryParamValue("rigid", false);
+   graph->label = request.queryParamValue("label", std::string());
+
+   BOOST_FOREACH(http::Field f, request.queryParams()) {
+         std::string name = f.first;
+         std::string value = f.second;
+
+         if(name == std::string("data[]"))
+         {
+            Error error = parseRrdGraphDataQueryArg(value, graph);
+            if (error)
+            {
+               LOG_ERROR(error);
+               return error;
+            }
+         }
+         else if (name == std::string("area[]"))
+         {
+            Error error = parseRrdGraphAreaQueryArg(value, graph);
+            if (error)
+            {
+               LOG_ERROR(error);
+               return error;
+            }
+         }
+   }
+
+   return Success();
+}
+
 void handleRrdGraphRequest(const http::Request& request,
                            http::Response* pResponse)
 {
-   // build arguments to rrd call
-   std::vector<std::string> args; 
 
-   // options for rrd call
-   core::system::ProcessOptions options;
-   options.workingDir = FilePath(admin::options().rrdPath());
+   // Parse query args for RRDGraphOptions
+   rrd::RRDGraphOptions graph;
+   Error error = parseRrdGraphQueryArgs(request, &graph);
+   if (error)
+   {
+      LOG_ERROR(error);
+      pResponse->setError(http::status::BadRequest, error.summary());
+      return;
+   }
 
+   // create RRDGraph
+   rrd::RRDGraph rrdGraph(admin::options().rrdRrdtoolBinary(),
+                          admin::options().rrdPath());
 
    // run rrd and capture output
    core::system::ProcessResult result;
-   Error error = core::system::runProgram(admin::options().rrdRrdtoolBinary(),
-                                          args, "", options, &result);
+   error = rrdGraph.renderGraph(graph, &result);
+
    if (error)
    {
+      LOG_ERROR(error);
       pResponse->setError(error);
    }
    else if (result.exitStatus != EXIT_SUCCESS)

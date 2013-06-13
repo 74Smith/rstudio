@@ -1,5 +1,53 @@
-<form class="form-inline">
+<script>
+// when the DOM is ready
+$(function () {
+  var options = {'title': "Test", 
+  				 'width': 600, 
+  				 'height': 200};
+  				
+  var data = [["DEF", "user", "system.cpu", "user", "AVERAGE"],
+  			  ["DEF", "nice", "system.cpu", "nice", "AVERAGE"],
+  			  ["DEF", "system", "system.cpu", "system", "AVERAGE"],
+  			  ["DEF", "idle", "system.cpu", "idle", "AVERAGE"]];
+  			  
+  var lines = [];
+  			  
+  var areas = [["nice", "#C44D58", "Nice", "STACK"],
+  			   ["system", "#FF6B6B", "System", "STACK"],
+  			   ["user", "#C7F464", "User", "STACK"],
+  			   ["idle", "#4ECDC4", "Idle", "STACK"]];
+  
+  var graphUrl = buildRRDGraphUrl(options, data, [], areas);
+  
+  //var graphUrl = "http://localhost:8787/admin/rrd_graph?title=System%20CPU%20Usage&upperlimit=100&rigid=1&slope=1&label=Percent&data=DEF,user,system.cpu,user,AVERAGE&data=DEF,nice,system.cpu,nice,AVERAGE&data=DEF,system,system.cpu,system,AVERAGE&data=DEF,idle,system.cpu,idle,AVERAGE&area=nice,%23C44D58,Nice,STACK&area=system,%23FF6B6B,System,STACK&area=user,%23C7F464,User,STACK&area=idle,%234ECDC4,Idle,STACK";
+  var img = new Image();
+  
+  // wrap our new image in jQuery, then:
+  $(img)
+    // once the image has loaded, execute this code
+    .load(function () {
+      // set the image hidden by default    
+      $(this).hide();
+    
+      // with the holding div #loader, apply:
+      $('#myimage')
+        // remove the loading class (so no background spinner), 
+        .removeClass('loading')
+        // then insert our image
+        .append(this);
+    
+      // fade our image in to create a nice effect
+      $(this).fadeIn();
+    })
+    
+    // if there was an error loading the image, react accordingly
+    .error(function () {
+      // notify the user that the image could not be loaded
+    })
+    
+    // *finally*, set the src attribute of the new image to our image
+    .attr('src', graphUrl);
+});
+</script>
 
-
-</form>
-
+<div id="myimage" class="loading"></div>
