@@ -39,7 +39,7 @@ std::string rrdGraphOptionArg(const std::string& name,
 std::string rrdGraphOptionArg(const std::string& name, int value)
 {
    std::string arg;
-   boost::format fmt("--%s=%s");
+   boost::format fmt("--%s=%d");
    arg = boost::str(fmt % name % value);
    return arg;
 }
@@ -55,7 +55,8 @@ std::string rrdGraphOptionArg(const std::string& name, bool value)
    return arg;
 }
 
-std::string rrdGraphDataArg(const RRDGraphData& data) {
+std::string rrdGraphDataArg(const RRDGraphData& data)
+{
    boost::format dataFormat("%1%:%2%=%3%.rrd:%4%:%5%");
    std::string arg = boost::str(dataFormat % data.type
                                            % data.value
@@ -65,7 +66,8 @@ std::string rrdGraphDataArg(const RRDGraphData& data) {
    return arg;
 }
 
-std::string rrdGraphLineArg(const RRDGraphLine& line) {
+std::string rrdGraphLineArg(const RRDGraphLine& line)
+{
    boost::format lineFormat("LINE%1%:%2%%3%:%4%");
    std::string arg = boost::str(lineFormat % line.width
                                            % line.value
@@ -77,7 +79,8 @@ std::string rrdGraphLineArg(const RRDGraphLine& line) {
    return arg;
 }
 
-std::string rrdGraphAreaArg(const RRDGraphArea& area) {
+std::string rrdGraphAreaArg(const RRDGraphArea& area)
+{
    boost::format areaFormat("AREA:%1%%2%:%3%");
    std::string arg = boost::str(areaFormat % area.value
                                            % area.color
@@ -133,14 +136,10 @@ std::vector<std::string> RRDGraph::prepareArguments(
 
    // required args
    std::string width_arg = rrdGraphOptionArg("width", options.width);
-
    args.push_back(width_arg);
 
    std::string height_arg = rrdGraphOptionArg("height", options.height);
    args.push_back(height_arg);
-
-   std::string title_arg = rrdGraphOptionArg("title", options.title);
-   args.push_back(title_arg);
 
    std::string start_arg = rrdGraphOptionArg("start", options.start);
    args.push_back(start_arg);
@@ -149,36 +148,50 @@ std::vector<std::string> RRDGraph::prepareArguments(
    args.push_back(end_arg);
 
    // optional args
-   if (!options.lowerLimit.empty()) {
+
+   if (!options.title.empty())
+   {
+      args.push_back(rrdGraphOptionArg("title", options.title));
+   }
+
+   if (!options.lowerLimit.empty())
+   {
       args.push_back(rrdGraphOptionArg("lower-limit", options.lowerLimit));
    }
 
-   if (!options.upperLimit.empty()) {
+   if (!options.upperLimit.empty())
+   {
       args.push_back(rrdGraphOptionArg("upper-limit", options.upperLimit));
    }
 
-   if (options.slope) {
+   if (options.slope)
+   {
       args.push_back(rrdGraphOptionArg("slope-mode", options.slope));
    }
 
-   if (options.rigid) {
+   if (options.rigid)
+   {
       args.push_back(rrdGraphOptionArg("rigid", options.rigid));
    }
 
-   if (!options.label.empty()) {
+   if (!options.label.empty())
+   {
       args.push_back(rrdGraphOptionArg("vertical-label",
                                        options.label));
    }
 
-   BOOST_FOREACH(RRDGraphData data, options.data) {
+   BOOST_FOREACH(RRDGraphData data, options.data)
+   {
       args.push_back(rrdGraphDataArg(data));
    }
 
-   BOOST_FOREACH(RRDGraphLine line, options.lines) {
+   BOOST_FOREACH(RRDGraphLine line, options.lines)
+   {
       args.push_back(rrdGraphLineArg(line));
    }
 
-   BOOST_FOREACH(RRDGraphArea area, options.areas) {
+   BOOST_FOREACH(RRDGraphArea area, options.areas)
+   {
       args.push_back(rrdGraphAreaArg(area));
    }
 

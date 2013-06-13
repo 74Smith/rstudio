@@ -26,7 +26,7 @@
 using namespace core;
 
 namespace monitor {
-namespace rrd{
+namespace rrd {
 
 struct RRDGraphData
 {
@@ -64,6 +64,11 @@ struct RRDGraphArea
 
 struct RRDGraphLine
 {
+   RRDGraphLine(int width, const std::string& value, const std::string& color,
+                const std::string& label)
+      : width(width), value(value), color(color), label(label), stack(false)
+   {
+   }
 
    int width;
    std::string value;
@@ -75,11 +80,6 @@ struct RRDGraphLine
 
 struct RRDGraphOptions
 {
-
-   RRDGraphOptions ()
-   {
-   }
-
    std::string title;
    std::string label;
    std::string start;
@@ -97,7 +97,8 @@ struct RRDGraphOptions
    std::vector<RRDGraphLine> lines;
 };
 
-class RRDGraph : boost::noncopyable {
+class RRDGraph : boost::noncopyable
+{
 
 public:
    RRDGraph(const std::string& rrdtoolBinary,
@@ -111,7 +112,6 @@ public:
 
 
 private:
-
    std::vector<std::string> prepareArguments(const RRDGraphOptions& options);
 
    Error runRRD(std::vector<std::string> args, system::ProcessResult* result);

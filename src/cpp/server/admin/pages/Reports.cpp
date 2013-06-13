@@ -54,7 +54,7 @@ Error renderOverviewPage(std::ostream& ostr)
 }
 
 Error parseRrdGraphDataQueryArg(const std::string& value,
-                                rrd::RRDGraphOptions* graph)
+                                rrd::RRDGraphOptions* graphOptions)
 {
    // FORMAT: DEF,user,system.cpu,user,AVERAGE
 
@@ -68,13 +68,13 @@ Error parseRrdGraphDataQueryArg(const std::string& value,
 
    // Create RRDGraphData
    rrd::RRDGraphData data(parts[0], parts[1], parts[2], parts[3], parts[4]);
-   graph->data.push_back(data);
+   graphOptions->data.push_back(data);
 
    return Success();
 }
 
 Error parseRrdGraphAreaQueryArg(const std::string& value,
-                                rrd::RRDGraphOptions* graph)
+                                rrd::RRDGraphOptions* graphOptions)
 {
    // FORMAT: idle,#4ECDC4,"Idle",STACK
 
@@ -103,7 +103,44 @@ Error parseRrdGraphAreaQueryArg(const std::string& value,
       }
    }
 
-   graph->areas.push_back(area);
+   graphOptions->areas.push_back(area);
+
+   return Success();
+}
+
+Error parseRrdGraphLineQueryArg(const std::string& value,
+                                rrd::RRDGraphOptions* graphOptions)
+{
+   // FORMAT: 1,idle,#4ECDC4,"Idle",STACK
+
+   std::vector<std::string> parts;
+   boost::split(parts, value, boost::is_any_of(","));
+
+   // ensure number of parts is enough for RRDGraphLine
+   if (parts.size() < 4) {
+      return Error();
+   }
+
+   int lineWidth = safe_convert::stringTo(parts[0], 1);
+
+   // create RRDGraphLine
+   rrd::RRDGraphLine line(lineWidth, parts[1], parts[2], parts[3]);
+
+   // parse additional area arguments
+   if (parts.size() > 4) {
+      for (int p = 4; p < parts.size(); p++) {
+         std::string part = parts[p];
+         if (part == std::string("STACK")) {
+            line.stack = true;
+         }
+         else
+         {
+            return Error();
+         }
+      }
+   }
+
+   graphOptions->lines.push_back(line);
 
    return Success();
 }
@@ -145,6 +182,15 @@ Error parseRrdGraphQueryArgs(const http::Request& request,
                return error;
             }
          }
+         else if (name == std::string("line[]"))
+         {
+            Error error = parseRrdGraphLineQueryArg(value, graph);
+            if (error)
+            {
+               LOG_ERROR(error);
+               return error;
+            }
+         }
    }
 
    return Success();
@@ -155,8 +201,8 @@ void handleRrdGraphRequest(const http::Request& request,
 {
 
    // Parse query args for RRDGraphOptions
-   rrd::RRDGraphOptions graph;
-   Error error = parseRrdGraphQueryArgs(request, &graph);
+   rrd::RRDGraphOptions graphOptions;
+   Error error = parseRrdGraphQueryArgs(request, &graphOptions);
    if (error)
    {
       LOG_ERROR(error);
@@ -170,7 +216,7 @@ void handleRrdGraphRequest(const http::Request& request,
 
    // run rrd and capture output
    core::system::ProcessResult result;
-   error = rrdGraph.renderGraph(graph, &result);
+   error = rrdGraph.renderGraph(graphOptions, &result);
 
    if (error)
    {
