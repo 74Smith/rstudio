@@ -54,7 +54,7 @@ Error renderOverviewPage(std::ostream& ostr)
 }
 
 Error parseRrdGraphDataQueryArg(const std::string& value,
-                                rrd::RRDGraphOptions* graphOptions)
+                                rrd::RRDGraphOptions* pGraphOptions)
 {
    // FORMAT: DEF,user,system.cpu,user,AVERAGE
 
@@ -68,13 +68,13 @@ Error parseRrdGraphDataQueryArg(const std::string& value,
 
    // Create RRDGraphData
    rrd::RRDGraphData data(parts[0], parts[1], parts[2], parts[3], parts[4]);
-   graphOptions->data.push_back(data);
+   pGraphOptions->data.push_back(data);
 
    return Success();
 }
 
 Error parseRrdGraphAreaQueryArg(const std::string& value,
-                                rrd::RRDGraphOptions* graphOptions)
+                                rrd::RRDGraphOptions* pGraphOptions)
 {
    // FORMAT: idle,#4ECDC4,"Idle",STACK
 
@@ -91,7 +91,7 @@ Error parseRrdGraphAreaQueryArg(const std::string& value,
 
    // parse additional area arguments
    if (parts.size() > 3) {
-      for (int p = 3; p < parts.size(); p++) {
+      for (unsigned int p = 3; p < parts.size(); p++) {
          std::string part = parts[p];
          if (part == std::string("STACK")) {
             area.stack = true;
@@ -103,13 +103,13 @@ Error parseRrdGraphAreaQueryArg(const std::string& value,
       }
    }
 
-   graphOptions->areas.push_back(area);
+   pGraphOptions->areas.push_back(area);
 
    return Success();
 }
 
 Error parseRrdGraphLineQueryArg(const std::string& value,
-                                rrd::RRDGraphOptions* graphOptions)
+                                rrd::RRDGraphOptions* pGraphOptions)
 {
    // FORMAT: 1,idle,#4ECDC4,"Idle",STACK
 
@@ -128,7 +128,7 @@ Error parseRrdGraphLineQueryArg(const std::string& value,
 
    // parse additional area arguments
    if (parts.size() > 4) {
-      for (int p = 4; p < parts.size(); p++) {
+      for (unsigned int p = 4; p < parts.size(); p++) {
          std::string part = parts[p];
          if (part == std::string("STACK")) {
             line.stack = true;
@@ -140,25 +140,28 @@ Error parseRrdGraphLineQueryArg(const std::string& value,
       }
    }
 
-   graphOptions->lines.push_back(line);
+   pGraphOptions->lines.push_back(line);
 
    return Success();
 }
 
 Error parseRrdGraphQueryArgs(const http::Request& request,
-                             rrd::RRDGraphOptions* graph)
+                             rrd::RRDGraphOptions* pGraphOptions)
 {
 
-   graph->title = request.queryParamValue("title", std::string());
-   graph->height = request.queryParamValue("height", 250);
-   graph->width = request.queryParamValue("width", 800);
-   graph->start = request.queryParamValue("start", std::string("-1days"));
-   graph->end = request.queryParamValue("end", std::string("now"));
-   graph->upperLimit = request.queryParamValue("upperlimit", std::string());
-   graph->lowerLimit = request.queryParamValue("lowerlimit", std::string());
-   graph->slope = request.queryParamValue("slope", false);
-   graph->rigid = request.queryParamValue("rigid", false);
-   graph->label = request.queryParamValue("label", std::string());
+   pGraphOptions->title = request.queryParamValue("title", std::string());
+   pGraphOptions->height = request.queryParamValue("height", 250);
+   pGraphOptions->width = request.queryParamValue("width", 800);
+   pGraphOptions->start = request.queryParamValue("start",
+                                                  std::string("-1days"));
+   pGraphOptions->end = request.queryParamValue("end", std::string("now"));
+   pGraphOptions->upperLimit = request.queryParamValue("upperlimit",
+                                                       std::string());
+   pGraphOptions->lowerLimit = request.queryParamValue("lowerlimit",
+                                                       std::string());
+   pGraphOptions->slope = request.queryParamValue("slope", false);
+   pGraphOptions->rigid = request.queryParamValue("rigid", false);
+   pGraphOptions->label = request.queryParamValue("label", std::string());
 
    BOOST_FOREACH(http::Field f, request.queryParams()) {
          std::string name = f.first;
@@ -166,7 +169,7 @@ Error parseRrdGraphQueryArgs(const http::Request& request,
 
          if(name == std::string("data[]"))
          {
-            Error error = parseRrdGraphDataQueryArg(value, graph);
+            Error error = parseRrdGraphDataQueryArg(value, pGraphOptions);
             if (error)
             {
                LOG_ERROR(error);
@@ -175,7 +178,7 @@ Error parseRrdGraphQueryArgs(const http::Request& request,
          }
          else if (name == std::string("area[]"))
          {
-            Error error = parseRrdGraphAreaQueryArg(value, graph);
+            Error error = parseRrdGraphAreaQueryArg(value, pGraphOptions);
             if (error)
             {
                LOG_ERROR(error);
@@ -184,7 +187,7 @@ Error parseRrdGraphQueryArgs(const http::Request& request,
          }
          else if (name == std::string("line[]"))
          {
-            Error error = parseRrdGraphLineQueryArg(value, graph);
+            Error error = parseRrdGraphLineQueryArg(value, pGraphOptions);
             if (error)
             {
                LOG_ERROR(error);
@@ -235,12 +238,19 @@ void handleRrdGraphRequest(const http::Request& request,
    }
 }
 
+void handleRrdStatsRequest(const http::Request& request,
+                            http::Response* pResponse)
+{
+
+}
+
 } // anonymous namespace
 
 Error initialize()
 {
    // REST endpoints
-   admin::addBlockingHandler("rrd_graph", handleRrdGraphRequest);
+   admin::addBlockingHandler("rrd/graph", handleRrdGraphRequest);
+   admin::addBlockingHandler("rrd/stats", handleRrdStatsRequest);
 
    // page handlers for reports
    admin::addPageHandler("reports-overview", renderOverviewPage);

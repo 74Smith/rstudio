@@ -91,20 +91,28 @@ std::string rrdGraphAreaArg(const RRDGraphArea& area)
    return arg;
 }
 
+std::string rrdGraphPrintArg(const RRDGraphPrint& print)
+{
+   boost::format areaFormat("PRINT:%1%:%2%");
+   std::string arg = boost::str(areaFormat % print.value
+                                           % print.format);
+   return arg;
+}
+
 } // anonymous namespace
 
 Error RRDGraph::renderGraph(const RRDGraphOptions& options,
-                            system::ProcessResult* result)
+                            system::ProcessResult* pResult)
 {
    std::vector<std::string> args = prepareArguments(options);
 
-   Error error = runRRD(args, result);
+   Error error = runRRD(args, pResult);
 
    return error;
 }
 
 Error RRDGraph::runRRD(std::vector<std::string> args,
-                       system::ProcessResult* result)
+                       system::ProcessResult* pResult)
 {
    // options for rrdtool call
    system::ProcessOptions options;
@@ -117,7 +125,7 @@ Error RRDGraph::runRRD(std::vector<std::string> args,
 
    // run rrd and capture output
    Error error = core::system::runProgram(rrdtoolBinary_, args,
-                                          "", options, result);
+                                          "", options, pResult);
 
    return error;
 }
@@ -193,6 +201,10 @@ std::vector<std::string> RRDGraph::prepareArguments(
    BOOST_FOREACH(RRDGraphArea area, options.areas)
    {
       args.push_back(rrdGraphAreaArg(area));
+   }
+
+   BOOST_FOREACH(RRDGraphPrint print, options.prints) {
+      args.push_back(rrdGraphPrintArg(print));
    }
 
    return args;

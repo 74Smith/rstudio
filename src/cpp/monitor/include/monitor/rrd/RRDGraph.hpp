@@ -78,6 +78,18 @@ struct RRDGraphLine
 
 };
 
+struct RRDGraphPrint
+{
+   RRDGraphPrint(const std::string& value, const std::string& format)
+      : value(value), format(format)
+   {
+   }
+
+   std::string value;
+   std::string format;
+
+};
+
 struct RRDGraphOptions
 {
    std::string title;
@@ -95,6 +107,8 @@ struct RRDGraphOptions
    std::vector<RRDGraphData> data;
    std::vector<RRDGraphArea> areas;
    std::vector<RRDGraphLine> lines;
+   std::vector<RRDGraphPrint> prints;
+
 };
 
 class RRDGraph : boost::noncopyable
