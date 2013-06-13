@@ -37,8 +37,9 @@
 
 #include "AdminConstants.hpp"
 
-#include "pages/DashboardPage.hpp"
+#include "pages/HomePage.hpp"
 #include "pages/LogsPage.hpp"
+#include "pages/UsersPage.hpp"
 #include "pages/Reports.hpp"
 
 #define kAdmin    "/admin"
@@ -52,13 +53,12 @@ namespace {
 boost::scoped_ptr<core::http::LocalStreamAsyncServer> s_pHttpServer;
 
 // dictionary of page handlers
-typedef boost::function<core::Error(std::ostream&)> PageHandlerFunction;
-std::map<std::string,PageHandlerFunction> s_pageHandlers;
+std::map<std::string,admin::PageHandlerFunction> s_pageHandlers;
 
 // render page
 std::string renderPage(const std::string& page)
 {
-   PageHandlerFunction handler = s_pageHandlers[page];
+   admin::PageHandlerFunction handler = s_pageHandlers[page];
    if (handler)
    {
        std::ostringstream ostr;
@@ -99,11 +99,12 @@ void defaultRequestHandler(const http::Request& request,
       std::map<std::string,std::string> vars;
       vars["username"] = request.headerValue(kAdminUsernameHeader);
       vars["host"] = request.host();
-      vars["dashboard_page"] = renderPage("dashboard");
+      vars["home_page"] = renderPage("home");
+      vars["users_page"] = renderPage("users");
       vars["logs_page"] = renderPage("logs");
-      vars["reports_overview_page"] = renderPage("reports-overview");
+      vars["stats_page"] = renderPage("reports-overview");
       std::ostringstream pageStream;
-      admin::utils::renderTemplate("page.html", vars, pageStream);
+      admin::utils::renderTemplate("index.html", vars, pageStream);
       pResponse->setCacheableBody(pageStream.str(), request);
    }
    else
@@ -179,8 +180,9 @@ int main(int argc, char * const argv[])
       // register pages
       ExecBlock pageBlock;
       pageBlock.addFunctions()
-         (admin::pages::dashboard::initialize)
+         (admin::pages::home::initialize)
          (admin::pages::logs::initialize)
+         (admin::pages::users::initialize)
          (admin::pages::reports::initialize)
       ;
       error = pageBlock.execute();

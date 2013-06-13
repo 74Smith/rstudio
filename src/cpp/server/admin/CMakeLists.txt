@@ -24,7 +24,8 @@ set(ADMIN_SOURCE_FILES
    AdminMain.cpp
    AdminOptions.cpp
    AdminUtils.cpp
-   pages/DashboardPage.cpp
+   pages/HomePage.cpp
+   pages/UsersPage.cpp
    pages/LogsPage.cpp
    pages/Reports.cpp
 )

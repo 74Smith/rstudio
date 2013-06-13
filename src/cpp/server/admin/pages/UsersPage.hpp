@@ -1,5 +1,5 @@
 /*
- * DashboardPage.hpp
+ * UsersPage.hpp
  *
  * Copyright (C) 2009-12 by RStudio, Inc.
  *
@@ -13,8 +13,8 @@
  *
  */
 
-#ifndef ADMIN_PAGES_DASHBOARD_PAGE
-#define ADMIN_PAGES_DASHBOARD_PAGE
+#ifndef ADMIN_PAGES_USERS_PAGE
+#define ADMIN_PAGES_USERS_PAGE
 
 namespace core {
    class Error;
@@ -22,13 +22,13 @@ namespace core {
 
 namespace admin {
 namespace pages {
-namespace dashboard {
+namespace users {
 
 core::Error initialize();
 
-} // namespace dashboard
+} // namespace users
 } // namespace pages
 } // namespace admin
 
-#endif // ADMIN_PAGES_DASHBOARD_PAGE
+#endif // ADMIN_PAGES_USERS_PAGE
 
