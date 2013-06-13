@@ -14,8 +14,8 @@
    margin-bottom: 8px;
 }
 
-.icon-chevron-down,
-.icon-chevron-up {
+.icon-zoom-in,
+.icon-zoom-out {
    color: gray;
 }
 
@@ -36,11 +36,11 @@
 <script>
 $('.collapse').on('show', function(){
     var trElement = $(this).parent().parent();
-    trElement.find(".icon-chevron-down").removeClass("icon-chevron-down").addClass("icon-chevron-up");
+    trElement.find(".icon-zoom-in").removeClass("icon-zoom-in").addClass("icon-zoom-out");
     trElement.addClass("info");
 }).on('hide', function(){
     var trElement = $(this).parent().parent();
-    trElement.find(".icon-chevron-up").removeClass("icon-chevron-up").addClass("icon-chevron-down");
+    trElement.find(".icon-zoom-out").removeClass("icon-zoom-out").addClass("icon-zoom-in");
     trElement.removeClass("info");
 });
 </script>

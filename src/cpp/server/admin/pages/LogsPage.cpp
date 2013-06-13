@@ -205,7 +205,7 @@ std::string htmlForEntry(const LogEntry& logEntry)
          "<div id=\"%2%\" class=\"collapse\">%3%</div>"
       "</td>"
       "<td>"
-        "<i class=\"icon-chevron-down\" "
+        "<i class=\"icon-zoom-in\" "
            "data-toggle=\"collapse\" "
            "data-target=\"#%2%\"></i>"
       "</td>"
