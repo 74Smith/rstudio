@@ -134,14 +134,7 @@ Error Server::run()
                                               this, _1, _2));
 
    // run the server
-   error = httpServer_.run();
-   if (error)
-      return error;
-
-   // wait until stopped
-   httpServer_.waitUntilStopped();
-
-   return Success();
+   return httpServer_.runSingleThreaded();
 }
 
 void Server::logMetricsHandler(const core::http::Request& request,
