@@ -19,6 +19,13 @@
 <link href="bootstrap/css/bootstrap-responsive.min.css" rel="stylesheet">
 <script src="js/jquery.js"></script>
 
+
+<style>
+   #sidenav {
+      width: 191px;
+   }
+</style>
+
 </head>
 
 <body>
@@ -41,8 +48,9 @@
 <div class="row-fluid">
 
 <!-- Side navigation bar -->
-<div class="span3 well">
-<ul class = "nav nav-list">
+<div class="span3">
+<div id="sidenav" class="well">
+<ul class = "nav nav-list" >
    <li class="nav-header">Management</li>
     <li>
       <a target="_self" href="dashboard">Dashboard</a>
@@ -81,7 +89,7 @@
    </li>
 </ul>
 </div>
-
+</div>
 
 <!-- Panes -->
 <div class="span9">
@@ -100,8 +108,11 @@
 
 $(document).ready(function () {
    $('a[href="' + this.location.pathname.split('/').pop() + '"]').parent().addClass('active');
-});
 
+   $('#sidenav').affix({
+      offset: $('#nav').position()
+   });
+});
 </script>
 
 </body>
