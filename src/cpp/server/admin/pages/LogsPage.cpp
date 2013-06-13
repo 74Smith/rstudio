@@ -25,6 +25,7 @@
 #include <core/Error.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/system/System.hpp>
+#include <core/StringUtils.hpp>
 
 #include <admin/AdminRouter.hpp>
 #include <admin/AdminUtils.hpp>
@@ -98,14 +99,14 @@ Error parseLog(const FilePath& logFilePath, std::vector<LogEntry>* pEntries)
 
          // convert newlines back then trim
          using namespace boost::algorithm;
-         std::string message = match[1];
+         std::string message = string_utils::htmlEscape(match[1]);
          replace_all(message, "|||", "<br/>");
          trim(message);
 
          // entry to return
          LogEntry entry;
          entry.message = message;
-         entry.location = match[2];
+         entry.location = string_utils::htmlEscape(match[2]);
          pEntries->push_back(entry);
       }
    }
