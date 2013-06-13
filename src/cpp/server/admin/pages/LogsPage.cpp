@@ -22,6 +22,7 @@
 #include <boost/format.hpp>
 #include <boost/foreach.hpp>
 #include <boost/algorithm/string/split.hpp>
+#include <boost/algorithm/string/join.hpp>
 
 #include <core/Error.hpp>
 #include <core/FileSerializer.hpp>
@@ -143,16 +144,27 @@ std::string locationAsHtml(const std::string& location)
       return string_utils::htmlEscape(location);
 }
 
-Error parseLog(const FilePath& logFilePath, std::vector<LogEntry>* pEntries)
+Error readLog(const FilePath& logFilePath, std::vector<std::string>* pLines)
 {
    // read lines of log file
-   std::vector<std::string> lines;
-   Error error = core::readStringVectorFromFile(logFilePath, &lines);
+   Error error = core::readStringVectorFromFile(logFilePath, pLines);
    if (error)
       return error;
 
    // reverse to show most recent first
-   std::reverse(lines.begin(), lines.end());
+   std::reverse(pLines->begin(), pLines->end());
+
+   return Success();
+
+}
+
+Error parseLog(const FilePath& logFilePath, std::vector<LogEntry>* pEntries)
+{
+   // read lines of log file
+   std::vector<std::string> lines;
+   Error error = readLog(logFilePath, &lines);
+   if (error)
+      return error;
 
    // look for our log entries
    boost::regex re("(^.*?(?:rserver|rsession|rpostback)[^\\[]*\\[\\d+\\]"
@@ -244,8 +256,20 @@ Error renderLogs(std::ostream& ostr)
 void viewFullLogHandler(const http::Request& request,
                         http::Response* pResponse)
 {
-   pResponse->setCacheableFile(logFilePath(), request);
+   // read lines of log file
+   std::vector<std::string> lines;
+   Error error = readLog(logFilePath(), &lines);
+   if (error)
+   {
+      pResponse->setError(http::status::NotFound, error.summary());
+      return;
+   }
+
+   // rejoin them
+   std::string logFile = boost::algorithm::join(lines, "\n");
+
    pResponse->setContentType("text/plain");
+   pResponse->setCacheableBody(logFile, request);
 }
 
 } // anonymous namespace
