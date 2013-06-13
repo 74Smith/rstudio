@@ -105,9 +105,7 @@ Error RRDGraph::renderGraph(const RRDGraphOptions& options,
 {
    std::vector<std::string> args = prepareArguments(options);
 
-   Error error = runRRD(args, pResult);
-
-   return error;
+   return runRRD(args, pResult);
 }
 
 Error RRDGraph::runRRD(const std::vector<std::string>& args,
@@ -118,13 +116,11 @@ Error RRDGraph::runRRD(const std::vector<std::string>& args,
    options.workingDir = FilePath(rrdPath_);
 
    // run rrd and capture output
-   Error error = core::system::runProgram(rrdtoolBinary_,
-                                          args,
-                                          "",
-                                          options,
-                                          pResult);
-
-   return error;
+   return core::system::runProgram(rrdtoolBinary_,
+                                   args,
+                                   "",
+                                   options,
+                                   pResult);
 }
 
 std::vector<std::string> RRDGraph::prepareArguments(
@@ -200,7 +196,8 @@ std::vector<std::string> RRDGraph::prepareArguments(
       args.push_back(rrdGraphAreaArg(area));
    }
 
-   BOOST_FOREACH(RRDGraphPrint print, options.prints) {
+   BOOST_FOREACH(RRDGraphPrint print, options.prints)
+   {
       args.push_back(rrdGraphPrintArg(print));
    }
 

@@ -101,7 +101,7 @@ void defaultRequestHandler(const http::Request& request,
       vars["host"] = request.host();
       vars["dashboard_page"] = renderPage("dashboard");
       vars["logs_page"] = renderPage("logs");
-      vars["reports_overview_page"] = renderPage("reports_overview");
+      vars["reports_overview_page"] = renderPage("reports-overview");
       std::ostringstream pageStream;
       admin::utils::renderTemplate("page.html", vars, pageStream);
       pResponse->setCacheableBody(pageStream.str(), request);
