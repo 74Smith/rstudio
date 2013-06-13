@@ -24,6 +24,7 @@
 #define kServerNginxConfTemplatePathOption   "server-nginx-conf-template-path"
 #define kServerNginxConfPathOption           "server-nginx-conf-path"
 #define kServerNginxLdLibraryPathOption      "server-nginx-ld-library-path"
+#define kServerUpstreamVersionPathOption     "server-upstream-version-path"
 
 #define kAdminEnabled                        "admin-enabled"
 #define kAdminPath                           "admin-path"

@@ -3,12 +3,13 @@
 <head>
 
 <meta charset="utf-8">
-<title>RStudio Server - Adminstration</title>
+<title>RStudio Server - #host#</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <base target="_blank"/>
 
 <link href="bootstrap/css/bootstrap.min.css" rel="stylesheet">
 <link href="css/rrd.css" rel="stylesheet">
+<link rel="stylesheet" href="font-awesome/css/font-awesome.min.css">
 
 <style>
    body {
@@ -27,7 +28,11 @@
 <div class="navbar navbar-fixed-top">
 <div class="navbar-inner">
   <div class="container">
-   <a class="brand" href="#">RStudio Server - Administration</a>
+   <img class="pull-left" src="images/rstudio.png"/>
+   <a class="brand pull-left" href="dashboard">&nbsp;RStudio Server &mdash; Admin</a>
+   <span class="navbar-text pull-right">
+       #host# | #username# | <a href="../auth-sign-out">Sign out</a>
+   </span>
   </div>
 </div>
 </div>

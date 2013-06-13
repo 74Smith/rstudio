@@ -20,7 +20,10 @@
 #define kAdminRrdPath              "admin-rrd-path"
 #define kAdminRrdRrdToolBinary     "admin-rrd-rrdtool-binary"
 #define kAdminWwwPath              "admin-www-path"
+#define kAdminUpstreamVersion      "admin-upstream-version"
 #define kServerAdminSocketPath     "/tmp/rstudio-rserver/rserver-admin.socket"
+#define kAdminUsernameHeader       "X-RStudio-Admin-Username"
+
 
 #endif // SERVER_ADMIN_CONSTANTS_HPP
 

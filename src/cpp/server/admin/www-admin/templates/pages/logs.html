@@ -1,1 +1,46 @@
-logs
+
+<style>
+
+.table {
+   font-family: monospace;
+   font-size: 0.9em;
+}
+
+.collapse {
+   margin-left: 20px;
+}
+
+.header {
+   margin-bottom: 8px;
+}
+
+.icon-zoom-in,
+.icon-zoom-out {
+   color: gray;
+}
+
+</style>
+
+<div class="header">
+  <strong>#caption#</strong>
+  <a href="view-full-log" target="_rserver_log" class="pull-right">View full log</a>
+</div>
+
+<table class="table table-striped">
+
+#!log_entries#
+
+</table>
+
+
+<script>
+$('.collapse').on('show', function(){
+    var trElement = $(this).parent().parent();
+    trElement.find(".icon-zoom-in").removeClass("icon-zoom-in").addClass("icon-zoom-out");
+    trElement.addClass("info");
+}).on('hide', function(){
+    var trElement = $(this).parent().parent();
+    trElement.find(".icon-zoom-out").removeClass("icon-zoom-out").addClass("icon-zoom-in");
+    trElement.removeClass("info");
+});
+</script>

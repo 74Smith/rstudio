@@ -124,6 +124,10 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kServerNginxLdLibraryPathOption])
                                ->default_value(""),
        "ld library path for nginx executable")
+      (kServerUpstreamVersionPathOption,
+       value<std::string>(&overlayOptions_[kServerUpstreamVersionPathOption])
+                               ->default_value("UPSTREAM_VERSION"),
+       "path to upstream version file")
 
       (kAdminEnabled,
        value<std::string>(&overlayOptions_[kAdminEnabled])
@@ -249,7 +253,7 @@ bool Options::validateOverlayOptions(std::string* pErrMsg)
       }
    }
 
-   int spdyHeadersComp = getServerIntOption(kSpdyHeadersComp, -1);
+   int spdyHeadersComp = getServerIntOption(kSpdyHeadersComp, 0);
    if (spdyHeadersComp < 0 || spdyHeadersComp > 9)
    {
       *pErrMsg = "Invalid value for " + std::string(kSpdyHeadersComp) +
@@ -306,7 +310,8 @@ bool Options::validateOverlayOptions(std::string* pErrMsg)
    }
 
    // validate that integers were provided for monitor options
-   int graphitePort = getServerIntOption(kMonitorGraphitePort, -1);
+   int graphitePort = getServerIntOption(kMonitorGraphitePort,
+                                         kMonitorDefaultGraphitePort);
    if (graphitePort <= 0)
    {
       *pErrMsg = "Invalid value for " + std::string(kMonitorGraphitePort) +
@@ -322,6 +327,7 @@ void Options::resolveOverlayOptions()
    resolvePath(&overlayOptions_[kServerNginxPathOption]);
    resolvePath(&overlayOptions_[kServerNginxConfTemplatePathOption]);
    resolvePath(&overlayOptions_[kServerNginxConfPathOption]);
+   resolvePath(&overlayOptions_[kServerUpstreamVersionPathOption]);
    resolvePath(&overlayOptions_[kAdminPath]);
    resolvePath(&overlayOptions_[kAdminWwwPath]);
    resolvePath(&overlayOptions_[kLauncherPath]);
