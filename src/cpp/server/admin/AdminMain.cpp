@@ -38,9 +38,9 @@
 #include "AdminConstants.hpp"
 
 #include "pages/HomePage.hpp"
-#include "pages/LogsPage.hpp"
 #include "pages/UsersPage.hpp"
-#include "pages/Reports.hpp"
+#include "pages/StatsPage.hpp"
+#include "pages/LogsPage.hpp"
 
 #define kAdmin    "/admin"
 #define kAdminUri kAdmin "/"
@@ -102,7 +102,7 @@ void defaultRequestHandler(const http::Request& request,
       vars["home_page"] = renderPage("home");
       vars["users_page"] = renderPage("users");
       vars["logs_page"] = renderPage("logs");
-      vars["stats_page"] = renderPage("reports-overview");
+      vars["stats_page"] = renderPage("stats");
       std::ostringstream pageStream;
       admin::utils::renderTemplate("index.html", vars, pageStream);
       pResponse->setCacheableBody(pageStream.str(), request);
@@ -183,7 +183,7 @@ int main(int argc, char * const argv[])
          (admin::pages::home::initialize)
          (admin::pages::logs::initialize)
          (admin::pages::users::initialize)
-         (admin::pages::reports::initialize)
+         (admin::pages::stats::initialize)
       ;
       error = pageBlock.execute();
       if (error)

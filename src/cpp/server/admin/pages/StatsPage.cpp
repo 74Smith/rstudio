@@ -1,5 +1,5 @@
 /*
- * Reports.cpp
+ * StatsPage.cpp
  *
  * Copyright (C) 2009-12 by RStudio, Inc.
  *
@@ -13,8 +13,7 @@
  *
  */
 
-#include "Reports.hpp"
-
+#include "StatsPage.hpp"
 
 #include <iostream>
 
@@ -40,14 +39,14 @@ using namespace monitor;
 
 namespace admin {
 namespace pages {
-namespace reports {
+namespace stats {
 
 namespace {
 
-Error renderOverviewPage(std::ostream& ostr)
+Error renderStatsPage(std::ostream& ostr)
 {
    std::map<std::string,std::string> vars;
-   return utils::renderTemplate("pages/reports/overview.html", vars, ostr);
+   return utils::renderTemplate("pages/stats.html", vars, ostr);
 }
 
 bool parseRrdGraphDataQueryArg(const std::string& value,
@@ -455,12 +454,12 @@ Error initialize()
    admin::addBlockingHandler("rrd/dump", handleRrdDumpRequest);
    admin::addBlockingHandler("rrd/stats", handleRrdStatsRequest);
 
-   // page handlers for reports
-   admin::addPageHandler("reports-overview", renderOverviewPage);
+   // page handler for stats
+   admin::addPageHandler("stats", renderStatsPage);
 
    return Success();
 }
 
-} // namespace reports
+} // namespace stats
 } // namespace pages
 } // namespace admin

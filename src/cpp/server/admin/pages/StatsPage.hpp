@@ -1,5 +1,5 @@
 /*
- * Reports.hpp
+ * StatsPage.hpp
  *
  * Copyright (C) 2009-12 by RStudio, Inc.
  *
@@ -13,8 +13,8 @@
  *
  */
 
-#ifndef ADMIN_PAGES_REPORTS
-#define ADMIN_PAGES_REPORTS
+#ifndef ADMIN_PAGES_STATS
+#define ADMIN_PAGES_STATS
 
 namespace core {
    class Error;
@@ -22,13 +22,13 @@ namespace core {
 
 namespace admin {
 namespace pages {
-namespace reports {
+namespace stats {
 
 core::Error initialize();
 
-} // namespace reports
+} // namespace stats
 } // namespace pages
 } // namespace admin
 
-#endif // ADMIN_PAGES_REPORTS
+#endif // ADMIN_PAGES_STATS
 
