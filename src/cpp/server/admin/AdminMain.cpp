@@ -42,8 +42,10 @@
 #include "pages/StatsPage.hpp"
 #include "pages/LogsPage.hpp"
 
-#define kAdmin    "/admin"
-#define kAdminUri kAdmin "/"
+#define kAdmin          "/admin"
+#define kAdminUri       kAdmin "/"
+#define kDashboard      kAdminUri "dashboard"
+#define kDashboardUri   kDashboard "/"
 
 using namespace core ;
 
@@ -88,12 +90,13 @@ bool pollProcessSupervisor()
 void defaultRequestHandler(const http::Request& request,
                            http::Response* pResponse)
 {
-   // request for one-character short of root location redirects
-   if (request.uri() == kAdmin)
+   // common redirects for usability
+   std::string uri = request.uri();
+   if (uri == kAdmin || uri == kAdminUri || uri == kDashboard)
    {
-      pResponse->setMovedTemporarily(request, kAdminUri);
+      pResponse->setMovedTemporarily(request, kDashboardUri);
    }
-   else if (request.uri() == kAdminUri)
+   else if (request.uri() == kDashboardUri)
    {
       // process the main page template and return it
       std::map<std::string,std::string> vars;
@@ -109,7 +112,7 @@ void defaultRequestHandler(const http::Request& request,
    }
    else
    {
-      std::string file = http::util::pathAfterPrefix(request, kAdminUri);
+      std::string file = http::util::pathAfterPrefix(request, kDashboardUri);
       FilePath wwwPath = admin::options().wwwPath();
       pResponse->setCacheableFile(wwwPath.childPath(file), request);
    }
@@ -124,14 +127,14 @@ namespace admin {
 void addHandler(const std::string& prefix,
                 const core::http::AsyncUriHandlerFunction& handler)
 {
-   s_pHttpServer->addHandler(kAdminUri + prefix, handler);
+   s_pHttpServer->addHandler(kDashboardUri + prefix, handler);
 }
 
 // add a blocking handler for the specified prefix within the admin dir
 void addBlockingHandler(const std::string& prefix,
                         const core::http::UriHandlerFunction& handler)
 {
-   s_pHttpServer->addBlockingHandler(kAdminUri + prefix, handler);
+   s_pHttpServer->addBlockingHandler(kDashboardUri + prefix, handler);
 }
 
 
