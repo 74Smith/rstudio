@@ -130,9 +130,7 @@ Error parseDumpXml(const std::string& data,
 {
    // copy data into buffer
    pDataBuffer->reserve(data.size() + 1);
-   std::copy(data.begin(),
-             data.end(),
-             std::back_inserter(*pDataBuffer));
+   std::copy(data.begin(), data.end(), std::back_inserter(*pDataBuffer));
    pDataBuffer->push_back('\0'); // null terminator
 
    try
@@ -224,7 +222,8 @@ Error RRDGraph::runRRD(const std::vector<std::string>& args,
                                    pResult);
 }
 
-std::vector<std::string> RRDGraph::buildGraphArgs(const RRDGraphOptions& options)
+std::vector<std::string> RRDGraph::buildGraphArgs(
+                                            const RRDGraphOptions& options)
 {
    std::vector<std::string> args;
    args.push_back("graph");
@@ -352,21 +351,13 @@ core::Error parseStats(const std::string& dump, std::vector<RRDStat>* pStats)
    std::string dataBuffer;
    Error error = rrd::parseDumpXml(dump, &dataBuffer, &doc);
    if (error)
-   {
       return error;
-   }
-
-   std::cerr << "foo";
 
    unsigned long start, end;
    int step, rows, cols;
    error = parseDumpXmlMeta(&doc, &start, &end, &step, &rows, &cols);
    if (error)
-   {
       return error;
-   }
-
-   std::cerr << start << " " << end << " " << rows << " " << cols << std::endl;
 
    return Success();
 }

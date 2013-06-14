@@ -102,10 +102,8 @@ struct RRDGraphXport
 
 };
 
-class RRDBaseOptions
+struct RRDBaseOptions
 {
-
-public:
    RRDBaseOptions()
       : step(-1)
    {
@@ -116,13 +114,10 @@ public:
    int step;
 
    std::vector<RRDGraphData> data;
-
 };
 
-class RRDDumpOptions : public RRDBaseOptions
+struct RRDDumpOptions : public RRDBaseOptions
 {
-
-public:
    RRDDumpOptions()
       : maxrows(400), json(false)
    {
@@ -132,13 +127,10 @@ public:
    bool json;
 
    std::vector<RRDGraphXport> xports;
-
 };
 
-class RRDGraphOptions : public RRDBaseOptions
+struct RRDGraphOptions : public RRDBaseOptions
 {
-
-public:
    RRDGraphOptions()
       : height(250), width(800), rigid(false), slope(false)
    {
@@ -160,7 +152,6 @@ public:
 
 class RRDGraph
 {
-
 public:
    RRDGraph(const std::string& rrdtoolBinary,
             const std::string& rrdPath)

@@ -61,7 +61,7 @@ bool parseRrdGraphDataQueryArg(const std::string& value,
    // ensure number of parts is enough for RRDGraphData
    if (parts.size() < 5)
    {
-      *pParseError = std::string("Not enough arguments for DATA");
+      *pParseError = "Not enough arguments for DATA";
       return false;
    }
 
@@ -84,7 +84,7 @@ bool parseRrdGraphAreaQueryArg(const std::string& value,
    // ensure number of parts is enough for RRDGraphArea
    if (parts.size() < 3)
    {
-      *pParseError = std::string("Not enough arguments for AREA");
+      *pParseError = "Not enough arguments for AREA";
       return false;
    }
 
@@ -94,10 +94,10 @@ bool parseRrdGraphAreaQueryArg(const std::string& value,
    // parse additional area arguments
    if (parts.size() > 3)
    {
-      for (unsigned int p = 3; p < parts.size(); p++)
+      for (size_t p = 3; p < parts.size(); p++)
       {
          std::string part = parts[p];
-         if (part == std::string("STACK"))
+         if (part == "STACK")
          {
             area.stack = true;
          }
@@ -127,7 +127,7 @@ bool parseRrdGraphLineQueryArg(const std::string& value,
    // ensure number of parts is enough for RRDGraphLine
    if (parts.size() < 4)
    {
-      *pParseError = std::string("Not enough arguments for LINE");
+      *pParseError = "Not enough arguments for LINE";
       return false;
    }
 
@@ -139,10 +139,10 @@ bool parseRrdGraphLineQueryArg(const std::string& value,
    // parse additional line arguments
    if (parts.size() > 4)
    {
-      for (unsigned int p = 4; p < parts.size(); p++)
+      for (size_t p = 4; p < parts.size(); p++)
       {
          std::string part = parts[p];
-         if (part == std::string("STACK"))
+         if (part == "STACK")
          {
             line.stack = true;
          }
@@ -170,7 +170,7 @@ bool parseRrdGraphXportQueryArg(const std::string& value,
    // ensure number of parts is enough for RRDGraphLine
    if (parts.size() < 1)
    {
-      *pParseError = std::string("Not enough arguments for XPORT");
+      *pParseError = "Not enough arguments for XPORT";
       return false;
    }
 
@@ -184,30 +184,24 @@ bool parseRrdDumpQueryArgs(const http::Request& request,
                            rrd::RRDDumpOptions* pDumpOptions,
                            std::string* pParseError)
 {
-   pDumpOptions->start = request.queryParamValue("start",
-                                                 std::string("-5min"));
-   pDumpOptions->end = request.queryParamValue("end",
-                                               std::string("now"));
+   pDumpOptions->start = request.queryParamValue<std::string>("start","-5min");
+   pDumpOptions->end = request.queryParamValue<std::string>("end","now");
+   pDumpOptions->json = request.queryParamValue<bool>("json", false);
 
-   pDumpOptions->json = request.queryParamValue("json", false);
-
-   BOOST_FOREACH(http::Field f, request.queryParams()){
+   BOOST_FOREACH(const http::Field& f, request.queryParams())
+   {
       std::string name = f.first;
       std::string value = f.second;
 
-      if(name == std::string("data[]"))
+      if(name == "data[]" )
       {
          if (!parseRrdGraphDataQueryArg(value, pDumpOptions, pParseError))
-         {
             return false;
-         }
       }
-      else if (name == std::string("xport[]"))
+      else if (name == "xport[]")
       {
          if (!parseRrdGraphXportQueryArg(value, pDumpOptions, pParseError))
-         {
             return false;
-         }
       }
    }
 
@@ -222,40 +216,35 @@ bool parseRrdGraphQueryArgs(const http::Request& request,
    pGraphOptions->title = request.queryParamValue("title");
    pGraphOptions->height = request.queryParamValue("height", 250);
    pGraphOptions->width = request.queryParamValue("width", 800);
-   pGraphOptions->start = request.queryParamValue("start",
-         std::string("-1days"));
-   pGraphOptions->end = request.queryParamValue("end", std::string("now"));
+   pGraphOptions->start = request.queryParamValue<std::string>("start",
+                                                               "-1days");
+   pGraphOptions->end = request.queryParamValue<std::string>("end",
+                                                             "now");
    pGraphOptions->upperLimit = request.queryParamValue("upperlimit");
    pGraphOptions->lowerLimit = request.queryParamValue("lowerlimit");
-   pGraphOptions->slope = request.queryParamValue("slope", false);
-   pGraphOptions->rigid = request.queryParamValue("rigid", false);
+   pGraphOptions->slope = request.queryParamValue<bool>("slope", false);
+   pGraphOptions->rigid = request.queryParamValue<bool>("rigid", false);
    pGraphOptions->label = request.queryParamValue("label");
 
-   BOOST_FOREACH(http::Field f, request.queryParams())
+   BOOST_FOREACH(const http::Field& f, request.queryParams())
    {
       std::string name = f.first;
       std::string value = f.second;
 
-      if(name == std::string("data[]"))
+      if(name == "data[]")
       {
          if (!parseRrdGraphDataQueryArg(value, pGraphOptions, pParseError))
-         {
             return false;
-         }
       }
-      else if (name == std::string("area[]"))
+      else if (name == "area[]")
       {
          if (!parseRrdGraphAreaQueryArg(value, pGraphOptions, pParseError))
-         {
             return false;
-         }
       }
-      else if (name == std::string("line[]"))
+      else if (name == "line[]")
       {
          if (!parseRrdGraphLineQueryArg(value, pGraphOptions, pParseError))
-         {
             return false;
-         }
       }
    }
 
@@ -274,7 +263,7 @@ bool parseRrdStatQueryArg(const std::string& value,
    // ensure number of parts is enough for RRDGraphLine
    if (parts.size() < 3)
    {
-      *pParseError = std::string("Not enough arguments");
+      *pParseError = "Not enough arguments";
       return false;
    }
 
@@ -295,19 +284,18 @@ bool parseRrdStatsRequestQueryArgs(const http::Request& request,
                                    rrd::RRDDumpOptions* pDumpOptions,
                                    std::string* pParseError)
 {
-   pDumpOptions->start = request.queryParamValue("start", std::string("-5min"));
-   pDumpOptions->end = request.queryParamValue("end", std::string("now"));
+   pDumpOptions->start = request.queryParamValue<std::string>("start", "-5min");
+   pDumpOptions->end = request.queryParamValue<std::string>("end", "now");
 
-   BOOST_FOREACH(http::Field f, request.queryParams())
+   BOOST_FOREACH(const http::Field& f, request.queryParams())
    {
       std::string name = f.first;
       std::string value = f.second;
 
-      if(name == std::string("stat[]"))
+      if(name == "stat[]")
       {
-         if (!parseRrdStatQueryArg(value, pDumpOptions, pParseError)) {
+         if (!parseRrdStatQueryArg(value, pDumpOptions, pParseError))
             return false;
-         }
       }
    }
 
@@ -332,9 +320,8 @@ void handleRrdGraphRequest(const http::Request& request,
                        admin::options().rrdPath());
 
    // render RDDGraph and capture output
-   system::ProcessResult result;
+   core::system::ProcessResult result;
    Error error = graph.render(graphOptions, &result);
-
    if (error)
    {
       LOG_ERROR(error);
@@ -346,9 +333,8 @@ void handleRrdGraphRequest(const http::Request& request,
    }
    else
    {
-      pResponse->setNoCacheHeaders();
       pResponse->setContentType("image/png");
-      pResponse->setBody(result.stdOut);
+      pResponse->setCacheableBody(result.stdOut, request);
    }
 }
 
@@ -369,9 +355,8 @@ void handleRrdDumpRequest(const http::Request& request,
                        admin::options().rrdPath());
 
    // render RDDGraph and capture output
-   system::ProcessResult result;
+   core::system::ProcessResult result;
    Error error = graph.dump(dumpOptions, &result);
-
    if (error)
    {
       LOG_ERROR(error);
@@ -384,17 +369,12 @@ void handleRrdDumpRequest(const http::Request& request,
    else
    {
       if (dumpOptions.json)
-      {
          pResponse->setContentType("application/json");
-      }
       else
-      {
          pResponse->setContentType("application/xml");
-      }
-      pResponse->setNoCacheHeaders();
-      pResponse->setBody(result.stdOut);
-   }
 
+      pResponse->setCacheableBody(result.stdOut, request);
+   }
 }
 
 void handleRrdStatsRequest(const http::Request& request,
@@ -437,11 +417,11 @@ void handleRrdStatsRequest(const http::Request& request,
    {
       LOG_ERROR(error);
       pResponse->setError(error);
-      return;
-   } else {
-      pResponse->setNoCacheHeaders();
-      pResponse->setBody(result.stdOut);
+   }
+   else
+   {
       pResponse->setContentType("application/json");
+      pResponse->setCacheableBody(result.stdOut, request);
    }
 }
 
