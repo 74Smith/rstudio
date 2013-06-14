@@ -27,9 +27,14 @@
 </div>
 
 <table class="logview table table-striped">
-
+<thead>
+    <th></th>
+    <th></th>
+</thead>
+<tbody>
 #!log_entries#
 
+</tbody>
 </table>
 
 
@@ -43,4 +48,10 @@ $('.logview .collapse').on('show', function(){
     trElement.find(".icon-zoom-out").removeClass("icon-zoom-out").addClass("icon-zoom-in");
     trElement.removeClass("warning");
 });
+
+// Table initialisation
+$(document).ready(function() {
+   $('.logview').dataTable();
+} );
+
 </script>
