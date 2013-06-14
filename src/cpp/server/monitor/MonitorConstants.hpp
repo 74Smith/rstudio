@@ -37,6 +37,12 @@
 #define kMonitorRrdArchiveHourly       8760   // 1 year
 #define kMonitorRrdArchiveDaily        1825   // 5 years
 
+#ifdef __APPLE__
+#define kMonitorDefaultRrdBinaryPath   "/opt/local/bin/rrdtool"
+#else
+#define kMonitorDefaultRrdBinaryPath   "/usr/bin/rrdtool"
+#endif
+
 
 #endif // SERVER_MONITOR_CONSTANTS_HPP
 
