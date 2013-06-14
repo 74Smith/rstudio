@@ -16,9 +16,10 @@
 #include <core/system/PosixUser.hpp>
 #include <core/system/FileMode.hpp>
 
-#include <server/ServerConstants.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerProcessMonitor.hpp>
+
+#include <monitor/MonitorConstants.hpp>
 
 #include "monitor/MonitorConstants.hpp"
 
@@ -90,7 +91,7 @@ void registerMonitorProcess()
    std::vector<std::string> args;
 
    args.push_back("--" kMonitorDomainSocket);
-   args.push_back(kMonitorDefaultSocketPath);
+   args.push_back(kMonitorSocketPath);
 
    forwardOption(kMonitorStderrEnabled, &args);
    forwardOption(kMonitorRrdEnabled, &args);
@@ -128,7 +129,7 @@ void registerMetricsProcess()
    std::vector<std::string> args;
 
    args.push_back("--monitor-socket");
-   args.push_back(kMonitorDefaultSocketPath);
+   args.push_back(kMonitorSocketPath);
 
    args.push_back("--monitor-interval");
    args.push_back(monitorInterval());

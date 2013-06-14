@@ -22,6 +22,8 @@
 
 #include <core/system/Environment.hpp>
 
+#include <monitor/MonitorConstants.hpp>
+
 #include "MonitorConstants.hpp"
 
 using namespace core ;
@@ -48,7 +50,7 @@ ProgramStatus Options::read(int argc, char * const argv[])
    monitor.add_options()
      (kMonitorDomainSocket,
       value<std::string>(&domainSocket_)
-                           ->default_value(kMonitorDefaultSocketPath),
+                           ->default_value(kMonitorSocketPath),
      "path for unix domain socket to listen on")
      (kMonitorStderrEnabled,
      value<bool>(&stderrEnabled_)->default_value(false),

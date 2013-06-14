@@ -13,14 +13,8 @@
  *
  */
 
-#ifndef MONITOR_CONSTANTS_HPP
-#define MONITOR_CONSTANTS_HPP
-
-// NOTE: these three constants are shared with <server/ServerConstants.hpp>
-// (because they are used from within the upstream)
-#define kMonitorDefaultSocketPath  "/tmp/rstudio-rserver/rserver-monitor.socket"
-#define kMonitorSharedSecretEnvVar     "RS_MONITOR_SHARED_SECRET"
-#define kMonitorIntervalSeconds        "monitor-interval-seconds"
+#ifndef SERVER_MONITOR_CONSTANTS_HPP
+#define SERVER_MONITOR_CONSTANTS_HPP
 
 #define kMonitorDefaultGraphitePort    2003
 
@@ -44,5 +38,5 @@
 #define kMonitorRrdArchiveDaily        1825   // 5 years
 
 
-#endif // MONITOR_CONSTANTS_HPP
+#endif // SERVER_MONITOR_CONSTANTS_HPP
 
