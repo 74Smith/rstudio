@@ -119,19 +119,11 @@
 
 $(document).ready(function () {
 
-   // track scroll position
-   var tabScrollPositions = new Object();
-   $(document).scroll(function() {
-       tabScrollPositions[location.hash] = $(document).scrollTop();
-   })
-
    // manage hashchange
    $(window).hashchange(function() {
       $('.tab-pane').hide();
       var tab = location.hash || '#home';
       $(tab + '.tab-pane').show();
-
-      $(document).scrollTop(tabScrollPositions[tab] || 0);
 
       $('.nav li.active').removeClass('active');
       $('.nav li a[href="' + tab + '"]').parent().addClass('active');
