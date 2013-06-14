@@ -17,8 +17,7 @@
 #define MONITOR_RRD_RRDGRAPH_HPP
 
 #include <vector>
-
-#include <boost/utility.hpp>
+#include <string>
 
 #include <core/Error.hpp>
 #include <core/system/Process.hpp>
@@ -91,18 +90,62 @@ struct RRDGraphPrint
 
 };
 
-struct RRDGraphOptions
+struct RRDGraphXport
 {
+   RRDGraphXport(const std::string& value)
+   : value(value)
+   {
+   }
+
+   std::string value;
+   std::string label;
+
+};
+
+class RRDBaseOptions
+{
+
+public:
+   RRDBaseOptions()
+      : step(-1)
+   {
+   }
+
+   std::string start;
+   std::string end;
+   int step;
+
+   std::vector<RRDGraphData> data;
+
+};
+
+class RRDDumpOptions : public RRDBaseOptions
+{
+
+public:
+   RRDDumpOptions()
+      : maxrows(400), json(false)
+   {
+   }
+
+   int maxrows;
+   bool json;
+
+   std::vector<RRDGraphXport> xports;
+
+};
+
+class RRDGraphOptions : public RRDBaseOptions
+{
+
+public:
    RRDGraphOptions()
       : height(250), width(800), rigid(false), slope(false)
    {
-
    }
 
    std::string title;
    std::string label;
-   std::string start;
-   std::string end;
    int height;
    int width;
    std::string upperLimit;
@@ -110,11 +153,9 @@ struct RRDGraphOptions
    bool rigid;
    bool slope;
 
-   std::vector<RRDGraphData> data;
    std::vector<RRDGraphArea> areas;
    std::vector<RRDGraphLine> lines;
    std::vector<RRDGraphPrint> prints;
-
 };
 
 class RRDGraph
@@ -127,12 +168,17 @@ public:
    {
    }
 
-   core::Error renderGraph(const RRDGraphOptions& options,
-                     core::system::ProcessResult* pResult);
+   core::Error render(const RRDGraphOptions& options,
+                      core::system::ProcessResult* pResult);
+
+   core::Error dump(const RRDDumpOptions& options,
+                    core::system::ProcessResult* pResult);
 
 
 private:
-   std::vector<std::string> prepareArguments(const RRDGraphOptions& options);
+   std::vector<std::string> buildGraphArgs(const RRDGraphOptions& options);
+
+   std::vector<std::string> buildDumpArgs(const RRDDumpOptions& options);
 
    core::Error runRRD(const std::vector<std::string>& args,
                       core::system::ProcessResult* pResult);
@@ -141,6 +187,10 @@ private:
    std::string rrdPath_;
 
 };
+
+typedef std::pair<std::string, std::string> RRDStat;
+
+core::Error parseStats(const std::string& dump, std::vector<RRDStat>* pStats);
 
 } // namespace rrd
 } // namespace monitor
