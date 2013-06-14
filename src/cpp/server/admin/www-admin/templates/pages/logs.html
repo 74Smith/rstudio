@@ -1,32 +1,32 @@
 
 <style>
 
-.table {
+.logview {
    font-family: monospace;
    font-size: 0.9em;
 }
 
-.collapse {
+.logview .collapse {
    margin-left: 20px;
 }
 
-.header {
+.logview-header {
    margin-bottom: 8px;
 }
 
-.icon-zoom-in,
-.icon-zoom-out {
+.logview .icon-zoom-in,
+.logview .icon-zoom-out {
    color: gray;
 }
 
 </style>
 
-<div class="header">
+<div class="logview-header">
   <strong>#caption#</strong>
   <a href="view-full-log" target="_rserver_log" class="pull-right">View full log</a>
 </div>
 
-<table class="table table-striped">
+<table class="logview table table-striped">
 
 #!log_entries#
 
@@ -34,7 +34,7 @@
 
 
 <script>
-$('.collapse').on('show', function(){
+$('.logview .collapse').on('show', function(){
     var trElement = $(this).parent().parent();
     trElement.find(".icon-zoom-in").removeClass("icon-zoom-in").addClass("icon-zoom-out");
     trElement.addClass("warning");

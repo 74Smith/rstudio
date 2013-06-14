@@ -1,5 +1,5 @@
 /*
- * DashboardPage.cpp
+ * HomePage.hpp
  *
  * Copyright (C) 2009-12 by RStudio, Inc.
  *
@@ -13,38 +13,22 @@
  *
  */
 
-#include "DashboardPage.hpp"
+#ifndef ADMIN_PAGES_HOME_PAGE
+#define ADMIN_PAGES_HOME_PAGE
 
-#include <iostream>
-
-#include <core/Error.hpp>
-
-#include <admin/AdminRouter.hpp>
-#include <admin/AdminUtils.hpp>
-
-using namespace core;
+namespace core {
+   class Error;
+}
 
 namespace admin {
 namespace pages {
-namespace dashboard {
+namespace home {
 
-namespace {
+core::Error initialize();
 
-Error renderDashboard(std::ostream& ostr)
-{
-   std::map<std::string,std::string> vars;
-   return utils::renderTemplate("pages/dashboard.html", vars, ostr);
-}
-
-} // anonymous namespace
-
-Error initialize()
-{
-   admin::addPageHandler("dashboard", renderDashboard);
-
-   return Success();
-}
-
-} // namespace dashboard
+} // namespace home
 } // namespace pages
 } // namespace admin
+
+#endif // ADMIN_PAGES_HOME_PAGE
+
