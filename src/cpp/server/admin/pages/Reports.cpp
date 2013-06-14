@@ -15,11 +15,12 @@
 
 #include "Reports.hpp"
 
+
+#include <iostream>
+
 #include <boost/foreach.hpp>
 #include <boost/format.hpp>
 #include <boost/algorithm/string.hpp>
-
-#include <iostream>
 
 #include <core/Error.hpp>
 #include <core/SafeConvert.hpp>
@@ -297,7 +298,6 @@ bool parseRrdStatsRequestQueryArgs(const http::Request& request,
 {
    pDumpOptions->start = request.queryParamValue("start", std::string("-5min"));
    pDumpOptions->end = request.queryParamValue("end", std::string("now"));
-   pDumpOptions->json = true;
 
    BOOST_FOREACH(http::Field f, request.queryParams())
    {
@@ -418,28 +418,31 @@ void handleRrdStatsRequest(const http::Request& request,
    system::ProcessResult result;
    Error error = graph.dump(dumpOptions, &result);
 
-   // parse the json
-//   json::Value bodyJson;
-//   if (!json::parse(body, &bodyJson))
-//   {
-//      return Error(json::errc::ParseError, ERROR_LOCATION);
-//   }
+   if (error)
+   {
+      LOG_ERROR(error);
+      pResponse->setError(error);
+      return;
+   }
+   else if (result.exitStatus != EXIT_SUCCESS)
+   {
+      pResponse->setError(http::status::InternalServerError, result.stdErr);
+      return;
+   }
 
+   // parse stats from RRDGraph output
+   std::vector<rrd::RRDStat> stats;
+   error = rrd::parseStats(result.stdOut, &stats);
 
    if (error)
    {
       LOG_ERROR(error);
       pResponse->setError(error);
-   }
-   else if (result.exitStatus != EXIT_SUCCESS)
-   {
-      pResponse->setError(http::status::InternalServerError, result.stdErr);
-   }
-   else
-   {
+      return;
+   } else {
       pResponse->setNoCacheHeaders();
-      pResponse->setContentType("application/json");
       pResponse->setBody(result.stdOut);
+      pResponse->setContentType("application/json");
    }
 }
 

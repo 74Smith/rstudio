@@ -17,6 +17,7 @@
 
 #include <boost/format.hpp>
 #include <boost/foreach.hpp>
+#include <boost/lexical_cast.hpp>
 
 #include <core/system/ShellUtils.hpp>
 #include <core/SafeConvert.hpp>
@@ -29,19 +30,6 @@ namespace monitor {
 namespace rrd {
 
 namespace {
-
-Error parseDumpXml(const std::string& data,
-                  std::string* pDataBuffer,
-                  rapidxml::xml_document<>* pDoc) {
-   // copy data into buffer
-   pDataBuffer->reserve(data.size() + 1);
-   std::copy(data.begin(),
-             data.end(),
-             std::back_inserter(*pDataBuffer));
-   pDataBuffer->push_back('\0'); // null terminator
-
-   return Success();
-}
 
 std::string rrdGraphOptionArg(const std::string& name,
                               const std::string& value)
@@ -125,7 +113,87 @@ std::string rrdGraphXportArg(const RRDGraphXport& xport)
    return arg;
 }
 
+std::string node_value(rapidxml::xml_node<>* pNode, const std::string& nodeName)
+{
+   using namespace rapidxml;
+
+   xml_node<>* pChild = pNode->first_node(nodeName.c_str());
+   if (!pChild)
+      return std::string();
+
+   return pChild->value();
+}
+
+Error parseDumpXml(const std::string& data,
+                  std::string* pDataBuffer,
+                  rapidxml::xml_document<>* pDoc)
+{
+   // copy data into buffer
+   pDataBuffer->reserve(data.size() + 1);
+   std::copy(data.begin(),
+             data.end(),
+             std::back_inserter(*pDataBuffer));
+   pDataBuffer->push_back('\0'); // null terminator
+
+   try
+   {
+      pDoc->parse<0>(&((*pDataBuffer)[0]));
+      return Success();
+   }
+   catch (rapidxml::parse_error &)
+   {
+      return systemError(boost::system::errc::protocol_error,
+            "Could not parse XML", ERROR_LOCATION);
+   }
+
+   return Success();
+}
+
+Error parseDumpXmlMeta(rapidxml::xml_document<>* pDoc,
+                       unsigned long* pStart,
+                       unsigned long* pEnd,
+                       int* pStep,
+                       int* pRows,
+                       int* pCols)
+{
+   using namespace rapidxml;
+
+   xml_node<>* pRootNode = pDoc->first_node("xport");
+   if (pRootNode != NULL)
+   {
+      xml_node<>* pMetaNode = pRootNode->first_node("meta");
+      if (pMetaNode != NULL)
+      {
+
+         std::string start, end, step, rows, cols;
+         start = node_value(pMetaNode, "start");
+         end = node_value(pMetaNode, "end");
+         step = node_value(pMetaNode, "step");
+         rows = node_value(pMetaNode, "rows");
+         cols = node_value(pMetaNode, "columns");
+
+         try
+         {
+           *pStart = boost::lexical_cast<unsigned long>(start);
+           *pEnd = boost::lexical_cast<unsigned long>(end);
+           *pStep = boost::lexical_cast<int>(step);
+           *pRows = boost::lexical_cast<int>(rows);
+           *pCols = boost::lexical_cast<int>(cols);
+         }
+         catch(boost::bad_lexical_cast &)
+         {
+            return systemError(boost::system::errc::protocol_error,
+                  "Bad cast parsing XML", ERROR_LOCATION);
+         }
+      }
+   }
+
+   return Success();
+}
+
 } // anonymous namespace
+
+
 
 Error RRDGraph::render(const RRDGraphOptions& options,
                        system::ProcessResult* pResult)
@@ -276,6 +344,31 @@ std::vector<std::string> RRDGraph::buildDumpArgs(const RRDDumpOptions& options)
    }
 
    return args;
+}
+
+core::Error parseStats(const std::string& dump, std::vector<RRDStat>* pStats)
+{
+   rapidxml::xml_document<> doc;
+   std::string dataBuffer;
+   Error error = rrd::parseDumpXml(dump, &dataBuffer, &doc);
+   if (error)
+   {
+      return error;
+   }
+
+   std::cerr << "foo";
+
+   unsigned long start, end;
+   int step, rows, cols;
+   error = parseDumpXmlMeta(&doc, &start, &end, &step, &rows, &cols);
+   if (error)
+   {
+      return error;
+   }
+
+   std::cerr << start << " " << end << " " << rows << " " << cols << std::endl;
+
+   return Success();
 }
 
 } // namespace rrd

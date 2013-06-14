@@ -17,6 +17,7 @@
 #define MONITOR_RRD_RRDGRAPH_HPP
 
 #include <vector>
+#include <string>
 
 #include <core/Error.hpp>
 #include <core/system/Process.hpp>
@@ -123,7 +124,7 @@ class RRDDumpOptions : public RRDBaseOptions
 
 public:
    RRDDumpOptions()
-      : maxrows(400), json(true)
+      : maxrows(400), json(false)
    {
    }
 
@@ -186,6 +187,10 @@ private:
    std::string rrdPath_;
 
 };
+
+typedef std::pair<std::string, std::string> RRDStat;
+
+core::Error parseStats(const std::string& dump, std::vector<RRDStat>* pStats);
 
 } // namespace rrd
 } // namespace monitor
