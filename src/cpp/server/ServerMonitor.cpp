@@ -48,7 +48,7 @@ void ensureMonitorDataDirectory(const FilePath& dataPath)
       if (!error)
       {
          // change owner
-         std::string path = rrdPath.absolutePath();
+         std::string path = dataPath.absolutePath();
          int res = ::chown(path.c_str(), user.userId, user.groupId);
          if (res == -1)
          {
