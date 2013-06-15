@@ -53,9 +53,16 @@ void ensureMonitorDataDirectory(const FilePath& dataPath)
          if (res == -1)
          {
             Error error = systemError(errno, ERROR_LOCATION);
-            error.addProperty("rrd-path", path);
+            error.addProperty("path", path);
             LOG_ERROR(error);
          }
+
+         // change permissions
+         error = core::system::changeFileMode(
+                                     dataPath,
+                                     core::system::UserReadWriteExecuteMode);
+         if (error)
+            LOG_ERROR(error);
       }
       else
       {
