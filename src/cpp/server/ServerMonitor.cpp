@@ -32,11 +32,10 @@ namespace monitor {
 
 namespace {
 
-void ensureRRDPath()
+void ensureMonitorDataDirectory(const FilePath& dataPath)
 {
-   // ensure rrd path is created and change it's owner if necessary
-   FilePath rrdPath = getServerPathOption(kMonitorRrdPath);
-   Error error = rrdPath.ensureDirectory();
+   // ensure path is created and change it's owner if necessary
+   Error error = dataPath.ensureDirectory();
    if (error)
       LOG_ERROR(error);
 
@@ -66,6 +65,14 @@ void ensureRRDPath()
 #endif
 }
 
+void ensureMonitorDataDirectories()
+{
+   FilePath dataPath = getServerPathOption(kMonitorDataPath);
+   ensureMonitorDataDirectory(dataPath);
+   ensureMonitorDataDirectory(dataPath.childPath(kMonitorRrdDir));
+   ensureMonitorDataDirectory(dataPath.childPath(kMonitorLogDir));
+}
+
 void forwardOption(const std::string& option, std::vector<std::string>* pArgs)
 {
    pArgs->push_back("--" + option);
@@ -92,6 +99,7 @@ void registerMonitorProcess()
 
    args.push_back("--" kMonitorDomainSocket);
    args.push_back(kMonitorSocketPath);
+   forwardOption(kMonitorDataPath, &args);
 
    forwardOption(kMonitorStderrEnabled, &args);
    forwardOption(kMonitorRrdEnabled, &args);
@@ -102,7 +110,6 @@ void registerMonitorProcess()
    // pass back-end dependent args
    if (server::getServerBoolOption(kMonitorRrdEnabled))
    {
-      forwardOption(kMonitorRrdPath, &args);
       forwardOption(kMonitorRrdRrdtoolBinary, &args);
    }
    if (server::getServerBoolOption(kMonitorGraphiteEnabled))
@@ -149,8 +156,8 @@ void registerMetricsProcess()
 
 Error initialize()
 {
-   // ensure the rrd path exists and has the right permissions
-   ensureRRDPath();
+   // ensure data directories exist and have the right permissions
+   ensureMonitorDataDirectories();
 
    // register the monitor process
    registerMonitorProcess();

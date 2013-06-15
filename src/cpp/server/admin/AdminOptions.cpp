@@ -39,9 +39,9 @@ ProgramStatus Options::read(int argc, char * const argv[])
    // admin options
    options_description admin("admin");
    admin.add_options()
-      (kAdminRrdPath,
-       value<std::string>(&rrdPath_),
-       "path for rrd database files")
+      (kAdminMonitorDataPath,
+       value<std::string>(&monitorDataPath_),
+       "path for log and rrd database files")
       (kAdminRrdRrdToolBinary,
        value<std::string>(&rrdRrdtoolBinary_),
        "path to rrdtool binary")

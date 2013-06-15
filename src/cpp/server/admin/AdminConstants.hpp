@@ -17,7 +17,7 @@
 #define SERVER_ADMIN_CONSTANTS_HPP
 
 
-#define kAdminRrdPath              "admin-rrd-path"
+#define kAdminMonitorDataPath      "admin-monitor-data-path"
 #define kAdminRrdRrdToolBinary     "admin-rrd-rrdtool-binary"
 #define kAdminWwwPath              "admin-www-path"
 #define kAdminUpstreamVersion      "admin-upstream-version"

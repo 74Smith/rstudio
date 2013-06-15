@@ -22,6 +22,8 @@
 
 #include <core/FilePath.hpp>
 
+#include <monitor/MonitorConstants.hpp>
+
 namespace core {
    class ProgramStatus;
 }
@@ -42,9 +44,20 @@ private:
 public:
    core::ProgramStatus read(int argc, char * const argv[]);
 
-   std::string rrdPath() const
+
+   core::FilePath monitorDataPath() const
    {
-      return std::string(rrdPath_.c_str());
+      return core::FilePath(monitorDataPath_.c_str());
+   }
+
+   core::FilePath rrdPath() const
+   {
+      return monitorDataPath().childPath(kMonitorRrdDir);
+   }
+
+   core::FilePath logPath() const
+   {
+      return monitorDataPath().childPath(kMonitorLogDir);
    }
 
    std::string rrdRrdtoolBinary() const
@@ -63,7 +76,7 @@ public:
    }
    
 private:
-   std::string rrdPath_;
+   std::string monitorDataPath_;
    std::string wwwPath_;
    std::string rrdRrdtoolBinary_;
    std::string upstreamVersion_;

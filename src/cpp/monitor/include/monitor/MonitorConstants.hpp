@@ -20,5 +20,8 @@
 #define kMonitorSharedSecretEnvVar "RS_MONITOR_SHARED_SECRET"
 #define kMonitorIntervalSeconds    "monitor-interval-seconds"
 
+#define kMonitorRrdDir             "rrd"
+#define kMonitorLogDir             "log"
+
 #endif // MONITOR_CONSTANTS_HPP
 

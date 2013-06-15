@@ -74,7 +74,7 @@ int main(int argc, char * const argv[])
       {
          // create rrd tool
          pRRDTool.reset(new rrd::RRDTool(options.rrdRrdtoolBinary(),
-                                         options.rrdPath(),
+                                         options.rrdPath().absolutePath(),
                                          kMonitorRrdStep,
                                          kMonitorRrdHeartbeat,
                                          kMonitorRrdArchiveOneMinute,

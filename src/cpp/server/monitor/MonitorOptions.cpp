@@ -52,16 +52,16 @@ ProgramStatus Options::read(int argc, char * const argv[])
       value<std::string>(&domainSocket_)
                            ->default_value(kMonitorSocketPath),
      "path for unix domain socket to listen on")
+     (kMonitorDataPath,
+      value<std::string>(&dataPath_)
+                   ->default_value(kMonitorDefaultDataPath),
+      "path to write log entries and rrd database files to")
      (kMonitorStderrEnabled,
      value<bool>(&stderrEnabled_)->default_value(false),
      "enable logging of metrics to stderr")
      (kMonitorRrdEnabled,
      value<bool>(&rrdEnabled_)->default_value(true),
      "enable logging of metrics to rrd")
-     (kMonitorRrdPath,
-     value<std::string>(&rrdPath_)
-                     ->default_value("/var/lib/rstudio-server/rrd"),
-      "path to write rrd database files to")
      (kMonitorRrdRrdtoolBinary,
       value<std::string>(&rrdRrdtoolBinary_)->default_value(
                                              kMonitorDefaultRrdBinaryPath),

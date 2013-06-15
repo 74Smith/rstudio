@@ -100,8 +100,8 @@ Error initialize()
 
       // register the admin executable with the process monitor
       std::vector<std::string> args;
-      args.push_back("--" kAdminRrdPath);
-      args.push_back(getServerPathOption(kMonitorRrdPath).absolutePath());
+      args.push_back("--" kAdminMonitorDataPath);
+      args.push_back(getServerPathOption(kMonitorDataPath).absolutePath());
       args.push_back("--" kAdminRrdRrdToolBinary);
       args.push_back(getServerPathOption(kMonitorRrdRrdtoolBinary)
                                                             .absolutePath());

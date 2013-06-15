@@ -20,9 +20,9 @@
 
 #define kMonitorPath                   "monitor-path"
 #define kMonitorDomainSocket           "monitor-domain-socket"
+#define kMonitorDataPath               "monitor-data-path"
 #define kMonitorStderrEnabled          "monitor-stderr-enabled"
 #define kMonitorRrdEnabled             "monitor-rrd-enabled"
-#define kMonitorRrdPath                "monitor-rrd-path"
 #define kMonitorRrdRrdtoolBinary       "monitor-rrd-rrdtool-binary"
 #define kMonitorGraphiteEnabled        "monitor-graphite-enabled"
 #define kMonitorGraphiteHost           "monitor-graphite-host"
@@ -42,6 +42,8 @@
 #else
 #define kMonitorDefaultRrdBinaryPath   "/usr/bin/rrdtool"
 #endif
+
+#define kMonitorDefaultDataPath        "/var/lib/rstudio-server/monitor"
 
 
 #endif // SERVER_MONITOR_CONSTANTS_HPP

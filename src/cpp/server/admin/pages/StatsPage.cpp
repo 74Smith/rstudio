@@ -317,7 +317,7 @@ void handleRrdGraphRequest(const http::Request& request,
 
    // create RRDGraph
    rrd::RRDGraph graph(admin::options().rrdRrdtoolBinary(),
-                       admin::options().rrdPath());
+                       admin::options().rrdPath().absolutePath());
 
    // render RDDGraph and capture output
    core::system::ProcessResult result;
@@ -352,7 +352,7 @@ void handleRrdDumpRequest(const http::Request& request,
 
    // create RRDGraph
    rrd::RRDGraph graph(admin::options().rrdRrdtoolBinary(),
-                       admin::options().rrdPath());
+                       admin::options().rrdPath().absolutePath());
 
    // render RDDGraph and capture output
    core::system::ProcessResult result;
@@ -391,7 +391,7 @@ void handleRrdStatsRequest(const http::Request& request,
 
    // create RRDGraph
    rrd::RRDGraph graph(admin::options().rrdRrdtoolBinary(),
-                       admin::options().rrdPath());
+                       admin::options().rrdPath().absolutePath());
 
    // render RDDGraph and capture output
    system::ProcessResult result;
