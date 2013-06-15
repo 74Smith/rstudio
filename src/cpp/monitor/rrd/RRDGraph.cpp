@@ -214,6 +214,13 @@ Error RRDGraph::runRRD(const std::vector<std::string>& args,
    system::ProcessOptions options;
    options.workingDir = FilePath(rrdPath_);
 
+   // ensure rrdtool exists (failure to exec after a fork can have
+   // consequences for the ioservice -- we haven't yet figured out
+   // a general solution for this so for now the safe course is to
+   // make sure the exec will succeed up front)
+   if (!FilePath(rrdtoolBinary_).exists())
+      return core::pathNotFoundError(rrdtoolBinary_, ERROR_LOCATION);
+
    // run rrd and capture output
    return core::system::runProgram(rrdtoolBinary_,
                                    args,
