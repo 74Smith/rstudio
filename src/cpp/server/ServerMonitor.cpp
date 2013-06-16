@@ -39,7 +39,6 @@ void ensureMonitorDataDirectory(const FilePath& dataPath)
    if (error)
       LOG_ERROR(error);
 
-#ifndef __APPLE__
    if (core::system::effectiveUserIsRoot())
    {
       using namespace core::system::user;
@@ -69,7 +68,6 @@ void ensureMonitorDataDirectory(const FilePath& dataPath)
          LOG_ERROR(error);
       }
    }
-#endif
 }
 
 void ensureMonitorDataDirectories()
