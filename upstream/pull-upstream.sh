@@ -35,10 +35,8 @@ fi
 # perform the merge
 git merge open-source/master
 
-# record the version merged
+# record the version merged and amend the merge commit with it
 echo $UPSTREAM_VERSION > upstream/VERSION
-
-# amend the merge commit with the updated version file
 git add upstream/VERSION
 git commit --amend --reuse-message master
 
