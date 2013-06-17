@@ -43,9 +43,14 @@ void responseHandler(const core::http::Response& response)
    // do nothing (it's always 200)
 }
 
-void errorHandler(const Error& error)
+void logErrorHandler(const Error& error)
 {
    LOG_ERROR(error);
+}
+
+void stderrErrorHandler(const Error& error)
+{
+   std::cerr << error << std::endl;
 }
 
 void createMonitorRequest(const std::string& sharedSecret,
@@ -67,7 +72,9 @@ void createMonitorRequest(const std::string& sharedSecret,
 void sendMonitorRequestImpl(const std::string& metricsSocket,
                             const std::string& sharedSecret,
                             const std::string& uri,
-                            const core::json::Value& bodyJson)
+                            const core::json::Value& bodyJson,
+                            const core::http::ErrorHandler& errorHandler =
+                                                              logErrorHandler)
 {
    core::http::Request request;
    createMonitorRequest(sharedSecret, uri, bodyJson, &request);
@@ -76,7 +83,7 @@ void sendMonitorRequestImpl(const std::string& metricsSocket,
                                          request,
                                          &response);
    if (error)
-      LOG_ERROR(error);
+      errorHandler(error);
 
 }
 
@@ -84,7 +91,9 @@ void sendMonitorRequestAsyncImpl(boost::asio::io_service& ioService,
                                  const std::string& metricsSocket,
                                  const std::string& sharedSecret,
                                  const std::string& uri,
-                                 const core::json::Value& bodyJson)
+                                 const core::json::Value& bodyJson,
+                                 const core::http::ErrorHandler& errorHandler =
+                                                             logErrorHandler)
 {
    FilePath streamPath(metricsSocket);
    boost::shared_ptr<core::http::LocalStreamAsyncClient> pClient(
@@ -249,7 +258,8 @@ void log(const std::string& metricsSocket,
                           kMonitorLog,
                           logEntryAsJson(programIdentity,
                                          level,
-                                         message));
+                                         message),
+                          stderrErrorHandler);
 }
 
 void logAsync(boost::asio::io_service& ioService,
@@ -265,7 +275,8 @@ void logAsync(boost::asio::io_service& ioService,
                                kMonitorLog,
                                logEntryAsJson(programIdentity,
                                               level,
-                                              message));
+                                              message),
+                               stderrErrorHandler);
 }
 
 void sendMetrics(const std::string& metricsSocket,
