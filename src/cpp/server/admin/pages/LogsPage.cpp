@@ -97,7 +97,7 @@ std::string locationAsHtml(const std::string& location)
 
    // look for location references
    boost::regex re(
-     "^\\s*(LOGGED FROM|OCCURRED AT):.*?/rstudio-pro/src/cpp/([^:]+):(\\d+)");
+     "^\\s*(LOGGED FROM|OCCURRED AT):.*?/src/cpp/([^:]+):(\\d+)");
    BOOST_FOREACH(const std::string& loc, locations)
    {
       // format html
