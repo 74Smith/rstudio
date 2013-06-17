@@ -43,6 +43,7 @@ add_executable(rserver-launcher
 # set link dependencies
 target_link_libraries(rserver-launcher
    rstudio-core
+   rstudio-monitor
    ${PAM_LIBRARIES}
 )
 

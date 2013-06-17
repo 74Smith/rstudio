@@ -45,6 +45,8 @@ public:
       waitForSigChild();
    }
 
+   boost::asio::io_service& ioService() { return ioService_; }
+
    core::Error run()
    {
       // run the io service (never returns unless there is an error)
