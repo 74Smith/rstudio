@@ -29,6 +29,8 @@
 #include <core/system/System.hpp>
 #include <core/StringUtils.hpp>
 
+#include <monitor/MonitorConstants.hpp>
+
 #include <admin/AdminRouter.hpp>
 #include <admin/AdminUtils.hpp>
 #include <admin/AdminOptions.hpp>
@@ -51,7 +53,7 @@ struct LogEntry
 
 FilePath logFilePath()
 {
-   return options().logPath().childPath("rstudio-server.log");
+   return options().logPath().childPath(kMonitorLogFileStem ".log");
 }
 
 bool isProSourceLocation(const std::string& loc)

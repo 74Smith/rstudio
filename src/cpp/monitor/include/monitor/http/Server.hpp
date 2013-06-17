@@ -46,21 +46,7 @@ public:
           const std::string& sharedSecret,
           metrics::MetricHandler metricHandler,
           metrics::MultiMetricHandler multiMetricHandler,
-          const core::FilePath& logDirectory)
-      : httpServer_(name,
-                    std::string(),
-                    core::system::EveryoneReadWriteMode),
-        localStreamPath_(localStreamPath),
-        sharedSecret_(sharedSecret),
-        metricHandler_(metricHandler),
-        multiMetricHandler_(multiMetricHandler),
-        logWriter_("rstudio-server",
-                   core::system::kLogLevelWarning,
-                   logDirectory)
-   {
-      httpServer_.setScheduledCommandInterval(
-                        boost::posix_time::milliseconds(250));
-   }
+          const core::FilePath& logDirectory);
 
 public:
    // add some work to perform periodically
