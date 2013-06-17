@@ -51,22 +51,7 @@ struct LogEntry
 
 FilePath logFilePath()
 {
-#if defined(__APPLE__)
-   FilePath systemlogPath("/var/log/system.log");
-   if (systemlogPath.exists())
-      return systemlogPath;
-#else
-   FilePath syslogPath("/var/log/syslog");
-   if (syslogPath.exists())
-      return syslogPath;
-
-   FilePath messagesPath("/var/log/messages");
-   if (messagesPath.exists())
-      return messagesPath;
-#endif
-
-   // no log file found
-   return FilePath();
+   return options().logPath().childPath("rstudio-server.log");
 }
 
 bool isProSourceLocation(const std::string& loc)
@@ -167,8 +152,7 @@ Error parseLog(const FilePath& logFilePath, std::vector<LogEntry>* pEntries)
       return error;
 
    // look for our log entries
-   boost::regex re("(^.*?(?:rserver|rsession|rpostback)[^\\[]*\\[\\d+\\]"
-                   "(?: <\\w+>)?\\:[^;]+);(.*)");
+   boost::regex re("^(.*?)\\[([^\\]]+)\\]([^;]+);(.*)");
    BOOST_FOREACH(const std::string& line, lines)
    {
       boost::smatch match;
@@ -178,16 +162,21 @@ Error parseLog(const FilePath& logFilePath, std::vector<LogEntry>* pEntries)
          if (line.find("CLIENT ERROR") != std::string::npos)
             continue;
 
+         // extract date and program
+         std::string timestamp = match[1];
+         std::string program = match[2];
+
          // convert newlines back then trim
          using namespace boost::algorithm;
-         std::string message = string_utils::htmlEscape(match[1]);
+         std::string message = string_utils::htmlEscape(match[3]);
          replace_all(message, "|||", "<br/>");
          trim(message);
 
          // entry to return
          LogEntry entry;
-         entry.message = message;
-         entry.location = locationAsHtml(match[2]);
+         boost::format fmt("%1% [%2%] %3%");
+         entry.message = boost::str(fmt % timestamp % program % message);
+         entry.location = locationAsHtml(match[4]);
          pEntries->push_back(entry);
       }
    }
@@ -224,10 +213,10 @@ Error renderLogs(std::ostream& ostr)
 
    // determine log file path -- bail if it's not found
    FilePath logPath = logFilePath();
-   if (logPath.empty())
+   if (!logPath.exists())
    {
       std::map<std::string,std::string> vars;
-      vars["caption"] = "(No system log file found)";
+      vars["caption"] = "(No log file found)";
       vars["log_entries"] = "";
       vars["log_entries_js"] = "";
       return utils::renderTemplate(kLogsTemplate, vars, ostr);
@@ -248,7 +237,7 @@ Error renderLogs(std::ostream& ostr)
 
    // render template
    std::map<std::string,std::string> vars;   
-   vars["caption"] = "RStudio messages from " + logFilePath().absolutePath();
+   vars["caption"] = "RStudio Log Messages";
    vars["log_entries"] = htmlOstr.str();
    return utils::renderTemplate(kLogsTemplate, vars, ostr);
 }

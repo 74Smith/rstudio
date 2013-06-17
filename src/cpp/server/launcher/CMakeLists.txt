@@ -31,6 +31,7 @@ set(LAUNCHER_SOURCE_FILES
 include_directories(
    ${Boost_INCLUDE_DIRS}
    ${CORE_SOURCE_DIR}/include
+   ${MONITOR_SOURCE_DIR}/include
    ${PAM_INCLUDE_DIR}
 )
 

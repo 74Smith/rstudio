@@ -124,29 +124,87 @@ Error Server::run()
       return error;
 
    // add handlers
-   httpServer_.addBlockingHandler(kMonitorLogMetrics,
-                                  boost::bind(&Server::logMetricsHandler,
-                                              this, _1, _2));
 
-   // add handlers
+   httpServer_.addBlockingHandler(kMonitorLogMetrics,
+     secureHandler(boost::bind(&Server::logMetricsHandler, this, _1, _2)));
+
    httpServer_.addBlockingHandler(kMonitorLogMultiMetrics,
-                                  boost::bind(&Server::logMultiMetricsHandler,
-                                              this, _1, _2));
+     secureHandler(boost::bind(&Server::logMultiMetricsHandler, this, _1, _2)));
+
+   httpServer_.addBlockingHandler(kMonitorLog,
+     secureHandler(boost::bind(&Server::logHandler, this, _1, _2)));
+
 
    // run the server
    return httpServer_.runSingleThreaded();
 }
 
+
+core::http::UriHandlerFunction Server::secureHandler(
+                                 core::http::UriHandlerFunction coreHandler)
+{
+   return boost::bind(&Server::callSecureHandler, this, coreHandler, _1, _2);
+}
+
+void Server::callSecureHandler(core::http::UriHandlerFunction handler,
+                               const core::http::Request& request,
+                               core::http::Response* pResponse)
+{
+   // verify we have the shared secret
+   std::string sharedSecret = request.headerValue(kMonitorSharedSecretHeader);
+   if (sharedSecret_.empty() || (sharedSecret == sharedSecret_))
+   {
+      handler(request, pResponse);
+   }
+   else
+   {
+       pResponse->setStatusCode(core::http::status::Unauthorized);
+   }
+}
+
+void Server::logHandler(const core::http::Request& request,
+                        core::http::Response* pResponse)
+{
+   // parse the log entry out of the request body
+   json::Value bodyJson;
+   if (!json::parse(request.body(), &bodyJson))
+   {
+      setResponse(Error(json::errc::ParseError, ERROR_LOCATION),
+                  pResponse);
+   }
+   else if (json::isType<json::Object>(bodyJson))
+   {
+      std::string programIdentity;
+      int level;
+      std::string message;
+      Error error = json::readObject(bodyJson.get_obj(),
+                              kMonitorLogProgramIdentity, &programIdentity,
+                              kMonitorLogLevel, &level,
+                              kMonitorLogMessage, &message);
+      if (error)
+      {
+         setResponse(error, pResponse);
+      }
+      else
+      {
+         logWriter_.log(programIdentity,
+                        (core::system::LogLevel)level,
+                        message);
+
+         pResponse->setStatusCode(core::http::status::Ok);
+      }
+   }
+   else
+   {
+      setResponse(Error(json::errc::ParamTypeMismatch, ERROR_LOCATION),
+                  pResponse);
+   }
+
+}
+
 void Server::logMetricsHandler(const core::http::Request& request,
                               core::http::Response* pResponse)
 {
-   // verify we have the shared secret
-   if (!verifySharedSecret(request))
-   {
-      pResponse->setStatusCode(core::http::status::Unauthorized);
-      return;
-   }
-
    // read metrics
    std::vector<metrics::Metric> metrics;
    Error error = parseMetrics(request.body(), &metrics);
@@ -166,13 +224,6 @@ void Server::logMetricsHandler(const core::http::Request& request,
 void Server::logMultiMetricsHandler(const core::http::Request& request,
                                     core::http::Response* pResponse)
 {
-   // verify we have the shared secret
-   if (!verifySharedSecret(request))
-   {
-      pResponse->setStatusCode(core::http::status::Unauthorized);
-      return;
-   }
-
    // read metrics
    std::vector<metrics::MultiMetric> metrics;
    Error error = parseMetrics(request.body(), &metrics);
@@ -187,12 +238,6 @@ void Server::logMultiMetricsHandler(const core::http::Request& request,
 
    // return success
    pResponse->setStatusCode(core::http::status::Ok);
-}
-
-bool Server::verifySharedSecret(const core::http::Request& request)
-{
-   std::string sharedSecret = request.headerValue(kMonitorSharedSecretHeader);
-   return sharedSecret_.empty() || (sharedSecret == sharedSecret_);
 }
 
 } // namespace http

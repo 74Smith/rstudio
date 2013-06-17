@@ -24,6 +24,7 @@
 
 namespace core {
    class Error;
+   class FilePath;
 }
 
 namespace monitor {
@@ -49,7 +50,8 @@ MetricBackend stderrBackend();
 
 core::Error run(const std::string& socketPath,
                 const std::string& sharedSecret,
-                const std::vector<MetricBackend>& backends);
+                const std::vector<MetricBackend>& backends,
+                const core::FilePath& logDirectory);
 
 } // namespace monitor
 

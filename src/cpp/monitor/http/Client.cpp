@@ -19,6 +19,8 @@
 
 #include <core/Log.hpp>
 #include <core/Error.hpp>
+#include <core/DateTime.hpp>
+#include <core/SafeConvert.hpp>
 
 #include <core/http/Request.hpp>
 
@@ -46,11 +48,10 @@ void errorHandler(const Error& error)
    LOG_ERROR(error);
 }
 
-template<typename T>
-void createLogMetricRequest(const T& metrics,
-                            const std::string& sharedSecret,
-                            const std::string& uri,
-                            core::http::Request* pRequest)
+void createMonitorRequest(const std::string& sharedSecret,
+                          const std::string& uri,
+                          const core::json::Value& bodyJson,
+                          core::http::Request* pRequest)
 {
    pRequest->setMethod("POST");
    pRequest->setUri(uri);
@@ -58,16 +59,52 @@ void createLogMetricRequest(const T& metrics,
    pRequest->setHeader("Connection", "close");
    pRequest->setHeader(kMonitorSharedSecretHeader, sharedSecret);
 
+   std::ostringstream ostr;
+   json::write(bodyJson, ostr);
+   pRequest->setBody(ostr.str());
+}
+
+void sendMonitorRequestImpl(const std::string& metricsSocket,
+                            const std::string& sharedSecret,
+                            const std::string& uri,
+                            const core::json::Value& bodyJson)
+{
+   core::http::Request request;
+   createMonitorRequest(sharedSecret, uri, bodyJson, &request);
+   core::http::Response response;
+   Error error = core::http::sendRequest(FilePath(metricsSocket),
+                                         request,
+                                         &response);
+   if (error)
+      LOG_ERROR(error);
+
+}
+
+void sendMonitorRequestAsyncImpl(boost::asio::io_service& ioService,
+                                 const std::string& metricsSocket,
+                                 const std::string& sharedSecret,
+                                 const std::string& uri,
+                                 const core::json::Value& bodyJson)
+{
+   FilePath streamPath(metricsSocket);
+   boost::shared_ptr<core::http::LocalStreamAsyncClient> pClient(
+       new core::http::LocalStreamAsyncClient(ioService, streamPath));
+
+   createMonitorRequest(sharedSecret, uri, bodyJson, &(pClient->request()));
+
+   pClient->execute(responseHandler, errorHandler);
+}
+
+template<typename T>
+json::Value createLogMetricsJson(const T& metrics)
+{
    json::Array metricsArrayJson;
    for (std::size_t i=0; i<metrics.size(); i++)
    {
       json::Object metricJson = metrics::metricToJson(metrics[i]);
       metricsArrayJson.push_back(metricJson);
    }
-
-   std::ostringstream ostr;
-   json::write(metricsArrayJson, ostr);
-   pRequest->setBody(ostr.str());
+   return metricsArrayJson;
 }
 
 template <typename T>
@@ -76,14 +113,10 @@ void sendMetricsImpl(const std::string& metricsSocket,
                      const std::string& uri,
                      const T& metrics)
 {
-   core::http::Request request;
-   createLogMetricRequest(metrics, sharedSecret, uri, &request);
-   core::http::Response response;
-   Error error = core::http::sendRequest(FilePath(metricsSocket),
-                                         request,
-                                         &response);
-   if (error)
-      LOG_ERROR(error);
+   sendMonitorRequestImpl(metricsSocket,
+                          sharedSecret,
+                          uri,
+                          createLogMetricsJson(metrics));
 }
 
 template <typename T>
@@ -93,13 +126,22 @@ void sendMetricsAsyncImpl(boost::asio::io_service& ioService,
                           const std::string& uri,
                           const T& metrics)
 {
-   FilePath streamPath(metricsSocket);
-   boost::shared_ptr<core::http::LocalStreamAsyncClient> pClient(
-       new core::http::LocalStreamAsyncClient(ioService, streamPath));
+   sendMonitorRequestAsyncImpl(ioService,
+                               metricsSocket,
+                               sharedSecret,
+                               uri,
+                               createLogMetricsJson(metrics));
+}
 
-   createLogMetricRequest(metrics, sharedSecret, uri, &(pClient->request()));
-
-   pClient->execute(responseHandler, errorHandler);
+core::json::Object logEntryAsJson(const std::string& programIdentity,
+                                  core::system::LogLevel level,
+                                  const std::string& message)
+{
+   core::json::Object fieldsJson;
+   fieldsJson[kMonitorLogProgramIdentity] = programIdentity;
+   fieldsJson[kMonitorLogLevel] = level;
+   fieldsJson[kMonitorLogMessage] = message;
+   return fieldsJson;
 }
 
 class MonitorLogWriter : public core::LogWriter
@@ -201,7 +243,13 @@ void log(const std::string& metricsSocket,
          const std::string& programIdentity,
          core::system::LogLevel level,
          const std::string& message)
-{
+{   
+   sendMonitorRequestImpl(metricsSocket,
+                          sharedSecret,
+                          kMonitorLog,
+                          logEntryAsJson(programIdentity,
+                                         level,
+                                         message));
 }
 
 void logAsync(boost::asio::io_service& ioService,
@@ -211,6 +259,13 @@ void logAsync(boost::asio::io_service& ioService,
               core::system::LogLevel level,
               const std::string& message)
 {
+   sendMonitorRequestAsyncImpl(ioService,
+                               metricsSocket,
+                               sharedSecret,
+                               kMonitorLog,
+                               logEntryAsJson(programIdentity,
+                                              level,
+                                              message));
 }
 
 void sendMetrics(const std::string& metricsSocket,

@@ -20,6 +20,7 @@
 #include <boost/function.hpp>
 
 #include <core/FilePath.hpp>
+#include <core/FileLogWriter.hpp>
 
 #include <core/http/LocalStreamAsyncServer.hpp>
 
@@ -44,14 +45,18 @@ public:
           const core::FilePath& localStreamPath,
           const std::string& sharedSecret,
           metrics::MetricHandler metricHandler,
-          metrics::MultiMetricHandler multiMetricHandler)
+          metrics::MultiMetricHandler multiMetricHandler,
+          const core::FilePath& logDirectory)
       : httpServer_(name,
                     std::string(),
                     core::system::EveryoneReadWriteMode),
         localStreamPath_(localStreamPath),
         sharedSecret_(sharedSecret),
         metricHandler_(metricHandler),
-        multiMetricHandler_(multiMetricHandler)
+        multiMetricHandler_(multiMetricHandler),
+        logWriter_("rstudio-server",
+                   core::system::kLogLevelWarning,
+                   logDirectory)
    {
       httpServer_.setScheduledCommandInterval(
                         boost::posix_time::milliseconds(250));
@@ -66,13 +71,22 @@ public:
    core::Error run();
 
 private:
+
+   core::http::UriHandlerFunction secureHandler(
+                              core::http::UriHandlerFunction coreHandler);
+
+   void callSecureHandler(core::http::UriHandlerFunction handler,
+                          const core::http::Request& request,
+                          core::http::Response* pResponse);
+
+   void logHandler(const core::http::Request& request,
+                   core::http::Response* pResponse);
+
    void logMetricsHandler(const core::http::Request& request,
                           core::http::Response* pResponse);
 
    void logMultiMetricsHandler(const core::http::Request& request,
                                core::http::Response* pResponse);
-
-   bool verifySharedSecret(const core::http::Request& request);
 
 private:
    core::http::LocalStreamAsyncServer httpServer_;
@@ -80,6 +94,7 @@ private:
    std::string sharedSecret_;
    metrics::MetricHandler metricHandler_;
    metrics::MultiMetricHandler multiMetricHandler_;
+   core::FileLogWriter logWriter_;
 };
 
 

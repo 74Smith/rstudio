@@ -120,7 +120,8 @@ int main(int argc, char * const argv[])
       // run the monitor
       error = monitor::run(options.domainSocket(),
                            options.sharedSecret(),
-                           backends);
+                           backends,
+                           options.logPath());
       if (error)
          return core::system::exitFailure(error, ERROR_LOCATION);
 

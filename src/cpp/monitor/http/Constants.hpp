@@ -16,9 +16,15 @@
 #ifndef MONITOR_HTTP_CONSTANTS_HPP
 #define MONITOR_HTTP_CONSTANTS_HPP
 
+#define kMonitorLog                 "/log_message"
 #define kMonitorLogMetrics          "/log_metrics"
 #define kMonitorLogMultiMetrics     "/log_multi_metrics"
 #define kMonitorSharedSecretHeader  "X-RS-Monitor-Shared-Secret"
+
+#define kMonitorLogProgramIdentity  "program-identity"
+#define kMonitorLogLevel            "log-level"
+#define kMonitorLogMessage          "message"
+
 
 #endif // MONITOR_HTTP_CONSTANTS_HPP
 
