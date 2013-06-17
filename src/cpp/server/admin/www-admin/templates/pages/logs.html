@@ -51,7 +51,9 @@ $('.logview .collapse').on('show', function(){
 
 // Table initialisation
 $(document).ready(function() {
-   $('.logview').dataTable();
+   $('.logview').dataTable({
+      "bSort": false
+   });
 } );
 
 </script>
