@@ -215,10 +215,11 @@ Error renderLogs(std::ostream& ostr)
 
    // determine log file path -- bail if it's not found
    FilePath logPath = logFilePath();
+   std::string logCaption = logPath.parent().absolutePath() + "/";
    if (!logPath.exists())
    {
       std::map<std::string,std::string> vars;
-      vars["caption"] = "(No log file found)";
+      vars["caption"] = logCaption;
       vars["log_entries"] = "";
       vars["log_entries_js"] = "";
       return utils::renderTemplate(kLogsTemplate, vars, ostr);
@@ -239,7 +240,7 @@ Error renderLogs(std::ostream& ostr)
 
    // render template
    std::map<std::string,std::string> vars;   
-   vars["caption"] = "RStudio Log Messages";
+   vars["caption"] = logCaption;
    vars["log_entries"] = htmlOstr.str();
    return utils::renderTemplate(kLogsTemplate, vars, ostr);
 }
