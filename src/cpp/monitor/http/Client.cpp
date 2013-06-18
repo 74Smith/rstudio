@@ -97,7 +97,7 @@ void sendMonitorRequestAsyncImpl(boost::asio::io_service& ioService,
 {
    FilePath streamPath(metricsSocket);
    boost::shared_ptr<core::http::LocalStreamAsyncClient> pClient(
-       new core::http::LocalStreamAsyncClient(ioService, streamPath));
+       new core::http::LocalStreamAsyncClient(ioService, streamPath, true));
 
    createMonitorRequest(sharedSecret, uri, bodyJson, &(pClient->request()));
 
