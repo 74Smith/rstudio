@@ -17,6 +17,7 @@
 
 #include <core/ProgramStatus.hpp>
 #include <core/ProgramOptions.hpp>
+#include <core/system/Environment.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>
 
@@ -36,6 +37,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
 {
    using namespace boost::program_options ;
    
+   // get the shared secret
+   monitorSharedSecret_ = core::system::getenv(kMonitorSharedSecretEnvVar);
+   core::system::unsetenv(kMonitorSharedSecretEnvVar);
+
    // admin options
    options_description admin("admin");
    admin.add_options()

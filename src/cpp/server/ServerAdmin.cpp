@@ -12,6 +12,8 @@
 #include <core/http/AsyncConnection.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
 
+#include <monitor/MonitorConstants.hpp>
+
 #include <server/ServerProcessMonitor.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerUriHandlers.hpp>
@@ -98,7 +100,7 @@ Error initialize()
       uri_handlers::add("/admin",
                         auth::secureAsyncHttpHandler(proxyAdminRequest, true));
 
-      // register the admin executable with the process monitor
+      // args
       std::vector<std::string> args;
       args.push_back("--" kAdminMonitorDataPath);
       args.push_back(getServerPathOption(kMonitorDataPath).absolutePath());
@@ -109,10 +111,18 @@ Error initialize()
       args.push_back(getServerPathOption(kAdminWwwPath).absolutePath());
       args.push_back("--" kAdminUpstreamVersion);
       args.push_back(upstreamVersion());
+
+      // environment
+      core::system::Options environment;
+      environment.push_back(std::make_pair(
+                                 kMonitorSharedSecretEnvVar,
+                                 server::options().monitorSharedSecret()));
+
+      // register
       FilePath adminPath = getServerPathOption(kAdminPath);
       processMonitor().registerProcess(adminPath,
                                        args,
-                                       core::system::Options(),
+                                       environment,
                                        false);
    }
    

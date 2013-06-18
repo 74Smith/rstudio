@@ -60,6 +60,11 @@ public:
       return monitorDataPath().childPath(kMonitorLogDir);
    }
 
+   std::string monitorSharedSecret() const
+   {
+      return std::string(monitorSharedSecret_.c_str());
+   }
+
    std::string rrdRrdtoolBinary() const
    {
       return rrdRrdtoolBinary_.c_str();
@@ -77,6 +82,7 @@ public:
    
 private:
    std::string monitorDataPath_;
+   std::string monitorSharedSecret_;
    std::string wwwPath_;
    std::string rrdRrdtoolBinary_;
    std::string upstreamVersion_;

@@ -31,6 +31,9 @@
 
 #include <core/http/LocalStreamAsyncServer.hpp>
 
+#include <monitor/MonitorConstants.hpp>
+#include <monitor/http/Client.hpp>
+
 #include <admin/AdminUtils.hpp>
 #include <admin/AdminRouter.hpp>
 #include <admin/AdminOptions.hpp>
@@ -154,7 +157,8 @@ int main(int argc, char * const argv[])
    try
    { 
       // initialize log
-      initializeSystemLog("rserver-admin", core::system::kLogLevelWarning);
+      const char * const kProgramIdentity = "rserver-admin";
+      initializeSystemLog(kProgramIdentity, core::system::kLogLevelWarning);
 
       // ignore SIGPIPE
       Error error = core::system::ignoreSignal(core::system::SigPipe);
@@ -179,6 +183,13 @@ int main(int argc, char * const argv[])
          LOG_ERROR(error);
          return core::system::exitFailure(error, ERROR_LOCATION);
       }
+
+      // register log handler
+      core::system::addLogWriter(monitor::http::monitorAsyncLogWriter(
+                                                s_pHttpServer->ioService(),
+                                                kMonitorSocketPath,
+                                                options.monitorSharedSecret(),
+                                                kProgramIdentity));
 
       // register pages
       ExecBlock pageBlock;
