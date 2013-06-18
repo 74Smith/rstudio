@@ -25,6 +25,7 @@
 #include <boost/algorithm/string/join.hpp>
 
 #include <core/Error.hpp>
+#include <core/Algorithm.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/system/System.hpp>
@@ -213,7 +214,8 @@ std::string toggleColumnForEntry(const LogEntry& logEntry)
    return boost::str(fmt % (logEntry.id + "_location"));
 }
 
-Error renderLogs(std::ostream& ostr)
+Error renderLogs(std::ostream& ostr,
+                 boost::shared_ptr<std::vector<LogEntry> > pLogEntries)
 {
    // logs template
    const char * const kLogsTemplate = "pages/logs.html";
@@ -229,8 +231,8 @@ Error renderLogs(std::ostream& ostr)
    }
 
    // parse log
-   std::vector<LogEntry> entries;
-   Error error = parseLog(logFilePath(), &entries);
+   pLogEntries->clear();
+   Error error = parseLog(logFilePath(), pLogEntries.get());
    if (error)
       return error;
 
@@ -259,56 +261,53 @@ void viewFullLogHandler(const http::Request& request,
    pResponse->setCacheableBody(logFile, request);
 }
 
-bool notMatching(const LogEntry& entry, const std::string& term)
+bool entryMatches(const LogEntry& entry, const std::string& term)
 {
-   return !boost::algorithm::icontains(entry.message, term);
+   return boost::algorithm::icontains(entry.message, term);
 }
 
 void logDataSourceHandler(const http::Request& request,
-                          http::Response* pResponse)
+                          http::Response* pResponse,
+                          boost::shared_ptr<std::vector<LogEntry> > pLogEntries)
 {
    int sEcho = request.queryParamValue<int>("sEcho", 0);
    size_t iDisplayStart = request.queryParamValue<size_t>("iDisplayStart", 0);
    size_t iDisplayLength = request.queryParamValue<size_t>("iDisplayLength", 0);
    std::string sSearch = request.queryParamValue("sSearch");
 
-   // parse the log
-   std::vector<LogEntry> entries;
-   Error error = parseLog(logFilePath(), &entries);
-   if (error)
-   {
-      pResponse->setError(error);
-      return;
-   }
-
-   // if there is a search then apply it
+   // filter the entries if need be
+   std::vector<LogEntry>* pTargetEntries = pLogEntries.get();
+   std::vector<LogEntry> filteredEntries;
    if (!sSearch.empty())
    {
-      entries.erase(std::remove_if(entries.begin(),
-                                   entries.end(),
-                                   boost::bind(notMatching, _1, sSearch)),
-                    entries.end());
+      core::algorithm::copy_if(pLogEntries->begin(),
+                               pLogEntries->end(),
+                               std::back_inserter(filteredEntries),
+                               boost::bind(entryMatches, _1, sSearch));
+      pTargetEntries = &filteredEntries;
    }
 
+
    // cap boundaries
-   iDisplayStart = std::min(iDisplayStart, entries.size()-1);
-   iDisplayLength = std::min(iDisplayLength, entries.size()-iDisplayStart);
+   iDisplayStart = std::min(iDisplayStart, pTargetEntries->size()-1);
+   iDisplayLength = std::min(iDisplayLength,
+                             pTargetEntries->size()-iDisplayStart);
 
    // build data to return
    json::Object dataJson;
-   dataJson["iTotalRecords"] = entries.size();
-   dataJson["iTotalDisplayRecords"] = entries.size();
+   dataJson["iTotalRecords"] = pTargetEntries->size();
+   dataJson["iTotalDisplayRecords"] = pTargetEntries->size();
    dataJson["sEcho"] = sEcho;
    json::Array rowsJson;
    for (size_t i=iDisplayStart; i<(iDisplayStart+iDisplayLength); i++)
    {
-      const LogEntry& entry = entries[i];
+      const LogEntry& entry = pTargetEntries->at(i);
       if (sSearch.empty() || boost::algorithm::icontains(entry.message,
                                                          sSearch))
       {
          json::Object rowJson;
-         rowJson["0"] = messageColumnForEntry(entries[i]);
-         rowJson["1"] = toggleColumnForEntry(entries[i]);
+         rowJson["0"] = messageColumnForEntry(entry);
+         rowJson["1"] = toggleColumnForEntry(entry);
          rowsJson.push_back(rowJson);
       }
    }
@@ -326,11 +325,18 @@ void logDataSourceHandler(const http::Request& request,
 
 Error initialize()
 {
+   // log entries (reset every time the page loads)
+   boost::shared_ptr<std::vector<LogEntry> > pLogEntries(
+                                                new std::vector<LogEntry>());
+
    // page handler for logs admin page
-   admin::addPageHandler("logs", renderLogs);
+   admin::addPageHandler("logs",
+                         boost::bind(renderLogs, _1, pLogEntries));
 
    // handler for log data source
-   admin::addBlockingHandler("log-data-source", logDataSourceHandler);
+   admin::addBlockingHandler(
+                     "log-data-source",
+                     boost::bind(logDataSourceHandler, _1, _2, pLogEntries));
 
    // handler for view full log
    admin::addBlockingHandler("view-full-log", viewFullLogHandler);
