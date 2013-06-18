@@ -52,7 +52,9 @@ $('.logview .collapse').on('show', function(){
 // Table initialisation
 $(document).ready(function() {
    $('.logview').dataTable({
-      "bSort": false
+      "bSort": false,
+      "bStateSave": true,        // save table state in client side cookie
+      "iCookieDuration": 60*60,  // 1 hour (in seconds)
    });
 } );
 
