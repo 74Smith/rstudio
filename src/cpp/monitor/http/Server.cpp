@@ -105,6 +105,22 @@ Error parseMetrics(const std::string& body, T* pMetrics)
    return Success();
 }
 
+class MonitorLogWriter : public FileLogWriter
+{
+public:
+   explicit MonitorLogWriter(const FilePath& logDirectory)
+      : FileLogWriter(kMonitorLogFileStem,
+                      core::system::kLogLevelWarning,
+                      logDirectory)
+   {
+   }
+
+   virtual void log(core::system::LogLevel level, const std::string& message)
+   {
+      FileLogWriter::log("rserver-monitor", level, message);
+   }
+};
+
 } // anonymous namespace
    
 Server::Server(const std::string& name,
@@ -120,9 +136,7 @@ Server::Server(const std::string& name,
      sharedSecret_(sharedSecret),
      metricHandler_(metricHandler),
      multiMetricHandler_(multiMetricHandler),
-     logWriter_(kMonitorLogFileStem,
-                core::system::kLogLevelWarning,
-                logDirectory)
+     pLogWriter_(new MonitorLogWriter(logDirectory))
 {
    httpServer_.setScheduledCommandInterval(
                      boost::posix_time::milliseconds(250));
@@ -210,9 +224,9 @@ void Server::logHandler(const core::http::Request& request,
       }
       else
       {
-         logWriter_.log(programIdentity,
-                        (core::system::LogLevel)level,
-                        message);
+         pLogWriter_->log(programIdentity,
+                          (core::system::LogLevel)level,
+                          message);
 
          pResponse->setStatusCode(core::http::status::Ok);
       }

@@ -53,6 +53,10 @@ public:
    void addPeriodicWork(const boost::function<void()>& work,
                         boost::posix_time::time_duration interval);
 
+   // get access to the server's log writer (so it can be registered
+   // as a global log handler if desired)
+   boost::shared_ptr<core::LogWriter> logWriter() { return pLogWriter_; }
+
    // run the server (doesn't return)
    core::Error run();
 
@@ -80,7 +84,7 @@ private:
    std::string sharedSecret_;
    metrics::MetricHandler metricHandler_;
    metrics::MultiMetricHandler multiMetricHandler_;
-   core::FileLogWriter logWriter_;
+   boost::shared_ptr<core::FileLogWriter> pLogWriter_;
 };
 
 

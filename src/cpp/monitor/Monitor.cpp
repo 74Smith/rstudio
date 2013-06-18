@@ -100,6 +100,9 @@ Error run(const std::string& socketPath,
          server.addPeriodicWork(backend.poll, boost::posix_time::seconds(1));
    }
 
+   // register the server's log writer as a global log writer
+   core::system::addLogWriter(server.logWriter());
+
    // run the server
    return server.run();
 }
