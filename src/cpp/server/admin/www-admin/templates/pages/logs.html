@@ -32,29 +32,30 @@
     <th></th>
 </thead>
 <tbody>
-#!log_entries#
-
 </tbody>
 </table>
 
 
 <script>
-$('.logview .collapse').on('show', function(){
-    var trElement = $(this).parent().parent();
-    trElement.find(".icon-zoom-in").removeClass("icon-zoom-in").addClass("icon-zoom-out");
-    trElement.addClass("warning");
-}).on('hide', function(){
-    var trElement = $(this).parent().parent();
-    trElement.find(".icon-zoom-out").removeClass("icon-zoom-out").addClass("icon-zoom-in");
-    trElement.removeClass("warning");
-});
-
 // Table initialisation
 $(document).ready(function() {
    $('.logview').dataTable({
       "bSort": false,
       "bStateSave": true,        // save table state in client side cookie
       "iCookieDuration": 60*60,  // 1 hour (in seconds)
+      "bServerSide": true,
+      "sAjaxSource": "log-data-source",
+      "fnCreatedRow"  : function( nRow, aData, iDataIndex ) {
+           $('.collapse', nRow).on('show', function() {
+             var trElement = $(this).parent().parent();
+             trElement.find(".icon-zoom-in").removeClass("icon-zoom-in").addClass("icon-zoom-out");
+             trElement.addClass("warning");
+           }).on('hide', function(){
+             var trElement = $(this).parent().parent();
+             trElement.find(".icon-zoom-out").removeClass("icon-zoom-out").addClass("icon-zoom-in");
+             trElement.removeClass("warning");
+         });;
+      }
    });
 } );
 

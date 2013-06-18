@@ -26,8 +26,10 @@
 
 #include <core/Error.hpp>
 #include <core/FileSerializer.hpp>
+#include <core/SafeConvert.hpp>
 #include <core/system/System.hpp>
 #include <core/StringUtils.hpp>
+#include <core/json/Json.hpp>
 
 #include <monitor/MonitorConstants.hpp>
 
@@ -187,25 +189,28 @@ Error parseLog(const FilePath& logFilePath, std::vector<LogEntry>* pEntries)
    return Success();
 }
 
-std::string htmlForEntry(const LogEntry& logEntry)
+std::string messageColumnForEntry(const LogEntry& logEntry)
 {
    boost::format fmt(
-    "<tr>"
-      "<td>"
-         "<div>%1%</div>"
-         "<div id=\"%2%\" class=\"collapse\">%3%</div>"
-      "</td>"
-      "<td>"
-        "<i class=\"icon-zoom-in\" "
-           "data-toggle=\"collapse\" "
-           "data-target=\"#%2%\"></i>"
-      "</td>"
-    "</tr>"
+      "<div>%1%</div>"
+      "<div id=\"%2%\" class=\"collapse\">%3%</div>"
    );
 
    return boost::str(fmt % logEntry.message
                          % (logEntry.id + "_location")
                          % logEntry.location);
+
+}
+
+std::string toggleColumnForEntry(const LogEntry& logEntry)
+{
+   boost::format fmt(
+        "<i class=\"icon-zoom-in\" "
+           "data-toggle=\"collapse\" "
+           "data-target=\"#%1%\"></i>"
+   );
+
+   return boost::str(fmt % (logEntry.id + "_location"));
 }
 
 Error renderLogs(std::ostream& ostr)
@@ -220,8 +225,6 @@ Error renderLogs(std::ostream& ostr)
    {
       std::map<std::string,std::string> vars;
       vars["caption"] = logCaption;
-      vars["log_entries"] = "";
-      vars["log_entries_js"] = "";
       return utils::renderTemplate(kLogsTemplate, vars, ostr);
    }
 
@@ -231,17 +234,9 @@ Error renderLogs(std::ostream& ostr)
    if (error)
       return error;
 
-   // generate html for log entries
-   std::ostringstream htmlOstr;
-   BOOST_FOREACH(const LogEntry& entry, entries)
-   {
-      htmlOstr << htmlForEntry(entry) << std::endl;
-   }
-
    // render template
    std::map<std::string,std::string> vars;   
    vars["caption"] = logCaption;
-   vars["log_entries"] = htmlOstr.str();
    return utils::renderTemplate(kLogsTemplate, vars, ostr);
 }
 
@@ -264,12 +259,78 @@ void viewFullLogHandler(const http::Request& request,
    pResponse->setCacheableBody(logFile, request);
 }
 
+bool notMatching(const LogEntry& entry, const std::string& term)
+{
+   return !boost::algorithm::icontains(entry.message, term);
+}
+
+void logDataSourceHandler(const http::Request& request,
+                          http::Response* pResponse)
+{
+   int sEcho = request.queryParamValue<int>("sEcho", 0);
+   size_t iDisplayStart = request.queryParamValue<size_t>("iDisplayStart", 0);
+   size_t iDisplayLength = request.queryParamValue<size_t>("iDisplayLength", 0);
+   std::string sSearch = request.queryParamValue("sSearch");
+
+   // parse the log
+   std::vector<LogEntry> entries;
+   Error error = parseLog(logFilePath(), &entries);
+   if (error)
+   {
+      pResponse->setError(error);
+      return;
+   }
+
+   // if there is a search then apply it
+   if (!sSearch.empty())
+   {
+      entries.erase(std::remove_if(entries.begin(),
+                                   entries.end(),
+                                   boost::bind(notMatching, _1, sSearch)),
+                    entries.end());
+   }
+
+   // cap boundaries
+   iDisplayStart = std::min(iDisplayStart, entries.size()-1);
+   iDisplayLength = std::min(iDisplayLength, entries.size()-iDisplayStart);
+
+   // build data to return
+   json::Object dataJson;
+   dataJson["iTotalRecords"] = entries.size();
+   dataJson["iTotalDisplayRecords"] = entries.size();
+   dataJson["sEcho"] = sEcho;
+   json::Array rowsJson;
+   for (size_t i=iDisplayStart; i<(iDisplayStart+iDisplayLength); i++)
+   {
+      const LogEntry& entry = entries[i];
+      if (sSearch.empty() || boost::algorithm::icontains(entry.message,
+                                                         sSearch))
+      {
+         json::Object rowJson;
+         rowJson["0"] = messageColumnForEntry(entries[i]);
+         rowJson["1"] = toggleColumnForEntry(entries[i]);
+         rowsJson.push_back(rowJson);
+      }
+   }
+   dataJson["aaData"] = rowsJson;
+   std::stringstream str;
+   json::write(dataJson, str);
+
+   // set response
+   pResponse->setNoCacheHeaders();
+   pResponse->setContentType("application/json");
+   pResponse->setBody(str);
+}
+
 } // anonymous namespace
 
 Error initialize()
 {
    // page handler for logs admin page
    admin::addPageHandler("logs", renderLogs);
+
+   // handler for log data source
+   admin::addBlockingHandler("log-data-source", logDataSourceHandler);
 
    // handler for view full log
    admin::addBlockingHandler("view-full-log", viewFullLogHandler);
