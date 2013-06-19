@@ -21,6 +21,7 @@
 #include <boost/regex.hpp>
 #include <boost/format.hpp>
 #include <boost/foreach.hpp>
+#include <boost/make_shared.hpp>
 #include <boost/algorithm/string/split.hpp>
 #include <boost/algorithm/string/join.hpp>
 
@@ -58,6 +59,12 @@ FilePath logFilePath()
 {
    return options().logPath().childPath(kMonitorLogFileStem ".log");
 }
+
+FilePath rotatedLogFilePath()
+{
+   return options().logPath().childPath(kMonitorLogFileStem ".rotated.log");
+}
+
 
 bool isProSourceLocation(const std::string& loc)
 {
@@ -141,9 +148,6 @@ Error readLog(const FilePath& logFilePath, std::vector<std::string>* pLines)
    if (error)
       return error;
 
-   // reverse to show most recent first
-   std::reverse(pLines->begin(), pLines->end());
-
    return Success();
 
 }
@@ -214,32 +218,95 @@ std::string toggleColumnForEntry(const LogEntry& logEntry)
    return boost::str(fmt % (logEntry.id + "_location"));
 }
 
-Error renderLogs(std::ostream& ostr,
-                 boost::shared_ptr<std::vector<LogEntry> > pLogEntries)
-{
-   // logs template
-   const char * const kLogsTemplate = "pages/logs.html";
 
-   // determine log file path -- bail if it's not found
-   FilePath logPath = logFilePath();
-   std::string logCaption = logPath.parent().absolutePath() + "/";
-   if (!logPath.exists())
+class LogEntryManager : boost::noncopyable
+{
+public:
+   explicit LogEntryManager(const FilePath& logDir)
+      : logDir_(logDir), maxViewableEntries_(0)
    {
-      std::map<std::string,std::string> vars;
-      vars["caption"] = logCaption;
-      return utils::renderTemplate(kLogsTemplate, vars, ostr);
    }
 
-   // parse log
-   pLogEntries->clear();
-   Error error = parseLog(logFilePath(), pLogEntries.get());
-   if (error)
-      return error;
+   // get access tot he entries
+   std::vector<LogEntry>& logEntries()
+   {
+      return logEntries_;
+   }
+
+   // reset by re-reading the log files and setting the max viewable entries
+   void reset()
+   {
+      loadEntries(false);
+      maxViewableEntries_ = logEntries_.size();
+   }
+
+   // ensure the entries are loaded (they can get unloaded by a purge)
+   void ensureLoaded()
+   {
+      if (logEntries_.empty())
+      {
+         // load the entries (truncate if necessary)
+         loadEntries(true);
+      }
+   }
+
+   // purge the entries
+   // (return bool so we can bind this as a PeriodicCommand)
+   bool purge()
+   {
+      logEntries_.clear();
+      return true;
+   }
+
+private:
+   void loadEntries(bool truncate)
+   {
+      // clear existing
+      logEntries_.clear();
+
+      // parse the logs
+      parseLogIfExists(rotatedLogFilePath());
+      parseLogIfExists(logFilePath());
+
+      // truncate if requested
+      if (truncate)
+      {
+         if (logEntries_.size() > maxViewableEntries_)
+            logEntries_.resize(maxViewableEntries_);
+      }
+
+      // reverse to show most recent first
+      std::reverse(logEntries_.begin(), logEntries_.end());
+   }
+
+   void parseLogIfExists(const FilePath& targetPath)
+   {
+      if (targetPath.exists())
+      {
+         Error error = parseLog(targetPath, &logEntries_);
+         if (error)
+            LOG_ERROR(error);
+      }
+   }
+
+private:
+   FilePath logDir_;
+   size_t maxViewableEntries_;
+   std::vector<LogEntry> logEntries_;
+};
+
+
+Error renderLogs(std::ostream& ostr,
+                 boost::shared_ptr<LogEntryManager> pLogEntryManager)
+{  
+   // reset the log entry manager
+   pLogEntryManager->reset();
 
    // render template
-   std::map<std::string,std::string> vars;   
+   std::map<std::string,std::string> vars;
+   std::string logCaption = admin::options().logPath().absolutePath() + "/";
    vars["caption"] = logCaption;
-   return utils::renderTemplate(kLogsTemplate, vars, ostr);
+   return utils::renderTemplate("pages/logs.html", vars, ostr);
 }
 
 void viewFullLogHandler(const http::Request& request,
@@ -253,6 +320,9 @@ void viewFullLogHandler(const http::Request& request,
       pResponse->setError(http::status::NotFound, error.summary());
       return;
    }
+
+   // reverse to show most recent first
+   std::reverse(lines.begin(), lines.end());
 
    // rejoin them
    std::string logFile = boost::algorithm::join(lines, "\n");
@@ -268,20 +338,24 @@ bool entryMatches(const LogEntry& entry, const std::string& term)
 
 void logDataSourceHandler(const http::Request& request,
                           http::Response* pResponse,
-                          boost::shared_ptr<std::vector<LogEntry> > pLogEntries)
+                          boost::shared_ptr<LogEntryManager> pLogEntryManager)
 {
+   // ensure we have log entries (they are periodically purged from memory)
+   pLogEntryManager->ensureLoaded();
+
+   // read parameters
    int sEcho = request.queryParamValue<int>("sEcho", 0);
    size_t iDisplayStart = request.queryParamValue<size_t>("iDisplayStart", 0);
    size_t iDisplayLength = request.queryParamValue<size_t>("iDisplayLength", 0);
    std::string sSearch = request.queryParamValue("sSearch");
 
-   // filter the entries if need be
-   std::vector<LogEntry>* pTargetEntries = pLogEntries.get();
+   // filter the entries on search term if need be
+   std::vector<LogEntry>* pTargetEntries = &(pLogEntryManager->logEntries());
    std::vector<LogEntry> filteredEntries;
    if (!sSearch.empty())
    {
-      core::algorithm::copy_if(pLogEntries->begin(),
-                               pLogEntries->end(),
+      core::algorithm::copy_if(pLogEntryManager->logEntries().begin(),
+                               pLogEntryManager->logEntries().end(),
                                std::back_inserter(filteredEntries),
                                boost::bind(entryMatches, _1, sSearch));
       pTargetEntries = &filteredEntries;
@@ -325,21 +399,29 @@ void logDataSourceHandler(const http::Request& request,
 
 Error initialize()
 {
-   // log entries (reset every time the page loads)
-   boost::shared_ptr<std::vector<LogEntry> > pLogEntries(
-                                                new std::vector<LogEntry>());
+   // create log entry manager
+   boost::shared_ptr<LogEntryManager> pLogEntryManager
+         = boost::make_shared<LogEntryManager>(admin::options().logPath());
+
+   // purge log entries periodically to reclaim memory
+   admin::schedulePeriodicWork(
+               boost::posix_time::minutes(5),
+               boost::bind(&LogEntryManager::purge, pLogEntryManager));
 
    // page handler for logs admin page
-   admin::addPageHandler("logs",
-                         boost::bind(renderLogs, _1, pLogEntries));
+   admin::addPageHandler(
+                 "logs",
+                 boost::bind(renderLogs, _1, pLogEntryManager));
 
    // handler for log data source
    admin::addBlockingHandler(
-                     "log-data-source",
-                     boost::bind(logDataSourceHandler, _1, _2, pLogEntries));
+                 "log-data-source",
+                 boost::bind(logDataSourceHandler, _1, _2, pLogEntryManager));
 
    // handler for view full log
-   admin::addBlockingHandler("view-full-log", viewFullLogHandler);
+   admin::addBlockingHandler(
+                 "view-full-log",
+                 viewFullLogHandler);
 
    return Success();
 }
