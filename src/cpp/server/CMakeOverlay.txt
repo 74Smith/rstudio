@@ -18,5 +18,7 @@ add_subdirectory(admin)
 add_subdirectory(launcher)
 add_subdirectory(monitor)
 add_subdirectory(metrics)
+add_subdirectory(rrdtool)
+
 
 

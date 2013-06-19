@@ -66,5 +66,20 @@ then
    fi
 fi
 
+# download rrdtool on linux
+if [ "$PLATFORM" != "Darwin"  ]
+then
+  RRD_VERSION=1.4.8
+  RRD_RELEASE=rrdtool-$RRD_VERSION
+  RRD_TARBALL=$RRD_RELEASE.tar.gz
+  if [ -e $RRD_TARBALL ]
+  then
+     echo "$RRD_RELEASE already installed"
+  else
+     download http://oss.oetiker.ch/rrdtool/pub $RRD_TARBALL
+  fi 
+fi
+
+
 # back to install dir
 cd $INSTALL_DIR
