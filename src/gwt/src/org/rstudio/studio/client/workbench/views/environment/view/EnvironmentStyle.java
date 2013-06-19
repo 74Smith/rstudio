@@ -19,9 +19,11 @@ import com.google.gwt.resources.client.CssResource;
 
 interface EnvironmentStyle extends CssResource
 {
+   int headerRowHeight();
    String expandCol();
    String nameCol();
    String valueCol();
+   String clickableCol();
    String detailRow();
    String categoryHeaderRow();
    String categoryHeaderText();
@@ -33,5 +35,6 @@ interface EnvironmentStyle extends CssResource
    String objectGrid();
    String widthSettingRow();
    String dataFrameValueCol();
+   String environmentPanel();
 }
 
