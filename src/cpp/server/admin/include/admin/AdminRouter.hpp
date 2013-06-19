@@ -44,6 +44,11 @@ typedef boost::function<core::Error(std::ostream&)> PageHandlerFunction;
 void addPageHandler(const std::string& page,
                     const PageHandlerFunction& handler);
 
+// schedule some periodic work
+void schedulePeriodicWork(const boost::posix_time::time_duration& period,
+                          const boost::function<bool()> &execute,
+                          bool immediate = false);
+
 
 } // namespace admin
 

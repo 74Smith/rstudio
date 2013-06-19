@@ -149,6 +149,14 @@ void addPageHandler(const std::string& page,
    s_pageHandlers[page] = handler;
 }
 
+void schedulePeriodicWork(const boost::posix_time::time_duration& period,
+                          const boost::function<bool()> &execute,
+                          bool immediate)
+{
+   s_pHttpServer->addScheduledCommand(boost::shared_ptr<ScheduledCommand>(
+                              new PeriodicCommand(period, execute, immediate)));
+}
+
 } // namespace admin
 
 
