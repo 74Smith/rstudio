@@ -1,0 +1,21 @@
+#!/bin/bash
+
+#
+# install-overlay-debian
+#
+# Copyright (C) 2009-12 by RStudio, Inc.
+#
+#
+
+set -e
+
+# rrdtool and psutil
+sudo apt-get -y install rrdtool
+sudo apt-get -y install python-psutil
+
+
+
+
+
+
+

@@ -1,0 +1,18 @@
+#!/bin/bash
+
+#
+# install-overlay-yum
+#
+# Copyright (C) 2009-12 by RStudio, Inc.
+#
+#
+
+set -e
+
+# rrdtool and psutil
+sudo yum install -y rrdtool
+sudo yum install -y python-psutil
+
+
+
+
