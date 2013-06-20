@@ -369,8 +369,9 @@ void logDataSourceHandler(const http::Request& request,
 
    // build data to return
    json::Object dataJson;
-   dataJson["iTotalRecords"] = pTargetEntries->size();
-   dataJson["iTotalDisplayRecords"] = pTargetEntries->size();
+   double records = safe_convert::numberTo<double>(pTargetEntries->size(), 0);
+   dataJson["iTotalRecords"] = records;
+   dataJson["iTotalDisplayRecords"] = records;
    dataJson["sEcho"] = sEcho;
    json::Array rowsJson;
    for (size_t i=iDisplayStart; i<(iDisplayStart+iDisplayLength); i++)
