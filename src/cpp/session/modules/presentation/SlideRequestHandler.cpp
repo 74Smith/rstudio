@@ -23,6 +23,7 @@
 #include <boost/format.hpp>
 #include <boost/algorithm/string/split.hpp>
 #include <boost/algorithm/string/predicate.hpp>
+#include <boost/algorithm/string/trim.hpp>
 
 #include <boost/regex.hpp>
 #include <boost/iostreams/filter/regex.hpp>
@@ -231,20 +232,50 @@ std::string embeddedWebFonts()
 
 }
 
-bool hasKnitrVersion1()
+bool hasKnitrVersion_1_2()
 {
    bool hasVersion = false;
-   Error error = r::exec::RFunction(".rs.hasKnitrVersion1").call(&hasVersion);
+   Error error = r::exec::RFunction(".rs.hasKnitrVersion_1_2").call(&hasVersion);
    if (error)
       LOG_ERROR(error);
    return hasVersion;
 }
 
-bool performKnit(const FilePath& rmdPath, std::string* pErrMsg)
+std::string extractKnitrError(const std::string& stdError)
 {
-   // first detect whether we even need to knit -- if there is an .md
-   // file with timestamp the same as or later than the .Rmd then skip it
+   std::string knitrError = stdError;
+
+   // strip everything before "Error in"
+   size_t errorInPos = knitrError.find("Error in");
+   if (errorInPos != std::string::npos)
+      knitrError = knitrError.substr(errorInPos);
+
+   // strip everything (inclusive) after "Calls: "
+   size_t callsPos = knitrError.find("Calls: ");
+   if (callsPos != std::string::npos)
+      knitrError = knitrError.substr(0, callsPos);
+
+   return boost::algorithm::trim_copy(knitrError);
+
+}
+
+bool performKnit(const FilePath& rmdPath,
+                 bool clearCache,
+                 ErrorResponse* pErrorResponse)
+{
+   // calculate the target md path
    FilePath mdPath = rmdPath.parent().childPath(rmdPath.stem() + ".md");
+
+   // remove the md if we are clearing the cache
+   if (clearCache)
+   {
+      Error error = mdPath.removeIfExists();
+      if (error)
+         LOG_ERROR(error);
+   }
+
+   // Now detect whether we even need to knit -- if there is an .md
+   // file with timestamp the same as or later than the .Rmd then skip it
    if (mdPath.exists() && (mdPath.lastWriteTime() > rmdPath.lastWriteTime()))
       return true;
 
@@ -253,14 +284,15 @@ bool performKnit(const FilePath& rmdPath, std::string* pErrMsg)
    Error error = module_context::rScriptPath(&rProgramPath);
    if (error)
    {
-      *pErrMsg = error.summary();
+      *pErrorResponse = ErrorResponse(error.summary());
       return false;
    }
 
    // confirm correct version of knitr
-   if (!hasKnitrVersion1())
+   if (!hasKnitrVersion_1_2())
    {
-      *pErrMsg = "knitr version 1.0 or greater is required for presentations";
+      *pErrorResponse = ErrorResponse("knitr version 1.2 or greater is "
+                                      "required for presentations");
       return false;
    }
 
@@ -269,6 +301,18 @@ bool performKnit(const FilePath& rmdPath, std::string* pErrMsg)
    if (error)
       LOG_ERROR(error);
 
+   // remove the cache if requested
+   if (clearCache)
+   {
+      FilePath cachePath = rmdPath.parent().childPath(rmdPath.stem()+"-cache");
+      if (cachePath.exists())
+      {
+         Error error = cachePath.remove();
+         if (error)
+            LOG_ERROR(error);
+      }
+   }
+
    // args
    std::vector<std::string> args;
    args.push_back("--silent");
@@ -276,6 +320,7 @@ bool performKnit(const FilePath& rmdPath, std::string* pErrMsg)
    args.push_back("--no-restore");
    args.push_back("-e");
    boost::format fmt("library(knitr); "
+                     "opts_knit$set(stop_on_error = 2L); "
                      "opts_chunk$set(cache=TRUE, "
                                     "cache.path='%1%-cache/', "
                                     "fig.path='%1%-figure/', "
@@ -307,13 +352,34 @@ bool performKnit(const FilePath& rmdPath, std::string* pErrMsg)
             &result);
    if (error)
    {
-      *pErrMsg = error.summary();
+      *pErrorResponse = ErrorResponse(error.summary());
       return false;
    }
    else if (result.exitStatus != EXIT_SUCCESS)
    {
-      *pErrMsg = "Error occurred during knit: " + result.stdErr;
-      return false;
+      // if the markdown file doesn't exist then create one to
+      // play the error text back into
+      if (!mdPath.exists())
+      {
+         Error error = core::writeStringToFile(mdPath,
+                                               mdPath.stem() +
+                                               "\n=======================\n");
+         if (error)
+            LOG_ERROR(error);
+      }
+
+      // append the knitr error message to the file
+      std::ostringstream ostr;
+      ostr << std::endl
+           << "```" << std::endl
+           << extractKnitrError(result.stdErr) << std::endl
+           << "```" << std::endl;
+
+      Error error = core::appendToFile(mdPath, ostr.str());
+      if (error)
+         LOG_ERROR(error);
+
+      return true;
    }
    else
    {
@@ -440,14 +506,14 @@ bool readPresentation(SlideDeck* pSlideDeck,
                       std::string* pInitActions,
                       std::string* pSlideActions,
                       std::map<std::string,std::string>* pVars,
-                      std::string* pErrMsg)
+                      ErrorResponse* pErrorResponse)
 {
    // look for slides and knit if we need to
    FilePath rmdFile = presentation::state::filePath();
    std::string ext = rmdFile.extensionLowerCase();
    if (rmdFile.exists() && (ext != ".md"))
    {
-      if (!performKnit(rmdFile, pErrMsg))
+      if (!performKnit(rmdFile, false, pErrorResponse))
          return false;
    }
 
@@ -455,7 +521,8 @@ bool readPresentation(SlideDeck* pSlideDeck,
    FilePath slidesFile = rmdFile.parent().childPath(rmdFile.stem() + ".md");
    if (!slidesFile.exists())
    {
-      *pErrMsg = slidesFile.absolutePath() + " not found";
+      *pErrorResponse = ErrorResponse(slidesFile.absolutePath() +
+                                      " not found");
       return false;
    }
 
@@ -464,7 +531,7 @@ bool readPresentation(SlideDeck* pSlideDeck,
    if (error)
    {
       LOG_ERROR(error);
-      *pErrMsg = error.summary();
+      *pErrorResponse = ErrorResponse(error.summary());
       return false;
    }
 
@@ -480,7 +547,7 @@ bool readPresentation(SlideDeck* pSlideDeck,
    if (error)
    {
       LOG_ERROR(error);
-      *pErrMsg = error.summary();
+      *pErrorResponse = ErrorResponse(error.summary());
       return false;
    }
 
@@ -502,7 +569,7 @@ bool renderPresentation(
                    const std::map<std::string,std::string>& vars,
                    const std::vector<boost::iostreams::regex_filter>& filters,
                    std::ostream& os,
-                   std::string* pErrMsg)
+                   ErrorResponse* pErrorResponse)
 {
    std::string presentationTemplate =
                            resourceFiles().get("presentation/slides.html");
@@ -528,7 +595,7 @@ bool renderPresentation(
    }
    catch(const std::exception& e)
    {
-      *pErrMsg = e.what();
+      *pErrorResponse = ErrorResponse(e.what());
       return false;
    }
 
@@ -676,19 +743,18 @@ void externalBrowserVars(const SlideDeck& slideDeck,
 
 bool createStandalonePresentation(const FilePath& targetFile,
                                   const VarSource& varSource,
-                                  std::string* pErrMsg)
+                                  ErrorResponse* pErrorResponse)
 {
    // read presentation
    presentation::SlideDeck slideDeck;
    std::string slides, initCommands, slideCommands;
    std::map<std::string,std::string> vars;
-   std::string errMsg;
    if (!readPresentation(&slideDeck,
                          &slides,
                          &initCommands,
                          &slideCommands,
                          &vars,
-                         pErrMsg))
+                         pErrorResponse))
    {
       return false;
    }
@@ -716,7 +782,7 @@ bool createStandalonePresentation(const FilePath& targetFile,
    if (error)
    {
       LOG_ERROR(error);
-      *pErrMsg = error.summary();
+      *pErrorResponse = ErrorResponse(error.summary());
       return false;
    }
 
@@ -726,7 +792,7 @@ bool createStandalonePresentation(const FilePath& targetFile,
    filters.push_back(html_utils::Base64ImageFilter(dirPath));
 
    // render presentation
-   return renderPresentation(vars, filters, *pOfs, &errMsg);
+   return renderPresentation(vars, filters, *pOfs, pErrorResponse);
 }
 
 
@@ -760,16 +826,15 @@ void handlePresentationRootRequest(const std::string& path,
    presentation::SlideDeck slideDeck;
    std::string slides, initCommands, slideCommands;
    std::map<std::string,std::string> vars;
-   std::string errMsg;
+   ErrorResponse errorResponse;
    if (!readPresentation(&slideDeck,
                          &slides,
                          &initCommands,
                          &slideCommands,
                          &vars,
-                         &errMsg))
+                         &errorResponse))
    {
-      pResponse->setError(http::status::InternalServerError,
-                          errMsg);
+      pResponse->setError(errorResponse.statusCode, errorResponse.message);
       return;
    }
 
@@ -826,7 +891,7 @@ void handlePresentationRootRequest(const std::string& path,
    std::stringstream previewOutputStream;
    std::vector<boost::iostreams::regex_filter> filters;
    filters.push_back(linkFilter());
-   if (renderPresentation(vars, filters, previewOutputStream, &errMsg))
+   if (renderPresentation(vars, filters, previewOutputStream, &errorResponse))
    {
       // set response
       pResponse->setNoCacheHeaders();
@@ -838,14 +903,14 @@ void handlePresentationRootRequest(const std::string& path,
       FilePath viewInBrowserPath = presentation::state::viewInBrowserPath();
       if (viewInBrowserPath.exists())
       {
-         std::string errMsg;
-         if (!savePresentationAsStandalone(viewInBrowserPath, &errMsg))
-            LOG_ERROR_MESSAGE(errMsg);
+         ErrorResponse errorResponse;
+         if (!savePresentationAsStandalone(viewInBrowserPath, &errorResponse))
+            LOG_ERROR_MESSAGE(errorResponse.message);
       }
    }
    else
    {
-      pResponse->setError(http::status::InternalServerError, errMsg);
+      pResponse->setError(errorResponse.statusCode, errorResponse.message);
    }
 }
 
@@ -866,13 +931,11 @@ void handlePresentationHelpMarkdownRequest(const FilePath& filePath,
       mdFilePath = filePath.parent().complete(filePath.stem() + ".md");
 
       // do the knit if we need to
-      std::string errMsg;
-      if (!performKnit(filePath, &errMsg))
+      ErrorResponse errorResponse;
+      if (!performKnit(filePath, false, &errorResponse))
       {
-         pResponse->setError(http::status::InternalServerError,
-                             errMsg);
+         pResponse->setError(errorResponse.statusCode, errorResponse.message);
          return;
-
       }
    }
    else
@@ -964,16 +1027,15 @@ void handlePresentationViewInBrowserRequest(const http::Request& request,
    presentation::SlideDeck slideDeck;
    std::string slides, initCommands, slideCommands;
    std::map<std::string,std::string> vars;
-   std::string errMsg;
+   ErrorResponse errorResponse;
    if (!readPresentation(&slideDeck,
                          &slides,
                          &initCommands,
                          &slideCommands,
                          &vars,
-                         &errMsg))
+                         &errorResponse))
    {
-      pResponse->setError(http::status::InternalServerError,
-                          errMsg);
+      pResponse->setError(errorResponse.statusCode, errorResponse.message);
       return;
    }
 
@@ -997,7 +1059,7 @@ void handlePresentationViewInBrowserRequest(const http::Request& request,
    std::stringstream previewOutputStream;
    std::vector<boost::iostreams::regex_filter> filters;
    filters.push_back(linkFilter());
-   if (renderPresentation(vars, filters, previewOutputStream, &errMsg))
+   if (renderPresentation(vars, filters, previewOutputStream, &errorResponse))
    {
       pResponse->setNoCacheHeaders();
       pResponse->setContentType("text/html");
@@ -1005,7 +1067,7 @@ void handlePresentationViewInBrowserRequest(const http::Request& request,
    }
    else
    {
-      pResponse->setError(http::status::InternalServerError, errMsg);
+      pResponse->setError(errorResponse.statusCode, errorResponse.message);
    }
 }
 
@@ -1021,6 +1083,16 @@ void handlePresentationFileRequest(const http::Request& request,
 }
 
 } // anonymous namespace
+
+bool clearKnitrCache(ErrorResponse* pErrorResponse)
+{
+   FilePath rmdFile = presentation::state::filePath();
+   std::string ext = rmdFile.extensionLowerCase();
+   if (rmdFile.exists() && (ext != ".md"))
+      return performKnit(rmdFile, true, pErrorResponse);
+   else
+      return true;
+}
 
 
 void handlePresentationPaneRequest(const http::Request& request,
@@ -1153,17 +1225,19 @@ void handlePresentationHelpRequest(const core::http::Request& request,
 }
 
 bool savePresentationAsStandalone(const core::FilePath& filePath,
-                                  std::string* pErrMsg)
+                                  ErrorResponse* pErrorResponse)
 {
    return createStandalonePresentation(filePath,
                                        saveAsStandaloneVars,
-                                       pErrMsg);
+                                       pErrorResponse);
 }
 
 bool savePresentationAsRpubsSource(const core::FilePath& filePath,
-                                   std::string* pErrMsg)
+                                   ErrorResponse* pErrorResponse)
 {
-   return createStandalonePresentation(filePath, publishToRPubsVars, pErrMsg);
+   return createStandalonePresentation(filePath,
+                                       publishToRPubsVars,
+                                       pErrorResponse);
 }
 
 
