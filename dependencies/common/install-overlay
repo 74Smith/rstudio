@@ -66,5 +66,27 @@ then
    fi
 fi
 
+# download rrdtool
+RRD_VERSION=1.4.7
+RRD_RELEASE=rrdtool-$RRD_VERSION
+RRD_TARBALL=$RRD_RELEASE.tar.gz
+if [ -d $RRD_RELEASE ]
+then
+   echo "$RRD_RELEASE already installed"
+else
+   download http://oss.oetiker.ch/rrdtool/pub $RRD_TARBALL
+   tar -xf $RRD_TARBALL
+   rm $RRD_TARBALL
+   cd $RRD_RELEASE
+   ./configure --disable-rrdcgi \
+               --disable-perl \
+               --disable-ruby \
+               --disable-lua \
+               --disable-tcl \
+               --disable-python    
+   make 
+fi 
+
+
 # back to install dir
 cd $INSTALL_DIR

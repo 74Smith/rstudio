@@ -9,8 +9,11 @@
 
 set -e
 
-# rrdtool and psutil
-sudo apt-get -y install rrdtool
+# rrdtool dependencies
+sudo apt-get -y install libpango1.0-dev
+sudo apt-get -y install libxml2-dev
+
+# psutil
 sudo apt-get -y install python-psutil
 
 
