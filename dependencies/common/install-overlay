@@ -67,7 +67,7 @@ then
 fi
 
 # download rrdtool
-RRD_VERSION=1.4.7
+RRD_VERSION=1.4.8
 RRD_RELEASE=rrdtool-$RRD_VERSION
 RRD_TARBALL=$RRD_RELEASE.tar.gz
 if [ -e $RRD_TARBALL ]

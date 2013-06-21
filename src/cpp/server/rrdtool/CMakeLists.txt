@@ -18,7 +18,7 @@ project(RRDTOOL)
 # external project module
 include(ExternalProject)
 
-set(RRDTOOL_RELEASE rrdtool-1.4.7)
+set(RRDTOOL_RELEASE rrdtool-1.4.8)
 set(RRDTOOL_PREFIX ${CMAKE_CURRENT_BINARY_DIR}/rrdtool)
 
 ExternalProject_Add(
