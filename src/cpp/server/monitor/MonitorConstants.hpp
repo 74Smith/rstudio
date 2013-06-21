@@ -37,7 +37,7 @@
 #define kMonitorRrdArchiveHourly       8760   // 1 year
 #define kMonitorRrdArchiveDaily        1825   // 5 years
 
-#define kMonitorDefaultRrdBinaryPath   "bin/rserver-rrdtool"
+#define kMonitorDefaultRrdBinaryPath   "rrdtool/bin/rrdtool"
 
 #define kMonitorDefaultDataPath        "/var/lib/rstudio-server/monitor"
 

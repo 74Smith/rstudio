@@ -18,10 +18,6 @@ add_subdirectory(admin)
 add_subdirectory(launcher)
 add_subdirectory(monitor)
 add_subdirectory(metrics)
-
-# install rrdtool
-install(PROGRAMS "${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/rrdtool-1.4.7/src/rrdtool"
-                  DESTINATION ${RSTUDIO_INSTALL_BIN}
-                  RENAME "rserver-rrdtool")
+add_subdirectory(rrdtool)
 
 
