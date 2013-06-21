@@ -13,6 +13,7 @@
 #include <string>
 #include <iostream>
 #include <sstream>
+#include <cstdio>
 
 #include <boost/utility.hpp>
 #include <boost/function.hpp>
@@ -85,6 +86,10 @@ private:
          // handle it and log a warning
          LOG_WARNING_MESSAGE("No terminator found in input: " +
                              inputStream.str());
+      }
+      else if (error == boost::asio::error::eof)
+      {
+          std::clearerr(stdin);
       }
       else
       {
