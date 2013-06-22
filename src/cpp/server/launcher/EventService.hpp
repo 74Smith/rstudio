@@ -35,10 +35,12 @@ class EventService : boost::noncopyable
 {
 public:
    EventService(boost::function<void(const std::string&)> stdInputHandler,
+                boost::function<void()> stdInputClosedHandler,
                 boost::function<void()> sigChildHandler)
       : ioService_(),
         stdInput_(ioService_, ::dup(STDIN_FILENO)),
         stdInputHandler_(stdInputHandler),
+        stdInputClosedHandler_(stdInputClosedHandler),
         signalSet_(ioService_, SIGCHLD),
         sigChildHandler_(sigChildHandler)
    {
@@ -90,6 +92,7 @@ private:
       else if (error == boost::asio::error::eof)
       {
           std::clearerr(stdin);
+          stdInputClosedHandler_();
       }
       else
       {
@@ -133,6 +136,7 @@ private:
    boost::asio::posix::stream_descriptor stdInput_;
    boost::asio::streambuf inputBuffer_;
    boost::function<void(const std::string&)> stdInputHandler_;
+   boost::function<void()> stdInputClosedHandler_;
    boost::asio::signal_set signalSet_;
    boost::function<void()> sigChildHandler_;
 };
