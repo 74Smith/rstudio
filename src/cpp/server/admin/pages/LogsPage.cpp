@@ -158,12 +158,14 @@ std::string locationAsHtml(const std::string& location)
 Error readLog(const FilePath& logFilePath, std::vector<std::string>* pLines)
 {
    // read lines of log file
-   Error error = core::readStringVectorFromFile(logFilePath, pLines);
-   if (error)
-      return error;
+   if (logFilePath.exists())
+   {
+      Error error = core::readStringVectorFromFile(logFilePath, pLines);
+      if (error)
+         return error;
+   }
 
    return Success();
-
 }
 
 Error parseLog(const FilePath& logFilePath, std::vector<LogEntry>* pEntries)
@@ -313,20 +315,30 @@ Error renderLogs(std::ostream& ostr,
 void viewFullLogHandler(const http::Request& request,
                         http::Response* pResponse)
 {
-   // read lines of log file
-   std::vector<std::string> lines;
-   Error error = readLog(logFilePath(), &lines);
+   // read lines of rotated log file
+   std::vector<std::string> allLines;
+   Error error = readLog(rotatedLogFilePath(), &allLines);
    if (error)
    {
       pResponse->setError(http::status::NotFound, error.summary());
       return;
    }
 
-   // reverse to show most recent first
-   std::reverse(lines.begin(), lines.end());
+   // read lines of log file
+   std::vector<std::string> lines;
+   error = readLog(logFilePath(), &lines);
+   if (error)
+   {
+      pResponse->setError(http::status::NotFound, error.summary());
+      return;
+   }
+
+   // combine the vectors together then reverse them
+   allLines.insert(allLines.end(), lines.begin(), lines.end());
+   std::reverse(allLines.begin(), allLines.end());
 
    // rejoin them
-   std::string logFile = boost::algorithm::join(lines, "\n");
+   std::string logFile = boost::algorithm::join(allLines, "\n\n");
 
    pResponse->setContentType("text/plain");
    pResponse->setCacheableBody(logFile, request);
