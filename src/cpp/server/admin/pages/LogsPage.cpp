@@ -379,12 +379,10 @@ void logDataSourceHandler(const http::Request& request,
    for (size_t i=iDisplayStart; i<(iDisplayStart+iDisplayLength); i++)
    {
       const LogEntry& entry = pTargetEntries->at(i);
-      if (sSearch.empty() || entryMatches(entry, sSearch))
-      {
-         json::Object rowJson;
-         rowJson["0"] = messageColumnForEntry(entry);
-         rowsJson.push_back(rowJson);
-      }
+      json::Object rowJson;
+      rowJson["0"] = messageColumnForEntry(entry);
+      rowsJson.push_back(rowJson);
+
    }
    dataJson["aaData"] = rowsJson;
    std::stringstream str;
