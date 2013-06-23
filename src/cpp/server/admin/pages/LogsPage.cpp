@@ -51,6 +51,8 @@ struct LogEntry
 {
    LogEntry() : id(core::system::generateShortenedUuid()) {}
    std::string id;
+   std::string timestamp;
+   std::string program;
    std::string message;
    std::string location;
 };
@@ -83,6 +85,12 @@ bool isProSourceLocation(const std::string& loc)
           boost::algorithm::starts_with(loc, "server/ServerNginx") ||
           boost::algorithm::starts_with(loc, "server/ServerOptionsOverlay") ||
           boost::algorithm::starts_with(loc, "server/ServerProcessMonitor");
+}
+
+std::string messageAsHtml(const std::string& message)
+{
+   std::string messageHTML = string_utils::htmlEscape(message);
+   return boost::algorithm::replace_all_copy(messageHTML, "|||", "<br/>");
 }
 
 std::string locationAsHtml(const std::string& location)
@@ -187,21 +195,19 @@ Error parseLog(const FilePath& logFilePath, std::vector<LogEntry>* pEntries)
          if (line.find("CLIENT ERROR") != std::string::npos)
             continue;
 
-         // extract date and program
-         std::string timestamp = match[1];
-         std::string program = match[2];
-
-         // convert newlines back then trim
+         // timestamp and program
          using namespace boost::algorithm;
-         std::string message = string_utils::htmlEscape(match[3]);
-         replace_all(message, "|||", "<br/>");
-         trim(message);
-
-         // entry to return
          LogEntry entry;
-         boost::format fmt("%1% [%2%] %3%");
-         entry.message = boost::str(fmt % timestamp % program % message);
-         entry.location = locationAsHtml(match[4]);
+         entry.timestamp = match[1];
+         trim(entry.timestamp);
+         entry.program = match[2];
+         trim(entry.program);
+         entry.message = match[3];
+         trim(entry.message);
+         entry.location = match[4];
+         trim(entry.location);
+
+         // add entry
          pEntries->push_back(entry);
       }
    }
@@ -210,15 +216,17 @@ Error parseLog(const FilePath& logFilePath, std::vector<LogEntry>* pEntries)
    return Success();
 }
 
-std::string messageColumnForEntry(const LogEntry& logEntry)
+std::string htmlForEntry(const LogEntry& logEntry)
 {
    boost::format fmt(
-      "<div>%1%</div>"
-      "<div>%2%</div>"
+      "<div><strong>%1%</strong> [%2%] %3%</div>"
+      "<div>%4%</div>"
    );
 
-   return boost::str(fmt % logEntry.message
-                         % logEntry.location);
+   return boost::str(fmt % string_utils::htmlEscape(logEntry.timestamp)
+                         % string_utils::htmlEscape(logEntry.program)
+                         % messageAsHtml(logEntry.message)
+                         % locationAsHtml(logEntry.location));
 
 }
 
@@ -392,7 +400,7 @@ void logDataSourceHandler(const http::Request& request,
    {
       const LogEntry& entry = pTargetEntries->at(i);
       json::Object rowJson;
-      rowJson["0"] = messageColumnForEntry(entry);
+      rowJson["0"] = htmlForEntry(entry);
       rowsJson.push_back(rowJson);
 
    }
