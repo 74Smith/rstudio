@@ -334,7 +334,8 @@ void viewFullLogHandler(const http::Request& request,
 
 bool entryMatches(const LogEntry& entry, const std::string& term)
 {
-   return boost::algorithm::icontains(entry.message, term);
+   return boost::algorithm::icontains(entry.message, term) ||
+          boost::algorithm::icontains(entry.location, term);
 }
 
 void logDataSourceHandler(const http::Request& request,
@@ -378,8 +379,7 @@ void logDataSourceHandler(const http::Request& request,
    for (size_t i=iDisplayStart; i<(iDisplayStart+iDisplayLength); i++)
    {
       const LogEntry& entry = pTargetEntries->at(i);
-      if (sSearch.empty() || boost::algorithm::icontains(entry.message,
-                                                         sSearch))
+      if (sSearch.empty() || entryMatches(entry, sSearch))
       {
          json::Object rowJson;
          rowJson["0"] = messageColumnForEntry(entry);
