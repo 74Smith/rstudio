@@ -307,7 +307,7 @@ Error renderLogs(std::ostream& ostr,
 
    // render template
    std::map<std::string,std::string> vars;
-   std::string logCaption = admin::options().logPath().absolutePath() + "/";
+   std::string logCaption = "Log Messages (most recent entries first)";
    vars["caption"] = logCaption;
    return utils::renderTemplate("pages/logs.html", vars, ostr);
 }
