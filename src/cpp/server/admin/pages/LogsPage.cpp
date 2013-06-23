@@ -92,13 +92,13 @@ std::string locationAsHtml(const std::string& location)
    boost::algorithm::split(locations, location, boost::is_any_of(";"));
 
    // html format for plain text references
-   boost::format plainFmt("<div>%1%</div>");
+   boost::format plainFmt("<div>%1%: %2%@%3%#%4%</div>");
 
    // html format for location references
    boost::format linkedFmt(
        "<div>"
-         "%1%: <a href='https://github.com/rstudio/rstudio/blob/%2%/%3%#L%4%' "
-                  "target='_blank'>%5%</a>"
+         "%1%: <a href='https://github.com/rstudio/rstudio/blob/%2%/%3%#L%5%' "
+                  "target='_blank'>%4%@%6%#%7%</a>"
        "</div>"
    );
 
@@ -107,30 +107,44 @@ std::string locationAsHtml(const std::string& location)
 
    // look for location references
    boost::regex re(
-     "^\\s*(LOGGED FROM|OCCURRED AT):.*?/src/cpp/([^:]+):(\\d+)");
+     "^\\s*(LOGGED FROM|OCCURRED AT):([^\\(]+).*?/src/cpp/([^:]+):(\\d+)");
    BOOST_FOREACH(const std::string& loc, locations)
    {
       // format html
       std::string html;
       using namespace string_utils;
       boost::smatch match;
-      if (boost::regex_match(loc, match, re) && !isProSourceLocation(match[2]))
+      if (boost::regex_match(loc, match, re))
       {
-         html = boost::str(linkedFmt
-                 % htmlEscape(match[1], true)
-                 % admin::options().upstreamVersion()
-                 % (std::string("src/cpp/") + htmlEscape(match[2], true))
-                 % htmlEscape(match[3], true)
-                 % htmlEscape(match[2], true)
-         );
-      }
-      else
-      {
-         html = boost::str(plainFmt % htmlEscape(loc));
-      }
+         // eliminate qualifiers for function name
+         std::string functionName = match[2];
+         size_t qualPos = functionName.rfind("::");
+         if (qualPos != std::string::npos)
+            functionName = functionName.substr(qualPos + 2);
 
-      // append to stream
-      ostr << html << std::endl;
+         if (!isProSourceLocation(match[3]))
+         {
+            html = boost::str(linkedFmt
+                     % htmlEscape(match[1])
+                     % htmlEscape(admin::options().upstreamVersion(), true)
+                     % (std::string("src/cpp/") + htmlEscape(match[3], true))
+                     % htmlEscape(functionName)
+                     % htmlEscape(match[4], true)
+                     % htmlEscape(match[3])
+                     % htmlEscape(match[4]));
+         }
+         else
+         {
+            html = boost::str(plainFmt %
+                              htmlEscape(match[1]) %
+                              htmlEscape(functionName) %
+                              htmlEscape(match[3]) %
+                              htmlEscape(match[4]));
+         }
+
+         // append to stream
+         ostr << html << std::endl;
+      }
    }
 
    // if there were no locations found then return the original location text
@@ -198,26 +212,13 @@ std::string messageColumnForEntry(const LogEntry& logEntry)
 {
    boost::format fmt(
       "<div>%1%</div>"
-      "<div id=\"%2%\" class=\"collapse\">%3%</div>"
+      "<div>%2%</div>"
    );
 
    return boost::str(fmt % logEntry.message
-                         % (logEntry.id + "_location")
                          % logEntry.location);
 
 }
-
-std::string toggleColumnForEntry(const LogEntry& logEntry)
-{
-   boost::format fmt(
-        "<i class=\"icon-zoom-in\" "
-           "data-toggle=\"collapse\" "
-           "data-target=\"#%1%\"></i>"
-   );
-
-   return boost::str(fmt % (logEntry.id + "_location"));
-}
-
 
 class LogEntryManager : boost::noncopyable
 {
@@ -382,7 +383,6 @@ void logDataSourceHandler(const http::Request& request,
       {
          json::Object rowJson;
          rowJson["0"] = messageColumnForEntry(entry);
-         rowJson["1"] = toggleColumnForEntry(entry);
          rowsJson.push_back(rowJson);
       }
    }
