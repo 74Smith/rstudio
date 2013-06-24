@@ -19,6 +19,7 @@
 #include <boost/foreach.hpp>
 #include <boost/lexical_cast.hpp>
 
+#include <core/DateTime.hpp>
 #include <core/system/ShellUtils.hpp>
 #include <core/SafeConvert.hpp>
 
@@ -136,7 +137,6 @@ Error parseDumpXml(const std::string& data,
    try
    {
       pDoc->parse<0>(&((*pDataBuffer)[0]));
-      return Success();
    }
    catch (rapidxml::parse_error &)
    {
@@ -182,6 +182,47 @@ Error parseDumpXmlMeta(rapidxml::xml_document<>* pDoc,
          {
             return systemError(boost::system::errc::protocol_error,
                   "Bad cast parsing XML", ERROR_LOCATION);
+         }
+      }
+   }
+
+   return Success();
+}
+
+Error parseDumpXmlData(rapidxml::xml_document<>* pDoc,
+                       std::vector<RRDStat>* pStats)
+{
+   using namespace rapidxml;
+
+   xml_node<>* pRootNode = pDoc->first_node("xport");
+   if (pRootNode != NULL)
+   {
+      xml_node<>* pDataNode = pRootNode->first_node("data");
+      if (pDataNode != NULL)
+      {
+         for (xml_node<> *row = pDataNode->first_node();
+              row; row = row->next_sibling())
+         {
+            std::string t, v;
+            t = node_value(row, "t");
+            v = node_value(row, "v");
+
+            boost::posix_time::ptime timestamp;
+            double value;
+
+            try
+            {
+              timestamp = core::date_time::timeFromSecondsSinceEpoch(
+                    boost::lexical_cast<double>(t));
+              value = boost::lexical_cast<double>(v);
+            }
+            catch(boost::bad_lexical_cast &)
+            {
+               return systemError(boost::system::errc::protocol_error,
+                     "Bad cast parsing XML", ERROR_LOCATION);
+            }
+
+            pStats->push_back(RRDStat(timestamp, value));
          }
       }
    }
@@ -358,13 +399,23 @@ core::Error parseStats(const std::string& dump, std::vector<RRDStat>* pStats)
    std::string dataBuffer;
    Error error = rrd::parseDumpXml(dump, &dataBuffer, &doc);
    if (error)
+   {
       return error;
+   }
 
    unsigned long start, end;
    int step, rows, cols;
    error = parseDumpXmlMeta(&doc, &start, &end, &step, &rows, &cols);
    if (error)
+   {
       return error;
+   }
+
+   error = parseDumpXmlData(&doc, pStats);
+   if (error)
+   {
+      return error;
+   }
 
    return Success();
 }

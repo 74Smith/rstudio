@@ -19,6 +19,8 @@
 #include <vector>
 #include <string>
 
+#include <boost/date_time/posix_time/posix_time.hpp>
+
 #include <core/Error.hpp>
 #include <core/system/Process.hpp>
 
@@ -179,7 +181,7 @@ private:
 
 };
 
-typedef std::pair<std::string, std::string> RRDStat;
+typedef std::pair<boost::posix_time::ptime, double> RRDStat;
 
 core::Error parseStats(const std::string& dump, std::vector<RRDStat>* pStats);
 

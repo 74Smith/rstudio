@@ -24,6 +24,9 @@
 #include <core/Error.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/system/Process.hpp>
+#include <core/DateTime.hpp>
+
+#include <core/json/Json.hpp>
 
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
@@ -302,6 +305,28 @@ bool parseRrdStatsRequestQueryArgs(const http::Request& request,
    return true;
 }
 
+json::Object statToJson(rrd::RRDStat stat)
+{
+   json::Object s;
+   s["timestamp"] = date_time::secondsSinceEpoch(stat.first);
+   s["value"] = stat.second;
+   return s;
+}
+
+json::Array statsToJson(std::vector<rrd::RRDStat>* pStats)
+{
+   json::Array stats;
+
+   BOOST_FOREACH(rrd::RRDStat stat, *pStats)
+   {
+      if (!std::isnan(stat.second))
+      {
+         stats.push_back(statToJson(stat));
+      }
+   }
+   return stats;
+}
+
 void handleRrdGraphRequest(const http::Request& request,
                            http::Response* pResponse)
 {
@@ -354,7 +379,7 @@ void handleRrdDumpRequest(const http::Request& request,
    rrd::RRDGraph graph(admin::options().rrdRrdtoolBinary(),
                        admin::options().rrdPath().absolutePath());
 
-   // render RDDGraph and capture output
+   // dump RDDGraph and capture output
    core::system::ProcessResult result;
    Error error = graph.dump(dumpOptions, &result);
    if (error)
@@ -393,7 +418,7 @@ void handleRrdStatsRequest(const http::Request& request,
    rrd::RRDGraph graph(admin::options().rrdRrdtoolBinary(),
                        admin::options().rrdPath().absolutePath());
 
-   // render RDDGraph and capture output
+   // dump RDDGraph and capture output
    system::ProcessResult result;
    Error error = graph.dump(dumpOptions, &result);
 
@@ -420,8 +445,12 @@ void handleRrdStatsRequest(const http::Request& request,
    }
    else
    {
+      // convert stats to JSON
+      std::stringstream ss;
+      json::writeFormatted(statsToJson(&stats), ss);
+
       pResponse->setContentType("application/json");
-      pResponse->setCacheableBody(result.stdOut, request);
+      pResponse->setCacheableBody(ss.str(), request);
    }
 }
 
