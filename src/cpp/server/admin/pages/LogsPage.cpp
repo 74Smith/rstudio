@@ -191,8 +191,8 @@ Error parseLog(const FilePath& logFilePath, std::vector<LogEntry>* pEntries)
       boost::smatch match;
       if (boost::regex_match(line, match, re))
       {
-         // skip if this is a CLIENT ERROR
-         if (line.find("CLIENT ERROR") != std::string::npos)
+         // skip if this is a CLIENT EXCEPTION
+         if (line.find("CLIENT EXCEPTION") != std::string::npos)
             continue;
 
          // timestamp and program
