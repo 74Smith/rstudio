@@ -179,6 +179,12 @@ bool parseRrdGraphXportQueryArg(const std::string& value,
 
    rrd::RRDGraphXport xport(parts[0]);
 
+   // parse additional xport arguments
+   if (parts.size() > 1)
+   {
+      xport.label = parts[1];
+   }
+
    pDumpOptions->xports.push_back(xport);
    return true;
 }
@@ -305,26 +311,44 @@ bool parseRrdStatsRequestQueryArgs(const http::Request& request,
    return true;
 }
 
-json::Object statToJson(rrd::RRDStat stat)
+json::Object dumpDataToJson(rrd::RRDData data)
 {
-   json::Object s;
-   s["timestamp"] = date_time::secondsSinceEpoch(stat.first);
-   s["value"] = stat.second;
-   return s;
+   json::Object dataJson;
+   dataJson["x"] = date_time::secondsSinceEpoch(data.first);
+
+   if (std::isnan(data.second))
+   {
+      dataJson["y"] = 0;
+   }
+   else
+   {
+      dataJson["y"] = data.second;
+   }
+   return dataJson;
 }
 
-json::Array statsToJson(std::vector<rrd::RRDStat>* pStats)
+json::Object dumpDataSeriesToJson(rrd::RRDDataSeries series)
 {
-   json::Array stats;
+   json::Object seriesJson;
+   seriesJson["name"] = series.name;
+   json::Array seriesDataJson;
+   std::transform(series.data.begin(),
+                  series.data.end(),
+                  std::back_inserter(seriesDataJson),
+                  dumpDataToJson);
+   seriesJson["data"] = seriesDataJson;
 
-   BOOST_FOREACH(rrd::RRDStat stat, *pStats)
-   {
-      if (!std::isnan(stat.second))
-      {
-         stats.push_back(statToJson(stat));
-      }
-   }
-   return stats;
+   return seriesJson;
+}
+
+json::Array dumpToJson(std::vector<rrd::RRDDataSeries>* pData)
+{
+   json::Array dumpJson;
+   std::transform(pData->begin(),
+                  pData->end(),
+                  std::back_inserter(dumpJson),
+                  dumpDataSeriesToJson);
+   return dumpJson;
 }
 
 void handleRrdGraphRequest(const http::Request& request,
@@ -382,23 +406,39 @@ void handleRrdDumpRequest(const http::Request& request,
    // dump RDDGraph and capture output
    core::system::ProcessResult result;
    Error error = graph.dump(dumpOptions, &result);
+
    if (error)
    {
       LOG_ERROR(error);
       pResponse->setError(error);
+      return;
    }
    else if (result.exitStatus != EXIT_SUCCESS)
    {
       pResponse->setError(http::status::InternalServerError, result.stdErr);
+      return;
+   }
+
+   // parse RRDGraph dump
+   std::vector<rrd::RRDDataSeries> data;
+   error = rrd::parseDump(result.stdOut, &data);
+
+   if (error)
+   {
+      LOG_ERROR(error);
+      pResponse->setError(error);
+      std::cerr << result.stdOut << std::endl;
+      return;
    }
    else
    {
-      if (dumpOptions.json)
-         pResponse->setContentType("application/json");
-      else
-         pResponse->setContentType("application/xml");
+      // convert dump data to JSON
+      std::stringstream ss;
+      json::writeFormatted(dumpToJson(&data), ss);
 
-      pResponse->setCacheableBody(result.stdOut, request);
+      // return dump data
+      pResponse->setContentType("application/json");
+      pResponse->setCacheableBody(ss.str(), request);
    }
 }
 
@@ -435,22 +475,23 @@ void handleRrdStatsRequest(const http::Request& request,
    }
 
    // parse stats from RRDGraph output
-   std::vector<rrd::RRDStat> stats;
-   error = rrd::parseStats(result.stdOut, &stats);
+   //std::vector<rrd::RRDData> stats;
+   //error = rrd::parseStats(result.stdOut, &stats);
 
    if (error)
    {
       LOG_ERROR(error);
       pResponse->setError(error);
+      return;
    }
    else
    {
       // convert stats to JSON
-      std::stringstream ss;
-      json::writeFormatted(statsToJson(&stats), ss);
+      //std::stringstream ss;
+      //json::writeFormatted(statsToJson(&stats), ss);
 
       pResponse->setContentType("application/json");
-      pResponse->setCacheableBody(ss.str(), request);
+      //pResponse->setCacheableBody(ss.str(), request);
    }
 }
 

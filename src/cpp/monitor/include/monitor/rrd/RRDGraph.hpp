@@ -152,6 +152,19 @@ struct RRDGraphOptions : public RRDBaseOptions
    std::vector<RRDGraphPrint> prints;
 };
 
+typedef std::pair<boost::posix_time::ptime, double> RRDData;
+
+struct RRDDataSeries
+{
+   RRDDataSeries(const std::string& name)
+      : name(name)
+   {
+   }
+
+   std::string name;
+   std::vector<RRDData> data;
+};
+
 class RRDGraph
 {
 public:
@@ -181,9 +194,11 @@ private:
 
 };
 
-typedef std::pair<boost::posix_time::ptime, double> RRDStat;
 
-core::Error parseStats(const std::string& dump, std::vector<RRDStat>* pStats);
+core::Error parseDump(const std::string& dump,
+                      std::vector<RRDDataSeries>* pData);
+
+core::Error parseStats(const std::string& dump, std::vector<RRDData>* pStats);
 
 } // namespace rrd
 } // namespace monitor

@@ -152,7 +152,8 @@ Error parseDumpXmlMeta(rapidxml::xml_document<>* pDoc,
                        unsigned long* pEnd,
                        int* pStep,
                        int* pRows,
-                       int* pCols)
+                       int* pCols,
+                       std::vector<std::string>* pLegend)
 {
    using namespace rapidxml;
 
@@ -162,7 +163,7 @@ Error parseDumpXmlMeta(rapidxml::xml_document<>* pDoc,
       xml_node<>* pMetaNode = pRootNode->first_node("meta");
       if (pMetaNode != NULL)
       {
-
+         // parse meta data nodes
          std::string start, end, step, rows, cols;
          start = node_value(pMetaNode, "start");
          end = node_value(pMetaNode, "end");
@@ -183,6 +184,14 @@ Error parseDumpXmlMeta(rapidxml::xml_document<>* pDoc,
             return systemError(boost::system::errc::protocol_error,
                   "Bad cast parsing XML", ERROR_LOCATION);
          }
+
+         // iterate all legend entry nodes
+         xml_node<>* pLegendNode = pMetaNode->first_node("legend");
+         for (xml_node<> *entry = pLegendNode->first_node();
+               entry; entry = entry->next_sibling("entry"))
+         {
+            pLegend->push_back(std::string(entry->value()));
+         }
       }
    }
 
@@ -190,7 +199,7 @@ Error parseDumpXmlMeta(rapidxml::xml_document<>* pDoc,
 }
 
 Error parseDumpXmlData(rapidxml::xml_document<>* pDoc,
-                       std::vector<RRDStat>* pStats)
+                       std::vector<RRDDataSeries>* pData)
 {
    using namespace rapidxml;
 
@@ -200,21 +209,18 @@ Error parseDumpXmlData(rapidxml::xml_document<>* pDoc,
       xml_node<>* pDataNode = pRootNode->first_node("data");
       if (pDataNode != NULL)
       {
+         // iterate all rows
          for (xml_node<> *row = pDataNode->first_node();
               row; row = row->next_sibling())
          {
-            std::string t, v;
-            t = node_value(row, "t");
-            v = node_value(row, "v");
 
+            // Parse row timestamp
+            std::string t = node_value(row, "t");
             boost::posix_time::ptime timestamp;
-            double value;
-
             try
             {
-              timestamp = core::date_time::timeFromSecondsSinceEpoch(
-                    boost::lexical_cast<double>(t));
-              value = boost::lexical_cast<double>(v);
+               timestamp = core::date_time::timeFromSecondsSinceEpoch(
+                     boost::lexical_cast<double>(t));
             }
             catch(boost::bad_lexical_cast &)
             {
@@ -222,7 +228,27 @@ Error parseDumpXmlData(rapidxml::xml_document<>* pDoc,
                      "Bad cast parsing XML", ERROR_LOCATION);
             }
 
-            pStats->push_back(RRDStat(timestamp, value));
+            // iterate all values
+            int col = 0;
+            for (xml_node<>* val = row->first_node("v");
+                 val; val = val->next_sibling("v"))
+            {
+               // Parse data value
+               std::string v = std::string(val->value());
+               double value;
+               try
+               {
+                  value = boost::lexical_cast<double>(v);
+               }
+               catch(boost::bad_lexical_cast &)
+               {
+                  return systemError(boost::system::errc::protocol_error,
+                        "Bad cast parsing XML", ERROR_LOCATION);
+               }
+
+               // Add data to series
+               (*pData)[col++].data.push_back(RRDData(timestamp, value));
+            }
          }
       }
    }
@@ -393,7 +419,46 @@ std::vector<std::string> RRDGraph::buildDumpArgs(const RRDDumpOptions& options)
    return args;
 }
 
-core::Error parseStats(const std::string& dump, std::vector<RRDStat>* pStats)
+Error parseDump(const std::string& dump, std::vector<RRDDataSeries>* pData)
+{
+   // Parse RRD dump XML document
+   rapidxml::xml_document<> doc;
+   std::string dataBuffer;
+   Error error = rrd::parseDumpXml(dump, &dataBuffer, &doc);
+   if (error)
+   {
+      return error;
+   }
+
+   // Parse RRD dump metadata
+   unsigned long start, end;
+   int step, rows, cols;
+   std::vector<std::string> legend;
+   error = parseDumpXmlMeta(&doc, &start, &end, &step, &rows, &cols, &legend);
+   if (error)
+   {
+      return error;
+   }
+
+   // TODO: Check number of columns vs legend
+
+   // Create RRDDataSeries per column
+   for (int c = 0; c < cols; c++)
+   {
+      pData->push_back(RRDDataSeries(legend[c]));
+   }
+
+   // Parse RRD dump data
+   error = parseDumpXmlData(&doc, pData);
+   if (error)
+   {
+      return error;
+   }
+
+   return Success();
+}
+
+Error parseStats(const std::string& dump, std::vector<RRDData>* pStats)
 {
    rapidxml::xml_document<> doc;
    std::string dataBuffer;
@@ -405,17 +470,18 @@ core::Error parseStats(const std::string& dump, std::vector<RRDStat>* pStats)
 
    unsigned long start, end;
    int step, rows, cols;
-   error = parseDumpXmlMeta(&doc, &start, &end, &step, &rows, &cols);
+   std::vector<std::string> legend;
+   error = parseDumpXmlMeta(&doc, &start, &end, &step, &rows, &cols, &legend);
    if (error)
    {
       return error;
    }
 
-   error = parseDumpXmlData(&doc, pStats);
-   if (error)
-   {
-      return error;
-   }
+//   error = parseDumpXmlData(&doc, pStats);
+//   if (error)
+//   {
+//      return error;
+//   }
 
    return Success();
 }
