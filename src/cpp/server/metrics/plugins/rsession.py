@@ -10,11 +10,14 @@
 from __future__ import print_function
 import psutil
 
+from lib.log import get_log
 from lib.metrics import make_multi_metric, make_metric
 from lib.util import BinaryUnitConverter
 
+log = get_log()
 
 def init():
+    """Initialize plugin"""
     pass
 
 
@@ -65,11 +68,16 @@ def _rsession_process_iter():
 
 def _collect_rsession_metrics():
     for proc in _rsession_process_iter():
-        yield _collect_rsession_memory_usage(proc)
-        yield _collect_rsession_cpu_usage(proc)
-
+        try:
+            yield _collect_rsession_memory_usage(proc)
+            yield _collect_rsession_cpu_usage(proc)
+        except psutil.NoSuchProcess, e:
+            # processes may go away while we are running. log and continue.
+            log.warning(e)
+            continue
 
 def collect():
+    """Collect plugin metrics"""
     metrics = list()
     metrics.extend(list(_collect_rsession_metrics()))
     yield metrics
