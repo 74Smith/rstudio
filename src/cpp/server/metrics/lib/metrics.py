@@ -143,7 +143,7 @@ class MetricService(object):
                 self._raise_for_status(response)
                 break
             except socket.error, e:
-                log.warning(e)
+                log.warning("Error sending metric (%s)", e)
 
                 # close 
                 self._close()

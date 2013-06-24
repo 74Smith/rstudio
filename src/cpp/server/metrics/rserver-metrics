@@ -18,7 +18,7 @@ import optparse
 
 from lib.log import get_log, initialize_log
 from lib.config import get_config, initialize_config
-from lib.metrics import MetricService
+from lib.metrics import MetricService, MetricServiceError
 
 # Globals
 config = get_config()
@@ -120,10 +120,14 @@ class RServerMetrics(object):
         log.debug("running plugin: %s", plugin.name)
 
         for result in plugin.collect():
-            if isinstance(result, list):
-                self._metrics.submit_many(result)
-            else:
-                self._metrics.submit(result)
+            try:
+                if isinstance(result, list):
+                    self._metrics.submit_many(result)
+                else:
+                    self._metrics.submit(result)
+            except MetricServiceError, e:
+                log.exception(e)
+                continue
 
     def _initialize_plugins(self, plugins):
         """Initialize list of Plugins"""
