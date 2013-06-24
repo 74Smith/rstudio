@@ -118,7 +118,7 @@
          <arg value="-XdisableCastChecking"/>
          <arg line="-gen gen"/>
          <!--<arg line="-style PRETTY"/>-->
-         <arg line="-extra extras"/>
+         <arg line="-extra www/extras"/>
          <arg line="${gwt.extra.args}"/>
          <!-- Additional arguments like -logLevel DEBUG -->
          <arg value="${gwt.main.module}"/>
@@ -131,19 +131,33 @@
          <param name="gwt.extra.args" value="${gwt.extra.args} -compileReport"/>
       </antcall>
       <exec executable="open" os="Mac OS X">
-         <arg file="extras/rstudio/soycReport/compile-report/index.html"/>
+         <arg file="www/extras/rstudio/soycReport/compile-report/index.html"/>
       </exec>
+   </target>
+
+   <target name="desktop-draft" description="Compile desktop using GWT's draft mode">
+      <antcall target="gwtc">
+         <param name="gwt.main.module" value="org.rstudio.studio.RStudioDesktop"/>
+         <param name="gwt.extra.args" value="${gwt.extra.args} -draftCompile" />
+      </antcall>
    </target>
 
    <target name="draft" description="Compile using GWT's draft mode">
       <antcall target="gwtc">
-         <param name="gwt.main.module" value="org.rstudio.studio.RStudioDraft"/>
+         <param name="gwt.main.module" value="org.rstudio.studio.RStudioServer"/>
+         <param name="gwt.extra.args" value="${gwt.extra.args} -draftCompile" />
       </antcall>
    </target>
 
    <target name="desktop" description="Compile only desktop permutation">
       <antcall target="gwtc">
          <param name="gwt.main.module" value="org.rstudio.studio.RStudioDesktop"/>
+      </antcall>
+   </target>
+
+   <target name="server" description="Compile only server permutation">
+      <antcall target="gwtc">
+         <param name="gwt.main.module" value="org.rstudio.studio.RStudioServer"/>
       </antcall>
    </target>
 	
@@ -160,6 +174,7 @@
          <jvmarg value="-Xmx2048M"/>
       	<arg value="-src"/>
       	<arg value = "src"/>
+         <arg value="-noprecompile"/>
          <arg value="org.rstudio.studio.RStudioSuperDevMode"/>
       </java>
    </target>
@@ -193,7 +208,7 @@
       <delete dir="www/rstudio" failonerror="false" />
       <delete file="${ace.bin}/acesupport.js" failonerror="false" />
       <delete dir="gen" failonerror="false" />
-      <delete dir="extras" failonerror="false" />
+      <delete dir="www/extras" failonerror="false" />
    </target>
 
 </project>
