@@ -15,6 +15,7 @@ import os
 import sys
 import traceback
 import optparse
+import signal
 
 from lib.log import get_log, initialize_log
 from lib.config import get_config, initialize_config
@@ -161,6 +162,11 @@ def _get_root_directory():
     return os.path.dirname(os.path.realpath(__file__))
 
 
+def sigint_handler(signum, frame):
+    # exit silently
+    sys.exit(1)
+
+
 def _parse_options():
     usage = "Usage: %prog [options]"
     parser = optparse.OptionParser(usage=usage)
@@ -210,6 +216,9 @@ def _parse_options():
 if __name__ == "__main__":
     # parse arguments
     (options, args) = _parse_options()
+
+    # configure signal handler
+    signal.signal(signal.SIGINT, sigint_handler)
 
     # change to root directory
     os.chdir(_get_root_directory())
