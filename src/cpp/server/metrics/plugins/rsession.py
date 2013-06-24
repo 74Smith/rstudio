@@ -73,7 +73,7 @@ def _collect_rsession_metrics():
             yield _collect_rsession_cpu_usage(proc)
         except psutil.NoSuchProcess, e:
             # processes may go away while we are running. log and continue.
-            log.warning(e)
+            log.info(e)
             continue
 
 def collect():
