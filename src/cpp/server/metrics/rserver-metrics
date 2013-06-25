@@ -108,6 +108,9 @@ class RServerMetrics(object):
 
     def run(self):
         """Run Plugins"""
+        # sleep for splay seconds to prevent rrd from getting duplicate metrics
+        time.sleep(config.getint('monitor', 'splay'))
+
         while True:
             for plugin in self.plugins:
                 # run plugin

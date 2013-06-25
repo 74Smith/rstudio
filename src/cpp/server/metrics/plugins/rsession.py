@@ -40,16 +40,9 @@ def _collect_rsession_memory_usage(proc):
 
     # create multimetric for memory
     metric_scope = "rsession.%s.memory" % (_get_process_username(proc))
-    metric = make_multi_metric(metric_scope, unit='MB')
-    metric.add_data_point('rss',
-                          BinaryUnitConverter.convert(proc_memory_usage.rss,
-                                                      oldUnit='byte',
-                                                      newUnit='megabyte'))
-    metric.add_data_point('vms',
-                          BinaryUnitConverter.convert(proc_memory_usage.vms,
-                                                      oldUnit='byte',
-                                                      newUnit='megabyte'))
-
+    metric = make_multi_metric(metric_scope, unit='Bytes')
+    metric.add_data_point('rss', proc_memory_usage.rss)
+    metric.add_data_point('vms', proc_memory_usage.vms)
     return metric
 
 

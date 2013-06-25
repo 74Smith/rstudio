@@ -49,38 +49,20 @@ def _collect_memory_usage():
     memory_used = memory_usage.total - memory_usage.available
 
     # create multimetric for memory
-    metric = make_multi_metric('system.memory', unit='MB')
-    metric.add_data_point('total',
-                          BinaryUnitConverter.convert(memory_usage.total,
-                                                      oldUnit='byte',
-                                                      newUnit='megabyte'))
-    metric.add_data_point('available',
-                          BinaryUnitConverter.convert(memory_usage.available,
-                                                      oldUnit='byte',
-                                                      newUnit='megabyte'))
-    metric.add_data_point('used',
-                          BinaryUnitConverter.convert(memory_used,
-                                                      oldUnit='byte',
-                                                      newUnit='megabyte'))
+    metric = make_multi_metric('system.memory', unit='Bytes')
+    metric.add_data_point('total', memory_usage.total)
+    metric.add_data_point('available', memory_usage.available)
+    metric.add_data_point('used', memory_used)
     yield metric
 
     # get swap usage
     swap_usage = psutil.swap_memory()
 
     # create multimetric for swap
-    metric = make_multi_metric('system.swap', unit='MB')
-    metric.add_data_point('total',
-                          BinaryUnitConverter.convert(swap_usage.total,
-                                                      oldUnit='byte',
-                                                      newUnit='megabyte'))
-    metric.add_data_point('available',
-                          BinaryUnitConverter.convert(swap_usage.free,
-                                                      oldUnit='byte',
-                                                      newUnit='megabyte'))
-    metric.add_data_point('used',
-                          BinaryUnitConverter.convert(swap_usage.used,
-                                                      oldUnit='byte',
-                                                      newUnit='megabyte'))
+    metric = make_multi_metric('system.swap', unit='Bytes')
+    metric.add_data_point('total', swap_usage.total)
+    metric.add_data_point('available', swap_usage.free)
+    metric.add_data_point('used', swap_usage.used)
     yield metric
 
 
