@@ -34,6 +34,7 @@ function buildGraphUrl(options, data)
 	return url;
 }
 
+var currentGraph = 'cpu';
 var graphPalette = new Rickshaw.Color.Palette();
 
 function renderGraphCPU(start, end)
@@ -183,13 +184,23 @@ function clearGraph()
 	$('#y_axis').html('');
 }
 
-function displayGraph(graph) 
-{
+function displayGraph(graph, options) 
+{	
 	var start = "-1day";
 	var end = "-1min";
+
+	if (options['start'])
+		start = options['start'];
 	
-	clearGraph();
+	if (options['end']) 
+		end = options['end'];
 	
+	// reset graph area
+	clearGraph();	
+	
+	// save graph
+	currentGraph = graph;
+
 	if (graph == 'cpu') 
 	{
 		return renderGraphCPU(start, end);

@@ -37,7 +37,7 @@
 <div class="navbar-inner">
 <div class="container">
    <a class="brand pull-left" target="_self" href="#home">&nbsp;RStudio Server &mdash; Dashboard</a>
-   <ul class="nav">
+   <ul id="main-nav" class="nav">
       <li>
          <a target="_self" href="#home"><i class="icon-fixed-width icon-home"></i>Home</a>
       </li>
@@ -121,8 +121,8 @@ $(document).ready(function () {
 
       $(document).scrollTop(tabScrollPositions[tab] || 0);
 
-      $('.nav li.active').removeClass('active');
-      $('.nav li a[href="' + tab + '"]').parent().addClass('active');
+      $('#main-nav li.active').removeClass('active');
+      $('#main-nav li a[href="' + tab + '"]').parent().addClass('active');
    });
 
    $(window).hashchange();
