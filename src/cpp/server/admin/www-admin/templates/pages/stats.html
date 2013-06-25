@@ -1,127 +1,80 @@
 <style>
+
+#chart-container {
+    position: relative;
+    display: inline-block;
+    font-family: Arial, Helvetica, sans-serif;
+    padding-top: 10px;
+}
+
 #chart {
-	display: inline-block;
-}
-
-#chart path {
-	-webkit-transition: opacity 0.2s linear;
-}
-
-#legend {
-	display: inline-block;
-	position: relative;
-	left: 8px;
+    display: inline-block;
+    margin-top: 10px;
+    margin-left: 40px;
 }
 
 #legend {
-	background-color: white;
-	margin-left: 0;
+    display: inline-block;
+    vertical-align: top;
+    margin: 0 0 0 10px;
+}
+
+#legend {
+	background-color: #f5f5f5;
+	margin-left: 20px;
+	margin-top: 10px;
 	padding: 0;
-	left: 0;
 }
+
 #legend .label {
 	color: #404040;
 }
+
 #legend .action {
 	color: black;
 	opacity: 0.5;
 }
+
 #legend ul {
 	padding: 0;
 }
 
-#chart_container {
-	position: relative;
-	display: inline-block;
+#y_axis {
+    position: absolute;
+    margin-top: 10px;
+    width: 40px;
 }
 
-#chart {
-	border: 1px solid #f0f0f0;
+#chart-controls {
+	display: block;
 }
-
 </style>
 
-<div id="chart_container">
-	<div id="legend"></div>
-	<div id="chart"></div>
-</div>
-
-<script>
-//var data = [["DEF", "user", "system.cpu", "user", "AVERAGE"],
-//  			["DEF", "nice", "system.cpu", "nice", "AVERAGE"],
-//  			["DEF", "system", "system.cpu", "system", "AVERAGE"],
-//  			["DEF", "idle", "system.cpu", "idle", "AVERAGE"]];
-  			
-var data = [["DEF", "user", "system.cpu", "user", "AVERAGE"],
-  			["DEF", "nice", "system.cpu", "nice", "AVERAGE"],
-  			["DEF", "system", "system.cpu", "system", "AVERAGE"],
-  			["DEF", "idle", "system.cpu", "idle", "AVERAGE"]];
-  			
-var url = buildRRDDumpUrl({start: "-6hour", end: "-1min"}, data);
-
-var palette = new Rickshaw.Color.Palette();
-
-var wrapper = new Rickshaw.Graph.Ajax({
-    element: document.querySelector('#chart'),
-    renderer: 'area',
-    height: 500,
-    width: 900,
-    stroke: true,
-    max: 100,
-    interpolation: 'linear',
-    dataURL: url,
-    onComplete: function(transport) {
-            var graph = transport.graph;
-            
-            var legend = new Rickshaw.Graph.Legend( {
-        		element: document.querySelector('#legend'),
-        		graph: graph
-			});
-			
-			var shelving = new Rickshaw.Graph.Behavior.Series.Toggle({
-			    graph: graph,
-			    legend: legend
-			});
-			
-			var highlighter = new Rickshaw.Graph.Behavior.Series.Highlight({
-			    graph: graph,
-			    legend: legend
-			});
-            
-			var ticksTreatment = 'glow';     
-            
-            var detail = new Rickshaw.Graph.HoverDetail({ 
-            	graph: graph,
-   				yFormatter: function(y) { return Math.floor(y) + " percent" }
-            });
-            
-            var yAxis = new Rickshaw.Graph.Axis.Y({
-    			graph: graph,
-    			ticksTreatment: ticksTreatment
-			});
-			yAxis.render();
-            
-            var xAxis = new Rickshaw.Graph.Axis.Time({
-    			graph: graph,
-    			ticksTreatment: ticksTreatment
-			});
-			xAxis.render();
-			
-    	},
-	series: [
-		{
-			name: 'user',
-			color: 'steelblue'
-		}, {
-			name: 'system',
-			color: 'lightsteelblue'
-		}, {
-			name: 'idle',
-			color: 'lightblue'
-		}, {
-			name: 'nice',
-			color: '#23415A'
-		}]
-});
-
-</script>
+<div class="row-fluid" style="height:800px">
+	<div class="span2 offset1">
+		<ul class="nav nav-list well">
+	 		<li class="nav-header">System</li>
+	  		<li class="active"><a href="javascript:;" onclick="displayGraph('cpu'); return false;">CPU Usage</a></li>
+	  		<li><a href="javascript:;" onclick="displayGraph('memory'); return false;">Memory Usage</a></li>
+	  		<li><a href="javascript:;">Disk Usage</a></li>
+	 		<li class="nav-header">Users</li>
+		</ul>
+	</div><!--/span-->
+	<div class="span9">
+		<div id="chart-container" class="well">
+			<div id="y_axis"></div>
+			<div id="chart"></div>
+			<div id="legend"></div>
+		</div>
+		<div id="chart-controls"> 
+			<form class="form-inline">
+				<select>
+					<option>1 day</option>
+				  	<option>1 week</option>
+				  	<option>1 month</option>
+				  	<option>1 year</option>
+				</select>
+			</form>
+		</div>
+	</div><!--/span-->
+</div><!--/row-->
