@@ -18,6 +18,7 @@
 #include <boost/format.hpp>
 #include <boost/foreach.hpp>
 #include <boost/lexical_cast.hpp>
+#include <boost/algorithm/string/predicate.hpp>
 
 #include <core/Log.hpp>
 #include <core/SafeConvert.hpp>
@@ -27,58 +28,76 @@
 
 #include <core/json/JsonRpc.hpp>
 
+#include <core/gwt/GwtSymbolMaps.hpp>
+
 namespace core {
 namespace gwt {
 
 namespace {
 
-struct StackItem
-{
-   StackItem() : lineNumber(0) {}
+// symbol maps
+SymbolMaps s_symbolMaps;
 
-   std::string fileName;
-   std::string className;
-   std::string methodName;
-   int lineNumber;
-};
-
+// client exception
 struct ClientException
 {
-   std::string description;
-   std::string permutation;
-   std::vector<StackItem> stack;
+   std::string message;
+   std::string strongName;
+   std::vector<StackElement> stack;
 };
 
 Error parseClientException(const json::Object exJson, ClientException* pEx)
 {
    json::Array stackJson;
    Error error = json::readObject(exJson,
-                                  "description", &(pEx->description),
-                                  "permutation", &(pEx->permutation),
+                                  "message", &(pEx->message),
+                                  "strong_name", &(pEx->strongName),
                                   "stack", &stackJson);
    if (error)
        return error;
 
-   BOOST_FOREACH(const json::Value& stackItemJson, stackJson)
+   BOOST_FOREACH(const json::Value& elementJson, stackJson)
    {
-      if (!json::isType<json::Object>(stackItemJson))
+      if (!json::isType<json::Object>(elementJson))
          return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
 
-      StackItem stackItem;
-      Error error = json::readObject(stackItemJson.get_obj(),
-                                     "file_name", &stackItem.fileName,
-                                     "class_name", &stackItem.className,
-                                     "method_name", &stackItem.methodName,
-                                     "line_number", &stackItem.lineNumber);
+      StackElement element;
+      Error error = json::readObject(elementJson.get_obj(),
+                                     "file_name", &element.fileName,
+                                     "class_name", &element.className,
+                                     "method_name", &element.methodName,
+                                     "line_number", &element.lineNumber);
       if (error)
          return error;
 
-      pEx->stack.push_back(stackItem);
+      pEx->stack.push_back(element);
    }
 
    return Success();
 }
 
+
+std::string formatMethod(const std::string& method)
+{
+   if (!method.empty() && method[0] == '$')
+      return method.substr(1);
+   else
+      return method;
+}
+
+bool isExceptionMechanismElement(const StackElement& element)
+{
+   return boost::algorithm::ends_with(element.methodName, "fillInStackTrace")
+
+          ||
+
+          (boost::algorithm::starts_with(element.fileName,
+                                        "com/google/gwt/emul/java/lang/")
+          &&
+
+          boost::algorithm::ends_with(element.fileName,
+                                      "Exception.java"));
+}
 
 void handleLogExceptionRequest(const std::string& username,
                                const std::string& userAgent,
@@ -106,19 +125,41 @@ void handleLogExceptionRequest(const std::string& username,
       return;
    }
 
+   // resymbolize the stack
+   std::vector<StackElement> stack = s_symbolMaps.resymbolize(ex.stack,
+                                                              ex.strongName);
+
    // build the log message
+   bool printFrame = false;
+   bool firstItem = true;
    std::ostringstream ostr;
-   ostr << ex.description << std::endl;
-   BOOST_FOREACH(const StackItem& stackItem, ex.stack)
+   BOOST_FOREACH(const StackElement& element, stack)
    {
-      ostr << "   " << stackItem.methodName << std::endl;
+      // skip past java/lang/Exception entries
+      if (!printFrame)
+      {
+         if (!isExceptionMechanismElement(element))
+            printFrame = true;
+      }
+
+      if (printFrame)
+      {
+         ostr << (firstItem ? "" : " ")
+              << element.fileName << "#" << element.lineNumber
+              << "::" << formatMethod(element.methodName)
+              << std::endl;
+
+         firstItem = false;
+      }
    }
 
    // form the log entry
-   boost::format fmt("CLIENT EXCEPTION (%1%-%2%, %3%): %4%");
+   boost::format fmt("CLIENT EXCEPTION (%1%-%2%, %3%): %4%\n"
+                     "OCCURRED AT: %5%");
    std::string logEntry = boost::str(fmt % username
                                          % jsonRpcRequest.clientId
                                          % userAgent
+                                         % ex.message
                                          % ostr.str());
 
    // log it
@@ -189,6 +230,13 @@ void handleLogMessageRequest(const std::string& username,
 
 
 } // anonymous namespace
+
+void initializeSymbolMaps(const core::FilePath& symbolMapsPath)
+{
+   Error error = s_symbolMaps.initialize(symbolMapsPath);
+   if (error)
+      LOG_ERROR(error);
+}
 
 void handleLogRequest(const std::string& username,
                       const http::Request& request, 
