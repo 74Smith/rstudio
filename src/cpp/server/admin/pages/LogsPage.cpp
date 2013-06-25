@@ -93,7 +93,7 @@ std::string messageAsHtml(const std::string& message)
    return boost::algorithm::replace_all_copy(messageHTML, "|||", "<br/>");
 }
 
-std::string locationAsHtml(const std::string& location)
+std::string cppLocationAsHtml(const std::string& location)
 {
    // first split on semicolon
    std::vector<std::string> locations;
@@ -163,6 +163,57 @@ std::string locationAsHtml(const std::string& location)
       return string_utils::htmlEscape(location);
 }
 
+std::string gwtLocationAsHtml(const std::string& location)
+{
+   // first split on |||
+   using namespace boost::algorithm;
+   using namespace string_utils;
+   std::vector<std::string> lines;
+   split(lines, location, is_any_of("|||"), token_compress_on);
+
+   // remove initial empty line
+   if (!lines.empty() && lines[0].empty())
+      lines.erase(lines.begin());
+
+   // look for linkable lines
+   boost::regex re("^(org/rstudio/.*?)#(\\d+)\\:\\:(.*)$");
+   boost::format linkedFmt(
+    "<a href='https://github.com/rstudio/rstudio/blob/%1%/src/gwt/src/%2%#L%3%'"
+    " target='_blank'>%4%</a>"
+   );
+   std::ostringstream ostr;
+   BOOST_FOREACH(const std::string& line, lines)
+   {
+      boost::smatch match;
+      if (boost::regex_match(line, match, re))
+      {
+         ostr << boost::str(linkedFmt
+                   % htmlEscape(admin::options().upstreamVersion(), true)
+                   % htmlEscape(match[1], true)
+                   % htmlEscape(match[2], true)
+                   % htmlEscape(line));
+      }
+      else
+      {
+         // passthrough
+         ostr << htmlEscape(line);
+      }
+
+      ostr << "<br/>";
+   }
+
+   // return html
+   return ostr.str();
+}
+
+std::string locationAsHtml(const LogEntry& logEntry)
+{
+   if (boost::algorithm::starts_with(logEntry.message, "CLIENT EXCEPTION"))
+      return gwtLocationAsHtml(logEntry.location);
+   else
+      return cppLocationAsHtml(logEntry.location);
+}
+
 Error readLog(const FilePath& logFilePath, std::vector<std::string>* pLines)
 {
    // read lines of log file
@@ -191,10 +242,6 @@ Error parseLog(const FilePath& logFilePath, std::vector<LogEntry>* pEntries)
       boost::smatch match;
       if (boost::regex_match(line, match, re))
       {
-         // skip if this is a CLIENT EXCEPTION
-         if (line.find("CLIENT EXCEPTION") != std::string::npos)
-            continue;
-
          // timestamp and program
          using namespace boost::algorithm;
          LogEntry entry;
@@ -226,7 +273,7 @@ std::string htmlForEntry(const LogEntry& logEntry)
    return boost::str(fmt % string_utils::htmlEscape(logEntry.timestamp)
                          % string_utils::htmlEscape(logEntry.program)
                          % messageAsHtml(logEntry.message)
-                         % locationAsHtml(logEntry.location));
+                         % locationAsHtml(logEntry));
 
 }
 
