@@ -37,7 +37,7 @@ function buildGraphUrl(options, data)
 var currentGraph = 'cpu';
 var graphPalette = new Rickshaw.Color.Palette();
 
-function renderGraphCPU(start, end)
+function renderGraphCPU(start, end, width, height)
 {
 	var data = [["DEF", "User", "system.cpu", "user", "AVERAGE"],
 	  			["DEF", "Nice", "system.cpu", "nice", "AVERAGE"],
@@ -50,8 +50,8 @@ function renderGraphCPU(start, end)
 	    element: document.querySelector('#chart'),
 	    renderer: 'area',
 	    stroke: true,
-	    height: 400,
-	    width: 700,
+	    width: width,
+	    height: height,
 	    interpolation: 'linear',
 	    dataURL: url,
 		series: [{
@@ -89,7 +89,7 @@ function renderGraphCPU(start, end)
 			    
 			    var detail = new Rickshaw.Graph.HoverDetail({ 
 			    	graph: graph,
-			    	yFormatter: function(y) { return Math.floor(y) + " percent" }
+			    	yFormatter: function(y) { return Math.floor(y) + " percent"}
 			    });
 			    
 			    var yAxis = new Rickshaw.Graph.Axis.Y({
@@ -111,7 +111,7 @@ function renderGraphCPU(start, end)
 	return wrapper
 }
 
-function renderGraphMemory(start, end)
+function renderGraphMemory(start, end, width, height)
 {
 	var data = [["DEF", "Available", "system.memory", "available", "AVERAGE"],
 	  			["DEF", "Used", "system.memory", "used", "AVERAGE"]];
@@ -122,8 +122,8 @@ function renderGraphMemory(start, end)
 	    element: document.querySelector('#chart'),
 	    renderer: 'area',
 	    stroke: true,
-	    height: 400,
-	    width: 700,
+	    width: width,
+	    height: height,
 	    interpolation: 'linear',
 	    dataURL: url,
 		series: [{
@@ -151,7 +151,7 @@ function renderGraphMemory(start, end)
 				    legend: legend
 				});
 			    
-				var ticksTreatment = 'glow';     
+				var ticksTreatment = 'fancy';     
 			    
 			    var detail = new Rickshaw.Graph.HoverDetail({ 
 			    	graph: graph
@@ -160,8 +160,7 @@ function renderGraphMemory(start, end)
 			    var yAxis = new Rickshaw.Graph.Axis.Y({
 					graph: graph,
 			        orientation: 'left',
-					ticksTreatment: ticksTreatment,
-					tickFormat: Rickshaw.Fixtures.Number.formatKMBT,
+					//tickFormat: Rickshaw.Fixtures.Number.formatBase1024KMGTP,
 					element: document.getElementById('y_axis'),
 				});
 				yAxis.render();
@@ -188,7 +187,8 @@ function displayGraph(graph, options)
 {	
 	var start = "-1day";
 	var end = "-1min";
-
+	var width = 600;
+	var height = 350;
 	if (options['start'])
 		start = options['start'];
 	
@@ -203,10 +203,10 @@ function displayGraph(graph, options)
 
 	if (graph == 'cpu') 
 	{
-		return renderGraphCPU(start, end);
+		return renderGraphCPU(start, end, width, height);
 	}
 	if (graph == 'memory') 
 	{
-		return renderGraphMemory(start, end);
+		return renderGraphMemory(start, end, width, height);
 	}
 }
