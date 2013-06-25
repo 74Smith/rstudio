@@ -181,7 +181,7 @@ Error parseDumpXmlMeta(rapidxml::xml_document<>* pDoc,
          }
          catch(boost::bad_lexical_cast &)
          {
-            return systemError(boost::system::errc::protocol_error,
+            return systemError(boost::system::errc::invalid_argument,
                   "Bad cast parsing XML", ERROR_LOCATION);
          }
 
@@ -224,8 +224,10 @@ Error parseDumpXmlData(rapidxml::xml_document<>* pDoc,
             }
             catch(boost::bad_lexical_cast &)
             {
-               return systemError(boost::system::errc::protocol_error,
+               Error error = systemError(boost::system::errc::invalid_argument,
                      "Bad cast parsing XML", ERROR_LOCATION);
+               error.addProperty("xml-node", t);
+               return error;
             }
 
             // iterate all values
@@ -242,8 +244,10 @@ Error parseDumpXmlData(rapidxml::xml_document<>* pDoc,
                }
                catch(boost::bad_lexical_cast &)
                {
-                  return systemError(boost::system::errc::protocol_error,
+                  Error error = systemError(boost::system::errc::invalid_argument,
                         "Bad cast parsing XML", ERROR_LOCATION);
+                  error.addProperty("xml-node", v);
+                  return error;
                }
 
                // Add data to series

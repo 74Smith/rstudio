@@ -312,7 +312,7 @@ bool parseRrdStatsRequestQueryArgs(const http::Request& request,
    return true;
 }
 
-json::Object dumpDataToJson(rrd::RRDData data)
+json::Object dumpDataToJson(const rrd::RRDData& data)
 {
    json::Object dataJson;
    dataJson["x"] = date_time::secondsSinceEpoch(data.first);
@@ -328,7 +328,7 @@ json::Object dumpDataToJson(rrd::RRDData data)
    return dataJson;
 }
 
-json::Object dumpDataSeriesToJson(rrd::RRDDataSeries series)
+json::Object dumpDataSeriesToJson(const rrd::RRDDataSeries& series)
 {
    json::Object seriesJson;
    seriesJson["name"] = series.name;
@@ -342,11 +342,11 @@ json::Object dumpDataSeriesToJson(rrd::RRDDataSeries series)
    return seriesJson;
 }
 
-json::Array dumpToJson(std::vector<rrd::RRDDataSeries>* pData)
+json::Array dumpToJson(const std::vector<rrd::RRDDataSeries>& pData)
 {
    json::Array dumpJson;
-   std::transform(pData->begin(),
-                  pData->end(),
+   std::transform(pData.begin(),
+                  pData.end(),
                   std::back_inserter(dumpJson),
                   dumpDataSeriesToJson);
    return dumpJson;
@@ -435,7 +435,7 @@ void handleRrdDumpRequest(const http::Request& request,
    {
       // convert dump data to JSON
       std::stringstream ss;
-      json::writeFormatted(dumpToJson(&data), ss);
+      json::writeFormatted(dumpToJson(data), ss);
 
       // return dump data
       pResponse->setContentType("application/json");
@@ -489,7 +489,7 @@ void handleRrdStatsRequest(const http::Request& request,
    {
       // convert stats to JSON
       std::stringstream ss;
-      json::writeFormatted(dumpToJson(&data), ss);
+      json::writeFormatted(dumpToJson(data), ss);
 
       pResponse->setContentType("application/json");
       pResponse->setCacheableBody(ss.str(), request);

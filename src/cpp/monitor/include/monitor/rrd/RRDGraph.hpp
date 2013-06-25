@@ -156,7 +156,7 @@ typedef std::pair<boost::posix_time::ptime, double> RRDData;
 
 struct RRDDataSeries
 {
-   RRDDataSeries(const std::string& name)
+   explicit RRDDataSeries(const std::string& name)
       : name(name)
    {
    }
