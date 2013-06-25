@@ -16,3 +16,20 @@ function buildRRDGraphUrl(options, data, lines, areas) {
 	url =  'rrd/graph?' + $.param(args);
 	return url;
 }
+
+function buildRRDDumpUrl(options, data)
+{
+	var args = {data: [], xport: []}
+	var url = "";
+	$.extend(args, options);
+	
+	for (var i = 0; i < data.length; i++) {
+  		args.data.push(data[i].join(","))
+	}
+	for (var i = 0; i < data.length; i++) {
+  		args.xport.push(data[i][1] + "," + data[i][1])
+	}
+	
+	url =  'rrd/dump?' + $.param(args);
+	return url;
+}

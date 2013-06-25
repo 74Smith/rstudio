@@ -19,6 +19,8 @@
 #include <vector>
 #include <string>
 
+#include <boost/date_time/posix_time/posix_time.hpp>
+
 #include <core/Error.hpp>
 #include <core/system/Process.hpp>
 
@@ -150,6 +152,19 @@ struct RRDGraphOptions : public RRDBaseOptions
    std::vector<RRDGraphPrint> prints;
 };
 
+typedef std::pair<boost::posix_time::ptime, double> RRDData;
+
+struct RRDDataSeries
+{
+   explicit RRDDataSeries(const std::string& name)
+      : name(name)
+   {
+   }
+
+   std::string name;
+   std::vector<RRDData> data;
+};
+
 class RRDGraph
 {
 public:
@@ -179,9 +194,8 @@ private:
 
 };
 
-typedef std::pair<std::string, std::string> RRDStat;
-
-core::Error parseStats(const std::string& dump, std::vector<RRDStat>* pStats);
+core::Error parseDump(const std::string& dump,
+                      std::vector<RRDDataSeries>* pData);
 
 } // namespace rrd
 } // namespace monitor
