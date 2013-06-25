@@ -440,8 +440,6 @@ Error parseDump(const std::string& dump, std::vector<RRDDataSeries>* pData)
       return error;
    }
 
-   // TODO: Check number of columns vs legend
-
    // Create RRDDataSeries per column
    for (int c = 0; c < cols; c++)
    {
@@ -454,34 +452,6 @@ Error parseDump(const std::string& dump, std::vector<RRDDataSeries>* pData)
    {
       return error;
    }
-
-   return Success();
-}
-
-Error parseStats(const std::string& dump, std::vector<RRDData>* pStats)
-{
-   rapidxml::xml_document<> doc;
-   std::string dataBuffer;
-   Error error = rrd::parseDumpXml(dump, &dataBuffer, &doc);
-   if (error)
-   {
-      return error;
-   }
-
-   unsigned long start, end;
-   int step, rows, cols;
-   std::vector<std::string> legend;
-   error = parseDumpXmlMeta(&doc, &start, &end, &step, &rows, &cols, &legend);
-   if (error)
-   {
-      return error;
-   }
-
-//   error = parseDumpXmlData(&doc, pStats);
-//   if (error)
-//   {
-//      return error;
-//   }
 
    return Success();
 }

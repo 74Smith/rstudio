@@ -194,11 +194,8 @@ private:
 
 };
 
-
 core::Error parseDump(const std::string& dump,
                       std::vector<RRDDataSeries>* pData);
-
-core::Error parseStats(const std::string& dump, std::vector<RRDData>* pStats);
 
 } // namespace rrd
 } // namespace monitor

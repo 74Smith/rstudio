@@ -284,6 +284,7 @@ bool parseRrdStatQueryArg(const std::string& value,
    pDumpOptions->data.push_back(data);
 
    rrd::RRDGraphXport xport(name);
+   xport.label = name;
    pDumpOptions->xports.push_back(xport);
 
    return true;
@@ -474,9 +475,9 @@ void handleRrdStatsRequest(const http::Request& request,
       return;
    }
 
-   // parse stats from RRDGraph output
-   //std::vector<rrd::RRDData> stats;
-   //error = rrd::parseStats(result.stdOut, &stats);
+   // parse RRDGraph dump
+   std::vector<rrd::RRDDataSeries> data;
+   error = rrd::parseDump(result.stdOut, &data);
 
    if (error)
    {
@@ -487,11 +488,11 @@ void handleRrdStatsRequest(const http::Request& request,
    else
    {
       // convert stats to JSON
-      //std::stringstream ss;
-      //json::writeFormatted(statsToJson(&stats), ss);
+      std::stringstream ss;
+      json::writeFormatted(dumpToJson(&data), ss);
 
       pResponse->setContentType("application/json");
-      //pResponse->setCacheableBody(ss.str(), request);
+      pResponse->setCacheableBody(ss.str(), request);
    }
 }
 
