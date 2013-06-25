@@ -13,26 +13,16 @@
  *
  */
 
-#ifndef MONITOR_CONSTANTS_HPP
-#define MONITOR_CONSTANTS_HPP
-
-// NOTE: these three constants are shared with <server/ServerConstants.hpp>
-// (because they are used from within the upstream)
-#define kMonitorDefaultSocketPath  "/tmp/rstudio-rserver/rserver-monitor.socket"
-#define kMonitorSharedSecretEnvVar     "RS_MONITOR_SHARED_SECRET"
-#define kMonitorIntervalSeconds        "monitor-interval-seconds"
+#ifndef SERVER_MONITOR_CONSTANTS_HPP
+#define SERVER_MONITOR_CONSTANTS_HPP
 
 #define kMonitorDefaultGraphitePort    2003
 
 #define kMonitorPath                   "monitor-path"
 #define kMonitorDomainSocket           "monitor-domain-socket"
+#define kMonitorDataPath               "monitor-data-path"
 #define kMonitorStderrEnabled          "monitor-stderr-enabled"
 #define kMonitorRrdEnabled             "monitor-rrd-enabled"
-#define kMonitorRrdPath                "monitor-rrd-path"
-#define kMonitorRrdArchiveOneMinute    "monitor-rrd-archive-one-minute"
-#define kMonitorRrdArchiveFiveMinute   "monitor-rrd-archive-five-minute"
-#define kMonitorRrdArchiveHourly       "monitor-rrd-archive-hourly"
-#define kMonitorRrdArchiveDaily        "monitor-rrd-archive-daily"
 #define kMonitorRrdRrdtoolBinary       "monitor-rrd-rrdtool-binary"
 #define kMonitorGraphiteEnabled        "monitor-graphite-enabled"
 #define kMonitorGraphiteHost           "monitor-graphite-host"
@@ -42,6 +32,15 @@
 
 #define kMonitorRrdStep                60
 #define kMonitorRrdHeartbeat           300
+#define kMonitorRrdArchiveOneMinute    43200  // 30 days
+#define kMonitorRrdArchiveFiveMinute   25920  // 90 days
+#define kMonitorRrdArchiveHourly       8760   // 1 year
+#define kMonitorRrdArchiveDaily        1825   // 5 years
 
-#endif // MONITOR_CONSTANTS_HPP
+#define kMonitorDefaultRrdBinaryPath   "rrdtool/bin/rrdtool"
+
+#define kMonitorDefaultDataPath        "/var/lib/rstudio-server/monitor"
+
+
+#endif // SERVER_MONITOR_CONSTANTS_HPP
 

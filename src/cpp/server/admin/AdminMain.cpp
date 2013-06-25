@@ -21,90 +21,143 @@
 
 #include <core/Error.hpp>
 #include <core/Log.hpp>
+#include <core/Exec.hpp>
 #include <core/ProgramStatus.hpp>
-#include <core/FileSerializer.hpp>
+#include <core/PeriodicCommand.hpp>
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
 #include <core/http/Util.hpp>
-#include <core/text/TemplateFilter.hpp>
 #include <core/system/System.hpp>
 
 #include <core/http/LocalStreamAsyncServer.hpp>
 
-#include "AdminConstants.hpp"
-#include "AdminOptions.hpp"
+#include <monitor/MonitorConstants.hpp>
+#include <monitor/http/Client.hpp>
 
-#define kAdmin    "/admin"
-#define kAdminUri kAdmin "/"
+#include <admin/AdminUtils.hpp>
+#include <admin/AdminRouter.hpp>
+#include <admin/AdminOptions.hpp>
+
+#include "AdminConstants.hpp"
+
+#include "pages/HomePage.hpp"
+#include "pages/UsersPage.hpp"
+#include "pages/StatsPage.hpp"
+#include "pages/LogsPage.hpp"
+
+#define kAdmin          "/admin"
+#define kAdminUri       kAdmin "/"
+#define kDashboard      kAdminUri "dashboard"
+#define kDashboardUri   kDashboard "/"
 
 using namespace core ;
 
 namespace {
 
-void handlePageRequest(const std::string& page,
-                       const http::Request& request,
-                       http::Response* pResponse)
+// core http server
+boost::scoped_ptr<core::http::LocalStreamAsyncServer> s_pHttpServer;
+
+// dictionary of page handlers
+std::map<std::string,admin::PageHandlerFunction> s_pageHandlers;
+
+// render page
+std::string renderPage(const std::string& page)
 {
-   // alias www path
-   FilePath wwwPath = admin::options().wwwPath();
-
-   // determine the requested page and read it from disk
-   FilePath pagePath = wwwPath.complete("pages/" + page + ".html");
-   std::string pageContent;
-   Error error = core::readStringFromFile(pagePath, &pageContent);
-   if (error)
+   admin::PageHandlerFunction handler = s_pageHandlers[page];
+   if (handler)
    {
-      pResponse->setError(error);
-      return;
+       std::ostringstream ostr;
+       Error error = handler(ostr);
+       if (error)
+       {
+          LOG_ERROR(error);
+          return std::string();
+       }
+       else
+       {
+          return ostr.str();
+       }
    }
+   else
+   {
+      return std::string();
+   }
+}
 
-   // send it back using the page template
-   FilePath pageTemplatePath = wwwPath.childPath("templates/page.html");
-   std::map<std::string,std::string> vars;
-   vars["page_content"] = pageContent;
-   text::TemplateFilter filter(vars);
-   pResponse->setFile(pageTemplatePath, request, filter);
+bool pollProcessSupervisor()
+{
+   admin::utils::processSupervisor().poll();
+   return true;
 }
 
 void defaultRequestHandler(const http::Request& request,
                            http::Response* pResponse)
 {
-   // request for one-character short of root location or
-   // root location redirects to dashboard
-   if (request.uri() == kAdmin || request.uri() == kAdminUri)
+   // common redirects for usability
+   std::string uri = request.uri();
+   if (uri == kAdmin || uri == kAdminUri || uri == kDashboard)
    {
-      pResponse->setMovedPermanently(request, kAdminUri "dashboard");
-      return;
+      pResponse->setMovedTemporarily(request, kDashboardUri);
    }
-
-   // cacheable file
-   std::string requestedFile = http::util::pathAfterPrefix(request, kAdminUri);
-   FilePath wwwPath = admin::options().wwwPath();
-   pResponse->setCacheableFile(wwwPath.childPath(requestedFile), request);
-}
-
-void addPageHandlers(http::AsyncServer* pServer)
-{
-   std::vector<FilePath> pageFiles;
-   FilePath pagesDir = admin::options().wwwPath().childPath("pages");
-   Error error = pagesDir.children(&pageFiles);
-   if (error)
+   else if (request.uri() == kDashboardUri)
    {
-      LOG_ERROR(error);
-      return;
+      // process the main page template and return it
+      std::map<std::string,std::string> vars;
+      vars["username"] = request.headerValue(kAdminUsernameHeader);
+      vars["host"] = request.host();
+      vars["home_page"] = renderPage("home");
+      vars["users_page"] = renderPage("users");
+      vars["logs_page"] = renderPage("logs");
+      vars["stats_page"] = renderPage("stats");
+      std::ostringstream pageStream;
+      admin::utils::renderTemplate("index.html", vars, pageStream);
+      pResponse->setCacheableBody(pageStream.str(), request);
    }
-
-   BOOST_FOREACH(const FilePath& pageFile, pageFiles)
+   else
    {
-      std::string page = pageFile.stem();
-      pServer->addBlockingHandler(kAdminUri + page,
-                                  boost::bind(handlePageRequest, page, _1, _2));
+      std::string file = http::util::pathAfterPrefix(request, kDashboardUri);
+      FilePath wwwPath = admin::options().wwwPath();
+      pResponse->setCacheableFile(wwwPath.childPath(file), request);
    }
 }
-
-
 
 } // anonymous namespace
+
+
+namespace admin {
+
+// add an async handler for the specified prefix within the admin dir
+void addHandler(const std::string& prefix,
+                const core::http::AsyncUriHandlerFunction& handler)
+{
+   s_pHttpServer->addHandler(kDashboardUri + prefix, handler);
+}
+
+// add a blocking handler for the specified prefix within the admin dir
+void addBlockingHandler(const std::string& prefix,
+                        const core::http::UriHandlerFunction& handler)
+{
+   s_pHttpServer->addBlockingHandler(kDashboardUri + prefix, handler);
+}
+
+
+// add a high level page handler (will render it's content inside
+// the bootstrap scaffolding for the admin)
+void addPageHandler(const std::string& page,
+                    const PageHandlerFunction& handler)
+{
+   s_pageHandlers[page] = handler;
+}
+
+void schedulePeriodicWork(const boost::posix_time::time_duration& period,
+                          const boost::function<bool()> &execute,
+                          bool immediate)
+{
+   s_pHttpServer->addScheduledCommand(boost::shared_ptr<ScheduledCommand>(
+                              new PeriodicCommand(period, execute, immediate)));
+}
+
+} // namespace admin
 
 
 int main(int argc, char * const argv[]) 
@@ -112,7 +165,8 @@ int main(int argc, char * const argv[])
    try
    { 
       // initialize log
-      initializeSystemLog("rserver-admin", core::system::kLogLevelWarning);
+      const char * const kProgramIdentity = "rserver-admin";
+      initializeSystemLog(kProgramIdentity, core::system::kLogLevelWarning);
 
       // ignore SIGPIPE
       Error error = core::system::ignoreSignal(core::system::SigPipe);
@@ -127,24 +181,46 @@ int main(int argc, char * const argv[])
 
 
       // create local stream async server
-      http::LocalStreamAsyncServer httpServer("RStudio Admin",
+      s_pHttpServer.reset(new http::LocalStreamAsyncServer(
+                                              "RStudio Admin",
                                               std::string(),
-                                              core::system::UserReadWriteMode);
-      error = httpServer.init(FilePath(kServerAdminSocketPath));
+                                              core::system::UserReadWriteMode));
+      error = s_pHttpServer->init(FilePath(kServerAdminSocketPath));
       if (error)
       {
          LOG_ERROR(error);
          return core::system::exitFailure(error, ERROR_LOCATION);
       }
 
-      // add main page handlers
-      addPageHandlers(&httpServer);
+      // register log handler
+      core::system::addLogWriter(monitor::http::monitorAsyncLogWriter(
+                                                s_pHttpServer->ioService(),
+                                                kMonitorSocketPath,
+                                                options.monitorSharedSecret(),
+                                                kProgramIdentity));
+
+      // register pages
+      ExecBlock pageBlock;
+      pageBlock.addFunctions()
+         (admin::pages::home::initialize)
+         (admin::pages::logs::initialize)
+         (admin::pages::users::initialize)
+         (admin::pages::stats::initialize)
+      ;
+      error = pageBlock.execute();
+      if (error)
+         return core::system::exitFailure(error, ERROR_LOCATION);
 
       // add default handler
-      httpServer.addBlockingHandler(kAdmin, defaultRequestHandler);
+      s_pHttpServer->addBlockingHandler(kAdmin, defaultRequestHandler);
+
+      // poll the process supervisor periodically
+      s_pHttpServer->addScheduledCommand(
+         boost::shared_ptr<ScheduledCommand>(new PeriodicCommand(
+            boost::posix_time::seconds(1), pollProcessSupervisor, false)));
 
       // run the server
-      error = httpServer.runSingleThreaded();
+      error = s_pHttpServer->runSingleThreaded();
       if (error)
       {
          LOG_ERROR(error);

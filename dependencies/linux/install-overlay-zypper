@@ -1,0 +1,20 @@
+#!/bin/bash
+
+#
+# install-overlay-zypper
+#
+# Copyright (C) 2009-12 by RStudio, Inc.
+#
+#
+
+set -e
+
+# rrdtool dependencies
+sudo zypper --non-interactive in pango-devel
+sudo zypper --non-interactive in libxml2-devel
+
+# psutil
+sudo zypper --non-interactive in python-psutil
+
+
+

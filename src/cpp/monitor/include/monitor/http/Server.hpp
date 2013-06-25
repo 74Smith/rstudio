@@ -20,6 +20,7 @@
 #include <boost/function.hpp>
 
 #include <core/FilePath.hpp>
+#include <core/FileLogWriter.hpp>
 
 #include <core/http/LocalStreamAsyncServer.hpp>
 
@@ -44,35 +45,38 @@ public:
           const core::FilePath& localStreamPath,
           const std::string& sharedSecret,
           metrics::MetricHandler metricHandler,
-          metrics::MultiMetricHandler multiMetricHandler)
-      : httpServer_(name,
-                    std::string(),
-                    core::system::EveryoneReadWriteMode),
-        localStreamPath_(localStreamPath),
-        sharedSecret_(sharedSecret),
-        metricHandler_(metricHandler),
-        multiMetricHandler_(multiMetricHandler)
-   {
-      httpServer_.setScheduledCommandInterval(
-                        boost::posix_time::milliseconds(250));
-   }
+          metrics::MultiMetricHandler multiMetricHandler,
+          const core::FilePath& logDirectory);
 
 public:
    // add some work to perform periodically
    void addPeriodicWork(const boost::function<void()>& work,
                         boost::posix_time::time_duration interval);
 
+   // get access to the server's log writer (so it can be registered
+   // as a global log handler if desired)
+   boost::shared_ptr<core::LogWriter> logWriter() { return pLogWriter_; }
+
    // run the server (doesn't return)
    core::Error run();
 
 private:
+
+   core::http::UriHandlerFunction secureHandler(
+                              core::http::UriHandlerFunction coreHandler);
+
+   void callSecureHandler(core::http::UriHandlerFunction handler,
+                          const core::http::Request& request,
+                          core::http::Response* pResponse);
+
+   void logHandler(const core::http::Request& request,
+                   core::http::Response* pResponse);
+
    void logMetricsHandler(const core::http::Request& request,
                           core::http::Response* pResponse);
 
    void logMultiMetricsHandler(const core::http::Request& request,
                                core::http::Response* pResponse);
-
-   bool verifySharedSecret(const core::http::Request& request);
 
 private:
    core::http::LocalStreamAsyncServer httpServer_;
@@ -80,6 +84,7 @@ private:
    std::string sharedSecret_;
    metrics::MetricHandler metricHandler_;
    metrics::MultiMetricHandler multiMetricHandler_;
+   boost::shared_ptr<core::FileLogWriter> pLogWriter_;
 };
 
 

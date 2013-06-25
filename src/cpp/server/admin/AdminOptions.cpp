@@ -13,10 +13,11 @@
  *
  */
 
-#include "AdminOptions.hpp"
+#include <admin/AdminOptions.hpp>
 
 #include <core/ProgramStatus.hpp>
 #include <core/ProgramOptions.hpp>
+#include <core/system/Environment.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>
 
@@ -36,15 +37,25 @@ ProgramStatus Options::read(int argc, char * const argv[])
 {
    using namespace boost::program_options ;
    
+   // get the shared secret
+   monitorSharedSecret_ = core::system::getenv(kMonitorSharedSecretEnvVar);
+   core::system::unsetenv(kMonitorSharedSecretEnvVar);
+
    // admin options
    options_description admin("admin");
    admin.add_options()
-      (kAdminRrdPath,
-       value<std::string>(&rrdPath_),
-       "path for rrd database files")
+      (kAdminMonitorDataPath,
+       value<std::string>(&monitorDataPath_),
+       "path for log and rrd database files")
+      (kAdminRrdRrdToolBinary,
+       value<std::string>(&rrdRrdtoolBinary_),
+       "path to rrdtool binary")
       (kAdminWwwPath,
        value<std::string>(&wwwPath_),
-       "path for admin www files");
+       "path for admin www files")
+      (kAdminUpstreamVersion,
+       value<std::string>(&upstreamVersion_),
+       "upstream version");
    
    // define program options
    program_options::OptionsDescription optionsDesc("rserver-admin");

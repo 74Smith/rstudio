@@ -124,6 +124,10 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kServerNginxLdLibraryPathOption])
                                ->default_value(""),
        "ld library path for nginx executable")
+      (kServerUpstreamVersionPathOption,
+       value<std::string>(&overlayOptions_[kServerUpstreamVersionPathOption])
+                               ->default_value("UPSTREAM_VERSION"),
+       "path to upstream version file")
 
       (kAdminEnabled,
        value<std::string>(&overlayOptions_[kAdminEnabled])
@@ -199,29 +203,13 @@ void Options::addOverlayOptions(
           value<std::string>(&overlayOptions_[kMonitorRrdEnabled])
                                                       ->default_value("1"),
           "enable logging of metrics to rrd")
-         (kMonitorRrdPath,
-          value<std::string>(&overlayOptions_[kMonitorRrdPath])
-                            ->default_value("/var/lib/rstudio-server/rrd"),
-         "path to write rrd database files to")
-         (kMonitorRrdArchiveOneMinute,
-           value<std::string>(&overlayOptions_[kMonitorRrdArchiveOneMinute])
-                              ->default_value("43200"),
-          "number of minutes to archive metrics")
-         (kMonitorRrdArchiveFiveMinute,
-            value<std::string>(&overlayOptions_[kMonitorRrdArchiveFiveMinute])
-                               ->default_value("25920"),
-           "number of minutes to archive metrics")
-         (kMonitorRrdArchiveHourly,
-           value<std::string>(&overlayOptions_[kMonitorRrdArchiveHourly])
-                              ->default_value("8760"),
-          "number of hours to archive hourly metrics")
-         (kMonitorRrdArchiveDaily,
-          value<std::string>(&overlayOptions_[kMonitorRrdArchiveDaily])
-                             ->default_value("1825"),
-         "number of days to archive daily metrics")
+         (kMonitorDataPath,
+          value<std::string>(&overlayOptions_[kMonitorDataPath])
+                            ->default_value(kMonitorDefaultDataPath),
+         "path to write log and rrd database files to")
          (kMonitorRrdRrdtoolBinary,
           value<std::string>(&overlayOptions_[kMonitorRrdRrdtoolBinary])
-                                                   ->default_value("rrdtool"),
+                                ->default_value(kMonitorDefaultRrdBinaryPath),
           "path to rrdtool binary")
          (kMonitorGraphiteEnabled,
           value<std::string>(&overlayOptions_[kMonitorGraphiteEnabled])
@@ -265,7 +253,7 @@ bool Options::validateOverlayOptions(std::string* pErrMsg)
       }
    }
 
-   int spdyHeadersComp = getServerIntOption(kSpdyHeadersComp, -1);
+   int spdyHeadersComp = getServerIntOption(kSpdyHeadersComp, 0);
    if (spdyHeadersComp < 0 || spdyHeadersComp > 9)
    {
       *pErrMsg = "Invalid value for " + std::string(kSpdyHeadersComp) +
@@ -322,42 +310,11 @@ bool Options::validateOverlayOptions(std::string* pErrMsg)
    }
 
    // validate that integers were provided for monitor options
-   int graphitePort = getServerIntOption(kMonitorGraphitePort, -1);
+   int graphitePort = getServerIntOption(kMonitorGraphitePort,
+                                         kMonitorDefaultGraphitePort);
    if (graphitePort <= 0)
    {
       *pErrMsg = "Invalid value for " + std::string(kMonitorGraphitePort) +
-                 " (must be an integer)";
-      return false;
-   }
-
-   int rrdArchiveOneMin = getServerIntOption(kMonitorRrdArchiveOneMinute, -1);
-   if (rrdArchiveOneMin <= 0)
-   {
-      *pErrMsg = "Invalid value for " + std::string(kMonitorRrdArchiveOneMinute) +
-                 " (must be an integer)";
-      return false;
-   }
-
-   int rrdArchiveFiveMin = getServerIntOption(kMonitorRrdArchiveFiveMinute, -1);
-   if (rrdArchiveFiveMin <= 0)
-   {
-      *pErrMsg = "Invalid value for " + std::string(kMonitorRrdArchiveFiveMinute) +
-                 " (must be an integer)";
-      return false;
-   }
-
-   int rrdArchiveHourly = getServerIntOption(kMonitorRrdArchiveHourly, -1);
-   if (rrdArchiveHourly <= 0)
-   {
-      *pErrMsg = "Invalid value for " + std::string(kMonitorRrdArchiveHourly) +
-                 " (must be an integer)";
-      return false;
-   }
-
-   int rrdArchiveDaily = getServerIntOption(kMonitorRrdArchiveDaily, -1);
-   if (rrdArchiveDaily <= 0)
-   {
-      *pErrMsg = "Invalid value for " + std::string(kMonitorRrdArchiveDaily) +
                  " (must be an integer)";
       return false;
    }
@@ -370,10 +327,12 @@ void Options::resolveOverlayOptions()
    resolvePath(&overlayOptions_[kServerNginxPathOption]);
    resolvePath(&overlayOptions_[kServerNginxConfTemplatePathOption]);
    resolvePath(&overlayOptions_[kServerNginxConfPathOption]);
+   resolvePath(&overlayOptions_[kServerUpstreamVersionPathOption]);
    resolvePath(&overlayOptions_[kAdminPath]);
    resolvePath(&overlayOptions_[kAdminWwwPath]);
    resolvePath(&overlayOptions_[kLauncherPath]);
    resolvePath(&overlayOptions_[kMonitorPath]);
+   resolvePath(&overlayOptions_[kMonitorRrdRrdtoolBinary]);
    resolvePath(&overlayOptions_[kMetricsPath]);
    resolvePath(&overlayOptions_[kSslCertificate]);
    resolvePath(&overlayOptions_[kSslCertificateKey]);

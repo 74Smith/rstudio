@@ -28,6 +28,9 @@
 
 #include <core/r_util/RSessionLaunchProfile.hpp>
 
+#include <monitor/MonitorConstants.hpp>
+#include <monitor/http/Client.hpp>
+
 #include "EventService.hpp"
 #include "PAMSession.hpp"
 #include "LauncherOptions.hpp"
@@ -36,6 +39,8 @@ using namespace core;
 using namespace launcher;
 
 namespace {
+
+const char * const kProgramIdentity = "rserver-launcher";
 
 // utility to execute a priviliged operation
 void executePrivileged(boost::function<void()> func)
@@ -111,6 +116,19 @@ void handleStdInput(const std::string& input,
    pChildTracker->addProcess(pid, boost::bind(executePrivileged, closePAM));
 }
 
+void handleStdInputClosed()
+{
+    // log this condition (as we expect it to never occur AND it could prove
+    // fatal to the ability to launch sessions)
+    LOG_WARNING_MESSAGE( "EOF reading from standard input. Process exiting.");
+
+    // sleep to provide time for the write to syslogd to clear
+    boost::this_thread::sleep(boost::posix_time::milliseconds(10));
+
+    // abort so we can be restarted if necessary
+    ::exit(EXIT_FAILURE);
+}
+
 } // anonymous namespace
 
 
@@ -119,7 +137,7 @@ int main(int argc, char * const argv[])
    try
    { 
       // initialize log
-      initializeSystemLog("rserver-launcher", core::system::kLogLevelWarning);
+      initializeSystemLog(kProgramIdentity, core::system::kLogLevelWarning);
 
       // ignore SIGPIPE
       Error error = core::system::ignoreSignal(core::system::SigPipe);
@@ -148,10 +166,20 @@ int main(int argc, char * const argv[])
       using namespace core::system;
       ChildProcessTracker childTracker;
 
-      // run event service
+      // setup event service
       launcher::EventService eventService(
           boost::bind(handleStdInput, _1,  &childTracker),
+          boost::bind(handleStdInputClosed),
           boost::bind(&ChildProcessTracker::notifySIGCHILD, &childTracker));
+
+      // register async log handler
+      core::system::addLogWriter(monitor::http::monitorAsyncLogWriter(
+                                    eventService.ioService(),
+                                    kMonitorSocketPath,
+                                    options.monitorSharedSecret(),
+                                    kProgramIdentity));
+
+      // run event service
       error = eventService.run();
       if (error)
          return core::system::exitFailure(error, ERROR_LOCATION);

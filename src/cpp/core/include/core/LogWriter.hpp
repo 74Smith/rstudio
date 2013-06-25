@@ -28,10 +28,20 @@ public:
    virtual void log(core::system::LogLevel level,
                     const std::string& message) = 0;
 
+   virtual void log(const std::string& programIdentity,
+                    core::system::LogLevel level,
+                    const std::string& message) = 0;
+
 protected:
    std::string formatLogEntry(const std::string& programIdentify,
                               const std::string& message);
 };
+
+namespace system {
+
+void addLogWriter(boost::shared_ptr<core::LogWriter> pLogWriter);
+
+} // namespace system
 
 } // namespace core
 

@@ -48,6 +48,7 @@ struct NetworkReply::Impl
  #else
       : pClient(new http::LocalStreamAsyncClient(ioService(),
                                                  FilePath(localPeer),
+                                                 false,
                                                  retryProfile())),
  #endif
         replyReadOffset(0)

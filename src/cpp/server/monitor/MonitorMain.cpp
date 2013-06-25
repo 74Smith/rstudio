@@ -74,13 +74,13 @@ int main(int argc, char * const argv[])
       {
          // create rrd tool
          pRRDTool.reset(new rrd::RRDTool(options.rrdRrdtoolBinary(),
-                                         options.rrdPath(),
+                                         options.rrdPath().absolutePath(),
                                          kMonitorRrdStep,
                                          kMonitorRrdHeartbeat,
-                                         options.rrdArchiveOneMinute(),
-                                         options.rrdArchiveFiveMinute(),
-                                         options.rrdArchiveHourly(),
-                                         options.rrdArchiveDaily()));
+                                         kMonitorRrdArchiveOneMinute,
+                                         kMonitorRrdArchiveFiveMinute,
+                                         kMonitorRrdArchiveHourly,
+                                         kMonitorRrdArchiveDaily));
 
 
 
@@ -120,7 +120,8 @@ int main(int argc, char * const argv[])
       // run the monitor
       error = monitor::run(options.domainSocket(),
                            options.sharedSecret(),
-                           backends);
+                           backends,
+                           options.logPath());
       if (error)
          return core::system::exitFailure(error, ERROR_LOCATION);
 

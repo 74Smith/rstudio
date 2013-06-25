@@ -16,9 +16,10 @@
 #include <core/system/PosixUser.hpp>
 #include <core/system/FileMode.hpp>
 
-#include <server/ServerConstants.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerProcessMonitor.hpp>
+
+#include <monitor/MonitorConstants.hpp>
 
 #include "monitor/MonitorConstants.hpp"
 
@@ -31,15 +32,13 @@ namespace monitor {
 
 namespace {
 
-void ensureRRDPath()
+void ensureMonitorDataDirectory(const FilePath& dataPath)
 {
-   // ensure rrd path is created and change it's owner if necessary
-   FilePath rrdPath = getServerPathOption(kMonitorRrdPath);
-   Error error = rrdPath.ensureDirectory();
+   // ensure path is created and change it's owner if necessary
+   Error error = dataPath.ensureDirectory();
    if (error)
       LOG_ERROR(error);
 
-#ifndef __APPLE__
    if (core::system::effectiveUserIsRoot())
    {
       using namespace core::system::user;
@@ -48,21 +47,35 @@ void ensureRRDPath()
       if (!error)
       {
          // change owner
-         std::string path = rrdPath.absolutePath();
+         std::string path = dataPath.absolutePath();
          int res = ::chown(path.c_str(), user.userId, user.groupId);
          if (res == -1)
          {
             Error error = systemError(errno, ERROR_LOCATION);
-            error.addProperty("rrd-path", path);
+            error.addProperty("path", path);
             LOG_ERROR(error);
          }
+
+         // change permissions
+         error = core::system::changeFileMode(
+                                     dataPath,
+                                     core::system::UserReadWriteExecuteMode);
+         if (error)
+            LOG_ERROR(error);
       }
       else
       {
          LOG_ERROR(error);
       }
    }
-#endif
+}
+
+void ensureMonitorDataDirectories()
+{
+   FilePath dataPath = getServerPathOption(kMonitorDataPath);
+   ensureMonitorDataDirectory(dataPath);
+   ensureMonitorDataDirectory(dataPath.childPath(kMonitorRrdDir));
+   ensureMonitorDataDirectory(dataPath.childPath(kMonitorLogDir));
 }
 
 void forwardOption(const std::string& option, std::vector<std::string>* pArgs)
@@ -90,7 +103,8 @@ void registerMonitorProcess()
    std::vector<std::string> args;
 
    args.push_back("--" kMonitorDomainSocket);
-   args.push_back(kMonitorDefaultSocketPath);
+   args.push_back(kMonitorSocketPath);
+   forwardOption(kMonitorDataPath, &args);
 
    forwardOption(kMonitorStderrEnabled, &args);
    forwardOption(kMonitorRrdEnabled, &args);
@@ -101,11 +115,6 @@ void registerMonitorProcess()
    // pass back-end dependent args
    if (server::getServerBoolOption(kMonitorRrdEnabled))
    {
-      forwardOption(kMonitorRrdPath, &args);
-      forwardOption(kMonitorRrdArchiveOneMinute, &args);
-      forwardOption(kMonitorRrdArchiveFiveMinute, &args);
-      forwardOption(kMonitorRrdArchiveHourly, &args);
-      forwardOption(kMonitorRrdArchiveDaily, &args);
       forwardOption(kMonitorRrdRrdtoolBinary, &args);
    }
    if (server::getServerBoolOption(kMonitorGraphiteEnabled))
@@ -132,7 +141,7 @@ void registerMetricsProcess()
    std::vector<std::string> args;
 
    args.push_back("--monitor-socket");
-   args.push_back(kMonitorDefaultSocketPath);
+   args.push_back(kMonitorSocketPath);
 
    args.push_back("--monitor-interval");
    args.push_back(monitorInterval());
@@ -152,8 +161,8 @@ void registerMetricsProcess()
 
 Error initialize()
 {
-   // ensure the rrd path exists and has the right permissions
-   ensureRRDPath();
+   // ensure data directories exist and have the right permissions
+   ensureMonitorDataDirectories();
 
    // register the monitor process
    registerMonitorProcess();

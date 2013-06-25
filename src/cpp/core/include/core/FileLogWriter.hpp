@@ -31,6 +31,10 @@ public:
 
     virtual void log(core::system::LogLevel level,
                      const std::string& message);
+    virtual void log(const std::string& programIdentity,
+                     core::system::LogLevel level,
+                     const std::string& message);
+
 
 private:
     bool rotateLogFile();
@@ -38,6 +42,7 @@ private:
     std::string programIdentity_;
     int logLevel_;
     FilePath logFile_;
+    FilePath rotatedLogFile_;
 };
 
 } // namespace core

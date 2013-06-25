@@ -98,9 +98,7 @@ std::string dsArg(const std::string& name,
    return arg;
 }
 
-std::string rraArg(const std::string& consolidationFunc,
-                              int steps,
-                              int rows)
+std::string rraArg(const std::string& consolidationFunc, int steps, int rows)
 {
    boost::format rraFmt("RRA:%1%:0.5:%2%:%3%");
    std::string arg = boost::str(rraFmt % consolidationFunc

@@ -21,6 +21,7 @@
 #include <boost/foreach.hpp>
 
 #include <core/Log.hpp>
+#include <core/FilePath.hpp>
 #include <core/Error.hpp>
 #include <core/DateTime.hpp>
 
@@ -68,7 +69,8 @@ MetricBackend stderrBackend()
 
 Error run(const std::string& socketPath,
           const std::string& sharedSecret,
-          const std::vector<MetricBackend>& backends)
+          const std::vector<MetricBackend>& backends,
+          const core::FilePath& logDirectory)
 {
    // create a metrics stream and a convenience alias for the insert function
    using namespace metrics;
@@ -83,7 +85,8 @@ Error run(const std::string& socketPath,
                                 FilePath(socketPath),
                                 sharedSecret,
                                 recordMetric,
-                                recordMultiMetric);
+                                recordMultiMetric,
+                                logDirectory);
 
    // add backends
    BOOST_FOREACH(const MetricBackend& backend, backends)
@@ -96,6 +99,9 @@ Error run(const std::string& socketPath,
       if (backend.poll)
          server.addPeriodicWork(backend.poll, boost::posix_time::seconds(1));
    }
+
+   // register the server's log writer as a global log writer
+   core::system::addLogWriter(server.logWriter());
 
    // run the server
    return server.run();

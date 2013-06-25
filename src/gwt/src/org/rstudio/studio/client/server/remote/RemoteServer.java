@@ -168,6 +168,12 @@ public class RemoteServer implements Server
       params.set(1, new JSONString(logEntry));
       sendRequest(LOG_SCOPE , LOG, params, requestCallback);
    }
+   
+   public void logException(ClientException e,
+                            ServerRequestCallback<Void> requestCallback)
+   {
+      sendRequest(LOG_SCOPE, LOG_EXCEPTION, e, requestCallback);
+   }
     
    public void clientInit(
                      final ServerRequestCallback<SessionInfo> requestCallback)
@@ -2635,6 +2641,13 @@ public class RemoteServer implements Server
                   requestCallback);
    }
    
+   @Override
+   public void clearPresentationCache(
+                                  ServerRequestCallback<Void> requestCallback)
+   {
+      sendRequest(RPC_SCOPE, CLEAR_PRESENTATION_CACHE, requestCallback);
+   }
+   
    
    public void compilePdf(FileSystemItem targetFile,
                           String encoding,
@@ -2814,7 +2827,16 @@ public class RemoteServer implements Server
    {
       sendRequest(RPC_SCOPE, LIST_ENVIRONMENT, callback);
    }
-   
+
+   @Override
+   public void setContextDepth(int newContextDepth,
+                               ServerRequestCallback<Void> requestCallback)
+   {
+      sendRequest(RPC_SCOPE,
+                  SET_CONTEXT_DEPTH,
+                  newContextDepth,
+                  requestCallback);
+   }
 
    private String clientId_;
    private double clientVersion_ = 0;
@@ -3036,6 +3058,7 @@ public class RemoteServer implements Server
    
    private static final String GET_SLIDE_NAVIGATION_FOR_FILE = "get_slide_navigation_for_file";
    private static final String GET_SLIDE_NAVIGATION_FOR_CODE = "get_slide_navigation_for_code";
+   private static final String CLEAR_PRESENTATION_CACHE = "clear_presentation_cache";
    
    private static final String COMPILE_PDF = "compile_pdf";
    private static final String IS_COMPILE_PDF_RUNNING = "is_compile_pdf_running";
@@ -3062,8 +3085,8 @@ public class RemoteServer implements Server
    private static final String DEVTOOLS_LOAD_ALL_PATH = "devtools_load_all_path";
 
    private static final String LIST_ENVIRONMENT = "list_environment";
+   private static final String SET_CONTEXT_DEPTH = "set_context_depth";
    
    private static final String LOG = "log";
-
-  
+   private static final String LOG_EXCEPTION = "log_exception";
 }

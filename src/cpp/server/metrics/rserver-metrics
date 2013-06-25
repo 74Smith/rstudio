@@ -15,10 +15,11 @@ import os
 import sys
 import traceback
 import optparse
+import signal
 
 from lib.log import get_log, initialize_log
 from lib.config import get_config, initialize_config
-from lib.metrics import MetricService
+from lib.metrics import MetricService, MetricServiceError
 
 # Globals
 config = get_config()
@@ -123,10 +124,14 @@ class RServerMetrics(object):
         log.debug("running plugin: %s", plugin.name)
 
         for result in plugin.collect():
-            if isinstance(result, list):
-                self._metrics.submit_many(result)
-            else:
-                self._metrics.submit(result)
+            try:
+                if isinstance(result, list):
+                    self._metrics.submit_many(result)
+                else:
+                    self._metrics.submit(result)
+            except MetricServiceError, e:
+                log.exception(e)
+                continue
 
     def _initialize_plugins(self, plugins):
         """Initialize list of Plugins"""
@@ -158,6 +163,11 @@ class RServerMetrics(object):
 def _get_root_directory():
     """Return root directory"""
     return os.path.dirname(os.path.realpath(__file__))
+
+
+def sigint_handler(signum, frame):
+    # exit silently
+    sys.exit(1)
 
 
 def _parse_options():
@@ -209,6 +219,9 @@ def _parse_options():
 if __name__ == "__main__":
     # parse arguments
     (options, args) = _parse_options()
+
+    # configure signal handler
+    signal.signal(signal.SIGINT, sigint_handler)
 
     # change to root directory
     os.chdir(_get_root_directory())

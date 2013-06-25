@@ -17,6 +17,9 @@
 
 #include <core/ProgramStatus.hpp>
 #include <core/ProgramOptions.hpp>
+#include <core/system/Environment.hpp>
+
+#include <monitor/MonitorConstants.hpp>
 
 using namespace core ;
 
@@ -32,6 +35,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
 {
    using namespace boost::program_options ;
    
+   // get the shared secret
+   monitorSharedSecret_ = core::system::getenv(kMonitorSharedSecretEnvVar);
+   core::system::unsetenv(kMonitorSharedSecretEnvVar);
+
    // launcher options
    options_description launcher("launcher");
    launcher.add_options()

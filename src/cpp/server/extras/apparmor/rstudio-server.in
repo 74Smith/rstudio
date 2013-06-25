@@ -15,6 +15,9 @@ ${CMAKE_INSTALL_PREFIX}/bin/rserver {
   capability kill,
   capability chown,
   capability fowner,
+  capability fsetid,
+  capability dac_override,
+  capability dac_read_search,
   /** rwixmkl,
 
 

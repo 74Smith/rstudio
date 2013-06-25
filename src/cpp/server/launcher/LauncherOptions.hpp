@@ -47,12 +47,18 @@ public:
 
    std::string pamProfile() const
    {
-      return pamProfile_;
+      return std::string(pamProfile_.c_str());
+   }
+
+   std::string monitorSharedSecret() const
+   {
+      return std::string(monitorSharedSecret_.c_str());
    }
    
 private:
    std::string serverUser_;
    std::string pamProfile_;
+   std::string monitorSharedSecret_;
 };
 
 } // namespace launcher

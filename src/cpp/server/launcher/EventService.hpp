@@ -13,6 +13,7 @@
 #include <string>
 #include <iostream>
 #include <sstream>
+#include <cstdio>
 
 #include <boost/utility.hpp>
 #include <boost/function.hpp>
@@ -34,16 +35,20 @@ class EventService : boost::noncopyable
 {
 public:
    EventService(boost::function<void(const std::string&)> stdInputHandler,
+                boost::function<void()> stdInputClosedHandler,
                 boost::function<void()> sigChildHandler)
       : ioService_(),
         stdInput_(ioService_, ::dup(STDIN_FILENO)),
         stdInputHandler_(stdInputHandler),
+        stdInputClosedHandler_(stdInputClosedHandler),
         signalSet_(ioService_, SIGCHLD),
         sigChildHandler_(sigChildHandler)
    {
       waitForStdInput();
       waitForSigChild();
    }
+
+   boost::asio::io_service& ioService() { return ioService_; }
 
    core::Error run()
    {
@@ -83,6 +88,11 @@ private:
          // handle it and log a warning
          LOG_WARNING_MESSAGE("No terminator found in input: " +
                              inputStream.str());
+      }
+      else if (error == boost::asio::error::eof)
+      {
+          std::clearerr(stdin);
+          stdInputClosedHandler_();
       }
       else
       {
@@ -126,6 +136,7 @@ private:
    boost::asio::posix::stream_descriptor stdInput_;
    boost::asio::streambuf inputBuffer_;
    boost::function<void(const std::string&)> stdInputHandler_;
+   boost::function<void()> stdInputClosedHandler_;
    boost::asio::signal_set signalSet_;
    boost::function<void()> sigChildHandler_;
 };

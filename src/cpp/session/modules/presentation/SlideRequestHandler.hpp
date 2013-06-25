@@ -17,20 +17,35 @@
 #define SESSION_PRESENTATION_SLIDE_REQUEST_HANDLER_HPP
 
 #include <string>
+#include <core/http/Response.hpp>
 
 namespace core {
    class Error;
    class FilePath;
    namespace http {
       class Request;
-      class Response;
    }
 }
  
 namespace session {
 namespace modules { 
 namespace presentation {
-   
+
+struct ErrorResponse
+{
+   explicit ErrorResponse(const std::string& message = std::string(),
+                          core::http::status::Code statusCode
+                                  = core::http::status::InternalServerError)
+      : message(message), statusCode(statusCode)
+   {
+   }
+
+   std::string message;
+   core::http::status::Code statusCode;
+};
+
+bool clearKnitrCache(ErrorResponse* pErrorResponse);
+
 void handlePresentationPaneRequest(const core::http::Request& request,
                                   core::http::Response* pResponse);
                        
@@ -40,10 +55,10 @@ void handlePresentationHelpRequest(const core::http::Request& request,
                                    core::http::Response* pResponse);
 
 bool savePresentationAsStandalone(const core::FilePath& filePath,
-                                  std::string* pErrMsg);
+                                  ErrorResponse* pErrorResponse);
 
 bool savePresentationAsRpubsSource(const core::FilePath& filePath,
-                                   std::string* pErrMsg);
+                                   ErrorResponse* pErrorResponse);
 
 } // namespace presentation
 } // namespace modules

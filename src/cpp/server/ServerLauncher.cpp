@@ -15,6 +15,8 @@
 
 #include <core/r_util/RSessionLaunchProfile.hpp>
 
+#include <monitor/MonitorConstants.hpp>
+
 #include <server/ServerProcessMonitor.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 
@@ -91,13 +93,19 @@ Error initialize()
       args.push_back("--pam-profile");
       args.push_back(server::getServerStringOption(kAuthPamSessionsProfile));
 
+      // environment
+      core::system::Options environment;
+      environment.push_back(std::make_pair(
+                                 kMonitorSharedSecretEnvVar,
+                                 server::options().monitorSharedSecret()));
+
       // register the launcher executable with the process monitor
       // the onContinue callback will peridocially transmit any pending
       // launch requests to the launcher via std input)
       processMonitor().registerProcess(
         getServerPathOption(kLauncherPath),
         args,
-        core::system::Options(),
+        environment,
         true,
         boost::bind(&LaunchQueue::transmitLaunchRequests, &launchQueue(), _1));
    }

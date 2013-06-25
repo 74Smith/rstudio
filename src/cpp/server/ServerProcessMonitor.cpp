@@ -155,9 +155,13 @@ void ProcessMonitor::launchProcess(Process proc)
 
 
 // process stderr handler
-void ProcessMonitor::onProcessStderr(Process, const std::string& output)
+void ProcessMonitor::onProcessStderr(Process process,
+                                     const std::string& output)
 {
-   std::cerr << output;
+   if (core::system::stderrIsTerminal())
+      std::cerr << output;
+   else
+      LOG_ERROR_MESSAGE(process.executablePath().filename() + ": " + output);
 }
 
 // process exit handler (relaunches the process)

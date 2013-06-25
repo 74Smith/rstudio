@@ -1,0 +1,127 @@
+<style>
+#chart {
+	display: inline-block;
+}
+
+#chart path {
+	-webkit-transition: opacity 0.2s linear;
+}
+
+#legend {
+	display: inline-block;
+	position: relative;
+	left: 8px;
+}
+
+#legend {
+	background-color: white;
+	margin-left: 0;
+	padding: 0;
+	left: 0;
+}
+#legend .label {
+	color: #404040;
+}
+#legend .action {
+	color: black;
+	opacity: 0.5;
+}
+#legend ul {
+	padding: 0;
+}
+
+#chart_container {
+	position: relative;
+	display: inline-block;
+}
+
+#chart {
+	border: 1px solid #f0f0f0;
+}
+
+</style>
+
+<div id="chart_container">
+	<div id="legend"></div>
+	<div id="chart"></div>
+</div>
+
+<script>
+//var data = [["DEF", "user", "system.cpu", "user", "AVERAGE"],
+//  			["DEF", "nice", "system.cpu", "nice", "AVERAGE"],
+//  			["DEF", "system", "system.cpu", "system", "AVERAGE"],
+//  			["DEF", "idle", "system.cpu", "idle", "AVERAGE"]];
+  			
+var data = [["DEF", "user", "system.cpu", "user", "AVERAGE"],
+  			["DEF", "nice", "system.cpu", "nice", "AVERAGE"],
+  			["DEF", "system", "system.cpu", "system", "AVERAGE"],
+  			["DEF", "idle", "system.cpu", "idle", "AVERAGE"]];
+  			
+var url = buildRRDDumpUrl({start: "-6hour", end: "-1min"}, data);
+
+var palette = new Rickshaw.Color.Palette();
+
+var wrapper = new Rickshaw.Graph.Ajax({
+    element: document.querySelector('#chart'),
+    renderer: 'area',
+    height: 500,
+    width: 900,
+    stroke: true,
+    max: 100,
+    interpolation: 'linear',
+    dataURL: url,
+    onComplete: function(transport) {
+            var graph = transport.graph;
+            
+            var legend = new Rickshaw.Graph.Legend( {
+        		element: document.querySelector('#legend'),
+        		graph: graph
+			});
+			
+			var shelving = new Rickshaw.Graph.Behavior.Series.Toggle({
+			    graph: graph,
+			    legend: legend
+			});
+			
+			var highlighter = new Rickshaw.Graph.Behavior.Series.Highlight({
+			    graph: graph,
+			    legend: legend
+			});
+            
+			var ticksTreatment = 'glow';     
+            
+            var detail = new Rickshaw.Graph.HoverDetail({ 
+            	graph: graph,
+   				yFormatter: function(y) { return Math.floor(y) + " percent" }
+            });
+            
+            var yAxis = new Rickshaw.Graph.Axis.Y({
+    			graph: graph,
+    			ticksTreatment: ticksTreatment
+			});
+			yAxis.render();
+            
+            var xAxis = new Rickshaw.Graph.Axis.Time({
+    			graph: graph,
+    			ticksTreatment: ticksTreatment
+			});
+			xAxis.render();
+			
+    	},
+	series: [
+		{
+			name: 'user',
+			color: 'steelblue'
+		}, {
+			name: 'system',
+			color: 'lightsteelblue'
+		}, {
+			name: 'idle',
+			color: 'lightblue'
+		}, {
+			name: 'nice',
+			color: '#23415A'
+		}]
+});
+
+</script>

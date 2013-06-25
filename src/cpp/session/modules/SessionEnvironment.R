@@ -34,6 +34,8 @@
 
       if (is.scalarOrVector(val))
       {
+         if (length(val) == 0)
+            return (paste(.rs.getSingleClass(val), " (empty)"))
          if (length(val) == 1)
          {
             if (nchar(val) < 1024)
@@ -76,10 +78,11 @@
    is.function(val) || identical(.rs.getSingleClass(val), "C++Function")
 })
 
+# used to create description for promises
 .rs.addFunction("promiseDescription", function(obj)
 {
    # by default, the description should be the expression associated with the
-   # promise
+   # object
    description <- capture.output(substitute(obj))
 
    # create a more friendly description for delay-loaded data
@@ -90,11 +93,46 @@
    return (description)
 })
 
+# used to create descriptions for language objects and symbols
+.rs.addFunction("languageDescription", function(env, objectName)
+{
+    return(capture.output(print(get(objectName, env))))
+})
+
+.rs.addFunction("sourceFileFromRef", function(srcref)
+{
+    return(capture.output(print(attr(srcref, "srcfile"))))
+})
+
+.rs.addFunction("sourceCodeFromCall", function(call)
+{
+    return(paste(capture.output(attr(call, "srcref")), collapse="\n"))
+})
+
+.rs.addFunction("functionNameFromCall", function(call)
+{
+    return(as.character(substitute(call)))
+})
+
+.rs.addFunction("argumentListSummary", function(args)
+{
+    return(paste(lapply(args, function(arg) {
+        if (is.language(arg))
+                capture.output(print(arg))
+            else
+                as.character(arg)
+        }), collapse = ", "))
+})
+
 .rs.addFunction("valueDescription", function(obj)
 {
    tryCatch(
    {
-      if (is(obj, "ore.frame"))
+      if (missing(obj))
+      {
+        return("Missing argument")
+      }
+      else if (is(obj, "ore.frame"))
       {
          return(paste(ncol(obj),"columns"))
       }
@@ -124,7 +162,8 @@
       }
       else if (is.matrix(obj)
               || is.numeric(obj)
-              || is.factor(obj))
+              || is.factor(obj)
+              || is.raw(obj))
       {
          return(capture.output(str(obj)))
       }

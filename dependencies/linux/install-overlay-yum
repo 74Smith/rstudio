@@ -1,0 +1,21 @@
+#!/bin/bash
+
+#
+# install-overlay-yum
+#
+# Copyright (C) 2009-12 by RStudio, Inc.
+#
+#
+
+set -e
+
+# rrdtool dependencies
+sudo yum install -y pango-devel
+sudo yum install -y libxml2-devel
+
+# psutil
+sudo yum install -y python-psutil
+
+
+
+
