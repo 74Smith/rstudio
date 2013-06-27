@@ -87,6 +87,7 @@ Error initialize()
    bool sslEnabled = getServerBoolOption(kSslEnabled);
    vars["www-address"] = options.wwwAddress();
    std::string wwwPort = options.wwwPort(sslEnabled);
+   vars["monitor-socket"] = "/tmp/rstudio-rserver/nginx-monitor.socket";
    vars["www-port"] = wwwPort;
    vars["ssl"] = "";
    vars["ssl-redirect-http"] = "";

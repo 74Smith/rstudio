@@ -9,9 +9,10 @@
 # AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
 import json
 import socket
-import httplib
 import time
+import httplib
 
+from lib.http import UnixHTTPConnection
 from lib.log import get_log
 from lib.config import get_config
 
@@ -72,18 +73,6 @@ class MetricServiceError(Exception):
 
 class MetricService(object):
 
-    class UnixHTTPConnection(httplib.HTTPConnection):
-        """Subclass of httplib.HTTPConnection that uses a unix-domain socket """
-
-        def __init__(self, path):
-            httplib.HTTPConnection.__init__(self, 'localhost')
-            self.path = path
-
-        def connect(self):
-            sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-            sock.connect(self.path)
-            self.sock = sock
-
     ### Constants
     AUTH_HEADER_NAME = 'X-RS-Monitor-Shared-Secret'
     ENDPOINT_METRICS = '/log_metrics'
@@ -95,7 +84,7 @@ class MetricService(object):
         self._connected = False
 
     def _connect(self):
-        self._http = self.UnixHTTPConnection(self._socket)
+        self._http = UnixHTTPConnection(self._socket)
         self._connected = True
 
     def _close(self):

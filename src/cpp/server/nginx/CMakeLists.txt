@@ -87,6 +87,7 @@ ExternalProject_Add(
                          --http-proxy-temp-path=${NGINX_PROXY_TEMP_DIR}
                          --with-http_ssl_module
                          --with-http_spdy_module
+                         --with-http_stub_status_module
                          ${OS_NGINX_CONFIG}
                          --without-http_ssi_module
                          --without-http_auth_basic_module
