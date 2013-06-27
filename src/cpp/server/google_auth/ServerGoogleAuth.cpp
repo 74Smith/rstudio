@@ -714,9 +714,11 @@ void handleOpAuthentication(const std::string& appUri,
    if (isLoginFlagSet(request))
    {
       using namespace monitor::events;
-      monitor::monitorClient().logEvent(Event(kAuthScope,
-                                              kAuthLoginEvent,
-                                              localUsername));
+      monitor::monitorClient().logEvent(Event(
+                                           kAuthScope,
+                                           kAuthLoginEvent,
+                                           localUsername,
+                                           core::system::currentProcessId()));
    }
 
    // always clear the login flag
@@ -1241,9 +1243,11 @@ void signOut(const core::http::Request& request,
       std::string username = userIdentifierToLocalUsername(userIdentifier);
 
       using namespace monitor::events;
-      monitor::monitorClient().logEvent(Event(kAuthScope,
-                                              kAuthLogoutEvent,
-                                              username));
+      monitor::monitorClient().logEvent(Event(
+                                           kAuthScope,
+                                           kAuthLogoutEvent,
+                                           username,
+                                           core::system::currentProcessId()));
    }
 
    // clear cookies
