@@ -29,10 +29,12 @@ def initialize_log(log, options):
 
     # configure logging level
     try:
-        log.setLevel(getattr(logging, options['log-level'].upper()))
+        log_level = getattr(logging, options['log-level'].upper())
     except AttributeError:
-        log.setLevel(logging.INFO)
+        log_level = logging.INFO
         log.warn("Unknown logging level: %s" % (options['log-level']))
+
+    log.setLevel(log_level)
 
     # add filehandler for log file
     if options['log-file']:
@@ -48,9 +50,10 @@ def initialize_log(log, options):
 
     for handler in log.handlers:
         handler.setFormatter(formatter)
+        handler.setLevel(log_level)
 
 def _configure_stream(log, options):
-    streamhandler = StreamHandler(sys.stdout)
+    streamhandler = StreamHandler(sys.stderr)
     log.addHandler(streamhandler)
 
 
