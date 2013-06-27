@@ -9,10 +9,20 @@
 # AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
 from __future__ import print_function
 import psutil
+import os
 import time
 
 from lib.metrics import make_multi_metric, make_metric
 from lib.util import BinaryUnitConverter
+
+def _collect_load_average():
+    """Collect Load Average"""
+    metric = make_multi_metric('system.load')
+    loadavg = os.getloadavg()
+    metric.add_data_point('1min', loadavg[0])
+    metric.add_data_point('5min', loadavg[1])
+    metric.add_data_point('15min', loadavg[2])
+    yield metric
 
 
 def _collect_cpu_usage():
@@ -68,7 +78,27 @@ def _collect_memory_usage():
 
 def _collect_disk_usage():
     """Collect disk usage metrics"""
-    yield make_metric('system.disk', 'foo', 42, unit='GB')
+
+    def metric_name_for_disk(m):
+        name = m.replace('/', '.')
+        if name == '.':
+            name = '.ROOT'
+        return name.lstrip('.')
+
+    for part in psutil.disk_partitions(False):
+        disk = part.mountpoint
+
+        # get disk usage
+        usage = psutil.disk_usage(disk)
+
+        # create multimetric for disk usage
+        metric = make_multi_metric("system.disk.%s" % metric_name_for_disk(disk),
+                                   unit = 'Bytes')
+        metric.add_data_point('total', usage.total)
+        metric.add_data_point('used', usage.used)
+        metric.add_data_point('free', usage.free)
+        metric.add_data_point('percent', usage.percent)
+        yield metric
 
 
 def init(**kwargs):
@@ -77,7 +107,16 @@ def init(**kwargs):
 
 def collect():
     metrics = []
-    metrics.extend(list(_collect_cpu_usage()))
-    metrics.extend(list(_collect_memory_usage()))
-    metrics.extend(list(_collect_disk_usage()))
+    for metric in _collect_load_average():
+        if metric is not None:
+            metrics.append(metric)
+    for metric in _collect_cpu_usage():
+        if metric is not None:
+            metrics.append(metric)
+    for metric in _collect_memory_usage():
+        if metric is not None:
+            metrics.append(metric)
+    for metric in _collect_disk_usage():
+        if metric is not None:
+            metrics.append(metric)
     yield metrics
