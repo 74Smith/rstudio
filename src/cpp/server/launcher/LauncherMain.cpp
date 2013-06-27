@@ -28,8 +28,7 @@
 
 #include <core/r_util/RSessionLaunchProfile.hpp>
 
-#include <monitor/MonitorConstants.hpp>
-#include <monitor/http/Client.hpp>
+#include <monitor/MonitorClient.hpp>
 
 #include "EventService.hpp"
 #include "PAMSession.hpp"
@@ -173,11 +172,11 @@ int main(int argc, char * const argv[])
           boost::bind(&ChildProcessTracker::notifySIGCHILD, &childTracker));
 
       // register async log handler
-      core::system::addLogWriter(monitor::http::monitorAsyncLogWriter(
-                                    eventService.ioService(),
-                                    kMonitorSocketPath,
-                                    options.monitorSharedSecret(),
-                                    kProgramIdentity));
+      monitor::initializeMonitorClient(kMonitorSocketPath,
+                                       options.monitorSharedSecret(),
+                                       eventService.ioService());
+      core::system::addLogWriter(monitor::monitorClient().createLogWriter(
+                                                            kProgramIdentity));
 
       // run event service
       error = eventService.run();

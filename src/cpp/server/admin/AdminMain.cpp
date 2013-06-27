@@ -31,8 +31,7 @@
 
 #include <core/http/LocalStreamAsyncServer.hpp>
 
-#include <monitor/MonitorConstants.hpp>
-#include <monitor/http/Client.hpp>
+#include <monitor/MonitorClient.hpp>
 
 #include <admin/AdminUtils.hpp>
 #include <admin/AdminRouter.hpp>
@@ -193,11 +192,11 @@ int main(int argc, char * const argv[])
       }
 
       // register log handler
-      core::system::addLogWriter(monitor::http::monitorAsyncLogWriter(
-                                                s_pHttpServer->ioService(),
-                                                kMonitorSocketPath,
-                                                options.monitorSharedSecret(),
-                                                kProgramIdentity));
+      monitor::initializeMonitorClient(kMonitorSocketPath,
+                                       options.monitorSharedSecret(),
+                                       s_pHttpServer->ioService());
+      core::system::addLogWriter(monitor::monitorClient().createLogWriter(
+                                                         kProgramIdentity));
 
       // register pages
       ExecBlock pageBlock;
