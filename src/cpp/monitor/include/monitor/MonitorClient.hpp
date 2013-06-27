@@ -23,14 +23,12 @@
 #include <core/system/System.hpp>
 #include <core/LogWriter.hpp>
 
+#include <monitor/events/Event.hpp>
+#include <monitor/metrics/Metric.hpp>
+
 #include "MonitorConstants.hpp"
 
 namespace monitor {
-
-namespace metrics {
-   class Metric;
-   class MultiMetric;
-}
 
 class Client : boost::noncopyable
 {
@@ -56,6 +54,8 @@ public:
 
    virtual void sendMultiMetrics(
                         const std::vector<metrics::MultiMetric>& metrics) = 0;
+
+   virtual void logEvent(const events::Event& event) = 0;
 
 protected:
    const std::string& metricsSocket() const { return metricsSocket_; }
