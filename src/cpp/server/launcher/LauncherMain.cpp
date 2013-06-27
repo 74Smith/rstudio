@@ -56,6 +56,22 @@ void executePrivileged(boost::function<void()> func)
       LOG_ERROR(error);
 }
 
+void onSessionExit(const std::string& username,
+                   PidType pid,
+                   boost::shared_ptr<PAMSession> pPAM)
+{
+   // close PAM (execute privileged)
+   boost::function<void()> closePAM = boost::bind(&PAMSession::close, pPAM);
+   executePrivileged(closePAM);
+
+   // log exit with monitor
+   using namespace monitor::events;
+   monitor::monitorClient().logEvent(Event(kSessionScope,
+                                           kSessionExitEvent,
+                                           username,
+                                           pid));
+}
+
 void handleStdInput(const std::string& input,
                     core::system::ChildProcessTracker* pChildTracker)
 {
@@ -110,9 +126,11 @@ void handleStdInput(const std::string& input,
       return;
    }
 
-   // call PAMSession close (assuming priv) when the process dies
-   boost::function<void()> closePAM = boost::bind(&PAMSession::close, pPAM);
-   pChildTracker->addProcess(pid, boost::bind(executePrivileged, closePAM));
+   // track process and hookup onSessionExit handler
+   pChildTracker->addProcess(pid, boost::bind(onSessionExit,
+                                              profile.username,
+                                              pid,
+                                              pPAM));
 }
 
 void handleStdInputClosed()
