@@ -120,6 +120,7 @@ extern "C" const char *locale2charset(const char *);
 #include "modules/build/SessionBuild.hpp"
 #include "modules/data/SessionData.hpp"
 #include "modules/environment/SessionEnvironment.hpp"
+#include "modules/overlay/SessionOverlay.hpp"
 #include "modules/presentation/SessionPresentation.hpp"
 
 #include "modules/SessionGit.hpp"
@@ -182,6 +183,7 @@ const char * const kChooseFileCompleted = "choose_file_completed";
 const char * const kLocatorCompleted = "locator_completed";
 const char * const kHandleUnsavedChangesCompleted = "handle_unsaved_changes_completed";
 const char * const kQuitSession = "quit_session" ;   
+const char * const kSuspendSession = "suspend_session";
 const char * const kInterrupt = "interrupt";
 
 // convenience function for disallowing suspend (note still doesn't override
@@ -838,6 +840,21 @@ void handleConnection(boost::shared_ptr<HttpConnection> ptrConnection,
             // acknowledge request & quit session
             ptrConnection->sendJsonRpcResponse();
             r::session::quit(saveWorkspace); // does not return
+         }
+         else if (jsonRpcRequest.method == kSuspendSession)
+         {
+            // check for force
+            bool force = true;
+            Error error = json::readParams(jsonRpcRequest.params, &force);
+            if (error)
+               LOG_ERROR(error);
+
+            // acknowledge request and set flags to suspend session
+            ptrConnection->sendJsonRpcResponse();
+            if (force)
+               handleUSR2(0);
+            else
+               handleUSR1(0);
          }
 
          // interrupt
@@ -1507,6 +1524,7 @@ Error rInit(const r::session::RInitInfo& rInitInfo)
       (modules::history::initialize)
       (modules::code_search::initialize)
       (modules::build::initialize)
+      (modules::overlay::initialize)
 
       // workers
       (workers::web_request::initialize)
