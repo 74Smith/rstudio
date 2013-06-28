@@ -65,11 +65,12 @@ void onSessionExit(const std::string& username,
    executePrivileged(closePAM);
 
    // log exit with monitor
-   using namespace monitor::events;
-   monitor::monitorClient().logEvent(Event(kSessionScope,
-                                           kSessionExitEvent,
-                                           username,
-                                           pid));
+   using namespace monitor;
+   client().logEvent(Event(kSessionScope,
+                           kSessionExitEvent,
+                           "",
+                           username,
+                           pid));
 }
 
 void handleStdInput(const std::string& input,
@@ -193,7 +194,7 @@ int main(int argc, char * const argv[])
       monitor::initializeMonitorClient(kMonitorSocketPath,
                                        options.monitorSharedSecret(),
                                        eventService.ioService());
-      core::system::addLogWriter(monitor::monitorClient().createLogWriter(
+      core::system::addLogWriter(monitor::client().createLogWriter(
                                                             kProgramIdentity));
 
       // run event service
