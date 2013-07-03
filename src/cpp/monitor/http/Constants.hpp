@@ -19,6 +19,7 @@
 #define kMonitorLog                 "/log_message"
 #define kMonitorLogMetrics          "/log_metrics"
 #define kMonitorLogMultiMetrics     "/log_multi_metrics"
+#define kMonitorLogEvent            "/log_event"
 #define kMonitorSharedSecretHeader  "X-RS-Monitor-Shared-Secret"
 
 #define kMonitorLogProgramIdentity  "program-identity"

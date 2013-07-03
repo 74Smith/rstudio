@@ -28,6 +28,7 @@ set (MONITOR_SOURCE_FILES
 
 # overlay source files
 set (MONITOR_SOURCE_FILES ${MONITOR_SOURCE_FILES}
+   events/EventDatabase.cpp
    http/Server.cpp
    rrd/RRDTool.cpp
    rrd/RRDGraph.cpp

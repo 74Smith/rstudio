@@ -60,6 +60,11 @@ public:
       return monitorDataPath().childPath(kMonitorLogDir);
    }
 
+   core::FilePath eventsPath() const
+   {
+      return monitorDataPath().childPath(kMonitorEventsDir);
+   }
+
    std::string monitorSharedSecret() const
    {
       return std::string(monitorSharedSecret_.c_str());

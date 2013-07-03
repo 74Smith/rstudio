@@ -24,6 +24,7 @@
 
 #include <core/http/LocalStreamAsyncServer.hpp>
 
+#include <monitor/events/Event.hpp>
 #include <monitor/metrics/Metric.hpp>
 
 namespace core {
@@ -46,7 +47,8 @@ public:
           const std::string& sharedSecret,
           metrics::MetricHandler metricHandler,
           metrics::MultiMetricHandler multiMetricHandler,
-          const core::FilePath& logDirectory);
+          const core::FilePath& logDirectory,
+          boost::function<void(const Event&)> eventHandler);
 
 public:
    // add some work to perform periodically
@@ -78,6 +80,9 @@ private:
    void logMultiMetricsHandler(const core::http::Request& request,
                                core::http::Response* pResponse);
 
+   void logEventHandler(const core::http::Request& request,
+                        core::http::Response* pResponse);
+
 private:
    core::http::LocalStreamAsyncServer httpServer_;
    const core::FilePath localStreamPath_;
@@ -85,6 +90,7 @@ private:
    metrics::MetricHandler metricHandler_;
    metrics::MultiMetricHandler multiMetricHandler_;
    boost::shared_ptr<core::FileLogWriter> pLogWriter_;
+   boost::function<void(const Event&)> eventHandler_;
 };
 
 

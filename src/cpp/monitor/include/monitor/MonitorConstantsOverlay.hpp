@@ -17,6 +17,7 @@
 #define MONITOR_CONSTANTS_OVERLAY_HPP
 
 #define kMonitorRrdDir             "rrd"
+#define kMonitorEventsDir          "events"
 #define kMonitorLogDir             "log"
 #define kMonitorLogFileStem        "rstudio-server"
 

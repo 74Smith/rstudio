@@ -51,7 +51,8 @@ MetricBackend stderrBackend();
 core::Error run(const std::string& socketPath,
                 const std::string& sharedSecret,
                 const std::vector<MetricBackend>& backends,
-                const core::FilePath& logDirectory);
+                const core::FilePath& logDirectory,
+                const core::FilePath& eventsDirectory);
 
 } // namespace monitor
 

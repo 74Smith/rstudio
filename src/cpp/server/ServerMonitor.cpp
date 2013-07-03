@@ -76,6 +76,7 @@ void ensureMonitorDataDirectories()
    ensureMonitorDataDirectory(dataPath);
    ensureMonitorDataDirectory(dataPath.childPath(kMonitorRrdDir));
    ensureMonitorDataDirectory(dataPath.childPath(kMonitorLogDir));
+   ensureMonitorDataDirectory(dataPath.childPath(kMonitorEventsDir));
 }
 
 void forwardOption(const std::string& option, std::vector<std::string>* pArgs)

@@ -128,7 +128,8 @@ Server::Server(const std::string& name,
                const std::string& sharedSecret,
                metrics::MetricHandler metricHandler,
                metrics::MultiMetricHandler multiMetricHandler,
-               const core::FilePath& logDirectory)
+               const core::FilePath& logDirectory,
+               boost::function<void(const Event&)> eventHandler)
    : httpServer_(name,
                  std::string(),
                  core::system::EveryoneReadWriteMode),
@@ -136,7 +137,8 @@ Server::Server(const std::string& name,
      sharedSecret_(sharedSecret),
      metricHandler_(metricHandler),
      multiMetricHandler_(multiMetricHandler),
-     pLogWriter_(new MonitorLogWriter(logDirectory))
+     pLogWriter_(new MonitorLogWriter(logDirectory)),
+     eventHandler_(eventHandler)
 {
    httpServer_.setScheduledCommandInterval(
                      boost::posix_time::milliseconds(250));
@@ -171,6 +173,8 @@ Error Server::run()
    httpServer_.addBlockingHandler(kMonitorLog,
      secureHandler(boost::bind(&Server::logHandler, this, _1, _2)));
 
+   httpServer_.addBlockingHandler(kMonitorLogEvent,
+     secureHandler(boost::bind(&Server::logEventHandler, this, _1, _2)));
 
    // run the server
    return httpServer_.runSingleThreaded();
@@ -276,6 +280,27 @@ void Server::logMultiMetricsHandler(const core::http::Request& request,
    // return success
    pResponse->setStatusCode(core::http::status::Ok);
 }
+
+void Server::logEventHandler(const core::http::Request& request,
+                             core::http::Response* pResponse)
+{
+   // parse the event
+   Event event(kSessionScope, kAuthLoginEvent);
+
+
+
+   // TODO
+
+
+
+
+   // forward to underlying handler
+   eventHandler_(event);
+
+   // return success
+   pResponse->setStatusCode(core::http::status::Ok);
+}
+
 
 } // namespace http
 } // namespace monitor

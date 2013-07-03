@@ -121,7 +121,8 @@ int main(int argc, char * const argv[])
       error = monitor::run(options.domainSocket(),
                            options.sharedSecret(),
                            backends,
-                           options.logPath());
+                           options.logPath(),
+                           options.eventsPath());
       if (error)
          return core::system::exitFailure(error, ERROR_LOCATION);
 
