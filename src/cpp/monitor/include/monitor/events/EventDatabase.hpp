@@ -32,6 +32,9 @@ public:
    void insert(const Event& event);
 
 private:
+   core::FilePath eventDBPath() const;
+
+private:
    core::FilePath eventsDir_;
 };
 

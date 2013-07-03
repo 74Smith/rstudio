@@ -33,7 +33,7 @@ json::Object eventToJson(const Event& e)
    eventJson["data"] = e.data();
    eventJson["username"] = e.username();
    eventJson["pid"] = e.pid();
-   eventJson["ts"] = date_time::millisecondsSinceEpoch(e.timestamp());
+   eventJson["ts"] = date_time::secondsSinceEpoch(e.timestamp());
    return eventJson;
 }
 
@@ -59,7 +59,7 @@ Error eventFromJson(const json::Object& eventJson,
                    data,
                    username,
                    pid,
-                   date_time::timeFromMillisecondsSinceEpoch(timestamp));
+                   date_time::timeFromSecondsSinceEpoch(timestamp));
 
    return Success();
 }

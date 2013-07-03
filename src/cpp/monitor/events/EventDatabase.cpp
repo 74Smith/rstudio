@@ -16,21 +16,61 @@
 
 #include <monitor/events/EventDatabase.hpp>
 
+#include <boost/format.hpp>
+
 #include <core/Error.hpp>
+#include <core/DateTime.hpp>
+#include <core/FileSerializer.hpp>
 
 using namespace core;
 
 namespace monitor {
+
+namespace {
+
+std::string eventToRecord(const Event& event)
+{
+   // fixed format for seconds
+   std::ostringstream secsOstr;
+   int ts = date_time::secondsSinceEpoch(event.timestamp());
+   secsOstr << std::fixed << ts;
+
+   boost::format fmt("%1%:%2%:%3%:%4%:%5%:%6%\n");
+   return boost::str(fmt %
+                     event.scope() %
+                     event.id() %
+                     event.username() %
+                     event.pid() %
+                     secsOstr.str() %
+                     event.data());
+}
+
+Event eventFromRecord(const std::string& record)
+{
+   return Event();
+}
+
+
+} // anonymous namespace
 
 EventDatabase::EventDatabase(const FilePath& eventsDir)
    : eventsDir_(eventsDir)
 {
 }
 
+FilePath EventDatabase::eventDBPath() const
+{
+   return eventsDir_.childPath("events_v1");
+}
+
 void EventDatabase::insert(const Event& event)
 {
-
+   Error error = appendToFile(eventDBPath(), eventToRecord(event));
+   if (error)
+      LOG_ERROR(error);
 }
+
+
 
 } // namespace monitor
 
