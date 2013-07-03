@@ -44,6 +44,8 @@
 #include "pages/StatsPage.hpp"
 #include "pages/LogsPage.hpp"
 
+#include "handlers/SessionHandler.hpp"
+
 #define kAdmin          "/admin"
 #define kAdminUri       kAdmin "/"
 #define kDashboard      kAdminUri "dashboard"
@@ -205,6 +207,7 @@ int main(int argc, char * const argv[])
          (admin::pages::logs::initialize)
          (admin::pages::users::initialize)
          (admin::pages::stats::initialize)
+         (admin::handlers::session::initialize)
       ;
       error = pageBlock.execute();
       if (error)

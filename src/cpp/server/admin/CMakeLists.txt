@@ -24,10 +24,12 @@ set(ADMIN_SOURCE_FILES
    AdminMain.cpp
    AdminOptions.cpp
    AdminUtils.cpp
+   utils/ProcessUtils.cpp
    pages/HomePage.cpp
    pages/UsersPage.cpp
    pages/LogsPage.cpp
    pages/StatsPage.cpp
+   handlers/SessionHandler.cpp
 )
 
 # set include directories
