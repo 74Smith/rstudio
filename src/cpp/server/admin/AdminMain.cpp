@@ -197,7 +197,7 @@ int main(int argc, char * const argv[])
       monitor::initializeMonitorClient(kMonitorSocketPath,
                                        options.monitorSharedSecret(),
                                        s_pHttpServer->ioService());
-      core::system::addLogWriter(monitor::monitorClient().createLogWriter(
+      core::system::addLogWriter(monitor::client().createLogWriter(
                                                          kProgramIdentity));
 
       // register pages

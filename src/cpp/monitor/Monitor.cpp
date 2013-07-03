@@ -25,6 +25,7 @@
 #include <core/Error.hpp>
 #include <core/DateTime.hpp>
 
+#include <monitor/events/EventDatabase.hpp>
 #include <monitor/http/Server.hpp>
 #include <monitor/metrics/MetricStream.hpp>
 
@@ -70,7 +71,8 @@ MetricBackend stderrBackend()
 Error run(const std::string& socketPath,
           const std::string& sharedSecret,
           const std::vector<MetricBackend>& backends,
-          const core::FilePath& logDirectory)
+          const core::FilePath& logDirectory,
+          const core::FilePath& eventsDirectory)
 {
    // create a metrics stream and a convenience alias for the insert function
    using namespace metrics;
@@ -79,6 +81,11 @@ Error run(const std::string& socketPath,
    MultiMetricHandler recordMultiMetric = bind(&MetricStream::insertMulti,
                                                &metricStream, _1);
 
+   // create an event database and a convenience alias
+   EventDatabase eventDatabase(eventsDirectory);
+   boost::function<void(const Event&)> eventHandler =
+                           bind(&EventDatabase::insert, &eventDatabase, _1);
+
    // create a metrics server so other processes can send us metrics
    // (hook it up directly to the metric stream)
    monitor::http::Server server("RStudio Monitor",
@@ -86,7 +93,8 @@ Error run(const std::string& socketPath,
                                 sharedSecret,
                                 recordMetric,
                                 recordMultiMetric,
-                                logDirectory);
+                                logDirectory,
+                                eventHandler);
 
    // add backends
    BOOST_FOREACH(const MetricBackend& backend, backends)

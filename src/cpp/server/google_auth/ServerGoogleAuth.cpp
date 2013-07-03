@@ -86,6 +86,8 @@
 
 #include <core/json/JsonRpc.hpp>
 
+#include <monitor/MonitorClient.hpp>
+
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/ServerSecureCookie.hpp>
 #include <server/auth/ServerValidateUser.hpp>
@@ -108,6 +110,7 @@ const char * const kOpIdentifier = "RSOpId";
 const char * const kClaimedIdentifier = "RsClamiedId";
 const char * const kUserIdentifier = "RSUserIden";
 const char * const kActiveUserIdentifier = "RSActiveUserId";
+const char * const kLoginFlag = "RSLoginFlag";
 const char * const kCookiePath = ""; // implicit cookie path--uses path of request
 
 void setDurableIdentifierCookie(const std::string& name,
@@ -223,6 +226,28 @@ void removeUserIdentifier(const http::Request& request,
 {
    auth::secure_cookie::remove(request, kUserIdentifier, kCookiePath, pResponse);
    auth::secure_cookie::remove(request, kActiveUserIdentifier, kCookiePath, pResponse);
+}
+
+void setLoginFlag(const http::Request& request, http::Response* pResponse)
+{
+   const int kExpirationDays = 365; // "forever"
+   auth::secure_cookie::set(kLoginFlag,
+                            "1",
+                            request,
+                            boost::posix_time::hours(24 * kExpirationDays),
+                            boost::gregorian::days(kExpirationDays),
+                            kCookiePath,
+                            pResponse);
+}
+
+void clearLoginFlag(const http::Request& request, http::Response* pResponse)
+{
+   auth::secure_cookie::remove(request, kLoginFlag, kCookiePath, pResponse);
+}
+
+bool isLoginFlagSet(const http::Request& request)
+{
+   return auth::secure_cookie::readSecureCookie(request, kLoginFlag) == "1";
 }
 
 } // anonymous namespace
@@ -685,6 +710,19 @@ void handleOpAuthentication(const std::string& appUri,
    // set claimed id
    setClaimedIdentifier(http::URL(authInfo.identity), request, pResponse);
    
+   // if this is a login then notify the monitor
+   if (isLoginFlagSet(request))
+   {
+      using namespace monitor;
+      client().logEvent(Event(kAuthScope,
+                              kAuthLoginEvent,
+                              "",
+                              localUsername));
+   }
+
+   // always clear the login flag
+   clearLoginFlag(request, pResponse);
+
    // authenticated!
    clientResponse.authenticated(request, appUri, pResponse);
    
@@ -1020,6 +1058,9 @@ void signIn(const core::http::Request& request,
    removeOpIdentifier(request, pResponse);
    removeUserIdentifier(request, pResponse);
       
+   // set a flag indicating this is a sign-in
+   setLoginFlag(request, pResponse);
+
    // get the path to the login file
    Options& options = server::options();
    FilePath wwwPath(options.wwwLocalPath());
@@ -1194,6 +1235,19 @@ void opJsonResponse(boost::shared_ptr<core::http::AsyncConnection> pConnection)
 void signOut(const core::http::Request& request,
              core::http::Response* pResponse)
 {
+   // register logout with monitor if we have the username
+   std::string userIdentifier = getUserIdentifier(request);
+   if (!userIdentifier.empty())
+   {
+      std::string username = userIdentifierToLocalUsername(userIdentifier);
+
+      using namespace monitor;
+      monitor::client().logEvent(Event(kAuthScope,
+                                       kAuthLogoutEvent,
+                                       "",
+                                       username));
+   }
+
    // clear cookies
    removeOpIdentifier(request, pResponse);
    removeClaimedIdentifier(request, pResponse);

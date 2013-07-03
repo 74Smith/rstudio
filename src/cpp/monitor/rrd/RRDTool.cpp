@@ -226,6 +226,11 @@ void RRDTool::updateRRDFile(const core::FilePath& rrdPath,
    int ts = date_time::secondsSinceEpoch(metric.timestamp());
    ostr << std::fixed << ts;
    ostr.unsetf(std::ios_base::floatfield);
+   if (rrdType(metric.type()) == std::string("COUNTER"))
+   {
+      // counters should have no decimal places
+      ostr.precision(0);
+   }
    ostr << std::fixed;
    BOOST_FOREACH(double value, values)
    {

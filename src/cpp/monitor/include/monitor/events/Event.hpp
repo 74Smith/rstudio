@@ -16,12 +16,13 @@
 #ifndef MONITOR_EVENTS_EVENT_HPP
 #define MONITOR_EVENTS_EVENT_HPP
 
+#include <iosfwd>
+
 #include <boost/date_time/posix_time/posix_time.hpp>
 
 #include <core/system/System.hpp>
 
 namespace monitor {
-namespace events {
 
 enum EventScope
 {
@@ -41,14 +42,20 @@ enum EventScope
 class Event
 {
 public:
+   Event()
+      : empty_(true)
+   {
+   }
+
    Event(EventScope scope,
          int id,
-         const std::string& username,
-         PidType pid,
+         const std::string& data = std::string(),
+         const std::string& username = core::system::username(),
+         PidType pid = core::system::currentProcessId(),
          boost::posix_time::ptime timestamp =
-                        boost::posix_time::microsec_clock::universal_time(),
-         const std::string& data = std::string())
-      : scope_(scope),
+                        boost::posix_time::microsec_clock::universal_time())
+      : empty_(false),
+        scope_(scope),
         id_(id),
         username_(username),
         pid_(pid),
@@ -57,11 +64,8 @@ public:
    {
    }
 
-   Event(EventScope scope,
-         int id,
-         const std::string& data = std::string());
-
 public:
+   bool empty() const { return empty_; }
    EventScope scope() const { return scope_; }
    int id() const { return id_; }
    const std::string& username() const { return username_; }
@@ -70,6 +74,7 @@ public:
    const std::string& data() const { return data_; }
 
 private:
+   bool empty_;
    EventScope scope_;
    int id_;
    std::string username_;
@@ -78,7 +83,8 @@ private:
    std::string data_;
 };
 
-} // namespace events
+std::ostream& operator<<(std::ostream& ostr, const Event& event);
+
 } // namespace monitor
 
 #endif // MONITOR_EVENTS_EVENT_HPP

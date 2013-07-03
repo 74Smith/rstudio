@@ -29,7 +29,7 @@
 #include <core/system/PosixUser.hpp>
 
 #include <monitor/MonitorConstants.hpp>
-
+#include <monitor/events/EventUtils.hpp>
 #include <monitor/metrics/Metric.hpp>
 
 #include "Constants.hpp"
@@ -121,6 +121,24 @@ public:
    }
 };
 
+Error parseEvent(const std::string& body, Event* pEvent)
+{
+   // parse the json
+   json::Value bodyJson;
+   if (!json::parse(body, &bodyJson))
+      return Error(json::errc::ParseError, ERROR_LOCATION);
+
+   // ensure it's an object
+   if (json::isType<json::Object>(bodyJson))
+   {
+      return eventFromJson(bodyJson.get_obj(), pEvent);
+   }
+   else
+   {
+      return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
+   }
+}
+
 } // anonymous namespace
    
 Server::Server(const std::string& name,
@@ -128,7 +146,8 @@ Server::Server(const std::string& name,
                const std::string& sharedSecret,
                metrics::MetricHandler metricHandler,
                metrics::MultiMetricHandler multiMetricHandler,
-               const core::FilePath& logDirectory)
+               const core::FilePath& logDirectory,
+               boost::function<void(const Event&)> eventHandler)
    : httpServer_(name,
                  std::string(),
                  core::system::EveryoneReadWriteMode),
@@ -136,7 +155,8 @@ Server::Server(const std::string& name,
      sharedSecret_(sharedSecret),
      metricHandler_(metricHandler),
      multiMetricHandler_(multiMetricHandler),
-     pLogWriter_(new MonitorLogWriter(logDirectory))
+     pLogWriter_(new MonitorLogWriter(logDirectory)),
+     eventHandler_(eventHandler)
 {
    httpServer_.setScheduledCommandInterval(
                      boost::posix_time::milliseconds(250));
@@ -171,6 +191,8 @@ Error Server::run()
    httpServer_.addBlockingHandler(kMonitorLog,
      secureHandler(boost::bind(&Server::logHandler, this, _1, _2)));
 
+   httpServer_.addBlockingHandler(kMonitorLogEvent,
+     secureHandler(boost::bind(&Server::logEventHandler, this, _1, _2)));
 
    // run the server
    return httpServer_.runSingleThreaded();
@@ -276,6 +298,26 @@ void Server::logMultiMetricsHandler(const core::http::Request& request,
    // return success
    pResponse->setStatusCode(core::http::status::Ok);
 }
+
+void Server::logEventHandler(const core::http::Request& request,
+                             core::http::Response* pResponse)
+{
+   // parse the event
+   Event event;
+   Error error = parseEvent(request.body(), &event);
+   if (error)
+   {
+      setResponse(error, pResponse);
+      return;
+   }
+
+   // forward to underlying handler
+   eventHandler_(event);
+
+   // return success
+   pResponse->setStatusCode(core::http::status::Ok);
+}
+
 
 } // namespace http
 } // namespace monitor

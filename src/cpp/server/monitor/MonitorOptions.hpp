@@ -63,6 +63,11 @@ public:
       return dataPath().childPath(kMonitorLogDir);
    }
 
+   core::FilePath eventsPath() const
+   {
+      return dataPath().childPath(kMonitorEventsDir);
+   }
+
    bool rrdEnabled() const { return rrdEnabled_; }
    std::string rrdRrdtoolBinary() const { return rrdRrdtoolBinary_; }
    bool graphiteEnabled() const { return graphiteEnabled_; }

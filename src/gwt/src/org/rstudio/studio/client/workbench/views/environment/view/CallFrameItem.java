@@ -24,6 +24,8 @@ import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.Label;
 import com.google.gwt.user.client.ui.Widget;
+
+import org.rstudio.core.client.widget.FontSizer;
 import org.rstudio.studio.client.workbench.views.environment.model.CallFrame;
 import org.rstudio.studio.client.workbench.views.environment.view.EnvironmentObjects.Observer;
 
@@ -36,8 +38,6 @@ public class CallFrameItem extends Composite
 
    interface Style extends CssResource
    {
-      int callFrameHeight();
-      int callFrameMargin();
       String callFrame();
       String activeFrame();
       String noSourceFrame();
@@ -66,6 +66,8 @@ public class CallFrameItem extends Composite
          }
       }
       setDisplayText(frame_.getLineNumber());
+      
+      FontSizer.applyNormalFontSize(this);
    }
 
    public void setActive()
@@ -85,13 +87,6 @@ public class CallFrameItem extends Composite
       {
          observer_.changeContextDepth(frame_.getContextDepth());
       }
-   }
-
-   public int getHeight()
-   {
-      return isVisible_ ? 
-           style.callFrameHeight() + (style.callFrameMargin() * 2) :
-           0;
    }
 
    public static boolean isNavigableFilename(String fileName)
