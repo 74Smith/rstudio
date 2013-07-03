@@ -28,6 +28,7 @@
 #include <core/http/LocalStreamBlockingClient.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
 
+#include <monitor/events/EventUtils.hpp>
 #include <monitor/metrics/Metric.hpp>
 
 #include "http/Constants.hpp"
@@ -220,10 +221,19 @@ void AsyncClient::sendMultiMetrics(
 
 void SyncClient::logEvent(const Event& event)
 {
+   sendMonitorRequestImpl(metricsSocket(),
+                          sharedSecret(),
+                          kMonitorLogEvent,
+                          monitor::eventToJson(event));
 }
 
 void AsyncClient::logEvent(const Event& event)
 {
+   sendMonitorRequestAsyncImpl(ioService(),
+                               metricsSocket(),
+                               sharedSecret(),
+                               kMonitorLogEvent,
+                               monitor::eventToJson(event));
 }
 
 

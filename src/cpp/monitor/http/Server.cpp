@@ -29,7 +29,7 @@
 #include <core/system/PosixUser.hpp>
 
 #include <monitor/MonitorConstants.hpp>
-
+#include <monitor/events/EventUtils.hpp>
 #include <monitor/metrics/Metric.hpp>
 
 #include "Constants.hpp"
@@ -120,6 +120,24 @@ public:
       FileLogWriter::log("rserver-monitor", level, message);
    }
 };
+
+Error parseEvent(const std::string& body, Event* pEvent)
+{
+   // parse the json
+   json::Value bodyJson;
+   if (!json::parse(body, &bodyJson))
+      return Error(json::errc::ParseError, ERROR_LOCATION);
+
+   // ensure it's an object
+   if (json::isType<json::Object>(bodyJson))
+   {
+      return eventFromJson(bodyJson.get_obj(), pEvent);
+   }
+   else
+   {
+      return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
+   }
+}
 
 } // anonymous namespace
    
@@ -285,14 +303,13 @@ void Server::logEventHandler(const core::http::Request& request,
                              core::http::Response* pResponse)
 {
    // parse the event
-   Event event(kSessionScope, kAuthLoginEvent);
-
-
-
-   // TODO
-
-
-
+   Event event;
+   Error error = parseEvent(request.body(), &event);
+   if (error)
+   {
+      setResponse(error, pResponse);
+      return;
+   }
 
    // forward to underlying handler
    eventHandler_(event);
