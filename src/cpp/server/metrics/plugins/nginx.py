@@ -82,7 +82,7 @@ def _collect_nginx_stats():
         metric.add_data_point('handled', requests_handled)
         yield metric
 
-    except httplib.HTTPException:
+    except (IOError, httplib.HTTPException):
         log.exception("nginx: Error reading socket unix:%s", socket)
         return
 

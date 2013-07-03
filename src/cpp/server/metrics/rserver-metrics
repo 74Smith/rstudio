@@ -141,7 +141,7 @@ class RServerMetrics(object):
         # load plugins using the plugin loader
         plugin_loader = PluginLoader(self.plugin_dir)
 
-        for plugin_name in plugins: 
+        for plugin_name in plugins:
             plugin = plugin_loader.load_plugin(plugin_name)
             self._initialize_plugin(plugin)
             self.plugins.append(plugin)
@@ -174,11 +174,11 @@ def _parse_options():
     usage = "Usage: %prog [options]"
     parser = optparse.OptionParser(usage=usage)
     parser.add_option("--config-file",
-               metavar="FILE",
-               help="Config FILE",
-               default="./conf/rserver-metrics.conf")
+                      metavar="FILE",
+                      help="Config FILE",
+                      default="./conf/rserver-metrics.conf")
 
-    # Monitoring Options 
+    # Monitoring Options
     group = optparse.OptionGroup(parser, "Monitoring Options")
     parser.add_option_group(group)
 
@@ -216,6 +216,7 @@ def _parse_options():
 
     return parser.parse_args()
 
+
 if __name__ == "__main__":
     # parse arguments
     (options, args) = _parse_options()
@@ -229,6 +230,10 @@ if __name__ == "__main__":
     # initialize config
     configfile = os.path.join(os.path.abspath(options.config_file))
     initialize_config(config, configfile, options)
+
+    # rstudio log handler needs the same socket and secret as the montior
+    config.set('logging', 'log-rstudio-socket', config.get('monitor', 'socket'))
+    config.set('logging', 'log-rstudio-secret', config.get('monitor', 'secret'))
 
     # configure logging
     initialize_log(log, dict(config.items('logging')))
