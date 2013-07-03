@@ -17,6 +17,7 @@
 #define MONITOR_EVENT_DATABASE_HPP
 
 #include <boost/utility.hpp>
+#include <boost/regex.hpp>
 
 #include <core/FilePath.hpp>
 
@@ -24,19 +25,34 @@
 
 namespace monitor {
 
+typedef boost::function<bool(const Event&)> EventQuery;
+
 class EventDatabase : boost::noncopyable
 {
 public:
    explicit EventDatabase(const core::FilePath& eventsDir);
 
+   // insert an event
    void insert(const Event& event);
+
+   // query for events (query returns false when it's done)
+   void query(EventQuery query);
+
+   // force a reload of the database
+   void reload();
 
 private:
    void rotateEventDB();
+   void ensureLoaded();
+   std::string eventToRecord(const Event& event);
+   Event eventFromRecord(const std::string& record);
 
 private:
    core::FilePath eventDBFile_;
    core::FilePath rotatedEventDBFile_;
+   std::vector<std::string> lines_;
+   std::vector<Event> events_;
+   boost::regex recordRegex_;
 };
 
 } // namespace monitor
