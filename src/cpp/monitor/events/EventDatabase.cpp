@@ -54,18 +54,35 @@ Event eventFromRecord(const std::string& record)
 } // anonymous namespace
 
 EventDatabase::EventDatabase(const FilePath& eventsDir)
-   : eventsDir_(eventsDir)
+   : eventDBFile_(eventsDir.childPath("events_v1")),
+     rotatedEventDBFile_(eventsDir.childPath("events_v1_rotated"))
 {
 }
 
-FilePath EventDatabase::eventDBPath() const
+void EventDatabase::rotateEventDB()
 {
-   return eventsDir_.childPath("events_v1");
+   // rotate/remove every 1 megabyte
+   const size_t kLogMax = 1024*1024;
+
+   if (eventDBFile_.exists() && eventDBFile_.size() > kLogMax)
+   {
+      // first remove the rotated log file if it exists
+      Error error = rotatedEventDBFile_.removeIfExists();
+      if (error)
+         LOG_ERROR(error);
+
+      // now rotate the log file
+      error = eventDBFile_.move(rotatedEventDBFile_);
+      if (error)
+         LOG_ERROR(error);
+   }
 }
 
 void EventDatabase::insert(const Event& event)
 {
-   Error error = appendToFile(eventDBPath(), eventToRecord(event));
+   rotateEventDB();
+
+   Error error = appendToFile(eventDBFile_, eventToRecord(event));
    if (error)
       LOG_ERROR(error);
 }

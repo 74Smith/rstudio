@@ -32,10 +32,11 @@ public:
    void insert(const Event& event);
 
 private:
-   core::FilePath eventDBPath() const;
+   void rotateEventDB();
 
 private:
-   core::FilePath eventsDir_;
+   core::FilePath eventDBFile_;
+   core::FilePath rotatedEventDBFile_;
 };
 
 } // namespace monitor
