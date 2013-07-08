@@ -19,6 +19,8 @@
 
 #include <core/Error.hpp>
 
+#include <core/json/Json.hpp>
+
 #include <admin/AdminRouter.hpp>
 #include <admin/AdminUtils.hpp>
 
@@ -36,10 +38,56 @@ Error renderSessions(std::ostream& ostr)
    return utils::renderTemplate("pages/sessions.html", vars, ostr);
 }
 
+void sessionsDataSourceHandler(
+         boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   // alias request and response
+   const core::http::Request& request = pConnection->request();
+   core::http::Response* pResponse = &pConnection->response();
+
+
+   int sEcho = request.queryParamValue<int>("sEcho", 0);
+
+   // build data to return
+   json::Object dataJson;
+   dataJson["iTotalRecords"] = 2;
+   dataJson["iTotalDisplayRecords"] = 2;
+   dataJson["sEcho"] = sEcho;
+   json::Array rowsJson;
+
+   json::Object rowJson;
+   rowJson["0"] = "user1";
+   rowJson["1"] = "2 hrs";
+   rowJson["2"] = "12 %";
+   rowJson["3"] = "1.2";
+   rowsJson.push_back(rowJson);
+
+   rowJson["0"] = "user2";
+   rowJson["1"] = "3 hrs";
+   rowJson["2"] = "34 %";
+   rowJson["3"] = "4.5";
+   rowsJson.push_back(rowJson);
+
+   dataJson["aaData"] = rowsJson;
+   std::stringstream str;
+   json::write(dataJson, str);
+
+   // set response
+   pResponse->setNoCacheHeaders();
+   pResponse->setContentType("application/json");
+   pResponse->setBody(str);
+   pConnection->writeResponse();
+}
+
+
 } // anonymous namespace
 
 Error initialize()
 {
+   // handler for sessions data source
+   admin::addHandler("sessions-data-source",
+                     boost::bind(sessionsDataSourceHandler, _1));
+
    admin::addPageHandler("sessions", renderSessions);
 
    return Success();
