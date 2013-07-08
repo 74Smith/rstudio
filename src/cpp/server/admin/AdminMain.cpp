@@ -193,6 +193,11 @@ int main(int argc, char * const argv[])
          return core::system::exitFailure(error, ERROR_LOCATION);
       }
 
+      // run scheduled commands frequently since our process supervisor
+      // will be tied to the server's scheduler
+      boost::posix_time::milliseconds schedulerInterval(50);
+      s_pHttpServer->setScheduledCommandInterval(schedulerInterval);
+
       // register log handler
       monitor::initializeMonitorClient(kMonitorSocketPath,
                                        options.monitorSharedSecret(),
@@ -219,7 +224,7 @@ int main(int argc, char * const argv[])
       // poll the process supervisor periodically
       s_pHttpServer->addScheduledCommand(
          boost::shared_ptr<ScheduledCommand>(new PeriodicCommand(
-            boost::posix_time::seconds(1), pollProcessSupervisor, false)));
+           schedulerInterval, pollProcessSupervisor, false)));
 
       // run the server
       error = s_pHttpServer->runSingleThreaded();

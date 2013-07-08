@@ -264,22 +264,25 @@ Error parseDumpXmlData(rapidxml::xml_document<>* pDoc,
 
 
 
-Error RRDGraph::render(const RRDGraphOptions& options,
-                       system::ProcessResult* pResult)
+Error RRDGraph::render(
+   const RRDGraphOptions& options,
+   boost::function<void(const core::system::ProcessResult&)> onCompleted)
 {
    std::vector<std::string> args = buildGraphArgs(options);
-   return runRRD(args, pResult);
+   return runRRD(args, onCompleted);
 }
 
-Error RRDGraph::dump(const RRDDumpOptions& options,
-                     system::ProcessResult* pResult)
+Error RRDGraph::dump(
+   const RRDDumpOptions& options,
+   boost::function<void(const core::system::ProcessResult&)> onCompleted)
 {
    std::vector<std::string> args = buildDumpArgs(options);
-   return runRRD(args, pResult);
+   return runRRD(args, onCompleted);
 }
 
-Error RRDGraph::runRRD(const std::vector<std::string>& args,
-                       system::ProcessResult* pResult)
+Error RRDGraph::runRRD(
+   const std::vector<std::string>& args,
+   boost::function<void(const core::system::ProcessResult&)> onCompleted)
 {
    // options for rrdtool call
    system::ProcessOptions options;
@@ -293,11 +296,12 @@ Error RRDGraph::runRRD(const std::vector<std::string>& args,
       return core::pathNotFoundError(rrdtoolBinary_, ERROR_LOCATION);
 
    // run rrd and capture output
-   return core::system::runProgram(rrdtoolBinary_,
-                                   args,
-                                   "",
-                                   options,
-                                   pResult);
+   pSupervisor_->runProgram(rrdtoolBinary_,
+                            args,
+                            "",
+                            options,
+                            onCompleted);
+   return Success();
 }
 
 std::vector<std::string> RRDGraph::buildGraphArgs(

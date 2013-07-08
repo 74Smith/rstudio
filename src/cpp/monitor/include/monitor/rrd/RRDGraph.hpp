@@ -169,16 +169,21 @@ class RRDGraph
 {
 public:
    RRDGraph(const std::string& rrdtoolBinary,
-            const std::string& rrdPath)
-      : rrdtoolBinary_(rrdtoolBinary), rrdPath_(rrdPath)
+            const std::string& rrdPath,
+            core::system::ProcessSupervisor* pSupervisor)
+      : rrdtoolBinary_(rrdtoolBinary),
+        rrdPath_(rrdPath),
+        pSupervisor_(pSupervisor)
    {
    }
 
-   core::Error render(const RRDGraphOptions& options,
-                      core::system::ProcessResult* pResult);
+   core::Error render(
+      const RRDGraphOptions& options,
+      boost::function<void(const core::system::ProcessResult&)> onCompleted);
 
-   core::Error dump(const RRDDumpOptions& options,
-                    core::system::ProcessResult* pResult);
+   core::Error dump(
+      const RRDDumpOptions& options,
+      boost::function<void(const core::system::ProcessResult&)> onCompleted);
 
 
 private:
@@ -186,12 +191,13 @@ private:
 
    std::vector<std::string> buildDumpArgs(const RRDDumpOptions& options);
 
-   core::Error runRRD(const std::vector<std::string>& args,
-                      core::system::ProcessResult* pResult);
+   core::Error runRRD(
+      const std::vector<std::string>& args,
+      boost::function<void(const core::system::ProcessResult&)> onCompleted);
 
    std::string rrdtoolBinary_;
    std::string rrdPath_;
-
+   core::system::ProcessSupervisor* pSupervisor_;
 };
 
 core::Error parseDump(const std::string& dump,

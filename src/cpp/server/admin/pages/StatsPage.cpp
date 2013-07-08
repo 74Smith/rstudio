@@ -352,84 +352,76 @@ json::Array dumpToJson(const std::vector<rrd::RRDDataSeries>& pData)
    return dumpJson;
 }
 
-void handleRrdGraphRequest(const http::Request& request,
-                           http::Response* pResponse)
+void onRrdGraphCompleted(
+         boost::shared_ptr<core::http::AsyncConnection> pConnection,
+         const core::system::ProcessResult& result)
 {
+   if (result.exitStatus != EXIT_SUCCESS)
+   {
+      pConnection->response().setError(http::status::InternalServerError,
+                                       result.stdErr);
+      pConnection->writeResponse();
+   }
+   else
+   {
+      pConnection->response().setContentType("image/png");
+      pConnection->response().setCacheableBody(result.stdOut,
+                                               pConnection->request());
+      pConnection->writeResponse();
+   }
+}
 
-   // Parse query args for RRDGraphOptions
+void handleRrdGraphRequest(
+               boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   // alias request and response
+   const core::http::Request& request = pConnection->request();
+   core::http::Response* pResponse = &pConnection->response();
+
    rrd::RRDGraphOptions graphOptions;
    std::string parseError;
    if (!parseRrdGraphQueryArgs(request, &graphOptions, &parseError))
    {
       pResponse->setError(http::status::BadRequest, parseError);
+      pConnection->writeResponse();
       return;
    }
 
    // create RRDGraph
    rrd::RRDGraph graph(admin::options().rrdRrdtoolBinary(),
-                       admin::options().rrdPath().absolutePath());
+                       admin::options().rrdPath().absolutePath(),
+                       &admin::utils::processSupervisor());
 
    // render RDDGraph and capture output
-   core::system::ProcessResult result;
-   Error error = graph.render(graphOptions, &result);
+   Error error = graph.render(graphOptions,
+                              boost::bind(onRrdGraphCompleted,
+                                          pConnection, _1));
    if (error)
    {
       LOG_ERROR(error);
-      pResponse->setError(error);
-   }
-   else if (result.exitStatus != EXIT_SUCCESS)
-   {
-      pResponse->setError(http::status::InternalServerError, result.stdErr);
-   }
-   else
-   {
-      pResponse->setContentType("image/png");
-      pResponse->setCacheableBody(result.stdOut, request);
+      pConnection->writeError(error);
    }
 }
 
-void handleRrdDumpRequest(const http::Request& request,
-                          http::Response* pResponse)
+void onRrdDumpCompleted(
+         boost::shared_ptr<core::http::AsyncConnection> pConnection,
+         const core::system::ProcessResult& result)
 {
-   // Parse query args for RRDDumpOptions
-   rrd::RRDDumpOptions dumpOptions;
-   std::string parseError;
-   if (!parseRrdDumpQueryArgs(request, &dumpOptions, &parseError))
+   if (result.exitStatus != EXIT_SUCCESS)
    {
-      pResponse->setError(http::status::BadRequest, parseError);
-      return;
-   }
-
-   // create RRDGraph
-   rrd::RRDGraph graph(admin::options().rrdRrdtoolBinary(),
-                       admin::options().rrdPath().absolutePath());
-
-   // dump RDDGraph and capture output
-   core::system::ProcessResult result;
-   Error error = graph.dump(dumpOptions, &result);
-
-   if (error)
-   {
-      LOG_ERROR(error);
-      pResponse->setError(error);
-      return;
-   }
-   else if (result.exitStatus != EXIT_SUCCESS)
-   {
-      pResponse->setError(http::status::InternalServerError, result.stdErr);
+      pConnection->response().setError(http::status::InternalServerError,
+                                       result.stdErr);
+      pConnection->writeResponse();
       return;
    }
 
    // parse RRDGraph dump
    std::vector<rrd::RRDDataSeries> data;
-   error = rrd::parseDump(result.stdOut, &data);
-
+   Error error = rrd::parseDump(result.stdOut, &data);
    if (error)
    {
       LOG_ERROR(error);
-      pResponse->setError(error);
-      std::cerr << result.stdOut << std::endl;
-      return;
+      pConnection->writeError(error);
    }
    else
    {
@@ -438,52 +430,66 @@ void handleRrdDumpRequest(const http::Request& request,
       json::writeFormatted(dumpToJson(data), ss);
 
       // return dump data
-      pResponse->setContentType("application/json");
-      pResponse->setCacheableBody(ss.str(), request);
+      pConnection->response().setContentType("application/json");
+      pConnection->response().setCacheableBody(ss.str(),
+                                               pConnection->request());
+      pConnection->writeResponse();
    }
 }
 
-void handleRrdStatsRequest(const http::Request& request,
-                           http::Response* pResponse)
+
+void handleRrdDumpRequest(
+         boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   // Parse query args for RRDDumpArgs
+   // alias request and response
+   const core::http::Request& request = pConnection->request();
+   core::http::Response* pResponse = &pConnection->response();
+
+   // Parse query args for RRDDumpOptions
    rrd::RRDDumpOptions dumpOptions;
    std::string parseError;
-   if (!parseRrdStatsRequestQueryArgs(request, &dumpOptions, &parseError))
+   if (!parseRrdDumpQueryArgs(request, &dumpOptions, &parseError))
    {
       pResponse->setError(http::status::BadRequest, parseError);
+      pConnection->writeResponse();
       return;
    }
 
    // create RRDGraph
    rrd::RRDGraph graph(admin::options().rrdRrdtoolBinary(),
-                       admin::options().rrdPath().absolutePath());
+                       admin::options().rrdPath().absolutePath(),
+                       &admin::utils::processSupervisor());
 
    // dump RDDGraph and capture output
-   system::ProcessResult result;
-   Error error = graph.dump(dumpOptions, &result);
+   Error error = graph.dump(dumpOptions,
+                            boost::bind(onRrdDumpCompleted, pConnection, _1));
 
    if (error)
    {
       LOG_ERROR(error);
-      pResponse->setError(error);
-      return;
+      pConnection->writeError(error);
    }
-   else if (result.exitStatus != EXIT_SUCCESS)
+}
+
+void onRrdStatsCompleted(
+         boost::shared_ptr<core::http::AsyncConnection> pConnection,
+         const core::system::ProcessResult& result)
+{
+   if (result.exitStatus != EXIT_SUCCESS)
    {
-      pResponse->setError(http::status::InternalServerError, result.stdErr);
+      pConnection->response().setError(http::status::InternalServerError,
+                                       result.stdErr);
+      pConnection->writeResponse();
       return;
    }
 
    // parse RRDGraph dump
    std::vector<rrd::RRDDataSeries> data;
-   error = rrd::parseDump(result.stdOut, &data);
-
+   Error error = rrd::parseDump(result.stdOut, &data);
    if (error)
    {
       LOG_ERROR(error);
-      pResponse->setError(error);
-      return;
+      pConnection->writeError(error);
    }
    else
    {
@@ -491,8 +497,43 @@ void handleRrdStatsRequest(const http::Request& request,
       std::stringstream ss;
       json::writeFormatted(dumpToJson(data), ss);
 
-      pResponse->setContentType("application/json");
-      pResponse->setCacheableBody(ss.str(), request);
+      pConnection->response().setContentType("application/json");
+      pConnection->response().setCacheableBody(ss.str(),
+                                               pConnection->request());
+      pConnection->writeResponse();
+   }
+}
+
+
+void handleRrdStatsRequest(
+         boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   // alias request and response
+   const core::http::Request& request = pConnection->request();
+   core::http::Response* pResponse = &pConnection->response();
+
+   // Parse query args for RRDDumpArgs
+   rrd::RRDDumpOptions dumpOptions;
+   std::string parseError;
+   if (!parseRrdStatsRequestQueryArgs(request, &dumpOptions, &parseError))
+   {
+      pResponse->setError(http::status::BadRequest, parseError);
+      pConnection->writeResponse();
+      return;
+   }
+
+   // create RRDGraph
+   rrd::RRDGraph graph(admin::options().rrdRrdtoolBinary(),
+                       admin::options().rrdPath().absolutePath(),
+                       &admin::utils::processSupervisor());
+
+   // dump RDDGraph and capture output
+   Error error = graph.dump(dumpOptions,
+                            boost::bind(onRrdStatsCompleted, pConnection, _1));
+   if (error)
+   {
+      LOG_ERROR(error);
+      pConnection->writeError(error);
    }
 }
 
@@ -501,9 +542,9 @@ void handleRrdStatsRequest(const http::Request& request,
 Error initialize()
 {
    // REST endpoints
-   admin::addBlockingHandler("rrd/graph", handleRrdGraphRequest);
-   admin::addBlockingHandler("rrd/dump", handleRrdDumpRequest);
-   admin::addBlockingHandler("rrd/stats", handleRrdStatsRequest);
+   admin::addHandler("rrd/graph", handleRrdGraphRequest);
+   admin::addHandler("rrd/dump", handleRrdDumpRequest);
+   admin::addHandler("rrd/stats", handleRrdStatsRequest);
 
    // page handler for stats
    admin::addPageHandler("stats", renderStatsPage);
