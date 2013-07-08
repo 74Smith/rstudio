@@ -50,6 +50,7 @@ namespace {
 struct LogEntry
 {
    LogEntry() : id(core::system::generateShortenedUuid()) {}
+   bool empty() const { return timestamp.empty(); }
    std::string id;
    std::string timestamp;
    std::string program;
@@ -227,40 +228,28 @@ Error readLog(const FilePath& logFilePath, std::vector<std::string>* pLines)
    return Success();
 }
 
-Error parseLog(const FilePath& logFilePath, std::vector<LogEntry>* pEntries)
+LogEntry parseLogEntry(const std::string& line)
 {
-   // read lines of log file
-   std::vector<std::string> lines;
-   Error error = readLog(logFilePath, &lines);
-   if (error)
-      return error;
+   LogEntry entry;
 
-   // look for our log entries
    boost::regex re("^(.*?)\\[([^\\]]+)\\]([^;]+);(.*)");
-   BOOST_FOREACH(const std::string& line, lines)
+   boost::smatch match;
+   if (boost::regex_match(line, match, re))
    {
-      boost::smatch match;
-      if (boost::regex_match(line, match, re))
-      {
-         // timestamp and program
-         using namespace boost::algorithm;
-         LogEntry entry;
-         entry.timestamp = match[1];
-         trim(entry.timestamp);
-         entry.program = match[2];
-         trim(entry.program);
-         entry.message = match[3];
-         trim(entry.message);
-         entry.location = match[4];
-         trim(entry.location);
+      // timestamp and program
+      using namespace boost::algorithm;
 
-         // add entry
-         pEntries->push_back(entry);
-      }
+      entry.timestamp = match[1];
+      trim(entry.timestamp);
+      entry.program = match[2];
+      trim(entry.program);
+      entry.message = match[3];
+      trim(entry.message);
+      entry.location = match[4];
+      trim(entry.location);
    }
 
-
-   return Success();
+   return entry;
 }
 
 std::string htmlForEntry(const LogEntry& logEntry)
@@ -286,7 +275,7 @@ public:
    }
 
    // get access tot he entries
-   std::vector<LogEntry>& logEntries()
+   std::vector<std::string>& logEntries()
    {
       return logEntries_;
    }
@@ -319,12 +308,20 @@ public:
 private:
    void loadEntries(bool truncate)
    {
-      // clear existing
-      logEntries_.clear();
-
       // parse the logs
-      parseLogIfExists(rotatedLogFilePath());
-      parseLogIfExists(logFilePath());
+      std::vector<std::string> entries;
+      parseLogIfExists(logFilePath(), &entries);
+      std::vector<std::string> rotatedEntries;
+      parseLogIfExists(rotatedLogFilePath(), &rotatedEntries);
+
+      // copy them in reverse order to the main log entries
+      logEntries_.clear();
+      std::reverse_copy(entries.begin(),
+                        entries.end(),
+                        std::back_inserter(logEntries_));
+      std::reverse_copy(rotatedEntries.begin(),
+                        rotatedEntries.end(),
+                        std::back_inserter(logEntries_));
 
       // truncate if requested
       if (truncate)
@@ -332,16 +329,14 @@ private:
          if (logEntries_.size() > maxViewableEntries_)
             logEntries_.resize(maxViewableEntries_);
       }
-
-      // reverse to show most recent first
-      std::reverse(logEntries_.begin(), logEntries_.end());
    }
 
-   void parseLogIfExists(const FilePath& targetPath)
+   void parseLogIfExists(const FilePath& targetPath,
+                         std::vector<std::string>* pEntries)
    {
       if (targetPath.exists())
       {
-         Error error = parseLog(targetPath, &logEntries_);
+         Error error = readLog(targetPath, pEntries);
          if (error)
             LOG_ERROR(error);
       }
@@ -350,7 +345,7 @@ private:
 private:
    FilePath logDir_;
    size_t maxViewableEntries_;
-   std::vector<LogEntry> logEntries_;
+   std::vector<std::string> logEntries_;
 };
 
 
@@ -399,10 +394,9 @@ void viewFullLogHandler(const http::Request& request,
    pResponse->setCacheableBody(logFile, request);
 }
 
-bool entryMatches(const LogEntry& entry, const std::string& term)
+inline bool entryMatches(const std::string& entry, const std::string& term)
 {
-   return boost::algorithm::icontains(entry.message, term) ||
-          boost::algorithm::icontains(entry.location, term);
+   return boost::algorithm::icontains(entry, term);
 }
 
 void logDataSourceHandler(const http::Request& request,
@@ -419,8 +413,8 @@ void logDataSourceHandler(const http::Request& request,
    std::string sSearch = request.queryParamValue("sSearch");
 
    // filter the entries on search term if need be
-   std::vector<LogEntry>* pTargetEntries = &(pLogEntryManager->logEntries());
-   std::vector<LogEntry> filteredEntries;
+   std::vector<std::string>* pTargetEntries = &(pLogEntryManager->logEntries());
+   std::vector<std::string> filteredEntries;
    if (!sSearch.empty())
    {
       core::algorithm::copy_if(pLogEntryManager->logEntries().begin(),
@@ -445,11 +439,13 @@ void logDataSourceHandler(const http::Request& request,
    json::Array rowsJson;
    for (size_t i=iDisplayStart; i<(iDisplayStart+iDisplayLength); i++)
    {
-      const LogEntry& entry = pTargetEntries->at(i);
-      json::Object rowJson;
-      rowJson["0"] = htmlForEntry(entry);
-      rowsJson.push_back(rowJson);
-
+      LogEntry entry = parseLogEntry(pTargetEntries->at(i));
+      if (!entry.empty())
+      {
+         json::Object rowJson;
+         rowJson["0"] = htmlForEntry(entry);
+         rowsJson.push_back(rowJson);
+      }
    }
    dataJson["aaData"] = rowsJson;
    std::stringstream str;
