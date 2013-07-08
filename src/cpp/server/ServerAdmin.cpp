@@ -35,8 +35,7 @@ void proxyAdminRequest(
          boost::shared_ptr<http::AsyncConnection> ptrConnection)
 {
    // validate that user belongs to admin group
-   std::string adminGroup = server::options().getOverlayOption(
-                                                kAdminRequiredGroup);
+   std::string adminGroup = server::options().getOverlayOption(kAdminGroup);
    if (!auth::validateUser(username, adminGroup))
    {
       http::Response response;

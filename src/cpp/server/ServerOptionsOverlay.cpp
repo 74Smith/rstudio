@@ -138,8 +138,8 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kAdminPath])
                                           ->default_value("bin/rserver-admin"),
        "path to admin binary")
-      (kAdminRequiredGroup,
-       value<std::string>(&overlayOptions_[kAdminRequiredGroup])
+      (kAdminGroup,
+       value<std::string>(&overlayOptions_[kAdminGroup])
                              ->default_value(""),
        "limit admin to users belonging to the specified group")
       (kAdminWwwPath,
