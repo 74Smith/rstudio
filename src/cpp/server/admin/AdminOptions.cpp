@@ -53,6 +53,9 @@ ProgramStatus Options::read(int argc, char * const argv[])
       (kAdminWwwPath,
        value<std::string>(&wwwPath_),
        "path for admin www files")
+      (kAdminMetricsPath,
+       value<std::string>(&metricsPath_),
+       "path containing metrics scripts")
       (kAdminUpstreamVersion,
        value<std::string>(&upstreamVersion_),
        "upstream version")

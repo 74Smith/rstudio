@@ -80,6 +80,11 @@ public:
       return core::FilePath(wwwPath_.c_str());
    }
 
+   core::FilePath metricsPath() const
+   {
+      return core::FilePath(metricsPath_.c_str());
+   }
+
    std::string upstreamVersion() const
    {
       return upstreamVersion_.c_str();
@@ -94,6 +99,7 @@ private:
    std::string monitorDataPath_;
    std::string monitorSharedSecret_;
    std::string wwwPath_;
+   std::string metricsPath_;
    std::string rrdRrdtoolBinary_;
    std::string upstreamVersion_;
    bool canLoginAsUser_;
