@@ -43,6 +43,7 @@
 #include "pages/UsersPage.hpp"
 #include "pages/StatsPage.hpp"
 #include "pages/LogsPage.hpp"
+#include "pages/SessionsPage.hpp"
 
 #define kAdmin          "/admin"
 #define kAdminUri       kAdmin "/"
@@ -105,6 +106,7 @@ void defaultRequestHandler(const http::Request& request,
       vars["username"] = request.headerValue(kAdminUsernameHeader);
       vars["host"] = request.host();
       vars["home_page"] = renderPage("home");
+      vars["sessions_page"] = renderPage("sessions");
       vars["users_page"] = renderPage("users");
       vars["logs_page"] = renderPage("logs");
       vars["stats_page"] = renderPage("stats");
@@ -210,6 +212,7 @@ int main(int argc, char * const argv[])
          (admin::pages::logs::initialize)
          (admin::pages::users::initialize)
          (admin::pages::stats::initialize)
+         (admin::pages::sessions::initialize)
       ;
       error = pageBlock.execute();
       if (error)
