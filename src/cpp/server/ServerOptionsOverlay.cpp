@@ -142,6 +142,10 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kAdminGroup])
                              ->default_value(""),
        "limit admin to users belonging to the specified group")
+      (kAdminSuperuserGroup,
+       value<std::string>(&overlayOptions_[kAdminSuperuserGroup])
+                             ->default_value(""),
+       "limit admin superusers to those belonging to the specified group")
       (kAdminWwwPath,
        value<std::string>(&overlayOptions_[kAdminWwwPath])
                                           ->default_value("www-admin"),

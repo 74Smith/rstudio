@@ -29,6 +29,7 @@
 #define kAdminEnabled                        "admin-enabled"
 #define kAdminPath                           "admin-path"
 #define kAdminGroup                          "admin-group"
+#define kAdminSuperuserGroup                 "admin-superuser-group"
 
 #define kAuthGoogleAccounts                  "auth-google-accounts"
 #define kAuthPamSessionsEnabled              "auth-pam-sessions-enabled"

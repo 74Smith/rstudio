@@ -34,9 +34,13 @@ void proxyAdminRequest(
          const std::string& username,
          boost::shared_ptr<http::AsyncConnection> ptrConnection)
 {
-   // validate that user belongs to admin group
+   // validate that user belongs to an admin group
    std::string adminGroup = server::options().getOverlayOption(kAdminGroup);
-   if (!auth::validateUser(username, adminGroup))
+   std::string adminSuGroup = server::options().getOverlayOption(
+                                                         kAdminSuperuserGroup);
+   bool isAdminSu = !adminSuGroup.empty() && auth::validateUser(username,
+                                                                adminSuGroup);
+   if (!isAdminSu && !auth::validateUser(username, adminGroup))
    {
       http::Response response;
       response.setError(http::status::Unauthorized, "Unauthorized");
@@ -49,9 +53,10 @@ void proxyAdminRequest(
    boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
     new http::LocalStreamAsyncClient(ptrConnection->ioService(), streamPath));
 
-   // assign request and set extra header with username
+   // assign request and set extra header with username & su status
    pClient->request().assign(ptrConnection->request());
    pClient->request().setHeader(kAdminUsernameHeader, username);
+   pClient->request().setHeader(kAdminSuperuserHeader, isAdminSu ? "1" : "0");
 
    // execute
    pClient->execute(

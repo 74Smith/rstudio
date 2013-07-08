@@ -23,7 +23,7 @@
 #define kAdminUpstreamVersion      "admin-upstream-version"
 #define kServerAdminSocketPath     "/tmp/rstudio-rserver/rserver-admin.socket"
 #define kAdminUsernameHeader       "X-RStudio-Admin-Username"
-
+#define kAdminSuperuserHeader      "X-RStudio-Admin-Superuser"
 
 #endif // SERVER_ADMIN_CONSTANTS_HPP
 
