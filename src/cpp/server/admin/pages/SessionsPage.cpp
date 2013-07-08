@@ -18,6 +18,7 @@
 #include <iostream>
 
 #include <core/Error.hpp>
+#include <core/system/System.hpp>
 
 #include <core/json/Json.hpp>
 
@@ -37,6 +38,29 @@ Error renderSessions(std::ostream& ostr)
    std::map<std::string,std::string> vars;
    return utils::renderTemplate("pages/sessions.html", vars, ostr);
 }
+
+
+struct SessionInfo
+{
+   SessionInfo()
+      : pid(-1),
+        startTime(boost::date_time::not_a_date_time),
+        cpuPercent(0),
+        rssMemory(0),
+        vmsMemory(0)
+   {
+   }
+
+   bool emtpy() const { return username.empty(); }
+
+   PidType pid;
+   std::string username;
+   boost::posix_time::ptime startTime;
+   int cpuPercent;
+   long rssMemory;
+   long vmsMemory;
+};
+
 
 void sessionsDataSourceHandler(
          boost::shared_ptr<core::http::AsyncConnection> pConnection)
