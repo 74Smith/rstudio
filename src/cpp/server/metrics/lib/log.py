@@ -28,7 +28,7 @@ class RStudioHandler(logging.Handler):
     ENDPOINT = '/log_message'
 
     def __init__(self, socket, secret):
-        super(RStudioHandler, self).__init__()
+        logging.Handler.__init__(self)
         self._socket = socket
         self._secret = secret
 
