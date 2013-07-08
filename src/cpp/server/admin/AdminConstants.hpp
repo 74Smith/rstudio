@@ -21,6 +21,7 @@
 #define kAdminRrdRrdToolBinary     "admin-rrd-rrdtool-binary"
 #define kAdminWwwPath              "admin-www-path"
 #define kAdminUpstreamVersion      "admin-upstream-version"
+#define kAdminCanLoginAsUser       "admin-can-login-as_user"
 #define kServerAdminSocketPath     "/tmp/rstudio-rserver/rserver-admin.socket"
 #define kAdminUsernameHeader       "X-RStudio-Admin-Username"
 #define kAdminSuperuserHeader      "X-RStudio-Admin-Superuser"

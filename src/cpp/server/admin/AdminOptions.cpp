@@ -55,7 +55,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
        "path for admin www files")
       (kAdminUpstreamVersion,
        value<std::string>(&upstreamVersion_),
-       "upstream version");
+       "upstream version")
+      (kAdminCanLoginAsUser,
+       value<bool>(&canLoginAsUser_),
+       "can login as user");
    
    // define program options
    program_options::OptionsDescription optionsDesc("rserver-admin");

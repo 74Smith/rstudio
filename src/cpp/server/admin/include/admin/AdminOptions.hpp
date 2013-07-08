@@ -84,6 +84,11 @@ public:
    {
       return upstreamVersion_.c_str();
    }
+
+   bool canLoginAsUser() const
+   {
+      return canLoginAsUser_;
+   }
    
 private:
    std::string monitorDataPath_;
@@ -91,6 +96,7 @@ private:
    std::string wwwPath_;
    std::string rrdRrdtoolBinary_;
    std::string upstreamVersion_;
+   bool canLoginAsUser_;
 };
 
 } // namespace admin

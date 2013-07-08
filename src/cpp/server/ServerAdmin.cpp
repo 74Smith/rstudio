@@ -12,13 +12,14 @@
 #include <core/http/AsyncConnection.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
 
-#include <monitor/MonitorConstants.hpp>
+#include <monitor/MonitorClient.hpp>
 
 #include <server/ServerProcessMonitor.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerUriHandlers.hpp>
 #include <server/auth/ServerValidateUser.hpp>
 #include <server/auth/ServerSecureUriHandler.hpp>
+#include <server/auth/ServerAuthHandler.hpp>
 
 #include "monitor/MonitorConstants.hpp"
 #include "admin/AdminConstants.hpp"
@@ -30,16 +31,20 @@ namespace admin {
 
 namespace {
 
+bool isAdminSuperuser(const std::string& username)
+{
+   std::string adminSuGroup = server::options().getOverlayOption(
+                                                         kAdminSuperuserGroup);
+   return !adminSuGroup.empty() && auth::validateUser(username, adminSuGroup);
+}
+
 void proxyAdminRequest(
          const std::string& username,
          boost::shared_ptr<http::AsyncConnection> ptrConnection)
 {
    // validate that user belongs to an admin group
    std::string adminGroup = server::options().getOverlayOption(kAdminGroup);
-   std::string adminSuGroup = server::options().getOverlayOption(
-                                                         kAdminSuperuserGroup);
-   bool isAdminSu = !adminSuGroup.empty() && auth::validateUser(username,
-                                                                adminSuGroup);
+   bool isAdminSu = isAdminSuperuser(username);
    if (!isAdminSu && !auth::validateUser(username, adminGroup))
    {
       http::Response response;
@@ -93,6 +98,56 @@ std::string upstreamVersion()
    return version;
 }
 
+void handleLoginAsUser(const std::string& username,
+                       const core::http::Request& request,
+                       core::http::Response* pResponse)
+{
+   // this requires superuser membership
+   if (!isAdminSuperuser(username))
+   {
+      pResponse->setError(http::status::Unauthorized, "Unauthorized");
+      return;
+   }
+
+   // it also requires an auth handler than can have cookies set externally
+   if (!server::auth::handler::canSetSignInCookies())
+   {
+      pResponse->setError(http::status::NotImplemented, "Not implemented");
+      return;
+   }
+
+   // check for username url param
+   std::string loginAsUsername = request.queryParamValue("username");
+   if (loginAsUsername.empty())
+   {
+      pResponse->setError(http::status::BadRequest,
+                          "username parameter missing");
+      return;
+   }
+
+   // this is an implicit logout of the current user
+   using namespace monitor;
+   client().logEvent(Event(kAuthScope,
+                           kAuthLogoutEvent,
+                           "",
+                           username));
+
+   // set the sign in cookies
+   server::auth::handler::setSignInCookies(request,
+                                           loginAsUsername,
+                                           false,
+                                           pResponse);
+
+   // log it
+   client().logEvent(Event(kAuthScope,
+                           kAuthLoginEvent,
+                           username, // note impersonating user
+                           loginAsUsername));
+
+   // redirect to the application
+   pResponse->setMovedTemporarily(request, "/");
+}
+
 
 } // anonymous namespace
 
@@ -103,6 +158,12 @@ Error initialize()
       // add uri handlers
       uri_handlers::add("/admin",
                         auth::secureAsyncHttpHandler(proxyAdminRequest, true));
+      if (server::auth::handler::canSetSignInCookies())
+      {
+         uri_handlers::addBlocking("/auth-login-as-user",
+                                   auth::secureHttpHandler(handleLoginAsUser,
+                                                           true));
+      }
 
       // args
       std::vector<std::string> args;
@@ -115,6 +176,8 @@ Error initialize()
       args.push_back(getServerPathOption(kAdminWwwPath).absolutePath());
       args.push_back("--" kAdminUpstreamVersion);
       args.push_back(upstreamVersion());
+      args.push_back("--" kAdminCanLoginAsUser);
+      args.push_back(server::auth::handler::canSetSignInCookies() ? "1" : "0");
 
       // environment
       core::system::Options environment;
