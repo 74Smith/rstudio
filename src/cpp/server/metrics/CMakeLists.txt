@@ -18,6 +18,9 @@ project (RSERVER_METRICS)
 install(PROGRAMS rserver-metrics
         DESTINATION ${RSTUDIO_INSTALL_SUPPORTING}/metrics)
 
+install(PROGRAMS active-sessions
+        DESTINATION ${RSTUDIO_INSTALL_SUPPORTING}/metrics)
+
 install(DIRECTORY conf
         DESTINATION ${RSTUDIO_INSTALL_SUPPORTING}/metrics)
 
