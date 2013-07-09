@@ -35,16 +35,20 @@
 
 #include <core/json/Json.hpp>
 
+#define kColumnAlightRight "column-align-right"
+
 namespace admin {
 namespace utils {
 
 struct TableColumn
 {
-   explicit TableColumn(const std::string& name = std::string())
-      : name(name)
+   explicit TableColumn(const std::string& name = std::string(),
+                        const std::string& classNames = std::string())
+      : name(name), classNames(classNames)
    {
    }
    std::string name;
+   std::string classNames;
 };
 
 template<typename T>
@@ -64,10 +68,25 @@ public:
    {
       // build columns dynamically
       std::ostringstream ostrColumns;
+      core::json::Array colsJson;
       BOOST_FOREACH(const TableColumn& column, columns_)
       {
-         ostrColumns << "<th>" << column.name << "</th>";
+         ostrColumns << "<th";
+         if (!column.classNames.empty())
+            ostrColumns << " class='" << column.classNames << "'";
+         ostrColumns << ">"
+                     << core::string_utils::htmlEscape(column.name)
+                     << "</td>";
+
+         core::json::Object colJson;
+         if (!column.classNames.empty())
+            colJson["sClass"] = column.classNames;
+         else
+            colJson["sClass"] = core::json::Value();
+         colsJson.push_back(colJson);
       }
+      std::ostringstream ostrColsJson;
+      core::json::write(colsJson, ostrColsJson);
 
       boost::format fmt(
          "<table class='%1%-data-table table table-striped'>\n"
@@ -93,6 +112,7 @@ public:
          "      'fnPreDrawCallback': function( oSettings ) {\n"
          "          window.scrollTo(0, 0);\n"
          "      },\n"
+         "      'aoColumns': %4%,\n"
          "      'bServerSide': true,\n"
          "      'bDeferRender': true,\n"
          "      'sAjaxSource': '%1%-data-source',\n"
@@ -103,7 +123,10 @@ public:
          "</script>\n"
       );
 
-      return boost::str(fmt % name_ % ostrColumns.str() % displayLength_);
+      return boost::str(fmt % name_
+                            % ostrColumns.str()
+                            % displayLength_
+                            % ostrColsJson.str());
    }
 
 

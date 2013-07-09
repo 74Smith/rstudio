@@ -1,3 +1,11 @@
 .admin-page-header {
    margin-bottom: 8px;
 }
+
+th.column-align-right {
+  text-align: right;
+}
+
+td.column-align-right {
+  text-align: right;
+}

@@ -74,10 +74,10 @@ private:
       std::vector<TableColumn> cols;
       cols.push_back(TableColumn("Pid"));
       cols.push_back(TableColumn("Username"));
-      cols.push_back(TableColumn("Time"));
-      cols.push_back(TableColumn("CPU %"));
-      cols.push_back(TableColumn("Mem"));
-      cols.push_back(TableColumn("Mem %"));
+      cols.push_back(TableColumn("CPU Time", kColumnAlightRight));
+      cols.push_back(TableColumn("CPU %", kColumnAlightRight));
+      cols.push_back(TableColumn("Memory", kColumnAlightRight));
+      cols.push_back(TableColumn("Memory %", kColumnAlightRight));
       return cols;
    }
 
