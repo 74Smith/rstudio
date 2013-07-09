@@ -61,13 +61,14 @@ boost::scoped_ptr<core::http::LocalStreamAsyncServer> s_pHttpServer;
 std::map<std::string,admin::PageHandlerFunction> s_pageHandlers;
 
 // render page
-std::string renderPage(const std::string& page)
+std::string renderPage(const core::http::Request& request,
+                       const std::string& page)
 {
    admin::PageHandlerFunction handler = s_pageHandlers[page];
    if (handler)
    {
        std::ostringstream ostr;
-       Error error = handler(ostr);
+       Error error = handler(request, ostr);
        if (error)
        {
           LOG_ERROR(error);
@@ -105,11 +106,11 @@ void defaultRequestHandler(const http::Request& request,
       std::map<std::string,std::string> vars;
       vars["username"] = request.headerValue(kAdminUsernameHeader);
       vars["host"] = request.host();
-      vars["home_page"] = renderPage("home");
-      vars["sessions_page"] = renderPage("sessions");
-      vars["users_page"] = renderPage("users");
-      vars["logs_page"] = renderPage("logs");
-      vars["stats_page"] = renderPage("stats");
+      vars["home_page"] = renderPage(request, "home");
+      vars["sessions_page"] = renderPage(request, "sessions");
+      vars["users_page"] = renderPage(request, "users");
+      vars["logs_page"] = renderPage(request, "logs");
+      vars["stats_page"] = renderPage(request, "stats");
       std::ostringstream pageStream;
       admin::utils::renderTemplate("index.html", vars, pageStream);
       pResponse->setCacheableBody(pageStream.str(), request);

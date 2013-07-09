@@ -40,7 +40,8 @@ void addBlockingHandler(const std::string& prefix,
 
 // add a high level page handler (will render it's content inside
 // the bootstrap scaffolding for the admin)
-typedef boost::function<core::Error(std::ostream&)> PageHandlerFunction;
+typedef boost::function<core::Error(const core::http::Request&,
+                                    std::ostream&)> PageHandlerFunction;
 void addPageHandler(const std::string& page,
                     const PageHandlerFunction& handler);
 

@@ -30,7 +30,7 @@ namespace home {
 
 namespace {
 
-Error renderHome(std::ostream& ostr)
+Error renderHome(const core::http::Request& request, std::ostream& ostr)
 {
    std::map<std::string,std::string> vars;
    return utils::renderTemplate("pages/home.html", vars, ostr);

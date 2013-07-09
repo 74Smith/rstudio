@@ -24,6 +24,9 @@
 
 namespace core {
    class Error;
+   namespace http {
+      class Request;
+   }
 }
 
 namespace admin {
@@ -34,6 +37,8 @@ core::system::ProcessSupervisor& processSupervisor();
 core::Error renderTemplate(const std::string& name,
                            const std::map<std::string,std::string>& vars,
                            std::ostream& ostr);
+
+bool isRequestFromSuperuser(const core::http::Request& request);
 
 } // namesapce utils
 } // namespace admin

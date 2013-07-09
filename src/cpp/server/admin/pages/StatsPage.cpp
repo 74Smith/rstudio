@@ -46,7 +46,7 @@ namespace stats {
 
 namespace {
 
-Error renderStatsPage(std::ostream& ostr)
+Error renderStatsPage(const core::http::Request& request, std::ostream& ostr)
 {
    std::map<std::string,std::string> vars;
    return utils::renderTemplate("pages/stats.html", vars, ostr);

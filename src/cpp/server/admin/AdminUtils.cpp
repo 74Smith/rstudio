@@ -20,9 +20,12 @@
 #include <core/Error.hpp>
 #include <core/FilePath.hpp>
 #include <core/FileSerializer.hpp>
+#include <core/http/Request.hpp>
 #include <core/text/TemplateFilter.hpp>
 
 #include <admin/AdminOptions.hpp>
+
+#include "AdminConstants.hpp"
 
 using namespace core;
 
@@ -74,6 +77,11 @@ Error renderTemplate(const std::string& name,
    }
 
    return Success();
+}
+
+bool isRequestFromSuperuser(const core::http::Request& request)
+{
+   return request.headerValue(kAdminSuperuserHeader) == "1";
 }
 
 } // namespace utils

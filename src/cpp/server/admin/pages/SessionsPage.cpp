@@ -29,6 +29,7 @@
 
 #include <admin/AdminRouter.hpp>
 #include <admin/AdminUtils.hpp>
+#include <admin/AdminOptions.hpp>
 
 #include <admin/utils/TableDataSource.hpp>
 #include <admin/sessions/Sessions.hpp>
@@ -45,8 +46,11 @@ namespace {
 class SessionsDataSource : public utils::TableDataSource<SessionInfo>
 {
 public:
-   SessionsDataSource()
-      : utils::TableDataSource<SessionInfo>("sessions", 25, columns())
+   explicit SessionsDataSource(bool isSuperuser)
+      : utils::TableDataSource<SessionInfo>("sessions",
+                                            25,
+                                            columns(isSuperuser)),
+        isSuperuser_(isSuperuser)
    {
    }
 
@@ -66,11 +70,12 @@ private:
       entryJson["3"] = formatPercent(row.cpuPercent);
       entryJson["4"] = formatMB(row.memory);
       entryJson["5"] = formatPercent(row.memoryPercent);
-      entryJson["6"] = actionsHTML(row.username);
+      if (isSuperuser_)
+         entryJson["6"] = actionsHTML(row.username);
       return entryJson;
    }
 
-   static std::vector<utils::TableColumn> columns()
+   static std::vector<utils::TableColumn> columns(bool isSuperuser)
    {
       using namespace admin::utils;
       std::vector<TableColumn> cols;
@@ -80,26 +85,34 @@ private:
       cols.push_back(TableColumn("CPU %", kColumnAlignRight));
       cols.push_back(TableColumn("Mem", kColumnAlignRight));
       cols.push_back(TableColumn("Mem %", kColumnAlignRight));
-      cols.push_back(TableColumn("Actions", kColumnAlignRight));
+      if (isSuperuser)
+         cols.push_back(TableColumn("Actions", kColumnAlignRight));
       return cols;
    }
 
    std::string actionsHTML(const std::string& username) const
    {
-      return makeButton("icon-download-alt",
-                        "Suspend the session",
-                        "Suspend",
-                        username) +
-            "&nbsp;" +
-             makeButton("icon-off",
-                        "Forcibly terminate the session",
-                        "Terminate",
-                        username) +
-            "&nbsp;&nbsp;" +
-             makeButton("icon-signin",
-                        "Login as user and join session",
-                        "Impersonate",
-                        username);
+      std::ostringstream ostr;
+      ostr << makeButton("icon-download-alt",
+                         "Suspend the session",
+                         "Suspend",
+                         username)
+           << "&nbsp;"
+           << makeButton("icon-off",
+                         "Forcibly terminate the session",
+                         "Terminate",
+                         username);
+
+      if (admin::options().canLoginAsUser())
+      {
+           ostr << "&nbsp;&nbsp;"
+                << makeButton("icon-signin",
+                              "Login as user and join session",
+                              "Impersonate",
+                              username);
+      }
+
+      return ostr.str();
    }
 
    std::string makeButton(const std::string& icon,
@@ -113,23 +126,31 @@ private:
                         "</a>");
       return boost::str(fmt % title % action % username % icon);
    }
+
+private:
+   bool isSuperuser_;
 };
 
 typedef std::vector<SessionInfo> Sessions;
 
-Error renderSessions(std::ostream& ostr,
+Error renderSessions(const core::http::Request& request,
+                     std::ostream& ostr,
                      boost::shared_ptr<Sessions> pSessionsCache)
 {
    // purge the sessions cache
    pSessionsCache->clear();
 
+   // check for superuser
+   bool isSuperuser = admin::utils::isRequestFromSuperuser(request);
+
    std::map<std::string,std::string> vars;
-   vars["datatable"] = SessionsDataSource().tableHTML();
+   vars["datatable"] = SessionsDataSource(isSuperuser).tableHTML();
    return utils::renderTemplate("pages/sessions.html", vars, ostr);
 }
 
 void onActiveSessionsCompleted(
       const std::vector<SessionInfo>& sessions,
+      bool isSuperuser,
       boost::shared_ptr<Sessions> pSessionsCache,
       boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
@@ -137,9 +158,9 @@ void onActiveSessionsCompleted(
    *pSessionsCache = sessions;
 
    // write response
-   SessionsDataSource().handleRequest(pConnection->request(),
-                                      sessions,
-                                      &pConnection->response());
+   SessionsDataSource(isSuperuser).handleRequest(pConnection->request(),
+                                                 sessions,
+                                                 &pConnection->response());
    pConnection->writeResponse();
 }
 
@@ -148,18 +169,23 @@ void sessionsDataSourceHandler(
          boost::shared_ptr<core::http::AsyncConnection> pConnection,
          boost::shared_ptr<Sessions> pSessionsCache)
 {
+   // check for superuser
+   bool isSuperuser = admin::utils::isRequestFromSuperuser(
+                                                pConnection->request());
+
    // first check the cache
    if (!pSessionsCache->empty())
    {
-      SessionsDataSource().handleRequest(pConnection->request(),
-                                         *pSessionsCache,
-                                         &pConnection->response());
+      SessionsDataSource(isSuperuser).handleRequest(pConnection->request(),
+                                                    *pSessionsCache,
+                                                    &pConnection->response());
    }
    // interrogate the system
    else
    {
-      Error error = getActiveSessions(boost::bind(onActiveSessionsCompleted,
-                                      _1, pSessionsCache, pConnection));
+      Error error = getActiveSessions(
+               boost::bind(onActiveSessionsCompleted,
+                           _1, isSuperuser, pSessionsCache, pConnection));
       if (error)
          pConnection->writeError(error);
    }
@@ -178,7 +204,7 @@ Error initialize()
                 boost::bind(sessionsDataSourceHandler, _1, pSessionsCache));
 
    admin::addPageHandler("sessions", boost::bind(renderSessions,
-                                                 _1, pSessionsCache));
+                                                 _1, _2, pSessionsCache));
 
    return Success();
 }

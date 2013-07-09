@@ -412,7 +412,8 @@ private:
    }
 };
 
-Error renderLogs(std::ostream& ostr,
+Error renderLogs(const core::http::Request& request,
+                 std::ostream& ostr,
                  boost::shared_ptr<LogEntryManager> pLogEntryManager)
 {
    // reset the log entry manager
@@ -454,7 +455,7 @@ Error initialize()
    // page handler for logs admin page
    admin::addPageHandler(
                  "logs",
-                 boost::bind(renderLogs, _1, pLogEntryManager));
+                 boost::bind(renderLogs, _1, _2, pLogEntryManager));
 
    // handler for log data source
    admin::addBlockingHandler(

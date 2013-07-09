@@ -30,7 +30,7 @@ namespace users {
 
 namespace {
 
-Error renderUsers(std::ostream& ostr)
+Error renderUsers(const core::http::Request& request, std::ostream& ostr)
 {
    std::map<std::string,std::string> vars;
    return utils::renderTemplate("pages/users.html", vars, ostr);
