@@ -26,9 +26,7 @@
 #include <boost/algorithm/string/join.hpp>
 
 #include <core/Error.hpp>
-#include <core/Algorithm.hpp>
 #include <core/FileSerializer.hpp>
-#include <core/SafeConvert.hpp>
 #include <core/system/System.hpp>
 #include <core/StringUtils.hpp>
 #include <core/json/Json.hpp>
@@ -38,6 +36,7 @@
 #include <admin/AdminRouter.hpp>
 #include <admin/AdminUtils.hpp>
 #include <admin/AdminOptions.hpp>
+#include <admin/AdminDataSource.hpp>
 
 using namespace core;
 
@@ -399,6 +398,15 @@ inline bool entryMatches(const std::string& entry, const std::string& term)
    return boost::algorithm::icontains(entry, term);
 }
 
+json::Object entryFromLine(const std::string& line)
+{
+   json::Object entryJson;
+   LogEntry entry = parseLogEntry(line);
+   if (!entry.empty())
+      entryJson["0"] = htmlForEntry(entry);
+   return entryJson;
+}
+
 void logDataSourceHandler(const http::Request& request,
                           http::Response* pResponse,
                           boost::shared_ptr<LogEntryManager> pLogEntryManager)
@@ -406,55 +414,13 @@ void logDataSourceHandler(const http::Request& request,
    // ensure we have log entries (they are periodically purged from memory)
    pLogEntryManager->ensureLoaded();
 
-   // read parameters
-   int sEcho = request.queryParamValue<int>("sEcho", 0);
-   size_t iDisplayStart = request.queryParamValue<size_t>("iDisplayStart", 0);
-   size_t iDisplayLength = request.queryParamValue<size_t>("iDisplayLength", 0);
-   std::string sSearch = request.queryParamValue("sSearch");
-
-   // filter the entries on search term if need be
-   std::vector<std::string>* pTargetEntries = &(pLogEntryManager->logEntries());
-   std::vector<std::string> filteredEntries;
-   if (!sSearch.empty())
-   {
-      core::algorithm::copy_if(pLogEntryManager->logEntries().begin(),
-                               pLogEntryManager->logEntries().end(),
-                               std::back_inserter(filteredEntries),
-                               boost::bind(entryMatches, _1, sSearch));
-      pTargetEntries = &filteredEntries;
-   }
-
-
-   // cap boundaries
-   iDisplayStart = std::min(iDisplayStart, pTargetEntries->size()-1);
-   iDisplayLength = std::min(iDisplayLength,
-                             pTargetEntries->size()-iDisplayStart);
-
-   // build data to return
-   json::Object dataJson;
-   double records = safe_convert::numberTo<double>(pTargetEntries->size(), 0);
-   dataJson["iTotalRecords"] = records;
-   dataJson["iTotalDisplayRecords"] = records;
-   dataJson["sEcho"] = sEcho;
-   json::Array rowsJson;
-   for (size_t i=iDisplayStart; i<(iDisplayStart+iDisplayLength); i++)
-   {
-      LogEntry entry = parseLogEntry(pTargetEntries->at(i));
-      if (!entry.empty())
-      {
-         json::Object rowJson;
-         rowJson["0"] = htmlForEntry(entry);
-         rowsJson.push_back(rowJson);
-      }
-   }
-   dataJson["aaData"] = rowsJson;
-   std::stringstream str;
-   json::write(dataJson, str);
-
-   // set response
-   pResponse->setNoCacheHeaders();
-   pResponse->setContentType("application/json");
-   pResponse->setBody(str);
+   // service the request
+   data_source::handleDataSourceRequest<std::string>(
+                                          request,
+                                          pLogEntryManager->logEntries(),
+                                          entryMatches,
+                                          entryFromLine,
+                                          pResponse);
 }
 
 } // anonymous namespace
