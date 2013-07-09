@@ -36,7 +36,7 @@
 #include <admin/AdminRouter.hpp>
 #include <admin/AdminUtils.hpp>
 #include <admin/AdminOptions.hpp>
-#include <admin/AdminDataSource.hpp>
+#include <admin/utils/TableDataSource.hpp>
 
 using namespace core;
 
@@ -347,20 +347,6 @@ private:
    std::vector<std::string> logEntries_;
 };
 
-
-Error renderLogs(std::ostream& ostr,
-                 boost::shared_ptr<LogEntryManager> pLogEntryManager)
-{  
-   // reset the log entry manager
-   pLogEntryManager->reset();
-
-   // render template
-   std::map<std::string,std::string> vars;
-   std::string logCaption = "Log Messages (most recent entries first)";
-   vars["caption"] = logCaption;
-   return utils::renderTemplate("pages/logs.html", vars, ostr);
-}
-
 void viewFullLogHandler(const http::Request& request,
                         http::Response* pResponse)
 {
@@ -393,18 +379,51 @@ void viewFullLogHandler(const http::Request& request,
    pResponse->setCacheableBody(logFile, request);
 }
 
-inline bool entryMatches(const std::string& entry, const std::string& term)
-{
-   return boost::algorithm::icontains(entry, term);
-}
 
-json::Object entryFromLine(const std::string& line)
+class LogDataSource : public utils::TableDataSource<std::string>
 {
-   json::Object entryJson;
-   LogEntry entry = parseLogEntry(line);
-   if (!entry.empty())
-      entryJson["0"] = htmlForEntry(entry);
-   return entryJson;
+public:
+   LogDataSource()
+      : utils::TableDataSource<std::string>("log", columns())
+   {
+   }
+
+private:
+   bool includeRow(const std::string& row, const std::string& term) const
+   {
+      return boost::algorithm::icontains(row, term);
+   }
+
+   json::Object rowAsJson(const std::string& row) const
+   {
+      json::Object entryJson;
+      LogEntry entry = parseLogEntry(row);
+      if (!entry.empty())
+         entryJson["0"] = htmlForEntry(entry);
+      return entryJson;
+   }
+
+   static std::vector<utils::TableColumn> columns()
+   {
+      // single un-named column
+      std::vector<utils::TableColumn> cols;
+      cols.push_back(utils::TableColumn());
+      return cols;
+   }
+};
+
+Error renderLogs(std::ostream& ostr,
+                 boost::shared_ptr<LogEntryManager> pLogEntryManager)
+{
+   // reset the log entry manager
+   pLogEntryManager->reset();
+
+   // render template
+   std::map<std::string,std::string> vars;
+   std::string logCaption = "Log Messages (most recent entries first)";
+   vars["caption"] = logCaption;
+   vars["datatable"] = LogDataSource().tableHTML();
+   return utils::renderTemplate("pages/logs.html", vars, ostr);
 }
 
 void logDataSourceHandler(const http::Request& request,
@@ -414,13 +433,9 @@ void logDataSourceHandler(const http::Request& request,
    // ensure we have log entries (they are periodically purged from memory)
    pLogEntryManager->ensureLoaded();
 
-   // service the request
-   data_source::handleDataSourceRequest<std::string>(
-                                          request,
-                                          pLogEntryManager->logEntries(),
-                                          entryMatches,
-                                          entryFromLine,
-                                          pResponse);
+   LogDataSource().handleRequest(request,
+                                 pLogEntryManager->logEntries(),
+                                 pResponse);
 }
 
 } // anonymous namespace

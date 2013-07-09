@@ -1,59 +1,26 @@
 
 <style>
 
-.logview {
+.log-data-table {
    font-family: monospace;
    font-size: 0.9em;
 }
 
-.logview a {
+.log-data-table a {
    color: inherit;
+}
+
+.log-data-table-header {
+   margin-bottom: 8px;
 }
 
 </style>
 
-<div class="row-fluid">
-<div class="span10 offset1">
-
-<div class="admin-page-header">
+<div class="log-data-table-header">
   <span class="lead">#caption#</span>
   <a href="view-full-log" target="_rserver_log" class="pull-right">
      View full log as text
   </a>
 </div>
 
-<table class="logview table table-striped">
-<thead>
-    <th></th>
-</thead>
-<tbody>
-</tbody>
-</table>
-
-</div>
-</div>
-
-<script>
-// Table initialisation
-$(document).ready(function() {
-   $('.logview').dataTable({
-      "bSort": false,
-      "iDisplayLength": 100,
-      "aLengthMenu": [10, 25, 50, 100, 250, 500],
-      "bStateSave": true,
-      "iCookieDuration": 60*60*24*7,  // 1 week (in seconds)
-      "fnStateSaveParams": function (oSettings, oData) {
-          oData.iStart = 0;
-          oData.oSearch.sSearch = "";
-       },
-      "fnPreDrawCallback": function( oSettings ) {
-          window.scrollTo(0, 0);
-       },
-      "bServerSide": true,
-      "bDeferRender": true,
-      "sAjaxSource": "log-data-source",
-      "sDom": "<'row-fluid'<'span6'l>'<'span6'f>r>t<'row-fluid'<'span6'i><'span6'p>>"
-   });
-} );
-
-</script>
+#!datatable#

@@ -29,6 +29,7 @@ set(ADMIN_SOURCE_FILES
    pages/LogsPage.cpp
    pages/SessionsPage.cpp
    pages/StatsPage.cpp
+   sessions/Sessions.cpp
 )
 
 # set include directories

@@ -2,54 +2,15 @@
 
 <style>
 
-.sessionsview {
+.sessions-data-table {
 
 }
 
 </style>
 
-<div class="row-fluid">
-<div class="span10 offset1">
 
 <div class="admin-page-header">
   <span class="lead">Active Sessions</span>
 </div>
 
-<table class="sessionsview table table-striped">
-<thead>
-    <th>Username</th>
-    <th>Duration</th>
-    <th>CPU %</th>
-    <th>Memory (MB)</th>
-</thead>
-<tbody>
-</tbody>
-</table>
-
-
-</div>
-</div>
-
-<script>
-// Table initialisation
-$(document).ready(function() {
-   $('.sessionsview').dataTable({
-      "bSort": false,
-      "iDisplayLength": 25,
-      "bStateSave": true,
-      "iCookieDuration": 60*60*24*7,  // 1 week (in seconds)
-      "fnStateSaveParams": function (oSettings, oData) {
-          oData.iStart = 0;
-          oData.oSearch.sSearch = "";
-       },
-      "fnPreDrawCallback": function( oSettings ) {
-          window.scrollTo(0, 0);
-       },
-      "bServerSide": true,
-      "bDeferRender": true,
-      "sAjaxSource": "sessions-data-source",
-      "sDom": "<'row-fluid'<'span6'l>'<'span6'f>r>t<'row-fluid'<'span4'i><'span8'p>>"
-   });
-} );
-
-</script>
+#!datatable#

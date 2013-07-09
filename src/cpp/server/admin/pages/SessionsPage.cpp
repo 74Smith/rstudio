@@ -17,7 +17,12 @@
 
 #include <iostream>
 
+#include <boost/algorithm/string/predicate.hpp>
+
 #include <core/Error.hpp>
+#include <core/SafeConvert.hpp>
+#include <core/StringUtils.hpp>
+
 #include <core/system/System.hpp>
 
 #include <core/json/Json.hpp>
@@ -25,7 +30,11 @@
 #include <admin/AdminRouter.hpp>
 #include <admin/AdminUtils.hpp>
 
+#include <admin/utils/TableDataSource.hpp>
+#include <admin/sessions/Sessions.hpp>
+
 using namespace core;
+using namespace admin::sessions;
 
 namespace admin {
 namespace pages {
@@ -33,74 +42,70 @@ namespace sessions {
 
 namespace {
 
+class SessionsDataSource : public utils::TableDataSource<SessionInfo>
+{
+public:
+   SessionsDataSource()
+      : utils::TableDataSource<SessionInfo>("sessions", columns())
+   {
+   }
+
+private:
+   bool includeRow(const SessionInfo& row, const std::string& term) const
+   {
+      return boost::algorithm::icontains(row.username, term);
+   }
+
+   json::Object rowAsJson(const SessionInfo& row) const
+   {
+      using namespace safe_convert;
+      json::Object entryJson;
+      entryJson["0"] = string_utils::htmlEscape(row.username);
+      entryJson["1"] = numberToString(row.cpuPercent);
+      entryJson["2"] = numberToString(row.rssMemory);
+      return entryJson;
+   }
+
+   static std::vector<utils::TableColumn> columns()
+   {
+      using namespace admin::utils;
+      std::vector<TableColumn> cols;
+      cols.push_back(TableColumn("Username"));
+      cols.push_back(TableColumn("CPU"));
+      cols.push_back(TableColumn("Memory"));
+      return cols;
+   }
+
+
+};
+
+
 Error renderSessions(std::ostream& ostr)
 {
    std::map<std::string,std::string> vars;
+   vars["datatable"] = SessionsDataSource().tableHTML();
    return utils::renderTemplate("pages/sessions.html", vars, ostr);
 }
 
 
-struct SessionInfo
+void onActiveSessionsCompleted(
+      const std::vector<SessionInfo>& sessions,
+      boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   SessionInfo()
-      : pid(-1),
-        startTime(boost::date_time::not_a_date_time),
-        cpuPercent(0),
-        rssMemory(0),
-        vmsMemory(0)
-   {
-   }
-
-   bool emtpy() const { return username.empty(); }
-
-   PidType pid;
-   std::string username;
-   boost::posix_time::ptime startTime;
-   int cpuPercent;
-   long rssMemory;
-   long vmsMemory;
-};
+   SessionsDataSource().handleRequest(pConnection->request(),
+                                      sessions,
+                                      &pConnection->response());
+   pConnection->writeResponse();
+}
 
 
 void sessionsDataSourceHandler(
          boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   // alias request and response
-   const core::http::Request& request = pConnection->request();
-   core::http::Response* pResponse = &pConnection->response();
-
-
-   int sEcho = request.queryParamValue<int>("sEcho", 0);
-
-   // build data to return
-   json::Object dataJson;
-   dataJson["iTotalRecords"] = 2;
-   dataJson["iTotalDisplayRecords"] = 2;
-   dataJson["sEcho"] = sEcho;
-   json::Array rowsJson;
-
-   json::Object rowJson;
-   rowJson["0"] = "user1";
-   rowJson["1"] = "2 hrs";
-   rowJson["2"] = "12 %";
-   rowJson["3"] = "1.2";
-   rowsJson.push_back(rowJson);
-
-   rowJson["0"] = "user2";
-   rowJson["1"] = "3 hrs";
-   rowJson["2"] = "34 %";
-   rowJson["3"] = "4.5";
-   rowsJson.push_back(rowJson);
-
-   dataJson["aaData"] = rowsJson;
-   std::stringstream str;
-   json::write(dataJson, str);
-
-   // set response
-   pResponse->setNoCacheHeaders();
-   pResponse->setContentType("application/json");
-   pResponse->setBody(str);
-   pConnection->writeResponse();
+   Error error = getActiveSessions(
+                     boost::bind(onActiveSessionsCompleted, _1, pConnection));
+   if (error)
+      pConnection->writeError(error);
 }
 
 
