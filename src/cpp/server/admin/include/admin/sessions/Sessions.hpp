@@ -35,20 +35,22 @@ struct SessionInfo
    SessionInfo()
       : pid(-1),
         startTime(boost::date_time::not_a_date_time),
+        cpu(0),
         cpuPercent(0),
-        rssMemory(0),
-        vmsMemory(0)
+        memory(0),
+        memoryPercent(0)
    {
    }
 
    bool emtpy() const { return username.empty(); }
 
    PidType pid;
-   std::string username;
    boost::posix_time::ptime startTime;
+   std::string username;
+   double cpu;
    double cpuPercent;
-   long rssMemory;
-   long vmsMemory;
+   double memory;
+   double memoryPercent;
 };
 
 

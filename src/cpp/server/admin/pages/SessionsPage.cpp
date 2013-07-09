@@ -21,7 +21,6 @@
 
 #include <core/Error.hpp>
 #include <core/SafeConvert.hpp>
-#include <core/StringUtils.hpp>
 
 #include <core/system/System.hpp>
 
@@ -60,9 +59,12 @@ private:
    {
       using namespace safe_convert;
       json::Object entryJson;
-      entryJson["0"] = string_utils::htmlEscape(row.username);
-      entryJson["1"] = numberToString(row.cpuPercent);
-      entryJson["2"] = numberToString(row.rssMemory);
+      entryJson["0"] = formatNumber(row.pid);
+      entryJson["1"] = formatString(row.username);
+      entryJson["2"] = formatSeconds(row.cpu);
+      entryJson["3"] = formatPercent(row.cpuPercent);
+      entryJson["4"] = formatMB(row.memory);
+      entryJson["5"] = formatPercent(row.memoryPercent);
       return entryJson;
    }
 
@@ -70,9 +72,12 @@ private:
    {
       using namespace admin::utils;
       std::vector<TableColumn> cols;
+      cols.push_back(TableColumn("Pid"));
       cols.push_back(TableColumn("Username"));
-      cols.push_back(TableColumn("CPU"));
-      cols.push_back(TableColumn("Memory"));
+      cols.push_back(TableColumn("Time"));
+      cols.push_back(TableColumn("CPU %"));
+      cols.push_back(TableColumn("Mem"));
+      cols.push_back(TableColumn("Mem %"));
       return cols;
    }
 

@@ -5,13 +5,15 @@ import psutil
 
 for proc in filter(lambda p: p.name == 'rsession', psutil.process_iter()):
     try:
-        proc_memory_usage = proc.get_memory_info()
-        print '{0}:{1}:{2}:{3}:{4}:{5}'.format(proc.pid,
-                                               proc.create_time,
-                                               proc.username, 
-                                               proc.get_cpu_percent(),
-                                               proc_memory_usage.rss,
-                                               proc_memory_usage.vms)
+        cpu_times = proc.get_cpu_times()
+        print '{0}:{1}:{2}:{3}:{4}:{5}:{6}'.format(
+                                        proc.pid,
+                                        proc.create_time,
+                                        proc.username, 
+                                        cpu_times.user + cpu_times.system,
+                                        proc.get_cpu_percent(0.05),
+                                        proc.get_memory_info().rss,
+                                        proc.get_memory_percent())
     except psutil.NoSuchProcess:    
         continue
 

@@ -43,7 +43,8 @@ void onActiveSessionsCompleted(
    if (result.exitStatus == EXIT_SUCCESS)
    {
       boost::regex regEx(
-        "^(\\d+):(\\d+\\.?\\d*):([^:]+):(\\d+\\.?\\d*):(\\d+):(\\d+)$");
+        "^(\\d+):(\\d+\\.?\\d*):([^:]+):(\\d+\\.?\\d*):"
+        "(\\d+\\.?\\d*):(\\d+\\.?\\d*):(\\d+\\.?\\d*)$");
 
       std::vector<std::string> lines;
       boost::algorithm::split(lines,
@@ -60,10 +61,15 @@ void onActiveSessionsCompleted(
             si.startTime = date_time::timeFromSecondsSinceEpoch(
                                           stringTo<double>(match[2], 0));
             si.username = match[3];
-            si.cpuPercent = stringTo<double>(match[4], 0.0);
-            si.rssMemory = stringTo<long>(match[5], 0);
-            si.vmsMemory = stringTo<long>(match[6], 0);
+            si.cpu = stringTo<double>(match[4], 0);
+            si.cpuPercent = stringTo<double>(match[5], 0);
+            si.memory = stringTo<double>(match[6], 0);
+            si.memoryPercent = stringTo<double>(match[7], 0);
             sessions.push_back(si);
+         }
+         else if (!line.empty())
+         {
+            LOG_WARNING_MESSAGE("Non-matching session metrics line: " + line);
          }
       }
    }

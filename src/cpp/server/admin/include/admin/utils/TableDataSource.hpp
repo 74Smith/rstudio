@@ -27,7 +27,9 @@
 #include <boost/utility.hpp>
 
 #include <core/Algorithm.hpp>
+#include <core/DateTime.hpp>
 #include <core/SafeConvert.hpp>
+#include <core/StringUtils.hpp>
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
 
@@ -157,6 +159,38 @@ public:
       pResponse->setNoCacheHeaders();
       pResponse->setContentType("application/json");
       pResponse->setBody(str);
+   }
+
+protected:
+   static std::string formatString(const std::string& value)
+   {
+      return core::string_utils::htmlEscape(value);
+   }
+
+   template<typename N>
+   static std::string formatNumber(N value)
+   {
+      return core::safe_convert::numberToString(value);
+   }
+
+   static std::string formatPercent(double value)
+   {
+      boost::format fmt("%1.1f");
+      return boost::str(fmt % value);
+   }
+
+   static std::string formatMB(double value)
+   {
+      int mb = static_cast<int>(value / 1024 / 1024);
+      boost::format fmt("%1%m");
+      return boost::str(fmt % mb);
+   }
+
+   static std::string formatSeconds(double value)
+   {
+      using namespace core::date_time;
+      return format(timeFromSecondsSinceEpoch(value),
+                    "%H:%M:%S");
    }
 
 private:
