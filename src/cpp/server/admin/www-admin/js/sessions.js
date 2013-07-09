@@ -19,7 +19,9 @@
  function doSessionImpersonate(username) {
     withConfirmation("login as the user and assume control " +
                      "of their session", function(ok) {
-      window.location.href = "../../auth-login-as-user?username=" +
-                              encodeURIComponent(username);
+      if (ok) {
+        window.location.href = "../../auth-login-as-user?username=" +
+                               encodeURIComponent(username);
+      }
     });
  }
