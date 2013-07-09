@@ -17,6 +17,7 @@
 
 #include <iostream>
 
+#include <boost/make_shared.hpp>
 #include <boost/algorithm/string/predicate.hpp>
 
 #include <core/Error.hpp>
@@ -80,23 +81,30 @@ private:
       cols.push_back(TableColumn("Memory %", kColumnAlightRight));
       return cols;
    }
-
-
 };
 
+typedef std::vector<SessionInfo> Sessions;
 
-Error renderSessions(std::ostream& ostr)
+Error renderSessions(std::ostream& ostr,
+                     boost::shared_ptr<Sessions> pSessionsCache)
 {
+   // purge the sessions cache
+   pSessionsCache->clear();
+
    std::map<std::string,std::string> vars;
    vars["datatable"] = SessionsDataSource().tableHTML();
    return utils::renderTemplate("pages/sessions.html", vars, ostr);
 }
 
-
 void onActiveSessionsCompleted(
       const std::vector<SessionInfo>& sessions,
+      boost::shared_ptr<Sessions> pSessionsCache,
       boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
+   // populate the cache
+   *pSessionsCache = sessions;
+
+   // write response
    SessionsDataSource().handleRequest(pConnection->request(),
                                       sessions,
                                       &pConnection->response());
@@ -105,12 +113,24 @@ void onActiveSessionsCompleted(
 
 
 void sessionsDataSourceHandler(
-         boost::shared_ptr<core::http::AsyncConnection> pConnection)
+         boost::shared_ptr<core::http::AsyncConnection> pConnection,
+         boost::shared_ptr<Sessions> pSessionsCache)
 {
-   Error error = getActiveSessions(
-                     boost::bind(onActiveSessionsCompleted, _1, pConnection));
-   if (error)
-      pConnection->writeError(error);
+   // first check the cache
+   if (!pSessionsCache->empty())
+   {
+      SessionsDataSource().handleRequest(pConnection->request(),
+                                         *pSessionsCache,
+                                         &pConnection->response());
+   }
+   // interrogate the system
+   else
+   {
+      Error error = getActiveSessions(boost::bind(onActiveSessionsCompleted,
+                                      _1, pSessionsCache, pConnection));
+      if (error)
+         pConnection->writeError(error);
+   }
 }
 
 
@@ -118,11 +138,15 @@ void sessionsDataSourceHandler(
 
 Error initialize()
 {
+   // create sessions cache (purged on page load)
+   boost::shared_ptr<Sessions> pSessionsCache = boost::make_shared<Sessions>();
+
    // handler for sessions data source
    admin::addHandler("sessions-data-source",
-                     boost::bind(sessionsDataSourceHandler, _1));
+                boost::bind(sessionsDataSourceHandler, _1, pSessionsCache));
 
-   admin::addPageHandler("sessions", renderSessions);
+   admin::addPageHandler("sessions", boost::bind(renderSessions,
+                                                 _1, pSessionsCache));
 
    return Success();
 }
