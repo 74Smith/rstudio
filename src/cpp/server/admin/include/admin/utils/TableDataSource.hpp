@@ -211,9 +211,9 @@ protected:
 
    static std::string formatSeconds(double value)
    {
-      using namespace core::date_time;
-      return format(timeFromSecondsSinceEpoch(value),
-                    "%H:%M:%S");
+      return core::date_time::format(
+                  core::date_time::timeFromSecondsSinceEpoch(value),
+                  "%H:%M:%S");
    }
 
 private:
