@@ -158,12 +158,10 @@ Error initialize()
       // add uri handlers
       uri_handlers::add("/admin",
                         auth::secureAsyncHttpHandler(proxyAdminRequest, true));
-      if (server::auth::handler::canSetSignInCookies())
-      {
-         uri_handlers::addBlocking("/auth-login-as-user",
-                                   auth::secureHttpHandler(handleLoginAsUser,
-                                                           true));
-      }
+
+      uri_handlers::addBlocking("/auth-login-as-user",
+                                auth::secureHttpHandler(handleLoginAsUser,
+                                                        true));
 
       // args
       std::vector<std::string> args;
