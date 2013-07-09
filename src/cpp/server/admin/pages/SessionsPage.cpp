@@ -46,7 +46,7 @@ class SessionsDataSource : public utils::TableDataSource<SessionInfo>
 {
 public:
    SessionsDataSource()
-      : utils::TableDataSource<SessionInfo>("sessions", columns())
+      : utils::TableDataSource<SessionInfo>("sessions", 25, columns())
    {
    }
 

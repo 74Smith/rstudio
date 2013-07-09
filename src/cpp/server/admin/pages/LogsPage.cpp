@@ -384,7 +384,7 @@ class LogDataSource : public utils::TableDataSource<std::string>
 {
 public:
    LogDataSource()
-      : utils::TableDataSource<std::string>("log", columns())
+      : utils::TableDataSource<std::string>("log", 100, columns())
    {
    }
 

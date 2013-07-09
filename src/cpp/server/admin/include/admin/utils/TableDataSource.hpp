@@ -50,8 +50,9 @@ class TableDataSource : boost::noncopyable
 {
 protected:
    TableDataSource(const std::string& name,
+                   int displayLength,
                    const std::vector<TableColumn>& columns)
-      : name_(name), columns_(columns)
+      : name_(name), displayLength_(displayLength), columns_(columns)
    {
    }
 
@@ -79,7 +80,7 @@ public:
          "$(document).ready(function() {\n"
          "   $('.%1%-data-table').dataTable({\n"
          "      'bSort': false,\n"
-         "      'iDisplayLength': 100,\n"
+         "      'iDisplayLength': %3%,\n"
          "      'aLengthMenu': [10, 25, 50, 100, 250, 500],\n"
          "      'bStateSave': true,\n"
          "      'iCookieDuration': 60*60*24*7,  // 1 week (in seconds)\n"
@@ -100,7 +101,7 @@ public:
          "</script>\n"
       );
 
-      return boost::str(fmt % name_ % ostrColumns.str());
+      return boost::str(fmt % name_ % ostrColumns.str() % displayLength_);
    }
 
 
@@ -164,6 +165,7 @@ private:
 
 private:
    std::string name_;
+   int displayLength_;
    std::vector<TableColumn> columns_;
 };
 
