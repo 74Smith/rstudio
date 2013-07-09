@@ -35,7 +35,7 @@
 
 #include <core/json/Json.hpp>
 
-#define kColumnAlightRight "column-align-right"
+#define kColumnAlignRight "column-align-right"
 
 namespace admin {
 namespace utils {

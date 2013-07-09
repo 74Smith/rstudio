@@ -9,3 +9,7 @@ th.column-align-right {
 td.column-align-right {
   text-align: right;
 }
+
+.modal-backdrop, .modal-backdrop.fade.in {
+    opacity: 0.5;
+}

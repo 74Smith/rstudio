@@ -66,6 +66,7 @@ private:
       entryJson["3"] = formatPercent(row.cpuPercent);
       entryJson["4"] = formatMB(row.memory);
       entryJson["5"] = formatPercent(row.memoryPercent);
+      entryJson["6"] = actionsHTML(row.username);
       return entryJson;
    }
 
@@ -75,11 +76,42 @@ private:
       std::vector<TableColumn> cols;
       cols.push_back(TableColumn("Pid"));
       cols.push_back(TableColumn("Username"));
-      cols.push_back(TableColumn("CPU Time", kColumnAlightRight));
-      cols.push_back(TableColumn("CPU %", kColumnAlightRight));
-      cols.push_back(TableColumn("Memory", kColumnAlightRight));
-      cols.push_back(TableColumn("Memory %", kColumnAlightRight));
+      cols.push_back(TableColumn("CPU Time", kColumnAlignRight));
+      cols.push_back(TableColumn("CPU %", kColumnAlignRight));
+      cols.push_back(TableColumn("Mem", kColumnAlignRight));
+      cols.push_back(TableColumn("Mem %", kColumnAlignRight));
+      cols.push_back(TableColumn("Actions", kColumnAlignRight));
       return cols;
+   }
+
+   std::string actionsHTML(const std::string& username) const
+   {
+      return makeButton("icon-download-alt",
+                        "Suspend the session",
+                        "Suspend",
+                        username) +
+            "&nbsp;" +
+             makeButton("icon-off",
+                        "Forcibly terminate the session",
+                        "Terminate",
+                        username) +
+            "&nbsp;&nbsp;" +
+             makeButton("icon-signin",
+                        "Login as user and join session",
+                        "Impersonate",
+                        username);
+   }
+
+   std::string makeButton(const std::string& icon,
+                          const std::string& title,
+                          const std::string& action,
+                          const std::string& username) const
+   {
+      boost::format fmt("<a class='btn btn-mini' title='%1%'"
+                        "   onclick=\"doSession%2%('%3%'); return false;\">"
+                        "     <i class='%4% session-action-icon'></i>"
+                        "</a>");
+      return boost::str(fmt % title % action % username % icon);
    }
 };
 
