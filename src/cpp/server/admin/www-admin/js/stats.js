@@ -187,7 +187,7 @@ function displayGraph(graph, options)
 {	
 	var start = "-1day";
 	var end = "-1min";
-	var width = 600;
+	var width = 500;
 	var height = 350;
 	if (options['start'])
 		start = options['start'];
