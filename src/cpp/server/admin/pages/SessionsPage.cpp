@@ -123,11 +123,21 @@ private:
                           const std::string& action,
                           const std::string& username) const
    {
-      boost::format fmt("<a class='btn btn-mini' title='%1%'"
-                        "   onclick=\"doSession%2%('%3%'); return false;\">"
-                        "     <i class='%4% admin-button-icon'></i>"
-                        "</a>");
-      return boost::str(fmt % title % action % username % icon);
+      std::string reloadDataTable = "function() "
+            "{$('.sessions-data-table').dataTable().fnClearTable(true);}";
+
+      boost::format fmt(
+               "<a class='btn btn-mini' title='%1%'"
+               "   onclick=\"doSession%2%('%3%', %5%); return false;\">"
+               "     <i class='%4% admin-button-icon'></i>"
+               "</a>");
+
+      return boost::str(fmt %
+                        title %
+                        action %
+                        username %
+                        icon %
+                        reloadDataTable);
    }
 
 private:

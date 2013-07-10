@@ -5,21 +5,27 @@
                    "No", "Yes", onConfirm)
  }
  
- function doSessionSuspend(username) {
+ function doSessionSuspend(username, fnCompleted) {
     withConfirmation("suspend the user's session", function(ok) {
       progress = showProgress('Suspending session...');
-      setTimeout(function() { progress.dismiss(); }, 2000);
+      setTimeout(function() { 
+        progress.dismiss(); 
+        fnCompleted();
+      }, 2000);
     });
  }
  
- function doSessionTerminate(username) {
+ function doSessionTerminate(username, fnCompleted) {
     withConfirmation("terminate the user's session", function(ok) {
        progress = showProgress('Terminating session...');
-       setTimeout(function() { progress.dismiss(); }, 2000);
+       setTimeout(function() { 
+         progress.dismiss(); 
+         fnCompleted();
+       }, 2000);
     });
  }
  
- function doSessionImpersonate(username) {
+ function doSessionImpersonate(username, fnCompleted) {
     withConfirmation("login as the user and assume control " +
                      "of their session", function(ok) {
       if (ok) {
