@@ -47,9 +47,11 @@ class SessionsDataSource : public utils::TableDataSource<SessionInfo>
 {
 public:
    explicit SessionsDataSource(bool isSuperuser)
-      : utils::TableDataSource<SessionInfo>("sessions",
-                                            25,
-                                            columns(isSuperuser)),
+      : utils::TableDataSource<SessionInfo>(
+           "sessions",
+           50,
+           columns(isSuperuser),
+           "t<'row-fluid'<'span4'l><'span4'r><'span4'p>>"),
         isSuperuser_(isSuperuser)
    {
    }

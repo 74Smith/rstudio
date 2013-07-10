@@ -57,8 +57,14 @@ class TableDataSource : boost::noncopyable
 protected:
    TableDataSource(const std::string& name,
                    int displayLength,
-                   const std::vector<TableColumn>& columns)
-      : name_(name), displayLength_(displayLength), columns_(columns)
+                   const std::vector<TableColumn>& columns,
+                   const std::string& sDom =
+                        "<'row-fluid'<'span4'l><'span3'r><'span5'f>>t"
+                        "<'row-fluid'<'span6'i><'span6'p>>" )
+      : name_(name),
+        displayLength_(displayLength),
+        columns_(columns),
+        sDom_(sDom)
    {
    }
 
@@ -101,6 +107,7 @@ public:
          "$(document).ready(function() {\n"
          "   $('.%1%-data-table').dataTable({\n"
          "      'bSort': false,\n"
+         "      'bProcessing': true,\n"
          "      'iDisplayLength': %3%,\n"
          "      'aLengthMenu': [10, 25, 50, 100, 250, 500],\n"
          "      'bStateSave': true,\n"
@@ -116,8 +123,11 @@ public:
          "      'bServerSide': true,\n"
          "      'bDeferRender': true,\n"
          "      'sAjaxSource': '%1%-data-source',\n"
-         "      'sDom': \"<'row-fluid'<'span6'l>'<'span6'f>r>t"
-                         "<'row-fluid'<'span6'i><'span6'p>>\""
+         "      'sDom': \"%5%\",\n"
+         "      'oLanguage': {\n"
+         "         'sLengthMenu': '_MENU_ per page',\n"
+         "         'sProcessing': 'Loading data...'\n"
+         "      }\n"
          "  });\n"
          "} );\n"
          "</script>\n"
@@ -126,7 +136,8 @@ public:
       return boost::str(fmt % name_
                             % ostrColumns.str()
                             % displayLength_
-                            % ostrColsJson.str());
+                            % ostrColsJson.str()
+                            % sDom_);
    }
 
 
@@ -224,6 +235,7 @@ private:
    std::string name_;
    int displayLength_;
    std::vector<TableColumn> columns_;
+   std::string sDom_;
 };
 
 
