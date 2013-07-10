@@ -45,19 +45,7 @@ namespace pages {
 namespace logs {
 
 namespace {
-
-struct LogEntry
-{
-   LogEntry() : id(core::system::generateShortenedUuid()) {}
-   bool empty() const { return timestamp.empty(); }
-   std::string id;
-   std::string timestamp;
-   std::string program;
-   std::string message;
-   std::string location;
-};
-
-FilePath logFilePath()
+FilePath currentLogFilePath()
 {
    return options().logPath().childPath(kMonitorLogFileStem ".log");
 }
@@ -65,6 +53,30 @@ FilePath logFilePath()
 FilePath rotatedLogFilePath()
 {
    return options().logPath().childPath(kMonitorLogFileStem ".rotated.log");
+}
+
+Error readLogFile(const FilePath& logFilePath, std::vector<std::string>* pLines)
+{
+   if (logFilePath.exists())
+      return core::readStringVectorFromFile(logFilePath, pLines);
+   else
+      return Success();
+}
+
+void readLogFiles(std::vector<std::string>* pLogEntries)
+{
+   // read the logs
+   std::vector<std::string> entries;
+   Error error = readLogFile(currentLogFilePath(), &entries);
+   if (error)
+      LOG_ERROR(error);
+   error = readLogFile(rotatedLogFilePath(), pLogEntries);
+   if (error)
+      LOG_ERROR(error);
+
+   // combine the vectors together then reverse them
+   pLogEntries->insert(pLogEntries->end(), entries.begin(), entries.end());
+   std::reverse(pLogEntries->begin(), pLogEntries->end());
 }
 
 
@@ -206,25 +218,23 @@ std::string gwtLocationAsHtml(const std::string& location)
    return ostr.str();
 }
 
+struct LogEntry
+{
+   LogEntry() : id(core::system::generateShortenedUuid()) {}
+   bool empty() const { return timestamp.empty(); }
+   std::string id;
+   std::string timestamp;
+   std::string program;
+   std::string message;
+   std::string location;
+};
+
 std::string locationAsHtml(const LogEntry& logEntry)
 {
    if (boost::algorithm::starts_with(logEntry.message, "CLIENT EXCEPTION"))
       return gwtLocationAsHtml(logEntry.location);
    else
       return cppLocationAsHtml(logEntry.location);
-}
-
-Error readLog(const FilePath& logFilePath, std::vector<std::string>* pLines)
-{
-   // read lines of log file
-   if (logFilePath.exists())
-   {
-      Error error = core::readStringVectorFromFile(logFilePath, pLines);
-      if (error)
-         return error;
-   }
-
-   return Success();
 }
 
 LogEntry parseLogEntry(const std::string& line)
@@ -265,116 +275,14 @@ std::string htmlForEntry(const LogEntry& logEntry)
 
 }
 
-class LogEntryManager : boost::noncopyable
+void viewFullLogHandler(const http::Request& request, http::Response* pResponse)
 {
-public:
-   explicit LogEntryManager(const FilePath& logDir)
-      : logDir_(logDir), maxViewableEntries_(0)
-   {
-   }
+   // read log files
+   std::vector<std::string> entries;
+   readLogFiles(&entries);
 
-   // get access tot he entries
-   std::vector<std::string>& logEntries()
-   {
-      return logEntries_;
-   }
-
-   // reset by re-reading the log files and setting the max viewable entries
-   void reset()
-   {
-      loadEntries(false);
-      maxViewableEntries_ = logEntries_.size();
-   }
-
-   // ensure the entries are loaded (they can get unloaded by a purge)
-   void ensureLoaded()
-   {
-      if (logEntries_.empty())
-      {
-         // load the entries (truncate if necessary)
-         loadEntries(true);
-      }
-   }
-
-   // purge the entries
-   // (return bool so we can bind this as a PeriodicCommand)
-   bool purge()
-   {
-      logEntries_.clear();
-      return true;
-   }
-
-private:
-   void loadEntries(bool truncate)
-   {
-      // parse the logs
-      std::vector<std::string> entries;
-      parseLogIfExists(logFilePath(), &entries);
-      std::vector<std::string> rotatedEntries;
-      parseLogIfExists(rotatedLogFilePath(), &rotatedEntries);
-
-      // copy them in reverse order to the main log entries
-      logEntries_.clear();
-      std::reverse_copy(entries.begin(),
-                        entries.end(),
-                        std::back_inserter(logEntries_));
-      std::reverse_copy(rotatedEntries.begin(),
-                        rotatedEntries.end(),
-                        std::back_inserter(logEntries_));
-
-      // truncate if requested
-      if (truncate)
-      {
-         if (logEntries_.size() > maxViewableEntries_)
-            logEntries_.resize(maxViewableEntries_);
-      }
-   }
-
-   void parseLogIfExists(const FilePath& targetPath,
-                         std::vector<std::string>* pEntries)
-   {
-      if (targetPath.exists())
-      {
-         Error error = readLog(targetPath, pEntries);
-         if (error)
-            LOG_ERROR(error);
-      }
-   }
-
-private:
-   FilePath logDir_;
-   size_t maxViewableEntries_;
-   std::vector<std::string> logEntries_;
-};
-
-void viewFullLogHandler(const http::Request& request,
-                        http::Response* pResponse)
-{
-   // read lines of rotated log file
-   std::vector<std::string> allLines;
-   Error error = readLog(rotatedLogFilePath(), &allLines);
-   if (error)
-   {
-      pResponse->setError(http::status::NotFound, error.summary());
-      return;
-   }
-
-   // read lines of log file
-   std::vector<std::string> lines;
-   error = readLog(logFilePath(), &lines);
-   if (error)
-   {
-      pResponse->setError(http::status::NotFound, error.summary());
-      return;
-   }
-
-   // combine the vectors together then reverse them
-   allLines.insert(allLines.end(), lines.begin(), lines.end());
-   std::reverse(allLines.begin(), allLines.end());
-
-   // rejoin them
-   std::string logFile = boost::algorithm::join(allLines, "\n\n");
-
+   // rejoin the lines and return
+   std::string logFile = boost::algorithm::join(entries, "\n\n");
    pResponse->setContentType("text/plain");
    pResponse->setCacheableBody(logFile, request);
 }
@@ -416,13 +324,8 @@ private:
    }
 };
 
-Error renderLogs(const core::http::Request& request,
-                 std::ostream& ostr,
-                 boost::shared_ptr<LogEntryManager> pLogEntryManager)
+Error renderLogs(const core::http::Request&, std::ostream& ostr)
 {
-   // reset the log entry manager
-   pLogEntryManager->reset();
-
    // render template
    std::map<std::string,std::string> vars;
    vars["datatable"] = LogDataSource().tableHTML();
@@ -430,46 +333,29 @@ Error renderLogs(const core::http::Request& request,
 }
 
 void logDataSourceHandler(const http::Request& request,
-                          http::Response* pResponse,
-                          boost::shared_ptr<LogEntryManager> pLogEntryManager)
+                          http::Response* pResponse)
 {
-   // disable the use of the cache (so refresh works).
-   // TODO: eliminate cache entirely
-   pLogEntryManager->purge();
-   pLogEntryManager->ensureLoaded();
+   // read the log files
+   std::vector<std::string> entries;
+   readLogFiles(&entries);
 
-   LogDataSource().handleRequest(request,
-                                 pLogEntryManager->logEntries(),
-                                 pResponse);
+   // forward request to log data source
+   LogDataSource().handleRequest(request, entries, pResponse);
 }
 
 } // anonymous namespace
 
 Error initialize()
 {
-   // create log entry manager
-   boost::shared_ptr<LogEntryManager> pLogEntryManager
-         = boost::make_shared<LogEntryManager>(admin::options().logPath());
-
-   // purge log entries periodically to reclaim memory
-   admin::schedulePeriodicWork(
-               boost::posix_time::minutes(5),
-               boost::bind(&LogEntryManager::purge, pLogEntryManager));
-
    // page handler for logs admin page
-   admin::addPageHandler(
-                 "logs",
-                 boost::bind(renderLogs, _1, _2, pLogEntryManager));
+   admin::addPageHandler("logs", boost::bind(renderLogs, _1, _2));
 
    // handler for log data source
-   admin::addBlockingHandler(
-                 "log-data-source",
-                 boost::bind(logDataSourceHandler, _1, _2, pLogEntryManager));
+   admin::addBlockingHandler("log-data-source",
+                             boost::bind(logDataSourceHandler, _1, _2));
 
    // handler for view full log
-   admin::addBlockingHandler(
-                 "view-full-log",
-                 viewFullLogHandler);
+   admin::addBlockingHandler("view-full-log", viewFullLogHandler);
 
    return Success();
 }
