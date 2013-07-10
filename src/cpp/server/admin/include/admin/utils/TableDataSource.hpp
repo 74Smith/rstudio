@@ -139,6 +139,7 @@ public:
          "         'sProcessing': 'Loading data...'\n"
          "      }\n"
          "  });\n"
+         "  $('.%2%-data-table').dataTable().fnSetFilteringDelay();"
          "} );\n"
          "</script>\n"
       );
