@@ -40,6 +40,8 @@ core::Error renderTemplate(const std::string& name,
 
 bool isRequestFromSuperuser(const core::http::Request& request);
 
+bool canLoginAsUser(const core::http::Request& request);
+
 } // namesapce utils
 } // namespace admin
 

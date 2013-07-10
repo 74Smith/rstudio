@@ -62,6 +62,9 @@ void proxyAdminRequest(
    pClient->request().assign(ptrConnection->request());
    pClient->request().setHeader(kAdminUsernameHeader, username);
    pClient->request().setHeader(kAdminSuperuserHeader, isAdminSu ? "1" : "0");
+   pClient->request().setHeader(
+           kAdminLoginAsUserHeader,
+           (isAdminSu && auth::handler::canSetSignInCookies()) ? "1" : "0");
 
    // execute
    pClient->execute(
@@ -176,8 +179,6 @@ Error initialize()
       args.push_back(getServerPathOption(kMetricsPath).absolutePath());
       args.push_back("--" kAdminUpstreamVersion);
       args.push_back(upstreamVersion());
-      args.push_back("--" kAdminCanLoginAsUser);
-      args.push_back(server::auth::handler::canSetSignInCookies() ? "1" : "0");
 
       // environment
       core::system::Options environment;

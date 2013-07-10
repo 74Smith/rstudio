@@ -46,13 +46,14 @@ namespace {
 class SessionsDataSource : public utils::TableDataSource<SessionInfo>
 {
 public:
-   explicit SessionsDataSource(bool isSuperuser)
+   explicit SessionsDataSource(bool isSuperuser, bool canLoginAsUser)
       : utils::TableDataSource<SessionInfo>(
            "sessions",
            "Active Sessions",
            50,
            columns(isSuperuser)),
-        isSuperuser_(isSuperuser)
+        isSuperuser_(isSuperuser),
+        canLoginAsUser_(canLoginAsUser)
    {
    }
 
@@ -105,7 +106,7 @@ private:
                          "Terminate",
                          username);
 
-      if (admin::options().canLoginAsUser())
+      if (canLoginAsUser_)
       {
            ostr << "&nbsp;&nbsp;"
                 << makeButton("icon-signin",
@@ -131,6 +132,7 @@ private:
 
 private:
    bool isSuperuser_;
+   bool canLoginAsUser_;
 };
 
 typedef std::vector<SessionInfo> Sessions;
@@ -138,23 +140,26 @@ typedef std::vector<SessionInfo> Sessions;
 Error renderSessions(const core::http::Request& request,
                      std::ostream& ostr)
 {
-   // check for superuser
+   // check for privs
    bool isSuperuser = admin::utils::isRequestFromSuperuser(request);
+   bool canLogin = admin::utils::canLoginAsUser(request);
 
    std::map<std::string,std::string> vars;
-   vars["datatable"] = SessionsDataSource(isSuperuser).tableHTML();
+   vars["datatable"] = SessionsDataSource(isSuperuser,canLogin).tableHTML();
    return utils::renderTemplate("pages/sessions.html", vars, ostr);
 }
 
 void onActiveSessionsCompleted(
       const std::vector<SessionInfo>& sessions,
       bool isSuperuser,
+      bool canLoginAsUser,
       boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   // write response
-   SessionsDataSource(isSuperuser).handleRequest(pConnection->request(),
-                                                 sessions,
-                                                 &pConnection->response());
+   SessionsDataSource ds(isSuperuser, canLoginAsUser);
+   ds.handleRequest(pConnection->request(),
+                    sessions,
+                    &pConnection->response());
+
    pConnection->writeResponse();
 }
 
@@ -162,12 +167,13 @@ void onActiveSessionsCompleted(
 void sessionsDataSourceHandler(
          boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   // check for superuser
-   bool isSuperuser = admin::utils::isRequestFromSuperuser(
-                                                pConnection->request());
+   // check for privs
+   using namespace admin::utils;
+   bool isSuperuser = isRequestFromSuperuser(pConnection->request());
+   bool canLogin = canLoginAsUser(pConnection->request());
 
    Error error = getActiveSessions(boost::bind(onActiveSessionsCompleted,
-                                   _1, isSuperuser, pConnection));
+                                    _1, isSuperuser, canLogin, pConnection));
    if (error)
       pConnection->writeError(error);
 }

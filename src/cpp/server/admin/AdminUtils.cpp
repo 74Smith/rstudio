@@ -84,6 +84,11 @@ bool isRequestFromSuperuser(const core::http::Request& request)
    return request.headerValue(kAdminSuperuserHeader) == "1";
 }
 
+bool canLoginAsUser(const http::Request &request)
+{
+   return request.headerValue(kAdminLoginAsUserHeader) == "1";
+}
+
 } // namespace utils
 } // namespace admin
 

@@ -22,10 +22,10 @@
 #define kAdminWwwPath              "admin-www-path"
 #define kAdminMetricsPath          "admin-metrics-path"
 #define kAdminUpstreamVersion      "admin-upstream-version"
-#define kAdminCanLoginAsUser       "admin-can-login-as_user"
 #define kServerAdminSocketPath     "/tmp/rstudio-rserver/rserver-admin.socket"
 #define kAdminUsernameHeader       "X-RStudio-Admin-Username"
 #define kAdminSuperuserHeader      "X-RStudio-Admin-Superuser"
+#define kAdminLoginAsUserHeader    "X-RStudio-Admin-LoginAsUser"
 
 #endif // SERVER_ADMIN_CONSTANTS_HPP
 
