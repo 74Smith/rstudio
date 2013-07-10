@@ -384,7 +384,11 @@ class LogDataSource : public utils::TableDataSource<std::string>
 {
 public:
    LogDataSource()
-      : utils::TableDataSource<std::string>("log", 100, columns())
+      : utils::TableDataSource<std::string>(
+           "log",
+           "Log Messages (most recent entries first)",
+           100,
+           columns())
    {
    }
 
@@ -421,8 +425,6 @@ Error renderLogs(const core::http::Request& request,
 
    // render template
    std::map<std::string,std::string> vars;
-   std::string logCaption = "Log Messages (most recent entries first)";
-   vars["caption"] = logCaption;
    vars["datatable"] = LogDataSource().tableHTML();
    return utils::renderTemplate("pages/logs.html", vars, ostr);
 }
@@ -431,7 +433,9 @@ void logDataSourceHandler(const http::Request& request,
                           http::Response* pResponse,
                           boost::shared_ptr<LogEntryManager> pLogEntryManager)
 {
-   // ensure we have log entries (they are periodically purged from memory)
+   // disable the use of the cache (so refresh works).
+   // TODO: eliminate cache entirely
+   pLogEntryManager->purge();
    pLogEntryManager->ensureLoaded();
 
    LogDataSource().handleRequest(request,

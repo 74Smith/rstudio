@@ -49,9 +49,9 @@ public:
    explicit SessionsDataSource(bool isSuperuser)
       : utils::TableDataSource<SessionInfo>(
            "sessions",
+           "Active Sessions",
            50,
-           columns(isSuperuser),
-           "t<'row-fluid'<'span4'l><'span4'r><'span4'p>>"),
+           columns(isSuperuser)),
         isSuperuser_(isSuperuser)
    {
    }
@@ -100,7 +100,7 @@ private:
                          "Suspend",
                          username)
            << "&nbsp;"
-           << makeButton("icon-off",
+           << makeButton("icon-ban-circle",
                          "Forcibly terminate the session",
                          "Terminate",
                          username);
@@ -124,7 +124,7 @@ private:
    {
       boost::format fmt("<a class='btn btn-mini' title='%1%'"
                         "   onclick=\"doSession%2%('%3%'); return false;\">"
-                        "     <i class='%4% session-action-icon'></i>"
+                        "     <i class='%4% admin-button-icon'></i>"
                         "</a>");
       return boost::str(fmt % title % action % username % icon);
    }
@@ -136,12 +136,8 @@ private:
 typedef std::vector<SessionInfo> Sessions;
 
 Error renderSessions(const core::http::Request& request,
-                     std::ostream& ostr,
-                     boost::shared_ptr<Sessions> pSessionsCache)
+                     std::ostream& ostr)
 {
-   // purge the sessions cache
-   pSessionsCache->clear();
-
    // check for superuser
    bool isSuperuser = admin::utils::isRequestFromSuperuser(request);
 
@@ -153,12 +149,8 @@ Error renderSessions(const core::http::Request& request,
 void onActiveSessionsCompleted(
       const std::vector<SessionInfo>& sessions,
       bool isSuperuser,
-      boost::shared_ptr<Sessions> pSessionsCache,
       boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   // populate the cache
-   *pSessionsCache = sessions;
-
    // write response
    SessionsDataSource(isSuperuser).handleRequest(pConnection->request(),
                                                  sessions,
@@ -168,29 +160,16 @@ void onActiveSessionsCompleted(
 
 
 void sessionsDataSourceHandler(
-         boost::shared_ptr<core::http::AsyncConnection> pConnection,
-         boost::shared_ptr<Sessions> pSessionsCache)
+         boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
    // check for superuser
    bool isSuperuser = admin::utils::isRequestFromSuperuser(
                                                 pConnection->request());
 
-   // first check the cache
-   if (!pSessionsCache->empty())
-   {
-      SessionsDataSource(isSuperuser).handleRequest(pConnection->request(),
-                                                    *pSessionsCache,
-                                                    &pConnection->response());
-   }
-   // interrogate the system
-   else
-   {
-      Error error = getActiveSessions(
-               boost::bind(onActiveSessionsCompleted,
-                           _1, isSuperuser, pSessionsCache, pConnection));
-      if (error)
-         pConnection->writeError(error);
-   }
+   Error error = getActiveSessions(boost::bind(onActiveSessionsCompleted,
+                                   _1, isSuperuser, pConnection));
+   if (error)
+      pConnection->writeError(error);
 }
 
 
@@ -198,15 +177,11 @@ void sessionsDataSourceHandler(
 
 Error initialize()
 {
-   // create sessions cache (purged on page load)
-   boost::shared_ptr<Sessions> pSessionsCache = boost::make_shared<Sessions>();
-
    // handler for sessions data source
    admin::addHandler("sessions-data-source",
-                boost::bind(sessionsDataSourceHandler, _1, pSessionsCache));
+                boost::bind(sessionsDataSourceHandler, _1));
 
-   admin::addPageHandler("sessions", boost::bind(renderSessions,
-                                                 _1, _2, pSessionsCache));
+   admin::addPageHandler("sessions", boost::bind(renderSessions, _1, _2));
 
    return Success();
 }

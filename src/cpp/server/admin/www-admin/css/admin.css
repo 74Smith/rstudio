@@ -1,5 +1,8 @@
-.admin-page-header {
-   margin-bottom: 8px;
+
+.page-header {
+   margin-top: 0px;
+   margin-bottom: 10px;
+   border: none;
 }
 
 th.column-align-right {
@@ -8,6 +11,10 @@ th.column-align-right {
 
 td.column-align-right {
   text-align: right;
+}
+
+.admin-button-icon {
+   color: #696969;
 }
 
 .modal-backdrop, .modal-backdrop.fade.in {

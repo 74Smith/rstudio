@@ -56,12 +56,14 @@ class TableDataSource : boost::noncopyable
 {
 protected:
    TableDataSource(const std::string& name,
+                   const std::string& caption,
                    int displayLength,
                    const std::vector<TableColumn>& columns,
                    const std::string& sDom =
                         "<'row-fluid'<'span4'l><'span3'r><'span5'f>>t"
                         "<'row-fluid'<'span6'i><'span6'p>>" )
       : name_(name),
+        caption_(caption),
         displayLength_(displayLength),
         columns_(columns),
         sDom_(sDom)
@@ -95,9 +97,17 @@ public:
       core::json::write(colsJson, ostrColsJson);
 
       boost::format fmt(
-         "<table class='%1%-data-table table table-striped'>\n"
+         "<div class='page-header'>\n"
+         "<span class='lead'>%1%</span>\n"
+         "<a class='btn btn-small pull-right' title='Refresh data'\n"
+         "   onclick=\"dt = $('.%2%-data-table').dataTable();\n"
+                      "dt.fnClearTable(true); return false;\">\n"
+         "     <i class='icon-refresh admin-button-icon'></i>\n"
+         "</a>\n"
+         "</div>\n"
+         "<table class='%2%-data-table table table-striped'>\n"
          "<thead>\n"
-         "    %2%\n"
+         "    %3%\n"
          "</thead>\n"
          "<tbody>\n"
          "</tbody>\n"
@@ -105,10 +115,10 @@ public:
 
          "<script>\n"
          "$(document).ready(function() {\n"
-         "   $('.%1%-data-table').dataTable({\n"
+         "   $('.%2%-data-table').dataTable({\n"
          "      'bSort': false,\n"
          "      'bProcessing': true,\n"
-         "      'iDisplayLength': %3%,\n"
+         "      'iDisplayLength': %4%,\n"
          "      'aLengthMenu': [10, 25, 50, 100, 250, 500],\n"
          "      'bStateSave': true,\n"
          "      'iCookieDuration': 60*60*24*7,  // 1 week (in seconds)\n"
@@ -119,11 +129,11 @@ public:
          "      'fnPreDrawCallback': function( oSettings ) {\n"
          "          window.scrollTo(0, 0);\n"
          "      },\n"
-         "      'aoColumns': %4%,\n"
+         "      'aoColumns': %5%,\n"
          "      'bServerSide': true,\n"
          "      'bDeferRender': true,\n"
-         "      'sAjaxSource': '%1%-data-source',\n"
-         "      'sDom': \"%5%\",\n"
+         "      'sAjaxSource': '%2%-data-source',\n"
+         "      'sDom': \"%6%\",\n"
          "      'oLanguage': {\n"
          "         'sLengthMenu': '_MENU_ per page',\n"
          "         'sProcessing': 'Loading data...'\n"
@@ -133,7 +143,8 @@ public:
          "</script>\n"
       );
 
-      return boost::str(fmt % name_
+      return boost::str(fmt % caption_
+                            % name_
                             % ostrColumns.str()
                             % displayLength_
                             % ostrColsJson.str()
@@ -233,6 +244,7 @@ private:
 
 private:
    std::string name_;
+   std::string caption_;
    int displayLength_;
    std::vector<TableColumn> columns_;
    std::string sDom_;
