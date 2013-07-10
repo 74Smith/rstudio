@@ -275,19 +275,6 @@ std::string htmlForEntry(const LogEntry& logEntry)
 
 }
 
-void viewFullLogHandler(const http::Request& request, http::Response* pResponse)
-{
-   // read log files
-   std::vector<std::string> entries;
-   readLogFiles(&entries);
-
-   // rejoin the lines and return
-   std::string logFile = boost::algorithm::join(entries, "\n\n");
-   pResponse->setContentType("text/plain");
-   pResponse->setCacheableBody(logFile, request);
-}
-
-
 class LogDataSource : public utils::TableDataSource<std::string>
 {
 public:
@@ -353,9 +340,6 @@ Error initialize()
    // handler for log data source
    admin::addBlockingHandler("log-data-source",
                              boost::bind(logDataSourceHandler, _1, _2));
-
-   // handler for view full log
-   admin::addBlockingHandler("view-full-log", viewFullLogHandler);
 
    return Success();
 }
