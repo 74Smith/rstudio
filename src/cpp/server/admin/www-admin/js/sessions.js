@@ -1,28 +1,42 @@
- 
- function withConfirmation(action, onConfirm) {
-   bootbox.animate(false);
-   bootbox.confirm("Are you sure you want to " + action + "?",
-                   "No", "Yes", onConfirm)
- }
+
+ function doSessionRequest(action, username, confirmationMessage,
+                           progressMessage, progressSubMessage, 
+                           delayMs, fnCompleted) {
+    withConfirmation(confirmationMessage, function(ok) {
+      if (ok) {
+        progress = showProgress(progressMessage, progressSubMessage);
+        $.ajax({
+            url: action + "-session?username=" + encodeURIComponent(username)
+        }).always(function() {
+           setTimeout(function() { 
+              progress.dismiss(); 
+              fnCompleted();
+           }, delayMs); 
+        });
+      }
+    });                      
+  }
  
  function doSessionSuspend(username, fnCompleted) {
-    withConfirmation("suspend the user's session", function(ok) {
-      progress = showProgress('Suspending session...');
-      setTimeout(function() { 
-        progress.dismiss(); 
-        fnCompleted();
-      }, 2000);
-    });
+    doSessionRequest(
+      "suspend",
+      username, 
+      "suspend the user's session",
+      "Requesting Suspend...",
+      "Suspend may occur after a delay if the user's workspace is large",
+      4000,
+      fnCompleted);
  }
  
  function doSessionTerminate(username, fnCompleted) {
-    withConfirmation("terminate the user's session", function(ok) {
-       progress = showProgress('Terminating session...');
-       setTimeout(function() { 
-         progress.dismiss(); 
-         fnCompleted();
-       }, 2000);
-    });
+    doSessionRequest(
+      "terminate",
+      username, 
+      "terminate the user's session",
+      "Terminating Session...",
+      "",
+      3000,
+      fnCompleted);
  }
  
  function doSessionImpersonate(username, fnCompleted) {

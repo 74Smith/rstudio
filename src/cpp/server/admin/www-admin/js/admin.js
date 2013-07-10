@@ -1,7 +1,11 @@
 
-function showProgress(message) {
+function showProgress(message, subMessage) {
    
-   progressDiv = $('<div class="modal hide" data-backdrop="static" data-keyboard="false"><div class="modal-header"><h3>' + message + '</h3></div><div class="modal-body"><div class="progress progress-striped active"><div class="bar" style="width: 100%;"></div></div></div></div>');
+   if (subMessage)
+     subMessage = '<div style="margin-top: .5em;" class="text-info"><i class="icon-info-sign"></i>&nbsp;' + subMessage + '</div>';      
+   else
+     subMessage = ''
+   progressDiv = $('<div class="modal hide" data-backdrop="static" data-keyboard="false"><div class="modal-header"><h4>' + message + '</h4>' + subMessage + '</div><div class="modal-body"><div class="progress progress-striped active"><div class="bar" style="width: 100%;"></div></div></div></div>');
     
    progressDiv.modal();
   
@@ -11,3 +15,11 @@ function showProgress(message) {
       }
    };
 }
+
+ 
+function withConfirmation(action, onConfirm) {
+   bootbox.animate(false);
+   bootbox.confirm("Are you sure you want to " + action + "?",
+                   "No", "Yes", onConfirm)
+ }
+ 

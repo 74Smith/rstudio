@@ -188,14 +188,59 @@ void sessionsDataSourceHandler(
       pConnection->writeError(error);
 }
 
+void suspendSessionHandler(
+         boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   // alias request and response
+   const core::http::Request& request = pConnection->request();
+   core::http::Response* pResponse = &pConnection->response();
+
+   // ensure privs
+   /*
+   if (!admin::utils::isRequestFromSuperuser(request))
+   {
+      pResponse->setError(http::status::Unauthorized, "Unauthorized");
+      pConnection->writeResponse();
+   }
+   */
+
+   // dummy for now
+   pResponse->setStatusCode(http::status::Ok);
+   pConnection->writeResponse();
+}
+
+void terminateSessionHandler(
+         boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   // alias request and response
+   const core::http::Request& request = pConnection->request();
+   core::http::Response* pResponse = &pConnection->response();
+
+   // ensure privs
+   /*
+   if (!admin::utils::isRequestFromSuperuser(request))
+   {
+      pResponse->setError(http::status::Unauthorized, "Unauthorized");
+      pConnection->writeResponse();
+   }
+   */
+
+   // dummy for now
+   pResponse->setStatusCode(http::status::Ok);
+   pConnection->writeResponse();
+}
+
+
+
+
 
 } // anonymous namespace
 
 Error initialize()
 {
-   // handler for sessions data source
-   admin::addHandler("sessions-data-source",
-                boost::bind(sessionsDataSourceHandler, _1));
+   admin::addHandler("sessions-data-source", sessionsDataSourceHandler);
+   admin::addHandler("suspend-session", suspendSessionHandler);
+   admin::addHandler("terminate-session", terminateSessionHandler);
 
    admin::addPageHandler("sessions", boost::bind(renderSessions, _1, _2));
 
