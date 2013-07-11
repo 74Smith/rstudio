@@ -5,12 +5,13 @@
    border: none;
 }
 
+
 th.column-align-right {
-  text-align: right;
+  text-align: center;
 }
 
 td.column-align-right {
-  text-align: right;
+  text-align: center;
 }
 
 .admin-button-icon {

@@ -302,11 +302,11 @@ private:
       return entryJson;
    }
 
-   static std::vector<utils::TableColumn> columns()
+   static std::vector<Column> columns()
    {
       // single un-named column
-      std::vector<utils::TableColumn> cols;
-      cols.push_back(utils::TableColumn());
+      std::vector<Column> cols;
+      cols.push_back(Column());
       return cols;
    }
 };

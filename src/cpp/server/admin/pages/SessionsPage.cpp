@@ -55,7 +55,8 @@ public:
            "sessions",
            "Active Sessions",
            50,
-           columns(isSuperuser)),
+           columns(isSuperuser),
+           SortSpec(1, false)),
         isSuperuser_(isSuperuser),
         canLoginAsUser_(canLoginAsUser)
    {
@@ -85,20 +86,54 @@ private:
       return entryJson;
    }
 
-   static std::vector<utils::TableColumn> columns(bool isSuperuser)
+   static std::vector<Column> columns(bool isSuperuser)
    {
-      using namespace admin::utils;
-      std::vector<TableColumn> cols;
-      cols.push_back(TableColumn("Pid"));
-      cols.push_back(TableColumn("Username"));
-      cols.push_back(TableColumn("Duration", kColumnAlignRight));
-      cols.push_back(TableColumn("CPU Time", kColumnAlignRight));
-      cols.push_back(TableColumn("CPU %", kColumnAlignRight));
-      cols.push_back(TableColumn("Mem", kColumnAlignRight));
-      cols.push_back(TableColumn("Mem %", kColumnAlignRight));
+      std::vector<Column> cols;
+      cols.push_back(Column("Pid", "", comparePid, false));
+      cols.push_back(Column("Username", "", compareUsername, false));
+      cols.push_back(Column("Duration", kColumnAlignRight, compareDuration));
+      cols.push_back(Column("CPU Time", kColumnAlignRight, compareCpuTime));
+      cols.push_back(Column("CPU %", kColumnAlignRight, compareCpuPercent));
+      cols.push_back(Column("Mem", kColumnAlignRight, compareMem));
+      cols.push_back(Column("Mem %", kColumnAlignRight, compareMemPercent));
       if (isSuperuser)
-         cols.push_back(TableColumn("Actions", kColumnAlignRight));
+         cols.push_back(Column("Actions", kColumnAlignRight));
       return cols;
+   }
+
+   static bool comparePid(const SessionInfo& a, const SessionInfo& b)
+   {
+      return a.pid < b.pid;
+   }
+
+   static bool compareUsername(const SessionInfo& a, const SessionInfo& b)
+   {
+      return a.username < b.username;
+   }
+
+   static bool compareDuration(const SessionInfo& a, const SessionInfo& b)
+   {
+      return a.startTime > b.startTime;
+   }
+
+   static bool compareCpuTime(const SessionInfo& a, const SessionInfo& b)
+   {
+      return a.cpu < b.cpu;
+   }
+
+   static bool compareCpuPercent(const SessionInfo& a, const SessionInfo& b)
+   {
+      return a.cpuPercent < b.cpuPercent;
+   }
+
+   static bool compareMem(const SessionInfo& a, const SessionInfo& b)
+   {
+      return a.memory < b.memory;
+   }
+
+   static bool compareMemPercent(const SessionInfo& a, const SessionInfo& b)
+   {
+      return a.memoryPercent < b.memoryPercent;
    }
 
    std::string actionsHTML(const std::string& username) const

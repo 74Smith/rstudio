@@ -40,25 +40,50 @@
 namespace admin {
 namespace utils {
 
-struct TableColumn
-{
-   explicit TableColumn(const std::string& name = std::string(),
-                        const std::string& classNames = std::string())
-      : name(name), classNames(classNames)
-   {
-   }
-   std::string name;
-   std::string classNames;
-};
-
 template<typename T>
 class TableDataSource : boost::noncopyable
 {
-protected:
+public:
+
+   struct Column
+   {
+      typedef boost::function<bool(const T&,const T&)> Comparator;
+
+      explicit Column(const std::string& name = std::string(),
+                      const std::string& classNames = std::string(),
+                      const Comparator& comparator = Comparator(),
+                      bool defaultDescending = true)
+         : name(name),
+           classNames(classNames),
+           comparator(comparator),
+           defaultDescending(defaultDescending)
+      {
+      }
+      std::string name;
+      std::string classNames;
+      Comparator comparator;
+      bool defaultDescending;
+   };
+
+   struct SortSpec
+   {
+      explicit SortSpec(int column = -1, bool descending = true)
+         : column(column), descending(descending)
+      {
+      }
+
+      bool empty() const { return column == -1; }
+
+      int column;
+      bool descending;
+   };
+
+protected:  
    TableDataSource(const std::string& name,
                    const std::string& caption,
                    int displayLength,
-                   const std::vector<TableColumn>& columns,
+                   const std::vector<Column>& columns,
+                   const SortSpec& defaultSort = SortSpec(),
                    const std::string& sDom =
                         "<'row-fluid'<'span4'l><'span3'r><'span5'f>>t"
                         "<'row-fluid'<'span6'i><'span6'p>>" )
@@ -66,6 +91,7 @@ protected:
         caption_(caption),
         displayLength_(displayLength),
         columns_(columns),
+        defaultSort_(defaultSort),
         sDom_(sDom)
    {
    }
@@ -74,10 +100,10 @@ public:
 
    std::string tableHTML() const
    {
-      // build columns dynamically
+      // build columns dynamically (also note whether sorting is supported)
       std::ostringstream ostrColumns;
       core::json::Array colsJson;
-      BOOST_FOREACH(const TableColumn& column, columns_)
+      BOOST_FOREACH(const Column& column, columns_)
       {
          ostrColumns << "<th";
          if (!column.classNames.empty())
@@ -91,6 +117,14 @@ public:
             colJson["sClass"] = column.classNames;
          else
             colJson["sClass"] = core::json::Value();
+         colJson["bSortable"] = !column.comparator.empty();
+         if (column.defaultDescending)
+         {
+            core::json::Array sortingJson;
+            sortingJson.push_back("desc");
+            sortingJson.push_back("asc");
+            colJson["asSorting"] = sortingJson;
+         }
          colsJson.push_back(colJson);
       }
       std::ostringstream ostrColsJson;
@@ -116,7 +150,7 @@ public:
          "<script>\n"
          "$(document).ready(function() {\n"
          "   $('.%2%-data-table').dataTable({\n"
-         "      'bSort': false,\n"
+         "      'aaSorting': [],\n"
          "      'bProcessing': true,\n"
          "      'iDisplayLength': %4%,\n"
          "      'aLengthMenu': [10, 25, 50, 100, 250, 500],\n"
@@ -170,6 +204,25 @@ public:
                                                               0);
       std::string sSearch = request.queryParamValue("sSearch");
 
+      // check for sort spec
+      bool hasSortSpec = false;
+      size_t iSortCol = 0;
+      bool descending = true;
+      core::http::Fields::const_iterator it =
+            core::http::util::findField(request.queryParams(), "iSortCol_0");
+      if (it != request.queryParams().end())
+      {
+         hasSortSpec = true;
+         iSortCol = core::safe_convert::stringTo<size_t>(it->second, 0);
+         descending = request.queryParamValue("sSortDir_0") == "desc";
+      }
+      else if (!defaultSort_.empty())
+      {
+         hasSortSpec = true;
+         iSortCol = defaultSort_.column;
+         descending = defaultSort_.descending;
+      }
+
       // filter the entries on search term if need be
       const std::vector<T>* pTargetEntries = &data;
       std::vector<T> filteredEntries;
@@ -181,6 +234,26 @@ public:
                                   boost::bind(&TableDataSource::includeRow,
                                               this, _1, sSearch));
          pTargetEntries = &filteredEntries;
+      }
+
+      // sort if necessary
+      std::vector<T> sortedData;
+      if (hasSortSpec && (iSortCol >= 0) && (iSortCol < columns_.size()) &&
+          !columns_[iSortCol].comparator.empty())
+      {
+         // make a copy
+         sortedData = *pTargetEntries;
+
+         // determine comparator
+         typename Column::Comparator comparator = columns_[iSortCol].comparator;
+         if (descending)
+            comparator = boost::bind(comparator, _2, _1);
+
+         // do the sort
+         std::sort(sortedData.begin(), sortedData.end(), comparator);
+
+         // point to the sorted data
+         pTargetEntries = &sortedData;
       }
 
       // cap boundaries
@@ -252,7 +325,8 @@ private:
    std::string name_;
    std::string caption_;
    int displayLength_;
-   std::vector<TableColumn> columns_;
+   std::vector<Column> columns_;
+   SortSpec defaultSort_;
    std::string sDom_;
 };
 
