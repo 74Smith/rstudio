@@ -113,12 +113,14 @@ void defaultRequestHandler(const http::Request& request,
       vars["stats_page"] = renderPage(request, "stats");
       std::ostringstream pageStream;
       admin::utils::renderTemplate("index.html", vars, pageStream);
+      pResponse->setCacheWithRevalidationHeaders();
       pResponse->setCacheableBody(pageStream.str(), request);
    }
    else
    {
       std::string file = http::util::pathAfterPrefix(request, kDashboardUri);
       FilePath wwwPath = admin::options().wwwPath();
+      pResponse->setCacheWithRevalidationHeaders();
       pResponse->setCacheableFile(wwwPath.childPath(file), request);
    }
 }
