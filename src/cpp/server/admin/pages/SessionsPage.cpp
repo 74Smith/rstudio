@@ -50,7 +50,7 @@ namespace {
 class SessionsDataSource : public utils::TableDataSource<SessionInfo>
 {
 public:
-   explicit SessionsDataSource(bool isSuperuser, bool canLoginAsUser)
+   SessionsDataSource(bool isSuperuser, bool canLoginAsUser)
       : utils::TableDataSource<SessionInfo>(
            "sessions",
            "Active Sessions",
@@ -91,13 +91,13 @@ private:
       std::vector<Column> cols;
       cols.push_back(Column("Pid", "", comparePid, false));
       cols.push_back(Column("Username", "", compareUsername, false));
-      cols.push_back(Column("Duration", kColumnAlignRight, compareDuration));
-      cols.push_back(Column("CPU Time", kColumnAlignRight, compareCpuTime));
-      cols.push_back(Column("CPU %", kColumnAlignRight, compareCpuPercent));
-      cols.push_back(Column("Mem", kColumnAlignRight, compareMem));
-      cols.push_back(Column("Mem %", kColumnAlignRight, compareMemPercent));
+      cols.push_back(Column("Duration", kColumnAlignCenter, compareDuration));
+      cols.push_back(Column("CPU Time", kColumnAlignCenter, compareCpuTime));
+      cols.push_back(Column("CPU %", kColumnAlignCenter, compareCpuPercent));
+      cols.push_back(Column("Mem", kColumnAlignCenter, compareMem));
+      cols.push_back(Column("Mem %", kColumnAlignCenter, compareMemPercent));
       if (isSuperuser)
-         cols.push_back(Column("Actions", kColumnAlignRight));
+         cols.push_back(Column("Actions", kColumnAlignCenter));
       return cols;
    }
 
@@ -187,8 +187,6 @@ private:
    bool isSuperuser_;
    bool canLoginAsUser_;
 };
-
-typedef std::vector<SessionInfo> Sessions;
 
 Error renderSessions(const core::http::Request& request,
                      std::ostream& ostr)
