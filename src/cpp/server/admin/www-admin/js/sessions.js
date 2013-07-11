@@ -21,10 +21,10 @@
     doSessionRequest(
       "suspend",
       username, 
-      "suspend the user's session",
+      "suspend the user's session?",
       "Requesting Suspend...",
       "Suspend may occur after a delay if the user's workspace is large",
-      4000,
+      3000,
       fnCompleted);
  }
  
@@ -32,10 +32,11 @@
     doSessionRequest(
       "terminate",
       username, 
-      "terminate the user's session",
+      "forcibly terminate the user's session? (the user may lose data " +
+      "as a result)",
       "Terminating Session...",
       "",
-      3000,
+      2000,
       fnCompleted);
  }
  

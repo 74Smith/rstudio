@@ -19,7 +19,7 @@ function showProgress(message, subMessage) {
  
 function withConfirmation(action, onConfirm) {
    bootbox.animate(false);
-   bootbox.confirm("Are you sure you want to " + action + "?",
+   bootbox.confirm("Are you sure you want to " + action,
                    "No", "Yes", onConfirm)
  }
  
