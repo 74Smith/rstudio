@@ -27,6 +27,10 @@
 
 #include <core/json/Json.hpp>
 
+#include <core/http/LocalStreamAsyncClient.hpp>
+
+#include <session/SessionLocalStreams.hpp>
+
 #include <admin/AdminRouter.hpp>
 #include <admin/AdminUtils.hpp>
 #include <admin/AdminOptions.hpp>
@@ -192,20 +196,31 @@ void sessionsDataSourceHandler(
       pConnection->writeError(error);
 }
 
-
-void handleSessionAction(
+void handleSessionRpcResponse(
       boost::shared_ptr<core::http::AsyncConnection> pConnection,
+      const http::Response& response)
+{
+   pConnection->writeResponse(response);
+}
+
+void handleSessionRpcError(
+      boost::shared_ptr<core::http::AsyncConnection> pConnection,
+      const Error& error)
+{
+   pConnection->writeError(error);
+}
+
+void sendMethodToSession(
+      boost::shared_ptr<core::http::AsyncConnection> pConnection,
+      const std::string& username,
       const std::string& method,
       const json::Array& params = json::Array())
 {
-   // alias request and response
-   const core::http::Request& request = pConnection->request();
-   core::http::Response* pResponse = &pConnection->response();
-
    // ensure privs
-   if (!admin::utils::isRequestFromSuperuser(request))
+   if (!admin::utils::isRequestFromSuperuser(pConnection->request()))
    {
-      pResponse->setError(http::status::Unauthorized, "Unauthorized");
+      pConnection->response().setError(http::status::Unauthorized,
+                                       "Unauthorized");
       pConnection->writeResponse();
    }
 
@@ -214,23 +229,21 @@ void handleSessionAction(
    rpcJson["method"] = method;
    rpcJson["params"] = params;
    std::ostringstream ostr;
-   json::write(rpcJson, ostr);
+   json::write(rpcJson, ostr);   
 
-   // form http request
-   http::Request sessionRequest;
+   // send http request asynchronously to the session
+   FilePath streamPath = session::local_streams::streamPath(username);
+   boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
+    new http::LocalStreamAsyncClient(pConnection->ioService(), streamPath));
+   http::Request& sessionRequest = pClient->request();
    sessionRequest.setMethod("POST");
    sessionRequest.setUri("/rpc/" + method);
    sessionRequest.setHeader("Accept", "application/json");
    sessionRequest.setHeader("Connection", "close");
    sessionRequest.setContentType("application/json");
    sessionRequest.setBody(ostr.str());
-
-   // send it asynchronously to the session
-
-
-   // dummy for now
-   pResponse->setStatusCode(http::status::Ok);
-   pConnection->writeResponse();
+   pClient->execute(boost::bind(handleSessionRpcResponse, pConnection, _1),
+                    boost::bind(handleSessionRpcError, pConnection, _1));
 }
 
 void suspendSessionHandler(
@@ -238,13 +251,18 @@ void suspendSessionHandler(
 {
    json::Array paramsJson;
    paramsJson.push_back(true);
-   handleSessionAction(pConnection, "suspend_session", paramsJson);
+   sendMethodToSession(pConnection,
+                       pConnection->request().queryParamValue("username"),
+                       "suspend_session",
+                       paramsJson);
 }
 
 void terminateSessionHandler(
          boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   handleSessionAction(pConnection, "abort");
+   sendMethodToSession(pConnection,
+                       pConnection->request().queryParamValue("username"),
+                       "abort");
 }
 
 } // anonymous namespace
