@@ -321,6 +321,11 @@ protected:
                   "%H:%M:%S");
    }
 
+   static std::string formatDate(boost::posix_time::ptime date)
+   {
+      return core::date_time::format(date, "%d-%b-%Y %I:%M %p");
+   }
+
 private:
    virtual bool includeRow(const T& row, const std::string& term) const = 0;
    virtual core::json::Object rowAsJson(const T& row) const = 0;

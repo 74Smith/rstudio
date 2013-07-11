@@ -15,12 +15,17 @@
 
 #include "UsersPage.hpp"
 
+#include <map>
+#include <string>
 #include <iostream>
 
 #include <core/Error.hpp>
 
+#include <monitor/events/EventDatabase.hpp>
+
 #include <admin/AdminRouter.hpp>
 #include <admin/AdminUtils.hpp>
+#include <admin/AdminOptions.hpp>
 
 #include <admin/utils/TableDataSource.hpp>
 
@@ -34,20 +39,65 @@ namespace {
 
 struct UserInfo
 {
+   UserInfo()
+      : lastSession(boost::date_time::not_a_date_time)
+   {
+   }
+
    std::string username;
+   boost::posix_time::ptime lastSession;
 };
 
-Error getServerUsers(std::vector<UserInfo>* pUsers)
+struct UserQueryContext
 {
-   UserInfo user1;
-   user1.username = "jjallaire";
-   pUsers->push_back(user1);
+   UserQueryContext()
+      : lastSession(boost::date_time::not_a_date_time)
+   {
+   }
+   boost::posix_time::ptime lastSession;
+};
 
-   UserInfo user2;
-   user2.username = "testuser";
-   pUsers->push_back(user2);
 
-   return Success();
+typedef std::map<std::string,UserQueryContext> UserQueryContexts;
+
+UserInfo userInfoFromContext(const UserQueryContexts::value_type& context)
+{
+   UserInfo userInfo;
+   userInfo.username = context.first;
+   userInfo.lastSession = context.second.lastSession;
+   return userInfo;
+}
+
+bool usersQuery(const monitor::Event& event, UserQueryContexts* pUserContexts)
+{
+   // get context (inserting if necessary)
+   UserQueryContext& context = (*pUserContexts)[event.username()];
+
+   // last session
+   if (context.lastSession.is_not_a_date_time() &&
+       (event.id() == kSessionStartEvent))
+   {
+      context.lastSession = event.timestamp();
+   }
+
+   return true;
+}
+
+
+void getServerUsers(std::vector<UserInfo>* pUsers)
+{
+   // get event db
+   monitor::EventDatabase eventDB(admin::options().eventsPath());
+
+   // run a query for user info
+   UserQueryContexts contexts;
+   eventDB.query(boost::bind(usersQuery, _1, &contexts));
+
+   // create users from contexts
+   std::transform(contexts.begin(),
+                  contexts.end(),
+                  std::back_inserter(*pUsers),
+                  userInfoFromContext);
 }
 
 class UsersDataSource : public utils::TableDataSource<UserInfo>
@@ -75,8 +125,9 @@ private:
    {
       json::Object entryJson;
       entryJson["0"] = formatString(row.username);
+      entryJson["1"] = formatDate(row.lastSession);
       if (canLoginAsUser_)
-         entryJson["1"] = actionsHTML(row.username);
+         entryJson["2"] = actionsHTML(row.username);
       return entryJson;
    }
 
@@ -84,6 +135,7 @@ private:
    {
       std::vector<Column> cols;
       cols.push_back(Column("Username", "", compareUsername, false));
+      cols.push_back(Column("Last Session (UTC)", "", compareLastSession));
       if (canLoginAsUser)
          cols.push_back(Column("", kColumnAlignCenter));
       return cols;
@@ -92,6 +144,11 @@ private:
    static bool compareUsername(const UserInfo& a, const UserInfo& b)
    {
       return a.username < b.username;
+   }
+
+   static bool compareLastSession(const UserInfo& a, const UserInfo& b)
+   {
+      return a.lastSession < b.lastSession;
    }
 
    std::string actionsHTML(const std::string& username) const
@@ -118,9 +175,7 @@ void usersDataSourceHandler(
 
    // get the users
    std::vector<UserInfo> users;
-   Error error = getServerUsers(&users);
-   if (error)
-      pConnection->writeError(error);
+   getServerUsers(&users);
 
    // return the data
    UsersDataSource(canLogin).handleRequest(pConnection->request(),
