@@ -98,10 +98,12 @@ $('#stats-nav li a').click(function (e)
 $(document).ready(function () 
 {
  	// make default nav item active
-	$('#stats-nav li a:first').parent().addClass('active');
-	
-	// display default graph
-	displayGraph(currentGraph, {});
+	$('#stats-nav li a:first').parent().addClass('active');	
+});
+
+// when becoming visible
+$('#stats').on('onPageVisible', function(event) {
+   displayGraph(currentGraph, {});
 });
 
 </script>

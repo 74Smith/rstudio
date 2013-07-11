@@ -280,7 +280,7 @@ class LogDataSource : public utils::TableDataSource<std::string>
 public:
    LogDataSource()
       : utils::TableDataSource<std::string>(
-           "log",
+           "logs",
            "Log Messages (most recent entries first)",
            100,
            columns())
@@ -338,7 +338,7 @@ Error initialize()
    admin::addPageHandler("logs", boost::bind(renderLogs, _1, _2));
 
    // handler for log data source
-   admin::addBlockingHandler("log-data-source",
+   admin::addBlockingHandler("logs-data-source",
                              boost::bind(logDataSourceHandler, _1, _2));
 
    return Success();

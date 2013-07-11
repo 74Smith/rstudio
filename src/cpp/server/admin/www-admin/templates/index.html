@@ -130,7 +130,7 @@ $(document).ready(function () {
    $(window).hashchange(function() {
       $('.tab-pane').hide();
       var tab = location.hash || '#home';
-      $(tab + '.tab-pane').show();
+      $(tab + '.tab-pane').show().trigger('onPageVisible', []);
 
       $(document).scrollTop(tabScrollPositions[tab] || 0);
 
