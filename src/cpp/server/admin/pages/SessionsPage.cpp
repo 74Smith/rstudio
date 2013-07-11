@@ -308,7 +308,7 @@ Error initialize()
    admin::addHandler("suspend-session", suspendSessionHandler);
    admin::addHandler("terminate-session", terminateSessionHandler);
 
-   admin::addPageHandler("sessions", boost::bind(renderSessions, _1, _2));
+   admin::addPageHandler("sessions", renderSessions);
 
    return Success();
 }
