@@ -57,6 +57,7 @@ public:
       : utils::TableDataSource<UserInfo>(
            "users",
            "Server Users",
+           "(No users)",
            50,
            columns(canLoginAsUser),
            SortSpec(0, false)),

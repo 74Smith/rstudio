@@ -81,6 +81,7 @@ public:
 protected:  
    TableDataSource(const std::string& name,
                    const std::string& caption,
+                   const std::string& emptyMessage,
                    int displayLength,
                    const std::vector<Column>& columns,
                    const SortSpec& defaultSort = SortSpec(),
@@ -89,6 +90,7 @@ protected:
                         "<'row-fluid'<'span6'i><'span6'p>>" )
       : name_(name),
         caption_(caption),
+        emptyMessage_(emptyMessage),
         displayLength_(displayLength),
         columns_(columns),
         defaultSort_(defaultSort),
@@ -171,7 +173,8 @@ public:
          "      'sDom': \"%6%\",\n"
          "      'oLanguage': {\n"
          "         'sLengthMenu': '_MENU_ per page',\n"
-         "         'sProcessing': 'Loading data...'\n"
+         "         'sProcessing': 'Loading data...',\n"
+         "         'sZeroRecords': '%7%'\n"
          "      }\n"
          "  });\n"
          "  $('.%2%-data-table').dataTable().fnSetFilteringDelay();"
@@ -188,7 +191,8 @@ public:
                             % ostrColumns.str()
                             % displayLength_
                             % ostrColsJson.str()
-                            % sDom_);
+                            % sDom_
+                            % emptyMessage_);
    }
 
 
@@ -324,6 +328,7 @@ private:
 private:
    std::string name_;
    std::string caption_;
+   std::string emptyMessage_;
    int displayLength_;
    std::vector<Column> columns_;
    SortSpec defaultSort_;
