@@ -42,29 +42,29 @@ void onActiveSessionsCompleted(
    std::vector<SessionInfo> sessions;
    if (result.exitStatus == EXIT_SUCCESS)
    {
-      boost::regex regEx(
-        "^(\\d+):(\\d+\\.?\\d*):([^:]+):(\\d+\\.?\\d*):"
-        "(\\d+\\.?\\d*):(\\d+\\.?\\d*):(\\d+\\.?\\d*)$");
-
       std::vector<std::string> lines;
       boost::algorithm::split(lines,
                               result.stdOut,
                               boost::algorithm::is_any_of("\r\n"));
       BOOST_FOREACH(const std::string& line, lines)
       {
-         boost::smatch match;
-         if (boost::regex_match(line, match, regEx))
+         std::vector<std::string> fields;
+         boost::algorithm::split(fields,
+                                 line,
+                                 boost::algorithm::is_any_of(":"));
+
+         if (fields.size() == 7)
          {
             using namespace safe_convert;
             SessionInfo si;
-            si.pid = stringTo<PidType>(match[1], 0);
+            si.pid = stringTo<PidType>(fields[0], 0);
             si.startTime = date_time::timeFromSecondsSinceEpoch(
-                                          stringTo<double>(match[2], 0));
-            si.username = match[3];
-            si.cpu = stringTo<double>(match[4], 0);
-            si.cpuPercent = stringTo<double>(match[5], 0);
-            si.memory = stringTo<double>(match[6], 0);
-            si.memoryPercent = stringTo<double>(match[7], 0);
+                                          stringTo<double>(fields[1], 0));
+            si.username = fields[2];
+            si.cpu = stringTo<double>(fields[3], 0);
+            si.cpuPercent = stringTo<double>(fields[4], 0);
+            si.memory = stringTo<double>(fields[5], 0);
+            si.memoryPercent = stringTo<double>(fields[6], 0);
             sessions.push_back(si);
          }
          else if (!line.empty())
