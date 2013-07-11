@@ -66,15 +66,18 @@ private:
    json::Object rowAsJson(const SessionInfo& row) const
    {
       using namespace safe_convert;
+      using namespace boost::posix_time;
       json::Object entryJson;
       entryJson["0"] = formatNumber(row.pid);
       entryJson["1"] = formatString(row.username);
-      entryJson["2"] = formatSeconds(row.cpu);
-      entryJson["3"] = formatPercent(row.cpuPercent);
-      entryJson["4"] = formatMB(row.memory);
-      entryJson["5"] = formatPercent(row.memoryPercent);
+      time_duration duration = microsec_clock::universal_time() - row.startTime;
+      entryJson["2"] = formatSeconds(duration.total_seconds());
+      entryJson["3"] = formatSeconds(row.cpu);
+      entryJson["4"] = formatPercent(row.cpuPercent);
+      entryJson["5"] = formatMB(row.memory);
+      entryJson["6"] = formatPercent(row.memoryPercent);
       if (isSuperuser_)
-         entryJson["6"] = actionsHTML(row.username);
+         entryJson["7"] = actionsHTML(row.username);
       return entryJson;
    }
 
@@ -84,6 +87,7 @@ private:
       std::vector<TableColumn> cols;
       cols.push_back(TableColumn("Pid"));
       cols.push_back(TableColumn("Username"));
+      cols.push_back(TableColumn("Duration", kColumnAlignRight));
       cols.push_back(TableColumn("CPU Time", kColumnAlignRight));
       cols.push_back(TableColumn("CPU %", kColumnAlignRight));
       cols.push_back(TableColumn("Mem", kColumnAlignRight));
