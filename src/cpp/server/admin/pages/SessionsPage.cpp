@@ -192,51 +192,60 @@ void sessionsDataSourceHandler(
       pConnection->writeError(error);
 }
 
-void suspendSessionHandler(
-         boost::shared_ptr<core::http::AsyncConnection> pConnection)
+
+void handleSessionAction(
+      boost::shared_ptr<core::http::AsyncConnection> pConnection,
+      const std::string& method,
+      const json::Array& params = json::Array())
 {
    // alias request and response
    const core::http::Request& request = pConnection->request();
    core::http::Response* pResponse = &pConnection->response();
 
    // ensure privs
-   /*
    if (!admin::utils::isRequestFromSuperuser(request))
    {
       pResponse->setError(http::status::Unauthorized, "Unauthorized");
       pConnection->writeResponse();
    }
-   */
+
+   // build rpc call
+   json::Object rpcJson;
+   rpcJson["method"] = method;
+   rpcJson["params"] = params;
+   std::ostringstream ostr;
+   json::write(rpcJson, ostr);
+
+   // form http request
+   http::Request sessionRequest;
+   sessionRequest.setMethod("POST");
+   sessionRequest.setUri("/rpc/" + method);
+   sessionRequest.setHeader("Accept", "application/json");
+   sessionRequest.setHeader("Connection", "close");
+   sessionRequest.setContentType("application/json");
+   sessionRequest.setBody(ostr.str());
+
+   // send it asynchronously to the session
+
 
    // dummy for now
    pResponse->setStatusCode(http::status::Ok);
    pConnection->writeResponse();
+}
+
+void suspendSessionHandler(
+         boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   json::Array paramsJson;
+   paramsJson.push_back(true);
+   handleSessionAction(pConnection, "suspend_session", paramsJson);
 }
 
 void terminateSessionHandler(
          boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   // alias request and response
-   const core::http::Request& request = pConnection->request();
-   core::http::Response* pResponse = &pConnection->response();
-
-   // ensure privs
-   /*
-   if (!admin::utils::isRequestFromSuperuser(request))
-   {
-      pResponse->setError(http::status::Unauthorized, "Unauthorized");
-      pConnection->writeResponse();
-   }
-   */
-
-   // dummy for now
-   pResponse->setStatusCode(http::status::Ok);
-   pConnection->writeResponse();
+   handleSessionAction(pConnection, "abort");
 }
-
-
-
-
 
 } // anonymous namespace
 
