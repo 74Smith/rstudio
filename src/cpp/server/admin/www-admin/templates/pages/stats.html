@@ -1,11 +1,13 @@
 
 
-<link type="text/css" rel="stylesheet" href="rickshaw/rickshaw.min.css">
+<link href="external/rickshaw-1.3/rickshaw.min.css" rel="stylesheet">
+
 <link href="css/stats.css" rel="stylesheet">
 
-<script src="rickshaw/vendor/d3.min.js"></script>
-<script src="rickshaw/vendor/d3.layout.min.js"></script>
-<script src="rickshaw/rickshaw.min.js"></script>
+<script src="external/rickshaw-1.3/vendor/d3.min.js"></script>
+<script src="external/rickshaw-1.3/vendor/d3.layout.min.js"></script>
+<script src="external/rickshaw-1.3/rickshaw.min.js"></script>
+
 <script src="js/stats.js"></script>
 
 <style>
@@ -30,23 +32,23 @@
 }
 
 #legend {
-	background-color: #f5f5f5;
-	margin-left: 20px;
-	margin-top: 10px;
-	padding: 0;
+   background-color: #f5f5f5;
+   margin-left: 20px;
+   margin-top: 10px;
+   padding: 0;
 }
 
 #legend .label {
-	color: #404040;
+   color: #404040;
 }
 
 #legend .action {
-	color: black;
-	opacity: 0.5;
+   color: black;
+   opacity: 0.5;
 }
 
 #legend ul {
-	padding: 0;
+   padding: 0;
 }
 
 #y_axis {
@@ -56,43 +58,43 @@
 }
 
 #chart-controls {
-	display: block;
+   display: block;
 }
 </style>
 
 
    <div class="span2">
-		<ul id="stats-nav" class="nav nav-list well">
-	 		<li class="nav-header">System</li>
-	  		<li><a href="JavaScript:void(0);" 
-	  			   onclick="displayGraph('cpu', {}); return false;">
-	  			   CPU Usage
- 			</a></li>
-	  		<li><a href="JavaScript:void(0);" 
-	  		       onclick="displayGraph('memory', {}); return false;">
-	  		       Memory Usage
- 		    </a></li>
-	  		<li><a href="JavaScript:void(0);">Disk Usage</a></li>
-	 		<li class="nav-header">Users</li>
-		</ul>
-	</div><!--/span-->
+      <ul id="stats-nav" class="nav nav-list well">
+         <li class="nav-header">System</li>
+         <li><a href="JavaScript:void(0);"
+               onclick="displayGraph('cpu', {}); return false;">
+               CPU Usage
+         </a></li>
+         <li><a href="JavaScript:void(0);"
+                onclick="displayGraph('memory', {}); return false;">
+                Memory Usage
+          </a></li>
+         <li><a href="JavaScript:void(0);">Disk Usage</a></li>
+         <li class="nav-header">Users</li>
+      </ul>
+   </div><!--/span-->
    <div class="span8 height:800px">
-		<div id="chart-container" class="well">
-			<div id="y_axis"></div>
-			<div id="chart"></div>
-			<div id="legend"></div>
-		</div>
-		<div id="chart-controls"> 
-			<form class="form-inline">
-				<select>
-					<option>1 day</option>
-				  	<option>1 week</option>
-				  	<option>1 month</option>
-				  	<option>1 year</option>
-				</select>
-			</form>
-		</div>
-	</div><!--/span-->
+      <div id="chart-container" class="well">
+         <div id="y_axis"></div>
+         <div id="chart"></div>
+         <div id="legend"></div>
+      </div>
+      <div id="chart-controls">
+         <form class="form-inline">
+            <select>
+               <option>1 day</option>
+               <option>1 week</option>
+               <option>1 month</option>
+               <option>1 year</option>
+            </select>
+         </form>
+      </div>
+   </div><!--/span-->
 
 
 <script>
