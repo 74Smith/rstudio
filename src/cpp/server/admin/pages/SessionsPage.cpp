@@ -75,6 +75,8 @@ private:
       using namespace safe_convert;
       using namespace boost::posix_time;
       json::Object entryJson;
+      if (row.cpuPercent > 50)
+         entryJson["DT_RowClass"] = "error";
       entryJson["0"] = formatNumber(row.pid);
       entryJson["1"] = formatString(row.username);
       time_duration duration = microsec_clock::universal_time() - row.startTime;
