@@ -326,7 +326,7 @@ protected:
 
    static std::string formatDate(boost::posix_time::ptime date)
    {
-      return core::date_time::format(date, "%a, %b %d %Y");
+      return core::date_time::format(date, "%a %b %d %I:%M %p");
    }
 
    static std::string formatDuration(boost::posix_time::time_duration duration)
