@@ -1,97 +1,56 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+   <meta charset="utf-8">
+   <title>RStudio Server - #host#</title>
+   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+   <base target="_blank"/>
 
-<meta charset="utf-8">
-<title>RStudio Server - #host#</title>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<base target="_blank"/>
+   <link href="external/bootstrap-2.3.2/css/bootstrap.min.css" rel="stylesheet">
+   <link href="external/datatables-1.9.4/css/DT_bootstrap.css" rel="stylesheet">
+   <link href="external/font-awesome-3.2.0/css/font-awesome.min.css" rel="stylesheet">
+   <link href="css/admin.css" rel="stylesheet">
 
-<link href="external/bootstrap-2.3.2/css/bootstrap.min.css" rel="stylesheet">
-<link href="external/datatables-1.9.4/css/DT_bootstrap.css" rel="stylesheet">
-<link href="external/font-awesome-3.2.0/css/font-awesome.min.css" rel="stylesheet">
-
-<link href="css/admin.css" rel="stylesheet">
-
-<style>
-   body {
-     padding-top: 60px; 
-   }
- </style>
-
-<script src="external/jquery-1.10.2/jquery-1.10.2.min.js"></script>
-<script src="external/bootstrap-2.3.2/js/bootstrap.min.js"></script>
-<script src="external/bootbox-3.3.0/bootbox.min.js"></script>
-<script src="external/datatables-1.9.4/js/jquery.dataTables.min.js"></script>
-<script src="external/datatables-1.9.4/js/DT_bootstrap.js"></script>
-<script src="external/datatables-1.9.4/js/dataTables.fnSetFilteringDelay.js"></script>
-
-<script src="js/admin.js"></script>
-
+   <script src="external/jquery-1.10.2/jquery-1.10.2.min.js"></script>
+   <script src="external/bootstrap-2.3.2/js/bootstrap.min.js"></script>
+   <script src="external/bootbox-3.3.0/bootbox.min.js"></script>
+   <script src="external/datatables-1.9.4/js/jquery.dataTables.min.js"></script>
+   <script src="external/datatables-1.9.4/js/DT_bootstrap.js"></script>
+   <script src="external/datatables-1.9.4/js/dataTables.fnSetFilteringDelay.js"></script>
+   <script src="js/admin.js"></script>
 </head>
 
 <body>
+   <!-- Top navigation bar -->
+   <div class="navbar navbar-fixed-top">
+   <div class="navbar-inner">
+   <div class="container">
+      <a class="brand pull-left" target="_self" href="home">&nbsp;RStudio Server</a>
+      <ul id="main-nav" class="nav">
+         <li><a target="_self" href="home"><i class="icon-fixed-width icon-home"></i>Home</a></li>
+         <li><a target="_self" href="sessions"><i class="icon-fixed-width icon-laptop"></i>Sessions</a></li>
+         <li><a target="_self" href="users"><i class="icon-fixed-width icon-user"></i>Users</a></li>
+         <li><a target="_self" href="stats"><i class="icon-fixed-width icon-bar-chart"></i>Stats</a></li>
+         <li><a target="_self" href="logs"><i class="icon-fixed-width icon-file-text-alt"></i>Logs</a></li>
+      </ul>
+      <span class="navbar-text pull-right">
+          #username# | <a href="../../auth-sign-out">Sign out</a>
+      </span>
+   </div>
+   </div>
+   </div>
 
-<!-- Top navigation bar -->
-<div class="navbar navbar-fixed-top">
-<div class="navbar-inner">
-<div class="container">
-   <a class="brand pull-left" target="_self" href="home">&nbsp;RStudio Server</a>
-   <ul id="main-nav" class="nav">
-      <li>
-         <a target="_self" href="home"><i class="icon-fixed-width icon-home"></i>Home</a>
-      </li>
-      <li>
-         <a target="_self" href="sessions"><i class="icon-fixed-width icon-laptop"></i>Sessions</a>
-      </li>
-      <li>
-         <a target="_self" href="users"><i class="icon-fixed-width icon-user"></i>Users</a>
-      </li>
-      <li>
-         <a target="_self" href="stats"><i class="icon-fixed-width icon-bar-chart"></i>Stats</a>
-      </li>
-      <li>
-         <a target="_self" href="logs"><i class="icon-fixed-width icon-file-text-alt"></i>Logs</a>
-      </li>
-   </ul>
+   <!-- Page contents -->
+   <div class="container-fluid">
+   <div class="row-fluid">
+   <div class="span10 offset1 tab-content">
+   #!page_contents#
+   </div>
+   </div>
+   </div>
 
-   <span class="navbar-text pull-right">
-       #username# | <a href="../../auth-sign-out">Sign out</a>
-   </span>
-</div>
-</div>
-</div>
-
-<!-- Main container boundary -->
-<div class="container-fluid">
-
-
-<div class="row-fluid">
-
-<div class="span10 offset1 tab-content">
-
-#!page_contents#
-
-
-</div>
-</div>
-</div>
-
-<script>
-
-$(document).ready(function () {
-
-   // manage active page
-    $('a[href="' + this.location.pathname.split('/').pop() + '"]')
-                                           .parent().addClass('active');
-
-   // add alert-info style to datatables processing
-   $('.dataTables_processing')
-          .prepend('<i class="icon-spinner icon-spin"></i>&nbsp;');
-
-});
-</script>
-
+   <!-- Document ready actions -->
+   <script src="js/admin-init.js"></script>
 </body>
 
- </html>
+</html>

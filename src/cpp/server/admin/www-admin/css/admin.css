@@ -1,4 +1,8 @@
 
+body {
+  padding-top: 60px; 
+}
+
 .page-header {
    margin-top: 0px;
    margin-bottom: 10px;
@@ -33,3 +37,4 @@ table.dataTable td.column-align-center {
 .dataTables_paginate {
   padding-top: 9px;
 }
+
