@@ -28,6 +28,8 @@
 #include <signal.h>
 #endif
 
+#include "server-config.h"
+
 using namespace core;
 
 namespace server {
@@ -176,7 +178,14 @@ void ProcessMonitor::onProcessExit(Process process, int exitStatus)
    ostr << "Process " << process.executablePath() << " terminated unexpectedly "
            "(status " << exitStatus << ")" <<
            std::endl;
-   LOG_WARNING_MESSAGE(ostr.str());
+
+   // don't log USR2 exits in development mode
+   bool logWarning = true;
+#ifdef RSTUDIO_DEVELOPMENT
+   logWarning = exitStatus != 12;
+#endif
+   if (logWarning)
+      LOG_WARNING_MESSAGE(ostr.str());
 
    // check for fast exits
    const int kFastExitMax = 10;
