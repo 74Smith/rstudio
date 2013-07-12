@@ -3,10 +3,11 @@
 
 import psutil
 
-for proc in filter(lambda p: p.name == 'rsession', psutil.process_iter()):
+for proc in psutil.process_iter():
     try:
-        cpu_times = proc.get_cpu_times()
-        print '{0}:{1}:{2}:{3}:{4}:{5}:{6}'.format(
+        if proc.name == 'rsession':
+            cpu_times = proc.get_cpu_times()
+            print '{0}:{1}:{2}:{3}:{4}:{5}:{6}'.format(
                                         proc.pid,
                                         proc.create_time,
                                         proc.username, 
