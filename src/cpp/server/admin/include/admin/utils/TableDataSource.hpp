@@ -170,7 +170,6 @@ public:
          "      'aoColumns': %5%,\n"
          "      'bServerSide': true,\n"
          "      'bDeferRender': true,\n"
-         "      'iDeferLoading': 0,\n"
          "      'sAjaxSource': '%2%-data-source',\n"
          "      'sDom': \"%6%\",\n"
          "      'oLanguage': {\n"
@@ -180,10 +179,6 @@ public:
          "      }\n"
          "  });\n"
          "  $('.%2%-data-table').dataTable().fnSetFilteringDelay();"
-
-         "  $('#%2%').on('onPageVisible', function(event) {\n"
-         "    $('.%2%-data-table').dataTable().fnClearTable(true);\n"
-         "  });\n"
          "} );\n"      
          "</script>\n"
       );

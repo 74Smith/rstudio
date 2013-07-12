@@ -336,12 +336,12 @@ void logDataSourceHandler(const http::Request& request,
 
 Error initialize()
 {
-   // page handler for logs admin page
-   admin::addPageHandler("logs", boost::bind(renderLogs, _1, _2));
-
    // handler for log data source
    admin::addBlockingHandler("logs-data-source",
                              boost::bind(logDataSourceHandler, _1, _2));
+
+   // page handler for logs admin page
+   admin::addPageHandler("logs", boost::bind(renderLogs, _1, _2));
 
    return Success();
 }

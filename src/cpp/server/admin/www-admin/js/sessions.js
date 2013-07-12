@@ -40,12 +40,3 @@
       fnCompleted);
  }
  
- function doSessionImpersonate(username, fnCompleted) {
-    withConfirmation("login as the user and assume control " +
-                     "of their session?", function(ok) {
-      if (ok) {
-        window.location.href = "../../auth-login-as-user?username=" +
-                               encodeURIComponent(username);
-      }
-    });
- }

@@ -1,3 +1,16 @@
+
+
+<link type="text/css" rel="stylesheet" href="rickshaw/rickshaw.css">
+<link type="text/css" rel="stylesheet" href="rickshaw/src/css/graph.css">
+<link type="text/css" rel="stylesheet" href="rickshaw/src/css/detail.css">
+<link type="text/css" rel="stylesheet" href="rickshaw/src/css/legend.css">
+<link href="css/rrd.css" rel="stylesheet">
+
+<script src="rickshaw/vendor/d3.min.js"></script>
+<script src="rickshaw/vendor/d3.layout.min.js"></script>
+<script src="rickshaw/rickshaw.js"></script>
+<script src="js/stats.js"></script>
+
 <style>
 
 #chart-container {
@@ -99,10 +112,8 @@ $(document).ready(function ()
 {
  	// make default nav item active
 	$('#stats-nav li a:first').parent().addClass('active');	
-});
 
-// when becoming visible
-$('#stats').on('onPageVisible', function(event) {
+   // display graph
    displayGraph(currentGraph, {});
 });
 

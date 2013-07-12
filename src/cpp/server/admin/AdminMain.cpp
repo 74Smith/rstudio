@@ -57,38 +57,37 @@ namespace {
 // core http server
 boost::scoped_ptr<core::http::LocalStreamAsyncServer> s_pHttpServer;
 
-// dictionary of page handlers
-std::map<std::string,admin::PageHandlerFunction> s_pageHandlers;
-
-// render page
-std::string renderPage(const core::http::Request& request,
-                       const std::string& page)
-{
-   admin::PageHandlerFunction handler = s_pageHandlers[page];
-   if (handler)
-   {
-       std::ostringstream ostr;
-       Error error = handler(request, ostr);
-       if (error)
-       {
-          LOG_ERROR(error);
-          return std::string();
-       }
-       else
-       {
-          return ostr.str();
-       }
-   }
-   else
-   {
-      return std::string();
-   }
-}
-
 bool pollProcessSupervisor()
 {
    admin::utils::processSupervisor().poll();
    return true;
+}
+
+
+void pageRequestHandler(const admin::PageHandlerFunction& handler,
+                        const http::Request& request,
+                        http::Response* pResponse)
+{
+
+   // first render the page contents
+   std::ostringstream ostr;
+   Error error = handler(request, ostr);
+   if (error)
+   {
+      pResponse->setError(error);
+      return;
+   }
+
+   // process the main page template and return it
+   std::map<std::string,std::string> vars;
+   vars["username"] = request.headerValue(kAdminUsernameHeader);
+   vars["host"] = request.host();
+   vars["page_contents"] = ostr.str();
+   std::ostringstream pageStream;
+   admin::utils::renderTemplate("index.html", vars, pageStream);
+   pResponse->setCacheWithRevalidationHeaders();
+   pResponse->setCacheableBody(pageStream.str(), request);
+
 }
 
 void defaultRequestHandler(const http::Request& request,
@@ -96,26 +95,14 @@ void defaultRequestHandler(const http::Request& request,
 {
    // common redirects for usability
    std::string uri = request.uri();
-   if (uri == kAdmin || uri == kAdminUri || uri == kDashboard)
+   if (uri == kAdmin ||
+       uri == kAdminUri ||
+       uri == kDashboard ||
+       uri == kDashboardUri)
    {
-      pResponse->setMovedTemporarily(request, kDashboardUri);
+      pResponse->setMovedTemporarily(request, kDashboardUri "home");
    }
-   else if (request.uri() == kDashboardUri)
-   {
-      // process the main page template and return it
-      std::map<std::string,std::string> vars;
-      vars["username"] = request.headerValue(kAdminUsernameHeader);
-      vars["host"] = request.host();
-      vars["home_page"] = renderPage(request, "home");
-      vars["sessions_page"] = renderPage(request, "sessions");
-      vars["users_page"] = renderPage(request, "users");
-      vars["logs_page"] = renderPage(request, "logs");
-      vars["stats_page"] = renderPage(request, "stats");
-      std::ostringstream pageStream;
-      admin::utils::renderTemplate("index.html", vars, pageStream);
-      pResponse->setCacheWithRevalidationHeaders();
-      pResponse->setCacheableBody(pageStream.str(), request);
-   }
+   // plain old cacheable file
    else
    {
       std::string file = http::util::pathAfterPrefix(request, kDashboardUri);
@@ -150,7 +137,7 @@ void addBlockingHandler(const std::string& prefix,
 void addPageHandler(const std::string& page,
                     const PageHandlerFunction& handler)
 {
-   s_pageHandlers[page] = handler;
+   addBlockingHandler(page, boost::bind(pageRequestHandler, handler,  _1, _2));
 }
 
 void schedulePeriodicWork(const boost::posix_time::time_duration& period,
