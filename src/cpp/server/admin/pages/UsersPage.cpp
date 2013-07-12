@@ -186,9 +186,7 @@ private:
    {
       std::vector<Column> cols;
       cols.push_back(Column("Username", "", compareUsername, false));
-      cols.push_back(Column("Last Session",
-                            kColumnAlignCenter,
-                            compareLastSession));
+      cols.push_back(Column("Last Session", "", compareLastSession));
       cols.push_back(Column("30-Day Use", kColumnAlignCenter, compareUsage));
       if (canLoginAsUser)
          cols.push_back(Column("", kColumnAlignCenter));
