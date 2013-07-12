@@ -323,7 +323,30 @@ protected:
 
    static std::string formatDate(boost::posix_time::ptime date)
    {
-      return core::date_time::format(date, "%d-%b-%Y %I:%M %p");
+      return core::date_time::format(date, "%a, %b %d %Y");
+   }
+
+   static std::string formatDuration(boost::posix_time::time_duration duration)
+   {
+      std::ostringstream ostr;
+      if (duration.hours() > 0)
+      {
+         // round up
+         int hours = duration.hours();
+         if (duration.minutes() >= 30)
+              hours++;
+         ostr << hours << " hr";
+         if (hours > 1)
+            ostr << "s";
+      }
+      else
+      {
+         ostr << std::max(duration.minutes(), 1) << " min";
+         if (duration.minutes() > 1)
+            ostr << "s";
+      }
+
+      return ostr.str();
    }
 
 private:

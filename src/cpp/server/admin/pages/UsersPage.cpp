@@ -46,15 +46,20 @@ struct UserInfo
 
    std::string username;
    boost::posix_time::ptime lastSession;
+   boost::posix_time::time_duration usage;
 };
 
 struct UserQueryContext
 {
    UserQueryContext()
-      : lastSession(boost::date_time::not_a_date_time)
+      : lastSession(boost::date_time::not_a_date_time),
+        unpairedSessionExitTime(boost::date_time::not_a_date_time)
    {
    }
    boost::posix_time::ptime lastSession;
+   boost::posix_time::time_duration usage;
+   boost::posix_time::ptime unpairedSessionExitTime;
+   PidType unpairedSessionPid;
 };
 
 
@@ -65,19 +70,64 @@ UserInfo userInfoFromContext(const UserQueryContexts::value_type& context)
    UserInfo userInfo;
    userInfo.username = context.first;
    userInfo.lastSession = context.second.lastSession;
+   userInfo.usage = context.second.usage;
    return userInfo;
 }
 
 bool usersQuery(const monitor::Event& event, UserQueryContexts* pUserContexts)
 {
+   using namespace boost::posix_time;
+
    // get context (inserting if necessary)
    UserQueryContext& context = (*pUserContexts)[event.username()];
 
-   // last session
-   if (context.lastSession.is_not_a_date_time() &&
-       (event.id() == kSessionStartEvent))
+   // collect data based on session start
+   if (event.id() == kSessionStartEvent)
    {
-      context.lastSession = event.timestamp();
+      // check if this is the most recent session for the user
+      if (context.lastSession.is_not_a_date_time())
+         context.lastSession = event.timestamp();
+
+      // was this the start of a session we previously noted the exit of?
+      // if so then add the session's duration
+      if (!context.unpairedSessionExitTime.is_not_a_date_time() &&
+          (context.unpairedSessionPid == event.pid()))
+      {
+         // add to total
+         time_duration sessionTime =
+               context.unpairedSessionExitTime - event.timestamp();
+         context.usage += sessionTime;
+
+         // reset waiting for next session exit
+         context.unpairedSessionExitTime = boost::date_time::not_a_date_time;
+         context.unpairedSessionPid = -1;
+      }
+      // session start with no exit, the session must still be running
+      else if (context.unpairedSessionExitTime.is_not_a_date_time())
+      {
+         time_duration sessionTime =
+               microsec_clock::universal_time() - event.timestamp();
+         context.usage += sessionTime;
+      }
+   }
+
+   // detect only exits that occur in the last 30 days
+   time_duration window = minutes(30 * 60 * 24);
+   if ( event.timestamp() > (microsec_clock::universal_time() - window) )
+   {
+      // record exits for later pairing with starts
+      if (event.id() == kSessionExitEvent)
+      {
+         context.unpairedSessionExitTime = event.timestamp();
+         context.unpairedSessionPid = event.pid();
+      }
+      // offset idle time for suspends
+      else if  (event.id() == kSessionSuspendEvent &&
+                context.unpairedSessionPid == event.pid())
+      {
+         long suspendOffset = safe_convert::stringTo<long>(event.data(), 0);
+         context.unpairedSessionExitTime -= minutes(suspendOffset);
+      }
    }
 
    return true;
@@ -126,8 +176,9 @@ private:
       json::Object entryJson;
       entryJson["0"] = formatString(row.username);
       entryJson["1"] = formatDate(row.lastSession);
+      entryJson["2"] = formatDuration(row.usage);
       if (canLoginAsUser_)
-         entryJson["2"] = actionsHTML(row.username);
+         entryJson["3"] = actionsHTML(row.username);
       return entryJson;
    }
 
@@ -135,7 +186,10 @@ private:
    {
       std::vector<Column> cols;
       cols.push_back(Column("Username", "", compareUsername, false));
-      cols.push_back(Column("Last Session (UTC)", "", compareLastSession));
+      cols.push_back(Column("Last Session",
+                            kColumnAlignCenter,
+                            compareLastSession));
+      cols.push_back(Column("30-Day Use", kColumnAlignCenter, compareUsage));
       if (canLoginAsUser)
          cols.push_back(Column("", kColumnAlignCenter));
       return cols;
@@ -149,6 +203,11 @@ private:
    static bool compareLastSession(const UserInfo& a, const UserInfo& b)
    {
       return a.lastSession < b.lastSession;
+   }
+
+   static bool compareUsage(const UserInfo& a, const UserInfo& b)
+   {
+      return a.usage < b.usage;
    }
 
    std::string actionsHTML(const std::string& username) const
