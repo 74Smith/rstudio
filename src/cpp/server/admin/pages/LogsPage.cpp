@@ -282,7 +282,6 @@ public:
       : utils::TableDataSource<std::string>(
            "logs",
            "Log Messages (most recent entries first)",
-           "(No log messages)",
            100,
            columns())
    {

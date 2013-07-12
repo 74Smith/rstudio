@@ -54,7 +54,6 @@ public:
       : utils::TableDataSource<SessionInfo>(
            "sessions",
            "Active Sessions",
-           "(No sessions)",
            50,
            columns(isSuperuser),
            SortSpec(1, false)),
