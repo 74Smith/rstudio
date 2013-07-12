@@ -158,6 +158,8 @@ public:
            "users",
            "Server Users",
            50,
+           true, // show border
+           true, // condensed
            columns(canLoginAsUser),
            SortSpec(0, false)),
         canLoginAsUser_(canLoginAsUser)

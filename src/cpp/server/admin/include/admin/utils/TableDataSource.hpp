@@ -82,6 +82,8 @@ protected:
    TableDataSource(const std::string& name,
                    const std::string& caption,
                    int displayLength,
+                   bool showBorder,
+                   bool condensed,
                    const std::vector<Column>& columns,
                    const SortSpec& defaultSort = SortSpec(),
                    const std::string& sDom =
@@ -90,6 +92,8 @@ protected:
       : name_(name),
         caption_(caption),
         displayLength_(displayLength),
+        showBorder_(showBorder),
+        condensed_(condensed),
         columns_(columns),
         defaultSort_(defaultSort),
         sDom_(sDom)
@@ -139,7 +143,7 @@ public:
          "     <i class='icon-refresh admin-button-icon'></i>\n"
          "</a>\n"
          "</div>\n"
-         "<table class='%2%-data-table table table-striped'>\n"
+         "<table class='%2%-data-table table table-striped %7% %8%'>\n"
          "<thead>\n"
          "    %3%\n"
          "</thead>\n"
@@ -172,7 +176,7 @@ public:
          "      'oLanguage': {\n"
          "         'sLengthMenu': '_MENU_ per page',\n"
          "         'sProcessing': 'Loading data...',\n"
-         "         'sZeroRecords': ' '\n"
+         "         'sZeroRecords': '(None)'\n"
          "      }\n"
          "  });\n"
          "  $('.%2%-data-table').dataTable().fnSetFilteringDelay();"
@@ -189,7 +193,9 @@ public:
                             % ostrColumns.str()
                             % displayLength_
                             % ostrColsJson.str()
-                            % sDom_);
+                            % sDom_
+                            % (showBorder_ ? "table-bordered" : "")
+                            % (condensed_ ? "table-condensed" : ""));
    }
 
 
@@ -354,6 +360,8 @@ private:
    std::string name_;
    std::string caption_;
    int displayLength_;
+   bool showBorder_;
+   bool condensed_;
    std::vector<Column> columns_;
    SortSpec defaultSort_;
    std::string sDom_;

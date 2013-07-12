@@ -283,6 +283,8 @@ public:
            "logs",
            "Log Messages (most recent entries first)",
            100,
+           false, // no border
+           false, // not condensed
            columns())
    {
    }

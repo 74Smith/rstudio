@@ -5,12 +5,15 @@
    border: none;
 }
 
+table.dataTable th {
+  color: black;
+}
 
-th.column-align-center {
+table.dataTable th.column-align-center {
   text-align: center;
 }
 
-td.column-align-center {
+table.dataTable td.column-align-center {
   text-align: center;
 }
 
@@ -20,4 +23,13 @@ td.column-align-center {
 
 .modal-backdrop, .modal-backdrop.fade.in {
     opacity: 0.5;
+}
+
+.users-data-table,
+.sessions-data-table {
+  margin-top: 12px;
+}
+
+.dataTables_paginate {
+  padding-top: 9px;
 }

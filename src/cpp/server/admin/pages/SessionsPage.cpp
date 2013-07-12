@@ -55,6 +55,8 @@ public:
            "sessions",
            "Active Sessions",
            50,
+           true, // show border
+           true, // condensed
            columns(isSuperuser),
            SortSpec(1, false)),
         isSuperuser_(isSuperuser),
@@ -91,7 +93,7 @@ private:
       std::vector<Column> cols;
       cols.push_back(Column("Pid", "", comparePid, false));
       cols.push_back(Column("Username", "", compareUsername, false));
-      cols.push_back(Column("Duration", kColumnAlignCenter, compareDuration));
+      cols.push_back(Column("Duration", "", compareDuration));
       cols.push_back(Column("CPU Time", kColumnAlignCenter, compareCpuTime));
       cols.push_back(Column("CPU %", kColumnAlignCenter, compareCpuPercent));
       cols.push_back(Column("Mem", kColumnAlignCenter, compareMem));
