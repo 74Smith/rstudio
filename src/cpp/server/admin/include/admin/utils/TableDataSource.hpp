@@ -24,7 +24,7 @@
 #include <boost/format.hpp>
 #include <boost/bind.hpp>
 #include <boost/function.hpp>
-#include <boost/utility.hpp>
+#include <boost/date_time/c_local_time_adjustor.hpp>
 
 #include <core/Algorithm.hpp>
 #include <core/DateTime.hpp>
@@ -326,7 +326,10 @@ protected:
 
    static std::string formatDate(boost::posix_time::ptime date)
    {
-      return core::date_time::format(date, "%a %b %d %I:%M %p");
+      using namespace boost::posix_time;
+      typedef boost::date_time::c_local_adjustor<ptime> local_adj;
+      return core::date_time::format(local_adj::utc_to_local(date),
+                                     "%a %b %d %I:%M %p");
    }
 
    static std::string formatDuration(boost::posix_time::time_duration duration)
