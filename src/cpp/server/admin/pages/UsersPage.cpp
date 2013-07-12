@@ -66,7 +66,9 @@ typedef std::map<std::string,UserQueryContext> UserQueryContexts;
 
 UserInfo userInfoFromContext(const UserQueryContexts::value_type& context)
 {
-   return context.second.userInfo;
+   UserInfo userInfo = context.second.userInfo;
+   userInfo.username = context.first;
+   return userInfo;
 }
 
 bool usersQuery(const monitor::Event& event, UserQueryContexts* pUserContexts)
