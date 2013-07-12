@@ -40,11 +40,13 @@ namespace {
 struct UserInfo
 {
    UserInfo()
-      : lastSession(boost::date_time::not_a_date_time)
+      : oldestSession(boost::date_time::not_a_date_time),
+        lastSession(boost::date_time::not_a_date_time)
    {
    }
 
    std::string username;
+   boost::posix_time::ptime oldestSession;
    boost::posix_time::ptime lastSession;
    boost::posix_time::time_duration usage;
 };
@@ -52,26 +54,19 @@ struct UserInfo
 struct UserQueryContext
 {
    UserQueryContext()
-      : lastSession(boost::date_time::not_a_date_time),
-        unpairedSessionExitTime(boost::date_time::not_a_date_time)
+      : unpairedSessionExitTime(boost::date_time::not_a_date_time)
    {
    }
-   boost::posix_time::ptime lastSession;
-   boost::posix_time::time_duration usage;
+   UserInfo userInfo;
    boost::posix_time::ptime unpairedSessionExitTime;
    PidType unpairedSessionPid;
 };
-
 
 typedef std::map<std::string,UserQueryContext> UserQueryContexts;
 
 UserInfo userInfoFromContext(const UserQueryContexts::value_type& context)
 {
-   UserInfo userInfo;
-   userInfo.username = context.first;
-   userInfo.lastSession = context.second.lastSession;
-   userInfo.usage = context.second.usage;
-   return userInfo;
+   return context.second.userInfo;
 }
 
 bool usersQuery(const monitor::Event& event, UserQueryContexts* pUserContexts)
@@ -85,8 +80,11 @@ bool usersQuery(const monitor::Event& event, UserQueryContexts* pUserContexts)
    if (event.id() == kSessionStartEvent)
    {
       // check if this is the most recent session for the user
-      if (context.lastSession.is_not_a_date_time())
-         context.lastSession = event.timestamp();
+      if (context.userInfo.lastSession.is_not_a_date_time())
+         context.userInfo.lastSession = event.timestamp();
+
+      // always update the oldest session
+      context.userInfo.oldestSession = event.timestamp();
 
       // was this the start of a session we previously noted the exit of?
       // if so then add the session's duration
@@ -96,7 +94,7 @@ bool usersQuery(const monitor::Event& event, UserQueryContexts* pUserContexts)
          // add to total
          time_duration sessionTime =
                context.unpairedSessionExitTime - event.timestamp();
-         context.usage += sessionTime;
+         context.userInfo.usage += sessionTime;
 
          // reset waiting for next session exit
          context.unpairedSessionExitTime = boost::date_time::not_a_date_time;
@@ -107,7 +105,7 @@ bool usersQuery(const monitor::Event& event, UserQueryContexts* pUserContexts)
       {
          time_duration sessionTime =
                microsec_clock::universal_time() - event.timestamp();
-         context.usage += sessionTime;
+         context.userInfo.usage += sessionTime;
       }
    }
 
