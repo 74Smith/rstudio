@@ -18,6 +18,7 @@
 #include <stdio.h>
 
 #include <boost/foreach.hpp>
+#include <boost/algorithm/string/predicate.hpp>
 
 #include <core/Error.hpp>
 #include <core/Log.hpp>
@@ -102,13 +103,23 @@ void defaultRequestHandler(const http::Request& request,
    {
       pResponse->setMovedTemporarily(request, kDashboardUri "home");
    }
-   // plain old cacheable file
+   // cacheable file
    else
    {
       std::string file = http::util::pathAfterPrefix(request, kDashboardUri);
-      FilePath wwwPath = admin::options().wwwPath();
-      pResponse->setCacheWithRevalidationHeaders();
-      pResponse->setCacheableFile(wwwPath.childPath(file), request);
+      FilePath filePath = admin::options().wwwPath().childPath(file);
+
+      // cache external dependencies forever
+      if (boost::algorithm::starts_with(file, "external/"))
+      {
+         pResponse->setCacheForeverHeaders();
+         pResponse->setFile(filePath, request);
+      }
+      else
+      {
+         pResponse->setCacheWithRevalidationHeaders();
+         pResponse->setCacheableFile(filePath, request);
+      }
    }
 }
 
