@@ -41,6 +41,7 @@
 #include "AdminConstants.hpp"
 
 #include "pages/HomePage.hpp"
+#include "pages/UserPage.hpp"
 #include "pages/UsersPage.hpp"
 #include "pages/StatsPage.hpp"
 #include "pages/LogsPage.hpp"
@@ -211,6 +212,7 @@ int main(int argc, char * const argv[])
       pageBlock.addFunctions()
          (admin::pages::home::initialize)
          (admin::pages::logs::initialize)
+         (admin::pages::user::initialize)
          (admin::pages::users::initialize)
          (admin::pages::stats::initialize)
          (admin::pages::sessions::initialize)

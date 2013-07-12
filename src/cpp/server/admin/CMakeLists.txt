@@ -26,6 +26,7 @@ set(ADMIN_SOURCE_FILES
    AdminUtils.cpp
    pages/HomePage.cpp
    pages/UsersPage.cpp
+   pages/UserPage.cpp
    pages/LogsPage.cpp
    pages/SessionsPage.cpp
    pages/StatsPage.cpp

@@ -177,7 +177,7 @@ private:
    json::Object rowAsJson(const UserInfo& row) const
    {
       json::Object entryJson;
-      entryJson["0"] = formatString(row.username);
+      entryJson["0"] = formatUserLink(row.username);
       entryJson["1"] = formatDate(row.lastSession);
       entryJson["2"] = formatDuration(row.usage);
       if (canLoginAsUser_)

@@ -78,7 +78,7 @@ private:
       if (row.cpuPercent > 50)
          entryJson["DT_RowClass"] = "error";
       entryJson["0"] = formatNumber(row.pid);
-      entryJson["1"] = formatString(row.username);
+      entryJson["1"] = formatUserLink(row.username);
       time_duration duration = microsec_clock::universal_time() - row.startTime;
       entryJson["2"] = formatSeconds(duration.total_seconds());
       entryJson["3"] = formatSeconds(row.cpu);
