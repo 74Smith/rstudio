@@ -44,15 +44,11 @@ public:
 private:
    void rotateEventDB();
    void ensureLoaded();
-   std::string eventToRecord(const Event& event);
-   Event eventFromRecord(const std::string& record);
 
 private:
    core::FilePath eventDBFile_;
    core::FilePath rotatedEventDBFile_;
-   std::vector<std::string> lines_;
    std::vector<Event> events_;
-   boost::regex recordRegex_;
 };
 
 } // namespace monitor

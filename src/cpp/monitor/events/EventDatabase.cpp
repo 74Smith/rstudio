@@ -29,9 +29,8 @@ using namespace core;
 namespace monitor {
 
 EventDatabase::EventDatabase(const FilePath& eventsDir)
-   : eventDBFile_(eventsDir.childPath("events_v1")),
-     rotatedEventDBFile_(eventsDir.childPath("events_v1_rotated")),
-     recordRegex_("^(\\d+):(\\d+):([^:]+):(\\d+):(\\d+):(.*)?$")
+   : eventDBFile_(eventsDir.childPath("events_v2")),
+     rotatedEventDBFile_(eventsDir.childPath("events_v2_rotated"))
 {
 }
 
@@ -39,7 +38,7 @@ void EventDatabase::insert(const Event& event)
 {
    rotateEventDB();
 
-   Error error = appendToFile(eventDBFile_, eventToRecord(event));
+   Error error = appendStructToFile(eventDBFile_, event);
    if (error)
       LOG_ERROR(error);
 }
@@ -50,12 +49,8 @@ void EventDatabase::query(EventQuery query)
    ensureLoaded();
 
    // reverse scan
-   for (int i=(lines_.size()-1); i >=0 ; i--)
+   for (int i=(events_.size()-1); i >=0 ; i--)
    {
-      // ensure event
-      if (events_[i].empty())
-         events_[i] = eventFromRecord(lines_[i]);
-
       // execute query and terminate if it returns false
       if (!query(events_[i]))
          break;
@@ -64,15 +59,14 @@ void EventDatabase::query(EventQuery query)
 
 void EventDatabase::reload()
 {
-   lines_.clear();
    events_.clear();
    ensureLoaded();
 }
 
 void EventDatabase::rotateEventDB()
 {
-   // rotate/remove every 1 megabyte
-   const size_t kLogMax = 1024*1024;
+   // rotate/remove every 10 megabytes
+   const size_t kLogMax = 10*1024*1024;
 
    if (eventDBFile_.exists() && eventDBFile_.size() > kLogMax)
    {
@@ -90,12 +84,13 @@ void EventDatabase::rotateEventDB()
 
 void EventDatabase::ensureLoaded()
 {
-   if (lines_.empty())
+   if (events_.empty())
    {
       // read main event db file
       if (eventDBFile_.exists())
       {
-         Error error = readStringVectorFromFile(eventDBFile_,  &lines_);
+         Error error = readStructVectorFromFile<Event>(eventDBFile_,
+                                                       &events_);
          if (error)
             LOG_ERROR(error);
       }
@@ -103,57 +98,13 @@ void EventDatabase::ensureLoaded()
       // read and prepend rotated file if it exists
       if (rotatedEventDBFile_.exists())
       {
-         std::vector<std::string> lines;
-         Error error = readStringVectorFromFile(rotatedEventDBFile_, &lines);
+         std::vector<Event> events;
+         Error error = readStructVectorFromFile<Event>(rotatedEventDBFile_,
+                                                       &events);
          if (error)
             LOG_ERROR(error);
-         lines_.insert(lines_.begin(), lines.begin(), lines.end());
+         events_.insert(events_.begin(), events.begin(), events.end());
       }
-
-      // resize the events to match the lines
-      events_.clear();
-      events_.resize(lines_.size());
-   }
-}
-
-std::string EventDatabase::eventToRecord(const Event& event)
-{
-   // fixed format for seconds
-   std::ostringstream secsOstr;
-   int ts = date_time::secondsSinceEpoch(event.timestamp());
-   secsOstr << std::fixed << ts;
-
-   boost::format fmt("%1%:%2%:%3%:%4%:%5%:%6%\n");
-   return boost::str(fmt %
-                     event.scope() %
-                     event.id() %
-                     event.username() %
-                     event.pid() %
-                     secsOstr.str() %
-                     event.data());
-}
-
-Event EventDatabase::eventFromRecord(const std::string& record)
-{
-   boost::smatch match;
-   if (boost::regex_match(record, match, recordRegex_))
-   {
-      using namespace safe_convert;
-      int scope = stringTo<int>(match[1], 0);
-      int id = stringTo<int>(match[2], 0);
-      PidType pid = stringTo<PidType>(match[4], 0);
-      double ts = stringTo<double>(match[5], 0);
-
-      return Event((EventScope)scope,
-                   id,
-                   match[6],
-                   match[3],
-                   pid,
-                   date_time::timeFromSecondsSinceEpoch(ts));
-   }
-   else
-   {
-      return Event();
    }
 }
 
