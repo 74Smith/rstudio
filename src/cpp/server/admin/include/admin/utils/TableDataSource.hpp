@@ -240,7 +240,7 @@ public:
 
       // sort if necessary
       std::vector<T> sortedData;
-      if (hasSortSpec && (iSortCol >= 0) && (iSortCol < columns_.size()) &&
+      if (hasSortSpec && (iSortCol < columns_.size()) &&
           !columns_[iSortCol].comparator.empty())
       {
          // make a copy
