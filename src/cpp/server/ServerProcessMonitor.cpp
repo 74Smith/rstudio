@@ -30,6 +30,13 @@
 
 #include "server-config.h"
 
+// exit status which we shouldn't log in development mode
+#ifdef __APPLE__
+   #define kNoLogExitStatus 31
+#else
+   #define kNoLogExitStatus 12
+#endif
+
 using namespace core;
 
 namespace server {
@@ -182,7 +189,7 @@ void ProcessMonitor::onProcessExit(Process process, int exitStatus)
    // don't log USR2 exits in development mode
    bool logWarning = true;
 #ifdef RSTUDIO_DEVELOPMENT
-   logWarning = exitStatus != 12;
+   logWarning = exitStatus != kNoLogExitStatus;
 #endif
    if (logWarning)
       LOG_WARNING_MESSAGE(ostr.str());
