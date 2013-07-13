@@ -75,19 +75,12 @@ bool usersQuery(const monitor::Event& event, UserQueryContexts* pUserContexts)
 {
    using namespace boost::posix_time;
 
-   // window of events we care about
-   time_duration sevenDays = minutes(7 * 60 * 24);
-
    // get context (inserting if necessary)
    UserQueryContext& context = (*pUserContexts)[event.username()];
 
    // collect data based on session start
    if (event.id() == kSessionStartEvent)
    {
-      // if this is more than 7 days old then abort the query
-     if (event.timestamp() < (microsec_clock::universal_time() - sevenDays))
-        return false;
-
       // check if this is the most recent session for the user
       if (context.userInfo.lastSession.is_not_a_date_time())
          context.userInfo.lastSession = event.timestamp();
@@ -117,20 +110,25 @@ bool usersQuery(const monitor::Event& event, UserQueryContexts* pUserContexts)
          context.userInfo.usage += sessionTime;
       }
    }
-   // record exits for later pairing with starts
-   else if (event.id() == kSessionExitEvent)
-   {
-      context.unpairedSessionExitTime = event.timestamp();
-      context.unpairedSessionPid = event.pid();
-   }
-   // offset idle time for suspends
-   else if  (event.id() == kSessionSuspendEvent &&
-             context.unpairedSessionPid == event.pid())
-   {
-      long suspendOffset = safe_convert::stringTo<long>(event.data(), 0);
-      context.unpairedSessionExitTime -= minutes(suspendOffset);
-   }
 
+   // detect only exits that occur in the last 30 days
+   time_duration window = minutes(30 * 60 * 24);
+   if ( event.timestamp() > (microsec_clock::universal_time() - window) )
+   {
+      // record exits for later pairing with starts
+      if (event.id() == kSessionExitEvent)
+      {
+         context.unpairedSessionExitTime = event.timestamp();
+         context.unpairedSessionPid = event.pid();
+      }
+      // offset idle time for suspends
+      else if  (event.id() == kSessionSuspendEvent &&
+                context.unpairedSessionPid == event.pid())
+      {
+         long suspendOffset = safe_convert::stringTo<long>(event.data(), 0);
+         context.unpairedSessionExitTime -= minutes(suspendOffset);
+      }
+   }
 
    return true;
 }
@@ -190,7 +188,7 @@ private:
       std::vector<Column> cols;
       cols.push_back(Column("Username", "", compareUsername, false));
       cols.push_back(Column("Last Session", "", compareLastSession));
-      cols.push_back(Column("Usage (7-Day)", kColumnAlignCenter, compareUsage));
+      cols.push_back(Column("30-Day Use", kColumnAlignCenter, compareUsage));
       if (canLoginAsUser)
          cols.push_back(Column("", kColumnAlignCenter));
       return cols;
