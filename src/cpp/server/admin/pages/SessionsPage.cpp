@@ -85,6 +85,11 @@ private:
       entryJson["6"] = formatPercent(row.memoryPercent);
       if (isSuperuser_)
          entryJson["7"] = actionsHTML(row.username);
+
+      // row highlight for high cpu usage
+      if (row.cpuPercent > 50)
+         entryJson["DT_RowClass"] = "warning";
+
       return entryJson;
    }
 
