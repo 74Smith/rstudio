@@ -102,13 +102,6 @@ bool usersQuery(const monitor::Event& event, UserQueryContexts* pUserContexts)
          context.unpairedSessionExitTime = boost::date_time::not_a_date_time;
          context.unpairedSessionPid = -1;
       }
-      // session start with no exit, the session must still be running
-      else if (context.unpairedSessionExitTime.is_not_a_date_time())
-      {
-         time_duration sessionTime =
-               microsec_clock::universal_time() - event.timestamp();
-         context.userInfo.usage += sessionTime;
-      }
    }
 
    // detect only exits that occur in the last 30 days
