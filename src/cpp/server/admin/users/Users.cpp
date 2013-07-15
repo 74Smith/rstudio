@@ -193,7 +193,7 @@ Error getMetricAverage(const monitor::rrd::RRDDumpOptions& options,
    double total = 0;
    BOOST_FOREACH(const RRDData& v, data[0].data)
    {
-      if (!isnan(v.second))
+      if (!boost::math::isnan(v.second))
       {
          // increment values
          (*pObservations)++;
