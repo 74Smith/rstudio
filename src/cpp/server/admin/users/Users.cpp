@@ -181,7 +181,12 @@ Error getMetricAverage(const monitor::rrd::RRDDumpOptions& options,
       return error;
 
    // should be just one series returned
-   if (data.size() != 1)
+   if (data.size() == 0)
+   {
+      *pObservations = 0;
+      *pAvg = 0;
+   }
+   else if (data.size() != 1)
    {
       return systemError(boost::system::errc::protocol_error,
                          "Unexpected additional data series in RRD file",
