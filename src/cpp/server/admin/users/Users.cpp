@@ -200,7 +200,10 @@ Error getMetricAverage(const monitor::rrd::RRDDumpOptions& options,
          total += v.second;
       }
    }
-   *pAvg = total / *pObservations;
+   if (*pObservations > 0)
+      *pAvg = total / *pObservations;
+   else
+      *pAvg = 0;
 
    return Success();
 }
