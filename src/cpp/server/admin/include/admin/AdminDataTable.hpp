@@ -35,7 +35,7 @@
 
 #include <core/json/Json.hpp>
 
-#define kColumnAlignCenter "column-align-center"
+#define kColAlignCenter "column-align-center"
 
 namespace admin {
 

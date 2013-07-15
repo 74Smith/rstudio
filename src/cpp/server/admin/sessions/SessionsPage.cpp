@@ -97,12 +97,12 @@ private:
       cols.push_back(Column("Pid", "", comparePid, false));
       cols.push_back(Column("Username", "", compareUsername, false));
       cols.push_back(Column("Duration", "", compareDuration));
-      cols.push_back(Column("CPU Time", kColumnAlignCenter, compareCpuTime));
-      cols.push_back(Column("CPU %", kColumnAlignCenter, compareCpuPercent));
-      cols.push_back(Column("Mem", kColumnAlignCenter, compareMem));
-      cols.push_back(Column("Mem %", kColumnAlignCenter, compareMemPercent));
+      cols.push_back(Column("CPU Time", kColAlignCenter, compareCpuTime));
+      cols.push_back(Column("CPU %", kColAlignCenter, compareCpuPercent));
+      cols.push_back(Column("Mem", kColAlignCenter, compareMem));
+      cols.push_back(Column("Mem %", kColAlignCenter, compareMemPercent));
       if (isSuperuser)
-         cols.push_back(Column("Actions", kColumnAlignCenter));
+         cols.push_back(Column("Actions", kColAlignCenter));
       return cols;
    }
 

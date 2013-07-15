@@ -32,7 +32,9 @@ struct UserInfo
 {
    UserInfo()
       : oldestSession(boost::date_time::not_a_date_time),
-        lastSession(boost::date_time::not_a_date_time)
+        lastSession(boost::date_time::not_a_date_time),
+        averageMemoryBytes(0),
+        averageCpuPercent(0)
    {
    }
 
@@ -40,10 +42,19 @@ struct UserInfo
    boost::posix_time::ptime oldestSession;
    boost::posix_time::ptime lastSession;
    boost::posix_time::time_duration usage;
+   double averageMemoryBytes;
+   double averageCpuPercent;
 };
 
+void getServerUsers(int metricsDays, std::vector<UserInfo>* pUsers);
 
-void getServerUsers(std::vector<UserInfo>* pUsers);
+core::Error getUserAverageMemory(const std::string& username,
+                                 int days,
+                                 double* pAvgMemory);
+
+core::Error getUserAverageCpuPercent(const std::string& username,
+                                     int days,
+                                     double* pAvgCpuPercent);
 
 } // namesapce users
 } // namespace admin

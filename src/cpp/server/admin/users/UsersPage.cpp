@@ -37,6 +37,8 @@ namespace users {
 
 namespace {
 
+const int kMetricsDays = 30;
+
 class UsersDataTable : public DataTable<UserInfo>
 {
 public:
@@ -65,8 +67,10 @@ private:
       entryJson["0"] = formatUserLink(row.username);
       entryJson["1"] = formatDate(row.lastSession);
       entryJson["2"] = formatDuration(row.usage);
+      entryJson["3"] = formatMB(row.averageMemoryBytes);
+      entryJson["4"] = formatPercent(row.averageCpuPercent);
       if (canLoginAsUser_)
-         entryJson["3"] = actionsHTML(row.username);
+         entryJson["5"] = actionsHTML(row.username);
       return entryJson;
    }
 
@@ -75,9 +79,13 @@ private:
       std::vector<Column> cols;
       cols.push_back(Column("Username", "", compareUsername, false));
       cols.push_back(Column("Last Session", "", compareLastSession));
-      cols.push_back(Column("30-Day Use", kColumnAlignCenter, compareUsage));
+      cols.push_back(Column(usageCaption(), kColAlignCenter, compareUsage));
+      cols.push_back(Column("Avg Memory", kColAlignCenter, compareAvgMemory));
+      cols.push_back(Column("Avg CPU %",
+                            kColAlignCenter,
+                            compareAvgCpuPercent));
       if (canLoginAsUser)
-         cols.push_back(Column("", kColumnAlignCenter));
+         cols.push_back(Column("", kColAlignCenter));
       return cols;
    }
 
@@ -96,7 +104,17 @@ private:
       return a.usage < b.usage;
    }
 
-   std::string actionsHTML(const std::string& username) const
+   static bool compareAvgMemory(const UserInfo& a, const UserInfo& b)
+   {
+      return a.averageMemoryBytes < b.averageMemoryBytes;
+   }
+
+   static bool compareAvgCpuPercent(const UserInfo& a, const UserInfo& b)
+   {
+      return a.averageCpuPercent < b.averageCpuPercent;
+   }
+
+   static std::string actionsHTML(const std::string& username)
    {
       boost::format fmt(
          "<a class='btn btn-mini' title='Login as user and join session'"
@@ -105,6 +123,12 @@ private:
          "</a>");
 
       return boost::str(fmt % username);
+   }
+
+   static std::string usageCaption()
+   {
+      boost::format fmt("%1%-Day Use");
+      return boost::str(fmt % kMetricsDays);
    }
 
 private:
@@ -120,7 +144,7 @@ void usersDataSourceHandler(
 
    // get the users
    std::vector<users::UserInfo> users;
-   users::getServerUsers(&users);
+   users::getServerUsers(kMetricsDays, &users);
 
    // return the data
    UsersDataTable(canLogin).handleRequest(pConnection->request(),
