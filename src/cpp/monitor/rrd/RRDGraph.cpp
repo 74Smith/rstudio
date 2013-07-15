@@ -272,6 +272,13 @@ Error RRDGraph::render(
    return runRRD(args, onCompleted);
 }
 
+
+Error RRDGraph::render(const RRDGraphOptions& options,
+                       core::system::ProcessResult* pResult)
+{
+   return runRRD(buildGraphArgs(options), pResult);
+}
+
 Error RRDGraph::dump(
    const RRDDumpOptions& options,
    boost::function<void(const core::system::ProcessResult&)> onCompleted)
@@ -280,13 +287,20 @@ Error RRDGraph::dump(
    return runRRD(args, onCompleted);
 }
 
-Error RRDGraph::runRRD(
-   const std::vector<std::string>& args,
-   boost::function<void(const core::system::ProcessResult&)> onCompleted)
+
+Error RRDGraph::dump(const RRDDumpOptions& options,
+                     core::system::ProcessResult* pResult)
+{
+   return runRRD(buildDumpArgs(options), pResult);
+}
+
+
+Error RRDGraph::buildOptionsAndVerifyBinary(
+                              core::system::ProcessOptions* pOptions)
 {
    // options for rrdtool call
-   system::ProcessOptions options;
-   options.workingDir = FilePath(rrdPath_);
+   *pOptions = core::system::ProcessOptions();
+   pOptions->workingDir = FilePath(rrdPath_);
 
    // ensure rrdtool exists (failure to exec after a fork can have
    // consequences for the ioservice -- we haven't yet figured out
@@ -294,6 +308,19 @@ Error RRDGraph::runRRD(
    // make sure the exec will succeed up front)
    if (!FilePath(rrdtoolBinary_).exists())
       return core::pathNotFoundError(rrdtoolBinary_, ERROR_LOCATION);
+   else
+      return Success();
+}
+
+Error RRDGraph::runRRD(
+   const std::vector<std::string>& args,
+   boost::function<void(const core::system::ProcessResult&)> onCompleted)
+{
+   // options for rrdtool call
+   system::ProcessOptions options;
+   Error error = buildOptionsAndVerifyBinary(&options);
+   if (error)
+      return error;
 
    // run rrd and capture output
    pSupervisor_->runProgram(rrdtoolBinary_,
@@ -302,6 +329,18 @@ Error RRDGraph::runRRD(
                             options,
                             onCompleted);
    return Success();
+}
+
+Error RRDGraph::runRRD(const std::vector<std::string>& args,
+                       core::system::ProcessResult* pResult)
+{
+   // options for rrdtool call
+   system::ProcessOptions options;
+   Error error = buildOptionsAndVerifyBinary(&options);
+   if (error)
+      return error;
+
+   return core::system::runProgram(rrdtoolBinary_, args, "", options, pResult);
 }
 
 std::vector<std::string> RRDGraph::buildGraphArgs(

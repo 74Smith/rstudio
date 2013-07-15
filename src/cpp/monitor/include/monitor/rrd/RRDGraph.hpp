@@ -181,9 +181,15 @@ public:
       const RRDGraphOptions& options,
       boost::function<void(const core::system::ProcessResult&)> onCompleted);
 
+   core::Error render(const RRDGraphOptions& options,
+                      core::system::ProcessResult* pResult);
+
    core::Error dump(
       const RRDDumpOptions& options,
       boost::function<void(const core::system::ProcessResult&)> onCompleted);
+
+   core::Error dump(const RRDDumpOptions& options,
+                    core::system::ProcessResult* pResult);
 
 
 private:
@@ -191,9 +197,15 @@ private:
 
    std::vector<std::string> buildDumpArgs(const RRDDumpOptions& options);
 
+   core::Error buildOptionsAndVerifyBinary(
+                           core::system::ProcessOptions* pOptions);
+
    core::Error runRRD(
       const std::vector<std::string>& args,
       boost::function<void(const core::system::ProcessResult&)> onCompleted);
+
+   core::Error runRRD(const std::vector<std::string>& args,
+                      core::system::ProcessResult* pResult);
 
    std::string rrdtoolBinary_;
    std::string rrdPath_;
