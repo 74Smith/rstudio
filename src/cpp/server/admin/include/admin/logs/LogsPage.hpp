@@ -13,22 +13,20 @@
  *
  */
 
-#ifndef ADMIN_PAGES_LOGS_PAGE
-#define ADMIN_PAGES_LOGS_PAGE
+#ifndef ADMIN_LOGS_LOGS_PAGE
+#define ADMIN_LOGS_LOGS_PAGE
 
 namespace core {
    class Error;
 }
 
 namespace admin {
-namespace pages {
 namespace logs {
 
-core::Error initialize();
+core::Error initializeLogsPage();
 
 } // namespace logs
-} // namespace pages
 } // namespace admin
 
-#endif // ADMIN_PAGES_LOGS_PAGE
+#endif // ADMIN_LOGS_LOGS_PAGE
 

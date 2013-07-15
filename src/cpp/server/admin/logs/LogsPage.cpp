@@ -13,7 +13,7 @@
  *
  */
 
-#include "LogsPage.hpp"
+#include <admin/logs/LogsPage.hpp>
 
 #include <iostream>
 #include <vector>
@@ -36,12 +36,11 @@
 #include <admin/AdminRouter.hpp>
 #include <admin/AdminUtils.hpp>
 #include <admin/AdminOptions.hpp>
-#include <admin/utils/TableDataSource.hpp>
+#include <admin/AdminDataTable.hpp>
 
 using namespace core;
 
 namespace admin {
-namespace pages {
 namespace logs {
 
 namespace {
@@ -275,11 +274,11 @@ std::string htmlForEntry(const LogEntry& logEntry)
 
 }
 
-class LogDataSource : public utils::TableDataSource<std::string>
+class LogsDataTable : public DataTable<std::string>
 {
 public:
-   LogDataSource()
-      : utils::TableDataSource<std::string>(
+   LogsDataTable()
+      : DataTable<std::string>(
            "logs",
            "Log Messages (most recent entries first)",
            100,
@@ -317,8 +316,8 @@ Error renderLogs(const core::http::Request&, std::ostream& ostr)
 {
    // render template
    std::map<std::string,std::string> vars;
-   vars["datatable"] = LogDataSource().tableHTML();
-   return utils::renderTemplate("pages/logs.html", vars, ostr);
+   vars["datatable"] = LogsDataTable().tableHTML();
+   return utils::renderTemplate("logs.html", vars, ostr);
 }
 
 void logDataSourceHandler(const http::Request& request,
@@ -329,12 +328,12 @@ void logDataSourceHandler(const http::Request& request,
    readLogFiles(&entries);
 
    // forward request to log data source
-   LogDataSource().handleRequest(request, entries, pResponse);
+   LogsDataTable().handleRequest(request, entries, pResponse);
 }
 
 } // anonymous namespace
 
-Error initialize()
+Error initializeLogsPage()
 {
    // handler for log data source
    admin::addBlockingHandler("logs-data-source",
@@ -347,5 +346,4 @@ Error initialize()
 }
 
 } // namespace logs
-} // namespace pages
 } // namespace admin

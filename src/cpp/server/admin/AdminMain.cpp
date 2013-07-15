@@ -38,14 +38,14 @@
 #include <admin/AdminRouter.hpp>
 #include <admin/AdminOptions.hpp>
 
-#include "AdminConstants.hpp"
+#include <admin/home/HomePage.hpp>
+#include <admin/logs/LogsPage.hpp>
+#include <admin/sessions/SessionsPage.hpp>
+#include <admin/stats/StatsPage.hpp>
+#include <admin/users/UserPage.hpp>
+#include <admin/users/UsersPage.hpp>
 
-#include "pages/HomePage.hpp"
-#include "pages/UserPage.hpp"
-#include "pages/UsersPage.hpp"
-#include "pages/StatsPage.hpp"
-#include "pages/LogsPage.hpp"
-#include "pages/SessionsPage.hpp"
+#include "AdminConstants.hpp"
 
 #define kAdmin          "/admin"
 #define kAdminUri       kAdmin "/"
@@ -210,12 +210,12 @@ int main(int argc, char * const argv[])
       // register pages
       ExecBlock pageBlock;
       pageBlock.addFunctions()
-         (admin::pages::home::initialize)
-         (admin::pages::logs::initialize)
-         (admin::pages::user::initialize)
-         (admin::pages::users::initialize)
-         (admin::pages::stats::initialize)
-         (admin::pages::sessions::initialize)
+         (admin::home::initializeHomePage)
+         (admin::logs::initializeLogsPage)
+         (admin::users::initializeUserPage)
+         (admin::users::initializeUsersPage)
+         (admin::stats::initializeStatsPage)
+         (admin::sessions::initializeSessionsPage)
       ;
       error = pageBlock.execute();
       if (error)

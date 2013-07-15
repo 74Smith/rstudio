@@ -13,7 +13,7 @@
  *
  */
 
-#include "SessionsPage.hpp"
+#include <admin/sessions/SessionsPage.hpp>
 
 #include <iostream>
 
@@ -34,24 +34,22 @@
 #include <admin/AdminRouter.hpp>
 #include <admin/AdminUtils.hpp>
 #include <admin/AdminOptions.hpp>
+#include <admin/AdminDataTable.hpp>
 
-#include <admin/utils/TableDataSource.hpp>
 #include <admin/sessions/Sessions.hpp>
 
 using namespace core;
-using namespace admin::sessions;
 
 namespace admin {
-namespace pages {
 namespace sessions {
 
 namespace {
 
-class SessionsDataSource : public utils::TableDataSource<SessionInfo>
+class SessionsDataTable : public DataTable<SessionInfo>
 {
 public:
-   SessionsDataSource(bool isSuperuser, bool canLoginAsUser)
-      : utils::TableDataSource<SessionInfo>(
+   SessionsDataTable(bool isSuperuser, bool canLoginAsUser)
+      : DataTable<SessionInfo>(
            "sessions",
            "Active Sessions",
            50,
@@ -203,8 +201,8 @@ Error renderSessions(const core::http::Request& request,
    bool canLogin = admin::utils::canLoginAsUser(request);
 
    std::map<std::string,std::string> vars;
-   vars["datatable"] = SessionsDataSource(isSuperuser,canLogin).tableHTML();
-   return utils::renderTemplate("pages/sessions.html", vars, ostr);
+   vars["datatable"] = SessionsDataTable(isSuperuser,canLogin).tableHTML();
+   return utils::renderTemplate("sessions.html", vars, ostr);
 }
 
 void onActiveSessionsCompleted(
@@ -213,7 +211,7 @@ void onActiveSessionsCompleted(
       bool canLoginAsUser,
       boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   SessionsDataSource ds(isSuperuser, canLoginAsUser);
+   SessionsDataTable ds(isSuperuser, canLoginAsUser);
    ds.handleRequest(pConnection->request(),
                     sessions,
                     &pConnection->response());
@@ -307,7 +305,7 @@ void terminateSessionHandler(
 
 } // anonymous namespace
 
-Error initialize()
+Error initializeSessionsPage()
 {
    admin::addHandler("sessions-data-source", sessionsDataSourceHandler);
    admin::addHandler("suspend-session", suspendSessionHandler);
@@ -319,5 +317,4 @@ Error initialize()
 }
 
 } // namespace sessions
-} // namespace pages
 } // namespace admin

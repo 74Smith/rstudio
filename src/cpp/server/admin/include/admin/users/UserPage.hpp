@@ -1,5 +1,5 @@
 /*
- * UsersPage.hpp
+ * UserPage.hpp
  *
  * Copyright (C) 2009-12 by RStudio, Inc.
  *
@@ -13,22 +13,20 @@
  *
  */
 
-#ifndef ADMIN_PAGES_USERS_PAGE
-#define ADMIN_PAGES_USERS_PAGE
+#ifndef ADMIN_USERS_USER_PAGE
+#define ADMIN_USERS_USER_PAGE
 
 namespace core {
    class Error;
 }
 
 namespace admin {
-namespace pages {
 namespace users {
 
-core::Error initialize();
+core::Error initializeUserPage();
 
 } // namespace users
-} // namespace pages
 } // namespace admin
 
-#endif // ADMIN_PAGES_USERS_PAGE
+#endif // ADMIN_USERS_USER_PAGE
 

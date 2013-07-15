@@ -1,5 +1,5 @@
 /*
- * TableDataSource.hpp
+ * AdminDataTable.hpp
  *
  * Copyright (C) 2009-12 by RStudio, Inc.
  *
@@ -13,8 +13,8 @@
  *
  */
 
-#ifndef SERVER_ADMIN_UTILS_TABLE_DATA_SOURCE_HPP
-#define SERVER_ADMIN_UTILS_TABLE_DATA_SOURCE_HPP
+#ifndef SERVER_ADMIN_DATA_TABLE_HPP
+#define SERVER_ADMIN_DATA_TABLE_HPP
 
 #include <string>
 #include <vector>
@@ -38,10 +38,9 @@
 #define kColumnAlignCenter "column-align-center"
 
 namespace admin {
-namespace utils {
 
 template<typename T>
-class TableDataSource : boost::noncopyable
+class DataTable : boost::noncopyable
 {
 public:
 
@@ -79,16 +78,16 @@ public:
    };
 
 protected:  
-   TableDataSource(const std::string& name,
-                   const std::string& caption,
-                   int displayLength,
-                   bool showBorder,
-                   bool condensed,
-                   const std::vector<Column>& columns,
-                   const SortSpec& defaultSort = SortSpec(),
-                   const std::string& sDom =
-                        "<'row-fluid'<'span4'l><'span3'r><'span5'f>>t"
-                        "<'row-fluid'<'span6'i><'span6'p>>" )
+   DataTable(const std::string& name,
+             const std::string& caption,
+             int displayLength,
+             bool showBorder,
+             bool condensed,
+             const std::vector<Column>& columns,
+             const SortSpec& defaultSort = SortSpec(),
+             const std::string& sDom =
+                  "<'row-fluid'<'span4'l><'span3'r><'span5'f>>t"
+                  "<'row-fluid'<'span6'i><'span6'p>>" )
       : name_(name),
         caption_(caption),
         displayLength_(displayLength),
@@ -233,7 +232,7 @@ public:
          core::algorithm::copy_if(data.begin(),
                                   data.end(),
                                   std::back_inserter(filteredEntries),
-                                  boost::bind(&TableDataSource::includeRow,
+                                  boost::bind(&DataTable::includeRow,
                                               this, _1, sSearch));
          pTargetEntries = &filteredEntries;
       }
@@ -372,9 +371,7 @@ private:
    std::string sDom_;
 };
 
-
-} // namespace utils
 } // namespace admin
 
-#endif // SERVER_ADMIN_UTILS_TABLE_DATA_SOURCE_HPP
+#endif // SERVER_ADMIN_DATA_TABLE_HPP
 

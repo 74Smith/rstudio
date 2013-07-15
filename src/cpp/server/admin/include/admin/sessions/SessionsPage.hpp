@@ -1,5 +1,5 @@
 /*
- * HomePage.cpp
+ * SessionsPage.hpp
  *
  * Copyright (C) 2009-12 by RStudio, Inc.
  *
@@ -13,38 +13,20 @@
  *
  */
 
-#include "HomePage.hpp"
+#ifndef ADMIN_SESSIONS_SESSIONS_PAGE
+#define ADMIN_SESSIONS_SESSIONS_PAGE
 
-#include <iostream>
-
-#include <core/Error.hpp>
-
-#include <admin/AdminRouter.hpp>
-#include <admin/AdminUtils.hpp>
-
-using namespace core;
+namespace core {
+   class Error;
+}
 
 namespace admin {
-namespace pages {
-namespace home {
+namespace sessions {
 
-namespace {
+core::Error initializeSessionsPage();
 
-Error renderHome(const core::http::Request& request, std::ostream& ostr)
-{
-   std::map<std::string,std::string> vars;
-   return utils::renderTemplate("pages/home.html", vars, ostr);
-}
-
-} // anonymous namespace
-
-Error initialize()
-{
-   admin::addPageHandler("home", renderHome);
-
-   return Success();
-}
-
-} // namespace home
-} // namespace pages
+} // namespace sessions
 } // namespace admin
+
+#endif // ADMIN_SESSIONS_SESSIONS_PAGE
+

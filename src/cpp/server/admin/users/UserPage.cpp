@@ -13,7 +13,7 @@
  *
  */
 
-#include "UserPage.hpp"
+#include <admin/users/UserPage.hpp>
 
 #include <map>
 #include <iostream>
@@ -26,8 +26,7 @@
 using namespace core;
 
 namespace admin {
-namespace pages {
-namespace user {
+namespace users {
 
 namespace {
 
@@ -48,12 +47,12 @@ Error renderUser(const core::http::Request& request, std::ostream& ostr)
    std::map<std::string,std::string> vars;
    vars["username"] = username;
    vars["tab"] = tab;
-   return utils::renderTemplate("pages/user.html", vars, ostr);
+   return utils::renderTemplate("user.html", vars, ostr);
 }
 
 } // anonymous namespace
 
-Error initialize()
+Error initializeUserPage()
 {
 
    admin::addPageHandler("users?", renderUser);
@@ -61,6 +60,5 @@ Error initialize()
    return Success();
 }
 
-} // namespace user
-} // namespace pages
+} // namespace users
 } // namespace admin

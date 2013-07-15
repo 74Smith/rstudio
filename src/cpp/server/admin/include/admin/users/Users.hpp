@@ -1,5 +1,5 @@
 /*
- * StatsPage.hpp
+ * Users.hpp
  *
  * Copyright (C) 2009-12 by RStudio, Inc.
  *
@@ -13,22 +13,40 @@
  *
  */
 
-#ifndef ADMIN_PAGES_STATS
-#define ADMIN_PAGES_STATS
+#include <string>
+#include <vector>
+
+#include <core/DateTime.hpp>
+
+#ifndef SERVER_ADMIN_USERS_USERS_HPP
+#define SERVER_ADMIN_USERS_USERS_HPP
 
 namespace core {
    class Error;
 }
 
 namespace admin {
-namespace pages {
-namespace stats {
+namespace users {
 
-core::Error initialize();
+struct UserInfo
+{
+   UserInfo()
+      : oldestSession(boost::date_time::not_a_date_time),
+        lastSession(boost::date_time::not_a_date_time)
+   {
+   }
 
-} // namespace stats
-} // namespace pages
+   std::string username;
+   boost::posix_time::ptime oldestSession;
+   boost::posix_time::ptime lastSession;
+   boost::posix_time::time_duration usage;
+};
+
+
+void getServerUsers(std::vector<UserInfo>* pUsers);
+
+} // namesapce users
 } // namespace admin
 
-#endif // ADMIN_PAGES_STATS
+#endif // SERVER_ADMIN_USERS_USERS_HPP
 

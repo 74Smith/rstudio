@@ -13,7 +13,7 @@
  *
  */
 
-#include "StatsPage.hpp"
+#include <admin/stats/StatsPage.hpp>
 
 #include <iostream>
 
@@ -41,7 +41,6 @@ using namespace core;
 using namespace monitor;
 
 namespace admin {
-namespace pages {
 namespace stats {
 
 namespace {
@@ -49,7 +48,7 @@ namespace {
 Error renderStatsPage(const core::http::Request& request, std::ostream& ostr)
 {
    std::map<std::string,std::string> vars;
-   return utils::renderTemplate("pages/stats.html", vars, ostr);
+   return utils::renderTemplate("stats.html", vars, ostr);
 }
 
 bool parseRrdGraphDataQueryArg(const std::string& value,
@@ -539,7 +538,7 @@ void handleRrdStatsRequest(
 
 } // anonymous namespace
 
-Error initialize()
+Error initializeStatsPage()
 {
    // REST endpoints
    admin::addHandler("rrd/graph", handleRrdGraphRequest);
@@ -553,5 +552,4 @@ Error initialize()
 }
 
 } // namespace stats
-} // namespace pages
 } // namespace admin

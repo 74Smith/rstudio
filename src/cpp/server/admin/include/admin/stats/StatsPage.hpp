@@ -1,5 +1,5 @@
 /*
- * UserPage.hpp
+ * StatsPage.hpp
  *
  * Copyright (C) 2009-12 by RStudio, Inc.
  *
@@ -13,22 +13,20 @@
  *
  */
 
-#ifndef ADMIN_PAGES_USER_PAGE
-#define ADMIN_PAGES_USER_PAGE
+#ifndef ADMIN_STATS_STATS_PAGE
+#define ADMIN_STATS_STATS_PAGE
 
 namespace core {
    class Error;
 }
 
 namespace admin {
-namespace pages {
-namespace user {
+namespace stats {
 
-core::Error initialize();
+core::Error initializeStatsPage();
 
-} // namespace user
-} // namespace pages
+} // namespace stats
 } // namespace admin
 
-#endif // ADMIN_PAGES_USER_PAGE
+#endif // ADMIN_STATS_STATS_PAGE
 
