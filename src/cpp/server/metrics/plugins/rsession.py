@@ -55,8 +55,12 @@ def _collect_rsession_io_usage(proc):
 
 
 def _rsession_process_iter():
-    for proc in filter(lambda p: p.name == 'rsession', psutil.process_iter()):
-        yield proc
+    for proc in psutil.process_iter():
+        try:
+            if proc.name == 'rsession':
+                yield proc
+        except psutil.NoSuchProcess:
+            continue
 
 
 def _collect_rsession_metrics():
@@ -68,6 +72,7 @@ def _collect_rsession_metrics():
             # processes may go away while we are running. log and continue.
             log.info(e)
             continue
+
 
 def collect():
     """Collect plugin metrics"""
