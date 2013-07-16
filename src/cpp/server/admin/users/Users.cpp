@@ -147,11 +147,12 @@ Error getMetricAverage(const monitor::rrd::RRDDumpOptions& options,
    if (error)
       return error;
 
-   // should be just one series returned
+   // no series returned
    if (data.size() == 0)
    {
       *pObservations = 0;
       *pAvg = 0;
+      return Success();
    }
    else if (data.size() != 1)
    {
