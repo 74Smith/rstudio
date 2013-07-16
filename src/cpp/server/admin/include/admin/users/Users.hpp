@@ -54,6 +54,8 @@ core::Error getUserAverageMemory(const std::string& username,
 core::Error getUserAverageCpuPercent(const std::string& username,
                                      double* pAvgCpuPercent);
 
+core::Error initialize();
+
 } // namesapce users
 } // namespace admin
 

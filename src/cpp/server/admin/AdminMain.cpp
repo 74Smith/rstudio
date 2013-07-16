@@ -42,6 +42,7 @@
 #include <admin/logs/LogsPage.hpp>
 #include <admin/sessions/SessionsPage.hpp>
 #include <admin/stats/StatsPage.hpp>
+#include <admin/users/Users.hpp>
 #include <admin/users/UserPage.hpp>
 #include <admin/users/UsersPage.hpp>
 
@@ -207,17 +208,18 @@ int main(int argc, char * const argv[])
       core::system::addLogWriter(monitor::client().createLogWriter(
                                                          kProgramIdentity));
 
-      // register pages
-      ExecBlock pageBlock;
-      pageBlock.addFunctions()
+      // perform init
+      ExecBlock initBlock;
+      initBlock.addFunctions()
          (admin::home::initializeHomePage)
          (admin::logs::initializeLogsPage)
+         (admin::users::initialize)
          (admin::users::initializeUserPage)
          (admin::users::initializeUsersPage)
          (admin::stats::initializeStatsPage)
          (admin::sessions::initializeSessionsPage)
       ;
-      error = pageBlock.execute();
+      error = initBlock.execute();
       if (error)
          return core::system::exitFailure(error, ERROR_LOCATION);
 

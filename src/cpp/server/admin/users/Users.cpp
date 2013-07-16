@@ -37,6 +37,7 @@
 
 #include <admin/AdminOptions.hpp>
 #include <admin/AdminUtils.hpp>
+#include <admin/AdminRouter.hpp>
 
 using namespace core;
 
@@ -283,9 +284,7 @@ Error getMetricAverage(const std::string& username,
    return Success();
 }
 
-} // anonymous namespace
-
-void getServerUsers(std::vector<UserInfo>* pUsers)
+void getServerUsersWithoutMetrics(std::vector<UserInfo>* pUsers)
 {
    // get event db
    monitor::EventDatabase eventDB(admin::options().eventsPath());
@@ -300,20 +299,41 @@ void getServerUsers(std::vector<UserInfo>* pUsers)
                   contexts.end(),
                   std::back_inserter(*pUsers),
                   userInfoFromContext);
+}
 
-   // fill in memory and cpu stats
-   BOOST_FOREACH(UserInfo& user, *pUsers)
-   {
-      Error error = getUserAverageMemory(user.username,
-                                         &user.averageMemoryBytes);
-      if (error)
-         LOG_ERROR(error);
+void addMetricsForUser(UserInfo& user)
+{
+   Error error = getUserAverageMemory(user.username,
+                                      &user.averageMemoryBytes);
+   if (error)
+      LOG_ERROR(error);
 
-      error = getUserAverageCpuPercent(user.username,
-                                       &user.averageCpuPercent);
-      if (error)
-         LOG_ERROR(error);
-   }
+   error = getUserAverageCpuPercent(user.username,
+                                    &user.averageCpuPercent);
+   if (error)
+      LOG_ERROR(error);
+}
+
+
+bool primeMetricsForNextUser(boost::shared_ptr<std::vector<UserInfo> > pUsers)
+{
+   // terminate if we are empty
+   if (pUsers->empty())
+      return false;
+
+   // prime metrics then remove user
+   addMetricsForUser(pUsers->back());
+   pUsers->pop_back();
+
+   return !pUsers->empty();
+}
+
+} // anonymous namespace
+
+void getServerUsers(std::vector<UserInfo>* pUsers)
+{
+   getServerUsersWithoutMetrics(pUsers);
+   std::for_each(pUsers->begin(), pUsers->end(), addMetricsForUser);
 }
 
 Error getUserAverageMemory(const std::string& username, double* pAvgMemory)
@@ -325,6 +345,20 @@ Error getUserAverageCpuPercent(const std::string& username,
                                double* pAvgCpuPercent)
 {
    return getMetricAverage(username, "cpu.usage", "usage", pAvgCpuPercent);
+}
+
+Error initialize()
+{
+   // get all known users
+   using boost::shared_ptr;
+   shared_ptr<std::vector<UserInfo> > pUsers(new std::vector<UserInfo>());
+   getServerUsersWithoutMetrics(pUsers.get());
+
+   // prime metrics cache (one user every 100ms)
+   admin::schedulePeriodicWork(boost::posix_time::milliseconds(100),
+                               boost::bind(primeMetricsForNextUser, pUsers));
+
+   return Success();
 }
 
 } // namesapce users
