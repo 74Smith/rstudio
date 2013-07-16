@@ -57,8 +57,17 @@ private:
       entryJson["0"] = formatUserLink(row.username);
       entryJson["1"] = formatDate(row.lastSession);
       entryJson["2"] = formatDuration(row.usage);
-      entryJson["3"] = formatMB(row.averageMemoryBytes);
-      entryJson["4"] = formatPercent(row.averageCpuPercent);
+      bool haveMetrics = row.averageMemoryBytes > 0;
+      if (haveMetrics)
+      {
+         entryJson["3"] = formatMB(row.averageMemoryBytes);
+         entryJson["4"] = formatPercent(row.averageCpuPercent);
+      }
+      else
+      {
+         entryJson["3"] = "&mdash;";
+         entryJson["4"] = "&mdash;";
+      }
       if (canLoginAsUser_)
          entryJson["5"] = actionsHTML(row.username);
       return entryJson;
