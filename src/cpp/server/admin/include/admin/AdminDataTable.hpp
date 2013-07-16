@@ -345,6 +345,9 @@ protected:
             ostr << "s";
       }
 
+      if (hours < 1 && minutes < 1)
+         ostr << "(None)";
+
       return ostr.str();
    }
 
