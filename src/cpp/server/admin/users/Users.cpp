@@ -120,39 +120,6 @@ bool usersQuery(int metricsDays,
    return true;
 }
 
-} // anonymous namespace
-
-void getServerUsers(int metricsDays, std::vector<UserInfo>* pUsers)
-{
-   // get event db
-   monitor::EventDatabase eventDB(admin::options().eventsPath());
-
-   // run a query for user info
-   UserQueryContexts contexts;
-   eventDB.query(boost::bind(usersQuery, metricsDays, _1, &contexts));
-
-   // create users from contexts
-   std::transform(contexts.begin(),
-                  contexts.end(),
-                  std::back_inserter(*pUsers),
-                  userInfoFromContext);
-
-   // fill in memory and cpu stats
-   BOOST_FOREACH(UserInfo& user, *pUsers)
-   {
-      Error error = getUserAverageMemory(user.username,
-                                         metricsDays,
-                                         &user.averageMemoryBytes);
-      if (error)
-         LOG_ERROR(error);
-
-      error = getUserAverageCpuPercent(user.username,
-                                       metricsDays,
-                                       &user.averageCpuPercent);
-      if (error)
-         LOG_ERROR(error);
-   }
-}
 
 Error getMetricAverage(const monitor::rrd::RRDDumpOptions& options,
                        int *pObservations,
@@ -247,6 +214,40 @@ Error getMetricAverage(const std::string& username,
    *pAvg = average;
 
    return Success();
+}
+
+} // anonymous namespace
+
+void getServerUsers(int metricsDays, std::vector<UserInfo>* pUsers)
+{
+   // get event db
+   monitor::EventDatabase eventDB(admin::options().eventsPath());
+
+   // run a query for user info
+   UserQueryContexts contexts;
+   eventDB.query(boost::bind(usersQuery, metricsDays, _1, &contexts));
+
+   // create users from contexts
+   std::transform(contexts.begin(),
+                  contexts.end(),
+                  std::back_inserter(*pUsers),
+                  userInfoFromContext);
+
+   // fill in memory and cpu stats
+   BOOST_FOREACH(UserInfo& user, *pUsers)
+   {
+      Error error = getUserAverageMemory(user.username,
+                                         metricsDays,
+                                         &user.averageMemoryBytes);
+      if (error)
+         LOG_ERROR(error);
+
+      error = getUserAverageCpuPercent(user.username,
+                                       metricsDays,
+                                       &user.averageCpuPercent);
+      if (error)
+         LOG_ERROR(error);
+   }
 }
 
 Error getUserAverageMemory(const std::string& username,
