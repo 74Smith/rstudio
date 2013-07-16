@@ -78,7 +78,7 @@ private:
       cols.push_back(Column("Username", "", compareUsername, false));
       cols.push_back(Column("Last Session", "", compareLastSession));
       cols.push_back(Column(usageCaption(), kColAlignCenter, compareUsage));
-      cols.push_back(Column("Avg Memory", kColAlignCenter, compareAvgMemory));
+      cols.push_back(Column("Avg Mem", kColAlignCenter, compareAvgMemory));
       cols.push_back(Column("Avg CPU %",
                             kColAlignCenter,
                             compareAvgCpuPercent));
