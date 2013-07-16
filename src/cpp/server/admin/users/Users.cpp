@@ -197,8 +197,6 @@ Error getMetricAverage(const std::string& username,
    else
       *pAverage = 0;
 
-   std::cerr << "total observations: " << observations << std::endl;
-
    return Success();
 }
 
