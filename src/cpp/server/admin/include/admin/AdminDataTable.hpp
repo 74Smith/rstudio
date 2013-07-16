@@ -283,8 +283,9 @@ protected:
 
    static std::string formatUserLink(const std::string& username)
    {
-      boost::format fmt("<a target='_self' href='users?id=%1%'>%1%</a>");
-      return boost::str(fmt % core::http::util::urlEncode(username, false));
+      boost::format fmt("<a target='_self' href='users?id=%1%'>%2%</a>");
+      return boost::str(fmt % core::http::util::urlEncode(username, false)
+                            % core::string_utils::htmlEscape(username));
    }
 
    static std::string formatString(const std::string& value)
