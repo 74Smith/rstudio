@@ -70,30 +70,6 @@ def _collect_memory_usage():
     yield metric
 
 
-def _collect_disk_usage():
-    """Collect disk usage metrics"""
-
-    def metric_name_for_disk(m):
-        name = m.replace('/', '.')
-        if name == '.':
-            name = '.ROOT'
-        return name.lstrip('.')
-
-    for part in psutil.disk_partitions(False):
-        disk = part.mountpoint
-
-        # get disk usage
-        usage = psutil.disk_usage(disk)
-
-        # create multimetric for disk usage
-        metric = make_multi_metric("system.disk.%s" % metric_name_for_disk(disk),
-                                   unit = 'Bytes')
-        metric.add_data_point('total', usage.total)
-        metric.add_data_point('used', usage.used)
-        metric.add_data_point('free', usage.free)
-        metric.add_data_point('percent', usage.percent)
-        yield metric
-
 
 def init(**kwargs):
     pass
@@ -108,9 +84,6 @@ def collect():
         if metric is not None:
             metrics.append(metric)
     for metric in _collect_memory_usage():
-        if metric is not None:
-            metrics.append(metric)
-    for metric in _collect_disk_usage():
         if metric is not None:
             metrics.append(metric)
     yield metrics
