@@ -26,6 +26,7 @@
 #include <boost/math/special_functions/fpclassify.hpp>
 
 #include <core/Error.hpp>
+#include <core/FileInfo.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/PerformanceTimer.hpp>
 #include <core/system/System.hpp>
@@ -122,6 +123,80 @@ bool usersQuery(int metricsDays,
 }
 
 
+class MetricCache : boost::noncopyable
+{
+public:
+   bool lookup(const FileInfo& rrdFile, const std::string& value, double* pAvg)
+   {
+      // lookup by path and value
+      Entries::iterator it = find(rrdFile.absolutePath(), value);
+      if (it != entries_.end())
+      {
+         // check the timestamp
+         if (it->rrdFile == rrdFile)
+         {
+            *pAvg = it->average;
+            return true;
+         }
+         else
+         {
+            return false;
+         }
+      }
+      else
+      {
+         return false;
+      }
+   }
+
+   void insert(const FileInfo& rrdFile, const std::string& value, double avg)
+   {
+      // create entry to insert
+      Entry entry(rrdFile, value, avg);
+
+      // update existing if possible
+      Entries::iterator it = find(rrdFile.absolutePath(), value);
+      if (it != entries_.end())
+         *it = entry;
+      else
+         entries_.push_back(entry);
+   }
+
+private:
+   struct Entry
+   {
+      Entry() : average(0) {}
+      Entry(const FileInfo& rrdFile, const std::string& value, double average)
+         : rrdFile(rrdFile), value(value), average(average)
+      {
+      }
+
+      bool empty() const { return rrdFile.empty(); }
+
+      FileInfo rrdFile;
+      std::string value;
+      double average;
+   };
+   typedef std::vector<Entry> Entries;
+
+   Entries::iterator find(const std::string& rrdFilePath,
+                          const std::string& value)
+   {
+      for (Entries::iterator it = entries_.begin(); it != entries_.end(); ++it)
+      {
+         if (it->rrdFile.absolutePath() == rrdFilePath &&
+             it->value == value)
+         {
+            return it;
+         }
+      }
+      return entries_.end();
+   }
+
+private:
+   Entries entries_;
+};
+
 Error getMetricAverage(const std::string& username,
                        const std::string& rrd,
                        const std::string& value,
@@ -132,9 +207,20 @@ Error getMetricAverage(const std::string& username,
    using namespace monitor::rrd;
    using namespace boost::posix_time;
 
-   // compute the rrd file we'll be accessing
+   // static metric cache
+   static MetricCache s_metricCache;
+
+   // compute the rrd we'll be accessing
    boost::format fmt("rsession.%1%.%2%");
    std::string userRRD = boost::str(fmt % username % rrd);
+
+   // compute the path to the rrd file and get it's file info
+   // (used for cache lookups)
+   FileInfo rrdFileInfo(options().rrdPath().childPath(userRRD + ".rrd"));
+
+   // check the cache
+   if (s_metricCache.lookup(rrdFileInfo, value, pAverage))
+      return Success();
 
    // prepare a query to get the previous (days-1) stats in one day
    // intervals (skip today because it's not archived yet, we'll
@@ -190,6 +276,9 @@ Error getMetricAverage(const std::string& username,
       *pAverage = total / observations;
    else
       *pAverage = 0;
+
+   // insert into the cache
+   s_metricCache.insert(rrdFileInfo, value, *pAverage);
 
    return Success();
 }
