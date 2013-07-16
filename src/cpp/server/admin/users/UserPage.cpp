@@ -24,21 +24,13 @@ namespace {
 
 Error renderUser(const core::http::Request& request, std::ostream& ostr)
 {
-   // get the query string to determine the user
-   std::string username = request.queryString();
-
-   // break out the #
-   std::string tab;
-   size_t hashPos = username.find_first_of("#");
-   if (hashPos != std::string::npos)
-   {
-      username = username.substr(0, hashPos);
-      tab = username.substr(hashPos);
-   }
+   // determine the user
+   std::string username = request.queryParamValue("id");
+   if (username.empty())
+      return pathNotFoundError(ERROR_LOCATION);
 
    std::map<std::string,std::string> vars;
    vars["username"] = username;
-   vars["tab"] = tab;
    return utils::renderTemplate("user.html", vars, ostr);
 }
 
@@ -47,7 +39,7 @@ Error renderUser(const core::http::Request& request, std::ostream& ostr)
 Error initializeUserPage()
 {
 
-   admin::addPageHandler("users?", renderUser);
+   admin::addPageHandler("users?id=", renderUser);
 
    return Success();
 }

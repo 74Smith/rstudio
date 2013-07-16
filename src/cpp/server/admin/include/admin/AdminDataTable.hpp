@@ -24,6 +24,7 @@
 #include <core/StringUtils.hpp>
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
+#include <core/http/Util.hpp>
 
 #include <core/json/Json.hpp>
 
@@ -282,8 +283,8 @@ protected:
 
    static std::string formatUserLink(const std::string& username)
    {
-      boost::format fmt("<a target='_self' href='users?%1%'>%1%</a>");
-      return boost::str(fmt % core::string_utils::htmlEscape(username, true));
+      boost::format fmt("<a target='_self' href='users?id=%1%'>%1%</a>");
+      return boost::str(fmt % core::http::util::urlEncode(username, false));
    }
 
    static std::string formatString(const std::string& value)
