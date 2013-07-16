@@ -433,15 +433,23 @@ std::vector<std::string> RRDGraph::buildDumpArgs(const RRDDumpOptions& options)
    std::vector<std::string> args;
    args.push_back("xport");
 
-   // required args
-   std::string start_arg = rrdGraphOptionArg("start", options.start);
-   args.push_back(start_arg);
+   if (!options.start.empty())
+   {
+      std::string start_arg = rrdGraphOptionArg("start", options.start);
+      args.push_back(start_arg);
+   }
 
-   std::string end_arg = rrdGraphOptionArg("end", options.end);
-   args.push_back(end_arg);
+   if (!options.end.empty())
+   {
+      std::string end_arg = rrdGraphOptionArg("end", options.end);
+      args.push_back(end_arg);
+   }
 
-   std::string maxrows_arg = rrdGraphOptionArg("maxrows", options.maxrows);
-   args.push_back(maxrows_arg);
+   if (options.maxrows > 0)
+   {
+      std::string maxrows_arg = rrdGraphOptionArg("maxrows", options.maxrows);
+      args.push_back(maxrows_arg);
+   }
 
    if (options.step > 0)
    {
