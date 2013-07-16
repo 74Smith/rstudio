@@ -148,15 +148,9 @@ Error getMetricAverage(const std::string& username,
    opt.data.push_back(RRDGraphData("DEF", value, userRRD, value, "AVERAGE"));
    opt.xports.push_back(RRDGraphXport(value));
 
-   // create RRDGraph (TODO: shared instance)
-   RRDGraph graph(admin::options().rrdRrdtoolBinary(),
-                  admin::options().rrdPath().absolutePath(),
-                  &admin::utils::processSupervisor());
-
-
    // run it
    core::system::ProcessResult result;
-   Error error = graph.dump(opt, &result);
+   Error error = utils::rrdGraph().dump(opt, &result);
    if (error)
       return error;
 

@@ -29,10 +29,18 @@ namespace core {
    }
 }
 
+namespace monitor {
+namespace rrd {
+   class RRDGraph;
+}
+}
+
 namespace admin {
 namespace utils {
 
 core::system::ProcessSupervisor& processSupervisor();
+
+monitor::rrd::RRDGraph& rrdGraph();
 
 core::Error renderTemplate(const std::string& name,
                            const std::map<std::string,std::string>& vars,

@@ -23,6 +23,8 @@
 #include <core/http/Request.hpp>
 #include <core/text/TemplateFilter.hpp>
 
+#include <monitor/rrd/RRDGraph.hpp>
+
 #include <admin/AdminOptions.hpp>
 
 #include "AdminConstants.hpp"
@@ -37,6 +39,19 @@ core::system::ProcessSupervisor& processSupervisor()
 {
    static core::system::ProcessSupervisor instance;
    return instance;
+}
+
+monitor::rrd::RRDGraph& rrdGraph()
+{
+   using namespace monitor::rrd;
+   static RRDGraph* pInstance = NULL;
+   if (pInstance == NULL)
+   {
+      pInstance = new RRDGraph(options().rrdRrdtoolBinary(),
+                               options().rrdPath().absolutePath(),
+                               &processSupervisor());
+   }
+   return *pInstance;
 }
 
 Error renderTemplate(const std::string& name,

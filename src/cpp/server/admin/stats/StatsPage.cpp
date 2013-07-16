@@ -386,14 +386,9 @@ void handleRrdGraphRequest(
       return;
    }
 
-   // create RRDGraph
-   rrd::RRDGraph graph(admin::options().rrdRrdtoolBinary(),
-                       admin::options().rrdPath().absolutePath(),
-                       &admin::utils::processSupervisor());
-
    // render RDDGraph and capture output
-   Error error = graph.render(graphOptions,
-                              boost::bind(onRrdGraphCompleted,
+   Error error = utils::rrdGraph().render(graphOptions,
+                                          boost::bind(onRrdGraphCompleted,
                                           pConnection, _1));
    if (error)
    {
@@ -454,13 +449,9 @@ void handleRrdDumpRequest(
       return;
    }
 
-   // create RRDGraph
-   rrd::RRDGraph graph(admin::options().rrdRrdtoolBinary(),
-                       admin::options().rrdPath().absolutePath(),
-                       &admin::utils::processSupervisor());
-
    // dump RDDGraph and capture output
-   Error error = graph.dump(dumpOptions,
+   Error error = utils::rrdGraph().dump(
+                            dumpOptions,
                             boost::bind(onRrdDumpCompleted, pConnection, _1));
 
    if (error)
@@ -521,13 +512,9 @@ void handleRrdStatsRequest(
       return;
    }
 
-   // create RRDGraph
-   rrd::RRDGraph graph(admin::options().rrdRrdtoolBinary(),
-                       admin::options().rrdPath().absolutePath(),
-                       &admin::utils::processSupervisor());
-
    // dump RDDGraph and capture output
-   Error error = graph.dump(dumpOptions,
+   Error error = utils::rrdGraph().dump(
+                            dumpOptions,
                             boost::bind(onRrdStatsCompleted, pConnection, _1));
    if (error)
    {
