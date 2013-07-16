@@ -336,20 +336,20 @@ protected:
    static std::string formatDuration(boost::posix_time::time_duration duration)
    {
       std::ostringstream ostr;
-      if (duration.hours() > 0)
-      {
-         // round up
-         int hours = duration.hours();
-         if (duration.minutes() >= 30)
-              hours++;
+      int hours = duration.hours();
+      int minutes = duration.minutes();
+
+      if (hours > 0)
          ostr << hours << " hr";
-         if (hours > 1)
-            ostr << "s";
-      }
-      else
+      if (hours > 1)
+         ostr << "s";
+
+      if (minutes > 0)
       {
-         ostr << std::max(duration.minutes(), 1) << " min";
-         if (duration.minutes() > 1)
+         if (hours > 0)
+            ostr << ", ";
+         ostr << minutes << " min";
+         if (minutes > 1)
             ostr << "s";
       }
 
