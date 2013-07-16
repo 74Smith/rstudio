@@ -107,7 +107,14 @@ bool usersQuery(int metricsDays,
       else if  (event.id() == kSessionSuspendEvent &&
                 context.unpairedSessionPid == event.pid())
       {
+         // get suspend offset. subtract 1 so that the minute before
+         // we kicked into the suspend timeout counts; then make
+         // sure we never go negative
          long suspendOffset = safe_convert::stringTo<long>(event.data(), 0);
+         suspendOffset--;
+         suspendOffset = std::max(suspendOffset, 0L);
+
+         // apply the offset
          context.unpairedSessionExitTime -= minutes(suspendOffset);
       }
    }
