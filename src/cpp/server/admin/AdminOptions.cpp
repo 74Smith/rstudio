@@ -47,6 +47,9 @@ ProgramStatus Options::read(int argc, char * const argv[])
       (kAdminMonitorDataPath,
        value<std::string>(&monitorDataPath_),
        "path for log and rrd database files")
+      (kAdminMonitorMinuteArchiveDays,
+       value<int>(&monitorMinuteArchiveDays_),
+      "days of minute level rrd data maintained")
       (kAdminRrdRrdToolBinary,
        value<std::string>(&rrdRrdtoolBinary_),
        "path to rrdtool binary")

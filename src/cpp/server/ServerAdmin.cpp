@@ -170,6 +170,10 @@ Error initialize()
       std::vector<std::string> args;
       args.push_back("--" kAdminMonitorDataPath);
       args.push_back(getServerPathOption(kMonitorDataPath).absolutePath());
+      args.push_back("--" kAdminMonitorMinuteArchiveDays);
+      const int kMinutesPerDay = 1440;
+      int archiveDays = kMonitorRrdArchiveOneMinute / kMinutesPerDay;
+      args.push_back(safe_convert::numberToString(archiveDays));
       args.push_back("--" kAdminRrdRrdToolBinary);
       args.push_back(getServerPathOption(kMonitorRrdRrdtoolBinary)
                                                             .absolutePath());

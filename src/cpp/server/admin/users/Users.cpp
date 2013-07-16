@@ -27,6 +27,7 @@
 
 #include <core/Error.hpp>
 #include <core/SafeConvert.hpp>
+#include <core/PerformanceTimer.hpp>
 #include <core/system/System.hpp>
 
 #include <monitor/events/EventDatabase.hpp>
@@ -121,70 +122,9 @@ bool usersQuery(int metricsDays,
 }
 
 
-Error getMetricAverage(const monitor::rrd::RRDDumpOptions& options,
-                       int *pObservations,
-                       double* pAverage)
-{
-   using namespace date_time;
-   using namespace safe_convert;
-   using namespace monitor::rrd;
-   using namespace boost::posix_time;
-
-   // create RRDGraph (TODO: shared instance)
-   RRDGraph graph(admin::options().rrdRrdtoolBinary(),
-                  admin::options().rrdPath().absolutePath(),
-                  &admin::utils::processSupervisor());
-
-   // run it
-   core::system::ProcessResult result;
-   Error error = graph.dump(options, &result);
-   if (error)
-      return error;
-
-   // parse the output
-   std::vector<RRDDataSeries> data;
-   error = parseDump(result.stdOut, &data);
-   if (error)
-      return error;
-
-   // no series returned
-   if (data.size() == 0)
-   {
-      *pObservations = 0;
-      *pAverage = 0;
-      return Success();
-   }
-   else if (data.size() != 1)
-   {
-      return systemError(boost::system::errc::protocol_error,
-                         "Unexpected additional data series in RRD file",
-                         ERROR_LOCATION);
-   }
-
-   // average the values (ignoring NaN)
-   *pObservations = 0;
-   double total = 0;
-   BOOST_FOREACH(const RRDData& v, data[0].data)
-   {
-      if (!boost::math::isnan(v.second))
-      {
-         // increment values
-         (*pObservations)++;
-         total += v.second;
-      }
-   }
-   if (*pObservations > 0)
-      *pAverage = total / *pObservations;
-   else
-      *pAverage = 0;
-
-   return Success();
-}
-
 Error getMetricAverage(const std::string& username,
                        const std::string& rrd,
                        const std::string& value,
-                       int days,
                        double* pAverage)
 {
    using namespace date_time;
@@ -200,65 +140,79 @@ Error getMetricAverage(const std::string& username,
    // intervals (skip today because it's not archived yet, we'll
    // extract it separately in 5-minute intervals)
    RRDDumpOptions opt;
-   opt.step = 24 * 60 * 60;
+   int days = options().monitorMinuteArchiveDays();
    opt.start = "-" + numberToString(days) + "d";
-   opt.end = "-1d";
+   const int kMinutesPerDay = 1440;
+   const int kMinutesSampleRate = 60;
+   opt.maxrows = days * kMinutesPerDay / kMinutesSampleRate;
    opt.data.push_back(RRDGraphData("DEF", value, userRRD, value, "AVERAGE"));
    opt.xports.push_back(RRDGraphXport(value));
 
-   // run the query
-   int dailyObservations;
-   double dailyAverage;
-   Error error = getMetricAverage(opt, &dailyObservations, &dailyAverage);
+   // create RRDGraph (TODO: shared instance)
+   RRDGraph graph(admin::options().rrdRrdtoolBinary(),
+                  admin::options().rrdPath().absolutePath(),
+                  &admin::utils::processSupervisor());
+
+
+   // run it
+   core::system::ProcessResult result;
+   Error error = graph.dump(opt, &result);
    if (error)
       return error;
 
-   // modify the query to get today's stats in 5 minute intervals. we need
-   // to do this to capture the stats from today that aren't archived yet
-   opt.step = 300;
-   opt.start = "-1d";
-   opt.end = "now";
-
-   // run again
-   int todayObservations;
-   double todayAverage;
-   error = getMetricAverage(opt, &todayObservations, &todayAverage);
+   // parse the output
+   std::vector<RRDDataSeries> data;
+   error = parseDump(result.stdOut, &data);
    if (error)
       return error;
 
-   // compute average accross both series
-   if (dailyObservations == 0 && todayObservations == 0)
+   // no series returned
+   if (data.size() == 0)
    {
       *pAverage = 0;
+      return Success();
    }
-   else if (dailyObservations == 0)
+   // more than one returned (unexpected, should never happen)
+   else if (data.size() != 1)
    {
-      *pAverage = todayAverage;
+      return systemError(boost::system::errc::protocol_error,
+                         "Unexpected additional data series in RRD file",
+                         ERROR_LOCATION);
    }
-   else if (todayObservations == 0)
+
+   // average the values (ignoring NaN)
+   int observations = 0;
+   double total = 0;
+   BOOST_FOREACH(const RRDData& v, data[0].data)
    {
-      *pAverage = dailyAverage;
+      if (!boost::math::isnan(v.second))
+      {
+         // increment values
+         observations++;
+         total += v.second;
+      }
    }
+   if (observations > 0)
+      *pAverage = total / observations;
    else
-   {
-      // compute compound average (weighting today's average appropriately)
-      double allAverages = (dailyAverage * dailyObservations) + todayAverage;
-      *pAverage = allAverages / (dailyObservations + 1);
-   }
+      *pAverage = 0;
+
+   std::cerr << "total observations: " << observations << std::endl;
 
    return Success();
 }
 
 } // anonymous namespace
 
-void getServerUsers(int metricsDays, std::vector<UserInfo>* pUsers)
+void getServerUsers(std::vector<UserInfo>* pUsers)
 {
    // get event db
    monitor::EventDatabase eventDB(admin::options().eventsPath());
 
    // run a query for user info
    UserQueryContexts contexts;
-   eventDB.query(boost::bind(usersQuery, metricsDays, _1, &contexts));
+   eventDB.query(boost::bind(usersQuery,
+         admin::options().monitorMinuteArchiveDays(), _1, &contexts));
 
    // create users from contexts
    std::transform(contexts.begin(),
@@ -270,39 +224,26 @@ void getServerUsers(int metricsDays, std::vector<UserInfo>* pUsers)
    BOOST_FOREACH(UserInfo& user, *pUsers)
    {
       Error error = getUserAverageMemory(user.username,
-                                         metricsDays,
                                          &user.averageMemoryBytes);
       if (error)
          LOG_ERROR(error);
 
       error = getUserAverageCpuPercent(user.username,
-                                       metricsDays,
                                        &user.averageCpuPercent);
       if (error)
          LOG_ERROR(error);
    }
 }
 
-Error getUserAverageMemory(const std::string& username,
-                           int days,
-                           double* pAvgMemory)
+Error getUserAverageMemory(const std::string& username, double* pAvgMemory)
 {
-   return getMetricAverage(username,
-                           "memory",
-                           "rss",
-                           days,
-                           pAvgMemory);
+   return getMetricAverage(username, "memory", "rss", pAvgMemory);
 }
 
 Error getUserAverageCpuPercent(const std::string& username,
-                               int days,
                                double* pAvgCpuPercent)
 {
-   return getMetricAverage(username,
-                           "cpu.usage",
-                           "usage",
-                           days,
-                           pAvgCpuPercent);
+   return getMetricAverage(username, "cpu.usage", "usage", pAvgCpuPercent);
 }
 
 } // namesapce users

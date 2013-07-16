@@ -70,6 +70,11 @@ public:
       return std::string(monitorSharedSecret_.c_str());
    }
 
+   int monitorMinuteArchiveDays() const
+   {
+      return monitorMinuteArchiveDays_;
+   }
+
    std::string rrdRrdtoolBinary() const
    {
       return rrdRrdtoolBinary_.c_str();
@@ -95,6 +100,7 @@ private:
    std::string monitorSharedSecret_;
    std::string wwwPath_;
    std::string metricsPath_;
+   int monitorMinuteArchiveDays_;
    std::string rrdRrdtoolBinary_;
    std::string upstreamVersion_;
 };

@@ -46,14 +46,12 @@ struct UserInfo
    double averageCpuPercent;
 };
 
-void getServerUsers(int metricsDays, std::vector<UserInfo>* pUsers);
+void getServerUsers(std::vector<UserInfo>* pUsers);
 
 core::Error getUserAverageMemory(const std::string& username,
-                                 int days,
                                  double* pAvgMemory);
 
 core::Error getUserAverageCpuPercent(const std::string& username,
-                                     int days,
                                      double* pAvgCpuPercent);
 
 } // namesapce users

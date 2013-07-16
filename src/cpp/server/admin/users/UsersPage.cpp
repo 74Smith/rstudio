@@ -37,8 +37,6 @@ namespace users {
 
 namespace {
 
-const int kMetricsDays = 30;
-
 class UsersDataTable : public DataTable<UserInfo>
 {
 public:
@@ -128,7 +126,7 @@ private:
    static std::string usageCaption()
    {
       boost::format fmt("%1%-Day Use");
-      return boost::str(fmt % kMetricsDays);
+      return boost::str(fmt % admin::options().monitorMinuteArchiveDays());
    }
 
 private:
@@ -144,7 +142,7 @@ void usersDataSourceHandler(
 
    // get the users
    std::vector<users::UserInfo> users;
-   users::getServerUsers(kMetricsDays, &users);
+   users::getServerUsers(&users);
 
    // return the data
    UsersDataTable(canLogin).handleRequest(pConnection->request(),
