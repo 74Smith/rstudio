@@ -88,7 +88,7 @@ private:
       std::vector<Column> cols;
       cols.push_back(Column("Pid", "", comparePid, false));
       cols.push_back(Column("Username", "", compareUsername, false));
-      cols.push_back(Column("Duration", "", compareDuration));
+      cols.push_back(Column("Duration", kColAlignCenter, compareDuration));
       cols.push_back(Column("CPU Time", kColAlignCenter, compareCpuTime));
       cols.push_back(Column("CPU %", kColAlignCenter, compareCpuPercent));
       cols.push_back(Column("Mem", kColAlignCenter, compareMem));
