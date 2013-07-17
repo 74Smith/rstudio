@@ -31,6 +31,7 @@
 #include <admin/AdminOptions.hpp>
 
 #include <admin/home/HomePage.hpp>
+#include <admin/logs/Logs.hpp>
 #include <admin/logs/LogsPage.hpp>
 #include <admin/sessions/SessionsPage.hpp>
 #include <admin/stats/StatsPage.hpp>
@@ -212,6 +213,7 @@ int main(int argc, char * const argv[])
       ExecBlock initBlock;
       initBlock.addFunctions()
          (admin::home::initializeHomePage)
+         (admin::logs::initialize)
          (admin::logs::initializeLogsPage)
          (admin::users::initialize)
          (admin::users::initializeUserPage)
