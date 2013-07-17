@@ -17,6 +17,8 @@
 #include <admin/AdminRouter.hpp>
 #include <admin/AdminUtils.hpp>
 
+#include <admin/logs/Logs.hpp>
+
 using namespace core;
 
 namespace admin {
@@ -31,21 +33,25 @@ Error renderDisplay(const std::string& name,
    return utils::renderTemplate("user-" + name + ".html", vars, ostr);
 }
 
-Error renderStatsDisplay(std::ostream& ostr)
+Error renderStatsDisplay(const std::string& username,
+                         std::ostream& ostr)
 {
    std::map<std::string,std::string> vars;
    return renderDisplay("stats", vars, ostr);
 }
 
-Error renderSessionsDisplay(std::ostream& ostr)
+Error renderSessionsDisplay(const std::string& username,
+                            std::ostream& ostr)
 {
    std::map<std::string,std::string> vars;
    return renderDisplay("sessions", vars, ostr);
 }
 
-Error renderLogsDisplay(std::ostream& ostr)
+Error renderLogsDisplay(const std::string& username,
+                        std::ostream& ostr)
 {
    std::map<std::string,std::string> vars;
+   vars["datatable"] = admin::logs::LogsDataTable(username, false).tableHTML();
    return renderDisplay("logs", vars, ostr);
 }
 
@@ -74,7 +80,7 @@ Error renderUser(const core::http::Request& request, std::ostream& ostr)
 
    // determine the display render function
    std::string display = request.queryParamValue("display");
-   boost::function<Error(std::ostream&)> displayRenderFn;
+   boost::function<Error(const std::string&, std::ostream&)> displayRenderFn;
    if (display == "stats")
       displayRenderFn = renderStatsDisplay;
    else if (display == "sessions")
@@ -86,7 +92,7 @@ Error renderUser(const core::http::Request& request, std::ostream& ostr)
 
    // render the display
    std::ostringstream displayOstr;
-   Error error = displayRenderFn(displayOstr);
+   Error error = displayRenderFn(username, displayOstr);
    if (error)
       return error;
 

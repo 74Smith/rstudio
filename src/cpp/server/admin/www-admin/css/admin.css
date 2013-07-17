@@ -38,3 +38,13 @@ table.dataTable td.column-align-center {
   padding-top: 9px;
 }
 
+.logs-data-table {
+   font-family: monospace;
+   font-size: 0.9em;
+}
+
+.logs-data-table a {
+   color: inherit;
+}
+
+

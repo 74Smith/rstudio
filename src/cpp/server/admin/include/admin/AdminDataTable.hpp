@@ -78,6 +78,7 @@ protected:
              bool condensed,
              const std::vector<Column>& columns,
              const SortSpec& defaultSort = SortSpec(),
+             bool includeHeader = true,
              const std::string& sDom =
                   "<'row-fluid'<'span4'l><'span3'r><'span5'f>>"
                   "<'row-fluid'<'span12't>>"
@@ -89,6 +90,7 @@ protected:
         condensed_(condensed),
         columns_(columns),
         defaultSort_(defaultSort),
+        includeHeader_(includeHeader),
         sDom_(sDom)
    {
    }
@@ -127,15 +129,20 @@ public:
       std::ostringstream ostrColsJson;
       core::json::write(colsJson, ostrColsJson);
 
-      boost::format fmt(
-         "<div class='page-header'>\n"
-         "<span class='lead'>%1%</span>\n"
-         "<a class='btn btn-small pull-right' title='Refresh data'\n"
-         "   onclick=\"dt = $('.%2%-data-table').dataTable();\n"
-                      "dt.fnClearTable(true); return false;\">\n"
-         "     <i class='icon-refresh admin-button-icon'></i>\n"
-         "</a>\n"
-         "</div>\n"
+      std::string fmtStr;
+      if (includeHeader_)
+      {
+         fmtStr +=
+            "<div class='page-header'>\n"
+            "<span class='lead'>%1%</span>\n"
+            "<a class='btn btn-small pull-right' title='Refresh data'\n"
+            "   onclick=\"dt = $('.%2%-data-table').dataTable();\n"
+                         "dt.fnClearTable(true); return false;\">\n"
+            "     <i class='icon-refresh admin-button-icon'></i>\n"
+            "</a>\n"
+            "</div>\n";
+      }
+      fmtStr +=
          "<table class='%2%-data-table table table-striped %7% %8%'>\n"
          "<thead>\n"
          "    %3%\n"
@@ -174,7 +181,8 @@ public:
          "  $('.%2%-data-table').dataTable().fnSetFilteringDelay();"
          "} );\n"      
          "</script>\n"
-      );
+      ;
+      boost::format fmt(fmtStr);
 
       return boost::str(fmt % caption_
                             % name_
@@ -365,6 +373,7 @@ private:
    bool condensed_;
    std::vector<Column> columns_;
    SortSpec defaultSort_;
+   bool includeHeader_;
    std::string sDom_;
 };
 

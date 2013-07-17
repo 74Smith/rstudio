@@ -282,14 +282,17 @@ void logDataSourceHandler(const http::Request& request,
 
 
 
-LogsDataTable::LogsDataTable()
+LogsDataTable::LogsDataTable(const std::string& username, bool includeHeader)
    : DataTable<std::string>(
         "logs",
         "Log Messages (most recent entries first)",
         100,
         false, // no border
         false, // not condensed
-        columns())
+        columns(),
+        SortSpec(),
+        includeHeader),
+     username_(username)
 {
 }
 

@@ -22,12 +22,16 @@ namespace logs {
 class LogsDataTable : public DataTable<std::string>
 {
 public:
-   LogsDataTable();
+   explicit LogsDataTable(const std::string& username = std::string(),
+                          bool includeHeader = true);
 
 private:
    bool includeRow(const std::string& row, const std::string& term) const;
    core::json::Object rowAsJson(const std::string& row) const;
    static std::vector<Column> columns();
+
+private:
+   std::string username_;
 };
 
 core::Error initialize();
