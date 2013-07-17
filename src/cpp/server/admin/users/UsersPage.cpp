@@ -35,7 +35,7 @@ public:
    UsersDataTable()
       : DataTable<UserInfo>(
            "users",
-           "Server Users",
+           "Users",
            50,
            true, // show border
            true, // condensed
