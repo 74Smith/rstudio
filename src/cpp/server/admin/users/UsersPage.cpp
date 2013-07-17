@@ -32,16 +32,15 @@ namespace {
 class UsersDataTable : public DataTable<UserInfo>
 {
 public:
-   explicit UsersDataTable(bool canLoginAsUser)
+   UsersDataTable()
       : DataTable<UserInfo>(
            "users",
            "Server Users",
            50,
            true, // show border
            true, // condensed
-           columns(canLoginAsUser),
-           SortSpec(0, false)),
-           canLoginAsUser_(canLoginAsUser)
+           columns(),
+           SortSpec(0, false))
    {
    }
 
@@ -68,12 +67,10 @@ private:
          entryJson["3"] = "&mdash;";
          entryJson["4"] = "&mdash;";
       }
-      if (canLoginAsUser_)
-         entryJson["5"] = actionsHTML(row.username);
       return entryJson;
    }
 
-   static std::vector<Column> columns(bool canLoginAsUser)
+   static std::vector<Column> columns()
    {
       std::vector<Column> cols;
       cols.push_back(Column("Username", "", compareUsername, false));
@@ -83,8 +80,6 @@ private:
       cols.push_back(Column("Avg CPU %",
                             kColAlignCenter,
                             compareAvgCpuPercent));
-      if (canLoginAsUser)
-         cols.push_back(Column("", kColAlignCenter));
       return cols;
    }
 
@@ -129,26 +124,19 @@ private:
       boost::format fmt("%1%-Day Use");
       return boost::str(fmt % admin::options().monitorMinuteArchiveDays());
    }
-
-private:
-   bool canLoginAsUser_;
 };
 
 void usersDataSourceHandler(
          boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   // check for privs
-   using namespace admin::utils;
-   bool canLogin = canLoginAsUser(pConnection->request());
-
    // get the users
    std::vector<users::UserInfo> users;
    users::getServerUsers(&users);
 
    // return the data
-   UsersDataTable(canLogin).handleRequest(pConnection->request(),
-                                           users,
-                                           &pConnection->response());
+   UsersDataTable().handleRequest(pConnection->request(),
+                                  users,
+                                  &pConnection->response());
    pConnection->writeResponse();
 }
 
@@ -156,11 +144,8 @@ void usersDataSourceHandler(
 
 Error renderUsers(const core::http::Request& request, std::ostream& ostr)
 {
-   // check for privs
-   bool canLogin = admin::utils::canLoginAsUser(request);
-
    std::map<std::string,std::string> vars;
-   vars["datatable"] = UsersDataTable(canLogin).tableHTML();
+   vars["datatable"] = UsersDataTable().tableHTML();
    return utils::renderTemplate("users.html", vars, ostr);
 }
 
