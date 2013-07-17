@@ -53,8 +53,12 @@ typedef std::map<std::string,UserQueryContext> UserQueryContexts;
 
 UserInfo userInfoFromContext(const UserQueryContexts::value_type& context)
 {
-   UserInfo userInfo = context.second.userInfo;
-   userInfo.username = context.first;
+   UserInfo userInfo;
+   if (!context.second.userInfo.noSessions())
+   {
+      userInfo = context.second.userInfo;
+      userInfo.username = context.first;
+   }
    return userInfo;
 }
 
@@ -64,18 +68,20 @@ bool usersQuery(int metricsDays,
 {
    using namespace boost::posix_time;
 
+   // only scan for the specified window
+   time_duration window = minutes(metricsDays * 60 * 24);
+   if (event.timestamp() < (microsec_clock::universal_time() - window))
+      return false;
+
    // get context (inserting if necessary)
    UserQueryContext& context = (*pUserContexts)[event.username()];
 
-   // collect data based on session start
+   // accumulate usage when we see session start
    if (event.id() == kSessionStartEvent)
    {
       // check if this is the most recent session for the user
       if (context.userInfo.lastSession.is_not_a_date_time())
          context.userInfo.lastSession = event.timestamp();
-
-      // always update the oldest session
-      context.userInfo.oldestSession = event.timestamp();
 
       // was this the start of a session we previously noted the exit of?
       // if so then add the session's duration
@@ -93,23 +99,19 @@ bool usersQuery(int metricsDays,
       }
    }
 
-   // detect only exits that occur in the specified interval
-   time_duration window = minutes(metricsDays * 60 * 24);
-   if ( event.timestamp() > (microsec_clock::universal_time() - window) )
+   // record exits for later pairing with starts
+   else if (event.id() == kSessionExitEvent)
    {
-      // record exits for later pairing with starts
-      if (event.id() == kSessionExitEvent)
-      {
-         context.unpairedSessionExitTime = event.timestamp();
-         context.unpairedSessionPid = event.pid();
-      }
-      // offset idle time for suspends
-      else if  (event.id() == kSessionSuspendEvent &&
-                context.unpairedSessionPid == event.pid())
-      {
-         long suspendOffset = safe_convert::stringTo<long>(event.data(), 0);
-         context.unpairedSessionExitTime -= minutes(suspendOffset);
-      }
+      context.unpairedSessionExitTime = event.timestamp();
+      context.unpairedSessionPid = event.pid();
+   }
+
+   // offset idle time for suspends
+   else if (event.id() == kSessionSuspendEvent &&
+            context.unpairedSessionPid == event.pid())
+   {
+      long suspendOffset = safe_convert::stringTo<long>(event.data(), 0);
+      context.unpairedSessionExitTime -= minutes(suspendOffset);
    }
 
    return true;
@@ -285,10 +287,12 @@ void getServerUsersWithoutMetrics(std::vector<UserInfo>* pUsers)
          admin::options().monitorMinuteArchiveDays(), _1, &contexts));
 
    // create users from contexts
-   std::transform(contexts.begin(),
-                  contexts.end(),
-                  std::back_inserter(*pUsers),
-                  userInfoFromContext);
+   BOOST_FOREACH(const UserQueryContexts::value_type& context, contexts)
+   {
+      UserInfo userInfo = userInfoFromContext(context);
+      if (!userInfo.empty())
+         pUsers->push_back(userInfo);
+   }
 }
 
 void addMetricsForUser(UserInfo& user)

@@ -23,15 +23,17 @@ namespace users {
 struct UserInfo
 {
    UserInfo()
-      : oldestSession(boost::date_time::not_a_date_time),
-        lastSession(boost::date_time::not_a_date_time),
+      : lastSession(boost::date_time::not_a_date_time),
         averageMemoryBytes(0),
         averageCpuPercent(0)
    {
    }
 
+   bool empty() const { return username.empty(); }
+
+   bool noSessions() const { return lastSession.is_not_a_date_time(); }
+
    std::string username;
-   boost::posix_time::ptime oldestSession;
    boost::posix_time::ptime lastSession;
    boost::posix_time::time_duration usage;
    double averageMemoryBytes;
