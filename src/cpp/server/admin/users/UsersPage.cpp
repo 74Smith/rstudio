@@ -108,17 +108,6 @@ private:
       return a.averageCpuPercent < b.averageCpuPercent;
    }
 
-   static std::string actionsHTML(const std::string& username)
-   {
-      boost::format fmt(
-         "<a class='btn btn-mini' title='Login as user and join session'"
-         "   onclick=\"doSessionImpersonate('%1%', null); return false;\">"
-         "     <i class='icon-signin admin-button-icon'></i>"
-         "</a>");
-
-      return boost::str(fmt % username);
-   }
-
    static std::string usageCaption()
    {
       boost::format fmt("%1%-Day Use");

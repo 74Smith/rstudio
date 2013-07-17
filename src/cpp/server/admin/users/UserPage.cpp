@@ -10,6 +10,8 @@
 #include <map>
 #include <iostream>
 
+#include <boost/format.hpp>
+
 #include <core/http/Request.hpp>
 
 #include <admin/AdminRouter.hpp>
@@ -47,12 +49,28 @@ Error renderLogsDisplay(std::ostream& ostr)
    return renderDisplay("logs", vars, ostr);
 }
 
+std::string createImpersonateButton(const std::string& username)
+{
+   boost::format fmt(
+      "<a class='btn' title='Login as user'"
+      "   onclick=\"doSessionImpersonate('%1%', null); return false;\">"
+      "     <i class='icon-signin admin-button-icon'></i>"
+      "</a>");
+
+   return boost::str(fmt % username);
+}
+
 Error renderUser(const core::http::Request& request, std::ostream& ostr)
 {
    // determine the user
    std::string username = request.queryParamValue("id");
    if (username.empty())
       return pathNotFoundError(ERROR_LOCATION);
+
+   // build the impersonate button (if we have the right privs)
+   std::string impersonateButton;
+   if (admin::utils::canLoginAsUser(request))
+      impersonateButton = createImpersonateButton(username);
 
    // determine the display render function
    std::string display = request.queryParamValue("display");
@@ -74,7 +92,7 @@ Error renderUser(const core::http::Request& request, std::ostream& ostr)
 
    std::map<std::string,std::string> vars;
    vars["username"] = username;
-   vars["impersonate_button"] = "";
+   vars["impersonate_button"] = impersonateButton;
    vars["display"] = displayOstr.str();
    return utils::renderTemplate("user.html", vars, ostr);
 }
