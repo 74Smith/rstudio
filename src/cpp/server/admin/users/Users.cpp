@@ -215,14 +215,12 @@ Error getMetricAverage(const std::string& username,
    if (s_metricCache.lookup(rrdFileInfo, value, pAverage))
       return Success();
 
-   // prepare a query to get the previous (days-1) stats in one day
-   // intervals (skip today because it's not archived yet, we'll
-   // extract it separately in 5-minute intervals)
+   // prepare a query
    RRDDumpOptions opt;
    int days = options().monitorMinuteArchiveDays();
    opt.start = "-" + numberToString(days) + "d";
    const int kMinutesPerDay = 1440;
-   const int kMinutesSampleRate = 60;
+   const int kMinutesSampleRate = 5;
    opt.maxrows = days * kMinutesPerDay / kMinutesSampleRate;
    opt.data.push_back(RRDGraphData("DEF", value, userRRD, value, "AVERAGE"));
    opt.xports.push_back(RRDGraphXport(value));
@@ -346,8 +344,8 @@ Error initialize()
    shared_ptr<std::vector<UserInfo> > pUsers(new std::vector<UserInfo>());
    getServerUsersWithoutMetrics(pUsers.get());
 
-   // prime metrics cache (one user every 100ms)
-   admin::schedulePeriodicWork(boost::posix_time::milliseconds(100),
+   // prime metrics cache (a user takes 100-200 ms so do one every second)
+   admin::schedulePeriodicWork(boost::posix_time::milliseconds(1000),
                                boost::bind(primeMetricsForNextUser, pUsers));
 
    return Success();
