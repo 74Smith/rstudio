@@ -330,8 +330,24 @@ protected:
 
    static std::string formatDuration(boost::posix_time::time_duration duration)
    {
-      boost::format fmt("%02i:%02i");
-      return boost::str(fmt % duration.hours() % duration.minutes());
+      std::ostringstream ostr;
+      int hours = duration.hours();
+      int minutes = duration.minutes();
+
+      if (hours > 0)
+         ostr << hours << " hr";
+
+      if (minutes > 0)
+      {
+         if (hours > 0)
+            ostr << ", ";
+         ostr << minutes << " min";
+      }
+
+      if (hours < 1 && minutes < 1)
+         ostr << "(None)";
+
+      return ostr.str();
    }
 
 private:
