@@ -347,13 +347,13 @@ protected:
       int minutes = duration.minutes();
 
       if (hours > 0)
-         ostr << hours << " hr";
+         ostr << hours << "hr";
 
       if (minutes > 0)
       {
          if (hours > 0)
-            ostr << ", ";
-         ostr << minutes << " min";
+            ostr << " ";
+         ostr << minutes << "min";
       }
 
       if (hours < 1 && minutes < 1)
