@@ -69,7 +69,15 @@ void pageRequestHandler(const admin::PageHandlerFunction& handler,
    Error error = handler(request, ostr);
    if (error)
    {
-      pResponse->setError(error);
+      if (core::isPathNotFoundError(error))
+      {
+         pResponse->setError(http::status::NotFound,
+                             "URI " + request.uri() + " not found");
+      }
+      else
+      {
+         pResponse->setError(error);
+      }
       return;
    }
 
