@@ -28,6 +28,7 @@ public:
 private:
    bool includeRow(const std::string& row, const std::string& term) const;
    core::json::Object rowAsJson(const std::string& row) const;
+   std::string dataSourceQueryString() const;
    static std::vector<Column> columns();
 
 private:

@@ -170,7 +170,7 @@ public:
          "      'aoColumns': %5%,\n"
          "      'bServerSide': true,\n"
          "      'bDeferRender': true,\n"
-         "      'sAjaxSource': '%2%-data-source',\n"
+         "      'sAjaxSource': '%2%-data-source%9%',\n"
          "      'sDom': \"%6%\",\n"
          "      'oLanguage': {\n"
          "         'sLengthMenu': '_MENU_ per page',\n"
@@ -191,7 +191,8 @@ public:
                             % ostrColsJson.str()
                             % sDom_
                             % (showBorder_ ? "table-bordered" : "")
-                            % (condensed_ ? "table-condensed" : ""));
+                            % (condensed_ ? "table-condensed" : "")
+                            % dataSourceQueryString());
    }
 
 
@@ -364,6 +365,7 @@ protected:
 private:
    virtual bool includeRow(const T& row, const std::string& term) const = 0;
    virtual core::json::Object rowAsJson(const T& row) const = 0;
+   virtual std::string dataSourceQueryString() const { return std::string(); }
 
 private:
    std::string name_;

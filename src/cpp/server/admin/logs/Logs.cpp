@@ -16,6 +16,7 @@
 #include <boost/make_shared.hpp>
 #include <boost/algorithm/string/split.hpp>
 #include <boost/algorithm/string/join.hpp>
+#include <boost/algorithm/string/predicate.hpp>
 
 #include <core/Error.hpp>
 #include <core/FileSerializer.hpp>
@@ -36,6 +37,9 @@ namespace admin {
 namespace logs {
 
 namespace {
+
+const char * const kUserQueryParam = "user";
+
 FilePath currentLogFilePath()
 {
    return options().logPath().childPath(kMonitorLogFileStem ".log");
@@ -266,12 +270,28 @@ std::string htmlForEntry(const LogEntry& logEntry)
 
 }
 
+bool doesNotContain(const std::string& input, const std::string& term)
+{
+   return !boost::algorithm::contains(input, term);
+}
+
 void logDataSourceHandler(const http::Request& request,
                           http::Response* pResponse)
 {
    // read the log files
    std::vector<std::string> entries;
    readLogFiles(&entries);
+
+   // perform username filter if a user query param is specified
+   std::string username = request.queryParamValue(kUserQueryParam);
+   if (!username.empty())
+   {
+      std::string term = "rsession-" + username;
+      entries.erase(std::remove_if(entries.begin(),
+                                   entries.end(),
+                                   boost::bind(doesNotContain, _1, term)),
+                    entries.end());
+   }
 
    // forward request to log data source
    LogsDataTable().handleRequest(request, entries, pResponse);
@@ -308,6 +328,20 @@ json::Object LogsDataTable::rowAsJson(const std::string& row) const
    if (!entry.empty())
       entryJson["0"] = htmlForEntry(entry);
    return entryJson;
+}
+
+std::string LogsDataTable::dataSourceQueryString() const
+{
+   if (!username_.empty())
+   {
+      boost::format fmt("?%1%=%2%");
+      return boost::str(fmt % kUserQueryParam
+                            % http::util::urlEncode(username_));
+   }
+   else
+   {
+      return std::string();
+   }
 }
 
 std::vector<LogsDataTable::Column> LogsDataTable::columns()
