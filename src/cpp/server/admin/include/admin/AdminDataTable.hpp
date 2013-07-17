@@ -79,7 +79,8 @@ protected:
              const std::vector<Column>& columns,
              const SortSpec& defaultSort = SortSpec(),
              const std::string& sDom =
-                  "<'row-fluid'<'span4'l><'span3'r><'span5'f>>t"
+                  "<'row-fluid'<'span4'l><'span3'r><'span5'f>>"
+                  "<'row-fluid'<'span12't>>"
                   "<'row-fluid'<'span6'i><'span6'p>>" )
       : name_(name),
         caption_(caption),
