@@ -31,6 +31,7 @@ Error renderUser(const core::http::Request& request, std::ostream& ostr)
 
    std::map<std::string,std::string> vars;
    vars["username"] = username;
+   vars["impersonate_button"] = "";
    return utils::renderTemplate("user.html", vars, ostr);
 }
 
