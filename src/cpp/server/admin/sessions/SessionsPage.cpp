@@ -135,12 +135,13 @@ private:
 
    std::string actionsHTML(const std::string& username) const
    {
+      const char * const kButtonSpacer = "&nbsp;";
       std::ostringstream ostr;
       ostr << makeButton("icon-download-alt",
                          "Suspend the session",
                          "Suspend",
                          username)
-           << "&nbsp;"
+           << kButtonSpacer << kButtonSpacer
            << makeButton("icon-ban-circle",
                          "Forcibly terminate the session",
                          "Terminate",
@@ -148,9 +149,10 @@ private:
 
       if (canLoginAsUser_)
       {
-           ostr << "&nbsp;&nbsp;"
+           ostr << kButtonSpacer << kButtonSpacer
+                << kButtonSpacer << kButtonSpacer
                 << makeButton("icon-signin",
-                              "Login as user and join session",
+                              "Login as user and assume control of session",
                               "Impersonate",
                               username);
       }
