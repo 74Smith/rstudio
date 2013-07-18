@@ -57,7 +57,7 @@ std::string formatNumber(N value)
 std::string formatPercent(double value);
 std::string formatMB(double value);
 std::string formatSeconds(double value);
-std::string formatDate(boost::posix_time::ptime date);
+std::string formatDate(boost::posix_time::ptime date, bool includeDay=true);
 std::string formatDuration(boost::posix_time::time_duration duration);
 
 } // namesapce utils

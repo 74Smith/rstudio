@@ -135,16 +135,21 @@ std::string formatSeconds(double value)
                "%H:%M:%S");
 }
 
-std::string formatDate(boost::posix_time::ptime date)
+std::string formatDate(boost::posix_time::ptime date, bool includeDay)
 {
    // handle no-date
    if (date.is_not_a_date_time())
       return "&mdash;";
 
+   // build format string
+   std::string fmt;
+   if (includeDay)
+      fmt += "%a ";
+   fmt += "%b %d %I:%M %p";
+
    using namespace boost::posix_time;
    typedef boost::date_time::c_local_adjustor<ptime> local_adj;
-   return core::date_time::format(local_adj::utc_to_local(date),
-                                  "%a %b %d %I:%M %p");
+   return core::date_time::format(local_adj::utc_to_local(date), fmt);
 }
 
 std::string formatDuration(boost::posix_time::time_duration duration)
