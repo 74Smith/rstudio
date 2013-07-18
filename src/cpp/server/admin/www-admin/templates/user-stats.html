@@ -66,8 +66,12 @@ function displayMemoryUsageChart() {
   var series = [["DEF", "Memory", "rsession.#username#.memory", "rss", "AVERAGE"]];
   var start = '-30day';
   var end = '-1min';
-  var options = {};
-  displayFlotChart("#memory-usage", series, start, end);    
+  var options = {
+     yaxis: {
+       tickFormatter: function (val, axis) { return (val / 1000000) + "m"; }
+     }
+  };
+  displayFlotChart("#memory-usage", series, start, end, options);    
 }
 
 $(function() {

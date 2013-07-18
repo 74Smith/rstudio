@@ -27,7 +27,7 @@ function displayFlotChart(elementId, series, start, end, options) {
       mode: "time"
     }
   };
-  $.extend(flotOptions, options);
+  $.extend(true, flotOptions, options);
 
   $.ajax({
     url: buildFlotDataURL(start, end, series),
