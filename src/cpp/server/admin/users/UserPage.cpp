@@ -45,6 +45,8 @@ Error renderStatsDisplay(const std::string& username,
    // render template
    using namespace admin::utils;
    std::map<std::string,std::string> vars;
+   vars["flot"] = importFlotHTML();
+   vars["username"] = username;
    vars["days"] = formatNumber(options().monitorMinuteArchiveDays());
    vars["last_session"] = formatDate(userData.info.lastSession, false);
    vars["usage"] = formatDuration(userData.info.usage);

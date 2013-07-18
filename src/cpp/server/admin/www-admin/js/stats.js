@@ -30,7 +30,7 @@ function buildGraphUrl(options, data)
   		args.xport.push(data[i][1] + "," + data[i][1])
 	}
 	
-	url =  'rrd/dump?' + $.param(args);
+	url =  'rrd/rickshaw?' + $.param(args);
 	return url;
 }
 

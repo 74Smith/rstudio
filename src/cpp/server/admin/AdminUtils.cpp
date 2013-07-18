@@ -174,6 +174,19 @@ std::string formatDuration(boost::posix_time::time_duration duration)
    return ostr.str();
 }
 
+std::string importFlotHTML()
+{
+   std::ostringstream ostr;
+   std::map<std::string,std::string> vars;
+   Error error = utils::renderTemplate("flot.html", vars, ostr);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return std::string();
+   }
+   return ostr.str();
+}
+
 } // namespace utils
 } // namespace admin
 

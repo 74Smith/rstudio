@@ -60,6 +60,8 @@ std::string formatSeconds(double value);
 std::string formatDate(boost::posix_time::ptime date, bool includeDay=true);
 std::string formatDuration(boost::posix_time::time_duration duration);
 
+std::string importFlotHTML();
+
 } // namesapce utils
 } // namespace admin
 

@@ -1,7 +1,8 @@
 
 
-<div class="row-fluid">
+#!flot#
 
+<div class="row-fluid">
 
 <div class="span4">
 
@@ -33,10 +34,51 @@
 
 </div>
 
+
+<div class="spacer10"></div>
+
 <div class="row-fluid">
 
+<h5>CPU Utilization (Percent)</h5>
+
+<div id="placeholder" style="width: 95%; height: 350px;"></div>
 
 </div>
 
+<script>
+$(function() {
+
+      var options = {
+        lines: { 
+          show: true, 
+          lineWidth: 1, 
+          fill: 0.5 
+        },
+        xaxis: { 
+          mode: "time"
+        },
+        yaxis: {
+          min: 0,
+          max: 100
+        }
+      }
+
+      function onDataReceived(series) {
+        data = series;
+        $.plot("#placeholder", data, options);
+      }
+
+      var series = [["DEF", "CPU", "rsession.#username#.cpu.usage", "usage", "AVERAGE"]];
+      var url = buildFlotDataURL('-30day', '-1min', series);
+      $.ajax({
+  			url: url,
+				type: "GET",
+				dataType: "json",
+				success: onDataReceived
+			});
+   });
+
+
+</script>
 
 
