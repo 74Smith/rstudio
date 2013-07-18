@@ -40,44 +40,40 @@
 <div class="row-fluid">
 
 <h5>CPU Utilization (Percent)</h5>
+<div id="cpu-utilization" style="width: 95%; height: 350px;"></div>
 
-<div id="placeholder" style="width: 95%; height: 350px;"></div>
+<h5>Memory Usage (MB)</h5>
+<div id="memory-usage" style="width: 95%; height: 350px;"></div>
 
 </div>
 
 <script>
+
+function displayCpuUtilizationChart() {
+  var series = [["DEF", "CPU", "rsession.#username#.cpu.usage", "usage", "AVERAGE"]];
+  var start = '-30day';
+  var end = '-1min';
+  var options = {
+    yaxis: {
+      min: 0,
+      max: 100
+    }
+  };
+  displayFlotChart("#cpu-utilization", series, start, end, options);    
+}
+
+function displayMemoryUsageChart() {
+  var series = [["DEF", "Memory", "rsession.#username#.memory", "rss", "AVERAGE"]];
+  var start = '-30day';
+  var end = '-1min';
+  var options = {};
+  displayFlotChart("#memory-usage", series, start, end);    
+}
+
 $(function() {
-
-      var options = {
-        lines: { 
-          show: true, 
-          lineWidth: 1, 
-          fill: 0.5 
-        },
-        xaxis: { 
-          mode: "time"
-        },
-        yaxis: {
-          min: 0,
-          max: 100
-        }
-      }
-
-      function onDataReceived(series) {
-        data = series;
-        $.plot("#placeholder", data, options);
-      }
-
-      var series = [["DEF", "CPU", "rsession.#username#.cpu.usage", "usage", "AVERAGE"]];
-      var url = buildFlotDataURL('-30day', '-1min', series);
-      $.ajax({
-  			url: url,
-				type: "GET",
-				dataType: "json",
-				success: onDataReceived
-			});
-   });
-
+  displayCpuUtilizationChart();
+  displayMemoryUsageChart();
+});
 
 </script>
 

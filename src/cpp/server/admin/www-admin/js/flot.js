@@ -1,5 +1,5 @@
 
-function buildFlotDataURL(start, end, series)
+function buildFlotDataURL(start, end, series) 
 {
   var args = {start: start, end: end, data: [], xport: []}
 	
@@ -13,5 +13,29 @@ function buildFlotDataURL(start, end, series)
 	
 	url =  'rrd/flot?' + $.param(args);
 	return url;
+}
+
+function displayFlotChart(elementId, series, start, end, options) {
+
+  var flotOptions = {
+    lines: { 
+      show: true, 
+      lineWidth: 1, 
+      fill: 0.5 
+    },
+    xaxis: { 
+      mode: "time"
+    }
+  };
+  $.extend(flotOptions, options);
+
+  $.ajax({
+    url: buildFlotDataURL(start, end, series),
+    type: "GET",
+    dataType: "json",
+    success: function(data) {
+      $.plot(elementId, data, flotOptions);
+    }
+	});
 }
 
