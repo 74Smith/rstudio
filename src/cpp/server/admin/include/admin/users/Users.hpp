@@ -40,6 +40,38 @@ struct UserInfo
    double averageCpuPercent;
 };
 
+
+struct UserEvent
+{
+   enum Type
+   {
+      kLogin = 0,
+      kLogout = 1,
+      kSession = 2
+   };
+
+   UserEvent(
+         Type type,
+         boost::posix_time::ptime startTime,
+         boost::posix_time::ptime endTime = boost::date_time::not_a_date_time)
+      : type(type), startTime(startTime), endTime(endTime)
+   {
+   }
+
+   Type type;
+   boost::posix_time::ptime startTime;
+   boost::posix_time::ptime endTime;
+};
+
+struct UserData
+{
+   UserInfo info;
+   std::vector<UserEvent> events;
+};
+
+
+void getUserData(const std::string& username, UserData* pData);
+
 void getServerUsers(std::vector<UserInfo>* pUsers);
 
 core::Error getUserAverageMemory(const std::string& username,

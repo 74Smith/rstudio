@@ -52,6 +52,7 @@ private:
 
    json::Object rowAsJson(const UserInfo& row) const
    {
+      using namespace admin::utils;
       json::Object entryJson;
       entryJson["0"] = formatUserLink(row.username);
       entryJson["1"] = formatDate(row.lastSession);

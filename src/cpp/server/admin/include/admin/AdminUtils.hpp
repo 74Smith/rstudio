@@ -12,6 +12,7 @@
 #include <string>
 #include <map>
 
+#include <core/SafeConvert.hpp>
 #include <core/system/Process.hpp>
 
 namespace core {
@@ -41,6 +42,23 @@ core::Error renderTemplate(const std::string& name,
 bool isRequestFromSuperuser(const core::http::Request& request);
 
 bool canLoginAsUser(const core::http::Request& request);
+
+std::string formatUserLink(const std::string& username,
+                           const std::string& display = "stats");
+
+std::string formatString(const std::string& value);
+
+template<typename N>
+std::string formatNumber(N value)
+{
+   return core::safe_convert::numberToString(value);
+}
+
+std::string formatPercent(double value);
+std::string formatMB(double value);
+std::string formatSeconds(double value);
+std::string formatDate(boost::posix_time::ptime date);
+std::string formatDuration(boost::posix_time::time_duration duration);
 
 } // namesapce utils
 } // namespace admin

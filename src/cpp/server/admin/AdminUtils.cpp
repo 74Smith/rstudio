@@ -9,9 +9,13 @@
 
 #include <iostream>
 
+#include <boost/format.hpp>
+#include <boost/date_time/c_local_time_adjustor.hpp>
+
 #include <core/Error.hpp>
 #include <core/FilePath.hpp>
 #include <core/FileSerializer.hpp>
+#include <core/DateTime.hpp>
 #include <core/http/Request.hpp>
 #include <core/text/TemplateFilter.hpp>
 
@@ -94,6 +98,75 @@ bool isRequestFromSuperuser(const core::http::Request& request)
 bool canLoginAsUser(const http::Request &request)
 {
    return request.headerValue(kAdminLoginAsUserHeader) == "1";
+}
+
+std::string formatUserLink(const std::string& username,
+                           const std::string& display)
+{
+   boost::format fmt("<a target='_self' "
+                     "href='users?id=%1%&display=%2%'>%3%</a>");
+   return boost::str(fmt % core::http::util::urlEncode(username)
+                         % core::http::util::urlEncode(display)
+                         % core::string_utils::htmlEscape(username));
+}
+
+std::string formatString(const std::string& value)
+{
+   return core::string_utils::htmlEscape(value);
+}
+
+std::string formatPercent(double value)
+{
+   boost::format fmt("%1.1f");
+   return boost::str(fmt % value);
+}
+
+std::string formatMB(double value)
+{
+   int mb = static_cast<int>(value / 1024 / 1024);
+   boost::format fmt("%1%m");
+   return boost::str(fmt % mb);
+}
+
+std::string formatSeconds(double value)
+{
+   return core::date_time::format(
+               core::date_time::timeFromSecondsSinceEpoch(value),
+               "%H:%M:%S");
+}
+
+std::string formatDate(boost::posix_time::ptime date)
+{
+   // handle no-date
+   if (date.is_not_a_date_time())
+      return "&mdash;";
+
+   using namespace boost::posix_time;
+   typedef boost::date_time::c_local_adjustor<ptime> local_adj;
+   return core::date_time::format(local_adj::utc_to_local(date),
+                                  "%a %b %d %I:%M %p");
+}
+
+std::string formatDuration(boost::posix_time::time_duration duration)
+{
+   std::ostringstream ostr;
+   int hours = duration.hours();
+   int minutes = duration.minutes();
+
+   if (hours > 0)
+      ostr << hours << " hr";
+
+   if (minutes > 0)
+   {
+      if (hours > 0)
+         ostr << ", ";
+      ostr << minutes << " min";
+   }
+
+   if (hours < 1 && minutes < 1)
+      ostr << "1 min";
+
+   return ostr.str();
 }
 
 } // namespace utils

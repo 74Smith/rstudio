@@ -16,7 +16,6 @@
 #include <boost/format.hpp>
 #include <boost/bind.hpp>
 #include <boost/function.hpp>
-#include <boost/date_time/c_local_time_adjustor.hpp>
 
 #include <core/Algorithm.hpp>
 #include <core/DateTime.hpp>
@@ -287,79 +286,6 @@ public:
       pResponse->setNoCacheHeaders();
       pResponse->setContentType("application/json");
       pResponse->setBody(str);
-   }
-
-protected:
-
-   static std::string formatUserLink(const std::string& username,
-                                     const std::string& display = "stats")
-   {
-      boost::format fmt("<a target='_self' "
-                        "href='users?id=%1%&display=%2%'>%3%</a>");
-      return boost::str(fmt % core::http::util::urlEncode(username)
-                            % core::http::util::urlEncode(display)
-                            % core::string_utils::htmlEscape(username));
-   }
-
-   static std::string formatString(const std::string& value)
-   {
-      return core::string_utils::htmlEscape(value);
-   }
-
-   template<typename N>
-   static std::string formatNumber(N value)
-   {
-      return core::safe_convert::numberToString(value);
-   }
-
-   static std::string formatPercent(double value)
-   {
-      boost::format fmt("%1.1f");
-      return boost::str(fmt % value);
-   }
-
-   static std::string formatMB(double value)
-   {
-      int mb = static_cast<int>(value / 1024 / 1024);
-      boost::format fmt("%1%m");
-      return boost::str(fmt % mb);
-   }
-
-   static std::string formatSeconds(double value)
-   {
-      return core::date_time::format(
-                  core::date_time::timeFromSecondsSinceEpoch(value),
-                  "%H:%M:%S");
-   }
-
-   static std::string formatDate(boost::posix_time::ptime date)
-   {
-      using namespace boost::posix_time;
-      typedef boost::date_time::c_local_adjustor<ptime> local_adj;
-      return core::date_time::format(local_adj::utc_to_local(date),
-                                     "%a %b %d %I:%M %p");
-   }
-
-   static std::string formatDuration(boost::posix_time::time_duration duration)
-   {
-      std::ostringstream ostr;
-      int hours = duration.hours();
-      int minutes = duration.minutes();
-
-      if (hours > 0)
-         ostr << hours << " hr";
-
-      if (minutes > 0)
-      {
-         if (hours > 0)
-            ostr << ", ";
-         ostr << minutes << " min";
-      }
-
-      if (hours < 1 && minutes < 1)
-         ostr << "1 min";
-
-      return ostr.str();
    }
 
 private:

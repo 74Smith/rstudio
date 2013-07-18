@@ -64,6 +64,7 @@ private:
    {
       using namespace safe_convert;
       using namespace boost::posix_time;
+      using namespace admin::utils;
       json::Object entryJson;
       entryJson["0"] = formatNumber(row.pid);
       entryJson["1"] = formatUserLink(row.username);

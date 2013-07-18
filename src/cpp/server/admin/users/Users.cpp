@@ -38,16 +38,34 @@ namespace users {
 
 namespace {
 
+struct UnpairedSession
+{
+   UnpairedSession()
+      : pid(-1),
+        exitTime(boost::date_time::not_a_date_time)
+   {
+   }
+
+   UnpairedSession(PidType pid, boost::posix_time::ptime exitTime)
+      : pid(pid), exitTime(exitTime)
+   {
+   }
+
+   bool empty() const { return exitTime.is_not_a_date_time(); }
+
+   PidType pid;
+   boost::posix_time::ptime exitTime;
+};
+
 struct UserQueryContext
 {
    UserQueryContext()
-      : unpairedSessionExitTime(boost::date_time::not_a_date_time)
    {
    }
    UserInfo userInfo;
-   boost::posix_time::ptime unpairedSessionExitTime;
-   PidType unpairedSessionPid;
+   UnpairedSession unpairedSession;
 };
+
 
 typedef std::map<std::string,UserQueryContext> UserQueryContexts;
 
@@ -60,6 +78,26 @@ UserInfo userInfoFromContext(const UserQueryContexts::value_type& context)
       userInfo.username = context.first;
    }
    return userInfo;
+}
+
+void collectSessionTerminationEvent(const monitor::Event& event,
+                                    UnpairedSession* pUnpairedSession)
+{
+   using namespace boost::posix_time;
+
+   if (event.id() == kSessionExitEvent)
+   {
+      pUnpairedSession->exitTime = event.timestamp();
+      pUnpairedSession->pid = event.pid();
+   }
+
+   // offset idle time for suspends
+   else if (event.id() == kSessionSuspendEvent &&
+            pUnpairedSession->pid == event.pid())
+   {
+      long suspendOffset = safe_convert::stringTo<long>(event.data(), 0);
+      pUnpairedSession->exitTime -= minutes(suspendOffset);
+   }
 }
 
 bool usersQuery(int metricsDays,
@@ -85,33 +123,24 @@ bool usersQuery(int metricsDays,
 
       // was this the start of a session we previously noted the exit of?
       // if so then add the session's duration
-      if (!context.unpairedSessionExitTime.is_not_a_date_time() &&
-          (context.unpairedSessionPid == event.pid()))
+      if (!context.unpairedSession.exitTime.is_not_a_date_time() &&
+          (context.unpairedSession.pid == event.pid()))
       {
          // add to total
          time_duration sessionTime =
-               context.unpairedSessionExitTime - event.timestamp();
+               context.unpairedSession.exitTime - event.timestamp();
          context.userInfo.usage += sessionTime;
 
          // reset waiting for next session exit
-         context.unpairedSessionExitTime = boost::date_time::not_a_date_time;
-         context.unpairedSessionPid = -1;
+         context.unpairedSession = UnpairedSession();
       }
    }
 
    // record exits for later pairing with starts
-   else if (event.id() == kSessionExitEvent)
+   else if (event.id() == kSessionExitEvent ||
+            event.id() == kSessionSuspendEvent)
    {
-      context.unpairedSessionExitTime = event.timestamp();
-      context.unpairedSessionPid = event.pid();
-   }
-
-   // offset idle time for suspends
-   else if (event.id() == kSessionSuspendEvent &&
-            context.unpairedSessionPid == event.pid())
-   {
-      long suspendOffset = safe_convert::stringTo<long>(event.data(), 0);
-      context.unpairedSessionExitTime -= minutes(suspendOffset);
+      collectSessionTerminationEvent(event, &context.unpairedSession);
    }
 
    return true;
@@ -322,7 +351,92 @@ bool primeMetricsForNextUser(boost::shared_ptr<std::vector<UserInfo> > pUsers)
    return !pUsers->empty();
 }
 
+bool eventHistoryQuery(int days,
+                       const std::string& username,
+                       const monitor::Event& event,
+                       UnpairedSession* pUnpairedSession,
+                       std::vector<UserEvent>* pEvents)
+{
+   using namespace boost::posix_time;
+
+   // only scan for the specified window
+   time_duration window = minutes(days * 60 * 24);
+   if (event.timestamp() < (microsec_clock::universal_time() - window))
+      return false;
+
+   // only this username
+   if (event.username() == username)
+   {
+      switch(event.id())
+      {
+         case kAuthLoginEvent:
+            pEvents->push_back(UserEvent(UserEvent::kLogin,
+                                         event.timestamp()));
+            break;
+
+         case kAuthLogoutEvent:
+            pEvents->push_back(UserEvent(UserEvent::kLogout,
+                                         event.timestamp()));
+            break;
+
+         case kSessionStartEvent:
+            if (!pUnpairedSession->empty() &&
+                (pUnpairedSession->pid == event.pid()))
+            {
+               pEvents->push_back(UserEvent(UserEvent::kSession,
+                                            event.timestamp(),
+                                            pUnpairedSession->exitTime));
+               *pUnpairedSession = UnpairedSession();
+            }
+            break;
+
+         case kSessionExitEvent:
+         case kSessionSuspendEvent:
+            collectSessionTerminationEvent(event, pUnpairedSession);
+            break;
+      }
+   }
+
+   return true;
+}
+
+void getUserEventHistory(const std::string& username,
+                         std::vector<UserEvent>* pEvents)
+{
+   // get event db
+   monitor::EventDatabase eventDB(admin::options().eventsPath());
+
+   // run the query
+   UnpairedSession unpairedSession;
+   eventDB.query(boost::bind(eventHistoryQuery,
+         admin::options().monitorMinuteArchiveDays(),
+         username,
+         _1,
+         &unpairedSession,
+         pEvents));
+}
+
 } // anonymous namespace
+
+void getUserData(const std::string& username, UserData* pData)
+{
+   // first get event history
+   getUserEventHistory(username, &(pData->events));
+
+   // populate user info from history
+   pData->info.username = username;
+   BOOST_FOREACH(const UserEvent& event, pData->events)
+   {
+      if (event.type == UserEvent::kSession)
+      {
+         pData->info.lastSession = event.startTime;
+         pData->info.usage += (event.endTime - event.startTime);
+      }
+   }
+
+   // add rrd metrics
+   addMetricsForUser(pData->info);
+}
 
 void getServerUsers(std::vector<UserInfo>* pUsers)
 {
