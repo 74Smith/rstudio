@@ -51,13 +51,6 @@ Error renderStatsDisplay(const std::string& username,
    return renderDisplay("stats", vars, ostr);
 }
 
-Error renderSessionsDisplay(const std::string& username,
-                            std::ostream& ostr)
-{
-   std::map<std::string,std::string> vars;
-   return renderDisplay("sessions", vars, ostr);
-}
-
 Error renderLogsDisplay(const std::string& username,
                         std::ostream& ostr)
 {
@@ -94,8 +87,6 @@ Error renderUser(const core::http::Request& request, std::ostream& ostr)
    boost::function<Error(const std::string&, std::ostream&)> displayRenderFn;
    if (display == "stats")
       displayRenderFn = renderStatsDisplay;
-   else if (display == "sessions")
-      displayRenderFn = renderSessionsDisplay;
    else if (display == "logs")
       displayRenderFn = renderLogsDisplay;
    if (!displayRenderFn)
