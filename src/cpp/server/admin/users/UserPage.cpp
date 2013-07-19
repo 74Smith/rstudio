@@ -38,20 +38,11 @@ Error renderDisplay(const std::string& name,
 Error renderStatsDisplay(const std::string& username,
                          std::ostream& ostr)
 {
-   // get user data
-   UserData userData;
-   getUserData(username, &userData);
-
    // render template
    using namespace admin::utils;
    std::map<std::string,std::string> vars;
    vars["flot"] = importFlotHTML();
    vars["username"] = username;
-   vars["days"] = formatNumber(options().monitorMinuteArchiveDays());
-   vars["last_session"] = formatDate(userData.info.lastSession, false);
-   vars["usage"] = formatDuration(userData.info.usage);
-   vars["avg_memory"] = formatMB(userData.info.averageMemoryBytes);
-   vars["avg_cpu_percent"] = formatPercent(userData.info.averageCpuPercent);
    return renderDisplay("stats", vars, ostr);
 }
 
