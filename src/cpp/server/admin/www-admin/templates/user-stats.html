@@ -49,35 +49,17 @@
 
 <script>
 
-function displayMemoryUsageChart() {
-  var series = [["DEF", "Memory", "rsession.#username#.memory", "rss", "AVERAGE"]];
-  var start = '-30day';
-  var end = '-1min';
-  var options = {
-    yaxis: {
-      tickFormatter: flotMegabytesTickFormatter
-    }
-  };
-  displayFlotChart("#memory-usage", series, start, end, options);    
-}
-
-function displayCpuUtilizationChart() {
-  var series = [["DEF", "CPU", "rsession.#username#.cpu.usage", "usage", "AVERAGE"]];
-  var start = '-30day';
-  var end = '-1min';
-  var options = {
-    yaxis: {
-      min: 0,
-      max: 100,
-      tickFormatter: flotPercentTickFormatter
-    }
-  };
-  displayFlotChart("#cpu-utilization", series, start, end, options);    
-}
-
 $(function() {
-  displayMemoryUsageChart();
-  displayCpuUtilizationChart();
+  
+  displayUserMemoryUsageChart("memory-usage", 
+                              "#username#",
+                              "-30day",
+                              "-1min");
+                              
+  displayUserCpuUtilizationChart("cpu-utilization", 
+                                 "#username#",
+                                 "-30day",
+                                 "-1min");
 });
 
 </script>

@@ -1,5 +1,5 @@
 
-function buildFlotDataURL(start, end, series) 
+function _buildFlotDataURL(start, end, series) 
 {
   var args = {start: start, end: end, data: [], xport: []}
 	
@@ -15,7 +15,7 @@ function buildFlotDataURL(start, end, series)
 	return url;
 }
 
-function displayFlotChart(elementId, series, start, end, options) {
+function _displayFlotChart(elementId, series, start, end, options) {
 
   var flotOptions = {
     lines: { 
@@ -34,7 +34,7 @@ function displayFlotChart(elementId, series, start, end, options) {
   $.extend(true, flotOptions, options);
 
   $.ajax({
-    url: buildFlotDataURL(start, end, series),
+    url: _buildFlotDataURL(start, end, series),
     type: "GET",
     dataType: "json",
     success: function(data) {
@@ -43,7 +43,7 @@ function displayFlotChart(elementId, series, start, end, options) {
 	});
 }
 
-function flotMegabytesTickFormatter(val, axis) {
+function _flotMegabytesTickFormatter(val, axis) {
   var mb = (val / 1024 / 1024).toFixed();
   if (mb > 1024)
     return (mb / 1024) + "g";
@@ -51,6 +51,30 @@ function flotMegabytesTickFormatter(val, axis) {
     return mb + "m";
 }
 
-function flotPercentTickFormatter(val, axis) {
+function _flotPercentTickFormatter(val, axis) {
   return val + "%";
+}
+
+function displayUserMemoryUsageChart(elementId, username, start, end) {
+  var series = [["DEF", "Memory", "rsession." + username + ".memory", 
+                 "rss", "AVERAGE"]];
+  var options = {
+    yaxis: {
+      tickFormatter: _flotMegabytesTickFormatter
+    }
+  };
+  _displayFlotChart("#" + elementId, series, start, end, options);    
+}
+
+function displayUserCpuUtilizationChart(elementId, username, start, end) {
+  var series = [["DEF", "CPU", "rsession." + username + ".cpu.usage",
+                 "usage", "AVERAGE"]];
+  var options = {
+    yaxis: {
+      min: 0,
+      max: 100,
+      tickFormatter: _flotPercentTickFormatter
+    }
+  };
+  _displayFlotChart("#" + elementId, series, start, end, options);    
 }
