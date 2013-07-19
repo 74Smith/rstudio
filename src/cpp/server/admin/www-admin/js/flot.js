@@ -15,8 +15,19 @@ function _buildFlotDataURL(start, end, series)
 	return url;
 }
 
-function _displayFlotChart(elementId, series, start, end, options) {
+function _displayFlotChart(elementSelector, caption, series, start, end, options) {
 
+  // get the target element and clear it's childen
+  var containerElement = $(elementSelector);
+  containerElement.empty();
+  
+  // append the caption to the container
+  $(containerElement).append("<h5>" + caption + "</h5");
+  
+  // create the chart element and append it to the container
+  var chartElement = $("<div class='flot-chart'></div>");
+  containerElement.append(chartElement);
+  
   var flotOptions = {
     lines: { 
       show: true, 
@@ -51,12 +62,12 @@ function _displayFlotChart(elementId, series, start, end, options) {
     type: "GET",
     dataType: "json",
     success: function(data) {
-      $.plot(elementId, data, flotOptions);
+      $.plot(chartElement, data, flotOptions);
     }
 	});
   
   $('.flot-chart').bind("plotselected", function (event, ranges) {
-    _displayFlotChart(elementId, 
+    _displayFlotChart(elementSelector, 
                       series, 
                       start, 
                       end, 
@@ -82,6 +93,7 @@ function _flotPercentTickFormatter(val, axis) {
 }
 
 function displayUserMemoryUsageChart(elementId, username, start, end) {
+  var caption = "Memory Usage";
   var series = [["DEF", "Memory", "rsession." + username + ".memory", 
                  "rss", "AVERAGE"]];
   var options = {
@@ -89,10 +101,11 @@ function displayUserMemoryUsageChart(elementId, username, start, end) {
       tickFormatter: _flotMegabytesTickFormatter
     }
   };
-  _displayFlotChart("#" + elementId, series, start, end, options);    
+  _displayFlotChart("#" + elementId, caption, series, start, end, options);    
 }
 
 function displayUserCpuUtilizationChart(elementId, username, start, end) {
+  var caption = "CPU Utilization";
   var series = [["DEF", "CPU", "rsession." + username + ".cpu.usage",
                  "usage", "AVERAGE"]];
   var options = {
@@ -102,5 +115,5 @@ function displayUserCpuUtilizationChart(elementId, username, start, end) {
       tickFormatter: _flotPercentTickFormatter
     }
   };
-  _displayFlotChart("#" + elementId, series, start, end, options);    
+  _displayFlotChart("#" + elementId, caption, series, start, end, options);    
 }
