@@ -23,12 +23,18 @@ function _displayFlotChart(elementId, series, start, end, options) {
       lineWidth: 1, 
       fill: 0.5 
     },
+    grid: {
+       borderWidth: 1
+    },
     xaxis: { 
       mode: "time"
     },
     yaxis: {
       min: 0,
       labelWidth: 35
+    },
+    legend: {
+      show: false
     }
   };
   $.extend(true, flotOptions, options);
