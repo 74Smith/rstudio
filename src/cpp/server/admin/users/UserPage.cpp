@@ -68,7 +68,7 @@ std::string createImpersonateButton(const std::string& username)
 Error renderUser(const core::http::Request& request, std::ostream& ostr)
 {
    // determine the user
-   std::string username = request.queryParamValue("id");
+   std::string username = request.queryParamValue("user");
    if (username.empty())
       return pathNotFoundError(ERROR_LOCATION);
 
@@ -106,7 +106,7 @@ Error renderUser(const core::http::Request& request, std::ostream& ostr)
 Error initializeUserPage()
 {
 
-   admin::addPageHandler("users?id=", renderUser);
+   admin::addPageHandler("users?user=", renderUser);
 
    return Success();
 }

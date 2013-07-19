@@ -104,7 +104,7 @@ std::string formatUserLink(const std::string& username,
                            const std::string& display)
 {
    boost::format fmt("<a target='_self' "
-                     "href='users?id=%1%&display=%2%'>%3%</a>");
+                     "href='users?user=%1%&display=%2%'>%3%</a>");
    return boost::str(fmt % core::http::util::urlEncode(username)
                          % core::http::util::urlEncode(display)
                          % core::string_utils::htmlEscape(username));
