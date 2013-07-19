@@ -43,8 +43,6 @@
 
 #define kAdmin          "/admin"
 #define kAdminUri       kAdmin "/"
-#define kDashboard      kAdminUri "dashboard"
-#define kDashboardUri   kDashboard "/"
 
 using namespace core ;
 
@@ -99,17 +97,14 @@ void defaultRequestHandler(const http::Request& request,
 {
    // common redirects for usability
    std::string uri = request.uri();
-   if (uri == kAdmin ||
-       uri == kAdminUri ||
-       uri == kDashboard ||
-       uri == kDashboardUri)
+   if (uri == kAdmin)
    {
-      pResponse->setMovedTemporarily(request, kDashboardUri "home");
+      pResponse->setMovedTemporarily(request, kAdminUri "home");
    }
    // cacheable file
    else
    {
-      std::string file = http::util::pathAfterPrefix(request, kDashboardUri);
+      std::string file = http::util::pathAfterPrefix(request, kAdminUri);
       FilePath filePath = admin::options().wwwPath().childPath(file);
 
       // cache external dependencies forever
@@ -135,14 +130,14 @@ namespace admin {
 void addHandler(const std::string& prefix,
                 const core::http::AsyncUriHandlerFunction& handler)
 {
-   s_pHttpServer->addHandler(kDashboardUri + prefix, handler);
+   s_pHttpServer->addHandler(kAdminUri + prefix, handler);
 }
 
 // add a blocking handler for the specified prefix within the admin dir
 void addBlockingHandler(const std::string& prefix,
                         const core::http::UriHandlerFunction& handler)
 {
-   s_pHttpServer->addBlockingHandler(kDashboardUri + prefix, handler);
+   s_pHttpServer->addBlockingHandler(kAdminUri + prefix, handler);
 }
 
 
