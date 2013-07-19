@@ -40,6 +40,7 @@ namespace {
 Error renderStatsPage(const core::http::Request& request, std::ostream& ostr)
 {
    std::map<std::string,std::string> vars;
+   vars["charts"] = admin::utils::importChartsHTML();
    return utils::renderTemplate("stats.html", vars, ostr);
 }
 

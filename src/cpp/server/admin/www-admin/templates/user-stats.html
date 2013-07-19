@@ -16,7 +16,7 @@
 
 $(function() {
   
-  function displayCharts() {
+  displayCharts(function(){
         
     displayUserMemoryUsageChart("memory-usage", 
                                 "#username#",
@@ -27,14 +27,7 @@ $(function() {
                                    "#username#",
                                    "-30day",
                                    "-1min");
-  }
-  
-  $(window).on("debouncedresize", function( event ) {
-    displayCharts();
   });
-  
-  displayCharts();
-  
 });
 
 </script>

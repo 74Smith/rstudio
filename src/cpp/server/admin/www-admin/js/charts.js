@@ -26,7 +26,8 @@ function _displayFlotChart(elementId, caption, series, start, end, options) {
   var headerElement = $("<div class='row-fluid'></div>");
   
   // append the caption to the header
-  $(headerElement).append("<span class='chart-caption pull-left'>" + caption + "</span>");
+  $(headerElement).append("<span class='chart-caption pull-left'>" + 
+                          caption + "</span>");
   
   // append the x-axis display to the header
   var timeLabel = $("<span class='chart-time pull-right'></span>");
@@ -40,10 +41,13 @@ function _displayFlotChart(elementId, caption, series, start, end, options) {
   $(containerElement).append(chartElement);
   
   var flotOptions = {
-    lines: { 
-      show: true, 
-      lineWidth: 1, 
-      fill: 0.5 
+    series: {
+      stack: true,
+      lines: { 
+        show: true, 
+        lineWidth: 0, 
+        fill: 0.5 
+      }
     },
     grid: {
        borderWidth: 1,
@@ -55,9 +59,6 @@ function _displayFlotChart(elementId, caption, series, start, end, options) {
     yaxis: {
       min: 0,
       labelWidth: 35
-    },
-    legend: {
-      show: false
     },
     selection: { 
       mode: "x" 
@@ -80,7 +81,7 @@ function _displayFlotChart(elementId, caption, series, start, end, options) {
   // bind to the selection event of all plots on the page (they all
   // upate their range together)
   $('.chart-graphic').bind("plotselected", function (event, ranges) {
-    _displayFlotChart(elementSelector, 
+    _displayFlotChart(elementId, 
                       caption,
                       series, 
                       start, 
@@ -96,10 +97,7 @@ function _displayFlotChart(elementId, caption, series, start, end, options) {
 
 function _flotMegabytesTickFormatter(val, axis) {
   var mb = (val / 1024 / 1024).toFixed();
-  if (mb > 1024)
-    return (mb / 1024) + "g";
-  else
-    return mb + "m";
+  return mb + "m";
 }
 
 function _flotPercentTickFormatter(val, axis) {
@@ -137,11 +135,65 @@ function _displayCpuUtilizationChart(elementId, series, start, end, options) {
 function displayUserMemoryUsageChart(elementId, username, start, end) {
   var series = [["DEF", "Memory", "rsession." + username + ".memory", 
                  "rss", "AVERAGE"]];
-  _displayMemoryUsageChart(elementId, series, start, end);    
+  _displayMemoryUsageChart(elementId, 
+                           series, 
+                           start, 
+                           end,
+                           {
+                              legend: {
+                                show: false
+                              }
+                           });    
 }
 
 function displayUserCpuUtilizationChart(elementId, username, start, end) {
   var series = [["DEF", "CPU", "rsession." + username + ".cpu.usage",
                  "usage", "AVERAGE"]];
-  _displayCpuUtilizationChart(elementId, series, start, end);    
+  _displayCpuUtilizationChart(elementId, 
+                              series, 
+                              start, 
+                              end,
+                              {
+                                legend: {
+                                  show: false
+                                }
+                              });    
 }
+
+function displaySystemMemoryUsageChart(elementId, start, end) {
+   var series = [["DEF", "Available", "system.memory", "available", "AVERAGE"],
+                 ["DEF", "Memory", "system.memory", "used", "AVERAGE"]];
+  _displayMemoryUsageChart(elementId, 
+                           series, 
+                           start, 
+                           end, 
+                           {
+                             legend: {
+                               show: false
+                             }
+                           });    
+}
+
+function displaySystemCpuUtilizationChart(elementId, start, end) {
+  var series = [["DEF", "User", "system.cpu", "user", "AVERAGE"],
+	  			      ["DEF", "Nice", "system.cpu", "nice", "AVERAGE"],
+	  			      ["DEF", "System", "system.cpu", "system", "AVERAGE"]];
+  _displayCpuUtilizationChart(elementId, 
+                              series, 
+                              start, 
+                              end,
+                              {});    
+}
+
+function displayCharts(displayFunction) {
+   
+  $(window).on("debouncedresize", function( event ) {
+    displayFunction();
+  });
+  
+  displayFunction();
+}
+
+
+
+
