@@ -39,6 +39,7 @@
 </div>
 
 <div class="row-fluid">
+<div class="span12">
 
 <h5>Memory Usage</h5>
 <div id="memory-usage" class="flot-chart"></div>
@@ -47,21 +48,32 @@
 <div id="cpu-utilization" class="flot-chart"></div>
 
 </div>
+</div>
 
 
 <script>
 
 $(function() {
   
-  displayUserMemoryUsageChart("memory-usage", 
-                              "#username#",
-                              "-30day",
-                              "-1min");
-                              
-  displayUserCpuUtilizationChart("cpu-utilization", 
-                                 "#username#",
-                                 "-30day",
-                                 "-1min");
+  function displayCharts() {
+        
+    displayUserMemoryUsageChart("memory-usage", 
+                                "#username#",
+                                "-30day",
+                                "-1min");
+                                
+    displayUserCpuUtilizationChart("cpu-utilization", 
+                                   "#username#",
+                                   "-30day",
+                                   "-1min");
+  }
+  
+  $(window).on("debouncedresize", function( event ) {
+    displayCharts();
+  });
+  
+  displayCharts();
+  
 });
 
 </script>
