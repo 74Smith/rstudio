@@ -24,7 +24,8 @@ function _displayFlotChart(elementId, series, start, end, options) {
       fill: 0.5 
     },
     grid: {
-       borderWidth: 1
+       borderWidth: 1,
+       hoverable: true
     },
     xaxis: { 
       mode: "time"
@@ -38,6 +39,9 @@ function _displayFlotChart(elementId, series, start, end, options) {
     },
     selection: { 
       mode: "x" 
+    },
+    crosshair: { 
+      mode: "x"  
     }
   };
   $.extend(true, flotOptions, options);
