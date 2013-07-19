@@ -41,7 +41,7 @@ Error renderStatsDisplay(const std::string& username,
    // render template
    using namespace admin::utils;
    std::map<std::string,std::string> vars;
-   vars["flot"] = importFlotHTML();
+   vars["charts"] = importChartsHTML();
    vars["username"] = username;
    return renderDisplay("stats", vars, ostr);
 }
