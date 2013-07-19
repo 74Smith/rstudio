@@ -25,6 +25,10 @@ function displayFlotChart(elementId, series, start, end, options) {
     },
     xaxis: { 
       mode: "time"
+    },
+    yaxis: {
+      min: 0,
+      labelWidth: 35
     }
   };
   $.extend(true, flotOptions, options);
@@ -39,3 +43,14 @@ function displayFlotChart(elementId, series, start, end, options) {
 	});
 }
 
+function flotMegabytesTickFormatter(val, axis) {
+  var mb = (val / 1024 / 1024).toFixed();
+  if (mb > 1024)
+    return (mb / 1024) + "g";
+  else
+    return mb + "m";
+}
+
+function flotPercentTickFormatter(val, axis) {
+  return val + "%";
+}

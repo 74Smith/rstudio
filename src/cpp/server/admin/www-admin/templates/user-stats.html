@@ -56,7 +56,8 @@ function displayCpuUtilizationChart() {
   var options = {
     yaxis: {
       min: 0,
-      max: 100
+      max: 100,
+      tickFormatter: flotPercentTickFormatter
     }
   };
   displayFlotChart("#cpu-utilization", series, start, end, options);    
@@ -67,9 +68,9 @@ function displayMemoryUsageChart() {
   var start = '-30day';
   var end = '-1min';
   var options = {
-     yaxis: {
-       tickFormatter: function (val, axis) { return (val / 1000000) + "m"; }
-     }
+    yaxis: {
+      tickFormatter: flotMegabytesTickFormatter
+    }
   };
   displayFlotChart("#memory-usage", series, start, end, options);    
 }
