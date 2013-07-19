@@ -35,6 +35,9 @@ function _displayFlotChart(elementId, series, start, end, options) {
     },
     legend: {
       show: false
+    },
+    selection: { 
+      mode: "x" 
     }
   };
   $.extend(true, flotOptions, options);
@@ -47,6 +50,19 @@ function _displayFlotChart(elementId, series, start, end, options) {
       $.plot(elementId, data, flotOptions);
     }
 	});
+  
+  $(elementId).bind("plotselected", function (event, ranges) {
+    _displayFlotChart(elementId, 
+                      series, 
+                      start, 
+                      end, 
+                      $.extend(true, {}, options, {
+                          xaxis: { 
+                            min: ranges.xaxis.from, 
+                            max: ranges.xaxis.to 
+                          }
+                        }));
+  });
 }
 
 function _flotMegabytesTickFormatter(val, axis) {
