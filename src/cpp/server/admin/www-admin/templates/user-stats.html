@@ -39,15 +39,27 @@
 
 <div class="row-fluid">
 
-<h5>CPU Utilization (Percent)</h5>
-<div id="cpu-utilization" style="width: 95%; height: 350px;"></div>
-
 <h5>Memory Usage (MB)</h5>
-<div id="memory-usage" style="width: 95%; height: 350px;"></div>
+<div id="memory-usage" style="width: 95%; height: 200px;"></div>
+
+<h5>CPU Utilization (Percent)</h5>
+<div id="cpu-utilization" style="width: 95%; height: 200px;"></div>
 
 </div>
 
 <script>
+
+function displayMemoryUsageChart() {
+  var series = [["DEF", "Memory", "rsession.#username#.memory", "rss", "AVERAGE"]];
+  var start = '-30day';
+  var end = '-1min';
+  var options = {
+    yaxis: {
+      tickFormatter: flotMegabytesTickFormatter
+    }
+  };
+  displayFlotChart("#memory-usage", series, start, end, options);    
+}
 
 function displayCpuUtilizationChart() {
   var series = [["DEF", "CPU", "rsession.#username#.cpu.usage", "usage", "AVERAGE"]];
@@ -63,21 +75,9 @@ function displayCpuUtilizationChart() {
   displayFlotChart("#cpu-utilization", series, start, end, options);    
 }
 
-function displayMemoryUsageChart() {
-  var series = [["DEF", "Memory", "rsession.#username#.memory", "rss", "AVERAGE"]];
-  var start = '-30day';
-  var end = '-1min';
-  var options = {
-    yaxis: {
-      tickFormatter: flotMegabytesTickFormatter
-    }
-  };
-  displayFlotChart("#memory-usage", series, start, end, options);    
-}
-
 $(function() {
-  displayCpuUtilizationChart();
   displayMemoryUsageChart();
+  displayCpuUtilizationChart();
 });
 
 </script>
