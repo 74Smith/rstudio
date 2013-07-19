@@ -15,7 +15,7 @@ set(ADMIN_SOURCE_FILES
    AdminMain.cpp
    AdminOptions.cpp
    AdminUtils.cpp
-   home/HomePage.cpp
+   dashboard/DashboardPage.cpp
    logs/Logs.cpp
    logs/LogsPage.cpp
    sessions/Sessions.cpp

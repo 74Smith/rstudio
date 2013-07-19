@@ -30,7 +30,7 @@
 #include <admin/AdminRouter.hpp>
 #include <admin/AdminOptions.hpp>
 
-#include <admin/home/HomePage.hpp>
+#include <admin/dashboard/DashboardPage.hpp>
 #include <admin/logs/Logs.hpp>
 #include <admin/logs/LogsPage.hpp>
 #include <admin/sessions/SessionsPage.hpp>
@@ -99,7 +99,7 @@ void defaultRequestHandler(const http::Request& request,
    std::string uri = request.uri();
    if (uri == kAdmin)
    {
-      pResponse->setMovedTemporarily(request, kAdminUri "home");
+      pResponse->setMovedTemporarily(request, kAdminUri "dashboard");
    }
    // cacheable file
    else
@@ -207,7 +207,7 @@ int main(int argc, char * const argv[])
       // perform init
       ExecBlock initBlock;
       initBlock.addFunctions()
-         (admin::home::initializeHomePage)
+         (admin::dashboard::initializeDashboardPage)
          (admin::logs::initialize)
          (admin::logs::initializeLogsPage)
          (admin::users::initialize)

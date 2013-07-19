@@ -1,11 +1,11 @@
 /*
- * HomePage.cpp
+ * DashboardPage.cpp
  *
  * Copyright (C) 2009-12 by RStudio, Inc.
  *
  */
 
-#include <admin/home/HomePage.hpp>
+#include <admin/dashboard/DashboardPage.hpp>
 
 #include <iostream>
 
@@ -17,24 +17,24 @@
 using namespace core;
 
 namespace admin {
-namespace home {
+namespace dashboard {
 
 namespace {
 
-Error renderHome(const core::http::Request& request, std::ostream& ostr)
+Error renderDashboard(const core::http::Request& request, std::ostream& ostr)
 {
    std::map<std::string,std::string> vars;
-   return utils::renderTemplate("home.html", vars, ostr);
+   return utils::renderTemplate("dashboard.html", vars, ostr);
 }
 
 } // anonymous namespace
 
-Error initializeHomePage()
+Error initializeDashboardPage()
 {
-   admin::addPageHandler("home", renderHome);
+   admin::addPageHandler("dashboard", renderDashboard);
 
    return Success();
 }
 
-} // namespace home
+} // namespace dashboard
 } // namespace admin
