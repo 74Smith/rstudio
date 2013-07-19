@@ -15,10 +15,10 @@ function _buildFlotDataURL(start, end, series)
 	return url;
 }
 
-function _displayFlotChart(elementSelector, caption, series, start, end, options) {
+function _displayFlotChart(elementId, caption, series, start, end, options) {
 
   // get the target element and clear it's childen
-  var containerElement = $(elementSelector);
+  var containerElement = $('#' + elementId);
   containerElement.addClass('chart-container');
   containerElement.empty();
   
@@ -77,6 +77,8 @@ function _displayFlotChart(elementSelector, caption, series, start, end, options
     }
 	});
   
+  // bind to the selection event of all plots on the page (they all
+  // upate their range together)
   $('.chart-graphic').bind("plotselected", function (event, ranges) {
     _displayFlotChart(elementSelector, 
                       caption,
@@ -104,28 +106,42 @@ function _flotPercentTickFormatter(val, axis) {
   return val + "%";
 }
 
+function _displayMemoryUsageChart(elementId, series, start, end, options) {
+  _displayFlotChart(elementId, 
+                    "Memory Usage", 
+                    series, 
+                    start, 
+                    end, 
+                     $.extend(true, {}, options, { 
+                      yaxis: {
+                        tickFormatter: _flotMegabytesTickFormatter
+                      }
+                    }));   
+}
+
+function _displayCpuUtilizationChart(elementId, series, start, end, options) {
+  _displayFlotChart(elementId, 
+                    "CPU Utilization", 
+                    series, 
+                    start, 
+                    end, 
+                    $.extend(true, {}, options, { 
+                      yaxis: {
+                        min: 0,
+                        max: 100,
+                        tickFormatter: _flotPercentTickFormatter
+                      }
+                    }));
+}
+
 function displayUserMemoryUsageChart(elementId, username, start, end) {
-  var caption = "Memory Usage";
   var series = [["DEF", "Memory", "rsession." + username + ".memory", 
                  "rss", "AVERAGE"]];
-  var options = {
-    yaxis: {
-      tickFormatter: _flotMegabytesTickFormatter
-    }
-  };
-  _displayFlotChart("#" + elementId, caption, series, start, end, options);    
+  _displayMemoryUsageChart(elementId, series, start, end);    
 }
 
 function displayUserCpuUtilizationChart(elementId, username, start, end) {
-  var caption = "CPU Utilization";
   var series = [["DEF", "CPU", "rsession." + username + ".cpu.usage",
                  "usage", "AVERAGE"]];
-  var options = {
-    yaxis: {
-      min: 0,
-      max: 100,
-      tickFormatter: _flotPercentTickFormatter
-    }
-  };
-  _displayFlotChart("#" + elementId, caption, series, start, end, options);    
+  _displayCpuUtilizationChart(elementId, series, start, end);    
 }
