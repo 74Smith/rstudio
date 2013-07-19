@@ -55,7 +55,7 @@ function _displayFlotChart(elementId, series, start, end, options) {
     }
 	});
   
-  $(elementId).bind("plotselected", function (event, ranges) {
+  $('.flot-chart').bind("plotselected", function (event, ranges) {
     _displayFlotChart(elementId, 
                       series, 
                       start, 
