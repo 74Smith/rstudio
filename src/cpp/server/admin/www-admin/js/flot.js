@@ -68,6 +68,7 @@ function _displayFlotChart(elementSelector, caption, series, start, end, options
   
   $('.flot-chart').bind("plotselected", function (event, ranges) {
     _displayFlotChart(elementSelector, 
+                      caption,
                       series, 
                       start, 
                       end, 
