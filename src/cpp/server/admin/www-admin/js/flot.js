@@ -19,14 +19,25 @@ function _displayFlotChart(elementSelector, caption, series, start, end, options
 
   // get the target element and clear it's childen
   var containerElement = $(elementSelector);
+  containerElement.addClass('flot-container');
   containerElement.empty();
   
-  // append the caption to the container
-  $(containerElement).append("<h5>" + caption + "</h5");
+  // create the header
+  var headerElement = $("<div class='row-fluid'></div>");
+  
+  // append the caption to the header
+  $(headerElement).append("<span class='flot-caption pull-left'>" + caption + "</span>");
+  
+  // append the x-axis display to the header
+  var timeLabel = $("<span class='flot-time pull-right'>Foo</span>");
+  $(headerElement).append(timeLabel);
+   
+  // now add the header
+  $(containerElement).append(headerElement);
   
   // create the chart element and append it to the container
   var chartElement = $("<div class='flot-chart'></div>");
-  containerElement.append(chartElement);
+  $(containerElement).append(chartElement);
   
   var flotOptions = {
     lines: { 
