@@ -24,6 +24,14 @@
   margin-bottom: 10px;
 }
 
+.chart-legend {
+  margin-left: 20px;
+}
+
+.chart-legend .legendLabel {
+  padding-right: 8px;
+}
+
 .chart-time {
 
 }

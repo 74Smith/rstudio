@@ -28,6 +28,10 @@ function _displayFlotChart(elementId, caption, series, start, end, options) {
   // append the caption to the header
   $(headerElement).append("<span class='chart-caption pull-left'>" + 
                           caption + "</span>");
+                          
+  // append the legend to the header
+  var legendElement = $("<span class='chart-legend pull-left'></span");
+  $(headerElement).append(legendElement);
   
   // append the x-axis display to the header
   var timeLabel = $("<span class='chart-time pull-right'></span>");
@@ -52,6 +56,10 @@ function _displayFlotChart(elementId, caption, series, start, end, options) {
     grid: {
        borderWidth: 1,
        hoverable: true
+    },
+    legend: {
+       container: legendElement,
+       noColumns: series.length
     },
     xaxis: { 
       mode: "time"
