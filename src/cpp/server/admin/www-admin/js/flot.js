@@ -29,7 +29,7 @@ function _displayFlotChart(elementSelector, caption, series, start, end, options
   $(headerElement).append("<span class='flot-caption pull-left'>" + caption + "</span>");
   
   // append the x-axis display to the header
-  var timeLabel = $("<span class='flot-time pull-right'>Foo</span>");
+  var timeLabel = $("<span class='flot-time pull-right'></span>");
   $(headerElement).append(timeLabel);
    
   // now add the header
