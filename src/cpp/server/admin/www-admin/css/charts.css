@@ -24,6 +24,17 @@
   margin-bottom: 10px;
 }
 
+.chart-range {
+  width: 100px;
+  margin-top: -5px;
+  margin-left: 15px;
+  
+}
+
+.chart-time {
+  padding-left: 15px;
+}
+
 .chart-legend {
   margin-left: 20px;
 }
@@ -32,6 +43,3 @@
   padding-right: 20px;
 }
 
-.chart-time {
-  padding-left: 15px;
-}

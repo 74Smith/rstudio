@@ -28,7 +28,17 @@ function _displayFlotChart(elementId, caption, series, start, end, options) {
   // append the caption to the header
   $(headerElement).append("<span class='chart-caption pull-left'>" + 
                           caption + "</span>");
-                          
+  
+  // append the time selector to the header
+  var rangeSelect = $('<select class="chart-range pull-left">' +
+                        '<option>1 day</option>' +
+                        '<option>1 week</option>' +
+                        '<option>1 month</option>' +
+                        '<option>1 year</option>' +
+                        '<option>(Zoomed)</option>' +
+                     '</select>');
+  $(headerElement).append(rangeSelect);
+  
   // append the x-axis display to the header
   var timeLabel = $("<span class='chart-time text-info pull-left'></span>");
   $(headerElement).append(timeLabel);
@@ -36,7 +46,6 @@ function _displayFlotChart(elementId, caption, series, start, end, options) {
    // append the legend to the header
   var legendElement = $("<span class='chart-legend pull-right'></span");
   $(headerElement).append(legendElement);
-  
    
   // now add the header
   $(containerElement).append(headerElement);
