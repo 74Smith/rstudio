@@ -66,7 +66,6 @@ function _displayFlotChart(elementId, caption, series, start, end, options) {
       mode: "time"
     },
     yaxis: {
-      min: 0,
       labelWidth: 35
     },
     selection: { 
@@ -83,6 +82,21 @@ function _displayFlotChart(elementId, caption, series, start, end, options) {
     type: "GET",
     dataType: "json",
     success: function(data) {
+      
+      // see if we should scale the y axis to it's max (good for stats that
+      // cumulate to 100% of system resources i.e. memory used/available)
+      if (flotOptions.yaxis.autoscaleMax) {
+        var maxY = 0;
+        for (var i=0; i<data[0].data.length; i++) {
+          var totalY = 0;
+          for (var s=0; s<data.length; s++)
+            totalY += data[s].data[i][1];
+          if (totalY > maxY)
+            maxY = totalY;
+        }
+        flotOptions.yaxis.max = maxY;
+      }
+       
       $.plot(chartElement, data, flotOptions);
     }
 	});
@@ -181,16 +195,16 @@ function displayUserCpuUtilizationChart(elementId, username, start, end) {
 }
 
 function displaySystemMemoryUsageChart(elementId, start, end) {
-   var series = [["DEF", "Available", "system.memory", "available", "AVERAGE"],
-                 ["DEF", "Memory", "system.memory", "used", "AVERAGE"]];
+   var series = [["DEF", "Used", "system.memory", "used", "AVERAGE"],
+                 ["DEF", "Available", "system.memory", "available", "AVERAGE"]];
   _displayMemoryUsageChart(elementId, 
                            series, 
                            start, 
                            end, 
                            {
-                             legend: {
-                               show: false
-                             }
+                              yaxis: {
+                                autoscaleMax: true
+                              }
                            });    
 }
 
