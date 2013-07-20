@@ -34,7 +34,7 @@ function _displayFlotChart(elementId, caption, series, start, end, options) {
   $(headerElement).append(legendElement);
   
   // append the x-axis display to the header
-  var timeLabel = $("<span class='chart-time pull-right'></span>");
+  var timeLabel = $("<span class='chart-time text-info pull-right'></span>");
   $(headerElement).append(timeLabel);
    
   // now add the header
@@ -55,7 +55,8 @@ function _displayFlotChart(elementId, caption, series, start, end, options) {
     },
     grid: {
        borderWidth: 1,
-       hoverable: true
+       hoverable: true,
+       autoHighlight: false,
     },
     legend: {
        container: legendElement,
@@ -100,6 +101,17 @@ function _displayFlotChart(elementId, caption, series, start, end, options) {
                             max: ranges.xaxis.to 
                           }
                         }));
+  });
+  
+  // bind to plothover to track time
+  $(chartElement).bind("plothover", function (event, pos, item) {
+      var date = new Date(pos.x);
+      $(timeLabel).text(date.toDateString() + " - " + date.toTimeString());
+      
+  });
+  
+  $(chartElement).mouseleave(function(ev) {
+      $(timeLabel).text('');
   });
 }
 
