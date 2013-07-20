@@ -160,7 +160,7 @@ function _displayMemoryUsageChart(elementId, series, start, end, options) {
 
 function _displayCpuUtilizationChart(elementId, series, start, end, options) {
   _displayFlotChart(elementId, 
-                    "CPU Utilization", 
+                    "CPU Percentage", 
                     series, 
                     start, 
                     end, 
