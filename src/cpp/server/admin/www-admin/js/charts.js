@@ -29,13 +29,14 @@ function _displayFlotChart(elementId, caption, series, start, end, options) {
   $(headerElement).append("<span class='chart-caption pull-left'>" + 
                           caption + "</span>");
                           
-  // append the legend to the header
-  var legendElement = $("<span class='chart-legend pull-left'></span");
+  // append the x-axis display to the header
+  var timeLabel = $("<span class='chart-time text-info pull-left'></span>");
+  $(headerElement).append(timeLabel);
+  
+   // append the legend to the header
+  var legendElement = $("<span class='chart-legend pull-right'></span");
   $(headerElement).append(legendElement);
   
-  // append the x-axis display to the header
-  var timeLabel = $("<span class='chart-time text-info pull-right'></span>");
-  $(headerElement).append(timeLabel);
    
   // now add the header
   $(containerElement).append(headerElement);
@@ -120,7 +121,7 @@ function _displayFlotChart(elementId, caption, series, start, end, options) {
   // bind to plothover to track time
   $(chartElement).bind("plothover", function (event, pos, item) {
       var date = new Date(pos.x);
-      $(timeLabel).text(date.toDateString() + " - " + date.toTimeString());
+      $(timeLabel).text(date.toLocaleString());
       
   });
   
