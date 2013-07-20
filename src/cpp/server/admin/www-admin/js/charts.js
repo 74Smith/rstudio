@@ -138,6 +138,13 @@ function _flotPercentTickFormatter(val, axis) {
   return val + "%";
 }
 
+var _colors = {
+   yellow: 'rgb(237,194,64)',
+   red: 'rgb(203,75,75)',
+   green: 'rgb(77,167,77)',
+   blue: 'rgb(175,216,248)'
+};
+
 function _displayMemoryUsageChart(elementId, series, start, end, options) {
   _displayFlotChart(elementId, 
                     "Memory Usage", 
@@ -176,7 +183,8 @@ function displayUserMemoryUsageChart(elementId, username, start, end) {
                            {
                               legend: {
                                 show: false
-                              }
+                              },
+                              colors: [_colors.yellow]
                            });    
 }
 
@@ -190,7 +198,8 @@ function displayUserCpuUtilizationChart(elementId, username, start, end) {
                               {
                                 legend: {
                                   show: false
-                                }
+                                },
+                                colors: [_colors.yellow]
                               });    
 }
 
@@ -204,19 +213,28 @@ function displaySystemMemoryUsageChart(elementId, start, end) {
                            {
                               yaxis: {
                                 autoscaleMax: true
-                              }
+                              },
+                              colors: [_colors.yellow,
+                                       _colors.blue]
+                                       
                            });    
 }
 
 function displaySystemCpuUtilizationChart(elementId, start, end) {
   var series = [["DEF", "User", "system.cpu", "user", "AVERAGE"],
+                ["DEF", "System", "system.cpu", "system", "AVERAGE"],
 	  			      ["DEF", "Nice", "system.cpu", "nice", "AVERAGE"],
-	  			      ["DEF", "System", "system.cpu", "system", "AVERAGE"]];
+                ["DEF", "Idle", "system.cpu", "idle", "AVERAGE"]];
   _displayCpuUtilizationChart(elementId, 
                               series, 
                               start, 
                               end,
-                              {});    
+                              {
+                                colors: [_colors.yellow,
+                                         _colors.red,
+                                         _colors.green,
+                                         _colors.blue]
+                              });    
 }
 
 function displayCharts(displayFunction) {
