@@ -28,30 +28,28 @@ namespace users {
 
 namespace {
 
-Error renderDisplay(const std::string& name,
+Error renderView(const std::string& name,
                     const std::map<std::string,std::string>& vars,
                     std::ostream& ostr)
 {
    return utils::renderTemplate("user-" + name + ".html", vars, ostr);
 }
 
-Error renderStatsDisplay(const std::string& username,
-                         std::ostream& ostr)
+Error renderStatsView(const std::string& username, std::ostream& ostr)
 {
    // render template
    using namespace admin::utils;
    std::map<std::string,std::string> vars;
    vars["charts"] = importChartsHTML();
    vars["username"] = username;
-   return renderDisplay("stats", vars, ostr);
+   return renderView("stats", vars, ostr);
 }
 
-Error renderLogsDisplay(const std::string& username,
-                        std::ostream& ostr)
+Error renderLogsView(const std::string& username, std::ostream& ostr)
 {
    std::map<std::string,std::string> vars;
    vars["datatable"] = admin::logs::LogsDataTable(username, false).tableHTML();
-   return renderDisplay("logs", vars, ostr);
+   return renderView("logs", vars, ostr);
 }
 
 std::string createImpersonateButton(const std::string& username)
@@ -77,19 +75,19 @@ Error renderUser(const core::http::Request& request, std::ostream& ostr)
    if (admin::utils::canLoginAsUser(request))
       impersonateButton = createImpersonateButton(username);
 
-   // determine the display render function
-   std::string display = request.queryParamValue("display");
-   boost::function<Error(const std::string&, std::ostream&)> displayRenderFn;
-   if (display == "stats")
-      displayRenderFn = renderStatsDisplay;
-   else if (display == "logs")
-      displayRenderFn = renderLogsDisplay;
-   if (!displayRenderFn)
+   // determine the view render function
+   std::string view = request.queryParamValue("view");
+   boost::function<Error(const std::string&, std::ostream&)> viewRenderFn;
+   if (view == "stats")
+      viewRenderFn = renderStatsView;
+   else if (view == "logs")
+      viewRenderFn = renderLogsView;
+   if (!viewRenderFn)
       return pathNotFoundError(ERROR_LOCATION);
 
-   // render the display
-   std::ostringstream displayOstr;
-   Error error = displayRenderFn(username, displayOstr);
+   // render the view
+   std::ostringstream viewOstr;
+   Error error = viewRenderFn(username, viewOstr);
    if (error)
       return error;
 
@@ -97,7 +95,7 @@ Error renderUser(const core::http::Request& request, std::ostream& ostr)
    vars["username"] = username;
    vars["username_encoded"] = core::http::util::urlEncode(username);
    vars["impersonate_button"] = impersonateButton;
-   vars["display"] = displayOstr.str();
+   vars["view"] = viewOstr.str();
    return utils::renderTemplate("user.html", vars, ostr);
 }
 

@@ -101,12 +101,12 @@ bool canLoginAsUser(const http::Request &request)
 }
 
 std::string formatUserLink(const std::string& username,
-                           const std::string& display)
+                           const std::string& view)
 {
    boost::format fmt("<a target='_self' "
-                     "href='users?user=%1%&display=%2%'>%3%</a>");
+                     "href='users?user=%1%&view=%2%'>%3%</a>");
    return boost::str(fmt % core::http::util::urlEncode(username)
-                         % core::http::util::urlEncode(display)
+                         % core::http::util::urlEncode(view)
                          % core::string_utils::htmlEscape(username));
 }
 

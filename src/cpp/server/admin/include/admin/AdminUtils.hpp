@@ -44,7 +44,7 @@ bool isRequestFromSuperuser(const core::http::Request& request);
 bool canLoginAsUser(const core::http::Request& request);
 
 std::string formatUserLink(const std::string& username,
-                           const std::string& display = "stats");
+                           const std::string& view = "stats");
 
 std::string formatString(const std::string& value);
 
