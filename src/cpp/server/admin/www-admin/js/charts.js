@@ -73,7 +73,8 @@ function _displayFlotChart(elementId, caption, series, start, end, options) {
        noColumns: series.length
     },
     xaxis: { 
-      mode: "time"
+      mode: "time",
+      timezone: "browser"
     },
     yaxis: {
       labelWidth: 35
@@ -130,7 +131,8 @@ function _displayFlotChart(elementId, caption, series, start, end, options) {
   // bind to plothover to track time
   $(chartElement).bind("plothover", function (event, pos, item) {
       var date = new Date(pos.x);
-      $(timeLabel).text(date.toLocaleString());
+      $(timeLabel).text(date.toLocaleDateString() + ' ' +
+                        date.toLocaleTimeString());
       
   });
   
