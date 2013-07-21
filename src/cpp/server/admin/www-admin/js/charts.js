@@ -198,12 +198,12 @@ var _colors = {
    blue: 'rgb(175,216,248)'
 };
 
-function _displayMemoryUsageChart(elementId, series, start, end, options) {
+function _displayMemoryUsageChart(elementId, series, start, options) {
   _displayFlotChart(elementId, 
                     "Memory Usage", 
                     series, 
                     start, 
-                    end, 
+                    "-1min", 
                      $.extend(true, {}, options, { 
                       yaxis: {
                         tickFormatter: _flotMegabytesTickFormatter
@@ -211,12 +211,12 @@ function _displayMemoryUsageChart(elementId, series, start, end, options) {
                     }));   
 }
 
-function _displayCpuUtilizationChart(elementId, series, start, end, options) {
+function _displayCpuUtilizationChart(elementId, series, start, options) {
   _displayFlotChart(elementId, 
                     "CPU Percentage", 
                     series, 
                     start, 
-                    end, 
+                    "-1min", 
                     $.extend(true, {}, options, { 
                       yaxis: {
                         min: 0,
@@ -226,13 +226,12 @@ function _displayCpuUtilizationChart(elementId, series, start, end, options) {
                     }));
 }
 
-function displayUserMemoryUsageChart(elementId, username, start, end) {
+function displayUserMemoryUsageChart(elementId, username, start) {
   var series = [["DEF", "Memory", "rsession." + username + ".memory", 
                  "rss", "AVERAGE"]];
   _displayMemoryUsageChart(elementId, 
                            series, 
                            start, 
-                           end,
                            {
                               legend: {
                                 show: false
@@ -241,13 +240,12 @@ function displayUserMemoryUsageChart(elementId, username, start, end) {
                            });    
 }
 
-function displayUserCpuUtilizationChart(elementId, username, start, end) {
+function displayUserCpuUtilizationChart(elementId, username, start) {
   var series = [["DEF", "CPU", "rsession." + username + ".cpu.usage",
                  "usage", "AVERAGE"]];
   _displayCpuUtilizationChart(elementId, 
                               series, 
                               start, 
-                              end,
                               {
                                 legend: {
                                   show: false
@@ -256,13 +254,12 @@ function displayUserCpuUtilizationChart(elementId, username, start, end) {
                               });    
 }
 
-function displaySystemMemoryUsageChart(elementId, start, end) {
+function displaySystemMemoryUsageChart(elementId, start) {
    var series = [["DEF", "Used", "system.memory", "used", "AVERAGE"],
                  ["DEF", "Available", "system.memory", "available", "AVERAGE"]];
   _displayMemoryUsageChart(elementId, 
                            series, 
                            start, 
-                           end, 
                            {
                               yaxis: {
                                 autoscaleMax: true
@@ -273,7 +270,7 @@ function displaySystemMemoryUsageChart(elementId, start, end) {
                            });    
 }
 
-function displaySystemCpuUtilizationChart(elementId, start, end) {
+function displaySystemCpuUtilizationChart(elementId, start) {
   var series = [["DEF", "User", "system.cpu", "user", "AVERAGE"],
                 ["DEF", "System", "system.cpu", "system", "AVERAGE"],
 	  			      ["DEF", "Nice", "system.cpu", "nice", "AVERAGE"],
@@ -281,7 +278,6 @@ function displaySystemCpuUtilizationChart(elementId, start, end) {
   _displayCpuUtilizationChart(elementId, 
                               series, 
                               start, 
-                              end,
                               {
                                 colors: [_colors.yellow,
                                          _colors.red,

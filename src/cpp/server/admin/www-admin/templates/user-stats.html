@@ -5,26 +5,16 @@
 <div class="span12">
 
 <div id="memory-usage"></div>
-
 <div id="cpu-utilization"></div>
 
 </div>
 </div>
 
-
 <script>
 
-$(function() {
-
-  displayUserMemoryUsageChart("memory-usage", 
-                              "#username#",
-                              "-1month",
-                              "-1min");
-                              
-  displayUserCpuUtilizationChart("cpu-utilization", 
-                                 "#username#",
-                                 "-1month",
-                                 "-1min");
+$(function() { 
+  displayUserMemoryUsageChart("memory-usage", "#username#", "-1month");                              
+  displayUserCpuUtilizationChart("cpu-utilization", "#username#", "-1month");
 });
 
 </script>
