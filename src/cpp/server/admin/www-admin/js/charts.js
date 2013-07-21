@@ -17,10 +17,12 @@ function _buildFlotDataURL(start, end, series)
 
 function _displayFlotChart(elementId, caption, series, start, end, options) {
 
-  // get the target element and clear it's childen
+  // get the target element, record it's group, and clear it's childen
   var containerElement = $('#' + elementId);
   containerElement.addClass('chart-container');
   containerElement.empty();
+  var group = containerElement.attr('data-group');
+  var groupSelector = '.chart-container[data-group="' + group + '"]';
   
   // create a new update chart handler
   containerElement.off('updateChart');
@@ -122,9 +124,9 @@ function _displayFlotChart(elementId, caption, series, start, end, options) {
     }
 	});
   
-  // trigger an update on selections
+  // trigger an update on selections within this group
   $(chartElement).on('plotselected', function (event, ranges) {
-    $('.chart-container').trigger("updateChart", 
+    $(groupSelector).trigger("updateChart", 
          [start,
           $.extend(true, {}, options, {
                                 xaxis: { 
@@ -169,7 +171,7 @@ function _displayFlotChart(elementId, caption, series, start, end, options) {
     var select = event.target;
     var option = select.options[select.selectedIndex];
     if (option.value != zoomed) {
-       $('.chart-container').trigger("updateChart", 
+       $(groupSelector).trigger("updateChart", 
          [option.value,
           $.extend(true, {}, options, {
                                 xaxis: { 
