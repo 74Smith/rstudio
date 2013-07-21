@@ -32,8 +32,13 @@ function _displayFlotChart(elementId, caption, series, start, end, options) {
   containerElement.off('updateChart');
   containerElement.on('updateChart', function(event, uStart, uOptions) {
     var newStart = uStart || start;
-    var newOptions = uOptions || options;
-    _displayFlotChart(elementId, caption, series, newStart, end, newOptions);  
+    var newOptions = uOptions || {};
+    _displayFlotChart(elementId, 
+                      caption, 
+                      series, 
+                      newStart, 
+                      end, 
+                      $.extend(true, options, newOptions));  
   });
   
   // create the header
@@ -130,15 +135,15 @@ function _displayFlotChart(elementId, caption, series, start, end, options) {
   
   // trigger an update on selections within this group
   $(chartElement).on('plotselected', function (event, ranges) {
-    $(groupSelector).trigger("updateChart", 
-         [start,
-          $.extend(true, {}, options, {
-                                xaxis: { 
-                                  min: ranges.xaxis.from, 
-                                  max: ranges.xaxis.to,
-                                  zoomed: true
-                                }
-                              })]); 
+    $(groupSelector).trigger("updateChart",
+           [start, 
+            {
+              xaxis: { 
+                min: ranges.xaxis.from, 
+                max: ranges.xaxis.to,
+                zoomed: true
+              }
+            }]);
   });
   
   // bind to plothover to track time
@@ -177,14 +182,14 @@ function _displayFlotChart(elementId, caption, series, start, end, options) {
     if (option.value != zoomed) {
        $.cookie(_groupStartCookie(group), option.value, { expires: 365 });
        $(groupSelector).trigger("updateChart", 
-         [option.value,
-          $.extend(true, {}, options, {
-                                xaxis: { 
-                                  min: null, 
-                                  max: null,
-                                  zoomed: false
-                                }
-                              })]); 
+            [option.value, 
+             {
+               xaxis: { 
+                 min: null, 
+                 max: null,
+                 zoomed: false
+               }
+             }]); 
     }
 });
 }
