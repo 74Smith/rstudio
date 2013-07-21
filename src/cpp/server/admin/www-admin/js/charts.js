@@ -15,6 +15,10 @@ function _buildFlotDataURL(start, end, series)
 	return url;
 }
 
+function _groupStartCookie(group) {
+  return group + '-charts-start';
+}
+
 function _displayFlotChart(elementId, caption, series, start, end, options) {
 
   // get the target element, record it's group, and clear it's childen
@@ -171,6 +175,7 @@ function _displayFlotChart(elementId, caption, series, start, end, options) {
     var select = event.target;
     var option = select.options[select.selectedIndex];
     if (option.value != zoomed) {
+       $.cookie(_groupStartCookie(group), option.value, { expires: 365 });
        $(groupSelector).trigger("updateChart", 
          [option.value,
           $.extend(true, {}, options, {
@@ -200,11 +205,16 @@ var _colors = {
    blue: 'rgb(175,216,248)'
 };
 
+function _groupStart(elementId, defaultStart) {
+  var group = $('#' + elementId).attr("data-group");
+  return $.cookie(_groupStartCookie(group)) || defaultStart;
+}
+
 function _displayMemoryChart(elementId, caption, series, start, options) {
   _displayFlotChart(elementId, 
                     caption, 
                     series, 
-                    start, 
+                    _groupStart(elementId, start), 
                     "-1min", 
                      $.extend(true, {}, options, { 
                       yaxis: {
@@ -217,7 +227,7 @@ function _displayCpuChart(elementId, caption, series, start, options) {
   _displayFlotChart(elementId, 
                     caption, 
                     series, 
-                    start, 
+                    _groupStart(elementId, start), 
                     "-1min", 
                     $.extend(true, {}, options, { 
                       yaxis: {
