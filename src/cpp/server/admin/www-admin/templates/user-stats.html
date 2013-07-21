@@ -4,8 +4,8 @@
 <div class="row-fluid">
 <div class="span12">
 
-<div id="memory-usage"></div>
-<div id="cpu-utilization"></div>
+<div id="memory-chart"></div>
+<div id="cpu-chart"></div>
 
 </div>
 </div>
@@ -13,8 +13,8 @@
 <script>
 
 $(function() { 
-  displayUserMemoryChart("memory-usage", "#username#", "-1month");                              
-  displayUserCpuChart("cpu-utilization", "#username#", "-1month");
+  displayUserMemoryChart("memory-chart", "#username#", "-1month");                              
+  displayUserCpuChart("cpu-chart", "#username#", "-1month");
 });
 
 </script>
