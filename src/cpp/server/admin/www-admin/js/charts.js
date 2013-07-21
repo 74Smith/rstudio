@@ -63,6 +63,7 @@ function _displayFlotChart(elementId, caption, series, start, end, options) {
   var chartElement = $("<div class='chart-graphic'></div>");
   $(containerElement).append(chartElement);
   
+  // establish default options then allow overrides
   var flotOptions = {
     series: {
       stack: true,
@@ -97,6 +98,7 @@ function _displayFlotChart(elementId, caption, series, start, end, options) {
   };
   $.extend(true, flotOptions, options);
 
+  // render the chart
   $.ajax({
     url: _buildFlotDataURL(start, end, series),
     type: "GET",
@@ -120,8 +122,7 @@ function _displayFlotChart(elementId, caption, series, start, end, options) {
     }
 	});
   
-  // bind to the selection event of all plots on the page (they all
-  // update their range together)
+  // trigger an update on selections
   $(chartElement).on('plotselected', function (event, ranges) {
     $('.chart-container').trigger("updateChart", 
          [start,
@@ -141,7 +142,6 @@ function _displayFlotChart(elementId, caption, series, start, end, options) {
                         date.toLocaleTimeString());
       
   });
-  
   $(chartElement).mouseleave(function(ev) {
       $(timeLabel).text('');
   });
