@@ -22,6 +22,14 @@ function _displayFlotChart(elementId, caption, series, start, end, options) {
   containerElement.addClass('chart-container');
   containerElement.empty();
   
+  // create a new update chart handler
+  containerElement.off('updateChart');
+  containerElement.on('updateChart', function(event, uStart, uOptions) {
+    var newStart = uStart || start;
+    var newOptions = uOptions || options;
+    _displayFlotChart(elementId, caption, series, newStart, end, newOptions);  
+  });
+  
   // create the header
   var headerElement = $("<div class='row-fluid'></div>");
   
@@ -30,14 +38,15 @@ function _displayFlotChart(elementId, caption, series, start, end, options) {
                           caption + "</span>");
   
   // append the time selector to the header
-  var rangeSelect = $('<select class="chart-range pull-left">' +
-                        '<option>1 day</option>' +
-                        '<option>1 week</option>' +
-                        '<option>1 month</option>' +
-                        '<option>1 year</option>' +
-                        '<option>(Zoomed)</option>' +
-                     '</select>');
-  $(headerElement).append(rangeSelect);
+  var rangeForm = $('<form class="form-inline chart-range-form pull-left">' +
+                    '<select class="chart-range">' +
+                      '<option value="-1day">1 day</option>' +
+                      '<option value="-1week">1 week</option>' +
+                      '<option value="-1month">1 month</option>' +
+                      '<option value="-1year">1 year</option>' +
+                    '</select>' +
+                   '</form>');                   
+  $(headerElement).append(rangeForm);
   
   // append the x-axis display to the header
   var timeLabel = $("<span class='chart-time text-info pull-left'></span>");
@@ -107,25 +116,22 @@ function _displayFlotChart(elementId, caption, series, start, end, options) {
         }
         flotOptions.yaxis.max = maxY;
       }
-       
       $.plot(chartElement, data, flotOptions);
     }
 	});
   
   // bind to the selection event of all plots on the page (they all
-  // upate their range together)
-  $('.chart-graphic').bind("plotselected", function (event, ranges) {
-    _displayFlotChart(elementId, 
-                      caption,
-                      series, 
-                      start, 
-                      end, 
-                      $.extend(true, {}, options, {
-                          xaxis: { 
-                            min: ranges.xaxis.from, 
-                            max: ranges.xaxis.to 
-                          }
-                        }));
+  // update their range together)
+  $(chartElement).on('plotselected', function (event, ranges) {
+    $('.chart-container').trigger("updateChart", 
+         [start,
+          $.extend(true, {}, options, {
+                                xaxis: { 
+                                  min: ranges.xaxis.from, 
+                                  max: ranges.xaxis.to,
+                                  zoomed: true
+                                }
+                              })]); 
   });
   
   // bind to plothover to track time
@@ -139,6 +145,41 @@ function _displayFlotChart(elementId, caption, series, start, end, options) {
   $(chartElement).mouseleave(function(ev) {
       $(timeLabel).text('');
   });
+  
+  // manage range selector
+  var rangeSelect = $(rangeForm).find(".chart-range").get(0);
+  var rangeOptions = rangeSelect.options;
+  for (var i=0; i<rangeOptions.length; i++) {
+    if (rangeOptions[i].value === start) {
+      rangeSelect.selectedIndex = i;
+      break;
+    }
+  }
+  // add zoomed if appropriate
+  var zoomed = "(Zoomed)";
+  if (options.xaxis && options.xaxis.zoomed) {
+     var index = rangeOptions.length;
+     var zoomedOption = $('<option>' + zoomed + '</option>').get(0);
+     rangeOptions[index] = zoomedOption;
+     rangeSelect.selectedIndex = index;
+  }  
+  
+  // subscribe to selection changed events
+  $(rangeSelect).on('change', function(event) {
+    var select = event.target;
+    var option = select.options[select.selectedIndex];
+    if (option.value != zoomed) {
+       $('.chart-container').trigger("updateChart", 
+         [option.value,
+          $.extend(true, {}, options, {
+                                xaxis: { 
+                                  min: null, 
+                                  max: null,
+                                  zoomed: false
+                                }
+                              })]); 
+    }
+});
 }
 
 function _flotMegabytesTickFormatter(val, axis) {
@@ -252,7 +293,7 @@ function displaySystemCpuUtilizationChart(elementId, start, end) {
 function displayCharts(displayFunction) {
    
   $(window).on("debouncedresize", function( event ) {
-    displayFunction();
+    $('.chart-container').trigger("updateChart");
   });
   
   displayFunction();

@@ -24,6 +24,10 @@
   margin-bottom: 10px;
 }
 
+.chart-range-form {
+  margin-bottom: 0px;
+}
+
 .chart-range {
   width: 100px;
   margin-top: -5px;
@@ -42,4 +46,5 @@
 .chart-legend .legendLabel {
   padding-right: 5px;
 }
+
 
