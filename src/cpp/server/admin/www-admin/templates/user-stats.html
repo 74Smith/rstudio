@@ -15,19 +15,16 @@
 <script>
 
 $(function() {
-  
-  displayCharts(function(){
-        
-    displayUserMemoryUsageChart("memory-usage", 
-                                "#username#",
-                                "-1month",
-                                "-1min");
-                                
-    displayUserCpuUtilizationChart("cpu-utilization", 
-                                   "#username#",
-                                   "-1month",
-                                   "-1min");
-  });
+
+  displayUserMemoryUsageChart("memory-usage", 
+                              "#username#",
+                              "-1month",
+                              "-1min");
+                              
+  displayUserCpuUtilizationChart("cpu-utilization", 
+                                 "#username#",
+                                 "-1month",
+                                 "-1min");
 });
 
 </script>

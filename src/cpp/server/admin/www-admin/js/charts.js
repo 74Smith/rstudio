@@ -290,15 +290,15 @@ function displaySystemCpuUtilizationChart(elementId, start, end) {
                               });    
 }
 
-function displayCharts(displayFunction) {
-   
+
+$(document).ready(function () {
+  
   $(window).on("debouncedresize", function( event ) {
     $('.chart-container').trigger("updateChart");
   });
-  
-  displayFunction();
-}
-
+   
+});
+        
 
 
 

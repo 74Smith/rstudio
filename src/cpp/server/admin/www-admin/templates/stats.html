@@ -14,18 +14,15 @@
 <script>
 
 $(function() {
-  
-  displayCharts(function() {
         
-    displaySystemMemoryUsageChart("memory-usage", 
-                                  "-1month",
-                                  "-1min");
-                                
-    displaySystemCpuUtilizationChart("cpu-utilization", 
-                                     "-1month",
-                                     "-1min");
-  });
-  
+  displaySystemMemoryUsageChart("memory-usage", 
+                                "-1month",
+                                "-1min");
+                              
+  displaySystemCpuUtilizationChart("cpu-utilization", 
+                                   "-1month",
+                                   "-1min");
+
 });
 
 </script>
