@@ -249,6 +249,9 @@ function displayUserMemoryChart(elementId, username, start) {
                         legend: {
                           show: false
                         },
+                        yaxis: {
+                          autoscaleMargin: 0.3
+                        },
                         colors: [_colors.yellow]
                       });    
 }
