@@ -23,6 +23,7 @@
 #include <monitor/MonitorConstants.hpp>
 #include <monitor/events/EventUtils.hpp>
 #include <monitor/metrics/Metric.hpp>
+#include <monitor/rrd/RRDExport.hpp>
 
 #include "Constants.hpp"
 
@@ -139,7 +140,9 @@ Server::Server(const std::string& name,
                metrics::MetricHandler metricHandler,
                metrics::MultiMetricHandler multiMetricHandler,
                const core::FilePath& logDirectory,
-               boost::function<void(const Event&)> eventHandler)
+               boost::function<void(const Event&)> eventHandler,
+               const core::FilePath& rrdtoolPath,
+               const core::FilePath& rrdDataPath)
    : httpServer_(name,
                  std::string(),
                  core::system::EveryoneReadWriteMode),
@@ -148,10 +151,17 @@ Server::Server(const std::string& name,
      metricHandler_(metricHandler),
      multiMetricHandler_(multiMetricHandler),
      pLogWriter_(new MonitorLogWriter(logDirectory)),
-     eventHandler_(eventHandler)
+     eventHandler_(eventHandler),
+     rrdGraph_(rrdtoolPath.absolutePath(),
+               rrdDataPath.absolutePath(),
+               &processSupervisor_)
 {
-   httpServer_.setScheduledCommandInterval(
-                     boost::posix_time::milliseconds(250));
+   // scheduler should look for work every 50ms
+   boost::posix_time::milliseconds interval(50);
+   httpServer_.setScheduledCommandInterval(interval);
+
+   // connect process supervisor to scheduler
+   addPeriodicWork(boost::bind(&Server::pollProcessSupervisor, this), interval);
 }
 
 
@@ -185,6 +195,10 @@ Error Server::run()
 
    httpServer_.addBlockingHandler(kMonitorLogEvent,
      secureHandler(boost::bind(&Server::logEventHandler, this, _1, _2)));
+
+   httpServer_.addHandler("/rrd_export_flot",
+                          boost::bind(monitor::rrd::handleRrdFlotRequest,
+                                      &rrdGraph_, _1));
 
    // run the server
    return httpServer_.runSingleThreaded();
@@ -308,6 +322,11 @@ void Server::logEventHandler(const core::http::Request& request,
 
    // return success
    pResponse->setStatusCode(core::http::status::Ok);
+}
+
+void Server::pollProcessSupervisor()
+{
+   processSupervisor_.poll();
 }
 
 

@@ -18,6 +18,7 @@
 
 #include <monitor/events/Event.hpp>
 #include <monitor/metrics/Metric.hpp>
+#include <monitor/rrd/RRDGraph.hpp>
 
 namespace core {
    class Error;
@@ -40,7 +41,9 @@ public:
           metrics::MetricHandler metricHandler,
           metrics::MultiMetricHandler multiMetricHandler,
           const core::FilePath& logDirectory,
-          boost::function<void(const Event&)> eventHandler);
+          boost::function<void(const Event&)> eventHandler,
+          const core::FilePath& rrdtoolPath,
+          const core::FilePath& rrdDataPath);
 
 public:
    // add some work to perform periodically
@@ -75,6 +78,8 @@ private:
    void logEventHandler(const core::http::Request& request,
                         core::http::Response* pResponse);
 
+   void pollProcessSupervisor();
+
 private:
    core::http::LocalStreamAsyncServer httpServer_;
    const core::FilePath localStreamPath_;
@@ -83,6 +88,8 @@ private:
    metrics::MultiMetricHandler multiMetricHandler_;
    boost::shared_ptr<core::FileLogWriter> pLogWriter_;
    boost::function<void(const Event&)> eventHandler_;
+   core::system::ProcessSupervisor processSupervisor_;
+   monitor::rrd::RRDGraph rrdGraph_;
 };
 
 

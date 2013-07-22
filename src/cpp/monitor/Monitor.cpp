@@ -64,7 +64,9 @@ Error run(const std::string& socketPath,
           const std::string& sharedSecret,
           const std::vector<MetricBackend>& backends,
           const core::FilePath& logDirectory,
-          const core::FilePath& eventsDirectory)
+          const core::FilePath& eventsDirectory,
+          const core::FilePath& rrdtoolPath,
+          const core::FilePath& rrdDataPath)
 {
    // create a metrics stream and a convenience alias for the insert function
    using namespace metrics;
@@ -86,7 +88,9 @@ Error run(const std::string& socketPath,
                                 recordMetric,
                                 recordMultiMetric,
                                 logDirectory,
-                                eventHandler);
+                                eventHandler,
+                                rrdtoolPath,
+                                rrdDataPath);
 
    // add backends
    BOOST_FOREACH(const MetricBackend& backend, backends)

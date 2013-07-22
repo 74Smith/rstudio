@@ -136,7 +136,9 @@ int main(int argc, char * const argv[])
                            options.sharedSecret(),
                            backends,
                            options.logPath(),
-                           options.eventsPath());
+                           options.eventsPath(),
+                           FilePath(options.rrdRrdtoolBinary()),
+                           FilePath(options.rrdPath()));
       if (error)
          return core::system::exitFailure(error, ERROR_LOCATION);
 

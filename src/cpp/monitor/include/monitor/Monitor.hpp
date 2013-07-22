@@ -44,7 +44,9 @@ core::Error run(const std::string& socketPath,
                 const std::string& sharedSecret,
                 const std::vector<MetricBackend>& backends,
                 const core::FilePath& logDirectory,
-                const core::FilePath& eventsDirectory);
+                const core::FilePath& eventsDirectory,
+                const core::FilePath& rrdtoolPath,
+                const core::FilePath& rrdDataPath);
 
 } // namespace monitor
 
