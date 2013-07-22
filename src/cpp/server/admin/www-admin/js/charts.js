@@ -257,7 +257,7 @@ function displayUserMemoryChart(elementId, username, start) {
   var series = [["DEF", "Memory", "rsession." + username + ".memory", 
                  "rss", "AVERAGE"]];
   _displayMemoryChart(elementId, 
-                      "Memory",
+                      "Memory Usage",
                       series, 
                       start, 
                       {
@@ -274,7 +274,7 @@ function displayUserCpuChart(elementId, username, start) {
   var series = [["DEF", "CPU", "rsession." + username + ".cpu.usage",
                  "usage", "AVERAGE"]];
   _displayCpuChart(elementId,
-                   "CPU",
+                   "CPU Utilization",
                    series, 
                    start, 
                    {
@@ -288,7 +288,7 @@ function displaySystemMemoryChart(elementId, start) {
    var series = [["DEF", "Used", "system.memory", "used", "AVERAGE"],
                  ["DEF", "Available", "system.memory", "available", "AVERAGE"]];
   _displayMemoryChart(elementId, 
-                      "System Memory",
+                      "Memory Usage",
                       series, 
                       start, 
                       {
@@ -308,7 +308,7 @@ function displaySystemCpuChart(elementId, start) {
                 ["DEF", "System", "system.cpu", "system", "AVERAGE"],
 	  			      ["DEF", "Nice", "system.cpu", "nice", "AVERAGE"]];
   _displayCpuChart(elementId, 
-                   "System CPU",
+                   "CPU Utilization",
                    series, 
                    start, 
                    {
@@ -321,7 +321,7 @@ function displaySystemCpuChart(elementId, start) {
 function displaySystemLoadChart(elementId, start, cores) {
   var series = [["DEF", "5-Min", "system.load", "5min", "AVERAGE"]];
    _displayFlotChart(elementId, 
-                     "System Load (5 min)", 
+                     "Load Average (5 min)", 
                       series, 
                       _groupStart(elementId, start), 
                       "-1min", 

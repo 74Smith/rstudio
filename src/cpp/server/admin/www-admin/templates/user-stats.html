@@ -4,17 +4,17 @@
 <div class="row-fluid">
 <div class="span12">
 
-<div id="memory-chart" data-group="user-stats"></div>
 <div id="cpu-chart" data-group="user-stats"></div>
+<div id="memory-chart" data-group="user-stats"></div>
 
 </div>
 </div>
 
 <script>
 
-$(function() { 
-  displayUserMemoryChart("memory-chart", "#username#", "-1month");                              
+$(function() {                           
   displayUserCpuChart("cpu-chart", "#username#", "-1month");
+  displayUserMemoryChart("memory-chart", "#username#", "-1month");    
 });
 
 </script>
