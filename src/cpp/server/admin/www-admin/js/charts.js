@@ -319,21 +319,33 @@ function displaySystemCpuChart(elementId, start) {
 }
 
 function displaySystemLoadChart(elementId, start, cores) {
-  var series = [["DEF", "5-Min", "system.load", "5min", "AVERAGE"]];
+  var series = [["DEF", "1-Min", "system.load", "1min", "AVERAGE"],
+                ["DEF", "5-Min", "system.load", "5min", "AVERAGE"],
+                ["DEF", "15-Min", "system.load", "15min", "AVERAGE"]];
    _displayFlotChart(elementId, 
-                     "Load Average (5 min)", 
+                     "Load Average", 
                       series, 
                       _groupStart(elementId, start), 
                       "-1min", 
                       {
+                        series: {
+                          lines: { 
+                            lineWidth: 1, 
+                            fill: 0.0 
+                          }
+                        },
+                        shadowSize: 0,
                         legend: {
-                          show: false
+                          show: true
                         },
                         yaxis: {
                           min: 0,
                           max: (cores > 0) ? cores : null,
                           autoscaleMax: true
-                        }
+                        },
+                        colors: [_colors.yellow,
+                                 _colors.red,
+                                 _colors.green]
                       });
 }
 
