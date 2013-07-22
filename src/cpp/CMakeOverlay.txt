@@ -12,3 +12,12 @@
 # AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
 #
 #
+
+# for the monitor-only config we need to include the server directories
+# we want explicitly here (since the server directory will be bypassed)
+
+if(RSTUDIO_CONFIG_MONITOR_ONLY)
+   add_subdirectory(server/monitor)
+   add_subdirectory(server/metrics)
+   add_subdirectory(server/rrdtool)
+endif()
