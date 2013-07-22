@@ -97,7 +97,7 @@ void defaultRequestHandler(const http::Request& request,
 {
    // common redirects for usability
    std::string uri = request.uri();
-   if (uri == kAdmin)
+   if (uri == kAdmin || uri == kAdminUri)
    {
       pResponse->setMovedTemporarily(request, kAdminUri "dashboard");
    }
