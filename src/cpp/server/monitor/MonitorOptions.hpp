@@ -60,6 +60,11 @@ public:
       return dataPath().childPath(kMonitorEventsDir);
    }
 
+   bool createDataDirs() const
+   {
+      return createDataDirs_;
+   }
+
    bool rrdEnabled() const { return rrdEnabled_; }
    std::string rrdRrdtoolBinary() const { return rrdRrdtoolBinary_; }
    bool graphiteEnabled() const { return graphiteEnabled_; }
@@ -73,6 +78,7 @@ public:
 private:
    std::string domainSocket_;
    std::string dataPath_;
+   bool createDataDirs_;
    bool stderrEnabled_;
    bool rrdEnabled_;
    std::string rrdRrdtoolBinary_;

@@ -48,6 +48,9 @@ ProgramStatus Options::read(int argc, char * const argv[])
       value<std::string>(&dataPath_)
                    ->default_value(kMonitorDefaultDataPath),
       "path to write log entries and rrd database files to")
+     (kMonitorCreateDataDirs,
+      value<bool>(&createDataDirs_)->default_value(false),
+      "automatically create data directories")
      (kMonitorStderrEnabled,
      value<bool>(&stderrEnabled_)->default_value(false),
      "enable logging of metrics to stderr")

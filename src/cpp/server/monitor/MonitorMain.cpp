@@ -26,6 +26,24 @@ using namespace core;
 using namespace monitor;
 using boost::bind;
 
+namespace {
+
+void createDataDir(const FilePath& dataDir)
+{
+   Error error = dataDir.ensureDirectory();
+   if (error)
+      LOG_ERROR(error);
+}
+
+void createDataDirs(const monitor::Options& options)
+{
+   createDataDir(options.rrdPath());
+   createDataDir(options.logPath());
+   createDataDir(options.eventsPath());
+}
+
+} // anonymous namespace
+
 int main(int argc, char * const argv[]) 
 {
    try
@@ -50,6 +68,10 @@ int main(int argc, char * const argv[])
       core::ProgramStatus status = options.read(argc, argv);
       if ( status.exit() )
          return status.exitCode() ;
+
+      // create data dirs if requested
+      if (options.createDataDirs())
+         createDataDirs(options);
 
       // backends we will pass to the monitor
       std::vector<MetricBackend> backends;
