@@ -142,7 +142,8 @@ Error RRDTool::initialize()
       return error;
 
    // change to rrd path
-   submitCommand(Command("cd", rrdRootPath_.absolutePath()));
+   submitCommand(Command("cd", rrdRootPath_.absolutePath()),
+                 handleCommandResponse);
 
    return Success();
 }
