@@ -29,7 +29,7 @@ class RStudioHandler(logging.Handler):
     def _transform_record(self, record):
         return {'program-identity': record.name,
                 'log-level': self._transform_level(record.levelno),
-                'message': record.message}
+                'message': record.getMessage()}
 
     def _transform_level(self, level):
         if level == logging.ERROR or level == logging.CRITICAL:
