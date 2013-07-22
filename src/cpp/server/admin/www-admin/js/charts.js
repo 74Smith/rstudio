@@ -197,8 +197,11 @@ function _displayFlotChart(elementId, caption, series, start, end, options) {
 }
 
 function _flotMegabytesTickFormatter(val, axis) {
-  var mb = (val / 1024 / 1024).toFixed();
-  return mb + "m";
+  var mb = (val / 1000 / 1000).toFixed();
+  if (mb >= 1000)
+    return (mb/1000).toFixed(1) + "g";
+  else
+    return mb + "m";
 }
 
 function _flotPercentTickFormatter(val, axis) {
