@@ -341,6 +341,12 @@ function displayRSessionsChart(elementId, start) {
                       _groupStart(elementId, start), 
                       "-1min", 
                       {
+                        series: {
+                          lines: { 
+                            lineWidth: 1, 
+                            fill: 0.0 
+                          }
+                        },
                         legend: {
                           show: false
                         },
