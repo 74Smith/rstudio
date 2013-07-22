@@ -23,7 +23,8 @@ var _colors = {
    yellow: 'rgb(237,194,64)',
    red: 'rgb(203,75,75)',
    green: 'rgb(77,167,77)',
-   blue: 'rgb(175,216,248)'
+   blue: 'rgb(175,216,248)',
+   white: 'rgb(255,255,255)'
 };
 
 
@@ -96,6 +97,8 @@ function _displayFlotChart(elementId, caption, series, start, end, options) {
        borderWidth: 1,
        hoverable: true,
        autoHighlight: false,
+       aboveData: true,
+       backgroundColor: _colors.white
     },
     colors: [_colors.yellow],
     legend: {
@@ -289,19 +292,21 @@ function displaySystemMemoryChart(elementId, start) {
                       series, 
                       start, 
                       {
+                         legend: {
+                           show: false
+                         },
                          yaxis: {
                            autoscaleMax: true
                          },
                          colors: [_colors.yellow,
-                                  _colors.blue] 
+                                  _colors.white] 
                        });    
 }
 
 function displaySystemCpuChart(elementId, start) {
   var series = [["DEF", "User", "system.cpu", "user", "AVERAGE"],
                 ["DEF", "System", "system.cpu", "system", "AVERAGE"],
-	  			      ["DEF", "Nice", "system.cpu", "nice", "AVERAGE"],
-                ["DEF", "Idle", "system.cpu", "idle", "AVERAGE"]];
+	  			      ["DEF", "Nice", "system.cpu", "nice", "AVERAGE"]];
   _displayCpuChart(elementId, 
                    "System CPU",
                    series, 
@@ -309,8 +314,7 @@ function displaySystemCpuChart(elementId, start) {
                    {
                      colors: [_colors.yellow,
                               _colors.red,
-                              _colors.green,
-                              _colors.blue]
+                              _colors.green]
                    });    
 }
 
