@@ -33,6 +33,7 @@ set (MONITOR_SOURCE_FILES ${MONITOR_SOURCE_FILES}
    http/Server.cpp
    rrd/RRDTool.cpp
    rrd/RRDGraph.cpp
+   rrd/RRDExport.cpp
    graphite/GraphiteService.cpp
    Monitor.cpp
 )
