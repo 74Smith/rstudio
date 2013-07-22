@@ -329,6 +329,7 @@ function displaySystemLoadChart(elementId, start, cores) {
                       "-1min", 
                       {
                         series: {
+                          stack: false,
                           lines: { 
                             lineWidth: 1, 
                             fill: 0.0 
