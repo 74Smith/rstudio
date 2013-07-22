@@ -6,6 +6,7 @@
 
 <div id="memory-chart" data-group="stats"></div>
 <div id="cpu-chart" data-group="stats"></div>
+<div id="load-chart" data-group="stats"></div>
 
 </div>
 </div>
@@ -15,6 +16,7 @@
 $(function() {
   displaySystemMemoryChart("memory-chart", "-1week");
   displaySystemCpuChart("cpu-chart", "-1week");
+  displaySystemLoadChart("load-chart", "-1week");
 });
 
 </script>

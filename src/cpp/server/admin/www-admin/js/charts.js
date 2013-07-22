@@ -309,6 +309,21 @@ function displaySystemCpuChart(elementId, start) {
                    });    
 }
 
+function displaySystemLoadChart(elementId, start) {
+  var series = [["DEF", "5-Min", "system.load", "5min", "AVERAGE"]];
+   _displayFlotChart(elementId, 
+                     "System Load (5 min)", 
+                      series, 
+                      _groupStart(elementId, start), 
+                      "-1min", 
+                      {
+                        legend: {
+                          show: false
+                        },
+                        colors: [_colors.yellow]
+                      });
+}
+
 
 $(document).ready(function () {
   
