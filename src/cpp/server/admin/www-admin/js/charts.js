@@ -334,6 +334,27 @@ function displaySystemLoadChart(elementId, start, cores) {
                       });
 }
 
+function displayRSessionsChart(elementId, start) {
+  var series = [["DEF", "Count", "rsessions.count", "count", "AVERAGE"]];
+   _displayFlotChart(elementId, 
+                     "Active Sessions", 
+                      series, 
+                      _groupStart(elementId, start), 
+                      "-1min", 
+                      {
+                        legend: {
+                          show: false
+                        },
+                        yaxis: {
+                          min: 0,
+                          minTickSize: 1,
+                          tickDecimals: 0,
+                          autoscaleMargin: 0.3
+                        },
+                        colors: [_colors.yellow]
+                      });
+}
+
 
 $(document).ready(function () {
   

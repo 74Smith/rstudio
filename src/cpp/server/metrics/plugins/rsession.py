@@ -67,9 +67,15 @@ def _collect_rsession_metrics():
             log.info(e)
             continue
 
+def _collect_rsessions_count():
+    """Collect active R sessions"""
+    rsessions = sum(1 for _ in _rsession_process_iter())
+    return make_metric('rsessions', 'count', rsessions)
+
 
 def collect():
     """Collect plugin metrics"""
     metrics = list()
     metrics.extend(list(_collect_rsession_metrics()))
+    metrics.append(_collect_rsessions_count())
     yield metrics
