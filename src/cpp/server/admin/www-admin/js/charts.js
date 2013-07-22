@@ -127,7 +127,9 @@ function _displayFlotChart(elementId, caption, series, start, end, options) {
           if (totalY > maxY)
             maxY = totalY;
         }
-        flotOptions.yaxis.max = maxY;
+        var defaultMaxY = flotOptions.yaxis.max;
+        if (!defaultMaxY || (maxY > defaultMaxY))
+          flotOptions.yaxis.max = maxY;
       }
       $.plot(chartElement, data, flotOptions);
     }
@@ -309,7 +311,7 @@ function displaySystemCpuChart(elementId, start) {
                    });    
 }
 
-function displaySystemLoadChart(elementId, start) {
+function displaySystemLoadChart(elementId, start, cores) {
   var series = [["DEF", "5-Min", "system.load", "5min", "AVERAGE"]];
    _displayFlotChart(elementId, 
                      "System Load (5 min)", 
@@ -319,6 +321,11 @@ function displaySystemLoadChart(elementId, start) {
                       {
                         legend: {
                           show: false
+                        },
+                        yaxis: {
+                          min: 0,
+                          max: (cores > 0) ? cores : null,
+                          autoscaleMax: true
                         },
                         colors: [_colors.yellow]
                       });

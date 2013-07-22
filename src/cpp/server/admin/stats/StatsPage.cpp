@@ -17,6 +17,7 @@
 #include <core/SafeConvert.hpp>
 #include <core/system/Process.hpp>
 #include <core/DateTime.hpp>
+#include <core/BoostThread.hpp>
 
 #include <core/json/Json.hpp>
 
@@ -41,6 +42,8 @@ Error renderStatsPage(const core::http::Request& request, std::ostream& ostr)
 {
    std::map<std::string,std::string> vars;
    vars["charts"] = admin::utils::importChartsHTML();
+   vars["cores"] = safe_convert::numberToString(
+                                     boost::thread::hardware_concurrency());
    return utils::renderTemplate("stats.html", vars, ostr);
 }
 
