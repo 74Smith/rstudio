@@ -19,6 +19,14 @@ function _groupStartCookie(group) {
   return group + '-charts-start';
 }
 
+var _colors = {
+   yellow: 'rgb(237,194,64)',
+   red: 'rgb(203,75,75)',
+   green: 'rgb(77,167,77)',
+   blue: 'rgb(175,216,248)'
+};
+
+
 function _displayFlotChart(elementId, caption, series, start, end, options) {
 
   // get the target element, record it's group, and clear it's childen
@@ -89,6 +97,7 @@ function _displayFlotChart(elementId, caption, series, start, end, options) {
        hoverable: true,
        autoHighlight: false,
     },
+    colors: [_colors.yellow],
     legend: {
        container: legendElement,
        noColumns: series.length
@@ -208,13 +217,6 @@ function _flotPercentTickFormatter(val, axis) {
   return val + "%";
 }
 
-var _colors = {
-   yellow: 'rgb(237,194,64)',
-   red: 'rgb(203,75,75)',
-   green: 'rgb(77,167,77)',
-   blue: 'rgb(175,216,248)'
-};
-
 function _groupStart(elementId, defaultStart) {
   var group = $('#' + elementId).attr("data-group");
   return $.cookie(_groupStartCookie(group)) || defaultStart;
@@ -261,8 +263,7 @@ function displayUserMemoryChart(elementId, username, start) {
                         },
                         yaxis: {
                           autoscaleMargin: 0.3
-                        },
-                        colors: [_colors.yellow]
+                        }
                       });    
 }
 
@@ -276,8 +277,7 @@ function displayUserCpuChart(elementId, username, start) {
                    {
                       legend: {
                         show: false
-                      },
-                      colors: [_colors.yellow]
+                      }
                    });    
 }
 
@@ -329,8 +329,7 @@ function displaySystemLoadChart(elementId, start, cores) {
                           min: 0,
                           max: (cores > 0) ? cores : null,
                           autoscaleMax: true
-                        },
-                        colors: [_colors.yellow]
+                        }
                       });
 }
 
@@ -350,8 +349,7 @@ function displayRSessionsChart(elementId, start) {
                           minTickSize: 1,
                           tickDecimals: 0,
                           autoscaleMargin: 0.3
-                        },
-                        colors: [_colors.yellow]
+                        }
                       });
 }
 
