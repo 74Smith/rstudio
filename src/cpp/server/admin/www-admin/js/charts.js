@@ -2,9 +2,8 @@
 
 var RRDCharts = (function () {
 
-  // privates
+  var _serverUrl = null;
   var _group = null;
-  
   var _defaultStart = null;
   
   var _colors = {
@@ -16,7 +15,8 @@ var RRDCharts = (function () {
   };
   
 
-  var RRDCharts = function(group, defaultStart) {
+  var RRDCharts = function(serverUrl, group, defaultStart) {
+    _serverUrl = serverUrl;
     _group = group;
     _defaultStart = defaultStart;
   }
@@ -33,7 +33,7 @@ var RRDCharts = (function () {
     		args.xport.push(series[i][1] + "," + series[i][1])
   	}
   	
-  	url =  'rrd/flot?' + $.param(args);
+  	url =  _serverUrl + '?' + $.param(args);
   	return url;
   }
   

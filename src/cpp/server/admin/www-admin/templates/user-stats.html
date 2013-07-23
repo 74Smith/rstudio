@@ -13,7 +13,7 @@
 <script>
 
 $(function() { 
-  var rrdCharts = new RRDCharts("user-stats", "-1month");
+  var rrdCharts = new RRDCharts("rrd/flot", "user-stats", "-1month");
   rrdCharts.displayUserCpuChart("cpu-chart", "#username#");
   rrdCharts.displayUserMemoryChart("memory-chart", "#username#");    
 });
