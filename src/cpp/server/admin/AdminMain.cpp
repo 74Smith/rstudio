@@ -33,7 +33,6 @@
 #include <admin/dashboard/DashboardPage.hpp>
 #include <admin/logs/Logs.hpp>
 #include <admin/logs/LogsPage.hpp>
-#include <admin/sessions/SessionsPage.hpp>
 #include <admin/stats/StatsPage.hpp>
 #include <admin/users/Users.hpp>
 #include <admin/users/UserPage.hpp>
@@ -214,7 +213,6 @@ int main(int argc, char * const argv[])
          (admin::users::initializeUserPage)
          (admin::users::initializeUsersPage)
          (admin::stats::initializeStatsPage)
-         (admin::sessions::initializeSessionsPage)
       ;
       error = initBlock.execute();
       if (error)
