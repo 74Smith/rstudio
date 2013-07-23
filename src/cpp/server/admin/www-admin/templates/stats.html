@@ -4,9 +4,9 @@
 <div class="row-fluid">
 <div class="span12">
 
-<div id="rsessions-chart" data-group="stats"></div>
 <div id="cpu-chart" data-group="stats"></div>
 <div id="memory-chart" data-group="stats"></div>
+<div id="rsessions-chart" data-group="stats"></div>
 <div id="load-chart" data-group="stats"></div>
 
 </div>
@@ -15,9 +15,9 @@
 <script>
 
 $(function() {
-  displayRSessionsChart("rsessions-chart", "-1week");
   displaySystemCpuChart("cpu-chart", "-1week");
   displaySystemMemoryChart("memory-chart", "-1week");
+  displayRSessionsChart("rsessions-chart", "-1week");
   displaySystemLoadChart("load-chart", "-1week", #cores#);
 });
 
