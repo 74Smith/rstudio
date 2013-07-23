@@ -12,9 +12,10 @@
 
 <script>
 
-$(function() {                           
-  displayUserCpuChart("cpu-chart", "#username#", "-1month");
-  displayUserMemoryChart("memory-chart", "#username#", "-1month");    
+$(function() { 
+  var rrdCharts = new RRDCharts();
+  rrdCharts.displayUserCpuChart("cpu-chart", "#username#", "-1month");
+  rrdCharts.displayUserMemoryChart("memory-chart", "#username#", "-1month");    
 });
 
 </script>

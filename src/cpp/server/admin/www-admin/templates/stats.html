@@ -15,10 +15,11 @@
 <script>
 
 $(function() {
-  displaySystemCpuChart("cpu-chart", "-1week");
-  displaySystemMemoryChart("memory-chart", "-1week");
-  displayRSessionsChart("rsessions-chart", "-1week");
-  displaySystemLoadChart("load-chart", "-1week", #cores#);
+  var rrdCharts = new RRDCharts();
+  rrdCharts.displaySystemCpuChart("cpu-chart", "-1week");
+  rrdCharts.displaySystemMemoryChart("memory-chart", "-1week");
+  rrdCharts.displayRSessionsChart("rsessions-chart", "-1week");
+  rrdCharts.displaySystemLoadChart("load-chart", "-1week", #cores#);
 });
 
 </script>
