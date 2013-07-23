@@ -184,6 +184,7 @@ std::string importChartsHTML()
       LOG_ERROR(error);
       return std::string();
    }
+   ostr << "<script src=\"js/admin-charts.js\"></script>" << std::endl;
    return ostr.str();
 }
 
