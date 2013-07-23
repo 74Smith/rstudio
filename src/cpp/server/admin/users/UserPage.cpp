@@ -40,7 +40,7 @@ Error renderStatsView(const std::string& username, std::ostream& ostr)
    // render template
    using namespace admin::utils;
    std::map<std::string,std::string> vars;
-   vars["charts"] = importChartsHTML();
+   vars["rrdcharts"] = importChartsHTML();
    vars["username"] = username;
    return renderView("stats", vars, ostr);
 }

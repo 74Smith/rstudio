@@ -27,7 +27,7 @@ namespace {
 Error renderStatsPage(const core::http::Request& request, std::ostream& ostr)
 {
    std::map<std::string,std::string> vars;
-   vars["charts"] = admin::utils::importChartsHTML();
+   vars["rrdcharts"] = admin::utils::importChartsHTML();
    vars["cores"] = safe_convert::numberToString(
                                      boost::thread::hardware_concurrency());
    return utils::renderTemplate("stats.html", vars, ostr);
