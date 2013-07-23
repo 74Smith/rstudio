@@ -1,1 +1,28 @@
-Dashboard page!
+
+#!charts#
+
+<div class="row-fluid">
+
+<div class="span6">
+<div id="cpu-chart"></div>
+</div>
+
+<div class="span6">
+<div id="memory-chart"></div>
+</div>
+
+</div>
+
+<script>
+
+$(function() { 
+  var charts = new RStudioAdminCharts("dashboard-stats", "-1day");
+  charts.addSystemCpuChart("cpu-chart", { caption: "CPU (24 hrs)", 
+                                          mini: true });
+  charts.addSystemMemoryChart("memory-chart", { caption: "Memory (24 hrs)",
+                                                mini: true});   
+});
+
+</script>
+
+

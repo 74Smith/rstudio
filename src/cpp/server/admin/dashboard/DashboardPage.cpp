@@ -24,6 +24,7 @@ namespace {
 Error renderDashboard(const core::http::Request& request, std::ostream& ostr)
 {
    std::map<std::string,std::string> vars;
+   vars["charts"] = utils::importChartsHTML();
    return utils::renderTemplate("dashboard.html", vars, ostr);
 }
 

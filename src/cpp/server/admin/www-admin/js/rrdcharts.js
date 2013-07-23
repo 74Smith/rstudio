@@ -165,8 +165,9 @@ var RRDCharts = (function () {
   
   function _addChart(elementId, caption, series, options, start, end) {
   
-    // defaults for options, start, and end
+    // defaults for caption, options, start, and end
     options = options || {};
+    caption = options.caption || caption;
     start = start || $.cookie(_groupStartCookie()) || _defaultStart;
     end = end || "-1min";
   
@@ -201,10 +202,14 @@ var RRDCharts = (function () {
                       '</select>' +
                      '</form>');                   
     $(headerElement).append(rangeForm);
+    if (options.mini)
+      rangeForm.css("display", "none");
     
     // append the x-axis display to the header
     var timeLabel = $("<span class='rrdchart-time text-info pull-left'></span>");
     $(headerElement).append(timeLabel);
+    if (options.mini)
+      timeLabel.css("display", "none");
     
      // append the legend to the header
     var legendElement = $("<span class='rrdchart-legend pull-right'></span");
@@ -229,7 +234,7 @@ var RRDCharts = (function () {
       },
       grid: {
          borderWidth: 1,
-         hoverable: true,
+         hoverable: !options.mini,
          autoHighlight: false,
          aboveData: true,
          backgroundColor: _colors.white
@@ -247,10 +252,10 @@ var RRDCharts = (function () {
         labelWidth: 35
       },
       selection: { 
-        mode: "x" 
+        mode: !options.mini ? "x" : null 
       },
       crosshair: { 
-        mode: "x"  
+        mode: !options.mini ? "x" : null  
       }
     };
     $.extend(true, flotOptions, options);
