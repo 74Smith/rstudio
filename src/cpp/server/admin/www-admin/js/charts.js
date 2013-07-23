@@ -2,79 +2,10 @@
 
 var RRDCharts = (function () {
 
-  var _serverUrl = null;
-  var _group = null;
-  var _defaultStart = null;
-  
-  var _colors = {
-     yellow: 'rgb(237,194,64)',
-     red: 'rgb(203,75,75)',
-     green: 'rgb(77,167,77)',
-     blue: 'rgb(175,216,248)',
-     white: 'rgb(255,255,255)'
-  };
-  
-
   var RRDCharts = function(serverUrl, group, defaultStart) {
     _serverUrl = serverUrl;
     _group = group;
     _defaultStart = defaultStart;
-  }
-  
-  function _buildFlotDataURL(start, end, series) 
-  {
-    var args = {start: start, end: end, data: [], xport: []}
-  	
-    var url = "";
-    for (var i = 0; i < series.length; i++) {
-    		args.data.push(series[i].join(","))
-  	}
-  	for (var i = 0; i < series.length; i++) {
-    		args.xport.push(series[i][1] + "," + series[i][1])
-  	}
-  	
-  	url =  _serverUrl + '?' + $.param(args);
-  	return url;
-  }
-  
-  function _groupStartCookie() {
-    return _group + '-charts-start';
-  }
-  
-  function _flotMegabytesTickFormatter(val, axis) {
-    var mb = (val / 1000 / 1000).toFixed();
-    if (mb >= 1000)
-      return (mb/1000).toFixed(1) + "g";
-    else
-      return mb + "m";
-  }
-  
-  function _flotPercentTickFormatter(val, axis) {
-    return val + "%";
-  }
-  
-  function _addMemoryChart(elementId, series, options) {
-    addChart(elementId, 
-                  "Memory Usage", 
-                  series, 
-                   $.extend(true, {}, options, { 
-                    yaxis: {
-                      tickFormatter: _flotMegabytesTickFormatter
-                    }
-                  }));   
-  }
-  
-  function _addCpuChart(elementId, series, options) {
-    addChart(elementId, 
-                  "CPU Utilization", 
-                  series, 
-                  $.extend(true, {}, options, { 
-                    yaxis: {
-                      min: 0,
-                      max: 100,
-                      tickFormatter: _flotPercentTickFormatter
-                    }
-                  }));
   }
   
   function addChart(elementId, caption, series, options, start, end) {
@@ -353,6 +284,73 @@ var RRDCharts = (function () {
                 }
               });
   }
+  
+  function _buildFlotDataURL(start, end, series) {
+    var args = {start: start, end: end, data: [], xport: []}
+    
+    var url = "";
+    for (var i = 0; i < series.length; i++) {
+    		args.data.push(series[i].join(","))
+  	}
+  	for (var i = 0; i < series.length; i++) {
+    		args.xport.push(series[i][1] + "," + series[i][1])
+  	}
+  	
+  	url =  _serverUrl + '?' + $.param(args);
+  	return url;
+  }
+  
+  function _groupStartCookie() {
+    return _group + '-charts-start';
+  }
+  
+  function _mbTickFormatter(val, axis) {
+    var mb = (val / 1000 / 1000).toFixed();
+    if (mb >= 1000)
+      return (mb/1000).toFixed(1) + "g";
+    else
+      return mb + "m";
+  }
+  
+  function _percentTickFormatter(val, axis) {
+    return val + "%";
+  }
+  
+  function _addMemoryChart(elementId, series, options) {
+    addChart(elementId, 
+             "Memory Usage", 
+              series, 
+              $.extend(true, {}, options, { 
+                yaxis: {
+                tickFormatter: _mbTickFormatter
+              }
+            }));   
+  }
+  
+  function _addCpuChart(elementId, series, options) {
+    addChart(elementId, 
+             "CPU Utilization", 
+             series, 
+             $.extend(true, {}, options, { 
+                yaxis: {
+                  min: 0,
+                  max: 100,
+                  tickFormatter: _percentTickFormatter
+                }
+             }));
+  }
+  
+  var _serverUrl = null;
+  var _group = null;
+  var _defaultStart = null;
+  
+  var _colors = {
+     yellow: 'rgb(237,194,64)',
+     red: 'rgb(203,75,75)',
+     green: 'rgb(77,167,77)',
+     blue: 'rgb(175,216,248)',
+     white: 'rgb(255,255,255)'
+  };
   
   RRDCharts.prototype = {
     constructor: RRDCharts,
