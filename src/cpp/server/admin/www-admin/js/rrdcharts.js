@@ -120,11 +120,11 @@ var RRDCharts = (function () {
   }
   
   function _groupStartCookie() {
-    return _group + '-charts-start';
+    return _group + '-rrdcharts-start';
   }
   
   function _groupSelector() {
-    return '.chart-container[data-group="' + _group + '"]';
+    return '.rrdchart-container[data-group="' + _group + '"]';
   }
   
   function _mbTickFormatter(val, axis) {
@@ -172,7 +172,7 @@ var RRDCharts = (function () {
   
     // get the target element, add the group, and clear it's childen
     var containerElement = $('#' + elementId);
-    containerElement.addClass('chart-container');
+    containerElement.addClass('rrdchart-container');
     containerElement.attr("data-group", _group)
     containerElement.empty();
     
@@ -188,12 +188,12 @@ var RRDCharts = (function () {
     var headerElement = $("<div class='row-fluid'></div>");
     
     // append the caption to the header
-    $(headerElement).append("<span class='chart-caption pull-left'>" + 
+    $(headerElement).append("<span class='rrdchart-caption pull-left'>" + 
                             caption + "</span>");
     
     // append the time selector to the header
-    var rangeForm = $('<form class="form-inline chart-range-form pull-left">' +
-                      '<select class="chart-range">' +
+    var rangeForm = $('<form class="form-inline rrdchart-range-form pull-left">' +
+                      '<select class="rrdchart-range">' +
                         '<option value="-1day">1 day</option>' +
                         '<option value="-1week">1 week</option>' +
                         '<option value="-1month">1 month</option>' +
@@ -203,18 +203,18 @@ var RRDCharts = (function () {
     $(headerElement).append(rangeForm);
     
     // append the x-axis display to the header
-    var timeLabel = $("<span class='chart-time text-info pull-left'></span>");
+    var timeLabel = $("<span class='rrdchart-time text-info pull-left'></span>");
     $(headerElement).append(timeLabel);
     
      // append the legend to the header
-    var legendElement = $("<span class='chart-legend pull-right'></span");
+    var legendElement = $("<span class='rrdchart-legend pull-right'></span");
     $(headerElement).append(legendElement);
      
     // now add the header
     $(containerElement).append(headerElement);
     
     // create the chart element and append it to the container
-    var chartElement = $("<div class='chart-graphic'></div>");
+    var chartElement = $("<div class='rrdchart-graphic'></div>");
     $(containerElement).append(chartElement);
     
     // establish default options then allow overrides
@@ -300,7 +300,7 @@ var RRDCharts = (function () {
     });
     
     // manage range selector
-    var rangeSelect = $(rangeForm).find(".chart-range").get(0);
+    var rangeSelect = $(rangeForm).find(".rrdchart-range").get(0);
     var rangeOptions = rangeSelect.options;
     for (var i=0; i<rangeOptions.length; i++) {
       if (rangeOptions[i].value === start) {

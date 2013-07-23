@@ -1,5 +1,5 @@
 
-.chart-container {
+.rrdchart-container {
   box-sizing: border-box;
   width: 95%;
 	height: 250px;
@@ -13,38 +13,38 @@
 	-webkit-box-shadow: 0 3px 6px rgba(0,0,0,0.1);
 }
 
-.chart-graphic {
+.rrdchart-graphic {
   width: 100%;
   height: 90%;
   overflow: none;
 }
 
-.chart-caption {
+.rrdchart-caption {
   font-weight: bold;
   margin-left: 10px;
   margin-bottom: 0px;
 }
 
-.chart-range-form {
+.rrdchart-range-form {
   margin-bottom: 0px;
 }
 
-.chart-range {
+.rrdchart-range {
   width: 100px;
   margin-top: -5px;
   margin-left: 15px;
   
 }
 
-.chart-time {
+.rrdchart-time {
   padding-left: 15px;
 }
 
-.chart-legend {
+.rrdchart-legend {
   margin-right: 12px;
 }
 
-.chart-legend .legendLabel {
+.rrdchart-legend .legendLabel {
   padding-right: 5px;
 }
 
