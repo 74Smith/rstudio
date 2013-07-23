@@ -6,6 +6,11 @@ var RRDCharts = (function () {
     _serverUrl = serverUrl;
     _group = group;
     _defaultStart = defaultStart;
+    
+    // resize with window (requires jquery.smartreisze plugin)    
+    $(window).on("debouncedresize", function( event ) {
+      $(_groupSelector()).trigger("updateChart");
+    });
   }
   
   function addChart(elementId, caption, series, options) {
@@ -99,30 +104,6 @@ var RRDCharts = (function () {
               }, options));
   }
   
-  function addRSessionsChart(elementId, options) {
-    var series = [["DEF", "Count", "rsessions.count", "count", "AVERAGE"]];
-     addChart(elementId, 
-              "Active Sessions", 
-              series, 
-              $.extend(true, {}, {
-                series: {
-                  lines: { 
-                    lineWidth: 1, 
-                    fill: 0.0 
-                  }
-                },
-                legend: {
-                  show: false
-                },
-                yaxis: {
-                  min: 0,
-                  minTickSize: 1,
-                  tickDecimals: 0,
-                  autoscaleMargin: 0.3
-                }
-              }, options));
-  }
-  
   function _buildFlotDataURL(start, end, series) {
     var args = {start: start, end: end, data: [], xport: []}
     
@@ -140,6 +121,10 @@ var RRDCharts = (function () {
   
   function _groupStartCookie() {
     return _group + '-charts-start';
+  }
+  
+  function _groupSelector() {
+    return '.chart-container[data-group="' + _group + '"]';
   }
   
   function _mbTickFormatter(val, axis) {
@@ -190,7 +175,6 @@ var RRDCharts = (function () {
     containerElement.addClass('chart-container');
     containerElement.attr("data-group", _group)
     containerElement.empty();
-    var groupSelector = '.chart-container[data-group="' + _group + '"]';
     
     // establish an update chart handler
     containerElement.off('updateChart');
@@ -301,7 +285,7 @@ var RRDCharts = (function () {
     $(chartElement).on('plotselected', function (event, ranges) {
       var uStart = (ranges.xaxis.from / 1000).toFixed();
       var uEnd = (ranges.xaxis.to / 1000).toFixed();
-      $(groupSelector).trigger("updateChart", [uStart, uEnd]);
+      $(_groupSelector()).trigger("updateChart", [uStart, uEnd]);
     });
     
     // bind to plothover to track time
@@ -339,7 +323,7 @@ var RRDCharts = (function () {
       var option = select.options[select.selectedIndex];
       if (option.value != zoomed) {
          $.cookie(_groupStartCookie(), option.value, { expires: 365 });
-         $(groupSelector).trigger("updateChart", [option.value, "-1min"]);
+         $(_groupSelector()).trigger("updateChart", [option.value, "-1min"]);
       }
     });
   }
@@ -364,8 +348,7 @@ var RRDCharts = (function () {
     addScopedCpuChart: addScopedCpuChart,
     addSystemMemoryChart: addSystemMemoryChart,
     addSystemCpuChart: addSystemCpuChart,
-    addSystemLoadChart: addSystemLoadChart,
-    addRSessionsChart: addRSessionsChart
+    addSystemLoadChart: addSystemLoadChart
   }
 
   return RRDCharts;
@@ -373,14 +356,59 @@ var RRDCharts = (function () {
 })();
 
 
-$(document).ready(function () {
+var RStudioAdminCharts = (function () {
+          
+  var RStudioAdminCharts = function(group, defaultStart) {
+    RRDCharts.call(this, "rrd/flot", group, defaultStart);
+  } 
   
-  $(window).on("debouncedresize", function( event ) {
-    $('.chart-container').trigger("updateChart");
+  function addUserCpuChart(elementId, username, options) {
+    RRDCharts.prototype.addScopedCpuChart.call(this,
+                                               elementId,
+                                               "rsession." + username,
+                                               options);
+  }
+ 
+  function addUserMemoryChart(elementId, username, options) {
+    RRDCharts.prototype.addScopedMemoryChart.call(this,
+                                                  elementId,
+                                                 "rsession." + username,
+                                                  options);
+  }
+ 
+  function addRSessionsChart(elementId, options) {
+    var series = [["DEF", "Count", "rsessions.count", "count", "AVERAGE"]];
+     RRDCharts.prototype.addChart.call(this, elementId, 
+              "Active Sessions", 
+              series, 
+              $.extend(true, {}, {
+                series: {
+                  lines: { 
+                    lineWidth: 1, 
+                    fill: 0.0 
+                  }
+                },
+                legend: {
+                  show: false
+                },
+                yaxis: {
+                  min: 0,
+                  minTickSize: 1,
+                  tickDecimals: 0,
+                  autoscaleMargin: 0.3
+                }
+              }, options));
+  }
+  
+  
+  $.extend(RStudioAdminCharts.prototype, RRDCharts.prototype, {
+      constructor: RStudioAdminCharts,
+      addRSessionsChart: addRSessionsChart,
+      addUserCpuChart: addUserCpuChart,
+      addUserMemoryChart: addUserMemoryChart
   });
-   
-});
-        
 
+  return RStudioAdminCharts;   
+})();
 
 

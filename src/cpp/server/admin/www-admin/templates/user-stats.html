@@ -13,9 +13,9 @@
 <script>
 
 $(function() { 
-  var rrdCharts = new RRDCharts("rrd/flot", "user-stats", "-1month");
-  rrdCharts.addScopedCpuChart("cpu-chart", "rsession.#username#");
-  rrdCharts.addScopedMemoryChart("memory-chart", "rsession.#username#");    
+  var charts = new RStudioAdminCharts("user-stats", "-1month");
+  charts.addUserCpuChart("cpu-chart", "#username#");
+  charts.addUserMemoryChart("memory-chart", "#username#");    
 });
 
 </script>

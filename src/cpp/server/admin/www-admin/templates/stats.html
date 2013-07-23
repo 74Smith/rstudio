@@ -15,7 +15,7 @@
 <script>
 
 $(function() {
-  var rrdCharts = new RRDCharts("rrd/flot", "stats", "-1week");
+  var rrdCharts = new RStudioAdminCharts("stats", "-1week");
   rrdCharts.addSystemCpuChart("cpu-chart");
   rrdCharts.addSystemMemoryChart("memory-chart");
   rrdCharts.addRSessionsChart("rsessions-chart");
