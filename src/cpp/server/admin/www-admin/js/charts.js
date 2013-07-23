@@ -12,39 +12,39 @@ var RRDCharts = (function () {
     _addChart(elementId, caption, series, options);
   }
   
-  function addScopedMemoryChart(elementId, scope) {
+  function addScopedMemoryChart(elementId, scope, options) {
     var series = [["DEF", "Memory", scope + ".memory", 
                    "rss", "AVERAGE"]];
     _addMemoryChart(elementId, 
                     series, 
-                    {
+                    $.extend(true, {}, {
                       legend: {
                         show: false
                       },
                       yaxis: {
                         autoscaleMargin: 0.3
                       }
-                    });    
+                    }, options));    
   }
   
-  function addScopedCpuChart(elementId, scope) {
+  function addScopedCpuChart(elementId, scope, options) {
     var series = [["DEF", "CPU", scope + ".cpu.usage",
                    "usage", "AVERAGE"]];
     _addCpuChart(elementId,
                  series, 
-                 {
+                 $.extend(true, {}, {
                     legend: {
                       show: false
                     }
-                 });    
+                 }, options));    
   }
   
-  function addSystemMemoryChart(elementId) {
+  function addSystemMemoryChart(elementId, options) {
      var series = [["DEF", "Used", "system.memory", "used", "AVERAGE"],
                    ["DEF", "Available", "system.memory", "available", "AVERAGE"]];
     _addMemoryChart(elementId, 
                     series, 
-                    {
+                    $.extend(true, {}, {
                        legend: {
                          show: false
                        },
@@ -53,30 +53,30 @@ var RRDCharts = (function () {
                        },
                        colors: [_colors.yellow,
                                 _colors.white] 
-                     });    
+                     }, options));    
   }
   
-  function addSystemCpuChart(elementId) {
+  function addSystemCpuChart(elementId, options) {
     var series = [["DEF", "User", "system.cpu", "user", "AVERAGE"],
                   ["DEF", "System", "system.cpu", "system", "AVERAGE"],
   	  			      ["DEF", "Nice", "system.cpu", "nice", "AVERAGE"]];
     _addCpuChart(elementId, 
                  series, 
-                 {
+                 $.extend(true, {}, {
                    colors: [_colors.yellow,
                             _colors.red,
                             _colors.green]
-                 });    
+                 }, options));    
   }
   
-  function addSystemLoadChart(elementId, cores) {
+  function addSystemLoadChart(elementId, cores, options) {
     var series = [["DEF", "1-Min", "system.load", "1min", "AVERAGE"],
                   ["DEF", "5-Min", "system.load", "5min", "AVERAGE"],
                   ["DEF", "15-Min", "system.load", "15min", "AVERAGE"]];
      addChart(elementId, 
               "Load Average", 
               series, 
-              {
+              $.extend(true, {}, {
                 series: {
                   stack: false,
                   lines: { 
@@ -96,15 +96,15 @@ var RRDCharts = (function () {
                 colors: [_colors.yellow,
                          _colors.red,
                          _colors.green]
-              });
+              }, options));
   }
   
-  function addRSessionsChart(elementId) {
+  function addRSessionsChart(elementId, options) {
     var series = [["DEF", "Count", "rsessions.count", "count", "AVERAGE"]];
      addChart(elementId, 
               "Active Sessions", 
               series, 
-              {
+              $.extend(true, {}, {
                 series: {
                   lines: { 
                     lineWidth: 1, 
@@ -120,7 +120,7 @@ var RRDCharts = (function () {
                   tickDecimals: 0,
                   autoscaleMargin: 0.3
                 }
-              });
+              }, options));
   }
   
   function _buildFlotDataURL(start, end, series) {
