@@ -141,7 +141,7 @@ var RRDCharts = (function () {
   
   function _addMemoryChart(elementId, series, options) {
     addChart(elementId, 
-             "Memory Usage", 
+             "Memory Utilization", 
               series, 
               $.extend(true, {}, options, { 
                 yaxis: {
