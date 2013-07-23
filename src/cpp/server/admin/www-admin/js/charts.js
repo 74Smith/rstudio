@@ -206,9 +206,9 @@ function _groupStart(elementId, defaultStart) {
   return $.cookie(_groupStartCookie(group)) || defaultStart;
 }
 
-function _displayMemoryChart(elementId, caption, series, start, options) {
+function _displayMemoryChart(elementId, series, start, options) {
   _displayFlotChart(elementId, 
-                    caption, 
+                    "Memory Usage", 
                     series, 
                     _groupStart(elementId, start), 
                     "-1min", 
@@ -219,9 +219,9 @@ function _displayMemoryChart(elementId, caption, series, start, options) {
                     }));   
 }
 
-function _displayCpuChart(elementId, caption, series, start, options) {
+function _displayCpuChart(elementId, series, start, options) {
   _displayFlotChart(elementId, 
-                    caption, 
+                    "CPU Utilization", 
                     series, 
                     _groupStart(elementId, start), 
                     "-1min", 
@@ -238,7 +238,6 @@ function displayUserMemoryChart(elementId, username, start) {
   var series = [["DEF", "Memory", "rsession." + username + ".memory", 
                  "rss", "AVERAGE"]];
   _displayMemoryChart(elementId, 
-                      "Memory Usage",
                       series, 
                       start, 
                       {
@@ -255,7 +254,6 @@ function displayUserCpuChart(elementId, username, start) {
   var series = [["DEF", "CPU", "rsession." + username + ".cpu.usage",
                  "usage", "AVERAGE"]];
   _displayCpuChart(elementId,
-                   "CPU Utilization",
                    series, 
                    start, 
                    {
@@ -269,7 +267,6 @@ function displaySystemMemoryChart(elementId, start) {
    var series = [["DEF", "Used", "system.memory", "used", "AVERAGE"],
                  ["DEF", "Available", "system.memory", "available", "AVERAGE"]];
   _displayMemoryChart(elementId, 
-                      "Memory Usage",
                       series, 
                       start, 
                       {
@@ -289,7 +286,6 @@ function displaySystemCpuChart(elementId, start) {
                 ["DEF", "System", "system.cpu", "system", "AVERAGE"],
 	  			      ["DEF", "Nice", "system.cpu", "nice", "AVERAGE"]];
   _displayCpuChart(elementId, 
-                   "CPU Utilization",
                    series, 
                    start, 
                    {
