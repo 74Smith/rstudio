@@ -1,0 +1,57 @@
+
+var RStudioAdminCharts = (function () {
+          
+  var RStudioAdminCharts = function(group, defaultStart) {
+    RRDCharts.call(this, "rrd/flot", group, defaultStart);
+  } 
+  
+  function addUserCpuChart(elementId, username, options) {
+    RRDCharts.prototype.addScopedCpuChart.call(this,
+                                               elementId,
+                                               "rsession." + username,
+                                               options);
+  }
+ 
+  function addUserMemoryChart(elementId, username, options) {
+    RRDCharts.prototype.addScopedMemoryChart.call(this,
+                                                  elementId,
+                                                 "rsession." + username,
+                                                  options);
+  }
+ 
+  function addRSessionsChart(elementId, options) {
+    var series = [["DEF", "Count", "rsessions.count", "count", "AVERAGE"]];
+     RRDCharts.prototype.addChart.call(this, elementId, 
+              "Active Sessions", 
+              series, 
+              $.extend(true, {}, {
+                series: {
+                  lines: { 
+                    lineWidth: 1, 
+                    fill: 0.0 
+                  }
+                },
+                legend: {
+                  show: false
+                },
+                yaxis: {
+                  min: 0,
+                  minTickSize: 1,
+                  tickDecimals: 0,
+                  autoscaleMargin: 0.3
+                }
+              }, options));
+  }
+  
+  
+  $.extend(RStudioAdminCharts.prototype, RRDCharts.prototype, {
+      constructor: RStudioAdminCharts,
+      addRSessionsChart: addRSessionsChart,
+      addUserCpuChart: addUserCpuChart,
+      addUserMemoryChart: addUserMemoryChart
+  });
+
+  return RStudioAdminCharts;   
+})();
+
+
