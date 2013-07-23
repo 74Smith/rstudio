@@ -37,17 +37,12 @@ function _displayFlotChart(elementId, caption, series, start, end, options) {
   var group = containerElement.attr('data-group');
   var groupSelector = '.chart-container[data-group="' + group + '"]';
   
-  // create a new update chart handler
+  // establish an update chart handler
   containerElement.off('updateChart');
-  containerElement.on('updateChart', function(event, uStart, uOptions) {
+  containerElement.on('updateChart', function(event, uStart, uEnd) {
     var newStart = uStart || start;
-    var newOptions = uOptions || {};
-    _displayFlotChart(elementId, 
-                      caption, 
-                      series, 
-                      newStart, 
-                      end, 
-                      $.extend(true, options, newOptions));  
+    var newEnd = uEnd || end;  
+    _displayFlotChart(elementId, caption, series, newStart, newEnd, options);  
   });
   
   // create the header
@@ -149,15 +144,9 @@ function _displayFlotChart(elementId, caption, series, start, end, options) {
   
   // trigger an update on selections within this group
   $(chartElement).on('plotselected', function (event, ranges) {
-    $(groupSelector).trigger("updateChart",
-           [start, 
-            {
-              xaxis: { 
-                min: ranges.xaxis.from, 
-                max: ranges.xaxis.to,
-                zoomed: true
-              }
-            }]);
+    var uStart = (ranges.xaxis.from / 1000).toFixed();
+    var uEnd = (ranges.xaxis.to / 1000).toFixed();
+    $(groupSelector).trigger("updateChart", [uStart, uEnd]);
   });
   
   // bind to plothover to track time
@@ -182,7 +171,7 @@ function _displayFlotChart(elementId, caption, series, start, end, options) {
   }
   // add zoomed if appropriate
   var zoomed = "(Zoomed)";
-  if (options.xaxis && options.xaxis.zoomed) {
+  if (start.charAt(0) != '-') {
      var index = rangeOptions.length;
      var zoomedOption = $('<option>' + zoomed + '</option>').get(0);
      rangeOptions[index] = zoomedOption;
@@ -195,15 +184,7 @@ function _displayFlotChart(elementId, caption, series, start, end, options) {
     var option = select.options[select.selectedIndex];
     if (option.value != zoomed) {
        $.cookie(_groupStartCookie(group), option.value, { expires: 365 });
-       $(groupSelector).trigger("updateChart", 
-            [option.value, 
-             {
-               xaxis: { 
-                 min: null, 
-                 max: null,
-                 zoomed: false
-               }
-             }]); 
+       $(groupSelector).trigger("updateChart", [option.value, "-1min"]);
     }
 });
 }
