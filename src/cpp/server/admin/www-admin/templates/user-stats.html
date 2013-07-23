@@ -14,8 +14,8 @@
 
 $(function() { 
   var rrdCharts = new RRDCharts("rrd/flot", "user-stats", "-1month");
-  rrdCharts.displayUserCpuChart("cpu-chart", "#username#");
-  rrdCharts.displayUserMemoryChart("memory-chart", "#username#");    
+  rrdCharts.addScopedCpuChart("cpu-chart", "rsession.#username#");
+  rrdCharts.addScopedMemoryChart("memory-chart", "rsession.#username#");    
 });
 
 </script>

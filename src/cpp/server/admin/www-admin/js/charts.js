@@ -41,9 +41,12 @@ var RRDCharts = (function () {
     return _group + '-charts-start';
   }
   
-
+  function _addFlotChart(elementId, caption, series, options, start, end) {
   
-  function _displayFlotChart(elementId, caption, series, start, end, options) {
+    // defaults for options, start, and end
+    options = options || {};
+    start = start || $.cookie(_groupStartCookie()) || _defaultStart;
+    end = end || "-1min";
   
     // get the target element, add the group, and clear it's childen
     var containerElement = $('#' + elementId);
@@ -57,7 +60,7 @@ var RRDCharts = (function () {
     containerElement.on('updateChart', function(event, uStart, uEnd) {
       var newStart = uStart || start;
       var newEnd = uEnd || end;  
-      _displayFlotChart(elementId, caption, series, newStart, newEnd, options);  
+      _addFlotChart(elementId, caption, series, options, newStart, newEnd);  
     });
     
     // create the header
@@ -216,161 +219,149 @@ var RRDCharts = (function () {
     return val + "%";
   }
   
-  function _groupStart() {
-    return $.cookie(_groupStartCookie()) || _defaultStart;
+  function _addMemoryChart(elementId, series, options) {
+    _addFlotChart(elementId, 
+                  "Memory Usage", 
+                  series, 
+                   $.extend(true, {}, options, { 
+                    yaxis: {
+                      tickFormatter: _flotMegabytesTickFormatter
+                    }
+                  }));   
   }
   
-  function _displayMemoryChart(elementId, series, options) {
-    _displayFlotChart(elementId, 
-                      "Memory Usage", 
-                      series, 
-                      _groupStart(), 
-                      "-1min", 
-                       $.extend(true, {}, options, { 
-                        yaxis: {
-                          tickFormatter: _flotMegabytesTickFormatter
-                        }
-                      }));   
+  function _addCpuChart(elementId, series, options) {
+    _addFlotChart(elementId, 
+                  "CPU Utilization", 
+                  series, 
+                  $.extend(true, {}, options, { 
+                    yaxis: {
+                      min: 0,
+                      max: 100,
+                      tickFormatter: _flotPercentTickFormatter
+                    }
+                  }));
   }
   
-  function _displayCpuChart(elementId, series, options) {
-    _displayFlotChart(elementId, 
-                      "CPU Utilization", 
-                      series, 
-                      _groupStart(), 
-                      "-1min", 
-                      $.extend(true, {}, options, { 
-                        yaxis: {
-                          min: 0,
-                          max: 100,
-                          tickFormatter: _flotPercentTickFormatter
-                        }
-                      }));
-  }
-  
-  function displayUserMemoryChart(elementId, username) {
-    var series = [["DEF", "Memory", "rsession." + username + ".memory", 
+  function addScopedMemoryChart(elementId, scope) {
+    var series = [["DEF", "Memory", scope + ".memory", 
                    "rss", "AVERAGE"]];
-    _displayMemoryChart(elementId, 
-                        series, 
-                        {
-                          legend: {
-                            show: false
-                          },
-                          yaxis: {
-                            autoscaleMargin: 0.3
-                          }
-                        });    
+    _addMemoryChart(elementId, 
+                    series, 
+                    {
+                      legend: {
+                        show: false
+                      },
+                      yaxis: {
+                        autoscaleMargin: 0.3
+                      }
+                    });    
   }
   
-  function displayUserCpuChart(elementId, username) {
-    var series = [["DEF", "CPU", "rsession." + username + ".cpu.usage",
+  function addScopedCpuChart(elementId, scope) {
+    var series = [["DEF", "CPU", scope + ".cpu.usage",
                    "usage", "AVERAGE"]];
-    _displayCpuChart(elementId,
-                     series, 
-                     {
-                        legend: {
-                          show: false
-                        }
+    _addCpuChart(elementId,
+                 series, 
+                 {
+                    legend: {
+                      show: false
+                    }
+                 });    
+  }
+  
+  function addSystemMemoryChart(elementId) {
+     var series = [["DEF", "Used", "system.memory", "used", "AVERAGE"],
+                   ["DEF", "Available", "system.memory", "available", "AVERAGE"]];
+    _addMemoryChart(elementId, 
+                    series, 
+                    {
+                       legend: {
+                         show: false
+                       },
+                       yaxis: {
+                         autoscaleMax: true
+                       },
+                       colors: [_colors.yellow,
+                                _colors.white] 
                      });    
   }
   
-  function displaySystemMemoryChart(elementId) {
-     var series = [["DEF", "Used", "system.memory", "used", "AVERAGE"],
-                   ["DEF", "Available", "system.memory", "available", "AVERAGE"]];
-    _displayMemoryChart(elementId, 
-                        series, 
-                        {
-                           legend: {
-                             show: false
-                           },
-                           yaxis: {
-                             autoscaleMax: true
-                           },
-                           colors: [_colors.yellow,
-                                    _colors.white] 
-                         });    
-  }
-  
-  function displaySystemCpuChart(elementId) {
+  function addSystemCpuChart(elementId) {
     var series = [["DEF", "User", "system.cpu", "user", "AVERAGE"],
                   ["DEF", "System", "system.cpu", "system", "AVERAGE"],
   	  			      ["DEF", "Nice", "system.cpu", "nice", "AVERAGE"]];
-    _displayCpuChart(elementId, 
-                     series, 
-                     {
-                       colors: [_colors.yellow,
-                                _colors.red,
-                                _colors.green]
-                     });    
+    _addCpuChart(elementId, 
+                 series, 
+                 {
+                   colors: [_colors.yellow,
+                            _colors.red,
+                            _colors.green]
+                 });    
   }
   
-  function displaySystemLoadChart(elementId, cores) {
+  function addSystemLoadChart(elementId, cores) {
     var series = [["DEF", "1-Min", "system.load", "1min", "AVERAGE"],
                   ["DEF", "5-Min", "system.load", "5min", "AVERAGE"],
                   ["DEF", "15-Min", "system.load", "15min", "AVERAGE"]];
-     _displayFlotChart(elementId, 
-                       "Load Average", 
-                        series, 
-                        _groupStart(), 
-                        "-1min", 
-                        {
-                          series: {
-                            stack: false,
-                            lines: { 
-                              lineWidth: 1, 
-                              fill: 0.0 
-                            }
-                          },
-                          shadowSize: 0,
-                          legend: {
-                            show: true
-                          },
-                          yaxis: {
-                            min: 0,
-                            max: (cores > 0) ? cores : null,
-                            autoscaleMax: true
-                          },
-                          colors: [_colors.yellow,
-                                   _colors.red,
-                                   _colors.green]
-                        });
+     _addFlotChart(elementId, 
+                   "Load Average", 
+                    series, 
+                    {
+                      series: {
+                        stack: false,
+                        lines: { 
+                          lineWidth: 1, 
+                          fill: 0.0 
+                        }
+                      },
+                      shadowSize: 0,
+                      legend: {
+                        show: true
+                      },
+                      yaxis: {
+                        min: 0,
+                        max: (cores > 0) ? cores : null,
+                        autoscaleMax: true
+                      },
+                      colors: [_colors.yellow,
+                               _colors.red,
+                               _colors.green]
+                    });
   }
   
-  function displayRSessionsChart(elementId) {
+  function addRSessionsChart(elementId) {
     var series = [["DEF", "Count", "rsessions.count", "count", "AVERAGE"]];
-     _displayFlotChart(elementId, 
-                       "Active Sessions", 
-                        series, 
-                        _groupStart(), 
-                        "-1min", 
-                        {
-                          series: {
-                            lines: { 
-                              lineWidth: 1, 
-                              fill: 0.0 
-                            }
-                          },
-                          legend: {
-                            show: false
-                          },
-                          yaxis: {
-                            min: 0,
-                            minTickSize: 1,
-                            tickDecimals: 0,
-                            autoscaleMargin: 0.3
-                          }
-                        });
+     _addFlotChart(elementId, 
+                   "Active Sessions", 
+                    series, 
+                    {
+                      series: {
+                        lines: { 
+                          lineWidth: 1, 
+                          fill: 0.0 
+                        }
+                      },
+                      legend: {
+                        show: false
+                      },
+                      yaxis: {
+                        min: 0,
+                        minTickSize: 1,
+                        tickDecimals: 0,
+                        autoscaleMargin: 0.3
+                      }
+                    });
   }
   
   RRDCharts.prototype = {
     constructor: RRDCharts,
-    displayUserMemoryChart: displayUserMemoryChart,
-    displayUserCpuChart: displayUserCpuChart,
-    displaySystemMemoryChart: displaySystemMemoryChart,
-    displaySystemCpuChart: displaySystemCpuChart,
-    displaySystemLoadChart: displaySystemLoadChart,
-    displayRSessionsChart: displayRSessionsChart
+    addScopedMemoryChart: addScopedMemoryChart,
+    addScopedCpuChart: addScopedCpuChart,
+    addSystemMemoryChart: addSystemMemoryChart,
+    addSystemCpuChart: addSystemCpuChart,
+    addSystemLoadChart: addSystemLoadChart,
+    addRSessionsChart: addRSessionsChart
   }
 
   return RRDCharts;

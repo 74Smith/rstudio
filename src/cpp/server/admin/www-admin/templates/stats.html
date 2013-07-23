@@ -16,10 +16,10 @@
 
 $(function() {
   var rrdCharts = new RRDCharts("rrd/flot", "stats", "-1week");
-  rrdCharts.displaySystemCpuChart("cpu-chart");
-  rrdCharts.displaySystemMemoryChart("memory-chart");
-  rrdCharts.displayRSessionsChart("rsessions-chart");
-  rrdCharts.displaySystemLoadChart("load-chart", #cores#);
+  rrdCharts.addSystemCpuChart("cpu-chart");
+  rrdCharts.addSystemMemoryChart("memory-chart");
+  rrdCharts.addRSessionsChart("rsessions-chart");
+  rrdCharts.addSystemLoadChart("load-chart", #cores#);
 });
 
 </script>
