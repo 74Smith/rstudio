@@ -4,10 +4,10 @@
 <div class="row-fluid">
 <div class="span12">
 
-<div id="cpu-chart" data-group="stats"></div>
-<div id="memory-chart" data-group="stats"></div>
-<div id="rsessions-chart" data-group="stats"></div>
-<div id="load-chart" data-group="stats"></div>
+<div id="cpu-chart"></div>
+<div id="memory-chart"></div>
+<div id="rsessions-chart"></div>
+<div id="load-chart"></div>
 
 </div>
 </div>
@@ -15,11 +15,11 @@
 <script>
 
 $(function() {
-  var rrdCharts = new RRDCharts();
-  rrdCharts.displaySystemCpuChart("cpu-chart", "-1week");
-  rrdCharts.displaySystemMemoryChart("memory-chart", "-1week");
-  rrdCharts.displayRSessionsChart("rsessions-chart", "-1week");
-  rrdCharts.displaySystemLoadChart("load-chart", "-1week", #cores#);
+  var rrdCharts = new RRDCharts("stats", "-1week");
+  rrdCharts.displaySystemCpuChart("cpu-chart");
+  rrdCharts.displaySystemMemoryChart("memory-chart");
+  rrdCharts.displayRSessionsChart("rsessions-chart");
+  rrdCharts.displaySystemLoadChart("load-chart", #cores#);
 });
 
 </script>

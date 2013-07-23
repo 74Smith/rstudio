@@ -2,8 +2,23 @@
 
 var RRDCharts = (function () {
 
-  var RRDCharts = function() {
-    
+  // privates
+  var _group = null;
+  
+  var _defaultStart = null;
+  
+  var _colors = {
+     yellow: 'rgb(237,194,64)',
+     red: 'rgb(203,75,75)',
+     green: 'rgb(77,167,77)',
+     blue: 'rgb(175,216,248)',
+     white: 'rgb(255,255,255)'
+  };
+  
+
+  var RRDCharts = function(group, defaultStart) {
+    _group = group;
+    _defaultStart = defaultStart;
   }
   
   function _buildFlotDataURL(start, end, series) 
@@ -22,27 +37,20 @@ var RRDCharts = (function () {
   	return url;
   }
   
-  function _groupStartCookie(group) {
-    return group + '-charts-start';
+  function _groupStartCookie() {
+    return _group + '-charts-start';
   }
   
-  var _colors = {
-     yellow: 'rgb(237,194,64)',
-     red: 'rgb(203,75,75)',
-     green: 'rgb(77,167,77)',
-     blue: 'rgb(175,216,248)',
-     white: 'rgb(255,255,255)'
-  };
-  
+
   
   function _displayFlotChart(elementId, caption, series, start, end, options) {
   
-    // get the target element, record it's group, and clear it's childen
+    // get the target element, add the group, and clear it's childen
     var containerElement = $('#' + elementId);
     containerElement.addClass('chart-container');
+    containerElement.attr("data-group", _group)
     containerElement.empty();
-    var group = containerElement.attr('data-group');
-    var groupSelector = '.chart-container[data-group="' + group + '"]';
+    var groupSelector = '.chart-container[data-group="' + _group + '"]';
     
     // establish an update chart handler
     containerElement.off('updateChart');
@@ -190,7 +198,7 @@ var RRDCharts = (function () {
       var select = event.target;
       var option = select.options[select.selectedIndex];
       if (option.value != zoomed) {
-         $.cookie(_groupStartCookie(group), option.value, { expires: 365 });
+         $.cookie(_groupStartCookie(), option.value, { expires: 365 });
          $(groupSelector).trigger("updateChart", [option.value, "-1min"]);
       }
   });
@@ -208,16 +216,15 @@ var RRDCharts = (function () {
     return val + "%";
   }
   
-  function _groupStart(elementId, defaultStart) {
-    var group = $('#' + elementId).attr("data-group");
-    return $.cookie(_groupStartCookie(group)) || defaultStart;
+  function _groupStart() {
+    return $.cookie(_groupStartCookie()) || _defaultStart;
   }
   
-  function _displayMemoryChart(elementId, series, start, options) {
+  function _displayMemoryChart(elementId, series, options) {
     _displayFlotChart(elementId, 
                       "Memory Usage", 
                       series, 
-                      _groupStart(elementId, start), 
+                      _groupStart(), 
                       "-1min", 
                        $.extend(true, {}, options, { 
                         yaxis: {
@@ -226,11 +233,11 @@ var RRDCharts = (function () {
                       }));   
   }
   
-  function _displayCpuChart(elementId, series, start, options) {
+  function _displayCpuChart(elementId, series, options) {
     _displayFlotChart(elementId, 
                       "CPU Utilization", 
                       series, 
-                      _groupStart(elementId, start), 
+                      _groupStart(), 
                       "-1min", 
                       $.extend(true, {}, options, { 
                         yaxis: {
@@ -241,12 +248,11 @@ var RRDCharts = (function () {
                       }));
   }
   
-  function displayUserMemoryChart(elementId, username, start) {
+  function displayUserMemoryChart(elementId, username) {
     var series = [["DEF", "Memory", "rsession." + username + ".memory", 
                    "rss", "AVERAGE"]];
     _displayMemoryChart(elementId, 
                         series, 
-                        start, 
                         {
                           legend: {
                             show: false
@@ -257,12 +263,11 @@ var RRDCharts = (function () {
                         });    
   }
   
-  function displayUserCpuChart(elementId, username, start) {
+  function displayUserCpuChart(elementId, username) {
     var series = [["DEF", "CPU", "rsession." + username + ".cpu.usage",
                    "usage", "AVERAGE"]];
     _displayCpuChart(elementId,
                      series, 
-                     start, 
                      {
                         legend: {
                           show: false
@@ -270,12 +275,11 @@ var RRDCharts = (function () {
                      });    
   }
   
-  function displaySystemMemoryChart(elementId, start) {
+  function displaySystemMemoryChart(elementId) {
      var series = [["DEF", "Used", "system.memory", "used", "AVERAGE"],
                    ["DEF", "Available", "system.memory", "available", "AVERAGE"]];
     _displayMemoryChart(elementId, 
                         series, 
-                        start, 
                         {
                            legend: {
                              show: false
@@ -288,13 +292,12 @@ var RRDCharts = (function () {
                          });    
   }
   
-  function displaySystemCpuChart(elementId, start) {
+  function displaySystemCpuChart(elementId) {
     var series = [["DEF", "User", "system.cpu", "user", "AVERAGE"],
                   ["DEF", "System", "system.cpu", "system", "AVERAGE"],
   	  			      ["DEF", "Nice", "system.cpu", "nice", "AVERAGE"]];
     _displayCpuChart(elementId, 
                      series, 
-                     start, 
                      {
                        colors: [_colors.yellow,
                                 _colors.red,
@@ -302,14 +305,14 @@ var RRDCharts = (function () {
                      });    
   }
   
-  function displaySystemLoadChart(elementId, start, cores) {
+  function displaySystemLoadChart(elementId, cores) {
     var series = [["DEF", "1-Min", "system.load", "1min", "AVERAGE"],
                   ["DEF", "5-Min", "system.load", "5min", "AVERAGE"],
                   ["DEF", "15-Min", "system.load", "15min", "AVERAGE"]];
      _displayFlotChart(elementId, 
                        "Load Average", 
                         series, 
-                        _groupStart(elementId, start), 
+                        _groupStart(), 
                         "-1min", 
                         {
                           series: {
@@ -334,12 +337,12 @@ var RRDCharts = (function () {
                         });
   }
   
-  function displayRSessionsChart(elementId, start) {
+  function displayRSessionsChart(elementId) {
     var series = [["DEF", "Count", "rsessions.count", "count", "AVERAGE"]];
      _displayFlotChart(elementId, 
                        "Active Sessions", 
                         series, 
-                        _groupStart(elementId, start), 
+                        _groupStart(), 
                         "-1min", 
                         {
                           series: {

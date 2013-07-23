@@ -4,8 +4,8 @@
 <div class="row-fluid">
 <div class="span12">
 
-<div id="cpu-chart" data-group="user-stats"></div>
-<div id="memory-chart" data-group="user-stats"></div>
+<div id="cpu-chart"></div>
+<div id="memory-chart"></div>
 
 </div>
 </div>
@@ -13,9 +13,9 @@
 <script>
 
 $(function() { 
-  var rrdCharts = new RRDCharts();
-  rrdCharts.displayUserCpuChart("cpu-chart", "#username#", "-1month");
-  rrdCharts.displayUserMemoryChart("memory-chart", "#username#", "-1month");    
+  var rrdCharts = new RRDCharts("user-stats", "-1month");
+  rrdCharts.displayUserCpuChart("cpu-chart", "#username#");
+  rrdCharts.displayUserMemoryChart("memory-chart", "#username#");    
 });
 
 </script>
