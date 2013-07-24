@@ -22,7 +22,6 @@
 #include <core/http/URL.hpp>
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
-#include <core/http/TcpIpBlockingClientSsl.hpp>
 
 #include <core/system/Crypto.hpp>
 
