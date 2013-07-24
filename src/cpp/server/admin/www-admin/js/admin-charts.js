@@ -43,14 +43,11 @@ var RStudioAdminCharts = (function () {
               }, options));
   }
   
-  
-  $.extend(RStudioAdminCharts.prototype, RRDCharts.prototype, {
-      constructor: RStudioAdminCharts,
-      addRSessionsChart: addRSessionsChart,
-      addUserCpuChart: addUserCpuChart,
-      addUserMemoryChart: addUserMemoryChart
-  });
-
+  RStudioAdminCharts.prototype = new RRDCharts();
+  RStudioAdminCharts.prototype.constructor = RStudioAdminCharts;
+  RStudioAdminCharts.prototype.addRSessionsChart = addRSessionsChart;
+  RStudioAdminCharts.prototype.addUserCpuChart = addUserCpuChart;
+  RStudioAdminCharts.prototype.addUserMemoryChart = addUserMemoryChart;
   return RStudioAdminCharts;   
 })();
 
