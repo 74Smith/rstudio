@@ -51,9 +51,8 @@ public:
            columns(isSuperuser),
            SortSpec(1, false),
            false, // don't include header
-           "<'row-fluid'<'span4'l><'span3'r>>"
            "<'row-fluid'<'span12't>>"
-           "<'row-fluid'<'span6'i><'span6'p>>"),
+           "<'row-fluid'<'span4'i><'span3'r><'span5'p>>"),
         isSuperuser_(isSuperuser),
         canLoginAsUser_(canLoginAsUser)
    {

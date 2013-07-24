@@ -1,0 +1,12 @@
+
+.rrdchart-container {
+  height: 200px;
+}
+
+.sessions-data-table {
+   margin-top: 0px;
+}
+
+.dataTables_processing {
+  margin-top: 12px;
+}
