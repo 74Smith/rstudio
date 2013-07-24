@@ -79,7 +79,7 @@ var RRDCharts = (function () {
                   ["DEF", "5-Min", "system.load", "5min", "AVERAGE"],
                   ["DEF", "15-Min", "system.load", "15min", "AVERAGE"]];
      addChart(elementId, 
-              "Load Average", 
+              "System Load", 
               series, 
               $.extend(true, {}, {
                 series: {
@@ -141,7 +141,7 @@ var RRDCharts = (function () {
   
   function _addMemoryChart(elementId, series, options) {
     addChart(elementId, 
-             "Memory Utilization", 
+             "Memory Usage", 
               series, 
               $.extend(true, {}, options, { 
                 yaxis: {
@@ -152,7 +152,7 @@ var RRDCharts = (function () {
   
   function _addCpuChart(elementId, series, options) {
     addChart(elementId, 
-             "CPU Utilization", 
+             "CPU Usage", 
              series, 
              $.extend(true, {}, options, { 
                 yaxis: {
