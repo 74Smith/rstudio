@@ -11,6 +11,7 @@
 
 #include <boost/make_shared.hpp>
 #include <boost/algorithm/string/predicate.hpp>
+#include <boost/algorithm/string/split.hpp>
 
 #include <core/Error.hpp>
 #include <core/SafeConvert.hpp>
@@ -309,9 +310,68 @@ struct SystemUtilization
    std::string swapUsage;
 };
 
-void getSystemUtilization(SystemUtilization* pUtilization)
+SystemUtilization getSystemUtilization()
 {
+   // struct to return
+   SystemUtilization util;
 
+   // path to active sessions script
+   FilePath sysUtilizationPath = admin::options().metricsPath().childPath(
+                                                       "system-utilization");
+
+   // run it
+   core::system::ProcessResult result;
+   Error error = core::system::runProgram(
+                        sysUtilizationPath.absolutePath(),
+                        std::vector<std::string>(),
+                        std::string(),
+                        core::system::ProcessOptions(),
+                        &result);
+   if (error)
+   {
+      LOG_ERROR(error);
+   }
+   else if (result.exitStatus != EXIT_SUCCESS)
+   {
+      LOG_ERROR_MESSAGE("Error running system-utilization script: " +
+                        result.stdErr);
+   }
+   else
+   {
+      // parse the returned output
+      std::string info = boost::algorithm::trim_copy(result.stdOut);
+      std::vector<std::string> fields;
+      boost::algorithm::split(fields,
+                              info,
+                              boost::algorithm::is_any_of(":"));
+      if (fields.size() == 7)
+      {
+         using namespace core::safe_convert;
+         double cpuPercent = stringTo<double>(fields[0], 0);
+         double usedMemory = stringTo<double>(fields[1], 0);
+         double totalMemory = stringTo<double>(fields[2], 0);
+         std::string activeSessions = fields[3];
+         double loadAverage = stringTo<double>(fields[4], 0);
+         std::string numCpus = fields[5];
+         double swapUsage = stringTo<double>(fields[6], 0);
+
+         util.cpuUsage = utils::formatPercent(cpuPercent) + "%";
+         boost::format fmt("%1.1f%% of %d");
+         util.memoryUsage = boost::str(
+              fmt % (usedMemory / totalMemory)
+                  % utils::formatMB(totalMemory));
+         util.activeSessions = activeSessions;
+         boost::format loadFmt("%1.1f of %d CPUs");
+         util.systemLoad = boost::str(loadFmt % loadAverage % numCpus);
+         util.swapUsage = utils::formatPercent(swapUsage) + "%";
+      }
+      else
+      {
+         LOG_WARNING_MESSAGE("Non-matching system-utilization info: " + info);
+      }
+   }
+
+   return util;
 }
 
 Error renderDashboard(const core::http::Request& request, std::ostream& ostr)
@@ -321,12 +381,12 @@ Error renderDashboard(const core::http::Request& request, std::ostream& ostr)
    vars["charts"] = utils::importChartsHTML();
 
    // system utilization
-   SystemUtilization utilization;
-   vars["cpu_usage"] = utilization.cpuUsage;
-   vars["memory_usage"] = utilization.memoryUsage;
-   vars["active_sessions"] = utilization.activeSessions;
-   vars["system_load"] = utilization.systemLoad;
-   vars["swap_usage"] = utilization.swapUsage;
+   SystemUtilization util = getSystemUtilization();
+   vars["cpu_usage"] = util.cpuUsage;
+   vars["memory_usage"] = util.memoryUsage;
+   vars["active_sessions"] = util.activeSessions;
+   vars["system_load"] = util.systemLoad;
+   vars["swap_usage"] = util.swapUsage;
 
    // sessions datatable (check privs to see what actions are available)
    bool isSuperuser = admin::utils::isRequestFromSuperuser(request);

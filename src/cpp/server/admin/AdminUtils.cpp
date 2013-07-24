@@ -124,8 +124,17 @@ std::string formatPercent(double value)
 std::string formatMB(double value)
 {
    int mb = static_cast<int>(value / 1024 / 1024);
-   boost::format fmt("%1%m");
-   return boost::str(fmt % mb);
+   if (mb > 1024)
+   {
+      double gb = (double)mb / 1024.0;
+      boost::format fmt("%1.1fg");
+      return boost::str(fmt % gb);
+   }
+   else
+   {
+      boost::format fmt("%1%m");
+      return boost::str(fmt % mb);
+   }
 }
 
 std::string formatSeconds(double value)

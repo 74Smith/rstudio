@@ -128,9 +128,9 @@ var RRDCharts = (function () {
   }
   
   function _mbTickFormatter(val, axis) {
-    var mb = (val / 1000 / 1000).toFixed();
-    if (mb >= 1000)
-      return (mb/1000).toFixed(1) + "g";
+    var mb = (val / 1024 / 1024).toFixed();
+    if (mb >= 1024)
+      return (mb/1024).toFixed(1) + "g";
     else
       return mb + "m";
   }
@@ -145,7 +145,7 @@ var RRDCharts = (function () {
               series, 
               $.extend(true, {}, options, { 
                 yaxis: {
-                tickFormatter: _mbTickFormatter
+                  tickFormatter: _mbTickFormatter
               }
             }));   
   }

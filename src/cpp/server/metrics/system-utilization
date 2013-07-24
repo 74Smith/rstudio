@@ -14,8 +14,8 @@ swap_memory = psutil.swap_memory()
 swap_usage = swap_memory.used / swap_memory.total
 
 print '{0}:{1}:{2}:{3}:{4}:{5}:{6}'.format(cpu_percent,
+                                           memory_usage.used,
                                            memory_usage.total,
-                                           memory_usage.available,
                                            active_sessions,
                                            load_avg,
                                            num_cpus,
