@@ -118,7 +118,8 @@ void endpointForOP(
    boost::shared_ptr<http::TcpIpAsyncClientSsl> pClient(
                new http::TcpIpAsyncClientSsl(ioService,
                                              opIdentifierURL.host(),
-                                             "https"));
+                                             "https",
+                                             true));
 
    // form endpoint request
    http::Request& request = pClient->request() ;
@@ -276,7 +277,8 @@ void associationForEndpoint(
    boost::shared_ptr<http::TcpIpAsyncClientSsl> pClient(
                new http::TcpIpAsyncClientSsl(ioService,
                                              endpointURL.host(),
-                                             "https"));
+                                             "https",
+                                             true));
 
    // build request
    http::Request& request = pClient->request();
@@ -610,7 +612,8 @@ void checkAuthentication(
    boost::shared_ptr<http::TcpIpAsyncClientSsl> pClient(
                new http::TcpIpAsyncClientSsl(ioService,
                                              endpointURL.host(),
-                                             "https"));
+                                             "https",
+                                             true));
 
    // build request
    http::Request& request = pClient->request();
