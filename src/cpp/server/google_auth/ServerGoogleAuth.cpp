@@ -1117,7 +1117,8 @@ void opSignIn(boost::shared_ptr<core::http::AsyncConnection> pConnection)
    }
    
    // validate the user exists on the system 
-   if (!server::auth::validateUser(username))
+   std::string localUsername = userIdentifierToLocalUsername(username);
+   if (!server::auth::validateUser(localUsername))
    {
       // redirect
       redirectToLoginPage(request,
