@@ -290,15 +290,47 @@ void terminateSessionHandler(
                        "abort");
 }
 
+const char * const kUnknown = "(Unknown)";
+
+struct SystemUtilization
+{
+   SystemUtilization()
+      : cpuUsage(kUnknown),
+        memoryUsage(kUnknown),
+        activeSessions(kUnknown),
+        systemLoad(kUnknown),
+        swapUsage(kUnknown)
+   {
+   }
+   std::string cpuUsage;
+   std::string memoryUsage;
+   std::string activeSessions;
+   std::string systemLoad;
+   std::string swapUsage;
+};
+
+void getSystemUtilization(SystemUtilization* pUtilization)
+{
+
+}
 
 Error renderDashboard(const core::http::Request& request, std::ostream& ostr)
 {
-   // check for privs
-   bool isSuperuser = admin::utils::isRequestFromSuperuser(request);
-   bool canLogin = admin::utils::canLoginAsUser(request);
-
+   // charts dependencies
    std::map<std::string,std::string> vars;
    vars["charts"] = utils::importChartsHTML();
+
+   // system utilization
+   SystemUtilization utilization;
+   vars["cpu_usage"] = utilization.cpuUsage;
+   vars["memory_usage"] = utilization.memoryUsage;
+   vars["active_sessions"] = utilization.activeSessions;
+   vars["system_load"] = utilization.systemLoad;
+   vars["swap_usage"] = utilization.swapUsage;
+
+   // sessions datatable (check privs to see what actions are available)
+   bool isSuperuser = admin::utils::isRequestFromSuperuser(request);
+   bool canLogin = admin::utils::canLoginAsUser(request);
    vars["sessions_datatable"] = SessionsDataTable(isSuperuser,canLogin)
                                                                .tableHTML();
    return utils::renderTemplate("dashboard.html", vars, ostr);

@@ -7,6 +7,7 @@ import psutil
 from lib.log import get_log
 from lib.metrics import make_multi_metric, make_metric
 from lib.util import BinaryUnitConverter
+from lib.common import rsession_process_iter
 
 log = get_log()
 
@@ -47,18 +48,8 @@ def _collect_resssion_file_handles(proc):
 def _collect_rsession_io_usage(proc):
     pass
 
-
-def _rsession_process_iter():
-    for proc in psutil.process_iter():
-        try:
-            if proc.name == 'rsession':
-                yield proc
-        except psutil.NoSuchProcess:
-            continue
-
-
 def _collect_rsession_metrics():
-    for proc in _rsession_process_iter():
+    for proc in rsession_process_iter():
         try:
             yield _collect_rsession_memory_usage(proc)
             yield _collect_rsession_cpu_usage(proc)
@@ -69,7 +60,7 @@ def _collect_rsession_metrics():
 
 def _collect_rsessions_count():
     """Collect active R sessions"""
-    rsessions = sum(1 for _ in _rsession_process_iter())
+    rsessions = sum(1 for _ in rsession_process_iter())
     return make_metric('rsessions', 'count', rsessions)
 
 
