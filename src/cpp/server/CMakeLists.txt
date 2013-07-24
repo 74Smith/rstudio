@@ -48,6 +48,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerNginx.cpp
    ServerProcessMonitor.cpp
    ServerLauncher.cpp
+   google_auth/AccountMapper.cpp
    google_auth/ServerGoogleAuth.cpp
    google_auth/open_id/OpenId.cpp
    google_auth/open_id/OpenIdErrorCategory.cpp
