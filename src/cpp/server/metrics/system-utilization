@@ -8,7 +8,7 @@ from lib.common import rsession_process_iter
 cpu_percent = psutil.cpu_percent()
 memory_usage = psutil.virtual_memory()
 active_sessions = sum(1 for _ in rsession_process_iter())
-load_avg = os.getloadavg()[1]
+load_avg = os.getloadavg()[0]
 num_cpus = psutil.NUM_CPUS
 swap_memory = psutil.swap_memory()
 try:
