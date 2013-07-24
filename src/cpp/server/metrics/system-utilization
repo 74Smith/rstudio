@@ -17,7 +17,7 @@ except ZeroDivisionError:
    swap_usage = 0.0
 
 print '{0}:{1}:{2}:{3}:{4}:{5}:{6}'.format(cpu_percent,
-                                           memory_usage.used,
+                                           memory_usage.percent,
                                            memory_usage.total,
                                            active_sessions,
                                            load_avg,

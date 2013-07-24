@@ -348,7 +348,7 @@ SystemUtilization getSystemUtilization()
       {
          using namespace core::safe_convert;
          double cpuPercent = stringTo<double>(fields[0], 0);
-         double usedMemory = stringTo<double>(fields[1], 0);
+         double memoryPercent = stringTo<double>(fields[1], 0);
          double totalMemory = stringTo<double>(fields[2], 0);
          std::string activeSessions = fields[3];
          double loadAverage = stringTo<double>(fields[4], 0);
@@ -356,9 +356,9 @@ SystemUtilization getSystemUtilization()
          double swapUsage = stringTo<double>(fields[6], 0);
 
          util.cpuUsage = utils::formatPercent(cpuPercent) + "%";
-         boost::format fmt("%1.1f%% of %d");
+         boost::format fmt("%1%%% of %2%");
          util.memoryUsage = boost::str(
-              fmt % (usedMemory / totalMemory)
+              fmt % utils::formatPercent(memoryPercent)
                   % utils::formatMB(totalMemory));
          util.activeSessions = activeSessions;
          boost::format loadFmt("%1.1f of %d CPUs");
