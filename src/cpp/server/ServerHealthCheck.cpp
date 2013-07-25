@@ -41,7 +41,7 @@ Error initialize()
 {
    // add the health check if we aren't offline
    if (!server::options().serverOffline())
-      uri_handlers::addBlocking("/health_check", handleRequest);
+      uri_handlers::addBlocking("/health-check", handleRequest);
 
    return Success();
 }
