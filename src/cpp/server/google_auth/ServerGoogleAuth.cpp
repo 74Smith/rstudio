@@ -96,6 +96,7 @@
 #include <server/ServerUriHandlers.hpp>
 
 #include "open_id/OpenId.hpp"
+#include "AccountsMapping.hpp"
 
 using namespace core ;
 
@@ -986,7 +987,7 @@ std::string getUserIdentifier(const http::Request& request)
 
 std::string userIdentifierToLocalUsername(const std::string& userIdentifier)
 {
-   return string_utils::toLower(userIdentifier);
+   return accountsMapping().localUsername(userIdentifier);
 }
 
 
