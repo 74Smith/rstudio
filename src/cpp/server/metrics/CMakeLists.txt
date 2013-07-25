@@ -13,7 +13,7 @@ install(PROGRAMS rserver-metrics
 install(PROGRAMS active-sessions
         DESTINATION ${RSTUDIO_INSTALL_SUPPORTING}/metrics)
 
-install(PROGRAMS system-utilization
+install(PROGRAMS rserver-utilization
         DESTINATION ${RSTUDIO_INSTALL_SUPPORTING}/metrics)
 
 install(DIRECTORY conf
