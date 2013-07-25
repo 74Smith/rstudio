@@ -156,6 +156,10 @@ void Options::addOverlayOptions(
         value<std::string>(&overlayOptions_[kAuthGoogleAccounts])
                              ->default_value("0"),
         "authenticate users with google accounts")
+        (kAuthGoogleAccountsMapping,
+        value<std::string>(&overlayOptions_[kAuthGoogleAccountsMapping])
+                             ->default_value("/etc/rstudio/google-accounts"),
+        "file with mappings between google accounts and local accounts")
        (kAuthPamSessionsEnabled,
         value<std::string>(&overlayOptions_[kAuthPamSessionsEnabled])
                              ->default_value("1"),

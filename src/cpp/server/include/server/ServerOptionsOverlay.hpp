@@ -24,6 +24,8 @@
 #define kAdminSuperuserGroup                 "admin-superuser-group"
 
 #define kAuthGoogleAccounts                  "auth-google-accounts"
+#define kAuthGoogleAccountsMapping           "auth-google-accounts-mapping"
+
 #define kAuthPamSessionsEnabled              "auth-pam-sessions-enabled"
 #define kAuthPamSessionsProfile              "auth-pam-sessions-profile"
 
