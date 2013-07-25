@@ -10,9 +10,13 @@
 #include <vector>
 
 #include <boost/format.hpp>
+#include <boost/foreach.hpp>
+#include <boost/asio/ip/address.hpp>
+#include <boost/algorithm/string/predicate.hpp>
 
 #include <core/Error.hpp>
 #include <core/Log.hpp>
+#include <core/Algorithm.hpp>
 #include <core/FilePath.hpp>
 #include <core/Exec.hpp>
 #include <core/FileSerializer.hpp>
@@ -31,6 +35,66 @@ namespace server {
 namespace nginx {
 
 namespace {
+
+bool validateRule(const std::string& rule)
+{
+   // split
+   boost::regex re("^(?:allow|deny)\\s+([^/]+)(/\\d+)?$");
+   boost::smatch match;
+   if (boost::regex_match(rule, match, re))
+   {
+      std::string ipAddress = match[1];
+      if (ipAddress == "all")
+      {
+         return true;
+      }
+      else
+      {
+         boost::system::error_code ec;
+         boost::asio::ip::address::from_string(ipAddress, ec);
+         return !ec;
+      }
+   }
+   else
+   {
+      return false;
+   }
+}
+
+std::vector<std::string> readIpRules()
+{
+   std::vector<std::string> noRules;
+   FilePath ipRulesPath("/etc/rstudio/ip-rules");
+   if (ipRulesPath.exists())
+   {
+      std::vector<std::string> rawRules;
+      Error error = core::readStringVectorFromFile(ipRulesPath, &rawRules);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return noRules;
+      }
+
+      std::vector<std::string> rules;
+      BOOST_FOREACH(const std::string& rule, rawRules)
+      {
+         // skip comments
+         if (boost::algorithm::starts_with(rule, "#"))
+            continue;
+
+         std::string errMsg;
+         if (validateRule(rule))
+            rules.push_back(rule);
+         else
+            LOG_WARNING_MESSAGE("Invalid ip rule: " + rule);
+      }
+      return rules;
+   }
+   else
+   {
+      return noRules;
+   }
+}
 
 Error createDir(const std::string& dir)
 {
@@ -82,6 +146,7 @@ Error initialize()
       return error;
 
    // process the main config file template
+   std::string indent(8, ' ');
    const server::Options& options = server::options();
    std::map<std::string,std::string> vars;
    bool sslEnabled = getServerBoolOption(kSslEnabled);
@@ -112,7 +177,6 @@ Error initialize()
       }
 
       std::ostringstream ostr;
-      std::string indent(8, ' ');
       ostr << "ssl_certificate " << getServerPathOption(kSslCertificate)
            << ";" << std::endl
            << indent << "ssl_certificate_key "
@@ -140,6 +204,15 @@ Error initialize()
    {
       vars["user-directive"] = "";
    }
+
+   // include ip access rules
+   std::ostringstream ipOstr;
+   std::vector<std::string> ipRules = readIpRules();
+   BOOST_FOREACH(const std::string& ipRule, ipRules)
+   {
+      ipOstr << indent << ipRule << ";";
+   }
+   vars["ip-rules"] = ipOstr.str();
 
    std::string nginxConfig;
    error = core::readStringFromFile(confTemplatePath.childPath(kNginxConf),
