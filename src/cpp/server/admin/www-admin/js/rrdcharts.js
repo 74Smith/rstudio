@@ -6,11 +6,6 @@ var RRDCharts = (function () {
     _serverUrl = serverUrl;
     _group = group;
     _defaultStart = defaultStart;
-    
-    // resize with window (requires jquery.smartreisze plugin)    
-    $(window).on("debouncedresize", function( event ) {
-      $(_groupSelector()).trigger("updateChart");
-    });
   }
   
   function addChart(elementId, caption, series, options) {
