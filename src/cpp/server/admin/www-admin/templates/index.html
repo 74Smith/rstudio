@@ -49,6 +49,14 @@
    </div>
    </div>
 
+   <!-- Hidden iframe and form used to perioically update credentails -->
+   <iframe name="update-credentials" style="visibility:hidden;display:none"></iframe>
+   <form id="update-credentials-form" method="GET" 
+         target="update-credentials"
+         action="../auth-update-credentials">
+   </form>
+
+
    <script>
       $(document).ready(function () {
       
@@ -60,6 +68,11 @@
         $('.dataTables_processing')
             .prepend('<i class="icon-spinner icon-spin"></i>&nbsp;');
         });
+
+        // setup timer to update credentials every 5 minutes
+        setInterval(function() {
+          $("#update-credentials-form").submit();
+        }, 300000);
    </script>
 </body>
 
