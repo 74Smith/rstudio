@@ -9,11 +9,8 @@
 
 set -e
 
-# rrdtool dependencies
-sudo yum install -y pango-devel
-sudo yum install -y libxml2-devel
-
-# psutil
+# rrdtool and psutil
+sudo yum install -y rrdtool
 sudo yum install -y python-psutil
 
 

@@ -361,7 +361,6 @@ void Options::resolveOverlayOptions()
    resolvePath(&overlayOptions_[kAdminWwwPath]);
    resolvePath(&overlayOptions_[kLauncherPath]);
    resolvePath(&overlayOptions_[kMonitorPath]);
-   resolvePath(&overlayOptions_[kMonitorRrdRrdtoolBinary]);
    resolvePath(&overlayOptions_[kMetricsPath]);
    resolvePath(&overlayOptions_[kSslCertificate]);
    resolvePath(&overlayOptions_[kSslCertificateKey]);
