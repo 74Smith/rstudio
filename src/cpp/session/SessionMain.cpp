@@ -369,6 +369,24 @@ std::string switchToProject(const http::Request& request)
    }
 }
 
+std::string userIdentityDisplay(const http::Request& request)
+{
+   // check for a special header overriding the display of the user identity
+   // NOTE: this header name is also used in ServerProxyAuth.cpp so changes
+   // to it here need to be synced there
+   std::string rstudioUsername = request.headerValue("X-RStudio-Username");
+   std::size_t pos = rstudioUsername.find_first_of('/');
+   if (pos != std::string::npos)
+   {
+      std::string displayName = rstudioUsername.substr(pos + 1);
+      if (!displayName.empty())
+         return displayName;
+   }
+
+   // fallback to user identity
+   return session::options().userIdentity();
+}
+
 
 void handleClientInit(const boost::function<void()>& initFunction,
                       boost::shared_ptr<HttpConnection> ptrConnection)
@@ -406,7 +424,7 @@ void handleClientInit(const boost::function<void()>& initFunction,
    sessionInfo["clientId"] = clientId;
    sessionInfo["mode"] = options.programMode();
    
-   sessionInfo["userIdentity"] = options.userIdentity();
+   sessionInfo["userIdentity"] = userIdentityDisplay(ptrConnection->request());
 
    // only send log_dir and scratch_dir if we are in desktop mode
    if (options.programMode() == kSessionProgramModeDesktop)

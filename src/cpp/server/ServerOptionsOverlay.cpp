@@ -160,6 +160,14 @@ void Options::addOverlayOptions(
         value<std::string>(&overlayOptions_[kAuthGoogleAccountsMapping])
                              ->default_value("/etc/rstudio/google-accounts"),
         "file with mappings between google accounts and local accounts")
+        (kAuthProxy,
+         value<std::string>(&overlayOptions_[kAuthProxy])
+                             ->default_value("0"),
+        "authenticate using a special header set by a proxy")
+        (kAuthProxySignInUrl,
+         value<std::string>(&overlayOptions_[kAuthProxySignInUrl])
+                             ->default_value(""),
+        "url to sign in page for proxy authentication scheme")
        (kAuthPamSessionsEnabled,
         value<std::string>(&overlayOptions_[kAuthPamSessionsEnabled])
                              ->default_value("1"),
@@ -315,6 +323,19 @@ bool Options::validateOverlayOptions(std::string* pErrMsg)
          }
       }
 
+   }
+
+   // if proxy auth is enabled then verify it has all required settings
+   if (getServerBoolOption(kAuthProxy))
+   {
+      if (getServerStringOption(kAuthProxySignInUrl).empty())
+      {
+         *pErrMsg =
+            "The " + std::string(kAuthProxy) + " option"
+            " requires that the " + std::string(kAuthProxySignInUrl) +
+            " option also be specified.";
+         return false;
+      }
    }
 
    // validate that integers were provided for monitor options

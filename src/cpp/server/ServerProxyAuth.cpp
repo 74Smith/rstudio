@@ -1,0 +1,115 @@
+/*
+ * ServerProxyAuth.cpp
+ *
+ * Copyright (C) 2009-12 by RStudio, Inc.
+ *
+ */
+
+#include "ServerProxyAuth.hpp"
+
+#include <boost/shared_ptr.hpp>
+
+#include <core/Error.hpp>
+#include <core/http/Request.hpp>
+#include <core/http/Response.hpp>
+#include <core/http/AsyncConnection.hpp>
+
+#include <server/ServerOptionsOverlay.hpp>
+#include <server/auth/ServerAuthHandler.hpp>
+
+using namespace core;
+
+namespace server {
+namespace proxy_auth {
+
+namespace {
+
+// NOTE: this header name is also used in SessionMain.cpp so changes
+// to it here need to be synced there
+const char * const kProxyUsernameHeader = "X-RStudio-Username";
+
+void redirectToSignInPage(const http::Request& request,
+                          http::Response* pResponse)
+{
+   pResponse->setMovedTemporarily(
+                     request,
+                     server::getServerStringOption(kAuthProxySignInUrl));
+}
+
+std::string getUserIdentifier(const core::http::Request& request)
+{
+   std::string usernameHeader = request.headerValue(kProxyUsernameHeader);
+   std::size_t pos = usernameHeader.find_first_of('/');
+   return usernameHeader.substr(0, pos);
+}
+
+std::string userIdentifierToLocalUsername(const std::string& userIdentifier)
+{
+   return userIdentifier;
+}
+
+bool mainPageFilter(const http::Request& request, http::Response* pResponse)
+{
+   // check for user identity, if we have one then allow the request to proceed
+   std::string userIdentifier = getUserIdentifier(request);
+   if (userIdentifier.empty())
+   {
+      redirectToSignInPage(request, pResponse);
+      return false;
+   }
+   else
+   {
+      return true;
+   }
+}
+
+void signInThenContinue(const core::http::Request& request,
+                        core::http::Response* pResponse)
+{
+   redirectToSignInPage(request, pResponse);
+}
+
+void refreshCredentialsThenContinue(
+            boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   redirectToSignInPage(pConnection->request(),
+                        &(pConnection->response()));
+   pConnection->writeResponse();
+}
+
+void signIn(const http::Request& request, http::Response* pResponse)
+{
+   redirectToSignInPage(request, pResponse);
+}
+
+
+void signOut(const http::Request& request, http::Response* pResponse)
+{
+   redirectToSignInPage(request, pResponse);
+}
+
+} // anonymous namespace
+
+
+Error initialize()
+{
+   // register ourselves as the auth handler if requested
+   if (server::getServerBoolOption(kAuthProxy))
+   {
+      server::auth::handler::Handler handler;
+      handler.getUserIdentifier = getUserIdentifier;
+      handler.userIdentifierToLocalUsername = userIdentifierToLocalUsername;
+      handler.mainPageFilter = mainPageFilter;
+      handler.signInThenContinue = signInThenContinue;
+      handler.refreshCredentialsThenContinue = refreshCredentialsThenContinue;
+      handler.signIn = signIn;
+      handler.signOut = signOut;
+      auth::handler::registerHandler(handler);
+   }
+
+   return Success();
+}
+
+
+} // namespace proxy_auth
+} // namespace server

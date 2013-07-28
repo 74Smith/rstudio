@@ -26,6 +26,9 @@
 #define kAuthGoogleAccounts                  "auth-google-accounts"
 #define kAuthGoogleAccountsMapping           "auth-google-accounts-mapping"
 
+#define kAuthProxy                           "auth-proxy"
+#define kAuthProxySignInUrl                  "auth-proxy-sign-in-url"
+
 #define kAuthPamSessionsEnabled              "auth-pam-sessions-enabled"
 #define kAuthPamSessionsProfile              "auth-pam-sessions-profile"
 
