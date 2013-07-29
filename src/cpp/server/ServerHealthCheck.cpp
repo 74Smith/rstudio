@@ -16,6 +16,7 @@
 #include "ServerHealthCheck.hpp"
 
 #include <boost/format.hpp>
+#include <boost/foreach.hpp>
 #include <boost/algorithm/string/predicate.hpp>
 #include <boost/date_time/posix_time/posix_time.hpp>
 
@@ -49,34 +50,64 @@ std::string formatStat(double value)
    return boost::str(fmt % value);
 }
 
-std::string healthCheckTemplate()
+struct HealthCheck
+{
+   HealthCheck()
+      : path("/health-check"),
+        contents("active-sessions: #active-sessions#\n"
+                 "cpu-percent: #cpu-percent#\n"
+                 "memory-percent: #memory-percent#\n"
+                 "swap-percent: #swap-percent#\n"
+                 "load-average: #load-average#")
+   {
+   }
+
+   HealthCheck(const std::string& path, const std::string& contents)
+      : path(path), contents(contents)
+   {
+   }
+   std::string path;
+   std::string contents;
+};
+
+HealthCheck readHealthCheck()
 {
    // see if we have a health check template, if we do then read and return it
-   FilePath templatePath("/etc/rstudio/health-check");
-   if (templatePath.exists())
+   std::vector<FilePath> rstudioConfigFiles;
+   Error error = FilePath("/etc/rstudio").children(&rstudioConfigFiles);
+   if (error)
    {
-      std::string contents;
-      Error error = core::readStringFromFile(templatePath, &contents);
-      if (!error)
+      LOG_ERROR(error);
+      return HealthCheck();
+   }
+
+   BOOST_FOREACH(const FilePath& configFile, rstudioConfigFiles)
+   {
+      std::string filename = configFile.filename();
+      if (boost::algorithm::starts_with(filename, "health-check"))
       {
-         return contents;
-      }
-      else
-      {
-         LOG_ERROR(error);
+         std::string contents;
+         Error error = core::readStringFromFile(configFile, &contents);
+         if (!error)
+         {
+            return HealthCheck("/" + filename, contents);
+         }
+         else
+         {
+            LOG_ERROR(error);
+            return HealthCheck();
+         }
       }
    }
 
-   // fallback to default template
-   return "active-sessions: #active-sessions#\n"
-          "cpu-percent: #cpu-percent#\n"
-          "memory-percent: #memory-percent#\n"
-          "swap-percent: #swap-percent#\n"
-          "load-average: #load-average#";
+   // none found, return default
+   return HealthCheck();
 }
 
-void handleRequest(const http::Request& request, http::Response* pResponse)
-{
+void handleRequest(const std::string& healthCheckTemplate,
+                   const http::Request&,
+                   http::Response* pResponse)
+{ 
    // get utilization
    using namespace monitor::metrics;
    FilePath metricsPath = getServerPathOption(kMetricsPath);
@@ -93,15 +124,14 @@ void handleRequest(const http::Request& request, http::Response* pResponse)
    vars["load-average"] = formatStat(util.loadAverage);
 
    // get the health check template
-   std::string healthTemplate = healthCheckTemplate();
-   if (boost::algorithm::starts_with(healthTemplate, "<?xml"))
+   if (boost::algorithm::starts_with(healthCheckTemplate, "<?xml"))
       pResponse->setContentType("text/xml");
    else
       pResponse->setContentType("text/plain");
 
    // return the status
    pResponse->setNoCacheHeaders();
-   pResponse->setBody(healthTemplate, text::TemplateFilter(vars));
+   pResponse->setBody(healthCheckTemplate, text::TemplateFilter(vars));
 }
 
 } // anonymous namespace
@@ -109,8 +139,14 @@ void handleRequest(const http::Request& request, http::Response* pResponse)
 Error initialize()
 {
    // add the health check if we aren't offline
-   if (!server::options().serverOffline())
-      uri_handlers::addBlocking("/health-check", handleRequest);
+   if (!server::options().serverOffline() &&
+       server::getServerBoolOption(kServerHealthCheckEnabled))
+   {
+      HealthCheck healthCheck = readHealthCheck();
+      uri_handlers::addBlocking(
+               healthCheck.path,
+               boost::bind(handleRequest, healthCheck.contents, _1, _2));
+   }
 
    return Success();
 }
