@@ -238,11 +238,18 @@ Error getMetricAverage(const std::string& username,
    boost::format fmt("rsession.%1%.%2%");
    std::string userRRD = boost::str(fmt % username % rrd);
 
-   // compute the path to the rrd file and get it's file info
-   // (used for cache lookups)
-   FileInfo rrdFileInfo(options().rrdPath().childPath(userRRD + ".rrd"));
+   // compute the path to the rrd file
+   FilePath rrdFilePath = options().rrdPath().childPath(userRRD + ".rrd");
 
-   // check the cache
+   // if it doesn't exist then we return 0
+   if (!rrdFilePath.exists())
+   {
+      *pAverage = 0;
+      return Success();
+   }
+
+   // get the file info and check the cache
+   FileInfo rrdFileInfo(rrdFilePath);
    if (s_metricCache.lookup(rrdFileInfo, value, pAverage))
       return Success();
 
