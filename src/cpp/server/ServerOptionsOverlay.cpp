@@ -128,7 +128,10 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kServerUpstreamVersionPathOption])
                                ->default_value("UPSTREAM_VERSION"),
        "path to upstream version file")
-
+      (kServerHealthCheckEnabled,
+       value<std::string>(&overlayOptions_[kServerHealthCheckEnabled])
+                               ->default_value("0"),
+       "allow access to the server health check url")
       (kAdminEnabled,
        value<std::string>(&overlayOptions_[kAdminEnabled])
                                                  ->default_value("0"),
