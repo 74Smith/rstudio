@@ -9,11 +9,8 @@
 
 set -e
 
-# rrdtool dependencies
-sudo zypper --non-interactive in pango-devel
-sudo zypper --non-interactive in libxml2-devel
-
-# psutil
+# rrdtool and psutil
+sudo zypper --non-interactive in rrdtool
 sudo zypper --non-interactive in python-psutil
 
 
