@@ -173,9 +173,6 @@ void RRDTool::createRRDFile(const core::FilePath& rrdPath,
 
    args.push_back(safe_convert::numberToString(step_));
 
-   // just to be safe don't allow overwrites
-   args.push_back("--no-overwrite");
-
    // build data source definition
    std::copy(dsArgs.begin(), dsArgs.end(), std::back_inserter(args));
 
