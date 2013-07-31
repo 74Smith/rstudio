@@ -9,9 +9,16 @@
 
 set -e
 
-# rrdtool and psutil
+# rrdtool
 sudo zypper --non-interactive in rrdtool
-sudo zypper --non-interactive in python-psutil
+
+
+# psutil build dependencies
+sudo zypper --non-interactive in python-devel
+
+# common
+./install-overlay-common
+
 
 
 

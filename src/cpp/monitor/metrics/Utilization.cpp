@@ -14,6 +14,7 @@
 #include <core/FilePath.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/system/Process.hpp>
+#include <core/system/Environment.hpp>
 
 using namespace core;
 
@@ -25,6 +26,14 @@ SystemUtilization getSystemUtilization(const FilePath& sysUtilizationPath)
    // struct to return
    SystemUtilization util;
 
+   // set PYTHONPATH
+   FilePath metricsPath = sysUtilizationPath.parent();
+   core::system::ProcessOptions options;
+   core::system::Options environment;
+   core::system::setenv(&environment,
+                        "PYTHONPATH",
+                        metricsPath.childPath("local-packages").absolutePath());
+   options.environment = environment;
 
    // run it
    core::system::ProcessResult result;
@@ -32,7 +41,7 @@ SystemUtilization getSystemUtilization(const FilePath& sysUtilizationPath)
                         sysUtilizationPath.absolutePath(),
                         std::vector<std::string>(),
                         std::string(),
-                        core::system::ProcessOptions(),
+                        options,
                         &result);
    if (error)
    {

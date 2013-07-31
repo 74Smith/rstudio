@@ -15,6 +15,7 @@
 #include <core/Error.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/FileSerializer.hpp>
+#include <core/system/Environment.hpp>
 
 #include <admin/AdminOptions.hpp>
 #include <admin/AdminUtils.hpp>
@@ -81,15 +82,23 @@ Error getActiveSessions(
    boost::function<void(const std::vector<SessionInfo>&)> onCompleted)
 {
    // path to active sessions script
-   FilePath activeSessionsPath = admin::options().metricsPath().childPath(
-                                                            "active-sessions");
+   FilePath metricsPath = admin::options().metricsPath();
+   FilePath activeSessionsPath = metricsPath.childPath("active-sessions");
+
+   // set PYTHONPATH
+   core::system::ProcessOptions options;
+   core::system::Options environment;
+   core::system::setenv(&environment,
+                        "PYTHONPATH",
+                        metricsPath.childPath("local-packages").absolutePath());
+   options.environment = environment;
 
    // run it
    return admin::utils::processSupervisor().runProgram(
             activeSessionsPath.absolutePath(),
             std::vector<std::string>(),
             std::string(),
-            core::system::ProcessOptions(),
+            options,
             boost::bind(onActiveSessionsCompleted, _1, onCompleted));
 }
 

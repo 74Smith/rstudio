@@ -9,9 +9,17 @@
 
 set -e
 
-# rrdtool and psutil
+# rrdtool
 sudo apt-get -y install rrdtool
-sudo apt-get -y install python-psutil
+
+# psutil build dependencies
+sudo apt-get -y install python-dev
+
+# common
+./install-overlay-common
+
+
+
 
 
 

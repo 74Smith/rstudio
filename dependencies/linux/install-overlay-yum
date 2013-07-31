@@ -9,9 +9,17 @@
 
 set -e
 
-# rrdtool and psutil
+# rrdtool
 sudo yum install -y rrdtool
-sudo yum install -y python-psutil
+
+# psutil build dependencies
+sudo yum install -y python-devel
+
+# common
+./install-overlay-common
+
+
+
 
 
 

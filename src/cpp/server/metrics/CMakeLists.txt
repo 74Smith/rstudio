@@ -25,6 +25,9 @@ install(DIRECTORY lib
 install(DIRECTORY plugins
         DESTINATION ${RSTUDIO_INSTALL_SUPPORTING}/metrics)
 
+install(DIRECTORY external
+        DESTINATION ${RSTUDIO_INSTALL_SUPPORTING}/metrics)
+
 
 
 

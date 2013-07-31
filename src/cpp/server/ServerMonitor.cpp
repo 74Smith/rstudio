@@ -15,6 +15,7 @@
 #include <core/system/PosixSystem.hpp>
 #include <core/system/PosixUser.hpp>
 #include <core/system/FileMode.hpp>
+#include <core/system/Environment.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerProcessMonitor.hpp>
@@ -151,7 +152,13 @@ void registerMetricsProcess()
    core::system::Options environment;
    setSharedSecret(&environment);
 
+   // add local packages to python path
    FilePath metricsPath = getServerPathOption(kMetricsPath);
+   core::system::setenv(&environment,
+                        "PYTHONPATH",
+                        metricsPath.childPath("local-packages").absolutePath());
+
+   // register the process
    processMonitor().registerProcess(metricsPath.childPath("rserver-metrics"),
                                     args,
                                     environment,

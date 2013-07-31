@@ -3,6 +3,9 @@
 # errors shouldn't cause script to exit
 set +e 
 
+# remove metrics local packages
+sudo rm -rf ${CMAKE_INSTALL_PREFIX}/metrics/local-packages
+
 # remove softlink to admin script 
 rm -f /usr/sbin/rstudio-server
 
