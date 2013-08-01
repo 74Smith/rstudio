@@ -437,9 +437,9 @@ public class TextEditingTarget implements EditingTarget
                else
                {
                   // Show a warning for breakpoints that didn't get set (unless
-                  // the reason the breakpoint wasn't set was that we already
-                  // had a breakpoint on the line)
-                  if (breakpoint.getState() != Breakpoint.STATE_DUPLICATE)
+                  // the reason the breakpoint wasn't set was that it's being
+                  // removed)
+                  if (breakpoint.getState() != Breakpoint.STATE_REMOVING)
                   {
                      view_.showWarningBar("Breakpoints can only be set inside "+
                                           "the body of a function. ");
@@ -800,6 +800,8 @@ public class TextEditingTarget implements EditingTarget
       // check to see if there are any inactive breakpoints in this file
       boolean hasInactiveBreakpoints = false;
       boolean hasDebugPendingBreakpoints = false;
+      boolean hasPackagePendingBreakpoints = false;
+      String pendingPackageName = "";
       ArrayList<Breakpoint> breakpoints = 
             breakpointManager_.getBreakpointsInFile(getPath());
       for (Breakpoint breakpoint: breakpoints)
@@ -810,6 +812,11 @@ public class TextEditingTarget implements EditingTarget
             {
                hasDebugPendingBreakpoints = true;
             }
+            else if (breakpoint.isPackageBreakpoint())
+            {
+               hasPackagePendingBreakpoints = true;
+               pendingPackageName = breakpoint.getPackageName();
+            }
             else
             {
                hasInactiveBreakpoints = true;               
@@ -818,11 +825,11 @@ public class TextEditingTarget implements EditingTarget
          }
       }
       boolean showWarning = hasDebugPendingBreakpoints || 
-                            hasInactiveBreakpoints;
+                            hasInactiveBreakpoints ||
+                            hasPackagePendingBreakpoints;
 
       if (showWarning && !isBreakpointWarningVisible_)
       {
-         
          String message = "";
          if (hasDebugPendingBreakpoints) 
          {
@@ -833,6 +840,11 @@ public class TextEditingTarget implements EditingTarget
          {
             message = "Breakpoints will be activated when the package is " +
                       "built and reloaded.";
+         }
+         else if (hasPackagePendingBreakpoints)
+         {
+            message = "Breakpoints will be activated when an updated version " +
+                      "of the " + pendingPackageName + " package is loaded";
          }
          else
          {
@@ -1913,6 +1925,12 @@ public class TextEditingTarget implements EditingTarget
       else
          doReflowComment("(#)");
    }
+   
+   @Handler
+   void onDebugBreakpoint()
+   {
+      docDisplay_.toggleBreakpointAtCursor();
+   }
 
    void doReflowComment(String commentPrefix)
    {
@@ -2577,7 +2595,13 @@ public class TextEditingTarget implements EditingTarget
    {
       globalDisplay_.openRStudioLink("rcpp_help");
    }
-     
+
+   @Handler
+   void onDebugHelp()
+   {
+      globalDisplay_.openRStudioLink("visual_debugger");
+   }
+   
    @Handler
    void onKnitToHTML()
    {

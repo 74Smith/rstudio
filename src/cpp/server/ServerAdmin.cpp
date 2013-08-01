@@ -151,6 +151,12 @@ void handleLoginAsUser(const std::string& username,
    pResponse->setMovedTemporarily(request, "/");
 }
 
+void handleAdminDisabled(const std::string& username,
+                         const core::http::Request& request,
+                         core::http::Response* pResponse)
+{
+   pResponse->setMovedTemporarily(request, "/enabling-admin-tools.htm");
+}
 
 } // anonymous namespace
 
@@ -196,6 +202,13 @@ Error initialize()
                                        args,
                                        environment,
                                        false);
+   }
+   else
+   {
+      uri_handlers::addBlocking(
+                       "/admin",
+                        auth::secureHttpHandler(handleAdminDisabled, true));
+
    }
    
    return Success();

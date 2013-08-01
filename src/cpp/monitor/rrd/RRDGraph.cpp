@@ -309,7 +309,7 @@ Error RRDGraph::runRRD(
    boost::function<void(const core::system::ProcessResult&)> onCompleted)
 {
    // options for rrdtool call
-   system::ProcessOptions options;
+   core::system::ProcessOptions options;
    Error error = buildOptionsAndVerifyBinary(&options);
    if (error)
       return error;
@@ -327,7 +327,7 @@ Error RRDGraph::runRRD(const std::vector<std::string>& args,
                        core::system::ProcessResult* pResult)
 {
    // options for rrdtool call
-   system::ProcessOptions options;
+   core::system::ProcessOptions options;
    Error error = buildOptionsAndVerifyBinary(&options);
    if (error)
       return error;
