@@ -1,8 +1,11 @@
 
-# add rrdtool dependency
+# add dependencies
 if(RSTUDIO_SERVER)
   set(RSTUDIO_DEBIAN_DEPENDS "rrdtool, python-dev, ${RSTUDIO_DEBIAN_DEPENDS}")
   set(RSTUDIO_RPM_DEPENDS "rrdtool, python-devel, ${RSTUDIO_RPM_DEPENDS}")
 endif()
+
+# set commercial suffix
+set(RSTUDIO_PACKAGE_SUFFIX "-commercial-")
 
 
