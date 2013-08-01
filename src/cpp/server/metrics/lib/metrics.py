@@ -1,7 +1,10 @@
 # Copyright (C) 2009-12 by RStudio, Inc.
 #
 
-import json
+try:
+    import json
+except ImportError:
+    import simplejson as json
 import socket
 import time
 import httplib

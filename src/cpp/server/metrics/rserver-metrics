@@ -2,7 +2,6 @@
 # Copyright (C) 2009-12 by RStudio, Inc.
 #
 
-from __future__ import print_function
 import time
 import os
 import sys
@@ -76,7 +75,7 @@ class PluginLoader(object):
             plugin_module = sys.modules[plugin_mod_name]
             return plugin_module
         except ImportError:
-            print(traceback.format_exc())
+            print >> sys.stderr, traceback.format_exc()
             sys.exit(1)
         return None
 
@@ -145,7 +144,7 @@ class RServerMetrics(object):
             log.debug("initialize plugin: %s", plugin.name)
             plugin.init()
         except AttributeError:
-            print(traceback.format_exc())
+            print >> sys.stderr, traceback.format_exc()
             sys.exit(1)
 
 

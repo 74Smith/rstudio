@@ -1,7 +1,7 @@
 # Copyright (C) 2009-12 by RStudio, Inc.
 #
 
-from __future__ import print_function
+from __future__ import generators
 import psutil
 
 from lib.log import get_log
