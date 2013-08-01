@@ -35,6 +35,7 @@ template<typename T>
 class DataTable : boost::noncopyable
 {
 public:
+   virtual ~DataTable() {}
 
    struct Column
    {

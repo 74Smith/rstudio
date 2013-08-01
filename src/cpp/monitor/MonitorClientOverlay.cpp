@@ -51,7 +51,7 @@ void logErrorHandler(const Error& error)
 
 void stderrErrorHandler(const Error& error)
 {
-   std::cerr << log::errorAsLogEntry(error) << std::endl;
+   std::cerr << core::log::errorAsLogEntry(error) << std::endl;
 }
 
 void createMonitorRequest(const std::string& sharedSecret,
