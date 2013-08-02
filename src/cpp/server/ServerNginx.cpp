@@ -25,8 +25,8 @@
 #include <core/system/PosixSystem.hpp>
 #include <core/system/Environment.hpp>
 
+#include <server/ServerLicense.hpp>
 #include <server/ServerProcessMonitor.hpp>
-
 #include <server/ServerOptionsOverlay.hpp>
 
 using namespace core;
@@ -67,6 +67,17 @@ std::vector<std::string> readIpRules()
    FilePath ipRulesPath("/etc/rstudio/ip-rules");
    if (ipRulesPath.exists())
    {
+      // license check for professional
+      if (!server::license::isProfessionalEdition())
+      {
+         LOG_WARNING_MESSAGE(
+             "IP rules specified in " + ipRulesPath.absolutePath() +
+             " however this version of RStudio Server does not support"
+             " restricting access by IP address. IP rules will not"
+             " be enforced.");
+         return noRules;
+      }
+
       std::vector<std::string> rawRules;
       Error error = core::readStringVectorFromFile(ipRulesPath, &rawRules);
       if (error)

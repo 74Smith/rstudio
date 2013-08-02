@@ -17,6 +17,7 @@
 
 #include <monitor/MonitorConstants.hpp>
 
+#include <server/ServerLicense.hpp>
 #include <server/ServerProcessMonitor.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 
@@ -72,12 +73,18 @@ LaunchQueue& launchQueue()
    return instance;
 }
 
+bool usePamSessions()
+{
+   return getServerBoolOption(kAuthPamSessionsEnabled) &&
+          server::license::isProfessionalEdition();
+}
+
 } // anonymous namespace
 
 Error initialize()
 {
    // only use the supervisor when pam sessions are enabled
-   bool pamSessionsEnabled = getServerBoolOption(kAuthPamSessionsEnabled);
+   bool pamSessionsEnabled = usePamSessions();
    if (pamSessionsEnabled)
    {
       // install a custom handler for process launching. this simply enques

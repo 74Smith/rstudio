@@ -17,6 +17,7 @@
 #include <server/ServerProcessMonitor.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerUriHandlers.hpp>
+#include <server/ServerLicense.hpp>
 #include <server/auth/ServerValidateUser.hpp>
 #include <server/auth/ServerSecureUriHandler.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
@@ -31,11 +32,41 @@ namespace admin {
 
 namespace {
 
+std::string adminSuGroupOption()
+{
+   return server::options().getOverlayOption(kAdminSuperuserGroup);
+}
+
+void validateAdminSuperuserLicense()
+{
+   if (!adminSuGroupOption().empty() &&
+       !server::license::isProfessionalEdition())
+   {
+      LOG_WARNING_MESSAGE(
+        "The " + std::string(kAdminSuperuserGroup) + " option has been"
+        " specified however this version of RStudio Server does not support"
+        " admin superuser funtions.");
+   }
+}
+
 bool isAdminSuperuser(const std::string& username)
 {
-   std::string adminSuGroup = server::options().getOverlayOption(
-                                                         kAdminSuperuserGroup);
-   return !adminSuGroup.empty() && auth::validateUser(username, adminSuGroup);
+   if (server::license::isProfessionalEdition())
+   {
+      std::string adminSuGroup = adminSuGroupOption();
+      return !adminSuGroup.empty() && auth::validateUser(username,
+                                                         adminSuGroup);
+   }
+   else
+   {
+      return false;
+   }
+}
+
+bool canSetSignInCookies()
+{
+   return auth::handler::canSetSignInCookies() &&
+          server::license::isProfessionalEdition();
 }
 
 void proxyAdminRequest(
@@ -113,7 +144,7 @@ void handleLoginAsUser(const std::string& username,
    }
 
    // it also requires an auth handler than can have cookies set externally
-   if (!server::auth::handler::canSetSignInCookies())
+   if (!canSetSignInCookies())
    {
       pResponse->setError(http::status::NotImplemented, "Not implemented");
       return;
@@ -164,6 +195,9 @@ Error initialize()
 {
    if (getServerBoolOption(kAdminEnabled))
    {
+      // validate license requirements (just prints a warning)
+      validateAdminSuperuserLicense();
+
       // add uri handlers
       uri_handlers::add("/admin",
                         auth::secureAsyncHttpHandler(proxyAdminRequest, true));
