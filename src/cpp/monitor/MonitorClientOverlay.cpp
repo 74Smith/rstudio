@@ -46,7 +46,10 @@ void responseHandler(const core::http::Response& response)
 
 void logErrorHandler(const Error& error)
 {
-   LOG_ERROR(error);
+   // don't log if this is no such file or directory (occurs commonly
+   // during restart/shutdown)
+   if (!core::isPathNotFoundError(error))
+      LOG_ERROR(error);
 }
 
 void stderrErrorHandler(const Error& error)
