@@ -4,7 +4,10 @@
 
 import sys
 import logging
-import json
+try:
+    import json
+except ImportError:
+    import simplejson as json
 from logging import FileHandler, StreamHandler
 from logging.handlers import SysLogHandler
 
