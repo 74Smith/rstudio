@@ -50,6 +50,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerProcessMonitor.cpp
    ServerProxyAuth.cpp
    ServerLauncher.cpp
+   ServerLicense.cpp
    google_auth/AccountsMapping.cpp
    google_auth/ServerGoogleAuth.cpp
    google_auth/open_id/OpenId.cpp

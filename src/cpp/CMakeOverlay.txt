@@ -19,5 +19,4 @@
 if(RSTUDIO_CONFIG_MONITOR_ONLY)
    add_subdirectory(server/monitor)
    add_subdirectory(server/metrics)
-   add_subdirectory(server/rrdtool)
 endif()

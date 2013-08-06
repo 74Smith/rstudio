@@ -14,6 +14,7 @@
 #include <core/http/Response.hpp>
 #include <core/http/AsyncConnection.hpp>
 
+#include <server/ServerLicense.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
 
@@ -96,6 +97,17 @@ Error initialize()
    // register ourselves as the auth handler if requested
    if (server::getServerBoolOption(kAuthProxy))
    {
+      // license check
+      if (!server::license::isProfessionalEdition())
+      {
+         LOG_WARNING_MESSAGE(
+           "SSO authentication using the " + std::string(kAuthProxy) +
+           " option has been specified however this version of RStudio"
+           " server does not support SSO authentication. Falling back to"
+           " standard authentication.");
+         return Success();
+      }
+
       server::auth::handler::Handler handler;
       handler.getUserIdentifier = getUserIdentifier;
       handler.userIdentifierToLocalUsername = userIdentifierToLocalUsername;
