@@ -6,7 +6,7 @@ from lib.common import rsession_process_iter
 
 for proc in rsession_process_iter():
     cpu_times = proc.get_cpu_times()
-    print '{0}:{1}:{2}:{3}:{4}:{5}:{6}'.format(
+    print '%s:%s:%s:%s:%s:%s:%s' % (
                                 proc.pid,
                                 proc.create_time,
                                 proc.username, 
