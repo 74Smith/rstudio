@@ -18,6 +18,7 @@
 #define kServerNginxLdLibraryPathOption      "server-nginx-ld-library-path"
 #define kServerUpstreamVersionPathOption     "server-upstream-version-path"
 #define kServerHealthCheckEnabled            "server-health-check-enabled"
+#define kServerIpRules                       "server-ip-rules"
 
 #define kAdminEnabled                        "admin-enabled"
 #define kAdminPath                           "admin-path"

@@ -64,7 +64,7 @@ bool validateRule(const std::string& rule)
 std::vector<std::string> readIpRules()
 {
    std::vector<std::string> noRules;
-   FilePath ipRulesPath("/etc/rstudio/ip-rules");
+   FilePath ipRulesPath(server::options().getOverlayOption(kServerIpRules));
    if (ipRulesPath.exists())
    {
       // license check for professional

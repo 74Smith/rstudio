@@ -132,6 +132,10 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kServerHealthCheckEnabled])
                                ->default_value("0"),
        "allow access to the server health check url")
+      (kServerIpRules,
+       value<std::string>(&overlayOptions_[kServerIpRules])
+                                ->default_value("/etc/rstudio/ip-rules"),
+       "file with ip access rules")
       (kAdminEnabled,
        value<std::string>(&overlayOptions_[kAdminEnabled])
                                                  ->default_value("0"),
