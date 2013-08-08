@@ -13,7 +13,7 @@
 <script>
 
 $(function() { 
-  var charts = new RStudioAdminCharts("user-stats", "-1day");
+  var charts = new RStudioAdminCharts("user-stats", "-1month");
   charts.addUserCpuChart("cpu-chart", "#username#");
   charts.addUserMemoryChart("memory-chart", "#username#");    
 });
