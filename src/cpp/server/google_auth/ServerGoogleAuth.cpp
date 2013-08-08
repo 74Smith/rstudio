@@ -481,56 +481,13 @@ void authenticatedJsonResponse(const http::Request& request,
 }
 
 
-// openid settings
-class OpenIdSettings : boost::noncopyable
-{
-public:
-   OpenIdSettings() : setupForceLogin_(true)
-   {
-   }
-
-   Error initialize()
-   {
-      // common addins file
-      FilePath addinSettingsPath("/etc/rstudio/addins.conf");
-      if (addinSettingsPath.exists())
-      {
-         Settings settings;
-         Error error = settings.initialize(addinSettingsPath);
-         if (error)
-            return error;
-
-         wwwApplicationURL_ = settings.get("www-application-url");
-         setupForceLogin_ = settings.getBool("setup-force-login", true);
-      }
-
-      return Success();
-   }
-
-public:
-   std::string wwwApplicationURL() const
-   {
-      return std::string(wwwApplicationURL_.c_str());
-   }
-   bool setupForceLogin() const
-   {
-      return setupForceLogin_;
-   }
-
-private:
-   std::string wwwApplicationURL_;
-   bool setupForceLogin_;
-} s_openIdSettings;
-
 
 std::string buildReturnToUrl(const http::Request& request,
                              const std::string& path,
                              const std::string& continueToAppUri = std::string())
 {
    // determine base url
-   std::string baseURL = s_openIdSettings.wwwApplicationURL();
-   if (baseURL.empty()) // for debug modes with no addins.conf
-      baseURL = request.absoluteUri();
+   std::string baseURL = request.absoluteUri();
 
    // form return to url
    std::string returnToUrl = http::URL::complete(baseURL, path);
@@ -570,9 +527,8 @@ void handleCheckIdAssociationForEndpointResponse(
       const open_id::Association& association)
 {
    // determine realm
-   std::string realm = s_openIdSettings.wwwApplicationURL();
-   if (realm.empty()) // for debug modes with no addins.conf
-      realm = "http://" + pConnection->request().host();
+   http::URL requestURL(pConnection->request().absoluteUri());
+   std::string realm = requestURL.protocol() + "://" + requestURL.host();
 
    // determine checkid params
    open_id::CheckIdParams params;
@@ -1148,7 +1104,8 @@ void opSignIn(boost::shared_ptr<core::http::AsyncConnection> pConnection)
    setOpIdentifier(opIdentifierURL, request, pResponse);
 
    // check id (force login if requested)
-   open_id::CheckIdMode mode = s_openIdSettings.setupForceLogin() ?
+   open_id::CheckIdMode mode =
+            server::getServerBoolOption(kAuthGoogleAccountsForceLogin) ?
                                           open_id::CheckIdSetupForceLogin :
                                           open_id::CheckIdSetup;
    sendCheckIdResponse(pConnection,
@@ -1274,8 +1231,7 @@ void handleLegacyAuthRequest(const core::http::Request& request,
 
 Error initialize()
 {
-
-   if (server::options().getOverlayOption(kAuthGoogleAccounts) == "1")
+   if (server::getServerBoolOption(kAuthGoogleAccounts))
    {
       // register ourselves as the auth handler
       server::auth::handler::Handler gaHandler;
@@ -1296,11 +1252,6 @@ Error initialize()
 
       // register to handle legacy auth/ urls (so the logs don't get cluttered)
       uri_handlers::addBlocking("/auth/", handleLegacyAuthRequest);
-
-      // initialize open-id settings
-      Error error = s_openIdSettings.initialize();
-      if (error)
-         return error;
 
       // initialize openid
       return open_id::initialize();

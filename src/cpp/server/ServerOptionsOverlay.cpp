@@ -163,6 +163,10 @@ void Options::addOverlayOptions(
         value<std::string>(&overlayOptions_[kAuthGoogleAccounts])
                              ->default_value("0"),
         "authenticate users with google accounts")
+        (kAuthGoogleAccountsForceLogin,
+         value<std::string>(&overlayOptions_[kAuthGoogleAccountsForceLogin])
+                             ->default_value("0"),
+         "force login when authenticating with google accounts")
         (kAuthGoogleAccountsMapping,
         value<std::string>(&overlayOptions_[kAuthGoogleAccountsMapping])
                              ->default_value("/etc/rstudio/google-accounts"),
