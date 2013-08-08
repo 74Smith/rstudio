@@ -175,8 +175,14 @@ Error initialize()
    // register the monitor process
    registerMonitorProcess();
 
-   // register the metrics process
-   registerMetricsProcess();
+   // do we have a metrics backend enabled? if so then register the
+   // metrics process
+   if (server::getServerBoolOption(kMonitorRrdEnabled) ||
+       server::getServerBoolOption(kMonitorGraphiteEnabled) ||
+       server::getServerBoolOption(kMonitorStderrEnabled))
+   {
+      registerMetricsProcess();
+   }
 
    return Success();
 }
