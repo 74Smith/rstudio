@@ -1,110 +1,111 @@
 
-		
-rserver.conf
+HTTP Configuration
+==================================================
 
-  --server-user arg (=rstudio-server)   program user
-  --server-app-armor-enabled arg (=1)   is app armor enabled for this session
-  --server-health-check-enabled arg (=0) allow access to the server health check url
+--www-address arg (=0.0.0.0)          server address
+--www-port arg                        port to listen on
 
-  --admin-enabled arg (=0)              allow access to admin
-  --admin-group arg                     limit admin to users belonging to the 
+--spdy-enabled arg (=0)               enable spdy
+--spdy-headers-comp arg (=0)          spdy header compression level (0-9)
+
+Security
+==================================================	
+
+--server-user arg (=rstudio-server)   program user
+--server-app-armor-enabled arg (=1)   is app armor enabled for this session
+--server-ip-rules (/etc/rstudio/ip-rules)
+
+--ssl-enabled arg (=0)                enable ssl
+--ssl-certificate arg                 path to ssl certificate
+--ssl-certificate-key arg             path to ssl certificate key
+--ssl-redirect-http arg (=0)          redirect http requests to https
+
+Authentication
+==================================================
+
+--auth-required-user-group arg        limit to users belonging to the 
+                                specified group
+
+--auth-google-accounts arg (=0)       authenticate users with google accounts
+--auth-google-accounts-force-login
+
+--auth-google-accounts-mapping arg (=/etc/rstudio/google-accounts)
+                                file with mappings between google 
+                                accounts and local accounts
+
+--auth-proxy arg (=0)                 authenticate using a special header set
+                                by a proxy
+--auth-proxy-sign-in-url arg          url to sign in page for proxy 
+                                authentication scheme
+
+--auth-pam-sessions-enabled arg (=1)  call the PAM session api
+--auth-pam-sessions-profile arg (=su) profile to use for PAM sessions
+  
+
+Management and Administration Tools
+==================================================
+
+--admin-enabled arg (=0)              allow access to admin
+--admin-group arg                     limit admin to users belonging to the 
                                         specified group
-  --admin-superuser-group arg           limit admin superusers to those 
+--admin-superuser-group arg           limit admin superusers to those 
                                         belonging to the specified group
+
+--monitor-rrd-enabled arg (=1)        enable logging of metrics to rrd
+--monitor-rrd-rrdtool-binary arg (=/usr/bin/rrdtool)
+                                path to rrdtool binary
+--monitor-data-path arg (=/var/lib/rstudio-server/monitor)
+                                path to write log and rrd database 
+                                files to
+
+--monitor-graphite-enabled arg (=0)   enable logging of metrics to graphite
+--monitor-graphite-host arg (=127.0.0.1)
+                                host to send graphite metrics to
+--monitor-graphite-port arg (=2003)   port to send graphite metrics to
+
+--server-health-check-enabled arg (=0) allow access to the server health check url
+/etc/rstudio/health-check
+
+R Session Executables
+==================================================
+  
+--rsession-which-r arg              path to main R program (e.g. /usr/bin/R)
+--rsession-path arg (=bin/rsession) path to rsession executable
+--rsession-ld-library-path arg      default LD_LIBRARY_PATH for rsession
  
 
-  --www-address arg (=0.0.0.0)          server address
-  --www-port arg                        port to listen on
-  
 
-  --ssl-enabled arg (=0)                enable ssl
-  --ssl-certificate arg                 path to ssl certificate
-  --ssl-certificate-key arg             path to ssl certificate key
-  --ssl-redirect-http arg (=0)          redirect http requests to https
+R Session Behavior (rsession.conf)
+==================================================
 
-  --spdy-enabled arg (=0)               enable spdy
-  --spdy-headers-comp arg (=0)          spdy header compression level (0-9)
-
-rsession:
-  --rsession-which-r arg              path to main R program (e.g. /usr/bin/R)
-  --rsession-path arg (=bin/rsession) path to rsession executable
-  --rsession-ld-library-path arg      default LD_LIBRARY_PATH for rsession
- 
-
-auth:
-  --auth-required-user-group arg        limit to users belonging to the 
-                                        specified group
-
-  --auth-google-accounts arg (=0)       authenticate users with google accounts
-  --auth-google-accounts-mapping arg (=/etc/rstudio/google-accounts)
-                                        file with mappings between google 
-                                        accounts and local accounts
-
-  --auth-proxy arg (=0)                 authenticate using a special header set
-                                        by a proxy
-  --auth-proxy-sign-in-url arg          url to sign in page for proxy 
-                                        authentication scheme
-  
-  --auth-pam-sessions-enabled arg (=1)  call the PAM session api
-  --auth-pam-sessions-profile arg (=su) profile to use for PAM sessions
-  
-
-
-monitor:
- 
-  --monitor-rrd-enabled arg (=1)        enable logging of metrics to rrd
-  --monitor-rrd-rrdtool-binary arg (=/usr/bin/rrdtool)
-                                        path to rrdtool binary
-  --monitor-data-path arg (=/var/lib/rstudio-server/monitor)
-                                        path to write log and rrd database 
-                                        files to
-
-  --monitor-graphite-enabled arg (=0)   enable logging of metrics to graphite
-  --monitor-graphite-host arg (=127.0.0.1)
-                                        host to send graphite metrics to
-  --monitor-graphite-port arg (=2003)   port to send graphite metrics to
-
-general:
-  --help                                print help message
-  --test-config                         test to ensure the config file is valid
-  --config-file arg (=/etc/rstudio/rserver.conf)
-                                        configuration file
-
-
-
-rsession-conf:
-
-agreement:
-  --agreement-file arg  agreement file
-
-docs:
-  --docs-url arg        custom docs url
-
-
-session:
-  --session-timeout-minutes arg (=120)  session timeout (minutes)
-  --session-rprofile-on-resume-default arg (=0)
+--session-timeout-minutes arg (=120)  session timeout (minutes)
+--session-rprofile-on-resume-default arg (=0)
                                         default user setting for running 
                                         Rprofile on resume
 
-allow:
-  --allow-vcs-executable-edit arg (=1)  allow editing of vcs executables
-  --allow-r-cran-repos-edit arg (=1)    Allow editing of CRAN repository
-  --allow-vcs arg (=1)                  allow use of version control features
-  --allow-package-installation arg (=1) allow installation of packages from the
-                                        packages pane
-  --allow-shell arg (=1)                allow access to shell dialog
-  --allow-file-downloads arg (=1)       allow file downloads from the files 
-                                        pane
+R User Libraries (rsession.conf)
+======================================================
 
-r:
-  --r-libs-user arg                     R user library path
-  --r-cran-repos arg                    Default CRAN repository
+--r-libs-user arg                     R user library path
+--r-cran-repos arg                    Default CRAN repository
 
-limits:
-  --limit-file-upload-size-mb arg (=0) limit of file upload size
-  --limit-cpu-time-minutes arg (=0)    limit on time of top level computations
-  --limit-xfs-disk-quota arg (=0)      limit xfs disk quota
+
+Disabling Selected Features (rsession.conf)
+======================================================
+--allow-vcs-executable-edit arg (=1)  allow editing of vcs executables
+--allow-r-cran-repos-edit arg (=1)    Allow editing of CRAN repository
+--allow-vcs arg (=1)                  allow use of version control features
+--allow-package-installation arg (=1) allow installation of packages from the
+                                      packages pane
+--allow-shell arg (=1)                allow access to shell dialog
+--allow-file-downloads arg (=1)       allow file downloads from the files pane
+
+
+Enforcing User Limits (rsession.conf)
+========================================================
+--limit-file-upload-size-mb arg (=0) limit of file upload size
+--limit-cpu-time-minutes arg (=0)    limit on time of top level computations
+--limit-xfs-disk-quota arg (=0)      limit xfs disk quota
 
 
 Other
