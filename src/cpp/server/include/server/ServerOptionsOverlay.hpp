@@ -18,7 +18,6 @@
 #define kServerNginxLdLibraryPathOption      "server-nginx-ld-library-path"
 #define kServerUpstreamVersionPathOption     "server-upstream-version-path"
 #define kServerHealthCheckEnabled            "server-health-check-enabled"
-#define kServerIpRules                       "server-ip-rules"
 
 #define kAdminEnabled                        "admin-enabled"
 #define kAdminPath                           "admin-path"
@@ -27,7 +26,6 @@
 
 #define kAuthGoogleAccounts                  "auth-google-accounts"
 #define kAuthGoogleAccountsForceLogin        "auth-google-accounts-force-login"
-#define kAuthGoogleAccountsMapping           "auth-google-accounts-mapping"
 
 #define kAuthProxy                           "auth-proxy"
 #define kAuthProxySignInUrl                  "auth-proxy-sign-in-url"

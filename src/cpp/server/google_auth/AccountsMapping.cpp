@@ -109,7 +109,7 @@ void AccountsMapping::updateMappings()
 
 FilePath AccountsMapping::mappingsFile()
 {
-   return server::getServerPathOption(kAuthGoogleAccountsMapping);
+   return FilePath("/etc/rstudio/google-accounts");
 }
 
 } // namespace google_auth

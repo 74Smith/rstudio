@@ -132,10 +132,6 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kServerHealthCheckEnabled])
                                ->default_value("0"),
        "allow access to the server health check url")
-      (kServerIpRules,
-       value<std::string>(&overlayOptions_[kServerIpRules])
-                                ->default_value("/etc/rstudio/ip-rules"),
-       "file with ip access rules")
       (kAdminEnabled,
        value<std::string>(&overlayOptions_[kAdminEnabled])
                                                  ->default_value("0"),
@@ -167,10 +163,6 @@ void Options::addOverlayOptions(
          value<std::string>(&overlayOptions_[kAuthGoogleAccountsForceLogin])
                              ->default_value("0"),
          "force login when authenticating with google accounts")
-        (kAuthGoogleAccountsMapping,
-        value<std::string>(&overlayOptions_[kAuthGoogleAccountsMapping])
-                             ->default_value("/etc/rstudio/google-accounts"),
-        "file with mappings between google accounts and local accounts")
         (kAuthProxy,
          value<std::string>(&overlayOptions_[kAuthProxy])
                              ->default_value("0"),
