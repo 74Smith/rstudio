@@ -198,7 +198,7 @@ void Options::addOverlayOptions(
           "path to ssl certificate key")
          (kSslRedirectHttp,
           value<std::string>(&overlayOptions_[kSslRedirectHttp])
-                             ->default_value("0"),
+                             ->default_value("1"),
           "redirect http requests to https")
          (kSpdyEnabled,
           value<std::string>(&overlayOptions_[kSpdyEnabled])->default_value("0"),
