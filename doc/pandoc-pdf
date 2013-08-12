@@ -11,5 +11,8 @@ pandoc --toc --chapters --number-sections \
        --variable classoption="oneside" \
        --variable geometry:margin=1.25in \
        --variable fontsize=12pt \
-       toc.md articles/ssl.md articles/google_accounts.md \
+       articles/toc.md \
+       articles/ssl.md \
+       articles/google_accounts.md \
        -o RStudioServerAdministatorsGuide.pdf
+       
