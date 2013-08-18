@@ -104,6 +104,10 @@ void handleCommandResponse(const CommandResponse& response)
 {
    if (!response)
    {
+      // screen out update granularity errors
+      if (boost::algorithm::contains(response.error, "minimum one second step"))
+         return;
+
       std::ostringstream ostr;
       ostr << "Error executing RRD command: [" << response.command << "] "
            << "(" << response.error << ")";
