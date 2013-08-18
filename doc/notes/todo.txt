@@ -1,0 +1,7 @@
+
+- Have the build system automatically inject the version number where needed
+
+- Add the required versions of MacTex and pandoc to mac build server
+
+- Have the Mac build server create and publish the docs as part of it's build
+
