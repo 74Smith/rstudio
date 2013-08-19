@@ -7,7 +7,7 @@
 
 { \fontsize{30}{30}\selectfont \bfseries{RStudio Server Administrator's Guide} \\[2cm] }
 
-{ \large \emph{RStudio v0.98.322} \\[1.5cm] }
+{ \large \emph{RStudio v${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}} \\[1.5cm] }
 
 \vfill
 

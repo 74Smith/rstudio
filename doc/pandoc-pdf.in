@@ -14,5 +14,5 @@ pandoc --toc --chapters --number-sections \
        articles/toc.md \
        articles/ssl.md \
        articles/google_accounts.md \
-       -o RStudioServerAdministatorsGuide.pdf
+       -o RStudioServerAdministatorsGuide-v${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}.pdf
        

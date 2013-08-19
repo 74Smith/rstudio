@@ -1,1 +1,5 @@
 *.pdf
+CMake*
+Makefile
+pandoc-pdf
+tex/cover.tex
