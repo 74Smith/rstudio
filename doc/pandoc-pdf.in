@@ -2,6 +2,8 @@
 
 set -e
 
+ARTICLES=`find articles -type f | grep .md | tr "\n" " "`
+
 pandoc --toc --chapters --number-sections \
        --include-in-header=tex/header.tex \
        --include-before-body=tex/cover.tex \
@@ -11,8 +13,6 @@ pandoc --toc --chapters --number-sections \
        --variable classoption="oneside" \
        --variable geometry:margin=1.25in \
        --variable fontsize=12pt \
-       articles/toc.md \
-       articles/ssl.md \
-       articles/google_accounts.md \
-       -o RStudioServerAdministatorsGuide-v${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}.pdf
+       $ARTICLES \
+       -o RStudioServerAdministratorsGuide-v${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}.pdf
        
