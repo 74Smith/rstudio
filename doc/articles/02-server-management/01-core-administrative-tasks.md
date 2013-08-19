@@ -16,6 +16,7 @@ $ sudo rstudio-server restart
 ```
 
 ###  Managing Active Sessions
+
 There are a number of administrative commands which allow you to see what sessions are active and request suspension of running sessions (note that session data is not lost during a suspend).
 
 To list all currently active sessions:

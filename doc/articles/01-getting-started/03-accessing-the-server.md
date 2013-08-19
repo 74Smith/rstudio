@@ -13,11 +13,26 @@ RStudio will prompt for a username and password, and will authenticate access us
 - By default on RedHat/CentOS an RStudio PAM profile (`/etc/pam.d/rstudio`) that authenticates using the system username/password database will be used (this can be customized by editing the profile as appropriate)
 - User credentials are encrypted using RSA as they travel over the network.
 
-If you are unable to access the server after installation, you should run the verify-installation command to output additional diagnostics:
+If you are unable to access the server after installation, you should run the `verify-installation` command to output additional diagnostics:
 
 ```bash
 $ sudo rstudio-server verify-installation
 ```
+
+This command will start the server and run and connect to an R session. Note that this will test the correct installation of RStudio Server and ensure that it can connect to a locally installed version of R. However, it won't test whether networking or authentication problems are preventing access to the server. 
+
+If problems persist, you can also consult the system log to see if there are additional messages there. On Debian/Ubuntu systems this will typically be located at:
+
+```html
+/var/log/syslog
+```
+
+On RedHat/CentOS systems this will typically be located at:
+
+```html
+/var/log/messages
+```
+
 
 
 
