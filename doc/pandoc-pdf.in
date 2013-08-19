@@ -20,5 +20,4 @@ pandoc --toc --chapters --number-sections \
        --variable geometry:margin=1.25in \
        --variable fontsize=12pt \
        $ARTICLES \
-       -o RStudioServerAdministratorsGuide-v${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}.pdf
-       
+       -o RStudioServer-${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}-AdministratorsGuide.pdf
