@@ -2,6 +2,12 @@
 
 set -e
 
+# TeX dependencies
+# sudo tlmgr install framed
+
+# make sure we can see pandoc and tex even if run from a gui application
+export PATH=$PATH:/usr/local/bin:/usr/texbin
+
 ARTICLES=`find articles -type f | grep .md | tr "\n" " "`
 
 pandoc --toc --chapters --number-sections \
