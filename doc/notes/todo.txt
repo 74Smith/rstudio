@@ -1,4 +1,0 @@
-
-
-- Have the Mac build server create and publish the docs as part of it's build
-
