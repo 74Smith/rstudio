@@ -1,0 +1,40 @@
+
+## Secure Sockets (SSL)
+
+### SSL Configuration
+
+If your RStudio Server is running on a public network then configuring it to use SSL (Secure Sockets Layer) encryption is strongly recommended. You can do this via the `ssl-enabled` setting along with related settings that specify the location of your SSL certificate and key. For example:
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+ssl-enabled=1
+ssl-certificate=/var/certs/your_domain_name.crt
+ssl-certificate-key=/var/certs/your_domain_name.com.key  
+```
+
+It's important when installing the certificate (.crt) file that you concatenate together any intermediate certificates (i.e. the generic one from your certificate authority) with the certificate associated with your domain name. For example you could use a shell command of this form to concatenate the CA intermediate certificate to your domain name's certificate:
+
+```bash
+cat <certificate-authority>.crt >> <your_domain_name>.crt
+```
+
+The resulting file should then be specified in the `ssl-certificate` option.
+
+### SSL Ports
+
+When RStudio Server is configured to use SSL the default behavior with respect to ports is:
+
+1) SSL is bound to port 443 (enabling access using the standard https protocol within the browser)
+2) The server also listens on port 80 and redirects all requests to https on port 443 (allowing users to specify the domain without the https protocol and be automatically redirectd to the secure port)
+
+However, if SSL is bound to another port (using the `www-port` option) then the automatic redirect behavior is not enabled. It's also possible to disable automatic SSL redirects using the `ssl-redirect-http` option as follows:
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+ssl-redirect-http=0
+```
+
+Note that changes to the configuration will not take effect until the server is restarted. 
+

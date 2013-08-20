@@ -45,18 +45,15 @@
 
     --server-ip-rules (/etc/rstudio/ip-rules)
 
-    --auth-required-user-group arg        limit to users belonging to the 
-                                          specified group
-    
-
-
-    
-
     --ssl-enabled arg (=0)                enable ssl
     --ssl-certificate arg                 path to ssl certificate
     --ssl-certificate-key arg             path to ssl certificate key
     --ssl-redirect-http arg (=1)          redirect http requests to https
 
+
+    --auth-required-user-group arg        limit to users belonging to the 
+                                          specified group
+    
 
     --server-user arg (=rstudio-server)   program user
     --server-app-armor-enabled arg (=1)   is app armor enabled for this session

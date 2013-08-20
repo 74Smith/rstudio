@@ -51,7 +51,7 @@ This default PAM profile may not reflect the authentication behavior that you wa
 $ sudo cp /etc/pam.d/login /etc/pam.d/rstudio
 ```
 
-### Diagnosting PAM Authentication Problems
+### Diagnosing PAM Authentication Problems
 
 If you are unable to login to RStudio Server there may be an underlying problem with the PAM configuration. The best way to diagnose PAM configuration problems is to use the `pamtester` utility (which is bundled with RStudio Server). Using `pamtester` enables you to test authentication in an isolated environment as well as to see much more detailed diagnostics.
 
