@@ -1,22 +1,69 @@
 ## Google Accounts
 
-Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut eu nulla lobortis, rhoncus tellus eu, posuere nulla. Fusce iaculis, augue eu dictum consectetur, neque massa dapibus justo, quis commodo arcu nisi at elit. Donec semper posuere lacus, et aliquet felis molestie sit amet. Interdum et malesuada fames ac ante ipsum primis in faucibus. Maecenas euismod mauris sed erat imperdiet feugiat. Cras molestie sem dapibus risus sollicitudin posuere. Maecenas urna eros, vestibulum id dolor eu, ultrices consequat metus.
+RStudio Server can be configured to authenticate users via Google Accounts. This enables users to login with their existing Gmail or Google Apps credentials and to be automatically authenticated to RStudio Server whenever they are already logged into their Google account.
 
-Sed gravida eleifend consequat. Suspendisse bibendum lacinia ante, at mattis neque blandit a. Ut accumsan eleifend nisi. Aenean ipsum ipsum, lobortis at risus nec, viverra ullamcorper enim. Suspendisse lacinia vitae justo non commodo. Cras eget tristique elit. Nulla facilisi. Maecenas pharetra, eros sed lacinia pretium, justo sem bibendum eros, eget ultricies odio nibh in metus. Donec tortor dui, pharetra eu ipsum ac, lobortis facilisis nisi. Quisque sit amet libero eget enim tristique pretium et a eros. Fusce tempus ornare risus non sagittis.
+### Enabling Google Accounts
 
-Quisque ultrices scelerisque sapien eget eleifend. Ut ultrices magna erat, lobortis faucibus eros convallis vitae. Nam nec bibendum libero, eget consectetur augue. Pellentesque id nisl felis. Donec arcu dui, dapibus vel commodo non, pretium nec diam. Aliquam ultricies dignissim odio, a tempus sapien accumsan eu. Phasellus molestie sodales nulla, ac bibendum metus rhoncus at. Donec orci ligula, molestie in elit vitae, pretium lacinia velit.
+To enable authentication with Google Accounts you add the `auth-google-accounts` option to the RStudio Server configuration file:
 
-Nunc lorem nunc, aliquam ac aliquet laoreet, mattis at quam. Proin dignissim diam quis enim mattis aliquet. Vestibulum lobortis lectus urna, sagittis pretium ante consectetur vel. Nam vehicula orci ut purus porta, vitae aliquet tortor commodo. Maecenas elit eros, tincidunt non bibendum sed, viverra dictum tortor. Praesent sed fermentum purus, in porta est. Ut quis arcu mauris. Ut quis erat ac massa vestibulum consectetur vitae sed orci. Nullam consequat quam vel lacinia ultricies.
+*/etc/rstudio/rserver.conf*
 
-Nunc congue egestas nisi vitae suscipit. Etiam congue suscipit felis, eu tincidunt nisi vestibulum in. Phasellus et ante at ante suscipit pulvinar id in erat. Phasellus vitae viverra velit. Vestibulum id nunc quam. Sed eget orci dapibus, laoreet urna a, convallis enim. Proin ac mollis libero.
+```ini
+auth-google-accounts=1
+```
 
-Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut eu nulla lobortis, rhoncus tellus eu, posuere nulla. Fusce iaculis, augue eu dictum consectetur, neque massa dapibus justo, quis commodo arcu nisi at elit. Donec semper posuere lacus, et aliquet felis molestie sit amet. Interdum et malesuada fames ac ante ipsum primis in faucibus. Maecenas euismod mauris sed erat imperdiet feugiat. Cras molestie sem dapibus risus sollicitudin posuere. Maecenas urna eros, vestibulum id dolor eu, ultrices consequat metus.
+Once you enable authentication with Google Accounts that becomes the exclusive means of authentication (you can't concurrently use both PAM and Google Account authentication).
 
-Sed gravida eleifend consequat. Suspendisse bibendum lacinia ante, at mattis neque blandit a. Ut accumsan eleifend nisi. Aenean ipsum ipsum, lobortis at risus nec, viverra ullamcorper enim. Suspendisse lacinia vitae justo non commodo. Cras eget tristique elit. Nulla facilisi. Maecenas pharetra, eros sed lacinia pretium, justo sem bibendum eros, eget ultricies odio nibh in metus. Donec tortor dui, pharetra eu ipsum ac, lobortis facilisis nisi. Quisque sit amet libero eget enim tristique pretium et a eros. Fusce tempus ornare risus non sagittis.
+Changes to the configuration will not take effect until the server is restarted.  
 
-Quisque ultrices scelerisque sapien eget eleifend. Ut ultrices magna erat, lobortis faucibus eros convallis vitae. Nam nec bibendum libero, eget consectetur augue. Pellentesque id nisl felis. Donec arcu dui, dapibus vel commodo non, pretium nec diam. Aliquam ultricies dignissim odio, a tempus sapien accumsan eu. Phasellus molestie sodales nulla, ac bibendum metus rhoncus at. Donec orci ligula, molestie in elit vitae, pretium lacinia velit.
+### Translating to Local Accounts
 
-Nunc lorem nunc, aliquam ac aliquet laoreet, mattis at quam. Proin dignissim diam quis enim mattis aliquet. Vestibulum lobortis lectus urna, sagittis pretium ante consectetur vel. Nam vehicula orci ut purus porta, vitae aliquet tortor commodo. Maecenas elit eros, tincidunt non bibendum sed, viverra dictum tortor. Praesent sed fermentum purus, in porta est. Ut quis arcu mauris. Ut quis erat ac massa vestibulum consectetur vitae sed orci. Nullam consequat quam vel lacinia ultricies.
+#### Creating Matching Accounts
 
-Nunc congue egestas nisi vitae suscipit. Etiam congue suscipit felis, eu tincidunt nisi vestibulum in. Phasellus et ante at ante suscipit pulvinar id in erat. Phasellus vitae viverra velit. Vestibulum id nunc quam. Sed eget orci dapibus, laoreet urna a, convallis enim. Proin ac mollis libero.
+Once a user is authenticated via Google Accounts it's necessary to map their Google Accounts identity to a local system account. The default and most straightforward way to do this is to create a local account with a username identical to their Google email address.
+
+One problem with creating local accounts that match Google email addresses is that they often contain characters that are invalid by default within Linux usernames (e.g. @ or .). On Debian/Ubuntu systems it's possible to force the system to create a user with these characters. Here's an example of creating a user with a username that contains typically invalid characters:
+
+```bash
+$ sudo adduser --force-badname <username>
+```
+
+Note that the `--force-badname` option is only available on Debian/Ubuntu systems and is not available on RedHat/CentOS systems.
+
+If the users you are creating will only be logging in via RStudio, you may also want to disable their ability to login as a normal interactive user and to specify that they have no password. For example:
+
+```bash
+$ sudo adduser --force-badname --disabled-login --disabled-password <username>
+```
+
+One additional important note is that Google email addresses are transformed to lower-case prior to matching them to local account names.
+
+#### Using an Account Mappings File
+
+Alternatively, you map create local accounts that do not match Google email addresses and then specify a mapping of Google accounts to local accounts via the `/etc/rstudio/google-accounts` configuration file. For example:
+
+*/etc/rstudio/google-accounts*
+
+```ini
+john.smith@gmail.com=jsmith
+sally.jones@gmail.com=sjones
+```
+
+Note that changes to the `google-accounts` configuration file take effect immediately and do not require a server restart.
+
+### Requiring Sign In
+
+By default if users are already signed in to their Google Account they don't need to type their password again in order to authenticate with RStudio Server. If you'd like to force users to always provide a password when loggin in you can use the `auth-google-accounts-force-login` option. For example:
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+auth-google-accounts=1
+auth-google-accounts-force-login=1
+```
+
+Note that users will be forced to enter their full login credentials including password the first time they authenticate using a given browser however may be authenticated automatically for subequent visits from the same browser.
+
+
+
 
