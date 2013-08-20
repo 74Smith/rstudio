@@ -1,7 +1,24 @@
 
 ## Core Administrative Tasks
 
-RStudio server management tasks are performed using the rstudio-server utility (installed under `/usr/sbin` in binary distributions). This utility enables the stopping, starting, and restarting of the server, enumeration and suspension of user sessions, taking the server offline, as well as the ability to hot upgrade a running version of the server.
+RStudio Server management tasks are performed using the rstudio-server utility (installed under `/usr/sbin` in binary distributions). This utility enables the stopping, starting, and restarting of the server, enumeration and suspension of user sessions, taking the server offline, as well as the ability to hot upgrade a running version of the server.
+
+### Configuration Files
+
+RStudio Server uses several configuration files all located within the `/etc/rstudio` directory. These include:
+
+---------------------- | --------------------
+`rserver.conf`         | Core server settings 
+`rsession.conf`        | Settings related to individual R sessions
+`ip-rules`             | IP access rules (allow or deny groups of IP addresses)
+`health-check`         | Template for content to return for server health checks
+`google-accounts`      | Mappings from Google accounts to local accounts
+
+Whenever making changes to configuration files you need to restart the server for them to take effect. You can do this using the `restart` command of the server management utility:
+
+```bash
+$ sudo rstudio-server restart
+```
 
 ### Stopping and Starting
 

@@ -17,7 +17,7 @@ pandoc --toc --chapters --number-sections \
        --highlight-style=tango \
        --variable documentclass="book" \
        --variable classoption="oneside" \
-       --variable geometry:margin=1.25in \
-       --variable fontsize=12pt \
+       --variable geometry:margin=1in \
+       --variable fontsize=11pt \
        $ARTICLES \
        -o RStudioServer-${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}-AdministratorsGuide.pdf

@@ -1,22 +1,59 @@
 ## PAM Authentication
 
-Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut eu nulla lobortis, rhoncus tellus eu, posuere nulla. Fusce iaculis, augue eu dictum consectetur, neque massa dapibus justo, quis commodo arcu nisi at elit. Donec semper posuere lacus, et aliquet felis molestie sit amet. Interdum et malesuada fames ac ante ipsum primis in faucibus. Maecenas euismod mauris sed erat imperdiet feugiat. Cras molestie sem dapibus risus sollicitudin posuere. Maecenas urna eros, vestibulum id dolor eu, ultrices consequat metus.
+RStudio Server Professional Edition authenticates users via the Linux standard PAM (Pluggable authentication module) API. PAM is typically configured by default to authenticate against the system user database (`/etc/passwd`) however it can also be configured to authenticate against a wide variety of other systems including ActiveDirectory and LDAP.
 
-Sed gravida eleifend consequat. Suspendisse bibendum lacinia ante, at mattis neque blandit a. Ut accumsan eleifend nisi. Aenean ipsum ipsum, lobortis at risus nec, viverra ullamcorper enim. Suspendisse lacinia vitae justo non commodo. Cras eget tristique elit. Nulla facilisi. Maecenas pharetra, eros sed lacinia pretium, justo sem bibendum eros, eget ultricies odio nibh in metus. Donec tortor dui, pharetra eu ipsum ac, lobortis facilisis nisi. Quisque sit amet libero eget enim tristique pretium et a eros. Fusce tempus ornare risus non sagittis.
+The section describes the PAM configuration used for authentication by default after installation. Note that PAM can be used for both authentication as well as to tailor the environment for user sessions (PAM sessions). This section describes only authentication, see the *User Environments and Resource Limits* chapter for details on how RStudio Server can be configured to use PAM sessions.
 
-Quisque ultrices scelerisque sapien eget eleifend. Ut ultrices magna erat, lobortis faucibus eros convallis vitae. Nam nec bibendum libero, eget consectetur augue. Pellentesque id nisl felis. Donec arcu dui, dapibus vel commodo non, pretium nec diam. Aliquam ultricies dignissim odio, a tempus sapien accumsan eu. Phasellus molestie sodales nulla, ac bibendum metus rhoncus at. Donec orci ligula, molestie in elit vitae, pretium lacinia velit.
+### PAM Basics
 
-Nunc lorem nunc, aliquam ac aliquet laoreet, mattis at quam. Proin dignissim diam quis enim mattis aliquet. Vestibulum lobortis lectus urna, sagittis pretium ante consectetur vel. Nam vehicula orci ut purus porta, vitae aliquet tortor commodo. Maecenas elit eros, tincidunt non bibendum sed, viverra dictum tortor. Praesent sed fermentum purus, in porta est. Ut quis arcu mauris. Ut quis erat ac massa vestibulum consectetur vitae sed orci. Nullam consequat quam vel lacinia ultricies.
+PAM profiles are are located in the `/etc/pam.d` directory. Each application can have their own profile, and there is also a default profile used for applications without one (the default profile is handled differently depending on which version of Linux you are running).
 
-Nunc congue egestas nisi vitae suscipit. Etiam congue suscipit felis, eu tincidunt nisi vestibulum in. Phasellus et ante at ante suscipit pulvinar id in erat. Phasellus vitae viverra velit. Vestibulum id nunc quam. Sed eget orci dapibus, laoreet urna a, convallis enim. Proin ac mollis libero.
+To learn more about PAM and the many options and modules available for it see the following links:
 
-Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut eu nulla lobortis, rhoncus tellus eu, posuere nulla. Fusce iaculis, augue eu dictum consectetur, neque massa dapibus justo, quis commodo arcu nisi at elit. Donec semper posuere lacus, et aliquet felis molestie sit amet. Interdum et malesuada fames ac ante ipsum primis in faucibus. Maecenas euismod mauris sed erat imperdiet feugiat. Cras molestie sem dapibus risus sollicitudin posuere. Maecenas urna eros, vestibulum id dolor eu, ultrices consequat metus.
+- [http://en.wikipedia.org/wiki/Pluggable_authentication_module](http://en.wikipedia.org/wiki/Pluggable_authentication_module)
+- [http://www.centos.org/docs/5/html/Deployment_Guide-en-US/ch-pam.html](http://www.centos.org/docs/5/html/Deployment_Guide-en-US/ch-pam.html)
+- [http://tldp.org/HOWTO/User-Authentication-HOWTO/x115.html](http://tldp.org/HOWTO/User-Authentication-HOWTO/x115.html)
+- [http://linux.die.net/man/8/pam](http://linux.die.net/man/8/pam)
 
-Sed gravida eleifend consequat. Suspendisse bibendum lacinia ante, at mattis neque blandit a. Ut accumsan eleifend nisi. Aenean ipsum ipsum, lobortis at risus nec, viverra ullamcorper enim. Suspendisse lacinia vitae justo non commodo. Cras eget tristique elit. Nulla facilisi. Maecenas pharetra, eros sed lacinia pretium, justo sem bibendum eros, eget ultricies odio nibh in metus. Donec tortor dui, pharetra eu ipsum ac, lobortis facilisis nisi. Quisque sit amet libero eget enim tristique pretium et a eros. Fusce tempus ornare risus non sagittis.
 
-Quisque ultrices scelerisque sapien eget eleifend. Ut ultrices magna erat, lobortis faucibus eros convallis vitae. Nam nec bibendum libero, eget consectetur augue. Pellentesque id nisl felis. Donec arcu dui, dapibus vel commodo non, pretium nec diam. Aliquam ultricies dignissim odio, a tempus sapien accumsan eu. Phasellus molestie sodales nulla, ac bibendum metus rhoncus at. Donec orci ligula, molestie in elit vitae, pretium lacinia velit.
+### Default PAM Configuration
 
-Nunc lorem nunc, aliquam ac aliquet laoreet, mattis at quam. Proin dignissim diam quis enim mattis aliquet. Vestibulum lobortis lectus urna, sagittis pretium ante consectetur vel. Nam vehicula orci ut purus porta, vitae aliquet tortor commodo. Maecenas elit eros, tincidunt non bibendum sed, viverra dictum tortor. Praesent sed fermentum purus, in porta est. Ut quis arcu mauris. Ut quis erat ac massa vestibulum consectetur vitae sed orci. Nullam consequat quam vel lacinia ultricies.
+**Debian/Ubuntu**
 
-Nunc congue egestas nisi vitae suscipit. Etiam congue suscipit felis, eu tincidunt nisi vestibulum in. Phasellus et ante at ante suscipit pulvinar id in erat. Phasellus vitae viverra velit. Vestibulum id nunc quam. Sed eget orci dapibus, laoreet urna a, convallis enim. Proin ac mollis libero.
+On Debian and Ubuntu systems RStudio Server does not provide an RStudio specific PAM configuration file. As a result, RStudio Server uses the `/etc/pam.d/other` profile, which by default inherits from a set of common configuration files:
+
+*/etc/pam.d/other*
+
+```css
+  @include common-auth
+  @include common-account
+  @include common-password
+  @include common-session
+```
+
+If the `/etc/pam.d/other` profile configuration reflect the authentication system and policies that you'd like RStudio Server to use then no further configuration is required. If you want to create a custom PAM profile for RStudio you would create a file named `/etc/pam.d/rstudio` and specify whatever settings are appropriate. 
+
+**RedHat/CentOS**
+
+On RedHat and CentOS systems applications without their own PAM profiles are denied access by default. Therefore to ensure that RStudio is running and available after installation a default PAM profile is installed at `/etc/pam.d/rstudio`. This profile is configured to require a user-id greator than 500 and to authenticate users against local system accounts:
+
+*/etc/pam.d/rstudio*
+
+```bash
+auth      requisite      pam_succeed_if.so uid >= 500 quiet
+auth      required       pam_unix.so nodelay
+account   required       pam_unix.so
+```
+
+This default PAM profile may not reflect the authentication behavior that you want for RStudio Server. In that case, some customization may be required. If you've already set up another PAM profile (e.g. `/etc/pam.d/login`) with the desired behavior then it may be enough to simply copy that profile over the RStudio one. For example:
+
+```bash
+$ sudo cp /etc/pam.d/login /etc/pam.d/rstudio
+```
+
+### Diagnosting PAM Authentication Problems
+
+If you are unable to login to RStudio Server there may be an underlying problem with the PAM configuration.
+
+
 
