@@ -23,8 +23,8 @@ The administrative dashboard is disabled by default. To enable it you set the `a
 */etc/rstudio/rserver.conf*
 
 ```ini
-  admin-enabled=1
-  admin-group=rstudio-admins
+admin-enabled=1
+admin-group=rstudio-admins
 ```
 
 Note that changes to the configuration will not take effect until the server is restarted. 
@@ -42,7 +42,7 @@ Administrative superusers do not have root privillege on the system, but rather 
 */etc/rstudio/rserver.conf*
 
 ```ini
-  admin-superuser-group=rstudio-admin-superusers
+admin-superuser-group=rstudio-admin-superusers
 ```
 
 Note that changes to the configuration will not take effect until the server is restarted. 
