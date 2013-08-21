@@ -51,6 +51,19 @@ sally.jones@gmail.com=sjones
 
 Note that changes to the `google-accounts` configuration file take effect immediately and do not require a server restart.
 
+### Restricting Access by Group
+
+You can specify that only users of a certain group are allowed to access RStudio Server. To do this you use the `auth-required-user-group` option. For example:
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+auth-required-user-group=rstudio-users
+```
+
+Note that this change will not take effect until the server is restarted. 
+
+
 ### Requiring Sign In
 
 By default if users are already signed in to their Google Account they don't need to type their password again in order to authenticate with RStudio Server. If you'd like to force users to always provide a password when loggin in you can use the `auth-google-accounts-force-login` option. For example:

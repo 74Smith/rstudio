@@ -1,6 +1,5 @@
 ## Additional Security Settings
 
---auth-required-user-group  (this belongs with authentication)
 
 --server-user
 

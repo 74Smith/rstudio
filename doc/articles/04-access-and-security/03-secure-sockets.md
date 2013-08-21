@@ -10,13 +10,13 @@ If your RStudio Server is running on a public network then configuring it to use
 ```ini
 ssl-enabled=1
 ssl-certificate=/var/certs/your_domain_name.crt
-ssl-certificate-key=/var/certs/your_domain_name.com.key  
+ssl-certificate-key=/var/certs/your_domain_name.key  
 ```
 
 It's important when installing the certificate (.crt) file that you concatenate together any intermediate certificates (i.e. the generic one from your certificate authority) with the certificate associated with your domain name. For example you could use a shell command of this form to concatenate the CA intermediate certificate to your domain name's certificate:
 
 ```bash
-cat <certificate-authority>.crt >> <your_domain_name>.crt
+cat certificate-authority.crt >> your_domain_name.crt
 ```
 
 The resulting file should then be specified in the `ssl-certificate` option.
