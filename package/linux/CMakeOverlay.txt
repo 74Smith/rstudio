@@ -5,7 +5,7 @@ if(RSTUDIO_SERVER)
   set(RSTUDIO_RPM_DEPENDS "rrdtool, python-devel, python-simplejson, ${RSTUDIO_RPM_DEPENDS}")
 endif()
 
-# set commercial suffix
-set(RSTUDIO_PACKAGE_SUFFIX "-commercial-")
+# set professional suffix
+set(RSTUDIO_PACKAGE_SUFFIX "-pro-")
 
 
