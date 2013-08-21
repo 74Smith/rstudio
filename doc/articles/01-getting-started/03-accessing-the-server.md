@@ -17,7 +17,7 @@ RStudio will prompt for a username and password, and will authenticate access us
 
 Additional details on customizing RStudio Server authentication are provided in [Authenticating Users]. Details on customizing the port and enabling SSL are covered in [Access and Security].
 
-### Troubleshooting Installation Problems
+### Troubleshooting Problems
 
 If you are unable to access the server after installation, you should run the `verify-installation` command to output additional diagnostics:
 
