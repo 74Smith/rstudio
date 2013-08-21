@@ -61,17 +61,8 @@
 
 - R Sessions 
 
-    --rsession-which-r arg              path to main R program (e.g. /usr/bin/R)
-    --rsession-path arg (=bin/rsession) path to rsession executable
-    --rsession-ld-library-path arg      default LD_LIBRARY_PATH for rsession
- 
-    --session-timeout-minutes arg (=120)  session timeout (minutes)
-    --session-rprofile-on-resume-default arg (=0)
-                                        default user setting for running 
-                                        Rprofile on resume
- 
-    --r-libs-user arg                     R user library path
-    --r-cran-repos arg                    Default CRAN repository
+    
+
 
 
 - User Environments and Resource Limits

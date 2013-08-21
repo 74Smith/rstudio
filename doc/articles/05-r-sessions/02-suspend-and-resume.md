@@ -1,0 +1,53 @@
+## Suspend and Resume
+
+When R sessions have been idle (no processing or user interaction) for a specified period of time (2 hours by default) RStudio Server suspends them to disk to free up server resources. When the user next interacts with their session it is restored from disk and the user resumes right back where they left off. This is all done seamlessly such that users aren't typically aware that a suspend and resume has occurred.
+
+### Session Timeout
+
+To configure the amount of idle time to wait before suspending sessions you can use the `session-timeout-minutes` setting in the `/etc/rstudio/rsession.conf` file. For example:
+
+*/etc/rstudio/rsession.conf*
+
+```ini
+session-timeout-minutes=30
+```
+
+Important note: this setting and a few others discussed in the this section are specified in the `/etc/rstudio/rsession.conf` file (rather than the `rserver.conf` file previously referenced).
+
+There are some conditions where an R session will not be suspended, these include:
+
+1) When a top-level R computation is running
+2) When the R prompt is not in it's default state (e.g. during a debugging session)
+
+You can also specify that R sessions should never be suspended by setting the `session-timeout-minutes` to zero. For example:
+
+*/etc/rstudio/rsession.conf*
+
+```ini
+session-timeout-minutes=0
+```
+
+Note that session timeout settings take effect the next time a user launches an R session (rather than requiring a full restart of the server).
+
+### Forcing Suspends
+
+You can force the suspend of individual sessions or even all sessions on the server. You can do this directly from the main page of the [Administrative Dashboard] or from the system shell as follows: 
+
+```bash
+$ sudo rstudio-server force-suspend-session <pid>
+$ sudo rstudio-server force-suspend-all
+```
+
+### Resume and .Rprofile
+
+By default the `Rprofile.site` and `.Rprofile` files are not re-run when a session is resumed (it's presumed that all of their side-effects are accounted for by simply retoring loaded packages, options, environment variables, etc.). 
+
+In some configurations it might be desirable to force the re-execution of profile files. There is an end user option that controls this on the *General* options pane which default to false. However, server administrators may wish to ensure that this option defaults to true. To do this you use the `session-rprofile-on-resume-default` option. For example:
+
+*/etc/rstudio/rsession.conf*
+
+```ini
+session-rprofile-on-resume-default=1
+```
+
+Note that this setting is specified in the `rsession.conf` config file and take effect the next time a user launches an R session (rather than requiring a full restart of the server).
