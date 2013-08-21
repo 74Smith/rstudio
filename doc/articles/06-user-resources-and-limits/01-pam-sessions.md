@@ -47,13 +47,10 @@ session    required   pam_limits.so
 
 The above serves as a good default session profile for RStudio. If you want to learn more about PAM profile configuration the following are good resources:
 
-
-
-
-
-
-
-
+- [http://www.linux-pam.org/Linux-PAM-html/Linux-PAM_SAG.html](http://www.linux-pam.org/Linux-PAM-html/Linux-PAM_SAG.html)
+- [http://linux.die.net/man/8/pam.d](http://linux.die.net/man/8/pam.d)
+- [http://www.linuxjournal.com/article/2120](http://www.linuxjournal.com/article/2120)
+- [http://www.informit.com/articles/article.aspx?p=20968](http://www.informit.com/articles/article.aspx?p=20968)
 
 ### Disabling PAM Sessions
 
@@ -64,11 +61,3 @@ If you don't want RStudio Server to utilize PAM sessions you can disable this fe
 ```ini
 auth-pam-sessions-enabled=0
 ```
-
-
-
-```
---auth-pam-sessions-enabled arg (=1)  call the PAM session api
---auth-pam-sessions-profile arg (=su) profile to use for PAM sessions
-```
-
