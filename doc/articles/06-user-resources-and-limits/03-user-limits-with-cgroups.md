@@ -29,6 +29,7 @@ $ sudo apt-get install libpam-cgroup
 
 ```bash
 $ sudo yum install libcgroup-pam
+$ sudo chkconfig cgconfig on
 ```
 
 Next, you need to add the `pam_cgroup` module to the R session PAM profile (either the default `/etc/pam./su` profile or a custom one if it's defined). For example:
@@ -42,6 +43,11 @@ session    optional   pam_cgroup.so
 ### Configuring cgroups
 
 
+On RedHat/CentOS, you need to restart the `cgconfig` service after making changes to `/etc/cgconfig.conf`. You can do this as follows:
+
+```bash
+$ sudo service cgconfig restart
+```
 
 
 
