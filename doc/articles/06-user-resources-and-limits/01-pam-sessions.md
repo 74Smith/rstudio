@@ -23,7 +23,7 @@ Here is in turn what the custom profile might contain in order to enable a few c
 */etc/pam.d/rstudio-session*
 
 ```ini
-# This allows root to su without passwords (normal operation)
+# This allows root to su without passwords (this is required)
 auth       sufficient pam_rootok.so
 
 # This module parses environment configuration file(s)

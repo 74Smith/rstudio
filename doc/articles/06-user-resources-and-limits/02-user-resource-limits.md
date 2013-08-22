@@ -8,7 +8,7 @@ By adding the following line to the R session PAM profile you enable the enforce
 session    required   pam_limits.so
 ```
 
-Note that this entry is typically not enabled in the `/etc/pam.d/su` PAM profile used by default by RStudio Server for R sessions. You should therefore either add it to the `/etc/pam.d/su` profile or create a custom profile or R sessions as described in [Creating a Custom Profile].
+Note that this entry is typically not enabled in the `/etc/pam.d/su` PAM profile used by default by RStudio Server. You should therefore either add it to the `/etc/pam.d/su` profile or create a custom profile for R sessions as described in [Creating a Custom Profile].
 
 
 
@@ -20,7 +20,7 @@ session    required   pam_limits.so conf=/etc/rstudio/rsession-limits.conf
 
 ### Configuring Limits
 
-Once you've configured RStudio Server to enforce user limits via the `pam_limits.so` you need to update the limits configuration file to reflect the limits you want enforced. 
+Once you've configured RStudio Server to enforce user limits using the `pam_limits.so` module you need to edit the limits configuration file to reflect the limits you want enforced. 
 
 Limits configuration files are very flexible and can specify limits for all users, users of a particular group, or individual users. Several of the more useful limits for R sessions include:
                  
@@ -29,7 +29,7 @@ Limits configuration files are very flexible and can specify limits for all user
 **as**           | Address space limit (kilobytes)
 **nproc**        | Maximum number of processes
 **cpu**          | Maximum total CPU time (minutes)
-**nofile**       | Number of open files
+**nofile**       | Maximum number of open files
 
 It's strongly recommended that if you want to enforce limits for RStudio Server you define a limits configuration file specifically for R sessions (as described in the section above). Here's an example configuration file that sets global default limits and then allows additional memory and increased process priority for the "poweruser" group:
 
@@ -43,7 +43,7 @@ It's strongly recommended that if you want to enforce limits for RStudio Server 
 @poweruser    hard    priority    -10
 ```
 
-Full documentation on the format of limit configuration files can be found here: [http://linux.die.net/man/5/limits.conf](http://linux.die.net/man/5/limits.conf)
+Full documentation on the format of limit configuration files can be found here: [http://linux.die.net/man/5/limits.conf](http://linux.die.net/man/5/limits.conf).
 
 
 

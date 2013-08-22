@@ -10,7 +10,7 @@ You may wish to periodically poll RStudio Server to ensure that it's still respo
 server-health-check-enabled=1
 ```
 
-After restarting the server, the following health-check endpoint will be enabled:
+After restarting the server, the following health-check endpoint will be available:
 
 ```html
 http://<server-address-and-port>/health-check
@@ -38,7 +38,7 @@ swap-percent: #swap-percent#
 load-average: #load-average#
 ```
 
-You can customize this template to return an alternate format (e.g. XML or JSON ) that is parse-able by an external monitoring system. To do this you simply create a template and copy it to **`/etc/rstudio/health-check`** For example:
+You can customize this template to return an alternate format (e.g. XML or JSON) that is parse-able by an external monitoring system. To do this you simply create a template and copy it to **`/etc/rstudio/health-check`** For example:
 
 */etc/rstudio/health-check*
 

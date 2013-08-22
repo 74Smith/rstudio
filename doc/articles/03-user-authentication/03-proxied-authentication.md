@@ -6,9 +6,9 @@ In this configuration the proxy server adds a special HTTP header to requests to
 
 ### Enabling Proxied Authentication
 
-To enable proxied authentication you need to specify both the `auth-proxy` and `auth-proxy-sign-in-url` configuration values (the sign-in URL is the  absolute URL to the page that users should be redirected to for sign-in). For example:
+To enable proxied authentication you need to specify both the `auth-proxy` and `auth-proxy-sign-in-url` settings (the sign-in URL is the  absolute URL to the page that users should be redirected to for sign-in). For example:
 
-*/etc/rstudio/rserver/conf*
+*/etc/rstudio/rserver.conf*
 
 ```ini
 auth-proxy=1
@@ -19,7 +19,7 @@ Note that changes to the configuration will not take effect until the server is 
 
 ### Implementing the Proxy
 
-When proxying pre-authenticated traffic to RStudio Server you need to include a special HTTP header (`X-RStudio-Username`) with each request indicating which user the traffic is associated with. For example:
+When proxying pre-authenticated traffic to RStudio Server you need to include a special HTTP header (`X-RStudio-Username`) with each request indicating which user the request is associated with. For example:
 
 ```ini
 X-RStudio-Username: jsmith

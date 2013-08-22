@@ -7,15 +7,17 @@ RStudio Server enables you to provide a browser based interface (the RStudio IDE
 - Allowing multiple users to share access to the more powerful compute resources (memory, processors, etc.) available on a well equipped server; and
 - Centralized installation and configuration of R, R packages, TeX, and other supporting libraries.
 
-This manual describes RStudio Server Professional Edition, which contains many features that make it easy to secure and manage servers as well as make optimal use of server resources, including:
+This manual describes *RStudio Server Professional Edition*, which adds many enhancements to the open-source version of RStudio Server, including:
 
-- SSL encryption
-- Authenticate using system accounts, ActiveDirectory, LDAP, or Google Accounts
-- Full support for PAM (including PAM sessions)
-- Ability to restrict access to the server by IP
-- Establish per-user CPU priorities and resource limits 
-- Suspend, terminate, or assume control of user sessions 
-- Monitoring of system-wide and per-user performance and resource metrics
+- An administrative dashboard that provides insight into active sessions, server health, and monitoring of system-wide and per-user performance and resource metrics;
+- Authentication using system accounts, ActiveDirectory, LDAP, or Google Accounts;
+- Full support for PAM (including PAM sessions for dynamically provisioning user resources);
+- Ability to establish per-user or per-group CPU priorities and memory limits;
+- HTTP enhancements including support for SSL and keep-alive for improved performance;
+- Ability to restrict access to the server by IP;
+- Customizable server health checks; and
+- Suspend, terminate, or assume control of user sessions; Impersonate users for assistance and troubleshooting.
+
 
 
 

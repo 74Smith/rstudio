@@ -1,11 +1,11 @@
 
 ## Core Administrative Tasks
 
-RStudio Server management tasks are performed using the rstudio-server utility (installed under `/usr/sbin` in binary distributions). This utility enables the stopping, starting, and restarting of the server, enumeration and suspension of user sessions, taking the server offline, as well as the ability to hot upgrade a running version of the server.
+RStudio Server management tasks are performed using the `rstudio-server` utility (installed under `/usr/sbin`). This utility enables the stopping, starting, and restarting of the server, enumeration and suspension of user sessions, taking the server offline, as well as the ability to hot upgrade a running version of the server.
 
 ### Configuration Files
 
-RStudio Server uses several configuration files all located within the `/etc/rstudio` directory. These include:
+RStudio Server uses several configuration files all located within the `/etc/rstudio` directory (note that all configuration files are optional). Configuration files include:
 
 ---------------------- | --------------------
 `rserver.conf`         | Core server settings 
@@ -22,7 +22,7 @@ $ sudo rstudio-server restart
 
 ### Stopping and Starting
 
-If you installed RStudio using a package manager binary (e.g. a Debian package or RPM) then RStudio is automatically registered as a daemon which starts along with the rest of the system. On Ubuntu this registration is performed using an Upstart script at `/etc/init/rstudio-server.conf`. On other systems an init.d script is installed at `/etc/init.d/rstudio-server.`
+During installation RStudio Server is automatically registered as a daemon which starts along with the rest of the system. On Debian, Ubuntu, and RedHat/CentOS 6 this registration is performed using an Upstart script at `/etc/init/rstudio-server.conf`. On other systems including RedHat/CentOS 5 an init.d script is installed at `/etc/init.d/rstudio-server.`
 
 To manually stop, start, and restart the server you use the following commands:
 
@@ -34,7 +34,7 @@ $ sudo rstudio-server restart
 
 ###  Managing Active Sessions
 
-There are a number of administrative commands which allow you to see what sessions are active and request suspension of running sessions (note that session data is not lost during a suspend).
+There are a number of administrative commands which allow you to see what sessions are active and request suspension of running sessions.
 
 To list all currently active sessions:
 
@@ -79,7 +79,7 @@ $ sudo rstudio-server online
 
 ### Upgrading to a New Version
 
-If you perform an upgrade of RStudio Server using a package manager binary (e.g. a Debian package or RPM) and a version of RStudio Server is currently running, then the upgrade process will also ensure that active sessions are immediately migrated to the new version. This includes the following behavior:
+If you perform an upgrade of RStudio Server and an existing version of the server is currently running, then the upgrade process will also ensure that active sessions are immediately migrated to the new version. This includes the following behavior:
 
 - Running R sessions are suspended so that future interactions with the server automatically launch the updated R session binary
 - Currently connected browser clients are notified that a new version is available and automatically refresh themselves.

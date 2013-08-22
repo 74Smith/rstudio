@@ -22,6 +22,8 @@ Changes to the configuration will not take effect until the server is restarted.
 
 Once a user is authenticated via Google Accounts it's necessary to map their Google Accounts identity to a local system account. The default and most straightforward way to do this is to create a local account with a username identical to their Google email address.
 
+If you choose to create local accounts that match Google email addresses be sure to use only lowercase characters in the account name, since Google email addresses are transformed to lower-case prior to matching them to local account names.
+
 One problem with creating local accounts that match Google email addresses is that they often contain characters that are invalid by default within Linux usernames (e.g. @ or .). On Debian/Ubuntu systems it's possible to force the system to create a user with these characters. Here's an example of creating a user with a username that contains typically invalid characters:
 
 ```bash
@@ -30,13 +32,11 @@ $ sudo adduser --force-badname <username>
 
 Note that the `--force-badname` option is only available on Debian/Ubuntu systems and is not available on RedHat/CentOS systems.
 
-If the users you are creating will only be logging in via RStudio, you may also want to disable their ability to login as a normal interactive user and to specify that they have no password. For example:
+If the users you are creating will only be accessing the server via RStudio, you may also want to disable their ability to login as a normal interactive user and to specify that they have no password. For example:
 
 ```bash
 $ sudo adduser --force-badname --disabled-login --disabled-password <username>
 ```
-
-One additional important note is that Google email addresses are transformed to lower-case prior to matching them to local account names.
 
 #### Using an Account Mappings File
 
@@ -66,7 +66,7 @@ Note that this change will not take effect until the server is restarted.
 
 ### Requiring Sign In
 
-By default if users are already signed in to their Google Account they don't need to type their password again in order to authenticate with RStudio Server. If you'd like to force users to always provide a password when login in you can use the `auth-google-accounts-force-login` option. For example:
+By default if users are already signed in to their Google Account they don't need to type their password again in order to authenticate with RStudio Server. If you'd like to force users to always provide a password when logging in you can use the `auth-google-accounts-force-login` option. For example:
 
 */etc/rstudio/rserver.conf*
 

@@ -1,8 +1,8 @@
 ## Package Installation
 
-You can customize the location of user packages installed from CRAN as well the default CRAN repository. You can also configure the user-interface of the RStudio IDE to discourage end-user package installation in the case where packages are deployed centrally to a site library.
+You can customize the location of user packages installed from CRAN as well as the default CRAN repository. You can also configure the user-interface of the RStudio IDE to discourage end-user package installation in the case where packages are deployed centrally to a site library.
 
-Note that the setting and a few others discussed in the this section are specified in the `/etc/rstudio/rsession.conf` file (rather than the `rserver.conf` file previously referenced).
+*Important note:* The settings discusseded in this section are specified in the `/etc/rstudio/rsession.conf` file (rather than the `rserver.conf` file previously referenced).
  
 ### User Library 
 
@@ -16,7 +16,7 @@ It's also possible to configure an alternative default for user package installa
 r-libs-user=~/R/library
 ```
 
-One benefit of establishing an alternative default user library path is that by doing this you can remove the R version component of the path (which the default path contains). This makes it possible to upgrade the major version of R on the server and have user's packages continue to work.
+One benefit of establishing an alternative default user library path is that by doing this you can remove the R version component of the package library path (which the default path contains). This makes it possible to upgrade the major version of R on the server and have user's packages continue to work.
 
 ### Discouraging User Installations
 
@@ -32,7 +32,7 @@ Note that this setting merely discourages package installation by removing user-
 
 ### CRAN Repositories
 
-RStudio Server uses the RStudio CRAN mirror (http://cran.rstudio.com) by default. This mirror is globally distributed using Amazon S3 storage so should provide good performance for all locales. You may however wish to override the default CRAN mirror. This can be done with the `r-cran-repos` settings. For example:
+RStudio Server uses the RStudio CRAN mirror ([http://cran.rstudio.com](http://cran.rstudio.com)) by default. This mirror is globally distributed using Amazon S3 storage so should provide good performance for all locales. You may however wish to override the default CRAN mirror. This can be done with the `r-cran-repos` settings. For example:
 
 */etc/rstudio/rsession.conf*
 

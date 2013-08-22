@@ -1,8 +1,6 @@
 ## Using Graphite
 
-If you are managing several servers it might be convenient to send server monitoring data to a centralized database and graphing facility as opposed to local RRD files. You can do this by configuring the server to send monitoring data to Graphite. This can be done in addition to or entirely in place of RRD.
-
-You can find more information on Graphite here: [http://graphite.wikidot.com/](http://graphite.wikidot.com/).
+If you are managing several servers it might be convenient to send server monitoring data to a centralized database and graphing facility as opposed to local RRD files. You can do this by configuring the server to send monitoring data to Graphite ([http://graphite.wikidot.com/](http://graphite.wikidot.com/)). This can be done in addition to or entirely in place of RRD.
 
 There are three settings that control interaction with Graphite:
 

@@ -12,7 +12,7 @@ To configure the amount of idle time to wait before suspending sessions you can 
 session-timeout-minutes=30
 ```
 
-Important note: this setting and a few others discussed in the this section are specified in the `/etc/rstudio/rsession.conf` file (rather than the `rserver.conf` file previously referenced).
+*Important note*: this setting and a few others discussed in this section are specified in the `/etc/rstudio/rsession.conf` file (rather than the `rserver.conf` file previously referenced).
 
 There are some conditions where an R session will not be suspended, these include:
 
@@ -42,7 +42,7 @@ $ sudo rstudio-server force-suspend-all
 
 By default the `Rprofile.site` and `.Rprofile` files are not re-run when a session is resumed (it's presumed that all of their side-effects are accounted for by simply restoring loaded packages, options, environment variables, etc.). 
 
-In some configurations it might be desirable to force the re-execution of profile files. There is an end user option that controls this on the *General* options pane which default to false. However, server administrators may wish to ensure that this option defaults to true. To do this you use the `session-rprofile-on-resume-default` option. For example:
+In some configurations it might be desirable to force the re-execution of profile files. There is an end user option that controls this on the *General* options pane which defaults to false. However, server administrators may wish to ensure that this option defaults to true. To do this you use the `session-rprofile-on-resume-default` option. For example:
 
 */etc/rstudio/rsession.conf*
 
@@ -50,4 +50,4 @@ In some configurations it might be desirable to force the re-execution of profil
 session-rprofile-on-resume-default=1
 ```
 
-Note that this setting is specified in the `rsession.conf` config file and take effect the next time a user launches an R session (rather than requiring a full restart of the server).
+Note that this setting is specified in the `rsession.conf` config file and takes effect the next time a user launches an R session (rather than requiring a full restart of the server).

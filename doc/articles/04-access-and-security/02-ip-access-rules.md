@@ -13,7 +13,7 @@ allow   10.1.1.0/16
 deny    all
 ```
 
-In this example access is granted to networks 10.1.1.0/16 and 192.168.1.0/24 with the exception of address 192.168.1.1, which is denied access together with all other addresses as defined by the deny all rule that is matched last. 
+In this example access is granted to networks 10.1.1.0/16 and 192.168.1.0/24 with the exception of address 192.168.1.1, which is denied access together with all other addresses as defined by the `deny all` rule that is matched last. 
 
 Note that changes to the configuration will not take effect until the server is restarted. 
 

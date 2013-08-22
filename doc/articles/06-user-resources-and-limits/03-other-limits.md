@@ -1,8 +1,6 @@
 ## Other Limits
 
-RStudio Server has a number of other limits not tied to the use of `ulimit` or `cgroups`. These limits are described in this section.
-
-Note that the setting and a few others discussed in the this section are specified in the `/etc/rstudio/rsession.conf` file (rather than the `rserver.conf` file previously referenced).
+RStudio Server has a number of other limits that can be configured. This ection describes these limits. Note that these settings are specified in the `/etc/rstudio/rsession.conf` file (rather than the `rserver.conf` file previously referenced).
 
 ### File Upload Size
 
@@ -35,7 +33,7 @@ setTimeLimit(cpu = Inf)
 
 ### XFS Disk Quotas
 
-If your system uses the XFS file system ([http://en.wikipedia.org/wiki/XFS](http://en.wikipedia.org/wiki/XFS)) then RStudio Server can be configured to notify users when they've come close to or exceed their disk quota. You can enable this using the `limit-xfs-disk-quota` setting. For example:
+If your system uses the XFS file system ([http://en.wikipedia.org/wiki/XFS](http://en.wikipedia.org/wiki/XFS)) then RStudio Server can be configured to notify users when they come close to or exceed their disk quota. You can enable this using the `limit-xfs-disk-quota` setting. For example:
 
 */etc/rstudio/rsession.conf*
 

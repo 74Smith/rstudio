@@ -1,14 +1,14 @@
 ## PAM Authentication
 
-RStudio Server Professional Edition authenticates users via the Linux standard PAM (Pluggable authentication module) API. PAM is typically configured by default to authenticate against the system user database (`/etc/passwd`) however it can also be configured to authenticate against a wide variety of other systems including ActiveDirectory and LDAP.
+*RStudio Server Professional Edition* authenticates users via the Linux standard PAM (Pluggable Authentication Module) API. PAM is typically configured by default to authenticate against the system user database (`/etc/passwd`) however it can also be configured to authenticate against a wide variety of other systems including ActiveDirectory and LDAP.
 
-The section describes the PAM configuration used for authentication by default after installation. Note that PAM can be used for both authentication as well as to tailor the environment for user sessions (PAM sessions). This section describes only authentication, see the *User Environments and Resource Limits* chapter for details on how RStudio Server can be configured to use PAM sessions.
+The section describes the PAM configuration used for authentication by default after installation. Note that PAM can be used for both authentication as well as to tailor the environment for user sessions (PAM sessions). This section describes only authentication, see the [User Resources and Limits] section for details on how RStudio Server can be configured to use PAM sessions.
 
 ### PAM Basics
 
 PAM profiles are are located in the `/etc/pam.d` directory. Each application can have their own profile, and there is also a default profile used for applications without one (the default profile is handled differently depending on which version of Linux you are running).
 
-To learn more about PAM and the many options and modules available for it see the following links:
+To learn more about PAM and the many options and modules available for it see the following:
 
 - [http://en.wikipedia.org/wiki/Pluggable_authentication_module](http://en.wikipedia.org/wiki/Pluggable_authentication_module)
 - [http://www.centos.org/docs/5/html/Deployment_Guide-en-US/ch-pam.html](http://www.centos.org/docs/5/html/Deployment_Guide-en-US/ch-pam.html)
@@ -31,7 +31,7 @@ On Debian and Ubuntu systems RStudio Server does not provide an RStudio specific
   @include common-session
 ```
 
-If the `/etc/pam.d/other` profile configuration reflect the authentication system and policies that you'd like RStudio Server to use then no further configuration is required. If you want to create a custom PAM profile for RStudio you would create a file named `/etc/pam.d/rstudio` and specify whatever settings are appropriate. 
+If the `/etc/pam.d/other` profile reflects the authentication system and policies that you'd like RStudio Server to use then no further configuration is required. If you want to create a custom PAM profile for RStudio you would create a file named `/etc/pam.d/rstudio` and specify whatever settings are appropriate. 
 
 **RedHat/CentOS**
 
@@ -53,7 +53,7 @@ $ sudo cp /etc/pam.d/login /etc/pam.d/rstudio
 
 ### Restricting Access by Group
 
-You can specify that only users of a certain group are allowed to access RStudio Server. To do this you use the `auth-required-user-group` option. For example:
+You can specify that only users of a certain group are allowed to access RStudio Server. To do this you use the `auth-required-user-group` setting. For example:
 
 */etc/rstudio/rserver.conf*
 

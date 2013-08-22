@@ -61,7 +61,7 @@ export OMP_NUM_THREADS=4
 /usr/lib/rstudio-server/bin/rsession "$@"
 ```
 
-Note that on Debian/Ubuntu systems the RStudio AppArmor profile restricts the execution of binaries by the RStudio Server process to a set of pre-set patterns. If you want your custom RStudio session launch script to be callable it needs to meet two criteria:
+Note that on Debian/Ubuntu systems the RStudio AppArmor profile restricts the execution of binaries by the RStudio Server process to executables with paths conforming to selected patterns. If you want your custom RStudio session launch script to be callable it needs to meet two criteria:
 
 1) It should be located in the `/usr/lib/rstudio-server/bin` directory
 2) It should start with `rsession` (e.g. `resssion-custom`, `rsession-launch`, etc.)
