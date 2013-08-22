@@ -12,7 +12,7 @@ This manual describes RStudio Server Professional Edition, which contains many f
 - SSL encryption
 - Authenticate using system accounts, ActiveDirectory, LDAP, or Google Accounts
 - Full support for PAM (including PAM sessions)
-- Abilty to restrict access to the server by IP
+- Ability to restrict access to the server by IP
 - Establish per-user CPU priorities and resource limits 
 - Suspend, terminate, or assume control of user sessions 
 - Monitoring of system-wide and per-user performance and resource metrics

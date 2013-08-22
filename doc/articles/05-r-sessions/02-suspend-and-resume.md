@@ -40,7 +40,7 @@ $ sudo rstudio-server force-suspend-all
 
 ### Resume and .Rprofile
 
-By default the `Rprofile.site` and `.Rprofile` files are not re-run when a session is resumed (it's presumed that all of their side-effects are accounted for by simply retoring loaded packages, options, environment variables, etc.). 
+By default the `Rprofile.site` and `.Rprofile` files are not re-run when a session is resumed (it's presumed that all of their side-effects are accounted for by simply restoring loaded packages, options, environment variables, etc.). 
 
 In some configurations it might be desirable to force the re-execution of profile files. There is an end user option that controls this on the *General* options pane which default to false. However, server administrators may wish to ensure that this option defaults to true. To do this you use the `session-rprofile-on-resume-default` option. For example:
 

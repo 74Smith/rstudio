@@ -6,7 +6,7 @@ Note that the setting and a few others discussed in the this section are specifi
 
 ### File Upload Size
 
-You can limit the maximum size of a file upload by using the `limit-file-upload-size-mb` setting. For example, the following limits file uploads to 100mb:
+You can limit the maximum size of a file upload by using the `limit-file-upload-size-mb` setting. For example, the following limits file uploads to 100MB:
 
 */etc/rstudio/rsession.conf*
 
@@ -26,7 +26,7 @@ If you want to prevent runaway computations that consume 100% of the CPU you can
 limit-cpu-time-minutes=30
 ```
 
-This specifies that no top level computation entered at the R console should run for more than 30 minutes. This constraint is implemented by calling the R `setTimeLimit` function immediately prior to handing off console coommands to R. As a result it is possible for a particular script to override this behavior if it knows that it may exeed the threshold. This would be done as follows:
+This specifies that no top level computation entered at the R console should run for more than 30 minutes. This constraint is implemented by calling the R `setTimeLimit` function immediately prior to handing off console commands to R. As a result it is possible for a particular script to override this behavior if it knows that it may exceed the threshold. This would be done as follows:
 
 ```r
 setTimeLimit(cpu = Inf)
@@ -43,7 +43,7 @@ If your system uses the XFS file system ([http://en.wikipedia.org/wiki/XFS](http
 limit-xfs-disk-quota=1
 ```
 
-The user's XFS disk quota will be checked when the RStudio IDE loads and a dismissable warning message will be displayed if they are near to or over their quota.
+The user's XFS disk quota will be checked when the RStudio IDE loads and a warning message will be displayed if they are near to or over their quota.
 
 
 

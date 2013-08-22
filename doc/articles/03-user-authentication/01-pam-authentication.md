@@ -35,7 +35,7 @@ If the `/etc/pam.d/other` profile configuration reflect the authentication syste
 
 **RedHat/CentOS**
 
-On RedHat and CentOS systems applications without their own PAM profiles are denied access by default. Therefore to ensure that RStudio is running and available after installation a default PAM profile is installed at `/etc/pam.d/rstudio`. This profile is configured to require a user-id greator than 500 and to authenticate users against local system accounts:
+On RedHat and CentOS systems applications without their own PAM profiles are denied access by default. Therefore to ensure that RStudio is running and available after installation a default PAM profile is installed at `/etc/pam.d/rstudio`. This profile is configured to require a user-id greater than 500 and to authenticate users against local system accounts:
 
 */etc/pam.d/rstudio*
 

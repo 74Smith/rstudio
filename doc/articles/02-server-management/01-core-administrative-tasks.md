@@ -22,7 +22,7 @@ $ sudo rstudio-server restart
 
 ### Stopping and Starting
 
-If you installed RStudio using a package manager binary (e.g. a Debian package or RPM) then RStudio is automatically registred as a deamon which starts along with the rest of the system. On Ubuntu this registration is performed using an Upstart script at `/etc/init/rstudio-server.conf`. On other systems an init.d script is installed at `/etc/init.d/rstudio-server.`
+If you installed RStudio using a package manager binary (e.g. a Debian package or RPM) then RStudio is automatically registered as a daemon which starts along with the rest of the system. On Ubuntu this registration is performed using an Upstart script at `/etc/init/rstudio-server.conf`. On other systems an init.d script is installed at `/etc/init.d/rstudio-server.`
 
 To manually stop, start, and restart the server you use the following commands:
 
@@ -61,7 +61,7 @@ $ sudo rstudio-server force-suspend-session <pid>
 $ sudo rstudio-server force-suspend-all
 ```
 
-The `force-suspend-all` command should be issued immediately prior to any reboot so as to preserve the data and state of active R sessions accross the restart.
+The `force-suspend-all` command should be issued immediately prior to any reboot so as to preserve the data and state of active R sessions across the restart.
 
 ### Taking the Server Offline
 

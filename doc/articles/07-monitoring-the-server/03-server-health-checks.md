@@ -38,7 +38,7 @@ swap-percent: #swap-percent#
 load-average: #load-average#
 ```
 
-You can customize this template to return an alternate format (e.g. XML or JSON ) that is parseable by an external monitoring system. To do this you simply create a template and copy it to **`/etc/rstudio/health-check`** For example:
+You can customize this template to return an alternate format (e.g. XML or JSON ) that is parse-able by an external monitoring system. To do this you simply create a template and copy it to **`/etc/rstudio/health-check`** For example:
 
 */etc/rstudio/health-check*
 

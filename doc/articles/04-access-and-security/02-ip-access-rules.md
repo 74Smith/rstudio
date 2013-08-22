@@ -2,7 +2,7 @@
 
 RStudio Server can be configured to deny access to specific IP addresses or ranges of addresses.  Access rules are defined in the configuration file `/etc/rstudio/ip-rules` 
 
-Access rules are established using the `deny` and `allow` directives and are processed in order, with the first matching rule govering whether a given address is allowed or denied. Here is an example:
+Access rules are established using the `deny` and `allow` directives and are processed in order, with the first matching rule governing whether a given address is allowed or denied. Here is an example:
 
 */etc/rstudio/ip-rules/*
 

@@ -26,7 +26,7 @@ The resulting file should then be specified in the `ssl-certificate` option.
 When RStudio Server is configured to use SSL the default behavior with respect to ports is:
 
 1) SSL is bound to port 443 (enabling access using the standard https protocol within the browser)
-2) The server also listens on port 80 and redirects all requests to https on port 443 (allowing users to specify the domain without the https protocol and be automatically redirectd to the secure port)
+2) The server also listens on port 80 and redirects all requests to https on port 443 (allowing users to specify the domain without the https protocol and be automatically redirected to the secure port)
 
 However, if SSL is bound to another port (using the `www-port` option) then the automatic redirect behavior is not enabled. It's also possible to disable automatic SSL redirects using the `ssl-redirect-http` option as follows:
 

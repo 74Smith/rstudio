@@ -31,13 +31,13 @@ Note that changes to the configuration will not take effect until the server is 
 
 ### Administrator Superusers
 
-You can further designate a certain user or group of users as administrative "superusers". Superusers have the following additional privilliges:
+You can further designate a certain user or group of users as administrative "superusers". Superusers have the following additional privileges:
 
 1) Suspend or terminate active sessions
 2) Assume control of active sessions (e.g. for troubleshooting)
 3) Login to RStudio as any other server user
 
-Administrative superusers do not have root privillege on the system, but rather have a narrow set of delegated privilleges that are useful in managing and supporting the server. You can define the user(s) with this privillege by adding the `admin-superuser-group` option. For example:
+Administrative superusers do not have root privilege on the system, but rather have a narrow set of delegated privileges that are useful in managing and supporting the server. You can define the user(s) with this privilege by adding the `admin-superuser-group` option. For example:
 
 */etc/rstudio/rserver.conf*
 

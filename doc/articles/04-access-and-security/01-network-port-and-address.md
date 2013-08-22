@@ -8,7 +8,7 @@ After initial installation RStudio accepts connections on port 8787. If you wish
 www-port=80
 ```
 
-By default RStudio binds to address 0.0.0.0 (accepting connections from any remote IP). You can modify this behavior using the www-address option. For example:
+By default RStudio binds to address 0.0.0.0 (accepting connections from any remote IP). You can modify this behavior using the `www-address` option. For example:
 
 */etc/rstudio/rserver.conf*
 

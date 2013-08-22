@@ -20,7 +20,7 @@ session    required   pam_limits.so conf=/etc/rstudio/rsession-limits.conf
 
 ### Configuring Limits
 
-Once you've configuired RStudio Server to enforce user limits via the `pam_limits.so` you need to update the limits configuration file to reflect the limits you want enforced. 
+Once you've configured RStudio Server to enforce user limits via the `pam_limits.so` you need to update the limits configuration file to reflect the limits you want enforced. 
 
 Limits configuration files are very flexible and can specify limits for all users, users of a particular group, or individual users. Several of the more useful limits for R sessions include:
                  

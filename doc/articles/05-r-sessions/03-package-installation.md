@@ -6,7 +6,7 @@ Note that the setting and a few others discussed in the this section are specifi
  
 ### User Library 
 
-By default R packages are installed into a user-specific libray based on the contents of the `R_LIBS_USER` environment variable (more details on this mechanism are here: [http://stat.ethz.ch/R-manual/R-devel/library/base/html/libPaths.html](http://stat.ethz.ch/R-manual/R-devel/library/base/html/libPaths.html)).
+By default R packages are installed into a user-specific library based on the contents of the `R_LIBS_USER` environment variable (more details on this mechanism are here: [http://stat.ethz.ch/R-manual/R-devel/library/base/html/libPaths.html](http://stat.ethz.ch/R-manual/R-devel/library/base/html/libPaths.html)).
 
 It's also possible to configure an alternative default for user package installation using the `r-libs-user` setting. For example:
 

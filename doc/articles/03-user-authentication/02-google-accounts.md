@@ -66,7 +66,7 @@ Note that this change will not take effect until the server is restarted.
 
 ### Requiring Sign In
 
-By default if users are already signed in to their Google Account they don't need to type their password again in order to authenticate with RStudio Server. If you'd like to force users to always provide a password when loggin in you can use the `auth-google-accounts-force-login` option. For example:
+By default if users are already signed in to their Google Account they don't need to type their password again in order to authenticate with RStudio Server. If you'd like to force users to always provide a password when login in you can use the `auth-google-accounts-force-login` option. For example:
 
 */etc/rstudio/rserver.conf*
 
@@ -75,7 +75,7 @@ auth-google-accounts=1
 auth-google-accounts-force-login=1
 ```
 
-Note that users will be forced to enter their full login credentials including password the first time they authenticate using a given browser however may be authenticated automatically for subequent visits from the same browser.
+Note that users will be forced to enter their full login credentials including password the first time they authenticate using a given browser however may be authenticated automatically for subsequent visits from the same browser.
 
 
 

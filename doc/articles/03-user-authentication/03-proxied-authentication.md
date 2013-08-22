@@ -1,12 +1,12 @@
 ## Proxied Authentication
 
-You can configure RStudio Server to participate in an existing web-based single-sign-on authentication scheme using proxied authentiation. In this configuration all traffic to RStudio Server is handled by a proxy server which also handles user authentication. 
+You can configure RStudio Server to participate in an existing web-based single-sign-on authentication scheme using proxied authentication. In this configuration all traffic to RStudio Server is handled by a proxy server which also handles user authentication. 
 
 In this configuration the proxy server adds a special HTTP header to requests to RStudio Server letting it know which authenticated user is making the request. RStudio Server trusts this header, launching and directing traffic to an R session owned by the specified user.
 
 ### Enabling Proxied Authentication
 
-To enable proxied authentication you need to specify both the `auth-proxy` and `auth-proxy-sign-in-url` configuration values (the sign-in url is the  absolute url to the page that users should be redirected to for sign-in). For example:
+To enable proxied authentication you need to specify both the `auth-proxy` and `auth-proxy-sign-in-url` configuration values (the sign-in URL is the  absolute URL to the page that users should be redirected to for sign-in). For example:
 
 */etc/rstudio/rserver/conf*
 
@@ -19,7 +19,7 @@ Note that changes to the configuration will not take effect until the server is 
 
 ### Implementing the Proxy
 
-When proxing pre-authenticated traffic to RStudio Server you need to include a special HTTP header (`X-RStudio-Username`) with each request indicating which user the traffic is associated with. For example:
+When proxying pre-authenticated traffic to RStudio Server you need to include a special HTTP header (`X-RStudio-Username`) with each request indicating which user the traffic is associated with. For example:
 
 ```ini
 X-RStudio-Username: jsmith
@@ -31,7 +31,7 @@ It's also possible to specify both a system username and a display username (in 
 X-RStudio-Username: rsuser24/jsmith
 ```
 
-When implementing the proxy it's important to remember that RStudio Server will always trust the `X-RStudio-Username` header to authenticate users. It's therefore critical from the standpoint of security that all requests originating from the proxy have this  headerset explicitly by the proxy (as opposed to the header being set by a remote client).
+When implementing the proxy it's important to remember that RStudio Server will always trust the `X-RStudio-Username` header to authenticate users. It's therefore critical from the standpoint of security that all requests originating from the proxy have this header set explicitly by the proxy (as opposed to the header being set by a remote client).
 
 
 
