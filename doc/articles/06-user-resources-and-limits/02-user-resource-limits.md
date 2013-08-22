@@ -1,4 +1,4 @@
-## User Limits with ulimit
+## User Resource Limits
 
 ### Enabling Limits
 
