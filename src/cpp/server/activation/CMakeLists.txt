@@ -38,6 +38,7 @@ file(GLOB_RECURSE RSERVER_ACTIVATION_HEADER_FILES "*.h*")
 # source files
 set(RSERVER_ACTIVATION_SOURCE_FILES
    ActivationMain.cpp
+   ActivationCommands.cpp
    ActivationOptions.cpp
 )
 

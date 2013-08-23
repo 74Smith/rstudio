@@ -14,14 +14,27 @@
 #include <core/system/System.hpp>
 #include <core/ProgramStatus.hpp>
 
-#include <limelm/TurboActivate.h>
-
 #include "ActivationOptions.hpp"
+#include "ActivationCommands.hpp"
 
 using namespace core;
 
 namespace {
 
+bool verifyArgumentProvided(const std::string& name)
+{
+   if (activation::options().argument().empty())
+   {
+      std::cerr << "'" << name << "' argument required for "
+                << activation::options().command() << " command"
+                << std::endl;
+      return false;
+   }
+   else
+   {
+      return true;
+   }
+}
 
 } // anonymous namespace
 
@@ -52,64 +65,61 @@ int main(int argc, char * const argv[])
 
       // set proxy if requested
       if (!options.proxy().empty())
-      {
-         HRESULT hr = ::SetCustomProxy(options.proxy().c_str());
-         if (hr != TA_OK)
-         {
-            std::cerr << "Error setting proxy to " << options.proxy()
-                      << std::endl << std::endl;
-            std::cerr << "Proxy should be specified in the form: "
-                      << "http://username:password@host:port/"
-                      << std::endl << std::endl
-                      << "Example 1 (just a host): http://127.0.0.1/"
-                      << std::endl
-                      << "Example 2 (host and port): http://127.0.0.1:8080/"
-                      << std::endl
-                      << "Example 3 (all 3): http://user:pass@127.0.0.1:8080/"
-                      << std::endl << std::endl
-                      << "If the port is not specified it will default to 1080"
-                      << std::endl;
-         }
-      }
+         activation::setProxy(options.proxy());
 
       if (options.command() == "initialize")
       {
-
+         return activation::initialize();
       }
       else if (options.command() == "status")
       {
-
+         return activation::status();
       }
       else if (options.command() == "activate")
       {
-
+         if (verifyArgumentProvided("key"))
+            return activation::activate(options.argument());
+         else
+            return EXIT_FAILURE;
       }
       else if (options.command() == "activate-offline")
       {
-
+         if (verifyArgumentProvided("key"))
+            return activation::activateOffline(options.argument());
+         else
+            return EXIT_FAILURE;
       }
       else if (options.command() == "deactivate")
       {
-
+         return activation::deactivate();
       }
       else if (options.command() == "deactivate-offline")
       {
-
+         return activation::deactivateOffline();
       }
       else if (options.command() == "extend-evaluation")
       {
-
+         if (verifyArgumentProvided("key"))
+            return activation::extendEvaluation(options.argument());
+         else
+            return EXIT_FAILURE;
+      }
+      else if (options.command() == "extend-evaluation-offline")
+      {
+         if (verifyArgumentProvided("key"))
+            return activation::extendEvaluationOffline(options.argument());
+         else
+            return EXIT_FAILURE;
       }
       else
       {
          std::cerr << "Unrecognized command '" << options.command() << "' ("
                    << "valid commands are status, activate, activate-offline, "
-                   << "deactivate, deactivate-offline, and extend-evaluation)"
+                   << "deactivate, deactivate-offline, extend-evaluation, and "
+                   << "extend-evaluation-offline)"
                    << std::endl;
          return EXIT_FAILURE;
       }
-
-      return EXIT_SUCCESS;
    }
    CATCH_UNEXPECTED_EXCEPTION
    
