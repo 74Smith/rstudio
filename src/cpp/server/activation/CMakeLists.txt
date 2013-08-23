@@ -6,19 +6,21 @@
 
 project (RSERVER_ACTIVATION)
 
-# determine platform
-if(NOT APPLE)
-   set(TARGET_PLATFORM "linux")
-else()
-   set(TARGET_PLATFORM "osx")
-endif()
-
 # determine target architecture
 find_package(TargetArch REQUIRED)
 target_architecture(TARGET_ARCHITECTURE)
 
+# determine platform
+if(NOT APPLE)
+   set(TARGET_PLATFORM "linux/${TARGET_ARCHITECTURE}")
+else()
+   set(TARGET_PLATFORM "osx")
+endif()
+
+
+
 # copy library and activation dat file into binary directory
-configure_file(${CMAKE_CURRENT_SOURCE_DIR}/limelm/${TARGET_PLATFORM}/${TARGET_ARCHITECTURE}/libTurboActivate${CMAKE_SHARED_LIBRARY_SUFFIX}
+configure_file(${CMAKE_CURRENT_SOURCE_DIR}/limelm/${TARGET_PLATFORM}/libTurboActivate${CMAKE_SHARED_LIBRARY_SUFFIX}
                ${CMAKE_CURRENT_BINARY_DIR}/libTurboActivate${CMAKE_SHARED_LIBRARY_SUFFIX}
                COPYONLY)
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/limelm/TurboActivate.dat
@@ -55,14 +57,14 @@ if(NOT APPLE)
    set_target_properties(rserver-activation PROPERTIES
                          INSTALL_RPATH \$ORIGIN)
 else()
-   set_target_properties(rserver_activation PROPERTIES
-                         INSTALL_RPATH @executable_path/.)
+   set(LINK_FLAGS -Wl,-rpath,@executable_path/.)
 endif()
 
 # set link dependencies
 target_link_libraries(rserver-activation
    rstudio-core
    ${LIB_TURBO_ACTIVATE}
+   ${LINK_FLAGS}
 )
 
 # installation rules
