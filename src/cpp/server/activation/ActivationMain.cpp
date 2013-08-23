@@ -18,10 +18,7 @@
 
 #include "ActivationOptions.hpp"
 
-
-
 using namespace core;
-
 
 namespace {
 
@@ -53,9 +50,46 @@ int main(int argc, char * const argv[])
       if ( status.exit() )
          return status.exitCode() ;
 
+      // set proxy if requested
+      if (!options.proxy().empty())
+         ::SetCustomProxy(options.proxy().c_str());
 
-      ::SetCustomProxy("http://127.0.0.1/");
+      if (options.command() == "initialize")
+      {
 
+      }
+      else if (options.command() == "status")
+      {
+
+      }
+      else if (options.command() == "activate")
+      {
+
+      }
+      else if (options.command() == "activate-offline")
+      {
+
+      }
+      else if (options.command() == "deactivate")
+      {
+
+      }
+      else if (options.command() == "deactivate-offline")
+      {
+
+      }
+      else if (options.command() == "extend-evaluation")
+      {
+
+      }
+      else
+      {
+         std::cerr << "Unrecognized command '" << options.command() << "' ("
+                   << "valid commands are status, activate, activate-offline, "
+                   << "deactivate, deactivate-offline, and extend-evaluation)"
+                   << std::endl;
+         return EXIT_FAILURE;
+      }
 
       return EXIT_SUCCESS;
    }

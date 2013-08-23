@@ -32,9 +32,14 @@ private:
 public:
    core::ProgramStatus read(int argc, char * const argv[]);
 
+   std::string proxy() const { return proxy_.c_str(); }
+   std::string command() const { return command_.c_str(); }
+   std::string argument() const { return argument_.c_str(); }
 
 private:
-
+   std::string proxy_;
+   std::string command_;
+   std::string argument_;
 };
 
 } // namespace activation

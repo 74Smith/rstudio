@@ -28,6 +28,22 @@ ProgramStatus Options::read(int argc, char * const argv[])
    // define options
    program_options::OptionsDescription optionsDesc("rserver-activation");
 
+   options_description activation("activation") ;
+   activation.add_options()
+      ("proxy",
+       value<std::string>(&proxy_)->default_value(""),
+       "proxy server for internet requests")
+      ("command",
+       value<std::string>(&command_),
+       "licensing command")
+      ("argument",
+       value<std::string>(&argument_)->default_value(""),
+       "licensing command argument");
+
+   optionsDesc.commandLine.add(activation);
+   optionsDesc.positionalOptions.add("command", 1);
+   optionsDesc.positionalOptions.add("argument", 1);
+
    // read options
    ProgramStatus status = core::program_options::read(optionsDesc, argc, argv);
    if (status.exit())
