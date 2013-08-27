@@ -156,7 +156,7 @@ ProgramStatus Options::read(int argc, char * const argv[])
          value<std::string>(&rsessionWhichR_)->default_value(""),
          "path to main R program (e.g. /usr/bin/R)")
       ("rsession-path", 
-         value<std::string>(&rsessionPath_)->default_value("bin/rsession"),
+         value<std::string>(&rsessionPath_)->default_value("bin/rsession-run"),
          "path to rsession executable")
       ("rldpath-path",
          value<std::string>(&rldpathPath_)->default_value("bin/r-ldpath"),

@@ -154,6 +154,12 @@ void Options::addOverlayOptions(
                                           ->default_value("www-admin"),
        "path to www files for admin application");
 
+   pRSession->add_options()
+       (kRSessionExecCommand,
+        value<std::string>(&overlayOptions_[kRSessionExecCommand])
+                                         ->default_value(""),
+        "wrapper command used to execute rsession binary");
+
    pAuth->add_options()
        (kAuthGoogleAccounts,
         value<std::string>(&overlayOptions_[kAuthGoogleAccounts])

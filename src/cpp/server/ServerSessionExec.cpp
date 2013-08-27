@@ -1,0 +1,41 @@
+/*
+ * ServerSessionExec.cpp
+ *
+ * Copyright (C) 2009-12 by RStudio, Inc.
+ *
+ */
+
+#include "ServerSessionExec.hpp"
+
+#include <server/ServerOptionsOverlay.hpp>
+
+#include "ServerSessionManager.hpp"
+
+using namespace core;
+
+namespace server {
+namespace session_exec {
+
+namespace {
+
+void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
+{
+   std::string execCommand = getServerStringOption(kRSessionExecCommand);
+   if (!execCommand.empty())
+   {
+      pProfile->config.environment.push_back(
+         std::make_pair("RSESSION_EXEC_COMMAND", execCommand));
+   }
+}
+
+} // anonymous namespace
+
+
+Error initialize()
+{
+   sessionManager().setSessionLaunchProfileFilter(sessionProfileFilter);
+   return Success();
+}
+
+} // namespace session_exec
+} // namespace server

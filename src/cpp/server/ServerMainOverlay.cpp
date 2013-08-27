@@ -25,6 +25,7 @@
 #include "ServerMonitor.hpp"
 #include "ServerHealthCheck.hpp"
 #include "ServerProxyAuth.hpp"
+#include "ServerSessionExec.hpp"
 
 #include "google_auth/ServerGoogleAuth.hpp"
 
@@ -43,7 +44,8 @@ Error initialize()
       (server::nginx::initialize)
       (server::launcher::initialize)
       (server::proxy_auth::initialize)
-      (server::google_auth::initialize);
+      (server::google_auth::initialize)
+      (server::session_exec::initialize);
    return exec.execute();
 }
 

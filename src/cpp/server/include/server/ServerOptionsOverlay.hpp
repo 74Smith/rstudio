@@ -19,6 +19,8 @@
 #define kServerUpstreamVersionPathOption     "server-upstream-version-path"
 #define kServerHealthCheckEnabled            "server-health-check-enabled"
 
+#define kRSessionExecCommand                 "rsession-exec-command"
+
 #define kAdminEnabled                        "admin-enabled"
 #define kAdminPath                           "admin-path"
 #define kAdminGroup                          "admin-group"
