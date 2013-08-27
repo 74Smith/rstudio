@@ -24,7 +24,7 @@
 #include "limelm-config.h"
 
 // TODO: add license-manager evaluate (or activate) calls to ec2
-// TODO: headless version of status called from app
+// TODO: headless version of status called from app (option for proxy)
 // TODO: verify that everything works with only root initialize all in setup
 //       (specifically, what does status return on a system where activate
 //       with root has never been called)
