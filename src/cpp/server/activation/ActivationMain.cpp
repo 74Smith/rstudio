@@ -67,13 +67,21 @@ int main(int argc, char * const argv[])
       if (!options.proxy().empty())
          activation::setProxy(options.proxy());
 
-      if (options.command() == "initialize")
-      {
-         return activation::initialize();
-      }
-      else if (options.command() == "status")
+
+      if (options.command() == "status")
       {
          return activation::status();
+      }
+      if (options.command() == "evaluate")
+      {
+         return activation::evaluate();
+      }
+      else if (options.command() == "extend-evaluation")
+      {
+         if (verifyArgumentProvided("key"))
+            return activation::extendEvaluation(options.argument());
+         else
+            return EXIT_FAILURE;
       }
       else if (options.command() == "activate")
       {
@@ -82,9 +90,16 @@ int main(int argc, char * const argv[])
          else
             return EXIT_FAILURE;
       }
-      else if (options.command() == "activate-offline")
+      else if (options.command() == "activate-offline-request")
       {
          if (verifyArgumentProvided("key"))
+            return activation::activateOfflineRequest(options.argument());
+         else
+            return EXIT_FAILURE;
+      }
+      else if (options.command() == "activate-offline")
+      {
+         if (verifyArgumentProvided("file"))
             return activation::activateOffline(options.argument());
          else
             return EXIT_FAILURE;
@@ -97,18 +112,12 @@ int main(int argc, char * const argv[])
       {
          return activation::deactivateOffline();
       }
-      else if (options.command() == "extend-evaluation")
-      {
-         if (verifyArgumentProvided("key"))
-            return activation::extendEvaluation(options.argument());
-         else
-            return EXIT_FAILURE;
-      }
       else
       {
          std::cerr << "Unrecognized command '" << options.command() << "' ("
-                   << "valid commands are status, activate, activate-offline, "
-                   << "deactivate, deactivate-offline, and extend-evaluation)"
+                   << "valid commands are status, evaluate, extend-evaluation, "
+                   << "activate, activate-offline-request, activate-offline, "
+                   << "deactivate, and deactivate-offline)"
                    << std::endl;
          return EXIT_FAILURE;
       }

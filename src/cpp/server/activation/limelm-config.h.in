@@ -1,0 +1,9 @@
+/*
+ * limelm-config.h.in
+ *
+ * Copyright (C) 2009-12 by RStudio, Inc.
+ *
+ */
+
+#define LIMELM_VERSION_GUID "${LIMELM_VERSION_GUID}"
+

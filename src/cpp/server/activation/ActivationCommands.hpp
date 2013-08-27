@@ -14,13 +14,14 @@ namespace activation {
 
 void setProxy(const std::string& proxy);
 
-int initialize();
 int status();
+int evaluate();
+int extendEvaluation(const std::string& key);
 int activate(const std::string& key);
-int activateOffline(const std::string& key);
+int activateOfflineRequest(const std::string& key);
+int activateOffline(const std::string& file);
 int deactivate();
 int deactivateOffline();
-int extendEvaluation(const std::string& key);
 
 } // namespace activation
 

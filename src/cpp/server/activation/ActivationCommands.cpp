@@ -7,23 +7,27 @@
 
 #include "ActivationCommands.hpp"
 
+#include <cstdio>
+
 #include <iostream>
 
 #include <boost/format.hpp>
 
 #include <core/Error.hpp>
+#include <core/FilePath.hpp>
+#include <core/FileSerializer.hpp>
 
 #include <core/system/PosixSystem.hpp>
 
 #include <limelm/TurboActivate.h>
 
-// TODO: version guid needs to be configured in
-// TODO: offline variations of commands
-// TODO: review all messages / user experience
+#include "limelm-config.h"
+
+// TODO: add license-manager evaluate (or activate) calls to ec2
 // TODO: headless version of status called from app
 // TODO: verify that everything works with only root initialize all in setup
-
-#define RSERVER_VERSION_GUID "11b943ce5216847a17f3f3.96903836"
+//       (specifically, what does status return on a system where activate
+//       with root has never been called)
 
 using namespace core ;
 
@@ -162,7 +166,7 @@ std::string getProductKey()
 // quick offline check for activation status
 bool isActivated()
 {
-   return ::IsActivated(RSERVER_VERSION_GUID) == TA_OK;
+   return ::IsActivated(LIMELM_VERSION_GUID) == TA_OK;
 }
 
 std::string getLicenseField(const std::string& name,
@@ -179,6 +183,67 @@ std::string getLicenseField(const std::string& name,
    {
       reportError("reading license field '" + name + "'", hr);
       return defaultValue;
+   }
+}
+
+int generateOfflineRequest(const std::string& type,
+                           boost::function<HRESULT(STRCTYPE)> generator)
+{
+   // create a temporary file for the deactivation request
+   FilePath tempFilePath(std::tmpnam(NULL));
+
+   // perform the request
+   HRESULT hr = generator(tempFilePath.absolutePath().c_str());
+   if (hr != TA_OK)
+   {
+      reportError("generating offline " + type + " request", hr);
+      return EXIT_FAILURE;
+   }
+
+   // read the file back in
+   std::string requestFile;
+   Error error = core::readStringFromFile(tempFilePath, &requestFile);
+   if (error)
+   {
+      std::cerr << "Error reading offline " + type + " request ("
+                << error.summary() << ")" << std::endl;
+      return EXIT_FAILURE;
+   }
+
+   // write it to stdout
+   std::cout << std::endl << requestFile << std::endl << std::endl;
+
+   return EXIT_SUCCESS;
+}
+
+bool prepareForActivation(const std::string& key)
+{
+   if (!core::system::effectiveUserIsRoot())
+   {
+      std::cerr << "root privillege is required to activate "
+                << "the product" << std::endl;
+      return false;
+   }
+
+   // check if we are already activated
+   if (isActivated())
+   {
+      std::cerr << "Error: Already activated (Product key: " << getProductKey()
+                << ")" << std::endl << "You can use the license-manager "
+                << "deactivate command to remove the activation" << std::endl;
+      return false;
+   }
+
+   // verify and store key
+   HRESULT hr = ::CheckAndSavePKey(key.c_str(), TA_SYSTEM);
+   if (hr != TA_OK)
+   {
+      reportError("validating product key", hr);
+      return false;
+   }
+   else
+   {
+      return true;
    }
 }
 
@@ -207,28 +272,11 @@ void setProxy(const std::string& proxy)
    }
 }
 
-int initialize()
-{
-   if (core::system::effectiveUserIsRoot())
-   {
-      HRESULT hr = ::UseTrial(TA_SYSTEM);
-      if (hr != TA_OK)
-         return reportError("initializing license manager", hr);
-      else
-         return EXIT_SUCCESS;
-   }
-   else
-   {
-      std::cerr << "root privillege is required to initialize "
-                << "the license manager" << std::endl;
-      return EXIT_FAILURE;
-   }
-}
 
 int status()
 {
    // call IsGenuine so that we always interact with the license server
-   HRESULT hr = ::IsGenuine(RSERVER_VERSION_GUID);
+   HRESULT hr = ::IsGenuine(LIMELM_VERSION_GUID);
    if (hr == TA_OK || hr == TA_E_FEATURES_CHANGED)
    {
       // print activation status
@@ -254,7 +302,7 @@ int status()
 
       // check for a trial
       uint32_t daysRemaining = 0;
-      hr = ::TrialDaysRemaining(RSERVER_VERSION_GUID, &daysRemaining);
+      hr = ::TrialDaysRemaining(LIMELM_VERSION_GUID, &daysRemaining);
       if (hr != TA_OK)
       {
          std::cerr << "Error checking trial days remaining ("
@@ -278,32 +326,73 @@ int status()
    return EXIT_SUCCESS;
 }
 
-int activate(const std::string& key)
-{ 
-   // check if we are already activated
-   if (isActivated())
+int evaluate()
+{
+   if (core::system::effectiveUserIsRoot())
    {
-      std::cerr << "Error: Already activated (Product key: " << getProductKey()
-                << ")" << std::endl << "You can use the license-manager "
-                << "deactivate command to remove the activation" << std::endl;
+      HRESULT hr = ::UseTrial(TA_SYSTEM);
+      if (hr != TA_OK)
+         return reportError("initializing evaluation", hr);
+      else
+         return EXIT_SUCCESS;
+   }
+   else
+   {
+      std::cerr << "root privillege is required to initalize "
+                << "the evaluation" << std::endl;
       return EXIT_FAILURE;
    }
+}
 
-   // verify and store key
-   HRESULT hr = ::CheckAndSavePKey(key.c_str(), TA_SYSTEM);
-   if (hr != TA_OK)
-      return reportError("validating product key", hr);
+int extendEvaluation(const std::string& key)
+{
+   HRESULT hr = ::ExtendTrial(key.c_str());
+   if (hr == TA_OK)
+   {
+      std::cerr << "Evaluation period sucessfully extended" << std::endl;
+      return status();
+   }
+   else
+   {
+      reportError("attempting to extend evaluation", hr);
+      return EXIT_FAILURE;
+   }
+}
+
+
+int activate(const std::string& key)
+{ 
+   if (!prepareForActivation(key))
+      return EXIT_FAILURE;
 
    // perform the activation
-   hr = ::Activate();
+   HRESULT hr = ::Activate();
    if (hr != TA_OK)
       return reportError("activating product key", hr);
 
    return EXIT_SUCCESS;
 }
 
-int activateOffline(const std::string& key)
+int activateOfflineRequest(const std::string& key)
 {
+   if (!prepareForActivation(key))
+      return EXIT_FAILURE;
+
+   return generateOfflineRequest("activation", ::ActivationRequestToFile);
+}
+
+int activateOffline(const std::string& file)
+{
+   if (!FilePath(file).exists())
+   {
+      std::cerr << "The specified offline activation file (" << file
+                << ") does not exist." << std::endl;
+      return EXIT_FAILURE;
+   }
+
+   HRESULT hr = ::ActivateFromFile(file.c_str());
+   if (hr != TA_OK)
+      return reportError("performing offline activation", hr);
 
    return EXIT_SUCCESS;
 }
@@ -325,22 +414,9 @@ int deactivate()
 
 int deactivateOffline()
 {
-   return EXIT_SUCCESS;
+   return generateOfflineRequest("deactivation",
+                                 boost::bind(DeactivationRequestToFile, _1, 1));
 }
 
-int extendEvaluation(const std::string& key)
-{
-   HRESULT hr = ::ExtendTrial(key.c_str());
-   if (hr == TA_OK)
-   {
-      std::cerr << "Evaluation period sucessfully extended" << std::endl;
-      return status();
-   }
-   else
-   {
-      reportError("attempting to extend evaluation", hr);
-      return EXIT_FAILURE;
-   }
-}
 
 } // namespace activation

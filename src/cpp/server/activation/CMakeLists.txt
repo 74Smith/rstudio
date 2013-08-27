@@ -17,6 +17,14 @@ else()
    set(TARGET_PLATFORM "osx")
 endif()
 
+# dynamically configurable version guid
+if ("$ENV{LIMELM_VERSION_GUID}" STREQUAL "")
+  set(LIMELM_VERSION_GUID "11b943ce5216847a17f3f3.96903836")
+else()
+  set(LIMELM_VERSION_GUID $ENV{LIMELM_VERSION_GUID})
+endif()
+configure_file(${CMAKE_CURRENT_SOURCE_DIR}/limelm-config.h.in
+               ${CMAKE_CURRENT_BINARY_DIR}/limelm-config.h)
 
 
 # copy library and activation dat file into binary directory
@@ -47,6 +55,7 @@ include_directories(
    ${Boost_INCLUDE_DIRS}
    ${CORE_SOURCE_DIR}/include
    ${CMAKE_CURRENT_SOURCE_DIR}/limelm/include
+   ${CMAKE_CURRENT_BINARY_DIR}
 )
 
 # define executable

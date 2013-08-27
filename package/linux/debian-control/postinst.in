@@ -45,8 +45,8 @@ then
    sudo apparmor_parser -r /etc/apparmor.d/rstudio-server 2>/dev/null
 fi
 
-# initialize license manager
-sudo ${CMAKE_INSTALL_PREFIX}/bin/rstudio-server license-manager initialize
+# initialize evaluation
+sudo ${CMAKE_INSTALL_PREFIX}/bin/rstudio-server license-manager evaluate
 
 # add upstart profile or init.d script and start the server
 if test $LSB_RELEASE = "Ubuntu" && test -d /etc/init/
