@@ -21,7 +21,6 @@ int activateOffline(const std::string& key);
 int deactivate();
 int deactivateOffline();
 int extendEvaluation(const std::string& key);
-int extendEvaluationOffline(const std::string& key);
 
 } // namespace activation
 

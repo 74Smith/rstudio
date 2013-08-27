@@ -104,19 +104,11 @@ int main(int argc, char * const argv[])
          else
             return EXIT_FAILURE;
       }
-      else if (options.command() == "extend-evaluation-offline")
-      {
-         if (verifyArgumentProvided("key"))
-            return activation::extendEvaluationOffline(options.argument());
-         else
-            return EXIT_FAILURE;
-      }
       else
       {
          std::cerr << "Unrecognized command '" << options.command() << "' ("
                    << "valid commands are status, activate, activate-offline, "
-                   << "deactivate, deactivate-offline, extend-evaluation, and "
-                   << "extend-evaluation-offline)"
+                   << "deactivate, deactivate-offline, and extend-evaluation)"
                    << std::endl;
          return EXIT_FAILURE;
       }

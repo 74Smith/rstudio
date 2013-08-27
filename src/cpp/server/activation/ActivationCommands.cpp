@@ -343,10 +343,4 @@ int extendEvaluation(const std::string& key)
    }
 }
 
-int extendEvaluationOffline(const std::string& key)
-{
-   return EXIT_SUCCESS;
-}
-
-
 } // namespace activation
