@@ -38,37 +38,47 @@ Note that this change will not take effect until the server is restarted.
 
 ### Customzing Session Launches
 
-You may want to set other environment variables and/or do other customizations of the way RStudio Server launches R sessions. Some example uses of this might be:
+#### Profile Script Execution
 
-- To set additional environment variables (e.g. `OMP_NUM_THREADS`)
-- To run R sessions via the `nice` utility to create a custom CPU priority
+RStudio Server launches R sessions under a bash login shell. This means that prior to the execution of the R session the bash shell will read and execute commands  from this file if it exists:
 
-To do this you can use the `rsession-path` option to specify a wrapper script for the launching of sessions. For example:
+```bash
+/etc/profile
+```
+
+After reading that file, it looks for the following files and reads and executes commands from the *first* one that exists and is readable (it's important to note that only one of these files will be read and executed):
+
+```bash
+~/.bash_profile
+~/.bash_login
+~/.profile
+```
+
+If you have further RStudio specific initialization logic (exporting environment variables, etc.) you can optionally create an R session specific profile script at:
+
+```bash
+/etc/rstudio/rsession-profile
+```
+
+If it exists this script will be executed prior to the bash shell that launches the R session. 
+
+#### Environment Variables
+
+R sessions inherit environment variables that are explicitly exported from the  profile scripts described above. It's also possible to append paths to the `LD_LIBRARY_PATH` environment variable using the `rsession-ld-library-path` option (see previous section for details).
+
+Another source of environment variables are PAM sessions. On Debian/Ubuntu systems, the default PAM profile run by RStudio Server includes the environment variables defined in `/etc/security/pam_env.conf` and `/etc/environment`. To learn more about setting environment variables with PAM you should consult the [PAM Sessions] section as well as the documentation on the `pam_env` module here: [http://linux.die.net/man/8/pam_env](http://linux.die.net/man/8/pam_env).
+
+#### Program Supervisors
+
+You may also wish to run R sessions under a program supervisor that modifies their environment or available resources. You can specify a supervisor (and the arguments which control it's behavior) using the `rsession-exec-command` setting. For example:
 
 */etc/rstudio/rserver.conf*
 
 ```ini
-rsession-path=/usr/lib/rstudio-server/bin/rsession-custom
+rsession-exec-command=nice -n 10
 ```
 
-In this example `rsession-custom` is a shell script that wraps the launching of the underlying `rsession` executable. It might look something like this:
-
-```bash
-#!/bin/bash
-
-export OMP_NUM_THREADS=4 
-
-/usr/lib/rstudio-server/bin/rsession "$@"
-```
-
-Note that on Debian/Ubuntu systems the RStudio AppArmor profile restricts the execution of binaries by the RStudio Server process to executables with paths conforming to selected patterns. If you want your custom RStudio session launch script to be callable it needs to meet two criteria:
-
-1) It should be located in the `/usr/lib/rstudio-server/bin` directory
-2) It should start with `rsession` (e.g. `resssion-custom`, `rsession-launch`, etc.)
-
-You should also be sure to include the `$@"` in the command that invokes `rsession` (that directive forwards all command line arguments). 
-
-
+This example uses the `nice` command to run all R sessions with a lower scheduling priority. See [http://linux.die.net/man/1/nice](http://linux.die.net/man/1/nice) for more details on `nice`. Note that for `nice` in particular it's possible to accomplish the same thing using the `pam_limits` module (and even specify a custom priority level per user or group). See the [PAM Sessions] and [User Resource Limits] sections for more details.
 
 
 
