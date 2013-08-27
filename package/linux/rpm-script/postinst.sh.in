@@ -33,6 +33,9 @@ mkdir -p /var/lib/rstudio-server/proxy
 sh -c "echo `date +%s` > /var/lib/rstudio-server/installed"
 rstudio-server force-suspend-all
 
+# initialize license manager
+${CMAKE_INSTALL_PREFIX}/bin/rstudio-server license-manager initialize
+
 # add upstart profile or init.d script and start the server
 if test -d /etc/init/
 then
