@@ -150,7 +150,7 @@ std::string getProductKey()
    if (hr == TA_OK)
    {
       std::copy(pkeyBuffer.begin(),
-                pkeyBuffer.end(),
+                pkeyBuffer.end()-1,
                 std::back_inserter(key));
    }
    else
