@@ -27,7 +27,7 @@
 #include "limelm-config.h"
 
 
-// TODO: move to single version
+
 // TODO: add license-manager evaluate (or activate) calls to ec2
 
 // TODO: headless version of status called from app (option for proxy)
@@ -100,8 +100,10 @@ std::string errorMessage(HRESULT status)
          return "Flags passed to a licensing function were invalid or missing.";
 
       case TA_E_IN_VM:
-         return "The licensing command failed because this program "
-                "if running inside a virtual machine / hypervisor.";
+         return "Licensing failed because this program "
+                "is running inside a virtual machine. "
+                "Please contact RStudio customer support to arrange for "
+                "activation on this virtual machine.";
 
       case TA_E_EDATA_LONG:
          return "The \"extra data\" was too long. You're limited to 255 "
