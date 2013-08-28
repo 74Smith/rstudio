@@ -26,8 +26,14 @@
 
 #include "limelm-config.h"
 
+
+// TOOD: rename binary
+
+// TODO: move to single version
 // TODO: add license-manager evaluate (or activate) calls to ec2
+
 // TODO: headless version of status called from app (option for proxy)
+
 
 using namespace core ;
 
@@ -263,6 +269,18 @@ bool prepareForActivation(const std::string& key,
    }
 }
 
+uint32_t trialDaysRemaining()
+{
+   uint32_t daysRemaining = 0;
+   HRESULT hr = ::TrialDaysRemaining(LIMELM_VERSION_GUID, &daysRemaining);
+   if (hr != TA_OK)
+   {
+      std::cerr << "Error checking trial days remaining ("
+                << errorMessage(hr) << ")" << std::endl;
+   }
+   return daysRemaining;
+}
+
 template <typename T>
 void printField(const std::string& name, const T& value)
 {
@@ -276,7 +294,7 @@ void maybePrintLicenseField(const std::string& name)
       printField(name, value);
 }
 
-void reportProductActivated()
+void reportActivatedStatus()
 {
    std::cerr << std::endl;
    printField("Status", "Activated");
@@ -293,8 +311,27 @@ void reportProductActivated()
 
 int offlineAlreadyActivated()
 {
-   reportProductActivated();
+   reportActivatedStatus();
    return EXIT_SUCCESS;
+}
+
+void reportEvaluationStatus()
+{
+   uint32_t daysRemaining = trialDaysRemaining();
+
+   std::cerr << std::endl;
+   if (daysRemaining > 0)
+   {
+      printField("Status", "Evaluation");
+      printField("Days-Left", daysRemaining);
+   }
+   else
+   {
+      printField("Status", "Expired");
+   }
+   std::cerr << std::endl;
+
+
 }
 
 } // anonymous namespace
@@ -352,7 +389,7 @@ int status()
    HRESULT hr = ::IsGenuine(LIMELM_VERSION_GUID);
    if (hr == TA_OK || hr == TA_E_FEATURES_CHANGED)
    {
-      reportProductActivated();
+      reportActivatedStatus();
    }
    else
    {
@@ -362,27 +399,7 @@ int status()
          std::cerr << errorMessage(hr) << std::endl;
       }
 
-      // check for a trial
-      uint32_t daysRemaining = 0;
-      hr = ::TrialDaysRemaining(LIMELM_VERSION_GUID, &daysRemaining);
-      if (hr != TA_OK)
-      {
-         std::cerr << "Error checking trial days remaining ("
-                   << errorMessage(hr) << ")" << std::endl;
-      }
-
-      // report status
-      std::cerr << std::endl;
-      if (daysRemaining > 0)
-      {
-         printField("Status", "Evaluation");
-         printField("Days-Left", daysRemaining);
-      }
-      else
-      {
-         printField("Status", "Expired");
-      }
-      std::cerr << std::endl;
+      reportEvaluationStatus();
    }
 
    return EXIT_SUCCESS;
@@ -394,13 +411,21 @@ int extendEvaluation(const std::string& key)
    HRESULT hr = ::ExtendTrial(key.c_str());
    if (hr == TA_OK)
    {
-      std::cerr << "Evaluation period sucessfully extended" << std::endl;
-
-      // show status if this was an online extension, else just return
+      // show online status (calls back to activation serveR)
       if (key.length() <= 34)
+      {
          return status();
+      }
+      // show offline status (local data access only)
       else
-         return EXIT_SUCCESS;
+      {
+         if (isActivated())
+            reportActivatedStatus();
+         else
+            reportEvaluationStatus();
+      }
+
+      return EXIT_SUCCESS;
    }
    else
    {
@@ -446,7 +471,7 @@ int activateOffline(const std::string& file)
    if (hr != TA_OK)
       return reportError("performing offline activation", hr);
 
-   reportProductActivated();
+   reportActivatedStatus();
 
    return EXIT_SUCCESS;
 }
