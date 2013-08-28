@@ -12,10 +12,14 @@
 #include <core/FilePath.hpp>
 
 #include <core/system/System.hpp>
+#include <core/system/Process.hpp>
+#include <core/system/ShellUtils.hpp>
 #include <core/ProgramStatus.hpp>
 
 #include "ActivationOptions.hpp"
 #include "ActivationCommands.hpp"
+
+#include "limelm-config.h"
 
 using namespace core;
 
@@ -35,6 +39,67 @@ bool verifyArgumentProvided(const std::string& name)
       return true;
    }
 }
+
+std::string md5Checksum(const FilePath& filePath)
+{
+   std::string md5;
+
+   core::system::ProcessOptions options;
+   core::shell_utils::ShellCommand cmd("md5sum");
+   cmd << filePath;
+
+   core::system::ProcessResult result;
+   Error error = core::system::runCommand(cmd, "", options, &result);
+   if (error)
+   {
+      LOG_ERROR(error);
+   }
+   else if (result.exitStatus != EXIT_SUCCESS)
+   {
+      LOG_ERROR_MESSAGE("Error calling md5sum: " + result.stdErr);
+   }
+   else
+   {
+      // read up until space
+      std::size_t spacePos = result.stdOut.find(' ');
+      if (spacePos == std::string::npos)
+      {
+         LOG_ERROR_MESSAGE("Unexpected md5 format: " + result.stdOut);
+      }
+      else
+      {
+         md5 = result.stdOut.substr(0, spacePos);
+      }
+   }
+
+   return md5;
+}
+
+bool verifyMD5(const FilePath& filePath, const std::string& md5)
+{
+   return md5Checksum(filePath) == md5;
+}
+
+bool verifyLimelmRuntime(const FilePath& exeDir)
+{
+   std::string errMsg = "License manager files have been tampered with. "
+                        "Exiting with error.";
+
+   if (!verifyMD5(exeDir.childPath(LIMELM_LIB), LIMELM_LIB_MD5))
+   {
+      std::cerr << errMsg << std::endl;
+      return false;
+   }
+
+   if (!verifyMD5(exeDir.childPath(LIMELM_DAT), LIMELM_DAT_MD5))
+   {
+      std::cerr << errMsg << std::endl;
+      return false;
+   }
+
+   return true;
+}
+
 
 } // anonymous namespace
 
@@ -63,14 +128,21 @@ int main(int argc, char * const argv[])
       if ( status.exit() )
          return status.exitCode() ;
 
+      // verify no tampering with the turbo activate files
+      if (!verifyLimelmRuntime(exePath.parent()))
+         return EXIT_FAILURE;
+
       // set proxy if requested
       if (!options.proxy().empty())
          activation::setProxy(options.proxy());
 
-
       if (options.command() == "initialize")
       {
          return activation::initialize();
+      }
+      else if (options.command() == "verify")
+      {
+         return activation::verify();
       }
       else if (options.command() == "status")
       {

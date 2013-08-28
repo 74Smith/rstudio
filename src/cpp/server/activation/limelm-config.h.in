@@ -7,3 +7,12 @@
 
 #define LIMELM_VERSION_GUID "${LIMELM_VERSION_GUID}"
 
+#ifdef __APPLE__
+#define LIMELM_LIB "libTurboActivate.dylib"
+#else
+#define LIMELM_LIB "libTurboActivate.so"
+#endif
+#define LIMELM_DAT "TurboActivate.dat"
+
+#define LIMELM_LIB_MD5 "${LIMELM_LIB_MD5}"
+#define LIMELM_DAT_MD5 "${LIMELM_DAT_MD5}"

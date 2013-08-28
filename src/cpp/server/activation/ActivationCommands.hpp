@@ -15,6 +15,7 @@ namespace activation {
 void setProxy(const std::string& proxy);
 
 int initialize();
+int verify();
 int status();
 int extendEvaluation(const std::string& key);
 int activate(const std::string& key);

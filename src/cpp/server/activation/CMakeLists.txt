@@ -17,7 +17,25 @@ else()
    set(TARGET_PLATFORM "osx")
 endif()
 
-# dynamically configurable version guid
+# copy library and activation dat file into binary directory
+set(TURBO_ACTIVATE_LIB "${CMAKE_CURRENT_BINARY_DIR}/libTurboActivate${CMAKE_SHARED_LIBRARY_SUFFIX}")
+configure_file(${CMAKE_CURRENT_SOURCE_DIR}/limelm/${TARGET_PLATFORM}/libTurboActivate${CMAKE_SHARED_LIBRARY_SUFFIX}
+               ${TURBO_ACTIVATE_LIB}
+               COPYONLY)
+set(TURBO_ACTIVATE_DAT "${CMAKE_CURRENT_BINARY_DIR}/TurboActivate.dat")
+configure_file(${CMAKE_CURRENT_SOURCE_DIR}/limelm/TurboActivate.dat
+               ${TURBO_ACTIVATE_DAT}
+               COPYONLY)
+
+# get md5 sums of turbo activate files
+exec_program(cmake ARGS -E md5sum ${TURBO_ACTIVATE_LIB}
+             OUTPUT_VARIABLE LIMELM_LIB_MD5)
+string(REGEX REPLACE " .*$" "" LIMELM_LIB_MD5 ${LIMELM_LIB_MD5})
+exec_program(cmake ARGS -E md5sum ${TURBO_ACTIVATE_DAT}
+             OUTPUT_VARIABLE LIMELM_DAT_MD5)
+string(REGEX REPLACE " .*$" "" LIMELM_DAT_MD5 ${LIMELM_DAT_MD5})
+
+# configuration
 if ("$ENV{LIMELM_VERSION_GUID}" STREQUAL "")
   set(LIMELM_VERSION_GUID "2c36f365521e038cd9e659.78188028")
 else()
@@ -26,14 +44,6 @@ endif()
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/limelm-config.h.in
                ${CMAKE_CURRENT_BINARY_DIR}/limelm-config.h)
 
-
-# copy library and activation dat file into binary directory
-configure_file(${CMAKE_CURRENT_SOURCE_DIR}/limelm/${TARGET_PLATFORM}/libTurboActivate${CMAKE_SHARED_LIBRARY_SUFFIX}
-               ${CMAKE_CURRENT_BINARY_DIR}/libTurboActivate${CMAKE_SHARED_LIBRARY_SUFFIX}
-               COPYONLY)
-configure_file(${CMAKE_CURRENT_SOURCE_DIR}/limelm/TurboActivate.dat
-               ${CMAKE_CURRENT_BINARY_DIR}/TurboActivate.dat
-               COPYONLY)
 
 # find turbo activate library
 find_library(LIB_TURBO_ACTIVATE REQUIRED NAMES TurboActivate

@@ -26,8 +26,6 @@
 
 #include "limelm-config.h"
 
-// TODO: headless version of status called from app (option for proxy)
-
 using namespace core ;
 
 namespace activation {
@@ -378,8 +376,16 @@ int initialize()
       return EXIT_SUCCESS;
 }
 
-int status()
+int verify()
 {
+
+
+
+   return EXIT_SUCCESS;
+}
+
+int status()
+{ 
    // call IsGenuine so that we always interact with the license server
    HRESULT hr = ::IsGenuine(LIMELM_VERSION_GUID);
    if (hr == TA_OK || hr == TA_E_FEATURES_CHANGED)
