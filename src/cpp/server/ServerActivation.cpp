@@ -10,6 +10,7 @@
 #include <core/Error.hpp>
 #include <core/Thread.hpp>
 #include <core/DateTime.hpp>
+#include <core/PeriodicCommand.hpp>
 
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
@@ -19,6 +20,7 @@
 #include <core/system/Process.hpp>
 #include <core/system/ShellUtils.hpp>
 
+#include <server/ServerScheduler.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 
 #include "activation/ActivationMessage.hpp"
@@ -179,7 +181,10 @@ Error initialize()
    updateLicenseStatus();
 
    // schedule periodic additional updates
-
+   scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(
+      new PeriodicCommand(boost::posix_time::hours(12),
+                          updateLicenseStatus,
+                          false)));
 
    // register client endpoint for checking status
 
