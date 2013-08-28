@@ -122,12 +122,6 @@ bool verifyLimelmRuntime(const FilePath& exeDir)
       return false;
    }
 
-   if (!verifyMD5(exeDir.childPath(LIMELM_DAT), LIMELM_DAT_MD5))
-   {
-      std::cerr << errMsg << std::endl;
-      return false;
-   }
-
    return true;
 }
 
