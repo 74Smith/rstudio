@@ -16,13 +16,20 @@
 #include <core/Error.hpp>
 #include <core/FilePath.hpp>
 #include <core/StringUtils.hpp>
+#include <core/DateTime.hpp>
 #include <core/FileSerializer.hpp>
 
 #include <core/system/PosixSystem.hpp>
 
+#include <core/http/Util.hpp>
+
+#include <core/json/Json.hpp>
+
 #include <limelm/TurboActivate.h>
 
 #include "ActivationOptions.hpp"
+
+#include "ActivationMessage.hpp"
 
 #include "limelm-config.h"
 
@@ -274,6 +281,31 @@ uint32_t trialDaysRemaining()
    return daysRemaining;
 }
 
+double expirationTime()
+{
+   std::string expiration = getLicenseField("expiration");
+   if (!expiration.empty())
+   {
+      using namespace boost::posix_time;
+      time_input_facet dateFacet(1);
+      dateFacet.format("%Y-%m-%d %H:%M:%S");
+      std::stringstream dateStream;
+      dateStream.str(expiration);
+      dateStream.imbue(std::locale(dateStream.getloc(), &dateFacet));
+      ptime expirationDateTime(not_a_date_time);
+      dateStream >> expirationDateTime ;
+
+      if (expirationDateTime.is_not_a_date_time())
+         return 0;
+      else
+         return date_time::millisecondsSinceEpoch(expirationDateTime);
+   }
+   else
+   {
+      return 0;
+   }
+}
+
 template <typename T>
 void printField(const std::string& name, const T& value)
 {
@@ -287,6 +319,13 @@ void maybePrintLicenseField(const std::string& name)
       printField(name, value);
 }
 
+void maybeAddLicenseField(const std::string& name, json::Object* pStatusJson)
+{
+   std::string value = getLicenseField(string_utils::toLower(name));
+   if (!value.empty())
+      (*pStatusJson)[name] = value;
+}
+
 void reportActivatedStatus()
 {
    std::cerr << std::endl;
@@ -298,7 +337,7 @@ void reportActivatedStatus()
    maybePrintLicenseField("Custom1");
    maybePrintLicenseField("Custom2");
    maybePrintLicenseField("Custom3");
-   printField("Expires", getLicenseField("expiration", "<unknown>"));
+   printField("Expires", getLicenseField("expiration"));
    std::cerr << std::endl;
 }
 
@@ -323,8 +362,39 @@ void reportEvaluationStatus()
       printField("Status", "Expired");
    }
    std::cerr << std::endl;
+}
 
+json::Object buildActivatedStatus()
+{
+   json::Object statusJson;
+   statusJson["status"] = "activated";
+   statusJson["product-key"] = getProductKey();
+   maybeAddLicenseField("edition", &statusJson);
+   maybeAddLicenseField("cores", &statusJson);
+   maybeAddLicenseField("connections", &statusJson);
+   maybeAddLicenseField("custom1", &statusJson);
+   maybeAddLicenseField("custom2", &statusJson);
+   maybeAddLicenseField("custom3", &statusJson);
+   statusJson["expiration"] = expirationTime();
+   return statusJson;
+}
 
+json::Object buildEvaluationStatus()
+{
+   json::Object statusJson;
+   uint32_t daysRemaining = trialDaysRemaining();
+
+   if (daysRemaining > 0)
+   {
+      statusJson["status"] = "evaluation";
+      statusJson["days-left"] = static_cast<int>(daysRemaining);
+   }
+   else
+   {
+      statusJson["expired"] = "expired";
+   }
+
+   return statusJson;
 }
 
 } // anonymous namespace
@@ -378,9 +448,55 @@ int initialize()
 
 int verify()
 {
+   // call IsGenuineEx so that we only periodically hit the server
+   GENUINE_OPTIONS options;
+   options.nLength = sizeof(GENUINE_OPTIONS);
+   options.flags = 0;
+   options.nDaysBetweenChecks = 30;
+   options.nGraceDaysOnInetErr = 7;
+   HRESULT hr = ::IsGenuineEx(LIMELM_VERSION_GUID, &options);
 
+   // implement local fallback
+   if (hr == TA_E_INET || hr == TA_E_INET_DELAYED || hr == TA_FAIL)
+   {
+      hr = ::IsGenuine(LIMELM_VERSION_GUID);
+   }
 
+   // build json status to return
+   json::Object statusJson;
+   if (hr == TA_OK || hr == TA_E_FEATURES_CHANGED)
+   {
+      statusJson = buildActivatedStatus();
+   }
+   else
+   {
+      // log errors that aren't lack of activation
+      if (hr != TA_E_ACTIVATE)
+         std::cerr << errorMessage(hr) << std::endl;
 
+      statusJson = buildEvaluationStatus();
+   }
+
+   // add timestamp
+   statusJson["ts"] = date_time::millisecondsSinceEpoch();
+
+   // serialize the json into a message
+   std::ostringstream ostr;
+   json::write(statusJson, ostr);
+   std::string message = ostr.str();
+
+   // get the message signature
+   std::string signature;
+   Error error = activation::sig(message, &signature);
+   if (error)
+   {
+      std::cerr << "Licensing error: " + error.summary() << std::endl;
+      return EXIT_FAILURE;
+   }
+
+   // write the message signature and message
+   std::cout << signature << std::endl;
+   std::cout << message << std::endl;
    return EXIT_SUCCESS;
 }
 
@@ -434,7 +550,6 @@ int extendEvaluation(const std::string& key)
       return EXIT_FAILURE;
    }
 }
-
 
 int activate(const std::string& key)
 { 
