@@ -26,12 +26,7 @@
 
 #include "limelm-config.h"
 
-
-
-// TODO: add license-manager evaluate (or activate) calls to ec2
-
 // TODO: headless version of status called from app (option for proxy)
-
 
 using namespace core ;
 
