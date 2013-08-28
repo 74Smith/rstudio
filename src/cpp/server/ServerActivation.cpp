@@ -128,7 +128,7 @@ bool preventProductUsage()
    }
 
    // ensure we're either activated or evaluating
-   return status != "activated" && status != "evaluating";
+   return status != "activated" && status != "evaluation";
 }
 
 
