@@ -15,6 +15,7 @@
 
 #include <core/Error.hpp>
 #include <core/FilePath.hpp>
+#include <core/StringUtils.hpp>
 #include <core/FileSerializer.hpp>
 
 #include <core/system/PosixSystem.hpp>
@@ -268,11 +269,24 @@ void printField(const std::string& name, const T& value)
    std::cerr << name << ": " << value << std::endl;
 }
 
+void maybePrintLicenseField(const std::string& name)
+{
+   std::string value = getLicenseField(string_utils::toLower(name));
+   if (!value.empty())
+      printField(name, value);
+}
+
 void reportProductActivated()
 {
    std::cerr << std::endl;
    printField("Status", "Activated");
-   printField("Product Key", getProductKey());
+   printField("Product-Key", getProductKey());
+   maybePrintLicenseField("Edition");
+   maybePrintLicenseField("Cores");
+   maybePrintLicenseField("Connections");
+   maybePrintLicenseField("Custom1");
+   maybePrintLicenseField("Custom2");
+   maybePrintLicenseField("Custom3");
    printField("Expires", getLicenseField("expiration", "<unknown>"));
    std::cerr << std::endl;
 }
@@ -362,7 +376,7 @@ int status()
       if (daysRemaining > 0)
       {
          printField("Status", "Evaluation");
-         printField("Days Left", daysRemaining);
+         printField("Days-Left", daysRemaining);
       }
       else
       {
