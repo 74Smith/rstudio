@@ -113,8 +113,7 @@ bool verifyMD5(const FilePath& filePath, const std::string& md5)
 
 bool verifyLimelmRuntime(const FilePath& exeDir)
 {
-   std::string errMsg = "License manager files have been tampered with. "
-                        "Exiting with error.";
+   std::string errMsg = "License manager files have been tampered with.";
 
    if (!verifyMD5(exeDir.childPath(LIMELM_LIB), LIMELM_LIB_MD5))
    {

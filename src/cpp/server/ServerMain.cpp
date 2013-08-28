@@ -59,6 +59,8 @@
 #include "ServerREnvironment.hpp"
 #include "ServerSessionManager.hpp"
 
+// Pro includes
+#include "ServerActivation.hpp"
 
 using namespace core ;
 using namespace server;
@@ -80,6 +82,7 @@ bool mainPageFilter(const core::http::Request& request,
                     core::http::Response* pResponse)
 {
    return server::eval::expirationFilter(request, pResponse) &&
+          server::activation::expirationFilter(request, pResponse) &&
           server::browser::supportedBrowserFilter(request, pResponse) &&
           auth::handler::mainPageFilter(request, pResponse);
 }

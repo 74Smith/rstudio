@@ -19,6 +19,7 @@
 
 #include <server/ServerProcessMonitor.hpp>
 
+#include "ServerActivation.hpp"
 #include "ServerAdmin.hpp"
 #include "ServerNginx.hpp"
 #include "ServerLauncher.hpp"
@@ -38,6 +39,7 @@ Error initialize()
 {
    ExecBlock exec;
    exec.addFunctions()
+      (server::activation::initialize)
       (server::health_check::initialize)
       (server::admin::initialize)
       (server::monitor::initialize)

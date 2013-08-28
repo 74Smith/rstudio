@@ -18,6 +18,8 @@
 #define kServerNginxLdLibraryPathOption      "server-nginx-ld-library-path"
 #define kServerUpstreamVersionPathOption     "server-upstream-version-path"
 #define kServerHealthCheckEnabled            "server-health-check-enabled"
+#define kServerLicenseManagerPath            "server-license-manager-path"
+#define kServerLicenseManagerProxy           "server-license-manager-proxy"
 
 #define kRSessionExecCommand                 "rsession-exec-command"
 

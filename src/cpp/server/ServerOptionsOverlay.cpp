@@ -132,6 +132,14 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kServerHealthCheckEnabled])
                                ->default_value("0"),
        "allow access to the server health check url")
+      (kServerLicenseManagerPath,
+       value<std::string>(&overlayOptions_[kServerLicenseManagerPath])
+                                ->default_value("bin/license-manager"),
+       "path to license manager binary")
+      (kServerLicenseManagerProxy,
+       value<std::string>(&overlayOptions_[kServerLicenseManagerProxy])
+                                ->default_value(""),
+       "proxy server for license manager network access")
       (kAdminEnabled,
        value<std::string>(&overlayOptions_[kAdminEnabled])
                                                  ->default_value("0"),
@@ -366,6 +374,7 @@ void Options::resolveOverlayOptions()
    resolvePath(&overlayOptions_[kServerNginxConfTemplatePathOption]);
    resolvePath(&overlayOptions_[kServerNginxConfPathOption]);
    resolvePath(&overlayOptions_[kServerUpstreamVersionPathOption]);
+   resolvePath(&overlayOptions_[kServerLicenseManagerPath]);
    resolvePath(&overlayOptions_[kAdminPath]);
    resolvePath(&overlayOptions_[kAdminWwwPath]);
    resolvePath(&overlayOptions_[kLauncherPath]);
