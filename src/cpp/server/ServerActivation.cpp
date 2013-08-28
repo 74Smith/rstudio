@@ -9,6 +9,7 @@
 
 #include <core/Error.hpp>
 #include <core/Thread.hpp>
+#include <core/DateTime.hpp>
 
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
@@ -62,12 +63,32 @@ void parseLicenseStatus(const std::string& output, json::Object* pStatusJson)
       return;
    }
 
-   // parse the json
+   // parse the json and verify the timestamp
    json::Value statusJson;
    if (json::parse(message, &statusJson))
    {
       if (json::isType<json::Object>(statusJson))
+      {
+         // read the timestamp
+         double ts;
+         Error error = json::readObject(statusJson.get_obj(), "ts", &ts);
+         if (error)
+         {
+            LOG_ERROR(error);
+            return;
+         }
+
+         // verify the proximity of the timestamp
+         double proximity = std::abs(date_time::millisecondsSinceEpoch() - ts);
+         if (proximity > 100)
+         {
+            LOG_ERROR_MESSAGE("Invalid timestamp for license verification");
+            return;
+         }
+
+         // provide the json to the caller
          *pStatusJson = statusJson.get_obj();
+      }
    }
 }
 
