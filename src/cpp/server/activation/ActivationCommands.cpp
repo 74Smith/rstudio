@@ -220,30 +220,67 @@ uint32_t activationContext()
    return activation::options().userOnly() ? TA_USER : TA_SYSTEM;
 }
 
-bool prepareForActivation(const std::string& key)
+bool prepareForActivation(const std::string& key,
+                          boost::function<int()> alreadyActivatedFunction,
+                          int* pExitStatus)
 {
    // check if we are already activated
    if (isActivated())
    {
-      std::cerr << "Error: Already activated (Product key: " << getProductKey()
-                << ")" << std::endl << "You can use the license-manager "
-                << "deactivate command to remove the activation" << std::endl;
-      return false;
+      std::string currentKey = getProductKey();
+      if (currentKey == key)
+      {
+         *pExitStatus = alreadyActivatedFunction();
+         return false;
+      }
+      else
+      {
+         std::cerr << "Error: Already activated with another key ("
+                << getProductKey() << ")" << std::endl
+                << "You can use the license-manager deactivate command "
+                << "to remove the existing activation" << std::endl;
+         *pExitStatus = EXIT_FAILURE;
+         return false;
+      }
    }
 
    // verify and store key
    HRESULT hr = ::CheckAndSavePKey(key.c_str(), activationContext());
    if (hr != TA_OK)
    {
-      reportError("validating product key", hr);
+      *pExitStatus = reportError("validating product key", hr);
       return false;
    }
    else
    {
+      *pExitStatus = EXIT_SUCCESS; // not used since we return true
       return true;
    }
 }
 
+void reportExpirationDate()
+{
+   // print expiration date
+   std::cerr << "License expires at " <<
+                getLicenseField("expiration", "<unknown>") << std::endl;
+}
+
+void reportProductActivated()
+{
+   // print activation status
+   std::cerr << "Product is activated (Product key: " << getProductKey()
+             << ")" << std::endl;
+
+   reportExpirationDate();
+}
+
+int offlineAlreadyActivated()
+{
+   std::cerr << "Product key " << getProductKey() << " is already activated"
+             << std::endl;
+   reportExpirationDate();
+   return EXIT_SUCCESS;
+}
 
 } // anonymous namespace
 
@@ -300,14 +337,7 @@ int status()
    HRESULT hr = ::IsGenuine(LIMELM_VERSION_GUID);
    if (hr == TA_OK || hr == TA_E_FEATURES_CHANGED)
    {
-      // print activation status
-      std::cerr << "Product is activated (Product key: " << getProductKey()
-                << ")" << std::endl;
-
-      // print expiration date
-      std::cerr << "License expires at " <<
-                   getLicenseField("expiration", "<unknown>") << std::endl;
-
+      reportProductActivated();
    }
    else
    {
@@ -354,7 +384,12 @@ int extendEvaluation(const std::string& key)
    if (hr == TA_OK)
    {
       std::cerr << "Evaluation period sucessfully extended" << std::endl;
-      return status();
+
+      // show status if this was an online extension, else just return
+      if (key.length() <= 34)
+         return status();
+      else
+         return EXIT_SUCCESS;
    }
    else
    {
@@ -366,21 +401,23 @@ int extendEvaluation(const std::string& key)
 
 int activate(const std::string& key)
 { 
-   if (!prepareForActivation(key))
-      return EXIT_FAILURE;
+   int exitStatus;
+   if (!prepareForActivation(key, status, &exitStatus))
+      return exitStatus;
 
    // perform the activation
    HRESULT hr = ::Activate();
    if (hr != TA_OK)
       return reportError("activating product key", hr);
 
-   return EXIT_SUCCESS;
+   return status();
 }
 
 int activateOfflineRequest(const std::string& key)
 {
-   if (!prepareForActivation(key))
-      return EXIT_FAILURE;
+   int exitStatus;
+   if (!prepareForActivation(key, offlineAlreadyActivated, &exitStatus))
+      return exitStatus;
 
    return generateOfflineRequest("activation", ::ActivationRequestToFile);
 }
@@ -398,22 +435,21 @@ int activateOffline(const std::string& file)
    if (hr != TA_OK)
       return reportError("performing offline activation", hr);
 
+   reportProductActivated();
+
    return EXIT_SUCCESS;
 }
 
 int deactivate()
 {
    if (!isActivated())
-   {
-      std::cerr << "Error: Product is not currently activated" << std::endl;
-      return EXIT_FAILURE;
-   }
+      return status();
 
    HRESULT hr = ::Deactivate(1);
    if (hr != TA_OK)
       return reportError("deactivating product key", hr);
 
-   return EXIT_SUCCESS;
+   return status();
 }
 
 int deactivateOffline()
