@@ -19,7 +19,7 @@ endif()
 
 # dynamically configurable version guid
 if ("$ENV{LIMELM_VERSION_GUID}" STREQUAL "")
-  set(LIMELM_VERSION_GUID "11b943ce5216847a17f3f3.96903836")
+  set(LIMELM_VERSION_GUID "2c36f365521e038cd9e659.78188028")
 else()
   set(LIMELM_VERSION_GUID $ENV{LIMELM_VERSION_GUID})
 endif()
