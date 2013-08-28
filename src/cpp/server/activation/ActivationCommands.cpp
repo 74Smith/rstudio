@@ -391,7 +391,7 @@ json::Object buildEvaluationStatus()
    }
    else
    {
-      statusJson["expired"] = "expired";
+      statusJson["status"] = "expired";
    }
 
    return statusJson;
