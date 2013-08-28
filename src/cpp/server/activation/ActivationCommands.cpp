@@ -25,9 +25,6 @@
 
 // TODO: add license-manager evaluate (or activate) calls to ec2
 // TODO: headless version of status called from app (option for proxy)
-// TODO: verify that everything works with only root initialize all in setup
-//       (specifically, what does status return on a system where activate
-//       with root has never been called)
 
 using namespace core ;
 
@@ -218,13 +215,6 @@ int generateOfflineRequest(const std::string& type,
 
 bool prepareForActivation(const std::string& key)
 {
-   if (!core::system::effectiveUserIsRoot())
-   {
-      std::cerr << "root privillege is required to activate "
-                << "the product" << std::endl;
-      return false;
-   }
-
    // check if we are already activated
    if (isActivated())
    {
@@ -272,6 +262,30 @@ void setProxy(const std::string& proxy)
    }
 }
 
+int initialize()
+{
+   if (core::system::effectiveUserIsRoot())
+   {
+      // call check and save product key with an invalid key to
+      // initialize the TA_SYSTEM context (so subsequent calls
+      // don't require root). This will be an error but will still
+      // initialize the context correctly
+      ::CheckAndSavePKey(NULL, TA_SYSTEM);
+
+      // initialize trial context
+      HRESULT hr = ::UseTrial(TA_SYSTEM);
+      if (hr != TA_OK)
+         return reportError("initializing license manager", hr);
+      else
+         return EXIT_SUCCESS;
+   }
+   else
+   {
+      std::cerr << "root privillege is required to initalize "
+                << "the license manager" << std::endl;
+      return EXIT_FAILURE;
+   }
+}
 
 int status()
 {
@@ -326,23 +340,6 @@ int status()
    return EXIT_SUCCESS;
 }
 
-int evaluate()
-{
-   if (core::system::effectiveUserIsRoot())
-   {
-      HRESULT hr = ::UseTrial(TA_SYSTEM);
-      if (hr != TA_OK)
-         return reportError("initializing evaluation", hr);
-      else
-         return EXIT_SUCCESS;
-   }
-   else
-   {
-      std::cerr << "root privillege is required to initalize "
-                << "the evaluation" << std::endl;
-      return EXIT_FAILURE;
-   }
-}
 
 int extendEvaluation(const std::string& key)
 {

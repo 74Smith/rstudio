@@ -68,13 +68,13 @@ int main(int argc, char * const argv[])
          activation::setProxy(options.proxy());
 
 
-      if (options.command() == "status")
+      if (options.command() == "initialize")
+      {
+         return activation::initialize();
+      }
+      else if (options.command() == "status")
       {
          return activation::status();
-      }
-      if (options.command() == "evaluate")
-      {
-         return activation::evaluate();
       }
       else if (options.command() == "extend-evaluation")
       {
@@ -114,11 +114,12 @@ int main(int argc, char * const argv[])
       }
       else
       {
-         std::cerr << "Unrecognized command '" << options.command() << "' ("
-                   << "valid commands are status, evaluate, extend-evaluation, "
-                   << "activate, activate-offline-request, activate-offline, "
-                   << "deactivate, and deactivate-offline)"
-                   << std::endl;
+         std::cerr
+               << "Unrecognized command '" << options.command() << "' ("
+               << "valid commands are initialize, status, extend-evaluation, "
+               << "activate, activate-offline-request, activate-offline, "
+               << "deactivate, and deactivate-offline)"
+               << std::endl;
          return EXIT_FAILURE;
       }
    }
