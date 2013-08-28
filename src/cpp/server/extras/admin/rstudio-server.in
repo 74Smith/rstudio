@@ -94,7 +94,7 @@ case "$1" in
 
     license-manager)
         shift
-        ${CMAKE_INSTALL_PREFIX}/bin/rserver-activation "$@"
+        ${CMAKE_INSTALL_PREFIX}/bin/license-manager "$@"
         ;;
 
     *)

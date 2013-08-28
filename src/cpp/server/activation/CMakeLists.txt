@@ -59,26 +59,26 @@ include_directories(
 )
 
 # define executable
-add_executable(rserver-activation ${RSERVER_ACTIVATION_INCLUDE_FILES}
-                                  ${RSERVER_ACTIVATION_SOURCE_FILES})
+add_executable(license-manager ${RSERVER_ACTIVATION_INCLUDE_FILES}
+                               ${RSERVER_ACTIVATION_SOURCE_FILES})
 
 # set run path after install so the library can be located
 if(NOT APPLE)
-   set_target_properties(rserver-activation PROPERTIES
+   set_target_properties(license-manager PROPERTIES
                          INSTALL_RPATH \$ORIGIN)
 else()
    set(LINK_FLAGS -Wl,-rpath,@executable_path/.)
 endif()
 
 # set link dependencies
-target_link_libraries(rserver-activation
+target_link_libraries(license-manager
    rstudio-core
    ${LIB_TURBO_ACTIVATE}
    ${LINK_FLAGS}
 )
 
 # installation rules
-install(TARGETS rserver-activation DESTINATION ${RSTUDIO_INSTALL_BIN})
+install(TARGETS license-manager DESTINATION ${RSTUDIO_INSTALL_BIN})
 install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/libTurboActivate${CMAKE_SHARED_LIBRARY_SUFFIX}
         DESTINATION ${RSTUDIO_INSTALL_BIN})
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/TurboActivate.dat

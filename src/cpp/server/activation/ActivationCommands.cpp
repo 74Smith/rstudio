@@ -27,8 +27,6 @@
 #include "limelm-config.h"
 
 
-// TOOD: rename binary
-
 // TODO: move to single version
 // TODO: add license-manager evaluate (or activate) calls to ec2
 
