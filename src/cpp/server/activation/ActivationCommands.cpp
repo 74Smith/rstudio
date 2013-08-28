@@ -459,7 +459,7 @@ int verify()
    // implement local fallback
    if (hr == TA_E_INET || hr == TA_E_INET_DELAYED || hr == TA_FAIL)
    {
-      hr = ::IsGenuine(LIMELM_VERSION_GUID);
+      hr = ::IsActivated(LIMELM_VERSION_GUID);
    }
 
    // build json status to return
