@@ -178,6 +178,10 @@ std::string getLicenseField(const std::string& name,
    {
       return std::string(buffer.begin(), buffer.end());
    }
+   else if (hr == TA_FAIL)
+   {
+      return defaultValue;
+   }
    else
    {
       reportError("reading license field '" + name + "'", hr);
@@ -258,27 +262,24 @@ bool prepareForActivation(const std::string& key,
    }
 }
 
-void reportExpirationDate()
+template <typename T>
+void printField(const std::string& name, const T& value)
 {
-   // print expiration date
-   std::cerr << "License expires at " <<
-                getLicenseField("expiration", "<unknown>") << std::endl;
+   std::cerr << name << ": " << value << std::endl;
 }
 
 void reportProductActivated()
 {
-   // print activation status
-   std::cerr << "Product is activated (Product key: " << getProductKey()
-             << ")" << std::endl;
-
-   reportExpirationDate();
+   std::cerr << std::endl;
+   printField("Status", "Activated");
+   printField("Product Key", getProductKey());
+   printField("Expires", getLicenseField("expiration", "<unknown>"));
+   std::cerr << std::endl;
 }
 
 int offlineAlreadyActivated()
 {
-   std::cerr << "Product key " << getProductKey() << " is already activated"
-             << std::endl;
-   reportExpirationDate();
+   reportProductActivated();
    return EXIT_SUCCESS;
 }
 
@@ -341,12 +342,8 @@ int status()
    }
    else
    {
-      // print the activation status
-      if (hr == TA_E_ACTIVATE)
-      {
-         std::cerr << "The product is not currently activated" << std::endl;
-      }
-      else
+      // show errors that aren't lack of activation
+      if (hr != TA_E_ACTIVATE)
       {
          std::cerr << errorMessage(hr) << std::endl;
       }
@@ -359,19 +356,19 @@ int status()
          std::cerr << "Error checking trial days remaining ("
                    << errorMessage(hr) << ")" << std::endl;
       }
+
+      // report status
+      std::cerr << std::endl;
+      if (daysRemaining > 0)
+      {
+         printField("Status", "Evaluation");
+         printField("Days Left", daysRemaining);
+      }
       else
       {
-         if (daysRemaining > 0)
-         {
-            std::cerr << "Product trial in progress (" << daysRemaining
-                      << " days remaining)" << std::endl;
-         }
-         else
-         {
-            std::cerr << "The product trial window has expired" << std::endl;
-         }
+         printField("Status", "Expired");
       }
-
+      std::cerr << std::endl;
    }
 
    return EXIT_SUCCESS;
