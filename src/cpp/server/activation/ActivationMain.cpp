@@ -7,6 +7,8 @@
 
 #include <iostream>
 
+#include <boost/algorithm/string/trim.hpp>
+
 #include <core/Error.hpp>
 #include <core/Log.hpp>
 #include <core/FilePath.hpp>
@@ -40,12 +42,44 @@ bool verifyArgumentProvided(const std::string& name)
    }
 }
 
-std::string md5Checksum(const FilePath& filePath)
+#ifdef __APPLE__
+std::string extractMD5(const std::string& output)
+{
+   // read up until space
+   std::size_t equalPos = output.find('=');
+   if (equalPos == std::string::npos)
+   {
+      LOG_ERROR_MESSAGE("Unexpected md5 format: " + output);
+      return std::string();
+   }
+   else
+   {
+      return output.substr(equalPos + 1);
+   }
+}
+#else
+std::string extractMD5(const std::string& output)
+{
+   // read up until space
+   std::size_t spacePos = output.find(' ');
+   if (spacePos == std::string::npos)
+   {
+      LOG_ERROR_MESSAGE("Unexpected md5 format: " + output);
+      return std::string();
+   }
+   else
+   {
+      return output.substr(0, spacePos);
+   }
+}
+#endif
+
+std::string md5Checksum(const std::string& md5cmd, const FilePath& filePath)
 {
    std::string md5;
 
    core::system::ProcessOptions options;
-   core::shell_utils::ShellCommand cmd("md5sum");
+   core::shell_utils::ShellCommand cmd(md5cmd);
    cmd << filePath;
 
    core::system::ProcessResult result;
@@ -60,24 +94,21 @@ std::string md5Checksum(const FilePath& filePath)
    }
    else
    {
-      // read up until space
-      std::size_t spacePos = result.stdOut.find(' ');
-      if (spacePos == std::string::npos)
-      {
-         LOG_ERROR_MESSAGE("Unexpected md5 format: " + result.stdOut);
-      }
-      else
-      {
-         md5 = result.stdOut.substr(0, spacePos);
-      }
+      md5 = extractMD5(result.stdOut);
+      boost::algorithm::trim(md5);
    }
 
    return md5;
 }
 
+
 bool verifyMD5(const FilePath& filePath, const std::string& md5)
 {
-   return md5Checksum(filePath) == md5;
+#ifdef __APPLE__
+   return md5Checksum("md5", filePath) == md5;
+#else
+   return md5Checksum("md5sum", filePath) == md5;
+#endif
 }
 
 bool verifyLimelmRuntime(const FilePath& exeDir)
