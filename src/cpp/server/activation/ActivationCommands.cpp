@@ -21,6 +21,8 @@
 
 #include <limelm/TurboActivate.h>
 
+#include "ActivationOptions.hpp"
+
 #include "limelm-config.h"
 
 // TODO: add license-manager evaluate (or activate) calls to ec2
@@ -213,6 +215,11 @@ int generateOfflineRequest(const std::string& type,
    return EXIT_SUCCESS;
 }
 
+uint32_t activationContext()
+{
+   return activation::options().userOnly() ? TA_USER : TA_SYSTEM;
+}
+
 bool prepareForActivation(const std::string& key)
 {
    // check if we are already activated
@@ -225,7 +232,7 @@ bool prepareForActivation(const std::string& key)
    }
 
    // verify and store key
-   HRESULT hr = ::CheckAndSavePKey(key.c_str(), TA_SYSTEM);
+   HRESULT hr = ::CheckAndSavePKey(key.c_str(), activationContext());
    if (hr != TA_OK)
    {
       reportError("validating product key", hr);
@@ -264,27 +271,27 @@ void setProxy(const std::string& proxy)
 
 int initialize()
 {
-   if (core::system::effectiveUserIsRoot())
-   {
-      // call check and save product key with an invalid key to
-      // initialize the TA_SYSTEM context (so subsequent calls
-      // don't require root). This will be an error but will still
-      // initialize the context correctly
-      ::CheckAndSavePKey(NULL, TA_SYSTEM);
+   uint32_t context = activationContext();
 
-      // initialize trial context
-      HRESULT hr = ::UseTrial(TA_SYSTEM);
-      if (hr != TA_OK)
-         return reportError("initializing license manager", hr);
-      else
-         return EXIT_SUCCESS;
-   }
-   else
+   if ((context == TA_SYSTEM) && !core::system::effectiveUserIsRoot())
    {
       std::cerr << "root privillege is required to initalize "
                 << "the license manager" << std::endl;
       return EXIT_FAILURE;
    }
+
+   // call check and save product key with an invalid key to
+   // initialize the activation context (so subsequent calls
+   // don't require root). This will be an error but will still
+   // initialize the context correctly
+   ::CheckAndSavePKey(NULL, context);
+
+   // initialize trial context
+   HRESULT hr = ::UseTrial(context);
+   if (hr != TA_OK)
+      return reportError("initializing license manager", hr);
+   else
+      return EXIT_SUCCESS;
 }
 
 int status()

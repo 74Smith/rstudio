@@ -30,6 +30,9 @@ ProgramStatus Options::read(int argc, char * const argv[])
 
    options_description activation("activation") ;
    activation.add_options()
+      ("user-only",
+       bool_switch(&userOnly_)->default_value(false),
+       "apply licensing to context of current user only")
       ("proxy",
        value<std::string>(&proxy_)->default_value(""),
        "proxy server for internet requests")
