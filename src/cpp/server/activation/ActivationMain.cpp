@@ -14,6 +14,7 @@
 #include <core/FilePath.hpp>
 
 #include <core/system/System.hpp>
+#include <core/system/PosixSystem.hpp>
 #include <core/system/Process.hpp>
 #include <core/system/ShellUtils.hpp>
 #include <core/ProgramStatus.hpp>
@@ -152,31 +153,45 @@ int main(int argc, char * const argv[])
       if (error)
          LOG_ERROR(error);
 
+      // verify no tampering with the turbo activate files
+      if (!verifyLimelmRuntime(exePath.parent()))
+         return EXIT_FAILURE;
+
       // read program options
       activation::Options& options = activation::options();
       core::ProgramStatus status = options.read(argc, argv);
       if ( status.exit() )
          return status.exitCode() ;
 
-      // verify no tampering with the turbo activate files
-      if (!verifyLimelmRuntime(exePath.parent()))
-         return EXIT_FAILURE;
-
       // set proxy if requested
       if (!options.proxy().empty())
          activation::setProxy(options.proxy());
 
-      if (options.command() == "initialize")
-      {
-         return activation::initialize();
-      }
-      else if (options.command() == "verify")
+      // verify and status commands can be executed without priv
+      if (options.command() == "verify")
       {
          return activation::verify();
       }
       else if (options.command() == "status")
       {
          return activation::status();
+      }
+
+      // other commands require priv unless we are in user-only mode
+      // (they don't technically require priv, however we enforce this
+      // so that end users on the server can't call activation functions)
+      if (!options.userOnly() && !core::system::effectiveUserIsRoot())
+      {
+         std::cerr << "root privillege is required to execute the "
+                   << options.command() << " command" << std::endl;
+         return EXIT_FAILURE;
+      }
+
+      // ...on with dispatching commands now that we've verified privs
+
+      if (options.command() == "initialize")
+      {
+         return activation::initialize();
       }
       else if (options.command() == "extend-evaluation")
       {

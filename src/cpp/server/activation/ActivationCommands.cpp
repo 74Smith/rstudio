@@ -423,14 +423,8 @@ void setProxy(const std::string& proxy)
 
 int initialize()
 {
+   // determine activation context
    uint32_t context = activationContext();
-
-   if ((context == TA_SYSTEM) && !core::system::effectiveUserIsRoot())
-   {
-      std::cerr << "root privillege is required to initalize "
-                << "the license manager" << std::endl;
-      return EXIT_FAILURE;
-   }
 
    // call check and save product key with an invalid key to
    // initialize the activation context (so subsequent calls
