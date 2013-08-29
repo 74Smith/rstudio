@@ -28,6 +28,7 @@ set(SERVER_SOURCE_FILES
    ServerInitLocalStream.cpp
    ServerMain.cpp
    ServerMainOverlay.cpp
+   ServerMeta.cpp
    ServerOffline.cpp
    ServerOptions.cpp
    ServerOptionsOverlay.cpp
