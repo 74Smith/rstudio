@@ -44,6 +44,9 @@ Administrative superusers do not have root privilege on the system, but rather h
 ```ini
 admin-superuser-group=rstudio-superuser-admins
 ```
+Changes to the configuration will not take effect until the server is restarted. 
 
-Note that changes to the configuration will not take effect until the server is restarted. 
+#### Google Accounts Restrictions
+
+Note that the ability to login as other users and assume control of existing sessions is not available if you are authenticating with [Google Accounts]. This is because Google authentication uses a different user-identity mechanism which isn't compatible with the way that user session impersonation is implemented.
 
