@@ -25,11 +25,6 @@
 
 #include "activation/ActivationMessage.hpp"
 
-// TODO: review lm example code for other details
-// TODO: should we call UseTrial inline as well
-// TODO: consider status going on stdout (with --silent flag)
-// TODO: ensure all output is either error or status
-
 // TODO: client endpoint
 // TODO: client UI
 // TODO: documentation (for users and for shiny)

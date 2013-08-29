@@ -309,7 +309,7 @@ double expirationTime()
 template <typename T>
 void printField(const std::string& name, const T& value)
 {
-   std::cerr << name << ": " << value << std::endl;
+   std::cout << name << ": " << value << std::endl;
 }
 
 void maybePrintLicenseField(const std::string& name)
@@ -328,7 +328,10 @@ void maybeAddLicenseField(const std::string& name, json::Object* pStatusJson)
 
 void reportActivatedStatus()
 {
-   std::cerr << std::endl;
+   if (options().quiet())
+      return;
+
+   std::cout << std::endl;
    printField("Status", "Activated");
    printField("Product-Key", getProductKey());
    maybePrintLicenseField("Edition");
@@ -338,7 +341,7 @@ void reportActivatedStatus()
    maybePrintLicenseField("Custom2");
    maybePrintLicenseField("Custom3");
    printField("Expires", getLicenseField("expiration"));
-   std::cerr << std::endl;
+   std::cout << std::endl;
 }
 
 int offlineAlreadyActivated()
@@ -349,9 +352,12 @@ int offlineAlreadyActivated()
 
 void reportEvaluationStatus()
 {
+   if (options().quiet())
+      return;
+
    uint32_t daysRemaining = trialDaysRemaining();
 
-   std::cerr << std::endl;
+   std::cout << std::endl;
    if (daysRemaining > 0)
    {
       printField("Status", "Evaluation");
@@ -361,7 +367,7 @@ void reportEvaluationStatus()
    {
       printField("Status", "Expired");
    }
-   std::cerr << std::endl;
+   std::cout << std::endl;
 }
 
 json::Object buildActivatedStatus()
@@ -572,7 +578,7 @@ int activateOffline(const std::string& file)
 {
    if (!FilePath(file).exists())
    {
-      std::cerr << "The specified offline activation file (" << file
+      std::cerr << "Error: The specified offline activation file (" << file
                 << ") does not exist." << std::endl;
       return EXIT_FAILURE;
    }
