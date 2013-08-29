@@ -326,13 +326,31 @@ void maybeAddLicenseField(const std::string& name, json::Object* pStatusJson)
       (*pStatusJson)[name] = value;
 }
 
+// determine whether "activated" is actually expired based on
+// the current expiration date
+std::string computeActivatedStatus(bool toLower = false)
+{
+   std::string status;
+
+   if (expirationTime() < date_time::millisecondsSinceEpoch())
+      status = "Expired";
+   else
+      status = "Activated";
+
+   if (toLower)
+      status = string_utils::toLower(status);
+
+   return status;
+}
+
+
 void reportActivatedStatus()
 {
    if (options().quiet())
       return;
 
    std::cout << std::endl;
-   printField("Status", "Activated");
+   printField("Status", computeActivatedStatus());
    printField("Product-Key", getProductKey());
    maybePrintLicenseField("Edition");
    maybePrintLicenseField("Cores");
@@ -340,7 +358,7 @@ void reportActivatedStatus()
    maybePrintLicenseField("Custom1");
    maybePrintLicenseField("Custom2");
    maybePrintLicenseField("Custom3");
-   printField("Expires", getLicenseField("expiration"));
+   printField("Expiration", getLicenseField("expiration"));
    std::cout << std::endl;
 }
 
@@ -373,7 +391,7 @@ void reportEvaluationStatus()
 json::Object buildActivatedStatus()
 {
    json::Object statusJson;
-   statusJson["status"] = "activated";
+   statusJson["status"] = computeActivatedStatus(true);
    statusJson["product-key"] = getProductKey();
    maybeAddLicenseField("edition", &statusJson);
    maybeAddLicenseField("cores", &statusJson);

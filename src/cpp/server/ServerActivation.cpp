@@ -7,6 +7,8 @@
 
 #include "ServerActivation.hpp"
 
+#include <boost/format.hpp>
+
 #include <core/Error.hpp>
 #include <core/Thread.hpp>
 #include <core/DateTime.hpp>
@@ -25,8 +27,6 @@
 
 #include "activation/ActivationMessage.hpp"
 
-// TODO: client endpoint
-// TODO: client UI
 // TODO: documentation (for users and for shiny)
 
 using namespace core;
@@ -36,10 +36,68 @@ namespace activation {
   
 namespace {
 
-// status from the license manager which we'll serve to the client on demend
-thread::ThreadsafeValue<json::Object> s_licenseStatusJson;
+const int kWarningWindowDays = 15;
+const int kGracePeriodDays = 30;
 
-void parseLicenseStatus(const std::string& output, json::Object* pStatusJson)
+enum LicenseStatus
+{
+   LicenseActivated,
+   LicenseEvaluation,
+   LicenseExpired
+};
+
+struct LicenseState
+{
+   // default state is unactivated
+   LicenseState()
+      : status(LicenseExpired), daysLeft(0)
+   {
+   }
+
+   // some creation helpers
+
+   static LicenseState evaluation(int daysLeft)
+   {
+      LicenseState state;
+      state.status = LicenseEvaluation;
+      state.daysLeft = daysLeft;
+      return state;
+   }
+
+   static LicenseState activated(boost::posix_time::ptime expiration)
+   {
+      LicenseState state;
+      state.status = LicenseActivated;
+      state.expiration = expiration;
+      return state;
+   }
+
+   static LicenseState expired(boost::posix_time::ptime expiration =
+                                                boost::posix_time::ptime())
+   {
+      LicenseState state;
+      state.status = LicenseExpired;
+      state.expiration = expiration;
+      return state;
+   }
+
+
+   // activated, evaluation, or expired
+   LicenseStatus status;
+
+   // for LicenseEvaluation there will also be daysLeft
+   int daysLeft;
+
+   // for LicenseActivated there is always an expiration time
+   // for LicenseExpired there might be an expiration time (which we can
+   // use to provide a grace period)
+   boost::posix_time::ptime expiration;
+};
+
+// current license state
+thread::ThreadsafeValue<LicenseState> s_licenseState;
+
+LicenseState parseLicenseState(const std::string& output)
 {
    // read the first line (that's the signature)
    std::istringstream istr(output);
@@ -56,51 +114,100 @@ void parseLicenseStatus(const std::string& output, json::Object* pStatusJson)
    if (error)
    {
       LOG_ERROR(error);
-      return;
+      return LicenseState::expired();
    }
    if (signature != computedSignature)
    {
       LOG_ERROR_MESSAGE("Error parsing license status");
-      return;
+      return LicenseState::expired();
    }
 
-   // parse the json and verify the timestamp
-   json::Value statusJson;
-   if (json::parse(message, &statusJson))
+   // parse the json and verify it's an object
+   json::Value statusJsonValue;
+   if (!json::parse(message, &statusJsonValue) ||
+       !json::isType<json::Object>(statusJsonValue))
    {
-      if (json::isType<json::Object>(statusJson))
+      LOG_ERROR_MESSAGE("Invalid json for license status: " + message);
+      return LicenseState::expired();
+   }
+
+   // convert to object
+   json::Object statusJson = statusJsonValue.get_obj();
+
+   // read the timestamp
+   double ts;
+   error = json::readObject(statusJson, "ts", &ts);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return LicenseState::expired();
+   }
+
+   // verify the proximity of the timestamp
+   using namespace date_time;
+   double proximity = std::abs(millisecondsSinceEpoch() - ts);
+   if (proximity > 100)
+   {
+      LOG_ERROR_MESSAGE("Invalid timestamp for license verification");
+      return LicenseState::expired();
+   }
+
+   // read the (optional) expiration field
+   boost::posix_time::ptime expiration;
+   double exp;
+   error = json::readObject(statusJson, "expiration", &exp);
+   if (!error)
+      expiration = timeFromMillisecondsSinceEpoch(exp);
+
+   // read the status
+   std::string status;
+   error = json::readObject(statusJson, "status", &status);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return LicenseState::expired();
+   }
+
+   // sort out the rest based on the status
+   if (status == "evaluation")
+   {
+      // read days left
+      int daysLeft = 0;
+      error = json::readObject(statusJson, "days-left", &daysLeft);
+      if (error)
       {
-         // read the timestamp
-         double ts;
-         Error error = json::readObject(statusJson.get_obj(), "ts", &ts);
-         if (error)
-         {
-            LOG_ERROR(error);
-            return;
-         }
-
-         // verify the proximity of the timestamp
-         double proximity = std::abs(date_time::millisecondsSinceEpoch() - ts);
-         if (proximity > 100)
-         {
-            LOG_ERROR_MESSAGE("Invalid timestamp for license verification");
-            return;
-         }
-
-         // provide the json to the caller
-         *pStatusJson = statusJson.get_obj();
+         LOG_ERROR(error);
+         return LicenseState::expired();
       }
+
+      return LicenseState::evaluation(daysLeft);
+   }
+   else if (status == "activated")
+   {
+      // enforce expiration field
+      if (expiration.is_not_a_date_time())
+      {
+         LOG_ERROR_MESSAGE("Activated status did not inlcude expiration");
+         return LicenseState::expired();
+      }
+
+      return LicenseState::activated(expiration);
+   }
+   else if (status == "expired")
+   {
+      return LicenseState::expired(expiration);
+   }
+   else
+   {
+      LOG_WARNING_MESSAGE("Unexpected status field: " + status);
+      return LicenseState::expired();
    }
 }
 
 
-// update the license status
-bool updateLicenseStatus()
+// update the license state
+bool updateLicenseState()
 {
-   // set status to expired until proven otherwise
-   json::Object licenseStatusJson;
-   licenseStatusJson["status"] = "expired";
-
    // build command
    FilePath licenseManagerPath = getServerPathOption(kServerLicenseManagerPath);
    core::shell_utils::ShellCommand cmd(licenseManagerPath);
@@ -118,39 +225,72 @@ bool updateLicenseStatus()
    if (error)
    {
       LOG_ERROR(error);
+      s_licenseState.set(LicenseState::expired());
    }
    else if (result.exitStatus != EXIT_SUCCESS)
    {
       LOG_ERROR_MESSAGE("Error running license manager: " + result.stdErr);
+      s_licenseState.set(LicenseState::expired());
    }
    else
    {
-      parseLicenseStatus(result.stdOut, &licenseStatusJson);
+      s_licenseState.set(parseLicenseState(result.stdOut));
    }
-
-   // update status
-   s_licenseStatusJson.set(licenseStatusJson);
 
    // for scheduler to indicate that we want to get called again
    return true;
 }
 
-
-// check whether we should prevent product usage
-bool preventProductUsage()
+bool isWithinGracePeriod(boost::posix_time::ptime expiration)
 {
-   // check status
-   std::string status;
-   Error error = json::readObject(s_licenseStatusJson.get(),
-                                  "status", &status);
-   if (error)
+   using namespace boost::posix_time;
+   ptime now = microsec_clock::universal_time();
+   if ((now - expiration) < hours(kGracePeriodDays * 24))
+      return true;
+   else
+      return false;
+}
+
+bool isNearToExpiration(boost::posix_time::ptime expiration, int* pDaysLeft)
+{
+   using namespace boost::posix_time;
+   ptime now = microsec_clock::universal_time();
+   boost::posix_time::time_duration timeUntilExpires = expiration - now;
+   if (timeUntilExpires < hours(kWarningWindowDays * 24))
    {
-      LOG_ERROR(error);
+      // ensure fractional days below 1 are reported as 1
+      *pDaysLeft = std::max(timeUntilExpires.hours() / 24, 1);
+      return true;
+   }
+   else
+   {
       return false;
    }
 
-   // ensure we're either activated or evaluating
-   return status != "activated" && status != "evaluation";
+}
+
+bool allowProductUsage()
+{
+   // get current license state
+   LicenseState state = s_licenseState.get();
+
+   // check for expired status
+   if (state.status == LicenseExpired)
+   {
+      return isWithinGracePeriod(state.expiration);
+   }
+   else
+   {
+      return true;
+   }
+}
+
+std::string formatDays(int days)
+{
+   if (days == 1)
+      return "1 day";
+   else
+      return safe_convert::numberToString(days) + " days";
 }
 
 
@@ -159,7 +299,7 @@ bool preventProductUsage()
 bool expirationFilter(const core::http::Request& request,
                       core::http::Response* pResponse)
 {
-   if (preventProductUsage())
+   if (!allowProductUsage())
    {
       pResponse->setMovedTemporarily(request, "/expired.htm");
       return false;
@@ -170,20 +310,59 @@ bool expirationFilter(const core::http::Request& request,
    }
 }
 
+void handleInitMessagesRequest(const json::JsonRpcRequest& request,
+                               json::JsonRpcResponse* pResponse)
+{
+   // get current license state
+   LicenseState state = s_licenseState.get();
+
+   // check for eval and inside warning window
+   if (state.status == LicenseEvaluation)
+   {
+      if (state.daysLeft <= kWarningWindowDays)
+      {
+         pResponse->setResult(
+            "RStudio Server evaluation period ends in " +
+            formatDays(state.daysLeft) + ". "
+            "Please obtain a license to continue using the product.");
+      }
+   }
+
+   // check for activated and near to expiration
+   else if (state.status == LicenseActivated)
+   {
+      int daysLeft;
+      if (isNearToExpiration(state.expiration, &daysLeft))
+      {
+         pResponse->setResult(
+            "Your license to RStudio Server will expire in " +
+            formatDays(daysLeft) + ".");
+      }
+   }
+
+   // check for expired but within grace period
+   else if (state.status == LicenseExpired)
+   {
+      if (isWithinGracePeriod(state.expiration))
+      {
+         pResponse->setResult(
+            "Your license to RStudio Server has expired. Please obtain an "
+            "updated license to continue using the product.");
+
+      }
+   }
+}
+
 Error initialize()
 {
-   // update license status
-   updateLicenseStatus();
+   // update license state
+   updateLicenseState();
 
    // schedule periodic additional updates
    scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(
       new PeriodicCommand(boost::posix_time::hours(12),
-                          updateLicenseStatus,
+                          updateLicenseState,
                           false)));
-
-   // register client endpoint for checking status
-
-
 
    return Success();
 }

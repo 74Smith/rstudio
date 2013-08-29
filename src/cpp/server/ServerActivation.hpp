@@ -16,12 +16,16 @@ namespace core {
    }
 }
 
+#include <core/json/JsonRpc.hpp>
 
 namespace server {
 namespace activation {
    
 bool expirationFilter(const core::http::Request& request,
                       core::http::Response* pResponse);
+
+void handleInitMessagesRequest(const core::json::JsonRpcRequest& request,
+                               core::json::JsonRpcResponse* pResponse);
 
 core::Error initialize();
 

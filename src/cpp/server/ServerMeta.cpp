@@ -20,6 +20,8 @@
 
 #include <core/json/JsonRpc.hpp>
 
+#include "ServerActivation.hpp"
+
 using namespace core;
 
 namespace server {
@@ -30,7 +32,7 @@ namespace {
 void handleInitMessagesRequest(const json::JsonRpcRequest& request,
                                json::JsonRpcResponse* pResponse)
 {
-   pResponse->setResult(json::Value());
+   server::activation::handleInitMessagesRequest(request, pResponse);
 }
 
 } // anonymous namespace
