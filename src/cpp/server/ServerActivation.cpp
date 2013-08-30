@@ -208,15 +208,28 @@ bool updateLicenseState()
 {
    // build command
    FilePath licenseManagerPath = getServerPathOption(kServerLicenseManagerPath);
-   core::shell_utils::ShellCommand cmd(licenseManagerPath);
+
+   // if the license manager doesn't exist then we are unlicensed
+   if (!licenseManagerPath.exists())
+   {
+      s_licenseState.set(LicenseState::expired());
+      return true; // keep running this command periodically
+   }
+
+   // add args
+   std::vector<std::string> args;
    std::string proxy = getServerStringOption(kServerLicenseManagerProxy);
    if (!proxy.empty())
-      cmd << "--proxy" << proxy;
-   cmd << "verify";
+   {
+      args.push_back("--proxy");
+      args.push_back(proxy);
+   }
+   args.push_back("verify");
 
    // execute command
    core::system::ProcessResult result;
-   Error error = core::system::runCommand(cmd,
+   Error error = core::system::runProgram(licenseManagerPath.absolutePath(),
+                                          args,
                                           "",
                                           core::system::ProcessOptions(),
                                           &result);
