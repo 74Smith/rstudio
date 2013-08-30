@@ -78,18 +78,23 @@ void readLogFiles(std::vector<std::string>* pLogEntries)
 bool isProSourceLocation(const std::string& loc)
 {
    return boost::algorithm::starts_with(loc, "monitor/") ||
+          boost::algorithm::starts_with(loc, "server/activation") ||
           boost::algorithm::starts_with(loc, "server/admin") ||
           boost::algorithm::starts_with(loc, "server/google_auth") ||
           boost::algorithm::starts_with(loc, "server/launcher") ||
           boost::algorithm::starts_with(loc, "server/metrics") ||
           boost::algorithm::starts_with(loc, "server/monitor") ||
           boost::algorithm::starts_with(loc, "server/nginx") ||
+          boost::algorithm::starts_with(loc, "server/ServerActivation") ||
           boost::algorithm::starts_with(loc, "server/ServerAdmin") ||
           boost::algorithm::starts_with(loc, "server/ServerLauncher") ||
           boost::algorithm::starts_with(loc, "server/ServerAdmin") ||
+          boost::algorithm::starts_with(loc, "server/ServerHealthCheck") ||
+          boost::algorithm::starts_with(loc, "server/ServerLicense") ||
           boost::algorithm::starts_with(loc, "server/ServerMainOverlay") ||
           boost::algorithm::starts_with(loc, "server/ServerMonitor") ||
           boost::algorithm::starts_with(loc, "server/ServerNginx") ||
+          boost::algorithm::starts_with(loc, "server/ServerProxyAuth") ||
           boost::algorithm::starts_with(loc, "server/ServerOptionsOverlay") ||
           boost::algorithm::starts_with(loc, "server/ServerProcessMonitor");
 }
