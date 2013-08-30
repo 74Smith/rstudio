@@ -27,8 +27,6 @@
 
 #include "activation/ActivationMessage.hpp"
 
-// TODO: documentation (for users and for shiny)
-
 using namespace core;
 
 namespace server {
