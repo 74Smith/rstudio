@@ -70,9 +70,13 @@ bool canSetSignInCookies()
 }
 
 void proxyAdminRequest(
-         const std::string& username,
+         const std::string& userIdentifier,
          boost::shared_ptr<http::AsyncConnection> ptrConnection)
 {
+   // map to local username
+   std::string username = auth::handler::userIdentifierToLocalUsername(
+                                                             userIdentifier);
+
    // validate that user belongs to an admin group
    std::string adminGroup = server::options().getOverlayOption(kAdminGroup);
    bool isAdminSu = isAdminSuperuser(username);
