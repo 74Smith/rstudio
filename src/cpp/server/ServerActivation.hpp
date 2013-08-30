@@ -21,6 +21,8 @@ namespace core {
 namespace server {
 namespace activation {
    
+bool allowProductUsage();
+
 bool expirationFilter(const core::http::Request& request,
                       core::http::Response* pResponse);
 

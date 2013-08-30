@@ -269,6 +269,18 @@ bool isNearToExpiration(boost::posix_time::ptime expiration, int* pDaysLeft)
 
 }
 
+
+std::string formatDays(int days)
+{
+   if (days == 1)
+      return "1 day";
+   else
+      return safe_convert::numberToString(days) + " days";
+}
+
+
+} // anonymous namespace
+
 bool allowProductUsage()
 {
    // get current license state
@@ -285,23 +297,15 @@ bool allowProductUsage()
    }
 }
 
-std::string formatDays(int days)
-{
-   if (days == 1)
-      return "1 day";
-   else
-      return safe_convert::numberToString(days) + " days";
-}
-
-
-} // anonymous namespace
-
 bool expirationFilter(const core::http::Request& request,
                       core::http::Response* pResponse)
 {
    if (!allowProductUsage())
    {
-      pResponse->setMovedTemporarily(request, "/expired.htm");
+      pResponse->setStatusCode(http::status::ServiceUnavailable);
+      pResponse->setNoCacheHeaders();
+      FilePath wwwPath(server::options().wwwLocalPath());
+      pResponse->setFile(wwwPath.complete("expired.htm"), request);
       return false;
    }
    else

@@ -52,6 +52,7 @@
 #include <server/ServerOptions.hpp>
 
 #include "ServerSessionManager.hpp"
+#include "ServerActivation.hpp"
 
 using namespace core ;
 
@@ -225,7 +226,7 @@ void proxyRequest(
 bool validateUser(boost::shared_ptr<http::AsyncConnection> ptrConnection,
                   const std::string& username)
 {
-   if (server::auth::validateUser(username))
+   if (server::auth::validateUser(username) && server::activation::allowProductUsage())
    {
        return true;
    }
