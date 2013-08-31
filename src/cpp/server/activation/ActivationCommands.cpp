@@ -12,6 +12,7 @@
 #include <iostream>
 
 #include <boost/format.hpp>
+#include <boost/scope_exit.hpp>
 
 #include <core/Error.hpp>
 #include <core/FilePath.hpp>
@@ -199,8 +200,23 @@ std::string getLicenseField(const std::string& name,
 int generateOfflineRequest(const std::string& type,
                            boost::function<HRESULT(STRCTYPE)> generator)
 {
-   // create a temporary file for the deactivation request
-   FilePath tempFilePath(std::tmpnam(NULL));
+   // create a temporary file for the request
+   FilePath tempFilePath;
+   Error error = FilePath::tempFilePath(&tempFilePath);
+   if (error)
+   {
+      std::cerr << "Error generating temporary file " + error.summary()
+                << std::endl;
+   }
+
+   // remove on exit
+   BOOST_SCOPE_EXIT( (&tempFilePath) )
+   {
+      Error error = tempFilePath.remove();
+      if (error)
+         LOG_ERROR(error);
+   }
+   BOOST_SCOPE_EXIT_END
 
    // perform the request
    HRESULT hr = generator(tempFilePath.absolutePath().c_str());
@@ -212,7 +228,7 @@ int generateOfflineRequest(const std::string& type,
 
    // read the file back in
    std::string requestFile;
-   Error error = core::readStringFromFile(tempFilePath, &requestFile);
+   error = core::readStringFromFile(tempFilePath, &requestFile);
    if (error)
    {
       std::cerr << "Error reading offline " + type + " request ("
