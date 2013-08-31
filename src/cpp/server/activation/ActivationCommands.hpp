@@ -10,8 +10,13 @@
 
 #include <string>
 
+namespace core {
+   class FilePath;
+}
+
 namespace activation {
 
+bool loadData(const core::FilePath& dataDir);
 void setProxy(const std::string& proxy);
 
 int initialize();

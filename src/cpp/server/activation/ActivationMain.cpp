@@ -70,6 +70,10 @@ int main(int argc, char * const argv[])
       if ( status.exit() )
          return status.exitCode() ;
 
+      // load data
+      if (!activation::loadData(exePath.parent()))
+         return EXIT_FAILURE;
+
       // set proxy if requested
       if (!options.proxy().empty())
          activation::setProxy(options.proxy());

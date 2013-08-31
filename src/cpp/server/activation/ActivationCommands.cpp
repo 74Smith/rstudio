@@ -424,6 +424,21 @@ json::Object buildEvaluationStatus()
 } // anonymous namespace
 
 
+bool loadData(const core::FilePath& dataDir)
+{
+   std::string path = dataDir.childPath("license-manager.conf").absolutePath();
+   HRESULT hr = ::PDetsFromPath(path.c_str());
+   if (hr != TA_OK)
+   {
+      reportError("loading data", hr);
+      return false;
+   }
+   else
+   {
+      return true;
+   }
+}
+
 void setProxy(const std::string& proxy)
 {
    HRESULT hr = ::SetCustomProxy(proxy.c_str());

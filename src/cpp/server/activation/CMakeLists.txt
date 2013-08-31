@@ -18,11 +18,11 @@ else()
 endif()
 
 # copy library and activation dat file into binary directory
-set(TURBO_ACTIVATE_LIB "${CMAKE_CURRENT_BINARY_DIR}/libTurboActivate${CMAKE_SHARED_LIBRARY_SUFFIX}")
+set(TURBO_ACTIVATE_LIB "${CMAKE_CURRENT_BINARY_DIR}/librserver${CMAKE_SHARED_LIBRARY_SUFFIX}")
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/limelm/${TARGET_PLATFORM}/libTurboActivate${CMAKE_SHARED_LIBRARY_SUFFIX}
                ${TURBO_ACTIVATE_LIB}
                COPYONLY)
-set(TURBO_ACTIVATE_DAT "${CMAKE_CURRENT_BINARY_DIR}/TurboActivate.dat")
+set(TURBO_ACTIVATE_DAT "${CMAKE_CURRENT_BINARY_DIR}/license-manager.conf")
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/limelm/TurboActivate.dat
                ${TURBO_ACTIVATE_DAT}
                COPYONLY)
@@ -38,7 +38,7 @@ configure_file(${CMAKE_CURRENT_SOURCE_DIR}/limelm-config.h.in
 
 
 # find turbo activate library
-find_library(LIB_TURBO_ACTIVATE REQUIRED NAMES TurboActivate
+find_library(LIB_TURBO_ACTIVATE REQUIRED NAMES rserver
              HINTS ${CMAKE_CURRENT_BINARY_DIR})
 
 
@@ -81,9 +81,9 @@ target_link_libraries(license-manager
 
 # installation rules
 install(TARGETS license-manager DESTINATION ${RSTUDIO_INSTALL_BIN})
-install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/libTurboActivate${CMAKE_SHARED_LIBRARY_SUFFIX}
+install(PROGRAMS ${TURBO_ACTIVATE_LIB}
         DESTINATION ${RSTUDIO_INSTALL_BIN})
-install(FILES ${CMAKE_CURRENT_BINARY_DIR}/TurboActivate.dat
+install(FILES ${TURBO_ACTIVATE_DAT}
         DESTINATION ${RSTUDIO_INSTALL_BIN})
 
 
