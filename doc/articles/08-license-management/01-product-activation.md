@@ -12,7 +12,10 @@ After purchasing a license to RStudio Server you'll receive a product key that c
 
 ```bash
 $ sudo rstudio-server license-manager activate <product-key>
+$ sudo rstudio-server restart
 ```
+
+Note that you need to restart the server in order for licensing changes to take effect.
 
 If you want to move your license of RStudio Server to another system you should first deactivate it on the system you are moving from. For example:
 

@@ -6,10 +6,13 @@ After completing the installation steps described in the previous section you ma
 $ sudo rstudio-server license-manager status
 ```
 
-To activate the product you obtain a product key and then use the following command:
+To activate the product you obtain a product key and then use the following commands:
 
 ```bash
 $ sudo rstudio-server license-manager activate <product-key>
+$ sudo rstudio-server restart
 ```
+
+Note that you need to restart the server in order for licensing changes to take effect.
 
 Additional details on license management (including discussions of offline activation and activating through a proxy server) can be found in the [License Management] section.
