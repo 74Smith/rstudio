@@ -27,11 +27,6 @@ configure_file(${CMAKE_CURRENT_SOURCE_DIR}/limelm/TurboActivate.dat
                ${TURBO_ACTIVATE_DAT}
                COPYONLY)
 
-# get md5 sums of turbo activate library
-exec_program(cmake ARGS -E md5sum ${TURBO_ACTIVATE_LIB}
-             OUTPUT_VARIABLE LIMELM_LIB_MD5)
-string(REGEX REPLACE " .*$" "" LIMELM_LIB_MD5 ${LIMELM_LIB_MD5})
-
 # configuration
 if ("$ENV{LIMELM_VERSION_GUID}" STREQUAL "")
   set(LIMELM_VERSION_GUID "2c36f365521e038cd9e659.78188028")

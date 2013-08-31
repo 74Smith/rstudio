@@ -43,89 +43,6 @@ bool verifyArgumentProvided(const std::string& name)
    }
 }
 
-#ifdef __APPLE__
-std::string extractMD5(const std::string& output)
-{
-   // read up until space
-   std::size_t equalPos = output.find('=');
-   if (equalPos == std::string::npos)
-   {
-      LOG_ERROR_MESSAGE("Unexpected md5 format: " + output);
-      return std::string();
-   }
-   else
-   {
-      return output.substr(equalPos + 1);
-   }
-}
-#else
-std::string extractMD5(const std::string& output)
-{
-   // read up until space
-   std::size_t spacePos = output.find(' ');
-   if (spacePos == std::string::npos)
-   {
-      LOG_ERROR_MESSAGE("Unexpected md5 format: " + output);
-      return std::string();
-   }
-   else
-   {
-      return output.substr(0, spacePos);
-   }
-}
-#endif
-
-std::string md5Checksum(const std::string& md5cmd, const FilePath& filePath)
-{
-   std::string md5;
-
-   core::system::ProcessOptions options;
-   core::shell_utils::ShellCommand cmd(md5cmd);
-   cmd << filePath;
-
-   core::system::ProcessResult result;
-   Error error = core::system::runCommand(cmd, "", options, &result);
-   if (error)
-   {
-      LOG_ERROR(error);
-   }
-   else if (result.exitStatus != EXIT_SUCCESS)
-   {
-      LOG_ERROR_MESSAGE("Error calling md5sum: " + result.stdErr);
-   }
-   else
-   {
-      md5 = extractMD5(result.stdOut);
-      boost::algorithm::trim(md5);
-   }
-
-   return md5;
-}
-
-
-bool verifyMD5(const FilePath& filePath, const std::string& md5)
-{
-#ifdef __APPLE__
-   return md5Checksum("md5", filePath) == md5;
-#else
-   return md5Checksum("md5sum", filePath) == md5;
-#endif
-}
-
-bool verifyLimelmRuntime(const FilePath& exeDir)
-{
-   std::string errMsg = "License manager files have been tampered with.";
-
-   if (!verifyMD5(exeDir.childPath(LIMELM_LIB), LIMELM_LIB_MD5))
-   {
-      std::cerr << errMsg << std::endl;
-      return false;
-   }
-
-   return true;
-}
-
-
 } // anonymous namespace
 
 int main(int argc, char * const argv[]) 
@@ -146,10 +63,6 @@ int main(int argc, char * const argv[])
       error = core::system::ignoreSignal(core::system::SigPipe);
       if (error)
          LOG_ERROR(error);
-
-      // verify no tampering with the turbo activate files
-      if (!verifyLimelmRuntime(exePath.parent()))
-         return EXIT_FAILURE;
 
       // read program options
       activation::Options& options = activation::options();
