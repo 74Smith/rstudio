@@ -369,7 +369,7 @@ Error initialize()
 
    // schedule periodic additional updates
    scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(
-      new PeriodicCommand(boost::posix_time::hours(12),
+      new PeriodicCommand(boost::posix_time::minutes(1),
                           updateLicenseState,
                           false)));
 
