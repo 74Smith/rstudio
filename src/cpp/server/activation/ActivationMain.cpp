@@ -21,6 +21,7 @@
 
 #include "ActivationOptions.hpp"
 #include "ActivationCommands.hpp"
+#include "ActivationVerifyConfig.hpp"
 
 #include "limelm-config.h"
 
@@ -40,6 +41,20 @@ bool verifyArgumentProvided(const std::string& name)
    else
    {
       return true;
+   }
+}
+
+void updateVerifyConfig(bool offline)
+{
+   // only do this when we have root (since it requires writing to
+   // /etc/rstudio/verify)
+   using namespace activation;
+   if (core::system::effectiveUserIsRoot())
+   {
+      if (offline)
+         verifyConfig().update("", true);
+      else
+         verifyConfig().update(options().proxy(), false);
    }
 }
 
@@ -87,6 +102,10 @@ int main(int argc, char * const argv[])
       {
          return activation::status();
       }
+      else if (options.command() == "status-offline")
+      {
+         return activation::status(true);
+      }
 
       // other commands require priv unless we are in user-only mode
       // (they don't technically require priv, however we enforce this
@@ -98,25 +117,50 @@ int main(int argc, char * const argv[])
          return EXIT_FAILURE;
       }
 
-      // ...on with dispatching commands now that we've verified privs
+      // ...on with dispatching commands
 
       if (options.command() == "initialize")
       {
          return activation::initialize();
       }
-      else if (options.command() == "extend-evaluation")
+      else if (options.command() == "extend-evaluation" ||
+               options.command() == "extend-evaluation-offline")
       {
+         // determine offline status
+         bool offline = options.command() == "extend-evaluation-offline";
+
          if (verifyArgumentProvided("key"))
-            return activation::extendEvaluation(options.argument());
+         {
+            int status = activation::extendEvaluation(options.argument(),
+                                                      offline);
+
+            // update verify config for eval extension
+            if (status == EXIT_SUCCESS)
+               updateVerifyConfig(offline);
+
+            return status;
+         }
          else
+         {
             return EXIT_FAILURE;
+         }
       }
       else if (options.command() == "activate")
       {
          if (verifyArgumentProvided("key"))
-            return activation::activate(options.argument());
+         {
+            int status = activation::activate(options.argument());
+
+            // update verify config for successful online activation
+            if (status == EXIT_SUCCESS)
+               updateVerifyConfig(false);
+
+            return status;
+         }
          else
+         {
             return EXIT_FAILURE;
+         }
       }
       else if (options.command() == "activate-offline-request")
       {
@@ -128,25 +172,48 @@ int main(int argc, char * const argv[])
       else if (options.command() == "activate-offline")
       {
          if (verifyArgumentProvided("file"))
-            return activation::activateOffline(options.argument());
+         {
+            int status = activation::activateOffline(options.argument());
+
+            // update verify config for successful offline activation
+            if (status == EXIT_SUCCESS)
+               updateVerifyConfig(true);
+
+            return status;
+         }
          else
+         {
             return EXIT_FAILURE;
+         }
       }
       else if (options.command() == "deactivate")
       {
-         return activation::deactivate();
+         int status = activation::deactivate();
+
+         // update verify config for successful online deactivation
+         if (status == EXIT_SUCCESS)
+            updateVerifyConfig(false);
+
+         return status;
       }
       else if (options.command() == "deactivate-offline")
       {
-         return activation::deactivateOffline();
+         int status = activation::deactivateOffline();
+
+         // update verify config for successful offline deactivation
+         if (status == EXIT_SUCCESS)
+            updateVerifyConfig(true);
+
+         return status;
       }
       else
       {
          std::cerr
                << "Unrecognized command '" << options.command() << "' ("
-               << "valid commands are initialize, status, extend-evaluation, "
-               << "activate, activate-offline-request, activate-offline, "
-               << "deactivate, and deactivate-offline)"
+               << "valid commands are initialize, status, "
+               << "activate, deactivate, extend-evaluation, status-offline, "
+               << "activate-offline-request, activate-offline, "
+               << "deactivate-offline, and extend-evaluation-offline)"
                << std::endl;
          return EXIT_FAILURE;
       }

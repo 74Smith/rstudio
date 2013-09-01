@@ -12,14 +12,6 @@ If you do need to specify a proxy server explicitly you can do so using the `--p
 $ sudo rstudio-server license-manager --proxy=http://127.0.0.1/ activate <product-key>
 ```
 
-RStudio Server also periodically checks the activation status while running. In order to ensure that RStudio uses the correct proxy settings for this check you should also specify the `server-license-manager-proxy` option. For example:
-
-*/etc/rstudio/rserver.conf*
-
-```ini
-server-license-manager-proxy=http://127.0.0.1/
-```
-
 Proxy settings can include a host-name, port, and username/password if necessary. The following are all valid proxy configurations:
 
 ```bash
@@ -56,6 +48,13 @@ $ sudo rstudio-server license-manager deactivate-offline
 ```
 
 Executing this command will print an offline deactivation request to the terminal which you should copy and paste and then send to RStudio customer support ([support@rstudio.com](support@rstudio.com)).
+
+You can also perform an offline check of your current license status using the following command:
+
+```bash
+$ sudo rstudio-server license-manager status-offline
+```
+
 
 
 

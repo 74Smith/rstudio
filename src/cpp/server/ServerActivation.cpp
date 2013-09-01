@@ -218,12 +218,6 @@ bool updateLicenseState()
 
    // add args
    std::vector<std::string> args;
-   std::string proxy = getServerStringOption(kServerLicenseManagerProxy);
-   if (!proxy.empty())
-   {
-      args.push_back("--proxy");
-      args.push_back(proxy);
-   }
    args.push_back("verify");
 
    // execute command

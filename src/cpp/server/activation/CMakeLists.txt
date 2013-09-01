@@ -50,6 +50,7 @@ set(RSERVER_ACTIVATION_SOURCE_FILES
    ActivationMain.cpp
    ActivationCommands.cpp
    ActivationOptions.cpp
+   ActivationVerifyConfig.cpp
 )
 
 # set include directories

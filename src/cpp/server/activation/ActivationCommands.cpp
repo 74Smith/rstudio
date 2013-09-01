@@ -29,8 +29,8 @@
 #include <limelm/TurboActivate.h>
 
 #include "ActivationOptions.hpp"
-
 #include "ActivationMessage.hpp"
+#include "ActivationVerifyConfig.hpp"
 
 #include "limelm-config.h"
 
@@ -497,13 +497,28 @@ int initialize()
 
 int verify()
 {
-   // call IsGenuineEx so that we only periodically hit the server
-   GENUINE_OPTIONS options;
-   options.nLength = sizeof(GENUINE_OPTIONS);
-   options.flags = 0;
-   options.nDaysBetweenChecks = 30;
-   options.nGraceDaysOnInetErr = 7;
-   HRESULT hr = ::IsGenuineEx(LIMELM_VERSION_GUID, &options);
+   // set proxy if necessary
+   std::string proxy = verifyConfig().proxy();
+   if (!proxy.empty())
+      activation::setProxy(proxy);
+
+   // do verification (offline if that's how the user activated)
+   HRESULT hr = TA_FAIL;
+   if (!verifyConfig().offline())
+   {
+      // call IsGenuineEx so that we only periodically hit the server
+      GENUINE_OPTIONS options;
+      options.nLength = sizeof(GENUINE_OPTIONS);
+      options.flags = 0;
+      options.nDaysBetweenChecks = 30;
+      options.nGraceDaysOnInetErr = 7;
+      hr = ::IsGenuineEx(LIMELM_VERSION_GUID, &options);
+   }
+   // offline = couldn't talk to internet
+   else
+   {
+      hr = TA_E_INET;
+   }
 
    // implement local fallback
    if (hr == TA_E_INET || hr == TA_E_INET_DELAYED || hr == TA_FAIL)
@@ -520,7 +535,7 @@ int verify()
    else
    {
       // log errors that aren't lack of activation
-      if (hr != TA_E_ACTIVATE)
+      if (hr != TA_E_ACTIVATE && hr != TA_FAIL)
          std::cerr << errorMessage(hr) << std::endl;
 
       statusJson = buildEvaluationStatus();
@@ -566,7 +581,7 @@ int status(bool offline)
    else
    {
       // show errors that aren't lack of activation
-      if (hr != TA_E_ACTIVATE)
+      if (hr != TA_E_ACTIVATE && hr != TA_FAIL)
       {
          std::cerr << errorMessage(hr) << std::endl;
       }
@@ -578,23 +593,27 @@ int status(bool offline)
 }
 
 
-int extendEvaluation(const std::string& key)
+int extendEvaluation(const std::string& key, bool offline)
 {
+   // validate key size
+   if (offline && (key.length() < 35))
+   {
+      std::cerr << "Invalid key for offline evaluation extension : "
+                << key << std::endl;
+      return EXIT_FAILURE;
+   }
+   if (!offline && (key.length() > 34))
+   {
+      std::cerr << "Invalid key for online evaluation extension : "
+                << key << std::endl;
+      return EXIT_FAILURE;
+   }
+
+   // extend evaluation
    HRESULT hr = ::ExtendTrial(key.c_str());
    if (hr == TA_OK)
    {
-      // show online status (calls back to activation serveR)
-      if (key.length() <= 34)
-      {
-         return status();
-      }
-      // show offline status (local data access only)
-      else
-      {
-         return status(true);
-      }
-
-      return EXIT_SUCCESS;
+      return status(offline);
    }
    else
    {

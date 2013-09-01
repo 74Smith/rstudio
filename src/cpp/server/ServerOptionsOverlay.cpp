@@ -136,10 +136,6 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kServerLicenseManagerPath])
                                 ->default_value("bin/license-manager"),
        "path to license manager binary")
-      (kServerLicenseManagerProxy,
-       value<std::string>(&overlayOptions_[kServerLicenseManagerProxy])
-                                ->default_value(""),
-       "proxy server for license manager network access")
       (kAdminEnabled,
        value<std::string>(&overlayOptions_[kAdminEnabled])
                                                  ->default_value("0"),
