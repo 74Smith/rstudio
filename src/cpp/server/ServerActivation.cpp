@@ -23,7 +23,9 @@
 #include <core/system/ShellUtils.hpp>
 
 #include <server/ServerScheduler.hpp>
+#include <server/ServerUriHandlers.hpp>
 #include <server/ServerOptionsOverlay.hpp>
+#include <server/auth/ServerSecureUriHandler.hpp>
 
 #include "activation/ActivationMessage.hpp"
 
@@ -283,6 +285,14 @@ std::string formatDays(int days)
       return safe_convert::numberToString(days) + " days";
 }
 
+void handleUpdateLicenseState(const std::string&,
+                              const http::Request&,
+                              core::http::Response* pResponse)
+{
+   updateLicenseState();
+   pResponse->setStatusCode(http::status::Ok);
+}
+
 
 } // anonymous namespace
 
@@ -367,13 +377,20 @@ Error initialize()
    // update license state
    updateLicenseState();
 
-   // schedule periodic additional updates
+   // schedule periodic additional updates (disabled while we debug
+   // why librserver.so can't be found on periodic updates on our
+   // test/beta/topaz servers)
    /*
    scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(
       new PeriodicCommand(boost::posix_time::hours(12),
                           updateLicenseState,
                           false)));
    */
+
+   // allow manual update of license state via url
+   server::uri_handlers::addBlocking(
+            "/update-license-state",
+            auth::secureHttpHandler(handleUpdateLicenseState, true));
 
    return Success();
 }
