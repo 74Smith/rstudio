@@ -44,7 +44,10 @@ Executing this command will print an offline activation request to the terminal 
 
 ```bash
 $ sudo rstudio-server license-manager activate-offline <activation-file>
+$ sudo rstudio-server restart
 ```
+
+Note that you need to restart the server in order for licensing changes to take effect.
 
 If you want to move your license of RStudio Server to another system you can also perform license deactivation offline. You can do this as follows:
 
