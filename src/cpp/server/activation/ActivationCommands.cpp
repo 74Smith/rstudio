@@ -549,10 +549,16 @@ int verify()
    return EXIT_SUCCESS;
 }
 
-int status()
+int status(bool offline)
 { 
-   // call IsGenuine so that we always interact with the license server
-   HRESULT hr = ::IsGenuine(LIMELM_VERSION_GUID);
+   // check status (optionally offline)
+   HRESULT hr = TA_OK;
+   if (offline)
+      hr = ::IsActivated(LIMELM_VERSION_GUID);
+   else
+      hr = ::IsGenuine(LIMELM_VERSION_GUID);
+
+   // report as necessary
    if (hr == TA_OK || hr == TA_E_FEATURES_CHANGED)
    {
       reportActivatedStatus();
@@ -585,10 +591,7 @@ int extendEvaluation(const std::string& key)
       // show offline status (local data access only)
       else
       {
-         if (isActivated())
-            reportActivatedStatus();
-         else
-            reportEvaluationStatus();
+         return status(true);
       }
 
       return EXIT_SUCCESS;
@@ -603,7 +606,7 @@ int extendEvaluation(const std::string& key)
 int activate(const std::string& key)
 { 
    int exitStatus;
-   if (!prepareForActivation(key, status, &exitStatus))
+   if (!prepareForActivation(key, boost::bind(status, false), &exitStatus))
       return exitStatus;
 
    // perform the activation
@@ -636,9 +639,7 @@ int activateOffline(const std::string& file)
    if (hr != TA_OK)
       return reportError("performing offline activation", hr);
 
-   reportActivatedStatus();
-
-   return EXIT_SUCCESS;
+   return status(true);
 }
 
 int deactivate()
