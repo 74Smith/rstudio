@@ -51,7 +51,6 @@ ${CMAKE_INSTALL_PREFIX}/bin/rserver {
      ${CMAKE_INSTALL_PREFIX}/www-symbolmaps/** r,
 
      # Pro permissions
-     ${CMAKE_INSTALL_PREFIX}/bin/*.so* mr,
      ${CMAKE_INSTALL_PREFIX}/bin/license-manager Ux,
   }   
 }
