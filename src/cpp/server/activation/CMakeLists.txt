@@ -68,7 +68,7 @@ add_executable(license-manager ${RSERVER_ACTIVATION_INCLUDE_FILES}
 # set run path after install so the library can be located
 if(NOT APPLE)
    set_target_properties(license-manager PROPERTIES
-                         INSTALL_RPATH ${RSTUDIO_INSTALL_BIN})
+                         INSTALL_RPATH ${CMAKE_INSTALL_PREFIX}/bin)
 else()
    set(LINK_FLAGS -Wl,-rpath,@executable_path/.)
 endif()
