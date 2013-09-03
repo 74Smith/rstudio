@@ -10,6 +10,8 @@
 #include <core/Error.hpp>
 #include <core/FilePath.hpp>
 
+#include "limelm-config.h"
+
 using namespace core;
 
 namespace activation {
@@ -22,8 +24,7 @@ VerifyConfig& verifyConfig()
 
 VerifyConfig::VerifyConfig()
 {
-   Error error = settings_.initialize(
-                              FilePath("/var/lib/rstudio-server/verify"));
+   Error error = settings_.initialize(FilePath(LICENSE_MANAGER_VERIFY_CONFIG));
    if (error)
       LOG_ERROR(error);
 }

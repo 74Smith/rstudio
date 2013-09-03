@@ -28,10 +28,20 @@ configure_file(${CMAKE_CURRENT_SOURCE_DIR}/limelm/TurboActivate.dat
                COPYONLY)
 
 # configuration
-if ("$ENV{LIMELM_VERSION_GUID}" STREQUAL "")
+if("$ENV{LIMELM_VERSION_GUID}" STREQUAL "")
   set(LIMELM_VERSION_GUID "2c36f365521e038cd9e659.78188028")
 else()
   set(LIMELM_VERSION_GUID $ENV{LIMELM_VERSION_GUID})
+endif()
+if("$ENV{LICENSE_MANAGER_VERIFY_CONFIG}" STREQUAL "")
+  set(LICENSE_MANAGER_VERIFY_CONFIG "/var/lib/rstudio-server/verify")
+else()
+  set(LICENSE_MANAGER_VERIFY_CONFIG $ENV{LICENSE_MANAGER_VERIFY_CONFIG})
+endif()
+if("$ENV{LICENSE_MANAGER_INSTALL_BIN}" STREQUAL "")
+  set(LICENSE_MANAGER_INSTALL_BIN "${RSTUDIO_INSTALL_BIN}")
+else()
+  set(LICENSE_MANAGER_INSTALL_BIN $ENV{LICENSE_MANAGER_INSTALL_BIN})
 endif()
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/limelm-config.h.in
                ${CMAKE_CURRENT_BINARY_DIR}/limelm-config.h)
@@ -68,7 +78,7 @@ add_executable(license-manager ${RSERVER_ACTIVATION_INCLUDE_FILES}
 # set run path after install so the library can be located
 if(NOT APPLE)
    set_target_properties(license-manager PROPERTIES
-                         INSTALL_RPATH ${CMAKE_INSTALL_PREFIX}/bin)
+                         INSTALL_RPATH ${CMAKE_INSTALL_PREFIX}/${LICENSE_MANAGER_INSTALL_BIN})
 else()
    set(LINK_FLAGS -Wl,-rpath,@executable_path/.)
 endif()
@@ -81,11 +91,11 @@ target_link_libraries(license-manager
 )
 
 # installation rules
-install(TARGETS license-manager DESTINATION ${RSTUDIO_INSTALL_BIN})
+install(TARGETS license-manager DESTINATION ${LICENSE_MANAGER_INSTALL_BIN})
 install(PROGRAMS ${TURBO_ACTIVATE_LIB}
-        DESTINATION ${RSTUDIO_INSTALL_BIN})
+        DESTINATION ${LICENSE_MANAGER_INSTALL_BIN})
 install(FILES ${TURBO_ACTIVATE_DAT}
-        DESTINATION ${RSTUDIO_INSTALL_BIN})
+        DESTINATION ${LICENSE_MANAGER_INSTALL_BIN})
 
 
 
