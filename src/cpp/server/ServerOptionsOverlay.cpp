@@ -338,6 +338,17 @@ bool Options::validateOverlayOptions(std::string* pErrMsg)
 
    }
 
+   // verify that only one type of custom auth is in effect
+   if (getServerBoolOption(kAuthProxy) &&
+       getServerBoolOption(kAuthGoogleAccounts))
+   {
+      *pErrMsg =
+         "You have specified two types of custom authentication scheme (" +
+         std::string(kAuthProxy) + " and " + std::string(kAuthGoogleAccounts) +
+         "). Only one custom authentication scheme can be enabled.";
+      return false;
+   }
+
    // if proxy auth is enabled then verify it has all required settings
    if (getServerBoolOption(kAuthProxy))
    {
