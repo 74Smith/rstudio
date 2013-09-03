@@ -37,7 +37,7 @@ It's strongly recommended that if you want to enforce limits for RStudio Server 
 
 ```ini
 *             hard    nproc       200
-*             hard    nofile      2048
+*             hard    nofile      512
 *             hard    as          2048000
 @poweruser    hard    as          4096000
 @poweruser    hard    priority    -10
