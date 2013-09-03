@@ -7,6 +7,8 @@
 
 #include <server/ServerProcessMonitor.hpp>
 
+#include <boost/algorithm/string/predicate.hpp>
+
 #include <core/Thread.hpp>
 #include <core/BoostThread.hpp>
 #include <core/system/PosixSystem.hpp>
@@ -53,6 +55,21 @@ void onAfterFork(bool runAsRoot)
    if (res == -1)
       LOG_ERROR(systemError(errno, ERROR_LOCATION));
 #endif
+}
+
+bool logProcessStderr(const std::string& processName,
+                      const std::string& output)
+{
+    // screen out rsession-run abort errors
+    using namespace boost::algorithm;
+    if ((processName == "rserver-launcher") &&
+        contains(output, "rsession-run") &&
+        contains(output, "/bin/bash --login"))
+    {
+       return false;
+    }
+
+    return true;
 }
 
 } // anonymous namespace
@@ -160,9 +177,15 @@ void ProcessMonitor::onProcessStderr(Process process,
                                      const std::string& output)
 {
    if (core::system::stderrIsTerminal())
+   {
       std::cerr << output;
+   }
    else
-      LOG_ERROR_MESSAGE(process.executablePath().filename() + ": " + output);
+   {
+      std::string processName = process.executablePath().filename();
+      if (logProcessStderr(processName, output))
+        LOG_ERROR_MESSAGE(processName + ": " + output);
+   }
 }
 
 // process exit handler (relaunches the process)
