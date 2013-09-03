@@ -288,9 +288,15 @@ void suspendSessionHandler(
 void terminateSessionHandler(
          boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
+   // no next-project param
+   json::Array params;
+   params.push_back("");
+
+   // send abort method
    sendMethodToSession(pConnection,
                        pConnection->request().queryParamValue("username"),
-                       "abort");
+                       "abort",
+                       params);
 }
 
 const char * const kUnknown = "(Unknown)";
