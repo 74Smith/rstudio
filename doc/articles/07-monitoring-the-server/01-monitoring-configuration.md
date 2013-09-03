@@ -10,7 +10,7 @@ The storage of system monitoring data requires about 20MB of disk space and the 
 monitor-data-path=/monitor-data
 ```
 
-You also might wish to disabling monitoring with RRD entirely. You can do this using the `monitor-rrd-enabled` setting. For example:
+You also might wish to disable monitoring with RRD entirely. You can do this using the `monitor-rrd-enabled` setting. For example:
 
 */etc/rstudio/rserver.conf*
 
