@@ -48,8 +48,12 @@ void logErrorHandler(const Error& error)
 {
    // don't log if this is no such file or directory (occurs commonly
    // during restart/shutdown)
-   if (!core::isPathNotFoundError(error))
+   if (!core::isPathNotFoundError(error) &&
+       !core::http::isConnectionUnavailableError(error) &&
+       !core::http::isConnectionTerminatedError(error))
+   {
       LOG_ERROR(error);
+   }
 }
 
 void stderrErrorHandler(const Error& error)
