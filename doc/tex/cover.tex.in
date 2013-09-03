@@ -3,7 +3,7 @@
 \begin{titlepage}
 \begin{center}
 
-\includegraphics[width=0.6\textwidth]{images/rstudio.png}~\\[3cm]
+\includegraphics[width=0.6\textwidth]{images/rstudio.pdf}~\\[3cm]
 
 { \fontsize{35}{35}\selectfont \bfseries{RStudio Server Administrator's Guide} \\[2cm] }
 
