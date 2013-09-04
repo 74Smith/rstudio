@@ -51,18 +51,6 @@ This default PAM profile may not reflect the authentication behavior that you wa
 $ sudo cp /etc/pam.d/login /etc/pam.d/rstudio
 ```
 
-### Restricting Access by Group
-
-You can specify that only users of a certain group are allowed to access RStudio Server. To do this you use the `auth-required-user-group` setting. For example:
-
-*/etc/rstudio/rserver.conf*
-
-```ini
-auth-required-user-group=rstudio-users
-```
-
-Note that this change will not take effect until the server is restarted. 
-
 ### Diagnosing PAM Authentication Problems
 
 If you are unable to login to RStudio Server there may be an underlying problem with the PAM configuration. The best way to diagnose PAM configuration problems is to use the `pamtester` utility (which is bundled with RStudio Server). Using `pamtester` enables you to test authentication in an isolated environment as well as to see much more detailed diagnostics.
