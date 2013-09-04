@@ -40,13 +40,17 @@ To list all currently active sessions:
 $ sudo rstudio-server active-sessions
 ```
 
-To suspend an individual session:
+#### Suspending Sessions
+
+When R sessions have been idle (no processing or user interaction) for a specified period of time (2 hours by default) RStudio Server suspends them to disk to free up server resources. When the user next interacts with their session it is restored from disk and the user resumes right back where they left off. This is all done seamlessly such that users aren't typically aware that a suspend and resume has occurred.
+
+To manually suspend an individual session:
 
 ```bash
 $ sudo rstudio-server suspend-session <pid>
 ```
 
-To suspend all running sessions:
+To manually suspend all running sessions:
 
 ```bash
 $ sudo rstudio-server suspend-all
