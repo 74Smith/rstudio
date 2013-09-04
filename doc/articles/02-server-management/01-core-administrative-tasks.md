@@ -3,7 +3,7 @@
 
 ### Configuration Files
 
-RStudio Server uses several configuration files all located within the `/etc/rstudio` directory (note that all configuration files are optional). Configuration files include:
+RStudio Server uses several configuration files all located within the `/etc/rstudio` directory. Configuration files include:
 
 ---------------------- | --------------------
 `rserver.conf`         | Core server settings 
@@ -11,6 +11,8 @@ RStudio Server uses several configuration files all located within the `/etc/rst
 `ip-rules`             | IP access rules (allow or deny groups of IP addresses)
 `health-check`         | Template for content to return for server health checks
 `google-accounts`      | Mappings from Google accounts to local accounts
+
+Note that all configuration files are optional and no configuration files are created by default during installation.
 
 Whenever making changes to configuration files you need to restart the server for them to take effect. You can do this using the `restart` command of the server management utility:
 
