@@ -502,9 +502,16 @@ int verify()
    if (!proxy.empty())
       activation::setProxy(proxy);
 
-   // do verification (offline if that's how the user activated)
+   // check for offline (always offline if we aren't yet activated,
+   // this ensures that we never talk to the internet until the user
+   // explicitly does an online activation)
+   bool offline = verifyConfig().offline();
+   if (!isActivated())
+       offline = true;
+
+   // do verification (optionally offline)
    HRESULT hr = TA_FAIL;
-   if (!verifyConfig().offline())
+   if (!offline)
    {
       // call IsGenuineEx so that we only periodically hit the server
       GENUINE_OPTIONS options;
