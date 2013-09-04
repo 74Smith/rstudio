@@ -87,4 +87,16 @@ If you perform an upgrade of RStudio Server and an existing version of the serve
 - Currently connected browser clients are notified that a new version is available and automatically refresh themselves.
 - The core server binary is restarted
  
- 
+
+To upgrade to a new version of RStudio Server you simply install the new version. For example on Debian/Ubuntu:
+
+```bash
+$ sudo gdebi <rstudio-server-package.deb>
+```
+
+For RedHat/CentOS:
+
+```bash
+$ sudo yum install --nogpgcheck <rstudio-server-package.rpm>
+```
+
