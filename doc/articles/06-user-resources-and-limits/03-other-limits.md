@@ -1,6 +1,6 @@
 ## Other Limits
 
-RStudio Server has a number of other limits that can be configured. This ection describes these limits. Note that these settings are specified in the `/etc/rstudio/rsession.conf` file (rather than the `rserver.conf` file previously referenced).
+RStudio Server has a number of other limits that can be configured. This section describes these limits. Note that these settings are specified in the `/etc/rstudio/rsession.conf` file (rather than the `rserver.conf` file previously referenced).
 
 ### File Upload Size
 

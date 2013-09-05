@@ -1,6 +1,6 @@
 ## PAM Sessions
 
-RStudio Sever Professional uses PAM (Pluggable Authentication Modules) for both user authentication as well to establish the resources available for R sessions. Binding resources (and limits on their use) to R sessions is accomplished by calling the PAM session API. This section explains how to configure and customize PAM sessions with RStudio Server. 
+RStudio Server Professional uses PAM (Pluggable Authentication Modules) for both user authentication as well to establish the resources available for R sessions. Binding resources (and limits on their use) to R sessions is accomplished by calling the PAM session API. This section explains how to configure and customize PAM sessions with RStudio Server. 
 
 ### Session Profile
 
