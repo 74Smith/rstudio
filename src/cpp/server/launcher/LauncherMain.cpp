@@ -55,14 +55,6 @@ void onSessionExit(const std::string& username,
    // close PAM (execute privileged)
    boost::function<void()> closePAM = boost::bind(&PAMSession::close, pPAM);
    executePrivileged(closePAM);
-
-   // log exit with monitor
-   using namespace monitor;
-   client().logEvent(Event(kSessionScope,
-                           kSessionExitEvent,
-                           "",
-                           username,
-                           pid));
 }
 
 void handleStdInput(const std::string& input,
