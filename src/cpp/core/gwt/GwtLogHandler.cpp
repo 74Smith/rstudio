@@ -251,9 +251,6 @@ void handleLogRequest(const std::string& username,
                       const http::Request& request, 
                       http::Response* pResponse)
 {
-   json::setVoidJsonRpcResult(pResponse);
-
-   /*
    // parse request
    json::JsonRpcRequest jsonRpcRequest;
    Error parseError = parseJsonRpcRequest(request.body(), &jsonRpcRequest) ;
@@ -287,7 +284,6 @@ void handleLogRequest(const std::string& username,
       json::setJsonRpcError(methodError, pResponse);
       return;
    }
-   */
 }
 
 
