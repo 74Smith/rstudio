@@ -411,10 +411,6 @@ int main(int argc, char * const argv[])
                                        server::options().monitorSharedSecret(),
                                        s_pHttpServer->ioService());
 
-      // add a monitor log writer
-      core::system::addLogWriter(
-                monitor::client().createLogWriter(kProgramIdentity));
-
       // call overlay initialize
       error = overlay::initialize();
       if (error)
