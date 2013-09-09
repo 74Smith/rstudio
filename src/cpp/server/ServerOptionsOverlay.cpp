@@ -362,19 +362,6 @@ bool Options::validateOverlayOptions(std::string* pErrMsg)
       }
    }
 
-   // if google accounts are enabled verify we aren't attempting to also
-   // enable the admin superuser
-   if (getServerBoolOption(kAuthGoogleAccounts) &&
-       !getServerStringOption(kAdminSuperuserGroup).empty())
-   {
-      program_options::reportWarning(
-        "The " + std::string(kAdminSuperuserGroup) + " option"
-        " is not compatible with Google Accounts authentication. No" +
-        " superuser privilleges will be granted for the administrative" +
-        " dashboard.",
-        ERROR_LOCATION);
-   }
-
    // validate that integers were provided for monitor options
    int graphitePort = getServerIntOption(kMonitorGraphitePort,
                                          kMonitorDefaultGraphitePort);
