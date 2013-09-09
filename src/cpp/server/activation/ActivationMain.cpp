@@ -112,7 +112,7 @@ int main(int argc, char * const argv[])
       // so that end users on the server can't call activation functions)
       if (!options.userOnly() && !core::system::effectiveUserIsRoot())
       {
-         std::cerr << "root privillege is required to execute the "
+         std::cerr << "root privilege is required to execute the "
                    << options.command() << " command" << std::endl;
          return EXIT_FAILURE;
       }
