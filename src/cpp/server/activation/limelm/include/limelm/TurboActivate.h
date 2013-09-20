@@ -356,7 +356,7 @@ TURBOACTIVATE_API HRESULT TA_CC GetExtraData(STRTYPE lpValueStr, int cchValue);
 
    Returns: TA_OK on success. Handle all other return codes as failures.
 
-   Possible return codes: TA_OK, TA_FAIL, TA_E_PDETS
+   Possible return codes: TA_OK, TA_FAIL, TA_E_PDETS, TA_E_INSUFFICIENT_BUFFER
 */
 TURBOACTIVATE_API HRESULT TA_CC GetFeatureValue(STRCTYPE featureName, STRTYPE lpValueStr, int cchValue);
 
@@ -592,6 +592,29 @@ TURBOACTIVATE_API HRESULT TA_CC SetCurrentProduct(STRCTYPE versionGUID);
 */
 TURBOACTIVATE_API HRESULT TA_CC GetCurrentProduct(STRTYPE lpValueStr, int cchValue);
 
+
+/*
+   This function allows you to set a custom folder to store the activation
+   data files. For normal use we do not recommend you use this function.
+
+   Only use this function if you absolutely must store data into a separate
+   folder. For example if your application runs on a USB drive and can't write
+   any files to the main disk, then you can use this function to save the activation
+   data files to a directory on the USB disk.
+
+   If you are using this function (which we only recommend for very special use-cases)
+   then you must call this function on every start of your program at the very top of
+   your app before any other functions are called.
+
+   The directory you pass in must already exist. And the process using TurboActivate
+   must have permission to create, write, and delete files in that directory.
+
+
+   Returns: TA_OK on success. Handle all other return codes as failures.
+
+   Possible return codes: TA_OK, TA_FAIL, TA_E_PDETS
+*/
+TURBOACTIVATE_API HRESULT TA_CC SetCustomActDataPath(STRCTYPE directory);
 
 
 
@@ -910,3 +933,6 @@ TA_DEPRECATED(TURBOACTIVATE_API HRESULT TA_CC GracePeriodDaysRemaining(STRCTYPE 
  need to call this from Java.
 */
 #define TA_E_ANDROID_NOT_INIT     ((HRESULT)0x00000017L)
+
+
+// 0x18 reserved for TA_E_FLOATING_CHANGED
