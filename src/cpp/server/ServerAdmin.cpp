@@ -104,7 +104,8 @@ void proxyAdminRequest(
 
    // execute
    pClient->execute(
-        boost::bind(&http::AsyncConnection::writeResponse, ptrConnection, _1),
+        boost::bind(&http::AsyncConnection::writeResponse,
+                    ptrConnection, _1, true),
         boost::bind(&http::AsyncConnection::writeError, ptrConnection, _1));
 }
 

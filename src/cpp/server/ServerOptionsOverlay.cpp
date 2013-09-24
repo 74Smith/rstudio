@@ -303,12 +303,11 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       // ensure that the profile exists
       if (!pamProfilePath.exists())
       {
-         program_options::reportWarning(
+         osWarnings <<
            "The " + std::string(kAuthPamSessionsEnabled) + " option"
            " requires the PAM profile " + pamProfilePath.absolutePath() +
            " however that profile does not exist. Disabling support for"
-           " PAM sessions.",
-           ERROR_LOCATION);
+           " PAM sessions." << std::endl;
          setOverlayOption(kAuthPamSessionsEnabled, false);
       }
       else
@@ -321,13 +320,13 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
             boost::regex re("^\\s*auth\\s+sufficient\\s+pam_rootok\\.so");
             if (!boost::regex_search(contents, re))
             {
-               program_options::reportWarning(
+               osWarnings <<
                  "The " + std::string(kAuthPamSessionsEnabled) + " option"
                  " requires that PAM profile " + pamProfilePath.absolutePath() +
                  " contain an auth directive that allows root to authenticate" +
                  " users without a password (pam_rootok.so). This directive" +
-                 " was not found so PAM sessions have been disabled.",
-                 ERROR_LOCATION);
+                 " was not found so PAM sessions have been disabled."
+                 << std::endl;
                setOverlayOption(kAuthPamSessionsEnabled, false);
             }
          }
