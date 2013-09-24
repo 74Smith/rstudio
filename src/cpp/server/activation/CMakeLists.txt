@@ -13,12 +13,13 @@ target_architecture(TARGET_ARCHITECTURE)
 # determine platform
 if(NOT APPLE)
    set(TARGET_PLATFORM "linux/${TARGET_ARCHITECTURE}")
+   set(TURBO_ACTIVATE_LIB "${CMAKE_CURRENT_BINARY_DIR}/librserver${CMAKE_SHARED_LIBRARY_SUFFIX}")
 else()
    set(TARGET_PLATFORM "osx")
+   set(TURBO_ACTIVATE_LIB "${CMAKE_CURRENT_BINARY_DIR}/libTurboActivate.dylib")
 endif()
 
 # copy library and activation dat file into binary directory
-set(TURBO_ACTIVATE_LIB "${CMAKE_CURRENT_BINARY_DIR}/librserver${CMAKE_SHARED_LIBRARY_SUFFIX}")
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/limelm/${TARGET_PLATFORM}/libTurboActivate${CMAKE_SHARED_LIBRARY_SUFFIX}
                ${TURBO_ACTIVATE_LIB}
                COPYONLY)
