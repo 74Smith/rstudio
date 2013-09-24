@@ -259,7 +259,8 @@ void Options::addOverlayOptions(
           "path to metrics script and configuration");
 }
 
-bool Options::validateOverlayOptions(std::string* pErrMsg)
+bool Options::validateOverlayOptions(std::string* pErrMsg,
+                                     std::ostream& osWarnings)
 {
    bool sslEnabled = getServerBoolOption(kSslEnabled);
 

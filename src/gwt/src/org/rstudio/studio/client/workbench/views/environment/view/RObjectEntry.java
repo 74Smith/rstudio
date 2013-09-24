@@ -44,14 +44,17 @@ public class RObjectEntry
       isCategoryLeader = false;
       visible = isVisible;
       isFirstObject = false;
+      isExpanding = false;
+      contentsAreDeferred = obj.getContentsDeferred();
    }
 
-   // show expander for objects that have contents
+   // show expander for objects that have contents 
    public boolean canExpand()
    {
       return rObject.getLength() > 0 &&
-             rObject.getContents().length() > 0 &&
-             !rObject.getContents().get(0).equals(NO_VALUE) &&
+             (rObject.getContentsDeferred() || 
+                 (rObject.getContents().length() > 0 &&
+                  !rObject.getContents().get(0).equals(NO_VALUE))) &&
              !hasTraceInfo();
    }
    
@@ -63,10 +66,11 @@ public class RObjectEntry
    public int getCategory()
    {
       String type = rObject.getType();
-      if (type.equals("data.frame") ||
+      if (rObject.isData() ||
           type.equals("matrix") ||
           type.equals("data.table") ||
-          type.equals("cast_df"))
+          type.equals("cast_df") ||
+          type.equals("xts"))
       {
          return Categories.Data;
       }
@@ -99,4 +103,6 @@ public class RObjectEntry
    boolean isCategoryLeader;
    boolean visible;
    boolean isFirstObject;
+   boolean isExpanding;
+   boolean contentsAreDeferred;
 }
