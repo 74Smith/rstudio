@@ -32,7 +32,6 @@ private:
 public:
    core::ProgramStatus read(int argc, char * const argv[]);
 
-   bool userOnly() const { return userOnly_; }
    bool quiet() const { return quiet_; }
    std::string proxy() const { return proxy_.c_str(); }
    std::string command() const { return command_.c_str(); }
@@ -40,7 +39,6 @@ public:
 
 private:
    bool quiet_;
-   bool userOnly_;
    std::string proxy_;
    std::string command_;
    std::string argument_;

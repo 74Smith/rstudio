@@ -30,9 +30,6 @@ ProgramStatus Options::read(int argc, char * const argv[])
 
    options_description activation("activation") ;
    activation.add_options()
-      ("user-only",
-       bool_switch(&userOnly_)->default_value(false),
-       "apply licensing to context of current user only")
       ("quiet",
        bool_switch(&quiet_)->default_value(false),
        "don't print status messages")

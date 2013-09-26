@@ -93,24 +93,16 @@ int main(int argc, char * const argv[])
       if (!options.proxy().empty())
          activation::setProxy(options.proxy());
 
-      // verify and status commands can be executed without priv
+      // verify command can be executed without priv
       if (options.command() == "verify")
       {
          return activation::verify();
-      }
-      else if (options.command() == "status")
-      {
-         return activation::status();
-      }
-      else if (options.command() == "status-offline")
-      {
-         return activation::status(true);
       }
 
       // other commands require priv unless we are in user-only mode
       // (they don't technically require priv, however we enforce this
       // so that end users on the server can't call activation functions)
-      if (!options.userOnly() && !core::system::effectiveUserIsRoot())
+      if (!core::system::effectiveUserIsRoot())
       {
          std::cerr << "root privilege is required to execute the "
                    << options.command() << " command" << std::endl;
@@ -122,6 +114,14 @@ int main(int argc, char * const argv[])
       if (options.command() == "initialize")
       {
          return activation::initialize();
+      }
+      else if (options.command() == "status")
+      {
+         return activation::status();
+      }
+      else if (options.command() == "status-offline")
+      {
+         return activation::status(true);
       }
       else if (options.command() == "extend-evaluation" ||
                options.command() == "extend-evaluation-offline")

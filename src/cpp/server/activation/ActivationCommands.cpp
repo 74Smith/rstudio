@@ -244,7 +244,7 @@ int generateOfflineRequest(const std::string& type,
 
 uint32_t activationContext()
 {
-   return activation::options().userOnly() ? TA_USER : TA_SYSTEM;
+   return TA_SYSTEM;
 }
 
 bool prepareForActivation(const std::string& key,
@@ -408,7 +408,6 @@ json::Object buildActivatedStatus()
 {
    json::Object statusJson;
    statusJson["status"] = computeActivatedStatus(true);
-   statusJson["product-key"] = getProductKey();
    maybeAddLicenseField("edition", &statusJson);
    maybeAddLicenseField("cores", &statusJson);
    maybeAddLicenseField("connections", &statusJson);
