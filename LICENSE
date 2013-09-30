@@ -1,25 +1,29 @@
-RSTUDIO IDE SERVER PROFESSIONAL LICENSE AGREEMENT
+﻿RSTUDIO IDE SERVER PROFESSIONAL LICENSE AGREEMENT
 
-This RSTUDIO IDE SERVER PROFESSIONAL LICENSE AGREEMENT (“License  Agreement”)
-is made and entered into by and between RStudio, Inc., a Delaware  corporation
-(“RStudio” or “we”, “us”, or “our”), and the person or entity that enters into
-this License Agreement (“You” or “Your”) and any other person or entity who
-uses the  IDE that you have provided to them (Your “Users”).  CLICK THE
-“ACCEPT” BUTTON IF  YOU HAVE THE AUTHORITY TO ENTER INTO THIS LICENSE
-AGREEMENT AND  THAT YOU HAVE READ AND FULLY UNDERSTAND THE TERMS AND
-CONDITIONS  OF THIS LICENSE AGREEMENT ON BEHALF OF YOU AND YOUR USERS.
-CLICKING “ACCEPT” ESTABLISHES A BINDING AGREEMENT ON THESE TERMS  AND
-CONDITIONS BETWEEN YOU, YOUR USERS AND RSTUDIO.
+This RSTUDIO IDE SERVER PROFESSIONAL LICENSE AGREEMENT and all  appendices
+attached hereto ("License Agreement") is made and entered into by and  between
+RStudio, Inc., a Delaware corporation ("RStudio" or "we", "us", or "our"), and
+the  person or entity that enters into this License Agreement ("You" or
+"Your") and any other  person or entity who uses the IDE that you have
+provided to them (Your "Users").
+
+CLICK THE "ACCEPT" BUTTON IF YOU HAVE THE AUTHORITY TO ENTER INTO  THIS
+LICENSE AGREEMENT AND THAT YOU HAVE READ AND FULLY  UNDERSTAND THE TERMS AND
+CONDITIONS OF THIS LICENSE AGREEMENT ON  BEHALF OF YOU AND YOUR USERS.
+CLICKING "ACCEPT" ESTABLISHES A  BINDING AGREEMENT ON THESE TERMS AND
+CONDITIONS BETWEEN YOU,  YOUR USERS AND RSTUDIO.
 
 1. Introduction
 
 1.1 The RStudio Integrated Development Environment Server, Professional
 Edition, (the  "IDE," and specifically including the RStudio system files and
 other software,  documentation, packaged application programming interfaces
-(“APIs”), and RStudio API  add-ons) is licensed to You and Your Users subject
+("APIs"), and RStudio API  add-ons) is licensed to You and Your Users subject
 to the terms of this License  Agreement. This License Agreement forms a
 legally binding contract between You, Your  Users, and RStudio in relation to
-use of the IDE by You and Your Users.
+use of the IDE by You and Your Users.  You are  responsible for the compliance
+of Your Users with the terms and conditions of this  License Agreement and
+shall be liable for any breach of this Agreement by Your Users.
 
 2. Accepting this License Agreement
 
@@ -32,14 +36,16 @@ of the IDE after the evaluation period.  You may  convert the evaluation
 period into a renewable license of limited term by paying the fees  asked of
 You by RStudio and agreeing to use the IDE under this License Agreement, at
 which point RStudio will provide you with commercial support terms and an
-Appendix A  that specifies the number of users and permitted installations of
-the IDE; accordingly, the  IDE includes mechanisms that disable the operation
-of the IDE if the license is not  renewed by paying the requested fees. If You
-and Your Users do not accept this License  Agreement or do not pay the fees
-charged by RStudio for the renewable limited term  license, then You and Your
-Users are not permitted to use the IDE.
+Appendix A  to this Agreement (which Appendix A shall be incorporated by
+reference herein) that  specifies the term of the renewable license, the
+number of users and the permitted  installations of the IDE; accordingly, the
+IDE includes mechanisms that disable the  operation of the IDE if the license
+is not renewed by paying the requested fees. If You  and Your Users do not
+accept this License Agreement or, after conclusion of the  evaluation period,
+do not pay the fees charged by RStudio for the renewable limited term
+license, then You and Your Users are not permitted to use the IDE.
 
-2.2 You and Your Users may not use the IDE and may not accept the Licensing
+2.2 You and Your Users may not use the IDE and may not accept the this License
 Agreement if You or Your Users are a person barred from receiving the IDE
 under the  laws of the United States or other countries including the country
 in which You or Your  Users are resident or from which You or Your Users use
@@ -51,14 +57,14 @@ the IDE.
 Your Users  a limited, worldwide, royalty-free, non-assignable, non-
 transferable, non-sublicensable  and non-exclusive license pursuant to this
 License Agreement to use the IDE and  accompanying documentation to develop
-software (each a “Product”) designed to be  licensed, sold, transferred, used
+software (each a "Product") designed to be  licensed, sold, transferred, used
 or distributed for use with R, the open source  programming language and
-software environment for statistical computing and graphics  (the “Platform”).
+software environment for statistical computing and graphics  (the "Platform").
 During the evaluation period, Your use of the IDE is limited to a single
 computer system unless otherwise agreed to in a writing between You and
 RStudio.   During the limited term renewable license, use of the IDE by You
-and Your Users is  limited to the number of computer systems specified in
-Appendix A.
+and Your Users is  limited to the number of users and the number of computer
+systems specified in  Appendix A.
 
 3.2 You and Your Users agree that RStudio and its licensors own all legal
 right, title and  interest in and to the IDE, including without limitation all
@@ -86,19 +92,28 @@ install the IDE or any part of the IDE on any internet website.
 3.4 Use, reproduction and distribution of those components of the Platform
 that are  licensed under an open source software license are governed solely
 by the terms of that  open source software license and not this License
-Agreement.
+Agreement. The open source  software components of the Platform are as set
+forth in the publicly available  documentation for the Platform as the same
+may be updated by RStudio from time to  time.
 
 3.5 You and Your Users agree that the form and nature of the IDE that RStudio
 provides  may change and that future versions of the IDE may be incompatible
-with Products  developed on previous versions of the IDE. You and Your Users
-agree that RStudio may  stop (permanently or temporarily) providing the IDE
-(or any features within the IDE) to  You and Your Users or to users generally
-at RStudio's sole discretion, without prior  notice to You and Your Users.
-You and Your Users agree that RStudio will provide  support for the IDE
-pursuant to a commercial license, and RStudio is under no obligation  to
-provide any maintenance, technical or other support for the IDE during the
-evaluation  period.  This License Agreement governs any releases, revisions or
-enhancements to  the IDE which we may furnish to You and Your Users.
+with products Your  or Your Users developed on previous versions of the IDE.
+You and Your Users agree  that RStudio may stop (permanently or temporarily)
+providing the IDE (or any features  within the IDE) to You and Your Users or
+to users generally at RStudio's sole discretion,  without prior notice to You
+and Your Users.  If RStudio ceases to provide the IDE to You  and Your Users
+for more than thirty (30) consecutive days, You may terminate this  Agreement
+by written notice to RStudio and will receive a refund of any pre-paid license
+and maintenance fees for the remainder of the then-current term. You and Your
+Users  agree that RStudio will provide support and maintenance for the IDE
+under the terms  and conditions set forth at
+http://www.rstudio.com/ide/commercial/support- agreement.html and provided
+that You have paid RStudio all support and maintenance  fees payable
+thereunder. RStudio is under no obligation to provide any maintenance,
+technical or other support for the IDE during the evaluation period.  This
+License  Agreement governs any releases, revisions or enhancements to the IDE
+which we may  furnish to You and Your Users.
 
 3.6 Nothing in this License Agreement gives You and Your Users a right to use
 any of  RStudio's trade names, trademarks, service marks, logos, domain names,
@@ -117,9 +132,9 @@ authentication mechanisms  implemented in or by the Platform or the IDE.
 
 4.1 RStudio agrees that it obtains no right, title or interest from You and
 Your Users (or  Your licensors) under this License Agreement in or to any
-Products that You and Your  Users develop using the IDE.
+products that You and Your  Users develop using the IDE.
 
-4.2 You and Your Users agree to use the IDE and develop Products only for
+4.2 You and Your Users agree to use the IDE and develop products only for
 purposes  that are permitted by (a) this License Agreement and (b) any
 applicable law, regulation  or generally accepted practices or guidelines in
 the relevant jurisdictions (including any  laws regarding the export of data
@@ -136,11 +151,11 @@ display through the Product, and  for the consequences of your actions
 5.1. Information Deemed Confidential
 
 You and Your Users agree that this License Agreement, the IDE and any non-
-public  information that You and Your Users learn or receive about RStudio’s
-products, the IDE,  designs, research, development, know-how, or RStudio’s
+public  information that You and Your Users learn or receive about RStudio's
+products, the IDE,  designs, research, development, know-how, or RStudio's
 business, finances, or  personnel, or non-public third party information, in
 connection with this Agreement or in  connection with your use of any part of
-the IDE is “RStudio Confidential Information”.
+the IDE is "RStudio Confidential Information".
 
 5.2. Information Not Deemed Confidential
 
@@ -174,7 +189,7 @@ information of similar  importance, but no less than a reasonable degree of
 care. You and Your Users agree to  use RStudio Confidential Information solely
 for the purpose of exercising your rights and  performing your obligations
 under this Agreement and agree not to use RStudio  Confidential Information
-for any other purpose, or for your own or any third party’s  benefit, without
+for any other purpose, or for your own or any third party's  benefit, without
 the express prior written consent of an authorized representative of  RStudio.
 You and Your Users further agree not to disclose or disseminate RStudio
 Confidential Information to anyone, or to discuss anything about the RStudio
@@ -217,28 +232,36 @@ Agreement does not affect your legal  relationship with these third parties.
 
 7. Terminating this License Agreement
 
-7.1 This License Agreement will continue to apply until the earlier of (x) the
-end of your  evaluation period, (y) the expiration of the subscription term
-set forth on Appendix A and  (z) termination of this Agreement by either You,
-Your Users, or RStudio as set out  below.
+7.1 This License Agreement, unless earlier terminated as provided for in this
+Section 7,  will commence on the date the IDE is made available to You or your
+Users for download  and will continue to apply (i) if You have an evaluation
+license, until the end of Your  evaluation period, or (ii) if You have
+purchased and paid for a limited term renewable  license, until the expiration
+of the subscription term set forth on Appendix A.
 
-7.2 Either party may terminate this License Agreement upon written notice to
-the other  party, in the event of the occurrence of any of the following: (i)
-in the case of RStudio, if  You fail to pay any amount due hereunder within
-ten (10) days after written demand by  RStudio for payment thereof, (ii) if
-the other party fails to observe or perform any term or  condition of this
-Agreement and does not cure such failure within thirty (30) days after
-written demand by the non-breaching party, or (iii) if the other party makes a
-general  assignment for the benefit of creditors, or files a voluntary
-petition in bankruptcy or for  reorganization or arrangement under the
-bankruptcy laws, or if a petition in bankruptcy is  filed against the other
-party and is not dismissed within thirty (30) days after the filing, or  if a
-receiver or trustee is appointed for all or any part of the property or assets
-of the  other party.
+7.2 Either party may terminate this License Agreement immediately upon written
+notice  to the other party in the event of the occurrence of any of the
+following: (i) in the case of  RStudio, if You fail to pay any amount due
+hereunder within ten (10) days after written  demand by RStudio for payment
+thereof, (ii) if the other party fails to observe or perform  any term or
+condition of this Agreement and does not cure such failure within thirty (30)
+days after written demand by the non-breaching party, or (iii) if the other
+party makes a  general assignment for the benefit of creditors, or files a
+voluntary petition in bankruptcy  or for reorganization or arrangement under
+the bankruptcy laws, or if a petition in  bankruptcy is filed against the
+other party and is not dismissed within thirty (30) days  after the filing, or
+if a receiver or trustee is appointed for all or any part of the property or
+assets of the other party.
 
-7.3 When this License Agreement terminates, all licenses granted to You and
-Your  Users in this License Agreement shall also terminate. Sections 4, 5,
-7–10, and 12 shall  survive termination.
+7.3 When this License Agreement terminates or expires, all licenses granted to
+You and  Your Users in this License Agreement shall immediately terminate and
+You and Your  Users shall immediately cease any and all use of RStudio's
+Confidential Information.   You and Your Users shall remove the IDE from any
+and all computers and computer  systems on which it was installed and shall
+destroy all copies of the IDE in Your and  Your Users possession.  You and
+Your Users shall return all RStudio Confidential  Information to RStudio
+within 10 days following termination or expiration. Sections 4, 5,  7-10, and
+12 shall survive any termination or expiration of this License Agreement.
 
 8. DISCLAIMER OF WARRANTIES
 
@@ -259,14 +282,14 @@ PARTICULAR PURPOSE, TITLE AND  NON-INFRINGEMENT.
 
 9. LIMITATION OF LIABILITY
 
-9.1 RSTUDIO, ITS SUBSIDIARIES, AFFILIATES AND ITS LICENSORS SHALL NOT  BE
-LIABLE TO YOU OR YOUR USERS UNDER STRICT LIABILITY, CONTRACT,  TORT (INCLUDING
-NEGLIGENCE) OR ANY OTHER THEORY OF LIABILITY FOR  ANY (A) INDIRECT,
-INCIDENTAL, SPECIAL CONSEQUENTIAL, PUNITIVE OR  EXEMPLARY DAMAGES, LOST
-PROFITS OR LOSS OF DATA, OR (B) ANY DIRECT  DAMAGES THAT EXCEED IN THE
-AGGREGATE $100, IN EACH CASE, WHETHER  OR NOT RSTUDIO OR ITS REPRESENTATIVES
-HAVE BEEN ADVISED OF OR  SHOULD HAVE BEEN AWARE OF THE POSSIBILITY OF ANY SUCH
-LOSSES.
+9.1 TO THE MAXIMUM EXTENT PERMITTED BY LAW, RSTUDIO, ITS  SUBSIDIARIES,
+AFFILIATES AND ITS LICENSORS SHALL NOT BE LIABLE TO YOU  OR YOUR USERS UNDER
+STRICT LIABILITY, CONTRACT, TORT (INCLUDING  NEGLIGENCE) OR ANY OTHER THEORY
+OF LIABILITY FOR ANY (A) INDIRECT,  INCIDENTAL, SPECIAL CONSEQUENTIAL,
+PUNITIVE OR EXEMPLARY DAMAGES,  LOST PROFITS OR LOSS OF DATA, OR (B) ANY
+DIRECT DAMAGES THAT EXCEED  IN THE AGGREGATE $100, IN EACH CASE, WHETHER OR
+NOT RSTUDIO OR ITS  REPRESENTATIVES HAVE BEEN ADVISED OF OR SHOULD HAVE BEEN
+AWARE  OF THE POSSIBILITY OF ANY SUCH LOSSES.
 
 10. Indemnification
 
@@ -274,7 +297,7 @@ LOSSES.
 defend,  indemnify and hold harmless RStudio, its affiliates and their
 respective directors, officers,  employees and agents from and against any and
 all claims, actions, suits or  proceedings, as well as any and all losses,
-liabilities, damages, costs and expenses  (including reasonable attorneys’
+liabilities, damages, costs and expenses  (including reasonable attorneys'
 fees) arising out of or related to (a) use by You and  Your Users of the IDE,
 (b) any modifications you make to the IDE and any Product You  and Your Users
 develop, including without limitation any claim that the modifications  and/or
@@ -285,23 +308,27 @@ compliance by You and Your Users with  this License Agreement.
 
 11. Changes to the License Agreement
 
-11.1 RStudio may make a click-through version of the License Agreement
-available on  the website where the IDE will be made available (the “IDE
-Website”). RStudio may  make changes to the License Agreement from time to
-time without further notice.  When  these changes are made, RStudio will make
-a new version of the License Agreement  available on the IDE Website.
-Continued use of the IDE by You and Your Users after  any such changes
-constitutes your acceptance of the new License Agreement.  If You  and Your
-Users do not agree to abide by these or any future License Agreement, do not
-use (or continue to use) the IDE.
+11.1 This License Agreement is a click through license that is made available
+on the  website where the IDE will be made available (the "IDE Website").
+RStudio may make  changes to this License Agreement from time to time in its
+sole discretion and when  these changes are made, RStudio will make a new
+version of the License Agreement  available on the IDE Website.  Continued use
+of the IDE by You and Your Users after  any such changes constitutes your
+acceptance of the new License Agreement; provided,  however, if You have
+purchased a limited term renewable license, these changes will not  be
+effective for You and Your Users until the date on which Your then-current
+subscription term renews.  If You and Your Users do not agree to abide by this
+License  Agreement or any future License Agreement, do not use (or continue to
+use) the IDE.
 
 12. General Legal Terms
 
 12.1 This License Agreement constitutes the whole legal agreement between You,
 Your  Users, and RStudio and governs your use of the IDE (excluding any
 services which  RStudio may provide to You and Your Users under a separate
-written agreement), and  completely replaces any prior agreements between You,
-Your Users, and RStudio in  relation to the IDE.
+written agreement), and  completely supersedes and replaces any prior and
+contemporaneous agreements  between You, Your Users, and RStudio in relation
+to the IDE.
 
 12.2 You and Your Users agree that if RStudio does not exercise or enforce any
 legal  right or remedy which is contained in this License Agreement (or which
@@ -337,10 +364,8 @@ INCLUDE RESTRICTIONS ON DESTINATIONS,  END USERS AND END USE.
 transferred by  You or Your Users without the prior written approval of
 RStudio. You and Your Users  shall not delegate your responsibilities or
 obligations under this License Agreement  without the prior written approval
-of RStudio. RStudio may not transfer or assign this  Agreement without Your
-consent, provided that RStudio may assign this License  Agreement to a
-successor to all or substantially all of its assets or business without
-consent.
+of RStudio. RStudio may freely transfer and/or assign  this Agreement without
+Your or Your Users consent.
 
 12.7 This License Agreement, and the relationship between You and Your Users
 and  RStudio under this License Agreement, shall be governed by the laws of
@@ -351,3 +376,5 @@ resolve any legal matter arising from  this License Agreement. Notwithstanding
 this, You and Your Users agree that RStudio  shall still be allowed to apply
 for injunctive remedies (or an equivalent type of urgent  legal relief) in any
 jurisdiction.
+
+
