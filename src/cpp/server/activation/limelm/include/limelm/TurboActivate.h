@@ -777,7 +777,7 @@ TA_DEPRECATED(TURBOACTIVATE_API HRESULT TA_CC GracePeriodDaysRemaining(STRCTYPE 
  MessageText:
 
  The activation has expired or the system time has been tampered
- with. Check your time and date settings are correct.
+ with. Ensure your time, timezone, and date settings are correct.
 */
 #define TA_E_EXPIRED              ((HRESULT)0x0000000DL)
 
