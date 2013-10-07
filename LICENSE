@@ -7,11 +7,13 @@ the  person or entity that enters into this License Agreement ("You" or
 "Your") and any other  person or entity who uses the IDE that you have
 provided to them (Your "Users").
 
-CLICK THE "ACCEPT" BUTTON IF YOU HAVE THE AUTHORITY TO ENTER INTO  THIS
-LICENSE AGREEMENT AND THAT YOU HAVE READ AND FULLY  UNDERSTAND THE TERMS AND
-CONDITIONS OF THIS LICENSE AGREEMENT ON  BEHALF OF YOU AND YOUR USERS.
-CLICKING "ACCEPT" ESTABLISHES A  BINDING AGREEMENT ON THESE TERMS AND
-CONDITIONS BETWEEN YOU,  YOUR USERS AND RSTUDIO.
+IF THIS LICENSE AGREEMENT IS MADE AVAILABLE AS A CLICK WRAP  AGREEMENT, CLICK
+THE "ACCEPT" BUTTON IF YOU HAVE THE AUTHORITY TO  ENTER INTO THIS LICENSE
+AGREEMENT AND THAT YOU HAVE READ AND  FULLY UNDERSTAND THE TERMS AND
+CONDITIONS OF THIS LICENSE  AGREEMENT ON BEHALF OF YOU AND YOUR USERS.  IF
+THIS LICENSE  AGREEMENT IS MADE AVAILABLE AS A CLICK WRAP AGREEMENT, CLICKING
+"ACCEPT" ESTABLISHES A BINDING AGREEMENT ON THESE TERMS AND  CONDITIONS
+BETWEEN YOU, YOUR USERS AND RSTUDIO.
 
 1. Introduction
 
@@ -45,7 +47,7 @@ accept this License Agreement or, after conclusion of the  evaluation period,
 do not pay the fees charged by RStudio for the renewable limited term
 license, then You and Your Users are not permitted to use the IDE.
 
-2.2 You and Your Users may not use the IDE and may not accept the this License
+2.2 You and Your Users may not use the IDE and may not accept this License
 Agreement if You or Your Users are a person barred from receiving the IDE
 under the  laws of the United States or other countries including the country
 in which You or Your  Users are resident or from which You or Your Users use
@@ -86,8 +88,9 @@ on Your own internal computer networks, (v) otherwise use the IDE on any
 computer  that You do not own or control, or (vi) transfer, distribute, sell,
 lease, rent, or sublicense  the IDE to any third party, use or make available
 the IDE or any part of the IDE for the  benefit of any third party such as
-commercial time-sharing, application hosting, or  service bureau use or
-install the IDE or any part of the IDE on any internet website.
+commercial time-sharing, application hosting, or  service bureau use or make
+the IDE or any part of the IDE publicly available for  download or use via an
+internet website.
 
 3.4 Use, reproduction and distribution of those components of the Platform
 that are  licensed under an open source software license are governed solely
@@ -108,12 +111,12 @@ by written notice to RStudio and will receive a refund of any pre-paid license
 and maintenance fees for the remainder of the then-current term. You and Your
 Users  agree that RStudio will provide support and maintenance for the IDE
 under the terms  and conditions set forth at
-http://www.rstudio.com/ide/commercial/support- agreement.html and provided
-that You have paid RStudio all support and maintenance  fees payable
-thereunder. RStudio is under no obligation to provide any maintenance,
-technical or other support for the IDE during the evaluation period.  This
-License  Agreement governs any releases, revisions or enhancements to the IDE
-which we may  furnish to You and Your Users.
+http://www.rstudio.com/ide/commercial/support-agreement.html and provided that
+You have paid RStudio all  support and maintenance fees payable thereunder.
+RStudio is under no obligation to  provide any maintenance, technical or other
+support for the IDE during the evaluation  period.  This License Agreement
+governs any releases, revisions or enhancements to  the IDE which we may
+furnish to You and Your Users.
 
 3.6 Nothing in this License Agreement gives You and Your Users a right to use
 any of  RStudio's trade names, trademarks, service marks, logos, domain names,
@@ -258,10 +261,13 @@ You and  Your Users in this License Agreement shall immediately terminate and
 You and Your  Users shall immediately cease any and all use of RStudio's
 Confidential Information.   You and Your Users shall remove the IDE from any
 and all computers and computer  systems on which it was installed and shall
-destroy all copies of the IDE in Your and  Your Users possession.  You and
-Your Users shall return all RStudio Confidential  Information to RStudio
-within 10 days following termination or expiration. Sections 4, 5,  7-10, and
-12 shall survive any termination or expiration of this License Agreement.
+destroy all copies of the IDE in Your and  Your Users possession unless such
+removal and destruction is not commercially  practicable and provided that any
+copies that are retained may not be used or accessed  for any reason and will
+remain subject to the terms and conditions of this Agreement.   You and Your
+Users shall return all RStudio Confidential Information to RStudio within  10
+days following termination or expiration. Sections 4, 5, 7-10, and 12 shall
+survive any  termination or expiration of this License Agreement.
 
 8. DISCLAIMER OF WARRANTIES
 
@@ -375,6 +381,21 @@ jurisdiction of the courts  located within Suffolk County, Massachusetts to
 resolve any legal matter arising from  this License Agreement. Notwithstanding
 this, You and Your Users agree that RStudio  shall still be allowed to apply
 for injunctive remedies (or an equivalent type of urgent  legal relief) in any
-jurisdiction.
+jurisdiction.   
 
+IN WITNESS WHEREOF, a duly authorized representative of each
+party has executed  this License Agreement effective as of [insert date].
+
+RSTUDIO, INC. 
+By:_______________ 
+Name: 
+Title: 
+Date:
+
+[insert name of other party]
+
+By:____________________
+Name: 
+Title: 
+Date:
 
