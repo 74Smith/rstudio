@@ -78,8 +78,10 @@ std::string errorMessage(HRESULT status)
       case TA_E_TRIAL_EUSED:
          return "The trial extension has already been used.";
 
-      case TA_E_TRIAL_EEXP:
-         return "The activation or trial extension has expired.";
+      case TA_E_EXPIRED:
+         return "The activation has expired or the system time has been "
+                "tampered with. Ensure your time, timezone, and date "
+                "settings are correct.";
 
       case TA_E_REACTIVATE:
          return "The product key needs to be reactivated because your "
