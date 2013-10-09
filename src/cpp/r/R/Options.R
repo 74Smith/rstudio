@@ -19,6 +19,14 @@ options(browser = function(url)
    .Call("rs_browseURL", url) ;
 })
 
+# default viewapp option if not already set
+if (is.null(getOption("viewapp"))) {
+   options(viewapp = function(url, maximize = TRUE)
+   {
+      invisible(.Call("rs_viewApp", url, maximize))  
+   })   
+}
+
 # custom pager implementation
 options(pager = .rs.pager)
 

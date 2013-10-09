@@ -18,6 +18,7 @@ package org.rstudio.studio.client.workbench;
 public interface WorkbenchView
 {
    void bringToFront();
+   void maximize();
    void setProgress(boolean showProgress);
    void onBeforeUnselected();
    void onBeforeSelected();
