@@ -74,7 +74,7 @@ var RRDCharts = (function () {
                   ["DEF", "5-Min", "system.load", "5min", "AVERAGE"],
                   ["DEF", "15-Min", "system.load", "15min", "AVERAGE"]];
      addChart(elementId, 
-              "System Load", 
+              "Load Average", 
               series, 
               $.extend(true, {}, {
                 series: {
