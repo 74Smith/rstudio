@@ -187,7 +187,7 @@ std::string importChartsHTML()
 {
    std::ostringstream ostr;
    std::map<std::string,std::string> vars;
-   Error error = utils::renderTemplate("rrdcharts.html", vars, ostr);
+   Error error = utils::renderTemplate("charts.html", vars, ostr);
    if (error)
    {
       LOG_ERROR(error);
