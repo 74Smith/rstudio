@@ -58,6 +58,9 @@ $(function() {
                                           mini: true });
   charts.addSystemMemoryChart("memory-chart", { caption: "Memory&mdash;24 hrs",
                                                 mini: true});   
+                                                
+  // update chart data every 60 seconds
+  setInterval(function() { charts.updateData(); }, 60000)
 });
 
 </script>

@@ -20,6 +20,9 @@ $(function() {
   rrdCharts.addSystemMemoryChart("memory-chart");
   rrdCharts.addRSessionsChart("rsessions-chart");
   rrdCharts.addSystemLoadChart("load-chart", #cores#);
+  
+  // update chart data every 60 seconds
+  setInterval(function() { rrdCharts.updateData(); }, 60000)
 });
 
 </script>

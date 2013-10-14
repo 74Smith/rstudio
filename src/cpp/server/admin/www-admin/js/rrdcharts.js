@@ -99,6 +99,10 @@ var RRDCharts = (function () {
               }, options));
   }
   
+  function updateData() {
+    $(_groupSelector()).trigger("updateData");
+  }
+  
   function _buildFlotDataURL(start, end, series) {
     var args = {start: start, end: end, data: [], xport: []}
     
@@ -255,30 +259,39 @@ var RRDCharts = (function () {
     };
     $.extend(true, flotOptions, options);
   
-    // render the chart
-    $.ajax({
-      url: _buildFlotDataURL(start, end, series),
-      type: "GET",
-      dataType: "json",
-      success: function(data) {
-        
-        // see if we should scale the y axis to it's max (good for stats that
-        // cumulate to 100% of system resources i.e. memory used/available)
-        if (flotOptions.yaxis.autoscaleMax) {
-          var maxY = 0;
-          for (var i=0; i<data[0].data.length; i++) {
-            var totalY = 0;
-            for (var s=0; s<data.length; s++)
-              totalY += data[s].data[i][1];
-            if (totalY > maxY)
-              maxY = totalY;
+    // render the chart with it's data
+    function updatePlotData() {
+      $.ajax({
+        url: _buildFlotDataURL(start, end, series),
+        type: "GET",
+        dataType: "json",
+        success: function(data) {
+          
+          // see if we should scale the y axis to it's max (good for stats that
+          // cumulate to 100% of system resources i.e. memory used/available)
+          if (flotOptions.yaxis.autoscaleMax) {
+            var maxY = 0;
+            for (var i=0; i<data[0].data.length; i++) {
+              var totalY = 0;
+              for (var s=0; s<data.length; s++)
+                totalY += data[s].data[i][1];
+              if (totalY > maxY)
+                maxY = totalY;
+            }
+            var defaultMaxY = flotOptions.yaxis.max;
+            if (!defaultMaxY || (maxY > defaultMaxY))
+              flotOptions.yaxis.max = maxY;
           }
-          var defaultMaxY = flotOptions.yaxis.max;
-          if (!defaultMaxY || (maxY > defaultMaxY))
-            flotOptions.yaxis.max = maxY;
+          $.plot(chartElement, data, flotOptions);
         }
-        $.plot(chartElement, data, flotOptions);
-      }
+      });
+    }
+    updatePlotData();
+    
+    // establish an updateData handler
+    containerElement.off('updateData');
+    containerElement.on('updateData', function(event) {
+      updatePlotData(); 
     });
     
     // trigger an update on selections within this group
@@ -348,7 +361,8 @@ var RRDCharts = (function () {
     addScopedCpuChart: addScopedCpuChart,
     addSystemMemoryChart: addSystemMemoryChart,
     addSystemCpuChart: addSystemCpuChart,
-    addSystemLoadChart: addSystemLoadChart
+    addSystemLoadChart: addSystemLoadChart,
+    updateData: updateData
   }
 
   return RRDCharts;
