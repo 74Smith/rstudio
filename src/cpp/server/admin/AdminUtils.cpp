@@ -115,10 +115,18 @@ std::string formatString(const std::string& value)
    return core::string_utils::htmlEscape(value);
 }
 
+std::string formatDecimal(double value, int digits)
+{
+   std::string fmtStr = "%1.";
+   fmtStr += safe_convert::numberToString(digits);
+   fmtStr += "f";
+   boost::format fmt(fmtStr);
+   return boost::str(fmt % value);
+}
+
 std::string formatPercent(double value)
 {
-   boost::format fmt("%1.1f");
-   return boost::str(fmt % value);
+   return formatDecimal(value, 1);
 }
 
 std::string formatMB(double value)

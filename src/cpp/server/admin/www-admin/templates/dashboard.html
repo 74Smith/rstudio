@@ -11,32 +11,60 @@
 
 <div class="lead">System Utilization</div>
 
-<table class="table table-condensed table-striped">
-<thead>
-</thead>
-<tbody>
-  <tr>
-    <td>CPU Usage</td>
-    <td>#cpu_usage#</td>
-  </tr>
-  <tr>
-    <td>Memory Usage</td>
-    <td>#memory_usage#</td>
-  </tr>
-  <tr>
-    <td>Active Sessions</td>
-    <td>#active_sessions#</td>
-  </tr>
-  <tr>
-    <td>System Load</td>
-    <td>#system_load#</td>
-  </tr>
-  <tr>
-    <td>Swap Usage</td>
-    <td>#swap_usage#</td>
-  </tr>
-</tbody>
-</table>
+<div class="row-fluid">
+  <div class="span4 shadow-container">
+    <div id="systemCPUGage" class="primary-justgage"></div>
+  </div>
+  <div class="span4 shadow-container">
+    <div id="systemMemoryGage" class="primary-justgage"></div>
+  </div>
+  <div class="span4 shadow-container">
+    <div id="systemLoadGage" class="primary-justgage"></div>
+  </div>
+</div>
+
+<script>
+  var cpuGage = new JustGage({
+    id: "systemCPUGage", 
+    title: "CPU Usage", 
+    label: "percent",
+    value: #cpu_usage#, 
+    min: 0,
+    max: 100
+  }); 
+  var memoryGage = new JustGage({
+    id: "systemMemoryGage", 
+    title: "Memory Usage", 
+    label: "percent",
+    value: #memory_usage#, 
+    min: 0,
+    max: 100
+  }); 
+  var loadGage = new JustGage({
+    id: "systemLoadGage", 
+    title: "Load Average", 
+    label: "of #cores# cores",
+    value: #system_load#, 
+    min: 0,
+    max: #cores#
+  });
+  
+  // update every 60 seconds
+  setInterval(function() {
+    $.ajax({
+        url: "update-dashboard-gages",
+        type: "GET",
+        dataType: "json",
+        success: function(data) {
+          cpuGage.refresh(data.cpu_usage);
+          memoryGage.refresh(data.memory_usage);
+          loadGage.refresh(data.system_load);
+        }
+    })
+  }, 60000);
+  
+</script>
+
 
 <div class="spacer15"></div>
 
@@ -44,16 +72,16 @@
 
 <div class="row-fluid">
   <div class="span6">
-  <div id="cpu-chart"></div>
+  <div id="rsessions-chart"></div>
   </div>
   <div class="span6">
-  <div id="memory-chart"></div>
+  <div id="cpu-chart"></div>
   </div>
 </div>
 <div class="row-fluid">
   <div class="span6">
-  <div id="rsessions-chart"></div>
-  </div>
+  <div id="memory-chart"></div>
+  </div> 
   <div class="span6">
   <div id="load-chart"></div>
   </div>
@@ -63,12 +91,12 @@
 
 $(function() { 
   var charts = new RStudioAdminCharts("dashboard-stats", "-1day");
+  charts.addRSessionsChart("rsessions-chart", 
+                           { caption: "Active Sessions", mini: true});
   charts.addSystemCpuChart("cpu-chart", 
                            { caption: "CPU Usage", mini: true });
   charts.addSystemMemoryChart("memory-chart", 
                               { caption: "Memory Usage", mini: true}); 
-  charts.addRSessionsChart("rsessions-chart", 
-                           { caption: "Active Sessions", mini: true});
   charts.addSystemLoadChart("load-chart", 
                             #cores#,
                             { caption: "System Load", mini: true});

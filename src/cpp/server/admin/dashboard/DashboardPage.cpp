@@ -16,6 +16,8 @@
 #include <core/Error.hpp>
 #include <core/SafeConvert.hpp>
 
+#include <core/json/Json.hpp>
+
 #include <monitor/metrics/Utilization.hpp>
 
 #include <admin/AdminRouter.hpp>
@@ -62,15 +64,9 @@ SystemUtilizationDisplay getSystemUtilizationDisplay()
    // build the display
    SystemUtilizationDisplay display;
 
-   display.cpuUsage = utils::formatPercent(util.cpuPercent) + "%";
-   boost::format fmt("%1%%% of %2%");
-   display.memoryUsage = boost::str(
-              fmt % utils::formatPercent(util.memoryPercent)
-                  % utils::formatMB(util.totalMemory));
-   display.activeSessions = safe_convert::numberToString(util.activeSessions);
-   boost::format loadFmt("%1.1f of %d CPUs");
-   display.systemLoad = boost::str(loadFmt % util.loadAverage % util.numCpus);
-   display.swapUsage = utils::formatPercent(util.swapPercent) + "%";
+   display.cpuUsage = utils::formatDecimal(util.cpuPercent, 0);
+   display.memoryUsage = utils::formatDecimal(util.memoryPercent, 0);
+   display.systemLoad = utils::formatDecimal(util.loadAverage, 1);
 
    return display;
 }
@@ -81,19 +77,36 @@ Error renderDashboard(const core::http::Request& request, std::ostream& ostr)
    std::map<std::string,std::string> vars;
    vars["charts"] = utils::importChartsHTML();
 
-   // system utilization
-   SystemUtilizationDisplay display = getSystemUtilizationDisplay();
-   vars["cpu_usage"] = display.cpuUsage;
-   vars["memory_usage"] = display.memoryUsage;
-   vars["active_sessions"] = display.activeSessions;
-   vars["system_load"] = display.systemLoad;
-   vars["swap_usage"] = display.swapUsage;
+   using namespace monitor::metrics;
+   SystemUtilizationDisplay util = getSystemUtilizationDisplay();
+   vars["cpu_usage"] = util.cpuUsage;
+   vars["memory_usage"] = util.memoryUsage;
+   vars["system_load"] = util.systemLoad;
 
-   // cores (required by system load chart)
+   // cores (required for load display)
    vars["cores"] = safe_convert::numberToString(
                                      boost::thread::hardware_concurrency());
 
    return utils::renderTemplate("dashboard.html", vars, ostr);
+}
+
+Error handleUpdateGages(const core::http::Request& request,
+                        core::http::Response* pResponse)
+{
+   SystemUtilizationDisplay util = getSystemUtilizationDisplay();
+   json::Object dataJson;
+   dataJson["cpu_usage"] = util.cpuUsage;
+   dataJson["memory_usage"] = util.memoryUsage;
+   dataJson["system_load"] = util.systemLoad;
+   std::stringstream str;
+   core::json::write(dataJson, str);
+
+   // set response
+   pResponse->setNoCacheHeaders();
+   pResponse->setContentType("application/json");
+   pResponse->setBody(str);
+
+   return Success();
 }
 
 } // anonymous namespace
@@ -101,6 +114,7 @@ Error renderDashboard(const core::http::Request& request, std::ostream& ostr)
 Error initializeDashboardPage()
 {
    admin::addPageHandler("dashboard", renderDashboard);
+   admin::addBlockingHandler("update-dashboard-gages", handleUpdateGages);
    return Success();
 }
 

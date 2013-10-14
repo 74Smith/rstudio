@@ -54,6 +54,7 @@ std::string formatNumber(N value)
    return core::safe_convert::numberToString(value);
 }
 
+std::string formatDecimal(double value, int digits);
 std::string formatPercent(double value);
 std::string formatMB(double value);
 std::string formatSeconds(double value);

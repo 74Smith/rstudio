@@ -4,9 +4,9 @@
 <div class="row-fluid">
 <div class="span12">
 
+<div id="rsessions-chart"></div>
 <div id="cpu-chart"></div>
 <div id="memory-chart"></div>
-<div id="rsessions-chart"></div>
 <div id="load-chart"></div>
 
 </div>
@@ -16,9 +16,9 @@
 
 $(function() {
   var rrdCharts = new RStudioAdminCharts("stats", "-1week");
+  rrdCharts.addRSessionsChart("rsessions-chart");
   rrdCharts.addSystemCpuChart("cpu-chart");
   rrdCharts.addSystemMemoryChart("memory-chart");
-  rrdCharts.addRSessionsChart("rsessions-chart");
   rrdCharts.addSystemLoadChart("load-chart", #cores#);
   
   // update chart data every 60 seconds

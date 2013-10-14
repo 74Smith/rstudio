@@ -13,3 +13,11 @@
 .dataTables_processing {
   margin-top: 12px;
 }
+
+.primary-justgage{
+  height: 110px; 
+  width: 150px; 
+  margin-left: auto; 
+  margin-right: auto;
+  padding-top: -10px;
+}

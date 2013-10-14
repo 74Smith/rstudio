@@ -65,3 +65,15 @@ table.dataTable td.column-align-center {
 .spacer100 { height: 100px; width: 100%; font-size: 0; margin: 0; padding: 0; border: 0; display: block; }
 .spacer200 { height: 200px; width: 100%; font-size: 0; margin: 0; padding: 0; border: 0; display: block; }
 
+.shadow-container {
+  box-sizing: border-box;
+  padding: 15px 0px 5px 5px;
+  margin: 0px auto 15px auto;
+  border: 1px solid #ddd;
+  box-shadow: 0 3px 3px rgba(0,0,0,0.15);
+  -o-box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+  -ms-box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+  -moz-box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+  -webkit-box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+}
+
