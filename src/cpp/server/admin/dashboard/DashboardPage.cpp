@@ -93,10 +93,6 @@ Error renderDashboard(const core::http::Request& request, std::ostream& ostr)
    vars["cores"] = safe_convert::numberToString(
                                      boost::thread::hardware_concurrency());
 
-   // product info
-   vars["rstudio_version"] = RSTUDIO_VERSION;
-   vars["license_status"] = "";
-
    return utils::renderTemplate("dashboard.html", vars, ostr);
 }
 
