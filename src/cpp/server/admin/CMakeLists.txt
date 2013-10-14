@@ -9,6 +9,9 @@ project (ADMIN)
 # include files
 file(GLOB_RECURSE ADMIN_HEADER_FILES "*.h*")
 
+# config file
+configure_file(${CMAKE_CURRENT_SOURCE_DIR}/admin-config.h.in
+               ${CMAKE_CURRENT_BINARY_DIR}/admin-config.h)
 
 # source files
 set(ADMIN_SOURCE_FILES
@@ -33,6 +36,7 @@ include_directories(
    ${CORE_SOURCE_DIR}/include
    ${MONITOR_SOURCE_DIR}/include
    ${SESSION_SOURCE_DIR}/include
+   ${CMAKE_CURRENT_BINARY_DIR}
 )
 
 

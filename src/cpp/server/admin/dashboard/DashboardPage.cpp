@@ -22,6 +22,8 @@
 #include <admin/AdminUtils.hpp>
 #include <admin/AdminOptions.hpp>
 
+#include "admin-config.h"
+
 using namespace core;
 
 namespace admin {
@@ -90,6 +92,10 @@ Error renderDashboard(const core::http::Request& request, std::ostream& ostr)
    // cores (required by system load chart)
    vars["cores"] = safe_convert::numberToString(
                                      boost::thread::hardware_concurrency());
+
+   // product info
+   vars["rstudio_version"] = RSTUDIO_VERSION;
+   vars["license_status"] = "";
 
    return utils::renderTemplate("dashboard.html", vars, ostr);
 }
