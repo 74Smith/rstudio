@@ -19,6 +19,7 @@ set(ADMIN_SOURCE_FILES
    logs/Logs.cpp
    logs/LogsPage.cpp
    sessions/Sessions.cpp
+   sessions/SessionsPage.cpp
    stats/StatsPage.cpp
    users/Users.cpp
    users/UserPage.cpp
