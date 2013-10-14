@@ -11,6 +11,8 @@
 
 #include <boost/format.hpp>
 
+#include <core/BoostThread.hpp>
+
 #include <core/Error.hpp>
 #include <core/SafeConvert.hpp>
 
@@ -84,6 +86,10 @@ Error renderDashboard(const core::http::Request& request, std::ostream& ostr)
    vars["active_sessions"] = display.activeSessions;
    vars["system_load"] = display.systemLoad;
    vars["swap_usage"] = display.swapUsage;
+
+   // cores (required by system load chart)
+   vars["cores"] = safe_convert::numberToString(
+                                     boost::thread::hardware_concurrency());
 
    return utils::renderTemplate("dashboard.html", vars, ostr);
 }
