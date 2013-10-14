@@ -79,6 +79,7 @@ protected:
              const std::vector<Column>& columns,
              const SortSpec& defaultSort = SortSpec(),
              bool includeHeader = true,
+             int autoRefreshMs = 60000,
              const std::string& sDom =
                   "<'row-fluid'<'span4'l><'span3'r><'span5'f>>"
                   "<'row-fluid'<'span12't>>"
@@ -91,6 +92,7 @@ protected:
         columns_(columns),
         defaultSort_(defaultSort),
         includeHeader_(includeHeader),
+        autoRefreshMs_(autoRefreshMs),
         sDom_(sDom)
    {
    }
@@ -178,9 +180,12 @@ public:
          "         'sZeroRecords': '(None)'\n"
          "      }\n"
          "  });\n"
-         "  $('.%2%-data-table').dataTable().fnSetFilteringDelay();"
-         "} );\n"      
-         "</script>\n"
+         "  $('.%2%-data-table').dataTable().fnSetFilteringDelay();\n"
+         "  setInterval(function() {\n"
+         "     $('.%2%-data-table').dataTable().fnStandingRedraw();\n"
+         "  }, %10%);\n"
+         "} );\n"
+         "</script>\n";
       ;
       boost::format fmt(fmtStr);
 
@@ -192,7 +197,8 @@ public:
                             % sDom_
                             % (showBorder_ ? "table-bordered" : "")
                             % (condensed_ ? "table-condensed" : "")
-                            % dataSourceQueryString());
+                            % dataSourceQueryString()
+                            % autoRefreshMs_);
    }
 
 
@@ -303,6 +309,7 @@ private:
    std::vector<Column> columns_;
    SortSpec defaultSort_;
    bool includeHeader_;
+   int autoRefreshMs_;
    std::string sDom_;
 };
 
