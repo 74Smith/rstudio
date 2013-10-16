@@ -377,18 +377,30 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
 
 void Options::resolveOverlayOptions()
 {
-   resolvePath(&overlayOptions_[kServerNginxPathOption]);
-   resolvePath(&overlayOptions_[kServerNginxConfTemplatePathOption]);
-   resolvePath(&overlayOptions_[kServerNginxConfPathOption]);
-   resolvePath(&overlayOptions_[kServerUpstreamVersionPathOption]);
-   resolvePath(&overlayOptions_[kServerLicenseManagerPath]);
-   resolvePath(&overlayOptions_[kAdminPath]);
-   resolvePath(&overlayOptions_[kAdminWwwPath]);
-   resolvePath(&overlayOptions_[kLauncherPath]);
-   resolvePath(&overlayOptions_[kMonitorPath]);
-   resolvePath(&overlayOptions_[kMetricsPath]);
-   resolvePath(&overlayOptions_[kSslCertificate]);
-   resolvePath(&overlayOptions_[kSslCertificateKey]);
+   resolvePath(installPath_,
+               &overlayOptions_[kServerNginxPathOption]);
+   resolvePath(installPath_,
+               &overlayOptions_[kServerNginxConfTemplatePathOption]);
+   resolvePath(installPath_,
+               &overlayOptions_[kServerNginxConfPathOption]);
+   resolvePath(installPath_,
+               &overlayOptions_[kServerUpstreamVersionPathOption]);
+   resolvePath(installPath_,
+               &overlayOptions_[kServerLicenseManagerPath]);
+   resolvePath(installPath_,
+               &overlayOptions_[kAdminPath]);
+   resolvePath(installPath_,
+               &overlayOptions_[kAdminWwwPath]);
+   resolvePath(installPath_,
+               &overlayOptions_[kLauncherPath]);
+   resolvePath(installPath_,
+               &overlayOptions_[kMonitorPath]);
+   resolvePath(installPath_,
+               &overlayOptions_[kMetricsPath]);
+   resolvePath(installPath_,
+               &overlayOptions_[kSslCertificate]);
+   resolvePath(installPath_,
+               &overlayOptions_[kSslCertificateKey]);
 }
 
 

@@ -50,7 +50,7 @@ int main(int argc, char * const argv[])
    {       
       // initialize log based on executable name
       FilePath exePath;
-      Error error = core::system::executablePath(argc, argv, &exePath);
+      Error error = core::system::executablePath(argv[0], &exePath);
       if (error)
       {
          std::cerr << error << std::endl;
