@@ -28,10 +28,11 @@
 #include <mach-o/dyld.h>
 #include <Security/AuthSession.h>
 #include <CoreServices/CoreServices.h>
+#include <Foundation/NSString.h>
+#include <Foundation/NSDictionary.h>
 
 #include <QProcess>
 #include <QTcpSocket>
-#include <QApplication>
 #include <QDir>
 #include <QFileInfo>
 
@@ -40,8 +41,6 @@
 #endif
 
 // TODO: code signing of embedded executable?
-
-// TODO: name of application in dock (node-webkit)
 
 // TODO: don't suspend session
 // TODO: quit protection or suspend on no events (idle only?)
@@ -124,7 +123,7 @@ QString nodeWebkitPath()
 {
    FilePath exePath = executablePath();
    FilePath frameworksPath = exePath.parent().parent().childPath("Frameworks");
-   FilePath nodewebkitPath = frameworksPath.childPath("node-webkit.app");
+   FilePath nodewebkitPath = frameworksPath.childPath("RStudioIDE.app");
    if (nodewebkitPath.exists())
    {
       return QString::fromStdString(nodewebkitPath.absolutePath());
@@ -133,7 +132,7 @@ QString nodeWebkitPath()
    {
       FilePath srcPath = exePath.complete("../../../../../..");
       return QString::fromStdString(
-            srcPath.complete("cpp/desktop/node-webkit.app").absolutePath());
+            srcPath.complete("cpp/desktop/node-webkit/RStudioIDE.app").absolutePath());
    }
 }
 
@@ -157,16 +156,23 @@ bool isOSXMavericks()
 
 bool useNodeWebkit()
 {
-   if (isOSXMavericks())
+   // check configuration
+   FilePath appSupportPath =
+     system::userHomePath().childPath("Library/Application Support/RStudio");
+   bool useServerMode = appSupportPath.childPath("use-server-mode").exists();
+   bool useDesktopMode = appSupportPath.childPath("use-desktop-mode").exists();
+
+   if (useServerMode)
+   {
+      return true;
+   }
+   else if (isOSXMavericks() && !useDesktopMode)
    {
       return true;
    }
    else
    {
-      FilePath appSupportPath =
-        system::userHomePath().childPath("Library/Application Support/RStudio");
-      FilePath useServerModePath = appSupportPath.childPath("use-server-mode");
-      return useServerModePath.exists();
+      return false;
    }
 }
 
