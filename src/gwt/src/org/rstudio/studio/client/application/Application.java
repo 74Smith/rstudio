@@ -434,7 +434,10 @@ public class Application implements ApplicationEventHandlers
          }
          else
          {
-            view_.showApplicationQuit();
+            if (NodeWebkit.isNodeWebkit())
+               NodeWebkit.closeWindow();
+            else
+               view_.showApplicationQuit();
          }
       }
    }
@@ -610,6 +613,10 @@ public class Application implements ApplicationEventHandlers
          commands_.zoomIn().remove();
          commands_.zoomOut().remove();
       }
+      
+      // register for close event for NodeWebkit
+      if (NodeWebkit.isNodeWebkit())
+         NodeWebkit.registerCloseHandler();
       
       // toolbar (must be after call to showWorkbenchView because
       // showing the toolbar repositions the workbench view widget)
