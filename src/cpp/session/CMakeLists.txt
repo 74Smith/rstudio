@@ -76,6 +76,7 @@ set (SESSION_SOURCE_FILES
    modules/SessionSource.cpp
    modules/SessionSpelling.cpp
    modules/SessionSVN.cpp
+   modules/SessionUpdates.cpp
    modules/SessionVCS.cpp
    modules/SessionViewer.cpp
    modules/SessionWorkbench.cpp
@@ -264,6 +265,7 @@ target_link_libraries(rsession
    rstudio-r
    rstudio-session-workers
    ${SESSION_SYSTEM_LIBRARIES}
+   ${LIBR_LIBRARIES}
 )
 
 # configure and install r-ldpaths script
