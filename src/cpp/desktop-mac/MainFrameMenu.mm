@@ -65,6 +65,9 @@ NSString* charToStr(unichar c) {
                           @"Meta+-", @"zoomOut",
                           @"Meta+Z", @"undoDummy",
                           @"Meta+Shift+Z", @"redoDummy",
+                          @"Meta+X", @"cutDummy",
+                          @"Meta+C", @"copyDummy",
+                          @"Meta+V", @"pasteDummy",
                           nil];
       // Undo/Redo can't have normal keyboard shortcuts assigned--their keystrokes need to be
       // handled by WebKit itself. But we still want it to show up in the menu. So just special
@@ -173,10 +176,6 @@ NSString* charToStr(unichar c) {
 }
 
 - (void) assignShortcut: (NSString*) shortcut toMenuItem: (NSMenuItem*) menuItem {
-   static NSRegularExpression* re = [[NSRegularExpression alloc] initWithPattern: @"^[a-zA-Z0-9.+\\-/`=]$"
-                                                                         options: NSRegularExpressionCaseInsensitive
-                                                                           error: NULL];
-
    if ([shortcut length] == 0)
       return;
 
@@ -195,9 +194,7 @@ NSString* charToStr(unichar c) {
    }
    NSString* key = [parts lastObject];
    [menuItem setKeyEquivalentModifierMask: modifiers];
-   if ([re numberOfMatchesInString: key
-                           options: NSMatchingAnchored
-                             range: NSMakeRange(0, [key length])] > 0) {
+   if ([key length] == 1) {
       [menuItem setKeyEquivalent: [key lowercaseString]];
    } else {
       NSString* keyEquiv = [shortcutMap_ objectForKey: key];

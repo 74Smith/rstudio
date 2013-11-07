@@ -252,10 +252,15 @@ runJavaScriptAlertPanelWithMessage: (NSString *) message
    }
    else
    {
-      NSPrintOperation* printOperation =
-      [frameView printOperationWithPrintInfo: [NSPrintInfo sharedPrintInfo]];
-      [printOperation runOperation];
+      [self printFrameView: frameView];
    }
+}
+
+- (void) printFrameView: (WebFrameView*) frameView
+{
+   NSPrintOperation* printOperation =
+   [frameView printOperationWithPrintInfo: [NSPrintInfo sharedPrintInfo]];
+   [printOperation runOperation];
 }
 
 
@@ -265,6 +270,14 @@ runJavaScriptAlertPanelWithMessage: (NSString *) message
    // if we were named then remove from the tracker
    if (name_)
       [namedWindows_ removeObjectForKey: name_];
+   
+   // unsubscribe observers
+   [[self window] setDelegate: nil];
+   [webView_ setUIDelegate: nil];
+   [webView_ setFrameLoadDelegate: nil];
+   [webView_ setResourceLoadDelegate: nil];
+   [webView_ setPolicyDelegate: nil];
+   [webView_ setKeyEquivDelegate: nil];
    
    [self autorelease];
 }
@@ -328,15 +341,23 @@ runJavaScriptAlertPanelWithMessage: (NSString *) message
    }
    else
    {
-      // open externally
-      desktop::utils::browseURL(url);
-      
-      
-      // TODO: base64 downloads
+      // perform a base64 download if necessary
+      WebNavigationType navType = (WebNavigationType)[[actionInformation
+                        objectForKey:WebActionNavigationTypeKey] intValue];
+      if ([scheme isEqualToString: @"data"] &&
+           (navType == WebNavigationTypeLinkClicked ||
+            navType == WebNavigationTypeFormSubmitted))
+      {
+         [self handleBase64Download: url webView: webView];
+      }
+      else
+      {
+         // open externally
+         desktop::utils::browseURL(url);
+      }
       
       [listener ignore];
    }
-
 }
 
 - (void)               webView: (WebView *) webView
@@ -435,7 +456,34 @@ decidePolicyForNavigationAction: (NSDictionary *) actionInformation
       [[webView_ window] performClose: self];
       return YES;
    }
+   
+   // Without these, secondary/satellite windows don't respond to clipboard shortcuts
+   if ([chr isEqualToString: @"x"] && mod == NSCommandKeyMask)
+   {
+      [webView_ cut: self];
+      return YES;
+   }
+   if ([chr isEqualToString: @"c"] && mod == NSCommandKeyMask)
+   {
+      [webView_ copy: self];
+      return YES;
+   }
+   if ([chr isEqualToString: @"v"] && mod == NSCommandKeyMask)
+   {
+      [webView_ paste: self];
+      return YES;
+   }
+   
    return NO;
+}
+
+- (void) handleBase64Download: (NSURL*) url
+                      webView: (WebView*) webView
+{
+   // TODO: handle base64 download
+   // (see WebPage::handleBase64Download in Qt version)
+   
+   NSLog(@"handleBase64Download");
 }
 
 @end
