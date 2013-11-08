@@ -348,7 +348,9 @@ runJavaScriptAlertPanelWithMessage: (NSString *) message
            (navType == WebNavigationTypeLinkClicked ||
             navType == WebNavigationTypeFormSubmitted))
       {
-         [self handleBase64Download: url webView: webView];
+         [self handleBase64Download: url
+                         forElement: [actionInformation
+                                      objectForKey:WebActionElementKey]];
       }
       else
       {
@@ -478,12 +480,61 @@ decidePolicyForNavigationAction: (NSDictionary *) actionInformation
 }
 
 - (void) handleBase64Download: (NSURL*) url
-                      webView: (WebView*) webView
+                   forElement: (NSDictionary*) elementDict
 {
    // TODO: handle base64 download
    // (see WebPage::handleBase64Download in Qt version)
+   NSString* absUrl = [url absoluteString];
+   NSArray* parts = [absUrl
+                     componentsSeparatedByCharactersInSet: [NSCharacterSet
+                                                            characterSetWithCharactersInString: @":;,"]];
+   if ([parts count] != 4
+       || ![@"data" isEqualToString: [parts objectAtIndex: 0]]
+       || ![@"base64" isEqualToString: [parts objectAtIndex: 2]])
+   {
+      NSLog(@"Invalid data URL");
+      return;
+   }
+
+   DOMNode* node = [elementDict objectForKey: @"WebElementDOMNode"];
+   // The DOM node that was clicked might be the DOMText or another element that was inside the anchor.
+   // Walk the parents until we get to an anchor.
+   while (node && ([node nodeType] != 1 || ![[(DOMElement*)node tagName] isEqualToString: @"A"]))
+      node = [node parentElement];
+   if (!node)
+   {
+      NSLog(@"Data URI's originating anchor not found");
+      return;
+   }
+
+   DOMElement* el = (DOMElement*)node;
+
+   DOMNode* downloadAttrib = [[el attributes] getNamedItem: @"download"];
+   if (downloadAttrib == nil)
+   {
+      NSLog(@"'download' attribute not found on anchor");
+      return;
+   }
+   NSString* filename = [downloadAttrib nodeValue];
+
+   NSData* data = desktop::utils::base64Decode([parts objectAtIndex: 3]);
+   if (data == nil)
+   {
+      NSLog(@"Failed to decode data URL");
+      return;
+   }
+
+   NSSavePanel* dlSavePanel = [NSSavePanel savePanel];
+   [dlSavePanel setNameFieldStringValue: filename];
+
+   [dlSavePanel beginSheetModalForWindow: [self window] completionHandler: nil];
+   long int result = [dlSavePanel runModal];
+   [NSApp endSheet: dlSavePanel];
    
-   NSLog(@"handleBase64Download");
+   if (result != NSFileHandlingPanelOKButton)
+      return;
+   
+   [data writeToURL: [dlSavePanel URL] atomically: FALSE];
 }
 
 @end
