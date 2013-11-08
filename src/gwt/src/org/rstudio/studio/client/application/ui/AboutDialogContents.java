@@ -19,6 +19,7 @@ import org.rstudio.studio.client.application.model.ProductInfo;
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
+import com.google.gwt.user.client.Window;
 import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.InlineLabel;
 import com.google.gwt.user.client.ui.TextArea;
@@ -26,7 +27,11 @@ import com.google.gwt.user.client.ui.Widget;
 
 public class AboutDialogContents extends Composite
 {
-
+   public static void ensureStylesInjected()
+   {
+      new AboutDialogContents();
+   }
+   
    private static AboutDialogContentsUiBinder uiBinder = GWT
          .create(AboutDialogContentsUiBinder.class);
 
@@ -34,14 +39,21 @@ public class AboutDialogContents extends Composite
          UiBinder<Widget, AboutDialogContents>
    {
    }
+   
+   private AboutDialogContents()
+   {
+      uiBinder.createAndBindUi(this);
+   }
 
    public AboutDialogContents(ProductInfo info)
    {
       initWidget(uiBinder.createAndBindUi(this));
       versionLabel.setText(info.getVersion());
+      userAgentLabel.setText(Window.Navigator.getUserAgent());
       noticeBox.setValue(info.getNotice());
    }
 
    @UiField InlineLabel versionLabel;
+   @UiField InlineLabel userAgentLabel;
    @UiField TextArea noticeBox;
 }

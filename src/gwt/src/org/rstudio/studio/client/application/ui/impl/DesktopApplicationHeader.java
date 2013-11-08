@@ -32,9 +32,7 @@ import org.rstudio.studio.client.application.DesktopHooks;
 import org.rstudio.studio.client.application.IgnoredUpdates;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.application.model.ApplicationServerOperations;
-import org.rstudio.studio.client.application.model.ProductInfo;
 import org.rstudio.studio.client.application.model.UpdateCheckResult;
-import org.rstudio.studio.client.application.ui.AboutDialog;
 import org.rstudio.studio.client.application.ui.ApplicationHeader;
 import org.rstudio.studio.client.application.ui.GlobalToolbar;
 import org.rstudio.studio.client.common.GlobalDisplay;
@@ -111,8 +109,6 @@ public class DesktopApplicationHeader implements ApplicationHeader
       commands.showLogFiles().setVisible(true);
       commands.diagnosticsReport().setVisible(true);
       commands.showFolder().setVisible(true);
-
-      commands.showAboutDialog().setVisible(true);
 
       events.addHandler(SessionInitEvent.TYPE, new SessionInitHandler() {
          public void onSessionInit(SessionInitEvent sie)
@@ -263,24 +259,6 @@ public class DesktopApplicationHeader implements ApplicationHeader
          }
       }.schedule(1000);
       
-   }
-
-   @Handler
-   void onShowAboutDialog()
-   {
-      server_.getProductInfo(new ServerRequestCallback<ProductInfo>()
-      {
-         @Override
-         public void onResponseReceived(ProductInfo info)
-         {
-            AboutDialog about = new AboutDialog(info);
-            about.showModal();
-         }
-         @Override
-         public void onError(ServerError error)
-         {
-         }
-      });
    }
 
    @Handler
