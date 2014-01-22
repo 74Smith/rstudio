@@ -114,6 +114,7 @@ extern "C" const char *locale2charset(const char *);
 #include "modules/SessionPath.hpp"
 #include "modules/SessionPackages.hpp"
 #include "modules/SessionProfiler.hpp"
+#include "modules/SessionRMarkdown.hpp"
 #include "modules/SessionRPubs.hpp"
 #include "modules/SessionShinyViewer.hpp"
 #include "modules/SessionSpelling.hpp"
@@ -498,6 +499,9 @@ void handleClientInit(const boost::function<void()>& initFunction,
    sessionInfo["rstudio_version"] = std::string(RSTUDIO_VERSION);
 
    sessionInfo["ui_prefs"] = userSettings().uiPrefs();
+
+   sessionInfo["have_advanced_step_commands"] =
+                        modules::breakpoints::haveAdvancedStepCommands();
    
    // initial working directory
    std::string initialWorkingDir = module_context::createAliasedPath(
@@ -1583,6 +1587,7 @@ Error rInit(const r::session::RInitInfo& rInitInfo)
       (modules::packages::initialize)
       (modules::profiler::initialize)
       (modules::viewer::initialize)
+      (modules::rmarkdown::initialize)
       (modules::rpubs::initialize)
       (modules::shiny::initialize)
       (modules::source::initialize)
