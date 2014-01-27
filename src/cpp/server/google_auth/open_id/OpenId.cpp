@@ -408,8 +408,9 @@ void validatePositiveAssertion(
    // verify return_to
    using namespace http::util;
    std::string receivedReturnToURL = fieldValue(authFields, "openid.return_to");
-   if (http::util::urlDecode(receivedReturnToURL) !=
-       http::util::urlDecode(returnToURL))
+   if ((receivedReturnToURL != returnToURL) &&
+       (http::util::urlDecode(receivedReturnToURL) !=
+        http::util::urlDecode(returnToURL)))
    {
       LOG_WARNING_MESSAGE("invalid assertion return_to url: " + 
                           receivedReturnToURL);
