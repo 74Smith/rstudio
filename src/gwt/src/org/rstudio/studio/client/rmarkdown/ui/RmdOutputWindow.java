@@ -26,7 +26,7 @@ import com.google.inject.Singleton;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.satellite.SatelliteWindow;
 import org.rstudio.studio.client.rmarkdown.RmdOutputView;
-import org.rstudio.studio.client.rmarkdown.model.RmdRenderResult;
+import org.rstudio.studio.client.rmarkdown.model.RmdPreviewParams;
 import org.rstudio.studio.client.workbench.ui.FontSizeManager;
 
 @Singleton
@@ -45,13 +45,11 @@ public class RmdOutputWindow extends SatelliteWindow implements RmdOutputView
    @Override
    protected void onInitialize(LayoutPanel mainPanel, JavaScriptObject params)
    {
-      RmdRenderResult result = params.cast();
-      Window.setTitle(result.getOutputFile());
-      RmdOutputPresenter appPresenter = pPresenter_.get();
-      appPresenter.showOutput(result);
+      presenter_ = pPresenter_.get();
+      showRenderResult((RmdPreviewParams) params.cast());
       
       // make it fill the containing layout panel
-      Widget presWidget = appPresenter.asWidget();
+      Widget presWidget = presenter_.asWidget();
       mainPanel.add(presWidget);
       mainPanel.setWidgetLeftRight(presWidget, 0, Unit.PX, 0, Unit.PX);
       mainPanel.setWidgetTopBottom(presWidget, 0, Unit.PX, 0, Unit.PX);
@@ -60,6 +58,7 @@ public class RmdOutputWindow extends SatelliteWindow implements RmdOutputView
    @Override
    public void reactivate(JavaScriptObject params)
    {
+      showRenderResult((RmdPreviewParams) params.cast());
    }
    
    @Override 
@@ -68,5 +67,12 @@ public class RmdOutputWindow extends SatelliteWindow implements RmdOutputView
       return this;
    }
    
+   private void showRenderResult(RmdPreviewParams params)
+   {
+      Window.setTitle(params.getOutputFile());
+      presenter_.showOutput(params);
+   }
+   
    private Provider<RmdOutputPresenter> pPresenter_;
+   private RmdOutputPresenter presenter_;
 }
