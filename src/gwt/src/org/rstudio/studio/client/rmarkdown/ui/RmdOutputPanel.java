@@ -14,16 +14,20 @@
  */
 package org.rstudio.studio.client.rmarkdown.ui;
 
+import com.google.gwt.dom.client.Document;
 import com.google.gwt.dom.client.Style.Unit;
 import com.google.gwt.event.dom.client.LoadEvent;
 import com.google.gwt.event.dom.client.LoadHandler;
+import com.google.gwt.user.client.Window;
 import com.google.gwt.user.client.ui.Label;
+import com.google.gwt.user.client.ui.Widget;
 import com.google.inject.Inject;
 
 import org.rstudio.core.client.theme.res.ThemeStyles;
 import org.rstudio.core.client.widget.AnchorableFrame;
 import org.rstudio.core.client.widget.SatelliteFramePanel;
 import org.rstudio.core.client.widget.Toolbar;
+import org.rstudio.core.client.widget.ToolbarButton;
 import org.rstudio.core.client.widget.ToolbarLabel;
 import org.rstudio.studio.client.rmarkdown.model.RMarkdownServerOperations;
 import org.rstudio.studio.client.rmarkdown.model.RmdPreviewParams;
@@ -41,14 +45,25 @@ public class RmdOutputPanel extends SatelliteFramePanel<AnchorableFrame>
    }
    
    @Override
-   public void showOutput(RmdPreviewParams params, boolean refresh)
+   public void showOutput(RmdPreviewParams params, boolean enablePublish, 
+                          boolean refresh)
    {
-      params_ = params;
       fileLabel_.setText(params.getOutputFile());
+      boolean showPublish = enablePublish && params.isHtml();
+      publishButton_.setText(params.getResult().getRpubsPublished() ? 
+            "Republish" : "Publish");
+      publishButton_.setVisible(showPublish);
+      publishButton_.setEnabled(showPublish);
+      publishButtonSeparator_.setVisible(showPublish);
       // when refreshing, reapply the current scroll position 
       scrollPosition_ = refresh ? 
             getScrollPosition() : params.getScrollPosition();
-      showUrl(server_.getApplicationURL(params.getOutputUrl()));
+      String url = server_.getApplicationURL(params.getOutputUrl());
+      if (params.getAnchor().length() > 0)
+      {
+         url += "#" + params.getAnchor();
+      }
+      showUrl(url);
    }
    
    @Override
@@ -61,6 +76,9 @@ public class RmdOutputPanel extends SatelliteFramePanel<AnchorableFrame>
       toolbar.addLeftWidget(fileLabel_);
       toolbar.addLeftSeparator();
       toolbar.addLeftWidget(commands.viewerRefresh().createToolbarButton());
+      publishButtonSeparator_ = toolbar.addLeftSeparator();
+      publishButton_ = commands.publishHTML().createToolbarButton();
+      toolbar.addLeftWidget(publishButton_);
    }
    
    @Override
@@ -73,8 +91,15 @@ public class RmdOutputPanel extends SatelliteFramePanel<AnchorableFrame>
          @Override
          public void onLoad(LoadEvent event)
          {
-            getFrame().getIFrame().getContentDocument().setScrollTop(
-                  scrollPosition_);
+            Document doc = getFrame().getIFrame().getContentDocument();
+            if (scrollPosition_ > 0)
+               doc.setScrollTop(scrollPosition_);
+            String title = doc.getTitle();
+            if (title != null && !title.isEmpty())
+            {
+               Window.setTitle(title);
+               title_ = title;
+            }
          }
       });
       return frame;
@@ -85,13 +110,13 @@ public class RmdOutputPanel extends SatelliteFramePanel<AnchorableFrame>
    {
       // cache the scroll position, so we can re-apply it when the page loads
       scrollPosition_ = getScrollPosition();
-      showUrl(server_.getApplicationURL(params_.getOutputUrl()));
+      showUrl(getCurrentUrl());
    }
 
    @Override
    protected String openCommandText()
    {
-      return "Open File";
+      return "Open in Browser";
    }
 
    @Override
@@ -99,9 +124,33 @@ public class RmdOutputPanel extends SatelliteFramePanel<AnchorableFrame>
    {
       return getFrame().getIFrame().getContentDocument().getScrollTop();
    }
+   
+   @Override
+   public String getTitle()
+   {
+      return title_;
+   }
+   
+   @Override
+   public String getAnchor()
+   {
+      String url = getCurrentUrl();
+      int anchorPos = url.lastIndexOf("#");
+      return anchorPos > 0 ? url.substring(anchorPos + 1) : "";
+   }
+   
+   // the current URL is the one currently showing in the frame, which may 
+   // reflect navigation occurring after initial load (e.g. anchor changes)
+   private String getCurrentUrl()
+   {
+      return getFrame().getIFrame().getContentDocument().getURL();
+   }
 
    private Label fileLabel_;
+   private ToolbarButton publishButton_;
+   private Widget publishButtonSeparator_;
+   private String title_;
+   
    private RMarkdownServerOperations server_;
-   private RmdPreviewParams params_;
    private int scrollPosition_ = 0;
 }
