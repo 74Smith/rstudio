@@ -67,23 +67,11 @@ public class RmdPreviewParams extends JavaScriptObject
       int chromeHeight = 100;
       String format = getResult().getOutputFormat();
       if (format.equals(RmdRenderResult.OUTPUT_IOSLIDES_PRESENTATION))
-         return new Size(910, 740 + chromeHeight);
+         return new Size(1100, 900 + chromeHeight);
       if (format.equals(RmdRenderResult.OUTPUT_REVEALJS_PRESENTATION))
          return new Size(960, 700 + chromeHeight);
       
       // default size (html_document and others)
       return new Size(960, 1000 + chromeHeight);
-   }
-   
-   public final boolean isHtml()
-   {
-      return getOutputFile().toLowerCase().endsWith(".html");
-   }
-   
-   public final boolean isHtmlPresentation()
-   {
-      return isHtml() && 
-            getResult().getOutputFormat().endsWith(
-                  RmdRenderResult.OUTPUT_PRESENTATION_SUFFIX);
    }
 }
