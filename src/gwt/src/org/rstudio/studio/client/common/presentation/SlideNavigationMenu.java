@@ -1,5 +1,5 @@
 /*
- * SlideNavigation.java
+ * SlideNavigationMenu.java
  *
  * Copyright (C) 2009-12 by RStudio, Inc.
  *
@@ -12,23 +12,17 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
-package org.rstudio.studio.client.workbench.views.presentation.model;
 
-import com.google.gwt.core.client.JavaScriptObject;
-import com.google.gwt.core.client.JsArray;
+package org.rstudio.studio.client.common.presentation;
 
-public class SlideNavigation extends JavaScriptObject
+import com.google.gwt.user.client.ui.MenuItem;
+
+public interface SlideNavigationMenu
 {
-   protected SlideNavigation()
-   {
-   }
-   
-   public final native int getTotalSlides() /*-{
-      return this.total_slides;
-   }-*/;
-   
-      
-   public final native JsArray<SlideNavigationItem> getItems() /*-{
-      return this.items;
-   }-*/;
+   boolean isVisible();
+   void setVisible(boolean visible);
+   void setCaption(String caption);
+   void setDropDownVisible(boolean visible);
+   void addItem(MenuItem menu);
+   void clear();
 }

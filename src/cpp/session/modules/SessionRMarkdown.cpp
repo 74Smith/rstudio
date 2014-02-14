@@ -24,6 +24,7 @@
 #include <core/system/Process.hpp>
 
 #include <r/RExec.hpp>
+#include <r/RJson.hpp>
 
 #include <session/SessionModuleContext.hpp>
 #include "SessionRPubs.hpp"
@@ -166,6 +167,11 @@ private:
          if (boost::algorithm::starts_with(renderLine, completeMarker))
          {
             std::string fileName = renderLine.substr(completeMarker.length());
+
+            // trim any whitespace from the end of the filename (on Windows this
+            // includes part of CR-LF)
+            boost::algorithm::trim(fileName);
+
             // if the path looks absolute, use it as-is; otherwise, presume
             // it to be in the same directory as the input file
             outputFile_ = targetFile_.parent().complete(fileName);
@@ -229,6 +235,7 @@ private:
       {
          LOG_ERROR(error);
          resultJson["output_format"] = "";
+         resultJson["output_options"] = json::Value();
       }
       else
       {
@@ -238,6 +245,20 @@ private:
          if (error)
             LOG_ERROR(error);
          resultJson["output_format"] = formatName;
+
+         SEXP sexpOptions;
+         json::Value formatOptions;
+         error = r::sexp::getNamedListSEXP(sexpOutputFormat, "options",
+                                           &sexpOptions);
+         if (error)
+            LOG_ERROR(error);
+         else
+         {
+            error = r::json::jsonValueFromList(sexpOptions, &formatOptions);
+            if (error)
+               LOG_ERROR(error);
+         }
+         resultJson["output_options"] = formatOptions;
       }
       ClientEvent event(client_events::kRmdRenderCompleted, resultJson);
       module_context::enqueClientEvent(event);
@@ -385,16 +406,16 @@ void handleRmdOutputRequest(const http::Request& request,
       return;
    }
 
-   // disable caching; the request path looks identical to the browser for each
-   // main request for content
-   pResponse->setNoCacheHeaders();
-
    // get the requested path
    std::string path = http::util::pathAfterPrefix(request,
                                                   kRmdOutputLocation);
 
    if (path.empty())
    {
+      // disable caching; the request path looks identical to the browser for
+      // each main request for content
+      pResponse->setNoCacheHeaders();
+
       // serve the contents of the file with MathJax URLs mapped to our
       // own resource handler
       MathjaxFilter mathjaxFilter;
@@ -405,14 +426,15 @@ void handleRmdOutputRequest(const http::Request& request,
    {
       // serve the MathJax resource: find the requested path in the MathJax
       // directory
-      pResponse->setFile(mathJaxDirectory().complete(
-                            path.substr(sizeof(kMathjaxSegment))),
-                         request);
+      pResponse->setCacheableFile(mathJaxDirectory().complete(
+                                    path.substr(sizeof(kMathjaxSegment))),
+                                  request);
    }
    else
    {
+      // serve a file resource from the output folder
       FilePath filePath = s_pCurrentRender_->targetDirectory().childPath(path);
-      pResponse->setFile(filePath, request);
+      pResponse->setCacheableFile(filePath, request);
    }
 }
 

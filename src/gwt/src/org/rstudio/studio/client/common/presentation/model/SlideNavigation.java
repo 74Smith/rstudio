@@ -1,5 +1,5 @@
 /*
- * SlideNavigationItem.java
+ * SlideNavigation.java
  *
  * Copyright (C) 2009-12 by RStudio, Inc.
  *
@@ -12,29 +12,32 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
-package org.rstudio.studio.client.workbench.views.presentation.model;
+package org.rstudio.studio.client.common.presentation.model;
+
 
 import com.google.gwt.core.client.JavaScriptObject;
+import com.google.gwt.core.client.JsArray;
 
-public class SlideNavigationItem extends JavaScriptObject
+public class SlideNavigation extends JavaScriptObject
 {
-   protected SlideNavigationItem()
+   protected SlideNavigation()
    {
    }
+   
+   public final native static SlideNavigation create(
+         int totalSlides, JsArray<SlideNavigationItem> items) /*-{
+      var navigation = new Object();
+      navigation.total_slides = totalSlides;
+      navigation.items = items;
+      return navigation;
+   }-*/;
+   
+   public final native int getTotalSlides() /*-{
+      return this.total_slides;
+   }-*/;
+   
       
-   public final native String getTitle() /*-{
-      return this.title;
-   }-*/;
- 
-   public final native int getIndent() /*-{
-      return this.indent;
-   }-*/;
-   
-   public final native int getIndex() /*-{
-      return this.index;
-   }-*/;
-   
-   public final native int getLine() /*-{
-      return this.line;
+   public final native JsArray<SlideNavigationItem> getItems() /*-{
+      return this.items;
    }-*/;
 }
