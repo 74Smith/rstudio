@@ -14,6 +14,8 @@
  */
 package org.rstudio.studio.client.rmarkdown.model;
 
+import org.rstudio.studio.client.common.presentation.model.SlideNavigation;
+
 import com.google.gwt.core.client.JavaScriptObject;
 
 public class RmdRenderResult extends JavaScriptObject
@@ -26,6 +28,10 @@ public class RmdRenderResult extends JavaScriptObject
       return this.succeeded;
    }-*/;
 
+   public native final String getTargetFile() /*-{
+      return this.target_file;
+   }-*/;
+   
    public native final String getOutputFile() /*-{
       return this.output_file;
    }-*/;
@@ -69,6 +75,14 @@ public class RmdRenderResult extends JavaScriptObject
                   RmdRenderResult.OUTPUT_PRESENTATION_SUFFIX);
    }
    
+   public final native int getPreviewSlide() /*-{
+      return this.preview_slide;
+   }-*/;
+   
+   public final native SlideNavigation getSlideNavigation() /*-{
+      return this.slide_navigation;
+   }-*/;
+
    public final boolean isSelfContained()
    {
       return getFormatOption(FORMAT_SELF_CONTAINED, false);

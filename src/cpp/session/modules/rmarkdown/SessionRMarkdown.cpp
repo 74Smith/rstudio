@@ -18,6 +18,7 @@
 #include <boost/algorithm/string/predicate.hpp>
 #include <boost/iostreams/filter/regex.hpp>
 #include <boost/format.hpp>
+#include <boost/foreach.hpp>
 
 #include <core/FileSerializer.hpp>
 #include <core/Exec.hpp>
@@ -27,7 +28,8 @@
 #include <r/RJson.hpp>
 
 #include <session/SessionModuleContext.hpp>
-#include "SessionRPubs.hpp"
+
+#include "Presentation.hpp"
 
 #define kRmdOutput "rmd_output"
 #define kRmdOutputLocation "/" kRmdOutput "/"
@@ -47,9 +49,11 @@ class RenderRmd : boost::noncopyable,
 {
 public:
    static boost::shared_ptr<RenderRmd> create(const FilePath& targetFile,
+                                              int sourceLine,
                                               const std::string& encoding)
    {
-      boost::shared_ptr<RenderRmd> pRender(new RenderRmd(targetFile));
+      boost::shared_ptr<RenderRmd> pRender(new RenderRmd(targetFile,
+                                                         sourceLine));
       pRender->start(encoding);
       return pRender;
    }
@@ -80,10 +84,11 @@ public:
    }
 
 private:
-   RenderRmd(const FilePath& targetFile) :
+   RenderRmd(const FilePath& targetFile, int sourceLine) :
       isRunning_(false),
       terminationRequested_(false),
-      targetFile_(targetFile)
+      targetFile_(targetFile),
+      sourceLine_(sourceLine)
    {}
 
    void start(const std::string& encoding)
@@ -128,6 +133,9 @@ private:
       options.terminateChildren = true;
       options.workingDir = targetFile_.parent();
 
+      // buffer the output so we can inspect it for the completed marker
+      boost::shared_ptr<std::string> pAllOutput = boost::make_shared<std::string>();
+      
       core::system::ProcessCallbacks cb;
       using namespace module_context;
       cb.onContinue = boost::bind(&RenderRmd::onRenderContinue,
@@ -135,13 +143,18 @@ private:
       cb.onStdout = boost::bind(&RenderRmd::onRenderOutput,
                                 RenderRmd::shared_from_this(),
                                 kCompileOutputNormal,
-                                _2);
+                                _2,
+                                pAllOutput);
       cb.onStderr = boost::bind(&RenderRmd::onRenderOutput,
                                 RenderRmd::shared_from_this(),
                                 kCompileOutputError,
-                                _2);
+                                _2,
+                                pAllOutput);
       cb.onExit =  boost::bind(&RenderRmd::onRenderCompleted,
-                                RenderRmd::shared_from_this(), _1, encoding);
+                                RenderRmd::shared_from_this(),
+                               _1,
+                               encoding,
+                               pAllOutput);
 
       module_context::processSupervisor().runProgram(rProgramPath.absolutePath(),
                                                      args,
@@ -154,14 +167,25 @@ private:
       return !terminationRequested_;
    }
 
-   void onRenderOutput(int type, const std::string& output)
+   void onRenderOutput(int type, const std::string& output,
+                       boost::shared_ptr<std::string> pAllOutput)
+   {
+      // buffer output
+      pAllOutput->append(output);
+      
+      enqueRenderOutput(type, output);
+   }
+
+   void onRenderCompleted(int exitStatus,
+                          const std::string& encoding,
+                          boost::shared_ptr<std::string> pAllOutput)
    {
       // check each line of the emitted output; if it starts with a token
       // indicating rendering is complete, store the remainder of the emitted
       // line as the file we rendered
       std::string completeMarker("Output created: ");
       std::string renderLine;
-      std::stringstream outputStream(output);
+      std::stringstream outputStream(*pAllOutput);
       while (std::getline(outputStream, renderLine))
       {
          if (boost::algorithm::starts_with(renderLine, completeMarker))
@@ -178,15 +202,10 @@ private:
             break;
          }
       }
-      enqueRenderOutput(type, output);
-   }
-
-   void onRenderCompleted(int exitStatus, const std::string& encoding)
-   {
+      
       // consider the render to be successful if R doesn't return an error,
       // and an output file was written
-      terminate(exitStatus == 0 &&
-                outputFile_.exists());
+      terminate(exitStatus == 0 && outputFile_.exists());
    }
 
    void terminateWithError(const Error& error)
@@ -209,15 +228,21 @@ private:
       isRunning_ = false;
       json::Object resultJson;
       resultJson["succeeded"] = succeeded;
+      resultJson["target_file"] =
+            module_context::createAliasedPath(targetFile_);
       resultJson["output_file"] =
             module_context::createAliasedPath(outputFile_);
       resultJson["output_url"] = kRmdOutput "/";
+
+      // default to no slide info
+      resultJson["slide_number"] = -1;
+      resultJson["slide_breaks"] = json::Value();
 
       // for HTML documents, check to see whether they've been published
       if (outputFile_.extensionLowerCase() == ".html")
       {
          resultJson["rpubs_published"] =
-               !rpubs::previousUploadId(outputFile_).empty();
+               !module_context::previousRpubsUploadId(outputFile_).empty();
       }
       else
       {
@@ -259,6 +284,12 @@ private:
                LOG_ERROR(error);
          }
          resultJson["output_options"] = formatOptions;
+
+         // allow for format specific additions to the result json
+         rmarkdown::presentation::ammendResults(formatName,
+                                     targetFile_,
+                                     sourceLine_,
+                                     &resultJson);
       }
       ClientEvent event(client_events::kRmdRenderCompleted, resultJson);
       module_context::enqueClientEvent(event);
@@ -277,6 +308,7 @@ private:
    bool isRunning_;
    bool terminationRequested_;
    FilePath targetFile_;
+   int sourceLine_;
    FilePath outputFile_;
    std::string encoding_;
 };
@@ -292,7 +324,7 @@ class MathjaxFilter : public boost::iostreams::regex_filter
 public:
    MathjaxFilter()
       : boost::iostreams::regex_filter(
-            boost::regex("script.src\\s*=\\s*\"http.*?(MathJax.js[^\"]*)\""),
+            boost::regex("^(\\s*script.src\\s*=\\s*)\"http.*?(MathJax.js[^\"]*)\""),
             boost::bind(&MathjaxFilter::substitute, this, _1))
    {
    }
@@ -300,8 +332,9 @@ public:
 private:
    std::string substitute(const boost::cmatch& match)
    {
-      std::string result("script.src = \"" kMathjaxSegment "/");
-      result.append(match[1]);
+      std::string result(match[1]);
+      result.append("\"" kMathjaxSegment "/");
+      result.append(match[2]);
       result.append("\"");
       return result;
    }
@@ -344,8 +377,9 @@ std::string onDetectRmdSourceType(
 Error renderRmd(const json::JsonRpcRequest& request,
                 json::JsonRpcResponse* pResponse)
 {
+   int line = -1;
    std::string file, encoding;
-   Error error = json::readParams(request.params, &file, &encoding);
+   Error error = json::readParams(request.params, &file, &line, &encoding);
    if (error)
       return error;
 
@@ -358,6 +392,7 @@ Error renderRmd(const json::JsonRpcRequest& request,
    {
       s_pCurrentRender_ = RenderRmd::create(
                module_context::resolveAliasedPath(file),
+               line,
                encoding);
       pResponse->setResult(true);
    }
