@@ -30,7 +30,8 @@
 
 #include <session/SessionModuleContext.hpp>
 
-#include "Presentation.hpp"
+#include "RMarkdownInstall.hpp"
+#include "RMarkdownPresentation.hpp"
 
 #define kRmdOutput "rmd_output"
 #define kRmdOutputLocation "/" kRmdOutput "/"
@@ -339,25 +340,52 @@ boost::shared_ptr<RenderRmd> s_pCurrentRender_;
 // handler.
 // in:  script src = "http://foo/bar/Mathjax.js?abc=123"
 // out: script src = "mathjax/MathJax.js?abc=123"
+//
+// if no MathJax use is found in the document, removes the script src statement
+// entirely, so we don't incur the cost of loading MathJax in preview mode
+// unless the document actually has markup.
 class MathjaxFilter : public boost::iostreams::regex_filter
 {
 public:
    MathjaxFilter()
+      // the regular expression matches any of the three tokens that look
+      // like the beginning of math, and the "script src" line itself
       : boost::iostreams::regex_filter(
-            boost::regex("^(\\s*script.src\\s*=\\s*)\"http.*?(MathJax.js[^\"]*)\""),
-            boost::bind(&MathjaxFilter::substitute, this, _1))
+            boost::regex("\\\\\\[|\\\\\\(|<math|"
+                         "^(\\s*script.src\\s*=\\s*)\"http.*?(MathJax.js[^\"]*)\""),
+            boost::bind(&MathjaxFilter::substitute, this, _1)),
+        hasMathjax_(false)
    {
    }
 
 private:
    std::string substitute(const boost::cmatch& match)
    {
-      std::string result(match[1]);
-      result.append("\"" kMathjaxSegment "/");
-      result.append(match[2]);
-      result.append("\"");
+      std::string result;
+
+      // if we found one of the MathJax markup start tokens, we need to emit
+      // MathJax scripts
+      if (match[0] == "\\[" ||
+          match[0] == "\\(" ||
+          match[0] == "<math")
+      {
+         hasMathjax_ = true;
+         return match[0];
+      }
+
+      // this is the MathJax script itself; emit it if we found a start token
+      if (hasMathjax_)
+      {
+         result.append(match[1]);
+         result.append("\"" kMathjaxSegment "/");
+         result.append(match[2]);
+         result.append("\"");
+      }
+
       return result;
    }
+
+   bool hasMathjax_;
 };
 
 bool isRenderRunning()
@@ -382,7 +410,7 @@ bool haveMarkdownToHTMLOption()
 }
 
 // when the RMarkdown package is installed, give .Rmd files the extended type
-// "rmarkdown", unless they contain a special marker that indicates we should
+// "rmarkdown", unless there is a marker that indicates we should
 // use the previous rendering strategy
 std::string onDetectRmdSourceType(
       boost::shared_ptr<source_database::SourceDocument> pDoc)
@@ -392,6 +420,7 @@ std::string onDetectRmdSourceType(
       FilePath filePath = module_context::resolveAliasedPath(pDoc->path());
       if ((filePath.extensionLowerCase() == ".rmd" ||
            filePath.extensionLowerCase() == ".md") &&
+           install::haveRequiredVersion() &&
           !boost::algorithm::icontains(pDoc->contents(),
                                        "<!-- rmarkdown v1 -->") &&
           !haveMarkdownToHTMLOption())
@@ -400,6 +429,17 @@ std::string onDetectRmdSourceType(
       }
    }
    return std::string();
+}
+
+Error getRMarkdownContext(const json::JsonRpcRequest& request,
+                          json::JsonRpcResponse* pResponse)
+{
+   json::Object contextJson;
+   contextJson["rmarkdown_installed"] = install::haveRequiredVersion();
+
+   pResponse->setResult(contextJson);
+
+   return Success();
 }
 
 Error renderRmd(const json::JsonRpcRequest& request,
@@ -521,24 +561,27 @@ void handleRmdOutputRequest(const http::Request& request,
 
 bool rmarkdownPackageInstalled()
 {
-   return module_context::isPackageVersionInstalled("rmarkdown", "0.1.1");
+   return install::haveRequiredVersion();
 }
 
 Error initialize()
 {
+   using boost::bind;
    using namespace module_context;
 
    initPandocPath();
 
-   if (module_context::isPackageVersionInstalled("rmarkdown", "0.1.1"))
-      module_context::events().onDetectSourceExtendedType
-                              .connect(onDetectRmdSourceType);
+   module_context::events().onDetectSourceExtendedType
+                                       .connect(onDetectRmdSourceType);
 
    ExecBlock initBlock;
    initBlock.addFunctions()
+      (install::initialize)
+      (bind(registerRpcMethod, "get_rmarkdown_context", getRMarkdownContext))
       (bind(registerRpcMethod, "render_rmd", renderRmd))
       (bind(registerRpcMethod, "terminate_render_rmd", terminateRenderRmd))
-      (bind(registerUriHandler, kRmdOutputLocation, handleRmdOutputRequest));
+      (bind(registerUriHandler, kRmdOutputLocation, handleRmdOutputRequest))
+      (bind(module_context::sourceModuleRFile, "SessionRMarkdown.R"));
 
    return initBlock.execute();
 }
