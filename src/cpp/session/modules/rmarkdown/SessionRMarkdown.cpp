@@ -445,7 +445,7 @@ std::string onDetectRmdSourceType(
            filePath.extensionLowerCase() == ".md") &&
           !boost::algorithm::icontains(pDoc->contents(),
                                        "<!-- rmarkdown v1 -->") &&
-          !haveMarkdownToHTMLOption())
+          rmarkdownPackageAvailable())
       {
          return "rmarkdown";
       }
@@ -453,12 +453,23 @@ std::string onDetectRmdSourceType(
    return std::string();
 }
 
-Error getRMarkdownContext(const json::JsonRpcRequest& request,
+Error getRMarkdownContext(const json::JsonRpcRequest&,
                           json::JsonRpcResponse* pResponse)
-{
+{  
+   // check the current status
+   install::Status status = install::status();
+
+   // silent upgrade if we have an older version
+   if (status == install::OlderVersionInstalled)
+   {
+      Error error = install::silentUpgrade();
+      if (error)
+         LOG_ERROR(error);
+   }
+
+   // return installation status
    json::Object contextJson;
    contextJson["rmarkdown_installed"] = install::haveRequiredVersion();
-
    pResponse->setResult(contextJson);
 
    return Success();
@@ -583,7 +594,18 @@ void handleRmdOutputRequest(const http::Request& request,
 
 bool rmarkdownPackageAvailable()
 {
-   return r::util::hasRequiredVersion("3.0");
+   if (!haveMarkdownToHTMLOption())
+   {
+#ifdef _WIN32
+      return r::util::hasRequiredVersion("3.0");
+#else
+      return r::util::hasRequiredVersion("2.14.1");
+#endif
+   }
+   else
+   {
+      return false;
+   }
 }
 
 Error initialize()
@@ -593,11 +615,8 @@ Error initialize()
 
    initPandocPath();
 
-   if (rmarkdownPackageAvailable())
-   {
-      module_context::events().onDetectSourceExtendedType
+   module_context::events().onDetectSourceExtendedType
                                        .connect(onDetectRmdSourceType);
-   }
 
    ExecBlock initBlock;
    initBlock.addFunctions()
