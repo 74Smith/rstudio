@@ -340,6 +340,12 @@ void GwtCallback::showWordDoc(QString path)
 #endif
 }
 
+void GwtCallback::showPDF(QString path, int pdfPage)
+{
+   path = resolveAliasedPath(path);
+   synctex().view(path, pdfPage);
+}
+
 void GwtCallback::prepareShowWordDoc()
 {
 #ifdef Q_OS_WIN32

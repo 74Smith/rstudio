@@ -20,11 +20,11 @@ import java.util.HashMap;
 import org.rstudio.core.client.BrowseCap;
 import org.rstudio.core.client.command.CommandBinder;
 import org.rstudio.core.client.dom.WindowEx;
+import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.studio.client.application.Desktop;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.common.satellite.SatelliteManager;
-import org.rstudio.studio.client.common.synctex.SynctexUtils;
 import org.rstudio.studio.client.rmarkdown.events.RmdRenderCompletedEvent;
 import org.rstudio.studio.client.rmarkdown.events.RmdRenderStartedEvent;
 import org.rstudio.studio.client.rmarkdown.model.RmdOutputFormat;
@@ -84,23 +84,21 @@ public class RmdOutput implements RmdRenderStartedEvent.Handler,
       if (!result.getSucceeded())
          return;
         
-      String format = result.getFormatName(); 
-      if (format.equals(RmdOutputFormat.OUTPUT_PDF_DOCUMENT) ||
-          format.equals(RmdOutputFormat.OUTPUT_BEAMER_PRESENTATION))
+      String extension = FileSystemItem.getExtensionFromPath(
+                                                result.getOutputFile()); 
+      if (".pdf".equals(extension))
       {
-         // if there's a registered Synctex-compatible viewer, use that 
-         if (SynctexUtils.getDesktopSynctexViewer().length() > 0)
+         if (Desktop.isDesktop())
          {
-            Desktop.getFrame().externalSynctexPreview(
-                  result.getOutputFile(), 1);
+            Desktop.getFrame().showPDF(result.getOutputFile(),
+                                       result.getPreviewSlide());
          }
-         else
+         else // browsers we target can all now show pdfs inline
          {
-            // show in-browser for server mode, open the file in desktop mode
             globalDisplay_.showHtmlFile(result.getOutputFile());
          }
       }
-      else if (format.equals(RmdOutputFormat.OUTPUT_WORD_DOCUMENT))
+      else if (".docx".equals(extension))
       {
          globalDisplay_.showWordDoc(result.getOutputFile());
       }
