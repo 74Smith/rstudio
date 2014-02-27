@@ -273,14 +273,37 @@ private:
 
 
       // allow for format specific additions to the result json
+      std::string formatName =  outputFormat_["format_name"].get_str();
       rmarkdown::presentation::ammendResults(
-                                  outputFormat_["format_name"].get_str(),
+                                  formatName,
                                   targetFile_,
                                   sourceLine_,
                                   &resultJson);
 
+      // if we failed then we may want to enque additional diagnostics
+      if (!succeeded)
+         enqueFailureDiagnostics(formatName);
+
       ClientEvent event(client_events::kRmdRenderCompleted, resultJson);
       module_context::enqueClientEvent(event);
+   }
+
+   void enqueFailureDiagnostics(const std::string& formatName)
+   {
+      if ((formatName == "pdf_document" ||
+           formatName == "beamer_presentation")
+          && !module_context::isPdfLatexInstalled())
+      {
+         enqueRenderOutput(module_context::kCompileOutputError,
+            "\nNo TeX installation detected (TeX is required "
+            "to create PDF output). You should install "
+            "a recommended TeX distribution for your platform:\n\n"
+            "  Windows: MiKTeX (Complete) - http://miktex.org/2.9/setup\n"
+            "  (NOTE: Be sure to download the Complete rather than Basic installation)\n\n"
+            "  Mac OS X: TexLive 2013 (Full) - http://tug.org/mactex/\n"
+            "  (NOTE: Download with Safari rather than Chrome _strongly_ recommended)\n\n"
+            "  Linux: Use system package manager\n\n");
+      }
    }
 
    void getOutputFormat(const std::string& path,
