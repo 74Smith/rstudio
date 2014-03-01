@@ -148,7 +148,7 @@ public class TextEditingTargetWidget
       knitDocumentButton_.getElement().getStyle().setMarginRight(2, Unit.PX);
       toolbar.addLeftWidget(knitDocumentButton_);
       toolbar.addLeftWidget(compilePdfButton_ = commands_.compilePDF().createToolbarButton());
-      rmdFormatButton_ = new ToolbarPopupMenuButton(false);
+      rmdFormatButton_ = new ToolbarPopupMenuButton(false, true);
       toolbar.addLeftWidget(rmdFormatButton_);
       toolbar.addLeftWidget(editRmdFormatButton_ = commands_.editRmdFormatOptions().createToolbarButton(false));
       toolbar.addLeftSeparator();
@@ -510,6 +510,9 @@ public class TextEditingTargetWidget
                                 String selectedOption)
    {
       rmdFormatButton_.clearMenu();
+      int parenPos = selectedOption.indexOf('(');
+      if (parenPos != -1)
+         selectedOption = selectedOption.substring(0, parenPos).trim();
       knitCommandText_ = "Knit " + selectedOption;
       knitDocumentButton_.setText(knitCommandText_);
       for (int i = 0; i < Math.min(options.size(), values.size()); i++)
