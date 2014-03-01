@@ -1,5 +1,5 @@
 /*
- * YamlUtils.java
+ * YamlTree.java
  *
  * Copyright (C) 2009-14 by RStudio, Inc.
  *
@@ -15,19 +15,22 @@
 package org.rstudio.studio.client.rmarkdown.model;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import com.google.gwt.regexp.shared.MatchResult;
 import com.google.gwt.regexp.shared.RegExp;
 
-public class YamlUtils
+public class YamlTree
 {
-   private static class YamlTreeNode
+   private class YamlTreeNode
    {
       public YamlTreeNode(String line)
       {
          yamlLine = line;
-         indentLevel = getIndentLevel(line);
+         key = getKey(line);
+         indentLevel = getIndentLevel();
       }
       
       public void addChild(YamlTreeNode child)
@@ -36,31 +39,72 @@ public class YamlUtils
          child.parent = this;
       }
       
-      public String getKey()
+      public String getIndent()
       {
-         RegExp key = RegExp.compile("^\\s*([^:]+):");
-         MatchResult result = key.exec(yamlLine);
-         return result.getGroup(1);
+         RegExp whitespace = RegExp.compile("^\\s*");
+         MatchResult result = whitespace.exec(yamlLine);
+         if (result == null)
+            return "";
+         else
+            return result.getGroup(0);
       }
-
+      
+      public String getValue()
+      {
+         int idx = yamlLine.indexOf(":");
+         if (idx < 0)
+            return "";
+         return yamlLine.substring(idx + 2);
+      }
+      
+      public void setValue(String value)
+      {
+         int idx = yamlLine.indexOf(":");
+         if (idx < 0)
+            return;
+         yamlLine = yamlLine.substring(0, idx + 2) + value;
+      }
+      
       public String yamlLine;
+      public String key;
       public int indentLevel = 0;
       public YamlTreeNode parent = null;
       public List<YamlTreeNode> children = new ArrayList<YamlTreeNode>();
       
-      private static int getIndentLevel(String line)
+      private String getKey(String line)
       {
-         RegExp whitespace = RegExp.compile("^\\s*");
-         MatchResult result = whitespace.exec(line);
-         return result.getGroup(0).length();
+         RegExp keyReg = RegExp.compile("^\\s*([^:]+):");
+         MatchResult result = keyReg.exec(line);
+         if (result == null)
+            return "";
+          else
+            return result.getGroup(1);
+      }
+
+      private int getIndentLevel()
+      {
+         return getIndent().length();
       }
    }
    
-   public static String reorderYaml(String yaml, List<String> orderedKeys)
+   public YamlTree(String yaml)
+   {
+      root_ = createYamlTree(yaml);
+      keyMap_ = new HashMap<String, YamlTreeNode>();
+      createKeyMap(root_, keyMap_);
+   }
+   
+   public String toString()
+   {
+      return yamlFromTree(root_);
+   }
+   
+   public void reorder(List<String> orderedKeys)
    {
       // Sort the YAML lines into a tree
-      YamlTreeNode tree = createYamlTree(yaml);
-      YamlTreeNode parent = findParentNodeOfKey(tree, orderedKeys.get(0));
+      if (!keyMap_.containsKey(orderedKeys.get(0)))
+         return;
+      YamlTreeNode parent = keyMap_.get(orderedKeys.get(0)).parent;
       
       // Move around subtrees to match the given list of ordered keys 
       // (swap subtrees into a position matching that specified)
@@ -69,7 +113,7 @@ public class YamlUtils
          for (int j = i; j < parent.children.size(); j++)
          {
             YamlTreeNode child = parent.children.get(j);
-            if (orderedKeys.get(i) == child.getKey())
+            if (orderedKeys.get(i) == child.key)
             {
                YamlTreeNode previousChild = parent.children.get(i);
                parent.children.set(i, child);
@@ -77,12 +121,48 @@ public class YamlUtils
             }
          }
       }
-
-      // Re-emit the lines in the new order
-      return yamlFromTree(tree);
    }
 
-   private static YamlTreeNode createYamlTree(String yaml)
+   public List<String> getChildKeys(String parentKey)
+   {
+      if (!keyMap_.containsKey(parentKey))
+         return null;
+      YamlTreeNode parent = keyMap_.get(parentKey);
+      ArrayList<String> result = new ArrayList<String>();
+      for (YamlTreeNode child: parent.children)
+      {
+         result.add(child.key);
+      }
+      return result;
+   }
+   
+   public void addYamlValue(String parentKey, String key, String value)
+   {
+      String line = key + ": " + value;
+      if (keyMap_.containsKey(parentKey))
+      {
+         YamlTreeNode parent = keyMap_.get(parentKey);
+         YamlTreeNode child = 
+               new YamlTreeNode(parent.getIndent() + "  " + line);
+         keyMap_.put(key, child);
+         parent.addChild(child);
+      }
+   }
+   
+   public String getKeyValue(String key)
+   {
+      if (keyMap_.containsKey(key))
+         return keyMap_.get(key).getValue();
+      return "";
+   }
+
+   public void setKeyValue(String key, String value)
+   {
+      if (keyMap_.containsKey(key))
+         keyMap_.get(key).setValue(value);
+   }
+
+   private YamlTreeNode createYamlTree(String yaml)
    {
       String[] lines = yaml.split("\n");
       YamlTreeNode root = new YamlTreeNode("");
@@ -127,17 +207,16 @@ public class YamlUtils
       return yaml;
    }
    
-   private static YamlTreeNode findParentNodeOfKey(YamlTreeNode root, 
-                                                   String key)
+   private static void createKeyMap(YamlTreeNode root, 
+                                    Map<String, YamlTreeNode> output)
    {
       for (YamlTreeNode child: root.children)
       {
-         if (child.getKey() == key)
-            return root;
-         YamlTreeNode node = findParentNodeOfKey(child, key);
-         if (node != null)
-            return node;
+         output.put(child.key, child);
+         createKeyMap(child, output);
       }
-      return null;
    }
+   
+   private final Map<String, YamlTreeNode> keyMap_;
+   private final YamlTreeNode root_;
 }
