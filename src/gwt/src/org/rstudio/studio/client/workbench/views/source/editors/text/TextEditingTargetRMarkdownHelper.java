@@ -37,6 +37,7 @@ import org.rstudio.studio.client.common.console.ProcessExitEvent;
 import org.rstudio.studio.client.common.filetypes.FileTypeCommands;
 import org.rstudio.studio.client.common.filetypes.TextFileType;
 import org.rstudio.studio.client.rmarkdown.events.RenderRmdEvent;
+import org.rstudio.studio.client.rmarkdown.events.RenderRmdSourceEvent;
 import org.rstudio.studio.client.rmarkdown.model.RMarkdownContext;
 import org.rstudio.studio.client.rmarkdown.model.RMarkdownServerOperations;
 import org.rstudio.studio.client.rmarkdown.model.RmdFrontMatter;
@@ -165,6 +166,17 @@ public class TextEditingTargetRMarkdownHelper
       });
    }
    
+   public void renderRMarkdownSource(final String source)
+   {
+      withRMarkdownPackage("Rendering R Markdown documents", 
+            new CommandWithArg<RMarkdownContext>() {
+         @Override
+         public void execute(RMarkdownContext arg)
+         {
+            eventBus_.fireEvent(new RenderRmdSourceEvent(source));
+         }
+      });
+   }
    
    public boolean verifyPrerequisites(WarningBarDisplay display,
                                       TextFileType fileType)
@@ -283,6 +295,9 @@ public class TextEditingTargetRMarkdownHelper
    public RmdSelectedTemplate getTemplateFormat(String yaml)
    {
       YamlTree tree = new YamlTree(yaml);
+      
+      if (tree.getKeyValue("knit").length() >  0)
+         return null;
       
       // Find the template appropriate to the first output format listed
       List<String> outFormats = getOutputFormats(tree);
