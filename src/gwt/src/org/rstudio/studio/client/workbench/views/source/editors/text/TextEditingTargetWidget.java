@@ -36,6 +36,7 @@ import org.rstudio.core.client.theme.res.ThemeResources;
 import org.rstudio.core.client.widget.*;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.EventBus;
+import org.rstudio.studio.client.common.ImageMenuItem;
 import org.rstudio.studio.client.common.filetypes.FileTypeRegistry;
 import org.rstudio.studio.client.common.filetypes.TextFileType;
 import org.rstudio.studio.client.common.icons.StandardIcons;
@@ -509,6 +510,7 @@ public class TextEditingTargetWidget
    public void setFormatOptions(TextFileType fileType,
                                 List<String> options, 
                                 List<String> values, 
+                                List<String> extensions, 
                                 String selectedOption)
    {
       rmdFormatButton_.clearMenu();
@@ -519,7 +521,12 @@ public class TextEditingTargetWidget
       String prefix = fileType.isPlainMarkdown() ? "Preview " : "Knit ";
       for (int i = 0; i < Math.min(options.size(), values.size()); i++)
       {
-         rmdFormatButton_.addMenuItem(prefix + options.get(i), values.get(i));
+         ImageResource img = fileTypeRegistry_.getIconForFilename("output." + 
+                     extensions.get(i));
+         MenuItem item = ImageMenuItem.create(img, 
+                                              prefix + options.get(i), 
+                                              null);
+         rmdFormatButton_.addMenuItem(item, values.get(i));
       }
       setFormatOptionsVisible(true);
    }
