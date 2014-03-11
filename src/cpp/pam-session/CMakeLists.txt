@@ -1,0 +1,47 @@
+#
+# CMakeLists.txt
+#
+# Copyright (C) 2009-12 by RStudio, Inc.
+#
+
+project (PAM_SESSION)
+
+# include files
+file(GLOB_RECURSE PAM_SESSION_HEADER_FILES "*.h*")
+
+# find PAM
+find_package(PAM REQUIRED)
+
+# source files
+set(PAM_SESSION_SOURCE_FILES
+   PAMSessionMain.cpp
+   PAMSessionOptions.cpp
+)
+
+# set include directories
+include_directories(
+   ${Boost_INCLUDE_DIRS}
+   ${CORE_SOURCE_DIR}/include
+   ${PAM_INCLUDE_DIR}
+)
+
+
+# define executable
+add_executable(pam-session
+               ${PAM_SESSION_SOURCE_FILES} ${PAM_SESSION_HEADER_FILES})
+
+# set link dependencies
+target_link_libraries(pam-session
+   rstudio-core
+   ${PAM_LIBRARIES}
+)
+
+# configure test script
+configure_file(test.sh test.sh COPYONLY)
+
+# installation rules
+install(TARGETS pam-session DESTINATION ${RSTUDIO_INSTALL_BIN})
+
+
+
+
