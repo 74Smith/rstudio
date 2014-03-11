@@ -7,16 +7,17 @@
  * 
  */
 
-#ifndef LAUNCHER_PAM_SESSION_HPP
-#define LAUNCHER_PAM_SESSION_HPP
+#ifndef CORE_SYSTEM_PAM_SESSION_HPP
+#define CORE_SYSTEM_PAM_SESSION_HPP
 
 #include <core/system/Pam.hpp>
 
 #include <core/system/Environment.hpp>
 
-namespace launcher {
+namespace core {
+namespace system {
 
-class PAMSession : public core::system::PAM
+class PAMSession : public PAM
 {
 public:
    PAMSession(const std::string& service, bool silent)
@@ -110,7 +111,7 @@ private:
    core::system::Options environment_;
 };
 
+} // namespace system
+} // namespace core
 
-} // namespace launcher
-
-#endif // LAUNCHER_PAM_SESSION_HPP
+#endif // CORE_SYSTEM_PAM_SESSION_HPP

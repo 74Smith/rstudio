@@ -16,6 +16,7 @@
 #include <core/ProgramStatus.hpp>
 
 #include <core/system/System.hpp>
+#include <core/system/PAMSession.hpp>
 #include <core/system/PosixChildProcessTracker.hpp>
 
 #include <core/r_util/RSessionLaunchProfile.hpp>
@@ -23,11 +24,12 @@
 #include <monitor/MonitorClient.hpp>
 
 #include "EventService.hpp"
-#include "PAMSession.hpp"
 #include "LauncherOptions.hpp"
 
 using namespace core;
 using namespace launcher;
+
+using core::system::PAMSession;
 
 namespace {
 
