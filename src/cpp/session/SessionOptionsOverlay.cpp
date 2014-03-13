@@ -42,7 +42,7 @@ void Options::resolveOverlayOptions()
 
 bool Options::allowOverlay() const
 {
-   return true;
+   return false;
 }
 
 } // namespace session
