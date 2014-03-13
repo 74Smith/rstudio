@@ -8,7 +8,9 @@ set -e
 # make sure we can see pandoc and tex even if run from a gui application
 export PATH=$PATH:/usr/local/bin:/usr/texbin
 
-ARTICLES=`find articles -type f | grep .md | tr "\n" " "`
+ARTICLES=`find articles -type f | grep .md | sort | tr "\n" " "`
+
+echo $ARTICLES
 
 pandoc --toc --chapters --number-sections \
        --include-in-header=tex/header.tex \

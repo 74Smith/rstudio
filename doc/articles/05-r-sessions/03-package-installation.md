@@ -28,7 +28,7 @@ It may be that you've configured RStudio Server with a site package library that
 allow-package-installation=0
 ```
 
-Note that this setting merely discourages package installation by removing user-interface elements. It's still possible for users to install packages directly using the `install.packages` function.
+Note that this setting merely discourages package installation by removing user-interface elements. It's still possible for users to install packages directly using the `utils::install.packages` function.
 
 ### CRAN Repositories
 
