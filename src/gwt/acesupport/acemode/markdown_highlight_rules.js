@@ -121,6 +121,22 @@ var MarkdownHighlightRules = function() {
                       "(?:mailto:)?[-.\\w]+\\@[-a-z0-9]+(?:\\.[-a-z0-9]+)*\\.[a-z]+"+
                     ")(>)"
         }, {
+            // embedded latex command
+            token : "keyword",
+            regex : "\\\\(?:[a-zA-z0-9]+|[^a-zA-z0-9])"
+        }, {
+            // embedded latex arg
+            token : ["paren.keyword.operator", "text", "paren.keyword.operator"],
+            regex : "(\\{)([^\\}]*)(\\})"
+        } , {
+            // pandoc citation with brackets
+            token : "markup.list",
+            regex : "\\[-?\\@[\\w\\d-]+\\]"
+        } , {
+             // pandoc citation
+            token : "markup.list",
+            regex : "-?\\@[\\w\\d-]+"
+        } , {
             token : "text",
             regex : "[^\\*_%$`\\[#<>\\\\]+"
         } , {
