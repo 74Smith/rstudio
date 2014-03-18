@@ -9,6 +9,7 @@
 #include <iostream>
 #include <stdio.h>
 
+#include <boost/bind.hpp>
 #include <boost/make_shared.hpp>
 
 #include <core/Error.hpp>
@@ -16,8 +17,9 @@
 #include <core/ProgramStatus.hpp>
 
 #include <core/system/System.hpp>
+#include <core/system/Process.hpp>
 #include <core/system/PAMSession.hpp>
-#include <core/system/PosixChildProcessTracker.hpp>
+
 
 #include <core/r_util/RSessionLaunchProfile.hpp>
 
@@ -127,27 +129,44 @@ int main(int argc, char * const argv[])
                               it->second);
       }
 
-      // launch the process and wait for it to exit
-      PidType pid = -1;
-      error = core::system::launchChildProcess(profile.executablePath,
-                                               pamSession.user(),
-                                               profile.config,
-                                               &pid);
-      if (!error)
-         error = core::system::waitForProcessExit(pid);
+      // convert args to a straight array
+      std::vector<std::string> args;
+      for (core::system::Options::const_iterator
+             it = profile.config.args.begin();
+             it != profile.config.args.end();
+             ++it)
+      {
+         if (!it->first.empty())
+            args.push_back(it->first);
+         if (!it->second.empty())
+            args.push_back(it->second);
+      }
+
+      // execute the process
+      core::system::ProcessOptions opts;
+      opts.environment = profile.config.environment;
+      core::system::ProcessResult result;
+      error = core::system::runProgram(profile.executablePath,
+                                       args,
+                                       profile.config.stdInput,
+                                       opts,
+                                       &result);
 
       // close the PAM session
       executePrivileged(boost::bind(&PAMSession::close, &pamSession));
 
-      // log any error that occurred
-      if (error)
+      // return output if there was no error
+      if (!error)
+      {
+         std::cout << result.stdOut;
+         std::cerr << result.stdErr;
+         return result.exitStatus;
+      }
+      // otherwise log the error and return failure
+      else
       {
          LOG_ERROR(error);
          return EXIT_FAILURE;
-      }
-      else
-      {
-         return EXIT_SUCCESS;
       }
    }
    CATCH_UNEXPECTED_EXCEPTION

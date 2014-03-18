@@ -22,7 +22,7 @@ cat << EOF > /tmp/launch_profile
         "args" : {
             "--vanilla" : "",
             "--slave": "",
-            "-e" : "writeLines('hello, world')"
+            "-e" : "writeLines(readLines('stdin'))"
         },
         "environment" : {
             "LD_LIBRARY_PATH" : "/usr/lib/R/lib:/lib:/usr/lib/x86_64-linux-gnu:/usr/lib/jvm/java-7-openjdk-amd64/jre/lib/amd64/server",
@@ -31,6 +31,7 @@ cat << EOF > /tmp/launch_profile
             "R_INCLUDE_DIR" : "/usr/share/R/include",
             "R_SHARE_DIR" : "/usr/share/R/share"
         },
+        "stdInput" : "here is the input\n",
         "stdStreamBehavior" : 2
     }
 }
