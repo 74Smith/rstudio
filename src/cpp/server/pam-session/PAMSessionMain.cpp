@@ -51,6 +51,27 @@ void executePrivileged(boost::function<void()> func)
       LOG_ERROR(error);
 }
 
+void onStarted(core::system::ProcessOperations& process,
+               const std::string& stdInput)
+{
+   process.writeToStdin(stdInput, true);
+}
+
+void onStdout(const std::string& output)
+{
+   std::cout << output;
+}
+
+void onStderr(const std::string& output)
+{
+   std::cerr << output;
+}
+
+void onExit(int status, int* pStatus)
+{
+   *pStatus = status;
+}
+
 } // anonymous namespace
 
 
@@ -142,25 +163,33 @@ int main(int argc, char * const argv[])
             args.push_back(it->second);
       }
 
-      // execute the process
+      // setup process options (environment)
       core::system::ProcessOptions opts;
       opts.environment = profile.config.environment;
-      core::system::ProcessResult result;
-      error = core::system::runProgram(profile.executablePath,
-                                       args,
-                                       profile.config.stdInput,
-                                       opts,
-                                       &result);
+
+      // setup process supervisor and callbacks
+      core::system::ProcessSupervisor supervisor;
+      int exitStatus = EXIT_FAILURE;
+      core::system::ProcessCallbacks cb;
+      cb.onStarted = boost::bind(onStarted, _1, profile.config.stdInput);
+      cb.onStdout = boost::bind(onStdout, _2);
+      cb.onStderr = boost::bind(onStderr, _2);
+      cb.onExit = boost::bind(onExit, _1, &exitStatus);
+
+      // execute the process and wait for it to terminate
+      error = supervisor.runProgram(profile.executablePath,
+                                    args,
+                                    opts,
+                                    cb);
+      supervisor.wait();
 
       // close the PAM session
       executePrivileged(boost::bind(&PAMSession::close, &pamSession));
 
-      // return output if there was no error
+      // return exit status if there was no error
       if (!error)
       {
-         std::cout << result.stdOut;
-         std::cerr << result.stdErr;
-         return result.exitStatus;
+         return exitStatus;
       }
       // otherwise log the error and return failure
       else
