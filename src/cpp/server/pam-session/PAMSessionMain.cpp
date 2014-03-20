@@ -32,7 +32,7 @@ using core::system::PAMSession;
 
 namespace {
 
-const int kAuthFailure = 2;
+const int kAuthFailure = 70;
 
 const char * const kProgramIdentity = "pam-session";
 
