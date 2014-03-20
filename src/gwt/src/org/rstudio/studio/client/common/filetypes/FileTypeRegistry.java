@@ -115,6 +115,34 @@ public class FileTypeRegistry
                           true,
                           false, false, false, false, false, false, false, false, false, false, false);
 
+   public static final TextFileType PYTHON =
+         new TextFileType("python", "Python", EditorLanguage.LANG_PYTHON, ".py",
+                          ICONS.iconPython(), false, false, false, false, false,
+                          false, false, false, false, false, false, false);
+   
+   public static final TextFileType SQL =
+         new TextFileType("sql", "SQL", EditorLanguage.LANG_SQL, ".sql",
+                          ICONS.iconSql(), false, false, false, false, false,
+                          false, false, false, false, false, false, false);
+   
+   public static final TextFileType SH =
+         new TextFileType("sh", "Shell", EditorLanguage.LANG_SH, ".sh",
+                          ICONS.iconSh(), false, false, false, false, false,
+                          false, false, false, false, false, false, false);
+   
+   public static final TextFileType YAML =
+         new TextFileType("yaml", "YAML", EditorLanguage.LANG_YAML, ".yaml",
+                          ICONS.iconYaml(), false, false, false, false, false,
+                          false, false, false, false, false, false, false);
+    
+   public static final TextFileType XML =
+         new TextFileType("xml", "XML", EditorLanguage.LANG_XML, ".xml",
+                          ICONS.iconXml(), false, false, false, false, false,
+                          false, false, false, false, false, false, false);
+    
+  
+    
+   
    
    public static final TextFileType H = new CppFileType("h", ".h", ICONS.iconH(), false);
    public static final TextFileType C = new CppFileType("c", ".c", ICONS.iconC(), false);
@@ -200,6 +228,11 @@ public class FileTypeRegistry
       register("*.rda", RDATA, icons.iconRdata());
       register("*.Rproj", RPROJECT, icons.iconRproject());
       register("*.dcf", DCF, icons.iconText());
+      register("*.py", PYTHON, icons.iconPython());
+      register("*.sql", SQL, icons.iconSql());
+      register("*.sh", SH, icons.iconSh());
+      register("*.yaml", YAML, icons.iconYaml());
+      register("*.xml", XML, icons.iconXml());
 
       registerIcon(".jpg", icons.iconPng());
       registerIcon(".jpeg", icons.iconPng());
