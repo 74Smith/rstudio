@@ -36,6 +36,18 @@ const int kAuthFailure = 2;
 
 const char * const kProgramIdentity = "pam-session";
 
+void permanentlyDropPriv()
+{
+   Error error = core::system::restorePriv();
+   if (error)
+      LOG_ERROR(error);
+
+   using namespace pam_session;
+   error = core::system::permanentlyDropPriv(options().serverUser());
+   if (error)
+      LOG_ERROR(error);
+}
+
 // utility to execute a priviliged operation
 void executePrivileged(boost::function<void()> func)
 {
@@ -163,9 +175,10 @@ int main(int argc, char * const argv[])
             args.push_back(it->second);
       }
 
-      // setup process options (environment)
+      // setup process options
       core::system::ProcessOptions opts;
       opts.environment = profile.config.environment;
+      opts.onAfterFork = permanentlyDropPriv;
 
       // setup process supervisor and callbacks
       core::system::ProcessSupervisor supervisor;
