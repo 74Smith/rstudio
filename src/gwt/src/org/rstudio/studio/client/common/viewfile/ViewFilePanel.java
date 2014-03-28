@@ -12,7 +12,7 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
-package org.rstudio.studio.client.workbench.views.vcs.dialog;
+package org.rstudio.studio.client.common.viewfile;
 
 import java.util.ArrayList;
 
@@ -28,15 +28,19 @@ import org.rstudio.core.client.widget.Toolbar;
 import org.rstudio.core.client.widget.ToolbarButton;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.FileDialogs;
+import org.rstudio.studio.client.common.GlobalDisplay;
+import org.rstudio.studio.client.common.GlobalProgressDelayer;
 import org.rstudio.studio.client.common.filetypes.FileTypeRegistry;
 import org.rstudio.studio.client.common.filetypes.TextFileType;
-import org.rstudio.studio.client.common.vcs.GitServerOperations;
+import org.rstudio.studio.client.server.ServerError;
+import org.rstudio.studio.client.server.ServerRequestCallback;
 import org.rstudio.studio.client.server.VoidServerRequestCallback;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.model.RemoteFileSystemContext;
 import org.rstudio.studio.client.workbench.model.Session;
 import org.rstudio.studio.client.workbench.prefs.model.UIPrefs;
 import org.rstudio.studio.client.workbench.ui.FontSizeManager;
+import org.rstudio.studio.client.workbench.views.files.model.FilesServerOperations;
 import org.rstudio.studio.client.workbench.views.source.PanelWithToolbars;
 import org.rstudio.studio.client.workbench.views.source.editors.text.AceEditor;
 import org.rstudio.studio.client.workbench.views.source.editors.text.DocDisplay;
@@ -44,7 +48,6 @@ import org.rstudio.studio.client.workbench.views.source.editors.text.TextDisplay
 import org.rstudio.studio.client.workbench.views.source.editors.text.TextEditingTarget;
 import org.rstudio.studio.client.workbench.views.source.editors.text.TextEditingTargetFindReplace;
 import org.rstudio.studio.client.workbench.views.source.editors.text.findreplace.FindReplaceBar;
-import org.rstudio.studio.client.workbench.views.vcs.common.events.ShowVcsHistoryEvent;
 
 import com.google.gwt.dom.client.NativeEvent;
 import com.google.gwt.event.dom.client.ClickEvent;
@@ -63,18 +66,27 @@ import com.google.inject.Inject;
 
 public class ViewFilePanel extends Composite implements TextDisplay
 {
+   public interface SaveFileAsHandler
+   {
+      void onSaveFileAs(FileSystemItem source,
+                        FileSystemItem destination,
+                        ProgressIndicator indicator);
+   }
+   
    @Inject
-   public ViewFilePanel(DocDisplay docDisplay,
+   public ViewFilePanel(GlobalDisplay globalDisplay,
+                        DocDisplay docDisplay,
                         FileTypeRegistry fileTypeRegistry,
                         UIPrefs uiPrefs,
                         EventBus events,
                         Commands commands,
+                        FilesServerOperations server,
                         FontSizeManager fontSizeManager,
                         FileDialogs fileDialogs,
                         RemoteFileSystemContext fileContext,
-                        Session session,
-                        GitServerOperations server)
+                        Session session)
    {
+      globalDisplay_ = globalDisplay;
       fileTypeRegistry_ = fileTypeRegistry;
       commands_ = commands;
       fileDialogs_ = fileDialogs;
@@ -166,20 +178,63 @@ public class ViewFilePanel extends Composite implements TextDisplay
             
          }
       }));
-      
+        
+      saveFileAsHandler_ = new SaveFileAsHandler() {
+
+         @Override
+         public void onSaveFileAs(FileSystemItem source,
+                                  FileSystemItem destination, 
+                                  ProgressIndicator indicator)
+         {
+            server_.copyFile(source, 
+                             destination, 
+                             true, 
+                             new VoidServerRequestCallback(indicator));
+         }
+         
+      };
       
       initWidget(panel_);
    }
    
-   HandlerRegistration addShowVcsHistoryHandler(
-                                 ShowVcsHistoryEvent.Handler handler)
+   public Toolbar getToolbar()
    {
-      return addHandler(handler, ShowVcsHistoryEvent.TYPE);
+      return toolbar_;
+   }
+    
+   
+   public void setSaveFileAsHandler(SaveFileAsHandler handler)
+   {
+      saveFileAsHandler_ = handler;
    }
    
-   public void showFile(FileSystemItem file, String commitId, String contents)
+   public void showFile(final FileSystemItem file, String encoding)
    {
-      commitId_ = commitId;
+      final ProgressIndicator indicator = new GlobalProgressDelayer(
+            globalDisplay_, 300, "Loading file contents").getIndicator();
+                                               
+      
+      server_.getFileContents(file.getPath(), 
+                              encoding,
+                              new ServerRequestCallback<String>() {
+
+         @Override
+         public void onResponseReceived(String contents)
+         {
+            indicator.onCompleted();
+            showFile(file.getPath(), file, contents);
+         }
+
+         @Override
+         public void onError(ServerError error)
+         {
+            indicator.onError(error.getUserMessage());
+         }
+      });
+   }
+   
+   public void showFile(String caption, FileSystemItem file, String contents)
+   {
       targetFile_ = file;
       
       docDisplay_.setCode(contents, false);  
@@ -195,7 +250,7 @@ public class ViewFilePanel extends Composite implements TextDisplay
       imgFile.addStyleName(styles.fullscreenCaptionIcon());
       panel.add(imgFile);
       
-      Label lblCaption = new Label(file.getPath() + " @ " + commitId);
+      Label lblCaption = new Label(caption);
       lblCaption.addStyleName(styles.fullscreenCaptionLabel());
       panel.add(lblCaption);
       
@@ -210,12 +265,22 @@ public class ViewFilePanel extends Composite implements TextDisplay
       };
       timer.schedule(100); 
    }
+   
+   public FileSystemItem getTargetFile()
+   {
+      return targetFile_;
+   }
+   
+   public void close()
+   {
+      popupPanel_.close();
+   }
     
    private Toolbar createToolbar()
    {
-      Toolbar toolbar = new ViewFileToolbar();
+      toolbar_ = new ViewFileToolbar();
       
-      toolbar.addLeftWidget(new ToolbarButton(
+      toolbar_.addLeftWidget(new ToolbarButton(
          "Save As", 
          commands_.saveSourceDoc().getImageResource(),
          new ClickHandler() {
@@ -226,9 +291,9 @@ public class ViewFilePanel extends Composite implements TextDisplay
             }
             
          }));
-      toolbar.addLeftSeparator();
+      toolbar_.addLeftSeparator();
       
-      toolbar.addLeftWidget(new ToolbarButton(
+      toolbar_.addLeftWidget(new ToolbarButton(
          null,
          commands_.printSourceDoc().getImageResource(),
          new ClickHandler() {
@@ -240,26 +305,11 @@ public class ViewFilePanel extends Composite implements TextDisplay
             }
             
          }));
-      toolbar.addLeftSeparator();
+      toolbar_.addLeftSeparator();
       
-      toolbar.addLeftWidget(findReplace_.createFindReplaceButton());
-      
-      
-      toolbar.addRightWidget(new ToolbarButton(
-           "Show History",
-           commands_.goToWorkingDir().getImageResource(),
-           new ClickHandler() {
-
-            @Override
-            public void onClick(ClickEvent event)
-            {
-               fireEvent(new ShowVcsHistoryEvent(targetFile_));
-               popupPanel_.close();
-            }
-              
-           }));
-      
-      return toolbar;
+      toolbar_.addLeftWidget(findReplace_.createFindReplaceButton());
+           
+      return toolbar_;
    }  
    
    @Override
@@ -319,12 +369,9 @@ public class ViewFilePanel extends Composite implements TextDisplay
                   
                   indicator.onProgress("Saving file...");
                   
-                  server_.gitExportFile(
-                        commitId_,
-                        targetFile_.getPath(),
-                        input.getPath(),
-                        new VoidServerRequestCallback(indicator));
-
+                  saveFileAsHandler_.onSaveFileAs(targetFile_,
+                                                  input,
+                                                  indicator);
                }
                
             });
@@ -339,20 +386,24 @@ public class ViewFilePanel extends Composite implements TextDisplay
       }
    }
   
+   private final GlobalDisplay globalDisplay_;
    private final FileTypeRegistry fileTypeRegistry_;
    private final RemoteFileSystemContext fileContext_;
    private final FileDialogs fileDialogs_;
    private final Commands commands_;
    private final Session session_;
-   private final GitServerOperations server_;
    private final DocDisplay docDisplay_;
+   private final FilesServerOperations server_;
    
+   private Toolbar toolbar_;
+  
    private final PanelWithToolbars panel_;
    private FullscreenPopupPanel popupPanel_;
    private final TextEditingTargetFindReplace findReplace_;
    
-   private String commitId_ = null;
    private FileSystemItem targetFile_ = null;
+   
+   private SaveFileAsHandler saveFileAsHandler_ = null;
    
    private final ArrayList<HandlerRegistration> releaseOnDismiss_ =
          new ArrayList<HandlerRegistration>();
