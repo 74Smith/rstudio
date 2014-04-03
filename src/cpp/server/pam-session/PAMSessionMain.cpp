@@ -72,11 +72,13 @@ void onStarted(core::system::ProcessOperations& process,
 void onStdout(const std::string& output)
 {
    std::cout << output;
+   std::cout.flush();
 }
 
 void onStderr(const std::string& output)
 {
    std::cerr << output;
+   std::cerr.flush();
 }
 
 void onExit(int status, int* pStatus)
