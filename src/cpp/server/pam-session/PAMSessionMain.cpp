@@ -17,6 +17,7 @@
 #include <core/ProgramStatus.hpp>
 
 #include <core/system/System.hpp>
+#include <core/system/PosixSystem.hpp>
 #include <core/system/Process.hpp>
 #include <core/system/PAMSession.hpp>
 
@@ -56,9 +57,17 @@ void executePrivileged(boost::function<void()> func)
    if (error)
       LOG_ERROR(error);
 
+   error = restrictCoreDumps();
+   if (error)
+      LOG_ERROR(error);
+
    func();
 
    error = temporarilyDropPriv(pam_session::options().serverUser());
+   if (error)
+      LOG_ERROR(error);
+
+   error = restrictCoreDumps();
    if (error)
       LOG_ERROR(error);
 }

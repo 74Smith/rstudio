@@ -16,6 +16,7 @@
 #include <core/ProgramStatus.hpp>
 
 #include <core/system/System.hpp>
+#include <core/system/PosixSystem.hpp>
 #include <core/system/PAMSession.hpp>
 #include <core/system/PosixChildProcessTracker.hpp>
 
@@ -43,9 +44,17 @@ void executePrivileged(boost::function<void()> func)
    if (error)
       LOG_ERROR(error);
 
+   error = restrictCoreDumps();
+   if (error)
+      LOG_ERROR(error);
+
    func();
 
    error = temporarilyDropPriv(launcher::options().serverUser());
+   if (error)
+      LOG_ERROR(error);
+
+   error = restrictCoreDumps();
    if (error)
       LOG_ERROR(error);
 }
@@ -163,6 +172,11 @@ int main(int argc, char * const argv[])
 
       // drop priv
       error = core::system::temporarilyDropPriv(options.serverUser());
+      if (error)
+         return core::system::exitFailure(error, ERROR_LOCATION);
+
+      // restrict core dumps
+      error = core::system::restrictCoreDumps();
       if (error)
          return core::system::exitFailure(error, ERROR_LOCATION);
 
