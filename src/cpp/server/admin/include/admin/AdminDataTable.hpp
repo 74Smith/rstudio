@@ -181,9 +181,11 @@ public:
          "      }\n"
          "  });\n"
          "  $('.%2%-data-table').dataTable().fnSetFilteringDelay();\n"
-         "  setInterval(function() {\n"
-         "     $('.%2%-data-table').dataTable().fnStandingRedraw();\n"
-         "  }, %10%);\n"
+         "  if (%10% > 0) {\n"
+         "     setInterval(function() {\n"
+         "        $('.%2%-data-table').dataTable().fnStandingRedraw();\n"
+         "     }, %10%);\n"
+         "  }\n"
          "} );\n"
          "</script>\n";
       ;

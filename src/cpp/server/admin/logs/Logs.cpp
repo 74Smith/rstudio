@@ -316,7 +316,8 @@ LogsDataTable::LogsDataTable(const std::string& username, bool includeHeader)
         false, // not condensed
         columns(),
         SortSpec(),
-        includeHeader),
+        includeHeader,
+        -1), //  no auto-refresh
      username_(username)
 {
 }
