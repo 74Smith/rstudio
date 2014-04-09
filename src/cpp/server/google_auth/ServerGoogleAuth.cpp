@@ -194,18 +194,12 @@ void setUserIdentifier(const std::string& userIdentifier,
                        const http::Request& request,
                        http::Response* pResponse)
 {
-   // determines the amount of time after which this cookie will become
-   // invalid. note that the client proactively attempts to renew the
-   // users auth status every 5 minutes, and also makes a last ditch attempt to
-   // renew their auth status if an UNAUTHORIZED error occurs
-   const int kUserIdExpirationMinutes =  30;
-
-   // set the cookie
+   // set the cookie (lives as long as the browser session up to 14 days)
+   const int kUserIdExpirationDays = 14;
    auth::secure_cookie::set(kUserIdentifier,
                             userIdentifier,
                             request,
-                            boost::posix_time::minutes(
-                                                   kUserIdExpirationMinutes),
+                            boost::posix_time::hours(24 * kUserIdExpirationDays),
                             kCookiePath,
                             pResponse);
 
@@ -1138,35 +1132,7 @@ void opUserResponse(boost::shared_ptr<core::http::AsyncConnection> pConnection)
               clientResponse);
 }
    
-void opUpdateCredentials(
-      boost::shared_ptr<core::http::AsyncConnection> pConnection)
-{
-   // alias request and response
-   const http::Request& request = pConnection->request();
-   http::Response* pResponse = &(pConnection->response());
 
-   // get the op identifer url and do checkid_immediate if we have one
-   http::URL opIdentifierURL = getOpIdentifier(request);
-   http::URL claimedId = getClaimedIdentifier(request);
-   if (!opIdentifierURL.empty() && !claimedId.empty())
-   {
-      // return to op json response
-      std::string returnToURL =  buildReturnToUrl(request, kOpJsonResponse);
-      sendCheckIdResponse(pConnection,
-                          opIdentifierURL,
-                          claimedId,
-                          open_id::CheckIdImmediate, 
-                          "",
-                          returnToURL,
-                          authErrorJsonResponse);
-   }
-   else
-   {
-      setupNeededJsonResponse(request, "", false, pResponse);
-      pConnection->writeResponse();
-   }
-}
-   
 void opJsonResponse(boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
    // intialize response functions to send back json indicating status 
@@ -1240,7 +1206,6 @@ Error initialize()
       gaHandler.mainPageFilter = mainPageFilter;
       gaHandler.signInThenContinue = signInThenContinue;
       gaHandler.refreshCredentialsThenContinue = refreshCredentialsThenContinue;
-      gaHandler.updateCredentials = opUpdateCredentials;
       gaHandler.signIn = signIn;
       gaHandler.signOut = signOut;
       auth::handler::registerHandler(gaHandler);
