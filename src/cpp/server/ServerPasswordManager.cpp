@@ -9,6 +9,8 @@
 
 #include <core/system/PosixSystem.hpp>
 
+#include <server/ServerOptionsOverlay.hpp>
+
 using namespace core;
 
 namespace server {
@@ -23,8 +25,17 @@ PasswordManager::PasswordManager()
 {
 }
 
+bool PasswordManager::isActive() const
+{
+   return getServerBoolOption(kAuthPamSessionsUsePassword);
+}
+
 core::Error PasswordManager::initialize()
 {
+   // no-op if we aren't active
+   if (!isActive())
+      return Success();
+
    // attempt to increase our memlock limit if we are root
    if (core::system::realUserIsRoot())
    {
@@ -49,6 +60,10 @@ core::Error PasswordManager::initialize()
 void PasswordManager::setCached(const std::string& username,
                                 const std::string& password)
 {
+   // no-op if we aren't active
+   if (!isActive())
+      return;
+
    LOCK_MUTEX(mutex_)
    {
       // attempt to add to the cache
@@ -81,6 +96,10 @@ void PasswordManager::setCached(const std::string& username,
 
 const char* PasswordManager::getCached(const std::string& username)
 {
+   // no-op if we aren't active
+   if (!isActive())
+      return NULL;
+
    LOCK_MUTEX(mutex_)
    {
       return dictionary_.get(username);
@@ -92,6 +111,10 @@ const char* PasswordManager::getCached(const std::string& username)
 
 void PasswordManager::removeCached(const std::string& username)
 {
+   // no-op if we aren't active
+   if (!isActive())
+      return;
+
    LOCK_MUTEX(mutex_)
    {
       dictionary_.remove(username);

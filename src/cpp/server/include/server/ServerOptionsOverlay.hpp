@@ -35,6 +35,7 @@
 
 #define kAuthPamSessionsEnabled              "auth-pam-sessions-enabled"
 #define kAuthPamSessionsProfile              "auth-pam-sessions-profile"
+#define kAuthPamSessionsUsePassword          "auth-pam-sessions-use-password"
 
 #define kLauncherPath                        "launcher-path"
 

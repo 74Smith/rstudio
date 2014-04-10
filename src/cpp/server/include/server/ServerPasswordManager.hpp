@@ -39,6 +39,8 @@ private:
 public:
    core::Error initialize();
 
+   bool isActive() const;
+
    void setCached(const std::string& username,
                   const std::string& password);
 

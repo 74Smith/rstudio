@@ -189,6 +189,10 @@ void Options::addOverlayOptions(
         value<std::string>(&overlayOptions_[kAuthPamSessionsProfile])
                              ->default_value("su"),
         "profile to use for PAM sessions")
+       (kAuthPamSessionsUsePassword,
+          value<std::string>(&overlayOptions_[kAuthPamSessionsUsePassword])
+                               ->default_value("0"),
+          "use password when creating PAM sessions")
        (kLauncherPath,
         value<std::string>(&overlayOptions_[kLauncherPath])
                                       ->default_value("bin/rserver-launcher"),
@@ -312,30 +316,33 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       }
       else
       {
-         // ensure that it contains auth sufficient pam_rootok.so
-         std::string contents;
-         Error error = core::readStringFromFile(pamProfilePath, &contents);
-         if (!error)
+         // if we aren't explicitly using passwords then ensure that we
+         // contains auth sufficient pam_rootok.so
+         if (!getServerBoolOption(kAuthPamSessionsUsePassword))
          {
-            boost::regex re("^\\s*auth\\s+sufficient\\s+pam_rootok\\.so");
-            if (!boost::regex_search(contents, re))
+            std::string contents;
+            Error error = core::readStringFromFile(pamProfilePath, &contents);
+            if (!error)
             {
-               osWarnings <<
-                 "The " + std::string(kAuthPamSessionsEnabled) + " option"
-                 " requires that PAM profile " + pamProfilePath.absolutePath() +
-                 " contain an auth directive that allows root to authenticate" +
-                 " users without a password (pam_rootok.so). This directive" +
-                 " was not found so PAM sessions have been disabled."
-                 << std::endl;
-               setOverlayOption(kAuthPamSessionsEnabled, false);
+               boost::regex re("^\\s*auth\\s+sufficient\\s+pam_rootok\\.so");
+               if (!boost::regex_search(contents, re))
+               {
+                  osWarnings <<
+                    "The " + std::string(kAuthPamSessionsEnabled) + " option"
+                    " requires that PAM profile " + pamProfilePath.absolutePath() +
+                    " contain an auth directive that allows root to authenticate" +
+                    " users without a password (pam_rootok.so). This directive" +
+                    " was not found so PAM sessions have been disabled."
+                    << std::endl;
+                  setOverlayOption(kAuthPamSessionsEnabled, false);
+               }
+            }
+            else
+            {
+               LOG_ERROR(error);
             }
          }
-         else
-         {
-            LOG_ERROR(error);
-         }
       }
-
    }
 
    // verify that only one type of custom auth is in effect
