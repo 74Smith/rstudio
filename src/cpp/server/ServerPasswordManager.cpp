@@ -25,12 +25,24 @@ PasswordManager::PasswordManager()
 
 core::Error PasswordManager::initialize()
 {
-   LOCK_MUTEX(mutex_)
+   // increase our memlock limit if we are root
+   if (core::system::realUserIsRoot())
    {
+      RLimitType limit = 128 * 1024;
+      Error error = setResourceLimit(core::system::MemlockLimit, 
+                                       limit,
+                                       limit);  
+      if (error)
+         LOG_ERROR(error);
+   }
+
+   // allocate the secure dictionary
+   LOCK_MUTEX(mutex_)
+   { 
       return dictionary_.allocate();
    }
    END_LOCK_MUTEX
-
+  
    return Success();
 }
 
@@ -85,6 +97,33 @@ void PasswordManager::removeCached(const std::string& username)
       dictionary_.remove(username);
    }
    END_LOCK_MUTEX
+}
+
+void PasswordManager::test()
+{
+   
+   for (int i = 0; i<100000; i++)
+   {
+      std::ostringstream ostr;
+      ostr << "value" << i;
+      std::string str = ostr.str();
+      setCached(str, str);
+   }
+
+   std::cerr << "finished adding" << std::endl;
+
+   int count = 0;
+   for (int i = 0; i<100000; i++)
+   {
+      std::ostringstream ostr;
+      ostr << "value" << i;
+      std::string str = ostr.str();
+      const char * pw = getCached(str);
+      if (pw != NULL)
+         count++;
+   }
+
+   std::cerr << count << " items currently stored" << std::endl;
 }
 
 } // namespace server

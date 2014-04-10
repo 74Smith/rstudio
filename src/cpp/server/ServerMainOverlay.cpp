@@ -59,6 +59,7 @@ Error initialize()
 Error startup()
 {
    server::processMonitor().runProcesses();
+
    return Success();
 }
 

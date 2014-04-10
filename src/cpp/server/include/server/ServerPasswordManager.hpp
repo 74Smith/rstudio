@@ -46,6 +46,8 @@ public:
 
    void removeCached(const std::string& username);
 
+   void test();
+
 private:
    boost::mutex mutex_;
    core::secure_dictionary::SecureDictionary dictionary_;
