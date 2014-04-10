@@ -197,6 +197,13 @@ if (UNIX)
       )
    endif()
 
+   # RStudio Server Pro specific source files
+   if(RSTUDIO_SERVER)
+      set(CORE_SOURCE_FILES ${CORE_SOURCE_FILES}
+         SecureDictionary.cpp
+      )
+   endif()
+
    if(APPLE)
       set(CORE_SOURCE_FILES ${CORE_SOURCE_FILES}
          system/file_monitor/MacFileMonitor.cpp

@@ -13,13 +13,15 @@
  *
  */
 
-#include <iostream>
+#include <sstream>
 
 #include <boost/test/minimal.hpp>
 
 #include <core/Error.hpp>
 #include <core/Log.hpp>
 #include <core/system/System.hpp>
+
+#include <core/SecureDictionary.hpp>
 
 using namespace core ;
 
@@ -34,6 +36,30 @@ int test_main(int argc, char * argv[])
       Error error = core::system::ignoreSignal(core::system::SigPipe);
       if (error)
          LOG_ERROR(error);
+
+      SecureDictionary dict;
+      error = dict.initialize(256);
+      if (error)
+         LOG_ERROR(error);
+
+      for (int i = 0; i<100; i++)
+      {
+         std::ostringstream ostr;
+         ostr << "string" << i;
+         std::string str = ostr.str();
+         dict.set(str, str);
+         dict.set(str, str + "B");
+
+         std::cerr << "set " << i << std::endl;
+      }
+
+      for (int i = 0; i<100; i++)
+      {
+         std::ostringstream ostr;
+         ostr << "string" << i;
+         std::string str = ostr.str();
+         std::cerr << dict.get(str) << std::endl;
+      }
 
 
 
