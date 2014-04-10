@@ -43,17 +43,25 @@ void PasswordManager::setCached(const std::string& username,
       Error error = dictionary_.set(username, password);
 
       // if the cache was full then try clearing it and adding again
-      if (error.code() == boost::system::errc::not_enough_memory)
+      if (error)
       {
-         // remove all existing entries
-         dictionary_.removeAll();
+         if (error.code() == boost::system::errc::not_enough_memory)
+         {
+            // remove all existing entries
+            dictionary_.removeAll();
 
-         // attempt to set again -- if this fails it's entirely unexpected
-         // and it's basically fatal (as passwords will no longer be able
-         // to flow from login into the PAM sessions code)
-         Error error = dictionary_.set(username, password);
-         if (error)
+            // attempt to set again -- if this fails it's entirely unexpected
+            // and it's basically fatal (as passwords will no longer be able
+            // to flow from login into the PAM sessions code)
+            Error error = dictionary_.set(username, password);
+            if (error)
+               LOG_ERROR(error);
+         }
+         else
+         {
+            // also basically fatal
             LOG_ERROR(error);
+         }
       }
    }
    END_LOCK_MUTEX
