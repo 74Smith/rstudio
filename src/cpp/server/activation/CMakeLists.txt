@@ -16,7 +16,7 @@ if(NOT APPLE)
    set(TURBO_ACTIVATE_LIB "${CMAKE_CURRENT_BINARY_DIR}/librserver${CMAKE_SHARED_LIBRARY_SUFFIX}")
 else()
    set(TARGET_PLATFORM "osx")
-   set(TURBO_ACTIVATE_LIB "${CMAKE_CURRENT_BINARY_DIR}/libTurboActivate.dylib")
+   set(TURBO_ACTIVATE_LIB "${CMAKE_CURRENT_BINARY_DIR}/librserver.dylib")
 endif()
 
 # copy library and activation dat file into binary directory
