@@ -50,6 +50,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerHealthCheck.cpp
    ServerMonitor.cpp
    ServerNginx.cpp
+   ServerPasswordManager.cpp
    ServerProcessMonitor.cpp
    ServerProxyAuth.cpp
    ServerLauncher.cpp

@@ -13,11 +13,15 @@
  *
  */
 
+#include <boost/bind.hpp>
+
 #include <core/Error.hpp>
 #include <core/Exec.hpp>
 
 
 #include <server/ServerProcessMonitor.hpp>
+
+#include <server/ServerPasswordManager.hpp>
 
 #include "ServerActivation.hpp"
 #include "ServerAdmin.hpp"
@@ -40,6 +44,7 @@ Error initialize()
    ExecBlock exec;
    exec.addFunctions()
       (server::activation::initialize)
+      (boost::bind(&PasswordManager::initialize, &passwordManager()))
       (server::health_check::initialize)
       (server::admin::initialize)
       (server::monitor::initialize)

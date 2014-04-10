@@ -32,7 +32,7 @@ public:
    SecureDictionary();
    virtual ~SecureDictionary();
 
-   Error allocate(std::size_t initialSize);
+   Error allocate(std::size_t initialSize = 0);
    void deallocate();
 
    const char* get(const std::string& key);

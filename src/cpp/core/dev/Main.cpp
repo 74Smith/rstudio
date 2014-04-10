@@ -37,10 +37,14 @@ int test_main(int argc, char * argv[])
       if (error)
          LOG_ERROR(error);
 
+
       secure_dictionary::SecureDictionary dict;
-      error = dict.allocate(256);
+      error = dict.allocate();
       if (error)
+      {
          LOG_ERROR(error);
+         return EXIT_FAILURE;
+      }
 
       int count = 1000;
 
@@ -57,10 +61,11 @@ int test_main(int argc, char * argv[])
          if (error)
          {
             LOG_ERROR(error);
-            return EXIT_FAILURE;
+            dict.removeAll();
          }
-
-         std::cerr << "set " << i << std::endl;
+         else
+         {
+         }
       }
 
       for (int i = 0; i<count; i++)
@@ -69,10 +74,12 @@ int test_main(int argc, char * argv[])
          ostr << "string" << i;
          std::string str = ostr.str();
          const char * val = dict.get(str);
+
          if (val != NULL)
             std::cerr << val << std::endl;
          else
             std::cerr << "NULL" << std::endl;
+
       }
 
       dict.removeAll();

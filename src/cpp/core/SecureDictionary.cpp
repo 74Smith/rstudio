@@ -64,6 +64,10 @@ public:
       if (pagesize_ == -1)
          return systemError(errno, ERROR_LOCATION);
 
+      // if size was 0 then default it to pagesize
+      if (size_ == 0)
+         size_ = pagesize_;
+
       // allocate with page size
       pAllocatedBuffer_ = ::malloc(size_ + 1 + pagesize_);
       if (pAllocatedBuffer_ == NULL)
