@@ -34,7 +34,7 @@
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/ServerSecureCookie.hpp>
 
-#include <server/ServerOptions.hpp>
+#include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerUriHandlers.hpp>
 
 #include "ServerSessionProxy.hpp"
@@ -353,7 +353,8 @@ Error initialize()
    pamHandler.refreshCredentialsThenContinue = refreshCredentialsThenContinue;
    pamHandler.signIn = signIn;
    pamHandler.signOut = signOut;
-   pamHandler.setSignInCookies = setSignInCookies;
+   if (!getServerBoolOption(kAuthPamSessionsUsePassword))
+      pamHandler.setSignInCookies = setSignInCookies;
    auth::handler::registerHandler(pamHandler);
 
    // add pam-specific auth handlers
