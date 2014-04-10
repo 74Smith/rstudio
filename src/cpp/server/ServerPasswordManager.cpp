@@ -25,13 +25,13 @@ PasswordManager::PasswordManager()
 
 core::Error PasswordManager::initialize()
 {
-   // increase our memlock limit if we are root
+   // attempt to increase our memlock limit if we are root
    if (core::system::realUserIsRoot())
    {
       RLimitType limit = 128 * 1024;
       Error error = setResourceLimit(core::system::MemlockLimit, 
-                                       limit,
-                                       limit);  
+                                     limit,
+                                     limit);
       if (error)
          LOG_ERROR(error);
    }
