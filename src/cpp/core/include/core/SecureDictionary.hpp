@@ -19,27 +19,35 @@
 #include <boost/utility.hpp>
 #include <boost/scoped_ptr.hpp>
 
+#include <core/system/PosixSystem.hpp>
+
 namespace core {
 
 class Error;
+
+namespace secure_dictionary {
 
 class SecureDictionary : boost::noncopyable {
 public:
    SecureDictionary();
    virtual ~SecureDictionary();
 
-   Error initialize(std::size_t bufferSize);
-   void clear();
+   Error allocate(std::size_t initialSize);
+   void deallocate();
 
    const char* get(const std::string& key);
-   void set(const std::string& key, const std::string& value);
+
+   Error set(const std::string& key, const std::string& value);
+
+   void remove(const std::string& key);
+   void removeAll();
 
 private:
-   struct Impl;
+   class Impl;
    boost::scoped_ptr<Impl> pImpl_;
 };
 
-
+} // namespace secure_dictionary
 } // namespace core 
 
 

@@ -37,31 +37,45 @@ int test_main(int argc, char * argv[])
       if (error)
          LOG_ERROR(error);
 
-      SecureDictionary dict;
-      error = dict.initialize(256);
+      secure_dictionary::SecureDictionary dict;
+      error = dict.allocate(256);
       if (error)
          LOG_ERROR(error);
 
-      for (int i = 0; i<100; i++)
+      int count = 1000;
+
+      for (int i = 0; i<count; i++)
       {
          std::ostringstream ostr;
          ostr << "string" << i;
          std::string str = ostr.str();
-         dict.set(str, str);
-         dict.set(str, str + "B");
+
+         Error error = dict.set(str, str);
+         if (!error)
+            error = dict.set(str, str + "B");
+
+         if (error)
+         {
+            LOG_ERROR(error);
+            return EXIT_FAILURE;
+         }
 
          std::cerr << "set " << i << std::endl;
       }
 
-      for (int i = 0; i<100; i++)
+      for (int i = 0; i<count; i++)
       {
          std::ostringstream ostr;
          ostr << "string" << i;
          std::string str = ostr.str();
-         std::cerr << dict.get(str) << std::endl;
+         const char * val = dict.get(str);
+         if (val != NULL)
+            std::cerr << val << std::endl;
+         else
+            std::cerr << "NULL" << std::endl;
       }
 
-
+      dict.removeAll();
 
       return EXIT_SUCCESS;
    }

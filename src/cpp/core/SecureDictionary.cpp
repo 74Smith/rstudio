@@ -13,14 +13,6 @@
  *
  */
 
-// TODO: setRLimit for lockable
-
-// TODO: what happens when we run out of lockable (just stop storing?)
-
-// TODO: allow no exceptions out (always fault back to no cache)
-
-// TODO: "disabled" mode where we do no caching? (or fall back to std::map)
-
 #include <core/SecureDictionary.hpp>
 
 #include <unistd.h>
@@ -29,6 +21,7 @@
 
 #include <iostream>
 
+#include <boost/bind.hpp>
 #include <boost/interprocess/managed_external_buffer.hpp>
 #include <boost/interprocess/allocators/allocator.hpp>
 #include <boost/interprocess/containers/string.hpp>
@@ -37,30 +30,12 @@
 #include <core/Log.hpp>
 
 namespace core {
+namespace secure_dictionary {
 
-namespace  {
-
-// securely set memory
-void *memset_s(void *v, int c, size_t n) {
-  volatile char *p = (volatile char *)v;
-  while (n--)
-    *p++ = c;
-  return v;
-}
-
-// typedef for a string with managed memory
-using namespace boost::interprocess;
-typedef boost::interprocess::basic_string <
-               char,
-               std::char_traits<char>,
-               allocator<char, managed_external_buffer::segment_manager>
-         > managed_string;
-
-
-class ManagedStringDictionary
+class SecureDictionary::Impl
 {
 public:
-   ManagedStringDictionary()
+   Impl()
       : size_(0),
         pagesize_(0),
         pDataBuffer_(NULL),
@@ -68,18 +43,18 @@ public:
    {
    }
 
-   virtual ~ManagedStringDictionary()
+   virtual ~Impl()
    {
       try
       {
-         clear();
+         deallocate();
       }
       catch(...)
       {
       }
    }
 
-   Error initialize(std::size_t size)
+   Error allocate(std::size_t size)
    {
       // save size
       size_ = size;
@@ -109,8 +84,10 @@ public:
          // capture error
          Error error = systemError(errno, ERROR_LOCATION);
 
-         // clear the work we already did
+         // clear the data buffer
          pDataBuffer_ = NULL;
+
+         // free and clear the underlying buffer
          ::free(pAllocatedBuffer_);
          pAllocatedBuffer_ = NULL;
 
@@ -119,10 +96,21 @@ public:
       }
 
       // tie the memory to the managed buffer
-      pManagedBuffer_.reset(new managed_external_buffer(
-                                      create_only,
-                                      pDataBuffer_,
-                                      size_));
+      using namespace boost::interprocess;
+      try
+      {
+         pManagedBuffer_.reset(
+           new managed_external_buffer(create_only,
+                                       pDataBuffer_,
+                                       size_)
+         );
+      }
+      catch(const interprocess_exception& e)
+      {
+         return systemError(boost::system::errc::not_enough_memory,
+                            e.what(),
+                            ERROR_LOCATION);
+      }
 
       return Success();
    }
@@ -132,32 +120,44 @@ public:
       return size_;
    }
 
-   managed_string* find_or_create(const std::string& key)
+   const char* get(const std::string& key)
    {
-      return pManagedBuffer_->find_or_construct<managed_string>(key.c_str())
-            (pManagedBuffer_->get_segment_manager());
+      std::pair<managed_string*,std::size_t> ret =
+                     pManagedBuffer_->find<managed_string>(key.c_str());
+      if (ret.first != NULL)
+         return ret.first->c_str();
+      else
+         return NULL;
    }
 
-   void copyTo(ManagedStringDictionary* pOther)
+   Error set(const std::string& key, const std::string& value)
    {
-      typedef managed_external_buffer::const_named_iterator const_named_it;
-      const_named_it named_beg = pManagedBuffer_->named_begin();
-      const_named_it named_end = pManagedBuffer_->named_end();
-
-      for(; named_beg != named_end; ++named_beg){
-
-         // name and value
-         const managed_external_buffer::char_type *name_str = named_beg->name();
-         std::size_t name_len = named_beg->name_length();
-         std::string name(name_str, name_len);
-         managed_string* value = (managed_string*)named_beg->value();
-
-         pOther->find_or_create(name)->assign(value->begin(), value->end());
-      }
-
+      return set(key, value.begin(), value.end());
    }
 
-   void clear()
+   bool remove(const std::string& key)
+   {
+      return pManagedBuffer_->destroy<managed_string>(key.c_str());
+   }
+
+   void removeAll()
+   {
+      // accumulate all of the names
+      std::vector<std::string> names;
+      forEach(boost::bind(&Impl::appendName, _1, &names));
+
+      // remove them
+      std::for_each(names.begin(),
+                    names.end(),
+                    boost::bind(&Impl::remove, this, _1));
+   }
+
+   Error copyTo(Impl* pOther)
+   {
+      return forEach(boost::bind(&Impl::setManaged, pOther, _1, _2));
+   }
+
+   void deallocate()
    {
       if (pDataBuffer_ != NULL)
       {
@@ -169,9 +169,9 @@ public:
 
       if (pAllocatedBuffer_ != NULL)
       {
-         memset_s(pAllocatedBuffer_,
-                  '\0',
-                  size_ + 1 + pagesize_);
+         secureMemset(pAllocatedBuffer_,
+                      '\0',
+                      size_ + 1 + pagesize_);
 
          ::free(pAllocatedBuffer_);
 
@@ -180,26 +180,89 @@ public:
    }
 
 private:
+
+   // typedef for a managed string
+   typedef boost::interprocess::basic_string <
+      char,
+      std::char_traits<char>,
+      boost::interprocess::allocator<
+         char,
+         boost::interprocess::managed_external_buffer::segment_manager
+      >
+   > managed_string;
+
+   template<typename Iter>
+   Error set(const std::string& key, Iter begin, Iter end)
+   {
+      try
+      {
+         managed_string* pStr = pManagedBuffer_
+               ->find_or_construct<managed_string>(key.c_str())(
+                  pManagedBuffer_->get_segment_manager());
+
+         pStr->assign(begin, end);
+      }
+      catch(const boost::interprocess::bad_alloc& e)
+      {
+         return systemError(boost::system::errc::not_enough_memory,
+                            e.what(),
+                            ERROR_LOCATION);
+      }
+
+      return Success();
+   }
+
+   Error setManaged(const std::string& key, managed_string* pValue)
+   {
+      return set(key, pValue->begin(), pValue->end());
+   }
+
+   Error forEach(boost::function<Error(const std::string&, managed_string*)> f)
+   {
+      using namespace boost::interprocess;
+
+      typedef managed_external_buffer::const_named_iterator const_named_it;
+      const_named_it named_beg = pManagedBuffer_->named_begin();
+      const_named_it named_end = pManagedBuffer_->named_end();
+
+      for(; named_beg != named_end; ++named_beg)
+      {
+         // name and value
+         const managed_external_buffer::char_type *name_str = named_beg->name();
+         std::size_t name_len = named_beg->name_length();
+         std::string name(name_str, name_len);
+         managed_string* value = (managed_string*)named_beg->value();
+
+         Error error = f(name, value);
+         if (error)
+            return error;
+      }
+
+      return Success();
+   }
+
+   static Error appendName(const std::string& name,
+                           std::vector<std::string>* pNames)
+   {
+      pNames->push_back(name);
+      return Success();
+   }
+
+   static void* secureMemset(void *v, int c, size_t n) {
+     volatile char *p = (volatile char *)v;
+     while (n--)
+       *p++ = c;
+     return v;
+   }
+
+
+private:
    std::size_t size_;
    long pagesize_;
    void* pDataBuffer_;
    void* pAllocatedBuffer_;
-   boost::scoped_ptr<managed_external_buffer> pManagedBuffer_;
-};
-
-
-
-} // anonymous namespace
-
-
-
-struct SecureDictionary::Impl
-{
-   Impl()
-      : pDictionary_(new ManagedStringDictionary())
-   {
-   }
-   boost::scoped_ptr<ManagedStringDictionary> pDictionary_;
+   boost::scoped_ptr<boost::interprocess::managed_external_buffer>
+                                                         pManagedBuffer_;
 };
 
 SecureDictionary::SecureDictionary()
@@ -209,62 +272,66 @@ SecureDictionary::SecureDictionary()
 
 SecureDictionary::~SecureDictionary()
 {
+   try
+   {
+
+   }
+   catch(...)
+   {
+   }
 }
 
-Error SecureDictionary::initialize(std::size_t bufferSize)
+Error SecureDictionary::allocate(std::size_t initialSize)
 {
-   return pImpl_->pDictionary_->initialize(bufferSize);
+   return pImpl_->allocate(initialSize);
 }
 
-void SecureDictionary::clear()
+void SecureDictionary::deallocate()
 {
-   return pImpl_->pDictionary_->clear();
+   return pImpl_->deallocate();
 }
 
 const char* SecureDictionary::get(const std::string& key)
 {
-   return pImpl_->pDictionary_->find_or_create(key)->c_str();
+   return pImpl_->get(key);
 }
 
-void SecureDictionary::set(const std::string& key, const std::string& value)
+Error SecureDictionary::set(const std::string& key, const std::string& value)
 {
-   try
+   Error error = pImpl_->set(key, value);
+   if (error.code() == boost::system::errc::not_enough_memory)
    {
-      pImpl_->pDictionary_->find_or_create(key)->assign(value.begin(),
-                                                     value.end());
-   }
-   catch(const boost::interprocess::bad_alloc& e)
-   {
-      // allocate a new dictionary
-      ManagedStringDictionary* pDict = new ManagedStringDictionary();
-      Error error = pDict->initialize(pImpl_->pDictionary_->size() * 2);
-      if (error)
+      // allocate a new dictionary and copy the old one to it
+      Impl* pDict = new Impl();
+      Error error = pDict->allocate(pImpl_->size() * 2);
+      if (!error)
       {
-         delete pDict;
-         LOG_ERROR(error);
-         return;
+         error = pImpl_->copyTo(pDict);
+
+         if (!error)
+            pImpl_.reset(pDict);
       }
 
-      // copy the old dictionary to it and then replace
-      pImpl_->pDictionary_->copyTo(pDict);
-      pImpl_->pDictionary_.reset(pDict);
-
-      // try setting the value again
-      try
-      {
-         pImpl_->pDictionary_->find_or_create(key)->assign(value.begin(),
-                                                     value.end());
-      }
-      catch(const boost::interprocess::bad_alloc& e)
-      {
-         LOG_ERROR_MESSAGE("Unexpected error setting secure dictionary " +
-                           std::string(e.what()));
-      }
+      // return error status
+      return error;
    }
-   CATCH_UNEXPECTED_EXCEPTION
+   else
+   {
+      return Success();
+   }
 }
 
+void SecureDictionary::remove(const std::string& key)
+{
+   pImpl_->remove(key);
+}
 
+void SecureDictionary::removeAll()
+{
+   pImpl_->removeAll();
+}
+
+} // namespace secure_dictionary
 } // namespace core 
 
 
