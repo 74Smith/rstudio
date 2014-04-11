@@ -60,7 +60,7 @@ Error initialize()
 Error startup()
 {
    // restrict core dumps if we have a password cache
-   if (getServerBoolOption(kAuthPamSessionsUsePassword))
+   if (passwordManager().isActive())
    {
       Error error = core::system::restrictCoreDumps();
       if (error)
