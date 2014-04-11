@@ -68,6 +68,8 @@ For example, the authentication step of the previous example might be re-written
 # Authenticate using local UNIX accounts and forward password to pam_mount
 auth required pam_unix.so
 auth optional pam_mount.so use_first_pass
+
+# (additional PAM directives for session initialization, etc.)
 ```
 
 Note that this configuration requires that RStudio Server retain user passwords in memory. This retention is done using industry best-practices for securing sensitive in-memory data including disabling ptrace and core dumps, using mlock to prevent paging into the swap area, and overwriting the contents of memory prior to freeing it.
