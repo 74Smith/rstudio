@@ -57,8 +57,8 @@ core::Error PasswordManager::initialize()
    return Success();
 }
 
-void PasswordManager::setCached(const std::string& username,
-                                const std::string& password)
+void PasswordManager::set(const std::string& username,
+                          const std::string& password)
 {
    // no-op if we aren't active
    if (!isActive())
@@ -94,7 +94,7 @@ void PasswordManager::setCached(const std::string& username,
    END_LOCK_MUTEX
 }
 
-const char* PasswordManager::getCached(const std::string& username)
+const char* PasswordManager::get(const std::string& username)
 {
    // no-op if we aren't active
    if (!isActive())
@@ -109,7 +109,7 @@ const char* PasswordManager::getCached(const std::string& username)
    return NULL;
 }
 
-void PasswordManager::removeCached(const std::string& username)
+void PasswordManager::remove(const std::string& username)
 {
    // no-op if we aren't active
    if (!isActive())
@@ -130,7 +130,7 @@ void PasswordManager::test()
       std::ostringstream ostr;
       ostr << "value" << i;
       std::string str = ostr.str();
-      setCached(str, str);
+      set(str, str);
    }
 
    std::cerr << "finished adding" << std::endl;
@@ -141,7 +141,7 @@ void PasswordManager::test()
       std::ostringstream ostr;
       ostr << "value" << i;
       std::string str = ostr.str();
-      const char * pw = getCached(str);
+      const char * pw = get(str);
       if (pw != NULL)
          count++;
    }

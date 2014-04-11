@@ -41,12 +41,12 @@ public:
 
    bool isActive() const;
 
-   void setCached(const std::string& username,
-                  const std::string& password);
+   void set(const std::string& username,
+            const std::string& password);
 
-   const char* getCached(const std::string& username);
+   const char* get(const std::string& username);
 
-   void removeCached(const std::string& username);
+   void remove(const std::string& username);
 
    void test();
 
