@@ -60,16 +60,20 @@ auth-pam-sessions-use-password=1
 In this scenario you should remove the `auth sufficient pam_rootok.so` directive and replace it with whatever authentication directives apply in your environment. You can then employ the `use_first_pass` directive to forward the password as necessary to other modules. 
 
 \newpage
-For example, the authentication step of the previous example might be re-written as:
+For example, here's a very simple RedHat/CentOS PAM configuration file that uses system default authentication and forwards the password into the `pam_mount.so` module. Note that we are no longer using `pam_rootok.so` because the password is now available when the session is created.
 
 */etc/pam.d/rstudio-session*
 
 ```ini
-# Authenticate using local UNIX accounts and forward password to pam_mount
-auth required pam_unix.so
-auth optional pam_mount.so use_first_pass
+# Auth/account (use system auth and forward password to pam_mount)
+auth     include    system-auth
+auth     optional   pam_mount.so use_first_pass
+account  required   pam_unix.so
 
-# (additional PAM directives for session initialization, etc.)
+# Session (read environment variables and enforce limits)
+session  required   pam_env.so readenv=1
+session  required   pam_env.so readenv=1 envfile=/etc/default/locale
+session  required   pam_limits.so
 ```
 
 Note that this configuration requires that RStudio Server retain user passwords in memory. This retention is done using industry best-practices for securing sensitive in-memory data including disabling ptrace and core dumps, using mlock to prevent paging into the swap area, and overwriting the contents of memory prior to freeing it.
