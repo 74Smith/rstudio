@@ -22,6 +22,7 @@
 #include <server/ServerProcessMonitor.hpp>
 
 #include <server/ServerPasswordManager.hpp>
+#include <server/ServerOptionsOverlay.hpp>
 
 #include "ServerActivation.hpp"
 #include "ServerAdmin.hpp"
@@ -58,6 +59,14 @@ Error initialize()
 
 Error startup()
 {
+   // restrict core dumps if we have a password cache
+   if (getServerBoolOption(kAuthPamSessionsUsePassword))
+   {
+      Error error = core::system::restrictCoreDumps();
+      if (error)
+         LOG_ERROR(error);
+   }
+
    server::processMonitor().runProcesses();
 
    return Success();
