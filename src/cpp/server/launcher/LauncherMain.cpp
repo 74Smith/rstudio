@@ -88,7 +88,7 @@ void handleStdInput(const std::string& input,
 
    // login (assume priv first)
    executePrivileged(boost::bind(&PAMSession::login, pPAM,
-                                 profile.username, "password"));
+                                 profile.username, profile.password));
    if (pPAM->status() != PAM_SUCCESS)
       return;
 

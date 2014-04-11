@@ -62,52 +62,6 @@ void assumeRootPriv()
     }
 }
 
-bool pamLogin(const std::string& username, const std::string& password)
-{
-   // clear password manager
-   if (passwordManager().isActive())
-      passwordManager().remove(username);
-
-   // get path to pam helper
-   FilePath pamHelperPath(server::options().authPamHelperPath());
-   if (!pamHelperPath.exists())
-   {
-      LOG_ERROR_MESSAGE("PAM helper binary does not exist at " +
-                        pamHelperPath.absolutePath());
-      return false;
-   }
-
-   // form args
-   std::vector<std::string> args;
-   args.push_back(username);
-
-   // options (assume priv after fork)
-   core::system::ProcessOptions options;
-   options.onAfterFork = assumeRootPriv;
-
-   // run pam helper
-   core::system::ProcessResult result;
-   Error error = core::system::runProgram(pamHelperPath.absolutePath(),
-                                          args,
-                                          password,
-                                          options,
-                                          &result);
-   if (error)
-   {
-      LOG_ERROR(error);
-      return false;
-   }
-
-   // check for success
-   bool success = result.exitStatus == 0;
-
-   // update password manager if necessary
-   if (success && passwordManager().isActive())
-      passwordManager().set(username, password);
-
-   // return status
-   return success;
-}
 
 
 
@@ -306,6 +260,10 @@ void doSignIn(const http::Request& request,
    // tranform to local username
    username = auth::handler::userIdentifierToLocalUsername(username);
 
+   // clear existing cached credentails
+   if (passwordManager().isActive())
+      passwordManager().remove(username);
+
    if ( pamLogin(username, password) && server::auth::validateUser(username))
    {
       if (appUri.size() > 0 && appUri[0] != '/')
@@ -320,6 +278,10 @@ void doSignIn(const http::Request& request,
                               kAuthLoginEvent,
                               "",
                               username));
+
+      // cache credentails if appropriate
+      if (passwordManager().isActive())
+         passwordManager().set(username, password);
    }
    else
    {
@@ -356,6 +318,43 @@ void signOut(const http::Request& request,
 }
 
 } // anonymous namespace
+
+
+bool pamLogin(const std::string& username, const std::string& password)
+{
+   // get path to pam helper
+   FilePath pamHelperPath(server::options().authPamHelperPath());
+   if (!pamHelperPath.exists())
+   {
+      LOG_ERROR_MESSAGE("PAM helper binary does not exist at " +
+                        pamHelperPath.absolutePath());
+      return false;
+   }
+
+   // form args
+   std::vector<std::string> args;
+   args.push_back(username);
+
+   // options (assume priv after fork)
+   core::system::ProcessOptions options;
+   options.onAfterFork = assumeRootPriv;
+
+   // run pam helper
+   core::system::ProcessResult result;
+   Error error = core::system::runProgram(pamHelperPath.absolutePath(),
+                                          args,
+                                          password,
+                                          options,
+                                          &result);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return false;
+   }
+
+   // check for success
+   return result.exitStatus == 0;
+}
 
 
 Error initialize()

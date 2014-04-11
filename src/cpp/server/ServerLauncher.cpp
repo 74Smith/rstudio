@@ -20,8 +20,11 @@
 #include <server/ServerLicense.hpp>
 #include <server/ServerProcessMonitor.hpp>
 #include <server/ServerOptionsOverlay.hpp>
+#include <server/ServerPasswordManager.hpp>
+#include <server/ServerErrorCategory.hpp>
 
 #include "ServerSessionManager.hpp"
+#include "ServerPAMAuth.hpp"
 
 using namespace core;
 
@@ -40,8 +43,17 @@ public:
 
    Error enqueSessionLaunch(const r_util::SessionLaunchProfile& profile)
    {
+      // make a copy of the profile so we can modify it
+      r_util::SessionLaunchProfile launchProfile = profile;
+
+      // add credentials if necessary
+      Error error = addCredentials(&launchProfile);
+      if (error)
+         return error;
+
       // write the profile as json
-      json::Object profileJson = r_util::sessionLaunchProfileToJson(profile);
+      using namespace r_util;
+      json::Object profileJson = sessionLaunchProfileToJson(launchProfile);
       std::ostringstream ostr;
       json::write(profileJson, ostr);
 
@@ -61,6 +73,27 @@ public:
          process.writeToStdin(launchRequest + "\n", false);
 
       return true;
+   }
+
+private:
+   Error addCredentials(r_util::SessionLaunchProfile* pProfile)
+   {
+      if (passwordManager().isActive())
+      {
+         // do we have a password?
+         const char * pw = passwordManager().get(pProfile->username);
+         if (pw == NULL)
+            return Error(errc::AuthenticationError, ERROR_LOCATION);
+
+         // it is still valid?
+         if (!pam_auth::pamLogin(pProfile->username, pw))
+            return Error(errc::AuthenticationError, ERROR_LOCATION);
+
+         // okay, add it to the profile
+         pProfile->password = std::string(pw);
+      }
+
+      return Success();
    }
 
 private:
