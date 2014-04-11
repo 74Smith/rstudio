@@ -32,6 +32,7 @@
 
 #include <server/ServerOptions.hpp>
 
+#include <server/ServerErrorCategory.hpp>
 
 #include <server/auth/ServerValidateUser.hpp>
 
@@ -116,12 +117,10 @@ Error SessionManager::launchSession(const std::string& username)
 {
    using namespace boost::posix_time;
 
-   // last ditch user validation -- an invalid user should very rarely
-   // get to this point since we pre-emptively validate on client_init
-   if (!server::auth::validateUser(username))
+   // validate the user before attempting to launch
+   if (!validateUser(username))
    {
-      Error error = systemError(boost::system::errc::permission_denied,
-                                ERROR_LOCATION);
+      Error error = Error(server::errc::AuthenticationError, ERROR_LOCATION);
       error.addProperty("username", username);
       return error;
    }
@@ -176,6 +175,14 @@ Error SessionManager::launchSession(const std::string& username)
    return Success();
 }
 
+bool SessionManager::validateUser(const std::string& username)
+{
+   if (userValidationFunction_)
+      return userValidationFunction_(username);
+   else
+      return server::auth::validateUser(username);
+}
+
 // default session launcher -- does the launch then tracks the pid
 // for later reaping
 Error SessionManager::launchAndTrackSession(
@@ -207,6 +214,12 @@ void SessionManager::setSessionLaunchFunction(
                            const SessionLaunchFunction& launchFunction)
 {
    sessionLaunchFunction_ = launchFunction;
+}
+
+void SessionManager::setUserValidationFunction(
+                  const UserValidationFunction& validationFunction)
+{
+   userValidationFunction_ = validationFunction;
 }
 
 void SessionManager::setSessionLaunchProfileFilter(
