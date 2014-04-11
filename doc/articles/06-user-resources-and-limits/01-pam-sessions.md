@@ -45,7 +45,36 @@ session    required   pam_limits.so
 @include common-session
 ```
 
-The above serves as a good default session profile for RStudio. If you want to learn more about PAM profile configuration the following are good resources:
+#### Custom Profile with Passwords
+
+Note that in the above configuration we rely on `pam_rootok.so` to enable authentication without a password. This is necessary because RStudio Server doesn't retain the passwords used during the authentication phase.
+
+In some situations however passwords are important for more than just authentication. PAM profiles support a `use_first_pass` directive to forward passwords used during authentication  into other modules (for example, to request a Kerberos ticket with `pam_krb5.so` or to mount an encrypted or remote drive with `pam_mount.so`). For these scenarios RStudio Server supports an optional mode to retain passwords after login and then forward them into the PAM session profile. This is enabled via the `auth-pam-sessions-use-password` setting:
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+auth-pam-sessions-use-password=1
+```
+
+In this scenario you should remove the `auth sufficient pam_rootok.so` directive and replace it with whatever authentication directives apply in your environment. You can then employ the `use_first_pass` directive to forward the password as necessary to other modules. 
+
+\newpage
+For example, the authentication step of the previous example might be re-written as:
+
+*/etc/pam.d/rstudio-session*
+
+```ini
+# Authenticate using local UNIX accounts and forward password to pam_mount
+auth required pam_unix.so
+auth optional pam_mount.so use_first_pass
+```
+
+Note that this configuration requires that RStudio Server retain user passwords in memory. This retention is done using industry best-practices for securing sensitive in-memory data including disabling ptrace and core dumps, using mlock to prevent paging into the swap area, and overwriting the contents of memory prior to freeing it.
+
+#### More Resources
+
+If you want to learn more about PAM profile configuration the following are good resources:
 
 - [http://www.linux-pam.org/Linux-PAM-html/Linux-PAM_SAG.html](http://www.linux-pam.org/Linux-PAM-html/Linux-PAM_SAG.html)
 - [http://linux.die.net/man/8/pam.d](http://linux.die.net/man/8/pam.d)
