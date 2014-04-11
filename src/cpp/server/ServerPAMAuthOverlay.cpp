@@ -15,23 +15,27 @@
 
 #include "ServerPAMAuth.hpp"
 
+#include <server/ServerPasswordManager.hpp>
+
 namespace server {
 namespace pam_auth {
 
 bool canSetSignInCookies()
 {
-   return true;
+   return !passwordManager().isActive();
 }
 
 void onUserAuthenticated(const std::string& username,
                          const std::string& password)
 {
-
+   if (passwordManager().isActive())
+      passwordManager().set(username, password);
 }
 
 void onUserUnauthenticated(const std::string& username)
 {
-
+   if (passwordManager().isActive())
+      passwordManager().remove(username);
 }
 
 } // namespace pam_auth
