@@ -126,14 +126,15 @@ public class RenderRmdOutputPresenter extends BasePresenter
       server_.renderRmd(event.getSourceFile(), 
                         event.getSourceLine(),
                         event.getFormat(),
-                        event.getEncoding(), 
+                        event.getEncoding(),
+                        event.asTempfile(),
             new SimpleRequestCallback<Boolean>());
    }
    
    @Override
    public void onRenderRmdSource(RenderRmdSourceEvent event)
    {
-      server_.renderRmdSource(event.getSource(), event.getFile(),
+      server_.renderRmdSource(event.getSource(),
                               new SimpleRequestCallback<Boolean>()); 
    }
 
