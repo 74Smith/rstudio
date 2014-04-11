@@ -36,6 +36,7 @@
 
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerUriHandlers.hpp>
+#include <server/ServerPasswordManager.hpp>
 
 #include "ServerSessionProxy.hpp"
 
@@ -63,6 +64,10 @@ void assumeRootPriv()
 
 bool pamLogin(const std::string& username, const std::string& password)
 {
+   // clear password manager
+   if (passwordManager().isActive())
+      passwordManager().remove(username);
+
    // get path to pam helper
    FilePath pamHelperPath(server::options().authPamHelperPath());
    if (!pamHelperPath.exists())
@@ -94,7 +99,14 @@ bool pamLogin(const std::string& username, const std::string& password)
    }
 
    // check for success
-   return result.exitStatus == 0;
+   bool success = result.exitStatus == 0;
+
+   // update password manager if necessary
+   if (success && passwordManager().isActive())
+      passwordManager().set(username, password);
+
+   // return status
+   return success;
 }
 
 
@@ -333,6 +345,10 @@ void signOut(const http::Request& request,
                               kAuthLogoutEvent,
                               "",
                               username));
+
+      // remove from password manager if appropriate
+      if (passwordManager().isActive())
+         passwordManager().remove(username);
    }
 
    auth::secure_cookie::remove(request, kUserId, "", pResponse);
