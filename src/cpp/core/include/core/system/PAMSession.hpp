@@ -10,6 +10,9 @@
 #ifndef CORE_SYSTEM_PAM_SESSION_HPP
 #define CORE_SYSTEM_PAM_SESSION_HPP
 
+#include <core/Error.hpp>
+#include <core/Log.hpp>
+
 #include <core/system/Pam.hpp>
 
 #include <core/system/Environment.hpp>
