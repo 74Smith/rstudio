@@ -33,7 +33,7 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
 
 Error initialize()
 {
-   sessionManager().setSessionLaunchProfileFilter(sessionProfileFilter);
+   sessionManager().addSessionLaunchProfileFilter(sessionProfileFilter);
    return Success();
 }
 
