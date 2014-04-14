@@ -34,10 +34,11 @@ namespace launcher {
 class EventService : boost::noncopyable
 {
 public:
-   EventService(boost::function<void(const std::string&)> stdInputHandler,
+   EventService(boost::asio::io_service& ioService,
+                boost::function<void(const std::string&)> stdInputHandler,
                 boost::function<void()> stdInputClosedHandler,
                 boost::function<void()> sigChildHandler)
-      : ioService_(),
+      : ioService_(ioService),
         stdInput_(ioService_, ::dup(STDIN_FILENO)),
         stdInputHandler_(stdInputHandler),
         stdInputClosedHandler_(stdInputClosedHandler),
@@ -132,7 +133,7 @@ private:
    }
 
 private:
-   boost::asio::io_service ioService_;
+   boost::asio::io_service& ioService_;
    boost::asio::posix::stream_descriptor stdInput_;
    boost::asio::streambuf inputBuffer_;
    boost::function<void(const std::string&)> stdInputHandler_;
