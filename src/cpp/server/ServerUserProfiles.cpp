@@ -38,18 +38,53 @@ struct UserProfile
    core::system::ProcessConfig processConfig;
 };
 
-UserProfile profileForUser(const std::string& username)
-{
-   UserProfile userProfile;
-   userProfile.environment = server::r_environment::variables();
-   return userProfile;
-}
-
 template<typename T>
 void applyLimit(const T& from, T* pTo)
 {
    if (from != 0)
       *pTo = from;
+}
+
+void mergeProfile(const UserProfile& from, UserProfile* pTo)
+{
+   // set all environment variables
+   BOOST_FOREACH(EnvironmentVars::value_type var, from.environment)
+   {
+      core::system::setenv(&(pTo->environment),
+                           var.first,
+                           var.second);
+   }
+
+   // process priority (nice)
+   applyLimit(from.processConfig.priority,
+              &(pTo->processConfig.priority));
+
+   // changes to nice value
+   applyLimit(from.processConfig.niceLimit,
+              &(pTo->processConfig.niceLimit));
+
+   // memory
+   applyLimit(from.processConfig.memoryLimitBytes,
+              &(pTo->processConfig.memoryLimitBytes));
+
+   // stack size
+   applyLimit(from.processConfig.stackLimitBytes,
+              &(pTo->processConfig.stackLimitBytes));
+
+   // user processes
+   applyLimit(from.processConfig.userProcessesLimit,
+              &(pTo->processConfig.userProcessesLimit));
+
+   // cpu time
+   applyLimit(from.processConfig.cpuLimit,
+              &(pTo->processConfig.cpuLimit));
+}
+
+UserProfile profileForUser(const std::string& username)
+{
+   UserProfile userProfile;
+   userProfile.environment = server::r_environment::variables();
+   return userProfile;
 }
 
 void filterSessionLaunchProfile(core::r_util::SessionLaunchProfile* pProfile)
