@@ -32,6 +32,7 @@
 #include "ServerHealthCheck.hpp"
 #include "ServerProxyAuth.hpp"
 #include "ServerSessionExec.hpp"
+#include "ServerUserProfiles.hpp"
 
 #include "google_auth/ServerGoogleAuth.hpp"
 
@@ -45,6 +46,7 @@ Error initialize()
    ExecBlock exec;
    exec.addFunctions()
       (server::activation::initialize)
+      (server::user_profiles::initialize)
       (boost::bind(&PasswordManager::initialize, &passwordManager()))
       (server::health_check::initialize)
       (server::admin::initialize)

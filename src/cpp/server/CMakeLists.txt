@@ -58,6 +58,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerLauncher.cpp
    ServerLicense.cpp
    ServerSessionExec.cpp
+   ServerUserProfiles.cpp
    google_auth/AccountsMapping.cpp
    google_auth/ServerGoogleAuth.cpp
    google_auth/open_id/OpenId.cpp
