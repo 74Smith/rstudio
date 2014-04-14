@@ -16,7 +16,6 @@ find_package(PAM REQUIRED)
 set(LAUNCHER_SOURCE_FILES
    LauncherMain.cpp
    LauncherOptions.cpp
-   PamSessions.cpp
 )
 
 # set include directories

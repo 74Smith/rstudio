@@ -25,7 +25,6 @@
 
 #include "EventService.hpp"
 #include "LauncherOptions.hpp"
-#include "PamSessions.hpp"
 
 using namespace core;
 using namespace launcher;
@@ -36,9 +35,32 @@ namespace {
 
 const char * const kProgramIdentity = "rserver-launcher";
 
+// utility to execute a priviliged operation
+void executePrivileged(boost::function<void()> func)
+{
+   using namespace core::system;
+   Error error = restorePriv();
+   if (error)
+      LOG_ERROR(error);
+
+   func();
+
+   error = temporarilyDropPriv(launcher::options().serverUser());
+   if (error)
+      LOG_ERROR(error);
+}
+
+void onSessionExit(const std::string& username,
+                   PidType pid,
+                   boost::shared_ptr<PAMSession> pPAM)
+{
+   // close PAM (execute privileged)
+   boost::function<void()> closePAM = boost::bind(&PAMSession::close, pPAM);
+   executePrivileged(closePAM);
+}
+
 void handleStdInput(const std::string& input,
-                    core::system::ChildProcessTracker* pChildTracker,
-                    PamSessions* pSessions)
+                    core::system::ChildProcessTracker* pChildTracker)
 {
    // parse to json object
    json::Value inputJsonValue;
@@ -59,10 +81,15 @@ void handleStdInput(const std::string& input,
                      r_util::sessionLaunchProfileFromJson(inputJson);
 
 
-   // initiate a PAM session
+   // initiate a PAM session -- create as shared_ptr so that we
+   // can bind it into the child process exit handler
    boost::shared_ptr<PAMSession> pPAM =
-      pSessions->sessionForUser(profile.username, profile.password);
-   if (!pPAM)
+         boost::make_shared<PAMSession>(options().pamProfile(), false);
+
+   // login (assume priv first)
+   executePrivileged(boost::bind(&PAMSession::login, pPAM,
+                                 profile.username, profile.password));
+   if (pPAM->status() != PAM_SUCCESS)
       return;
 
    // append PAM environment to config
@@ -86,10 +113,11 @@ void handleStdInput(const std::string& input,
       return;
    }
 
-   // track process and hookup userProcessExited handler
-   pChildTracker->addProcess(pid, boost::bind(&PamSessions::userProcessExited,
-                                              pSessions,
-                                              profile.username));
+   // track process and hookup onSessionExit handler
+   pChildTracker->addProcess(pid, boost::bind(onSessionExit,
+                                              profile.username,
+                                              pid,
+                                              pPAM));
 }
 
 void handleStdInputClosed()
@@ -138,27 +166,20 @@ int main(int argc, char * const argv[])
       if (error)
          return core::system::exitFailure(error, ERROR_LOCATION);
 
-      // create an ioservice
-      boost::asio::io_service ioService;
-
       // create a child process tracker
       using namespace core::system;
-      core::system::ChildProcessTracker childTracker;
-
-      // create a PamSessions manager
-      PamSessions pamSessions(ioService);
+      ChildProcessTracker childTracker;
 
       // setup event service
       launcher::EventService eventService(
-          ioService,
-          boost::bind(handleStdInput, _1,  &childTracker, &pamSessions),
+          boost::bind(handleStdInput, _1,  &childTracker),
           boost::bind(handleStdInputClosed),
           boost::bind(&ChildProcessTracker::notifySIGCHILD, &childTracker));
 
       // register async log handler
       monitor::initializeMonitorClient(kMonitorSocketPath,
                                        options.monitorSharedSecret(),
-                                       ioService);
+                                       eventService.ioService());
       core::system::addLogWriter(monitor::client().createLogWriter(
                                                             kProgramIdentity));
 

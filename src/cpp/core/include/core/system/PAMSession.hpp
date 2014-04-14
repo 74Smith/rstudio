@@ -28,16 +28,6 @@ public:
    {
    }
 
-   virtual ~PAMSession()
-   {
-      try
-      {
-      }
-      catch(...)
-      {
-      }
-   }
-
    virtual int login(const std::string& username, const std::string& password)
    {
       // defualt value for user
