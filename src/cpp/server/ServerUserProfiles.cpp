@@ -19,11 +19,14 @@
 #include <boost/make_shared.hpp>
 #include <boost/property_tree/ptree.hpp>
 #include <boost/property_tree/ini_parser.hpp>
+#include <boost/algorithm/string/trim.hpp>
+#include <boost/algorithm/string/predicate.hpp>
 
 #include <core/Error.hpp>
 #include <core/FilePath.hpp>
 #include <core/Thread.hpp>
 #include <core/system/Environment.hpp>
+#include <core/system/PosixUser.hpp>
 
 #include "ServerSessionManager.hpp"
 #include "ServerREnvironment.hpp"
@@ -106,20 +109,57 @@ public:
       LOCK_MUTEX(mutex_)
       {
          // TODO: this order is wrong
-
          // match environment from lookup table cached during initialization
          REnvironments::const_iterator it = rEnvironments_.find(username);
          if (it != rEnvironments_.end())
             userProfile.environment = it->second;
 
-         // read any profile data in the root node
-         userProfile = profileFromNode(profileTree_);
-
          // spin through tree and progressively merge profile info
+         BOOST_FOREACH(const ptree::value_type& child, profileTree_)
+         {
+            // only look at subtrees
+            if (child.second.size() == 0)
+            {
+               LOG_WARNING_MESSAGE(
+                  "Option in /etc/rstudio/profiles located "
+                  "outside of a section: " + child.first + " = " +
+                  child.second.data());
+               continue;
+            }
 
+            // get name
+            std::string name = boost::algorithm::trim_copy(child.first);
 
+            // get user
+            core::system::user::User user;
+            Error error = core::system::user::userFromUsername(username, &user);
+            if (error)
+            {
+               LOG_ERROR(error);
+               return UserProfile();
+            }
 
+            // process global and username block
+            if (name == "*" || name == username)
+            {
+               mergeProfile(profileFromNode(child.second), &userProfile);
+            }
+            // process groups that the user belongs to
+            else if (boost::algorithm::starts_with(name, "@"))
+            {
+               std::string group = name.substr(1);
 
+               bool belongs = false;
+               error = core::system::userBelongsToGroup(user,
+                                                        group,
+                                                        &belongs);
+               if (error)
+                  LOG_ERROR(error);
+
+               if (belongs)
+                  mergeProfile(profileFromNode(child.second), &userProfile);
+            }
+         }
       }
       END_LOCK_MUTEX
 
@@ -135,32 +175,28 @@ public:
 
          BOOST_FOREACH(const ptree::value_type& child, node)
          {
-            // ignore subtrees (we'll see them in the root node)
-            if (child.second.size() == 0)
+            if (child.first == "priority")
             {
-               if (child.first == "priority")
-               {
-                  l.priority = child.second.get_value<int>();
-               }
-               else if (child.first == "max-memory-mb")
-               {
-                  l.memoryLimitBytes = child.second.get_value<RLimitType>()
-                                        * 1024 * 1024;
-               }
-               else if (child.first == "max-processes")
-               {
-                  l.userProcessesLimit = child.second.get_value<RLimitType>();
-               }
-               else if (child.first == "max-open-files")
-               {
-                  l.filesLimit = child.second.get_value<RLimitType>();
-               }
-               else
-               {
-                  LOG_WARNING_MESSAGE(
-                    "Unrecognized option in /etc/rstudio/profiles: " +
-                    child.first + " = " + child.second.data());
-               }
+               l.priority = child.second.get_value<int>();
+            }
+            else if (child.first == "max-memory-mb")
+            {
+               l.memoryLimitBytes = child.second.get_value<RLimitType>()
+                                     * 1024 * 1024;
+            }
+            else if (child.first == "max-processes")
+            {
+               l.userProcessesLimit = child.second.get_value<RLimitType>();
+            }
+            else if (child.first == "max-open-files")
+            {
+               l.filesLimit = child.second.get_value<RLimitType>();
+            }
+            else
+            {
+               LOG_WARNING_MESSAGE(
+                 "Unrecognized option in /etc/rstudio/profiles: " +
+                 child.first + " = " + child.second.data());
             }
          }
       }
