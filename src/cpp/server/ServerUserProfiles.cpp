@@ -21,6 +21,7 @@
 #include <boost/property_tree/ini_parser.hpp>
 
 #include <core/Error.hpp>
+#include <core/FilePath.hpp>
 #include <core/Thread.hpp>
 #include <core/system/Environment.hpp>
 
@@ -28,6 +29,7 @@
 #include "ServerREnvironment.hpp"
 
 using namespace core;
+using namespace boost::property_tree;
 
 namespace server {
 namespace user_profiles {
@@ -65,6 +67,7 @@ void mergeProfile(const UserProfile& from, UserProfile* pTo)
    applyLimit(from.limits.stackLimitBytes, &(pTo->limits.stackLimitBytes));
    applyLimit(from.limits.userProcessesLimit, &(pTo->limits.userProcessesLimit));
    applyLimit(from.limits.cpuLimit, &(pTo->limits.cpuLimit));
+   applyLimit(from.limits.filesLimit, &(pTo->limits.filesLimit));
 }
 
 class UserProfiles
@@ -74,9 +77,22 @@ public:
 
    Error readProfiles()
    {
+      using namespace boost::property_tree;
       LOCK_MUTEX(mutex_)
       {
-
+         std::string profileFile = "/etc/rstudio/profiles";
+         if (FilePath::exists(profileFile))
+         {
+            try
+            {
+               ini_parser::read_ini(profileFile, profileTree_);
+            }
+            catch(const ini_parser_error& e)
+            {
+               LOG_ERROR_MESSAGE("Error reading profile file: " +
+                                 std::string(e.what()));
+            }
+         }
       }
       END_LOCK_MUTEX
 
@@ -89,24 +105,81 @@ public:
 
       LOCK_MUTEX(mutex_)
       {
+         // TODO: this order is wrong
+
          // match environment from lookup table cached during initialization
          REnvironments::const_iterator it = rEnvironments_.find(username);
          if (it != rEnvironments_.end())
             userProfile.environment = it->second;
 
+         // read any profile data in the root node
+         userProfile = profileFromNode(profileTree_);
 
-         userProfile.limits.userProcessesLimit = 1042;
+         // spin through tree and progressively merge profile info
+
+
+
+
       }
       END_LOCK_MUTEX
 
       return userProfile;
    }
 
+   static UserProfile profileFromNode(const ptree& node)
+   {
+      UserProfile userProfile;
+      try
+      {
+         core::system::ProcessLimits& l = userProfile.limits;
+
+         BOOST_FOREACH(const ptree::value_type& child, node)
+         {
+            // ignore subtrees (we'll see them in the root node)
+            if (child.second.size() == 0)
+            {
+               if (child.first == "priority")
+               {
+                  l.priority = child.second.get_value<int>();
+               }
+               else if (child.first == "max-memory-mb")
+               {
+                  l.memoryLimitBytes = child.second.get_value<RLimitType>()
+                                        * 1024 * 1024;
+               }
+               else if (child.first == "max-processes")
+               {
+                  l.userProcessesLimit = child.second.get_value<RLimitType>();
+               }
+               else if (child.first == "max-open-files")
+               {
+                  l.filesLimit = child.second.get_value<RLimitType>();
+               }
+               else
+               {
+                  LOG_WARNING_MESSAGE(
+                    "Unrecognized option in /etc/rstudio/profiles: " +
+                    child.first + " = " + child.second.data());
+               }
+            }
+         }
+      }
+      catch(const ptree_error& e)
+      {
+         LOG_WARNING_MESSAGE("Invalid profile file data found: "+
+                             std::string(e.what()));
+      }
+
+      return userProfile;
+   }
+
+
+
 private:
    boost::mutex mutex_;
    typedef std::map<std::string, EnvironmentVars> REnvironments;
    REnvironments rEnvironments_;
-   boost::property_tree::ptree profileData_;
+   ptree profileTree_;
 };
 
 void filterSessionLaunchProfile(boost::shared_ptr<UserProfiles> pUserProfiles,
