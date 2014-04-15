@@ -16,7 +16,9 @@
 #include "ServerUserProfiles.hpp"
 
 #include <boost/foreach.hpp>
+#include <boost/format.hpp>
 #include <boost/make_shared.hpp>
+#include <boost/tokenizer.hpp>
 #include <boost/property_tree/ptree.hpp>
 #include <boost/property_tree/ini_parser.hpp>
 #include <boost/algorithm/string/trim.hpp>
@@ -25,6 +27,7 @@
 #include <core/Error.hpp>
 #include <core/Log.hpp>
 #include <core/FilePath.hpp>
+#include <core/SafeConvert.hpp>
 #include <core/Thread.hpp>
 #include <core/system/Environment.hpp>
 #include <core/system/PosixUser.hpp>
@@ -60,6 +63,9 @@ void mergeProfile(const UserProfile& from, UserProfile* pTo)
    if (!from.rVersion.empty())
       pTo->rVersion = from.rVersion;
 
+   if (!core::system::isCpuAffinityEmpty(from.limits.cpuAffinity))
+      pTo->limits.cpuAffinity = from.limits.cpuAffinity;
+
    applyLimit(from.limits.priority, &(pTo->limits.priority));
    applyLimit(from.limits.niceLimit, &(pTo->limits.niceLimit));
    applyLimit(from.limits.memoryLimitBytes, &(pTo->limits.memoryLimitBytes));
@@ -67,6 +73,65 @@ void mergeProfile(const UserProfile& from, UserProfile* pTo)
    applyLimit(from.limits.userProcessesLimit, &(pTo->limits.userProcessesLimit));
    applyLimit(from.limits.cpuLimit, &(pTo->limits.cpuLimit));
    applyLimit(from.limits.filesLimit, &(pTo->limits.filesLimit));
+}
+
+void logAffinityStringWarning(const std::string& affinityStr)
+{
+   boost::format fmt("Invalid cpu-affinity string in /etc/rstudio/proifles: "
+                     "\"%1%\". This machine has %2% addressable CPUs.");
+   std::string msg = boost::str(fmt % affinityStr % core::system::cpuCount());
+   LOG_WARNING_MESSAGE(msg);
+}
+
+core::system::CpuAffinity parseCpuAffinity(const std::string& affinityStr)
+{
+   // get an empty cpu affinity for this machine
+   core::system::CpuAffinity cpuAffinity = core::system::emptyCpuAffinity();
+
+   // comma separated list of affinities
+   using namespace boost ;
+   using namespace boost::algorithm;
+   char_separator<char> comma(",");
+   tokenizer<char_separator<char> > tokens(affinityStr, comma);
+   BOOST_FOREACH(const std::string& token, tokens)
+   {
+      // check for a range
+      std::size_t dashPos = token.find('-');
+      if (dashPos != std::string::npos)
+      {
+         std::string beginStr = trim_copy(token.substr(0, dashPos));
+         size_t begin = core::safe_convert::stringTo<std::size_t>(beginStr, 0);
+         std::string endStr = trim_copy(token.substr(dashPos +1));
+         size_t end = core::safe_convert::stringTo<size_t>(endStr, 0);
+
+         if (begin > 0 && begin <= cpuAffinity.size() &&
+             end > 0 && end <= cpuAffinity.size() &&
+             begin <= end)
+         {
+            for (size_t i = (begin-1); i < end; i++)
+               cpuAffinity[i] = true;
+         }
+         else
+         {
+            logAffinityStringWarning(affinityStr);
+         }
+      }
+      else
+      {
+         // check for a plain number
+         size_t cpu = core::safe_convert::stringTo<size_t>(trim_copy(token), 0);
+         if (cpu > 0 && cpu <= cpuAffinity.size())
+         {
+            cpuAffinity[cpu - 1] = true;
+         }
+         else
+         {
+            logAffinityStringWarning(affinityStr);
+         }
+      }
+   }
+
+   return cpuAffinity;
 }
 
 class UserProfiles
@@ -221,6 +286,10 @@ private:
             {
                userProfile.rVersion = boost::algorithm::trim_copy(
                                                          child.second.data());
+            }
+            else if (child.first == "cpu-affinity")
+            {
+               l.cpuAffinity = parseCpuAffinity(child.second.data());
             }
             else if (child.first == "priority")
             {
