@@ -191,7 +191,6 @@ private:
          // create a file path
          FilePath rFilePath(rVersion);
 
-
          // attempt to detect R environment
          std::string errMsg;
          EnvironmentVars vars;
