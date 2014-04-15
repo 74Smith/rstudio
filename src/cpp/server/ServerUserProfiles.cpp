@@ -23,6 +23,7 @@
 #include <boost/algorithm/string/predicate.hpp>
 
 #include <core/Error.hpp>
+#include <core/Log.hpp>
 #include <core/FilePath.hpp>
 #include <core/Thread.hpp>
 #include <core/system/Environment.hpp>
@@ -43,7 +44,7 @@ typedef std::vector<std::pair<std::string,std::string> > EnvironmentVars;
 
 struct UserProfile
 {
-   EnvironmentVars environment;
+   std::string rVersion;
    core::system::ProcessLimits limits;
 };
 
@@ -56,13 +57,8 @@ void applyLimit(const T& from, T* pTo)
 
 void mergeProfile(const UserProfile& from, UserProfile* pTo)
 {
-   // set all environment variables
-   BOOST_FOREACH(EnvironmentVars::value_type var, from.environment)
-   {
-      core::system::setenv(&(pTo->environment),
-                           var.first,
-                           var.second);
-   }
+   if (!from.rVersion.empty())
+      pTo->rVersion = from.rVersion;
 
    applyLimit(from.limits.priority, &(pTo->limits.priority));
    applyLimit(from.limits.niceLimit, &(pTo->limits.niceLimit));
@@ -83,6 +79,8 @@ public:
       using namespace boost::property_tree;
       LOCK_MUTEX(mutex_)
       {
+         profileTree_.clear();
+
          std::string profileFile = "/etc/rstudio/profiles";
          if (FilePath::exists(profileFile))
          {
@@ -94,6 +92,17 @@ public:
             {
                LOG_ERROR_MESSAGE("Error reading profile file: " +
                                  std::string(e.what()));
+            }
+         }
+
+         // discover any r versions (we do this now so we can perform during
+         // process initialialization when we have privillege)
+         BOOST_FOREACH(const ptree::value_type& child, profileTree_)
+         {
+            BOOST_FOREACH(const ptree::value_type val, child.second)
+            {
+               if (val.first == "r-version")
+                  addRVersion(boost::algorithm::trim_copy(val.second.data()));
             }
          }
       }
@@ -108,12 +117,6 @@ public:
 
       LOCK_MUTEX(mutex_)
       {
-         // TODO: this order is wrong
-         // match environment from lookup table cached during initialization
-         REnvironments::const_iterator it = rEnvironments_.find(username);
-         if (it != rEnvironments_.end())
-            userProfile.environment = it->second;
-
          // spin through tree and progressively merge profile info
          BOOST_FOREACH(const ptree::value_type& child, profileTree_)
          {
@@ -166,6 +169,46 @@ public:
       return userProfile;
    }
 
+   EnvironmentVars environmentVarsForRVersion(const std::string& rVersion)
+   {
+      LOCK_MUTEX(mutex_)
+      {
+         return rEnvironments_[rVersion];
+      }
+      END_LOCK_MUTEX
+
+      // keep compiler happy
+      return EnvironmentVars();
+   }
+
+private:
+
+   void addRVersion(const std::string& rVersion)
+   {
+      // add it if we don't already have it
+      if (rEnvironments_.find(rVersion) == rEnvironments_.end())
+      {
+         // create a file path
+         FilePath rFilePath(rVersion);
+
+
+         // attempt to detect R environment
+         std::string errMsg;
+         EnvironmentVars vars;
+         bool detected = r_environment::detectREnvironment(rFilePath,
+                                                           &vars,
+                                                           &errMsg);
+         if (detected)
+         {
+            rEnvironments_[rVersion] = vars;
+         }
+         else
+         {
+            LOG_WARNING_MESSAGE(errMsg);
+         }
+      }
+   }
+
    static UserProfile profileFromNode(const ptree& node)
    {
       UserProfile userProfile;
@@ -175,7 +218,12 @@ public:
 
          BOOST_FOREACH(const ptree::value_type& child, node)
          {
-            if (child.first == "priority")
+            if (child.first == "r-version")
+            {
+               userProfile.rVersion = boost::algorithm::trim_copy(
+                                                         child.second.data());
+            }
+            else if (child.first == "priority")
             {
                l.priority = child.second.get_value<int>();
             }
@@ -209,8 +257,6 @@ public:
       return userProfile;
    }
 
-
-
 private:
    boost::mutex mutex_;
    typedef std::map<std::string, EnvironmentVars> REnvironments;
@@ -223,15 +269,30 @@ void filterSessionLaunchProfile(boost::shared_ptr<UserProfiles> pUserProfiles,
 {
    // create a temporary profile to merge into
    UserProfile mergedProfile;
-   mergedProfile.environment = pProfile->config.environment;
+   mergedProfile.rVersion = "";
    mergedProfile.limits = pProfile->config.limits;
 
-   // lookup the profile for the this user and merge it
+   // lookup the profile for this user and merge it
    UserProfile userProfile = pUserProfiles->profileForUser(pProfile->username);
    mergeProfile(userProfile, &mergedProfile);
 
-   // set back into main profile
-   pProfile->config.environment = mergedProfile.environment;
+   // set environment variables for r-version if we have one
+   if (!mergedProfile.rVersion.empty())
+   {
+      // get the environment variables for this R version
+      EnvironmentVars vars = pUserProfiles->environmentVarsForRVersion
+                                                      (mergedProfile.rVersion);
+
+      // set all environment variables
+      BOOST_FOREACH(EnvironmentVars::value_type var, vars)
+      {
+         core::system::setenv(&(pProfile->config.environment),
+                              var.first,
+                              var.second);
+      }
+   }
+
+   // set limits
    pProfile->config.limits = mergedProfile.limits;
 }
 
