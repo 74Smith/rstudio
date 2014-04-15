@@ -16,8 +16,12 @@
 #include "ServerUserProfiles.hpp"
 
 #include <boost/foreach.hpp>
+#include <boost/make_shared.hpp>
+#include <boost/property_tree/ptree.hpp>
+#include <boost/property_tree/ini_parser.hpp>
 
 #include <core/Error.hpp>
+#include <core/Thread.hpp>
 #include <core/system/Environment.hpp>
 
 #include "ServerSessionManager.hpp"
@@ -35,7 +39,7 @@ typedef std::vector<std::pair<std::string,std::string> > EnvironmentVars;
 struct UserProfile
 {
    EnvironmentVars environment;
-   core::system::ProcessConfig processConfig;
+   core::system::ProcessLimits limits;
 };
 
 template<typename T>
@@ -55,74 +59,71 @@ void mergeProfile(const UserProfile& from, UserProfile* pTo)
                            var.second);
    }
 
-   // process priority (nice)
-   applyLimit(from.processConfig.priority,
-              &(pTo->processConfig.priority));
-
-   // changes to nice value
-   applyLimit(from.processConfig.niceLimit,
-              &(pTo->processConfig.niceLimit));
-
-   // memory
-   applyLimit(from.processConfig.memoryLimitBytes,
-              &(pTo->processConfig.memoryLimitBytes));
-
-   // stack size
-   applyLimit(from.processConfig.stackLimitBytes,
-              &(pTo->processConfig.stackLimitBytes));
-
-   // user processes
-   applyLimit(from.processConfig.userProcessesLimit,
-              &(pTo->processConfig.userProcessesLimit));
-
-   // cpu time
-   applyLimit(from.processConfig.cpuLimit,
-              &(pTo->processConfig.cpuLimit));
+   applyLimit(from.limits.priority, &(pTo->limits.priority));
+   applyLimit(from.limits.niceLimit, &(pTo->limits.niceLimit));
+   applyLimit(from.limits.memoryLimitBytes, &(pTo->limits.memoryLimitBytes));
+   applyLimit(from.limits.stackLimitBytes, &(pTo->limits.stackLimitBytes));
+   applyLimit(from.limits.userProcessesLimit, &(pTo->limits.userProcessesLimit));
+   applyLimit(from.limits.cpuLimit, &(pTo->limits.cpuLimit));
 }
 
-UserProfile profileForUser(const std::string& username)
+class UserProfiles
 {
-   UserProfile userProfile;
-   userProfile.environment = server::r_environment::variables();
-   return userProfile;
-}
+public:
+   UserProfiles() {}
 
-void filterSessionLaunchProfile(core::r_util::SessionLaunchProfile* pProfile)
-{
-   // lookup the profile for the this user
-   UserProfile userProfile = profileForUser(pProfile->username);
-
-   // set all environment variables
-   BOOST_FOREACH(EnvironmentVars::value_type var, userProfile.environment)
+   Error readProfiles()
    {
-      core::system::setenv(&(pProfile->config.environment),
-                           var.first,
-                           var.second);
+      LOCK_MUTEX(mutex_)
+      {
+
+      }
+      END_LOCK_MUTEX
+
+      return Success();
    }
 
-   // process priority (nice)
-   applyLimit(userProfile.processConfig.priority,
-              &(pProfile->config.priority));
+   UserProfile profileForUser(const std::string& username)
+   {
+      UserProfile userProfile;
 
-   // changes to nice value
-   applyLimit(userProfile.processConfig.niceLimit,
-              &(pProfile->config.niceLimit));
+      LOCK_MUTEX(mutex_)
+      {
+         // match environment from lookup table cached during initialization
+         REnvironments::const_iterator it = rEnvironments_.find(username);
+         if (it != rEnvironments_.end())
+            userProfile.environment = it->second;
 
-   // memory
-   applyLimit(userProfile.processConfig.memoryLimitBytes,
-              &(pProfile->config.memoryLimitBytes));
 
-   // stack size
-   applyLimit(userProfile.processConfig.stackLimitBytes,
-              &(pProfile->config.stackLimitBytes));
+         userProfile.limits.userProcessesLimit = 1042;
+      }
+      END_LOCK_MUTEX
 
-   // user processes
-   applyLimit(userProfile.processConfig.userProcessesLimit,
-              &(pProfile->config.userProcessesLimit));
+      return userProfile;
+   }
 
-   // cpu time
-   applyLimit(userProfile.processConfig.cpuLimit,
-              &(pProfile->config.cpuLimit));
+private:
+   boost::mutex mutex_;
+   typedef std::map<std::string, EnvironmentVars> REnvironments;
+   REnvironments rEnvironments_;
+   boost::property_tree::ptree profileData_;
+};
+
+void filterSessionLaunchProfile(boost::shared_ptr<UserProfiles> pUserProfiles,
+                                core::r_util::SessionLaunchProfile* pProfile)
+{
+   // create a temporary profile to merge into
+   UserProfile mergedProfile;
+   mergedProfile.environment = pProfile->config.environment;
+   mergedProfile.limits = pProfile->config.limits;
+
+   // lookup the profile for the this user and merge it
+   UserProfile userProfile = pUserProfiles->profileForUser(pProfile->username);
+   mergeProfile(userProfile, &mergedProfile);
+
+   // set back into main profile
+   pProfile->config.environment = mergedProfile.environment;
+   pProfile->config.limits = mergedProfile.limits;
 }
 
 
@@ -130,11 +131,17 @@ void filterSessionLaunchProfile(core::r_util::SessionLaunchProfile* pProfile)
 
 Error initialize()
 {
-   // read the profiles
+   // create a shared_ptr to the UserProfiles context
+   boost::shared_ptr<UserProfiles> pUserProfiles(new UserProfiles());
 
+   // read the profiles
+   Error error = pUserProfiles->readProfiles();
+   if (error)
+      LOG_ERROR(error);
 
    // add a launch profile filter
-   sessionManager().addSessionLaunchProfileFilter(filterSessionLaunchProfile);
+   sessionManager().addSessionLaunchProfileFilter(
+               boost::bind(filterSessionLaunchProfile, pUserProfiles, _1));
 
    return Success();
 }
