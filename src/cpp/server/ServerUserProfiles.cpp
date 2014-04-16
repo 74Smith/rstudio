@@ -291,7 +291,7 @@ private:
             {
                l.cpuAffinity = parseCpuAffinity(child.second.data());
             }
-            else if (child.first == "priority")
+            else if (child.first == "nice")
             {
                l.priority = child.second.get_value<int>();
             }

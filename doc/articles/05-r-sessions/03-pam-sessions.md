@@ -1,8 +1,15 @@
 ## PAM Sessions
 
-RStudio Server Professional uses PAM (Pluggable Authentication Modules) for both user authentication as well to establish the resources available for R sessions. Binding resources (and limits on their use) to R sessions is accomplished by calling the PAM session API. This section explains how to configure and customize PAM sessions with RStudio Server. 
+RStudio Server Professional uses PAM (Pluggable Authentication Modules) for both user authentication as well to establish the environment and resources available for R sessions. This is accomplished using the PAM session API. PAM sessions are used for a variety of purposes:
 
-### Session Profile
+1) To initialize environment variables 
+2) To automatically create local users after authentication against a directory server.
+3) To mount remote drives
+4) To initialize and destroy Kerberos tickets
+
+This section explains how to configure and customize PAM sessions with RStudio Server. 
+
+### Session PAM Profile
 
 For PAM authentication RStudio Server uses the either the `/etc/pam.d/other` profile (Debian/Ubuntu) or `/etc/pam.d/rstudio` profile (RedHat/CentOS). However, for launching R sessions a different PAM profile is used. This is because the launching of R sessions may not coincide with authentication (e.g. returning to the site with login credentials cached in a cookie or resuming a suspended session). Therefore, the PAM directive that enables authentication with `root` privilege only (`auth sufficient pam_rootok.so`) needs to be present in the PAM profile.
 

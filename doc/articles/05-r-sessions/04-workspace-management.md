@@ -1,8 +1,30 @@
-## Suspend and Resume
+## Workspace Management
+
+### Default Save Action
+
+When a user exits an R session they need to choose whether to save their R workspace (i.e. `.RData` file). RStudio has global and per-project settings that control what happens when a workspace has unsaved changes. Possible values are:
+
+- `ask` -- Ask whether to save the workspace file
+- `yes` -- Always save the workspace file
+- `no`  -- Never save the workspace file
+
+The default global setting is `ask` and the default project-level setting is derived from the current global setting (these options can be modified by end users via the *Global Options* and *Project Options* dialogs respectively).
+
+The default global setting can also be changed via the `session-save-action-default` configuration parameter in the `rsession.conf` config file. For example, to change the default value to `no` you would use this:
+
+*/etc/rstudio/rsession.conf*
+
+```ini
+session-save-action-default=no
+```
+
+Note that this setting is specified in the `rsession.conf` config file and takes effect the next time a user launches an R session (rather than requiring a full restart of the server).
+
+### Suspend and Resume
 
 When R sessions have been idle (no processing or user interaction) for a specified period of time (2 hours by default) RStudio Server suspends them to disk to free up server resources. When the user next interacts with their session it is restored from disk and the user resumes right back where they left off. This is all done seamlessly such that users aren't typically aware that a suspend and resume has occurred.
 
-### Session Timeout
+#### Session Timeout
 
 To configure the amount of idle time to wait before suspending sessions you can use the `session-timeout-minutes` setting in the `/etc/rstudio/rsession.conf` file. For example:
 
@@ -29,7 +51,7 @@ session-timeout-minutes=0
 
 Note that session timeout settings take effect the next time a user launches an R session (rather than requiring a full restart of the server).
 
-### Forcing Suspends
+#### Forcing Suspends
 
 You can force the suspend of individual sessions or even all sessions on the server. You can do this directly from the main page of the [Administrative Dashboard] or from the system shell as follows: 
 
@@ -38,7 +60,7 @@ $ sudo rstudio-server force-suspend-session <pid>
 $ sudo rstudio-server force-suspend-all
 ```
 
-### Resume and .Rprofile
+#### Resume and .Rprofile
 
 By default the `Rprofile.site` and `.Rprofile` files are not re-run when a session is resumed (it's presumed that all of their side-effects are accounted for by simply restoring loaded packages, options, environment variables, etc.). 
 

@@ -24,6 +24,10 @@ rsession-which-r=/usr/local/bin/R
 
 Note that this change will not take effect until the server is restarted. 
 
+#### Using Multiple Versions of R
+
+The section above describes how RStudio Server locates the global default version of R. It's also possible to specify alternate versions of R either by user or by group. The [User and Group Profiles] section describes this in more detail.
+
 ### Locating Shared Libraries
 
 You can add elements to the default `LD_LIBRARY_PATH` for R sessions (as determined by the R `ldpaths` script) by adding an `rsession-ld-library-path` entry to the server config file. This might be useful for ensuring that packages can locate external library dependencies that aren't installed in the system standard library paths. For example:
