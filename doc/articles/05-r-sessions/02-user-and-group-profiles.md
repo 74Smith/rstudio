@@ -9,7 +9,7 @@ User and Group Profiles enable you to tailor the behavior of R sessions on a per
 3) Scheduling priority (i.e. nice value)
 4) Resource limits (maximum memory, processes, open files, etc.)
 
-### Creating a Profile
+### Creating Profiles
 
 Profiles are defined within the file `/etc/rstudio/profiles`. Note that this file is not created by default so you'll need to create it if doesn't already exist. Profiles are divided into sections of three different type:
 
@@ -42,50 +42,6 @@ This configuration specifies that by default users will run on cores 1 to 4 with
 
 Note that the `/etc/rstudio/profiles` file is processed from top to bottom (i.e. settings matching the current user that occur later in the file always override ones that appeared prior). The settings available within `/etc/rstudio/profiles` are described in more depth below.
 
-### Using Multiple Versions of R
-
-As illustrated above, you can bind users or groups to distinct versions of R installed on your server. This is controlled by the `r-version` option. Here are several examples of it's use:
-
-```ini
-r-version = /usr/bin/R
-r-version = /usr/lib/R/bin/R
-r-version = /usr/local/R/bin/R
-r-version = /opt/R/3.1.0/bin/R
-```
-
-Note that `r-version` specifies the full path to the binary used to invoke R within the shell (rather than the directory where R is installed). The first two lines in the above example are equivalent (since `/usr/bin/R` is typically either an alias to or copy of `/usr/lib/R/bin/R`).
-
-#### Installing Additional Versions of R
-
-Installing additional versions of R side-by-side with the system version requires building R from source but is very straightforward. First, ensure that you have the build dependencies required for R. On RedHat/CentOS you'd use this command:
-
-```bash
-$ sudo yum-builddep R
-```
-
-On Debian/Ubuntu systems you'd use this command:
-
-```bash
-$ sudo apt-get build-dep r-base
-```
-
-Once you've satisfied the build dependencies, you should obtain and unarchive the source tarball for the version of R you want to install. Then from within the extracted source directory execute these commands (this example assumes you are installing R 3.1.0):
-
-```bash
-$ ./configure --prefix=/opt/R/3.1.0 --enable-R-shlib --enable-BLAS-shlib
-$ make
-$ sudo make install
-```
-
-Note that the `--enable-R-shlib` and `--enable-BLAS-shlib` options are required in order to make the underlying R runtime libraries available to RStudio Server.
-
-This version of R could then be specified with a profile setting as follows:
-
-```ini
-r-version = /opt/R/3.1.0/bin/R
-```
-
-Note that the full path to the R executable rather than the R home directory is specified.
 
 ### CPU Affinity and Scheduling Priority
 
@@ -146,6 +102,51 @@ In most Linux environments there is a maximum of 1024 open files per process. Th
 ```ini
 max-open-files = 2048
 ```
+
+### Using Multiple Versions of R
+
+As illustrated above, you can bind users or groups to distinct versions of R installed on your server. This is controlled by the `r-version` option. Here are several examples of it's use:
+
+```ini
+r-version = /usr/bin/R
+r-version = /usr/lib/R/bin/R
+r-version = /usr/local/R/bin/R
+r-version = /opt/R/3.1.0/bin/R
+```
+
+Note that `r-version` specifies the full path to the binary used to invoke R within the shell (rather than the directory where R is installed). The first two lines in the above example are equivalent (since `/usr/bin/R` is typically either an alias to or copy of `/usr/lib/R/bin/R`).
+
+#### Installing Additional Versions of R
+
+Installing additional versions of R side-by-side with the system version requires building R from source but is very straightforward. First, ensure that you have the build dependencies required for R. On RedHat/CentOS you'd use this command:
+
+```bash
+$ sudo yum-builddep R
+```
+
+On Debian/Ubuntu systems you'd use this command:
+
+```bash
+$ sudo apt-get build-dep r-base
+```
+
+Once you've satisfied the build dependencies, you should obtain and unarchive the source tarball for the version of R you want to install. Then from within the extracted source directory execute these commands (this example assumes you are installing R 3.1.0):
+
+```bash
+$ ./configure --prefix=/opt/R/3.1.0 --enable-R-shlib --enable-BLAS-shlib
+$ make
+$ sudo make install
+```
+
+Note that the `--enable-R-shlib` and `--enable-BLAS-shlib` options are required in order to make the underlying R runtime libraries available to RStudio Server.
+
+This version of R could then be specified with a profile setting as follows:
+
+```ini
+r-version = /opt/R/3.1.0/bin/R
+```
+
+Note that the full path to the R executable rather than the R home directory is specified.
 
 
 
