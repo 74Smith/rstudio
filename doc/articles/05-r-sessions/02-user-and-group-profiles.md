@@ -38,7 +38,7 @@ max-memory-mb = 4096
 r-version = /opt/R/3.1.0/bin/R
 ```
 
-This configuration specifies that by default users will run on cores 1 to 4 with a limit of 100 processes and 1GB of memory. It also specifies that members of the `@powerusers` group will run on cores 5 to 16 with an elevated nice priority and a limit of 4GB of memory. Finally, the user `jsmith` is configured to use a different version of R from the system default. 
+This configuration specifies that by default users will run on cores 1 to 4 with a limit of 100 processes and 1GB of memory. It also specifies that members of the `powerusers` group will run on cores 5 to 16 with an elevated nice priority and a limit of 4GB of memory. Finally, the user `jsmith` is configured to use a different version of R from the system default. 
 
 Note that the `/etc/rstudio/profiles` file is processed from top to bottom (i.e. settings matching the current user that occur later in the file always override ones that appeared prior). The settings available within `/etc/rstudio/profiles` are described in more depth below.
 
