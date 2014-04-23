@@ -933,6 +933,3 @@ TA_DEPRECATED(TURBOACTIVATE_API HRESULT TA_CC GracePeriodDaysRemaining(STRCTYPE 
  need to call this from Java.
 */
 #define TA_E_ANDROID_NOT_INIT     ((HRESULT)0x00000017L)
-
-
-// 0x18 reserved for TA_E_FLOATING_CHANGED
