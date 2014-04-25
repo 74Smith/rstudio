@@ -88,6 +88,7 @@ void pageRequestHandler(const admin::PageHandlerFunction& handler,
    std::ostringstream pageStream;
    admin::utils::renderTemplate("index.html", vars, pageStream);
    pResponse->setCacheWithRevalidationHeaders();
+   pResponse->setContentType("text/html");
    pResponse->setCacheableBody(pageStream.str(), request);
 
 }
