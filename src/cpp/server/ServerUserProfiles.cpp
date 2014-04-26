@@ -77,7 +77,7 @@ void mergeProfile(const UserProfile& from, UserProfile* pTo)
 
 void logAffinityStringWarning(const std::string& affinityStr)
 {
-   boost::format fmt("Invalid cpu-affinity string in /etc/rstudio/proifles: "
+   boost::format fmt("Invalid cpu-affinity string in /etc/rstudio/profiles: "
                      "\"%1%\". This machine has %2% addressable CPUs.");
    std::string msg = boost::str(fmt % affinityStr % core::system::cpuCount());
    LOG_WARNING_MESSAGE(msg);
