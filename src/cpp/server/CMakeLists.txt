@@ -57,6 +57,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerProxyAuth.cpp
    ServerLauncher.cpp
    ServerLicense.cpp
+   ServerLoadBalancer.cpp
    ServerSessionExec.cpp
    ServerUserProfiles.cpp
    google_auth/AccountsMapping.cpp

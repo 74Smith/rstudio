@@ -27,6 +27,7 @@
 #include "ServerActivation.hpp"
 #include "ServerAdmin.hpp"
 #include "ServerNginx.hpp"
+#include "ServerLoadBalancer.hpp"
 #include "ServerLauncher.hpp"
 #include "ServerMonitor.hpp"
 #include "ServerHealthCheck.hpp"
@@ -45,6 +46,7 @@ Error initialize()
 {
    ExecBlock exec;
    exec.addFunctions()
+      (server::load_balancer::initialize)
       (server::activation::initialize)
       (server::user_profiles::initialize)
       (boost::bind(&PasswordManager::initialize, &passwordManager()))

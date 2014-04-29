@@ -29,6 +29,8 @@
 #include <server/ServerProcessMonitor.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 
+#include "ServerLoadBalancer.hpp"
+
 using namespace core;
 
 namespace server {
@@ -224,6 +226,9 @@ Error initialize()
       ipOstr << indent << ipRule << ";";
    }
    vars["ip-rules"] = ipOstr.str();
+
+   // load-balancer ip access rules
+   vars["load-balancer-ip-rules"] = load_balancer::ipRules();
 
    std::string nginxConfig;
    error = core::readStringFromFile(confTemplatePath.childPath(kNginxConf),
