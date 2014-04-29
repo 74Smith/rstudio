@@ -376,6 +376,7 @@ void reportActivatedStatus()
    maybePrintLicenseField("Custom1");
    maybePrintLicenseField("Custom2");
    maybePrintLicenseField("Custom3");
+   maybePrintLicenseField("Users");
    printField("Expiration", getLicenseField("expiration"));
    std::cout << std::endl;
 }
