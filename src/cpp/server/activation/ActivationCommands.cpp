@@ -417,6 +417,7 @@ json::Object buildActivatedStatus()
    maybeAddLicenseField("custom1", &statusJson);
    maybeAddLicenseField("custom2", &statusJson);
    maybeAddLicenseField("custom3", &statusJson);
+   maybeAddLicenseField("users", &statusJson);
    statusJson["expiration"] = expirationTime();
    return statusJson;
 }
