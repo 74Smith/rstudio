@@ -15,7 +15,13 @@
 
 #include "ServerLoadBalancer.hpp"
 
+#include <boost/foreach.hpp>
+#include <boost/algorithm/string/trim.hpp>
+#include <boost/algorithm/string/join.hpp>
+
+
 #include <core/Error.hpp>
+#include <core/FileSerializer.hpp>
 
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
@@ -29,12 +35,74 @@ namespace load_balancer {
   
 namespace {
 
+class Config : boost::noncopyable
+{
+private:
+   // singleton
+   Config() {}
+   friend Config& config();
+
+public:
+   Error read()
+   {
+      // clear existing data
+      clear();
+
+      FilePath configFile("/etc/rstudio/load-balancer");
+      if (configFile.exists())
+      {
+         // read file
+         std::vector<std::string> lines;
+         Error error = core::readStringVectorFromFile(configFile, &lines);
+         if (error)
+            return error;
+
+         // parse config settings
+         std::string section;
+         BOOST_FOREACH(const std::string& line, lines)
+         {
+            if (line == "[nodes]")
+            {
+               section = "nodes";
+               continue;
+            }
+
+            if (section == "nodes")
+            {
+               nodes_.push_back(line);
+            }
+         }
+      }
+
+
+      return Success();
+   }
+
+   void clear()
+   {
+      nodes_.clear();
+   }
+
+   std::vector<std::string> nodes() const
+   {
+      return nodes_;
+   }
+
+private:
+   std::vector<std::string> nodes_;
+};
+
+Config& config()
+{
+   static Config instance;
+   return instance;
+}
+
 void handleNodeStatusRequest(const http::Request& request,
                          http::Response* pResponse)
 {
-
    pResponse->setStatusCode(http::status::Ok);
-   pResponse->setBodyUnencoded("Here is the status");
+   pResponse->setBodyUnencoded(boost::algorithm::join(config().nodes(), "\n"));
 }
 
 
@@ -43,17 +111,22 @@ void handleNodeStatusRequest(const http::Request& request,
 
 std::string ipRules()
 {
-   return std::string();
+   std::ostringstream ostr;
+   std::vector<std::string> nodes = config().nodes();
+   BOOST_FOREACH(const std::string& node, nodes)
+   {
+      ostr << "allow " << node << ";" << std::endl;
+      ostr << "                ";
+   }
+   return ostr.str();
 }
 
 Error initialize()
 {
-
    server::uri_handlers::addBlocking("/load-balancer/node-status",
                                      handleNodeStatusRequest);
 
-
-   return Success();
+   return config.read();
 }
 
 
