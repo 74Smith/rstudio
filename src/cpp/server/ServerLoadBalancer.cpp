@@ -32,6 +32,8 @@
 
 #include <server/ServerUriHandlers.hpp>
 
+#include "ServerSessionManager.hpp"
+
 using namespace core;
 
 namespace server {
@@ -111,6 +113,11 @@ public:
       return Success();
    }
 
+   bool isActive() const
+   {
+      return !localIp().empty();
+   }
+
    std::string localIp() const
    {
       return std::string(localIp_.c_str());
@@ -168,6 +175,12 @@ void handleNodeStatusRequest(const http::Request& request,
    pResponse->setCacheableBody(ostr.str(), request);
 }
 
+void filterSessionLaunch(core::r_util::SessionLaunchProfile* pProfile)
+{
+   pProfile->config.args.push_back(std::make_pair("--session-route",
+                                                  config().localIp()));
+}
+
 } // anonymous namespace
 
 
@@ -185,10 +198,21 @@ std::string ipRules()
 
 Error initialize()
 {
-   server::uri_handlers::addBlocking("/load-balancer/node-status",
-                                     handleNodeStatusRequest);
+   Error error = config().read();
+   if (error)
+      return error;
 
-   return config().read();
+   if (config().isActive())
+   {
+      // register a node status endpoint
+      server::uri_handlers::addBlocking("/load-balancer/node-status",
+                                        handleNodeStatusRequest);
+
+      // add a launch profile filter
+      sessionManager().addSessionLaunchProfileFilter(filterSessionLaunch);
+   }
+
+   return Success();
 }
 
 
