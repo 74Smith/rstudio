@@ -126,7 +126,7 @@ Error initialize()
    server::uri_handlers::addBlocking("/load-balancer/node-status",
                                      handleNodeStatusRequest);
 
-   return config.read();
+   return config().read();
 }
 
 
