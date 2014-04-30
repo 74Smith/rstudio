@@ -21,7 +21,7 @@
 #include <core/Log.hpp>
 #include <core/system/System.hpp>
 
-#include <core/SecureDictionary.hpp>
+#include <core/system/PosixSystem.hpp>
 
 using namespace core ;
 
@@ -37,52 +37,13 @@ int test_main(int argc, char * argv[])
       if (error)
          LOG_ERROR(error);
 
+      core::system::SysInfo sysInfo;
+      error = core::system::systemInformation(&sysInfo);
 
-      secure_dictionary::SecureDictionary dict;
-      error = dict.allocate();
-      if (error)
-      {
-         LOG_ERROR(error);
-         return EXIT_FAILURE;
-      }
-
-      int count = 1000;
-
-      for (int i = 0; i<count; i++)
-      {
-         std::ostringstream ostr;
-         ostr << "string" << i;
-         std::string str = ostr.str();
-
-         Error error = dict.set(str, str);
-         if (!error)
-            error = dict.set(str, str + "B");
-
-         if (error)
-         {
-            LOG_ERROR(error);
-            dict.removeAll();
-         }
-         else
-         {
-         }
-      }
-
-      for (int i = 0; i<count; i++)
-      {
-         std::ostringstream ostr;
-         ostr << "string" << i;
-         std::string str = ostr.str();
-         const char * val = dict.get(str);
-
-         if (val != NULL)
-            std::cerr << val << std::endl;
-         else
-            std::cerr << "NULL" << std::endl;
-
-      }
-
-      dict.removeAll();
+      std::cerr << " Cores: " << sysInfo.cores << std::endl;
+      std::cerr << " Load1: " << sysInfo.load1 << std::endl;
+      std::cerr << " Load5: " << sysInfo.load5 << std::endl;
+      std::cerr << "Load15: " << sysInfo.load15 << std::endl;
 
       return EXIT_SUCCESS;
    }
