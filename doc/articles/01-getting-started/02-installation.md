@@ -19,7 +19,7 @@ NOTE: if you do not add the CRAN Debian or Ubuntu repository as described above 
 
 **Additional Prerequisites for Debian 7**
 
-If you are running Debian 7 (as opposed to an earlier version of Debian or Ubuntu) then you'll also need to install OpenSSL version 0.9.8 prior to installing RStudio Server. See these instructions for more details: [http://support.rstudio.org/help/kb/advanced/installing-openssl-098-on-debian-7-wheezy](http://support.rstudio.org/help/kb/advanced/installing-openssl-098-on-debian-7-wheezy)
+If you are running Debian 7 (as opposed to an earlier version of Debian or Ubuntu) then you'll also need to install OpenSSL version 0.9.8 prior to installing RStudio Server. See these instructions for more details: [https://support.rstudio.com/hc/en-us/articles/202094776-Installing-OpenSSL-0-9-8-on-Debian-7-Wheezy](https://support.rstudio.com/hc/en-us/articles/202094776-Installing-OpenSSL-0-9-8-on-Debian-7-Wheezy)
 
 **Installation Commands**
 
