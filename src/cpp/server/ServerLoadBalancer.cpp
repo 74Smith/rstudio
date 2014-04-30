@@ -50,8 +50,10 @@ public:
    Error read()
    {
       // clear existing data
-      clear();
+      localIp_.clear();
+      nodes_.clear();
 
+      // check for load balancer config file
       FilePath configFile("/etc/rstudio/load-balancer");
       if (configFile.exists())
       {
@@ -76,15 +78,42 @@ public:
                nodes_.push_back(line);
             }
          }
-      }
 
+         // determine the local ip
+         std::vector<core::system::IpAddress> addresses;
+         error = core::system::ipAddresses(&addresses);
+         if (error)
+            return error;
+         BOOST_FOREACH(const core::system::IpAddress address, addresses)
+         {
+            std::string addr = address.addr;
+            if (std::find(nodes_.begin(), nodes_.end(), addr) !=  nodes_.end())
+            {
+               localIp_ = addr;
+               break;
+            }
+         }
+
+         // fatal error if we don't have a local ip
+         if (localIp_.empty())
+         {
+            return systemError(
+              boost::system::errc::address_not_available,
+              "Load balancer configuration error: The local machine's IP "
+              "address was not found within the list of available nodes. "
+              "Please ensure that the node addresses defined in "
+              "/etc/rstudio/load-balancer include one of this machine's "
+              "addresses (use the ifconfig utility to enumerate the addresses)",
+              ERROR_LOCATION);
+         }
+      }
 
       return Success();
    }
 
-   void clear()
+   std::string localIp() const
    {
-      nodes_.clear();
+      return std::string(localIp_.c_str());
    }
 
    std::vector<std::string> nodes() const
@@ -93,6 +122,7 @@ public:
    }
 
 private:
+   std::string localIp_;
    std::vector<std::string> nodes_;
 };
 
