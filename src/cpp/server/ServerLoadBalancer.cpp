@@ -166,7 +166,7 @@ void handleNodeStatusRequest(const http::Request& request,
    nodeStatus["load1"] = sysInfo.load1;
    nodeStatus["load5"] = sysInfo.load5;
    nodeStatus["load15"] = sysInfo.load15;
-   nodeStatus["sessions"] = pids.size();
+   nodeStatus["sessions"] = safe_convert::numberTo<double>(pids.size(), 0);
 
    // write it
    std::stringstream ostr;
