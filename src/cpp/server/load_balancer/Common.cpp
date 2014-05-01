@@ -21,7 +21,7 @@
 #include <core/http/Header.hpp>
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
-
+#include <core/http/SocketUtils.hpp>
 #include <core/http/SocketProxy.hpp>
 
 #include <server/auth/ServerSecureCookie.hpp>
@@ -118,6 +118,14 @@ void writeProxyResponse(
    }
 }
 
+void maybeLogError(const http::Request& request, Error error)
+{
+   if (!http::isConnectionTerminatedError(error))
+   {
+      error.addProperty("uri", request.uri());
+      LOG_ERROR(error);
+   }
+}
 
 } // namespace load_balancer
 } // namespace server

@@ -80,8 +80,7 @@ void CreateSessionProxy::writeError(const core::Error& error)
 {
    ptrConnection_->writeError(error);
 
-   if (!http::isConnectionTerminatedError(error))
-      LOG_ERROR(error);
+   maybeLogError(ptrConnection_->request(), error);
 }
 
 

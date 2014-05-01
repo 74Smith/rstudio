@@ -49,6 +49,8 @@ void writeProxyResponse(
          boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
          boost::shared_ptr<core::http::Socket> ptrDownstreamSocket);
 
+void maybeLogError(const core::http::Request& request, core::Error error);
+
 } // namespace load_balancer
 } // namespace server
 

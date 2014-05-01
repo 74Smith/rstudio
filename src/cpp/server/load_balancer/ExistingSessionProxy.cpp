@@ -92,8 +92,7 @@ void ExistingSessionProxy::errorHandler(const Error& error)
 {
    tryNextNode();
 
-   if (!http::isConnectionTerminatedError(error))
-      LOG_ERROR(error);
+   maybeLogError(ptrConnection_->request(), error);
 }
 
 } // namespace load_balancer
