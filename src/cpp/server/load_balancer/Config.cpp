@@ -38,7 +38,7 @@ namespace load_balancer {
 Error Config::read()
 {
    // clear existing data
-   localNode_.clear();
+   localNode_ = Node();
    nodes_.clear();
    ipAddresses_.clear();
 
@@ -68,17 +68,27 @@ Error Config::read()
 
          if (section == "nodes")
          {
-            // if there is no port then append our "implicit" port
-            if (!boost::algorithm::contains(line, ":"))
-               line.append(":" + wwwPort);
+            // TODO: use a regex here!
+
+            // determine the node
+            Node node;
+            std::size_t colonPos = line.find(':');
+            if (colonPos != std::string::npos)
+            {
+               node.address = line.substr(0, colonPos);
+               node.port = line.substr(colonPos + 1);
+            }
+            else
+            {
+               node.address = line;
+               node.port = wwwPort;
+            }
 
             // add the node
-            nodes_.push_back(line);
+            nodes_.push_back(node);
 
-            // now reverse the ip address out and track it as
-            // part of our whitelist
-            std::string ip = line.substr(0, line.find(':'));
-            ipAddresses_.insert(ip);
+            // add address to whitelist
+            ipAddresses_.insert(node.address);
          }
       }
 
@@ -89,11 +99,10 @@ Error Config::read()
          return error;
       BOOST_FOREACH(const core::system::IpAddress address, addresses)
       {
-         std::string addr = address.addr;
-         std::string local = addr + ":" + wwwPort;
-         if (std::find(nodes_.begin(), nodes_.end(), local) !=  nodes_.end())
+         Node localNode(address.addr, wwwPort);
+         if (std::find(nodes_.begin(), nodes_.end(), localNode) != nodes_.end())
          {
-            localNode_ = local;
+            localNode_ = localNode;
             break;
          }
       }
@@ -115,14 +124,14 @@ Error Config::read()
    return Success();
 }
 
-std::vector<std::string> Config::nodes(const std::string& priorityNode) const
+std::vector<Node> Config::nodes(const Node& priorityNode) const
 {
-   std::vector<std::string> nodes;
+   std::vector<Node> nodes;
 
    if (!priorityNode.empty())
       nodes.push_back(priorityNode);
 
-   BOOST_FOREACH(const std::string& node, nodes_)
+   BOOST_FOREACH(const Node& node, nodes_)
    {
       if (node != priorityNode)
          nodes.push_back(node);

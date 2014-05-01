@@ -31,8 +31,36 @@ namespace load_balancer {
 
 struct Node
 {
+   Node() {}
+
+   Node(const std::string& address, const std::string& port)
+      : address(address), port(port)
+   {
+   }
+
    std::string address;
    std::string port;
+
+   bool empty() const { return address.empty(); }
+
+   std::string toString() const
+   {
+      if (empty())
+         return std::string();
+      else
+         return address + ":" + port;
+   }
+
+   bool operator==(const Node& other) const
+   {
+      return address == other.address &&
+             port == other.port;
+   }
+
+   bool operator!=(const Node& other) const
+   {
+      return !(*this == other);
+   }
 };
 
 class Config : boost::noncopyable
@@ -50,13 +78,12 @@ public:
       return !localNode().empty();
    }
 
-   std::string localNode() const
+   Node localNode() const
    {
-      return std::string(localNode_.c_str());
+      return localNode_;
    }
 
-   std::vector<std::string> nodes(
-                  const std::string& priorityNode = std::string()) const;
+   std::vector<Node> nodes(const Node& priorityNode = Node()) const;
 
    std::set<std::string> ipAddresses()
    {
@@ -64,8 +91,8 @@ public:
    }
 
 private:
-   std::string localNode_;
-   std::vector<std::string> nodes_;
+   Node localNode_;
+   std::vector<Node> nodes_;
    std::set<std::string> ipAddresses_;
 };
 

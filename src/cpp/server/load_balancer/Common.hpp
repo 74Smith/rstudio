@@ -26,6 +26,8 @@
 
 #include <core/http/AsyncConnection.hpp>
 
+#include "Config.hpp"
+
 namespace core {
 namespace http {
    class Header;
@@ -39,12 +41,8 @@ namespace load_balancer {
 
 core::http::Header viaHeader(const core::http::Request& request);
 
-bool parseNode(const std::string& node,
-               std::string* pAddress,
-               std::string* pPort);
-
-std::string connectionRoute(
-         boost::shared_ptr<core::http::AsyncConnection> ptrConnection);
+Node connectionRoute(
+            boost::shared_ptr<core::http::AsyncConnection> ptrConnection);
 
 void writeResponseWithRoute(
          const core::http::Response& response,

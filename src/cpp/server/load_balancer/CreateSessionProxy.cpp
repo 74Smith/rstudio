@@ -50,31 +50,20 @@ CreateSessionProxy::CreateSessionProxy(
 void CreateSessionProxy::start()
 {
    // determine which node to proxy to (take the first one for now)
-   std::string node = config().nodes()[0];
-
-   // split into address and port
-   std::string address, port;
-   if (!parseNode(node, &address, &port))
-   {
-      ptrConnection_->response().setError(http::status::InternalServerError,
-                                         "Invalid node address");
-      ptrConnection_->writeResponse();
-
-      return;
-   }
+   Node node = config().nodes()[0];
 
    if (getServerBoolOption(kSslEnabled))
    {
       boost::shared_ptr<http::TcpIpAsyncClientSsl> pClient(
             new http::TcpIpAsyncClientSsl(ptrConnection_->ioService(),
-                                          address, port, false));
+                                          node.address, node.port, false));
       proxyRequest(pClient);
    }
    else
    {
       boost::shared_ptr<http::TcpIpAsyncClient> pClient(
          new http::TcpIpAsyncClient(ptrConnection_->ioService(),
-                                    address, port));
+                                    node.address, node.port));
       proxyRequest(pClient);
    }
 }

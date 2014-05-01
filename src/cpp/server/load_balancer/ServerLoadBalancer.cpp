@@ -67,10 +67,10 @@ bool proxyFilter(const std::string& username,
    // otherwise we need to proxy it...
 
    // look for a route hint
-   std::string route = connectionRoute(ptrConnection);
+   Node route = connectionRoute(ptrConnection);
 
    // get the list of nodes (with route ordered first)
-   std::vector<std::string> nodes = config().nodes(route);
+   std::vector<Node> nodes = config().nodes(route);
 
    // try to proxy to an existing R session on one of the nodes.
    // if this fails then send another proxy request that will
@@ -89,8 +89,9 @@ void filterSessionLaunch(core::r_util::SessionLaunchProfile* pProfile)
    // add the --session-route parameter so that sessions can participate
    // in preventing race conditions where a session is simultaneously
    // created on more than one node
-   pProfile->config.args.push_back(std::make_pair("--session-route",
-                                                  config().localNode()));
+   pProfile->config.args.push_back(std::make_pair(
+                                           "--session-route",
+                                           config().localNode().toString()));
 }
 
 } // anonymous namespace

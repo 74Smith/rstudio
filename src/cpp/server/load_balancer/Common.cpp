@@ -41,27 +41,29 @@ http::Header viaHeader(const http::Request& request)
    return http::Header(kViaHeader, via);
 }
 
-bool parseNode(const std::string& node,
-               std::string* pAddress,
-               std::string* pPort)
-{
-   std::size_t colonPos = node.find(':');
-   if (colonPos == std::string::npos)
-   {
-      LOG_ERROR_MESSAGE("Invalid node value: "+ node);
-      return false;
-   }
-   *pAddress = node.substr(0, colonPos);
-   *pPort = node.substr(colonPos + 1);
-   return true;
-}
-
-std::string connectionRoute(
+Node connectionRoute(
          boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
 {
    using namespace auth;
    const http::Request& request = ptrConnection->request();
-   return secure_cookie::readSecureCookie(request, kRouteCookie);
+   std::string route = secure_cookie::readSecureCookie(request, kRouteCookie);
+   if (!route.empty())
+   {
+      std::size_t colonPos = route.find(':');
+      if (colonPos != std::string::npos)
+      {
+         return Node(route.substr(0, colonPos), route.substr(colonPos+1));
+      }
+      else
+      {
+         LOG_WARNING_MESSAGE("Invalid format for route cookie: " + route);
+         return Node();
+      }
+   }
+   else
+   {
+      return Node();
+   }
 }
 
 void writeResponseWithRoute(
@@ -69,7 +71,7 @@ void writeResponseWithRoute(
          boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
 {
    // if this establishes a new route then write it
-   std::string route = connectionRoute(ptrConnection);
+   Node route = connectionRoute(ptrConnection);
    if (route != config().localNode())
    {
       // make a copy of the response so we can add the route cookie
@@ -77,7 +79,7 @@ void writeResponseWithRoute(
       responseWithRoute.assign(response);
       using namespace auth;
       secure_cookie::set(kRouteCookie,
-                         config().localNode(),
+                         config().localNode().toString(),
                          ptrConnection->request(),
                          boost::posix_time::hours(24 * 365),
                          "/",

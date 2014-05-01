@@ -32,6 +32,7 @@
 #include <server/ServerConstants.hpp>
 
 #include "Common.hpp"
+#include "Config.hpp"
 
 namespace server {
 namespace load_balancer {
@@ -45,13 +46,13 @@ class ExistingSessionProxy :
 {
 public:
    static void start(
-                  const std::vector<std::string>& nodes,
+                  const std::vector<Node>& nodes,
                   boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
                   ProxyFailedHandler onFailed);
 
 private:
    ExistingSessionProxy(
-                const std::vector<std::string>& nodes,
+                const std::vector<Node>& nodes,
                 boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
                 ProxyFailedHandler onFailed)
       : nodes_(nodes),
@@ -85,7 +86,7 @@ private:
 
 
 private:
-   std::vector<std::string> nodes_;
+   std::vector<Node> nodes_;
    boost::shared_ptr<core::http::AsyncConnection> ptrConnection_;
    ProxyFailedHandler onFailed_;
 };

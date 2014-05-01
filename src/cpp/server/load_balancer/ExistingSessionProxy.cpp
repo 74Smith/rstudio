@@ -25,7 +25,7 @@ namespace server {
 namespace load_balancer {
 
 void ExistingSessionProxy::start(
-                const std::vector<std::string>& nodes,
+                const std::vector<Node>& nodes,
                 boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
                 ProxyFailedHandler onFailed)
 {
@@ -40,30 +40,22 @@ void ExistingSessionProxy::tryNextNode()
    if (!nodes_.empty())
    {
       // pop the first node off the list
-      std::string node = nodes_.front();
+      Node node = nodes_.front();
       nodes_.erase(nodes_.begin());
-
-      // split into address and port
-      std::string address, port;
-      if (!parseNode(node, &address, &port))
-      {
-         onFailed_(ptrConnection_);
-         return;
-      }
 
       // proxy the request
       if (getServerBoolOption(kSslEnabled))
       {
          boost::shared_ptr<http::TcpIpAsyncClientSsl> pClient(
                new http::TcpIpAsyncClientSsl(ptrConnection_->ioService(),
-                                             address, port, false));
+                                             node.address, node.port, false));
          proxyRequest(pClient);
       }
       else
       {
          boost::shared_ptr<http::TcpIpAsyncClient> pClient(
                new http::TcpIpAsyncClient(ptrConnection_->ioService(),
-                                          address, port));
+                                          node.address, node.port));
          proxyRequest(pClient);
       }
    }
