@@ -59,7 +59,7 @@
 #include <server/ServerSessionManager.hpp>
 #include "ServerActivation.hpp"
 
-#include "ServerConstants.hpp"
+#include <server/ServerConstants.hpp>
 
 using namespace core ;
 
