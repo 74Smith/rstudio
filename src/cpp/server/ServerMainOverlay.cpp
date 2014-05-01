@@ -27,13 +27,13 @@
 #include "ServerActivation.hpp"
 #include "ServerAdmin.hpp"
 #include "ServerNginx.hpp"
-#include "ServerLoadBalancer.hpp"
 #include "ServerLauncher.hpp"
 #include "ServerMonitor.hpp"
 #include "ServerHealthCheck.hpp"
 #include "ServerProxyAuth.hpp"
 #include "ServerSessionExec.hpp"
 #include "ServerUserProfiles.hpp"
+#include "load_balancer/ServerLoadBalancer.hpp"
 
 #include "google_auth/ServerGoogleAuth.hpp"
 

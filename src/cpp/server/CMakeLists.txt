@@ -57,7 +57,6 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerProxyAuth.cpp
    ServerLauncher.cpp
    ServerLicense.cpp
-   ServerLoadBalancer.cpp
    ServerSessionExec.cpp
    ServerUserProfiles.cpp
    google_auth/AccountsMapping.cpp
@@ -66,6 +65,12 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    google_auth/open_id/OpenIdErrorCategory.cpp
    google_auth/open_id/OpenIdNonces.cpp
    google_auth/open_id/OpenIdUtil.cpp
+   load_balancer/Common.cpp
+   load_balancer/Config.cpp
+   load_balancer/CreateSessionProxy.cpp
+   load_balancer/ExistingSessionProxy.cpp
+   load_balancer/NodeStatus.cpp
+   load_balancer/ServerLoadBalancer.cpp
 )
 
 # define core include dirs

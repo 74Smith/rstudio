@@ -32,7 +32,8 @@
 #include <core/system/Environment.hpp>
 #include <core/system/PosixUser.hpp>
 
-#include "ServerSessionManager.hpp"
+#include <server/ServerSessionManager.hpp>
+
 #include "ServerREnvironment.hpp"
 
 using namespace core;

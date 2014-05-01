@@ -23,7 +23,8 @@
 #include <server/ServerPasswordManager.hpp>
 #include <server/ServerErrorCategory.hpp>
 
-#include "ServerSessionManager.hpp"
+#include <server/ServerSessionManager.hpp>
+
 #include "ServerPAMAuth.hpp"
 
 using namespace core;

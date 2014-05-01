@@ -29,7 +29,7 @@
 #include <server/ServerProcessMonitor.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 
-#include "ServerLoadBalancer.hpp"
+#include "load_balancer/ServerLoadBalancer.hpp"
 
 using namespace core;
 
