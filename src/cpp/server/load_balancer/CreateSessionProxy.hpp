@@ -27,9 +27,6 @@
 #include <core/http/AsyncConnection.hpp>
 #include <core/http/Header.hpp>
 
-#include <core/http/TcpIpAsyncClient.hpp>
-#include <core/http/TcpIpAsyncClientSsl.hpp>
-
 #include <server/ServerConstants.hpp>
 
 #include "Common.hpp"
@@ -64,13 +61,19 @@ private:
       pClient->request().assign(ptrConnection_->request(), headers);
 
       // execute
-      pClient->execute(boost::bind(&CreateSessionProxy::writeResponse,
-                                   CreateSessionProxy::shared_from_this(), _1),
-                       boost::bind(&CreateSessionProxy::writeError,
-                                   CreateSessionProxy::shared_from_this(), _1));
+      pClient->execute(
+         boost::bind(&CreateSessionProxy::writeResponse,
+                     CreateSessionProxy::shared_from_this(),
+                     _1,
+                     boost::static_pointer_cast<core::http::Socket>(pClient)),
+         boost::bind(&CreateSessionProxy::writeError,
+                     CreateSessionProxy::shared_from_this(),
+                     _1));
    }
 
-   void writeResponse(const core::http::Response& response);
+   void writeResponse(
+         const core::http::Response& response,
+         boost::shared_ptr<core::http::Socket> ptrDownstreamSocket);
    void writeError(const core::Error& error);
 
 private:

@@ -22,6 +22,8 @@
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
 
+#include <core/http/SocketProxy.hpp>
+
 #include <server/auth/ServerSecureCookie.hpp>
 
 #include "Config.hpp"
@@ -66,16 +68,21 @@ Node connectionRoute(
    }
 }
 
-void writeResponseWithRoute(
+void writeProxyResponse(
          const core::http::Response& response,
-         boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
+         boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+         boost::shared_ptr<http::Socket> ptrDownstreamSocket)
 {
-   // if this establishes a new route then write it
+   // storage for response to write (there is some dynamism around
+   // whether we need to set the route cookie)
+   http::Response responseWithRoute;
+   const http::Response* pResponse = NULL;
+
+   // if this establishes a new route add the route cookie to the response
    Node route = connectionRoute(ptrConnection);
    if (route != config().localNode())
    {
       // make a copy of the response so we can add the route cookie
-      http::Response responseWithRoute;
       responseWithRoute.assign(response);
       using namespace auth;
       secure_cookie::set(kRouteCookie,
@@ -85,11 +92,29 @@ void writeResponseWithRoute(
                          "/",
                          &responseWithRoute);
 
-      ptrConnection->writeResponse(responseWithRoute);
+      pResponse = &responseWithRoute;
    }
    else
    {
-      ptrConnection->writeResponse(response);
+      pResponse = &response;
+   }
+
+   // check for websocket upgrade
+   if (pResponse->statusCode() == http::status::SwitchingProtocols)
+   {
+      // write the response but don't close the connection
+      ptrConnection->writeResponse(*pResponse, false);
+
+      // cast to generic socket type
+      boost::shared_ptr<http::Socket> ptrClient =
+         boost::static_pointer_cast<http::Socket>(ptrConnection);
+
+      // connect the sockets
+      http::SocketProxy::create(ptrClient, ptrDownstreamSocket);
+   }
+   else
+   {
+      ptrConnection->writeResponse(*pResponse);
    }
 }
 

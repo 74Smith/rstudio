@@ -23,6 +23,7 @@
 
 #include "Common.hpp"
 #include "Config.hpp"
+#include "TcpIpClients.hpp"
 
 using namespace core;
 
@@ -54,23 +55,25 @@ void CreateSessionProxy::start()
 
    if (getServerBoolOption(kSslEnabled))
    {
-      boost::shared_ptr<http::TcpIpAsyncClientSsl> pClient(
-            new http::TcpIpAsyncClientSsl(ptrConnection_->ioService(),
-                                          node.address, node.port, false));
+      boost::shared_ptr<TcpIpProxyAsyncClientSsl> pClient(
+            new TcpIpProxyAsyncClientSsl(ptrConnection_->ioService(),
+                                         node.address, node.port));
       proxyRequest(pClient);
    }
    else
    {
-      boost::shared_ptr<http::TcpIpAsyncClient> pClient(
-         new http::TcpIpAsyncClient(ptrConnection_->ioService(),
-                                    node.address, node.port));
+      boost::shared_ptr<TcpIpProxyAsyncClient> pClient(
+            new TcpIpProxyAsyncClient(ptrConnection_->ioService(),
+                                      node.address, node.port));
       proxyRequest(pClient);
    }
 }
 
-void CreateSessionProxy::writeResponse(const http::Response& response)
+void CreateSessionProxy::writeResponse(
+            const http::Response& response,
+            boost::shared_ptr<http::Socket> ptrDownstreamSocket)
 {
-   writeResponseWithRoute(response, ptrConnection_);
+   writeProxyResponse(response, ptrConnection_, ptrDownstreamSocket);
 }
 
 void CreateSessionProxy::writeError(const core::Error& error)

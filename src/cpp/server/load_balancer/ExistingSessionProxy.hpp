@@ -24,10 +24,9 @@
 #include <boost/shared_ptr.hpp>
 #include <boost/enable_shared_from_this.hpp>
 
+#include <core/http/Header.hpp>
+#include <core/http/Socket.hpp>
 #include <core/http/AsyncConnection.hpp>
-
-#include <core/http/TcpIpAsyncClient.hpp>
-#include <core/http/TcpIpAsyncClientSsl.hpp>
 
 #include <server/ServerConstants.hpp>
 
@@ -73,15 +72,19 @@ private:
 
       // assign and execute the request
       pClient->request().assign(ptrConnection_->request(), headers);
-      pClient->execute(boost::bind(&ExistingSessionProxy::responseHandler,
-                                   ExistingSessionProxy::shared_from_this(),
-                                   _1),
-                       boost::bind(&ExistingSessionProxy::errorHandler,
-                                   ExistingSessionProxy::shared_from_this(),
-                                   _1));
+      pClient->execute(
+        boost::bind(&ExistingSessionProxy::responseHandler,
+                    ExistingSessionProxy::shared_from_this(),
+                    _1,
+                    boost::static_pointer_cast<core::http::Socket>(pClient)),
+        boost::bind(&ExistingSessionProxy::errorHandler,
+                    ExistingSessionProxy::shared_from_this(),
+                    _1));
    }
 
-   void responseHandler(const core::http::Response& response);
+   void responseHandler(
+            const core::http::Response& response,
+            boost::shared_ptr<core::http::Socket> ptrDownstreamSocket);
    void errorHandler(const core::Error& error);
 
 

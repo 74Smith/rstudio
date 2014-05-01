@@ -44,9 +44,10 @@ core::http::Header viaHeader(const core::http::Request& request);
 Node connectionRoute(
             boost::shared_ptr<core::http::AsyncConnection> ptrConnection);
 
-void writeResponseWithRoute(
+void writeProxyResponse(
          const core::http::Response& response,
-         boost::shared_ptr<core::http::AsyncConnection> ptrConnection);
+         boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+         boost::shared_ptr<core::http::Socket> ptrDownstreamSocket);
 
 } // namespace load_balancer
 } // namespace server

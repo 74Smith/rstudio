@@ -19,6 +19,8 @@
 
 #include <server/ServerOptionsOverlay.hpp>
 
+#include "TcpIpClients.hpp"
+
 using namespace core;
 
 namespace server {
@@ -46,15 +48,15 @@ void ExistingSessionProxy::tryNextNode()
       // proxy the request
       if (getServerBoolOption(kSslEnabled))
       {
-         boost::shared_ptr<http::TcpIpAsyncClientSsl> pClient(
-               new http::TcpIpAsyncClientSsl(ptrConnection_->ioService(),
-                                             node.address, node.port, false));
+         boost::shared_ptr<TcpIpProxyAsyncClientSsl> pClient(
+               new TcpIpProxyAsyncClientSsl(ptrConnection_->ioService(),
+                                            node.address, node.port));
          proxyRequest(pClient);
       }
       else
       {
-         boost::shared_ptr<http::TcpIpAsyncClient> pClient(
-               new http::TcpIpAsyncClient(ptrConnection_->ioService(),
+         boost::shared_ptr<TcpIpProxyAsyncClient> pClient(
+               new TcpIpProxyAsyncClient(ptrConnection_->ioService(),
                                           node.address, node.port));
          proxyRequest(pClient);
       }
@@ -68,7 +70,9 @@ void ExistingSessionProxy::tryNextNode()
    }
 }
 
-void ExistingSessionProxy::responseHandler(const http::Response& response)
+void ExistingSessionProxy::responseHandler(
+         const http::Response& response,
+         boost::shared_ptr<http::Socket> ptrDownstreamSocket)
 {
    if (response.statusCode() == http::status::ServiceUnavailable)
    {
@@ -77,7 +81,7 @@ void ExistingSessionProxy::responseHandler(const http::Response& response)
    else
    {
       // our work is done -- write the response and allow this object to die
-      writeResponseWithRoute(response, ptrConnection_);
+      writeProxyResponse(response, ptrConnection_, ptrDownstreamSocket);
    }
 }
 
