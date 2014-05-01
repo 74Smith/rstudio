@@ -85,7 +85,7 @@ void ExistingSessionProxy::responseHandler(const http::Response& response)
    else
    {
       // our work is done -- write the response and allow this object to die
-      ptrConnection_->writeResponse(response);
+      writeResponseWithRoute(response, ptrConnection_);
    }
 }
 

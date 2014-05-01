@@ -20,8 +20,11 @@
 
 #include <core/http/Header.hpp>
 #include <core/http/Request.hpp>
+#include <core/http/Response.hpp>
 
 #include <server/auth/ServerSecureCookie.hpp>
+
+#include "Config.hpp"
 
 using namespace core;
 
@@ -59,6 +62,33 @@ std::string connectionRoute(
    using namespace auth;
    const http::Request& request = ptrConnection->request();
    return secure_cookie::readSecureCookie(request, kRouteCookie);
+}
+
+void writeResponseWithRoute(
+         const core::http::Response& response,
+         boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
+{
+   // if this establishes a new route then write it
+   std::string route = connectionRoute(ptrConnection);
+   if (route != config().localNode())
+   {
+      // make a copy of the response so we can add the route cookie
+      http::Response responseWithRoute;
+      responseWithRoute.assign(response);
+      using namespace auth;
+      secure_cookie::set(kRouteCookie,
+                         config().localNode(),
+                         ptrConnection->request(),
+                         boost::posix_time::hours(24 * 365),
+                         "/",
+                         &responseWithRoute);
+
+      ptrConnection->writeResponse(responseWithRoute);
+   }
+   else
+   {
+      ptrConnection->writeResponse(response);
+   }
 }
 
 

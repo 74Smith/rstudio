@@ -81,27 +81,7 @@ void CreateSessionProxy::start()
 
 void CreateSessionProxy::writeResponse(const http::Response& response)
 {
-   // if this establishes a new route then write it
-   std::string route = connectionRoute(ptrConnection_);
-   if (route != config().localNode())
-   {
-      // make a copy of the response so we can add the route cookie
-      http::Response responseWithRoute;
-      responseWithRoute.assign(response);
-      using namespace auth;
-      secure_cookie::set(kRouteCookie,
-                         config().localNode(),
-                         ptrConnection_->request(),
-                         boost::posix_time::hours(24 * 365),
-                         "/",
-                         &responseWithRoute);
-
-      ptrConnection_->writeResponse(responseWithRoute);
-   }
-   else
-   {
-      ptrConnection_->writeResponse(response);
-   }
+   writeResponseWithRoute(response, ptrConnection_);
 }
 
 void CreateSessionProxy::writeError(const core::Error& error)

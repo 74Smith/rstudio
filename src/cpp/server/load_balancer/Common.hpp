@@ -30,6 +30,7 @@ namespace core {
 namespace http {
    class Header;
    class Request;
+   class Response;
 }
 }
 
@@ -45,6 +46,9 @@ bool parseNode(const std::string& node,
 std::string connectionRoute(
          boost::shared_ptr<core::http::AsyncConnection> ptrConnection);
 
+void writeResponseWithRoute(
+         const core::http::Response& response,
+         boost::shared_ptr<core::http::AsyncConnection> ptrConnection);
 
 } // namespace load_balancer
 } // namespace server
