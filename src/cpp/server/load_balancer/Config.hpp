@@ -87,10 +87,13 @@ public:
 
    std::set<std::string> ipAddresses() const;
 
+   std::string balancer() const;
+
 private:
    mutable boost::mutex mutex_;
    Node localNode_;
    std::vector<Node> nodes_;
+   std::string balancer_;
    std::set<std::string> ipAddresses_;
 };
 

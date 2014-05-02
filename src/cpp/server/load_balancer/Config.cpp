@@ -28,6 +28,7 @@
 #include <core/FileSerializer.hpp>
 #include <core/SafeConvert.hpp>
 
+#include <core/system/FileMode.hpp>
 #include <core/system/PosixSystem.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>
@@ -36,6 +37,29 @@ using namespace core;
 
 namespace server {
 namespace load_balancer {
+
+namespace {
+
+Error invalidLineError(const std::string& line, const ErrorLocation& location)
+{
+   return systemError(
+      boost::system::errc::protocol_error,
+      "Invalid line in /etc/rstudio/load-balancer config file: " +
+      line + "; Lines must either be section headers or a "
+      "value within a section.",
+      location);
+}
+
+Error requiredFieldError(const std::string& name, const ErrorLocation& location)
+{
+   return systemError(
+      boost::system::errc::protocol_error,
+      "The config field '" + name + "' is required however was not specified "
+      "within /etc/rstudio/load-balancer",
+      location);
+}
+
+} // anonymous namespace
 
 
 Error Config::read()
@@ -46,6 +70,7 @@ Error Config::read()
       localNode_ = Node();
       nodes_.clear();
       ipAddresses_.clear();
+      balancer_.clear();
 
       // check for load balancer config file
       FilePath configFile("/etc/rstudio/load-balancer");
@@ -65,9 +90,48 @@ Error Config::read()
          std::string section;
          BOOST_FOREACH(const std::string& line, lines)
          {
-            if (line == "[nodes]")
+            // check for a section
+            boost::regex re("\\[\\s*([\\d\\w\\-]+)\\s*\\]");
+            boost::smatch matches ;
+            if (boost::regex_match(line, matches, re))
             {
-               section = "nodes";
+               std::string name = string_utils::toLower(matches[1]);
+               if (name == "config" || name == "nodes")
+               {
+                  section = name;
+               }
+               else
+               {
+                  return systemError(
+                      boost::system::errc::protocol_error,
+                      "Unknown section name in "
+                      "/etc/rstudio/load-balancer: '" + name + "'.",
+                      ERROR_LOCATION);
+               }
+            }
+            else if (section == "config")
+            {
+               boost::regex re("\\s*([\\w\\d\\-]+)\\s*=\\s*([\\w\\d\\-]+)");
+               boost::smatch matches;
+               if (boost::regex_match(line, matches, re))
+               {
+                  std::string name = matches[1];
+                  if (name == "balancer")
+                  {
+                     balancer_ = matches[2];
+                  }
+                  else
+                  {
+                     return systemError(
+                         boost::system::errc::protocol_error,
+                         "Unrecognized field in [config] section: " + name,
+                         ERROR_LOCATION);
+                  }
+               }
+               else
+               {
+                  return invalidLineError(line, ERROR_LOCATION);
+               }
             }
             else if (section == "nodes")
             {
@@ -93,11 +157,9 @@ Error Config::read()
                       ERROR_LOCATION);
                }
             }
-            else // must be key = value
+            else
             {
-
-
-               section.clear();
+               return invalidLineError(line, ERROR_LOCATION);
             }
          }
 
@@ -128,6 +190,46 @@ Error Config::read()
               "/etc/rstudio/load-balancer include one of this machine's "
               "addresses (use the ifconfig utility to enumerate the addresses)",
               ERROR_LOCATION);
+         }
+
+         // do additional validation
+         if (balancer_.empty())
+            return requiredFieldError("balancer", ERROR_LOCATION);
+
+
+         // validate that there is a secure-cookie-key and that it
+         // has the correct permissions
+         // sudo sh -c "echo `uuid` > /etc/rstudio/secure-cookie-key"
+         // sudo chmod 0600 /etc/rstudio/secure-cookie-key
+         FilePath cookieKey("/etc/rstudio/secure-cookie-key");
+         if (cookieKey.exists())
+         {
+            using namespace core::system;
+            FileMode fileMode;
+            Error error = getFileMode(cookieKey, &fileMode);
+            if (error)
+               return error;
+
+            if (fileMode != UserReadWriteMode)
+            {
+               return systemError(
+                  boost::system::errc::permission_denied,
+                  "The config file " + cookieKey.absolutePath() + " must have "
+                  "user read/write permissions (to protect it's contents). "
+                  "Please change it's permissions to user read/write as "
+                  "follows: chmod 0600 " + cookieKey.absolutePath(),
+                  ERROR_LOCATION);
+            }
+         }
+         else
+         {
+            return systemError(
+               boost::system::errc::no_such_file_or_directory,
+               "The config file " + cookieKey.absolutePath() + " must be "
+               "provided for all servers defined as load-balancer nodes. "
+               "Create this file and change it's file permissions to user "
+               "read/write as follows: chmod 0600 " + cookieKey.absolutePath(),
+               ERROR_LOCATION);
          }
       }
    }
@@ -160,6 +262,17 @@ std::set<std::string> Config::ipAddresses() const
    return ipAddresses;
 }
 
+std::string Config::balancer() const
+{
+   std::string balancer;
+   LOCK_MUTEX(mutex_)
+   {
+      balancer = balancer_;
+   }
+   END_LOCK_MUTEX
+   return balancer;
+}
+
 std::vector<Node> Config::nodes(const Node& priorityNode) const
 {
    std::vector<Node> nodes;
@@ -184,6 +297,7 @@ std::vector<Node> Config::nodes(const Node& priorityNode) const
 std::ostream& operator<<(std::ostream& os, const Config& config)
 {
    os << "local-node = " << config.localNode().toString() << std::endl;
+   os << "balancer = " << config.balancer() << std::endl;
    os << std::endl;
 
    os << "[nodes]" << std::endl;
