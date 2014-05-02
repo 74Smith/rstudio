@@ -35,93 +35,123 @@ using namespace core;
 namespace server {
 namespace load_balancer {
 
+
 Error Config::read()
 {
-   // clear existing data
-   localNode_ = Node();
-   nodes_.clear();
-   ipAddresses_.clear();
-
-   // check for load balancer config file
-   FilePath configFile("/etc/rstudio/load-balancer");
-   if (configFile.exists())
+   LOCK_MUTEX(mutex_)
    {
-      // determine the port we are listening on
-      bool sslEnabled = getServerBoolOption(kSslEnabled);
-      std::string wwwPort = server::options().wwwPort(sslEnabled);
+      // clear existing data
+      localNode_ = Node();
+      nodes_.clear();
+      ipAddresses_.clear();
 
-      // read file
-      std::vector<std::string> lines;
-      Error error = core::readStringVectorFromFile(configFile, &lines);
-      if (error)
-         return error;
-
-      // parse config settings
-      std::string section;
-      BOOST_FOREACH(std::string line, lines)
+      // check for load balancer config file
+      FilePath configFile("/etc/rstudio/load-balancer");
+      if (configFile.exists())
       {
-         if (line == "[nodes]")
-         {
-            section = "nodes";
-            continue;
-         }
+         // determine the port we are listening on
+         bool sslEnabled = getServerBoolOption(kSslEnabled);
+         std::string wwwPort = server::options().wwwPort(sslEnabled);
 
-         if (section == "nodes")
-         {
-            // TODO: use a regex here!
+         // read file
+         std::vector<std::string> lines;
+         Error error = core::readStringVectorFromFile(configFile, &lines);
+         if (error)
+            return error;
 
-            // determine the node
-            Node node;
-            std::size_t colonPos = line.find(':');
-            if (colonPos != std::string::npos)
+         // parse config settings
+         std::string section;
+         BOOST_FOREACH(std::string line, lines)
+         {
+            if (line == "[nodes]")
             {
-               node.address = line.substr(0, colonPos);
-               node.port = line.substr(colonPos + 1);
-            }
-            else
-            {
-               node.address = line;
-               node.port = wwwPort;
+               section = "nodes";
+               continue;
             }
 
-            // add the node
-            nodes_.push_back(node);
+            if (section == "nodes")
+            {
+               // TODO: use a regex here!
 
-            // add address to whitelist
-            ipAddresses_.insert(node.address);
+               // determine the node
+               Node node;
+               std::size_t colonPos = line.find(':');
+               if (colonPos != std::string::npos)
+               {
+                  node.address = line.substr(0, colonPos);
+                  node.port = line.substr(colonPos + 1);
+               }
+               else
+               {
+                  node.address = line;
+                  node.port = wwwPort;
+               }
+
+               // add the node
+               nodes_.push_back(node);
+
+               // add address to whitelist
+               ipAddresses_.insert(node.address);
+            }
          }
-      }
 
-      // determine the local ip
-      std::vector<core::system::IpAddress> addresses;
-      error = core::system::ipAddresses(&addresses);
-      if (error)
-         return error;
-      BOOST_FOREACH(const core::system::IpAddress address, addresses)
-      {
-         Node localNode(address.addr, wwwPort);
-         if (std::find(nodes_.begin(), nodes_.end(), localNode) != nodes_.end())
+         // determine the local ip
+         std::vector<core::system::IpAddress> addresses;
+         error = core::system::ipAddresses(&addresses);
+         if (error)
+            return error;
+         BOOST_FOREACH(const core::system::IpAddress address, addresses)
          {
-            localNode_ = localNode;
-            break;
+            Node localNode(address.addr, wwwPort);
+            if (std::find(nodes_.begin(), nodes_.end(), localNode)
+                                                         != nodes_.end())
+            {
+               localNode_ = localNode;
+               break;
+            }
          }
-      }
 
-      // fatal error if we don't have a local ip
-      if (localNode_.empty())
-      {
-         return systemError(
-           boost::system::errc::address_not_available,
-           "Load balancer configuration error: This server's address and "
-           "port were not found within the list of available nodes. "
-           "Please ensure that the nodes defined in "
-           "/etc/rstudio/load-balancer include one of this machine's "
-           "addresses (use the ifconfig utility to enumerate the addresses)",
-           ERROR_LOCATION);
+         // fatal error if we don't have a local ip
+         if (localNode_.empty())
+         {
+            return systemError(
+              boost::system::errc::address_not_available,
+              "Load balancer configuration error: This server's address and "
+              "port were not found within the list of available nodes. "
+              "Please ensure that the nodes defined in "
+              "/etc/rstudio/load-balancer include one of this machine's "
+              "addresses (use the ifconfig utility to enumerate the addresses)",
+              ERROR_LOCATION);
+         }
       }
    }
+   END_LOCK_MUTEX
 
    return Success();
+}
+
+Node Config::localNode() const
+{
+   Node localNode;
+   LOCK_MUTEX(mutex_)
+   {
+      localNode = localNode_;
+   }
+   END_LOCK_MUTEX
+
+   return localNode;
+}
+
+std::set<std::string> Config::ipAddresses()
+{
+   std::set<std::string> ipAddresses;
+   LOCK_MUTEX(mutex_)
+   {
+      ipAddresses = ipAddresses_;
+   }
+   END_LOCK_MUTEX
+
+   return ipAddresses;
 }
 
 std::vector<Node> Config::nodes(const Node& priorityNode) const
@@ -131,11 +161,15 @@ std::vector<Node> Config::nodes(const Node& priorityNode) const
    if (!priorityNode.empty())
       nodes.push_back(priorityNode);
 
-   BOOST_FOREACH(const Node& node, nodes_)
+   LOCK_MUTEX(mutex_)
    {
-      if (node != priorityNode)
-         nodes.push_back(node);
+      BOOST_FOREACH(const Node& node, nodes_)
+      {
+         if (node != priorityNode)
+            nodes.push_back(node);
+      }
    }
+   END_LOCK_MUTEX
 
    return nodes;
 }

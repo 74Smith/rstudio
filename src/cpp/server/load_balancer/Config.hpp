@@ -22,6 +22,8 @@
 
 #include <boost/utility.hpp>
 
+#include <core/Thread.hpp>
+
 namespace core {
    class Error;
 }
@@ -78,19 +80,14 @@ public:
       return !localNode().empty();
    }
 
-   Node localNode() const
-   {
-      return localNode_;
-   }
+   Node localNode() const;
 
    std::vector<Node> nodes(const Node& priorityNode = Node()) const;
 
-   std::set<std::string> ipAddresses()
-   {
-      return ipAddresses_;
-   }
+   std::set<std::string> ipAddresses();
 
 private:
+   mutable boost::mutex mutex_;
    Node localNode_;
    std::vector<Node> nodes_;
    std::set<std::string> ipAddresses_;
