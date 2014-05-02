@@ -16,6 +16,12 @@
 #ifndef SERVER_LOAD_BALANCER_NODE_STATUS_HPP
 #define SERVER_LOAD_BALANCER_NODE_STATUS_HPP
 
+#include <vector>
+
+#include "Common.hpp"
+
+#define kNodeStatusPath "/load-balancer/node-status"
+
 namespace core {
 namespace http {
    class Request;
@@ -26,8 +32,55 @@ namespace http {
 namespace server {
 namespace load_balancer {
 
+struct NodeStatus
+{
+   static NodeStatus unreachable(const Node& node)
+   {
+      NodeStatus status;
+      status.node = node;
+      status.reachable = false;
+      return status;
+   }
+
+   static NodeStatus offline(const Node& node)
+   {
+      NodeStatus status;
+      status.node = node;
+      status.reachable = true;
+      status.online = false;
+      return status;
+   }
+
+   NodeStatus()
+      : reachable(false),
+        online(false),
+        cores(0),
+        load1(0),
+        load5(0),
+        load15(0),
+        sessions(0)
+   {
+   }
+   Node node;
+   bool reachable;
+   bool online;
+   int cores;
+   double load1;
+   double load5;
+   double load15;
+   int sessions;
+};
+
+std::ostream& operator<<(std::ostream& os, const NodeStatus& status);
+
+typedef boost::function<void(std::vector<NodeStatus>)> NodeStatusHandler;
+
+void nodeStatus(boost::asio::io_service& ioService, NodeStatusHandler handler);
+
 void handleNodeStatusRequest(const core::http::Request& request,
                              core::http::Response* pResponse);
+
+
 
 } // namespace load_balancer
 } // namespace server

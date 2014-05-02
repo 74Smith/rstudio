@@ -124,7 +124,7 @@ Error initialize()
       sessionManager().addSessionLaunchProfileFilter(filterSessionLaunch);
 
       // register a node status endpoint
-      server::uri_handlers::addBlocking("/load-balancer/node-status",
+      server::uri_handlers::addBlocking(kNodeStatusPath,
                                         handleNodeStatusRequest);
    }
 

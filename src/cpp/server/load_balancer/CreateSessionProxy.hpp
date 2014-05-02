@@ -30,6 +30,7 @@
 #include <server/ServerConstants.hpp>
 
 #include "Common.hpp"
+#include "NodeStatus.hpp"
 
 namespace server {
 namespace load_balancer {
@@ -50,7 +51,9 @@ private:
 
 private:
 
-   void start();
+   void discoverNodeStatus();
+
+   void handleNodeStatus(std::vector<NodeStatus> nodeStatus);
 
    template <typename ClientType>
    void proxyRequest(ClientType pClient)

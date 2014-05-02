@@ -36,7 +36,7 @@ void CreateSessionProxy::start(
 {
    boost::shared_ptr<CreateSessionProxy> pProxy(
                      new CreateSessionProxy(username, ptrConnection));
-   pProxy->start();
+   pProxy->discoverNodeStatus();
 }
 
 CreateSessionProxy::CreateSessionProxy(
@@ -47,11 +47,18 @@ CreateSessionProxy::CreateSessionProxy(
 {
 }
 
+void CreateSessionProxy::discoverNodeStatus()
+{
+   nodeStatus(ptrConnection_->ioService(),
+              boost::bind(&CreateSessionProxy::handleNodeStatus,
+                          CreateSessionProxy::shared_from_this(),
+                          _1));
+}
 
-void CreateSessionProxy::start()
+void CreateSessionProxy::handleNodeStatus(std::vector<NodeStatus> nodeStatus)
 {
    // determine which node to proxy to (take the first one for now)
-   Node node = config().nodes()[0];
+   Node node = nodeStatus[0].node;
 
    if (getServerBoolOption(kSslEnabled))
    {

@@ -26,8 +26,6 @@
 
 #include <core/http/AsyncConnection.hpp>
 
-#include "Config.hpp"
-
 namespace core {
 namespace http {
    class Header;
@@ -38,6 +36,41 @@ namespace http {
 
 namespace server {
 namespace load_balancer {
+
+struct Node
+{
+   Node() {}
+
+   Node(const std::string& address, const std::string& port)
+      : address(address), port(port)
+   {
+   }
+
+   std::string address;
+   std::string port;
+
+   bool empty() const { return address.empty(); }
+
+   std::string toString() const
+   {
+      if (empty())
+         return std::string();
+      else
+         return address + ":" + port;
+   }
+
+   bool operator==(const Node& other) const
+   {
+      return address == other.address &&
+             port == other.port;
+   }
+
+   bool operator!=(const Node& other) const
+   {
+      return !(*this == other);
+   }
+};
+
 
 core::http::Header viaHeader(const core::http::Request& request);
 
