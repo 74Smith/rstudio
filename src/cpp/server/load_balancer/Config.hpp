@@ -24,6 +24,7 @@
 #include <boost/utility.hpp>
 
 #include <core/Thread.hpp>
+#include <core/FilePath.hpp>
 
 namespace core {
    class Error;
@@ -66,11 +67,19 @@ struct Node
    }
 };
 
+enum Balancer
+{
+   BalancerSessions,
+   BalancerLoad,
+   BalancerHashed,
+   BalancerCustom
+};
+
 class Config : boost::noncopyable
 {
 private:
    // singleton
-   Config() {}
+   Config() : balancer_(BalancerSessions) {}
    friend Config& config();
 
 public:
@@ -87,14 +96,17 @@ public:
 
    std::set<std::string> ipAddresses() const;
 
-   std::string balancer() const;
+   Balancer balancer() const;
+
+   core::FilePath balancerScript() const;
 
 private:
    mutable boost::mutex mutex_;
    Node localNode_;
    std::vector<Node> nodes_;
-   std::string balancer_;
    std::set<std::string> ipAddresses_;
+   Balancer balancer_;
+   core::FilePath balancerScript_;
 };
 
 std::ostream& operator<<(std::ostream& os, const Config& config);

@@ -70,7 +70,8 @@ Error Config::read()
       localNode_ = Node();
       nodes_.clear();
       ipAddresses_.clear();
-      balancer_.clear();
+      balancer_ = BalancerSessions;
+      balancerScript_ = FilePath();
 
       // check for load balancer config file
       FilePath configFile("/etc/rstudio/load-balancer");
@@ -88,6 +89,7 @@ Error Config::read()
 
          // parse config settings
          std::string section;
+         std::string balancer;
          BOOST_FOREACH(const std::string& line, lines)
          {
             // check for a section
@@ -118,7 +120,7 @@ Error Config::read()
                   std::string name = matches[1];
                   if (name == "balancer")
                   {
-                     balancer_ = matches[2];
+                     balancer = matches[2];
                   }
                   else
                   {
@@ -193,9 +195,45 @@ Error Config::read()
          }
 
          // do additional validation
-         if (balancer_.empty())
+         if (!balancer.empty())
+         {
+            if (balancer == "sessions")
+               balancer_ = BalancerSessions;
+            else if (balancer == "system-load")
+               balancer_ = BalancerLoad;
+            else if (balancer == "hashed")
+               balancer_ = BalancerHashed;
+            else if (balancer.find('/') != std::string::npos)
+            {
+               if (FilePath::exists(balancer))
+               {
+                  balancerScript_ = FilePath(balancer);
+                  balancer_ = BalancerCustom;
+               }
+               else
+               {
+                  return systemError(
+                    boost::system::errc::no_such_file_or_directory,
+                    "The specified balancer script (" + balancer + ") does "
+                    "not exist.",
+                    ERROR_LOCATION);
+               }
+            }
+            else
+            {
+               return systemError(
+                 boost::system::errc::invalid_argument,
+                 "Invalid value (" + balancer + ") for balancer in "
+                 "/etc/rstudio/load-balancer "
+                 "(valid values are 'sessions', 'system-load', 'hashed', or "
+                 "the full path to a script to delegate balancing to)",
+                 ERROR_LOCATION);
+            }
+         }
+         else
+         {
             return requiredFieldError("balancer", ERROR_LOCATION);
-
+         }
 
          // validate that there is a secure-cookie-key and that it
          // has the correct permissions
@@ -262,15 +300,26 @@ std::set<std::string> Config::ipAddresses() const
    return ipAddresses;
 }
 
-std::string Config::balancer() const
+Balancer Config::balancer() const
 {
-   std::string balancer;
+   Balancer balancer = BalancerSessions;
    LOCK_MUTEX(mutex_)
    {
       balancer = balancer_;
    }
    END_LOCK_MUTEX
    return balancer;
+}
+
+FilePath Config::balancerScript() const
+{
+   FilePath balancerScript;
+   LOCK_MUTEX(mutex_)
+   {
+      balancerScript = balancerScript_;
+   }
+   END_LOCK_MUTEX
+   return balancerScript;
 }
 
 std::vector<Node> Config::nodes(const Node& priorityNode) const
@@ -298,6 +347,7 @@ std::ostream& operator<<(std::ostream& os, const Config& config)
 {
    os << "local-node = " << config.localNode().toString() << std::endl;
    os << "balancer = " << config.balancer() << std::endl;
+   os << "balancer-script = " << config.balancerScript() << std::endl;
    os << std::endl;
 
    os << "[nodes]" << std::endl;
