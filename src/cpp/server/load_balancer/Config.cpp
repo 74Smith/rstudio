@@ -16,7 +16,9 @@
 #include "Config.hpp"
 
 #include <set>
+#include <iostream>
 
+#include <boost/regex.hpp>
 #include <boost/foreach.hpp>
 #include <boost/algorithm/string/predicate.hpp>
 
@@ -61,37 +63,41 @@ Error Config::read()
 
          // parse config settings
          std::string section;
-         BOOST_FOREACH(std::string line, lines)
+         BOOST_FOREACH(const std::string& line, lines)
          {
             if (line == "[nodes]")
             {
                section = "nodes";
-               continue;
             }
-
-            if (section == "nodes")
+            else if (section == "nodes")
             {
-               // TODO: use a regex here!
-
-               // determine the node
-               Node node;
-               std::size_t colonPos = line.find(':');
-               if (colonPos != std::string::npos)
+               boost::regex re("(\\d+\\.\\d+\\.\\d+\\.\\d+)(:\\d+)?");
+               boost::smatch matches ;
+               if (boost::regex_match(line, matches, re))
                {
-                  node.address = line.substr(0, colonPos);
-                  node.port = line.substr(colonPos + 1);
+                  Node node;
+                  node.address = matches[1];
+                  if (matches.length() == 3)
+                     node.port = std::string(matches[2]).substr(1);
+                  else
+                     node.port = wwwPort;
+                  nodes_.push_back(node);
+                  ipAddresses_.insert(node.address);
                }
                else
                {
-                  node.address = line;
-                  node.port = wwwPort;
+                  return systemError(
+                      boost::system::errc::protocol_error,
+                     "Invalid node specifier found in "
+                     "/etc/rstudio/load-balancer: '" + line + "'.",
+                      ERROR_LOCATION);
                }
+            }
+            else // must be key = value
+            {
 
-               // add the node
-               nodes_.push_back(node);
 
-               // add address to whitelist
-               ipAddresses_.insert(node.address);
+               section.clear();
             }
          }
 
@@ -142,7 +148,7 @@ Node Config::localNode() const
    return localNode;
 }
 
-std::set<std::string> Config::ipAddresses()
+std::set<std::string> Config::ipAddresses() const
 {
    std::set<std::string> ipAddresses;
    LOCK_MUTEX(mutex_)
@@ -172,6 +178,29 @@ std::vector<Node> Config::nodes(const Node& priorityNode) const
    END_LOCK_MUTEX
 
    return nodes;
+}
+
+
+std::ostream& operator<<(std::ostream& os, const Config& config)
+{
+   os << "local-node = " << config.localNode().toString() << std::endl;
+   os << std::endl;
+
+   os << "[nodes]" << std::endl;
+   BOOST_FOREACH(const Node& node, config.nodes())
+   {
+      os << node.toString() << std::endl;
+   }
+   os << std::endl;
+
+   os << "[ip-addresses]" << std::endl;
+   BOOST_FOREACH(const std::string& ip, config.ipAddresses())
+   {
+      os << ip << std::endl;
+   }
+   os << std::endl;
+
+   return os;
 }
 
 Config& config()

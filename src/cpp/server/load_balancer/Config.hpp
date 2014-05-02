@@ -19,6 +19,7 @@
 #include <string>
 #include <vector>
 #include <set>
+#include <iosfwd>
 
 #include <boost/utility.hpp>
 
@@ -84,7 +85,7 @@ public:
 
    std::vector<Node> nodes(const Node& priorityNode = Node()) const;
 
-   std::set<std::string> ipAddresses();
+   std::set<std::string> ipAddresses() const;
 
 private:
    mutable boost::mutex mutex_;
@@ -92,6 +93,8 @@ private:
    std::vector<Node> nodes_;
    std::set<std::string> ipAddresses_;
 };
+
+std::ostream& operator<<(std::ostream& os, const Config& config);
 
 Config& config();
 
