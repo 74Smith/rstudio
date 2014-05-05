@@ -304,9 +304,9 @@ void handleContentError(
    // log if not connection terminated
    logIfNotConnectionTerminated(error, ptrConnection->request());
 
-   // connection available with request requiring a session is a 503
-   if (http::isConnectionUnavailableError(error) &&
-       requiresSession(ptrConnection->request()))
+   // handle connection unavailable with sign out if session launches
+   // require authentication, otherwise just return service unavailable
+   if (http::isConnectionUnavailableError(error))
    {
       // write service unavailable
       http::Response& response = ptrConnection->response();
