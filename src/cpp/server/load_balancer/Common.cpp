@@ -24,11 +24,13 @@
 #include <core/http/SocketUtils.hpp>
 #include <core/http/SocketProxy.hpp>
 
+#include <core/http/TcpIpAsyncClient.hpp>
+#include <core/http/TcpIpAsyncClientSsl.hpp>
+
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/auth/ServerSecureCookie.hpp>
 
 #include "Config.hpp"
-#include "TcpIpClients.hpp"
 
 using namespace core;
 
@@ -36,6 +38,54 @@ namespace server {
 namespace load_balancer {
 
 namespace {
+
+class TcpIpProxyAsyncClient : public core::http::TcpIpAsyncClient
+{
+public:
+   TcpIpProxyAsyncClient(boost::asio::io_service& ioService,
+                         const std::string& address,
+                         const std::string& port)
+      : core::http::TcpIpAsyncClient(ioService, address, port)
+   {
+   }
+
+private:
+   // detect when we've got the whole response and force a response and a
+   // close of the socket (this is because the current version of httpuv
+   // expects a close from the client end of the socket)
+   virtual bool stopReadingAndRespond()
+   {
+      return response_.body().length() >= response_.contentLength();
+   }
+
+   // ensure that we don't close the connection when a websockets
+   // upgrade is taking place
+   virtual bool keepConnectionAlive()
+   {
+      return response_.statusCode() == core::http::status::SwitchingProtocols;
+   }
+};
+
+class TcpIpProxyAsyncClientSsl : public core::http::TcpIpAsyncClientSsl
+{
+public:
+   TcpIpProxyAsyncClientSsl(boost::asio::io_service& ioService,
+                            const std::string& address,
+                            const std::string& port)
+      : core::http::TcpIpAsyncClientSsl(ioService, address, port, false)
+   {
+   }
+
+private:
+   virtual bool stopReadingAndRespond()
+   {
+      return response_.body().length() >= response_.contentLength();
+   }
+   virtual bool keepConnectionAlive()
+   {
+      return response_.statusCode() == core::http::status::SwitchingProtocols;
+   }
+};
 
 template <typename ClientType>
 void sendRequest(ClientType pClient,
