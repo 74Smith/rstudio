@@ -148,21 +148,31 @@ std::set<std::string> ipAddresses()
 
 Error initialize()
 {
+   // read the current load balancing configuration
    Error error = config().read();
    if (error)
       return error;
 
+   // if we have a configuration then install the filters and handlers
+   // required to implement load-balancing
    if (config().isActive())
    {
-      // set the proxy filter
+      // set the proxy filter (this is what enables us to get in front
+      // of all http requests that try to communicate with R sessions)
       server::session_proxy::setProxyFilter(proxyFilter);
 
-      // add a launch profile filter
-      sessionManager().addSessionLaunchProfileFilter(filterSessionLaunch);
-
-      // register a node status endpoint
+      // register a node status endpoint (this allows all of the nodes to
+      // interrogate each other for their current status, e.g. load and
+      // active R sessions)
       server::uri_handlers::addBlocking(kNodeStatusPath,
                                         handleNodeStatusRequest);
+
+      // add a launch profile filter (this allows us to notify R sessions
+      // which route they are on -- they use this to recover from race
+      // conditions whereby an R session is created simultaneous on more
+      // than one node)
+      sessionManager().addSessionLaunchProfileFilter(filterSessionLaunch);
+
    }
 
    return Success();
