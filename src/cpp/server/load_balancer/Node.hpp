@@ -95,6 +95,8 @@ struct NodeStatus
    double load15;
    int sessions;
 
+   bool empty() const { return node.empty(); }
+
    bool available() const { return reachable && online; }
 };
 

@@ -15,9 +15,14 @@
 
 #include "NodeSelector.hpp"
 
+#include <limits>
+
 #include <boost/foreach.hpp>
 
 #include <core/Error.hpp>
+#include <core/SafeConvert.hpp>
+
+#include "CityHash.hpp"
 
 #include "Config.hpp"
 
@@ -33,35 +38,66 @@ bool notAvailable(const NodeStatus& status)
    return !status.available();
 }
 
-std::vector<Node> pickFirstNode(std::vector<NodeStatus> nodeStatus)
+bool compareBySessions(const NodeStatus& node1, const NodeStatus& node2)
+{
+   return node1.sessions < node2.sessions;
+}
+
+bool compareByLoad(const NodeStatus& node1, const NodeStatus& node2)
+{
+   return (node1.load15 / node1.cores) < (node2.load15 / node2.cores);
+}
+
+std::vector<Node> toNodes(std::vector<NodeStatus> nodeStatus,
+                          const NodeStatus& priorityNode = NodeStatus())
 {
    std::vector<Node> nodes;
-   if (nodeStatus.size() > 0)
-      nodes.push_back(nodeStatus[0].node);
+
+   if (!priorityNode.empty())
+      nodes.push_back(priorityNode.node);
+
+   BOOST_FOREACH(const NodeStatus& status, nodeStatus)
+   {
+      if (status.node != priorityNode.node)
+         nodes.push_back(status.node);
+   }
+
    return nodes;
 }
 
 std::vector<Node> balanceBySessions(std::vector<NodeStatus> nodeStatus)
 {
-   return pickFirstNode(nodeStatus);
+   std::sort(nodeStatus.begin(), nodeStatus.end(), compareBySessions);
+   return toNodes(nodeStatus);
 }
 
 std::vector<Node> balanceByLoad(std::vector<NodeStatus> nodeStatus)
 {
-   return pickFirstNode(nodeStatus);
+   std::sort(nodeStatus.begin(), nodeStatus.end(), compareByLoad);
+   return toNodes(nodeStatus);
 }
 
-std::vector<Node> balanceByHash(std::vector<NodeStatus> nodeStatus)
+std::vector<Node> balanceByHash(const std::string& username,
+                                std::vector<NodeStatus> nodeStatus)
 {
-   return pickFirstNode(nodeStatus);
+   // compute a hash on the username
+   uint64 hash = CityHash64(username.data(), username.length());
+
+   // determine which bucket it falls in (and safe_convert to size_t)
+   uint64 bucket = hash % nodeStatus.size();
+   std::size_t selected = safe_convert::numberTo<std::size_t>(bucket, 0);
+
+   // return the nodes with the selected one first
+   return toNodes(nodeStatus, nodeStatus[selected]);
 }
 
 void balanceByCustom(const std::string& username,
                      std::vector<NodeStatus> nodeStatus,
                      SelectNodesHandler handler)
 {
-   handler(pickFirstNode(nodeStatus));
+   handler(toNodes(nodeStatus));
 }
+
 
 
 } // anonymous namespace
@@ -88,7 +124,7 @@ void selectNodes(const std::string& username,
          break;
 
       case BalancerHashed:
-         handler(balanceByHash(nodeStatus));
+         handler(balanceByHash(username, nodeStatus));
          break;
 
       case BalancerCustom:
