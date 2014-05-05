@@ -22,6 +22,8 @@
 #include <boost/algorithm/string/trim.hpp>
 
 #include <core/Error.hpp>
+#include <core/Thread.hpp>
+#include <core/DateTime.hpp>
 #include <core/SafeConvert.hpp>
 
 #include <core/system/Process.hpp>
@@ -96,9 +98,8 @@ std::vector<Node> balanceByHash(const std::string& username,
    return toNodes(nodeStatus, nodeStatus[selected]);
 }
 
-void balanceByCustom(const std::string& username,
-                     std::vector<NodeStatus> nodeStatus,
-                     SelectNodesHandler handler)
+std::vector<Node> balanceByCustom(const std::string& username,
+                                  std::vector<NodeStatus> nodeStatus)
 {
    // build the list of nodes
    std::vector<std::string> nodes;
@@ -157,8 +158,70 @@ void balanceByCustom(const std::string& username,
    }
 
    // call the handler
-   handler(toNodes(nodeStatus, priorityNode));
+   return toNodes(nodeStatus, priorityNode);
 }
+
+// maintain a cache of node selections. we do this not because node selections
+// are expensive but rather as a defense against race conditions whereby
+// a two or more concurrent attempts to select a node for a session occur
+// (and we want to ensure that they route to the same server). note that
+// rsession also has a defense against this whereby if a session is created
+// on a node within 30 seconds of it being created on another node in the
+// cluster it automatically terminates itself
+class NodeSelectionCache : boost::noncopyable
+{
+public:
+   std::vector<Node> lookup(const std::string& username)
+   {
+      std::vector<Node> nodes;
+
+      LOCK_MUTEX(mutex_)
+      {
+         NodeSelectionMap::iterator it = cache_.find(username);
+         if (it != cache_.end())
+         {
+            using namespace boost::posix_time;
+            ptime now = second_clock::universal_time();
+            ptime ts = it->second.timestamp;
+            if ( (now - ts) < boost::posix_time::seconds(30) )
+            {
+               nodes = it->second.nodes;
+               it->second.timestamp = now;
+            }
+            else
+            {
+               cache_.erase(username);
+            }
+         }
+      }
+      END_LOCK_MUTEX
+
+      return nodes;
+   }
+
+   void insert(const std::string& username, std::vector<Node> nodes)
+   {
+      NodeSelection selection;
+      selection.timestamp = boost::posix_time::second_clock::universal_time();
+      selection.nodes = nodes;
+
+      LOCK_MUTEX(mutex_)
+      {
+         cache_[username] = selection;
+      }
+      END_LOCK_MUTEX
+   }
+
+private:
+   boost::mutex mutex_;
+   struct NodeSelection
+   {
+      boost::posix_time::ptime timestamp;
+      std::vector<Node> nodes;
+   };
+   typedef std::map<std::string, NodeSelection> NodeSelectionMap;
+   NodeSelectionMap cache_;
+};
 
 
 
@@ -168,36 +231,52 @@ void selectNodes(const std::string& username,
                  std::vector<NodeStatus> nodeStatus,
                  SelectNodesHandler handler)
 {
+   // see if there is a cached value
+   static NodeSelectionCache cache;
+   std::vector<Node> cachedNodes = cache.lookup(username);
+   if (!cachedNodes.empty())
+   {
+      handler(cachedNodes);
+      return;
+   }
+
    // remove unavailable nodes
    nodeStatus.erase(
       std::remove_if(nodeStatus.begin(), nodeStatus.end(), notAvailable),
       nodeStatus.end()
    );
 
-   // select balancer
+   // determine nodes from balancer
+   std::vector<Node> nodes;
    switch(config().balancer())
    {
       case BalancerSessions:
-         handler(balanceBySessions(nodeStatus));
+         nodes = balanceBySessions(nodeStatus);
          break;
 
       case BalancerLoad:
-         handler(balanceByLoad(nodeStatus));
+         nodes = balanceByLoad(nodeStatus);
          break;
 
       case BalancerHashed:
-         handler(balanceByHash(username, nodeStatus));
+         nodes = balanceByHash(username, nodeStatus);
          break;
 
       case BalancerCustom:
-         balanceByCustom(username, nodeStatus, handler);
+         nodes = balanceByCustom(username, nodeStatus);
          break;
 
       default:
          LOG_ERROR_MESSAGE("Unexpected balancer in load balancing config");
-         handler(balanceBySessions(nodeStatus));
+         nodes = balanceBySessions(nodeStatus);
          break;
    }
+
+   // cache
+   cache.insert(username, nodes);
+
+   // call handler
+   handler(nodes);
 }
 
 
