@@ -36,8 +36,7 @@
 namespace server {
 namespace load_balancer {
 
-typedef boost::function<void(
-    boost::shared_ptr<core::http::AsyncConnection>)> ProxyFailedHandler;
+typedef boost::function<void()> ProxyFailedHandler;
 
 class ExistingSessionProxy :
          boost::noncopyable,

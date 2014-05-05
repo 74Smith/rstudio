@@ -19,8 +19,6 @@
 
 #include <server/ServerOptionsOverlay.hpp>
 
-#include "TcpIpClients.hpp"
-
 using namespace core;
 
 namespace server {
@@ -45,28 +43,28 @@ void ExistingSessionProxy::tryNextNode()
       Node node = nodes_.front();
       nodes_.erase(nodes_.begin());
 
-      // proxy the request
-      if (getServerBoolOption(kSslEnabled))
-      {
-         boost::shared_ptr<TcpIpProxyAsyncClientSsl> pClient(
-               new TcpIpProxyAsyncClientSsl(ptrConnection_->ioService(),
-                                            node.address, node.port));
-         proxyRequest(pClient);
-      }
-      else
-      {
-         boost::shared_ptr<TcpIpProxyAsyncClient> pClient(
-               new TcpIpProxyAsyncClient(ptrConnection_->ioService(),
-                                          node.address, node.port));
-         proxyRequest(pClient);
-      }
+      // define special headers
+      core::http::Headers headers;
+      headers.push_back(core::http::Header(kRStudioSessionRequiredHeader, "1"));
+      headers.push_back(viaHeader(ptrConnection_->request()));
+
+      sendRequest(ptrConnection_->ioService(),
+                  node,
+                  ptrConnection_->request(),
+                  headers,
+                  boost::bind(&ExistingSessionProxy::responseHandler,
+                              ExistingSessionProxy::shared_from_this(),
+                              _1, _2),
+                  boost::bind(&ExistingSessionProxy::errorHandler,
+                              ExistingSessionProxy::shared_from_this(),
+                              _1));
    }
    else
    {
       // calling the continuation indicates that work still needs to be
       // done to find a node -- this effectively ends the the lifetime
       // of this object (since nothing was done to retain it)
-      onFailed_(ptrConnection_);
+      onFailed_();
    }
 }
 

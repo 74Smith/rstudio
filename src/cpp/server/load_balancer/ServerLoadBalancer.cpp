@@ -78,7 +78,7 @@ bool proxyFilter(const std::string& username,
    ExistingSessionProxy::start(nodes,
                                ptrConnection,
                                boost::bind(CreateSessionProxy::start,
-                                           username, _1));
+                                           username, ptrConnection));
 
    // true indicates we handled the request
    return true;

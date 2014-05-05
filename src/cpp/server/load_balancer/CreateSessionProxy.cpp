@@ -60,20 +60,20 @@ void CreateSessionProxy::handleNodeStatus(std::vector<NodeStatus> nodeStatus)
    // determine which node to proxy to (take the first one for now)
    Node node = nodeStatus[0].node;
 
-   if (getServerBoolOption(kSslEnabled))
-   {
-      boost::shared_ptr<TcpIpProxyAsyncClientSsl> pClient(
-            new TcpIpProxyAsyncClientSsl(ptrConnection_->ioService(),
-                                         node.address, node.port));
-      proxyRequest(pClient);
-   }
-   else
-   {
-      boost::shared_ptr<TcpIpProxyAsyncClient> pClient(
-            new TcpIpProxyAsyncClient(ptrConnection_->ioService(),
-                                      node.address, node.port));
-      proxyRequest(pClient);
-   }
+   // get via header
+   core::http::Headers headers;
+   headers.push_back(viaHeader(ptrConnection_->request()));
+
+   sendRequest(ptrConnection_->ioService(),
+               node,
+               ptrConnection_->request(),
+               headers,
+               boost::bind(&CreateSessionProxy::writeResponse,
+                           CreateSessionProxy::shared_from_this(),
+                           _1, _2),
+               boost::bind(&CreateSessionProxy::writeError,
+                           CreateSessionProxy::shared_from_this(),
+                           _1));
 }
 
 void CreateSessionProxy::writeResponse(

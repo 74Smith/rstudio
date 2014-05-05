@@ -35,7 +35,7 @@
 #include <server/ServerOptionsOverlay.hpp>
 
 #include "Config.hpp"
-#include "TcpIpClients.hpp"
+
 
 using namespace core;
 
@@ -71,37 +71,28 @@ private:
          Node node = nodes_.front();
          nodes_.erase(nodes_.begin());
 
-         if (getServerBoolOption(kSslEnabled))
-            sendNodeStatusRequest<TcpIpProxyAsyncClientSsl>(node);
-         else
-            sendNodeStatusRequest<TcpIpProxyAsyncClient>(node);
+         http::Request request;
+         request.setMethod("GET");
+         request.setUri(kNodeStatusPath);
+         request.setHost(node.toString());
+         request.setHeader("Accept", "application/json");
+         request.setHeader("Connection", "close");
+
+         sendRequest(ioService_,
+                     node,
+                     request,
+                     core::http::Headers(),
+                     boost::bind(&NodeStatusCollector::responseHandler,
+                                 NodeStatusCollector::shared_from_this(),
+                                 node, _1),
+                     boost::bind(&NodeStatusCollector::errorHandler,
+                                 NodeStatusCollector::shared_from_this(),
+                                 node, _1));
       }
       else
       {
          handler_(nodeStatus_);
       }
-   }
-
-   template<typename ClientType>
-   void sendNodeStatusRequest(const Node& node)
-   {
-      http::Request request;
-      request.setMethod("GET");
-      request.setUri(kNodeStatusPath);
-      request.setHost(node.toString());
-      request.setHeader("Accept", "application/json");
-      request.setHeader("Connection", "close");
-
-      boost::shared_ptr<ClientType> pClient(
-               new ClientType(ioService_, node.address, node.port));
-      pClient->request().assign(request);
-      pClient->execute(
-        boost::bind(&NodeStatusCollector::responseHandler,
-                    NodeStatusCollector::shared_from_this(),
-                    node, _1),
-        boost::bind(&NodeStatusCollector::errorHandler,
-                    NodeStatusCollector::shared_from_this(),
-                    node, _1));
    }
 
    void responseHandler(Node node, const core::http::Response& response)

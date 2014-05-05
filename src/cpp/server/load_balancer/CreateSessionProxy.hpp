@@ -55,25 +55,6 @@ private:
 
    void handleNodeStatus(std::vector<NodeStatus> nodeStatus);
 
-   template <typename ClientType>
-   void proxyRequest(ClientType pClient)
-   {
-      // assign request
-      core::http::Headers headers;
-      headers.push_back(viaHeader(ptrConnection_->request()));
-      pClient->request().assign(ptrConnection_->request(), headers);
-
-      // execute
-      pClient->execute(
-         boost::bind(&CreateSessionProxy::writeResponse,
-                     CreateSessionProxy::shared_from_this(),
-                     _1,
-                     boost::static_pointer_cast<core::http::Socket>(pClient)),
-         boost::bind(&CreateSessionProxy::writeError,
-                     CreateSessionProxy::shared_from_this(),
-                     _1));
-   }
-
    void writeResponse(
          const core::http::Response& response,
          boost::shared_ptr<core::http::Socket> ptrDownstreamSocket);

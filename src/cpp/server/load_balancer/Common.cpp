@@ -24,14 +24,36 @@
 #include <core/http/SocketUtils.hpp>
 #include <core/http/SocketProxy.hpp>
 
+#include <server/ServerOptionsOverlay.hpp>
 #include <server/auth/ServerSecureCookie.hpp>
 
 #include "Config.hpp"
+#include "TcpIpClients.hpp"
 
 using namespace core;
 
 namespace server {
 namespace load_balancer {
+
+namespace {
+
+template <typename ClientType>
+void sendRequest(ClientType pClient,
+                 const core::http::Request& request,
+                 const core::http::Headers & extraHeaders,
+                 const NodeResponseHandler& responseHandler,
+                 const core::http::ErrorHandler& errorHandler)
+{
+   pClient->request().assign(request, extraHeaders);
+
+   boost::shared_ptr<core::http::Socket> pDownstreamSocket =
+                     boost::static_pointer_cast<core::http::Socket>(pClient);
+
+   pClient->execute(boost::bind(responseHandler, _1, pDownstreamSocket),
+                    errorHandler);
+}
+
+} // anonymous namespace
 
 http::Header viaHeader(const http::Request& request)
 {
@@ -124,6 +146,27 @@ void maybeLogError(const http::Request& request, Error error)
    {
       error.addProperty("uri", request.uri());
       LOG_ERROR(error);
+   }
+}
+
+void sendRequest(boost::asio::io_service& ioService,
+                 const Node& node,
+                 const core::http::Request& request,
+                 const core::http::Headers & extraHeaders,
+                 const NodeResponseHandler& responseHandler,
+                 const core::http::ErrorHandler& errorHandler)
+{
+   if (getServerBoolOption(kSslEnabled))
+   {
+      boost::shared_ptr<TcpIpProxyAsyncClientSsl> pClient(
+         new TcpIpProxyAsyncClientSsl(ioService, node.address, node.port));
+      sendRequest(pClient,request,extraHeaders,responseHandler,errorHandler);
+   }
+   else
+   {
+      boost::shared_ptr<TcpIpProxyAsyncClient> pClient(
+         new TcpIpProxyAsyncClient(ioService, node.address, node.port));
+      sendRequest(pClient,request,extraHeaders,responseHandler,errorHandler);
    }
 }
 

@@ -25,6 +25,7 @@
 #include <boost/shared_ptr.hpp>
 
 #include <core/http/AsyncConnection.hpp>
+#include <core/http/AsyncClient.hpp>
 
 namespace core {
 namespace http {
@@ -33,6 +34,10 @@ namespace http {
    class Response;
 }
 }
+
+typedef boost::function<void(
+  const core::http::Response&,
+  boost::shared_ptr<core::http::Socket> pDownstreamSocket)> NodeResponseHandler;
 
 namespace server {
 namespace load_balancer {
@@ -83,6 +88,14 @@ void writeProxyResponse(
          boost::shared_ptr<core::http::Socket> ptrDownstreamSocket);
 
 void maybeLogError(const core::http::Request& request, core::Error error);
+
+
+void sendRequest(boost::asio::io_service& ioService,
+                 const Node& node,
+                 const core::http::Request& request,
+                 const core::http::Headers & extraHeaders,
+                 const NodeResponseHandler& responseHandler,
+                 const core::http::ErrorHandler& errorHandler);
 
 } // namespace load_balancer
 } // namespace server
