@@ -33,6 +33,8 @@
 
 #include <server/ServerOptionsOverlay.hpp>
 
+#include "NodeResolver.hpp"
+
 using namespace core;
 
 namespace server {
@@ -137,26 +139,18 @@ Error Config::read()
             }
             else if (section == "nodes")
             {
-               boost::regex re("(\\d+\\.\\d+\\.\\d+\\.\\d+)(:\\d+)?");
-               boost::smatch matches ;
-               if (boost::regex_match(line, matches, re))
+               Node node = resolveNode(line, wwwPort);
+               if (!node.empty())
                {
-                  Node node;
-                  node.address = matches[1];
-                  if (matches.length() == 3)
-                     node.port = std::string(matches[2]).substr(1);
-                  else
-                     node.port = wwwPort;
                   nodes_.push_back(node);
                   ipAddresses_.insert(node.address);
                }
                else
                {
-                  return systemError(
-                      boost::system::errc::protocol_error,
+                  LOG_WARNING_MESSAGE(
                      "Invalid node specifier found in "
-                     "/etc/rstudio/load-balancer: '" + line + "'.",
-                      ERROR_LOCATION);
+                     "/etc/rstudio/load-balancer: '" + line + "'. This "
+                     "node will be ignored.");
                }
             }
             else
