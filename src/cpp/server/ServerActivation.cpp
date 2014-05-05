@@ -308,7 +308,7 @@ bool expirationFilter(const core::http::Request& request,
 {
    if (!allowProductUsage())
    {
-      pResponse->setStatusCode(http::status::ServiceUnavailable);
+      pResponse->setStatusCode(http::status::Ok);
       pResponse->setNoCacheHeaders();
       FilePath wwwPath(server::options().wwwLocalPath());
       pResponse->setFile(wwwPath.complete("expired.htm"), request);
