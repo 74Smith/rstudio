@@ -1,5 +1,5 @@
 /*
- * ServerLoadBalancer.hpp
+ * LoadBalancer.hpp
  *
  * Copyright (C) 2009-12 by RStudio, Inc.
  *
@@ -16,6 +16,7 @@
 #ifndef SERVER_LOAD_BALANCER_HPP
 #define SERVER_LOAD_BALANCER_HPP
 
+#include <set>
 #include <string>
 
 namespace core {
@@ -25,7 +26,7 @@ namespace core {
 namespace server {
 namespace load_balancer {
    
-std::string ipRules();
+std::set<std::string> ipAddresses();
 
 core::Error initialize();
 

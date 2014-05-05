@@ -39,6 +39,7 @@ struct NodeStatus
       NodeStatus status;
       status.node = node;
       status.reachable = false;
+      status.online = false;
       return status;
    }
 

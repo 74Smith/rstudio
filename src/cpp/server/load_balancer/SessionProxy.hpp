@@ -1,5 +1,5 @@
 /*
- * ExistingSessionProxy.hpp
+ * SessionProxy.hpp
  *
  * Copyright (C) 2009-12 by RStudio, Inc.
  *
@@ -13,8 +13,8 @@
  *
  */
 
-#ifndef SERVER_LOAD_BALANCER_EXISTING_SESSION_PROXY_HPP
-#define SERVER_LOAD_BALANCER_EXISTING_SESSION_PROXY_HPP
+#ifndef SERVER_LOAD_BALANCER_SESSION_PROXY_HPP
+#define SERVER_LOAD_BALANCER_SESSION_PROXY_HPP
 
 #include <string>
 #include <vector>
@@ -38,58 +38,47 @@ namespace load_balancer {
 
 typedef boost::function<void()> ProxyFailedHandler;
 
-class ExistingSessionProxy :
+class SessionProxy :
          boost::noncopyable,
-         public boost::enable_shared_from_this<ExistingSessionProxy>
+         public boost::enable_shared_from_this<SessionProxy>
 {
 public:
    static void start(
-                  const std::vector<Node>& nodes,
-                  boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
-                  ProxyFailedHandler onFailed);
+         const std::vector<Node>& nodes,
+         boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+         const core::http::Headers& extraHeaders,
+         ProxyFailedHandler onFailed);
+
+public:
+    virtual ~SessionProxy() {}
 
 private:
-   ExistingSessionProxy(
-                const std::vector<Node>& nodes,
-                boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
-                ProxyFailedHandler onFailed)
+   SessionProxy(
+         const std::vector<Node>& nodes,
+         boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+         const core::http::Headers& extraHeaders,
+         ProxyFailedHandler onFailed)
       : nodes_(nodes),
         ptrConnection_(ptrConnection),
+        extraHeaders_(extraHeaders),
         onFailed_(onFailed)
    {
    }
 
    void tryNextNode();
 
-   template <typename ClientType>
-   void proxyRequest(ClientType pClient)
-   {
-      // define special headers
-      core::http::Headers headers;
-      headers.push_back(core::http::Header(kRStudioSessionRequiredHeader, "1"));
-      headers.push_back(viaHeader(ptrConnection_->request()));
-
-      // assign and execute the request
-      pClient->request().assign(ptrConnection_->request(), headers);
-      pClient->execute(
-        boost::bind(&ExistingSessionProxy::responseHandler,
-                    ExistingSessionProxy::shared_from_this(),
-                    _1,
-                    boost::static_pointer_cast<core::http::Socket>(pClient)),
-        boost::bind(&ExistingSessionProxy::errorHandler,
-                    ExistingSessionProxy::shared_from_this(),
-                    _1));
-   }
-
    void responseHandler(
             const core::http::Response& response,
             boost::shared_ptr<core::http::Socket> ptrDownstreamSocket);
    void errorHandler(const core::Error& error);
 
+private:
+
 
 private:
    std::vector<Node> nodes_;
    boost::shared_ptr<core::http::AsyncConnection> ptrConnection_;
+   core::http::Headers extraHeaders_;
    ProxyFailedHandler onFailed_;
 };
 
@@ -97,5 +86,5 @@ private:
 } // namespace load_balancer
 } // namespace server
 
-#endif // SERVER_LOAD_BALANCER_EXISTING_SESSION_PROXY_HPP
+#endif // SERVER_LOAD_BALANCER_SESSION_PROXY_HPP
 

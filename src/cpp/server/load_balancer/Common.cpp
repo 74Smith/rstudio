@@ -22,7 +22,6 @@
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
 #include <core/http/SocketUtils.hpp>
-#include <core/http/SocketProxy.hpp>
 
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClientSsl.hpp>
@@ -137,65 +136,6 @@ Node connectionRoute(
    else
    {
       return Node();
-   }
-}
-
-void writeProxyResponse(
-         const core::http::Response& response,
-         boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
-         boost::shared_ptr<http::Socket> ptrDownstreamSocket)
-{
-   // storage for response to write (there is some dynamism around
-   // whether we need to set the route cookie)
-   http::Response responseWithRoute;
-   const http::Response* pResponse = NULL;
-
-   // if this establishes a new route add the route cookie to the response
-   Node route = connectionRoute(ptrConnection);
-   if (route != config().localNode())
-   {
-      // make a copy of the response so we can add the route cookie
-      responseWithRoute.assign(response);
-      using namespace auth;
-      secure_cookie::set(kRouteCookie,
-                         config().localNode().toString(),
-                         ptrConnection->request(),
-                         boost::posix_time::hours(24 * 365),
-                         "/",
-                         &responseWithRoute);
-
-      pResponse = &responseWithRoute;
-   }
-   else
-   {
-      pResponse = &response;
-   }
-
-   // check for websocket upgrade
-   if (pResponse->statusCode() == http::status::SwitchingProtocols)
-   {
-      // write the response but don't close the connection
-      ptrConnection->writeResponse(*pResponse, false);
-
-      // cast to generic socket type
-      boost::shared_ptr<http::Socket> ptrClient =
-         boost::static_pointer_cast<http::Socket>(ptrConnection);
-
-      // connect the sockets
-      http::SocketProxy::create(ptrClient, ptrDownstreamSocket);
-   }
-   else
-   {
-      ptrConnection->writeResponse(*pResponse);
-   }
-}
-
-void maybeLogError(const http::Request& request, Error error)
-{
-   if (!http::isConnectionTerminatedError(error))
-   {
-      error.addProperty("uri", request.uri());
-      LOG_ERROR(error);
    }
 }
 

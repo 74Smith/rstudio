@@ -33,7 +33,7 @@
 #include "ServerProxyAuth.hpp"
 #include "ServerSessionExec.hpp"
 #include "ServerUserProfiles.hpp"
-#include "load_balancer/ServerLoadBalancer.hpp"
+#include "load_balancer/LoadBalancer.hpp"
 
 #include "google_auth/ServerGoogleAuth.hpp"
 

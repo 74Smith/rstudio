@@ -1,5 +1,5 @@
 /*
- * ServerLoadBalancer.cpp
+ * LoadBalancer.cpp
  *
  * Copyright (C) 2009-12 by RStudio, Inc.
  *
@@ -13,7 +13,7 @@
  *
  */
 
-#include "ServerLoadBalancer.hpp"
+#include "LoadBalancer.hpp"
 
 #include <set>
 
@@ -46,8 +46,7 @@
 #include "Common.hpp"
 #include "Config.hpp"
 #include "NodeStatus.hpp"
-#include "CreateSessionProxy.hpp"
-#include "ExistingSessionProxy.hpp"
+#include "SessionProxy.hpp"
 
 using namespace core;
 
@@ -55,6 +54,60 @@ namespace server {
 namespace load_balancer {
   
 namespace {
+
+void filterSessionLaunch(core::r_util::SessionLaunchProfile* pProfile)
+{
+   // add the --session-route parameter so that sessions can participate
+   // in preventing race conditions where a session is simultaneously
+   // created on more than one node
+   pProfile->config.args.push_back(std::make_pair(
+                                           "--session-route",
+                                           config().localNode().toString()));
+}
+
+void proxyFailed(boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
+{
+   http::Response response;
+   response.setError(http::status::BadGateway,
+                     "Unable to reach RStudio Server");
+   ptrConnection->writeResponse(response);
+}
+
+void handleNodeStatus(
+      const std::string& username,
+      boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+      std::vector<NodeStatus> nodeStatus)
+{
+   // determine which nodes are reachable
+   std::vector<Node> nodes;
+   BOOST_FOREACH(const NodeStatus& status, nodeStatus)
+   {
+      if (status.online)
+         nodes.push_back(status.node);
+   }
+
+   // proxy to the reachable nodes if there is at least one
+   if (nodes.size() > 0)
+   {
+      SessionProxy::start(nodes,
+                          ptrConnection,
+                          core::http::Headers(),
+                          boost::bind(proxyFailed, ptrConnection));
+   }
+   else
+   {
+      proxyFailed(ptrConnection);
+   }
+}
+
+void existingSessionFailed(
+      const std::string& username,
+      boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
+{
+   // discover the current status of all of the nodes
+   nodeStatus(ptrConnection->ioService(),
+              boost::bind(handleNodeStatus, username, ptrConnection, _1));
+}
 
 bool proxyFilter(const std::string& username,
                  boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
@@ -72,41 +125,25 @@ bool proxyFilter(const std::string& username,
    // get the list of nodes (with route ordered first)
    std::vector<Node> nodes = config().nodes(route);
 
-   // try to proxy to an existing R session on one of the nodes.
-   // if this fails then send another proxy request that will
-   // automatically create a session
-   ExistingSessionProxy::start(nodes,
-                               ptrConnection,
-                               boost::bind(CreateSessionProxy::start,
-                                           username, ptrConnection));
+   // try to proxy to an existing R session on one of the nodes. if this fails
+   // then send another proxy request that will automatically create a session
+   core::http::Headers headers;
+   headers.push_back(core::http::Header(kRStudioSessionRequiredHeader, "1"));
+   SessionProxy::start(
+      nodes,
+      ptrConnection,
+      headers,
+      boost::bind(existingSessionFailed, username, ptrConnection));
 
    // true indicates we handled the request
    return true;
 }
 
-void filterSessionLaunch(core::r_util::SessionLaunchProfile* pProfile)
-{
-   // add the --session-route parameter so that sessions can participate
-   // in preventing race conditions where a session is simultaneously
-   // created on more than one node
-   pProfile->config.args.push_back(std::make_pair(
-                                           "--session-route",
-                                           config().localNode().toString()));
-}
-
 } // anonymous namespace
 
-
-std::string ipRules()
+std::set<std::string> ipAddresses()
 {
-   std::ostringstream ostr;
-   std::set<std::string> nodes = config().ipAddresses();
-   BOOST_FOREACH(const std::string& node, nodes)
-   {
-      ostr << "allow " << node << ";" << std::endl;
-      ostr << "                ";
-   }
-   return ostr.str();
+   return config().ipAddresses();
 }
 
 Error initialize()

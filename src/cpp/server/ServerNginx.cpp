@@ -8,6 +8,7 @@
  */
 
 #include <vector>
+#include <sstream>
 
 #include <boost/format.hpp>
 #include <boost/foreach.hpp>
@@ -29,7 +30,7 @@
 #include <server/ServerProcessMonitor.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 
-#include "load_balancer/ServerLoadBalancer.hpp"
+#include "load_balancer/LoadBalancer.hpp"
 
 using namespace core;
 
@@ -112,6 +113,18 @@ std::vector<std::string> readIpRules()
 Error createDir(const std::string& dir)
 {
    return FilePath(dir).ensureDirectory();
+}
+
+std::string loadBalancerIpRules()
+{
+   std::ostringstream ostr;
+   std::set<std::string> addresses = load_balancer::ipAddresses();
+   BOOST_FOREACH(const std::string& address, addresses)
+   {
+      ostr << "allow " << address << ";" << std::endl;
+      ostr << "                ";
+   }
+   return ostr.str();
 }
 
 const char * const kMimeTypes = "mime.types";
@@ -228,7 +241,7 @@ Error initialize()
    vars["ip-rules"] = ipOstr.str();
 
    // load-balancer ip access rules
-   vars["load-balancer-ip-rules"] = load_balancer::ipRules();
+   vars["load-balancer-ip-rules"] = loadBalancerIpRules();
 
    std::string nginxConfig;
    error = core::readStringFromFile(confTemplatePath.childPath(kNginxConf),

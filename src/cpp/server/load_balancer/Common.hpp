@@ -24,8 +24,10 @@
 
 #include <boost/shared_ptr.hpp>
 
-#include <core/http/AsyncConnection.hpp>
+#include <core/http/Socket.hpp>
+#include <core/http/Header.hpp>
 #include <core/http/AsyncClient.hpp>
+#include <core/http/AsyncConnection.hpp>
 
 namespace core {
 namespace http {
@@ -81,14 +83,6 @@ core::http::Header viaHeader(const core::http::Request& request);
 
 Node connectionRoute(
             boost::shared_ptr<core::http::AsyncConnection> ptrConnection);
-
-void writeProxyResponse(
-         const core::http::Response& response,
-         boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
-         boost::shared_ptr<core::http::Socket> ptrDownstreamSocket);
-
-void maybeLogError(const core::http::Request& request, core::Error error);
-
 
 void sendRequest(boost::asio::io_service& ioService,
                  const Node& node,

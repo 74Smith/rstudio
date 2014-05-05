@@ -67,10 +67,9 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    google_auth/open_id/OpenIdUtil.cpp
    load_balancer/Common.cpp
    load_balancer/Config.cpp
-   load_balancer/CreateSessionProxy.cpp
-   load_balancer/ExistingSessionProxy.cpp
+   load_balancer/LoadBalancer.cpp
    load_balancer/NodeStatus.cpp
-   load_balancer/ServerLoadBalancer.cpp
+   load_balancer/SessionProxy.cpp
 )
 
 # define core include dirs
