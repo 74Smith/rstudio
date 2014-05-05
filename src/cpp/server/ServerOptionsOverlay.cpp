@@ -136,6 +136,10 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kServerLicenseManagerPath])
                                 ->default_value("bin/license-manager"),
        "path to license manager binary")
+      (kServerBalancerPath,
+       value<std::string>(&overlayOptions_[kServerBalancerPath])
+                                ->default_value("bin/rserver-balancer"),
+       "path to custom load balancing script")
       (kAdminEnabled,
        value<std::string>(&overlayOptions_[kAdminEnabled])
                                                  ->default_value("0"),
@@ -394,6 +398,8 @@ void Options::resolveOverlayOptions()
                &overlayOptions_[kServerUpstreamVersionPathOption]);
    resolvePath(installPath_,
                &overlayOptions_[kServerLicenseManagerPath]);
+   resolvePath(installPath_,
+               &overlayOptions_[kServerBalancerPath]);
    resolvePath(installPath_,
                &overlayOptions_[kAdminPath]);
    resolvePath(installPath_,

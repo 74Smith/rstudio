@@ -19,6 +19,7 @@
 #define kServerUpstreamVersionPathOption     "server-upstream-version-path"
 #define kServerHealthCheckEnabled            "server-health-check-enabled"
 #define kServerLicenseManagerPath            "server-license-manager-path"
+#define kServerBalancerPath                  "server-balancer-path"
 
 #define kRSessionExecCommand                 "rsession-exec-command"
 

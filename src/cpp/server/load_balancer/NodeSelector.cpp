@@ -18,9 +18,14 @@
 #include <limits>
 
 #include <boost/foreach.hpp>
+#include <boost/algorithm/string/join.hpp>
+#include <boost/algorithm/string/trim.hpp>
 
 #include <core/Error.hpp>
 #include <core/SafeConvert.hpp>
+
+#include <core/system/Process.hpp>
+#include <core/system/Environment.hpp>
 
 #include "CityHash.hpp"
 
@@ -95,7 +100,64 @@ void balanceByCustom(const std::string& username,
                      std::vector<NodeStatus> nodeStatus,
                      SelectNodesHandler handler)
 {
-   handler(toNodes(nodeStatus));
+   // build the list of nodes
+   std::vector<std::string> nodes;
+   BOOST_FOREACH(const NodeStatus status, nodeStatus)
+   {
+      nodes.push_back(status.node.toString());
+   }
+   std::string nodeList =  boost::algorithm::join(nodes, ",");
+
+   // create the environment for the balancer script
+   core::system::Options env;
+   core::system::environment(&env);
+   core::system::setenv(&env, "RSTUDIO_USERNAME", username);
+   core::system::setenv(&env, "RSTUDIO_NODES", nodeList);
+   core::system::ProcessOptions options;
+   options.environment = env;
+
+   // priority node
+   NodeStatus priorityNode;
+
+   // run the balancer script to determine the priority node
+   FilePath scriptPath = config().balancerScript();
+   core::system::ProcessResult result;
+   Error error = core::system::runProgram(scriptPath.absolutePath(),
+                                          std::vector<std::string>(),
+                                          std::string(),
+                                          options,
+                                          &result);
+   if (error)
+   {
+      LOG_ERROR(error);
+   }
+   else if (result.exitStatus != EXIT_SUCCESS)
+   {
+      LOG_ERROR_MESSAGE("Unexpected error running " + scriptPath.absolutePath()
+                        + ": " + result.stdErr);
+   }
+   else
+   {
+      // find the returned node in our list
+      std::string node = boost::algorithm::trim_copy(result.stdOut);
+      BOOST_FOREACH(NodeStatus status, nodeStatus)
+      {
+         if (status.node.toString() == node)
+         {
+            priorityNode = status;
+            break;
+         }
+      }
+
+      if (priorityNode.empty())
+      {
+         LOG_WARNING_MESSAGE("Node returned by balancing script is not one "
+                             "of the available nodes (" + node + ")");
+      }
+   }
+
+   // call the handler
+   handler(toNodes(nodeStatus, priorityNode));
 }
 
 

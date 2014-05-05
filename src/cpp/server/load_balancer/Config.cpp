@@ -203,19 +203,17 @@ Error Config::read()
                balancer_ = BalancerLoad;
             else if (balancer == "hashed")
                balancer_ = BalancerHashed;
-            else if (balancer.find('/') != std::string::npos)
+            else if (balancer == "custom")
             {
-               if (FilePath::exists(balancer))
-               {
-                  balancerScript_ = FilePath(balancer);
-                  balancer_ = BalancerCustom;
-               }
-               else
+               balancer_ = BalancerCustom;
+               balancerScript_ = getServerPathOption(kServerBalancerPath);
+               if (!balancerScript_.exists())
                {
                   return systemError(
                     boost::system::errc::no_such_file_or_directory,
-                    "The specified balancer script (" + balancer + ") does "
-                    "not exist.",
+                    "The load balancer type is 'custom' however the balancer "
+                    "script  (" + balancerScript_.absolutePath() + ") is "
+                    "missing.",
                     ERROR_LOCATION);
                }
             }
@@ -224,9 +222,8 @@ Error Config::read()
                return systemError(
                  boost::system::errc::invalid_argument,
                  "Invalid value (" + balancer + ") for balancer in "
-                 "/etc/rstudio/load-balancer "
-                 "(valid values are 'sessions', 'system-load', 'hashed', or "
-                 "the full path to a script to delegate balancing to)",
+                 "/etc/rstudio/load-balancer (valid values are 'sessions', "
+                 "'system-load', 'hashed', or 'custom')",
                  ERROR_LOCATION);
             }
          }
