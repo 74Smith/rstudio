@@ -19,17 +19,17 @@
 #include <vector>
 
 #include <boost/function.hpp>
-#include <boost/asio/io_service.hpp>
 
 #include "Node.hpp"
 
 namespace server {
 namespace load_balancer {
 
-typedef boost::function<void(std::vector<Node>)> NodeSelectorHandler;
+typedef boost::function<void(std::vector<Node>)> SelectNodesHandler;
 
-void selectNodes(boost::asio::io_service& ioService,
-                 NodeSelectorHandler handler);
+void selectNodes(const std::string& username,
+                 std::vector<NodeStatus> nodeStatus,
+                 SelectNodesHandler handler);
 
 } // namespace load_balancer
 } // namespace server

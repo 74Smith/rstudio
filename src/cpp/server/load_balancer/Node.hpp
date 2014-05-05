@@ -16,6 +16,7 @@
 #ifndef SERVER_LOAD_BALANCER_NODE_HPP
 #define SERVER_LOAD_BALANCER_NODE_HPP
 
+#include <iostream>
 #include <string>
 
 namespace server {
@@ -54,6 +55,61 @@ struct Node
       return !(*this == other);
    }
 };
+
+struct NodeStatus
+{
+   static NodeStatus unreachable(const Node& node)
+   {
+      NodeStatus status;
+      status.node = node;
+      status.reachable = false;
+      status.online = false;
+      return status;
+   }
+
+   static NodeStatus offline(const Node& node)
+   {
+      NodeStatus status;
+      status.node = node;
+      status.reachable = true;
+      status.online = false;
+      return status;
+   }
+
+   NodeStatus()
+      : reachable(false),
+        online(false),
+        cores(0),
+        load1(0),
+        load5(0),
+        load15(0),
+        sessions(0)
+   {
+   }
+   Node node;
+   bool reachable;
+   bool online;
+   int cores;
+   double load1;
+   double load5;
+   double load15;
+   int sessions;
+
+   bool available() const { return reachable && online; }
+};
+
+inline std::ostream& operator<<(std::ostream& os, const NodeStatus& status)
+{
+   os << "Node: " << status.node.toString()
+      << " (" << (status.reachable ? "reachable" : "unreachable") << ", "
+      << (status.online ? "online" : "offline") << ")" << std::endl;
+
+   os << "Load1: " << status.load1 << ", Load5: " << status.load5 << ", "
+      << "Load15: " << status.load15 << ", Sessions: " << status.sessions
+      << std::endl;
+
+   return os;
+}
 
 } // namespace load_balancer
 } // namespace server

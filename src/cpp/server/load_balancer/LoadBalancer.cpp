@@ -46,6 +46,7 @@
 #include "Common.hpp"
 #include "Config.hpp"
 #include "NodeStatus.hpp"
+#include "NodeSelector.hpp"
 #include "SessionProxy.hpp"
 
 using namespace core;
@@ -73,20 +74,10 @@ void proxyFailed(boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
    ptrConnection->writeResponse(response);
 }
 
-void handleNodeStatus(
-      const std::string& username,
+void handleSelectNodes(
       boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
-      std::vector<NodeStatus> nodeStatus)
+      std::vector<Node> nodes)
 {
-   // determine which nodes are reachable
-   std::vector<Node> nodes;
-   BOOST_FOREACH(const NodeStatus& status, nodeStatus)
-   {
-      if (status.online)
-         nodes.push_back(status.node);
-   }
-
-   // proxy to the reachable nodes if there is at least one
    if (nodes.size() > 0)
    {
       SessionProxy::start(nodes,
@@ -98,6 +89,16 @@ void handleNodeStatus(
    {
       proxyFailed(ptrConnection);
    }
+}
+
+void handleNodeStatus(
+      const std::string& username,
+      boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+      std::vector<NodeStatus> nodeStatus)
+{
+   selectNodes(username,
+               nodeStatus,
+               boost::bind(handleSelectNodes, ptrConnection, _1));
 }
 
 void existingSessionFailed(
