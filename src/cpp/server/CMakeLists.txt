@@ -68,6 +68,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    load_balancer/Common.cpp
    load_balancer/Config.cpp
    load_balancer/LoadBalancer.cpp
+   load_balancer/NodeSelector.cpp
    load_balancer/NodeStatus.cpp
    load_balancer/SessionProxy.cpp
 )
