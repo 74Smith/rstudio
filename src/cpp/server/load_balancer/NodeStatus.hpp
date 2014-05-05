@@ -18,7 +18,10 @@
 
 #include <vector>
 
-#include "Common.hpp"
+#include <boost/function.hpp>
+#include <boost/asio/io_service.hpp>
+
+#include "Node.hpp"
 
 #define kNodeStatusPath "/load-balancer/node-status"
 

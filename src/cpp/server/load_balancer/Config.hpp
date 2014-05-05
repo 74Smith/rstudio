@@ -26,7 +26,7 @@
 #include <core/Thread.hpp>
 #include <core/FilePath.hpp>
 
-#include "Common.hpp"
+#include "Node.hpp"
 
 namespace core {
    class Error;

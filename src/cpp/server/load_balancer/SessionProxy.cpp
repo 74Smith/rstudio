@@ -17,11 +17,15 @@
 
 #include <core/Error.hpp>
 
+#include <core/http/Request.hpp>
+#include <core/http/Response.hpp>
 #include <core/http/SocketProxy.hpp>
 
 #include <server/auth/ServerSecureCookie.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>
+
+#include "Common.hpp"
 
 using namespace core;
 

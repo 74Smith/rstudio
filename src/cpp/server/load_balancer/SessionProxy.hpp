@@ -30,7 +30,7 @@
 
 #include <server/ServerConstants.hpp>
 
-#include "Common.hpp"
+#include "Node.hpp"
 #include "Config.hpp"
 
 namespace server {

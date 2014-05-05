@@ -35,7 +35,7 @@
 #include <server/ServerOptionsOverlay.hpp>
 
 #include "Config.hpp"
-
+#include "Common.hpp"
 
 using namespace core;
 
