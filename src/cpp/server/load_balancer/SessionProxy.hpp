@@ -47,6 +47,7 @@ public:
          const std::vector<Node>& nodes,
          boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
          const core::http::Headers& extraHeaders,
+         bool tryNextOn503,
          ProxyFailedHandler onFailed);
 
 public:
@@ -57,10 +58,12 @@ private:
          const std::vector<Node>& nodes,
          boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
          const core::http::Headers& extraHeaders,
+         bool tryNextOn503,
          ProxyFailedHandler onFailed)
       : nodes_(nodes),
         ptrConnection_(ptrConnection),
         extraHeaders_(extraHeaders),
+        tryNextOn503_(tryNextOn503),
         onFailed_(onFailed)
    {
    }
@@ -79,6 +82,7 @@ private:
    std::vector<Node> nodes_;
    boost::shared_ptr<core::http::AsyncConnection> ptrConnection_;
    core::http::Headers extraHeaders_;
+   bool tryNextOn503_;
    ProxyFailedHandler onFailed_;
 };
 

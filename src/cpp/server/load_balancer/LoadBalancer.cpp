@@ -83,6 +83,7 @@ void handleSelectNodes(
       SessionProxy::start(nodes,
                           ptrConnection,
                           core::http::Headers(),
+                          false,
                           boost::bind(proxyFailed, ptrConnection));
    }
    else
@@ -134,6 +135,7 @@ bool proxyFilter(const std::string& username,
       nodes,
       ptrConnection,
       headers,
+      true,
       boost::bind(existingSessionFailed, username, ptrConnection));
 
    // true indicates we handled the request
