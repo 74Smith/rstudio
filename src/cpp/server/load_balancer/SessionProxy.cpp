@@ -99,11 +99,10 @@ void SessionProxy::start(
    const std::vector<Node>& nodes,
    boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
    const core::http::Headers& extraHeaders,
-   bool tryNextOn503,
    ProxyFailedHandler onFailed)
 {
    boost::shared_ptr<SessionProxy> pProxy(new SessionProxy(
-       nodes, ptrConnection, extraHeaders, tryNextOn503, onFailed));
+                        nodes, ptrConnection, extraHeaders, onFailed));
    pProxy->tryNextNode();
 }
 
@@ -142,8 +141,7 @@ void SessionProxy::responseHandler(
          const http::Response& response,
          boost::shared_ptr<http::Socket> ptrDownstreamSocket)
 {
-   if ( (response.statusCode() == http::status::ServiceUnavailable)
-        && tryNextOn503_ )
+   if (response.statusCode() == http::status::ServiceUnavailable)
    {
       tryNextNode();
    }
