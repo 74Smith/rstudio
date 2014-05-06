@@ -217,6 +217,28 @@ private:
    NodeStatusHandler handler_;
 };
 
+void handleStatus(std::vector<NodeStatus> nodes,
+                  boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
+{
+   http::Response& response = ptrConnection->response();
+   response.setStatusCode(http::status::Ok);
+   response.setNoCacheHeaders();
+   response.setContentType("text/plain");
+
+   std::ostringstream ostr;
+   BOOST_FOREACH(const NodeStatus& node, nodes)
+   {
+      ostr << node << std::endl;
+   }
+
+   Error error = response.setBody(ostr.str());
+   if (error)
+      LOG_ERROR(error);
+
+   ptrConnection->writeResponse();
+}
+
+
 } // anonymous namespace
 
 
@@ -270,6 +292,14 @@ void handleNodeStatusRequest(const http::Request& request,
    pResponse->setContentType("application/json");
    pResponse->setBody(ostr.str());
 }
+
+void handleStatusRequest(
+         boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
+{
+   nodeStatus(ptrConnection->ioService(),
+              boost::bind(handleStatus, _1, ptrConnection));
+}
+
 
 } // namespace load_balancer
 } // namespace server

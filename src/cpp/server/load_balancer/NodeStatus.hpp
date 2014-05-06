@@ -21,8 +21,11 @@
 #include <boost/function.hpp>
 #include <boost/asio/io_service.hpp>
 
+#include <core/http/AsyncConnection.hpp>
+
 #include "Node.hpp"
 
+#define kStatusPath     "/load-balancer/status"
 #define kNodeStatusPath "/load-balancer/node-status"
 
 namespace core {
@@ -42,6 +45,8 @@ void nodeStatus(boost::asio::io_service& ioService, NodeStatusHandler handler);
 void handleNodeStatusRequest(const core::http::Request& request,
                              core::http::Response* pResponse);
 
+void handleStatusRequest(
+         boost::shared_ptr<core::http::AsyncConnection> ptrConnection);
 
 
 } // namespace load_balancer

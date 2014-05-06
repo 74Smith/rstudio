@@ -168,11 +168,12 @@ Error initialize()
       // of all http requests that try to communicate with R sessions)
       server::session_proxy::setProxyFilter(proxyFilter);
 
-      // register a node status endpoint (this allows all of the nodes to
+      // register node status endpoints (this allows all of the nodes to
       // interrogate each other for their current status, e.g. load and
       // active R sessions)
-      server::uri_handlers::addBlocking(kNodeStatusPath,
-                                        handleNodeStatusRequest);
+      using namespace server::uri_handlers;
+      add(kStatusPath, handleStatusRequest);
+      addBlocking(kNodeStatusPath, handleNodeStatusRequest);
 
       // add a launch profile filter (this allows us to notify R sessions
       // which route they are on -- they use this to recover from race
