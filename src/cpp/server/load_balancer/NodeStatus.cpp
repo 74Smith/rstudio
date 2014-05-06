@@ -102,9 +102,14 @@ private:
          NodeStatus nodeStatus;
          Error error = parseNodeStatus(node, response.body(), &nodeStatus);
          if (error)
+         {
             logError(node, error);
+            nodeStatus_.push_back(NodeStatus::unreachable(node));
+         }
          else
+         {
             nodeStatus_.push_back(nodeStatus);
+         }
       }
       else if (response.statusCode() == http::status::ServiceUnavailable)
       {
