@@ -132,7 +132,7 @@ bool notAvailable(const NodeStatus& status)
 
 bool compareBySessions(const NodeStatus& node1, const NodeStatus& node2)
 {
-   return node1.sessions < node2.sessions;
+   return node1.sessions.size() < node2.sessions.size();
 }
 
 bool compareByLoad(const NodeStatus& node1, const NodeStatus& node2)

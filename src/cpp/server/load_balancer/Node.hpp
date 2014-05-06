@@ -19,6 +19,10 @@
 #include <iostream>
 #include <string>
 
+#include <boost/foreach.hpp>
+
+#include <core/system/PosixSystem.hpp>
+
 namespace server {
 namespace load_balancer {
 
@@ -82,8 +86,7 @@ struct NodeStatus
         cores(0),
         load1(0),
         load5(0),
-        load15(0),
-        sessions(0)
+        load15(0)
    {
    }
    Node node;
@@ -93,7 +96,7 @@ struct NodeStatus
    double load1;
    double load5;
    double load15;
-   int sessions;
+   std::vector<core::system::ProcessInfo> sessions;
 
    bool empty() const { return node.empty(); }
 
@@ -107,8 +110,12 @@ inline std::ostream& operator<<(std::ostream& os, const NodeStatus& status)
       << (status.online ? "online" : "offline") << ")" << std::endl;
 
    os << "Load1: " << status.load1 << ", Load5: " << status.load5 << ", "
-      << "Load15: " << status.load15 << ", Sessions: " << status.sessions
-      << std::endl;
+      << "Load15: " << status.load15 << std::endl;
+
+   BOOST_FOREACH(const core::system::ProcessInfo& session, status.sessions)
+   {
+      os << "   " << session << std::endl;
+   }
 
    return os;
 }

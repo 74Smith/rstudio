@@ -18,6 +18,7 @@
 #include <sstream>
 
 #include <boost/bind.hpp>
+#include <boost/foreach.hpp>
 #include <boost/utility.hpp>
 #include <boost/shared_ptr.hpp>
 #include <boost/enable_shared_from_this.hpp>
@@ -173,12 +174,40 @@ private:
       pStatus->online = true;
 
       // read the rest of the node status from the json
-      return json::readObject(statusJson.get_obj(),
+      json::Array sessionsJson;
+      Error error = json::readObject(statusJson.get_obj(),
                               "cores", &(pStatus->cores),
                               "load1", &(pStatus->load1),
                               "load5", &(pStatus->load5),
                               "load15", &(pStatus->load15),
-                              "sessions", &(pStatus->sessions));
+                              "sessions", &sessionsJson);
+      if (error)
+         return error;
+
+      BOOST_FOREACH(const json::Value& valueJson, sessionsJson)
+      {
+         if (!json::isType<json::Object>(valueJson))
+         {
+            LOG_ERROR_MESSAGE("sessions was not a json array");
+            continue;
+         }
+
+         core::system::ProcessInfo pi;
+         json::Object sessionJson = valueJson.get_obj();
+         Error error = json::readObject(sessionJson,
+                                        "pid", &(pi.pid),
+                                        "username", &(pi.username));
+         if (error)
+         {
+            LOG_ERROR(error);
+            continue;
+         }
+
+         pStatus->sessions.push_back(pi);
+      }
+
+      return Success();
+
    }
 
 private:
@@ -209,12 +238,22 @@ void handleNodeStatusRequest(const http::Request& request,
    }
 
    // get active sessions
-   std::vector<PidType> pids;
-   error = core::system::pidof("rsession", &pids);
+   std::vector<core::system::ProcessInfo> sessions;
+   error = core::system::processInfo("rsession", &sessions);
    if (error)
    {
       pResponse->setError(error);
       return;
+   }
+
+   // create array for process info
+   json::Array sessionsJson;
+   BOOST_FOREACH(const core::system::ProcessInfo& session, sessions)
+   {
+      json::Object sessionJson;
+      sessionJson["pid"] = session.pid;
+      sessionJson["username"] = session.username;
+      sessionsJson.push_back(sessionJson);
    }
 
    // create json for node status
@@ -223,7 +262,7 @@ void handleNodeStatusRequest(const http::Request& request,
    nodeStatus["load1"] = sysInfo.load1;
    nodeStatus["load5"] = sysInfo.load5;
    nodeStatus["load15"] = sysInfo.load15;
-   nodeStatus["sessions"] = safe_convert::numberTo<int>(pids.size(), 0);
+   nodeStatus["sessions"] = sessionsJson;
 
    // write it
    std::stringstream ostr;
