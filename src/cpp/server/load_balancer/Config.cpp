@@ -301,6 +301,7 @@ Balancer Config::balancer() const
       balancer = balancer_;
    }
    END_LOCK_MUTEX
+
    return balancer;
 }
 
@@ -312,6 +313,7 @@ FilePath Config::balancerScript() const
       balancerScript = balancerScript_;
    }
    END_LOCK_MUTEX
+
    return balancerScript;
 }
 

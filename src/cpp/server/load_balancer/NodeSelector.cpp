@@ -284,6 +284,7 @@ void selectNodes(const std::string& username,
    {
       balanceByCustom(username, nodeStatus, handler);
    }
+   // otherwise call the appropriate sync balancer function
    else
    {
       switch(config().balancer())

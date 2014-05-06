@@ -108,7 +108,7 @@ http::Header viaHeader(const http::Request& request)
 {
    std::string via = request.headerValue(kViaHeader);
    if (!via.empty())
-      via += ", " kViaHeaderValue;
+      via += (", " kViaHeaderValue);
    else
       via = kViaHeaderValue;
    return http::Header(kViaHeader, via);

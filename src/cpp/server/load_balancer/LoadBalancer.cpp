@@ -126,8 +126,7 @@ bool proxyFilter(const std::string& username,
    // get the list of nodes (with route ordered first)
    std::vector<Node> nodes = config().nodes(route);
 
-   // try to proxy to an existing R session on one of the nodes. if this fails
-   // then send another proxy request that will automatically create a session
+   // try to proxy to an existing R session on one of the nodes
    core::http::Headers headers;
    headers.push_back(core::http::Header(kRStudioSessionRequiredHeader, "1"));
    SessionProxy::start(
@@ -173,7 +172,6 @@ Error initialize()
       // conditions whereby an R session is created simultaneous on more
       // than one node)
       sessionManager().addSessionLaunchProfileFilter(filterSessionLaunch);
-
    }
 
    return Success();
