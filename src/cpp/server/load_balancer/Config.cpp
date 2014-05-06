@@ -27,6 +27,7 @@
 #include <core/FilePath.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/SafeConvert.hpp>
+#include <core/Algorithm.hpp>
 
 #include <core/system/FileMode.hpp>
 #include <core/system/PosixSystem.hpp>
@@ -98,6 +99,10 @@ Error Config::read()
          std::string diagnostics;
          BOOST_FOREACH(const std::string& line, lines)
          {
+            // skip comments
+            if (boost::algorithm::starts_with(line, "#"))
+               continue;
+
             // check for a section
             boost::regex re("\\[\\s*([\\d\\w\\-]+)\\s*\\]");
             boost::smatch matches ;
