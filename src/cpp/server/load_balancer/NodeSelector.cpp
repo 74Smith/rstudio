@@ -157,8 +157,11 @@ std::vector<Node> balanceByCustom(const std::string& username,
       }
    }
 
-   // call the handler
-   return toNodes(nodeStatus, priorityNode);
+   // if we have a priorityNode then select it, otherwise fall back to sessions
+   if (!priorityNode.empty())
+      return toNodes(nodeStatus, priorityNode);
+   else
+      return balanceByLoad(nodeStatus);
 }
 
 // maintain a cache of node selections. we do this not because node selections
