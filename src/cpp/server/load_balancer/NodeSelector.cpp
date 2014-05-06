@@ -34,6 +34,7 @@
 #include "CityHash.hpp"
 
 #include "Config.hpp"
+#include "Common.hpp"
 
 using namespace core;
 
@@ -118,7 +119,9 @@ void cachingSelectNodesHandler(SelectNodesHandler wrappedHandler,
                                const std::string& username,
                                std::vector<Node> nodes)
 {
-   cache().insert(username, nodes);
+   if (nodes.size() > 0)
+      cache().insert(username, nodes);
+
    wrappedHandler(nodes);
 }
 
@@ -135,6 +138,14 @@ bool compareBySessions(const NodeStatus& node1, const NodeStatus& node2)
 bool compareByLoad(const NodeStatus& node1, const NodeStatus& node2)
 {
    return (node1.load15 / node1.cores) < (node2.load15 / node2.cores);
+}
+
+std::string selectedNode(std::vector<Node> nodes)
+{
+   if (nodes.size() > 0)
+      return nodes[0].toString();
+   else
+      return std::string();
 }
 
 std::vector<Node> toNodes(std::vector<NodeStatus> nodeStatus,
@@ -157,13 +168,21 @@ std::vector<Node> toNodes(std::vector<NodeStatus> nodeStatus,
 std::vector<Node> balanceBySessions(std::vector<NodeStatus> nodeStatus)
 {
    std::sort(nodeStatus.begin(), nodeStatus.end(), compareBySessions);
-   return toNodes(nodeStatus);
+   std::vector<Node> nodes = toNodes(nodeStatus);
+
+   DIAGNOSTICS("Selected node by sessions: " + selectedNode(nodes));
+
+   return nodes;
 }
 
 std::vector<Node> balanceByLoad(std::vector<NodeStatus> nodeStatus)
 {
    std::sort(nodeStatus.begin(), nodeStatus.end(), compareByLoad);
-   return toNodes(nodeStatus);
+   std::vector<Node> nodes = toNodes(nodeStatus);
+
+   DIAGNOSTICS("Selected node by load: " + selectedNode(nodes));
+
+   return nodes;
 }
 
 std::vector<Node> balanceByHash(const std::string& username,
@@ -175,6 +194,9 @@ std::vector<Node> balanceByHash(const std::string& username,
    // determine which bucket it falls in (and safe_convert to size_t)
    uint64 bucket = hash % nodeStatus.size();
    std::size_t selected = safe_convert::numberTo<std::size_t>(bucket, 0);
+
+   DIAGNOSTICS("Selected node by hash: "
+               + nodeStatus[selected].node.toString());
 
    // return the nodes with the selected one first
    return toNodes(nodeStatus, nodeStatus[selected]);
@@ -214,7 +236,11 @@ void handleCustomResult(const core::system::ProcessResult& result,
 
    // if we have a priorityNode then select it, otherwise fall back to session
    if (!priorityNode.empty())
-      handler(toNodes(nodeStatus, priorityNode));
+   {
+      DIAGNOSTICS("Selected node by custom: " + priorityNode.node.toString());
+
+      handler(toNodes(nodeStatus, priorityNode));  
+   }
    else
       handler(balanceByLoad(nodeStatus));
 }
@@ -266,6 +292,7 @@ void selectNodes(const std::string& username,
    std::vector<Node> cachedNodes = cache().lookup(username);
    if (!cachedNodes.empty())
    {
+      DIAGNOSTICS("Selected node from cache: " + selectedNode(cachedNodes));
       handler(cachedNodes);
       return;
    }

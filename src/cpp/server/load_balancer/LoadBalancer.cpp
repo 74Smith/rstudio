@@ -87,6 +87,9 @@ void handleSelectNodes(
    }
    else
    {
+      DIAGNOSTICS("Unable to find any nodes to proxy to",
+                  ptrConnection->request().uri());
+
       proxyFailed(ptrConnection);
    }
 }
@@ -105,6 +108,10 @@ void existingSessionFailed(
       const std::string& username,
       boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
 {
+   DIAGNOSTICS("Unable to locate session",
+               ptrConnection->request().uri(),
+               username);
+
    // discover the current status of all of the nodes
    nodeStatus(ptrConnection->ioService(),
               boost::bind(handleNodeStatus, username, ptrConnection, _1));

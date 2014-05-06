@@ -44,6 +44,13 @@ enum Balancer
    BalancerCustom
 };
 
+enum Diagnostics
+{
+   DiagnosticsNone,
+   DiagnosticsStderr,
+   DiagnosticsTmp
+};
+
 class Config : boost::noncopyable
 {
 private:
@@ -69,6 +76,8 @@ public:
 
    core::FilePath balancerScript() const;
 
+   Diagnostics diagnostics() const;
+
 private:
    mutable boost::mutex mutex_;
    Node localNode_;
@@ -76,6 +85,7 @@ private:
    std::set<std::string> ipAddresses_;
    Balancer balancer_;
    core::FilePath balancerScript_;
+   Diagnostics diagnostics_;
 };
 
 std::ostream& operator<<(std::ostream& os, const Config& config);

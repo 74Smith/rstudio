@@ -76,6 +76,7 @@ Error Config::read()
       ipAddresses_.clear();
       balancer_ = BalancerSessions;
       balancerScript_ = FilePath();
+      diagnostics_ = DiagnosticsNone;
 
       // check for load balancer config file
       FilePath configFile(kLoadBalancerConfig);
@@ -94,6 +95,7 @@ Error Config::read()
          // parse config settings
          std::string section;
          std::string balancer;
+         std::string diagnostics;
          BOOST_FOREACH(const std::string& line, lines)
          {
             // check for a section
@@ -125,6 +127,10 @@ Error Config::read()
                   if (name == "balancer")
                   {
                      balancer = matches[2];
+                  }
+                  else if (name == "diagnostics")
+                  {
+                     diagnostics = matches[2];
                   }
                   else
                   {
@@ -228,6 +234,30 @@ Error Config::read()
             return requiredFieldError("balancer", ERROR_LOCATION);
          }
 
+         if (!diagnostics.empty())
+         {
+            if (diagnostics == "stderr")
+            {
+               diagnostics_ = DiagnosticsStderr;
+            }
+            else if (diagnostics == "tmp")
+            {
+               diagnostics_ = DiagnosticsTmp;
+            }
+            else
+            {
+               return systemError(
+                 boost::system::errc::invalid_argument,
+                 "Invalid value (" + diagnostics + ") for diagnostics in "
+                 kLoadBalancerConfig " (valid values are 'stderr' and 'tmp')",
+                 ERROR_LOCATION);
+            }
+         }
+         else
+         {
+            diagnostics_ = DiagnosticsNone;
+         }
+
          // validate that there is a secure-cookie-key and that it
          // has the correct permissions
          // sudo sh -c "echo `uuid` > /etc/rstudio/secure-cookie-key"
@@ -317,6 +347,20 @@ FilePath Config::balancerScript() const
    return balancerScript;
 }
 
+Diagnostics Config::diagnostics() const
+{
+   Diagnostics diagnostics = DiagnosticsNone;
+
+   LOCK_MUTEX(mutex_)
+   {
+      diagnostics = diagnostics_;
+   }
+   END_LOCK_MUTEX
+
+   return diagnostics;
+
+}
+
 std::vector<Node> Config::nodes(const Node& priorityNode) const
 {
    std::vector<Node> nodes;
@@ -343,6 +387,7 @@ std::ostream& operator<<(std::ostream& os, const Config& config)
    os << "local-node = " << config.localNode().toString() << std::endl;
    os << "balancer = " << config.balancer() << std::endl;
    os << "balancer-script = " << config.balancerScript() << std::endl;
+   os << "diagnostics = " << config.diagnostics() << std::endl;
    os << std::endl;
 
    os << "[nodes]" << std::endl;

@@ -58,6 +58,11 @@ void sendRequest(boost::asio::io_service& ioService,
                  const NodeResponseHandler& responseHandler,
                  const core::http::ErrorHandler& errorHandler);
 
+
+void DIAGNOSTICS(const std::string& diagnostics,
+                 const std::string& uri = std::string(),
+                 const std::string& username = std::string());
+
 } // namespace load_balancer
 } // namespace server
 

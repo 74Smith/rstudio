@@ -48,6 +48,9 @@ void writeProxyResponse(
    Node route = connectionRoute(ptrConnection);
    if (route != config().localNode())
    {
+      DIAGNOSTICS("Setting route cookie to " + config().localNode().toString(),
+                  ptrConnection->request().uri());
+
       // make a copy of the response so we can add the route cookie
       responseWithRoute.assign(response);
       using namespace auth;

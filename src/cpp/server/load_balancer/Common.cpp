@@ -17,6 +17,7 @@
 
 #include <core/Log.hpp>
 #include <core/Error.hpp>
+#include <core/FileSerializer.hpp>
 
 #include <core/http/Header.hpp>
 #include <core/http/Request.hpp>
@@ -157,6 +158,37 @@ void sendRequest(boost::asio::io_service& ioService,
       boost::shared_ptr<TcpIpProxyAsyncClient> pClient(
          new TcpIpProxyAsyncClient(ioService, node.address, node.port));
       sendRequest(pClient,request,extraHeaders,responseHandler,errorHandler);
+   }
+}
+
+void DIAGNOSTICS(const std::string& diagnostics,
+                 const std::string& uri,
+                 const std::string& username)
+{
+   Diagnostics diagnosticsType = config().diagnostics();
+   if (diagnosticsType != DiagnosticsNone)
+   {
+      std::string output = diagnostics + "\n";
+
+      if (!uri.empty())
+         output = uri + " - " + output;
+      else
+         output = "    " + output;
+
+      if (!username.empty())
+         output = username + " - " + output;
+
+      if (diagnosticsType == DiagnosticsStderr)
+      {
+         std::cerr << output;
+      }
+      else
+      {
+         FilePath diagFile("/tmp/rstudio-load-balancer-diagnostics");
+         Error error = core::appendToFile(diagFile, output);
+         if (error)
+            LOG_ERROR(error);
+      }
    }
 }
 
