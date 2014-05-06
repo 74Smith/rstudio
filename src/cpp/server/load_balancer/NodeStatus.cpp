@@ -171,11 +171,11 @@ private:
       // node is reachable and online
       pStatus->node = node;
       pStatus->reachable = true;
-      pStatus->online = true;
 
       // read the rest of the node status from the json
       json::Array sessionsJson;
       Error error = json::readObject(statusJson.get_obj(),
+                              "online", &(pStatus->online),
                               "cores", &(pStatus->cores),
                               "load1", &(pStatus->load1),
                               "load5", &(pStatus->load5),
@@ -280,6 +280,7 @@ void handleNodeStatusRequest(const http::Request& request,
 
    // create json for node status
    json::Object nodeStatus;
+   nodeStatus["online"] = !server::options().serverOffline();
    nodeStatus["cores"] = safe_convert::numberTo<int>(sysInfo.cores, 1);
    nodeStatus["load1"] = sysInfo.load1;
    nodeStatus["load5"] = sysInfo.load5;
