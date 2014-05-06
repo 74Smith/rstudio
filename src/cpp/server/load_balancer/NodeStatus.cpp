@@ -97,44 +97,51 @@ private:
 
    void responseHandler(Node node, const core::http::Response& response)
    {
-      if (response.statusCode() == http::status::Ok)
+      try
       {
-         NodeStatus nodeStatus;
-         Error error = parseNodeStatus(node, response.body(), &nodeStatus);
-         if (error)
+         if (response.statusCode() == http::status::Ok)
          {
-            logError(node, error);
-            nodeStatus_.push_back(NodeStatus::unreachable(node));
+            NodeStatus nodeStatus;
+            Error error = parseNodeStatus(node, response.body(), &nodeStatus);
+            if (error)
+            {
+               logError(node, error);
+               nodeStatus_.push_back(NodeStatus::unreachable(node));
+            }
+            else
+            {
+               nodeStatus_.push_back(nodeStatus);
+            }
+         }
+         else if (response.statusCode() == http::status::ServiceUnavailable)
+         {
+            nodeStatus_.push_back(NodeStatus::offline(node));
          }
          else
          {
-            nodeStatus_.push_back(nodeStatus);
+            Error error = systemError(
+                boost::system::errc::protocol_error,
+                "Unexpected http status: " +
+                safe_convert::numberToString(response.statusCode()),
+                ERROR_LOCATION);
+            logError(node, error);
+
+            nodeStatus_.push_back(NodeStatus::unreachable(node));
          }
       }
-      else if (response.statusCode() == http::status::ServiceUnavailable)
-      {
-         nodeStatus_.push_back(NodeStatus::offline(node));
-      }
-      else
-      {
-         Error error = systemError(
-             boost::system::errc::protocol_error,
-             "Unexpected http status: " +
-             safe_convert::numberToString(response.statusCode()),
-             ERROR_LOCATION);
-         logError(node, error);
-
-         nodeStatus_.push_back(NodeStatus::unreachable(node));
-      }
+      CATCH_UNEXPECTED_EXCEPTION
 
       tryNextNode();
    }
 
    void errorHandler(Node node, const core::Error& error)
    {
-      logError(node, error);
-
-      nodeStatus_.push_back(NodeStatus::unreachable(node));
+      try
+      {
+         logError(node, error);
+         nodeStatus_.push_back(NodeStatus::unreachable(node));
+      }
+      CATCH_UNEXPECTED_EXCEPTION
 
       tryNextNode();
    }

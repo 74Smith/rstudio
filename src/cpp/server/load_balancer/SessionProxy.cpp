@@ -109,30 +109,43 @@ void SessionProxy::start(
 
 void SessionProxy::tryNextNode()
 {
-   if (!nodes_.empty())
+   try
    {
-      // pop the first node off the list
-      Node node = nodes_.front();
-      nodes_.erase(nodes_.begin());
+      if (!nodes_.empty())
+      {
+         // pop the first node off the list
+         Node node = nodes_.front();
+         nodes_.erase(nodes_.begin());
 
-      // define special headers
-      core::http::Headers headers = extraHeaders_;
-      headers.push_back(viaHeader(ptrConnection_->request()));
+         // define special headers
+         core::http::Headers headers = extraHeaders_;
+         headers.push_back(viaHeader(ptrConnection_->request()));
 
-      sendRequest(ptrConnection_->ioService(),
-                  node,
-                  ptrConnection_->request(),
-                  headers,
-                  boost::bind(&SessionProxy::responseHandler,
-                              SessionProxy::shared_from_this(),
-                              _1, _2),
-                  boost::bind(&SessionProxy::errorHandler,
-                              SessionProxy::shared_from_this(),
-                              _1));
+         sendRequest(ptrConnection_->ioService(),
+                     node,
+                     ptrConnection_->request(),
+                     headers,
+                     boost::bind(&SessionProxy::responseHandler,
+                                 SessionProxy::shared_from_this(),
+                                 _1, _2),
+                     boost::bind(&SessionProxy::errorHandler,
+                                 SessionProxy::shared_from_this(),
+                                 _1));
+      }
+      else
+      {
+         // failed to proxy to a node (this object dies after this call)
+         onFailed_();
+      }
    }
-   else
+   catch(const std::exception& e)
    {
-      // failed to proxy to a node (this object dies after this call)
+      LOG_ERROR_MESSAGE(std::string("Unexpected exception: ") + e.what()) ;
+      onFailed_();
+   }
+   catch(...)
+   {
+      LOG_ERROR_MESSAGE("Unknown exception");
       onFailed_();
    }
 }
