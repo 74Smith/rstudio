@@ -35,6 +35,8 @@
 
 #include "NodeResolver.hpp"
 
+#define kLoadBalancerConfig "/etc/rstudio/load-balancer"
+
 using namespace core;
 
 namespace server {
@@ -46,7 +48,7 @@ Error invalidLineError(const std::string& line, const ErrorLocation& location)
 {
    return systemError(
       boost::system::errc::protocol_error,
-      "Invalid line in /etc/rstudio/load-balancer config file: " +
+      "Invalid line in " kLoadBalancerConfig " config file: " +
       line + "; Lines must either be section headers or a "
       "value within a section.",
       location);
@@ -57,7 +59,7 @@ Error requiredFieldError(const std::string& name, const ErrorLocation& location)
    return systemError(
       boost::system::errc::protocol_error,
       "The config field '" + name + "' is required however was not specified "
-      "within /etc/rstudio/load-balancer",
+      "within " kLoadBalancerConfig,
       location);
 }
 
@@ -76,7 +78,7 @@ Error Config::read()
       balancerScript_ = FilePath();
 
       // check for load balancer config file
-      FilePath configFile("/etc/rstudio/load-balancer");
+      FilePath configFile(kLoadBalancerConfig);
       if (configFile.exists())
       {
          // determine the port we are listening on
@@ -109,7 +111,7 @@ Error Config::read()
                   return systemError(
                       boost::system::errc::protocol_error,
                       "Unknown section name in "
-                      "/etc/rstudio/load-balancer: '" + name + "'.",
+                      kLoadBalancerConfig ": '" + name + "'.",
                       ERROR_LOCATION);
                }
             }
@@ -149,7 +151,7 @@ Error Config::read()
                {
                   LOG_WARNING_MESSAGE(
                      "Invalid node specifier found in "
-                     "/etc/rstudio/load-balancer: '" + line + "'. This "
+                     kLoadBalancerConfig ": '" + line + "'. This "
                      "node will be ignored.");
                }
             }
@@ -183,7 +185,7 @@ Error Config::read()
               "Load balancer configuration error: This server's address and "
               "port were not found within the list of available nodes. "
               "Please ensure that the nodes defined in "
-              "/etc/rstudio/load-balancer include one of this machine's "
+              kLoadBalancerConfig " include one of this machine's "
               "addresses (use the ifconfig utility to enumerate the addresses)",
               ERROR_LOCATION);
          }
@@ -216,7 +218,7 @@ Error Config::read()
                return systemError(
                  boost::system::errc::invalid_argument,
                  "Invalid value (" + balancer + ") for balancer in "
-                 "/etc/rstudio/load-balancer (valid values are 'sessions', "
+                 kLoadBalancerConfig " (valid values are 'sessions', "
                  "'system-load', 'hashed', or 'custom')",
                  ERROR_LOCATION);
             }
