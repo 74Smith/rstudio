@@ -271,9 +271,9 @@ Error Config::read()
          if (cookieKey.exists())
          {
             using namespace core::system;
-            FileMode fileMode;
+            FileMode fileMode = UserReadWriteGroupEveryoneReadMode;
             Error error = getFileMode(cookieKey, &fileMode);
-            if (error)
+            if (error && (error.code() != boost::system::errc::not_supported))
                return error;
 
             if (fileMode != UserReadWriteMode)
@@ -283,7 +283,7 @@ Error Config::read()
                   "The config file " + cookieKey.absolutePath() + " must have "
                   "user read/write permissions (to protect it's contents). "
                   "Please change it's permissions to user read/write as "
-                  "follows: chmod 0600 " + cookieKey.absolutePath(),
+                  "follows: sudo chmod 0600 " + cookieKey.absolutePath(),
                   ERROR_LOCATION);
             }
          }
@@ -293,8 +293,9 @@ Error Config::read()
                boost::system::errc::no_such_file_or_directory,
                "The config file " + cookieKey.absolutePath() + " must be "
                "provided for all servers defined as load-balancer nodes. "
-               "Create this file and change it's file permissions to user "
-               "read/write as follows: chmod 0600 " + cookieKey.absolutePath(),
+               "Create this file, write a unique key (e.g. a uuid) into it "
+               "and change it's file permissions to user read/write "
+               "as follows: sudo chmod 0600 " + cookieKey.absolutePath(),
                ERROR_LOCATION);
          }
       }
