@@ -299,6 +299,25 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       return false;
    }
 
+   // ensure that options not supported with load balancing aren't specified
+   // ensure that kAuthPamSessionsUsePassword isn't used w/ load balancing
+   if (FilePath::exists("/etc/rstudio/load-balancer"))
+   {
+      // not supported because the RSA public/private key is not shared state
+      authEncryptPassword_ = false;
+
+      // not supported because logins may occur on differnet machines than
+      // session launches so the cached password won't be available
+      if (getServerBoolOption(kAuthPamSessionsUsePassword))
+      {
+         osWarnings <<
+           "The " + std::string(kAuthPamSessionsUsePassword) + " option "
+           "cannot be used in a load balanced configuration. Disabling "
+           "support for using passwords with PAM sessions." << std::endl;
+         setOverlayOption(kAuthPamSessionsUsePassword, false);
+      }
+   }
+
    // validate that the conditions for using PAM sessions exist, and if
    // they don't then disable PAM sessions
    bool usePamSessions = getServerBoolOption(kAuthPamSessionsEnabled);
@@ -320,17 +339,6 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       }
       else
       {
-         // ensure that kAuthPamSessionsUsePassword isn't used w/ load balancing
-         if (getServerBoolOption(kAuthPamSessionsUsePassword) &&
-             FilePath::exists("/etc/rstudio/load-balancer"))
-         {
-            osWarnings <<
-              "The " + std::string(kAuthPamSessionsUsePassword) + " option "
-              "cannot be used in a load balanced configuration. Disabling "
-              "support for using passwords with PAM sessions." << std::endl;
-            setOverlayOption(kAuthPamSessionsUsePassword, false);
-         }
-
          // if we aren't explicitly using passwords then ensure that we
          // contains auth sufficient pam_rootok.so
          if (!getServerBoolOption(kAuthPamSessionsUsePassword))
