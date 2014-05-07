@@ -139,7 +139,8 @@ private:
    {
       try
       {
-         logError(node, error);
+         if (!http::isConnectionUnavailableError(error))
+            logError(node, error);
          nodeStatus_.push_back(NodeStatus::unreachable(node));
       }
       CATCH_UNEXPECTED_EXCEPTION

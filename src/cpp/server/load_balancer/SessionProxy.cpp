@@ -89,7 +89,8 @@ void writeProxyResponse(
 
 void maybeLogError(const http::Request& request, Error error)
 {
-   if (!http::isConnectionTerminatedError(error))
+   if (!http::isConnectionTerminatedError(error) &&
+       !http::isConnectionUnavailableError(error))
    {
       error.addProperty("uri", request.uri());
       LOG_ERROR(error);
