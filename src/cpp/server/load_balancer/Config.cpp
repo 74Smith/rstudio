@@ -236,7 +236,7 @@ Error Config::read()
          }
          else
          {
-            return requiredFieldError("balancer", ERROR_LOCATION);
+            balancer_ = BalancerSessions;
          }
 
          if (!diagnostics.empty())
