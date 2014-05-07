@@ -28,10 +28,36 @@ namespace overlay {
 
 namespace {
 
+Error routeConfictError(int seconds, const ErrorLocation& location)
+{
+   return systemError(
+      boost::system::errc::operation_in_progress,
+      "Attempted to start R session on host "
+      + session::options().route() + " when a session has "
+      "already been started for this user in the last " +
+       safe_convert::numberToString(seconds) +
+       ". Aborting R session.",
+      location);
+}
+
 Error detectRouteFileConflict(const FilePath& routeFile)
 {
    if (routeFile.exists())
    {
+      // Check the timestamp -- if a route file was written in the last 10
+      // seconds then this could be a race condition -- abort the session.
+      // we may abort too often in the case of rapidly switching sessions
+      // from different load-balancer front ends who don't have a shared
+      // routing cache, but on the other hand we'll aggressively prevent
+      // multiple concurrent sessions (and potential data loss). better the
+      // user see a transient error once in a blue moon than _ever_ lose
+      // data due to session suspends clobbering each other
+      std::time_t lastWrite = routeFile.lastWriteTime();
+      double ageSeconds = date_time::secondsSinceEpoch() -
+                          date_time::secondsSinceEpoch(lastWrite);
+      if (ageSeconds <= 10)
+         return routeConfictError(10, ERROR_LOCATION);
+
       // read the route
       std::string route;
       Error error = core::readStringFromFile(routeFile, &route);
@@ -40,25 +66,11 @@ Error detectRouteFileConflict(const FilePath& routeFile)
       boost::algorithm::trim(route);
 
       // is this a different route that another written in the last 30 seconds?
-      if (route != session::options().route())
-      {
-         // if it is was written in the last 30 seconds then defer to it
-         // (this is to prevent race conditions whereby more than one
-         // session is started at the same time on a cluster)
-         std::time_t lastWrite = routeFile.lastWriteTime();
-         double ageSeconds = date_time::secondsSinceEpoch() -
-                             date_time::secondsSinceEpoch(lastWrite);
-         if (ageSeconds < 30)
-         {
-            return systemError(
-               boost::system::errc::operation_in_progress,
-               "Attempted to start R session on host "
-               + session::options().route() + " when a session has "
-               "already been started in the last 30 seconds on host "
-                + route + ". Aborting R session.",
-               ERROR_LOCATION);
-         }
-      }
+      // (define a slightly more aggressive window here because two routes
+      // on different machines have less intrinsic protection against the
+      // race condition)
+      if (route != session::options().route() && ageSeconds <= 30)
+         return routeConfictError(30, ERROR_LOCATION);
    }
 
    return Success();
@@ -90,11 +102,33 @@ Error verifyRoute()
    return Success();
 }
 
+Error removeRouteFile()
+{
+   using namespace module_context;
+   FilePath routeFile = userScratchPath().childPath("session-route");
+   return routeFile.removeIfExists();
+}
+
+void onShutdown(bool)
+{
+   Error error = removeRouteFile();
+   if (error)
+      LOG_ERROR(error);
+}
+
 } // anonymous namespace
 
 Error initialize()
 {
-   return verifyRoute();
+   Error error = verifyRoute();
+
+   if (!error)
+   {
+      // signup for exit event to remove route file
+      module_context::events().onShutdown.connect(onShutdown);
+   }
+
+   return error;
 }
 
 } // namespace overlay
