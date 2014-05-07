@@ -208,7 +208,7 @@ Error Config::read()
                balancer_ = BalancerSessions;
             else if (balancer == "system-load")
                balancer_ = BalancerLoad;
-            else if (balancer == "hashed")
+            else if (balancer == "user-hash")
                balancer_ = BalancerHashed;
             else if (balancer == "custom")
             {
@@ -230,7 +230,7 @@ Error Config::read()
                  boost::system::errc::invalid_argument,
                  "Invalid value (" + balancer + ") for balancer in "
                  kLoadBalancerConfig " (valid values are 'sessions', "
-                 "'system-load', 'hashed', or 'custom')",
+                 "'system-load', 'user-hash', or 'custom')",
                  ERROR_LOCATION);
             }
          }
