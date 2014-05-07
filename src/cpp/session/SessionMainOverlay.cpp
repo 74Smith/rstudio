@@ -17,6 +17,8 @@
 #include <core/DateTime.hpp>
 #include <core/FileSerializer.hpp>
 
+#include <core/system/Environment.hpp>
+
 #include <session/SessionOptions.hpp>
 
 #include <session/SessionModuleContext.hpp>
@@ -28,12 +30,17 @@ namespace overlay {
 
 namespace {
 
+std::string sessionRoute()
+{
+   return core::system::getenv("RSTUDIO_SESSION_ROUTE");
+}
+
 Error routeConfictError(int seconds, const ErrorLocation& location)
 {
    return systemError(
       boost::system::errc::operation_in_progress,
       "Attempted to start R session on host "
-      + session::options().route() + " when a session has "
+      + sessionRoute() + " when a session has "
       "already been started for this user in the last " +
        safe_convert::numberToString(seconds) +
        " seconds. Aborting R session.",
@@ -69,7 +76,7 @@ Error detectRouteFileConflict(const FilePath& routeFile)
       // (define a slightly more aggressive window here because two routes
       // on different machines have less intrinsic protection against the
       // race condition)
-      if (route != session::options().route() && ageSeconds <= 30)
+      if (route != sessionRoute() && ageSeconds <= 30)
          return routeConfictError(30, ERROR_LOCATION);
    }
 
@@ -80,7 +87,7 @@ Error verifyRoute()
 {
    // if a route was specified then confirm that it doesn't conflict
    // with a previously written route
-   std::string route = session::options().route();
+   std::string route = sessionRoute();
    if (!route.empty())
    {
       // check for an existing route file that conflicts

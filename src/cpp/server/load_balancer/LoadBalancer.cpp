@@ -35,6 +35,8 @@
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClientSsl.hpp>
 
+#include <core/system/Environment.hpp>
+
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerUriHandlers.hpp>
 #include <server/auth/ServerSecureCookie.hpp>
@@ -58,12 +60,12 @@ namespace {
 
 void filterSessionLaunch(core::r_util::SessionLaunchProfile* pProfile)
 {
-   // add the --session-route parameter so that sessions can participate
-   // in preventing race conditions where a session is simultaneously
-   // created on more than one node
-   pProfile->config.args.push_back(std::make_pair(
-                                           "--session-route",
-                                           config().localNode().toString()));
+   // add the RSTUDIO_SESSION_ROUTE environment variable so that sessions can
+   // participate in preventing race conditions where a session is
+   // simultaneously created on more than one node
+   core::system::setenv(&(pProfile->config.environment),
+                        "RSTUDIO_SESSION_ROUTE",
+                        config().localNode().toString());
 }
 
 void proxyFailed(boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
