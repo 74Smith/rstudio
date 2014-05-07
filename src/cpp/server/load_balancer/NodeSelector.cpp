@@ -137,7 +137,7 @@ bool compareBySessions(const NodeStatus& node1, const NodeStatus& node2)
 
 bool compareByLoad(const NodeStatus& node1, const NodeStatus& node2)
 {
-   return (node1.load15 / node1.cores) < (node2.load15 / node2.cores);
+   return (node1.load5 / node1.cores) < (node2.load5 / node2.cores);
 }
 
 std::string selectedNode(std::vector<Node> nodes)
