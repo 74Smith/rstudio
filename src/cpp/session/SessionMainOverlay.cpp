@@ -36,7 +36,7 @@ Error routeConfictError(int seconds, const ErrorLocation& location)
       + session::options().route() + " when a session has "
       "already been started for this user in the last " +
        safe_convert::numberToString(seconds) +
-       ". Aborting R session.",
+       " seconds. Aborting R session.",
       location);
 }
 
