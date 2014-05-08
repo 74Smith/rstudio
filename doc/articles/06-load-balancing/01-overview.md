@@ -1,8 +1,8 @@
 ## Overview
 
-RStudio Server can be configured to load balance R sessions accross two or more nodes within a cluster. This provides both increased capacity as well as higher availability.
+RStudio Server can be configured to load balance R sessions across two or more nodes within a cluster. This provides both increased capacity as well as higher availability.
 
-Note that load balancing for RStudio Server has some particular "stickyness" requirements stemming from the fact that users must always return to the same R session where their work resides (i.e. their traffic can't be handled by more than one node). As a result, it's not enough to simply place multiple RStudio Servers behind a conventional hardware or software load balancer--additional intelligence and routing is required.
+Note that load balancing for RStudio Server has some particular "stickiness" requirements stemming from the fact that users must always return to the same R session where their work resides (i.e. their traffic can't be handled by more than one node). As a result, it's not enough to simply place multiple RStudio Servers behind a conventional hardware or software load balancer--additional intelligence and routing is required.
 
 Key characteristics of the RStudio Server load balancer include:
 
