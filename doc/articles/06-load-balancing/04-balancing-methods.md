@@ -1,7 +1,7 @@
 
 ## Balancing Methods
 
-There are four methods available for balancing R sessions across a cluster. The most appropriate method is installation specific depends on the number of users and type of workloads they create.
+There are four methods available for balancing R sessions across a cluster. The most appropriate method is installation specific and depends on the number of users and type of workloads they create.
 
 ### Sessions
 
@@ -12,7 +12,7 @@ The default balancing method is `sessions`, which attempts to evenly distribute 
 balancer = sessions
 ```
 
-This method will allocate new R sessions to the node with the least number of active R sessions. This is a good choice if you expect that users will for the most part have similar resource requirements.
+This method allocates new R sessions to the node with the least number of active R sessions. This is a good choice if you expect that users will for the most part have similar resource requirements.
 
 ### System Load
 
@@ -23,7 +23,7 @@ The `system-load` balancing method distributes sessions based on the active work
 balancer = system-load
 ```
 
-The metric used to establish active workload is the 5-minute [load average](http://en.wikipedia.org/wiki/Load_\(computing\)). This is a good choice if you expect widely disparate CPU workloads (either by user or by task) and want to ensure that machines with high CPU utilization don't receive new sessions.
+The metric used to establish active workload is the 5-minute [load average](http://en.wikipedia.org/wiki/Load_\(computing\)). This is a good choice if you expect widely disparate CPU workloads and want to ensure that machines with high CPU utilization don't receive new sessions.
 
 ### User Hash
 

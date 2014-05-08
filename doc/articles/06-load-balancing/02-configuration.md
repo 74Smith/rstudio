@@ -14,7 +14,7 @@ Note that user accounts and home directories need not be created in advance on a
 
 ### Defining Nodes
 
-To define a cluster node, two additional configuration files need to be added:
+To define a cluster node, two configuration files need to be provided:
 
 ```bash
 /etc/rstudio/load-balancer
@@ -55,7 +55,7 @@ sudo chmod 0600 /etc/rstudio/secure-cookie-key
 
 #### Starting Up
 
-After creating your configuration files you should ensure that these files (along with all other configuration defined in `/etc/rstudio`) are copied to all nodes in the cluster. Assuming that the server is already installed and running on each nodes, you can then apply the load balancing configuration by restarting the service:
+After creating your configuration files you should ensure that these files (along with all other configuration defined in `/etc/rstudio`) are copied to all nodes in the cluster. Assuming that the server is already installed and running on each node, you can then apply the load balancing configuration by restarting the server:
 
 ```bash
 sudo rstudio-server restart
@@ -69,24 +69,24 @@ Once the cluster is running you can inspect it's state (which sessions are runni
 curl http://localhost/load-balancer/status
 ```
 
-Note that the status endpoint was accessed using localhost rather than an external IP address. This is because this endpoint is IP restricted to only be accessible within the cluster, so needs to be accessed directly from one of the nodes.
+Note that the status endpoint is accessed using localhost rather than an external IP address. This is because this endpoint is IP restricted to only be accessible within the cluster, so needs to be accessed directly from one of the nodes.
 
 
 #### Adding and Removing Nodes
 
-To temporarily remove a node from the cluster you can just stop it:
+To temporarily remove a node from the cluster you can simply stop it:
 
 ```bash
 sudo rstudio-server stop
 ```
 
-R sessions running on that node will be automatically moved to another active nodes. To restore the node you can just start it back up again:
+R sessions running on that node will be automatically moved to another active node. To restore the node you can simply start it back up again:
 
 ```bash
 sudo rstudio-server start
 ```
 
-Note that adding and removing nodes does not require changing the list of defined nodes in `/etc/rstudio/load-balancer` (traffic is automatically routed around nodes not currently online).
+Note that adding and removing nodes does not require changing the list of defined nodes in `/etc/rstudio/load-balancer` (traffic is automatically routed around nodes not currently running).
 
 
 
