@@ -32,6 +32,14 @@ cat << EOF > /tmp/launch_profile
             "R_SHARE_DIR" : "/usr/share/R/share"
         },
         "stdInput" : "here is the input\n",
+        "priority" : 0,
+        "memoryLimitBytes": 0,
+        "stackLimitBytes" : 0,
+        "userProcessesLimit": 0,
+        "cpuLimit": 0,
+        "niceLimit": 0,
+        "filesLimit": 0,
+        "cpuAffinity" : [],
         "stdStreamBehavior" : 2
     }
 }
