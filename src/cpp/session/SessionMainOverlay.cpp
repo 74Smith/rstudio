@@ -15,6 +15,7 @@
 
 #include <core/Error.hpp>
 #include <core/DateTime.hpp>
+#include <core/FileLock.hpp>
 #include <core/FileSerializer.hpp>
 
 #include <core/system/Environment.hpp>
@@ -35,6 +36,42 @@ std::string sessionRoute()
    return core::system::getenv("RSTUDIO_SESSION_ROUTE");
 }
 
+
+Error acquireSessionLock()
+{
+   // get the lock file and it's time of creation
+   FilePath lockFilePath =
+       module_context::userScratchPath().childPath("session-lock");
+   std::time_t lastWrite = lockFilePath.lastWriteTime();
+   double ageSeconds = date_time::secondsSinceEpoch() -
+                       date_time::secondsSinceEpoch(lastWrite);
+
+   // is it locked?
+   bool isLocked = FileLock::isLocked(lockFilePath);
+
+   // if it is locked and was created within the last 30 seconds
+   // then bail (another session is alive)
+   if (isLocked && (ageSeconds <= 30))
+   {
+      return systemError(boost::system::errc::operation_in_progress,
+                         "Attempting to start an R session on host "
+                         + sessionRoute() + " when another session is "
+                         "already active. Aborting new R session.",
+                         ERROR_LOCATION);
+   }
+
+   // otherwise attempt to acquire the lock
+   static FileLock s_sessionLock;
+   Error error = lockFilePath.removeIfExists();
+   if (error)
+      LOG_ERROR(error);
+   error = s_sessionLock.acquire(lockFilePath);
+   if (error)
+      LOG_ERROR(error);
+
+   return Success();
+}
+
 Error routeConfictError(int seconds, const ErrorLocation& location)
 {
    return systemError(
@@ -51,20 +88,6 @@ Error detectRouteFileConflict(const FilePath& routeFile)
 {
    if (routeFile.exists())
    {
-      // Check the timestamp -- if a route file was written in the last 10
-      // seconds then this could be a race condition -- abort the session.
-      // we may abort too often in the case of rapidly switching sessions
-      // from different load-balancer front ends who don't have a shared
-      // routing cache, but on the other hand we'll aggressively prevent
-      // multiple concurrent sessions (and potential data loss). better the
-      // user see a transient error once in a blue moon than _ever_ lose
-      // data due to session suspends clobbering each other
-      std::time_t lastWrite = routeFile.lastWriteTime();
-      double ageSeconds = date_time::secondsSinceEpoch() -
-                          date_time::secondsSinceEpoch(lastWrite);
-      if (ageSeconds <= 10)
-         return routeConfictError(10, ERROR_LOCATION);
-
       // read the route
       std::string route;
       Error error = core::readStringFromFile(routeFile, &route);
@@ -72,10 +95,12 @@ Error detectRouteFileConflict(const FilePath& routeFile)
          return error;
       boost::algorithm::trim(route);
 
+      // Check the age of the file
+      std::time_t lastWrite = routeFile.lastWriteTime();
+      double ageSeconds = date_time::secondsSinceEpoch() -
+                          date_time::secondsSinceEpoch(lastWrite);
+
       // is this a different route that another written in the last 30 seconds?
-      // (define a slightly more aggressive window here because two routes
-      // on different machines have less intrinsic protection against the
-      // race condition)
       if (route != sessionRoute() && ageSeconds <= 30)
          return routeConfictError(30, ERROR_LOCATION);
    }
@@ -127,14 +152,17 @@ void onShutdown(bool)
 
 Error initialize()
 {
-   Error error = verifyRoute();
+   // acquire the session lock
+   Error error = acquireSessionLock();
+   if (error)
+      return error;
 
+   // verify route (and signup for exit event to remove the route file)
+   error = verifyRoute();
    if (!error)
-   {
-      // signup for exit event to remove route file
       module_context::events().onShutdown.connect(onShutdown);
-   }
 
+   // return error status
    return error;
 }
 
