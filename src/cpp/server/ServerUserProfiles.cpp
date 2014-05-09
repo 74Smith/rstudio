@@ -36,6 +36,8 @@
 
 #include "ServerREnvironment.hpp"
 
+#include "server-config.h"
+
 using namespace core;
 using namespace boost::property_tree;
 
@@ -346,6 +348,8 @@ void filterSessionLaunchProfile(boost::shared_ptr<UserProfiles> pUserProfiles,
    mergeProfile(userProfile, &mergedProfile);
 
    // set environment variables for r-version if we have one
+   // (don't do this in development mode)
+#ifndef RSTUDIO_DEVELOPMENT
    if (!mergedProfile.rVersion.empty())
    {
       // get the environment variables for this R version
@@ -360,6 +364,7 @@ void filterSessionLaunchProfile(boost::shared_ptr<UserProfiles> pUserProfiles,
                               var.second);
       }
    }
+#endif
 
    // set limits
    pProfile->config.limits = mergedProfile.limits;
