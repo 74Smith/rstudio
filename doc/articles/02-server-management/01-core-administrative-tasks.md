@@ -8,11 +8,13 @@ RStudio Server uses several configuration files all located within the `/etc/rst
 ---------------------- | --------------------
 `rserver.conf`         | Core server settings 
 `rsession.conf`        | Settings related to individual R sessions
+`profiles`             | User and group resource limits
 `ip-rules`             | IP access rules (allow or deny groups of IP addresses)
+`load-balancer`        | Load balancing configuration
 `health-check`         | Template for content to return for server health checks
 `google-accounts`      | Mappings from Google accounts to local accounts
 
-Note that all configuration files are optional and no configuration files are created by default during installation.
+The `rserver.conf` and `rsession.conf` files are created by default during installation however the other config files are optional so need to be created explicitly.
 
 Whenever making changes to configuration files you need to restart the server for them to take effect. You can do this using the `restart` command of the server management utility:
 
