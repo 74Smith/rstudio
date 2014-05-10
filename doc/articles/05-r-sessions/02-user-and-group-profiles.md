@@ -133,12 +133,18 @@ $ sudo apt-get build-dep r-base
 Once you've satisfied the build dependencies, you should obtain and unarchive the source tarball for the version of R you want to install. Then from within the extracted source directory execute these commands (this example assumes you are installing R 3.1.0):
 
 ```bash
-$ ./configure --prefix=/opt/R/3.1.0 --enable-R-shlib --enable-BLAS-shlib
+$ ./configure --prefix=/opt/R/3.1.0 --enable-R-shlib
 $ make
 $ sudo make install
 ```
 
-Note that the `--enable-R-shlib` and `--enable-BLAS-shlib` options are required in order to make the underlying R runtime libraries available to RStudio Server.
+Note that the `--enable-R-shlib` option is required in order to make the underlying R runtime library available to RStudio Server.
+
+You may also wish to link to the system BLAS libraries rather than use the R internal versions. For this you'd use the following configure command:
+
+```bash
+./configure --prefix=/opt/R/3.1.0 --enable-R-shlib --with-blas --with-lapack
+```
 
 This version of R could then be specified with a profile setting as follows:
 
