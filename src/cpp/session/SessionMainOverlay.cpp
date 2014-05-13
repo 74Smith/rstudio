@@ -152,6 +152,10 @@ void onShutdown(bool)
 
 Error initialize()
 {
+   // don't proceed if there is no session route
+   if (sessionRoute().empty())
+      return Success();
+
    // acquire the session lock
    Error error = acquireSessionLock();
    if (error)
