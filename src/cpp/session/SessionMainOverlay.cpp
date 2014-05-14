@@ -65,7 +65,15 @@ Error acquireSessionLock()
       return error;
    }
 
-   // otherwise attempt to acquire the lock
+   // otherwise attempt to acquire the lock. note that we *could* have
+   // a hard failure if the lock can't be acquired for some reason
+   // (there is some evidence that this can occur if two different processes
+   // enter this routine at the same time). this results in two R session
+   // instances running at once (one basically stillborn) and log
+   // chatter. if we always failed when not able to acquire the lock
+   // we'd never have multiple R sessions but we'd leave ourselves open
+   // to a zombie process holding the lock in perpetuity (exactly the
+   // issue that the 30 second window above is designed to address)
    static FileLock s_sessionLock;
    Error error = lockFilePath.removeIfExists();
    if (error)
