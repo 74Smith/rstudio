@@ -53,11 +53,16 @@ Error acquireSessionLock()
    // then bail (another session is alive)
    if (isLocked && (ageSeconds <= 30))
    {
-      return systemError(boost::system::errc::operation_in_progress,
-                         "Attempting to start an R session on host "
-                         + sessionRoute() + " when another session is "
-                         "already active. Aborting new R session.",
-                         ERROR_LOCATION);
+      // return error, but mark as "expected" so that it isn't logged
+      // (since errors of this type can occur in the normal course of
+      // the request storm caused by suspend_for_restart)
+      Error error = systemError(boost::system::errc::operation_in_progress,
+                                "Attempting to start an R session on host "
+                                + sessionRoute() + " when another session is "
+                                "already active. Aborting new R session.",
+                                ERROR_LOCATION);
+      error.setExpected();
+      return error;
    }
 
    // otherwise attempt to acquire the lock
