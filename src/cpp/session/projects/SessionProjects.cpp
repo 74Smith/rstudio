@@ -21,6 +21,7 @@
 #include <core/FileSerializer.hpp>
 #include <core/system/System.hpp>
 #include <core/r_util/RProjectFile.hpp>
+#include <core/r_util/RSessionContext.hpp>
 
 #include <session/SessionModuleContext.hpp>
 #include <session/SessionUserSettings.hpp>
@@ -249,6 +250,10 @@ json::Object projectConfigJson(const r_util::RProjectConfig& config)
 {
    json::Object configJson;
    configJson["version"] = config.version;
+   json::Object rVersionJson;
+   rVersionJson["number"] = config.rVersion.number;
+   rVersionJson["arch"] = config.rVersion.arch;
+   configJson["r_version"] = rVersionJson;
    configJson["restore_workspace"] = config.restoreWorkspace;
    configJson["save_workspace"] = config.saveWorkspace;
    configJson["always_save_history"] = config.alwaysSaveHistory;
@@ -441,6 +446,17 @@ Error writeProjectOptions(const json::JsonRpcRequest& request,
    if (error)
       return error;
 
+   // read the r version info
+   json::Object rVersionJson;
+   error = json::readObject(configJson, "r_version", &rVersionJson);
+   if (error)
+      return error;
+   error = json::readObject(rVersionJson,
+                            "number", &(config.rVersion.number),
+                            "arch", &(config.rVersion.arch));
+   if (error)
+      return error;
+
    // read the vcs options
    RProjectVcsOptions vcsOptions;
    error = rProjectVcsOptionsFromJson(vcsOptionsJson, &vcsOptions);
@@ -557,6 +573,9 @@ void onMonitoringDisabled()
 }  // anonymous namespace
 
 
+// Note that the logic here needs to be synchronized with the logic in
+// core::r_util::RSessionContext::nextSessionWorkingDir (so that both
+// reach the same conclusion about what the next working directory is)
 void startup()
 {
    // register suspend handler
@@ -583,7 +602,7 @@ void startup()
       session::options().clearInitialContextSettings();
 
       // check for special "none" value (used for close project)
-      if (nextSessionProject == "none")
+      if (nextSessionProject == kNextSessionProjectNone)
       {
          projectFilePath = FilePath();
       }

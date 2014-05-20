@@ -27,6 +27,8 @@
 #include <core/Error.hpp>
 #include <core/Log.hpp>
 
+#include <core/r_util/RSessionContext.hpp>
+
 #include <monitor/MonitorConstants.hpp>
 
 #include <r/session/RSession.hpp>
@@ -350,20 +352,15 @@ core::ProgramStatus Options::read(int argc, char * const argv[])
       }
    }
 
-   // compute user home path
-   FilePath userHomePath = core::system::userHomePath("R_USER|HOME");
+   // compute user paths
+   r_util::SessionType sessionType =
+      (programMode_ == kSessionProgramModeDesktop) ?
+                                    r_util::SessionTypeDesktop :
+                                    r_util::SessionTypeServer;
 
-   userHomePath_ = userHomePath.absolutePath();
-
-   // compute user scratch path
-   std::string scratchPathName;
-   if (programMode_ == kSessionProgramModeDesktop)
-      scratchPathName = "RStudio-Desktop";
-   else
-      scratchPathName = "RStudio";
-   userScratchPath_ = core::system::userSettingsPath(
-                                       userHomePath,
-                                       scratchPathName).absolutePath();
+   r_util::UserDirectories userDirs = r_util::userDirectories(sessionType);
+   userHomePath_ = userDirs.homePath;
+   userScratchPath_ = userDirs.scratchPath;
 
    // session timeout seconds is always -1 in desktop mode
    if (programMode_ == kSessionProgramModeDesktop)
@@ -420,16 +417,16 @@ core::ProgramStatus Options::read(int argc, char * const argv[])
    //core::system::unsetenv("RS_SHARED_SECRET");
 
    // initial working dir override
-   initialWorkingDirOverride_ = core::system::getenv("RS_INITIAL_WD");
-   core::system::unsetenv("RS_INITIAL_WD");
+   initialWorkingDirOverride_ = core::system::getenv(kRStudioInitialWorkingDir);
+   core::system::unsetenv(kRStudioInitialWorkingDir);
 
    // initial environment file override
-   initialEnvironmentFileOverride_ = core::system::getenv("RS_INITIAL_ENV");
-   core::system::unsetenv("RS_INITIAL_ENV");
+   initialEnvironmentFileOverride_ = core::system::getenv(kRStudioInitialEnvironment);
+   core::system::unsetenv(kRStudioInitialEnvironment);
 
    // initial project
-   initialProjectPath_ = core::system::getenv("RS_INITIAL_PROJECT");
-   core::system::unsetenv("RS_INITIAL_PROJECT");
+   initialProjectPath_ = core::system::getenv(kRStudioInitialProject);
+   core::system::unsetenv(kRStudioInitialProject);
 
    // limit rpc client uid
    limitRpcClientUid_ = -1;
