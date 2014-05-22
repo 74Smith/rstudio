@@ -97,6 +97,7 @@
 
 #include "open_id/OpenId.hpp"
 #include "AccountsMapping.hpp"
+#include "ServerGoogleOAuth.hpp"
 
 using namespace core ;
 
@@ -1199,27 +1200,35 @@ Error initialize()
 {
    if (server::getServerBoolOption(kAuthGoogleAccounts))
    {
-      // register ourselves as the auth handler
-      server::auth::handler::Handler gaHandler;
-      gaHandler.getUserIdentifier = getUserIdentifier;
-      gaHandler.userIdentifierToLocalUsername = userIdentifierToLocalUsername;
-      gaHandler.mainPageFilter = mainPageFilter;
-      gaHandler.signInThenContinue = signInThenContinue;
-      gaHandler.refreshCredentialsThenContinue = refreshCredentialsThenContinue;
-      gaHandler.signIn = signIn;
-      gaHandler.signOut = signOut;
-      auth::handler::registerHandler(gaHandler);
+      // defer to oauth implementation if it's configured
+      if (oauth::isConfigured())
+      {
+         return oauth::initialize();
+      }
+      else
+      {
+         // register ourselves as the auth handler
+         server::auth::handler::Handler gaHandler;
+         gaHandler.getUserIdentifier = getUserIdentifier;
+         gaHandler.userIdentifierToLocalUsername = userIdentifierToLocalUsername;
+         gaHandler.mainPageFilter = mainPageFilter;
+         gaHandler.signInThenContinue = signInThenContinue;
+         gaHandler.refreshCredentialsThenContinue = refreshCredentialsThenContinue;
+         gaHandler.signIn = signIn;
+         gaHandler.signOut = signOut;
+         auth::handler::registerHandler(gaHandler);
 
-      // add open-id specific handlers
-      uri_handlers::add(kOpSignIn, opSignIn);
-      uri_handlers::add(kOpUserResponse, opUserResponse);
-      uri_handlers::add(kOpJsonResponse, opJsonResponse);
+         // add open-id specific handlers
+         uri_handlers::add(kOpSignIn, opSignIn);
+         uri_handlers::add(kOpUserResponse, opUserResponse);
+         uri_handlers::add(kOpJsonResponse, opJsonResponse);
 
-      // register to handle legacy auth/ urls (so the logs don't get cluttered)
-      uri_handlers::addBlocking("/auth/", handleLegacyAuthRequest);
+         // register to handle legacy auth/ urls (so the logs don't get cluttered)
+         uri_handlers::addBlocking("/auth/", handleLegacyAuthRequest);
 
-      // initialize openid
-      return open_id::initialize();
+         // initialize openid
+         return open_id::initialize();
+      }
    }
    else
    {

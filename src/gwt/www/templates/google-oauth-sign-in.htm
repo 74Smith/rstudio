@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<title>RStudio Sign In</title>
+<link rel="shortcut icon" href="images/favicon.ico" />
+
+<link rel="stylesheet" href="../rstudio.css" type="text/css"/>
+<link rel="stylesheet" href="../zocial/zocial.css" type="text/css"/>
+
+<script language='javascript'>
+function verifyMe()
+{
+   if(document.getElementById('username').value=='')
+   {
+      alert('You must enter a username');
+      document.login_form.username.focus();
+      return false;
+   }
+   else
+   {
+      return true
+   }
+}
+</script>
+
+<style type="text/css">
+
+body, td {
+   font-size: 12px;
+}
+
+#caption {
+  text-align: center;
+  font-size: 14px;
+  margin-right: 0;
+  width: 100%;
+}
+
+input[type=text], input[type=password] {
+  width: 262px;
+  border: 1px solid #aaa;
+  font-size: 14px;
+  padding: 3px;
+  -moz-border-radius: 4px;
+  -webkit-border-radius: 4px;
+  outline: none;
+}
+
+#buttonpanel {
+  text-align: center;
+  margin-top: 20px;
+  margin-bottom: 20px;
+  font-size: 16px;
+}
+
+#detail {
+  text-align: center;
+}
+
+#staySignedIn {
+  text-align: center;
+  font-size: 12px;
+}
+
+#errorpanel {
+  text-align: center;
+  padding: 0 25% 0 25%;
+  color: red;
+  display: #errorDisplay#;
+  font-weight: bold;
+}
+
+</style>
+
+</head>
+
+<body onLoad="document.login_form.username.focus()">
+
+<h3 id="banner"><img src="../images/rstudio.png" width="73" height="17" title="RStudio"/></h3>
+
+<div id="errorpanel">
+<p>Error: #errorMessage#</p>
+</div>
+
+
+<form name='login_form' action='auth-google-sign-in'
+      method='POST' enctype='application/x-www-form-urlencoded'
+      onsubmit='return verifyMe();'>
+
+<table id="border" align="center">
+  <tr>
+    <td>
+      <h2 id="caption">Sign into RStudio with your<br/>Google account</h2>
+      <label for="username">E-mail:</label><br />
+      <input type='text'
+             name='username'
+             value=''
+             id='username'
+             size='45'/><br/>
+       <input type="checkbox" name="staySignedIn" value="1"/>
+       <label id="staySignedIn" for="staySignedIn">
+            Remember me on this computer
+       </label>
+      <input type='hidden' name='appUri' value='#appUri#'/>
+      <div id="buttonpanel">
+           <button class='zocial google'>Sign in with Google</button>
+      </div>
+    </td>
+  </tr>
+</table>
+
+</body>
+
+</html>

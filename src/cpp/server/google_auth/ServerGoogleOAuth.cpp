@@ -1,0 +1,335 @@
+/*
+ * ServerGoogleOAuth.cpp
+ * 
+ * Created by J.J. Allaire.
+ * 
+ * Copyright 2009 RStudio Inc. All rights reserved.
+ * 
+ */
+
+#include "ServerGoogleOAuth.hpp"
+
+#include <core/Error.hpp>
+#include <core/FilePath.hpp>
+#include <core/Settings.hpp>
+
+#include <core/text/TemplateFilter.hpp>
+
+#include <core/http/URL.hpp>
+
+#include <monitor/MonitorClient.hpp>
+
+#include <server/ServerOptions.hpp>
+#include <server/ServerUriHandlers.hpp>
+#include <server/auth/ServerSecureCookie.hpp>
+#include <server/auth/ServerAuthHandler.hpp>
+
+#include "AccountsMapping.hpp"
+
+#define kAuthGoogleSignIn "auth-google-sign-in"
+#define kAuthGoogleCallback "auth-google-callback"
+
+using namespace core ;
+
+namespace server {
+namespace google_auth {
+namespace oauth {
+
+namespace {
+
+const char * const kErrorParam = "error";
+const char * const kErrorDisplay = "errorDisplay";
+const char * const kErrorMessage = "errorMessage";
+const char * const kAppUri = "appUri";
+
+const char * const kUserIdentifier = "RSUserID_Google";
+const char * const kCookiePath = ""; // implicit cookie path--uses path of request
+
+// setting on how long to set the login cookie for
+
+// checkbox for user to determine this?
+
+
+std::string buildReturnToUrl(const http::Request& request,
+                             const std::string& path)
+{
+   // determine base url
+   std::string baseURL = request.absoluteUri();
+
+   // form return to url
+   std::string returnToUrl = http::URL::complete(baseURL, path);
+   return returnToUrl;
+}
+
+
+std::string applicationSignInPath(const std::string& appUri,
+                                  const std::string& errMessage = std::string())
+{
+   // build fields
+   http::Fields fields ;
+   fields.push_back(std::make_pair(kAppUri, appUri));
+   if (!errMessage.empty())
+     fields.push_back(std::make_pair(kErrorMessage, errMessage));
+
+   // build query string
+   std::string queryString ;
+   if (!fields.empty())
+     http::util::buildQueryString(fields, &queryString);
+
+   // generate url
+   std::string signInPath = auth::handler::kSignIn;
+   if (!queryString.empty())
+     signInPath += ("?" + queryString);
+   return signInPath;
+}
+
+FilePath clientSecretPath()
+{
+   return FilePath("/etc/rstudio/google-client-secret");
+}
+
+struct ClientSecret
+{
+   std::string id;
+   std::string secret;
+
+   bool empty() const { return id.empty() || secret.empty(); }
+};
+
+ClientSecret clientSecret()
+{
+   FilePath secretFilePath = clientSecretPath();
+   core::Settings settings;
+   Error error = settings.initialize(secretFilePath);
+   if (error)
+      LOG_ERROR(error);
+
+   ClientSecret secret;
+   secret.id = settings.get("client-id");
+   secret.secret = settings.get("client-secret");
+
+   if (secret.id.empty())
+   {
+      LOG_ERROR_MESSAGE("Required field 'client-id' not found in " +
+                        secretFilePath.absolutePath());
+   }
+
+   if (secret.secret.empty())
+   {
+      LOG_ERROR_MESSAGE("Required field 'client-secret' not found in " +
+                        secretFilePath.absolutePath());
+   }
+
+   return secret;
+}
+
+void redirectToLoginPage(const http::Request& request,
+                         const std::string& appUri,
+                         const std::string& errorMessage,
+                         http::Response* pResponse)
+{
+   pResponse->setMovedTemporarily(
+                         request,
+                         applicationSignInPath(appUri, errorMessage));
+}
+
+std::string getUserIdentifier(const http::Request& request)
+{
+   return auth::secure_cookie::readSecureCookie(request, kUserIdentifier);
+}
+
+void removeUserIdentifier(const http::Request& request,
+                          http::Response* pResponse)
+{
+   auth::secure_cookie::remove(request,
+                               kUserIdentifier,
+                               kCookiePath,
+                               pResponse);
+}
+
+std::string userIdentifierToLocalUsername(const std::string& userIdentifier)
+{
+   return accountsMapping().localUsername(userIdentifier);
+}
+
+bool mainPageFilter(const http::Request& request,
+                    http::Response* pResponse)
+{
+   // check for user identity, if we have one then allow the request to proceed
+   std::string userIdentifier = getUserIdentifier(request);
+   if (userIdentifier.empty())
+   {
+      // otherwise redirect to sign-in
+      pResponse->setMovedTemporarily(request,
+                                     applicationSignInPath(request.uri()));
+      return false;
+   }
+   else
+   {
+      return true;
+   }
+}
+
+void signInThenContinue(const core::http::Request& request,
+                        core::http::Response* pResponse)
+{
+   pResponse->setMovedTemporarily(request,
+                                  applicationSignInPath(request.uri()));
+}
+
+void refreshCredentialsThenContinue(
+            boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   // no silent refresh possible so delegate to sign-in and continue
+   signInThenContinue(pConnection->request(),
+                      &(pConnection->response()));
+
+   // write response
+   pConnection->writeResponse();
+}
+
+void signOut(const core::http::Request& request,
+             core::http::Response* pResponse)
+{
+   // register logout with monitor if we have the username
+   std::string userIdentifier = getUserIdentifier(request);
+   if (!userIdentifier.empty())
+   {
+      std::string username = userIdentifierToLocalUsername(userIdentifier);
+
+      using namespace monitor;
+      monitor::client().logEvent(Event(kAuthScope,
+                                       kAuthLogoutEvent,
+                                       "",
+                                       username));
+   }
+
+   // clear cookies
+   removeUserIdentifier(request, pResponse);
+
+   // redirect to login page
+   redirectToLoginPage(request,
+                       "", // default app uri
+                       "", // no error message
+                       pResponse);
+}
+
+void googleOAuthCallback(boost::shared_ptr<core::http::AsyncConnection> pConn)
+{
+   http::Response response;
+   response.setStatusCode(http::status::Ok);
+   response.setBodyUnencoded(pConn->request().uri());
+   pConn->writeResponse(response);
+}
+
+void googleSignIn(const core::http::Request& request,
+                  core::http::Response* pResponse)
+{
+   // encode state
+   std::string appUri = request.formFieldValue("appUri");
+   std::string staySignedIn = request.formFieldValue("staySignedIn");
+   if (staySignedIn != "1")
+      staySignedIn = "0";
+   std::string state = staySignedIn + ":" + appUri;
+
+   // get username hint
+   std::string username = request.formFieldValue("username");
+
+   // build query string
+   core::http::Fields queryParams;
+   queryParams.push_back(std::make_pair("scope", "email"));
+   queryParams.push_back(std::make_pair("state", state));
+   queryParams.push_back(std::make_pair("redirect_uri",
+                             buildReturnToUrl(request,kAuthGoogleCallback)));
+   queryParams.push_back(std::make_pair("response_type", "code"));
+   queryParams.push_back(std::make_pair("client_id", clientSecret().id));
+   queryParams.push_back(std::make_pair("access_type", "online"));
+   queryParams.push_back(std::make_pair("approval_prompt", "auto"));
+   if (!username.empty())
+      queryParams.push_back(std::make_pair("login_hint", username));
+   std::string queryString;
+   core::http::util::buildQueryString(queryParams, &queryString);
+
+   // build url
+   std::string url = "https://accounts.google.com/o/oauth2/auth?" + queryString;
+
+   // redirect
+   pResponse->setMovedTemporarily(request, url);
+}
+
+void signIn(const core::http::Request& request,
+            core::http::Response* pResponse)
+{
+   // clear cookies
+   removeUserIdentifier(request, pResponse);
+
+   // get the path to the login file
+   Options& options = server::options();
+   FilePath wwwPath(options.wwwLocalPath());
+   FilePath signInFilePath = wwwPath.complete(
+                                    "templates/google-oauth-sign-in.htm");
+
+   // setup template variables
+   std::string error = request.queryParamValue(kErrorMessage);
+   std::map<std::string,std::string> variables ;
+   if (!error.empty())
+   {
+      variables[kErrorDisplay] = "block";
+      variables[kErrorMessage] = error ;
+   }
+   else
+   {
+      variables[kErrorDisplay] = "none";
+      variables[kErrorMessage] = "";
+   }
+
+   // get the application uri the user was on the way to (default to
+   // root location if it isn't specified)
+   variables[kAppUri] = request.queryParamValue(kAppUri);
+
+   // return login (processing template)
+   pResponse->setNoCacheHeaders();
+   text::TemplateFilter templateFilter(variables);
+   pResponse->setFile(signInFilePath, request, templateFilter);
+   pResponse->setContentType("text/html");
+}
+
+
+} // anonymous namespace
+
+
+bool isConfigured()
+{
+   return clientSecretPath().exists();
+}
+
+Error initialize()
+{
+   if (isConfigured())
+   {
+      // register ourselves as the auth handler
+      server::auth::handler::Handler gaHandler;
+      gaHandler.getUserIdentifier = getUserIdentifier;
+      gaHandler.userIdentifierToLocalUsername = userIdentifierToLocalUsername;
+      gaHandler.mainPageFilter = mainPageFilter;
+      gaHandler.signInThenContinue = signInThenContinue;
+      gaHandler.refreshCredentialsThenContinue = refreshCredentialsThenContinue;
+      gaHandler.signIn = signIn;
+      gaHandler.signOut = signOut;
+      auth::handler::registerHandler(gaHandler);
+
+      // add google specific handlers
+      uri_handlers::addBlocking("/" kAuthGoogleSignIn, googleSignIn);
+      uri_handlers::add("/" kAuthGoogleCallback, googleOAuthCallback);
+
+      return Success();
+   }
+   else
+   {
+      return Success();
+   }
+}
+
+} // namespace oauth
+} // namespace google_auth
+} // namespace server
