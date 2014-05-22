@@ -216,10 +216,28 @@ void signOut(const core::http::Request& request,
 
 void googleOAuthCallback(boost::shared_ptr<core::http::AsyncConnection> pConn)
 {
-   http::Response response;
-   response.setStatusCode(http::status::Ok);
-   response.setBodyUnencoded(pConn->request().uri());
-   pConn->writeResponse(response);
+   // https://developers.google.com/accounts/docs/OAuth2WebServer#handlingtheresponse
+
+   // alias request
+   const http::Request& request = pConn->request();
+
+   // get the state (appUri and remember me)
+   std::string appUri;
+
+   // check for error
+   if (!request.queryParamValue("error").empty())
+   {
+      http::Response response;
+      redirectToLoginPage(request, appUri, "", &response);
+      pConn->writeResponse(response);
+   }
+   else
+   {
+      http::Response response;
+      response.setStatusCode(http::status::Ok);
+      response.setBodyUnencoded(pConn->request().uri());
+      pConn->writeResponse(response);
+   }
 }
 
 void googleSignIn(const core::http::Request& request,
