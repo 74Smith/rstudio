@@ -97,31 +97,35 @@ struct ClientSecret
    bool empty() const { return id.empty() || secret.empty(); }
 };
 
-ClientSecret clientSecret()
+ClientSecret& clientSecret()
 {
-   FilePath secretFilePath = clientSecretPath();
-   core::Settings settings;
-   Error error = settings.initialize(secretFilePath);
-   if (error)
-      LOG_ERROR(error);
+   static ClientSecret instance;
 
-   ClientSecret secret;
-   secret.id = settings.get("client-id");
-   secret.secret = settings.get("client-secret");
-
-   if (secret.id.empty())
+   if (instance.empty())
    {
-      LOG_ERROR_MESSAGE("Required field 'client-id' not found in " +
-                        secretFilePath.absolutePath());
+      FilePath secretFilePath = clientSecretPath();
+      core::Settings settings;
+      Error error = settings.initialize(secretFilePath);
+      if (error)
+         LOG_ERROR(error);
+
+      instance.id = settings.get("client-id");
+      instance.secret = settings.get("client-secret");
+
+      if (instance.id.empty())
+      {
+         LOG_ERROR_MESSAGE("Required field 'client-id' not found in " +
+                           secretFilePath.absolutePath());
+      }
+
+      if (instance.secret.empty())
+      {
+         LOG_ERROR_MESSAGE("Required field 'client-secret' not found in " +
+                           secretFilePath.absolutePath());
+      }
    }
 
-   if (secret.secret.empty())
-   {
-      LOG_ERROR_MESSAGE("Required field 'client-secret' not found in " +
-                        secretFilePath.absolutePath());
-   }
-
-   return secret;
+   return instance;
 }
 
 void redirectToLoginPage(const http::Request& request,
@@ -546,6 +550,10 @@ Error initialize()
 {
    if (isConfigured())
    {
+      // initialize the client secret (need do do this while
+      // we are root since the secret may have tight permissions)
+      clientSecret();
+
       // register ourselves as the auth handler
       server::auth::handler::Handler gaHandler;
       gaHandler.getUserIdentifier = getUserIdentifier;
