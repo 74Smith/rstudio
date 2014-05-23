@@ -4,7 +4,7 @@ RStudio Server can be configured to authenticate users via Google Accounts. This
 
 ### Registering with Google
 
-In order to use Google Accounts with RStudio Server you need to register your server with Google for OAuth authentication. You do this by creating a new "Project"" for your server in the **Google Developer Console**:
+In order to use Google Accounts with RStudio Server you need to register your server with Google for OAuth 2.0 Authentication. You do this by creating a new "Project" for your server in the *Google Developer Console*:
 
 <https://console.developers.google.com/>
 
@@ -18,9 +18,9 @@ You'll then be presented with a dialog used to create a new client ID:
 
 ![Create Client Id](images/CreateClientIDDialog.png)
 
-You should select "Web Application" as the application type, and provide two URLs that correspond to the server you are deploying on (the example above uses https://www.example.com as the domain, you should substitute your domain and path to RStudio Server if it's not served from the root in place of it).
+You should select "Web application" as the application type and provide two URLs that correspond to the server you are deploying on. The screenshot above uses `https://www.example.com` as the host, you should substitute your own domain and port (if not using a standard one like 80 or 443) in your configuration.
 
-This will result in two values which you'll need to provide as part of the RStudio Server configuration. A `client-id` and `client-secret` (they'll be displayed in the Google Developer Console after your complete the dialog).
+This will result in two values which you'll need to provide as part of the RStudio Server configuration: `client-id` and `client-secret` (they'll be displayed in the *Google Developer Console* after you complete the dialog).
 
 ### Enabling Google Accounts
 
@@ -32,7 +32,7 @@ To enable authentication with Google Accounts you add the `auth-google-accounts`
 auth-google-accounts=1
 ```
 
-In addition, you need to add a configuration file (`/etc/rstudio/google-client-secret`) containing the client id and client secret that you received when registering your site with Google. For example, this configuration file might look like this:
+In addition, you need to add a configuration file (`/etc/rstudio/google-client-secret`) containing the `client-id` and `client-secret` that you received when registering your site with Google. For example, the configuration file might look like this:
 
 */etc/rstudio/google-client-secret*
 
@@ -41,7 +41,13 @@ client-id=lllllllllllll-xxxxxxxxxxxxxxxxxxxxxx.apps.googleusercontent.com
 client-secret=BhCC6rK7Sj2ZtPH0ord7lO1w
 ```
 
-Note that the above `client-id` and `client-secret` are dummy values. For your installation you should substitute the values that you obtained from Google when registering your site for OAuth authentication.
+The `/etc/rstudio/google-client-secret` file should have user read/write file permissions (i.e. 0600) to protect it's contents from other users. You can ensure this as follows:
+
+```bash
+$ sudo chmod 0600 /etc/rstudio/google-client-secret
+```
+
+Note that the above `client-id` and `client-secret` aren't the actual values you'll use. Rather, you should substitute the values that you obtained from Google when registering your site for OAuth authentication.
 
 Once you enable authentication with Google Accounts that becomes the exclusive means of authentication (you can't concurrently use both PAM and Google Account authentication).
 
@@ -79,19 +85,6 @@ sally.jones@gmail.com=sjones
 ```
 
 Note that changes to the `google-accounts` configuration file take effect immediately and do not require a server restart.
-
-### Requiring Sign In
-
-By default if users are already signed in to their Google Account they don't need to type their password again in order to authenticate with RStudio Server. If you'd like to force users to always provide a password when logging in you can use the `auth-google-accounts-force-login` option. For example:
-
-*/etc/rstudio/rserver.conf*
-
-```ini
-auth-google-accounts=1
-auth-google-accounts-force-login=1
-```
-
-Note that users will be forced to enter their full login credentials including password the first time they authenticate using a given browser however may be authenticated automatically for subsequent visits from the same browser.
 
 
 
