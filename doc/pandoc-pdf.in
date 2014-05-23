@@ -12,7 +12,8 @@ ARTICLES=`find articles -type f | grep .md | sort | tr "\n" " "`
 
 echo $ARTICLES
 
-pandoc --toc --chapters --number-sections \
+pandoc --from="markdown-implicit_figures" \
+       --toc --chapters --number-sections \
        --include-in-header=tex/header.tex \
        --include-before-body=tex/cover.tex \
        --template=tex/template.tex \

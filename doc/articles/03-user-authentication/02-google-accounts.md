@@ -2,6 +2,26 @@
 
 RStudio Server can be configured to authenticate users via Google Accounts. This enables users to login with their existing Gmail or Google Apps credentials and to be automatically authenticated to RStudio Server whenever they are already logged into their Google account.
 
+### Registering with Google
+
+In order to use Google Accounts with RStudio Server you need to register your server with Google for OAuth authentication. You do this by creating a new "Project"" for your server in the **Google Developer Console**:
+
+<https://console.developers.google.com/>
+
+Once you've created a project you go to the *Credentials* area of *APIs and auth* and choose to **Create New Client ID**:
+
+![Create Client Id](images/CreateClientID.png)
+
+\newpage
+
+You'll then be presented with a dialog used to create a new client ID:
+
+![Create Client Id](images/CreateClientIDDialog.png)
+
+You should select "Web Application" as the application type, and provide two URLs that correspond to the server you are deploying on (the example above uses https://www.example.com as the domain, you should substitute your domain and path to RStudio Server if it's not served from the root in place of it).
+
+This will result in two values which you'll need to provide as part of the RStudio Server configuration. A `client-id` and `client-secret` (they'll be displayed in the Google Developer Console after your complete the dialog).
+
 ### Enabling Google Accounts
 
 To enable authentication with Google Accounts you add the `auth-google-accounts` option to the RStudio Server configuration file:
@@ -12,9 +32,18 @@ To enable authentication with Google Accounts you add the `auth-google-accounts`
 auth-google-accounts=1
 ```
 
-Once you enable authentication with Google Accounts that becomes the exclusive means of authentication (you can't concurrently use both PAM and Google Account authentication).
+In addition, you need to add a configuration file (`/etc/rstudio/google-client-secret`) containing the client id and client secret that you received when registering your site with Google. For example, this configuration file might look like this:
 
-Changes to the configuration will not take effect until the server is restarted.  
+*/etc/rstudio/google-client-secret*
+
+```ini
+client-id=lllllllllllll-xxxxxxxxxxxxxxxxxxxxxx.apps.googleusercontent.com
+client-secret=BhCC6rK7Sj2ZtPH0ord7lO1w
+```
+
+Note that the above `client-id` and `client-secret` are dummy values. For your installation you should substitute the values that you obtained from Google when registering your site for OAuth authentication.
+
+Once you enable authentication with Google Accounts that becomes the exclusive means of authentication (you can't concurrently use both PAM and Google Account authentication).
 
 ### Translating to Local Accounts
 
