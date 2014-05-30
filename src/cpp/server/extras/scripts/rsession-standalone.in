@@ -3,14 +3,16 @@
 # Capture command line arguments
 RSESSION_ARGS="$@"
 
-# Location of R and supporting files
+# Location of R
 export R_HOME=${LIBR_HOME}
-export R_DOC_DIR=${LIBR_DOC_DIR}
 
-# LD_LIBRARY_PATH required for R 
+# Query R for location of doc dir
+export R_DOC_DIR=`$R_HOME/bin/R --vanilla --slave -e "cat(R.home('doc'))"`
+
+# Determine LD_LIBRARY_PATH required for R
 . $R_HOME/etc/ldpaths
 
-# Run R session (keep running for EX_CONTINUE exit status)
+# Run R session (keep running if exit status is EX_CONTINUE)
 while true
 do
   ${CMAKE_INSTALL_PREFIX}/bin/rsession-run --standalone=1 $RSESSION_ARGS
