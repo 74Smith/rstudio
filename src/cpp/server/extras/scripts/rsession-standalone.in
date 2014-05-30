@@ -1,0 +1,24 @@
+#!/bin/bash
+
+# Capture command line arguments
+RSESSION_ARGS="$@"
+
+# Location of R and supporting files
+export R_HOME=${LIBR_HOME}
+export R_DOC_DIR=${LIBR_DOC_DIR}
+
+# LD_LIBRARY_PATH required for R 
+. $R_HOME/etc/ldpaths
+
+# Run R session (keep running for EX_CONTINUE exit status)
+while true
+do
+  ${CMAKE_INSTALL_PREFIX}/bin/rsession-run --standalone=1 $RSESSION_ARGS
+  if [ "$?" -ne "100" ]; then
+    exit $?
+  fi
+done
+
+
+
+

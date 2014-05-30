@@ -21,4 +21,12 @@ add_subdirectory(metrics)
 add_subdirectory(pamtester)
 add_subdirectory(activation)
 
+# install configured rsession-standalone script
+set(RSERVER_EXTRAS_SCRIPTS_DIR "extras/scripts")
+set(RSERVER_RSESSION_STANDALONE_SCRIPT "${RSERVER_EXTRAS_SCRIPTS_DIR}/rsession-standalone")
+configure_file(${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_RSESSION_STANDALONE_SCRIPT}.in
+               ${CMAKE_CURRENT_BINARY_DIR}/${RSERVER_RSESSION_STANDALONE_SCRIPT})
+install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/${RSERVER_RSESSION_STANDALONE_SCRIPT}
+        DESTINATION ${RSERVER_EXTRAS_SCRIPTS_DIR})
+
 
