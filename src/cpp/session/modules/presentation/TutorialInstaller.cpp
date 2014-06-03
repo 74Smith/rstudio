@@ -78,7 +78,7 @@ void doCopyFile(const FilePath& sourceFile,
       LOG_ERROR(error);
 }
 
-void copySourceFile(const FilePath& sourceDir,
+bool copySourceFile(const FilePath& sourceDir,
                     const FilePath& destDir,
                     const FilePath& sourceFilePath,
                     bool readOnly)
@@ -99,6 +99,8 @@ void copySourceFile(const FilePath& sourceDir,
    {
       doCopyFile(sourceFilePath, targetFilePath, readOnly);
    }
+
+   return true;
 }
 
 void doCopyDirectory(const FilePath& sourcePath,
