@@ -113,6 +113,7 @@ extern "C" const char *locale2charset(const char *);
 #include "modules/SessionPlots.hpp"
 #include "modules/SessionPath.hpp"
 #include "modules/SessionPackages.hpp"
+#include "modules/SessionPackrat.hpp"
 #include "modules/SessionProfiler.hpp"
 #include "modules/SessionRPubs.hpp"
 #include "modules/SessionShinyApps.hpp"
@@ -646,6 +647,8 @@ void handleClientInit(const boost::function<void()>& initFunction,
    sessionInfo["shinyapps_installed"] = shinyAppsInstalled;
    sessionInfo["rmarkdown_available"] =
          modules::rmarkdown::rmarkdownPackageAvailable();
+
+   sessionInfo["packrat_context"] = modules::packrat::contextAsJson();
 
    // send response  (we always set kEventsPending to false so that the client
    // won't poll for events until it is ready)
@@ -1643,6 +1646,7 @@ Error rInit(const r::session::RInitInfo& rInitInfo)
       (modules::about::initialize)
       (modules::shiny_viewer::initialize)
       (modules::shiny_apps::initialize)
+      (modules::packrat::initialize)
 
       // workers
       (workers::web_request::initialize)

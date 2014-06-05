@@ -476,10 +476,26 @@ bool restore(const FilePath& statePath,
          reportError(kRestoring, kOptionsFile, error, ERROR_LOCATION, er);
    }
    
-   // restore libpaths
-   error = restoreLibPaths(statePath.complete(kLibPathsFile));
-   if (error)
-      reportError(kRestoring, kLibPathsFile, error, ERROR_LOCATION, er);
+   // if the packrat package is present, check to see whether packrat mode
+   // is on
+   bool packratModeOn = false;
+   bool packratInstalled = false;
+   error = r::exec::RFunction (".rs.isPackageVersionInstalled", 
+                               "packrat", "0.2.0")
+           .call(&packratInstalled);
+   if (!error && packratInstalled)
+   {
+      error = r::exec::RFunction("packrat:::isPackratModeOn")
+              .call(&packratModeOn);
+   }
+
+   // restore libpaths -- but only if packrat mode is off
+   if (error || !packratModeOn)
+   {
+      error = restoreLibPaths(statePath.complete(kLibPathsFile));
+      if (error)
+         reportError(kRestoring, kLibPathsFile, error, ERROR_LOCATION, er);
+   }
 
    // restore devmode
    if (settings.getBool(kDevModeOn, false))

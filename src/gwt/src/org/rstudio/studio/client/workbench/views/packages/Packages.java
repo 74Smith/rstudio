@@ -36,6 +36,8 @@ import org.rstudio.studio.client.application.model.SuspendOptions;
 import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.common.SimpleRequestCallback;
 import org.rstudio.studio.client.common.mirrors.DefaultCRANMirror;
+import org.rstudio.studio.client.packrat.Packrat;
+import org.rstudio.studio.client.packrat.events.PackratContextChangedEvent;
 import org.rstudio.studio.client.server.ServerDataSource;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
@@ -60,6 +62,7 @@ import org.rstudio.studio.client.workbench.views.packages.model.PackageInfo;
 import org.rstudio.studio.client.workbench.views.packages.model.PackageInstallContext;
 import org.rstudio.studio.client.workbench.views.packages.model.PackageInstallOptions;
 import org.rstudio.studio.client.workbench.views.packages.model.PackageInstallRequest;
+import org.rstudio.studio.client.workbench.views.packages.model.PackageLibraryUtils;
 import org.rstudio.studio.client.workbench.views.packages.model.PackageStatus;
 import org.rstudio.studio.client.workbench.views.packages.model.PackageUpdate;
 import org.rstudio.studio.client.workbench.views.packages.model.PackagesServerOperations;
@@ -75,12 +78,13 @@ public class Packages
       extends BasePresenter
       implements InstalledPackagesChangedHandler,
                  PackageStatusChangedHandler,
+                 PackratContextChangedEvent.Handler,
                  DeferredInitCompletedEvent.Handler,
                  PackagesDisplayObserver
 {
    public interface Binder extends CommandBinder<Commands, Packages> {}
 
-   public interface Display extends WorkbenchView
+   public interface Display extends WorkbenchView, Packrat.Display
    {
       void listPackages(List<PackageInfo> packagesDS);
       
@@ -115,7 +119,10 @@ public class Packages
       events_ = events ;
       defaultCRANMirror_ = defaultCRANMirror;
       workbenchContext_ = workbenchContext;
+      session_ = session;
       binder.bind(commands, this);
+      
+      packrat_ = new Packrat(view);
 
       events.addHandler(InstalledPackagesChangedEvent.TYPE, this);
       events.addHandler(PackageStatusChangedEvent.TYPE, this);
@@ -532,7 +539,15 @@ public class Packages
             Collections.sort(allPackages_, new Comparator<PackageInfo>() {
                public int compare(PackageInfo o1, PackageInfo o2)
                {
-                  return o1.getName().compareToIgnoreCase(o2.getName());
+                  // sort first by library, then by name
+                  int library = 
+                        PackageLibraryUtils.typeOfLibrary(
+                              session_, o1.getLibrary()).compareTo(
+                        PackageLibraryUtils.typeOfLibrary(
+                              session_, o2.getLibrary()));
+                  return library == 0 ? 
+                        o1.getName().compareToIgnoreCase(o2.getName()) :
+                        library;
                }
             });
             
@@ -611,6 +626,11 @@ public class Packages
                                                     packageInfo.asUnloaded());
          }
       }
+   }
+  
+   public void onPackratContextChanged(PackratContextChangedEvent event)
+   {
+      packrat_.onPackratContextChanged(event);
    }
    
    private void setViewPackageList()
@@ -828,6 +848,8 @@ public class Packages
    private final GlobalDisplay globalDisplay_ ;
    private final WorkbenchContext workbenchContext_;
    private final DefaultCRANMirror defaultCRANMirror_;
+   private final Session session_;
+   private final Packrat packrat_;
    private PackageInstallOptions installOptions_ = 
                                   PackageInstallOptions.create(true, "", true);
 }

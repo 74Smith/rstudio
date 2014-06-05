@@ -55,6 +55,17 @@ public class DependencyManager implements InstallShinyEvent.Handler
    }
    
    public void withDependencies(String progressCaption,
+                                Dependency[] dependencies, 
+                                Command command)
+   {
+      withDependencies(progressCaption,
+                       null,
+                       null,
+                       dependencies,
+                       command);
+   }
+   
+   public void withDependencies(String progressCaption,
                                 CommandWithArg<Command> userPrompt,
                                 Dependency[] dependencies, 
                                 Command command)
@@ -268,19 +279,26 @@ public class DependencyManager implements InstallShinyEvent.Handler
                "\n\nDo you want to install these packages now?";
       }
       
-      globalDisplay_.showYesNoMessage(
-         MessageDialog.QUESTION,
-         "Install Required Packages", 
-         userAction + " " + msg,
-         new Operation() {
-
-            @Override
-            public void execute()
-            {
-               onConfirmed.execute();
-            }
-         },
-         true);
+      if (userAction != null)
+      {
+         globalDisplay_.showYesNoMessage(
+            MessageDialog.QUESTION,
+            "Install Required Packages", 
+            userAction + " " + msg,
+            new Operation() {
+   
+               @Override
+               public void execute()
+               {
+                  onConfirmed.execute();
+               }
+            },
+            true);
+      }
+      else
+      {
+         onConfirmed.execute();
+      }
    }
    
    private final GlobalDisplay globalDisplay_;
