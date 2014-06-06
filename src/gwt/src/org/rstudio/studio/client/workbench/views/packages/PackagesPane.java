@@ -46,7 +46,6 @@ import org.rstudio.studio.client.workbench.views.packages.model.PackagesServerOp
 import org.rstudio.studio.client.workbench.views.packages.ui.InstallPackageDialog;
 import org.rstudio.studio.client.workbench.views.packages.ui.PackagesCellTableResources;
 import org.rstudio.studio.client.workbench.views.packages.ui.PackagesDataGridResources;
-import org.rstudio.studio.client.workbench.views.packages.ui.PackagesDataGridStyle;
 
 import com.google.gwt.cell.client.AbstractCell;
 import com.google.gwt.cell.client.CheckboxCell;
@@ -508,7 +507,9 @@ public class PackagesPane extends WorkbenchPane implements Packages.Display,
       public void buildRowImpl(PackageInfo pkg, int idx)
       {
          String library = pkg.getLibrary();
-         if ((idx == lastIdx_ + 1 && !lastLibrary_.equals(library)) || 
+         PackageLibraryType libraryType = 
+               PackageLibraryUtils.typeOfLibrary(session_, library);
+         if ((idx == lastIdx_ + 1 && !lastLibrary_.equals(libraryType)) || 
              idx == 0)
          {
            TableRowBuilder row = startRow();
@@ -523,13 +524,13 @@ public class PackagesPane extends WorkbenchPane implements Packages.Display,
            row.endTD();
            
            row.endTR();
-           lastLibrary_ = library;
+           lastLibrary_ = libraryType;
          }
          super.buildRowImpl(pkg, idx);
          lastIdx_ = idx;
       }
       
-      private String lastLibrary_ = "";
+      private PackageLibraryType lastLibrary_;
       private int lastIdx_ = 0;
    }   
    
