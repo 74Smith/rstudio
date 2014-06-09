@@ -245,12 +245,8 @@ public abstract class
    
    // // packrat
    public abstract AppCommand packratBootstrap();
-   public abstract AppCommand packratSnapshot();
-   public abstract AppCommand packratRestore();
-   public abstract AppCommand packratClean();
+   public abstract AppCommand packratOptions();
    public abstract AppCommand packratBundle();
-   public abstract AppCommand packratHelp();
-   public abstract AppCommand packratStatus();
 
    // Version control
    public abstract AppCommand versionControlHelp();

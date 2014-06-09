@@ -286,15 +286,13 @@ PackratContext packratContext()
 {
    PackratContext context;
 
-   bool installed = module_context::isPackageVersionInstalled("packrat",
-                                                              "0.2.0");
-
-   context.available = userSettings().packratAvailable() || installed;
+   context.available = module_context::isPackageVersionInstalled("packrat",
+                                                                 "0.2.0.100");
 
    context.applicable = context.available &&
                         projects::projectContext().hasProject();
 
-   if (installed && context.applicable)
+   if (context.applicable)
    {
       FilePath projectDir = projects::projectContext().directory();
       Error error = r::exec::RFunction(
@@ -322,6 +320,81 @@ json::Object packratContextAsJson()
 {
    return modules::packrat::contextAsJson();
 }
+
+namespace {
+
+void copyOption(SEXP optionsSEXP, const std::string& listName,
+                json::Object* pOptionsJson, const std::string& jsonName,
+                bool defaultValue)
+{
+   bool value = defaultValue;
+   Error error = r::sexp::getNamedListElement(optionsSEXP,
+                                              listName,
+                                              &value,
+                                              defaultValue);
+   if (error)
+   {
+      error.addProperty("option", listName);
+      LOG_ERROR(error);
+   }
+
+   (*pOptionsJson)[jsonName] = value;
+}
+
+json::Object defaultPackratOptions()
+{
+   json::Object optionsJson;
+   optionsJson["mode_on"] = false;
+   optionsJson["auto_snapshot"] = true;
+   optionsJson["vcs_ignore_lib"] = true;
+   optionsJson["vcs_ignore_src"] = false;
+   return optionsJson;
+}
+
+} // anonymous namespace
+
+json::Object packratOptionsAsJson()
+{
+   PackratContext context = packratContext();
+   if (context.packified)
+   {
+      // create options to return and record mode
+      json::Object optionsJson;
+      optionsJson["mode_on"] = context.modeOn;
+
+      // get the options from packrat
+      FilePath projectDir = projects::projectContext().directory();
+      r::exec::RFunction getOpts("packrat:::get_opts");
+      getOpts.addParam("simplify", false);
+      getOpts.addParam("project", module_context::createAliasedPath(
+                                                            projectDir));
+      r::sexp::Protect rProtect;
+      SEXP optionsSEXP;
+      Error error = getOpts.call(&optionsSEXP, &rProtect);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return defaultPackratOptions();
+      }
+
+      // copy the options into json
+      copyOption(optionsSEXP, "auto.snapshot",
+                 &optionsJson, "auto_snapshot", true);
+
+      copyOption(optionsSEXP, "vcs.ignore.lib",
+                 &optionsJson, "vcs_ignore_lib", true);
+
+      copyOption(optionsSEXP, "vcs.ignore.src",
+                 &optionsJson, "vcs_ignore_src", false);
+
+      return optionsJson;
+   }
+   else
+   {
+      return defaultPackratOptions();
+   }
+}
+
 
 
 } // namespace module_context
