@@ -17,10 +17,42 @@
    packrat::status(dir, quiet = TRUE)
 })
 
+.rs.addJsonRpcHandler("get_packrat_restore_actions", function(dir) {
+   msgs <- packrat:::getRestoreActionMessages(dir)
+   # Transform NAs into explicit missing text
+   for (i in seq_along(msgs)) {
+      msgs[[i]][ is.na(msgs[[i]]) ] <- "<missing>"
+   }
+   msgs
+})
+
 .rs.addFunction("listPackagesPackrat", function(dir) {
-   # get the status from the library and packrat
-   packratStatus <- packrat::status(dir, quiet = TRUE)
+   # retrieve the raw list of packages
    libraryList <- .rs.listInstalledPackages()
+
+   # try to get the status from packrat
+   packratStatus <- tryCatch({
+     packrat::status(dir, quiet = TRUE)
+   }, 
+   error = function(e) {
+      NULL
+   })
+
+   # if we weren't able to get a data frame from packrat::status, just return 
+   # the unannotated library list
+   if (!is.data.frame(packratStatus))
+      return(libraryList)
+
+   # resolve symlinks 
+   resolvedLinks <- Sys.readlink(by(libraryList, 1:nrow(libraryList),
+         function(pkg) { 
+                system.file(package = pkg$name, lib.loc = pkg$library) 
+         }))
+
+   # for links that got resolved, replace the library indicated with the 
+   # actual (resolved) parent folder of the library
+   symlinks <- nchar(resolvedLinks) > 3
+   libraryList[symlinks,"library"] <- dirname(resolvedLinks[symlinks])
 
    # for each package, indicate whether it's in the private library (this is
    # largely a convenience for the client since a lot of behavior is driven
@@ -49,15 +81,30 @@
    mergedList <- subset(mergedList, !(mergedList[,"name"] == "rstudio"))
    mergedList <- subset(mergedList, !(mergedList[,"name"] == "manipulate"))
 
-   # create empty packrat columns for the packages in non-Packrat libraries
-   packratCols <- setdiff(colnames(mergedList), colnames(nonPackratList))
-   nonPackratList[,packratCols] <- NA
+   if (nrow(nonPackratList) > 0) {
+      # if there are non-Packrat packages, create empty packrat columns for
+      # the packages 
+      packratCols <- setdiff(colnames(mergedList), colnames(nonPackratList))
+      nonPackratList[,packratCols] <- NA
 
-   # return the combined list
-   rbind(mergedList, nonPackratList)
+      # return the combined list
+      rbind(mergedList, nonPackratList)
+   } else {
+      # only Packrat packages, just return the merged list
+      mergedList
+   }
 })
 
-.rs.addJsonRpcHandler("list_packages_packrat", function(dir) {
-   .rs.listPackagesPackrat(dir)
+.rs.addFunction("getAutoSnapshotCmd", function(dir) {
+   paste(packrat:::buildSnapshotHookCall(dir), collapse = "; ")
+})
+
+.rs.addFunction("pendingRestoreActions", function(dir) {
+   msgs <- packrat:::getRestoreActionMessages(dir)
+   # Transform NAs into explicit missing text
+   for (i in seq_along(msgs)) {
+      msgs[[i]][ is.na(msgs[[i]]) ] <- "<missing>"
+   }
+   msgs
 })
 

@@ -16,6 +16,8 @@
 #ifndef SESSION_SESSION_DEPENDENCIES_HPP
 #define SESSION_SESSION_DEPENDENCIES_HPP
 
+#include <string>
+
 namespace core {
    class Error ;
 }
