@@ -56,7 +56,6 @@ import com.google.gwt.event.logical.shared.ValueChangeEvent;
 import com.google.gwt.event.logical.shared.ValueChangeHandler;
 import com.google.gwt.safehtml.shared.SafeHtmlBuilder;
 import com.google.gwt.user.cellview.client.AbstractCellTable;
-import com.google.gwt.user.cellview.client.AbstractHeaderOrFooterBuilder;
 import com.google.gwt.user.cellview.client.Column;
 import com.google.gwt.user.cellview.client.DataGrid;
 import com.google.gwt.user.cellview.client.DefaultCellTableBuilder;
@@ -254,6 +253,9 @@ public class PackagesPane extends WorkbenchPane implements Packages.Display
       
       // create packrat menu + button
       ToolbarPopupMenu packratMenu = new ToolbarPopupMenu();
+      packratMenu.addItem(commands_.packratHelp().createMenuItem(false));
+      packratMenu.addSeparator();
+      packratMenu.addItem(commands_.packratClean().createMenuItem(false));
       packratMenu.addItem(commands_.packratBundle().createMenuItem(false));
       packratMenu.addSeparator();
       packratMenu.addItem(commands_.packratOptions().createMenuItem(false));
@@ -337,6 +339,17 @@ public class PackagesPane extends WorkbenchPane implements Packages.Display
          packagesTable_.onResize();
    }
    
+   @Override
+   public void onSelected()
+   {
+      super.onSelected();
+      
+      // If the packages table is created while the tab isn't visible, it will
+      // have a cached height of 0. Refresh this height when the tab is 
+      // selected.
+      if (packagesTable_ != null)
+         packagesTable_.onResize();
+   }
    
    private void createPackagesTable()
    {

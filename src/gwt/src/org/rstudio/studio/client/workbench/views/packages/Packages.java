@@ -29,7 +29,6 @@ import org.rstudio.core.client.command.Handler;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.js.JsObject;
 import org.rstudio.core.client.widget.MessageDialog;
-import org.rstudio.core.client.widget.ModalDialogTracker;
 import org.rstudio.core.client.widget.Operation;
 import org.rstudio.core.client.widget.OperationWithInput;
 import org.rstudio.core.client.widget.ProgressIndicator;
@@ -497,32 +496,25 @@ public class Packages
       updatePackageState();
    }
    
-   @Handler 
-   public void onPackratTest()
+   @Handler
+   public void onPackratHelp()
    {
+      globalDisplay_.openRStudioLink("packrat", false);
+   }
+   
+   @Handler
+   public void onPackratClean()
+   {
+      // TODO: create subclass of PackageActionConfirmationDialog
       
-      ArrayList<PackratConflictActions> actions = new ArrayList<PackratConflictActions>();
-      actions.add(PackratConflictActions.create("xtable", null, "Upgrade to 1.02"));
-      actions.add(PackratConflictActions.create("knitr", null, "Upgrade to 1.7"));
-      
-      new PackratResolveConflictDialog(
-            actions, 
-            new OperationWithInput<PackratConflictResolution>() {
-
-               @Override
-               public void execute(PackratConflictResolution input)
-               {
-                  // TODO Auto-generated method stub
-                  
-               }
-      }).showModal();;
+      globalDisplay_.showErrorMessage("Packrat Clean", "Not yet implemented");
    }
    
    @Handler
    public void onPackratBundle() 
    {
       pFileDialogs_.get().saveFile(
-         "Save Bundled Packrat Project",
+         "Export Project Bundle (Zip)",
          fsContext_,
          workbenchContext_.getCurrentWorkingDir(),
          "zip",
@@ -1066,20 +1058,6 @@ public class Packages
                   {
                      confirmPackratActions(packageState.getSnapshotActions(),
                                            "Snapshot", "snapshot");
-                  }
-               }));
-      }
-      else if (packageState.getCleanActions().length() > 0) 
-      {
-         actions.add(new Action(messageFromActions(
-               packageState.getCleanActions()),
-               "Clean...", 
-               new Command() {
-                  @Override
-                  public void execute()
-                  {
-                     confirmPackratActions(packageState.getCleanActions(),
-                                           "Clean", "clean");
                   }
                }));
       }
