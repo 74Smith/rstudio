@@ -61,10 +61,10 @@ public class PackratResolveConflictDialog
       
       // create label
       Label label = new Label(
-        "Packrat's snapshot of package versions is out of sync with " +
-        "the packages currently installed in your library. To resolve " +
-        "the conflict you need to either update the packrat snapshot or " +
-        "restore your project's private library:");
+        "Packrat's packages are out of sync with the packages currently " +
+        "installed in your library. To resolve the conflict you need to " +
+        "either update Packrat to match your library or update your library " +
+        "to match Packrat.");
       label.addStyleName(RESOURCES.styles().conflictLabel());
       label.setWidth(kTableWidth + "px");
       mainWidget_.add(label);
@@ -122,7 +122,7 @@ public class PackratResolveConflictDialog
       Label resolutionLabel =new Label("Resolution:");
       resolutionLabel.addStyleName(RESOURCES.styles().resolutionLabel());
       choiceGrid.setWidget(0, 0, resolutionLabel);
-      snapshotChoice_ = new RadioButton("snapshot", "Snapshot");
+      snapshotChoice_ = new RadioButton("snapshot", "Update Packrat (Snapshot)");
       snapshotChoice_.addStyleName(RESOURCES.styles().choiceButton());
       choiceGrid.setWidget(0, 1, snapshotChoice_);
       snapshotChoice_.addValueChangeHandler(new ValueChangeHandler<Boolean>() {
@@ -132,7 +132,7 @@ public class PackratResolveConflictDialog
             libraryChoice_.setValue(!event.getValue(), false);
          }
       });
-      libraryChoice_ = new RadioButton("library", "Restore");
+      libraryChoice_ = new RadioButton("library", "Update Library (Restore)");
       libraryChoice_.addStyleName(RESOURCES.styles().choiceButton());
       choiceGrid.setWidget(0, 2, libraryChoice_);
       libraryChoice_.addValueChangeHandler(new ValueChangeHandler<Boolean>() {
@@ -176,8 +176,8 @@ public class PackratResolveConflictDialog
          RStudioGinjector.INSTANCE.getGlobalDisplay().showMessage(
                MessageDialog.ERROR, 
                "No Selection Made", 
-               "You must choose to either update the packrat snapshot or " +
-               "restore the project's private library.");
+               "You must choose to either update Packrat (snapshot) or " +
+               "update the project's private library (restore).");
          return false;
       }
       else

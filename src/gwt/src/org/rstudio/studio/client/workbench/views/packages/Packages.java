@@ -70,6 +70,7 @@ import org.rstudio.studio.client.workbench.views.packages.events.InstalledPackag
 import org.rstudio.studio.client.workbench.views.packages.events.LoadedPackageUpdatesEvent;
 import org.rstudio.studio.client.workbench.views.packages.events.PackageStatusChangedEvent;
 import org.rstudio.studio.client.workbench.views.packages.events.PackageStatusChangedHandler;
+import org.rstudio.studio.client.workbench.views.packages.events.RaisePackagePaneEvent;
 import org.rstudio.studio.client.workbench.views.packages.model.PackageInfo;
 import org.rstudio.studio.client.workbench.views.packages.model.PackageInstallContext;
 import org.rstudio.studio.client.workbench.views.packages.model.PackageInstallOptions;
@@ -262,6 +263,10 @@ public class Packages
       });
    }
    
+   void onRaisePackagePane(RaisePackagePaneEvent event)
+   {
+      view_.bringToFront();
+   }
    
    private void continueInstallPackage(
                            final PackageInstallContext installContext)
@@ -1030,12 +1035,12 @@ public class Packages
                {
                   if (input == PackratConflictResolution.Library)
                   {
-                     packratUtil_.executePackratFunction("snapshot", 
+                     packratUtil_.executePackratFunction("restore", 
                            "prompt = FALSE");
                   }
                   else if (input == PackratConflictResolution.Snapshot)
                   {
-                     packratUtil_.executePackratFunction("restore",
+                     packratUtil_.executePackratFunction("snapshot",
                            "prompt = FALSE");
                   }
                }
@@ -1071,7 +1076,7 @@ public class Packages
       {
          actions.add(new Action(messageFromActions(
                packageState.getRestoreActions()),
-               "Install...", 
+               "Apply...", 
                new Command() {
                   @Override
                   public void execute()
@@ -1203,10 +1208,10 @@ public class Packages
       {
          conflicts.add(PackratConflictActions.create(
                packageName,
-               restoreMap.containsKey(packageName) ? 
-                     restoreMap.get(packageName).getMessage() : "",
                snapshotMap.containsKey(packageName) ? 
-                     snapshotMap.get(packageName).getMessage() : ""));
+                     snapshotMap.get(packageName).getMessage() : "",
+               restoreMap.containsKey(packageName) ? 
+                     restoreMap.get(packageName).getMessage() : ""));
       }
 
       return conflicts;
