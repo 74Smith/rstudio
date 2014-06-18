@@ -1189,8 +1189,7 @@ void signOut(const core::http::Request& request,
 void handleLegacyAuthRequest(const core::http::Request& request,
                              core::http::Response* pResponse)
 {
-   pResponse->setError(http::status::NotFound,
-                       request.uri() + " not found");
+   pResponse->setNotFoundError(http::status::NotFound, request.uri());
 }
 
 } // anonymous namespace
