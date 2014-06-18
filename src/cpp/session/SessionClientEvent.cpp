@@ -47,7 +47,7 @@ const int kWorkingDirChanged = 18;
 const int kPlotsStateChanged = 19;
 const int kViewData = 20;
 const int kPackageStatusChanged = 21;
-const int kInstalledPackagesChanged = 22;
+const int kPackageStateChanged = 22;
 const int kLocator = 23;
 const int kConsoleResetHistory = 25;
 const int kSessionSerialization = 26;
@@ -120,7 +120,6 @@ const int kUserPrompt = 96;
 const int kInstallRtools = 97;
 const int kInstallShiny = 98;
 const int kSuspendAndRestart = 99;
-const int kPackratRestoreNeeded = 100;
 }
 
 void ClientEvent::init(int type, const json::Value& data)
@@ -176,8 +175,8 @@ std::string ClientEvent::typeName() const
          return "view_data";
       case client_events::kPackageStatusChanged: 
          return "package_status_changed";
-      case client_events::kInstalledPackagesChanged: 
-         return "installed_packages_changed";
+      case client_events::kPackageStateChanged: 
+         return "package_state_changed";
       case client_events::kLocator:
          return "locator";
       case client_events::kConsoleResetHistory:
@@ -322,8 +321,6 @@ std::string ClientEvent::typeName() const
          return "install_shiny";
       case client_events::kSuspendAndRestart:
          return "suspend_and_restart";
-      case client_events::kPackratRestoreNeeded:
-         return "packrat_restore_needed";
       default:
          LOG_WARNING_MESSAGE("unexpected event type: " + 
                              safe_convert::numberToString(type_));
