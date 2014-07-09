@@ -4,7 +4,7 @@
 set +e 
 
 # only remove things if this is an uninstall
-if [ "$1" = 0 ]
+if [ $1 == "0" ]
 then
    # remove softlink to rstudio
    rm -f /usr/bin/rstudio
