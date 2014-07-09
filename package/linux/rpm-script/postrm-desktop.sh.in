@@ -3,8 +3,8 @@
 # errors shouldn't cause script to exit
 set +e 
 
-# make sure this is the last version installed
-if [ $1 == "0" ]
+# only remove things if this is an uninstall
+if [ "$1" = 0 ]
 then
    # remove softlink to rstudio
    rm -f /usr/bin/rstudio

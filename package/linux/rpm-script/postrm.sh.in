@@ -3,11 +3,11 @@
 # errors shouldn't cause script to exit
 set +e 
 
-# make sure this is the last version installed
-if [ $1 == "0" ]
+# only remove things if this is an uninstall
+if [ "$1" = 0 ]
 then
    # remove metrics local packages
-   sudo rm -rf ${CMAKE_INSTALL_PREFIX}/metrics/local-packages
+   rm -rf ${CMAKE_INSTALL_PREFIX}/metrics/local-packages
 
    # remove softlink to admin script 
    rm -f /usr/sbin/rstudio-server
