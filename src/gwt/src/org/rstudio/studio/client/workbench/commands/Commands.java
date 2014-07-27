@@ -289,10 +289,15 @@ public abstract class
    
    // Viewer
    public abstract AppCommand viewerPopout();
+   public abstract AppCommand viewerBack(); 
+   public abstract AppCommand viewerForward();
+   public abstract AppCommand viewerZoom();
    public abstract AppCommand viewerRefresh();
    public abstract AppCommand viewerSaveAllAndRefresh();
    public abstract AppCommand viewerStop();
    public abstract AppCommand viewerClear();
+   public abstract AppCommand viewerSaveAsImage();
+   public abstract AppCommand viewerCopyToClipboard();
 
    // Application
    public abstract AppCommand quitSession();

@@ -404,7 +404,7 @@ well as menu structures (for main menu and popup menus).
          <shortcut value="Ctrl+K" title="Yank Line After Cursor" />
          <shortcut value="Ctrl+Y" title="Insert Yanked Text" />
          <shortcut value="Ctrl+T" title="Transpose Letters" if="org.rstudio.core.client.BrowseCap.isMacintosh()"/>
-         <shortcut value="Alt+-" title="Insert Asssignment Operator"/>
+         <shortcut value="Alt+-" title="Insert Assignment Operator"/>
       </shortcutgroup>
       <shortcutgroup name="Source Navigation">
          <shortcut refid="sourceNavigateBack" value="Cmd+F9"/>
@@ -1250,6 +1250,15 @@ well as menu structures (for main menu and popup menus).
    <cmd id="viewerPopout"
         buttonLabel=""
         desc="Show in new window"/>
+   <cmd id="viewerBack"
+        buttonLabel=""
+        desc="Go back"/>
+   <cmd id="viewerForward"
+        buttonLabel=""
+        desc="Go forward"/>
+   <cmd id="viewerZoom"
+        buttonLabel="Zoom"
+        desc="View a larger version in a new window"/>
    <cmd id="viewerRefresh"
         desc="Refresh viewer"/> 
    <cmd id="viewerSaveAllAndRefresh"
@@ -1260,6 +1269,12 @@ well as menu structures (for main menu and popup menus).
    <cmd id="viewerClear"
         buttonLabel=""
         desc="Clear viewer"/>  
+   <cmd id="viewerSaveAsImage"
+        menuLabel = "Save as Image..."
+        desc="Save as an image file"/>
+   <cmd id="viewerCopyToClipboard"
+        menuLabel = "Copy to Clipboard..."
+        desc="Copy to the system clipboard"/>    
         
    <cmd id="raiseException"
         menuLabel="Raise Exception"/>

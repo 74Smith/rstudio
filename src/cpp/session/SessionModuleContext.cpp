@@ -1621,7 +1621,82 @@ shell_utils::ShellCommand RCommand::buildRCmd(const core::FilePath& rBinDir)
    return rCmd;
 }
 
+core::Error recursiveCopyDirectory(const core::FilePath& fromDir,
+                                   const core::FilePath& toDir)
+{
+   using namespace string_utils;
+   r::exec::RFunction fileCopy("file.copy");
+   fileCopy.addParam("from", utf8ToSystem(fromDir.absolutePath()));
+   fileCopy.addParam("to", utf8ToSystem(toDir.absolutePath()));
+   fileCopy.addParam("recursive", true);
+   return fileCopy.call();
+}
 
+std::string sessionTempDirUrl(const std::string& sessionTempPath)
+{
+   if (session::options().programMode() == kSessionProgramModeDesktop)
+   {
+      boost::format fmt("http://localhost:%1%/session/%2%");
+      return boost::str(fmt % rLocalHelpPort() % sessionTempPath);
+   }
+   else
+   {
+      boost::format fmt("session/%1%");
+      return boost::str(fmt % sessionTempPath);
+   }
+}
+
+namespace {
+
+bool hasStem(const FilePath& filePath, const std::string& stem)
+{
+   return filePath.stem() == stem;
+}
+
+} // anonymous namespace
+
+Error uniqueSaveStem(const FilePath& directoryPath,
+                     const std::string& base,
+                     std::string* pStem)
+{
+   // determine unique file name
+   std::vector<FilePath> children;
+   Error error = directoryPath.children(&children);
+   if (error)
+      return error;
+
+   // search for unique stem
+   int i = 0;
+   *pStem = base;
+   while(true)
+   {
+      // seek stem
+      std::vector<FilePath>::const_iterator it = std::find_if(
+                                                children.begin(),
+                                                children.end(),
+                                                boost::bind(hasStem, _1, *pStem));
+      // break if not found
+      if (it == children.end())
+         break;
+
+      // update stem and search again
+      boost::format fmt(base + "%1%");
+      *pStem = boost::str(fmt % boost::io::group(std::setfill('0'),
+                                                 std::setw(2),
+                                                 ++i));
+   }
+
+   return Success();
+}
+
+json::Object plotExportFormat(const std::string& name,
+                              const std::string& extension)
+{
+   json::Object formatJson;
+   formatJson["name"] = name;
+   formatJson["extension"] = extension;
+   return formatJson;
+}
 
 } // namespace module_context         
 } // namespace session

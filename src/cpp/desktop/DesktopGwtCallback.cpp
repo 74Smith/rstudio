@@ -52,6 +52,10 @@ using namespace core;
 
 namespace desktop {
 
+namespace {
+   WindowTracker s_windowTracker;
+}
+
 extern QString scratchPath;
 
 GwtCallback::GwtCallback(MainWindow* pMainWindow, GwtCallbackOwner* pOwner)
@@ -402,23 +406,28 @@ void GwtCallback::openMinimalWindow(QString name,
                                     int width,
                                     int height)
 {
-   static WindowTracker windowTracker;
-
    bool named = !name.isEmpty() && name != QString::fromAscii("_blank");
 
    BrowserWindow* browser = NULL;
    if (named)
-      browser = windowTracker.getWindow(name);
+      browser = s_windowTracker.getWindow(name);
 
    if (!browser)
    {
-      browser = new BrowserWindow(false, true);
+      bool isViewerZoomWindow =
+          (name == QString::fromAscii("_rstudio_viewer_zoom"));
+
+      browser = new BrowserWindow(false, !isViewerZoomWindow);
       browser->setAttribute(Qt::WA_DeleteOnClose);
       browser->setAttribute(Qt::WA_QuitOnClose, false);
       browser->connect(browser->webView(), SIGNAL(onCloseWindowShortcut()),
                        browser, SLOT(onCloseRequested()));
       if (named)
-         windowTracker.addWindow(name, browser);
+         s_windowTracker.addWindow(name, browser);
+
+      // set title for viewer zoom
+      if (isViewerZoomWindow)
+         browser->setWindowTitle(QString::fromAscii("Viewer Zoom"));
    }
 
    browser->webView()->load(QUrl(url));
@@ -457,6 +466,45 @@ void GwtCallback::copyImageToClipboard(int left, int top, int width, int height)
          QPoint(left + (width/2), top + (height/2)));
    pOwner_->triggerPageAction(QWebPage::CopyImageToClipboard);
 }
+
+void GwtCallback::copyPageRegionToClipboard(int left, int top, int width, int height)
+{
+   QPixmap pixmap = QPixmap::grabWidget(pMainWindow_->webView(),
+                                        left,
+                                        top,
+                                        width,
+                                        height);
+
+   QApplication::clipboard()->setPixmap(pixmap);
+}
+
+bool GwtCallback::exportPageRegionToFile(QString targetPath,
+                                         QString format,
+                                         int left,
+                                         int top,
+                                         int width,
+                                         int height,
+                                         bool overwrite)
+{
+   // resolve target path and check for existence
+   targetPath = resolveAliasedPath(targetPath);
+   if (QFile::exists(targetPath) && !overwrite)
+      return false;
+
+   // get the pixmap
+   QPixmap pixmap = QPixmap::grabWidget(pMainWindow_->webView(),
+                                        left,
+                                        top,
+                                        width,
+                                        height);
+
+   // save the file
+   pixmap.save(targetPath, format.toUtf8().constData(), 100);
+
+   // return success
+   return true;
+}
+
 
 bool GwtCallback::supportsClipboardMetafile()
 {
@@ -966,28 +1014,27 @@ void GwtCallback::activateAndFocusOwner()
 
 void GwtCallback::reloadZoomWindow()
 {
-   QWidgetList topLevels = QApplication::topLevelWidgets();
-   for (int i = 0; i < topLevels.size(); i++)
-   {
-      QWidget* pWindow = topLevels.at(i);
-      if (!pWindow->isVisible())
-         continue;
-
-      if (pWindow->windowTitle() == QString::fromAscii("Plot Zoom"))
-      {
-         // do the reload
-         BrowserWindow* pBrowserWindow = (BrowserWindow*)pWindow;
-         pBrowserWindow->webView()->reload();
-
-         break;
-      }
-   }
+   BrowserWindow* pBrowser = s_windowTracker.getWindow(
+                     QString::fromAscii("_rstudio_zoom"));
+   if (pBrowser)
+      pBrowser->webView()->reload();
 }
 
 void GwtCallback::setViewerUrl(QString url)
 {
    pOwner_->webPage()->setViewerUrl(url);
 }
+
+void GwtCallback::reloadViewerZoomWindow(QString url)
+{
+   BrowserWindow* pBrowser = s_windowTracker.getWindow(
+                     QString::fromAscii("_rstudio_viewer_zoom"));
+   if (pBrowser)
+      pBrowser->webView()->setUrl(url);
+}
+
+
+
 
 bool GwtCallback::isOSXMavericks()
 {

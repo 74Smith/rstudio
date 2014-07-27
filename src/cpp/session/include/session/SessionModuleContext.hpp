@@ -646,6 +646,43 @@ private:
 };
 
 
+class ViewerHistoryEntry
+{
+public:
+   ViewerHistoryEntry() {}
+   explicit ViewerHistoryEntry(const std::string& sessionTempPath)
+      : sessionTempPath_(sessionTempPath)
+   {
+   }
+
+   bool empty() const { return sessionTempPath_.empty(); }
+
+   std::string url() const;
+
+   const std::string& sessionTempPath() const { return sessionTempPath_; }
+
+   core::Error copy(const core::FilePath& sourceDir,
+                    const core::FilePath& destinationDir) const;
+
+private:
+   std::string sessionTempPath_;
+};
+
+void addViewerHistoryEntry(const ViewerHistoryEntry& entry);
+
+core::Error recursiveCopyDirectory(const core::FilePath& fromDir,
+                                   const core::FilePath& toDir);
+
+std::string sessionTempDirUrl(const std::string& sessionTempPath);
+
+core::Error uniqueSaveStem(const core::FilePath& directoryPath,
+                           const std::string& base,
+                           std::string* pStem);
+
+core::json::Object plotExportFormat(const std::string& name,
+                                    const std::string& extension);
+
+
 } // namespace module_context
 } // namespace session
 
