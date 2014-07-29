@@ -66,6 +66,8 @@ By default the `Rprofile.site` and `.Rprofile` files are not re-run when a sessi
 
 In some configurations it might be desirable to force the re-execution of profile files. There is an end user option that controls this on the *General* options pane which defaults to false. However, server administrators may wish to ensure that this option defaults to true. To do this you use the `session-rprofile-on-resume-default` option. For example:
 
+\newpage
+
 */etc/rstudio/rsession.conf*
 
 ```ini

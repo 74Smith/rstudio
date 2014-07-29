@@ -66,7 +66,6 @@ auth-pam-sessions-use-password=1
 
 In this scenario you should remove the `auth sufficient pam_rootok.so` directive and replace it with whatever authentication directives apply in your environment. You can then employ the `use_first_pass` directive to forward the password as necessary to other modules. 
 
-\newpage
 For example, here's a very simple RedHat/CentOS PAM configuration file that uses system default authentication and forwards the password into the `pam_mount.so` module. Note that we are no longer using `pam_rootok.so` because the password is now available when the session is created.
 
 */etc/pam.d/rstudio-session*
@@ -93,6 +92,8 @@ If you want to learn more about PAM profile configuration the following are good
 - [http://linux.die.net/man/8/pam.d](http://linux.die.net/man/8/pam.d)
 - [http://www.linuxjournal.com/article/2120](http://www.linuxjournal.com/article/2120)
 - [http://www.informit.com/articles/article.aspx?p=20968](http://www.informit.com/articles/article.aspx?p=20968)
+
+\newpage
 
 ### Disabling PAM Sessions
 

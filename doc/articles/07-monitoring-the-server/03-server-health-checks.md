@@ -26,6 +26,8 @@ swap-percent: 0.0
 load-average: 4.1
 ```
 
+\newpage
+
 ### Customizing Responses 
 
 The response to the health check is determined by processing a template that includes several variables. The default template is:
