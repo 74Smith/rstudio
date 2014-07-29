@@ -96,8 +96,14 @@ void sendRequest(ClientType pClient,
 {
    pClient->request().assign(request, extraHeaders);
 
-   boost::shared_ptr<core::http::Socket> pDownstreamSocket =
-                     boost::static_pointer_cast<core::http::Socket>(pClient);
+   // get a weak pointer to downstream socket. we need to do this because we
+   // are getting a pointer to pClient, and pClient will in turn be holding
+   // on to the pointer to the downstream socket (in the responseHandler
+   // closure) thus creating a circular reference. since the weak_ptr is
+   // ultimately back _to_ pClient, we know it will be kept around long
+   // enough for use by pClient
+   boost::weak_ptr<core::http::Socket> pDownstreamSocket(
+                        boost::static_pointer_cast<core::http::Socket>(pClient));
 
    pClient->execute(boost::bind(responseHandler, _1, pDownstreamSocket),
                     errorHandler);

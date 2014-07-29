@@ -37,7 +37,7 @@ namespace {
 void writeProxyResponse(
          const core::http::Response& response,
          boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
-         boost::shared_ptr<http::Socket> ptrDownstreamSocket)
+         boost::weak_ptr<http::Socket> ptrDownstreamSocket)
 {
    // storage for response to write (there is some dynamism around
    // whether we need to set the route cookie)
@@ -78,8 +78,17 @@ void writeProxyResponse(
       boost::shared_ptr<http::Socket> ptrClient =
          boost::static_pointer_cast<http::Socket>(ptrConnection);
 
+      // upgrade weak_ptr to shared_ptr. the weak_ptr was used so that
+      // the pClient managing the original request could hold onto
+      // a reference to "itself" as the downstream socket. by using a
+      // weak_ptr we allow the pClient to properly go out of scope
+      // and clean up. however, at this point if we want to maintain
+      // the reference past this stack frame (the response handler
+      // of the pClient) we need to upgrade the weak_ptr to a shared_ptr
+      boost::shared_ptr<http::Socket> ptrDS = ptrDownstreamSocket.lock();
+
       // connect the sockets
-      http::SocketProxy::create(ptrClient, ptrDownstreamSocket);
+      http::SocketProxy::create(ptrClient, ptrDS);
    }
    else
    {
@@ -156,7 +165,7 @@ void SessionProxy::tryNextNode()
 
 void SessionProxy::responseHandler(
          const http::Response& response,
-         boost::shared_ptr<http::Socket> ptrDownstreamSocket)
+         boost::weak_ptr<http::Socket> ptrDownstreamSocket)
 {
    if (response.statusCode() == http::status::ServiceUnavailable)
    {

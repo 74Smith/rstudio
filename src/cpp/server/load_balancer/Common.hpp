@@ -41,7 +41,7 @@ namespace http {
 
 typedef boost::function<void(
   const core::http::Response&,
-  boost::shared_ptr<core::http::Socket> pDownstreamSocket)> NodeResponseHandler;
+  boost::weak_ptr<core::http::Socket> pDownstreamSocket)> NodeResponseHandler;
 
 namespace server {
 namespace load_balancer {

@@ -69,7 +69,7 @@ private:
 
    void responseHandler(
             const core::http::Response& response,
-            boost::shared_ptr<core::http::Socket> ptrDownstreamSocket);
+            boost::weak_ptr<core::http::Socket> ptrDownstreamSocket);
    void errorHandler(const core::Error& error);
 
 private:
