@@ -332,7 +332,7 @@ json::Object LogsDataTable::rowAsJson(const std::string& row) const
    json::Object entryJson;
    LogEntry entry = parseLogEntry(row);
    if (!entry.empty())
-      entryJson["0"] = htmlForEntry(entry);
+      entryJson["0"] = string_utils::filterControlChars(htmlForEntry(entry));
    return entryJson;
 }
 
