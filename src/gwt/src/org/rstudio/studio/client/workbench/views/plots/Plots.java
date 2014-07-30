@@ -390,6 +390,11 @@ public class Plots extends BasePresenter implements PlotsChangedHandler,
                               saveExportOptionsOperation_);    
    }
    
+   void onPublishPlotToRPubs()
+   {
+      
+   }
+   
    private double pixelsToInches(int pixels)
    {
       return (double)pixels / 96.0;
