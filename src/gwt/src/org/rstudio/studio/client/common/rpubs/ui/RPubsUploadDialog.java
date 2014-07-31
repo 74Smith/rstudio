@@ -21,7 +21,6 @@ import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.dom.WindowEx;
 import org.rstudio.core.client.resources.CoreResources;
 import org.rstudio.core.client.widget.FixedTextArea;
-import org.rstudio.core.client.widget.FocusHelper;
 import org.rstudio.core.client.widget.ModalDialogBase;
 import org.rstudio.core.client.widget.Operation;
 import org.rstudio.core.client.widget.OperationWithInput;
@@ -144,7 +143,7 @@ public class RPubsUploadDialog extends ModalDialogBase
       // if we have a generator then show title and comment UI
       if (htmlGenerator_ != null)
       {
-         Label titleLabel = new Label("Title:");
+         Label titleLabel = new Label("Title (optional):");
          titleLabel.addStyleName(styles.fieldLabel());
          verticalPanel.add(titleLabel);
          titleTextBox_ = new TextBox();
@@ -163,8 +162,8 @@ public class RPubsUploadDialog extends ModalDialogBase
          commentLabel.setVisible(false);
          commentTextArea_.setVisible(false);
          
-         ThemedButton previewButton = new ThemedButton("Preview");
-         previewButton.addClickHandler(new ClickHandler() {
+         previewButton_ = new ThemedButton("Preview");
+         previewButton_.addClickHandler(new ClickHandler() {
             @Override
             public void onClick(ClickEvent event)
             { 
@@ -180,7 +179,7 @@ public class RPubsUploadDialog extends ModalDialogBase
                   });       
             }
          });
-         addLeftButton(previewButton);
+         addLeftButton(previewButton_);
       }
       
       HTML warningLabel =  new HTML(
@@ -264,60 +263,36 @@ public class RPubsUploadDialog extends ModalDialogBase
       super.onUnload();
    }
    
-   private String validateAndGetGeneratorTitle()
+   private String getTitleText()
    {
-      String title = titleTextBox_.getText().trim();
-      if (title.length() > 0)
-      {
-         return title;
-      }
+      if (titleTextBox_ != null)
+         return titleTextBox_.getText().trim();
       else
-      {
-         globalDisplay_.showErrorMessage(
-               "Title Required", 
-               "You must provide a title for your document " + 
-               "in order to publish to RPubs.",
-               new Operation() {
-                  @Override
-                  public void execute()
-                  {
-                     FocusHelper.setFocusDeferred(titleTextBox_);
-                  }   
-               });
-         
-         return null;
-      }
+         return title_;
+   }
+   
+   private String getCommentText()
+   {
+      if (commentTextArea_ != null)
+         return commentTextArea_.getText().trim();
+      else
+         return "";
    }
   
    private void performUpload(final boolean modify)
    {
-      // determine the title (if we are using a generator then the
-      // title is required)
-      String title;
-      if (htmlGenerator_ != null)
-      {
-         title = validateAndGetGeneratorTitle();
-         if (title == null)
-            return;
-      }
-      else
-      {
-         title = title_;
-      }
-      
       // set state
       uploadInProgress_ = true;
     
       // do upload
       if (Desktop.isDesktop())
       {
-         performUpload(title, null, modify);
+         performUpload(null, modify);
       }
       else
       {
          // randomize the name so firefox doesn't prevent us from reactivating
          // the window programatically 
-         final String fTitle = title;
          globalDisplay_.openProgressWindow(
                "_rpubs_upload" + (int)(Math.random() * 10000), 
                PROGRESS_MESSAGE, 
@@ -326,7 +301,7 @@ public class RPubsUploadDialog extends ModalDialogBase
                   @Override
                   public void execute(WindowEx window)
                   {
-                     performUpload(fTitle, window, modify);
+                     performUpload(window, modify);
                   }
                });
       }
@@ -334,8 +309,7 @@ public class RPubsUploadDialog extends ModalDialogBase
    }
    
    
-   private void performUpload(final String title,
-                              final WindowEx progressWindow,
+   private void performUpload(final WindowEx progressWindow,
                               final boolean modify)
    {  
       // record progress window
@@ -402,8 +376,9 @@ public class RPubsUploadDialog extends ModalDialogBase
       }
       
       // generate html and initiate the upload
+      final String title = getTitleText();
       htmlGenerator.generateRPubsHtml(
-        title, getCommentText(), new CommandWithArg<String>() {
+          title, getCommentText(), new CommandWithArg<String>() {
 
          @Override
          public void execute(String htmlFile)
@@ -445,20 +420,14 @@ public class RPubsUploadDialog extends ModalDialogBase
       
    }
    
-   private String getCommentText()
-   {
-      if (commentTextArea_ != null)
-         return commentTextArea_.getText().trim();
-      else
-         return "";
-   }
-   
    private void showProgressPanel()
    {
       // disable continue button
       continueButton_.setVisible(false);
       updateButton_.setVisible(false);
       createButton_.setVisible(false);
+      if (previewButton_ != null)
+         previewButton_.setVisible(false);
       enableOkButton(false);
       
       // add progress
@@ -507,6 +476,7 @@ public class RPubsUploadDialog extends ModalDialogBase
    private ThemedButton continueButton_;
    private ThemedButton updateButton_;
    private ThemedButton createButton_;
+   private ThemedButton previewButton_;
 
    private final String title_;
    private final String htmlFile_;
