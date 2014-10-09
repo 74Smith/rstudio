@@ -130,10 +130,14 @@ Error parseDumpXml(const std::string& data,
    {
       pDoc->parse<0>(&((*pDataBuffer)[0]));
    }
-   catch (rapidxml::parse_error &)
+   catch (rapidxml::parse_error &e)
    {
-      return systemError(boost::system::errc::protocol_error,
-            "Could not parse XML", ERROR_LOCATION);
+      Error error = systemError(boost::system::errc::protocol_error,
+                                "Could not parse XML", ERROR_LOCATION);
+      error.addProperty("what", e.what());
+      error.addProperty("where", e.where());
+      error.addProperty("xml", data);
+      return error;
    }
 
    return Success();
