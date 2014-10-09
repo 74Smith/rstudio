@@ -135,7 +135,6 @@ Error parseDumpXml(const std::string& data,
       Error error = systemError(boost::system::errc::protocol_error,
                                 "Could not parse XML", ERROR_LOCATION);
       error.addProperty("what", e.what());
-      error.addProperty("where", e.where());
       error.addProperty("xml", data);
       return error;
    }
