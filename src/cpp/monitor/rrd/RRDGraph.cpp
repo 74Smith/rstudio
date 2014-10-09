@@ -123,7 +123,8 @@ Error parseDumpXml(const std::string& data,
 {
    // copy data into buffer
    pDataBuffer->reserve(data.size() + 1);
-   std::copy(data.begin(), data.end(), std::back_inserter(*pDataBuffer));
+   size_t begin = data.find("<?xml");
+   std::copy(data.begin()+begin, data.end(), std::back_inserter(*pDataBuffer));
    pDataBuffer->push_back('\0'); // null terminator
 
    try
