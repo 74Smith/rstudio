@@ -21,7 +21,8 @@ using namespace core;
 namespace monitor {
 namespace metrics {
 
-SystemUtilization getSystemUtilization(const FilePath& sysUtilizationPath)
+SystemUtilization getSystemUtilization(const FilePath& sysUtilizationPath,
+                                       const FilePath& monitorDataPath)
 {
    // struct to return
    SystemUtilization util;
@@ -33,6 +34,10 @@ SystemUtilization getSystemUtilization(const FilePath& sysUtilizationPath)
    core::system::setenv(&environment,
                         "PYTHONPATH",
                         metricsPath.childPath("local-packages").absolutePath());
+   FilePath eggPath = monitorDataPath.childPath("python-eggs");
+   core::system::setenv(&environment,
+                        "PYTHON_EGG_CACHE",
+                        eggPath.absolutePath());
    options.environment = environment;
 
    // run it

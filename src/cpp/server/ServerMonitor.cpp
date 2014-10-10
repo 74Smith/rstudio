@@ -78,6 +78,7 @@ void ensureMonitorDataDirectories()
    ensureMonitorDataDirectory(dataPath.childPath(kMonitorRrdDir));
    ensureMonitorDataDirectory(dataPath.childPath(kMonitorLogDir));
    ensureMonitorDataDirectory(dataPath.childPath(kMonitorEventsDir));
+   ensureMonitorDataDirectory(dataPath.childPath(kMonitorEggCache));
 }
 
 void forwardOption(const std::string& option, std::vector<std::string>* pArgs)
@@ -157,6 +158,12 @@ void registerMetricsProcess()
    core::system::setenv(&environment,
                         "PYTHONPATH",
                         metricsPath.childPath("local-packages").absolutePath());
+   FilePath eggPath = getServerPathOption(kMonitorDataPath).childPath(
+                                                            kMonitorEggCache);
+   core::system::setenv(&environment,
+                        "PYTHON_EGG_CACHE",
+                        eggPath.absolutePath());
+
 
    // register the process
    processMonitor().registerProcess(metricsPath.childPath("rserver-metrics"),

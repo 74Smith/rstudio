@@ -11,6 +11,7 @@
 #define kMonitorRrdDir             "rrd"
 #define kMonitorEventsDir          "events"
 #define kMonitorLogDir             "log"
+#define kMonitorEggCache           "python-eggs"
 #define kMonitorLogFileStem        "rstudio-server"
 
 #endif // MONITOR_CONSTANTS_OVERLAY_HPP

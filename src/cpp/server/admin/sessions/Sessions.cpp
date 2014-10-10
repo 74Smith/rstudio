@@ -91,6 +91,11 @@ Error getActiveSessions(
    core::system::setenv(&environment,
                         "PYTHONPATH",
                         metricsPath.childPath("local-packages").absolutePath());
+   FilePath eggPath = admin::options().monitorDataPath().childPath(
+                                                            kMonitorEggCache);
+   core::system::setenv(&environment,
+                        "PYTHON_EGG_CACHE",
+                        eggPath.absolutePath());
    options.environment = environment;
 
    // run it

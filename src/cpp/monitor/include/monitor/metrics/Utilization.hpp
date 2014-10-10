@@ -38,7 +38,8 @@ struct SystemUtilization
 };
 
 SystemUtilization getSystemUtilization(
-                              const core::FilePath& sysUtilizationPath);
+                              const core::FilePath& sysUtilizationPath,
+                              const core::FilePath& monitorDataPath);
 
 } // namespace metrics
 } // namespace monitor

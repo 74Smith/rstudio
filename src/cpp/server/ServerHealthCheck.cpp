@@ -111,8 +111,11 @@ void handleRequest(const std::string& healthCheckTemplate,
    // get utilization
    using namespace monitor::metrics;
    FilePath metricsPath = getServerPathOption(kMetricsPath);
+   FilePath monitorDataPath = getServerPathOption(kMonitorDataPath);
    FilePath utilScriptPath = metricsPath.childPath("rserver-utilization");
-   SystemUtilization util = getSystemUtilization(utilScriptPath);
+   SystemUtilization util = getSystemUtilization(utilScriptPath,
+                                                 monitorDataPath);
+
 
    // create vars
    using namespace core::safe_convert;
