@@ -51,3 +51,51 @@ After downloading the appropriate RedHat/CentOS package for RStudio Server Profe
 sudo yum install --nogpgcheck <rstudio-server-package.rpm>
 ```
 
+### SUSE Linux Enterprise Server (11 SP1 and SP2)
+
+The RStudio Server Professional PRM binaries for RedHat/CentOS are also compatible with SLES 11 SP1 and SP2. This section describes the process for installing the RPMs on SLES.
+
+**Installing R**
+
+You can install R for SUSE Linux Enterprise Server using the instructions on the CRAN SUSE download page: [http://cran.rstudio.com/bin/linux/suse/](http://cran.rstudio.com/bin/linux/suse/).
+
+Note that the binaries linked to from this page have one additional requirement that isn't satisfied using the default repositories. Before installing R you should install the `libgfortran43` package from the [SUSE Linux Enterprise SDK](https://www.suse.com/partners/isv/suse_linux_sdk_9.html) or from [software.opensuse.org](http://software.opensuse.org/package/libgfortran43).
+
+**Additional Prerequisites for SLES**
+
+The RStudio Server Professional RPM binaries link to version 0.9.8 of the **openssl** and **libcrypo** shared libraries. On RedHat systems the shared library files have a suffix of ".6" (e.g. libcrypo.so.6) whereas on SLES they have a suffix of "0.9.8". As a result you should soft-link the existing 0.9.8 shared libraries to a version with a .6 suffix. For example, on a 64-bit system you would do this:
+
+```bash
+$ sudo ln -f -s /usr/lib64/libssl.so.0.9.8 /usr/lib64/libssl.so.6
+$ sudo ln -f -s /usr/lib64/libcrypto.so.0.9.8 /usr/lib64/libcrypto.so.6
+```
+
+The RStudio Server Professional metrics and monitoring features use a set of Python scripts to introspect the system for performance information. As part of installation a Python native extension needs to be built, and this requires the `python-devel-26` package available in the [SUSE Linux Enterprise SDK](https://www.suse.com/partners/isv/suse_linux_sdk_9.html). You should install this package prior to installing RStudio Server Professional.
+
+**Installation Commands**
+
+After downloading the appropriate RPM package for RStudio Server Professional you should execute the following command to complete the installation:
+
+```bash
+$ sudo zypper install <rstudio-server-package.rpm>
+```
+
+During the installation `zypper` will prompt to ensure that you still want to install even without the `libcrypto.so.6` and `libopenssl.so.6` dependencies satisfied. However, the soft links created as part of preparation for installation (see section above) will satisfy these dependencies so it's safe to continue installation. The prompt will look like this:
+
+```bash
+Problem: nothing provides libcrypto.so.6()(64bit) needed by rstudio-server
+ Solution 1: do not install rstudio-server
+ Solution 2: break rstudio-server by ignoring some of its dependencies
+
+Choose from above solutions by number or cancel [1/2/c] (c): 2
+```
+
+You should enter "2" (ignore the dependencies) at this prompt.
+
+
+
+
+
+
+
+
