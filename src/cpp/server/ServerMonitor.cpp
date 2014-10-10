@@ -33,6 +33,26 @@ namespace monitor {
 
 namespace {
 
+void changeOwnerToServerUser(const FilePath& filePath,
+                             const core::system::user::User& user,
+                             core::system::FileMode mode)
+{
+   // change owner
+   std::string path = filePath.absolutePath();
+   int res = ::chown(path.c_str(), user.userId, user.groupId);
+   if (res == -1)
+   {
+      Error error = systemError(errno, ERROR_LOCATION);
+      error.addProperty("path", path);
+      LOG_ERROR(error);
+   }
+
+   // change permissions
+   Error error = core::system::changeFileMode(filePath, mode);
+   if (error)
+      LOG_ERROR(error);
+}
+
 void ensureMonitorDataDirectory(const FilePath& dataPath)
 {
    // ensure path is created and change it's owner if necessary
@@ -47,22 +67,9 @@ void ensureMonitorDataDirectory(const FilePath& dataPath)
       Error error = userFromUsername(server::options().serverUser(), &user);
       if (!error)
       {
-         // change owner
-         std::string path = dataPath.absolutePath();
-         int res = ::chown(path.c_str(), user.userId, user.groupId);
-         if (res == -1)
-         {
-            Error error = systemError(errno, ERROR_LOCATION);
-            error.addProperty("path", path);
-            LOG_ERROR(error);
-         }
-
-         // change permissions
-         error = core::system::changeFileMode(
-                                     dataPath,
-                                     core::system::UserReadWriteExecuteMode);
-         if (error)
-            LOG_ERROR(error);
+         changeOwnerToServerUser(dataPath,
+                                 user,
+                                 core::system::UserReadWriteExecuteMode);
       }
       else
       {
@@ -79,6 +86,37 @@ void ensureMonitorDataDirectories()
    ensureMonitorDataDirectory(dataPath.childPath(kMonitorLogDir));
    ensureMonitorDataDirectory(dataPath.childPath(kMonitorEventsDir));
    ensureMonitorDataDirectory(dataPath.childPath(kMonitorEggCache));
+
+   // convert ownership of rdd files
+   FilePath rrdPath = dataPath.childPath(kMonitorRrdDir);
+   if (core::system::effectiveUserIsRoot())
+   {
+      using namespace core::system::user;
+      User user;
+      Error error = userFromUsername(server::options().serverUser(), &user);
+      if (!error)
+      {
+         std::vector<FilePath> rrdFiles;
+         error = rrdPath.children(&rrdFiles);
+         if (!error)
+         {
+            std::for_each(rrdFiles.begin(),
+                          rrdFiles.end(),
+                          boost::bind(changeOwnerToServerUser,
+                             _1, user, core::system::UserReadWriteMode));
+         }
+         else
+         {
+            LOG_ERROR(error);
+         }
+      }
+      else
+      {
+         LOG_ERROR(error);
+      }
+   }
+
+
 }
 
 void forwardOption(const std::string& option, std::vector<std::string>* pArgs)

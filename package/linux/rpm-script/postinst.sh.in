@@ -74,6 +74,7 @@ else
    chmod +x /etc/init.d/rstudio-server
    chkconfig --add rstudio-server
    service rstudio-server stop 2>/dev/null
+   killall rrdtool 2>/dev/null
    service rstudio-server start
 fi
 

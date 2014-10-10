@@ -78,22 +78,8 @@ Error startup()
 
 void shutdown()
 {
-   bool terminateProcesses = false;
-
-   // on osx we need an alternate way to shutdown child processes
-#ifdef __APPLE__
-   terminateProcesses = true;
-#else
-   // on opensuse our kernel sigdeath trick doesn't work
-   if (FilePath::exists("/etc/SuSE-release"))
-      terminateProcesses = true;
-#endif
-
-   if (terminateProcesses)
-   {
-      server::processMonitor().terminateProcesses(
+   server::processMonitor().terminateProcesses(
                                  boost::posix_time::milliseconds(500));
-   }
 }
 
 } // namespace overlay

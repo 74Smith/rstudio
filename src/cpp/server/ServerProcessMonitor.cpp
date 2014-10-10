@@ -38,11 +38,22 @@ namespace server {
 namespace {
 
 // code we execute after fork and before exec
-void onAfterFork(bool runAsRoot)
+void onAfterFork(bool runAsRoot, std::string runAsUser)
 {
    if (runAsRoot && !core::system::effectiveUserIsRoot())
    {
       Error error = core::system::restorePriv();
+      if (error)
+         LOG_ERROR(error);
+   }
+
+   if (!runAsRoot && core::system::realUserIsRoot())
+   {
+      Error error = core::system::restorePriv();
+      if (error)
+         LOG_ERROR(error);
+
+      error = core::system::permanentlyDropPriv(runAsUser);
       if (error)
          LOG_ERROR(error);
    }
@@ -155,7 +166,9 @@ void ProcessMonitor::launchProcess(Process proc)
    core::system::ProcessOptions options;
    if (!proc.environment().empty())
       options.environment = proc.environment();
-   options.onAfterFork = boost::bind(onAfterFork, proc.runAsRoot());
+   options.onAfterFork = boost::bind(onAfterFork,
+                                     proc.runAsRoot(),
+                                     server::options().serverUser());
 
    core::system::ProcessCallbacks cb;
    cb.onContinue = proc.onContinue();
