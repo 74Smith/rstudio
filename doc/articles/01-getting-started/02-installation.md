@@ -53,13 +53,17 @@ sudo yum install --nogpgcheck <rstudio-server-package.rpm>
 
 ### SUSE Linux Enterprise Server (11 SP1 and SP2)
 
-The RStudio Server Professional PRM binaries for RedHat/CentOS are also compatible with SLES 11 SP1 and SP2. This section describes the process for installing the RPMs on SLES.
+The RStudio Server Professional RPM binaries for RedHat/CentOS are also compatible with SLES 11 SP1 and SP2. This section describes the process for installing the RPMs on SUSE Linux Enterprise Server.
 
 **Installing R**
 
 You can install R for SUSE Linux Enterprise Server using the instructions on the CRAN SUSE download page: [http://cran.rstudio.com/bin/linux/suse/](http://cran.rstudio.com/bin/linux/suse/).
 
-Note that the binaries linked to from this page have one additional requirement that isn't satisfied using the default repositories. Before installing R you should install the `libgfortran43` package from the [SUSE Linux Enterprise SDK](https://www.suse.com/partners/isv/suse_linux_sdk_9.html) or from [software.opensuse.org](http://software.opensuse.org/package/libgfortran43).
+Note that the binaries linked to from this page have one additional requirement that isn't satisfied using the default repositories. Before installing R you should install the `libgfortran43` package. This package is available from the [SUSE Linux Enterprise SDK](https://www.suse.com/partners/isv/suse_linux_sdk_9.html). If the SDK repository is available in your environment you can install `libgfortran43` as follows:
+
+```bash
+$ sudo zypper install libgfortran43
+```
 
 **Additional Prerequisites for SLES**
 
@@ -70,7 +74,11 @@ $ sudo ln -f -s /usr/lib64/libssl.so.0.9.8 /usr/lib64/libssl.so.6
 $ sudo ln -f -s /usr/lib64/libcrypto.so.0.9.8 /usr/lib64/libcrypto.so.6
 ```
 
-The RStudio Server Professional metrics and monitoring features use a set of Python scripts to introspect the system for performance information. As part of installation a Python native extension needs to be built, and this requires the `python-devel-26` package available in the [SUSE Linux Enterprise SDK](https://www.suse.com/partners/isv/suse_linux_sdk_9.html). You should install this package prior to installing RStudio Server Professional.
+The RStudio Server Professional metrics and monitoring features use a set of Python scripts to introspect the system for performance information. As part of installation a Python native extension needs to be built, and this requires the `python-devel-26` package available from the [SUSE Linux Enterprise SDK](https://www.suse.com/partners/isv/suse_linux_sdk_9.html). If the SDK repository is available in your environment you can install `python-devel-26` as follows:
+
+```bash
+$ sudo zypper install python-devel-26
+```
 
 **Installation Commands**
 

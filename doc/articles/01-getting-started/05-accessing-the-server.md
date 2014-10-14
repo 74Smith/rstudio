@@ -12,7 +12,7 @@ RStudio will prompt for a username and password and will authenticate access usi
 
 - RStudio Server will not permit logins by system users (those with ids < 100).
 - By default on Debian/Ubuntu the system default PAM profile (`/etc/pam.d/other`) will be used (this can be customized by creating an RStudio PAM profile at `/etc/pam.d/rstudio`).
-- By default on RedHat/CentOS an RStudio PAM profile (`/etc/pam.d/rstudio`) that authenticates using the system username/password database will be used (this can be customized by editing the profile as appropriate).
+- By default on RedHat/CentOS and SLES an RStudio PAM profile (`/etc/pam.d/rstudio`) that authenticates using the system username/password database will be used (this can be customized by editing the profile as appropriate).
 - User credentials are encrypted using RSA as they travel over the network.
 
 Additional details on customizing RStudio Server authentication are provided in [Authenticating Users]. Details on customizing the port and enabling SSL are covered in [Access and Security].

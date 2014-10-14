@@ -65,7 +65,7 @@ One problem with creating local accounts that match Google email addresses is th
 $ sudo adduser --force-badname <username>
 ```
 
-Note that the `--force-badname` option is only available on Debian/Ubuntu systems and is not available on RedHat/CentOS systems.
+Note that the `--force-badname` option is only available on Debian/Ubuntu systems and is not available on RedHat/CentOS or SLES systems.
 
 If the users you are creating will only be accessing the server via RStudio, you may also want to disable their ability to login as a normal interactive user and to specify that they have no password. For example:
 

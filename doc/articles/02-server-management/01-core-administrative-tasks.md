@@ -104,3 +104,12 @@ For RedHat/CentOS:
 $ sudo yum install --nogpgcheck <rstudio-server-package.rpm>
 ```
 
+For SLES:
+
+```bash
+$ sudo zypper install <rstudio-server-package.rpm>
+```
+
+
+
+

@@ -8,7 +8,7 @@ For example, to restart the server you can use the following command:
 $ sudo rstudio-server restart
 ```
 
-Note that on some systems (including RedHat/CentOS 5) the `sudo` utility doesn't have the `/usr/sbin` directory in it's path by default. For these systems you can use a full path to the management script. For example:
+Note that on some systems (including RedHat/CentOS 5 and SLES 11) the `sudo` utility doesn't have the `/usr/sbin` directory in it's path by default. For these systems you can use a full path to the management script. For example:
 
 ```bash
 $ sudo /usr/sbin/rstudio-server restart
