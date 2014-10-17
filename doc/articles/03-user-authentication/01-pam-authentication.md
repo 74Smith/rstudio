@@ -58,7 +58,7 @@ If you are unable to login to RStudio Server there may be an underlying problem 
 The `pamtester` utility is located at `/usr/lib/rstudio-server/bin/pamtester`. To invoke it you pass several arguments indicating the PAM profile to test, the user to test for, and whether you want verbose output. For example:
 
 ```bash
-/usr/lib/rstudio-server/bin/pamtester --verbose rstudio <username> authenticate
+sudo /usr/lib/rstudio-server/bin/pamtester --verbose rstudio <username> authenticate
 ```
 
 You can find more detailed documentation on using `pamtester` here: [http://linux.die.net/man/1/pamtester](http://linux.die.net/man/1/pamtester).
