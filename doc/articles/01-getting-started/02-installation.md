@@ -48,10 +48,13 @@ $ sudo yum install R
 After downloading the appropriate RedHat/CentOS package for RStudio Server Professional you should execute the following command to complete the installation:
 
 ```bash
+sudo yum install openssl098e # Required only for RedHat/CentOS 6 and 7
 sudo yum install --nogpgcheck <rstudio-server-package.rpm>
 ```
 
-### SUSE Linux Enterprise Server (11 SP1 and SP2)
+Note that the installation of the `openssl098e` package is required only for RedHat/CentOS 6 and 7 (the libraries provided by that package are already included in RedHat/CentOS 5). 
+
+### SUSE Linux Enterprise Server 11 (SP1 and SP2)
 
 The RStudio Server Professional RPM binaries for RedHat/CentOS are also compatible with SLES 11 SP1 and SP2. This section describes the process for installing the RPMs on SUSE Linux Enterprise Server.
 
