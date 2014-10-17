@@ -23,7 +23,3 @@ If you want to move your license of RStudio Server to another system you should 
 $ sudo rstudio-server license-manager deactivate
 ```
 
-### Virtual Machines
-
-By default RStudio Server cannot be activated on virtual machines (this is because virtual machines confound the hardware signature used by the underlying activation mechanism). However, it is possible to activate on a virtual machine by contacting RStudio customer support and requesting that your product key allow VM activations.
-
