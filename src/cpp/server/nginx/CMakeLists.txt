@@ -44,13 +44,8 @@ foreach(NGINX_CONF_FILE ${NGINX_CONF_FILES})
    configure_file(${NGINX_CONF_FILE} conf-configured COPYONLY)
 endforeach()
 
-# extra os specific configure options
-if(APPLE)
-   set(OS_NGINX_CONFIG "--with-pcre=${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/pcre-8.32")
-else()
-   set(OS_NGINX_CONFIG "")
-endif()
-
+# add pcre for all platforms
+set(OS_NGINX_CONFIG "--with-pcre=${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/pcre-8.32")
 
 # external project module
 include(ExternalProject)
