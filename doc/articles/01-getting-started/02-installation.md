@@ -31,7 +31,7 @@ $ sudo apt-get install libapparmor1  # Required only for Ubuntu
 $ sudo gdebi <rstudio-server-package.deb>
 ```
 
-### RedHat/CentOS (5.4+)
+### RedHat/CentOS (5+)
 
 **Prerequisites**
 
