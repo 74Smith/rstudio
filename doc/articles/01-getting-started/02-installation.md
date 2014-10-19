@@ -54,9 +54,9 @@ sudo yum install --nogpgcheck <rstudio-server-package.rpm>
 
 Note that the installation of the `openssl098e` package is required only for RedHat/CentOS 6 and 7 (the libraries provided by that package are already included in RedHat/CentOS 5). 
 
-### SUSE Linux Enterprise Server 11 (SP1 and SP2)
+### SUSE Linux Enterprise Server (11+)
 
-The RStudio Server Professional RPM binaries for RedHat/CentOS are also compatible with SLES 11 SP1 and SP2. This section describes the process for installing the RPMs on SUSE Linux Enterprise Server.
+The RStudio Server Professional RPM binaries for RedHat/CentOS are also compatible with SLES 11. This section describes the process for installing on SUSE Linux Enterprise Server.
 
 **Installing R**
 
@@ -91,17 +91,19 @@ After downloading the appropriate RPM package for RStudio Server Professional yo
 $ sudo zypper install <rstudio-server-package.rpm>
 ```
 
-During the installation `zypper` will prompt to ensure that you still want to install even without the `libcrypto.so.6` and `libopenssl.so.6` dependencies satisfied. However, the soft links created as part of preparation for installation (see section above) will satisfy these dependencies so it's safe to continue installation. The prompt will look like this:
+During the installation `zypper` will prompt to ensure that you still want to install even without the `libffi` dependency. The prompt will look like this:
 
 ```bash
-Problem: nothing provides libcrypto.so.6()(64bit) needed by rstudio-server
+Problem: nothing provides libffi needed by rstudio-server
  Solution 1: do not install rstudio-server
  Solution 2: break rstudio-server by ignoring some of its dependencies
 
 Choose from above solutions by number or cancel [1/2/c] (c): 2
 ```
 
-You should enter "2" (ignore the dependencies) at this prompt.
+The `libffi` dependency is not required on SLES so it is safe to install without it. You should enter "2" (ignore the dependencies) at this prompt and continue with the installation.
+
+
 
 
 
