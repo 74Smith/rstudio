@@ -203,7 +203,8 @@ Error initialize()
       }
 
       std::ostringstream ostr;
-      ostr << "ssl_certificate " << getServerPathOption(kSslCertificate)
+      ostr << "ssl_protocols  TLSv1 TLSv1.1 TLSv1.2;" << std::endl
+           << "ssl_certificate " << getServerPathOption(kSslCertificate)
            << ";" << std::endl
            << indent << "ssl_certificate_key "
            << getServerPathOption(kSslCertificateKey)
