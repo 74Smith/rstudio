@@ -70,7 +70,7 @@ $ sudo zypper install libgfortran43
 
 **Additional Prerequisites for SLES**
 
-The RStudio Server Professional RPM binaries link to version 0.9.8 of the **openssl** and **libcrypo** shared libraries. On RedHat systems the shared library files have a suffix of ".6" (e.g. libcrypo.so.6) whereas on SLES they have a suffix of "0.9.8". As a result you should soft-link the existing 0.9.8 shared libraries to a version with a .6 suffix. For example, on a 64-bit system you would do this:
+The RStudio Server Professional RPM binaries link to version 0.9.8 of the **openssl** and **libcrypto** shared libraries. On RedHat systems the shared library files have a suffix of ".6" (e.g. libcrypo.so.6) whereas on SLES they have a suffix of "0.9.8". As a result you should soft-link the existing 0.9.8 shared libraries to a version with a .6 suffix. For example, on a 64-bit system you would do this:
 
 ```bash
 $ sudo ln -f -s /usr/lib64/libssl.so.0.9.8 /usr/lib64/libssl.so.6
