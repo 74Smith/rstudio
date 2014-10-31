@@ -15,6 +15,7 @@
 package org.rstudio.studio.client.workbench.views.source.model;
 
 import com.google.gwt.core.client.JavaScriptObject;
+import com.google.gwt.core.client.JsArrayString;
 
 public class CppCompletion extends JavaScriptObject
 {
@@ -96,11 +97,28 @@ public class CppCompletion extends JavaScriptObject
       return kind < FIRST_INVALID && kind > LAST_INVALID;
    }
    
+   
+   public final boolean hasParameters()
+   {
+      if (isFunction())
+      {
+         JsArrayString textEntries = getText();
+         for (int i = 0; i < textEntries.length(); i++)
+         {
+            String text = textEntries.get(i);
+            if (!text.endsWith("()") && !text.endsWith("() const"))
+               return true;
+         }
+      }
+      
+      return false;
+   }
+   
    public native final String getTypedText() /*-{
       return this.typed_text;
    }-*/;
    
-   public native final String getText() /*-{
+   public native final JsArrayString getText() /*-{
       return this.text;
    }-*/;
 }

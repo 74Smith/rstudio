@@ -160,8 +160,14 @@ public class CppCompletionPopupMenu extends ScrollableToolbarPopupMenu
                return;
             }
                
-            // screen unable to find menu
+            // screen unable to find menu or selected item
             final MenuItem selectedItem = event.getSelectedItem();
+            if (selectedItem == null)
+            {
+               toolTip_.setVisible(false);
+               return;
+            }
+            
             int index = menuBar_.getItemIndex(selectedItem);
             if (index == -1)
             {
@@ -169,14 +175,14 @@ public class CppCompletionPopupMenu extends ScrollableToolbarPopupMenu
                return;
             }
             
-            // screen no completion ext
+            // screen no completion text
             CppCompletion completion = completions_.get(index);
-            String text = completion.getText();
-            if (text == null)
+            if (completion.getText() == null)
             {
                toolTip_.setVisible(false);
                return;
             }
+            String text = completion.getText().get(0);
             
             // only do tooltips for functions and variables
             if (!completion.isFunction() && !completion.isVariable())
@@ -204,39 +210,42 @@ public class CppCompletionPopupMenu extends ScrollableToolbarPopupMenu
                   final int left = selectedItem.getAbsoluteLeft() 
                              + selectedItem.getOffsetWidth() + H_PAD;
                   final int top = selectedItem.getAbsoluteTop() + V_PAD;
-      
-                  // do we have enough room to the right?
+                  
+                  // do we have enough room to the right? if not then
                   int roomRight = Window.getClientWidth() - left;
-                  if (roomRight >= MIN_WIDTH)
+                  int maxWidth = roomRight - H_BUFFER;
+                  final boolean showLeft = maxWidth < MIN_WIDTH;
+                  if (showLeft)
+                     maxWidth = selectedItem.getAbsoluteLeft() - H_BUFFER;
+                  
+                  if (toolTip_.getAbsoluteLeft() != left ||
+                      toolTip_.getAbsoluteTop() != top)
                   {
-                     if (toolTip_.getAbsoluteLeft() != left ||
-                         toolTip_.getAbsoluteTop() != top)
-                     {
-                        // cap the width such that there are still H_BUFFER pixels
-                        // of whitespace remaining
-                        toolTip_.setMaxWidth(roomRight - H_BUFFER);
-                        
-                        toolTip_.setPopupPositionAndShow(new PositionCallback(){
-   
-                           @Override
-                           public void setPosition(int offsetWidth,
-                                                   int offsetHeight)
-                           {
-                              toolTip_.setPopupPosition(left, top);
-                           }
-                        });
-                     }
-                     else
-                     {
-                        if (!toolTip_.isVisible())
-                           toolTip_.setVisible(true);
-                     }
+                     toolTip_.setMaxWidth(maxWidth);  
+                     toolTip_.setPopupPositionAndShow(new PositionCallback(){
 
+                        @Override
+                        public void setPosition(int offsetWidth,
+                                                int offsetHeight)
+                        {
+                           // if we are showing left then adjust
+                           int adjustedLeft = left;
+                           if (showLeft)
+                           {
+                              adjustedLeft = selectedItem.getAbsoluteLeft() -
+                                             offsetWidth - H_PAD;
+                           }
+                           toolTip_.setPopupPosition(adjustedLeft, top);
+                        }
+                     });
                   }
                   else
                   {
-                     toolTip_.setVisible(false);
+                     if (!toolTip_.isVisible())
+                        toolTip_.setVisible(true);
                   }
+
+                  
                }
             });
          }
