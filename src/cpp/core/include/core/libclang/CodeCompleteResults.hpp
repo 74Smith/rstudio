@@ -32,12 +32,18 @@ public:
 
    CXCursorKind getKind() const { return kind_; }
 
+   CXAvailabilityKind getAvailability() const { return availability_; }
+
+   unsigned getPriority() const { return priority_; }
+
    std::string getTypedText() const { return typedText_; }
 
    std::string getText() const { return text_; }
 
 private:
    CXCursorKind kind_;
+   CXAvailabilityKind availability_;
+   unsigned priority_;
    std::string typedText_;
    std::string text_;
 };
