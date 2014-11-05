@@ -51,9 +51,11 @@ public class CppCompletionRequest
       explicit_ = explicit;
       
       Position pos = completionPosition_.getPosition();
+      
       server_.getCppCompletions(docPath, 
                                 pos.getRow() + 1, 
                                 pos.getColumn() + 1, 
+                                completionPosition_.getUserText(),
                                 this);
    }
 
@@ -103,7 +105,8 @@ public class CppCompletionRequest
                // be more picky for member scope completions because clang
                // returns a bunch of noise like constructors, destructors, 
                // compiler generated assignments, etc.
-               if (completionPosition_.isMemberScope())
+               if (completionPosition_.getScope() == 
+                                 CompletionPosition.Scope.Member)
                {
                   if (completion.getKind() == CppCompletion.FIELD_DECL ||
                       (completion.getKind() == CppCompletion.CXX_METHOD &&

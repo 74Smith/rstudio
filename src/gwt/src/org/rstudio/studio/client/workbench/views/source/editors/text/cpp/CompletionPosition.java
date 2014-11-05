@@ -20,15 +20,13 @@ import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Positio
 
 public class CompletionPosition
 {
-   public CompletionPosition(Position position)
-   {
-      this(position, false);
-   }
-   
-   public CompletionPosition(Position position, boolean memberScope)
+   public enum Scope { Global, Namespace, Member }
+    
+   public CompletionPosition(Position position, String userText, Scope scope)
    {
       position_ = position;
-      memberScope_ = memberScope;
+      userText_ = userText;
+      scope_ = scope;
    }
    
    public Position getPosition()
@@ -36,17 +34,25 @@ public class CompletionPosition
       return position_;
    }
    
-   public boolean isMemberScope()
+   public String getUserText()
    {
-      return memberScope_;
+      return userText_;
    }
    
-   public final int compareTo(CompletionPosition other)
+   public Scope getScope()
    {
-      return getPosition().compareTo(other.getPosition());
+      return scope_;
+   }
+   
+   public final boolean isSupersetOf(CompletionPosition other)
+   {
+      return (getPosition().compareTo(other.getPosition()) == 0) &&
+             (getScope() == other.getScope()) &&
+             other.getUserText().startsWith(getUserText());
    }
    
    private final Position position_;
-   private final boolean memberScope_;
+   private final String userText_;
+   private final Scope scope_;
    
 }
