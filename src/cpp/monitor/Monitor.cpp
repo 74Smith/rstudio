@@ -111,6 +111,7 @@ Error run(const std::string& socketPath,
    core::system::addLogWriter(server.logWriter());
 
    // collect system and rsession metrics once a minute
+#ifndef __APPLE__
    server.addPeriodicWork(boost::bind(collectSystemMetrics,
                                       recordMetric, recordMultiMetric),
                           boost::posix_time::seconds(60),
@@ -119,6 +120,7 @@ Error run(const std::string& socketPath,
                                       recordMetric, recordMultiMetric),
                           boost::posix_time::seconds(60),
                           false);
+#endif
 
    // run the server
    return server.run();

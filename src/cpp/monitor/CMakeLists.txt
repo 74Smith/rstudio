@@ -31,7 +31,6 @@ set (MONITOR_SOURCE_FILES ${MONITOR_SOURCE_FILES}
    events/EventDatabase.cpp
    events/EventUtils.cpp
    http/Server.cpp
-   metrics/Collector.cpp
    metrics/Utilization.cpp
    rrd/RRDTool.cpp
    rrd/RRDGraph.cpp
@@ -39,6 +38,11 @@ set (MONITOR_SOURCE_FILES ${MONITOR_SOURCE_FILES}
    graphite/GraphiteService.cpp
    Monitor.cpp
 )
+if(NOT APPLE)
+   set (MONITOR_SOURCE_FILES ${MONITOR_SOURCE_FILES}
+      metrics/Collector.cpp
+   )
+endif()
 
 # create a config file
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/config.h.in

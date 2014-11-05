@@ -8,9 +8,7 @@
 #include <stdlib.h>
 #include <unistd.h>
 
-#ifndef __APPLE__
 #include <sys/sysinfo.h>
-#endif
 
 #include <cmath>
 #include <numeric>
@@ -159,7 +157,6 @@ void collectSystemMetrics(const MetricHandler& metricHandler,
       LOG_ERROR(error);
    }
 
-#ifndef __APPLE__
    // read the cpu times twice (sleep 100ms in between)
    std::vector<double> t1, t2;
    Error error1 = readCpuData(&t1);
@@ -239,7 +236,7 @@ void collectSystemMetrics(const MetricHandler& metricHandler,
          data.push_back(MetricData("total", total));
          data.push_back(MetricData("available", avail));
          data.push_back(MetricData("used", used));
-         MultiMetric sysmemMetric("system.memory2", data, "gauge", "Bytes");
+         MultiMetric sysmemMetric("system.memory", data, "gauge", "Bytes");
          multiMetricHandler(sysmemMetric);
       }
       else
@@ -255,13 +252,9 @@ void collectSystemMetrics(const MetricHandler& metricHandler,
       data.push_back(MetricData("total", totalswap));
       data.push_back(MetricData("available", freeswap));
       data.push_back(MetricData("used", used));
-      MultiMetric swapmemMetric("system.swap2", data, "gauge", "Bytes");
+      MultiMetric swapmemMetric("system.swap", data, "gauge", "Bytes");
       multiMetricHandler(swapmemMetric);
    }
-
-
-#endif
-
 }
 
 void collectRSessionMetrics(const MetricHandler& metricHandler,
