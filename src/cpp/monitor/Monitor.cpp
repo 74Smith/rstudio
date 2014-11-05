@@ -112,8 +112,7 @@ Error run(const std::string& socketPath,
 
    // collect system and rsession metrics once a minute
 #ifndef __APPLE__
-   server.addPeriodicWork(boost::bind(collectSystemMetrics,
-                                      recordMetric, recordMultiMetric),
+   server.addPeriodicWork(boost::bind(collectSystemMetrics, recordMultiMetric),
                           boost::posix_time::seconds(60),
                           false);
    server.addPeriodicWork(boost::bind(collectRSessionMetrics,

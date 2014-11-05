@@ -137,8 +137,7 @@ SystemUtilization getSystemUtilization()
    return SystemUtilization();
 }
 
-void collectSystemMetrics(const MetricHandler& metricHandler,
-                          const MultiMetricHandler& multiMetricHandler)
+void collectSystemMetrics(const MultiMetricHandler& multiMetricHandler)
 {
    // system load average
    double loadavg[3];

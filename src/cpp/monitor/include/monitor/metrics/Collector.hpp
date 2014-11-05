@@ -16,8 +16,7 @@ namespace metrics {
 
 SystemUtilization getSystemUtilization();
 
-void collectSystemMetrics(const MetricHandler& metricHandler,
-                          const MultiMetricHandler& multiMetricHandler);
+void collectSystemMetrics(const MultiMetricHandler& multiMetricHandler);
 
 void collectRSessionMetrics(const MetricHandler& metricHandler,
                             const MultiMetricHandler& multiMetricHandler);
