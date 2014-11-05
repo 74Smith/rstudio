@@ -8,11 +8,16 @@
 #include <stdlib.h>
 #include <unistd.h>
 
+#ifndef __APPLE__
+#include <sys/sysinfo.h>
+#endif
+
 #include <cmath>
 #include <numeric>
 
 #include <boost/foreach.hpp>
 #include <boost/algorithm/string/split.hpp>
+#include <boost/algorithm/string/predicate.hpp>
 
 #include <core/Log.hpp>
 #include <core/BoostThread.hpp>
@@ -35,8 +40,6 @@ system.cpu (percent) - 2014-Nov-05 17:26:33
    iowait=0
    irq=0
    softirq=0
-
-
 system.memory (Bytes) - 2014-Nov-05 17:26:34
    total=6.25189e+09
    available=4.66374e+09
@@ -45,6 +48,8 @@ system.swap (Bytes) - 2014-Nov-05 17:26:34
    total=6.4393e+09
    available=6.4393e+09
    used=0
+
+
 rsession.jjallaire.cpu::usage 0percent - 2014-Nov-05 17:26:34
 rsessions::count 1 - 2014-Nov-05 17:26:34
 rsession.jjallaire.memory (Bytes) - 2014-Nov-05 17:26:34
@@ -108,6 +113,24 @@ Error readCpuData(std::vector<double>* pData)
    // success
    return Success();
 }
+
+void extractMeminfo(const std::string& line,
+                    const std::string& name,
+                    __kernel_ulong_t* pValue)
+{
+   if (boost::algorithm::starts_with(line, name + ":"))
+   {
+      std::vector<std::string> vals;
+      boost::algorithm::split(vals,
+                              line,
+                              boost::is_any_of(" "),
+                              boost::algorithm::token_compress_on);
+      if (vals.size() > 1)
+         *pValue = safe_convert::stringTo<__kernel_ulong_t>(vals[1], 0) * 1024L;
+   }
+
+}
+
 
 } // anonymous namespace
 
@@ -184,6 +207,59 @@ void collectSystemMetrics(const MetricHandler& metricHandler,
       if (error2)
          LOG_ERROR(error1);
    }
+
+   // read sys memory via sysinfo
+   struct sysinfo info;
+   if (::sysinfo(&info) == 0)
+   {
+      // system memory
+      __kernel_ulong_t total = info.totalram * info.mem_unit;
+      __kernel_ulong_t free = info.freeram * info.mem_unit;
+      __kernel_ulong_t bufferram = info.bufferram * info.mem_unit;
+      __kernel_ulong_t cached = 0;
+      __kernel_ulong_t active = 0;
+      __kernel_ulong_t inactive = 0;
+      std::vector<std::string> lines;
+      Error error = core::readStringVectorFromFile(FilePath("/proc/meminfo"),
+                                                   &lines);
+      if (!error)
+      {
+         BOOST_FOREACH(const std::string& line, lines)
+         {
+            extractMeminfo(line, "Cached", &cached);
+            extractMeminfo(line, "Active", &active);
+            extractMeminfo(line, "Inactive", &inactive);
+         }
+
+         // compute multi-metric
+         double avail = free + bufferram + cached;
+         double used = total - avail;
+
+         std::vector<MetricData> data;
+         data.push_back(MetricData("total", total));
+         data.push_back(MetricData("available", avail));
+         data.push_back(MetricData("used", used));
+         MultiMetric sysmemMetric("system.memory2", data, "gauge", "Bytes");
+         multiMetricHandler(sysmemMetric);
+      }
+      else
+      {
+         LOG_ERROR(error);
+      }
+
+      // swap memory
+      __kernel_ulong_t totalswap = info.totalswap * info.mem_unit;
+      __kernel_ulong_t freeswap = info.freeswap * info.mem_unit;
+      double used = totalswap - freeswap;
+      std::vector<MetricData> data;
+      data.push_back(MetricData("total", totalswap));
+      data.push_back(MetricData("available", freeswap));
+      data.push_back(MetricData("used", used));
+      MultiMetric swapmemMetric("system.swap2", data, "gauge", "Bytes");
+      multiMetricHandler(swapmemMetric);
+   }
+
+
 #endif
 
 }
