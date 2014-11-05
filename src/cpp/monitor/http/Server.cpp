@@ -167,10 +167,13 @@ Server::Server(const std::string& name,
 
 // add some work to perform periodically
 void Server::addPeriodicWork(const boost::function<void()>& work,
-                             boost::posix_time::time_duration interval)
+                             boost::posix_time::time_duration interval,
+                             bool immediate)
 {
    boost::shared_ptr<ScheduledCommand>
-      pCommand(new PeriodicCommand(interval, boost::bind(executeWork, work)));
+      pCommand(new PeriodicCommand(interval,
+                                   boost::bind(executeWork, work),
+                                   immediate));
    httpServer_.addScheduledCommand(pCommand);
 }
 

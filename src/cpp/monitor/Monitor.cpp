@@ -20,6 +20,7 @@
 #include <monitor/events/EventDatabase.hpp>
 #include <monitor/http/Server.hpp>
 #include <monitor/metrics/MetricStream.hpp>
+#include <monitor/metrics/Collector.hpp>
 
 using namespace core;
 
@@ -30,21 +31,23 @@ namespace {
 void logMetricToStream(const metrics::Metric& metric, std::ostream& ostr)
 {
    metrics::MetricData data = metric.data();
-   ostr << metric.scope() << "::" << data.name << " " << data.value
-        << metric.unit() << " "
-        << metric.timestamp()
-        << std::endl;
+   ostr << metric.scope() << "::" << data.name << " " << data.value;
+   if (!metric.unit().empty())
+      ostr << " (" << metric.unit() << ")";
+   ostr << " - " << metric.timestamp() << std::endl;
 }
 
 void logMultiMetricToStream(const metrics::MultiMetric& metric,
                             std::ostream& ostr)
 {
-   ostr << metric.scope() << std::endl;
+   ostr << metric.scope();
+   if (!metric.unit().empty())
+      ostr << " (" << metric.unit() << ")";
+   ostr << " - " << metric.timestamp() << std::endl;
    BOOST_FOREACH(const metrics::MetricData& data, metric.data())
    {
       ostr << "   " << data.name << "=" << data.value << std::endl;
    }
-   ostr << metric.unit() << " " << metric.timestamp() << std::endl;
 }
 
 
@@ -106,6 +109,16 @@ Error run(const std::string& socketPath,
 
    // register the server's log writer as a global log writer
    core::system::addLogWriter(server.logWriter());
+
+   // collect system and rsession metrics once a minute
+   server.addPeriodicWork(boost::bind(collectSystemMetrics,
+                                      recordMetric, recordMultiMetric),
+                          boost::posix_time::seconds(60),
+                          false);
+   server.addPeriodicWork(boost::bind(collectRSessionMetrics,
+                                      recordMetric, recordMultiMetric),
+                          boost::posix_time::seconds(60),
+                          false);
 
    // run the server
    return server.run();

@@ -48,7 +48,8 @@ public:
 public:
    // add some work to perform periodically
    void addPeriodicWork(const boost::function<void()>& work,
-                        boost::posix_time::time_duration interval);
+                        boost::posix_time::time_duration interval,
+                        bool immediate = true);
 
    // get access to the server's log writer (so it can be registered
    // as a global log handler if desired)
