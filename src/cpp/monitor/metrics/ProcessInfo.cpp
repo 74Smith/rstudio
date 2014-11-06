@@ -17,6 +17,7 @@
 #include <boost/algorithm/string/predicate.hpp>
 
 #include <core/Error.hpp>
+#include <core/DateTime.hpp>
 #include <core/BoostThread.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/SafeConvert.hpp>
@@ -219,6 +220,57 @@ Error ProcessInfo::memoryInfo(MemoryInfo* pMemoryInfo) const
    pMemoryInfo->rss = rss * pageSize;
 
    return Success();
+}
+
+Error ProcessInfo::creationTime(boost::posix_time::ptime* pCreationTime) const
+{
+   // get clock ticks (bail if we can't)
+   double clockTicks = ::sysconf(_SC_CLK_TCK);
+   if (clockTicks == -1)
+      return systemError(errno, ERROR_LOCATION);
+
+   // get boot time
+   double bootTime = 0.0;
+   std::vector<std::string> lines;
+   Error error = core::readStringVectorFromFile(FilePath("/proc/stat"), &lines);
+   if (error)
+      return error;
+   BOOST_FOREACH(const std::string& line, lines)
+   {
+      if (boost::algorithm::starts_with(line, "btime"))
+      {
+         std::vector<std::string> fields;
+         boost::algorithm::split(fields,
+                                 line,
+                                 boost::algorithm::is_any_of(" \t"),
+                                 boost::algorithm::token_compress_on);
+         if (fields.size() > 1)
+         {
+            bootTime = safe_convert::stringTo<double>(fields[1], 0);
+            break;
+         }
+      }
+   }
+   if (bootTime == 0.0)
+   {
+      return systemError(boost::system::errc::protocol_error,
+                         "Unable to find btime in /proc/stat",
+                         ERROR_LOCATION);
+   }
+
+
+   // read the stat fields
+   std::vector<std::string> fields;
+   error = readStatFields(procDir_.childPath("stat"), 22, &fields);
+   if (error)
+      return error;
+
+   // get the creation time and return success
+   double startTicks = safe_convert::stringTo<double>(fields[21], 0);
+   double startSecs = (startTicks / clockTicks) + bootTime;
+   *pCreationTime = date_time::timeFromSecondsSinceEpoch(startSecs);
+   return Success();
+
 }
 
 std::vector<ProcessInfo> getProcesses(const std::string& named)

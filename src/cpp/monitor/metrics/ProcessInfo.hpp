@@ -5,6 +5,8 @@
  *
  */
 
+#include <boost/date_time/posix_time/posix_time.hpp>
+
 #include <core/FilePath.hpp>
 #include <core/system/System.hpp>
 
@@ -75,8 +77,8 @@ public:
    core::Error userIds(UserIds* pUserIds) const;
    core::Error cpuTimes(CpuTimes* pCpuTimes) const;
    core::Error cpuPercent(double *pCpuPercent) const;
-
    core::Error memoryInfo(MemoryInfo* pMemoryInfo) const;
+   core::Error creationTime(boost::posix_time::ptime* pCreationTime) const;
 
 private:
    core::FilePath procDir_;
