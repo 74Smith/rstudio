@@ -27,7 +27,7 @@
 
 #include <core/system/PosixUser.hpp>
 
-#include "ProcessInfo.hpp"
+#include <monitor/metrics/ProcessInfo.hpp>
 
 /*
 using namespace core::safe_convert;

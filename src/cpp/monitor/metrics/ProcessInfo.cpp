@@ -5,7 +5,9 @@
  *
  */
 
-#include "ProcessInfo.hpp"
+#include <monitor/metrics/ProcessInfo.hpp>
+
+#include <sys/sysinfo.h>
 
 #include <numeric>
 
@@ -219,6 +221,30 @@ Error ProcessInfo::memoryInfo(MemoryInfo* pMemoryInfo) const
    double rss = safe_convert::stringTo<double>(fields[1], 0);
    pMemoryInfo->rss = rss * pageSize;
 
+   return Success();
+}
+
+Error ProcessInfo::memoryPercent(double *pMemoryPercent) const
+{
+   // get total system memory
+   struct sysinfo info;
+   if (::sysinfo(&info) != 0)
+      return systemError(errno, ERROR_LOCATION);
+   __kernel_ulong_t total = info.totalram * info.mem_unit;
+   if (total == 0) // protect against divide by zero
+   {
+      *pMemoryPercent = 0;
+      return Success();
+   }
+
+   // get processs resident set size
+   MemoryInfo memInfo;
+   Error error = memoryInfo(&memInfo);
+   if (error)
+      return error;
+
+   // calculate memory percent then return
+   *pMemoryPercent = (memInfo.rss / total) * 100;
    return Success();
 }
 
