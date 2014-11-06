@@ -12,12 +12,6 @@ set -e
 # rrdtool
 sudo yum install -y rrdtool
 
-# psutil build dependencies
-sudo yum install -y python-devel
-
-# json support for python
-sudo yum install -y python-simplejson
-
 # common
 ./install-overlay-common
 

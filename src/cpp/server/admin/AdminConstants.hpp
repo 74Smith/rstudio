@@ -12,7 +12,6 @@
 #define kAdminMonitorDataPath      "admin-monitor-data-path"
 #define kAdminRrdRrdToolBinary     "admin-rrd-rrdtool-binary"
 #define kAdminWwwPath              "admin-www-path"
-#define kAdminMetricsPath          "admin-metrics-path"
 #define kAdminUpstreamVersion      "admin-upstream-version"
 #define kServerAdminSocketPath     "/tmp/rstudio-rserver/rserver-admin.socket"
 #define kAdminUsernameHeader       "X-RStudio-Admin-Username"

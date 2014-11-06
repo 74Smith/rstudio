@@ -21,8 +21,6 @@
 #define kMonitorGraphiteHost           "monitor-graphite-host"
 #define kMonitorGraphitePort           "monitor-graphite-port"
 
-#define kMetricsPath                   "metrics-path"
-
 #define kMonitorRrdStep                60
 #define kMonitorRrdHeartbeat           300
 #define kMonitorRrdArchiveOneMinute    43200  // 30 days

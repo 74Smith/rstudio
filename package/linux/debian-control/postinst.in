@@ -3,15 +3,6 @@
 # errors shouldn't cause script to exit
 set +e 
 
-# install psutil
-METRICS_DIR=${CMAKE_INSTALL_PREFIX}/metrics
-LOCAL_PACKAGES=$METRICS_DIR/local-packages 
-mkdir -p $LOCAL_PACKAGES
-sudo bash <<EOF
-cd $METRICS_DIR/external/psutil
-PYTHONPATH=$LOCAL_PACKAGES python setup.py install --install-purelib=$LOCAL_PACKAGES --install-platlib=$LOCAL_PACKAGES > /dev/null
-EOF
-
 # add rserver user account
 sudo useradd -r rstudio-server
 sudo groupadd -r rstudio-server

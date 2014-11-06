@@ -9,13 +9,4 @@
 
 set -e
 
-# install psutil
-METRICS_DIR=`pwd`/../../src/cpp/server/metrics
-LOCAL_PACKAGES=$METRICS_DIR/local-packages 
-mkdir -p $LOCAL_PACKAGES
-cd $METRICS_DIR/external/psutil
-PYTHONPATH=$LOCAL_PACKAGES python setup.py install --install-purelib=$LOCAL_PACKAGES --install-platlib=$LOCAL_PACKAGES > /dev/null
-
-
-
 

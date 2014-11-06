@@ -56,12 +56,8 @@ struct SystemUtilizationDisplay
 SystemUtilizationDisplay getSystemUtilizationDisplay()
 {
    // run the scfipt to get the info
-   FilePath sysUtilizationPath = admin::options().metricsPath().childPath(
-                                                       "rserver-utilization");
-   FilePath monitorDataPath = admin::options().monitorDataPath();
    using namespace monitor::metrics;
-   SystemUtilization util = getSystemUtilization(sysUtilizationPath,
-                                                 monitorDataPath);
+   SystemUtilization util = getSystemUtilization();
 
    // build the display
    SystemUtilizationDisplay display;

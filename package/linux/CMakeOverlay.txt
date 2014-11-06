@@ -1,8 +1,8 @@
 
 # add dependencies
 if(RSTUDIO_SERVER)
-  set(RSTUDIO_DEBIAN_DEPENDS "rrdtool, python-dev, ${RSTUDIO_DEBIAN_DEPENDS}")
-  set(RSTUDIO_RPM_DEPENDS "rrdtool, python-devel, python-simplejson, ${RSTUDIO_RPM_DEPENDS}")
+  set(RSTUDIO_DEBIAN_DEPENDS "rrdtool, ${RSTUDIO_DEBIAN_DEPENDS}")
+  set(RSTUDIO_RPM_DEPENDS "rrdtool, ${RSTUDIO_RPM_DEPENDS}")
 endif()
 
 # set professional suffix

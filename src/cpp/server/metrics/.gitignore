@@ -1,6 +1,0 @@
-*.pyc
-*.log
-local-packages/
-external/psutil/build/
-external/psutil/dist/
-external/psutil/psutil.egg-info/

@@ -8,10 +8,6 @@
 #ifndef MONITOR_METRICS_UTILIZATION_HPP
 #define MONITOR_METRICS_UTILIZATION_HPP
 
-namespace core {
-   class FilePath;
-}
-
 namespace monitor {
 namespace metrics {
 
@@ -37,9 +33,7 @@ struct SystemUtilization
    double totalMemory;
 };
 
-SystemUtilization getSystemUtilization(
-                              const core::FilePath& sysUtilizationPath,
-                              const core::FilePath& monitorDataPath);
+SystemUtilization getSystemUtilization();
 
 } // namespace metrics
 } // namespace monitor

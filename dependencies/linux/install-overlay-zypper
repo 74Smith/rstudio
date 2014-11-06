@@ -12,13 +12,6 @@ set -e
 # rrdtool
 sudo zypper --non-interactive in rrdtool
 
-
-# psutil build dependencies
-sudo zypper --non-interactive in python-devel
-
-# json support for python
-sudo zypper --non-interactive in python-simplejson
-
 # common
 ./install-overlay-common
 

@@ -24,7 +24,7 @@ using namespace monitor::metrics;
 namespace monitor {
 namespace metrics {
 
-SystemUtilization getSystemUtilization(const FilePath&, const FilePath&)
+SystemUtilization getSystemUtilization()
 {
    // struct to return
    SystemUtilization util;

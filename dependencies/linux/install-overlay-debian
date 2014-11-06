@@ -12,9 +12,6 @@ set -e
 # rrdtool
 sudo apt-get -y install rrdtool
 
-# psutil build dependencies
-sudo apt-get -y install python-dev
-
 # common
 ./install-overlay-common
 

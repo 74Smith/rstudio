@@ -176,39 +176,6 @@ void registerMonitorProcess()
                                     false);
 }
 
-void registerMetricsProcess()
-{
-   // pass metrics args
-   std::vector<std::string> args;
-
-   args.push_back("--monitor-socket");
-   args.push_back(kMonitorSocketPath);
-
-   args.push_back("--monitor-interval");
-   args.push_back(monitorInterval());
-
-   // pass monitor shared secret in environment
-   core::system::Options environment;
-   setSharedSecret(&environment);
-
-   // add local packages to python path
-   FilePath metricsPath = getServerPathOption(kMetricsPath);
-   core::system::setenv(&environment,
-                        "PYTHONPATH",
-                        metricsPath.childPath("local-packages").absolutePath());
-   FilePath eggPath = getServerPathOption(kMonitorDataPath).childPath(
-                                                            kMonitorEggCache);
-   core::system::setenv(&environment,
-                        "PYTHON_EGG_CACHE",
-                        eggPath.absolutePath());
-
-
-   // register the process
-   processMonitor().registerProcess(metricsPath.childPath("rserver-metrics"),
-                                    args,
-                                    environment,
-                                    false);
-}
 
 } // anonymous namespace
 
@@ -219,15 +186,6 @@ Error initialize()
 
    // register the monitor process
    registerMonitorProcess();
-
-   // do we have a metrics backend enabled? if so then register the
-   // metrics process
-   if (server::getServerBoolOption(kMonitorRrdEnabled) ||
-       server::getServerBoolOption(kMonitorGraphiteEnabled) ||
-       server::getServerBoolOption(kMonitorStderrEnabled))
-   {
-      registerMetricsProcess();
-   }
 
    return Success();
 }

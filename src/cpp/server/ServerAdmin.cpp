@@ -225,8 +225,6 @@ Error initialize()
                                                             .absolutePath());
       args.push_back("--" kAdminWwwPath);
       args.push_back(getServerPathOption(kAdminWwwPath).absolutePath());
-      args.push_back("--" kAdminMetricsPath);
-      args.push_back(getServerPathOption(kMetricsPath).absolutePath());
       args.push_back("--" kAdminUpstreamVersion);
       args.push_back(upstreamVersion());
 
