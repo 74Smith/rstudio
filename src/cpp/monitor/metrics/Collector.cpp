@@ -47,12 +47,6 @@ namespace metrics {
 
 namespace {
 
-void logProcErrorIfNecessary(const Error& error, const ErrorLocation& location)
-{
-   if (!core::isPathNotFoundError(error))
-      core::log::logError(error, location);
-}
-
 void extractMeminfo(const std::string& line,
                     const std::string& name,
                     __kernel_ulong_t* pValue)
@@ -268,19 +262,11 @@ void collectRSessionMetrics(const MetricHandler& metricHandler,
    BOOST_FOREACH(const ProcessInfo& proc, processes)
    {
       // first get the username
-      UserIds userIds;
-      Error error = proc.userIds(&userIds);
+      std::string username;
+      Error error = proc.username(&username);
       if (error)
       {
-         logProcErrorIfNecessary(error, ERROR_LOCATION);
-         continue;
-      }
-
-      core::system::user::User user;
-      error = core::system::user::userFromId(userIds.effective, &user);
-      if (error)
-      {
-         logProcErrorIfNecessary(error, ERROR_LOCATION);
+         ProcessInfo::logErrorIfNecessary(error, ERROR_LOCATION);
          continue;
       }
 
@@ -290,10 +276,10 @@ void collectRSessionMetrics(const MetricHandler& metricHandler,
                               &cpuPercent);
       if (error)
       {
-         logProcErrorIfNecessary(error, ERROR_LOCATION);
+         ProcessInfo::logErrorIfNecessary(error, ERROR_LOCATION);
          continue;
       }
-      Metric cpuMetric("rsession." + user.username + ".cpu",
+      Metric cpuMetric("rsession." + username + ".cpu",
                        MetricData("usage", cpuPercent),
                        "gauge",
                        "percent");
@@ -304,13 +290,13 @@ void collectRSessionMetrics(const MetricHandler& metricHandler,
       error = proc.memoryInfo(&memInfo);
       if (error)
       {
-         logProcErrorIfNecessary(error, ERROR_LOCATION);
+         ProcessInfo::logErrorIfNecessary(error, ERROR_LOCATION);
          continue;
       }
       std::vector<MetricData> memData;
       memData.push_back(MetricData("rss", memInfo.rss));
       memData.push_back(MetricData("vms", memInfo.vms));
-      MultiMetric memMetric("rsession." + user.username + ".memory",
+      MultiMetric memMetric("rsession." + username + ".memory",
                             memData,
                             "gauge",
                             "Bytes");

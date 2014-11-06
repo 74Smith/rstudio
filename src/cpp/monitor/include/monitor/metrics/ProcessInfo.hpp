@@ -75,12 +75,16 @@ public:
    std::string name() const { return name_; }
 
    core::Error userIds(UserIds* pUserIds) const;
+   core::Error username(std::string* pUsername) const;
    core::Error cpuTimes(CpuTimes* pCpuTimes) const;
    core::Error cpuPercent(boost::posix_time::time_duration interval,
                           double *pCpuPercent) const;
    core::Error memoryInfo(MemoryInfo* pMemoryInfo) const;
    core::Error memoryPercent(double* pMemoryPercent) const;
    core::Error creationTime(boost::posix_time::ptime* pCreationTime) const;
+
+   static void logErrorIfNecessary(const core::Error& error,
+                                   const core::ErrorLocation& location);
 
 private:
    core::FilePath procDir_;

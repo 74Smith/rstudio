@@ -23,6 +23,7 @@
 #include <core/BoostThread.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/SafeConvert.hpp>
+#include <core/system/PosixUser.hpp>
 
 #include <monitor/metrics/Collector.hpp>
 
@@ -86,7 +87,7 @@ ProcessInfo::ProcessInfo(PidType pid)
    Error error = readStatFields(procDir_.childPath("stat"), 13, &fields);
    if (error)
    {
-      LOG_ERROR(error);
+      logErrorIfNecessary(error, ERROR_LOCATION);
       return;
    }
 
@@ -129,6 +130,22 @@ Error ProcessInfo::userIds(UserIds* pUserIds) const
                       "Unable to find Uid field in /proc/<pid>/status",
                       ERROR_LOCATION);
 
+}
+
+Error ProcessInfo::username(std::string* pUsername) const
+{
+   UserIds ids;
+   Error error = userIds(&ids);
+   if (error)
+      return error;
+
+   core::system::user::User user;
+   error = core::system::user::userFromId(ids.effective, &user);
+   if (error)
+      return error;
+
+   *pUsername = user.username;
+   return Success();
 }
 
 
@@ -298,6 +315,13 @@ Error ProcessInfo::creationTime(boost::posix_time::ptime* pCreationTime) const
    *pCreationTime = date_time::timeFromSecondsSinceEpoch(startSecs);
    return Success();
 
+}
+
+void ProcessInfo::logErrorIfNecessary(const Error& error,
+                                      const ErrorLocation& location)
+{
+   if (!core::isPathNotFoundError(error))
+      core::log::logError(error, location);
 }
 
 std::vector<ProcessInfo> getProcesses(const std::string& named)
