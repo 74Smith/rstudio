@@ -67,11 +67,6 @@ void extractMeminfo(const std::string& line,
 
 } // anonymous namespace
 
-SystemUtilization getSystemUtilization()
-{
-   return SystemUtilization();
-}
-
 const int kCpuUser = 0;
 const int kCpuNice = 1;
 const int kCpuSystem = 2;
@@ -125,6 +120,55 @@ Error systemCpuData(std::vector<double>* pData)
    }
 
    // success
+   return Success();
+}
+
+Error systemMemoryData(SystemMemoryData* pData)
+{
+   // read sys memory via sysinfo
+   struct sysinfo info;
+   if (::sysinfo(&info) == 0)
+   {
+      // system memory
+      __kernel_ulong_t total = info.totalram * info.mem_unit;
+      __kernel_ulong_t free = info.freeram * info.mem_unit;
+      __kernel_ulong_t bufferram = info.bufferram * info.mem_unit;
+      __kernel_ulong_t cached = 0;
+      __kernel_ulong_t active = 0;
+      __kernel_ulong_t inactive = 0;
+      std::vector<std::string> lines;
+      Error error = core::readStringVectorFromFile(FilePath("/proc/meminfo"),
+                                                   &lines);
+      if (!error)
+      {
+         BOOST_FOREACH(const std::string& line, lines)
+         {
+            extractMeminfo(line, "Cached", &cached);
+            extractMeminfo(line, "Active", &active);
+            extractMeminfo(line, "Inactive", &inactive);
+         }
+
+         pData->total = total;
+         pData->available = free + bufferram + cached;;
+         pData->used = pData->total - pData->available;
+         if (pData->total > 0)
+            pData->percent = (pData->used / pData->total) * 100;
+      }
+      else
+      {
+         LOG_ERROR(error);
+      }
+
+      // swap memory
+      __kernel_ulong_t totalswap = info.totalswap * info.mem_unit;
+      __kernel_ulong_t freeswap = info.freeswap * info.mem_unit;
+      pData->swapTotal = totalswap;
+      pData->swapAvailable = freeswap;
+      pData->swapUsed = pData->swapTotal - pData->swapAvailable;
+      if (pData->swapTotal > 0)
+         pData->swapPercent = (pData->swapUsed / pData->swapTotal) * 100;
+   }
+
    return Success();
 }
 
@@ -195,56 +239,25 @@ void collectSystemMetrics(const MultiMetricHandler& multiMetricHandler)
          LOG_ERROR(error1);
    }
 
-   // read sys memory via sysinfo
-   struct sysinfo info;
-   if (::sysinfo(&info) == 0)
-   {
-      // system memory
-      __kernel_ulong_t total = info.totalram * info.mem_unit;
-      __kernel_ulong_t free = info.freeram * info.mem_unit;
-      __kernel_ulong_t bufferram = info.bufferram * info.mem_unit;
-      __kernel_ulong_t cached = 0;
-      __kernel_ulong_t active = 0;
-      __kernel_ulong_t inactive = 0;
-      std::vector<std::string> lines;
-      Error error = core::readStringVectorFromFile(FilePath("/proc/meminfo"),
-                                                   &lines);
-      if (!error)
-      {
-         BOOST_FOREACH(const std::string& line, lines)
-         {
-            extractMeminfo(line, "Cached", &cached);
-            extractMeminfo(line, "Active", &active);
-            extractMeminfo(line, "Inactive", &inactive);
-         }
+   // memory data
+   SystemMemoryData memData;
+   Error error = systemMemoryData(&memData);
+   if (error)
+      LOG_ERROR(error);
 
-         // compute multi-metric
-         double avail = free + bufferram + cached;
-         double used = total - avail;
+   std::vector<MetricData> data;
+   data.push_back(MetricData("total", memData.total));
+   data.push_back(MetricData("available", memData.available));
+   data.push_back(MetricData("used", memData.used));
+   MultiMetric sysmemMetric("system.memory", data, "gauge", "Bytes");
+   multiMetricHandler(sysmemMetric);
 
-         std::vector<MetricData> data;
-         data.push_back(MetricData("total", total));
-         data.push_back(MetricData("available", avail));
-         data.push_back(MetricData("used", used));
-         MultiMetric sysmemMetric("system.memory", data, "gauge", "Bytes");
-         multiMetricHandler(sysmemMetric);
-      }
-      else
-      {
-         LOG_ERROR(error);
-      }
-
-      // swap memory
-      __kernel_ulong_t totalswap = info.totalswap * info.mem_unit;
-      __kernel_ulong_t freeswap = info.freeswap * info.mem_unit;
-      double used = totalswap - freeswap;
-      std::vector<MetricData> data;
-      data.push_back(MetricData("total", totalswap));
-      data.push_back(MetricData("available", freeswap));
-      data.push_back(MetricData("used", used));
-      MultiMetric swapmemMetric("system.swap", data, "gauge", "Bytes");
-      multiMetricHandler(swapmemMetric);
-   }
+   data.clear();
+   data.push_back(MetricData("total", memData.swapTotal));
+   data.push_back(MetricData("available", memData.swapAvailable));
+   data.push_back(MetricData("used", memData.swapUsed));
+   MultiMetric swapmemMetric("system.swap", data, "gauge", "Bytes");
+   multiMetricHandler(swapmemMetric);
 }
 
 void collectRSessionMetrics(const MetricHandler& metricHandler,
