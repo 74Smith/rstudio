@@ -76,7 +76,8 @@ public:
 
    core::Error userIds(UserIds* pUserIds) const;
    core::Error cpuTimes(CpuTimes* pCpuTimes) const;
-   core::Error cpuPercent(double *pCpuPercent) const;
+   core::Error cpuPercent(boost::posix_time::time_duration interval,
+                          double *pCpuPercent) const;
    core::Error memoryInfo(MemoryInfo* pMemoryInfo) const;
    core::Error memoryPercent(double* pMemoryPercent) const;
    core::Error creationTime(boost::posix_time::ptime* pCreationTime) const;

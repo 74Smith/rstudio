@@ -156,7 +156,8 @@ Error ProcessInfo::cpuTimes(CpuTimes* pCpuTimes) const
    return Success();
 }
 
-Error ProcessInfo::cpuPercent(double* pCpuPercent) const
+Error ProcessInfo::cpuPercent(boost::posix_time::time_duration interval,
+                              double* pCpuPercent) const
 {
    // sample system and user times at 100ms interval
    std::vector<double> sys1, sys2;
@@ -168,7 +169,7 @@ Error ProcessInfo::cpuPercent(double* pCpuPercent) const
    error = cpuTimes(&proc1);
    if (error)
       return error;
-   boost::this_thread::sleep(boost::posix_time::milliseconds(100));
+   boost::this_thread::sleep(interval);
    error = systemCpuData(&sys2);
    if (error)
       return error;

@@ -286,7 +286,8 @@ void collectRSessionMetrics(const MetricHandler& metricHandler,
 
       // get the cpu percent and log it
       double cpuPercent;
-      error = proc.cpuPercent(&cpuPercent);
+      error = proc.cpuPercent(boost::posix_time::milliseconds(100),
+                              &cpuPercent);
       if (error)
       {
          logProcErrorIfNecessary(error, ERROR_LOCATION);
