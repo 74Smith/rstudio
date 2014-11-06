@@ -29,17 +29,6 @@
 
 #include <monitor/metrics/ProcessInfo.hpp>
 
-/*
-using namespace core::safe_convert;
-util.cpuPercent = stringTo<double>(fields[0], 0);
-util.memoryPercent = stringTo<double>(fields[1], 0);
-util.totalMemory = stringTo<double>(fields[2], 0);
-util.activeSessions = stringTo<int>(fields[3], 0);
-util.loadAverage = stringTo<double>(fields[4], 0);
-util.numCpus = stringTo<int>(fields[5],0);
-util.swapPercent = stringTo<double>(fields[6], 0);
-*/
-
 using namespace core;
 
 namespace monitor {
