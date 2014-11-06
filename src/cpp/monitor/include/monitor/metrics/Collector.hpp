@@ -16,6 +16,15 @@ namespace metrics {
 
 SystemUtilization getSystemUtilization();
 
+extern const int kCpuUser;
+extern const int kCpuNice;
+extern const int kCpuSystem;
+extern const int kCpuIdle;
+extern const int kCpuIowait;
+extern const int kCpuIrq;
+extern const int kCpuSoftirq;
+core::Error systemCpuData(std::vector<double>* pData);
+
 void collectSystemMetrics(const MultiMetricHandler& multiMetricHandler);
 
 void collectRSessionMetrics(const MetricHandler& metricHandler,

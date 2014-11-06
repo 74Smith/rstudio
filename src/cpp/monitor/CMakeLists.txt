@@ -41,6 +41,7 @@ set (MONITOR_SOURCE_FILES ${MONITOR_SOURCE_FILES}
 if(NOT APPLE)
    set (MONITOR_SOURCE_FILES ${MONITOR_SOURCE_FILES}
       metrics/Collector.cpp
+      metrics/ProcessInfo.cpp
    )
 endif()
 

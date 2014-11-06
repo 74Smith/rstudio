@@ -5,6 +5,8 @@
  *
  */
 
+#include <monitor/metrics/Collector.hpp>
+
 #include <stdlib.h>
 #include <unistd.h>
 
@@ -23,37 +25,19 @@
 #include <core/SafeConvert.hpp>
 #include <core/FileSerializer.hpp>
 
-#include <monitor/metrics/Collector.hpp>
+#include <core/system/PosixUser.hpp>
+
+#include "ProcessInfo.hpp"
 
 /*
-system.load - 2014-Nov-05 17:26:33
-   1min=0.18
-   5min=0.17
-   15min=0.2
-system.cpu (percent) - 2014-Nov-05 17:26:33
-   user=0
-   nice=0
-   system=0
-   idle=100
-   iowait=0
-   irq=0
-   softirq=0
-system.memory (Bytes) - 2014-Nov-05 17:26:34
-   total=6.25189e+09
-   available=4.66374e+09
-   used=1.58815e+09
-system.swap (Bytes) - 2014-Nov-05 17:26:34
-   total=6.4393e+09
-   available=6.4393e+09
-   used=0
-
-
-rsession.jjallaire.cpu::usage 0percent - 2014-Nov-05 17:26:34
-rsessions::count 1 - 2014-Nov-05 17:26:34
-rsession.jjallaire.memory (Bytes) - 2014-Nov-05 17:26:34
-   rss=7.70048e+07
-   vms=4.75886e+08
-
+using namespace core::safe_convert;
+util.cpuPercent = stringTo<double>(fields[0], 0);
+util.memoryPercent = stringTo<double>(fields[1], 0);
+util.totalMemory = stringTo<double>(fields[2], 0);
+util.activeSessions = stringTo<int>(fields[3], 0);
+util.loadAverage = stringTo<double>(fields[4], 0);
+util.numCpus = stringTo<int>(fields[5],0);
+util.swapPercent = stringTo<double>(fields[6], 0);
 */
 
 using namespace core;
@@ -63,53 +47,10 @@ namespace metrics {
 
 namespace {
 
-const int kCpuFields = 7;
-
-Error readCpuData(std::vector<double>* pData)
+void logProcErrorIfNecessary(const Error& error, const ErrorLocation& location)
 {
-   // get clock ticks (bail if we can't)
-   double clockTicks = ::sysconf(_SC_CLK_TCK);
-   if (clockTicks == -1)
-   {
-      Error error = systemError(errno, ERROR_LOCATION);
-      return error;
-   }
-
-   // read the cpu times (first line of /proc/stat)
-   // 'user nice system idle iowait irq softirq'
-   std::string cpuTimes;
-   Error error = core::readStringFromFile(FilePath("/proc/stat"),
-                                          &cpuTimes,
-                                          string_utils::LineEndingPassthrough,
-                                          1,
-                                          2);
-   if (error)
-      return error;
-
-   // split into strings
-   std::vector<std::string> strTimes;
-   boost::algorithm::split(strTimes,
-                           cpuTimes,
-                           boost::is_any_of(" "),
-                           boost::algorithm::token_compress_on);
-   if (strTimes.size() < (kCpuFields + 1))
-   {
-      Error error = systemError(boost::system::errc::protocol_error,
-                                ERROR_LOCATION);
-      error.addProperty("cpu-times", cpuTimes);
-      return error;
-   }
-
-   // convert to double (exclude first field, it's text)
-   pData->clear();
-   for(std::size_t i = 1; i<= kCpuFields; i++)
-   {
-      pData->push_back(safe_convert::stringTo<double>(strTimes[i], 0) /
-                       clockTicks);
-   }
-
-   // success
-   return Success();
+   if (!core::isPathNotFoundError(error))
+      core::log::logError(error, location);
 }
 
 void extractMeminfo(const std::string& line,
@@ -137,6 +78,62 @@ SystemUtilization getSystemUtilization()
    return SystemUtilization();
 }
 
+const int kCpuUser = 0;
+const int kCpuNice = 1;
+const int kCpuSystem = 2;
+const int kCpuIdle = 3;
+const int kCpuIowait = 4;
+const int kCpuIrq = 5;
+const int kCpuSoftirq = 6;
+
+Error systemCpuData(std::vector<double>* pData)
+{
+   // get clock ticks (bail if we can't)
+   double clockTicks = ::sysconf(_SC_CLK_TCK);
+   if (clockTicks == -1)
+   {
+      Error error = systemError(errno, ERROR_LOCATION);
+      return error;
+   }
+
+   // read the cpu times (first line of /proc/stat)
+   // 'user nice system idle iowait irq softirq'
+   std::string cpuTimes;
+   Error error = core::readStringFromFile(FilePath("/proc/stat"),
+                                          &cpuTimes,
+                                          string_utils::LineEndingPassthrough,
+                                          1,
+                                          2);
+   if (error)
+      return error;
+
+   // split into strings
+   std::vector<std::string> strTimes;
+   boost::algorithm::split(strTimes,
+                           cpuTimes,
+                           boost::is_any_of(" "),
+                           boost::algorithm::token_compress_on);
+   const int kCpuFields = 7;
+   if (strTimes.size() < (kCpuFields + 1))
+   {
+      Error error = systemError(boost::system::errc::protocol_error,
+                                ERROR_LOCATION);
+      error.addProperty("cpu-times", cpuTimes);
+      return error;
+   }
+
+   // convert to double (exclude first field, it's text)
+   pData->clear();
+   for(std::size_t i = 1; i<= kCpuFields; i++)
+   {
+      pData->push_back(safe_convert::stringTo<double>(strTimes[i], 0) /
+                       clockTicks);
+   }
+
+   // success
+   return Success();
+}
+
 void collectSystemMetrics(const MultiMetricHandler& multiMetricHandler)
 {
    // system load average
@@ -158,9 +155,9 @@ void collectSystemMetrics(const MultiMetricHandler& multiMetricHandler)
 
    // read the cpu times twice (sleep 100ms in between)
    std::vector<double> t1, t2;
-   Error error1 = readCpuData(&t1);
+   Error error1 = systemCpuData(&t1);
    boost::this_thread::sleep(boost::posix_time::milliseconds(100));
-   Error error2 = readCpuData(&t2);
+   Error error2 = systemCpuData(&t2);
    if (!error1 && !error2)
    {
       // compute the percentages
@@ -186,13 +183,13 @@ void collectSystemMetrics(const MultiMetricHandler& multiMetricHandler)
       // report as metrics
       // user nice system idle iowait irq softirq
       std::vector<MetricData> data;
-      data.push_back(MetricData("user", percentages[0]));
-      data.push_back(MetricData("nice", percentages[1]));
-      data.push_back(MetricData("system", percentages[2]));
-      data.push_back(MetricData("idle", percentages[3]));
-      data.push_back(MetricData("iowait", percentages[4]));
-      data.push_back(MetricData("irq", percentages[5]));
-      data.push_back(MetricData("softirq", percentages[6]));
+      data.push_back(MetricData("user", percentages[kCpuUser]));
+      data.push_back(MetricData("nice", percentages[kCpuNice]));
+      data.push_back(MetricData("system", percentages[kCpuSystem]));
+      data.push_back(MetricData("idle", percentages[kCpuIdle]));
+      data.push_back(MetricData("iowait", percentages[kCpuIowait]));
+      data.push_back(MetricData("irq", percentages[kCpuIrq]));
+      data.push_back(MetricData("softirq", percentages[kCpuSoftirq]));
       MultiMetric cpuMetric("system.cpu", data, "gauge", "percent");
       multiMetricHandler(cpuMetric);
    }
@@ -259,7 +256,65 @@ void collectSystemMetrics(const MultiMetricHandler& multiMetricHandler)
 void collectRSessionMetrics(const MetricHandler& metricHandler,
                             const MultiMetricHandler& multiMetricHandler)
 {
+   // enumerate rsession processes
+   std::vector<ProcessInfo> processes = getProcesses("rsession");
 
+   // report number of sessions
+   Metric sessionsMetric("rsessions",
+                         MetricData("count", processes.size()));
+   metricHandler(sessionsMetric);
+
+   // report metrics for each process
+   BOOST_FOREACH(const ProcessInfo& proc, processes)
+   {
+      // first get the username
+      UserIds userIds;
+      Error error = proc.userIds(&userIds);
+      if (error)
+      {
+         logProcErrorIfNecessary(error, ERROR_LOCATION);
+         continue;
+      }
+
+      core::system::user::User user;
+      error = core::system::user::userFromId(userIds.effective, &user);
+      if (error)
+      {
+         logProcErrorIfNecessary(error, ERROR_LOCATION);
+         continue;
+      }
+
+      // get the cpu percent and log it
+      double cpuPercent;
+      error = proc.cpuPercent(&cpuPercent);
+      if (error)
+      {
+         logProcErrorIfNecessary(error, ERROR_LOCATION);
+         continue;
+      }
+      Metric cpuMetric("rsession." + user.username + ".cpu",
+                       MetricData("usage", cpuPercent),
+                       "gauge",
+                       "percent");
+      metricHandler(cpuMetric);
+
+      // get the memory usage and log it
+      MemoryInfo memInfo;
+      error = proc.memoryInfo(&memInfo);
+      if (error)
+      {
+         logProcErrorIfNecessary(error, ERROR_LOCATION);
+         continue;
+      }
+      std::vector<MetricData> memData;
+      memData.push_back(MetricData("rss", memInfo.rss));
+      memData.push_back(MetricData("vms", memInfo.vms));
+      MultiMetric memMetric("rsession." + user.username + ".memory",
+                            memData,
+                            "gauge",
+                            "Bytes");
+      multiMetricHandler(memMetric);
+   }
 }
 
 } // namespace metrics

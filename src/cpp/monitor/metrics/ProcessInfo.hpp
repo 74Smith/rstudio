@@ -1,0 +1,93 @@
+/*
+ * ProcessInfo.hpp
+ *
+ * Copyright (C) 2009-12 by RStudio, Inc.
+ *
+ */
+
+#include <core/FilePath.hpp>
+#include <core/system/System.hpp>
+
+namespace monitor {
+namespace metrics {
+
+struct CpuTimes
+{
+   CpuTimes()
+      : user(0), system(0)
+   {
+   }
+
+   CpuTimes(double user, double system)
+      : user(user), system(system)
+   {
+   }
+
+   double user;
+   double system;
+};
+
+struct MemoryInfo
+{
+   MemoryInfo()
+      : rss(0), vms(0)
+   {
+   }
+
+   MemoryInfo(double rss, double vms)
+      : rss(rss), vms(vms)
+   {
+   }
+
+   double rss;
+   double vms;
+};
+
+
+struct UserIds
+{
+   UserIds()
+      : real(0), effective(0), saved(0)
+   {
+   }
+
+   UserIds(uid_t real, uid_t effective, uid_t saved)
+      : real(real), effective(effective), saved(saved)
+   {
+   }
+
+   uid_t real;
+   uid_t effective;
+   uid_t saved;
+};
+
+
+class ProcessInfo
+{
+public:
+   explicit ProcessInfo(PidType pid);
+
+   bool empty() const { return name_.empty(); }
+
+   PidType pid() const { return pid_; }
+   std::string name() const { return name_; }
+
+   core::Error userIds(UserIds* pUserIds) const;
+   core::Error cpuTimes(CpuTimes* pCpuTimes) const;
+   core::Error cpuPercent(double *pCpuPercent) const;
+
+   core::Error memoryInfo(MemoryInfo* pMemoryInfo) const;
+
+private:
+   core::FilePath procDir_;
+   PidType pid_;
+   std::string name_;
+};
+
+
+std::vector<ProcessInfo> getProcesses(const std::string& named = std::string());
+
+
+} // namespace metrics
+} // namespace monitor
+

@@ -1,0 +1,260 @@
+/*
+ * ProcessInfo.cpp
+ *
+ * Copyright (C) 2009-12 by RStudio, Inc.
+ *
+ */
+
+#include "ProcessInfo.hpp"
+
+#include <numeric>
+
+#include <boost/foreach.hpp>
+#include <boost/format.hpp>
+
+#include <boost/algorithm/string/split.hpp>
+#include <boost/algorithm/string/replace.hpp>
+#include <boost/algorithm/string/predicate.hpp>
+
+#include <core/Error.hpp>
+#include <core/BoostThread.hpp>
+#include <core/FileSerializer.hpp>
+#include <core/SafeConvert.hpp>
+
+#include <monitor/metrics/Collector.hpp>
+
+using namespace core;
+
+namespace monitor {
+namespace metrics {
+
+namespace {
+
+bool isNumber(const std::string& str)
+{
+   if (str.empty())
+      return false;
+
+   BOOST_FOREACH(char ch, str)
+   {
+      if (!std::isdigit(ch))
+         return false;
+   }
+
+   return true;
+}
+
+Error readStatFields(const FilePath& statFilePath,
+                     std::size_t numRequiredFields,
+                     std::vector<std::string>* pFields)
+{
+   if (!statFilePath.exists())
+      return core::fileNotFoundError(statFilePath, ERROR_LOCATION);
+
+   std::string str;
+   Error error = core::readStringFromFile(statFilePath, &str);
+   if (error)
+      return error;
+
+   boost::algorithm::split(*pFields, str,
+                           boost::is_any_of(" "),
+                           boost::algorithm::token_compress_on);
+   if (pFields->size() < numRequiredFields)
+   {
+      Error error = systemError(boost::system::errc::protocol_error,
+                                ERROR_LOCATION);
+      error.addProperty("stat-fields", str);
+      return error;
+   }
+
+   return Success();
+}
+
+} // anonymous namespace
+
+ProcessInfo::ProcessInfo(PidType pid)
+   : pid_(pid)
+{
+   boost::format fmt("/proc/%1%");
+   std::string dir = boost::str(fmt % pid);
+   procDir_ = FilePath(dir);
+
+   std::vector<std::string> fields;
+   Error error = readStatFields(procDir_.childPath("stat"), 13, &fields);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   // get name (strip parens)
+   std::string name = fields[1];
+   boost::algorithm::replace_all(name, "(", "");
+   boost::algorithm::replace_all(name, ")", "");
+   name_ = name;
+}
+
+Error ProcessInfo::userIds(UserIds* pUserIds) const
+{
+   FilePath statusFilePath = procDir_.childPath("status");
+   std::vector<std::string> lines;
+   Error error = core::readStringVectorFromFile(statusFilePath, &lines);
+   if (error)
+      return error;
+
+   BOOST_FOREACH(const std::string& line, lines)
+   {
+      if (boost::algorithm::starts_with(line, "Uid:"))
+      {
+         std::vector<std::string> fields;
+         boost::algorithm::split(fields,
+                                 line,
+                                 boost::algorithm::is_any_of(" \t"),
+                                 boost::algorithm::token_compress_on);
+         if (fields.size() >= 4)
+         {
+            pUserIds->real = safe_convert::stringTo<uid_t>(fields[1], 0);
+            pUserIds->effective = safe_convert::stringTo<uid_t>(fields[2], 0);
+            pUserIds->saved = safe_convert::stringTo<uid_t>(fields[3], 0);
+            return Success();
+         }
+      }
+   }
+
+   // didn't find the line, return error
+   return systemError(boost::system::errc::protocol_error,
+                      "Unable to find Uid field in /proc/<pid>/status",
+                      ERROR_LOCATION);
+
+}
+
+
+Error ProcessInfo::cpuTimes(CpuTimes* pCpuTimes) const
+{
+   // get clock ticks (bail if we can't)
+   double clockTicks = ::sysconf(_SC_CLK_TCK);
+   if (clockTicks == -1)
+      return systemError(errno, ERROR_LOCATION);
+
+   // read fields
+   std::vector<std::string> fields;
+   Error error = readStatFields(procDir_.childPath("stat"), 15, &fields);
+   if (error)
+      return error;
+
+   double cpuUser = safe_convert::stringTo<double>(fields[13], 0);
+   cpuUser = cpuUser / clockTicks;
+   double cpuSystem = safe_convert::stringTo<double>(fields[14], 0);
+   cpuSystem = cpuSystem / clockTicks;
+
+   pCpuTimes->user = cpuUser;
+   pCpuTimes->system = cpuSystem;
+
+   return Success();
+}
+
+Error ProcessInfo::cpuPercent(double* pCpuPercent) const
+{
+   // sample system and user times at 100ms interval
+   std::vector<double> sys1, sys2;
+   CpuTimes proc1, proc2;
+   Error error = systemCpuData(&sys1);
+   if (error)
+      return error;
+   double sysTotal1 = std::accumulate(sys1.begin(), sys1.end(), 0.0);
+   error = cpuTimes(&proc1);
+   if (error)
+      return error;
+   boost::this_thread::sleep(boost::posix_time::milliseconds(100));
+   error = systemCpuData(&sys2);
+   if (error)
+      return error;
+   double sysTotal2 = std::accumulate(sys2.begin(), sys2.end(), 0.0);
+   error = cpuTimes(&proc2);
+   if (error)
+      return error;
+
+   double deltaProc = (proc2.user - proc1.user) + (proc2.system - proc1.system);
+   double deltaTime = sysTotal2 - sysTotal1;
+
+   if (deltaTime > 0)
+   {
+      // compute overall percent
+      double overallPercent = (deltaProc / deltaTime) * 100;
+
+      // get number of processors
+      double numCpus = ::sysconf(_SC_NPROCESSORS_ONLN);
+      if (numCpus == -1)
+         return systemError(errno, ERROR_LOCATION);
+
+      // percentage of a single cpu
+      *pCpuPercent = overallPercent * numCpus;
+   }
+   else
+   {
+      *pCpuPercent = 0;
+   }
+
+   return Success();
+}
+
+
+Error ProcessInfo::memoryInfo(MemoryInfo* pMemoryInfo) const
+{
+   // get the page size
+   double pageSize = ::sysconf(_SC_PAGESIZE);
+   if (pageSize == -1)
+      return systemError(errno, ERROR_LOCATION);
+
+   // read the memory fields
+   std::vector<std::string> fields;
+   Error error = readStatFields(procDir_.childPath("statm"), 2, &fields);
+   if (error)
+      return error;
+
+   // convert to required units and return
+   double vms = safe_convert::stringTo<double>(fields[0], 0);
+   pMemoryInfo->vms = vms * pageSize;
+   double rss = safe_convert::stringTo<double>(fields[1], 0);
+   pMemoryInfo->rss = rss * pageSize;
+
+   return Success();
+}
+
+std::vector<ProcessInfo> getProcesses(const std::string& named)
+{
+   // processes to return
+   std::vector<ProcessInfo> procs;
+
+   // get all of the children of the /proc directory
+   std::vector<FilePath> procDirs;
+   Error error = FilePath("/proc").children(&procDirs);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return procs;
+   }
+
+   // enumerate them
+   BOOST_FOREACH(const FilePath& procDir, procDirs)
+   {
+      if (isNumber(procDir.filename()))
+      {
+         PidType pid = safe_convert::stringTo<PidType>(procDir.filename(), 0);
+         ProcessInfo procInfo(pid);
+         if (!procInfo.empty())
+         {
+            if (named.empty() || (named == procInfo.name()))
+               procs.push_back(procInfo);
+         }
+      }
+   }
+
+   return procs;
+}
+
+
+
+} // namespace metrics
+} // namespace monitor
+
