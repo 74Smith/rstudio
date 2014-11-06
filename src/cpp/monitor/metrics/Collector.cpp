@@ -38,7 +38,7 @@ namespace {
 
 void extractMeminfo(const std::string& line,
                     const std::string& name,
-                    __kernel_ulong_t* pValue)
+                    unsigned long * pValue)
 {
    if (boost::algorithm::starts_with(line, name + ":"))
    {
@@ -48,7 +48,7 @@ void extractMeminfo(const std::string& line,
                               boost::is_any_of(" "),
                               boost::algorithm::token_compress_on);
       if (vals.size() > 1)
-         *pValue = safe_convert::stringTo<__kernel_ulong_t>(vals[1], 0) * 1024L;
+         *pValue = safe_convert::stringTo<unsigned long>(vals[1], 0) * 1024L;
    }
 
 }
@@ -102,7 +102,7 @@ Error systemCpuData(std::vector<double>* pData)
 
    // convert to double (exclude first field, it's text)
    pData->clear();
-   for(std::size_t i = 1; i<= kCpuFields; i++)
+   for(int i = 1; i<= kCpuFields; i++)
    {
       pData->push_back(safe_convert::stringTo<double>(strTimes[i], 0) /
                        clockTicks);
@@ -119,12 +119,12 @@ Error systemMemoryData(SystemMemoryData* pData)
    if (::sysinfo(&info) == 0)
    {
       // system memory
-      __kernel_ulong_t total = info.totalram * info.mem_unit;
-      __kernel_ulong_t free = info.freeram * info.mem_unit;
-      __kernel_ulong_t bufferram = info.bufferram * info.mem_unit;
-      __kernel_ulong_t cached = 0;
-      __kernel_ulong_t active = 0;
-      __kernel_ulong_t inactive = 0;
+      unsigned long total = info.totalram * info.mem_unit;
+      unsigned long free = info.freeram * info.mem_unit;
+      unsigned long bufferram = info.bufferram * info.mem_unit;
+      unsigned long cached = 0;
+      unsigned long active = 0;
+      unsigned long inactive = 0;
       std::vector<std::string> lines;
       Error error = core::readStringVectorFromFile(FilePath("/proc/meminfo"),
                                                    &lines);
@@ -149,8 +149,8 @@ Error systemMemoryData(SystemMemoryData* pData)
       }
 
       // swap memory
-      __kernel_ulong_t totalswap = info.totalswap * info.mem_unit;
-      __kernel_ulong_t freeswap = info.freeswap * info.mem_unit;
+      unsigned long totalswap = info.totalswap * info.mem_unit;
+      unsigned long freeswap = info.freeswap * info.mem_unit;
       pData->swapTotal = totalswap;
       pData->swapAvailable = freeswap;
       pData->swapUsed = pData->swapTotal - pData->swapAvailable;

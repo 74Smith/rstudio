@@ -248,7 +248,7 @@ Error ProcessInfo::memoryPercent(double *pMemoryPercent) const
    struct sysinfo info;
    if (::sysinfo(&info) != 0)
       return systemError(errno, ERROR_LOCATION);
-   __kernel_ulong_t total = info.totalram * info.mem_unit;
+   unsigned long total = info.totalram * info.mem_unit;
    if (total == 0) // protect against divide by zero
    {
       *pMemoryPercent = 0;
