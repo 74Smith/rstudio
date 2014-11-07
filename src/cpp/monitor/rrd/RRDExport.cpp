@@ -36,7 +36,7 @@ bool parseRrdGraphDataQueryArg(const std::string& value,
                                rrd::RRDBaseOptions* pOptions,
                                std::string* pParseError)
 {
-   // FORMAT: DEF,user,system.cpu,user,AVERAGE
+   // FORMAT: DEF,user,system.cpu.usage,user,AVERAGE
 
    std::vector<std::string> parts;
    boost::split(parts, value, boost::is_any_of(","));

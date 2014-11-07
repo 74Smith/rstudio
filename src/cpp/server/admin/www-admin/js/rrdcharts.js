@@ -57,9 +57,9 @@ var RRDCharts = (function () {
   }
   
   function addSystemCpuChart(elementId, options) {
-    var series = [["DEF", "User", "system.cpu", "user", "AVERAGE"],
-                  ["DEF", "System", "system.cpu", "system", "AVERAGE"],
-  	  			      ["DEF", "Nice", "system.cpu", "nice", "AVERAGE"]];
+    var series = [["DEF", "User", "system.cpu.usage", "user", "AVERAGE"],
+                  ["DEF", "System", "system.cpu.usage", "system", "AVERAGE"],
+                      ["DEF", "Nice", "system.cpu.usage", "nice", "AVERAGE"]];
     _addCpuChart(elementId, 
                  series, 
                  $.extend(true, {}, {

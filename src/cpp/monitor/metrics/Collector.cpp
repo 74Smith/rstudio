@@ -217,7 +217,7 @@ void collectSystemMetrics(const MultiMetricHandler& multiMetricHandler)
       data.push_back(MetricData("iowait", percentages[kCpuIowait]));
       data.push_back(MetricData("irq", percentages[kCpuIrq]));
       data.push_back(MetricData("softirq", percentages[kCpuSoftirq]));
-      MultiMetric cpuMetric("system.cpu", data, "gauge", "percent");
+      MultiMetric cpuMetric("system.cpu.usage", data, "gauge", "percent");
       multiMetricHandler(cpuMetric);
    }
    else
