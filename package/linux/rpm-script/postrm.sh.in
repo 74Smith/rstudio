@@ -4,10 +4,14 @@
 set +e 
 
 # only remove things if this is an uninstall
-if [ $1 == "0" ]
+if [ "$1" = 0 ]
 then
-   # remove softlink to admin script 
+   # remove softlink to admin script
    rm -f /usr/sbin/rstudio-server
+
+   # remove temporary streams
+   rm -rf /tmp/rstudio-rsession
+   rm -rf /tmp/rstudio-rserver
 fi
 
 # clear error termination state
