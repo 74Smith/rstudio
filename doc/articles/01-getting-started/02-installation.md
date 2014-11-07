@@ -77,12 +77,6 @@ $ sudo ln -f -s /usr/lib64/libssl.so.0.9.8 /usr/lib64/libssl.so.6
 $ sudo ln -f -s /usr/lib64/libcrypto.so.0.9.8 /usr/lib64/libcrypto.so.6
 ```
 
-The RStudio Server Professional metrics and monitoring features use a set of Python scripts to introspect the system for performance information. As part of installation a Python native extension needs to be built, and this requires the `python-devel-26` package available from the [SUSE Linux Enterprise SDK](https://www.suse.com/partners/isv/suse_linux_sdk_9.html). If the SDK repository is available in your environment you can install `python-devel-26` as follows:
-
-```bash
-$ sudo zypper install python-devel-26
-```
-
 **Installation Commands**
 
 After downloading the appropriate RPM package for RStudio Server Professional you should execute the following command to complete the installation:
