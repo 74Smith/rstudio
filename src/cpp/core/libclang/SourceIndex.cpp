@@ -135,6 +135,17 @@ void SourceIndex::reprimeEditorTranslationUnit(const std::string& filename)
 }
 
 
+std::map<std::string,CXTranslationUnit>
+                           SourceIndex::getIndexedTranslationUnits() const
+{
+   std::map<std::string,CXTranslationUnit> units;
+   BOOST_FOREACH(const TranslationUnits::value_type& t, translationUnits_)
+   {
+      units.insert(std::make_pair(t.first, t.second.tu));
+   }
+   return units;
+}
+
 TranslationUnit SourceIndex::getTranslationUnit(const std::string& filename,
                                                 bool alwaysReparse)
 {
@@ -184,7 +195,13 @@ TranslationUnit SourceIndex::getTranslationUnit(const std::string& filename,
       else if (args == stored.compileArgs)
       {
          if (verbose_ > 0)
-            std::cerr << "  (File changed on disk, reparsing)" << std::endl;
+         {
+            std::string reason = alwaysReparse ?
+                                       "(Forced reparse)" :
+                                       "(File changed on disk, reparsing)";
+
+            std::cerr << "  " << reason << std::endl;
+         }
 
          int ret = clang().reparseTranslationUnit(
                                 stored.tu,

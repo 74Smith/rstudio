@@ -44,19 +44,41 @@ public:
 
    CXCursorKind getKind() const;
 
+   bool isDeclaration() const;
+   bool isReference() const;
+   bool isExpression() const;
+   bool isStatement() const;
+   bool isAttribute() const;
+   bool isInvalid() const;
+   bool isTranslationUnit() const;
+   bool isPreprocessing() const;
+   bool isUnexposed() const;
+
    bool isDefinition() const;
+
+   Cursor getReferenced() const;
 
    Cursor getDefinition() const;
 
    Cursor getCannonical() const;
 
+   Cursor getSemanticParent() const;
+
    CXLinkageKind getLinkageKind() const;
+   bool hasExternalLinkage() const;
 
    std::string getUSR() const;
 
    SourceLocation getSourceLocation() const;
 
    bool isNull() const;
+
+   bool operator==(const Cursor& other) const;
+   bool operator!=(const Cursor& other) const
+   {
+      return !(other == *this);
+   }
+
 
 private:
    CXCursor cursor() const { return *pCursor_; }
