@@ -38,12 +38,12 @@ namespace clang {
 namespace {
 
 // store definitions by file
-typedef std::map<std::string,std::deque<Definition> > DefinitionsByFile;
+typedef std::map<std::string,std::deque<CppDefinition> > DefinitionsByFile;
 DefinitionsByFile s_definitionsByFile;
 
 // visitor used to populate deque
-bool insertDefinition(const Definition& definition,
-                      std::deque<Definition>* pDefinitions)
+bool insertDefinition(const CppDefinition& definition,
+                      std::deque<CppDefinition>* pDefinitions)
 {
    pDefinitions->push_back(definition);
    return true;
@@ -76,7 +76,7 @@ bool isTranslationUnit(const FileInfo& fileInfo,
    }
 }
 
-typedef boost::function<bool(const Definition&)> DefinitionVisitor;
+typedef boost::function<bool(const CppDefinition&)> DefinitionVisitor;
 
 CXChildVisitResult cursorVisitor(CXCursor cxCursor,
                                  CXCursor,
@@ -93,53 +93,54 @@ CXChildVisitResult cursorVisitor(CXCursor cxCursor,
       return CXChildVisit_Continue;
 
    // determine kind
-   DefinitionKind kind = InvalidDefinition;
+   CppDefinitionKind kind = CppInvalidDefinition;
    switch (cursor.getKind())
    {
       case CXCursor_Namespace:
-         kind = NamespaceDefinition;
+         kind = CppNamespaceDefinition;
          break;
       case CXCursor_ClassDecl:
       case CXCursor_ClassTemplate:
-         kind = ClassDefinition;
+         kind = CppClassDefinition;
          break;
       case CXCursor_StructDecl:
-         kind = StructDefinition;
+         kind = CppStructDefinition;
          break;
       case CXCursor_EnumDecl:
-         kind = EnumDefinition;
+         kind = CppEnumDefinition;
          break;
       case CXCursor_FunctionDecl:
       case CXCursor_FunctionTemplate:
-         kind = FunctionDefinition;
+         kind = CppFunctionDefinition;
          break;
       case CXCursor_CXXMethod:
-         kind = MemberFunctionDefinition;
+         kind = CppMemberFunctionDefinition;
          break;
       default:
-         kind = InvalidDefinition;
+         kind = CppInvalidDefinition;
          break;
    }
 
    // continue if this isn't a definition of interest
-   if (kind == InvalidDefinition)
+   if (kind == CppInvalidDefinition)
       return CXChildVisit_Continue;
 
-   // build display name (strip trailing parens)
-   std::string displayName = cursor.displayName();
-   boost::algorithm::replace_last(displayName, "()", "");
+   // build name (strip trailing parens)
+   std::string name = cursor.displayName();
+   boost::algorithm::replace_last(name, "()", "");
 
    // empty display name for a namespace === anonymous
-   if ((kind == NamespaceDefinition) && displayName.empty())
+   if ((kind == CppNamespaceDefinition) && name.empty())
    {
-      displayName = "<anonymous>";
+      name = "<anonymous>";
    }
 
    // qualify class members
-   if (kind == MemberFunctionDefinition)
+   std::string parentName;
+   if (kind == CppMemberFunctionDefinition)
    {
       Cursor parent = cursor.getSemanticParent();
-      displayName = parent.displayName() + "::" + displayName;
+      parentName = parent.displayName();
    }
 
    // get the source location
@@ -149,12 +150,11 @@ CXChildVisitResult cursorVisitor(CXCursor cxCursor,
    loc.getSpellingLocation(&file, &line, &column);
 
    // create the definition
-   Definition definition(cursor.getUSR(),
-                         kind,
-                         displayName,
-                         Location(FilePath(file),
-                                  line,
-                                  column));
+   CppDefinition definition(cursor.getUSR(),
+                            kind,
+                            parentName,
+                            name,
+                            FileLocation(FilePath(file), line, column));
 
    // yield the definition (break if requested)
    DefinitionVisitor& visitor = *((DefinitionVisitor*)clientData);
@@ -162,9 +162,9 @@ CXChildVisitResult cursorVisitor(CXCursor cxCursor,
       return CXChildVisit_Break;
 
    // recurse if necessary
-   if (kind == NamespaceDefinition ||
-       kind == ClassDefinition ||
-       kind == StructDefinition)
+   if (kind == CppNamespaceDefinition ||
+       kind == CppClassDefinition ||
+       kind == CppStructDefinition)
    {
       return CXChildVisit_Recurse;
    }
@@ -211,7 +211,7 @@ void fileChangeHandler(const core::system::FileChangeEvent& event)
 
 
          // create deque of definitions and wire visitor to it
-         s_definitionsByFile[file] = std::deque<Definition>();
+         s_definitionsByFile[file] = std::deque<CppDefinition>();
          DefinitionVisitor visitor =
             boost::bind(insertDefinition, _1, &s_definitionsByFile[file]);
 
@@ -231,28 +231,28 @@ void fileChangeHandler(const core::system::FileChangeEvent& event)
 } // anonymous namespace
 
 
-std::ostream& operator<<(std::ostream& os, const Definition& definition)
+std::ostream& operator<<(std::ostream& os, const CppDefinition& definition)
 {
    // kind
    std::string kindStr;
    switch (definition.kind)
    {
-      case NamespaceDefinition:
+      case CppNamespaceDefinition:
          kindStr = "N";
          break;
-      case ClassDefinition:
+      case CppClassDefinition:
          kindStr = "C";
          break;
-      case StructDefinition:
+      case CppStructDefinition:
          kindStr = "S";
          break;
-      case EnumDefinition:
+      case CppEnumDefinition:
          kindStr = "E";
          break;
-      case FunctionDefinition:
+      case CppFunctionDefinition:
          kindStr = "F";
          break;
-      case MemberFunctionDefinition:
+      case CppMemberFunctionDefinition:
          kindStr = "M";
          break;
       default:
@@ -262,7 +262,9 @@ std::ostream& operator<<(std::ostream& os, const Definition& definition)
    os << "[" << kindStr << "] ";
 
    // display name
-   os << definition.displayName << " ";
+   if (!definition.parentName.empty())
+      os << definition.parentName << "::";
+   os << definition.name << " ";
 
    // file location
    os << "(" << definition.location.filePath.filename() << ":"
@@ -277,8 +279,8 @@ std::ostream& operator<<(std::ostream& os, const Definition& definition)
 namespace {
 
 bool findUSR(const std::string& USR,
-             const Definition& definition,
-             Definition* pFoundDefinition)
+             const CppDefinition& definition,
+             CppDefinition* pFoundDefinition)
 {
    if (definition.USR == USR)
    {
@@ -291,27 +293,29 @@ bool findUSR(const std::string& USR,
    }
 }
 
+typedef std::map<std::string,CXTranslationUnit> TranslationUnits;
+
 } // anonymous namespace
 
-Location findDefinitionLocation(const Location& location)
+FileLocation findDefinitionLocation(const FileLocation& location)
 {
    // get the translation unit
    std::string filename = location.filePath.absolutePath();
    TranslationUnit tu = rSourceIndex().getTranslationUnit(filename, true);
    if (tu.empty())
-      return Location();
+      return FileLocation();
 
    // get the cursor
    Cursor cursor = tu.getCursor(filename, location.line, location.column);
    if (cursor.isNull())
-      return Location();
+      return FileLocation();
 
    // follow reference if we need to
    if (cursor.isReference() || cursor.isExpression())
    {
       cursor = cursor.getReferenced();
       if (cursor.isNull())
-         return Location();
+         return FileLocation();
    }
 
    // get the USR for the cursor and search for it
@@ -319,12 +323,11 @@ Location findDefinitionLocation(const Location& location)
    if (!USR.empty())
    {
       // first inspect translation units we have an in-memory index for
-      typedef std::map<std::string,CXTranslationUnit> TranslationUnits;
       TranslationUnits units = rSourceIndex().getIndexedTranslationUnits();
       BOOST_FOREACH(const TranslationUnits::value_type& unit, units)
       {
          // search for the definition
-         Definition def;
+         CppDefinition def;
          DefinitionVisitor visitor = boost::bind(findUSR, USR, _1, &def);
 
          // visit the cursors
@@ -343,7 +346,7 @@ Location findDefinitionLocation(const Location& location)
       BOOST_FOREACH(const DefinitionsByFile::value_type& defs,
                     s_definitionsByFile)
       {
-         BOOST_FOREACH(const Definition& def, defs.second)
+         BOOST_FOREACH(const CppDefinition& def, defs.second)
          {
             if (def.USR == USR)
                return def.location;
@@ -364,7 +367,71 @@ Location findDefinitionLocation(const Location& location)
    SourceLocation loc = cursor.getSourceLocation();
    unsigned line, column;
    loc.getSpellingLocation(&filename, &line, &column);
-   return Location(FilePath(filename), line, column);
+   return FileLocation(FilePath(filename), line, column);
+}
+
+namespace {
+
+bool matches(const std::string& term,
+             const boost::regex& pattern,
+             const CppDefinition& definition)
+{
+   if (!pattern.empty())
+      return regex_utils::textMatches(definition.name, pattern, false, false);
+   else
+      return string_utils::isSubsequence(definition.name, term, true);
+}
+
+bool insertMatching(const std::string& term,
+                    const boost::regex& pattern,
+                    const CppDefinition& definition,
+                    std::vector<CppDefinition>* pDefinitions)
+{
+   if (matches(term, pattern, definition))
+      pDefinitions->push_back(definition);
+   return true;
+}
+
+} // anonymous namespace
+
+void searchDefinitions(const std::string& term,
+                       std::vector<CppDefinition>* pDefinitions)
+{
+   // get a pattern for the term (if it includes a wildcard '*')
+   boost::regex pattern = regex_utils::regexIfWildcardPattern(term);
+
+   // first search translation units we have an in-memory index for
+   // (this will reflect unsaved changes in editor buffers)
+   TranslationUnits units = rSourceIndex().getIndexedTranslationUnits();
+   BOOST_FOREACH(const TranslationUnits::value_type& unit, units)
+   {
+      // search for matching definitions
+      DefinitionVisitor visitor =
+         boost::bind(insertMatching, term, pattern, _1, pDefinitions);
+
+      // visit the cursors
+      libclang::clang().visitChildren(
+           libclang::clang().getTranslationUnitCursor(unit.second),
+           cursorVisitor,
+           (CXClientData)&visitor);
+   }
+
+   // now search the project index (excluding files we already searched
+   // for within the in-memory index)
+   // if we didn't find it there then look for it in our index
+   // of all saved files
+   BOOST_FOREACH(const DefinitionsByFile::value_type& defs, s_definitionsByFile)
+   {
+      // skip files we've already searched
+      if (units.find(defs.first) != units.end())
+         continue;
+
+      BOOST_FOREACH(const CppDefinition& def, defs.second)
+      {
+         if (matches(term, pattern, def))
+            pDefinitions->push_back(def);
+      }
+   }
 }
 
 Error initializeDefinitionIndex()
@@ -384,8 +451,8 @@ Error initializeDefinitionIndex()
            new IncrementalFileChangeHandler(
                   boost::bind(isTranslationUnit, _1, srcPath, includePath),
                   fileChangeHandler,
-                  boost::posix_time::milliseconds(1000),
-                  boost::posix_time::milliseconds(500),
+                  boost::posix_time::milliseconds(200),
+                  boost::posix_time::milliseconds(20),
                   true);
          pFileChangeHandler->subscribeToFileMonitor("Go to C/C++ Definition");
       }
