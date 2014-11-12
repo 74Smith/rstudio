@@ -27,7 +27,7 @@ import org.rstudio.core.client.js.JsUtil;
 import org.rstudio.studio.client.common.codetools.CodeToolsServerOperations;
 import org.rstudio.studio.client.common.codetools.Completions;
 import org.rstudio.studio.client.common.codetools.RCompletionType;
-import org.rstudio.studio.client.common.icons.StandardIcons;
+import org.rstudio.studio.client.common.icons.code.CodeIcons;
 import org.rstudio.studio.client.common.r.RToken;
 import org.rstudio.studio.client.common.r.RTokenizer;
 import org.rstudio.studio.client.server.ServerError;
@@ -601,8 +601,39 @@ public class CompletionRequester
       
       private ImageResource getIcon()
       {
-         // TODO: fill in for other types
-         return ICONS.function();
+         switch(type)
+         {
+         case RCompletionType.UNKNOWN:
+            return ICONS.keyword();
+         case RCompletionType.VECTOR:
+            return ICONS.variable();
+         case RCompletionType.FUNCTION:
+            return ICONS.function();
+         case RCompletionType.ARGUMENTS:
+            return ICONS.variable();
+         case RCompletionType.DATAFRAME:
+            return ICONS.dataFrame();
+         case RCompletionType.LIST:
+         case RCompletionType.ENVIRONMENT:
+         case RCompletionType.S4:
+         case RCompletionType.REFERENCE_CLASS:
+            return ICONS.clazz();
+         case RCompletionType.FILE:
+            return ICONS.file();
+         case RCompletionType.CHUNK:
+         case RCompletionType.ROXYGEN:
+            return ICONS.keyword();
+         case RCompletionType.HELP:
+            return ICONS.help();
+         case RCompletionType.STRING:
+            return ICONS.variable();
+         case RCompletionType.PACKAGE:
+            return ICONS.rPackage();
+         case RCompletionType.KEYWORD:
+            return ICONS.keyword();
+         default:
+            return ICONS.keyword();
+         }
       }
 
       public static QualifiedName parseFromText(String val)
@@ -645,7 +676,7 @@ public class CompletionRequester
    private static final CompletionRequesterResources RES =
          CompletionRequesterResources.INSTANCE;
    
-   private static final StandardIcons ICONS = StandardIcons.INSTANCE;
+   private static final CodeIcons ICONS = CodeIcons.INSTANCE;
    
    static {
       RES.styles().ensureInjected();

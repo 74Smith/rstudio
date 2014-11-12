@@ -31,17 +31,6 @@ public interface StandardIcons extends ClientBundle
    ImageResource empty_command();
    ImageResource show_log();
    ImageResource help();
-   ImageResource function();
-   ImageResource namespace();
-   ImageResource method();
-   ImageResource lambda();
-   ImageResource keyword();
-   ImageResource variable();
-   ImageResource clazz();
-   ImageResource anon();
-   ImageResource struct();
-   ImageResource enumType();
-   ImageResource enumValue();
    ImageResource git();
    ImageResource svn();
    ImageResource viewer_window();
