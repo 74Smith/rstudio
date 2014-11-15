@@ -18,6 +18,7 @@ package org.rstudio.studio.client.workbench.views.presentation;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.GlobalDisplay;
+import org.rstudio.studio.client.common.codetools.RCompletionType;
 import org.rstudio.studio.client.common.filetypes.FileTypeRegistry;
 import org.rstudio.studio.client.common.filetypes.events.OpenPresentationSourceFileEvent;
 import org.rstudio.studio.client.server.VoidServerRequestCallback;
@@ -114,7 +115,7 @@ public class PresentationDispatcherPro extends PresentationDispatcher
             topic = param1.substring(delimLoc+2);
          }
          
-         server_.showHelpTopic(topic, packageName);
+         server_.showHelpTopic(topic, packageName, RCompletionType.FUNCTION);
       }
    }
       
