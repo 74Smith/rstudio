@@ -728,7 +728,15 @@ assign(x = ".rs.acCompletionTypes",
 
 .rs.addFunction("getCompletionsData", function(token)
 {
-   availableData <- data()$results
+   # Suppress warnings e.g.
+   #
+   #    Warning messages:
+   #       1: In data(package = .packages(all.available = TRUE)) :
+   #       datasets have been moved from package 'base' to package 'datasets'
+   #    2: In data(package = .packages(all.available = TRUE)) :
+   #       datasets have been moved from package 'stats' to package 'datasets'
+   #
+   availableData <- suppressWarnings(data()$results)
    
    # Don't include aliases
    indices <- intersect(
@@ -1344,12 +1352,16 @@ assign(x = ".rs.acCompletionTypes",
       error = function(e) NULL
    )
    
+   # remove 'base' element if it's just TRUE
    if (length(importCompletions))
    {
-      # remove 'base' element if it's just TRUE
       if (isTRUE(importCompletions$base))
          importCompletions$base <- NULL
-      
+   }
+   
+   # if we have import completions, use them
+   if (length(importCompletions))
+   {
       importCompletionsList <- .rs.namedVectorAsList(importCompletions)
       
       # filter completions

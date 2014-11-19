@@ -70,7 +70,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-
 public class RCompletionManager implements CompletionManager
 {  
    // globally suppress F1 and F2 so no default browser behavior takes those
@@ -454,6 +453,18 @@ public class RCompletionManager implements CompletionManager
       Position cursorPos = input_.getCursorPosition();
       int cursorColumn = cursorPos.getColumn();
       
+      // Grab the current token on the line
+      String currentToken = StringUtil.getToken(
+            currentLine, cursorColumn, "^[a-zA-Z0-9._'\"`]$", false, false);
+      
+      // Don't auto-popup for common keywords
+      String[] keywords = {
+            "for", "if", "in", "function", "while", "repeat",
+            "break", "switch", "return", "library", "require"};
+      for (String keyword : keywords)
+         if (keyword.substring(0, currentToken.length()).equals(currentToken))
+            return false;
+      
       boolean canAutocomplete = canAutoPopup_ && 
             (currentLine.length() > lookbackLimit - 1 && isValidForRIdentifier(c));
 
@@ -491,7 +502,6 @@ public class RCompletionManager implements CompletionManager
       }
       else
       {
-         
          // Perform an auto-popup if a set number of R identifier characters
          // have been inserted (but only if the user has allowed it in prefs)
          boolean autoPopupEnabled = uiPrefs_.codeComplete().getValue().equals(
@@ -500,9 +510,25 @@ public class RCompletionManager implements CompletionManager
          if (!autoPopupEnabled)
             return false;
          
-         final boolean canAutoPopup = checkCanAutoPopup(c, 4);
+         
+         // Check for a valid number of R identifier characters for autopopup
+         boolean canAutoPopup = checkCanAutoPopup(c, 4);
          char prevChar = docDisplay_.getCurrentLine().charAt(
                input_.getCursorPosition().getColumn() - 1); 
+         
+         // Automatically popup completions after certain function calls
+         if (c == '(')
+         {
+            String token = StringUtil.getToken(
+                  docDisplay_.getCurrentLine(),
+                  input_.getCursorPosition().getColumn(),
+                  "[a-z]",
+                  false,
+                  true);
+            
+            if (token.matches("^(library|require|requireNamespace|data)\\s*$"))
+               canAutoPopup = true;
+         }
          
          if (
                (canAutoPopup) ||
@@ -1184,12 +1210,12 @@ public class RCompletionManager implements CompletionManager
       // We can now set the function call string
       context.setFunctionCallString(
             editor.getTextForRange(Range.fromPoints(
-                  tokenCursor.currentPosition(), endPos)));
+                  tokenCursor.currentPosition(), endPos)).trim());
       
-      String initialData = 
+      String initialData =
             docDisplay_.getTextForRange(Range.fromPoints(
                   tokenCursor.currentPosition(),
-                  endOfDecl.currentPosition()));
+                  endOfDecl.currentPosition())).trim();
       
       // And the first context
       context.add(initialData, initialDataType, initialNumCommas);
@@ -1229,7 +1255,7 @@ public class RCompletionManager implements CompletionManager
          assocData =
             docDisplay_.getTextForRange(Range.fromPoints(
                   tokenCursor.currentPosition(),
-                  declEnd.currentPosition()));
+                  declEnd.currentPosition())).trim();
          
          context.add(assocData, dataType, numCommas);
       }
@@ -1323,7 +1349,7 @@ public class RCompletionManager implements CompletionManager
          Rectangle rect = input_.getPositionBounds(
                selection_.getStart().movePosition(-token.length(), true));
 
-         token_ = token ;
+         token_ = token;
          suggestOnAccept_ = completions.suggestOnAccept;
          overrideInsertParens_ = completions.dontInsertParens;
 
@@ -1394,10 +1420,36 @@ public class RCompletionManager implements CompletionManager
       
       private void applyValueRmdOption(final String value)
       {
-         input_.setSelection(new InputEditorSelection(
-               selection_.getStart().movePosition(-token_.length(), true),
-               input_.getSelection().getEnd()));
-
+         // If there is no token but spaces have been inserted, then compensate
+         // for that. This is necessary as we allow for spaces in the completion,
+         // and completions auto-popup after ',' so e.g. on
+         //
+         // ```{r, |}
+         //      ^        -- automatically triggered completion
+         //       ^       -- user inserted spaces
+         //
+         // if we accept a completion in that position, we should keep the
+         // spaces the user inserted. (After the user has inserted a character,
+         // it becomes part of the token and hence this is unnecessary.
+         if (token_ == "")
+         {
+            int startPos = selection_.getStart().getPosition();
+            String currentLine = docDisplay_.getCurrentLine();
+            while (startPos < currentLine.length() &&
+                  currentLine.charAt(startPos) == ' ')
+               ++startPos;
+            
+            input_.setSelection(new InputEditorSelection(
+                  selection_.getStart().movePosition(startPos, false),
+                  input_.getSelection().getEnd()));
+         }
+         else
+         {
+            input_.setSelection(new InputEditorSelection(
+                  selection_.getStart().movePosition(-token_.length(), true),
+                  input_.getSelection().getEnd()));
+         }
+         
          input_.replaceSelection(value, true);
          token_ = value;
          selection_ = input_.getSelection();
@@ -1455,7 +1507,7 @@ public class RCompletionManager implements CompletionManager
           * logic works the second time, we need to reset the
           * selection.
           */
-
+         
          // Move range to beginning of token
          input_.setSelection(new InputEditorSelection(
                selection_.getStart().movePosition(-token_.length(), true),
