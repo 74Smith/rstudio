@@ -283,8 +283,14 @@
    
    # Get objects from that namespace
    ns <- asNamespace(namespace)
-   objectNames <- objects(ns)
-   objects <- mget(objectNames, envir = ns)
+   objectNames <- objects(ns, all.names = TRUE)
+   objects <- tryCatch(
+      mget(objectNames, envir = ns),
+      error = function(e) NULL
+   )
+   
+   if (is.null(objects))
+      return()
    
    # Find which object is actually identical to the one we have
    success <- FALSE
@@ -340,23 +346,7 @@
       )
    }
    
-   ## Return on success
-   if (!is.null(result))
-   {
-      return(result)
-   }
-   
-   ## Otherwise, rely on 'getAnywhere'
-   objects <- getAnywhere(name)
-   if (length(objects$objs))
-   {
-      ## TODO: What if we have multiple completions?
-      objects$objs[[1]]
-   }
-   else
-   {
-      NULL
-   }
+   result
 })
 
 .rs.addFunction("getFunctionArgumentNames", function(object)
