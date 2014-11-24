@@ -28,6 +28,10 @@
 #include <core/system/Process.hpp>
 #include <core/system/Environment.hpp>
 
+#include <core/libclang/LibClang.hpp>
+
+#define kCompilationDbPrefix "clang-compilation-db-"
+
 namespace session {
 namespace modules {      
 namespace clang {
@@ -40,7 +44,6 @@ public:
 
    std::vector<std::string> compileArgsForTranslationUnit(
                                              const std::string& filename);
-   std::vector<std::string> translationUnits();
 
 private:
 
@@ -62,6 +65,7 @@ private:
       bool empty() const { return args.empty(); }
       std::vector<std::string> args;
       std::string PCH;
+      bool isCpp;
    };
    CompilationConfig configForSourceCpp(const std::string& rcppPkg,
                                         core::FilePath srcFile);
@@ -95,6 +99,8 @@ private:
    CompilationConfig packageCompilationConfig_;
    bool usePrecompiledHeaders_;
 };
+
+core::libclang::CompilationDatabase rCompilationDatabase();
 
 
 } // namespace clang

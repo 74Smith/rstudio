@@ -14,13 +14,18 @@
  */
 package org.rstudio.studio.client.workbench.views.console.shell.assist;
 
+import java.util.Map;
+
 import com.google.gwt.event.dom.client.*;
+import com.google.gwt.event.logical.shared.CloseEvent;
+import com.google.gwt.event.logical.shared.CloseHandler;
 import com.google.gwt.event.logical.shared.SelectionEvent;
 import com.google.gwt.event.logical.shared.SelectionHandler;
 import com.google.gwt.event.shared.HandlerRegistration;
 import com.google.gwt.user.client.Event;
 import com.google.gwt.user.client.ui.HTML;
 import com.google.gwt.user.client.ui.HorizontalPanel;
+import com.google.gwt.user.client.ui.PopupPanel;
 
 import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.Rectangle;
@@ -38,7 +43,20 @@ public class CompletionPopupPanel extends ThemedPopupPanel
    {
       super() ;
       styles_ = ConsoleResources.INSTANCE.consoleStyles();
+      help_ = new HelpInfoPane();
+      help_.setWidth("400px");
+      help_.clearHelp(false);
+      help_.setVisible(false);
       setStylePrimaryName(styles_.completionPopup()) ;
+      addCloseHandler(new CloseHandler<PopupPanel>() {
+         
+         @Override
+         public void onClose(CloseEvent<PopupPanel> event)
+         {
+            help_.clearHelp(false);
+            help_.setVisible(false);
+         }
+      });
    }
 
    public void showProgress(String progress, PositionCallback callback)
@@ -52,10 +70,16 @@ public class CompletionPopupPanel extends ThemedPopupPanel
       setText(error) ;
       show(callback) ;
    }
+   
+   @Override
+   public void clearCompletions()
+   {
+      list_ = null;
+   }
 
+   @Override
    public void showCompletionValues(QualifiedName[] values, 
-                                    PositionCallback callback,
-                                    boolean showHelpPane)
+                                    PositionCallback callback)
    {
       CompletionList<QualifiedName> list = new CompletionList<QualifiedName>(
                                        values,
@@ -79,20 +103,22 @@ public class CompletionPopupPanel extends ThemedPopupPanel
       }) ;
       list_ = list ;
       
-      help_ = new HelpInfoPane() ;
-      help_.setWidth("400px") ;
-
       HorizontalPanelWithMouseEvents horiz 
                                  = new HorizontalPanelWithMouseEvents() ;
       horiz.add(list_) ;
-      if (showHelpPane)
-         horiz.add(help_) ;
+      horiz.add(help_) ;
       
       setWidget(horiz) ;
       ElementIds.assignElementId(horiz.getElement(), 
             ElementIds.POPUP_COMPLETIONS);
       
       show(callback) ;
+   }
+   
+   public boolean hasCompletions() {
+      if (list_ == null)
+         return false;
+      return list_.getItemCount() > 0;
    }
 
    private void show(PositionCallback callback)
@@ -145,17 +171,49 @@ public class CompletionPopupPanel extends ThemedPopupPanel
    {
       return list_.selectLast() ;
    }
-
-   public void displayFunctionHelp(ParsedInfo help)
+   
+   public void setHelpVisible(boolean visible)
    {
-      help_.displayFunctionHelp(help) ;
+      help_.setVisible(visible);
+   }
+
+   @Override
+   public void displayHelp(ParsedInfo help)
+   {
+      if (list_ == null || !list_.isAttached())
+         return;
+      
+      help_.setVisible(help.hasInfo());
+      help_.displayHelp(help) ;
       help_.setHeight(list_.getOffsetHeight() + "px") ;
    }
    
-   public void displayParameterHelp(ParsedInfo help, String parameterName)
+   @Override
+   public void displayParameterHelp(Map<String, String> map, String parameterName)
    {
-      help_.displayParameterHelp(help, parameterName) ;
+      if (list_ == null || !list_.isAttached())
+         return;
+      
+      help_.setVisible(map.get(parameterName) != null);
+      help_.displayParameterHelp(map, parameterName) ;
       help_.setHeight(list_.getOffsetHeight() + "px") ;
+   }
+   
+   @Override
+   public void displayPackageHelp(ParsedInfo help)
+   {
+      if (list_ == null || !list_.isAttached())
+         return;
+      
+      help_.setVisible(help.hasInfo());
+      help_.displayPackageHelp(help) ;
+      help_.setHeight(list_.getOffsetHeight() + "px") ;
+   }
+   
+   @Override
+   public void displayDataHelp(ParsedInfo help)
+   {
+      displayPackageHelp(help);
    }
 
    public void clearHelp(boolean downloadOperationPending)

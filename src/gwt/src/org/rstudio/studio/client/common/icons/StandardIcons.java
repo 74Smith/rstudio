@@ -31,14 +31,12 @@ public interface StandardIcons extends ClientBundle
    ImageResource empty_command();
    ImageResource show_log();
    ImageResource help();
-   ImageResource function();
-   ImageResource namespace();
-   ImageResource lambda();
-   ImageResource clazz();
-   ImageResource anon();
    ImageResource git();
    ImageResource svn();
    ImageResource viewer_window();
    ImageResource run();
    ImageResource export_menu();
+   ImageResource functionLetter();
+   ImageResource methodLetter();
+   ImageResource lambdaLetter();
 }

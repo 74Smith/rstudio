@@ -192,7 +192,6 @@ public class StringUtil
    public static String toRSymbolName(String name)
    {
       if (!name.matches("^[a-zA-Z_.][a-zA-Z0-9_.]*$")
-          || name.matches("^.[0-9].*$")
           || isRKeyword(name))
       {
          return "`" + name + "`";
@@ -569,6 +568,12 @@ public class StringUtil
    
    public static String stripBalancedQuotes(String string)
    {
+      if (string == null)
+         return null;
+      
+      if (string == "")
+         return "";
+      
       boolean inSingleQuotes = false;
       boolean inDoubleQuotes = false;
       boolean inQuotes = false;
@@ -709,6 +714,34 @@ public class StringUtil
    public static String getExtension(String string)
    {
       return getExtension(string, 1);
+   }
+   
+   public static String getToken(String string,
+                                 int pos,
+                                 String tokenRegex,
+                                 boolean expandForward,
+                                 boolean backOverWhitespace)
+   {
+      if (backOverWhitespace)
+         while (pos > 0 && string.substring(pos - 1, pos).matches("\\s"))
+            --pos;
+      
+      int startPos = Math.max(0, pos - 1);
+      int endPos = Math.min(pos, string.length());
+      
+      while (startPos >= 0 &&
+            string.substring(startPos, startPos + 1).matches(tokenRegex))
+         --startPos;
+      
+      if (expandForward)
+         while (endPos < string.length() &&
+               string.substring(endPos, endPos + 1).matches(tokenRegex))
+            ++endPos;
+      
+      if (startPos >= endPos)
+         return "";
+      
+      return string.substring(startPos + 1, endPos);
    }
    
    private static final String[] LABELS = {

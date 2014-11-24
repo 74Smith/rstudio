@@ -54,6 +54,7 @@ import org.rstudio.studio.client.common.filetypes.TextFileType;
 import org.rstudio.studio.client.server.Void;
 import org.rstudio.studio.client.workbench.model.ChangeTracker;
 import org.rstudio.studio.client.workbench.model.EventBasedChangeTracker;
+import org.rstudio.studio.client.workbench.prefs.model.UIPrefs;
 import org.rstudio.studio.client.workbench.views.console.shell.assist.CompletionManager;
 import org.rstudio.studio.client.workbench.views.console.shell.assist.CompletionManager.InitCompletionFilter;
 import org.rstudio.studio.client.workbench.views.console.shell.assist.CompletionPopupPanel;
@@ -113,8 +114,11 @@ public class AceEditor implements DocDisplay,
          // Don't consider Tab to be a completion if we're at the start of a
          // line (e.g. only zero or more whitespace characters between the
          // beginning of the line and the cursor)
-         
          if (event != null && event.getKeyCode() != KeyCodes.KEY_TAB)
+            return true;
+         
+         // Short-circuit if the user has explicitly opted in
+         if (uiPrefs_.allowTabMultilineCompletion().getValue())
             return true;
          
          int col = range.getStart().getColumn();
@@ -122,7 +126,7 @@ public class AceEditor implements DocDisplay,
             return false;
          
          String line = getSession().getLine(range.getStart().getRow());
-         return line.substring(0, col).trim().length() != 0;      
+         return line.substring(0, col).trim().length() != 0;
 
       }
    }
@@ -361,9 +365,11 @@ public class AceEditor implements DocDisplay,
    }
 
    @Inject
-   void initialize(CodeToolsServerOperations server)
+   void initialize(CodeToolsServerOperations server,
+                   UIPrefs uiPrefs)
    {
-      server_ = server;  
+      server_ = server;
+      uiPrefs_ = uiPrefs;
    }
 
    public TextFileType getFileType()
@@ -400,6 +406,12 @@ public class AceEditor implements DocDisplay,
    {
       cppContext_ = cppContext;
    }
+   
+   @Override
+   public void setRCompletionContext(RCompletionContext rContext)
+   {
+      rContext_ = rContext;
+   }
 
    private void updateLanguage(boolean suppressCompletion)
    {
@@ -417,8 +429,10 @@ public class AceEditor implements DocDisplay,
                   new CompletionPopupPanel(),
                   server_,
                   new Filter(),
+                  rContext_,
                   fileType_.canExecuteChunks() ? rnwContext_ : null,
-                  this);
+                  this,
+                  true);
             
             // if this is cpp then we use our own completion manager
             // that can optionally delegate to the R completion manager
@@ -999,6 +1013,11 @@ public class AceEditor implements DocDisplay,
       int row = getSession().getSelection().getRange().getStart().getRow();
       return getSession().getLine(row);
    }
+   
+   public String getCurrentLineUpToCursor()
+   {
+      return getCurrentLine().substring(0, getCursorPosition().getColumn());
+   }
 
    public int getCurrentLineNum()
    {
@@ -1351,6 +1370,28 @@ public class AceEditor implements DocDisplay,
       return getSession().getMode().getCodeModel().getCurrentScope(
             getCursorPosition());
    }
+   
+   @Override
+   public String getNextLineIndent()
+   {
+      EditSession session = getSession();
+      
+      Position cursorPosition = getCursorPosition();
+      int row = cursorPosition.getRow();
+      String state = getSession().getState(row);
+      
+      String line = getCurrentLine().substring(
+            0, cursorPosition.getColumn());
+      String tab = session.getTabString();
+      int tabSize = session.getTabSize();
+      
+      return session.getMode().getNextLineIndent(
+            state,
+            line,
+            tab,
+            tabSize,
+            row);
+   }
 
    public Scope getCurrentChunk()
    {
@@ -1370,7 +1411,7 @@ public class AceEditor implements DocDisplay,
    }
    
    @Override
-   public Scope getFunctionAtPosition(Position position)
+   public ScopeFunction getFunctionAtPosition(Position position)
    {
       return getSession().getMode().getCodeModel().getCurrentFunction(
             position);
@@ -1907,17 +1948,29 @@ public class AceEditor implements DocDisplay,
          executionLine_ = null;
       }
    }
+   
+   public void setPopupVisible(boolean visible)
+   {
+      popupVisible_ = visible;
+   }
+   
+   public boolean isPopupVisible()
+   {
+      return popupVisible_;
+   }
 
    private static final int DEBUG_CONTEXT_LINES = 2;
    private final HandlerManager handlers_ = new HandlerManager(this);
    private final AceEditorWidget widget_;
    private CompletionManager completionManager_;
    private CodeToolsServerOperations server_;
+   private UIPrefs uiPrefs_;
    private TextFileType fileType_;
    private boolean passwordMode_;
    private boolean useVimMode_ = false;
    private RnwCompletionContext rnwContext_;
    private CppCompletionContext cppContext_;
+   private RCompletionContext rContext_;
    private Integer lineHighlightMarkerId_ = null;
    private Integer lineDebugMarkerId_ = null;
    private Integer executionLine_ = null;
@@ -1925,4 +1978,5 @@ public class AceEditor implements DocDisplay,
          new ExternalJavaScriptLoader(AceResources.INSTANCE.acejs().getSafeUri().asString());
    private static final ExternalJavaScriptLoader aceSupportLoader_ =
          new ExternalJavaScriptLoader(AceResources.INSTANCE.acesupportjs().getSafeUri().asString());
+   private boolean popupVisible_;
 }

@@ -28,20 +28,22 @@
 #include "TranslationUnit.hpp"
 
 namespace core {
+
+class FilePath;
+
 namespace libclang {
 
 struct CompilationDatabase
 {
    boost::function<std::vector<std::string>(const std::string&)>
                                             compileArgsForTranslationUnit;
-   boost::function<std::vector<std::string>()> translationUnits;
 };
 
 class SourceIndex : boost::noncopyable
 {   
 public:
    static bool isSourceFile(const std::string& filename);
-   static bool isTranslationUnit(const std::string& filename);
+   static bool isSourceFile(const core::FilePath& filePath);
 
 public:
    explicit SourceIndex(
@@ -63,15 +65,13 @@ public:
    void removeTranslationUnit(const std::string& filename);
    void removeAllTranslationUnits();
 
+   // get all indexed translation units
+   std::map<std::string,CXTranslationUnit> getIndexedTranslationUnits() const;
+
    // get the translation unit for the passed file (can be a c/cpp file
    // or a header file)
    TranslationUnit getTranslationUnit(const std::string& filename,
                                       bool alwaysReparse = false);
-
-private:
-
-   // get a translation unit for a header file
-   TranslationUnit getHeaderTranslationUnit(const std::string& filename);
 
 private:
 

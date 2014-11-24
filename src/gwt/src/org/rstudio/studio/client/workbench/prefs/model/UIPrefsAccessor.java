@@ -93,6 +93,11 @@ public class UIPrefsAccessor extends Prefs
       return bool("show_indent_guides", false);
    }
    
+   public PrefValue<Boolean> continueCommentsOnNewline()
+   {
+      return bool("continue_comments_on_newline", false);
+   }
+   
    public PrefValue<Boolean> useVimMode()
    {
       return bool("use_vim_mode", false);
@@ -101,6 +106,30 @@ public class UIPrefsAccessor extends Prefs
    public PrefValue<Boolean> insertMatching()
    {
       return bool("insert_matching", true);
+   }
+   
+   public static final String COMPLETION_ALWAYS = "always";
+   public static final String COMPLETION_WHEN_TRIGGERED = "triggered";
+   public static final String COMPLETION_MANUAL = "manual";
+   
+   public PrefValue<Boolean> allowTabMultilineCompletion()
+   {
+      return bool("tab_multiline_completion", false);
+   }
+ 
+   public PrefValue<String> codeComplete()
+   {
+      return string("code_complete", COMPLETION_ALWAYS);
+   }
+   
+   public PrefValue<Boolean> insertSpacesAroundEquals()
+   {
+      return bool("insert_spaces_around_equals", true);
+   }
+   
+   public PrefValue<Boolean> showSignatureTooltips()
+   {
+      return bool("show_signature_tooltips", true);
    }
    
    public PrefValue<Boolean> autoAppendNewline()

@@ -203,6 +203,33 @@ std::string packagePCH(const std::string& linkingTo)
    return pch;
 }
 
+bool packageIsCpp(const std::string& linkingTo, const FilePath& srcDir)
+{
+   if (boost::algorithm::contains(linkingTo, "Rcpp"))
+   {
+      return true;
+   }
+   else
+   {
+      std::vector<FilePath> allSrcFiles;
+      Error error = srcDir.children(&allSrcFiles);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return false;
+      }
+
+      BOOST_FOREACH(const FilePath& srcFile, allSrcFiles)
+      {
+         std::string ext = srcFile.extensionLowerCase();
+         if (ext == ".cpp" || ext == ".cc")
+            return true;
+      }
+
+      return false;
+   }
+}
+
 std::vector<std::string> includesForLinkingTo(const std::string& linkingTo)
 {
    std::vector<std::string> includes;
@@ -265,7 +292,7 @@ void RCompilationDatabase::updateForCurrentPackage()
    // Run R CMD SHLIB
    FilePath srcDir = pkgPath.childPath("src");
    FilePath tempSrcFile = srcDir.childPath(
-                                 core::system::generateUuid() + ".cpp");
+          kCompilationDbPrefix + core::system::generateUuid() + ".cpp");
    std::vector<std::string> compileArgs = argsForRCmdSHLIB(env, tempSrcFile);
 
    if (!compileArgs.empty())
@@ -289,6 +316,8 @@ void RCompilationDatabase::updateForCurrentPackage()
       // set the args and build file hash (to avoid recomputation)
       packageCompilationConfig_.args = args;
       packageCompilationConfig_.PCH = packagePCH(pkgInfo.linkingTo());
+      packageCompilationConfig_.isCpp = packageIsCpp(pkgInfo.linkingTo(),
+                                                     srcDir);
       packageBuildFileHash_ = buildFileHash;
    }
 
@@ -434,9 +463,12 @@ std::vector<std::string> RCompilationDatabase::compileArgsForTranslationUnit(
    // if this is a package source file then return the package args
    using namespace projects;
    CompilationConfig config;
-   FilePath srcDirPath = projectContext().buildTargetPath().childPath("src");
+   FilePath pkgPath = projectContext().buildTargetPath();
+   FilePath srcDirPath = pkgPath.childPath("src");
+   FilePath includePath = pkgPath.childPath("inst/include");
    if ((projectContext().config().buildType == r_util::kBuildTypePackage) &&
-       !filePath.relativePath(srcDirPath).empty())
+       (!filePath.relativePath(srcDirPath).empty() ||
+        !filePath.relativePath(includePath).empty()))
    {
       // (re-)create on demand
       updateForCurrentPackage();
@@ -465,57 +497,29 @@ std::vector<std::string> RCompilationDatabase::compileArgsForTranslationUnit(
    std::copy(config.args.begin(), config.args.end(), std::back_inserter(args));
 
    // add precompiled headers if necessary
-   if (usePrecompiledHeaders_ && !config.PCH.empty())
+   if (usePrecompiledHeaders_ && !config.PCH.empty() && config.isCpp)
    {
-      std::string ext = filePath.extensionLowerCase();
-      bool isCppFile = (ext == ".cc") || (ext == ".cpp");
-      if (isCppFile)
-      {
-         // extract any -std= argument
-         std::string stdArg = extractStdArg(args);
+      // extract any -std= argument
+      std::string stdArg = extractStdArg(args);
 
-         std::vector<std::string> pchArgs = precompiledHeaderArgs(config.PCH,
-                                                                  stdArg);
-         std::copy(pchArgs.begin(),
-                   pchArgs.end(),
-                   std::back_inserter(args));
-      }
+      std::vector<std::string> pchArgs = precompiledHeaderArgs(config.PCH,
+                                                               stdArg);
+      std::copy(pchArgs.begin(),
+                pchArgs.end(),
+                std::back_inserter(args));
+   }
+
+   // if this is a .h file and it's a C++ config then force C++ for
+   // libclang (this is necessary because many C++ header files in
+   // the R ecosystem use .h
+   if ((filePath.extensionLowerCase() == ".h") && config.isCpp)
+   {
+      args.push_back("-x");
+      args.push_back("c++");
    }
 
    // return args
    return args;
-}
-
-std::vector<std::string> RCompilationDatabase::translationUnits()
-{
-   using namespace projects;
-   std::vector<FilePath> allSrcFiles;
-   if (projectContext().config().buildType == r_util::kBuildTypePackage)
-   {
-      FilePath srcPath = projectContext().buildTargetPath().childPath("src");
-      if (srcPath.exists())
-      {
-         Error error = srcPath.children(&allSrcFiles);
-         if (!error)
-         {
-            std::vector<std::string> srcFiles;
-            BOOST_FOREACH(const FilePath& srcFile, allSrcFiles)
-            {
-               std::string filename = srcFile.absolutePath();
-               if (SourceIndex::isTranslationUnit(filename))
-                  srcFiles.push_back(filename);
-            }
-            return srcFiles;
-         }
-         else
-         {
-            LOG_ERROR(error);
-         }
-      }
-   }
-
-   // no love
-   return std::vector<std::string>();
 }
 
 RCompilationDatabase::CompilationConfig
@@ -551,6 +555,7 @@ RCompilationDatabase::CompilationConfig
    CompilationConfig config;
    config.args = args;
    config.PCH = rcppPkg;
+   config.isCpp = true;
    return config;
 
 }
@@ -672,7 +677,7 @@ std::vector<std::string> RCompilationDatabase::precompiledHeaderArgs(
 
    // precompiled rcpp dir
    const std::string kPrecompiledDir = "libclang/precompiled/" + pkgName;
-   FilePath precompiledDir = module_context::scopedScratchPath().
+   FilePath precompiledDir = module_context::userScratchPath().
                                             childPath(kPrecompiledDir);
 
    // further scope to actual path of package (as the locations of the
@@ -805,6 +810,18 @@ std::vector<std::string> RCompilationDatabase::precompiledHeaderArgs(
    args.push_back(pchPath.absolutePath());
    return args;
 }
+
+core::libclang::CompilationDatabase rCompilationDatabase()
+{
+   static RCompilationDatabase instance;
+
+   CompilationDatabase compilationDatabase;
+   compilationDatabase.compileArgsForTranslationUnit =
+      boost::bind(&RCompilationDatabase::compileArgsForTranslationUnit,
+                  &instance, _1);
+   return compilationDatabase;
+}
+
 
 } // namespace clang
 } // namespace modules

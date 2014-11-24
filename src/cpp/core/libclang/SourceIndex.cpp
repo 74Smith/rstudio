@@ -28,24 +28,18 @@
 namespace core {
 namespace libclang {
 
-bool SourceIndex::isSourceFile(const std::string& filename)
+
+bool SourceIndex::isSourceFile(const FilePath& filePath)
 {
-   if (isTranslationUnit(filename))
-   {
-      return true;
-   }
-   else
-   {
-      std::string ex = FilePath(filename).extensionLowerCase();
-      return (ex == ".h" || ex == ".hh" || ex == ".hpp");
-   }
+   std::string ex = filePath.extensionLowerCase();
+   return (ex == ".h" || ex == ".hh" || ex == ".hpp" ||
+           ex == ".c" || ex == ".cc" || ex == ".cpp" ||
+           ex == ".m" || ex == ".mm");
 }
 
-bool SourceIndex::isTranslationUnit(const std::string& filename)
+bool SourceIndex::isSourceFile(const std::string& filename)
 {
-   std::string ex = FilePath(filename).extensionLowerCase();
-   return (ex == ".c" || ex == ".cc" || ex == ".cpp" ||
-           ex == ".m" || ex == ".mm");
+   return isSourceFile(FilePath(filename));
 }
 
 SourceIndex::SourceIndex(CompilationDatabase compilationDB, int verbose)
@@ -123,13 +117,20 @@ void SourceIndex::reprimeEditorTranslationUnit(const std::string& filename)
 }
 
 
+std::map<std::string,CXTranslationUnit>
+                           SourceIndex::getIndexedTranslationUnits() const
+{
+   std::map<std::string,CXTranslationUnit> units;
+   BOOST_FOREACH(const TranslationUnits::value_type& t, translationUnits_)
+   {
+      units.insert(std::make_pair(t.first, t.second.tu));
+   }
+   return units;
+}
+
 TranslationUnit SourceIndex::getTranslationUnit(const std::string& filename,
                                                 bool alwaysReparse)
 {
-   // header files get their own codepath
-   if (!SourceIndex::isTranslationUnit(filename))
-      return getHeaderTranslationUnit(filename);
-
    FilePath filePath(filename);
 
    boost::scoped_ptr<core::PerformanceTimer> pTimer;
@@ -172,7 +173,13 @@ TranslationUnit SourceIndex::getTranslationUnit(const std::string& filename,
       else if (args == stored.compileArgs)
       {
          if (verbose_ > 0)
-            std::cerr << "  (File changed on disk, reparsing)" << std::endl;
+         {
+            std::string reason = alwaysReparse ?
+                                       "(Forced reparse)" :
+                                       "(File changed on disk, reparsing)";
+
+            std::cerr << "  " << reason << std::endl;
+         }
 
          int ret = clang().reparseTranslationUnit(
                                 stored.tu,
@@ -238,44 +245,6 @@ TranslationUnit SourceIndex::getTranslationUnit(const std::string& filename,
       LOG_ERROR_MESSAGE("Error parsing translation unit " + filename);
       return TranslationUnit();
    }
-}
-
-TranslationUnit SourceIndex::getHeaderTranslationUnit(
-                                             const std::string& filename)
-{
-   // scan through our existing translation units for this file
-   for(TranslationUnits::const_iterator it = translationUnits_.begin();
-       it != translationUnits_.end(); ++it)
-   {
-      TranslationUnit tu(it->first, it->second.tu, &unsavedFiles_);
-      if (tu.includesFile(filename))
-         return tu;
-   }
-
-   // drats we don't have it! we can still try to index other src files
-   // in search of one that includes this header
-   std::vector<std::string> srcFiles;
-   if (compilationDB_.translationUnits)
-      srcFiles = compilationDB_.translationUnits();
-   BOOST_FOREACH(const std::string& filename, srcFiles)
-   {
-      TranslationUnit tu = getTranslationUnit(filename);
-      if (!tu.empty())
-      {
-         // found it! (keep it in case we need it again)
-         if (tu.includesFile(filename))
-         {
-            return tu;
-         }
-         // didn't find it (dispose it to free memory)
-         else
-         {
-            removeTranslationUnit(filename);
-         }
-      }
-   }
-
-   return TranslationUnit();
 }
 
 } // namespace libclang

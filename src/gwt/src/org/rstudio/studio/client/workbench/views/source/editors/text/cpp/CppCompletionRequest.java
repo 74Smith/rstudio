@@ -20,6 +20,7 @@ import org.rstudio.core.client.Invalidation;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
+import org.rstudio.studio.client.workbench.prefs.model.UIPrefs;
 import org.rstudio.studio.client.workbench.views.console.shell.editor.InputEditorSelection;
 import org.rstudio.studio.client.workbench.views.source.editors.text.DocDisplay;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Position;
@@ -29,6 +30,8 @@ import org.rstudio.studio.client.workbench.views.source.model.CppCompletionResul
 import org.rstudio.studio.client.workbench.views.source.model.CppServerOperations;
 
 import com.google.gwt.core.client.JsArray;
+import com.google.gwt.core.client.Scheduler;
+import com.google.gwt.core.client.Scheduler.ScheduledCommand;
 import com.google.gwt.event.logical.shared.CloseEvent;
 import com.google.gwt.event.logical.shared.CloseHandler;
 import com.google.gwt.user.client.ui.PopupPanel;
@@ -60,9 +63,10 @@ public class CppCompletionRequest
    }
 
    @Inject
-   void initialize(CppServerOperations server)
+   void initialize(CppServerOperations server, UIPrefs uiPrefs)
    {
       server_ = server;
+      uiPrefs_ = uiPrefs;
    }
    
    public boolean isExplicit()
@@ -108,8 +112,8 @@ public class CppCompletionRequest
                if (completionPosition_.getScope() == 
                                  CompletionPosition.Scope.Member)
                {
-                  if (completion.getKind() == CppCompletion.FIELD_DECL ||
-                      (completion.getKind() == CppCompletion.CXX_METHOD &&
+                  if (completion.getType() == CppCompletion.VARIABLE ||
+                      (completion.getType() == CppCompletion.FUNCTION &&
                        !typedText.startsWith("operator=")))
                   {
                      filtered.push(completion);
@@ -188,7 +192,8 @@ public class CppCompletionRequest
    private void showCompletionPopup(JsArray<CppCompletion> completions)
    {
       // clear any existing signature tips
-      CppCompletionSignatureTip.hideAll();
+      if (completions.length() > 0)
+         CppCompletionSignatureTip.hideAll();
         
       if (popup_ == null)
          popup_ = createCompletionPopup();
@@ -214,6 +219,14 @@ public class CppCompletionRequest
          {
             popup_ = null; 
             terminated_ = true;
+            Scheduler.get().scheduleDeferred(new ScheduledCommand()
+            {
+               @Override
+               public void execute()
+               {
+                  docDisplay_.setPopupVisible(false);
+               }
+            });
          } 
       });
       
@@ -247,14 +260,15 @@ public class CppCompletionRequest
       terminate();
      
       String insertText = completion.getTypedText();
-      if (completion.isFunction())
+      if (completion.getType() == CppCompletion.FUNCTION)
          insertText = insertText + "()";
       
       docDisplay_.setFocus(true); 
       docDisplay_.setSelection(getReplacementSelection());
       docDisplay_.replaceSelection(insertText, true);
       
-      if (completion.hasParameters())
+      if (completion.hasParameters() && 
+          uiPrefs_.showSignatureTooltips().getValue())
       {
          Position pos = docDisplay_.getCursorPosition();
          pos = Position.create(pos.getRow(), pos.getColumn() - 1);
@@ -276,6 +290,7 @@ public class CppCompletionRequest
    }
    
    private CppServerOperations server_;
+   private UIPrefs uiPrefs_;
   
    private final DocDisplay docDisplay_; 
    private final boolean explicit_;

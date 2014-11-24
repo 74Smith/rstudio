@@ -1,7 +1,7 @@
 /*
- * RFileItem.java
+ * HasTabReorderHandlers.java
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-14 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -12,25 +12,11 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
-package org.rstudio.studio.client.workbench.codesearch.model;
+package org.rstudio.core.client.events;
 
-import com.google.gwt.core.client.JavaScriptObject;
+import com.google.gwt.event.shared.HandlerRegistration;
 
-
-public class RFileItem extends JavaScriptObject
+public interface HasTabReorderHandlers
 {
-   protected RFileItem()
-   {
-   }
-   
-  
-   public final native String getFilename() /*-{
-      return this.filename;
-   }-*/;
-   
-  
-   public final native String getPath() /*-{
-      return this.path;
-   }-*/;
-   
+   HandlerRegistration addTabReorderHandler(TabReorderHandler handler);
 }

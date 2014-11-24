@@ -44,10 +44,100 @@ std::string friendlyCompletionText(std::string text)
    return text;
 }
 
+const int kCompletionUnknown = 0;
+const int kCompletionVariable = 1;
+const int kCompletionFunction = 2;
+const int kCompletionConstructor = 3;
+const int kCompletionDestructor = 4;
+const int kCompletionClass = 5;
+const int kCompletionStruct = 6;
+const int kCompletionNamespace = 7;
+const int kCompletionEnum = 8;
+const int kCompletionEnumValue = 9;
+const int kCompletionKeyword = 10;
+const int kCompletionMacro = 11;
+
+int completionType(CXCursorKind kind)
+{
+   switch(kind)
+   {
+   case CXCursor_UnexposedDecl:
+      return kCompletionVariable;
+   case CXCursor_StructDecl:
+   case CXCursor_UnionDecl:
+      return kCompletionStruct;
+   case CXCursor_ClassDecl:
+      return kCompletionClass;
+   case CXCursor_EnumDecl:
+      return kCompletionEnum;
+   case CXCursor_FieldDecl:
+      return kCompletionVariable;
+   case CXCursor_EnumConstantDecl:
+      return kCompletionEnumValue;
+   case CXCursor_FunctionDecl:
+      return kCompletionFunction;
+   case CXCursor_VarDecl:
+   case CXCursor_ParmDecl:
+      return kCompletionVariable;
+   case CXCursor_ObjCInterfaceDecl:
+   case CXCursor_ObjCCategoryDecl:
+   case CXCursor_ObjCProtocolDecl:
+      return kCompletionClass;
+   case CXCursor_ObjCPropertyDecl:
+   case CXCursor_ObjCIvarDecl:
+      return kCompletionVariable;
+   case CXCursor_ObjCInstanceMethodDecl:
+   case CXCursor_ObjCClassMethodDecl:
+      return kCompletionFunction;
+   case CXCursor_ObjCImplementationDecl:
+   case CXCursor_ObjCCategoryImplDecl:
+      return kCompletionClass;
+   case CXCursor_TypedefDecl: // while these are typically classes, we don't
+                              // have access to the underlying cursor for the
+                              // completion (just a CXCursorKind) so there is
+                              // no way to know for sure
+
+      return kCompletionClass;
+   case CXCursor_CXXMethod:
+      return kCompletionFunction;
+   case CXCursor_Namespace:
+      return kCompletionNamespace;
+   case CXCursor_LinkageSpec:
+      return kCompletionKeyword;
+   case CXCursor_Constructor:
+      return kCompletionConstructor;
+   case CXCursor_Destructor:
+      return kCompletionDestructor;
+   case CXCursor_ConversionFunction:
+      return kCompletionFunction;
+   case CXCursor_TemplateTypeParameter:
+   case CXCursor_NonTypeTemplateParameter:
+      return kCompletionVariable;
+   case CXCursor_FunctionTemplate:
+      return kCompletionFunction;
+   case CXCursor_ClassTemplate:
+   case CXCursor_ClassTemplatePartialSpecialization:
+      return kCompletionClass;
+   case CXCursor_NamespaceAlias:
+   case CXCursor_UsingDirective:
+   case CXCursor_UsingDeclaration:
+   case CXCursor_TypeAliasDecl:
+      return kCompletionVariable;
+   case CXCursor_ObjCSynthesizeDecl:
+   case CXCursor_ObjCDynamicDecl:
+   case CXCursor_CXXAccessSpecifier:
+      return kCompletionKeyword;
+   case CXCursor_MacroDefinition:
+      return kCompletionMacro;
+   default:
+      return kCompletionUnknown;
+   }
+}
+
 core::json::Object toJson(const CodeCompleteResult& result)
 {
    json::Object resultJson;
-   resultJson["kind"] = result.getKind();
+   resultJson["type"] = completionType(result.getKind());
    resultJson["typed_text"] = result.getTypedText();
    json::Array textJson;
    textJson.push_back(friendlyCompletionText(result.getText()));
@@ -98,8 +188,7 @@ Error getCppCompletions(const core::json::JsonRpcRequest& request,
             }
 
             // check whether this completion is valid and bail if not
-            if (result.getAvailability() != CXAvailability_Available &&
-                result.getAvailability() != CXAvailability_Deprecated)
+            if (result.getAvailability() != CXAvailability_Available)
             {
                continue;
             }
