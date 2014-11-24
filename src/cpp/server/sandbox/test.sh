@@ -1,13 +1,14 @@
 #!/bin/bash
 
 # make sandbox home and temp
-SANDBOX_HOME=/home/jjallaire/sandbox
+SANDBOX_HOME=/home/$USER/scratch/shinysandbox
 mkdir -p $SANDBOX_HOME
 SANDBOX_TEMP=/tmp/sandbox
 mkdir -p $SANDBOX_TEMP
 
 # run in this sandbox
-sudo ./rsandbox -U jjallaire -H $SANDBOX_HOME -T $SANDBOX_TEMP
+sudo ./rsandbox -U $USER -H $SANDBOX_HOME -T $SANDBOX_TEMP "$@"
+
 
 
 

@@ -29,8 +29,8 @@ ProgramStatus Options::read(int argc, char * const argv[])
    
    // sandbox options
    std::string sandboxHome, sandboxTemp;
-   options_description context("sandbox");
-   context.add_options()
+   options_description sandbox("sandbox");
+   sandbox.add_options()
          ("username,U",
           value<std::string>(&username_),
           "switch to username in sandbox")
@@ -39,14 +39,21 @@ ProgramStatus Options::read(int argc, char * const argv[])
           "sandbox home directory")
          ("tempdir,T",
           value<std::string>(&sandboxTemp),
-          "sandbox temp directory");
-   
-   // define program options (allow positional specification)
+          "sandbox temp directory")
+         ("command",
+          value<std::vector<std::string> >(),
+          "Command and arguments");
+
+   // define program options (allow arbitrary positional args at the end)
    program_options::OptionsDescription optionsDesc("rsandbox");
-   optionsDesc.commandLine.add(context);
+   optionsDesc.commandLine.add(sandbox);
+   optionsDesc.positionalOptions.add("command", -1);
 
    // read options
-   ProgramStatus status = core::program_options::read(optionsDesc, argc, argv);
+   ProgramStatus status = core::program_options::read(optionsDesc,
+                                                      argc,
+                                                      argv,
+                                                      &commandArgs_);
    if (status.exit())
       return status;
 
@@ -84,6 +91,33 @@ ProgramStatus Options::read(int argc, char * const argv[])
    if (!boost::algorithm::starts_with(sandboxTemp, "/tmp/"))
    {
       std::string errMsg = "Sandbox temp must be within /tmp";
+      program_options::reportError(errMsg, ERROR_LOCATION);
+      return ProgramStatus::exitFailure();
+   }
+
+   // verify we have at least one command
+   if (commandArgs_.empty())
+   {
+      std::string errMsg = "No command specified for sandbox";
+      program_options::reportError(errMsg, ERROR_LOCATION);
+      return ProgramStatus::exitFailure();
+   }
+
+   // extract command
+   command_ = *commandArgs_.begin();
+
+   // verify the command uses an absolute path
+   if (!boost::algorithm::starts_with(command_, "/"))
+   {
+      std::string errMsg = "Command '" + command_ + "' is not an absolute path";
+      program_options::reportError(errMsg, ERROR_LOCATION);
+      return ProgramStatus::exitFailure();
+   }
+
+   // verify the command exists
+   if (!FilePath::exists(command_))
+   {
+      std::string errMsg = "Command '" + command_ + "' does not exist";
       program_options::reportError(errMsg, ERROR_LOCATION);
       return ProgramStatus::exitFailure();
    }

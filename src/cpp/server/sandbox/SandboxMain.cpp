@@ -116,9 +116,9 @@ int main(int argc, char * const argv[])
       if (error)
          return exitFailure(error, ERROR_LOCATION);
 
-      // exec a bash shell
-      core::system::ProcessArgs processArgs;
-      res = ::execv("/bin/bash", processArgs.args());
+      // execue the command with it's arguments
+      core::system::ProcessArgs processArgs(options.commandArgs());
+      res = ::execv(options.command().c_str(), processArgs.args());
       if (res == -1)
       {
          Error error = systemError(errno, ERROR_LOCATION);

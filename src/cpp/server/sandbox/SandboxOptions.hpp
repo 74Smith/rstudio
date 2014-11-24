@@ -9,6 +9,7 @@
 #define SANDBOX_OPTIONS_HPP
 
 #include <string>
+#include <vector>
 
 #include <boost/utility.hpp>
 
@@ -34,14 +35,19 @@ private:
 public:
    core::ProgramStatus read(int argc, char * const argv[]);
 
-   std::string username() { return username_; }
-   core::FilePath sandboxHome() { return sandboxHome_; }
-   core::FilePath sandboxTemp() { return sandboxTemp_; }
+   std::string username() const { return username_; }
+   core::FilePath sandboxHome() const { return sandboxHome_; }
+   core::FilePath sandboxTemp() const { return sandboxTemp_; }
+
+   std::string command() const { return command_; }
+   std::vector<std::string> commandArgs() const { return commandArgs_; }
 
 private:
    std::string username_;
    core::FilePath sandboxHome_;
    core::FilePath sandboxTemp_;
+   std::string command_;
+   std::vector<std::string> commandArgs_;
 };
 
 } // namespace sandbox
