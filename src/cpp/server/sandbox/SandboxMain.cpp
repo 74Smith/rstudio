@@ -111,6 +111,11 @@ int main(int argc, char * const argv[])
       if (error)
          return exitFailure(error, ERROR_LOCATION);
 
+      // restrict core dumps and ptrace
+      error = system::restrictCoreDumps();
+      if (error)
+         return exitFailure(error, ERROR_LOCATION);
+
       // drop privillege
       error = permanentlyDropPriv(options.username());
       if (error)
