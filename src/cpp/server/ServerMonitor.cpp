@@ -146,7 +146,8 @@ void registerMonitorProcess()
    args.push_back("--" kMonitorDomainSocket);
    args.push_back(kMonitorSocketPath);
    forwardOption(kMonitorDataPath, &args);
-
+   args.push_back("--" kMonitorRStudioSessionMetrics);
+   args.push_back("1");
    forwardOption(kMonitorStderrEnabled, &args);
    forwardOption(kMonitorRrdEnabled, &args);
    forwardOption(kMonitorGraphiteEnabled, &args);

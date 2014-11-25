@@ -65,6 +65,7 @@ MetricBackend stderrBackend()
 
 Error run(const std::string& socketPath,
           const std::string& sharedSecret,
+          bool rstudioSessionMetrics,
           const std::vector<MetricBackend>& backends,
           const core::FilePath& logDirectory,
           const core::FilePath& eventsDirectory,
@@ -115,10 +116,13 @@ Error run(const std::string& socketPath,
    server.addPeriodicWork(boost::bind(collectSystemMetrics, recordMultiMetric),
                           boost::posix_time::seconds(60),
                           false);
-   server.addPeriodicWork(boost::bind(collectRSessionMetrics,
-                                      recordMetric, recordMultiMetric),
-                          boost::posix_time::seconds(60),
-                          false);
+   if (rstudioSessionMetrics)
+   {
+      server.addPeriodicWork(boost::bind(collectRSessionMetrics,
+                              recordMetric, recordMultiMetric),
+                              boost::posix_time::seconds(60),
+                              false);
+   }
 #endif
 
    // run the server

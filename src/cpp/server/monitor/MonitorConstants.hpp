@@ -14,6 +14,7 @@
 #define kMonitorDomainSocket           "monitor-domain-socket"
 #define kMonitorDataPath               "monitor-data-path"
 #define kMonitorCreateDataDirs         "monitor-create-data-dirs"
+#define kMonitorRStudioSessionMetrics  "monitor-rstudio-session-metrics"
 #define kMonitorStderrEnabled          "monitor-stderr-enabled"
 #define kMonitorRrdEnabled             "monitor-rrd-enabled"
 #define kMonitorRrdRrdtoolBinary       "monitor-rrd-rrdtool-binary"

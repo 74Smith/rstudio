@@ -134,6 +134,7 @@ int main(int argc, char * const argv[])
       // run the monitor
       error = monitor::run(options.domainSocket(),
                            options.sharedSecret(),
+                           options.rstudioSessionMetrics(),
                            backends,
                            options.logPath(),
                            options.eventsPath(),

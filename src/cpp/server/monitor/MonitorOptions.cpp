@@ -51,6 +51,9 @@ ProgramStatus Options::read(int argc, char * const argv[])
      (kMonitorCreateDataDirs,
       value<bool>(&createDataDirs_)->default_value(false),
       "automatically create data directories")
+     (kMonitorRStudioSessionMetrics,
+      value<bool>(&rstudioSessionMetrics_)->default_value(false),
+      "collect metrics on running rstudio sessions")
      (kMonitorStderrEnabled,
      value<bool>(&stderrEnabled_)->default_value(false),
      "enable logging of metrics to stderr")

@@ -65,6 +65,11 @@ public:
       return createDataDirs_;
    }
 
+   bool rstudioSessionMetrics() const
+   {
+      return rstudioSessionMetrics_;
+   }
+
    bool rrdEnabled() const { return rrdEnabled_; }
    std::string rrdRrdtoolBinary() const { return rrdRrdtoolBinary_; }
    bool graphiteEnabled() const { return graphiteEnabled_; }
@@ -79,6 +84,7 @@ private:
    std::string domainSocket_;
    std::string dataPath_;
    bool createDataDirs_;
+   bool rstudioSessionMetrics_;
    bool stderrEnabled_;
    bool rrdEnabled_;
    std::string rrdRrdtoolBinary_;
