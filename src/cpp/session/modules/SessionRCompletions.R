@@ -165,6 +165,26 @@ assign(x = ".rs.acCompletionTypes",
                        excludeOtherCompletions = TRUE)
 })
 
+.rs.addFunction("getCompletionsVignettes", function(token)
+{
+   doGetCompletionsVignettes <- function(token, vignettes)
+   {
+      vignettes <- sort(vignettes)
+      .rs.makeCompletions(token = token,
+                          results = .rs.selectFuzzyMatches(vignettes, token),
+                          quote = TRUE,
+                          type = .rs.acCompletionTypes$VIGNETTE,
+                          excludeOtherCompletions = TRUE)
+   }
+   
+   if (!is.null(vignettes <- .rs.get("vignettes")))
+      return(doGetCompletionsVignettes(token, vignettes$results[, "Item"]))
+   
+   vignettes <- vignette()
+   .rs.assign("vignettes", vignettes)
+   doGetCompletionsVignettes(token, vignettes$results[, "Item"])
+})
+
 .rs.addFunction("getCompletionsFile", function(token, path = NULL)
 {
    # If we might have wanted relative completions but the file path was actually
@@ -850,7 +870,9 @@ assign(x = ".rs.acCompletionTypes",
    
 })
 
-.rs.addFunction("getCompletionsPackages", function(token, appendColons = FALSE)
+.rs.addFunction("getCompletionsPackages", function(token,
+                                                   appendColons = FALSE,
+                                                   excludeOtherCompletions = FALSE)
 {
    allPackages <- Reduce(union, lapply(.libPaths(), list.files))
    
@@ -865,7 +887,8 @@ assign(x = ".rs.acCompletionTypes",
                           completions,
                        packages = completions,
                        quote = !appendColons,
-                       type = .rs.acCompletionTypes$PACKAGE)
+                       type = .rs.acCompletionTypes$PACKAGE,
+                       excludeOtherCompletions = excludeOtherCompletions)
 })
 
 .rs.addFunction("getCompletionsData", function(token)
@@ -1049,6 +1072,10 @@ assign(x = ".rs.acCompletionTypes",
    if (length(string) && string[[1]] == "install.packages" && numCommas[[1]] == 0)
       return(.rs.getCompletionsInstallPackages(token))
    
+   # vignettes
+   if (length(string) && string[[1]] == "vignette" && numCommas[[1]] == 0)
+      return(.rs.getCompletionsVignettes(token))
+   
    if (.rs.acContextTypes$FUNCTION %in% type &&
           string[[1]] == "data" &&
           numCommas[[1]] == 0)
@@ -1096,7 +1123,7 @@ assign(x = ".rs.acCompletionTypes",
    if (string[[1]] %in% c("library", "require", "requireNamespace") &&
           numCommas[[1]] == 0)
    {
-      return(.rs.getCompletionsPackages(token))
+      return(.rs.getCompletionsPackages(token, excludeOtherCompletions = TRUE))
    }
    
    # Shiny completions
