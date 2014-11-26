@@ -116,6 +116,12 @@ int main(int argc, char * const argv[])
       if (error)
          return exitFailure(error, ERROR_LOCATION);
 
+      // NOTE: additional resource related restrictions can be placed
+      // on the process by calling:
+      //
+      //  system::setProcessLimits
+      //
+
       // drop privillege
       error = permanentlyDropPriv(options.username());
       if (error)
