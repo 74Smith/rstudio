@@ -23,6 +23,7 @@
 #include <monitor/MonitorConstants.hpp>
 #include <monitor/events/EventUtils.hpp>
 #include <monitor/metrics/Metric.hpp>
+#include <monitor/metrics/ProcessInfo.hpp>
 #include <monitor/rrd/RRDExport.hpp>
 
 #include "Constants.hpp"
@@ -199,6 +200,9 @@ Error Server::run()
    httpServer_.addBlockingHandler(kMonitorLogEvent,
      secureHandler(boost::bind(&Server::logEventHandler, this, _1, _2)));
 
+   httpServer_.addBlockingHandler("/get_process_info",
+     secureHandler(boost::bind(&Server::getProcessInfo, this, _1, _2)));
+
    httpServer_.addHandler("/rrd_export_flot",
                           boost::bind(monitor::rrd::handleRrdFlotRequest,
                                       &rrdGraph_, _1));
@@ -326,6 +330,110 @@ void Server::logEventHandler(const core::http::Request& request,
    // return success
    pResponse->setStatusCode(core::http::status::Ok);
 }
+
+void Server::getProcessInfo(const core::http::Request& request,
+                            core::http::Response* pResponse)
+{
+   // parse arry of pids out of request body
+   json::Value bodyJson;
+   if (!json::parse(request.body(), &bodyJson))
+   {
+      setResponse(Error(json::errc::ParseError, ERROR_LOCATION), pResponse);
+   }
+   else if (!json::isType<json::Array>(bodyJson))
+   {
+      setResponse(Error(json::errc::ParamTypeMismatch, ERROR_LOCATION),
+                  pResponse);
+
+   }
+   else
+   {
+      // get pids
+      json::Array pidsJson = bodyJson.get_array();
+      std::vector<PidType> pids;
+      BOOST_FOREACH(const json::Value& pidValue, pidsJson)
+      {
+         if (json::isType<int>(pidValue))
+            pids.push_back(pidValue.get_int());
+      }
+
+      // get process info for pids
+      std::vector<metrics::ProcessInfo> processes = metrics::getProcesses(pids);
+
+      // build json array to return
+      json::Array processesJson;
+      BOOST_FOREACH(const metrics::ProcessInfo& process, processes)
+      {
+         json::Object processJson;
+
+         // pid
+         processJson["pid"] = process.pid();
+
+         // creation time
+         boost::posix_time::ptime creationTime;
+         Error error = process.creationTime(&creationTime);
+         if (error)
+         {
+            LOG_ERROR(error);
+            continue;
+         }
+         processJson["creation_time"] = date_time::millisecondsSinceEpoch(
+                                                                  creationTime);
+
+         // username
+         std::string username;
+         error = process.username(&username);
+         if (error)
+         {
+            LOG_ERROR(error);
+            continue;
+         }
+         processJson["username"] = username;
+
+         // cpu times
+         metrics::CpuTimes cpuTimes;
+         error = process.cpuTimes(&cpuTimes);
+         if (error)
+         {
+            LOG_ERROR(error);
+            continue;
+         }
+         processJson["cpu"] = cpuTimes.system + cpuTimes.user;
+
+         // memory info
+         metrics::MemoryInfo memoryInfo;
+         error = process.memoryInfo(&memoryInfo);
+         if (error)
+         {
+            LOG_ERROR(error);
+            continue;
+         }
+         processJson["rss"] = memoryInfo.rss;
+
+         // memory percent
+         double memoryPercent;
+         error = process.memoryPercent(&memoryPercent);
+         if (error)
+         {
+            LOG_ERROR(error);
+            continue;
+         }
+         processJson["memory_percent"] = memoryPercent;
+
+         // add the process to the array
+         processesJson.push_back(processJson);
+      }
+
+      // write json into body
+      std::ostringstream ostr;
+      json::writeFormatted(processesJson, ostr);
+      pResponse->setStatusCode(core::http::status::Ok);
+      pResponse->setNoCacheHeaders();
+      pResponse->setContentType("application/json");
+      pResponse->setBody(ostr.str());
+   }
+}
+
 
 void Server::pollProcessSupervisor()
 {

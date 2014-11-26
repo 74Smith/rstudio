@@ -95,6 +95,8 @@ private:
 
 std::vector<ProcessInfo> getProcesses(const std::string& named = std::string());
 
+std::vector<ProcessInfo> getProcesses(const std::vector<PidType>& pids);
+
 
 } // namespace metrics
 } // namespace monitor

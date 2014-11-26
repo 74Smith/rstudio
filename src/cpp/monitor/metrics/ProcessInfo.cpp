@@ -324,7 +324,11 @@ void ProcessInfo::logErrorIfNecessary(const Error& error,
       core::log::logError(error, location);
 }
 
-std::vector<ProcessInfo> getProcesses(const std::string& named)
+namespace {
+
+typedef boost::function<bool(const ProcessInfo&)> ProcessFilter;
+
+std::vector<ProcessInfo> getProcesses(ProcessFilter filter)
 {
    // processes to return
    std::vector<ProcessInfo> procs;
@@ -347,8 +351,8 @@ std::vector<ProcessInfo> getProcesses(const std::string& named)
          ProcessInfo procInfo(pid);
          if (!procInfo.empty())
          {
-            if (named.empty() || (named == procInfo.name()))
-               procs.push_back(procInfo);
+            if (filter(procInfo))
+                procs.push_back(procInfo);
          }
       }
    }
@@ -356,6 +360,30 @@ std::vector<ProcessInfo> getProcesses(const std::string& named)
    return procs;
 }
 
+bool namedProcessFilter(const ProcessInfo& procInfo, const std::string& named)
+{
+   return named.empty() || (named == procInfo.name());
+}
+
+bool pidListProcessFilter(const ProcessInfo& procInfo,
+                          const std::vector<PidType>& pids)
+{
+   return std::find(pids.begin(), pids.end(), procInfo.pid()) != pids.end();
+}
+
+
+} // anonymous namespace
+
+
+std::vector<ProcessInfo> getProcesses(const std::string& named)
+{
+   return getProcesses(boost::bind(namedProcessFilter, _1, named));
+}
+
+std::vector<ProcessInfo> getProcesses(const std::vector<PidType>& pids)
+{
+   return getProcesses(boost::bind(pidListProcessFilter, _1, pids));
+}
 
 
 } // namespace metrics

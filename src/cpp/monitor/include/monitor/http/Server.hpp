@@ -79,6 +79,9 @@ private:
    void logEventHandler(const core::http::Request& request,
                         core::http::Response* pResponse);
 
+   void getProcessInfo(const core::http::Request& request,
+                       core::http::Response* pResponse);
+
    void pollProcessSupervisor();
 
 private:
