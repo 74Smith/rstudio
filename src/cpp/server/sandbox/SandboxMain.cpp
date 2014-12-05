@@ -58,7 +58,6 @@
 
 // imports
 using namespace core;
-using namespace core::system;
 using namespace boost::system::errc;
 
 // forward declarations
@@ -78,10 +77,10 @@ int main(int argc, char * const argv[])
          return status.exitCode();
 
       // must have priv to run
-      if (!effectiveUserIsRoot())
+      if (!core::system::effectiveUserIsRoot())
       {
          Error error = systemError(permission_denied, ERROR_LOCATION);
-         return exitFailure(error, ERROR_LOCATION);
+         return core::system::exitFailure(error, ERROR_LOCATION);
       }
 
       // unshare filesystem namespace (makes subsequent mounts process private)
@@ -89,43 +88,43 @@ int main(int argc, char * const argv[])
       if (res == -1)
       {
          Error error = systemError(errno, ERROR_LOCATION);
-         return exitFailure(error, ERROR_LOCATION);
+         return core::system::exitFailure(error, ERROR_LOCATION);
       }
 
       // mount the sandboxed home directory over /home
       FilePath homeDir("/home");
       Error error = bindMount(options.sandboxHome(), homeDir);
       if (error)
-         return exitFailure(error, ERROR_LOCATION);
+         return core::system::exitFailure(error, ERROR_LOCATION);
 
       // mount the sandboxed temp dirctory over /tmp
       FilePath tmpDir("/tmp");
       error = bindMount(options.sandboxTemp(), tmpDir);
       if (error)
-         return exitFailure(error, ERROR_LOCATION);
+         return core::system::exitFailure(error, ERROR_LOCATION);
 
       // set HOME and TMP environment variables and cwd to HOME
-      system::setenv("HOME", homeDir.absolutePath());
-      system::setenv("TMPDIR", tmpDir.absolutePath());
+      core::system::setenv("HOME", homeDir.absolutePath());
+      core::system::setenv("TMPDIR", tmpDir.absolutePath());
       error = homeDir.makeCurrentPath();
       if (error)
-         return exitFailure(error, ERROR_LOCATION);
+         return core::system::exitFailure(error, ERROR_LOCATION);
 
       // restrict core dumps and ptrace
-      error = system::restrictCoreDumps();
+      error = core::system::restrictCoreDumps();
       if (error)
-         return exitFailure(error, ERROR_LOCATION);
+         return core::system::exitFailure(error, ERROR_LOCATION);
 
       // NOTE: additional resource related restrictions can be placed
       // on the process by calling:
       //
-      //  system::setProcessLimits
+      //  core::system::setProcessLimits
       //
 
       // drop privillege
-      error = permanentlyDropPriv(options.username());
+      error = core::system::permanentlyDropPriv(options.username());
       if (error)
-         return exitFailure(error, ERROR_LOCATION);
+         return core::system::exitFailure(error, ERROR_LOCATION);
 
       // execue the command with it's arguments
       core::system::ProcessArgs processArgs(options.commandArgs());
@@ -133,7 +132,7 @@ int main(int argc, char * const argv[])
       if (res == -1)
       {
          Error error = systemError(errno, ERROR_LOCATION);
-         return exitFailure(error, ERROR_LOCATION);
+         return core::system::exitFailure(error, ERROR_LOCATION);
       }
 
       return EXIT_SUCCESS;
