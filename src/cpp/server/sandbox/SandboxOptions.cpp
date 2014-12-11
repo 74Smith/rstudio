@@ -7,6 +7,7 @@
 
 #include "SandboxOptions.hpp"
 
+#include <boost/foreach.hpp>
 #include <boost/algorithm/string/predicate.hpp>
 
 #include <core/FilePath.hpp>
@@ -29,20 +30,26 @@ ProgramStatus Options::read(int argc, char * const argv[])
    
    // sandbox options
    std::string sandboxHome, sandboxTemp;
+   std::vector<std::string> mounts;
    options_description sandbox("sandbox");
    sandbox.add_options()
          ("username,U",
           value<std::string>(&username_),
           "switch to username in sandbox")
+         ("mount,M",
+          value<std::vector<std::string> >(&mounts)
+                     ->default_value(std::vector<std::string>(), "")
+                     ->composing(),
+          "bind mounts for sandbox (optional, e.g. /foo:/bar")
          ("homedir,H",
-          value<std::string>(&sandboxHome),
-          "sandbox home directory")
+          value<std::string>(&sandboxHome)->default_value(""),
+          "sandbox home directory (optional, must be within /home)")
          ("tempdir,T",
-          value<std::string>(&sandboxTemp),
-          "sandbox temp directory")
+          value<std::string>(&sandboxTemp)->default_value(""),
+          "sandbox temp directory (optional, must be within /tmp")
          ("command",
           value<std::vector<std::string> >(),
-          "Command and arguments");
+          "command and arguments");
 
    // define program options (allow arbitrary positional args at the end)
    program_options::OptionsDescription optionsDesc("rsandbox");
@@ -57,42 +64,63 @@ ProgramStatus Options::read(int argc, char * const argv[])
    if (status.exit())
       return status;
 
-   // verify that sandbox home exists
-   sandboxHome_ = FilePath(sandboxHome);
-   if (!sandboxHome_.exists())
+
+   // parse mounts
+   BOOST_FOREACH(const std::string& mount, mounts)
    {
-      std::string errMsg = "Sandbox home " + sandboxHome + " doesn't exist";
-      program_options::reportError(errMsg, ERROR_LOCATION);
-      return ProgramStatus::exitFailure();
+      // validate format
+      std::size_t colonPos = mount.find_first_of(':');
+      if (colonPos == std::string::npos)
+      {
+         std::string errMsg = "Invalid format for mount: " + mount +
+                             " (usage is /from:/to)";
+         program_options::reportError(errMsg, ERROR_LOCATION);
+         return ProgramStatus::exitFailure();
+      }
+
+      // extract from and to
+      FilePath from = FilePath(mount.substr(0, colonPos));
+      FilePath to = FilePath(mount.substr(colonPos + 1));
+
+      // add mount
+      mounts_.push_back(Mount(from, to));
    }
 
-   // verify that it's within /home (this means that it will be
-   // "mounted over" so that peer sandbox processes can't see
-   // eachother's sandbox home directories)
-   if (!boost::algorithm::starts_with(sandboxHome, "/home/"))
-   {
-      std::string errMsg = "Sandbox home must be within /home";
-      program_options::reportError(errMsg, ERROR_LOCATION);
-      return ProgramStatus::exitFailure();
-   }
+   // append home and tmp to mounts if specified
+   if (!sandboxHome.empty())
+      mounts_.push_back(Mount(FilePath(sandboxHome), FilePath("/home"), true));
+   if (!sandboxTemp.empty())
+      mounts_.push_back(Mount(FilePath(sandboxTemp), FilePath("/tmp"), true));
 
-   // verify that sandbox temp exists
-   sandboxTemp_ = FilePath(sandboxTemp);
-   if (!sandboxTemp_.exists())
-   {
-      std::string errMsg = "Sandbox temp " + sandboxTemp + " doesn't exist";
-      program_options::reportError(errMsg, ERROR_LOCATION);
-      return ProgramStatus::exitFailure();
-   }
 
-   // verify that it's within /tmp (this means that it will be
-   // "mounted over" so that peer sandbox processes can't see
-   // eachother's sandbox temp directories)
-   if (!boost::algorithm::starts_with(sandboxTemp, "/tmp/"))
+   // validate mounts
+   BOOST_FOREACH(const Mount& mount, mounts_)
    {
-      std::string errMsg = "Sandbox temp must be within /tmp";
-      program_options::reportError(errMsg, ERROR_LOCATION);
-      return ProgramStatus::exitFailure();
+      if (!mount.from.exists())
+      {
+         std::string errMsg = "Directory " + mount.from.absolutePath()
+                              + " doesn't exist";
+         program_options::reportError(errMsg, ERROR_LOCATION);
+         return ProgramStatus::exitFailure();
+      }
+
+      if (!mount.to.exists())
+      {
+         std::string errMsg = "Directory " + mount.to.absolutePath()
+                              + " doesn't exist";
+         program_options::reportError(errMsg, ERROR_LOCATION);
+         return ProgramStatus::exitFailure();
+      }
+
+      // verify that the 'to' masks the 'from' if requested
+      else if (mount.maskRequired && !mount.from.isWithin(mount.to))
+      {
+         std::string errMsg = "Mount " + mount.from.absolutePath() +
+                              " must be within " +
+                              mount.to.absolutePath();
+         program_options::reportError(errMsg, ERROR_LOCATION);
+         return ProgramStatus::exitFailure();
+      }
    }
 
    // verify we have at least one command
@@ -125,5 +153,16 @@ ProgramStatus Options::read(int argc, char * const argv[])
    // return success
    return ProgramStatus::run();
 }
+
+bool Options::hasMountTo(const FilePath& toPath) const
+{
+   BOOST_FOREACH(const Mount& mount, mounts_)
+   {
+      if (mount.to == toPath)
+         return true;
+   }
+   return false;
+}
+
 
 } // namespace sandbox

@@ -15,29 +15,24 @@
  * filesystem namespace. This means that subsequent mount operations
  * are *private* to this process and are not seen by othe processes.
  *
- * (2) The /home and /tmp directories are then mounted over with the
- * MS_BIND option with existing user directories that are specified on
- * the command line to the sandbox program. As a result of the unmount
- * with CLONE_NEWNS, these mount operations are private to this process.
- * Note that these directories should already exist and be within the
- * /home and /tmp directories (respectively). This mounting is what
- * ensures that programs run with this wrapper can never see the files
- * of other programs run with this wrapper. Note that programs run under
- * the specified user account without the sandbox wrapper can still see
- * these files (this is assumed to be okay precisely because the sandbox
- * wrapper was not used).
+ * (2) A series of bind mount operations (as specifed on the command
+ * line using the --mount (or -M) command are performed. The format
+ * for mounts is e.g. "-M /foo:/bar". As a result of the unmount with
+ * CLONE_NEWNS, these mount operations are private to this process.
  *
- * The net of this is a process that has full access to the system but
- * a private /home and /tmp directory.
+ * (3) There are also convenience command line arguments for the /home
+ * and /tmp directories (--homedir or -H and --tempdir or -T). These
+ * mounts will be executed *after* the explicit --mount commands and
+ * will have an additional constraint of requiring the directory mounted
+ * from to be within the directory mounted to (to mask the 'private'
+ * /home or /tmp from other users). If this validation behavior isn't
+ * desired for /home or /tmp then explicit --mount arguments can be used.
  *
- * Note that this is in rough terms a subset of what Docker does: Linux
- * namespaces are used to give processes their own view of the filesystem
- * and then mounts are used to create the correct mappings. In the case
- * of Docker namespaces are also used to provide a private view of
- * PID tables and networking, and the mounts are typically unionfs, aufs,
- * or device mapper based (the mount --bind done here accompishes something
- * very similar without the bonus factor of unioning/layering that
- * Docker has).
+ * (4) In all cases if there are mounts for the /home or /tmp directoires
+ * then the HOME and TEMPDIR environment variables (respectively)
+ * will be set. Further, the process will automatically change it's
+ * working directory to /home
+ *
  */
 
 #include "SandboxOptions.hpp"
@@ -46,6 +41,8 @@
 #include <sys/mount.h>
 
 #include <iostream>
+
+#include <boost/foreach.hpp>
 
 #include <core/Log.hpp>
 #include <core/Error.hpp>
@@ -61,7 +58,7 @@ using namespace core;
 using namespace boost::system::errc;
 
 // forward declarations
-Error bindMount(const FilePath& sourceDir, const FilePath& targetDir);
+Error bindMount(const sandbox::Mount& mount);
 
 int main(int argc, char * const argv[]) 
 {
@@ -91,27 +88,34 @@ int main(int argc, char * const argv[])
          return core::system::exitFailure(error, ERROR_LOCATION);
       }
 
-      // mount the sandboxed home directory over /home
+      // perform the mounts
+      BOOST_FOREACH(const sandbox::Mount& mount, options.mounts())
+      {
+         Error error = bindMount(mount);
+         if (error)
+            return core::system::exitFailure(error, ERROR_LOCATION);
+      }
+
+      // set HOME if specified
       FilePath homeDir("/home");
-      Error error = bindMount(options.sandboxHome(), homeDir);
-      if (error)
-         return core::system::exitFailure(error, ERROR_LOCATION);
+      if (options.hasMountTo(homeDir))
+      {
+          core::system::setenv("HOME", homeDir.absolutePath());
+          Error error = homeDir.makeCurrentPath();
+          if (error)
+             return core::system::exitFailure(error, ERROR_LOCATION);
 
-      // mount the sandboxed temp dirctory over /tmp
+      }
+
+      // set TMP if specified
       FilePath tmpDir("/tmp");
-      error = bindMount(options.sandboxTemp(), tmpDir);
-      if (error)
-         return core::system::exitFailure(error, ERROR_LOCATION);
-
-      // set HOME and TMP environment variables and cwd to HOME
-      core::system::setenv("HOME", homeDir.absolutePath());
-      core::system::setenv("TMPDIR", tmpDir.absolutePath());
-      error = homeDir.makeCurrentPath();
-      if (error)
-         return core::system::exitFailure(error, ERROR_LOCATION);
+      if (options.hasMountTo(tmpDir))
+      {
+         core::system::setenv("TMPDIR", tmpDir.absolutePath());
+      }
 
       // restrict core dumps and ptrace
-      error = core::system::restrictCoreDumps();
+      Error error = core::system::restrictCoreDumps();
       if (error)
          return core::system::exitFailure(error, ERROR_LOCATION);
 
@@ -146,18 +150,18 @@ int main(int argc, char * const argv[])
 
 
 // mount source over target with MS_BIND
-Error bindMount(const FilePath& sourceDir, const FilePath& targetDir)
+Error bindMount(const sandbox::Mount& mount)
 {
-   int res = ::mount(sourceDir.absolutePath().c_str(),
-                     targetDir.absolutePath().c_str(),
+   int res = ::mount(mount.from.absolutePath().c_str(),
+                     mount.to.absolutePath().c_str(),
                      NULL,
                      MS_BIND,
                      NULL);
    if (res == -1)
    {
       Error error = systemError(errno, "Error in bind mount", ERROR_LOCATION);
-      error.addProperty("source", sourceDir);
-      error.addProperty("target", targetDir);
+      error.addProperty("source", mount.from);
+      error.addProperty("target", mount.to);
       return error;
    }
    else

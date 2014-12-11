@@ -24,7 +24,29 @@ namespace sandbox {
 // singleton
 class Options ;
 Options& options();   
-   
+
+struct Mount
+{
+public:
+   Mount()
+      : maskRequired(false)
+   {
+   }
+
+   Mount(const core::FilePath& from,
+         const core::FilePath& to,
+         bool maskRequired = false)
+      : from(from), to(to), maskRequired(maskRequired)
+   {
+   }
+
+   bool empty() const { return from.empty(); }
+
+   core::FilePath from;
+   core::FilePath to;
+   bool maskRequired;
+};
+
 class Options : boost::noncopyable
 {
 private:
@@ -36,16 +58,17 @@ public:
    core::ProgramStatus read(int argc, char * const argv[]);
 
    std::string username() const { return username_; }
-   core::FilePath sandboxHome() const { return sandboxHome_; }
-   core::FilePath sandboxTemp() const { return sandboxTemp_; }
+
+   const std::vector<Mount>& mounts() const { return mounts_; }
+
+   bool hasMountTo(const core::FilePath& toPath) const;
 
    std::string command() const { return command_; }
    std::vector<std::string> commandArgs() const { return commandArgs_; }
 
 private:
    std::string username_;
-   core::FilePath sandboxHome_;
-   core::FilePath sandboxTemp_;
+   std::vector<Mount> mounts_;
    std::string command_;
    std::vector<std::string> commandArgs_;
 };
