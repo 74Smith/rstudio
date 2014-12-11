@@ -129,6 +129,14 @@ std::string errorMessage(HRESULT status)
          return "Failed to call the TA_InitAndroid() function before using "
                 "the TurboActivate functions.";
 
+      case TA_E_NO_MORE_DEACTIVATIONS:
+         return "This product key had a limited number of allowed deactivations. "
+                "No more deactivations are allowed for the product key. This product "
+                "is still activated on this computer.";
+
+      case TA_E_ACCOUNT_CANCELED:
+         return "Can't activate because the LimeLM account is cancelled.";
+
       default:
          return "Unknown error occurred.";
    }

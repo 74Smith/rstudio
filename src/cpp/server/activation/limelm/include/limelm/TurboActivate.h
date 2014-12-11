@@ -1,5 +1,6 @@
-/* TurboActivate.h */
-#pragma once
+#ifndef TURBOACTIVATE_H_INCLUDED
+#define TURBOACTIVATE_H_INCLUDED
+
 
 /* Define "uint32_t" for old versions of MS C++ (VS 2008 and below) */
 #if !defined(_WIN32) || _MSC_VER >= 1600
@@ -53,7 +54,7 @@
     typedef LPWSTR STRTYPE;
     typedef LPCWSTR STRCTYPE;
 #else
-    #if __GNUC__ >= 4
+    #if __GNUC__ >= 4 || defined(__SUNPRO_CC)
         #ifdef __cplusplus
             #define TURBOACTIVATE_API extern "C" __attribute__((visibility("default")))
         #else
@@ -300,7 +301,7 @@ TURBOACTIVATE_API HRESULT TA_CC CheckAndSavePKey(STRCTYPE productKey, uint32_t f
    Returns: TA_OK on success. Handle all other return codes as failures.
 
    Possible return codes: TA_OK, TA_FAIL, TA_E_PKEY, TA_E_INET, TA_E_PDETS,
-                          TA_E_COM, TA_E_ANDROID_NOT_INIT
+                          TA_E_COM, TA_E_ANDROID_NOT_INIT, TA_E_NO_MORE_DEACTIVATIONS
 */
 TURBOACTIVATE_API HRESULT TA_CC Deactivate(char erasePkey);
 
@@ -933,3 +934,28 @@ TA_DEPRECATED(TURBOACTIVATE_API HRESULT TA_CC GracePeriodDaysRemaining(STRCTYPE 
  need to call this from Java.
 */
 #define TA_E_ANDROID_NOT_INIT     ((HRESULT)0x00000017L)
+
+
+/*
+MessageId: TA_E_NO_MORE_DEACTIVATIONS
+
+MessageText:
+
+This product key had a limited number of allowed deactivations.
+No more deactivations are allowed for the product key. This product
+is still activated on this computer.
+*/
+#define TA_E_NO_MORE_DEACTIVATIONS    ((HRESULT)0x00000018L)
+
+
+/*
+MessageId: TA_E_ACCOUNT_CANCELED
+
+MessageText:
+
+Can't activate because the LimeLM account is cancelled.
+*/
+#define TA_E_ACCOUNT_CANCELED    ((HRESULT)0x00000019L)
+
+
+#endif /* TURBOACTIVATE_H_INCLUDED */
