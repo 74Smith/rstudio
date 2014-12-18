@@ -58,7 +58,7 @@ if [ -d $PCRE_RELEASE ]
 then
    echo "$PCRE_RELEASE already installed"
 else
-   curl -L http://sourceforge.net/projects/pcre/files/pcre/$PCRE_VERSION/$PCRE_TARBALL/download > $PCRE_TARBALL
+   wget  http://sourceforge.net/projects/pcre/files/pcre/$PCRE_VERSION/$PCRE_TARBALL/download -O $PCRE_TARBALL
    tar --bzip2 -xf $PCRE_TARBALL
    rm $PCRE_TARBALL
 fi
