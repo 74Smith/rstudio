@@ -47,6 +47,7 @@
 
 #define kSpdyEnabled                         "spdy-enabled"
 #define kSpdyHeadersComp                     "spdy-headers-comp"
+#define kSpdyChunkSizeKb                     "spdy-chunk-size-kb"
 
 namespace core {
    class FilePath;
