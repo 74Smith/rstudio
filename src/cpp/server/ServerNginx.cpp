@@ -32,6 +32,8 @@
 
 #include "load_balancer/LoadBalancer.hpp"
 
+#include "server-config.h"
+
 using namespace core;
 
 namespace server {
@@ -276,12 +278,15 @@ Error initialize()
 
    // check for ld-library-path
    core::system::Options nginxOptions;
-   FilePath ldPath = getServerPathOption(kServerNginxLdLibraryPathOption);
+   std::string ldPath = getServerStringOption(kServerNginxLdLibraryPathOption);
+#ifndef RSTUDIO_PACKAGE_BUILD_SLES
+   std::string nginxDir = nginxPath.parent().absolutePath();
    if (!ldPath.empty())
-   {
-      nginxOptions.push_back(std::make_pair("LD_LIBRARY_PATH",
-                                            ldPath.absolutePath()));
-   }
+      ldPath.append(":");
+   ldPath.append(nginxDir);
+#endif
+   if (!ldPath.empty())
+      nginxOptions.push_back(std::make_pair("LD_LIBRARY_PATH", ldPath));
 
    // register the nginx executable with the process monitor
    processMonitor().registerProcess(nginxPath,
