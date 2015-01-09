@@ -54,6 +54,10 @@ set(NGINX_RELEASE nginx-1.6.2)
 if(NOT APPLE)
    set(NGINX_CC_OPT "-Wformat -Wformat-security -Wp,-D_FORTIFY_SOURCE=2 -fstack-protector --param ssp-buffer-size=4 -pie -fPIE")
    set(NGINX_LD_OPT "-Wl,-z,relro,-z,now")
+   # add origin rpath for suse/sles
+   if(RSTUDIO_PACKAGE_BUILD_SLES)
+      set(NGINX_LD_OPT "${NGINX_LD_OPT},-rpath,@executable_path/.")
+   endif()
 endif()
 ExternalProject_Add(
    ${NGINX_RELEASE}

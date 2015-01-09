@@ -43,6 +43,14 @@ include_directories(
 # define executable
 add_executable(rserver-admin ${ADMIN_SOURCE_FILES} ${ADMIN_HEADER_FILES})
 
+# add origin rpath for suse/sles
+if(RSTUDIO_PACKAGE_BUILD_SLES)
+   set(CMAKE_BUILD_WITH_INSTALL_RPATH TRUE)
+   set_target_properties(rserver-admin PROPERTIES
+                         INSTALL_RPATH \$ORIGIN)
+endif()
+
+
 # set link dependencies
 target_link_libraries(rserver-admin
    rstudio-core
