@@ -31,6 +31,14 @@ include_directories(
 add_executable(rserver-launcher
                ${LAUNCHER_SOURCE_FILES} ${LAUNCHER_HEADER_FILES})
 
+# add origin rpath for suse/sles
+if(RSTUDIO_PACKAGE_BUILD_SLES)
+   set(CMAKE_BUILD_WITH_INSTALL_RPATH TRUE)
+   set_target_properties(rserver-launcher PROPERTIES
+                         INSTALL_RPATH \$ORIGIN)
+endif()
+
+
 # set link dependencies
 target_link_libraries(rserver-launcher
    rstudio-core
