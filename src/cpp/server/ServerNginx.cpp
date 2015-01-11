@@ -279,7 +279,7 @@ Error initialize()
    // check for ld-library-path
    core::system::Options nginxOptions;
    std::string ldPath = getServerStringOption(kServerNginxLdLibraryPathOption);
-#ifndef RSTUDIO_PACKAGE_BUILD_SLES
+#ifdef RSTUDIO_PACKAGE_BUILD_SLES
    std::string nginxDir = nginxPath.parent().absolutePath();
    if (!ldPath.empty())
       ldPath.append(":");
