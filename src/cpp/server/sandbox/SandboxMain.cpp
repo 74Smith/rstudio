@@ -132,7 +132,7 @@ int main(int argc, char * const argv[])
 
       // execue the command with it's arguments
       core::system::ProcessArgs processArgs(options.commandArgs());
-      res = ::execv(options.command().c_str(), processArgs.args());
+      res = ::execvp(options.command().c_str(), processArgs.args());
       if (res == -1)
       {
          Error error = systemError(errno, ERROR_LOCATION);

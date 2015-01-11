@@ -134,22 +134,6 @@ ProgramStatus Options::read(int argc, char * const argv[])
    // extract command
    command_ = *commandArgs_.begin();
 
-   // verify the command uses an absolute path
-   if (!boost::algorithm::starts_with(command_, "/"))
-   {
-      std::string errMsg = "Command '" + command_ + "' is not an absolute path";
-      program_options::reportError(errMsg, ERROR_LOCATION);
-      return ProgramStatus::exitFailure();
-   }
-
-   // verify the command exists
-   if (!FilePath::exists(command_))
-   {
-      std::string errMsg = "Command '" + command_ + "' does not exist";
-      program_options::reportError(errMsg, ERROR_LOCATION);
-      return ProgramStatus::exitFailure();
-   }
-
    // return success
    return ProgramStatus::run();
 }
