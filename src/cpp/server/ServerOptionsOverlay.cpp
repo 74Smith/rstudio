@@ -225,7 +225,12 @@ void Options::addOverlayOptions(
           value<std::string>(&overlayOptions_[kSpdyHeadersComp])
                                               ->default_value("0"),
           "spdy header compression level (0-9)")
-         ;
+
+         (kSpdyChunkSizeKb,
+          value<std::string>(&overlayOptions_[kSpdyChunkSizeKb])
+                                                    ->default_value("8"),
+          "spdy max size (in kb) of chunks into which the response body is sliced.")
+   ;
 
    pMonitor->add_options()
          (kMonitorPath,
@@ -292,6 +297,14 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
    {
       *pErrMsg = "Invalid value for " + std::string(kSpdyHeadersComp) +
                  " (must be between 0 and 9)";
+      return false;
+   }
+
+   int spdyChunkSize = getServerIntOption(kSpdyChunkSizeKb, 8);
+   if (spdyChunkSize <= 0)
+   {
+      *pErrMsg = "Invalid value for " + std::string(kSpdyChunkSizeKb) +
+                 " (must be a positive integer)";
       return false;
    }
 

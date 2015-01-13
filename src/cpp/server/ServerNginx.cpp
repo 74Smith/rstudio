@@ -214,8 +214,12 @@ Error initialize()
       if (spdyEnabled)
       {
          boost::format fmt("spdy_headers_comp %1%;");
+         boost::format csFmt("spdy_chunk_size %1%;");
          ostr << indent
               << boost::str(fmt % getServerIntOption(kSpdyHeadersComp, 0))
+              << std::endl
+              << indent
+              << boost::str(csFmt % getServerIntOption(kSpdyChunkSizeKb, 8))
               << std::endl;
       }
 
