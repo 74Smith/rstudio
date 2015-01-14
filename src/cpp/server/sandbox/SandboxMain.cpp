@@ -118,8 +118,13 @@ int main(int argc, char * const argv[])
       // determine if we need to set a working directory (default to
       // /home if the --homedir option was used)
       FilePath workingDir = options.workingDir();
-      if (workingDir.empty() && options.hasMountTo(homeDir))
-         workingDir = homeDir;
+      if (workingDir.empty())
+      {
+         if (options.hasMountTo(homeDir))
+            workingDir = homeDir;
+         else
+            workingDir = FilePath("/");
+      }
 
       // set working directory if necessary
       if (!workingDir.empty())

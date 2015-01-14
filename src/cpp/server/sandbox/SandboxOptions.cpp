@@ -52,7 +52,7 @@ ProgramStatus Options::read(int argc, char * const argv[])
           "command and arguments")
          ("workingdir,W",
           value<std::string>(&workingDir_)->default_value(""),
-          "sandbox working directory (optional, defaults to homedir if specified)");
+          "sandbox working directory (default is / or homedir if specified)");
 
    // define program options (allow arbitrary positional args at the end)
    program_options::OptionsDescription optionsDesc("rsandbox");
