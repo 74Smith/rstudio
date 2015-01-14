@@ -49,7 +49,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
           "sandbox temp directory (optional, must be within /tmp")
          ("command",
           value<std::vector<std::string> >(),
-          "command and arguments");
+          "command and arguments")
+         ("workingdir,W",
+          value<std::string>(&workingDir_)->default_value(""),
+          "sandbox working directory (optional, defaults to homedir if specified)");
 
    // define program options (allow arbitrary positional args at the end)
    program_options::OptionsDescription optionsDesc("rsandbox");

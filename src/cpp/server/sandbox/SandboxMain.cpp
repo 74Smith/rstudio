@@ -105,11 +105,7 @@ int main(int argc, char * const argv[])
       FilePath homeDir("/home");
       if (options.hasMountTo(homeDir))
       {
-          core::system::setenv("HOME", homeDir.absolutePath());
-          Error error = homeDir.makeCurrentPath();
-          if (error)
-             return core::system::exitFailure(error, ERROR_LOCATION);
-
+         core::system::setenv("HOME", homeDir.absolutePath());
       }
 
       // set TMP if specified
@@ -117,6 +113,20 @@ int main(int argc, char * const argv[])
       if (options.hasMountTo(tmpDir))
       {
          core::system::setenv("TMPDIR", tmpDir.absolutePath());
+      }
+
+      // determine if we need to set a working directory (default to
+      // /home if the --homedir option was used)
+      FilePath workingDir = options.workingDir();
+      if (workingDir.empty() && options.hasMountTo(homeDir))
+         workingDir = homeDir;
+
+      // set working directory if necessary
+      if (!workingDir.empty())
+      {
+         Error error = workingDir.makeCurrentPath();
+         if (error)
+            return core::system::exitFailure(error, ERROR_LOCATION);
       }
 
       // restrict core dumps and ptrace

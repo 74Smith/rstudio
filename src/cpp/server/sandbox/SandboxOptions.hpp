@@ -66,11 +66,20 @@ public:
    std::string command() const { return command_; }
    std::vector<std::string> commandArgs() const { return commandArgs_; }
 
+   core::FilePath workingDir() const
+   {
+      if (workingDir_.empty())
+         return core::FilePath();
+      else
+         return core::FilePath(workingDir_);
+   }
+
 private:
    std::string username_;
    std::vector<Mount> mounts_;
    std::string command_;
    std::vector<std::string> commandArgs_;
+   std::string workingDir_;
 };
 
 } // namespace sandbox
