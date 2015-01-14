@@ -96,6 +96,11 @@ int main(int argc, char * const argv[])
             return core::system::exitFailure(error, ERROR_LOCATION);
       }
 
+      // set USER environment variables
+      core::system::setenv("USER", options.username());
+      core::system::setenv("USERNAME", options.username());
+      core::system::setenv("LOGNAME", options.username());
+
       // set HOME if specified
       FilePath homeDir("/home");
       if (options.hasMountTo(homeDir))
