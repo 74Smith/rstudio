@@ -8,7 +8,7 @@
 #include "SandboxOptions.hpp"
 
 #include <boost/foreach.hpp>
-#include <boost/algorithm/string/predicate.hpp>
+#include <boost/algorithm/string.hpp>
 
 #include <core/FilePath.hpp>
 #include <core/ProgramStatus.hpp>
@@ -40,7 +40,7 @@ ProgramStatus Options::read(int argc, char * const argv[])
           value<std::vector<std::string> >(&mounts)
                      ->default_value(std::vector<std::string>(), "")
                      ->composing(),
-          "bind mounts for sandbox (optional, e.g. /foo:/bar")
+          "bind mounts for sandbox (optional, /foo:/bar[:ro]")
          ("homedir,H",
           value<std::string>(&sandboxHome)->default_value(""),
           "sandbox home directory (optional, must be within /home)")
@@ -71,29 +71,39 @@ ProgramStatus Options::read(int argc, char * const argv[])
    // parse mounts
    BOOST_FOREACH(const std::string& mount, mounts)
    {
-      // validate format
-      std::size_t colonPos = mount.find_first_of(':');
-      if (colonPos == std::string::npos)
+      // parse out fields
+      std::vector<std::string> flds;
+      boost::algorithm::split(flds, mount, boost::algorithm::is_any_of(":"));
+      if (flds.size() < 2 ||
+          flds.size() > 3 ||
+          (flds.size() == 3 && flds[2] != "ro"))
       {
          std::string errMsg = "Invalid format for mount: " + mount +
-                             " (usage is /from:/to)";
+                             " (usage is /from:/to[:ro])";
          program_options::reportError(errMsg, ERROR_LOCATION);
          return ProgramStatus::exitFailure();
       }
 
-      // extract from and to
-      FilePath from = FilePath(mount.substr(0, colonPos));
-      FilePath to = FilePath(mount.substr(colonPos + 1));
+      // extract from, to, and readonly
+      FilePath from = FilePath(flds[0]);
+      FilePath to = FilePath(flds[1]);
+      bool readOnly = flds.size() == 3 && flds[2] == "ro";
 
       // add mount
-      mounts_.push_back(Mount(from, to));
+      mounts_.push_back(Mount(from, to, !readOnly));
    }
 
    // append home and tmp to mounts if specified
    if (!sandboxHome.empty())
-      mounts_.push_back(Mount(FilePath(sandboxHome), FilePath("/home"), true));
+      mounts_.push_back(Mount(FilePath(sandboxHome),
+                              FilePath("/home"),
+                              true,
+                              true));
    if (!sandboxTemp.empty())
-      mounts_.push_back(Mount(FilePath(sandboxTemp), FilePath("/tmp"), true));
+      mounts_.push_back(Mount(FilePath(sandboxTemp),
+                              FilePath("/tmp"),
+                              true,
+                              true));
 
 
    // validate mounts

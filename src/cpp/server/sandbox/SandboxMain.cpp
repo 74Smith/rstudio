@@ -169,25 +169,44 @@ int main(int argc, char * const argv[])
 }
 
 
+// form a mount error
+Error mountError(int err, const sandbox::Mount& mount, const ErrorLocation loc)
+{
+   Error error = systemError(err, "Error in bind mount", loc);
+   error.addProperty("source", mount.from);
+   error.addProperty("target", mount.to);
+   return error;
+}
+
+
 // mount source over target with MS_BIND
 Error bindMount(const sandbox::Mount& mount)
 {
+   unsigned long flags = MS_BIND;
+   if (!mount.writeable)
+      flags |= MS_RDONLY;
+
    int res = ::mount(mount.from.absolutePath().c_str(),
                      mount.to.absolutePath().c_str(),
                      NULL,
-                     MS_BIND,
+                     flags,
                      NULL);
    if (res == -1)
+      return mountError(errno, mount, ERROR_LOCATION);
+
+   // re-mount for readonly
+   if (!mount.writeable)
    {
-      Error error = systemError(errno, "Error in bind mount", ERROR_LOCATION);
-      error.addProperty("source", mount.from);
-      error.addProperty("target", mount.to);
-      return error;
+      int res = ::mount(NULL,
+                        mount.to.absolutePath().c_str(),
+                        NULL,
+                        MS_REMOUNT | MS_BIND | MS_RDONLY,
+                        NULL);
+      if (res == -1)
+         return mountError(errno, mount, ERROR_LOCATION);
    }
-   else
-   {
-      return Success();
-   }
+
+   return Success();
 }
 
 

@@ -35,8 +35,9 @@ public:
 
    Mount(const core::FilePath& from,
          const core::FilePath& to,
+         bool writeable = true,
          bool maskRequired = false)
-      : from(from), to(to), maskRequired(maskRequired)
+      : from(from), to(to), writeable(writeable), maskRequired(maskRequired)
    {
    }
 
@@ -44,6 +45,7 @@ public:
 
    core::FilePath from;
    core::FilePath to;
+   bool writeable;
    bool maskRequired;
 };
 
