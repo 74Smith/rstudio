@@ -29,8 +29,9 @@
 
 #include <monitor/metrics/ProcessInfo.hpp>
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace monitor {
 namespace metrics {
 
@@ -308,5 +309,6 @@ void collectRSessionMetrics(const MetricHandler& metricHandler,
 
 } // namespace metrics
 } // namespace monitor
+} // namespace rstudio
 
 

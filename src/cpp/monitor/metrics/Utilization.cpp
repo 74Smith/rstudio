@@ -18,9 +18,10 @@
 #include <monitor/metrics/ProcessInfo.hpp>
 #include <monitor/metrics/Collector.hpp>
 
-using namespace core;
-using namespace monitor::metrics;
+using namespace rstudio::core;
+using namespace rstudio::monitor::metrics;
 
+namespace rstudio {
 namespace monitor {
 namespace metrics {
 
@@ -81,4 +82,5 @@ SystemUtilization getSystemUtilization()
 
 } // namespace metrics
 } // namespace monitor
+} // namespace rstudio
 

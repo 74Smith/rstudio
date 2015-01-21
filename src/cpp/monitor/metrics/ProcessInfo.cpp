@@ -27,8 +27,9 @@
 
 #include <monitor/metrics/Collector.hpp>
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace monitor {
 namespace metrics {
 
@@ -388,4 +389,5 @@ std::vector<ProcessInfo> getProcesses(const std::vector<PidType>& pids)
 
 } // namespace metrics
 } // namespace monitor
+} // namespace rstudio
 

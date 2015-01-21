@@ -20,6 +20,7 @@
 #include <monitor/metrics/Metric.hpp>
 #include <monitor/rrd/RRDGraph.hpp>
 
+namespace rstudio {
 namespace core {
    class Error;
    namespace http {
@@ -27,7 +28,9 @@ namespace core {
       class Response;
    }
 }
+}
 
+namespace rstudio {
 namespace monitor {
 
 namespace http {
@@ -99,6 +102,7 @@ private:
 
 } // namespace http
 } // namespace monitor
+} // namespace rstudio
 
 #endif // MONITOR_HTTP_SERVER_HPP
 

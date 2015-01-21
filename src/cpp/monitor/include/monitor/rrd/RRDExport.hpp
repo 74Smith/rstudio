@@ -14,6 +14,7 @@
 
 #include <monitor/rrd/RRDGraph.hpp>
 
+namespace rstudio {
 namespace monitor {
 namespace rrd {
 
@@ -31,6 +32,7 @@ void handleRrdGraphRequest(
 
 } // namespace rrd
 } // namespace monitor
+} // namespace rstudio
 
 
 #endif // MONITOR_RRD_EXPORT_HPP

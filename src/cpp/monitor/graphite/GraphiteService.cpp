@@ -24,8 +24,9 @@
 
 // test with: netcat -k -l 2003
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace monitor {
 namespace graphite {
 
@@ -150,4 +151,5 @@ void GraphiteService::writePendingMetrics()
 
 } // namespace graphite
 } // namespace monitor
+} // namespace rstudio
 

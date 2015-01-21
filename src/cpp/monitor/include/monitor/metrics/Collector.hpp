@@ -11,6 +11,7 @@
 #include <monitor/metrics/Metric.hpp>
 #include <monitor/metrics/Utilization.hpp>
 
+namespace rstudio {
 namespace monitor {
 namespace metrics {
 
@@ -53,6 +54,7 @@ void collectRSessionMetrics(const MetricHandler& metricHandler,
 
 } // namespace metrics
 } // namespace monitor
+} // namespace rstudio
 
 #endif // MONITOR_METRICS_COLLECTOR_HPP
 

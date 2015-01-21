@@ -14,11 +14,14 @@
 
 #include <monitor/metrics/Metric.hpp>
 
+namespace rstudio {
 namespace core {
    class Error;
    class FilePath;
 }
+}
 
+namespace rstudio {
 namespace monitor {
 
 // back end collector of metrics
@@ -50,6 +53,7 @@ core::Error run(const std::string& socketPath,
                 const core::FilePath& rrdDataPath);
 
 } // namespace monitor
+} // namespace rstudio
 
 #endif // MONITOR_MONITOR_HPP
 

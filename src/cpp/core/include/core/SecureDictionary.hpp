@@ -21,6 +21,7 @@
 
 #include <core/system/PosixSystem.hpp>
 
+namespace rstudio {
 namespace core {
 
 class Error;
@@ -49,6 +50,7 @@ private:
 
 } // namespace secure_dictionary
 } // namespace core 
+} // namespace rstudio
 
 
 #endif // CORE_SECURE_DICTIONARY_HPP

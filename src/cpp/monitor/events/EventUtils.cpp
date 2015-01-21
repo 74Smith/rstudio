@@ -13,8 +13,9 @@
 
 #include <core/json/JsonRpc.hpp>
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace monitor {
 
 json::Object eventToJson(const Event& e)
@@ -58,6 +59,7 @@ Error eventFromJson(const json::Object& eventJson,
 
 
 } // namespace monitor
+} // namespace rstudio
 
 
 

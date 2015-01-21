@@ -23,6 +23,7 @@
 
 #include <monitor/metrics/Metric.hpp>
 
+namespace rstudio {
 namespace monitor {
 namespace rrd {
 
@@ -185,6 +186,7 @@ private:
 
 } // namespace rrd
 } // namespace monitor
+} // namespace rstudio
 
 #endif // MONITOR_RRD_RRDTOOL_HPP
 

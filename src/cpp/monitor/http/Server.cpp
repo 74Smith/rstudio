@@ -28,8 +28,9 @@
 
 #include "Constants.hpp"
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace monitor {
 namespace http {
 
@@ -443,4 +444,5 @@ void Server::pollProcessSupervisor()
 
 } // namespace http
 } // namespace monitor
+} // namespace rstudio
 

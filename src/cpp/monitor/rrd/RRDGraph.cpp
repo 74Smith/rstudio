@@ -17,8 +17,9 @@
 
 #include <core/rapidxml/rapidxml.hpp>
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace monitor {
 namespace rrd {
 
@@ -509,6 +510,7 @@ Error parseDump(const std::string& dump, std::vector<RRDDataSeries>* pData)
 
 } // namespace rrd
 } // namespace monitor
+} // namespace rstudio
 
 
 

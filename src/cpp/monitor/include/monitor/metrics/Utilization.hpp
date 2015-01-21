@@ -8,6 +8,7 @@
 #ifndef MONITOR_METRICS_UTILIZATION_HPP
 #define MONITOR_METRICS_UTILIZATION_HPP
 
+namespace rstudio {
 namespace monitor {
 namespace metrics {
 
@@ -37,6 +38,7 @@ SystemUtilization getSystemUtilization();
 
 } // namespace metrics
 } // namespace monitor
+} // namespace rstudio
 
 #endif // MONITOR_METRICS_UTILIZATION_HPP
 

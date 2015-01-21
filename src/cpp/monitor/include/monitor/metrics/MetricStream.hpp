@@ -17,6 +17,7 @@
 
 #include <monitor/metrics/Metric.hpp>
 
+namespace rstudio {
 namespace monitor {
 namespace metrics {
 
@@ -57,6 +58,7 @@ private:
 
 } // namespace metrics
 } // namespace monitor
+} // namespace rstudio
 
 #endif // MONITOR_METRIC_METRIC_STREAM_HPP
 

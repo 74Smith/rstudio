@@ -14,6 +14,7 @@
 #include <boost/noncopyable.hpp>
 #include <boost/asio/io_service.hpp>
 
+namespace rstudio {
 namespace monitor {
 
 namespace metrics {
@@ -53,6 +54,7 @@ private:
 
 } // namespace graphite
 } // namespace monitor
+} // namespace rstudio
 
 #endif // MONITOR_GRAPHITE_GRAPHITE_SERVICE_HPP
 

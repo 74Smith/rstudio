@@ -10,6 +10,7 @@
 #include <core/FilePath.hpp>
 #include <core/system/System.hpp>
 
+namespace rstudio {
 namespace monitor {
 namespace metrics {
 
@@ -100,4 +101,4 @@ std::vector<ProcessInfo> getProcesses(const std::vector<PidType>& pids);
 
 } // namespace metrics
 } // namespace monitor
-
+} // namespace rstudio

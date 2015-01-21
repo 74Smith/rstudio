@@ -25,8 +25,9 @@
 
 #include <monitor/rrd/RRDGraph.hpp>
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace monitor {
 namespace rrd {
 
@@ -460,6 +461,7 @@ void handleRrdGraphRequest(
 
 } // namespace rrd
 } // namespace monitor
+} // namespace rstudio
 
 
 

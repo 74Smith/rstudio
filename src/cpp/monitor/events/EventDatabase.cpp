@@ -16,8 +16,9 @@
 #include <core/SafeConvert.hpp>
 #include <core/FileSerializer.hpp>
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace monitor {
 
 EventDatabase::EventDatabase(const FilePath& eventsDir)
@@ -101,6 +102,7 @@ void EventDatabase::ensureLoaded()
 }
 
 } // namespace monitor
+} // namespace rstudio
 
 
 

@@ -15,6 +15,7 @@
 
 #include <monitor/events/Event.hpp>
 
+namespace rstudio {
 namespace monitor {
 
 typedef boost::function<bool(const Event&)> EventQuery;
@@ -44,6 +45,7 @@ private:
 };
 
 } // namespace monitor
+} // namespace rstudio
 
 #endif // MONITOR_EVENT_DATABASE_HPP
 

@@ -12,10 +12,13 @@
 
 #include <monitor/events/Event.hpp>
 
+namespace rstudio {
 namespace core {
    class Error;
 }
+}
 
+namespace rstudio {
 namespace monitor {
 
 core::json::Object eventToJson(const Event& event);
@@ -24,6 +27,7 @@ core::Error eventFromJson(const core::json::Object& eventJson,
                           Event* pEvent);
 
 } // namespace monitor
+} // namespace rstudio
 
 #endif // MONITOR_EVENT_UTILS_HPP
 

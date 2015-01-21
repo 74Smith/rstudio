@@ -20,8 +20,9 @@
 #include <core/system/Process.hpp>
 #include <core/system/ShellUtils.hpp>
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace monitor {
 namespace rrd {
   
@@ -386,4 +387,5 @@ void RRDTool::onExit(int exitStatus)
 
 } // namespace rrd
 } // namespace monitor
+} // namespace rstudio
 

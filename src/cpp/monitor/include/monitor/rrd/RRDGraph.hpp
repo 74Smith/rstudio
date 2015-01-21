@@ -16,6 +16,7 @@
 #include <core/Error.hpp>
 #include <core/system/Process.hpp>
 
+namespace rstudio {
 namespace monitor {
 namespace rrd {
 
@@ -209,6 +210,7 @@ core::Error parseDump(const std::string& dump,
 
 } // namespace rrd
 } // namespace monitor
+} // namespace rstudio
 
 
 

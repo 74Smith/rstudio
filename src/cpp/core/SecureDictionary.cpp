@@ -29,6 +29,7 @@
 #include <core/Error.hpp>
 #include <core/Log.hpp>
 
+namespace rstudio {
 namespace core {
 namespace secure_dictionary {
 
@@ -337,6 +338,7 @@ void SecureDictionary::removeAll()
 
 } // namespace secure_dictionary
 } // namespace core 
+} // namespace rstudio
 
 
 

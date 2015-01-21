@@ -22,8 +22,9 @@
 #include <monitor/metrics/MetricStream.hpp>
 #include <monitor/metrics/Collector.hpp>
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace monitor {
 
 namespace {
@@ -131,4 +132,5 @@ Error run(const std::string& socketPath,
 
 
 } // namespace monitor
+} // namespace rstudio
 
