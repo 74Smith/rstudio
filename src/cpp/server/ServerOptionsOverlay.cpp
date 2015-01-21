@@ -30,8 +30,9 @@
 #include "admin/AdminConstants.hpp"
 #include "monitor/MonitorConstants.hpp"
 
-using namespace core ;
+using namespace rstudio::core ;
 
+namespace rstudio {
 namespace server {
 
 namespace {
@@ -444,3 +445,4 @@ void Options::resolveOverlayOptions()
 
 
 } // namespace server
+} // namespace rstudio

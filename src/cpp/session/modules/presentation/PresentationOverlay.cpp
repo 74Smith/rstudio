@@ -31,9 +31,9 @@
 #include "TutorialInstaller.hpp"
 #include "SlideParser.hpp"
 
+using namespace rstudio::core;
 
-using namespace core;
-
+namespace rstudio {
 namespace session {
 namespace modules { 
 namespace presentation {
@@ -180,4 +180,5 @@ Error initializeOverlay()
 } // namespace presentation
 } // namespace modules
 } // namesapce session
+} // namespace rstudio
 

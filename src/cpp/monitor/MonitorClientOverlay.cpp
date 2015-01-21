@@ -33,8 +33,9 @@
 
 #include "http/Constants.hpp"
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace monitor {
 
 namespace {
@@ -245,5 +246,6 @@ void AsyncClient::logEvent(const Event& event)
 
 
 } // namespace monitor
+} // namespace rstudio
 
 

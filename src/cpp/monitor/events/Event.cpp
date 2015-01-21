@@ -21,6 +21,7 @@
 
 #include <core/http/Util.hpp>
 
+namespace rstudio {
 namespace monitor {
 
 Event::Event(int scope,
@@ -97,4 +98,5 @@ std::ostream& operator<<(std::ostream& ostr, const Event& event)
 }
 
 } // namespace monitor
+} // namespace rstudio
 
