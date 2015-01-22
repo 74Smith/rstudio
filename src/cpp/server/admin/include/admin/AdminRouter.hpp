@@ -15,10 +15,13 @@
 #include <core/http/UriHandler.hpp>
 #include <core/http/AsyncUriHandler.hpp>
 
+namespace rstudio {
 namespace core {
    class Error;
 }
+}
 
+namespace rstudio {
 namespace admin {
 
 // add an async handler for the specified prefix within the admin dir
@@ -44,6 +47,7 @@ void schedulePeriodicWork(const boost::posix_time::time_duration& period,
 
 
 } // namespace admin
+} // namespace rstudio
 
 #endif // SERVER_ADMIN_ROUTER_HPP
 

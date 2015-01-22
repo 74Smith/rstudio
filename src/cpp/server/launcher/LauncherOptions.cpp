@@ -13,8 +13,9 @@
 
 #include <monitor/MonitorConstants.hpp>
 
-using namespace core ;
+using namespace rstudio::core ;
 
+namespace rstudio {
 namespace launcher {
 
 Options& options()
@@ -54,3 +55,4 @@ ProgramStatus Options::read(int argc, char * const argv[])
 }
 
 } // namespace launcher
+} // namespace rstudio

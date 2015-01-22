@@ -26,8 +26,9 @@
 
 #include "admin-config.h"
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace admin {
 namespace dashboard {
 
@@ -118,3 +119,4 @@ Error initializeDashboardPage()
 
 } // namespace dashboard
 } // namespace admin
+} // namespace rstudio

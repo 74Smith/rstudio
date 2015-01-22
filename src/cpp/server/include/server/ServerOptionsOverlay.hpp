@@ -49,10 +49,13 @@
 #define kSpdyHeadersComp                     "spdy-headers-comp"
 #define kSpdyChunkSizeKb                     "spdy-chunk-size-kb"
 
+namespace rstudio {
 namespace core {
    class FilePath;
 }
+}
 
+namespace rstudio {
 namespace server {
 
 core::FilePath getServerPathOption(const std::string& name);
@@ -64,6 +67,7 @@ bool getServerBoolOption(const std::string& name);
 int getServerIntOption(const std::string& name, int defaultValue);
 
 } // namespace server
+} // namespace rstuido
 
 #endif // SERVER_OPTIONS_OVERLAY_HPP
 

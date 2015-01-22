@@ -25,8 +25,9 @@
 
 #include "AdminConstants.hpp"
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace admin {
 namespace utils {
 
@@ -207,6 +208,7 @@ std::string importChartsHTML()
 
 } // namespace utils
 } // namespace admin
+} // namespace rstudio
 
 
 

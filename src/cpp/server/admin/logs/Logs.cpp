@@ -31,8 +31,9 @@
 #include <admin/AdminOptions.hpp>
 #include <admin/AdminDataTable.hpp>
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace admin {
 namespace logs {
 
@@ -370,3 +371,4 @@ Error initialize()
 
 } // namespace logs
 } // namespace admin
+} // namespace rstudio

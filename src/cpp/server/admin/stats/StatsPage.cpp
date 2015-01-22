@@ -16,9 +16,10 @@
 #include <admin/AdminUtils.hpp>
 #include <admin/AdminRouter.hpp>
 
-using namespace core;
-using namespace monitor;
+using namespace rstudio::core;
+using namespace rstudio::monitor;
 
+namespace rstudio {
 namespace admin {
 namespace stats {
 
@@ -55,3 +56,4 @@ Error initializeStatsPage()
 
 } // namespace stats
 } // namespace admin
+} // namespace rstudio

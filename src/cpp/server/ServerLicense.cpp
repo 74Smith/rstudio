@@ -9,8 +9,9 @@
 
 #include <core/Error.hpp>
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace server {
 namespace license {
 
@@ -26,4 +27,4 @@ Error initialize()
 
 } // namespace license
 } // namespace server
-
+} // namespace rstudio

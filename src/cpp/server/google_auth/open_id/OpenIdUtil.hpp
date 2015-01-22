@@ -23,6 +23,7 @@
 
 #include "OpenIdAssociation.hpp"
 
+namespace rstudio {
 namespace core {   
    class Error;
    namespace http {
@@ -30,7 +31,9 @@ namespace core {
       class Response;
    }
 }
+}
 
+namespace rstudio {
 namespace server {
 namespace google_auth {
 namespace open_id {
@@ -130,6 +133,7 @@ void extractKeyValueMessage(const std::string& message,
 } // namespace open_id
 } // namespace google_auth
 } // namespace server
+} // namespace rstudio
 
 #endif // SERVER_ADDINS_GOOGLE_AUTH_OPEN_ID_UTIL_HPP
 

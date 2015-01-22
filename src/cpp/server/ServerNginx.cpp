@@ -34,8 +34,9 @@
 
 #include "server-config.h"
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace server {
 namespace nginx {
 
@@ -303,4 +304,5 @@ Error initialize()
 
 } // namespace nginx
 } // namespace server
+} // namespace rstudio
 

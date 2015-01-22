@@ -11,8 +11,9 @@
 
 #include <server/ServerSessionManager.hpp>
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace server {
 namespace session_exec {
 
@@ -39,3 +40,4 @@ Error initialize()
 
 } // namespace session_exec
 } // namespace server
+} // namespace rstudio

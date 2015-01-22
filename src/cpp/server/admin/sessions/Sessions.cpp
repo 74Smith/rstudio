@@ -22,8 +22,9 @@
 #include <admin/AdminOptions.hpp>
 #include <admin/AdminUtils.hpp>
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace admin {
 namespace sessions {
 
@@ -101,6 +102,7 @@ Error getActiveSessions(
 
 } // namesapce sessions
 } // namespace admin
+} // namespace rstudio
 
 
 

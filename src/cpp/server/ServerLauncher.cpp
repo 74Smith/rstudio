@@ -27,8 +27,9 @@
 
 #include "ServerPAMAuth.hpp"
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace server {
 namespace launcher {
 
@@ -156,4 +157,5 @@ Error initialize()
 
 } // namespace launcher
 } // namespace server
+} // namespace rstudio
 

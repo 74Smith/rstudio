@@ -28,10 +28,13 @@
 
 #include "Node.hpp"
 
+namespace rstudio {
 namespace core {
    class Error;
 }
+}
 
+namespace rstudio {
 namespace server {
 namespace load_balancer {
 
@@ -94,6 +97,7 @@ Config& config();
 
 } // namespace load_balancer
 } // namespace server
+} // namespace rstudio
 
 #endif // SERVER_LOAD_BALANCER_CONFIG_HPP
 

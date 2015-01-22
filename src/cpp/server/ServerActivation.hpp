@@ -8,6 +8,7 @@
 #ifndef SERVER_ACTIVATION_HPP
 #define SERVER_ACTIVATION_HPP
 
+namespace rstudio {
 namespace core {
    class Error;
    namespace http {
@@ -15,9 +16,11 @@ namespace core {
       class Response;
    }
 }
+}
 
 #include <core/json/JsonRpc.hpp>
 
+namespace rstudio {
 namespace server {
 namespace activation {
    
@@ -34,6 +37,7 @@ core::Error initialize();
 
 } // namespace activation
 } // namespace server
+} // namespace rstudio
 
 #endif // SERVER_ACTIVATION_HPP
 

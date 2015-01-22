@@ -18,6 +18,7 @@
 
 #include <core/system/Process.hpp>
 
+namespace rstudio {
 namespace server {
 
 class ProcessMonitor;
@@ -134,6 +135,7 @@ private:
 };
 
 } // namespace server
+} // namespace rstudio
 
 #endif // SERVER_PROCESS_MONITOR_HPP
 

@@ -38,8 +38,9 @@
 
 #define kLoadBalancerConfig "/etc/rstudio/load-balancer"
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace server {
 namespace load_balancer {
 
@@ -421,3 +422,4 @@ Config& config()
 
 } // namespace load_balancer
 } // namespace server
+} // namespace rstudio

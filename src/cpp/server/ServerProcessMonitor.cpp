@@ -31,8 +31,9 @@
    #define kNoLogExitStatus 12
 #endif
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace server {
 
 namespace {
@@ -241,4 +242,5 @@ void ProcessMonitor::onProcessExit(Process process, int exitStatus)
 }
 
 } // namespace server
+} // namespace rstudio
 

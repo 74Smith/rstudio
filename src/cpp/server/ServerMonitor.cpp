@@ -26,8 +26,9 @@
 
 #include <unistd.h>
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace server {
 namespace monitor {
 
@@ -193,4 +194,5 @@ Error initialize()
 
 } // namespace monitor
 } // namespace server
+} // namespace rstudio
 

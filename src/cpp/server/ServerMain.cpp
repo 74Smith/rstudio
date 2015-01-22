@@ -143,7 +143,7 @@ boost::scoped_ptr<http::AsyncServer> s_pHttpServer;
 
 Error httpServerInit()
 {
-   s_pHttpServer.reset(server::httpServerCreate());
+   s_pHttpServer.reset(rstudio::server::httpServerCreate());
 
    // set server options
    s_pHttpServer->setAbortOnResourceError(true);
@@ -151,7 +151,7 @@ Error httpServerInit()
                                     boost::posix_time::milliseconds(500));
 
    // initialize
-   return server::httpServerInit(s_pHttpServer.get());
+   return rstudio::server::httpServerInit(s_pHttpServer.get());
 }
 
 void httpServerAddHandlers()

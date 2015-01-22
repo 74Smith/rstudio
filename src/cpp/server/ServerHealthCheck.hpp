@@ -16,10 +16,13 @@
 #ifndef SERVER_HEALTH_CHECK_HPP
 #define SERVER_HEALTH_CHECK_HPP
 
+namespace rstudio {
 namespace core {
    class Error;
 }
+}
 
+namespace rstudio {
 namespace server {
 namespace health_check {
   
@@ -27,6 +30,7 @@ core::Error initialize();
 
 } // namespace health_check
 } // namespace server
+} // namespace rstudio
 
 #endif // SERVER_HEALTH_CHECK_HPP
 

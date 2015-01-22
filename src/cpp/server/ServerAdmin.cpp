@@ -25,8 +25,9 @@
 #include "monitor/MonitorConstants.hpp"
 #include "admin/AdminConstants.hpp"
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace server {
 namespace admin {
 
@@ -254,4 +255,5 @@ Error initialize()
 
 } // namespace admin
 } // namespace server
+} // namespace rstudio
 

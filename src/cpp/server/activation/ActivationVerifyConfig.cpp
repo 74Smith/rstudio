@@ -12,8 +12,9 @@
 
 #include "limelm-config.h"
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace activation {
 
 VerifyConfig& verifyConfig()
@@ -48,3 +49,4 @@ bool VerifyConfig::offline() const
 }
 
 } // namespace activation
+} // namespace rstudio

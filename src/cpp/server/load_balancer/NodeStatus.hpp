@@ -28,13 +28,16 @@
 #define kStatusPath     "/load-balancer/status"
 #define kNodeStatusPath "/load-balancer/node-status"
 
+namespace rstudio {
 namespace core {
 namespace http {
    class Request;
    class Response;
 }
 }
+}
 
+namespace rstudio {
 namespace server {
 namespace load_balancer {
 
@@ -51,6 +54,7 @@ void handleStatusRequest(
 
 } // namespace load_balancer
 } // namespace server
+} // namespace rstudio
 
 #endif // SERVER_LOAD_BALANCER_NODE_STATUS_HPP
 

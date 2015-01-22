@@ -18,8 +18,9 @@
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace server {
 namespace proxy_auth {
 
@@ -125,3 +126,4 @@ Error initialize()
 
 } // namespace proxy_auth
 } // namespace server
+} // namespace rstudio

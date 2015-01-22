@@ -17,6 +17,7 @@
 
 #include <core/system/Environment.hpp>
 
+namespace rstudio {
 namespace core {
 namespace system {
 
@@ -116,5 +117,6 @@ private:
 
 } // namespace system
 } // namespace core
+} // namespace rstudio
 
 #endif // CORE_SYSTEM_PAM_SESSION_HPP

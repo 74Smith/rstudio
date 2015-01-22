@@ -10,10 +10,13 @@
 
 #include <string>
 
+namespace rstudio {
 namespace core {
    class FilePath;
 }
+}
 
+namespace rstudio {
 namespace activation {
 
 bool loadData(const core::FilePath& dataDir);
@@ -30,6 +33,7 @@ int deactivate();
 int deactivateOffline();
 
 } // namespace activation
+} // namespace rstudio
 
 #endif // ACTIVATION_COMMANDS_HPP
 

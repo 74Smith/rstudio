@@ -16,10 +16,13 @@
 #ifndef SERVER_USER_PROFILES_HPP
 #define SERVER_USER_PROFILES_HPP
 
+namespace rstudio {
 namespace core {
    class Error;
 }
+}
 
+namespace rstudio {
 namespace server {
 namespace user_profiles {
   
@@ -27,6 +30,7 @@ core::Error initialize();
 
 } // namespace user_profiles
 } // namespace server
+} // namespace rstudio
 
 #endif // SERVER_USER_PROFILES_HPP
 

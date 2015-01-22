@@ -31,6 +31,7 @@
 
 #include "Node.hpp"
 
+namespace rstudio {
 namespace core {
 namespace http {
    class Header;
@@ -38,11 +39,13 @@ namespace http {
    class Response;
 }
 }
+}
 
 typedef boost::function<void(
-  const core::http::Response&,
-  boost::weak_ptr<core::http::Socket> pDownstreamSocket)> NodeResponseHandler;
+  const rstudio::core::http::Response&,
+  boost::weak_ptr<rstudio::core::http::Socket> pDownstreamSocket)> NodeResponseHandler;
 
+namespace rstudio {
 namespace server {
 namespace load_balancer {
 
@@ -53,10 +56,10 @@ Node connectionRoute(
 
 void sendRequest(boost::asio::io_service& ioService,
                  const Node& node,
-                 const core::http::Request& request,
-                 const core::http::Headers & extraHeaders,
+                 const rstudio::core::http::Request& request,
+                 const rstudio::core::http::Headers & extraHeaders,
                  const NodeResponseHandler& responseHandler,
-                 const core::http::ErrorHandler& errorHandler);
+                 const rstudio::core::http::ErrorHandler& errorHandler);
 
 
 void DIAGNOSTICS(const std::string& diagnostics,
@@ -65,6 +68,7 @@ void DIAGNOSTICS(const std::string& diagnostics,
 
 } // namespace load_balancer
 } // namespace server
+} // namespace rstudio
 
 #endif // SERVER_LOAD_BALANCER_COMMON_HPP
 

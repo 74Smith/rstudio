@@ -12,6 +12,7 @@
 
 #include <core/Settings.hpp>
 
+namespace rstudio {
 namespace activation {
 
 // singleton
@@ -33,6 +34,7 @@ private:
 };
 
 } // namespace activation
+} // namespace rstudio
 
 #endif // ACTIVATION_VERIFY_CONFIG_HPP
 

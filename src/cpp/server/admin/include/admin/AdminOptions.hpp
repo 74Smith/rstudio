@@ -16,10 +16,13 @@
 
 #include <monitor/MonitorConstants.hpp>
 
+namespace rstudio {
 namespace core {
    class ProgramStatus;
 }
+}
 
+namespace rstudio {
 namespace admin {
 
 // singleton
@@ -98,6 +101,7 @@ private:
 };
 
 } // namespace admin
+} // namespace rstudio
 
 #endif // ADMIN_OPTIONS_HPP
 

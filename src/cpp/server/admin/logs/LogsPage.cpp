@@ -14,8 +14,9 @@
 
 #include <admin/logs/Logs.hpp>
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace admin {
 namespace logs {
 
@@ -41,3 +42,4 @@ Error initializeLogsPage()
 
 } // namespace logs
 } // namespace admin
+} // namespace rstudio

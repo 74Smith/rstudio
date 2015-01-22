@@ -23,8 +23,9 @@
 #include "OpenIdUtil.hpp"
 #include "OpenIdNonces.hpp"
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace server {
 namespace google_auth {
 namespace open_id {
@@ -691,5 +692,6 @@ Error initialize()
 } // namespace open_id
 } // namespace google_auth
 } // namespace server
+} // namespace rstudio
 
 

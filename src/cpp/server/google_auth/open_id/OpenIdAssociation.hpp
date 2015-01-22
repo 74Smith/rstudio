@@ -18,6 +18,7 @@
 // NOTE this object exists as part of a cache shared accross threads so we
 // defend std::string against ref-counting
 
+namespace rstudio {
 namespace server {
 namespace google_auth {
 namespace open_id {
@@ -102,6 +103,7 @@ private:
 } // namespace open_id
 } // namespace google_auth
 } // namespace server
+} // namespace rstudio
 
 #endif // SERVER_ADDINS_GOOGLE_AUTH_OPEN_ID_ASSOCIATION_HPP
 

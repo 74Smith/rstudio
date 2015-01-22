@@ -20,8 +20,9 @@
 
 #include <core/Error.hpp>
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace server {
 namespace load_balancer {
 
@@ -105,3 +106,4 @@ Node resolveNode(const std::string& nodeText,
 
 } // namespace load_balancer
 } // namespace server
+} // namespace rstudio

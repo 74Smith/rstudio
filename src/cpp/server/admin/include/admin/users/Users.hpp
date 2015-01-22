@@ -13,10 +13,13 @@
 #ifndef SERVER_ADMIN_USERS_USERS_HPP
 #define SERVER_ADMIN_USERS_USERS_HPP
 
+namespace rstudio {
 namespace core {
    class Error;
 }
+}
 
+namespace rstudio {
 namespace admin {
 namespace users {
 
@@ -84,6 +87,7 @@ core::Error initialize();
 
 } // namesapce users
 } // namespace admin
+} // namespace rstudio
 
 #endif // SERVER_ADMIN_USERS_USERS_HPP
 

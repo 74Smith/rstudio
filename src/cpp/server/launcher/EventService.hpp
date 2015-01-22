@@ -29,6 +29,7 @@
 #include <core/Error.hpp>
 #include <core/Log.hpp>
 
+namespace rstudio {
 namespace launcher {
 
 class EventService : boost::noncopyable
@@ -142,5 +143,6 @@ private:
 };
 
 } // namespace launcher
+} // namespace rstudio
 
 #endif // LAUNCHER_EVENT_SERVICE_HPP

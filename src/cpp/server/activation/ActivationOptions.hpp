@@ -12,10 +12,13 @@
 
 #include <boost/utility.hpp>
 
+namespace rstudio {
 namespace core {
    class ProgramStatus;
 }
+}
 
+namespace rstudio {
 namespace activation {
 
 // singleton
@@ -45,6 +48,7 @@ private:
 };
 
 } // namespace activation
+} // namespace rstudio
 
 #endif // ACTIVATION_OPTIONS_HPP
 

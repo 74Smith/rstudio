@@ -17,6 +17,7 @@
 
 #include <core/system/Crypto.hpp>
 
+namespace rstudio {
 namespace activation {
 
 inline core::Error sig(const std::string& m, std::string* pSig)
@@ -33,6 +34,7 @@ inline core::Error sig(const std::string& m, std::string* pSig)
 }
 
 } // namespace activation
+} // namespace rstudio
 
 #endif // ACTIVATION_MESSAGE_HPP
 

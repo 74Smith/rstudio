@@ -22,8 +22,9 @@
 #include <core/Log.hpp>
 #include <core/Thread.hpp>
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace server {
 namespace google_auth {
 namespace open_id {
@@ -214,5 +215,6 @@ bool checkNonce(const std::string& scope, const std::string& value)
 } // namespace open_id
 } // namespace google_auth
 } // namespace server
+} // namespace rstudio
 
 

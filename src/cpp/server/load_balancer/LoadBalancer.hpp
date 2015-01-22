@@ -19,10 +19,13 @@
 #include <set>
 #include <string>
 
+namespace rstudio {
 namespace core {
    class Error;
 }
+}
 
+namespace rstudio {
 namespace server {
 namespace load_balancer {
    
@@ -32,6 +35,7 @@ core::Error initialize();
 
 } // namespace load_balancer
 } // namespace server
+} // namespace rstudio
 
 #endif // SERVER_LOAD_BALANCER_HPP
 

@@ -21,15 +21,16 @@
 
 #include <server/ServerOptions.hpp>
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace server {
 
 http::AsyncServer* httpServerCreate()
 {
    return new http::LocalStreamAsyncServer("RStudio",
                                            std::string(),
-                                           core::system::EveryoneReadWriteMode);
+                                           rstudio::core::system::EveryoneReadWriteMode);
 }
 
 Error httpServerInit(http::AsyncServer* pAsyncServer)
@@ -39,4 +40,4 @@ Error httpServerInit(http::AsyncServer* pAsyncServer)
 }
 
 } // namespace server
-
+} // namespace rstudio

@@ -21,8 +21,9 @@
 #include <admin/users/Users.hpp>
 #include <admin/logs/Logs.hpp>
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace admin {
 namespace users {
 
@@ -111,3 +112,4 @@ Error initializeUserPage()
 
 } // namespace users
 } // namespace admin
+} // namespace rstudio

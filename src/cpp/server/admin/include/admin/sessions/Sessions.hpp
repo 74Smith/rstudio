@@ -15,10 +15,13 @@
 #include <core/DateTime.hpp>
 #include <core/system/System.hpp>
 
+namespace rstudio {
 namespace core {
    class Error;
 }
+}
 
+namespace rstudio {
 namespace admin {
 namespace sessions {
 
@@ -53,6 +56,7 @@ core::Error getActiveSessions(
 
 } // namesapce sessions
 } // namespace admin
+} // namespace rstudio
 
 #endif // SERVER_ADMIN_SESSIONS_SESSIONS_HPP
 

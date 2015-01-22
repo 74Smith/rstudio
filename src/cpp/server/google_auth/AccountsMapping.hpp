@@ -17,10 +17,13 @@
 
 #include <core/Thread.hpp>
 
+namespace rstudio {
 namespace core {
    class FilePath;
 }
+}
 
+namespace rstudio {
 namespace server {
 namespace google_auth {
 
@@ -50,6 +53,7 @@ private:
 
 } // namespace google_auth
 } // namespace server
+} // namespace rstudio
 
 #endif // SERVER_GOOGLE_AUTH_ACCOUNTS_MAPPING_HPP
 

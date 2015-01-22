@@ -12,8 +12,9 @@
 #include <core/Error.hpp>
 #include <core/http/URL.hpp>
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace server {
 namespace google_auth {
 namespace open_id {
@@ -111,4 +112,5 @@ Error invalidServiceRequestError(const std::string errorCause,
 } // namespace open_id
 } // namespace google_auth
 } // namespace server
+} // namespace rstudio
 

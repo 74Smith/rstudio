@@ -29,6 +29,7 @@
 
 #define kColAlignCenter "column-align-center"
 
+namespace rstudio {
 namespace admin {
 
 template<typename T>
@@ -316,6 +317,7 @@ private:
 };
 
 } // namespace admin
+} // namespace rstudio
 
 #endif // SERVER_ADMIN_DATA_TABLE_HPP
 

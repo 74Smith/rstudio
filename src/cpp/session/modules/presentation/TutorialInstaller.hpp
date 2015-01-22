@@ -13,6 +13,7 @@
 
 #include <core/FilePath.hpp>
 
+namespace rstudio {
 namespace session {
 namespace modules { 
 namespace presentation {
@@ -34,5 +35,6 @@ void installTutorial(const core::FilePath& tutorialPath,
 } // namespace presentation
 } // namespace modules
 } // namesapce session
+} // namespace rstudio
 
 #endif // SESSION_PRESENTATION_TUTORIAL_INSTALLER_HPP

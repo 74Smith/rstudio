@@ -36,8 +36,9 @@
 #include "Config.hpp"
 #include "Common.hpp"
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace server {
 namespace load_balancer {
 
@@ -339,3 +340,4 @@ void selectNodes(const std::string& username,
 
 } // namespace load_balancer
 } // namespace server
+} // namespace rstudio

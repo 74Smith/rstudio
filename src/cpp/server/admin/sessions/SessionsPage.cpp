@@ -31,8 +31,9 @@
 
 #include <admin/sessions/Sessions.hpp>
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace admin {
 namespace sessions {
 
@@ -318,3 +319,4 @@ Error initializeSessionsPage()
 
 } // namespace sessions
 } // namespace admin
+} // namespace rstudio

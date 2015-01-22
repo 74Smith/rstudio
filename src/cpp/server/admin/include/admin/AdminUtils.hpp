@@ -15,19 +15,24 @@
 #include <core/SafeConvert.hpp>
 #include <core/system/Process.hpp>
 
+namespace rstudio {
 namespace core {
    class Error;
    namespace http {
       class Request;
    }
 }
+}
 
+namespace rstudio {
 namespace monitor {
 namespace rrd {
    class RRDGraph;
 }
 }
+}
 
+namespace rstudio {
 namespace admin {
 namespace utils {
 
@@ -65,6 +70,7 @@ std::string importChartsHTML();
 
 } // namesapce utils
 } // namespace admin
+} // namespace rstudio
 
 #endif // SERVER_ADMIN_UTILS_HPP
 

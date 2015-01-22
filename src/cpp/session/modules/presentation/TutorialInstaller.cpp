@@ -20,8 +20,9 @@
 
 #include <session/SessionModuleContext.hpp>
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace session {
 namespace modules { 
 namespace presentation {
@@ -174,4 +175,5 @@ void installTutorial(const FilePath& tutorialPath,
 } // namespace presentation
 } // namespace modules
 } // namesapce session
+} // namespace rstudio
 

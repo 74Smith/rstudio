@@ -22,6 +22,7 @@
 
 #include "Node.hpp"
 
+namespace rstudio {
 namespace server {
 namespace load_balancer {
 
@@ -33,6 +34,7 @@ void selectNodes(const std::string& username,
 
 } // namespace load_balancer
 } // namespace server
+} // namespace rstudio
 
 #endif // SERVER_LOAD_BALANCER_NODE_SELECTOR_HPP
 

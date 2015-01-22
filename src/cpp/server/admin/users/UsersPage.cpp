@@ -22,8 +22,9 @@
 
 #include <admin/users/Users.hpp>
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace admin {
 namespace users {
 
@@ -152,3 +153,4 @@ Error initializeUsersPage()
 
 } // namespace users
 } // namespace admin
+} // namespace rstudio

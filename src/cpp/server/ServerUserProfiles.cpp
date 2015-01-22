@@ -38,9 +38,10 @@
 
 #include "server-config.h"
 
-using namespace core;
+using namespace rstudio::core;
 using namespace boost::property_tree;
 
+namespace rstudio {
 namespace server {
 namespace user_profiles {
 
@@ -392,4 +393,5 @@ Error initialize()
    
 } // namespace user_profiles
 } // namespace server
+} // namespace rstudio
 

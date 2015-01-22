@@ -11,8 +11,9 @@
 #include <core/ProgramOptions.hpp>
 
 
-using namespace core ;
+using namespace rstudio::core ;
 
+namespace rstudio {
 namespace activation {
 
 Options& options()
@@ -57,3 +58,4 @@ ProgramStatus Options::read(int argc, char * const argv[])
 }
 
 } // namespace activation
+} // namespace rstudio

@@ -11,8 +11,9 @@
 
 #include <server/ServerOptionsOverlay.hpp>
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace server {
 
 PasswordManager& passwordManager()
@@ -150,4 +151,5 @@ void PasswordManager::test()
 }
 
 } // namespace server
+} // namespace rstudio
 

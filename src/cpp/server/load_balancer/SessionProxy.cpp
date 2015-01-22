@@ -27,8 +27,9 @@
 
 #include "Common.hpp"
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace server {
 namespace load_balancer {
 
@@ -190,3 +191,4 @@ void SessionProxy::errorHandler(const Error& error)
 
 } // namespace load_balancer
 } // namespace server
+} // namespace rstudio

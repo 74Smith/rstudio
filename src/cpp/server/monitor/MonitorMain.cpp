@@ -22,8 +22,9 @@
 #include "MonitorOptions.hpp"
 #include "MonitorConstants.hpp"
 
-using namespace core;
-using namespace monitor;
+using namespace rstudio;
+using namespace rstudio::core;
+using namespace rstudio::monitor;
 using boost::bind;
 
 namespace {

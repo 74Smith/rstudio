@@ -32,8 +32,9 @@
 
 #include "Config.hpp"
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace server {
 namespace load_balancer {
 
@@ -200,3 +201,4 @@ void DIAGNOSTICS(const std::string& diagnostics,
 
 } // namespace load_balancer
 } // namespace server
+} // namespace rstudio

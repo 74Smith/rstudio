@@ -29,8 +29,9 @@
 
 #include "activation/ActivationMessage.hpp"
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace server {
 namespace activation {
   
@@ -110,7 +111,7 @@ LicenseState parseLicenseState(const std::string& output)
 
    // verify the signature
    std::string computedSignature;
-   Error error = ::activation::sig(message, &computedSignature);
+   Error error = rstudio::activation::sig(message, &computedSignature);
    if (error)
    {
       LOG_ERROR(error);
@@ -379,4 +380,5 @@ Error initialize()
 
 } // namespace activation
 } // namespace server
+} // namespace rstudio
 

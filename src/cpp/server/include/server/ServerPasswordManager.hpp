@@ -21,10 +21,13 @@
 #include <core/Thread.hpp>
 #include <core/SecureDictionary.hpp>
 
+namespace rstudio {
 namespace core {
    class Error;
 }
+}
 
+namespace rstudio {
 namespace server {
 
 class PasswordManager;
@@ -57,6 +60,7 @@ private:
 
 
 } // namespace server
+} // namespace rstudio
 
 #endif // SERVER_PASSWORD_MANAGER_HPP
 

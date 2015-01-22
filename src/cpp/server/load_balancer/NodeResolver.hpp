@@ -22,6 +22,7 @@
 
 #include <server/ServerOptions.hpp>
 
+namespace rstudio {
 namespace server {
 namespace load_balancer {
 
@@ -30,6 +31,7 @@ Node resolveNode(const std::string& nodeText,
 
 } // namespace load_balancer
 } // namespace server
+} // namespace rstudio
 
 #endif // SERVER_LOAD_BALANCER_NODE_RESOLVER_HPP
 

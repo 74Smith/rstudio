@@ -10,10 +10,13 @@
 #ifndef SERVER_NGINX_HPP
 #define SERVER_NGINX_HPP
 
+namespace rstudio {
 namespace core {
    class Error;
 }
+}
 
+namespace rstudio {
 namespace server {
 namespace nginx {
 
@@ -21,6 +24,7 @@ core::Error initialize();
 
 } // namespace nginx
 } // namespace server
+} // namespace rstudio
 
 #endif // SERVER_NGINX_HPP
 

@@ -37,8 +37,9 @@
 
 #include "monitor/MonitorConstants.hpp"
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace server {
 namespace health_check {
 
@@ -151,4 +152,5 @@ Error initialize()
    
 } // namespace health_check
 } // namespace server
+} // namespace rstudio
 

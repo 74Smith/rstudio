@@ -26,10 +26,11 @@
 #include "EventService.hpp"
 #include "LauncherOptions.hpp"
 
-using namespace core;
-using namespace launcher;
+using namespace rstudio;
+using namespace rstudio::core;
+using namespace rstudio::launcher;
 
-using core::system::PAMSession;
+using rstudio::core::system::PAMSession;
 
 namespace {
 
@@ -38,14 +39,14 @@ const char * const kProgramIdentity = "rserver-launcher";
 // utility to execute a priviliged operation
 void executePrivileged(boost::function<void()> func)
 {
-   using namespace core::system;
+   using namespace rstudio::core::system;
    Error error = restorePriv();
    if (error)
       LOG_ERROR(error);
 
    func();
 
-   error = temporarilyDropPriv(launcher::options().serverUser());
+   error = temporarilyDropPriv(rstudio::launcher::options().serverUser());
    if (error)
       LOG_ERROR(error);
 }
@@ -60,7 +61,7 @@ void onSessionExit(const std::string& username,
 }
 
 void handleStdInput(const std::string& input,
-                    core::system::ChildProcessTracker* pChildTracker)
+                    rstudio::core::system::ChildProcessTracker* pChildTracker)
 {
    // parse to json object
    json::Value inputJsonValue;

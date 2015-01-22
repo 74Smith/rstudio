@@ -34,8 +34,9 @@
 
 #include "limelm-config.h"
 
-using namespace core ;
+using namespace rstudio::core ;
 
+namespace rstudio {
 namespace activation {
 
 namespace {
@@ -699,3 +700,4 @@ int deactivateOffline()
 
 
 } // namespace activation
+} // namespace rstudio

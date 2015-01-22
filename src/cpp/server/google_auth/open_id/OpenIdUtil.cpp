@@ -28,8 +28,9 @@
 #include "OpenIdAssociation.hpp"
 #include "OpenIdErrorCategory.hpp"
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace server {
 namespace google_auth {
 namespace open_id {
@@ -301,5 +302,6 @@ void extractKeyValueMessage(const std::string& message, http::Fields* pFields)
 } // namespace open_id
 } // namespace google_auth
 } // namespace server
+} // namespace rstudio
 
 

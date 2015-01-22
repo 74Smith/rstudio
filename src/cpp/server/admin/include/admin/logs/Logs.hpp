@@ -12,10 +12,13 @@
 
 #include <admin/AdminDataTable.hpp>
 
+namespace rstudio {
 namespace core {
    class Error;
 }
+}
 
+namespace rstudio {
 namespace admin {
 namespace logs {
 
@@ -39,6 +42,7 @@ core::Error initialize();
 
 } // namespace logs
 } // namespace admin
+} // namespace rstudio
 
 #endif // ADMIN_LOGS_LOGS
 

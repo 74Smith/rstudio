@@ -12,10 +12,13 @@
 
 #include <boost/utility.hpp>
 
+namespace rstudio {
 namespace core {
    class ProgramStatus;
 }
+}
 
+namespace rstudio {
 namespace launcher {
 
 // singleton
@@ -54,6 +57,7 @@ private:
 };
 
 } // namespace launcher
+} // namespace rstudio
 
 #endif // LAUNCHER_OPTIONS_HPP
 

@@ -33,6 +33,7 @@
 #include "Node.hpp"
 #include "Config.hpp"
 
+namespace rstudio {
 namespace server {
 namespace load_balancer {
 
@@ -86,6 +87,7 @@ private:
 
 } // namespace load_balancer
 } // namespace server
+} // namespace rstudio
 
 #endif // SERVER_LOAD_BALANCER_SESSION_PROXY_HPP
 

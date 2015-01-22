@@ -31,8 +31,9 @@
 #include <admin/AdminUtils.hpp>
 #include <admin/AdminRouter.hpp>
 
-using namespace core;
+using namespace rstudio::core;
 
+namespace rstudio {
 namespace admin {
 namespace users {
 
@@ -478,6 +479,7 @@ Error initialize()
 
 } // namesapce users
 } // namespace admin
+} // namespace rstudio
 
 
 

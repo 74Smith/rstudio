@@ -44,21 +44,23 @@
 #define kAdmin          "/admin"
 #define kAdminUri       kAdmin "/"
 
-using namespace core ;
+using namespace rstudio::admin;
+using namespace rstudio::core ;
+
 
 namespace {
 
 // core http server
-boost::scoped_ptr<core::http::LocalStreamAsyncServer> s_pHttpServer;
+boost::scoped_ptr<rstudio::core::http::LocalStreamAsyncServer> s_pHttpServer;
 
 bool pollProcessSupervisor()
 {
-   admin::utils::processSupervisor().poll();
+   rstudio::admin::utils::processSupervisor().poll();
    return true;
 }
 
 
-void pageRequestHandler(const admin::PageHandlerFunction& handler,
+void pageRequestHandler(const rstudio::admin::PageHandlerFunction& handler,
                         const http::Request& request,
                         http::Response* pResponse)
 {
@@ -68,7 +70,7 @@ void pageRequestHandler(const admin::PageHandlerFunction& handler,
    Error error = handler(request, ostr);
    if (error)
    {
-      if (core::isPathNotFoundError(error))
+      if (rstudio::core::isPathNotFoundError(error))
       {
          pResponse->setNotFoundError(request.uri());
       }
@@ -85,7 +87,7 @@ void pageRequestHandler(const admin::PageHandlerFunction& handler,
    vars["host"] = request.host();
    vars["page_contents"] = ostr.str();
    std::ostringstream pageStream;
-   admin::utils::renderTemplate("index.html", vars, pageStream);
+   rstudio::admin::utils::renderTemplate("index.html", vars, pageStream);
    pResponse->setCacheWithRevalidationHeaders();
    pResponse->setContentType("text/html");
    pResponse->setCacheableBody(pageStream.str(), request);
@@ -105,7 +107,7 @@ void defaultRequestHandler(const http::Request& request,
    else
    {
       std::string file = http::util::pathAfterPrefix(request, kAdminUri);
-      FilePath filePath = admin::options().wwwPath().childPath(file);
+      FilePath filePath = rstudio::admin::options().wwwPath().childPath(file);
 
       // cache external dependencies forever
       if (boost::algorithm::starts_with(file, "external/"))
@@ -124,18 +126,19 @@ void defaultRequestHandler(const http::Request& request,
 } // anonymous namespace
 
 
+namespace rstudio {
 namespace admin {
 
 // add an async handler for the specified prefix within the admin dir
 void addHandler(const std::string& prefix,
-                const core::http::AsyncUriHandlerFunction& handler)
+                const rstudio::core::http::AsyncUriHandlerFunction& handler)
 {
    s_pHttpServer->addHandler(kAdminUri + prefix, handler);
 }
 
 // add a blocking handler for the specified prefix within the admin dir
 void addBlockingHandler(const std::string& prefix,
-                        const core::http::UriHandlerFunction& handler)
+                        const rstudio::core::http::UriHandlerFunction& handler)
 {
    s_pHttpServer->addBlockingHandler(kAdminUri + prefix, handler);
 }
@@ -158,6 +161,7 @@ void schedulePeriodicWork(const boost::posix_time::time_duration& period,
 }
 
 } // namespace admin
+} // namespace rstudio
 
 
 int main(int argc, char * const argv[]) 
@@ -166,15 +170,15 @@ int main(int argc, char * const argv[])
    { 
       // initialize log
       const char * const kProgramIdentity = "rserver-admin";
-      initializeSystemLog(kProgramIdentity, core::system::kLogLevelWarning);
+      initializeSystemLog(kProgramIdentity, rstudio::core::system::kLogLevelWarning);
 
       // ignore SIGPIPE
-      Error error = core::system::ignoreSignal(core::system::SigPipe);
+      Error error = rstudio::core::system::ignoreSignal(rstudio::core::system::SigPipe);
       if (error)
          LOG_ERROR(error);
 
       // read options
-      admin::Options& options = admin::options();
+      rstudio::admin::Options& options = rstudio::admin::options();
       ProgramStatus status = options.read(argc, argv);
       if ( status.exit() )
          return status.exitCode() ;
@@ -184,12 +188,12 @@ int main(int argc, char * const argv[])
       s_pHttpServer.reset(new http::LocalStreamAsyncServer(
                                               "RStudio Admin",
                                               std::string(),
-                                              core::system::UserReadWriteMode));
+                                              rstudio::core::system::UserReadWriteMode));
       error = s_pHttpServer->init(FilePath(kServerAdminSocketPath));
       if (error)
       {
          LOG_ERROR(error);
-         return core::system::exitFailure(error, ERROR_LOCATION);
+         return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
       }
 
       // run scheduled commands frequently since our process supervisor
@@ -198,10 +202,11 @@ int main(int argc, char * const argv[])
       s_pHttpServer->setScheduledCommandInterval(schedulerInterval);
 
       // register log handler
+      using namespace rstudio;
       monitor::initializeMonitorClient(kMonitorSocketPath,
                                        options.monitorSharedSecret(),
                                        s_pHttpServer->ioService());
-      core::system::addLogWriter(monitor::client().createLogWriter(
+      rstudio::core::system::addLogWriter(monitor::client().createLogWriter(
                                                          kProgramIdentity));
 
       // perform init
@@ -218,7 +223,7 @@ int main(int argc, char * const argv[])
       ;
       error = initBlock.execute();
       if (error)
-         return core::system::exitFailure(error, ERROR_LOCATION);
+         return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
 
       // add default handler
       s_pHttpServer->addBlockingHandler(kAdmin, defaultRequestHandler);
@@ -233,7 +238,7 @@ int main(int argc, char * const argv[])
       if (error)
       {
          LOG_ERROR(error);
-         return core::system::exitFailure(error, ERROR_LOCATION);
+         return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
       }
 
       return EXIT_SUCCESS;

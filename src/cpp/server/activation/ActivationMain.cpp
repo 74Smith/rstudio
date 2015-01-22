@@ -25,7 +25,9 @@
 
 #include "limelm-config.h"
 
-using namespace core;
+using namespace rstudio;
+using namespace rstudio::core;
+using namespace rstudio::activation;
 
 namespace {
 

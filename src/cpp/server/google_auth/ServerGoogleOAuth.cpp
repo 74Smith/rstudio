@@ -35,8 +35,9 @@
 #define kAuthGoogleSignIn "auth-google-sign-in"
 #define kAuthGoogleCallback "auth-google-callback"
 
-using namespace core ;
+using namespace rstudio::core ;
 
+namespace rstudio {
 namespace server {
 namespace google_auth {
 namespace oauth {
@@ -580,3 +581,4 @@ Error initialize()
 } // namespace oauth
 } // namespace google_auth
 } // namespace server
+} // namespace rstudio
