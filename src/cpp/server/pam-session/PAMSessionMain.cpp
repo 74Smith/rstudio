@@ -25,10 +25,10 @@
 
 #include "PAMSessionOptions.hpp"
 
-using namespace core;
-using namespace pam_session;
+using namespace rstudio::core;
+using namespace rstudio::pam_session;
 
-using core::system::PAMSession;
+using rstudio::core::system::PAMSession;
 
 namespace {
 
@@ -38,12 +38,12 @@ const char * const kProgramIdentity = "pam-session";
 
 void permanentlyDropPriv()
 {
-   Error error = core::system::restorePriv();
+   Error error = rstudio::core::system::restorePriv();
    if (error)
       LOG_ERROR(error);
 
-   using namespace pam_session;
-   error = core::system::permanentlyDropPriv(options().serverUser());
+   using namespace rstudio::pam_session;
+   error = rstudio::core::system::permanentlyDropPriv(options().serverUser());
    if (error)
       LOG_ERROR(error);
 }
@@ -51,19 +51,19 @@ void permanentlyDropPriv()
 // utility to execute a priviliged operation
 void executePrivileged(boost::function<void()> func)
 {
-   using namespace core::system;
+   using namespace rstudio::core::system;
    Error error = restorePriv();
    if (error)
       LOG_ERROR(error);
 
    func();
 
-   error = temporarilyDropPriv(pam_session::options().serverUser());
+   error = temporarilyDropPriv(rstudio::pam_session::options().serverUser());
    if (error)
       LOG_ERROR(error);
 }
 
-void onStarted(core::system::ProcessOperations& process,
+void onStarted(rstudio::core::system::ProcessOperations& process,
                const std::string& stdInput)
 {
    process.writeToStdin(stdInput, true);
@@ -94,30 +94,30 @@ int main(int argc, char * const argv[])
    try
    { 
       // initialize log
-      initializeStderrLog(kProgramIdentity, core::system::kLogLevelWarning);
+      initializeStderrLog(kProgramIdentity, rstudio::core::system::kLogLevelWarning);
 
       // ignore SIGPIPE
-      Error error = core::system::ignoreSignal(core::system::SigPipe);
+      Error error = rstudio::core::system::ignoreSignal(rstudio::core::system::SigPipe);
       if (error)
          LOG_ERROR(error);
 
       // must have priv to run
-      if (!core::system::realUserIsRoot())
+      if (!rstudio::core::system::realUserIsRoot())
       {
          LOG_ERROR_MESSAGE("Must run pam-session as root");
          return EXIT_FAILURE;
       }
 
       // read options
-      Options& options = pam_session::options();
+      Options& options = rstudio::pam_session::options();
       ProgramStatus status = options.read(argc, argv);
       if ( status.exit() )
          return status.exitCode() ;
 
       // drop priv
-      error = core::system::temporarilyDropPriv(options.serverUser());
+      error = rstudio::core::system::temporarilyDropPriv(options.serverUser());
       if (error)
-         return core::system::exitFailure(error, ERROR_LOCATION);
+         return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
 
       // read standard input
       std::string input;
@@ -154,19 +154,19 @@ int main(int argc, char * const argv[])
          return kAuthFailure;
 
       // append PAM environment to config
-      for (core::system::Options::const_iterator
+      for (rstudio::core::system::Options::const_iterator
              it = pamSession.environment().begin();
              it != pamSession.environment().end();
              ++it)
       {
-         core::system::setenv(&profile.config.environment,
-                              it->first,
-                              it->second);
+         rstudio::core::system::setenv(&profile.config.environment,
+                                       it->first,
+                                       it->second);
       }
 
       // convert args to a straight array
       std::vector<std::string> args;
-      for (core::system::Options::const_iterator
+      for (rstudio::core::system::Options::const_iterator
              it = profile.config.args.begin();
              it != profile.config.args.end();
              ++it)
@@ -178,14 +178,14 @@ int main(int argc, char * const argv[])
       }
 
       // setup process options
-      core::system::ProcessOptions opts;
+      rstudio::core::system::ProcessOptions opts;
       opts.environment = profile.config.environment;
       opts.onAfterFork = permanentlyDropPriv;
 
       // setup process supervisor and callbacks
-      core::system::ProcessSupervisor supervisor;
+      rstudio::core::system::ProcessSupervisor supervisor;
       int exitStatus = EXIT_FAILURE;
-      core::system::ProcessCallbacks cb;
+      rstudio::core::system::ProcessCallbacks cb;
       cb.onStarted = boost::bind(onStarted, _1, profile.config.stdInput);
       cb.onStdout = boost::bind(onStdout, _2);
       cb.onStderr = boost::bind(onStderr, _2);

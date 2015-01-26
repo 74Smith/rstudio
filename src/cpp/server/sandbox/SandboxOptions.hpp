@@ -15,10 +15,13 @@
 
 #include <core/FilePath.hpp>
 
+namespace rstudio {
 namespace core {
    class ProgramStatus;
 }
+}
 
+namespace rstudio {
 namespace sandbox {
 
 // singleton
@@ -33,8 +36,8 @@ public:
    {
    }
 
-   Mount(const core::FilePath& from,
-         const core::FilePath& to,
+   Mount(const rstudio::core::FilePath& from,
+         const rstudio::core::FilePath& to,
          bool writeable = true,
          bool maskRequired = false)
       : from(from), to(to), writeable(writeable), maskRequired(maskRequired)
@@ -43,8 +46,8 @@ public:
 
    bool empty() const { return from.empty(); }
 
-   core::FilePath from;
-   core::FilePath to;
+   rstudio::core::FilePath from;
+   rstudio::core::FilePath to;
    bool writeable;
    bool maskRequired;
 };
@@ -63,7 +66,7 @@ public:
 
    const std::vector<Mount>& mounts() const { return mounts_; }
 
-   bool hasMountTo(const core::FilePath& toPath) const;
+   bool hasMountTo(const rstudio::core::FilePath& toPath) const;
 
    std::string command() const { return command_; }
    std::vector<std::string> commandArgs() const { return commandArgs_; }
@@ -71,9 +74,9 @@ public:
    core::FilePath workingDir() const
    {
       if (workingDir_.empty())
-         return core::FilePath();
+         return rstudio::core::FilePath();
       else
-         return core::FilePath(workingDir_);
+         return rstudio::core::FilePath(workingDir_);
    }
 
 private:
@@ -85,6 +88,7 @@ private:
 };
 
 } // namespace sandbox
+} // namespace rstudio
 
 #endif // SANDBOX_OPTIONS_HPP
 

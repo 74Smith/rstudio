@@ -12,10 +12,13 @@
 
 #include <boost/utility.hpp>
 
+namespace rstudio {
 namespace core {
    class ProgramStatus;
 }
+}
 
+namespace rstudio {
 namespace pam_session {
 
 // singleton
@@ -48,6 +51,7 @@ private:
 };
 
 } // namespace pam_session
+} // namespace rstudio
 
 #endif // PAM_SESSION_OPTIONS_HPP
 

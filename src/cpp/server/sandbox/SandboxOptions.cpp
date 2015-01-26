@@ -14,8 +14,9 @@
 #include <core/ProgramStatus.hpp>
 #include <core/ProgramOptions.hpp>
 
-using namespace core ;
+using namespace rstudio::core ;
 
+namespace rstudio {
 namespace sandbox {
 
 Options& options()
@@ -60,7 +61,7 @@ ProgramStatus Options::read(int argc, char * const argv[])
    optionsDesc.positionalOptions.add("command", -1);
 
    // read options
-   ProgramStatus status = core::program_options::read(optionsDesc,
+   ProgramStatus status = rstudio::core::program_options::read(optionsDesc,
                                                       argc,
                                                       argv,
                                                       &commandArgs_);
@@ -163,3 +164,4 @@ bool Options::hasMountTo(const FilePath& toPath) const
 
 
 } // namespace sandbox
+} // namespace rstudio

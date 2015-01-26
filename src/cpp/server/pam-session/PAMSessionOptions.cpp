@@ -12,8 +12,9 @@
 #include <core/system/Environment.hpp>
 
 
-using namespace core ;
+using namespace rstudio::core ;
 
+namespace rstudio {
 namespace pam_session {
 
 Options& options()
@@ -49,3 +50,4 @@ ProgramStatus Options::read(int argc, char * const argv[])
 }
 
 } // namespace pam_session
+} // namespace rstudio

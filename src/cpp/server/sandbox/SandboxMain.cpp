@@ -54,30 +54,30 @@
 #include <core/system/Environment.hpp>
 
 // imports
-using namespace core;
+using namespace rstudio::core;
 using namespace boost::system::errc;
 
 // forward declarations
-Error bindMount(const sandbox::Mount& mount);
+Error bindMount(const rstudio::sandbox::Mount& mount);
 
 int main(int argc, char * const argv[]) 
 {
    try
    { 
       // initialize log
-      initializeStderrLog("rsandbox", core::system::kLogLevelWarning);
+      initializeStderrLog("rsandbox", rstudio::core::system::kLogLevelWarning);
 
       // read options
-      sandbox::Options& options = sandbox::options();
+      rstudio::sandbox::Options& options = rstudio::sandbox::options();
       ProgramStatus status = options.read(argc, argv);
       if (status.exit() )
          return status.exitCode();
 
       // must have priv to run
-      if (!core::system::effectiveUserIsRoot())
+      if (!rstudio::core::system::effectiveUserIsRoot())
       {
          Error error = systemError(permission_denied, ERROR_LOCATION);
-         return core::system::exitFailure(error, ERROR_LOCATION);
+         return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
       }
 
       // unshare filesystem namespace (makes subsequent mounts process private)
@@ -85,34 +85,34 @@ int main(int argc, char * const argv[])
       if (res == -1)
       {
          Error error = systemError(errno, ERROR_LOCATION);
-         return core::system::exitFailure(error, ERROR_LOCATION);
+         return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
       }
 
       // perform the mounts
-      BOOST_FOREACH(const sandbox::Mount& mount, options.mounts())
+      BOOST_FOREACH(const rstudio::sandbox::Mount& mount, options.mounts())
       {
          Error error = bindMount(mount);
          if (error)
-            return core::system::exitFailure(error, ERROR_LOCATION);
+            return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
       }
 
       // set USER environment variables
-      core::system::setenv("USER", options.username());
-      core::system::setenv("USERNAME", options.username());
-      core::system::setenv("LOGNAME", options.username());
+      rstudio::core::system::setenv("USER", options.username());
+      rstudio::core::system::setenv("USERNAME", options.username());
+      rstudio::core::system::setenv("LOGNAME", options.username());
 
       // set HOME if specified
       FilePath homeDir("/home");
       if (options.hasMountTo(homeDir))
       {
-         core::system::setenv("HOME", homeDir.absolutePath());
+         rstudio::core::system::setenv("HOME", homeDir.absolutePath());
       }
 
       // set TMP if specified
       FilePath tmpDir("/tmp");
       if (options.hasMountTo(tmpDir))
       {
-         core::system::setenv("TMPDIR", tmpDir.absolutePath());
+         rstudio::core::system::setenv("TMPDIR", tmpDir.absolutePath());
       }
 
       // determine if we need to set a working directory (default to
@@ -131,32 +131,32 @@ int main(int argc, char * const argv[])
       {
          Error error = workingDir.makeCurrentPath();
          if (error)
-            return core::system::exitFailure(error, ERROR_LOCATION);
+            return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
       }
 
       // restrict core dumps and ptrace
-      Error error = core::system::restrictCoreDumps();
+      Error error = rstudio::core::system::restrictCoreDumps();
       if (error)
-         return core::system::exitFailure(error, ERROR_LOCATION);
+         return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
 
       // NOTE: additional resource related restrictions can be placed
       // on the process by calling:
       //
-      //  core::system::setProcessLimits
+      //  rstudio::core::system::setProcessLimits
       //
 
       // drop privillege
-      error = core::system::permanentlyDropPriv(options.username());
+      error = rstudio::core::system::permanentlyDropPriv(options.username());
       if (error)
-         return core::system::exitFailure(error, ERROR_LOCATION);
+         return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
 
       // execue the command with it's arguments
-      core::system::ProcessArgs processArgs(options.commandArgs());
+      rstudio::core::system::ProcessArgs processArgs(options.commandArgs());
       res = ::execvp(options.command().c_str(), processArgs.args());
       if (res == -1)
       {
          Error error = systemError(errno, ERROR_LOCATION);
-         return core::system::exitFailure(error, ERROR_LOCATION);
+         return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
       }
 
       return EXIT_SUCCESS;
@@ -170,7 +170,7 @@ int main(int argc, char * const argv[])
 
 
 // form a mount error
-Error mountError(int err, const sandbox::Mount& mount, const ErrorLocation loc)
+Error mountError(int err, const rstudio::sandbox::Mount& mount, const ErrorLocation loc)
 {
    Error error = systemError(err, "Error in bind mount", loc);
    error.addProperty("source", mount.from);
@@ -180,7 +180,7 @@ Error mountError(int err, const sandbox::Mount& mount, const ErrorLocation loc)
 
 
 // mount source over target with MS_BIND
-Error bindMount(const sandbox::Mount& mount)
+Error bindMount(const rstudio::sandbox::Mount& mount)
 {
    unsigned long flags = MS_BIND;
    if (!mount.writeable)
