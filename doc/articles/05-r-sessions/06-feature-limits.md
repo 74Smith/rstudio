@@ -32,9 +32,13 @@ Besides the limits on package installation and CRAN repository editing described
 
 :    Allow downloading files using the Export command in the Files Pane.
 
-`allow-rpubs-publish`
+`allow-external-publish`
 
-:    Allow HTML documents created with R Markdown or R Presentations to be published to the RPubs publishing services (http://rpubs.com).
+:    Allow content to be published to external (cloud) services. This includes publishing HTML documents created with R Markdown or R Presentations to RPubs (http://rpubs.com), and publishing Shiny applications and documents to ShinyApps.io (http://shinyapps.io).  Note that this just removes the relevant user interface elements in the IDE, and that it may still be possible for users to publish content using the R console.
+
+`allow-publish`
+
+:    Allow content to be published. If specified, this option removes all user interface elements related to publishing content from the IDE, and overrides `allow-external-publish`. 
 
 All of these features are enabled by default. Specify `0` to disable access to the feature.
 
