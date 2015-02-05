@@ -28,4 +28,8 @@ public class CppCompletionResult extends JavaScriptObject
       return this.completions;
    }-*/;
    
+   public native final JsArray<CppDiagnostic> getDiagnostics() /*-{
+      return this.diagnostics;
+   }-*/;
+   
 }

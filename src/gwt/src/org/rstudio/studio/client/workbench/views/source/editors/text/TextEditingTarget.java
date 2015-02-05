@@ -1413,12 +1413,12 @@ public class TextEditingTarget implements
 
    public long getFileSizeLimit()
    {
-      return 2 * 1024 * 1024;
+      return 5 * 1024 * 1024;
    }
 
    public long getLargeFileSize()
    {
-      return 512 * 1024;
+      return 2 * 1024 * 1024;
    }
 
    public void insertCode(String source, boolean blockMode)
@@ -4355,7 +4355,8 @@ public class TextEditingTarget implements
       public boolean isCompletionEnabled()
       {
          return session_.getSessionInfo().getClangAvailable() &&
-                (docUpdateSentinel_.getPath() != null);
+                (docUpdateSentinel_.getPath() != null) &&
+                fileType_.isC();
       }
 
       @Override
