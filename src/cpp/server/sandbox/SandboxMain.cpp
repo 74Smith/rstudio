@@ -195,7 +195,8 @@ Error mountError(int err, const rstudio::sandbox::Mount& mount, const ErrorLocat
 // mount source over target with MS_BIND
 Error bindMount(const rstudio::sandbox::Mount& mount)
 {
-   unsigned long flags = MS_BIND;
+   // App-specific dirs shouldn't need devices or setuid binaries
+   unsigned long flags = MS_BIND | MS_NODEV | MS_NOSUID;
    if (!mount.writeable)
       flags |= MS_RDONLY;
 
