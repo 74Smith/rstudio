@@ -26,12 +26,11 @@ import org.rstudio.studio.client.server.Void;
 import org.rstudio.studio.client.workbench.prefs.model.UIPrefs;
 import org.rstudio.studio.client.workbench.views.output.lint.model.LintItem;
 import org.rstudio.studio.client.workbench.views.output.lint.model.LintServerOperations;
+import org.rstudio.studio.client.workbench.views.presentation.events.SourceFileSaveCompletedEvent;
 import org.rstudio.studio.client.workbench.views.source.editors.text.DocDisplay;
 import org.rstudio.studio.client.workbench.views.source.editors.text.TextEditingTarget;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Position;
 import org.rstudio.studio.client.workbench.views.source.editors.text.cpp.CppCompletionRequest;
-import org.rstudio.studio.client.workbench.views.source.events.SourceFileSavedEvent;
-import org.rstudio.studio.client.workbench.views.source.events.SourceFileSavedHandler;
 import org.rstudio.studio.client.workbench.views.source.model.CppDiagnostic;
 
 import com.google.gwt.core.client.JsArray;
@@ -123,24 +122,24 @@ public class LintManager
             if (docDisplay_.isPopupVisible())
                return;
             
-            docDisplay_.removeMarkersAtCursorPosition();
+            docDisplay_.removeMarkersOnCursorLine();
             timer_.schedule(uiPrefs_.backgroundLintDelayMs().getValue());
          }
       });
       
       eventBus_.addHandler(
-            SourceFileSavedEvent.TYPE,
-            new SourceFileSavedHandler()
+            SourceFileSaveCompletedEvent.TYPE,
+            new SourceFileSaveCompletedEvent.Handler()
       {
-         
          @Override
-         public void onSourceFileSaved(SourceFileSavedEvent event)
+         public void onSourceFileSaveCompleted(
+               SourceFileSaveCompletedEvent event)
          {
             if (!docDisplay_.isFocused())
                return;
             
             if (uiPrefs_.lintOnSave().getValue())
-               lint(true, false);
+               lint(false, false);
          }
       });
    }
@@ -247,11 +246,8 @@ public class LintManager
    private void showLint(LintContext context,
                          JsArray<LintItem> lint)
    {
-      if (docDisplay_.isPopupVisible() ||
-          !docDisplay_.isFocused())
-      {
+      if (docDisplay_.isPopupVisible() || !docDisplay_.isFocused())
          return;
-      }
       
       // Filter out items at the last cursor position, if the cursor
       // hasn't moved.
