@@ -27,13 +27,17 @@ import org.rstudio.studio.client.workbench.prefs.model.UIPrefs;
 import org.rstudio.studio.client.workbench.views.output.lint.model.LintItem;
 import org.rstudio.studio.client.workbench.views.output.lint.model.LintServerOperations;
 import org.rstudio.studio.client.workbench.views.presentation.events.SourceFileSaveCompletedEvent;
+import org.rstudio.studio.client.workbench.views.source.editors.text.AceEditor;
 import org.rstudio.studio.client.workbench.views.source.editors.text.DocDisplay;
 import org.rstudio.studio.client.workbench.views.source.editors.text.TextEditingTarget;
+import org.rstudio.studio.client.workbench.views.source.editors.text.ace.AceEditorNative;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Position;
 import org.rstudio.studio.client.workbench.views.source.editors.text.cpp.CppCompletionRequest;
 import org.rstudio.studio.client.workbench.views.source.model.CppDiagnostic;
 
 import com.google.gwt.core.client.JsArray;
+import com.google.gwt.core.client.Scheduler;
+import com.google.gwt.core.client.Scheduler.ScheduledCommand;
 import com.google.gwt.event.logical.shared.ValueChangeEvent;
 import com.google.gwt.event.logical.shared.ValueChangeHandler;
 import com.google.gwt.user.client.Command;
@@ -72,12 +76,8 @@ public class LintManager
    private boolean isLintableDocument()
    {
       TextFileType type = docDisplay_.getFileType();
-      return type.isR() ||
-             type.isC() ||
-             type.isCpp() ||
-             type.isRmd() ||
-             type.isRnw() ||
-             type.isRpres();
+      return (((type.isC() || type.isCpp()) && uiPrefs_.showDiagnosticsCpp().getValue()) ||
+              ((type.isR() || type.isRmd() || type.isRnw() || type.isRpres()) && uiPrefs_.showDiagnosticsR().getValue()));
    }
    
    public LintManager(TextEditingTarget target)
@@ -94,7 +94,10 @@ public class LintManager
          public void run()
          {
             if (!isLintableDocument())
+            {
+               getAceWorkerDiagnostics(docDisplay_);
                return;
+            }
             
             invalidation_.invalidate();
             LintContext context = new LintContext(
@@ -113,7 +116,7 @@ public class LintManager
          @Override
          public void onValueChange(ValueChangeEvent<Void> event)
          {
-            if (!uiPrefs_.enableBackgroundLinting().getValue())
+            if (!uiPrefs_.enableBackgroundDiagnostics().getValue())
                return;
             
             if (!docDisplay_.isFocused())
@@ -123,7 +126,7 @@ public class LintManager
                return;
             
             docDisplay_.removeMarkersOnCursorLine();
-            timer_.schedule(uiPrefs_.backgroundLintDelayMs().getValue());
+            timer_.schedule(uiPrefs_.backgroundDiagnosticsDelayMs().getValue());
          }
       });
       
@@ -138,7 +141,7 @@ public class LintManager
             if (!docDisplay_.isFocused())
                return;
             
-            if (uiPrefs_.lintOnSave().getValue())
+            if (uiPrefs_.diagnosticsOnSave().getValue())
                lint(false, false);
          }
       });
@@ -156,6 +159,10 @@ public class LintManager
    
    private void lintActiveDocument(final LintContext context)
    {
+      // don't lint if this is an unsaved document
+      if (target_.getPath() == null)
+         return;
+      
       if (context.showMarkers)
       {
          target_.save(new Command()
@@ -185,7 +192,8 @@ public class LintManager
       if (context.token.isInvalid())
          return;
       
-      if (target_.getTextFileType().isCpp())
+      if (target_.getTextFileType().isCpp() ||
+          target_.getTextFileType().isC())
          performCppLintServerRequest(context);
       else
          performRLintServerRequest(context);
@@ -316,6 +324,29 @@ public class LintManager
       excludeCurrentStatement_ = excludeCurrentStatement;
       timer_.schedule(0);
    }
+   
+   private void getAceWorkerDiagnostics(final DocDisplay docDisplay)
+   {
+      Scheduler.get().scheduleDeferred(new ScheduledCommand()
+      {
+         @Override
+         public void execute()
+         {
+            AceEditor editor = (AceEditor) docDisplay;
+            if (editor != null)
+               doGetAceWorkerDiagnostics(editor.getWidget().getEditor());
+         }
+      });
+   }
+   private final native void doGetAceWorkerDiagnostics(AceEditorNative editor) /*-{
+      // The 'timeout' here is a bit of a hack to ensure
+      // lint is not immediately cleared from other events.
+      setTimeout(function() {
+         var worker = editor.getSession().$worker;
+         if (worker)
+            worker.update();
+      }, 50);
+   }-*/;
    
    private final Timer timer_;
    private final TextEditingTarget target_;
