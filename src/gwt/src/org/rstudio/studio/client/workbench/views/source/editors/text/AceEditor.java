@@ -507,7 +507,7 @@ public class AceEditor implements DocDisplay,
       int characterThreshold = uiPrefs_.alwaysCompleteCharacters().getValue();
       int delay = uiPrefs_.alwaysCompleteDelayMs().getValue();
       widget_.getEditor().setCompletionOptions(
-            enabled, false, live, characterThreshold, delay);
+            enabled, true, live, characterThreshold, delay);
    }
    
    @Override
@@ -2073,7 +2073,17 @@ public class AceEditor implements DocDisplay,
    
    public void moveCursorLeft()
    {
-      widget_.getEditor().moveCursorLeft();
+      moveCursorLeft(1);
+   }
+   
+   public void moveCursorLeft(int times)
+   {
+      widget_.getEditor().moveCursorLeft(times);
+   }
+   
+   public void expandSelectionLeft(int times)
+   {
+      widget_.getEditor().expandSelectionLeft(times);
    }
    
    public int getTabSize()
@@ -2170,7 +2180,7 @@ public class AceEditor implements DocDisplay,
    private boolean useVimMode_ = false;
    private RnwCompletionContext rnwContext_;
    private CppCompletionContext cppContext_;
-   private RCompletionContext rContext_;
+   private RCompletionContext rContext_ = null;
    private Integer lineHighlightMarkerId_ = null;
    private Integer lineDebugMarkerId_ = null;
    private Integer executionLine_ = null;
