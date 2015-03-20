@@ -15,11 +15,16 @@
 
 package org.rstudio.studio.client.workbench.snippets;
 
+import com.google.gwt.core.client.JavaScriptException;
 import com.google.gwt.core.client.JavaScriptObject;
+import com.google.gwt.core.client.JsArray;
 import com.google.gwt.core.client.JsArrayString;
 
 import org.rstudio.core.client.JsArrayUtil;
 import org.rstudio.studio.client.common.FilePathUtils;
+import org.rstudio.studio.client.workbench.snippets.model.Snippet;
+import org.rstudio.studio.client.workbench.snippets.model.SnippetData;
+import org.rstudio.studio.client.workbench.snippets.model.SnippetsChangedEvent;
 import org.rstudio.studio.client.workbench.views.source.editors.text.AceEditor;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.AceEditorNative;
 
@@ -187,6 +192,50 @@ public class SnippetHelper
       ensureCustomCppSnippetsLoaded();
    }
    
+   // Parse a snippet file and apply the parsed snippets for
+   // mode 'mode'. Returns an associated exception on failure,
+   // or 'null' on success.
+   public static final native JavaScriptException loadSnippetsForMode(
+         String mode,
+         String snippetText,
+         SnippetManager manager)
+   /*-{
+      
+      // Parse snippets passed through
+      var snippets = null;
+      try {
+         snippets = manager.parseSnippetFile(snippetText)
+      } catch (e) {
+         return e;
+      }
+      
+      // Clear old snippets associated with this mode
+      delete manager.snippetMap[mode];
+      delete manager.snippetNameMap[mode];
+      
+      // Overwrite the old snippets stored
+      var old = $wnd.require("ace/snippets/" + mode);
+      if (old != null) {
+         old.$snippetText = old.snippetText;
+         old.snippetText = snippetText;
+      }
+      
+      // Apply new snippets
+      manager.register(snippets, mode);
+      return null;
+      
+   }-*/;
+   
+   public static final JavaScriptException loadSnippetsForMode(
+         String mode,
+         String snippetText)
+   {
+      return loadSnippetsForMode(
+            mode,
+            snippetText,
+            getSnippetManager());
+   }
+   
    private static final native void ensureAceSnippetsLoaded(
          String mode,
          SnippetManager manager) /*-{
@@ -300,6 +349,20 @@ public class SnippetHelper
          mode = "r";
       
       return mode.toLowerCase();
+   }
+   
+   public static void onSnippetsChanged(SnippetsChangedEvent event)
+   {
+      SnippetManager manager = getSnippetManager();
+      JsArray<SnippetData> data = event.getData();
+      for (int i = 0; i < data.length(); i++)
+      {
+         SnippetData snippetData = data.get(i);
+         loadSnippetsForMode(
+               snippetData.getMode(),
+               snippetData.getContents(),
+               manager);
+      }
    }
    
    private final AceEditor editor_;
