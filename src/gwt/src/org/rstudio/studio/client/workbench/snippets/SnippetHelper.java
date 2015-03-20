@@ -1,4 +1,19 @@
-package org.rstudio.studio.client.workbench.views.console.shell.assist;
+/*
+ * SnippetHelper.java
+ *
+ * Copyright (C) 2009-12 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+package org.rstudio.studio.client.workbench.snippets;
 
 import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.core.client.JsArrayString;
@@ -150,14 +165,8 @@ public class SnippetHelper
    {
       ensureSnippetsLoaded();
       
-      String mode = editor_.getLanguageMode(
-            editor_.getCursorPosition());
-      
-      if (mode == null)
-         mode = "r";
-      
       return JsArrayUtil.fromJsArrayString(
-            getAvailableSnippetsImpl(manager_, mode));
+            getAvailableSnippetsImpl(manager_, getEditorMode()));
    }
    
    private final void ensureSnippetsLoaded()
@@ -274,17 +283,24 @@ public class SnippetHelper
          return null;
    }-*/;
    
+   // NOTE: this function assumes you've already called ensureSnippetsLoaded
+   // (this is a safe assumption because in order to enumerate snippet names
+   // you need to call the ensure* functions)
    public String getSnippetContents(String snippetName)
    {
-      return getSnippetContentsImpl(snippetName, manager_, native_);
+      return getSnippet(manager_, getEditorMode(), snippetName).getContent();
    }
    
-   public static final native String getSnippetContentsImpl(String snippetName,
-                                                            SnippetManager manager,
-                                                            AceEditorNative editor)
-   /*-{
-      return manager.getSnippetByName(snippetName, editor).content || "";
-   }-*/;
+   private String getEditorMode()
+   {
+      String mode = editor_.getLanguageMode(
+            editor_.getCursorPosition());
+      
+      if (mode == null)
+         mode = "r";
+      
+      return mode.toLowerCase();
+   }
    
    private final AceEditor editor_;
    private final AceEditorNative native_;
