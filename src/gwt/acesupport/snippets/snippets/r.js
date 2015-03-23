@@ -40,7 +40,7 @@ var snippets = [
    {
       name: "mat",
       content: 'matrix(${1:data}, nrow = ${2:rows}, ncol = ${3:cols})'
-   }
+   },
    
    /* S4 snippets */
    {
@@ -54,7 +54,7 @@ var snippets = [
    {
       name: "sm",
       content: [
-         'setGeneric("{$1:generic}", function(${2:x, ...}) {',
+         'setMethod("${1:generic}", ${2:class}, function(${2:x, ...}) {',
          '    ${0}',
          '})'
       ].join("\n")
@@ -182,9 +182,10 @@ var snippets = [
    {
       name : "regexec",
       content: 'regexec("${1:pattern}", "${2:text}", perl = TRUE)'
-   },
+   }
 ];
 
+utils.normalizeSnippets(snippets);
 exports.snippetText = utils.toSnippetText(snippets);
 
 SnippetManager.register(snippets, "r");

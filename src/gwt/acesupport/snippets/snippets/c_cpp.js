@@ -27,7 +27,7 @@ var snippets = [
          "",
          "${0}",
          "",
-         "#endif /* ${1:`HeaderGuardFileName`}"
+         "#endif /* ${1:`HeaderGuardFileName`} */"
       ].join("\n")
    },
    {
@@ -67,6 +67,7 @@ var snippets = [
    }
 ];
 
+utils.normalizeSnippets(snippets);
 exports.snippetText = utils.toSnippetText(snippets);
 
 SnippetManager.register(snippets, "c_cpp");
