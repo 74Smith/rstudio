@@ -26,6 +26,11 @@ bool canSetSignInCookies()
    return !passwordManager().isActive();
 }
 
+bool canStaySignedIn()
+{
+   return true;
+}
+
 void onUserAuthenticated(const std::string& username,
                          const std::string& password)
 {
