@@ -28,6 +28,8 @@
 #define kAdminGroup                          "admin-group"
 #define kAdminSuperuserGroup                 "admin-superuser-group"
 
+#define kAuthStaySignedIn                    "auth-stay-signed-in"
+
 #define kAuthGoogleAccounts                  "auth-google-accounts"
 #define kAuthGoogleAccountsForceLogin        "auth-google-accounts-force-login"
 

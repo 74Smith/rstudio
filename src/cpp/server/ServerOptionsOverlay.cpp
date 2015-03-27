@@ -170,6 +170,10 @@ void Options::addOverlayOptions(
         "wrapper command used to execute rsession binary");
 
    pAuth->add_options()
+       (kAuthStaySignedIn,
+        value<std::string>(&overlayOptions_[kAuthStaySignedIn])
+                             ->default_value("1"),
+        "allow users to stay signed in across browser sessions")
        (kAuthGoogleAccounts,
         value<std::string>(&overlayOptions_[kAuthGoogleAccounts])
                              ->default_value("0"),

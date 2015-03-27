@@ -63,5 +63,27 @@ sudo /usr/lib/rstudio-server/bin/pamtester --verbose rstudio <username> authenti
 
 You can find more detailed documentation on using `pamtester` here: [http://linux.die.net/man/1/pamtester](http://linux.die.net/man/1/pamtester).
 
+### Managing PAM Login Lifetimes
+
+When logging in using PAM authentication users have am option to stay signed in across browser sessions. You can prevent this option from being shown by using the `auth-stay-signed-in` setting. For example:
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+auth-stay-signed-in=0
+```
+
+Setting this option to `0` will result in users being prompted to log in each time they start a new browser session (i.e. logins will only be valid as long as the browser process in which they originated in remains running).
+
+
+
+
+
+
+
+
+
+
+
 
 

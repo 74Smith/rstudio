@@ -15,6 +15,7 @@
 
 #include "ServerPAMAuth.hpp"
 
+#include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerPasswordManager.hpp>
 
 namespace rstudio {
@@ -28,7 +29,7 @@ bool canSetSignInCookies()
 
 bool canStaySignedIn()
 {
-   return true;
+   return getServerBoolOption(kAuthStaySignedIn);
 }
 
 void onUserAuthenticated(const std::string& username,
