@@ -15,6 +15,7 @@
 #include <core/http/AsyncConnection.hpp>
 
 #include <server/ServerLicense.hpp>
+#include <server/ServerSessionManager.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
 
@@ -26,10 +27,6 @@ namespace proxy_auth {
 
 namespace {
 
-// NOTE: this header name is also used in SessionMain.cpp so changes
-// to it here need to be synced there
-const char * const kProxyUsernameHeader = "X-RStudio-Username";
-
 void redirectToSignInPage(const http::Request& request,
                           http::Response* pResponse)
 {
@@ -40,7 +37,8 @@ void redirectToSignInPage(const http::Request& request,
 
 std::string getUserIdentifier(const core::http::Request& request)
 {
-   std::string usernameHeader = request.headerValue(kProxyUsernameHeader);
+   std::string header = server::options().getOverlayOption(kAuthProxyUserHeader);
+   std::string usernameHeader = request.headerValue(header);
    std::size_t pos = usernameHeader.find_first_of('/');
    return usernameHeader.substr(0, pos);
 }
@@ -90,6 +88,13 @@ void signOut(const http::Request& request, http::Response* pResponse)
    redirectToSignInPage(request, pResponse);
 }
 
+void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
+{
+   pProfile->config.environment.push_back(
+      std::make_pair("RSTUDIO_AUTH_USER_HEADER",
+                     options().getOverlayOption(kAuthProxyUserHeader)));
+}
+
 } // anonymous namespace
 
 
@@ -109,6 +114,10 @@ Error initialize()
          return Success();
       }
 
+      // session launch profile filter to add name of header to environment
+      sessionManager().addSessionLaunchProfileFilter(sessionProfileFilter);
+
+      // register auth handlers
       server::auth::handler::Handler handler;
       handler.getUserIdentifier = getUserIdentifier;
       handler.userIdentifierToLocalUsername = userIdentifierToLocalUsername;

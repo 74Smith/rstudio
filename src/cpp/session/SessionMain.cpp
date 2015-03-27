@@ -411,16 +411,20 @@ std::string switchToProject(const http::Request& request)
 
 std::string userIdentityDisplay(const http::Request& request)
 {
-   // check for a special header overriding the display of the user identity
-   // NOTE: this header name is also used in ServerProxyAuth.cpp so changes
-   // to it here need to be synced there
-   std::string rstudioUsername = request.headerValue("X-RStudio-Username");
-   std::size_t pos = rstudioUsername.find_first_of('/');
-   if (pos != std::string::npos)
+   const char* const kRStudioAuthUserHeader = "RSTUDIO_AUTH_USER_HEADER";
+   std::string header = core::system::getenv(kRStudioAuthUserHeader);
+   if (!header.empty())
    {
-      std::string displayName = rstudioUsername.substr(pos + 1);
-      if (!displayName.empty())
-         return displayName;
+      core::system::unsetenv(kRStudioAuthUserHeader);
+
+      std::string rstudioUsername = request.headerValue(header);
+      std::size_t pos = rstudioUsername.find_first_of('/');
+      if (pos != std::string::npos)
+      {
+         std::string displayName = rstudioUsername.substr(pos + 1);
+         if (!displayName.empty())
+            return displayName;
+      }
    }
 
    // fallback to user identity

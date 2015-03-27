@@ -33,6 +33,7 @@
 
 #define kAuthProxy                           "auth-proxy"
 #define kAuthProxySignInUrl                  "auth-proxy-sign-in-url"
+#define kAuthProxyUserHeader                 "auth-proxy-user-header"
 
 #define kAuthPamSessionsEnabled              "auth-pam-sessions-enabled"
 #define kAuthPamSessionsProfile              "auth-pam-sessions-profile"

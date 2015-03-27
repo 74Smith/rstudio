@@ -186,6 +186,10 @@ void Options::addOverlayOptions(
          value<std::string>(&overlayOptions_[kAuthProxySignInUrl])
                              ->default_value(""),
         "url to sign in page for proxy authentication scheme")
+        (kAuthProxyUserHeader,
+          value<std::string>(&overlayOptions_[kAuthProxyUserHeader])
+                              ->default_value("X-RStudio-Username"),
+         "name of http header to read proxied identity from")
        (kAuthPamSessionsEnabled,
         value<std::string>(&overlayOptions_[kAuthPamSessionsEnabled])
                              ->default_value("1"),

@@ -33,6 +33,15 @@ X-RStudio-Username: rsuser24/jsmith
 
 When implementing the proxy it's important to remember that RStudio Server will always trust the `X-RStudio-Username` header to authenticate users. It's therefore critical from the standpoint of security that all requests originating from the proxy have this header set explicitly by the proxy (as opposed to the header being set by a remote client).
 
+#### Customizing the Header Name
+
+You can customize the name of the HTTP header used to determine the user's identity via the `auth-proxy-user-header` setting. For example, to use the header `X-Proxied-Username` rather than the default `X-RStudio-Username` you would use:
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+auth-proxy-user-header=X-Proxied-Username
+```
 
 
 
