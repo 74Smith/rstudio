@@ -428,7 +428,7 @@ std::string userIdentityDisplay(const http::Request& request)
    }
 
    // fallback to user identity
-   return session::options().userIdentity();
+   return rstudio::session::options().userIdentity();
 }
 
 
