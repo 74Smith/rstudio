@@ -50,15 +50,21 @@ fi
 
 cd ..
 
-# download pcre on osx
+# download pcre
 PCRE_VERSION=8.32
 PCRE_RELEASE=pcre-$PCRE_VERSION
 PCRE_TARBALL=$PCRE_RELEASE.tar.bz2
+PCRE_URL=http://sourceforge.net/projects/pcre/files/pcre/$PCRE_VERSION/$PCRE_TARBALL/download
 if [ -d $PCRE_RELEASE ]
 then
    echo "$PCRE_RELEASE already installed"
 else
-   wget  http://sourceforge.net/projects/pcre/files/pcre/$PCRE_VERSION/$PCRE_TARBALL/download -O $PCRE_TARBALL
+   if [ "$PLATFORM" == "Darwin" ]
+   then
+      curl -L $PCRE_URL > $PCRE_TARBALL
+   else
+      wget $PCRE_URL -O $PCRE_TARBALL
+   fi
    tar --bzip2 -xf $PCRE_TARBALL
    rm $PCRE_TARBALL
 fi
