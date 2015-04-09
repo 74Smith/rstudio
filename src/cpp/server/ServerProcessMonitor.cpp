@@ -81,13 +81,15 @@ bool logProcessStderr(const std::string& processName,
        return false;
     }
     // screen out Java INFO log errors
-    if ((processName == "rserver-launcher") &&
-         contains(output, "INFO"))
+    else if ((processName == "rserver-launcher") &&
+              contains(output, "INFO"))
     {
        return false;
     }
-
-    return true;
+    else
+    {
+       return true;
+    }
 }
 
 } // anonymous namespace
