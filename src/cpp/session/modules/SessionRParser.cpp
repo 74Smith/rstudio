@@ -589,7 +589,7 @@ void lookAheadAndWarnOnUsagesOfSymbol(const RTokenCursor& startCursor,
                return;
          }
          
-         if (clone.isAtEndOfExpression())
+         if (clone.isAtEndOfStatement(status.isInParentheticalScope()))
             return;
          
          continue;
@@ -623,11 +623,10 @@ void lookAheadAndWarnOnUsagesOfSymbol(const RTokenCursor& startCursor,
             return;
       }
       
-      if (clone.nextToken().contentContains(L'\n') ||
-          clone.isType(RToken::SEMI))
-      {
+      // NOTE: We'll be conservative on lookahead and assume non-parenthetical
+      // scope (which is more restrictive)
+      if (clone.isAtEndOfStatement(false))
          return;
-      }
       
    } while (clone.moveToNextSignificantToken());
 }
@@ -917,6 +916,23 @@ FunctionInformation getInfoAssociatedWithFunctionAtCursor(
          if (!cursor.moveToPreviousSignificantToken())
             return FunctionInformation();
       
+      // Try seeing if a symbol of this name has already been defined in scope,
+      // to protect against instances of the form e.g.
+      //
+      //    pf <- identity
+      //    pf
+      //
+      // In these cases, we will (for now) simply fail to resolve the function,
+      // to ensure that we don't supply incorrect lint for that function call.
+      //
+      // Note that this behaviour is quite conservative; however, the alternative
+      // would involve implementing a pseudo-evaluator to actually figure out what
+      // 'pf' is now actually bound to; this could be doable in some simple cases
+      // but the pattern is uncommon enough that it's better that we just don't
+      // supply incorrect diagnostics, rather than attempt to supply correct diagnostics.
+      if (status.node()->getDefinedSymbols().count(cursor.contentAsUtf8()))
+         return FunctionInformation();
+      
       DEBUG("***** Attempting to resolve source function: '" << cursor.contentAsUtf8() << "'");
       const ParseNode* pNode;
       if (status.node()->findFunction(
@@ -935,10 +951,11 @@ FunctionInformation getInfoAssociatedWithFunctionAtCursor(
             origin = pNode->getParent()->name();
          
          FunctionInformation info(origin, name);
-         if (cursor.moveToPosition(pNode->position()))
+         RTokenCursor clone = cursor.clone();
+         if (clone.moveToPosition(pNode->position()))
          {
             DEBUG("***** Moved to position");
-            if (extractInfoFromFunctionDefinition(cursor, &info))
+            if (extractInfoFromFunctionDefinition(clone, &info))
             {
                DEBUG("Extracted arguments");
                return info;
@@ -963,6 +980,7 @@ FunctionInformation getInfoAssociatedWithFunctionAtCursor(
       
       if (!lookupFailed)
          return info;
+      
    }
    
    // If the above failed, we'll fall back to evaluating and looking up
@@ -1019,9 +1037,12 @@ public:
       
       // Figure out if this function call is being made as part of a magrittr
       // chain. If so, then we implicitly set the first argument as that object.
-      std::string chainHead = cursor.getHeadOfPipeChain();
-      if (!chainHead.empty())
-         unnamedArguments.insert(unnamedArguments.begin(), chainHead);
+      if (isPipeOperator(cursor.previousSignificantToken()))
+      {
+         std::string chainHead = cursor.getHeadOfPipeChain();
+         if (!chainHead.empty())
+            unnamedArguments.insert(unnamedArguments.begin(), chainHead);
+      }
       
       DEBUG_BLOCK("Named, Unnamed Arguments")
       {
@@ -1182,6 +1203,8 @@ public:
           cursor.contentEquals(L"vignetteEngine"))
       {
          pCall->functionInfo().infoForFormal("package").setMissingnessHandled(true);
+         pCall->functionInfo().infoForFormal("name").setMissingnessHandled(true);
+         pCall->functionInfo().infoForFormal("tangle").setMissingnessHandled(true);
       }
    }
    
