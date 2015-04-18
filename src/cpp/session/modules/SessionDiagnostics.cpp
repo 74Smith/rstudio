@@ -134,14 +134,14 @@ void addInferredSymbols(const FilePath& filePath,
    using namespace source_database;
    
    // First, try to get the R source index directly from the id.
-   boost::shared_ptr<RSourceIndex> index =
+   boost::shared_ptr<RSourceIndex> index = 
          rSourceIndex().get(documentId);
    
    // If we were unable to get the R source index for
    // some reason, try re-resolving the documentId based
    // on the file path
    if (!index)
-      index = rSourceIndex().get(filePath);
+      index = code_search::getIndexedProjectFile(filePath);
    
    // If we still don't have an index, bail
    if (!index)
@@ -364,14 +364,14 @@ Error getAllAvailableRSymbols(const FilePath& filePath,
    FilePath projDir = projects::projectContext().directory();
    Error error;
    
-   if (filePath.isWithin(projDir))
+   if (projects::projectContext().isPackageProject() && filePath.isWithin(projDir))
    {
-      DEBUG("- Package file:'" << filePath.absolutePath() << "'");
+      DEBUG("- Package file: '" << filePath.absolutePath() << "'");
       error = getAvailableSymbolsForPackage(filePath, documentId, pSymbols);
    }
    else
    {
-      DEBUG("- Project file:'" << filePath.absolutePath() << "'");
+      DEBUG("- Project file: '" << filePath.absolutePath() << "'");
       error = getAvailableSymbolsForProject(filePath, documentId, pSymbols);
    }
    

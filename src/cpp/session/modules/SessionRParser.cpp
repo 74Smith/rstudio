@@ -1211,6 +1211,18 @@ public:
          pCall->functionInfo().infoForFormal("name").setMissingnessHandled(true);
          pCall->functionInfo().infoForFormal("tangle").setMissingnessHandled(true);
       }
+      
+      if (cursor.contentEquals(L"as.lazy_dots"))
+          pCall->functionInfo().infoForFormal("env").setMissingnessHandled(true);
+      
+      if (cursor.contentEquals(L"trace"))
+      {
+         std::vector<FormalInformation>& formals = pCall->functionInfo().formals();
+         BOOST_FOREACH(FormalInformation& formal, formals)
+         {
+            formal.setMissingnessHandled(true);
+         }
+      }
    }
    
    static void applyCustomWarnings(const MatchedCall& call,
@@ -1402,6 +1414,33 @@ void addExtraScopedSymbolsForCall(RTokenCursor startCursor,
                endCursor.currentPosition());
    }
    
+   if (startCursor.contentEquals(L"R6Class"))
+   {
+      RTokenCursor endCursor = startCursor.clone();
+      if (!endCursor.moveToNextSignificantToken())
+         return;
+      
+      if (!endCursor.fwdToMatchingToken())
+         return;
+      
+      std::set<std::string> symbols;
+      r::exec::RFunction getR6ClassSymbols(".rs.getR6ClassSymbols");
+      getR6ClassSymbols.addParam(
+               string_utils::wideToUtf8(std::wstring(startCursor.begin(), endCursor.end())));
+      
+      Error error = getR6ClassSymbols.call(&symbols);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return;
+      }
+      
+      status.makeSymbolsAvailableInRange(
+               symbols,
+               startCursor.currentPosition(),
+               endCursor.currentPosition());
+   }
+   
 }
 
 void validateFunctionCall(RTokenCursor cursor,
@@ -1431,11 +1470,8 @@ void validateFunctionCall(RTokenCursor cursor,
    const std::vector<std::string>& formalNames = 
          matched.functionInfo().getFormalNames();
    
-   if (formalNames.empty() ||
-       core::algorithm::contains(formalNames, "..."))
-   {
+   if (formalNames.empty() || core::algorithm::contains(formalNames, "..."))
       return;
-   }
    
    // Warn on partial matches.
    const std::vector< std::pair<std::string, std::string> >& prefixMatchedPairs
@@ -1500,27 +1536,32 @@ void validateFunctionCall(RTokenCursor cursor,
       debug::print(matched.matchedCall());
    }
    
-   // Error on unmatched calls.
-   for (std::size_t i = 0, n = formalNames.size(); i < n; ++i)
+   // Error on missing arguments to call. If the user is passing down '...',
+   // we'll avoid this check and assume it's being inheritted from the parent
+   // function.
+   if (!core::algorithm::contains(matched.unnamedArguments(), "..."))
    {
-      const std::string& formalName = formalNames[i];
-      const FormalInformation& info =
-            matched.functionInfo().infoForFormal(formalName);
-      
-      std::map<std::string, boost::optional<std::string> >& matchedCall =
-            matched.matchedCall();
-      
-      if (!matchedCall[formalName] &&
-          !info.hasDefault() &&
-          !info.isMissingnessHandled())
+      for (std::size_t i = 0, n = formalNames.size(); i < n; ++i)
       {
-         status.lint().add(
-                  startCursor.row(),
-                  startCursor.column(),
-                  endCursor.row(),
-                  endCursor.column() + endCursor.length(),
-                  LintTypeWarning,
-                  "argument '" + formalName + "' is missing, with no default");
+         const std::string& formalName = formalNames[i];
+         const FormalInformation& info =
+               matched.functionInfo().infoForFormal(formalName);
+
+         std::map<std::string, boost::optional<std::string> >& matchedCall =
+               matched.matchedCall();
+
+         if (!matchedCall[formalName] &&
+             !info.hasDefault() &&
+             !info.isMissingnessHandled())
+         {
+            status.lint().add(
+                     startCursor.row(),
+                     startCursor.column(),
+                     endCursor.row(),
+                     endCursor.column() + endCursor.length(),
+                     LintTypeWarning,
+                     "argument '" + formalName + "' is missing, with no default");
+         }
       }
    }
 
