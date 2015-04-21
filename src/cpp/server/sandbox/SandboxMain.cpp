@@ -197,7 +197,7 @@ Error mountError(int err, const rstudio::sandbox::Mount& mount, const ErrorLocat
 Error bindMount(const rstudio::sandbox::Mount& mount)
 {
    // App-specific dirs shouldn't need devices or setuid binaries
-   unsigned long flags = MS_BIND | MS_NODEV | MS_NOSUID;
+   unsigned long flags = MS_BIND | MS_REC | MS_NODEV | MS_NOSUID;
    if (!mount.writeable)
       flags |= MS_RDONLY;
 
