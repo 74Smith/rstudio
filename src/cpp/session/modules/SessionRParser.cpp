@@ -13,7 +13,7 @@
  *
  */
 
-#define RSTUDIO_DEBUG_LABEL "parser"
+#define RSTUDIO_DEBUG_LABEL "rparser"
 // #define RSTUDIO_ENABLE_DEBUG_MACROS
 
 // We use a couple internal R functions here; in particular,
@@ -29,6 +29,8 @@
 
 #include "SessionRParser.hpp"
 #include "SessionRTokenCursor.hpp"
+#include "SessionCodeSearch.hpp"
+#include "SessionAsyncPackageInformation.hpp"
 
 #include <session/SessionModuleContext.hpp>
 #include <session/projects/SessionProjects.hpp>
@@ -58,15 +60,6 @@ using namespace core::r_util::token_utils;
 using namespace token_cursor;
 
 namespace {
-
-bool isWithinNseFunction(const ParseStatus& status)
-{
-   // Check if we've inferred the current function to be an NSE function
-   if (status.withinNseCall())
-      return true;
-   
-   return false;
-}
 
 std::map<std::string, std::string> makeComplementMap()
 {
@@ -124,10 +117,13 @@ public:
    
    NSEDatabase()
    {
+      // Add in a set of 'known' NSE-performing functinos.
       BOOST_FOREACH(const std::string& name, r::sexp::nsePrimitives())
       {
          addNseFunction(name, "base");
       }
+      
+      addNseFunction("data", "base");
    }
    
    void add(SEXP symbolSEXP, bool performsNse)
@@ -174,8 +170,6 @@ NSEDatabase& nseDatabase()
    return instance;
 }
 
-// TODO: Implement per-parse cache so that we avoid repeated
-// evaluations of the same symbol
 SEXP resolveFunctionAtCursor(RTokenCursor cursor,
                              r::sexp::Protect* pProtect,
                              bool* pCacheable = NULL)
@@ -191,7 +185,16 @@ SEXP resolveFunctionAtCursor(RTokenCursor cursor,
    SEXP symbolSEXP = R_UnboundValue;
    if (pCacheable) *pCacheable = true;
    
-   if (cursor.isSimpleCall())
+   if (cursor.isAssignmentCall())
+   {
+      // TODO: Right now our match.call doesn't understand how
+      // to handle `fn(x) <- bar` calls, as we don't fully parse these
+      // expressions into the associated `foo<-`(x, bar) call. By
+      // not resolving a function in these situations we simply avoid
+      // linting such calls.
+      return R_UnboundValue;
+   }
+   else if (cursor.isSimpleCall())
    {
       DEBUG("Resolving as 'simple' call");
       std::string symbol = string_utils::strippedOfQuotes(
@@ -215,7 +218,7 @@ SEXP resolveFunctionAtCursor(RTokenCursor cursor,
       DEBUG("Resolving as generic evaluation");
       if (pCacheable) *pCacheable = false;
       
-      std::string call = string_utils::wideToUtf8(cursor.getCallingString());
+      std::string call = string_utils::wideToUtf8(cursor.getEvaluationAssociatedWithCall());
       
       // Don't evaluate nested function calls.
       if (call.find('(') != std::string::npos)
@@ -298,44 +301,85 @@ bool mightPerformNonstandardEvaluation(const RTokenCursor& origin,
    if (!canOpenArgumentList(cursor.nextSignificantToken()))
       return false;
    
+   DEBUG("- Checking whether NSE performed here: " << cursor);
+   
    // TODO: How should we resolve conflicts between a function on
    // the search path with some set of arguments, versus an identically
    // named function in the source document which has not yet been sourced?
    //
    // For now, we prefer the current source document + the source
-   // database, and then use the search path after if necessary.
+   // index, and then use the search path after if necessary.
    const ParseNode* pNode;
    if (status.node()->findFunction(cursor.contentAsUtf8(),
                                    cursor.currentPosition(),
                                    &pNode))
    {
-      DEBUG("--- Found function: '" << pNode->name());
+      DEBUG("--- Found function in parse tree: '" << pNode->name() << "'");
       if (cursor.moveToPosition(pNode->position()))
          if (maybePerformsNSE(cursor))
             return true;
+   }
+   
+   // Search the R source index if this is a simple call, and
+   // we're within a package project.
+   const std::string& symbol = cursor.contentAsUtf8();
+   if (cursor.isSimpleCall() &&
+       projects::projectContext().isPackageProject())
+   {
+      const PackageInformation& info = RSourceIndex::getPackageInformation(
+               projects::projectContext().packageInfo().name());
+      
+      if (info.functionInfo.count(symbol))
+      {
+         DEBUG("--- Found function in source index");
+         const FunctionInformation& fnInfo =
+               const_cast<FunctionInformationMap&>(info.functionInfo)[symbol];
+         
+         if (fnInfo.performsNse())
+            return true;
+      }
+   }
+      
+   // Search the whole index.
+   bool failed = false;
+   const FunctionInformation& fnInfo =
+         RSourceIndex::getFunctionInformationAnywhere(
+            symbol, &failed);
+
+   if (!failed)
+   {
+      DEBUG("--- Found function in pkgInfo index: " << *fnInfo.binding());
+      return fnInfo.performsNse();
    }
    
    // Handle some special cases first.
    if (isSymbolNamed(cursor, L"::") || isSymbolNamed(cursor, L":::"))
       return true;
    
+   // Drop down into R.
    bool cacheable = true;
    r::sexp::Protect protect;
    SEXP symbolSEXP = resolveFunctionAtCursor(cursor, &protect, &cacheable);
-   
-   if (symbolSEXP == R_UnboundValue || symbolSEXP == R_NilValue)
+   if (symbolSEXP == R_UnboundValue)
       return false;
    
    NSEDatabase& nseDb = nseDatabase();
    if (cacheable)
    {
       if (nseDb.isKnownToPerformNSE(symbolSEXP))
+      {
+         DEBUG("-- Known to perform NSE");
          return true;
+      }
       else if (nseDb.isKnownNotToPerformNSE(symbolSEXP))
+      {
+         DEBUG("-- Known not to perform NSE");
          return false;
+      }
    }
    
    bool result = r::sexp::maybePerformsNSE(symbolSEXP);
+   DEBUG("----- Does '" << cursor << "' perform NSE? " << result);
    if (cacheable)
       nseDb.add(symbolSEXP, result);
    
@@ -548,7 +592,7 @@ void lookAheadAndWarnOnUsagesOfSymbol(const RTokenCursor& startCursor,
                return;
          }
          
-         if (clone.isAtEndOfExpression())
+         if (clone.isAtEndOfStatement(status.isInParentheticalScope()))
             return;
          
          continue;
@@ -582,11 +626,10 @@ void lookAheadAndWarnOnUsagesOfSymbol(const RTokenCursor& startCursor,
             return;
       }
       
-      if (clone.nextToken().contentContains(L'\n') ||
-          clone.isType(RToken::SEMI))
-      {
+      // NOTE: We'll be conservative on lookahead and assume non-parenthetical
+      // scope (which is more restrictive)
+      if (clone.isAtEndOfStatement(false))
          return;
-      }
       
    } while (clone.moveToNextSignificantToken());
 }
@@ -637,11 +680,10 @@ void getNamedUnnamedArguments(RTokenCursor cursor,
       bool isNamedArgument = false;
       std::wstring::const_iterator begin = cursor.begin();
 
-      if (cursor.isType(RToken::ID) &&
-          cursor.nextSignificantToken().contentEquals(L"="))
+      if (cursor.isLookingAtNamedArgumentInFunctionCall())
       {
          isNamedArgument = true;
-         argName = cursor.contentAsUtf8();
+         argName = getSymbolName(cursor);
          
          if (!cursor.moveToNextSignificantToken())
             return;
@@ -678,16 +720,14 @@ void getNamedUnnamedArguments(RTokenCursor cursor,
    
 }
 
-
-
 void handleIdentifier(RTokenCursor& cursor,
                       ParseStatus& status)
 {
    // Check to see if we are defining a symbol at this location.
    // Note that both string and id are valid for assignments.
    bool skipReferenceChecks =
-         isWithinNseFunction(status) ||
-         (status.isInArgumentList() && !status.parseOptions().lintRFunctions());
+         status.isInArgumentList() && !status.parseOptions().lintRFunctions();
+   bool inNseFunction = status.isWithinNseCall();
    
    // Don't cache identifiers if:
    //
@@ -702,6 +742,11 @@ void handleIdentifier(RTokenCursor& cursor,
       DEBUG("--- Symbol preceded by extraction op; not adding");
       return;
    }
+   
+   // Don't add references to '.' -- in most situations where it's used,
+   // it's for NSE (e.g. magrittr pipes)
+   if (status.isInArgumentList() && cursor.contentEquals(L"."))
+      return;
    
    if (cursor.isType(RToken::ID) ||
        cursor.isType(RToken::STRING))
@@ -720,13 +765,15 @@ void handleIdentifier(RTokenCursor& cursor,
       //
       // is legal, and `foo` might be an object on the search path. (For
       // variables, we prefer not searching the search path)
-      if (!skipReferenceChecks &&
+      if (status.parseOptions().warnIfNoSuchVariableInScope() &&
+          !skipReferenceChecks &&
           isLocalLeftAssign(cursor.nextSignificantToken()) &&
           !status.node()->symbolHasDefinitionInTree(cursor.contentAsUtf8(), cursor.currentPosition()))
       {
          RTokenCursor clone = cursor.clone();
          if (clone.moveToNextSignificantToken() &&
-             clone.moveToNextSignificantToken())
+             clone.moveToNextSignificantToken() &&
+             !clone.isAtEndOfStatement(status))
          {
             lookAheadAndWarnOnUsagesOfSymbol(cursor, clone, status);
          }
@@ -742,10 +789,12 @@ void handleIdentifier(RTokenCursor& cursor,
    }
    
    // If this is truly an identifier, add a reference.
-   if (!skipReferenceChecks && cursor.isType(RToken::ID))
+   if (cursor.isType(RToken::ID))
    {
-      DEBUG("--- Adding reference to symbol");
-      status.node()->addReferencedSymbol(cursor);
+      if (inNseFunction)
+         status.node()->addNseReferencedSymbol(cursor);
+      else
+         status.node()->addReferencedSymbol(cursor);
    }
 }
 
@@ -763,7 +812,7 @@ void handleIdentifier(RTokenCursor& cursor,
 // the cursor on the closing comma or right paren.
 void extractFormal(
       RTokenCursor& cursor,
-      r::sexp::FunctionInformation* pInfo)
+      FunctionInformation* pInfo)
       
 {
    std::string formalName;
@@ -799,10 +848,12 @@ void extractFormal(
 
    } while (cursor.moveToNextSignificantToken());
    
-   r::sexp::FormalInformation info(formalName);
+   FormalInformation info(formalName);
+   
    if (hasDefaultValue)
-      info.defaultValue = string_utils::wideToUtf8(
-               std::wstring(defaultValueStart, cursor.begin()));
+      info.setDefaultValue(string_utils::wideToUtf8(
+                              std::wstring(defaultValueStart, cursor.begin())));
+   
    pInfo->addFormal(info);
    
    if (cursor.isType(RToken::COMMA))
@@ -819,9 +870,9 @@ void extractFormal(
 //    beta  -> <empty>
 //    gamma -> <empty>
 //
-bool extractFormalsFromFunctionDefinition(
+bool extractInfoFromFunctionDefinition(
       RTokenCursor cursor,
-      r::sexp::FunctionInformation* pInfo)
+      FunctionInformation* pInfo)
 {
    do
    {
@@ -851,6 +902,7 @@ bool extractFormalsFromFunctionDefinition(
    return true;
 }
 
+
 // Extract formals from the underlying object mapped by the symbol, or expression,
 // at the cursor. This involves (potentially) evaluating the expresion forming
 // the function object, e.g.
@@ -860,18 +912,17 @@ bool extractFormalsFromFunctionDefinition(
 //
 // This code will attempt to resolve `foo$bar` (which likely requires evaluation),
 // and then, if it's a function will extract the formals associated with that function.
-bool getFormalsAssociatedWithFunctionAtCursor(
+FunctionInformation getInfoAssociatedWithFunctionAtCursor(
       RTokenCursor cursor,
-      ParseStatus& status,
-      r::sexp::FunctionInformation* pInfo)
+      ParseStatus& status)
 {
    // If this is a direct call to a symbol, then first attempt to
-   // find this function in the current document, or the source database.
+   // find this function in the current document.
    if (cursor.isSimpleCall())
    {
       if (cursor.isType(RToken::LPAREN))
          if (!cursor.moveToPreviousSignificantToken())
-            return false;
+            return FunctionInformation();
       
       DEBUG("***** Attempting to resolve source function: '" << cursor.contentAsUtf8() << "'");
       const ParseNode* pNode;
@@ -881,16 +932,63 @@ bool getFormalsAssociatedWithFunctionAtCursor(
              &pNode))
       {
          DEBUG("***** Found function: '" << pNode->name() << "' at: " << pNode->position());
-         if (cursor.moveToPosition(pNode->position()))
+
+         // TODO: When we infer a function from the source code, and that
+         // function is a top-level source function, should we give it an
+         // 'origin' name equal to the current package's name?
+         const std::string& name = pNode->name();
+         std::string origin = "<root>";
+         if (pNode->getParent())
+            origin = pNode->getParent()->name();
+
+         FunctionInformation info(origin, name);
+         RTokenCursor clone = cursor.clone();
+         if (clone.moveToPosition(pNode->position()))
          {
             DEBUG("***** Moved to position");
-            if (extractFormalsFromFunctionDefinition(cursor, pInfo))
+            if (extractInfoFromFunctionDefinition(clone, &info))
             {
                DEBUG("Extracted arguments");
-               return true;
+               return info;
             }
          }
       }
+      
+      // Try seeing if a symbol of this name has already been defined in scope,
+      // to protect against instances of the form e.g.
+      //
+      //    pf <- identity
+      //    pf
+      //
+      // In these cases, we will (for now) simply fail to resolve the function,
+      // to ensure that we don't supply incorrect lint for that function call.
+      //
+      // Note that this behaviour is quite conservative; however, the alternative
+      // would involve implementing a pseudo-evaluator to actually figure out what
+      // 'pf' is now actually bound to; this could be doable in some simple cases
+      // but the pattern is uncommon enough that it's better that we just don't
+      // supply incorrect diagnostics, rather than attempt to supply correct diagnostics.
+      if (status.node()->getDefinedSymbols().count(cursor.contentAsUtf8()))
+         return FunctionInformation();
+      
+      // If we're within a package project, then attempt searching the
+      // source index for the formals associated with this function.
+      const std::string& fnName = cursor.contentAsUtf8();
+      if (projects::projectContext().isPackageProject())
+      {
+         std::string pkgName = projects::projectContext().packageInfo().name();
+         if (RSourceIndex::hasFunctionInformation(fnName, pkgName))
+                  return RSourceIndex::getFunctionInformation(fnName, pkgName);
+      }
+      
+      // Try looking up the symbol by name.
+      bool lookupFailed = false;
+      FunctionInformation info =
+            RSourceIndex::getFunctionInformationAnywhere(fnName, &lookupFailed);
+      
+      if (!lookupFailed)
+         return info;
+      
    }
    
    // If the above failed, we'll fall back to evaluating and looking up
@@ -898,21 +996,24 @@ bool getFormalsAssociatedWithFunctionAtCursor(
    r::sexp::Protect protect;
    SEXP functionSEXP = resolveFunctionAtCursor(cursor, &protect);
    if (functionSEXP == R_UnboundValue || !Rf_isFunction(functionSEXP))
-      return false;
+      return FunctionInformation();
    
    // Get the formals associated with this function.
-   Error error = r::sexp::extractFormals(
+   FunctionInformation info(
+            string_utils::wideToUtf8(cursor.getEvaluationAssociatedWithCall()),
+            r::sexp::environmentName(functionSEXP));
+   
+   Error error = r::sexp::extractFunctionInfo(
             functionSEXP,
-            pInfo,
+            &info,
             true,
             true);
    
    if (error)
-   {
       LOG_ERROR(error);
-      return false;
-   }
-   return true;
+   
+   return info;
+   
 }
 
 // This class represents a matched call, similar to the result from R's
@@ -932,14 +1033,24 @@ public:
    {
       MatchedCall call;
       
-      // Get the formals associated with the underlying function.
-      r::sexp::FunctionInformation info;
-      getFormalsAssociatedWithFunctionAtCursor(cursor, status, &info);
+      // Get the information associated with the underlying function
+      // (formals, does it perform NSE, etc.)
+      FunctionInformation info =
+            getInfoAssociatedWithFunctionAtCursor(cursor, status);
       
       // Get the named, unnamed arguments supplied in the function call.
       std::map<std::string, std::string> namedArguments;
       std::vector<std::string> unnamedArguments;
       getNamedUnnamedArguments(cursor, &namedArguments, &unnamedArguments);
+      
+      // Figure out if this function call is being made as part of a magrittr
+      // chain. If so, then we implicitly set the first argument as that object.
+      if (isPipeOperator(cursor.previousSignificantToken()))
+      {
+         std::string chainHead = cursor.getHeadOfPipeChain();
+         if (!chainHead.empty())
+            unnamedArguments.insert(unnamedArguments.begin(), chainHead);
+      }
       
       DEBUG_BLOCK("Named, Unnamed Arguments")
       {
@@ -961,6 +1072,10 @@ public:
       std::vector<std::string> userSuppliedArgNames = core::algorithm::map_keys(namedArguments);
       std::map<std::string, boost::optional<std::string> > matchedCall;
       const std::vector<std::string>& formalNames = info.getFormalNames();
+      DEBUG_BLOCK("Formal names")
+      {
+         LOG_OBJECT(formalNames);
+      }
       
       /*
        * 1. Identify perfect matches in the set of formals to search.
@@ -1070,6 +1185,7 @@ public:
       call.info_ = info;
       
       applyFixups(cursor, &call);
+      applyCustomWarnings(call, status);
       return call;
    }
    
@@ -1082,8 +1198,60 @@ public:
       if (cursor.contentEquals(L"old.packages") ||
           cursor.contentEquals(L"available.packages"))
       {
-         pCall->functionInfo().infoForFormal("method").missingnessHandled = true;
+         pCall->functionInfo().infoForFormal("method").setMissingnessHandled(true);
       }
+      
+      // `file_test` allows 'y' to be missing, and is only used when
+      // 'op' is a 'binary-accepting' operator
+      if (cursor.contentEquals(L"file_test"))
+         pCall->functionInfo().infoForFormal("y").setMissingnessHandled(true);
+      
+      // 'globalVariables' doens't need 'package' argument
+      if (cursor.contentEquals(L"globalVariables") ||
+          cursor.contentEquals(L"vignetteEngine"))
+      {
+         pCall->functionInfo().infoForFormal("package").setMissingnessHandled(true);
+         pCall->functionInfo().infoForFormal("name").setMissingnessHandled(true);
+         pCall->functionInfo().infoForFormal("tangle").setMissingnessHandled(true);
+      }
+      
+      if (cursor.contentEquals(L"as.lazy_dots"))
+          pCall->functionInfo().infoForFormal("env").setMissingnessHandled(true);
+      
+      if (cursor.contentEquals(L"trace"))
+      {
+         std::vector<FormalInformation>& formals = pCall->functionInfo().formals();
+         BOOST_FOREACH(FormalInformation& formal, formals)
+         {
+            formal.setMissingnessHandled(true);
+         }
+      }
+      
+      if (cursor.contentEquals(L"txtProgressBar"))
+      {
+         pCall->functionInfo().infoForFormal("label").setMissingnessHandled(true);
+         pCall->functionInfo().infoForFormal("title").setMissingnessHandled(true);
+      }
+      
+      if (cursor.contentEquals(L"spin"))
+         pCall->functionInfo().infoForFormal("hair").setMissingnessHandled(true);
+      
+      if (cursor.contentEquals(L"read_chunk"))
+         pCall->functionInfo().infoForFormal("path").setMissingnessHandled(true);
+      
+      if (cursor.contentEquals(L"fig_path") ||
+          cursor.contentEquals(L"fig_chunk"))
+      {
+         pCall->functionInfo().infoForFormal("number").setMissingnessHandled(true);
+      }
+      
+      if (cursor.contentEquals(L"need"))
+         pCall->functionInfo().infoForFormal("label").setMissingnessHandled(true);
+   }
+   
+   static void applyCustomWarnings(const MatchedCall& call,
+                                   ParseStatus& status)
+   {
    }
 
    // Accessors
@@ -1112,7 +1280,7 @@ public:
       return unmatchedArgNames_;
    }
    
-   r::sexp::FunctionInformation& functionInfo()
+   FunctionInformation& functionInfo()
    {
       return info_;
    }
@@ -1136,7 +1304,7 @@ private:
    std::vector<std::string> unmatchedArgNames_;
    
    // Information about the function itself
-   r::sexp::FunctionInformation info_;
+   FunctionInformation info_;
 };
 
 } // anonymous namespace
@@ -1155,7 +1323,7 @@ ParseResults parse(const std::wstring& rCode,
    if (rCode.empty() || rCode.find_first_not_of(L" \r\n\t\v") == std::string::npos)
       return ParseResults();
    
-   RTokens rTokens(rCode);
+   RTokens rTokens(rCode, RTokens::StripComments);
    
    ParseStatus status(parseOptions);
    RTokenCursor cursor(rTokens);
@@ -1167,6 +1335,8 @@ ParseResults parse(const std::wstring& rCode,
       DEBUG("** Parent is not null (not at top level): failed to close all scopes?");
       status.lint().unexpectedEndOfDocument(cursor.currentToken());
    }
+   
+   status.addLintIfBracketStackNotEmpty();
    
    return ParseResults(status.root(), status.lint());
 }
@@ -1196,10 +1366,14 @@ void checkBinaryOperatorWhitespace(RTokenCursor& cursor,
    //
    //    x $ foo
    //
-   // is bad style. Note that ':' is the other 'no-whitespace-preferred'
-   // binary operator.
+   // is bad style.
+   
+   // Allow 'both' styles for division, multiplication
+   if (cursor.contentEquals(L'/') || cursor.contentEquals(L'*'))
+      return;
+   
    bool isExtraction = isExtractionOperator(cursor);
-   bool isColon = cursor.contentEquals(L":");
+   bool isColon = cursor.contentEquals(L':');
    if (isExtraction || isColon)
    {
       if (isWhitespace(cursor.previousToken()) ||
@@ -1233,70 +1407,68 @@ void checkBinaryOperatorWhitespace(RTokenCursor& cursor,
    }
 }
 
-class CustomFunctionValidators : boost::noncopyable
+void addExtraScopedSymbolsForCall(RTokenCursor startCursor,
+                                  ParseStatus& status)
 {
-public:
+   if (startCursor.isType(RToken::LPAREN))
+      if (!startCursor.moveToPreviousSignificantToken())
+         return;
    
-   typedef std::wstring key_type;
-   typedef boost::function<void(const std::string&, ParseStatus*)> Validator;
-   typedef std::vector<Validator> mapped_type;
-   
-   CustomFunctionValidators()
+   if (startCursor.contentEquals(L"setRefClass"))
    {
-      // initialize our own custom validators here?
-   }
-   
-   void add(const std::wstring& symbol, Validator validator)
-   {
-      database_[symbol].push_back(validator);
-   }
-   
-   bool applyValidators(RTokenCursor cursor,
-                        ParseStatus& status)
-   {
-      if (!cursor.isSimpleCall())
-         return false;
+      RTokenCursor endCursor = startCursor.clone();
+      if (!endCursor.moveToNextSignificantToken())
+         return;
       
-      std::wstring symbol = cursor.content();
+      if (!endCursor.fwdToMatchingToken())
+         return;
       
-      std::wstring::const_iterator begin = cursor.begin();
-      if (!cursor.moveToNextSignificantToken())
-         return false;
+      std::set<std::string> symbols;
+      r::exec::RFunction getSetRefClassCall(".rs.getSetRefClassSymbols");
+      getSetRefClassCall.addParam(
+               string_utils::wideToUtf8(
+                  std::wstring(startCursor.begin(), endCursor.end())));
       
-      if (!cursor.fwdToMatchingToken())
-         return false;
-      
-      std::wstring::const_iterator end = cursor.end();
-      
-      std::string content = string_utils::wideToUtf8(std::wstring(begin, end));
-      
-      if (database_.count(symbol))
+      Error error = getSetRefClassCall.call(&symbols);
+      if (error)
       {
-         BOOST_FOREACH(const Validator& validator, database_[symbol])
-         {
-            validator(boost::cref(content), &status);
-         }
-         return true;
+         LOG_ERROR(error);
+         return;
       }
       
-      return false;
+      status.makeSymbolsAvailableInRange(
+               symbols,
+               startCursor.currentPosition(),
+               endCursor.currentPosition());
    }
    
-private:
-   std::map<key_type, mapped_type> database_;
-};
-
-CustomFunctionValidators& customFunctionValidators()
-{
-   static CustomFunctionValidators instance;
-   return instance;
-}
-
-bool applyCustomFunctionValidators(RTokenCursor cursor,
-                                   ParseStatus& status)
-{
-   CustomFunctionValidators& validators = customFunctionValidators();
-   return validators.applyValidators(cursor, status);
+   if (startCursor.contentEquals(L"R6Class"))
+   {
+      RTokenCursor endCursor = startCursor.clone();
+      if (!endCursor.moveToNextSignificantToken())
+         return;
+      
+      if (!endCursor.fwdToMatchingToken())
+         return;
+      
+      std::set<std::string> symbols;
+      r::exec::RFunction getR6ClassSymbols(".rs.getR6ClassSymbols");
+      getR6ClassSymbols.addParam(
+               string_utils::wideToUtf8(std::wstring(startCursor.begin(), endCursor.end())));
+      
+      Error error = getR6ClassSymbols.call(&symbols);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return;
+      }
+      
+      status.makeSymbolsAvailableInRange(
+               symbols,
+               startCursor.currentPosition(),
+               endCursor.currentPosition());
+   }
+   
 }
 
 void validateFunctionCall(RTokenCursor cursor,
@@ -1314,9 +1486,6 @@ void validateFunctionCall(RTokenCursor cursor,
    if (!cursor.moveToPreviousSignificantToken())
       return;
    
-   // Try applying a custom validator.
-   applyCustomFunctionValidators(cursor, status);
-   
    RTokenCursor startCursor = cursor.clone();
    startCursor.moveToStartOfEvaluation();
    
@@ -1329,11 +1498,8 @@ void validateFunctionCall(RTokenCursor cursor,
    const std::vector<std::string>& formalNames = 
          matched.functionInfo().getFormalNames();
    
-   if (formalNames.empty() ||
-       core::algorithm::contains(formalNames, "..."))
-   {
+   if (formalNames.empty() || core::algorithm::contains(formalNames, "..."))
       return;
-   }
    
    // Warn on partial matches.
    const std::vector< std::pair<std::string, std::string> >& prefixMatchedPairs
@@ -1371,11 +1537,18 @@ void validateFunctionCall(RTokenCursor cursor,
          matched.unnamedArguments().size() +
          matched.namedArguments().size();
    
+   // Consider '...' as a zero-sized argument for purposes of counting
+   // the number of arguments the user is passing down.
+   numUserArguments -=
+         core::algorithm::contains(matched.unnamedArguments(), "...");
+   
    std::size_t numFormals = matched.functionInfo().formals().size();
    if (numUserArguments > numFormals)
    {
       std::stringstream ss;
-      ss << "too many arguments to function call";
+      ss << "too many arguments in call to '"
+         << string_utils::wideToUtf8(cursor.getEvaluationAssociatedWithCall())
+         << "'";
       
       status.lint().add(
                startCursor.row(),
@@ -1386,30 +1559,37 @@ void validateFunctionCall(RTokenCursor cursor,
                ss.str());
    }
    
-   // Error on unmatched calls.
-   for (std::size_t i = 0; i < formalNames.size(); ++i)
+   DEBUG_BLOCK("Checking whether missingness is handled")
    {
-      const std::string& formalName = formalNames[i];
-      const FormalInformation& info =
-            matched.functionInfo().infoForFormal(formalName);
-      
-      std::map<std::string, boost::optional<std::string> >& matchedCall =
-            matched.matchedCall();
-      
-      DEBUG_BLOCK("")
+      debug::print(matched.matchedCall());
+   }
+   
+   // Error on missing arguments to call. If the user is passing down '...',
+   // we'll avoid this check and assume it's being inheritted from the parent
+   // function.
+   if (!core::algorithm::contains(matched.unnamedArguments(), "..."))
+   {
+      for (std::size_t i = 0, n = formalNames.size(); i < n; ++i)
       {
-         debug::print(matchedCall);
-      }
-      
-      if (!matchedCall[formalName] && !info.missingnessHandled)
-      {
-         status.lint().add(
-                  startCursor.row(),
-                  startCursor.column(),
-                  endCursor.row(),
-                  endCursor.column() + endCursor.length(),
-                  LintTypeWarning,
-                  "argument '" + formalName + "' is missing, with no default");
+         const std::string& formalName = formalNames[i];
+         const FormalInformation& info =
+               matched.functionInfo().infoForFormal(formalName);
+
+         std::map<std::string, boost::optional<std::string> >& matchedCall =
+               matched.matchedCall();
+
+         if (!matchedCall[formalName] &&
+             !info.hasDefault() &&
+             !info.isMissingnessHandled())
+         {
+            status.lint().add(
+                     startCursor.row(),
+                     startCursor.column(),
+                     endCursor.row(),
+                     endCursor.column() + endCursor.length(),
+                     LintTypeWarning,
+                     "argument '" + formalName + "' is missing, with no default");
+         }
       }
    }
 
@@ -1434,20 +1614,40 @@ void validateFunctionCall(RTokenCursor cursor,
    }
 }
 
-bool skipFormulas(RTokenCursor& cursor,
+// Skipping formulas is tricky! It may require an arbitrary amount of
+// lookahead, as the semantics of formulas are as such:
+//
+//    (expression) ~ (expression)
+//
+// which means beasts like this are valid formulas:
+//
+//    foo$bar$log(1 + y) + log(2 + y) ~ ({1 ~ 2}) ^ 5
+//
+bool skipFormulas(RTokenCursor& origin,
                   ParseStatus& status)
 {
-   if (cursor.nextSignificantToken().contentEquals(L"~"))
-      cursor.moveToNextSignificantToken();
+   RTokenCursor cursor = origin.clone();
+   bool foundTilde = false;
    
-   if (cursor.contentEquals(L"~"))
+   while (cursor.moveToEndOfStatement(false))
    {
-      if (cursor.moveToEndOfStatement(status.isInParentheticalScope()))
-         return cursor.moveToNextSignificantToken();
-      
+      if (!cursor.moveToNextSignificantToken())
+         break;
+
+      if (cursor.contentEquals(L"~"))
+         foundTilde = true;
+
+      if (!isBinaryOp(cursor))
+         break;
+
+      if (!cursor.moveToNextSignificantToken())
+         break;
    }
    
-   return false;
+   if (foundTilde)
+      origin.setOffset(cursor.offset());
+   
+   return foundTilde;
 }
 
 // Enter a function scope, starting at the first paren associated
@@ -1469,11 +1669,63 @@ void enterFunctionScope(RTokenCursor cursor,
        isLeftAssign(cursor) &&
        cursor.moveToPreviousSignificantToken())
    {
-      symbol = string_utils::wideToUtf8(cursor.getCallingString());
+      symbol = string_utils::wideToUtf8(cursor.getEvaluationAssociatedWithCall());
       position = cursor.currentPosition();
    }
    
    status.enterFunctionScope(symbol, position);
+}
+
+void checkForMissingComma(const RTokenCursor& cursor,
+                          ParseStatus& status)
+{
+   const RToken& next = cursor.nextSignificantToken();
+   if (status.isInParentheticalScope() && isValidAsIdentifier(next))
+      status.lint().expectedCommaFollowingToken(cursor);
+}
+
+void checkIncorrectComparison(const RTokenCursor& origin,
+                              ParseStatus& status)
+{
+   if (!origin.previousSignificantToken().contentEquals(L"=="))
+      return;
+   
+   bool isNULL = origin.contentEquals(L"NULL");
+   bool isNA   = isNaKeyword(origin);
+   bool isNaN  = origin.contentEquals(L"NaN");
+   
+   bool needsSpecialHandling =
+         isNULL || isNA || isNaN;
+   
+   if (!needsSpecialHandling)
+      return;
+   
+   std::string content = origin.contentAsUtf8();
+   std::string suggestion;
+   if (isNULL)
+      suggestion = "is.null";
+   else if (isNA)
+      suggestion = "is.na";
+   else if (isNaN)
+      suggestion = "is.nan";
+   
+   // Clone a cursor and put it at the start of the statement
+   // prior to the '==' token
+   RTokenCursor startCursor = origin.clone();
+   if (!startCursor.moveToPreviousSignificantToken())
+      return;
+
+   if (!startCursor.moveToPreviousSignificantToken())
+      return;
+
+   if (!startCursor.moveToStartOfEvaluation())
+      return;
+
+   status.lint().incorrectEqualityComparison(
+            content,
+            suggestion,
+            startCursor.currentPosition(),
+            origin.currentPosition(true));
 }
 
 } // anonymous namespace
@@ -1505,6 +1757,8 @@ START:
       
       DEBUG("== Current state: " << status.currentStateAsString());
       
+      checkIncorrectComparison(cursor, status);
+      
       // We want to skip over formulas if necessary.
       if (skipFormulas(cursor, status))
       {
@@ -1535,13 +1789,27 @@ START:
       else if (cursor.contentEquals(L"repeat"))
          goto REPEAT_START;
       
-      // 'else'. Implicitly ending an 'if' statement.
+      // 'else'. Implicitly ending an 'if' statement, and any other
+      // associated non-if statements; e.g.
+      //
+      //     if (1) while(1) 1 else 2
+      //
+      // is a valid expression.
       if (cursor.contentEquals(L"else"))
       {
+         while (status.isInControlFlowStatement())
+         {
+            if (status.currentState() == ParseStatus::ParseStateIfStatement)
+               break;
+            
+            status.popState();
+         }
+         
          // Ensure that we're in an 'if' statement or expression.
          if (status.currentState() == ParseStatus::ParseStateIfStatement ||
              status.currentState() == ParseStatus::ParseStateIfExpression)
          {
+            status.popState();
             MOVE_TO_NEXT_SIGNIFICANT_TOKEN(cursor, status);
             goto START;
          }
@@ -1551,18 +1819,22 @@ START:
          }
       }
       
-      // Left paren.
+      // Left parenthesis.
       if (cursor.isType(RToken::LPAREN))
       {
          status.pushState(ParseStatus::ParseStateWithinParens);
+         status.pushBracket(cursor);
          MOVE_TO_NEXT_SIGNIFICANT_TOKEN_WARN_ON_BLANK(cursor, status);
+         if (cursor.isType(RToken::RPAREN))
+            status.lint().unexpectedToken(cursor);
          goto START;
       }
       
-      // Left bracket.
+      // Left brace.
       if (cursor.isType(RToken::LBRACE))
       {
          status.pushState(ParseStatus::ParseStateWithinBraces);
+         status.pushBracket(cursor);
          MOVE_TO_NEXT_SIGNIFICANT_TOKEN_WARN_ON_BLANK(cursor, status);
          goto START;
       }
@@ -1618,15 +1890,30 @@ START:
          case ParseStatus::ParseStateWhileCondition:
             goto WHILE_CONDITION_END;
          case ParseStatus::ParseStateWithinParens:
+            
             status.popState();
+            status.popBracket(cursor);
             
             if (cursor.isAtEndOfDocument())
                return;
             
+            checkForMissingComma(cursor, status);
+            
             // Handle an 'else' following when we are closing an 'if' statement
-            if (status.currentState() == ParseStatus::ParseStateIfStatement &&
-                cursor.nextSignificantToken().contentEquals(L"else"))
+            if (cursor.nextSignificantToken().contentEquals(L"else"))
             {
+               while (status.isInControlFlowStatement())
+               {
+                  if (status.currentState() == ParseStatus::ParseStateIfStatement)
+                     break;
+                  status.popState();
+               }
+               
+               if (status.currentState() != ParseStatus::ParseStateIfStatement)
+               {
+                  GOTO_INVALID_TOKEN(cursor);
+               }
+               
                status.popState();
                MOVE_TO_NEXT_SIGNIFICANT_TOKEN(cursor, status);
                MOVE_TO_NEXT_SIGNIFICANT_TOKEN(cursor, status);
@@ -1658,13 +1945,17 @@ START:
       //
       if (cursor.isType(RToken::RBRACE))
       {
+         status.popBracket(cursor);
          if (startedWithUnaryOperator)
             GOTO_INVALID_TOKEN(cursor);
          
          if (status.isInParentheticalScope())
             status.lint().unexpectedToken(cursor, L")");
          
-         // Check for 'else' following for 'if' expressions.
+         // Check for 'else' following for 'if' expression, as in
+         //
+         //    if (1) { ... } else
+         //
          if (status.currentState() == ParseStatus::ParseStateIfExpression &&
              cursor.nextSignificantToken().contentEquals(L"else"))
          {
@@ -1677,6 +1968,42 @@ START:
          // Close an explicit expression, and any parent
          // control flow statements.
          status.popState();
+         
+         // We now have to resolve any non-braced statements, so that we can
+         // handle e.g.
+         //
+         //    if (1) function() function() function() {} else 1
+         //
+         while (status.isInControlFlowStatement())
+         {
+            if (status.currentState() == ParseStatus::ParseStateIfExpression ||
+                status.currentState() == ParseStatus::ParseStateIfStatement)
+            {
+               break;
+            }
+            status.popState();
+         }
+         
+         // It's possible that we're within a control flow 'statement' at this
+         // point; for example:
+         //
+         //    if (1) function() {} else 2
+         //                       ^
+         //
+         // The '}' above explicitly closes the function body, placing us
+         // back within the 'if (1)' statement -- so we then need to check
+         // forward for an 'else'.
+         if ((status.currentState() == ParseStatus::ParseStateIfExpression ||
+              status.currentState() == ParseStatus::ParseStateIfStatement) &&
+             cursor.nextSignificantToken().contentEquals(L"else"))
+         {
+            status.popState();
+            MOVE_TO_NEXT_SIGNIFICANT_TOKEN(cursor, status);
+            MOVE_TO_NEXT_SIGNIFICANT_TOKEN(cursor, status);
+            goto START;
+         }
+         
+         // Pop the rest of the 'statement' states.
          while (status.isInControlFlowStatement()) status.popState();
          if (cursor.isAtEndOfDocument()) return;
          
@@ -1690,9 +2017,6 @@ START:
          if (canOpenArgumentList(cursor))
             goto ARGUMENT_LIST;
 
-         if (cursor.isType(RToken::LBRACE))
-            GOTO_INVALID_TOKEN(cursor);
-         
          goto START;
       }
       
@@ -1757,15 +2081,27 @@ START:
          // illegal (except for else), e.g.
          //
          //    a b c                      /* illegal */
-         //    if (foo) bar else baz      /* legal */
+         //    if (foo) bar else baz      /*  legal  */
+         //    if (1) while (1) 1 else 2  /*  legal  */
          //
          // Check for the 'else' special case first, then the
          // other cases.
-         if (status.currentState() == ParseStatus::ParseStateIfStatement &&
-             cursor.nextSignificantToken().contentEquals(L"else"))
+         if (cursor.nextSignificantToken().contentEquals(L"else"))
          {
-            DEBUG("-- Found 'else' following end of 'if' statement");
+            while (status.isInControlFlowStatement())
+            {
+               if (status.currentState() == ParseStatus::ParseStateIfStatement)
+                  break;
+               status.popState();
+            }
+            
+            if (status.currentState() != ParseStatus::ParseStateIfStatement)
+            {
+               GOTO_INVALID_TOKEN(cursor);
+            }
+            
             status.popState();
+            
             MOVE_TO_NEXT_SIGNIFICANT_TOKEN(cursor, status);
             MOVE_TO_NEXT_SIGNIFICANT_TOKEN(cursor, status);
             goto START;
@@ -1798,8 +2134,30 @@ START:
          bool isNumber = cursor.isType(RToken::NUMBER);
          const RToken& next = cursor.nextSignificantToken();
          
+         // If we encounter an operator, we need to figure out whether it's
+         // a unary operator, or a binary operator. For example:
+         //
+         //    foo
+         //    -1
+         //
+         // parses with '-' as a unary operator, but
+         //
+         //    (foo
+         //     -1)
+         //
+         // parses with '-' as a binary operator.
          if (isBinaryOp(next))
          {
+            if (!status.isInParentheticalScope() &&
+                isValidAsUnaryOperator(next) &&
+                (next.row() > cursor.row()))
+            {
+               DEBUG("----- Unary operator: " << next);
+               MOVE_TO_NEXT_SIGNIFICANT_TOKEN(cursor, status);
+               goto START;
+            }
+            
+            DEBUG("----- Binary operator: " << next);
             MOVE_TO_NEXT_SIGNIFICANT_TOKEN(cursor, status);
             goto BINARY_OPERATOR;
          }
@@ -1828,6 +2186,10 @@ START:
                status.popState();
          }
          
+         // If we're within a parenthetical scope, it's an
+         // error for an identifier to follow.
+         checkForMissingComma(cursor, status);
+         
          MOVE_TO_NEXT_SIGNIFICANT_TOKEN(cursor, status);
          goto START;
          
@@ -1838,14 +2200,8 @@ START:
 BINARY_OPERATOR:
       
       checkBinaryOperatorWhitespace(cursor, status);
-      if (isExtractionOperator(cursor))
-      {
-         if (!(cursor.nextSignificantToken().isType(RToken::ID) ||
-              (cursor.nextSignificantToken().isType(RToken::STRING))))
-         {
-            status.lint().unexpectedToken(cursor.nextSignificantToken());
-         }
-      }
+      if (!canFollowBinaryOperator(cursor.nextSignificantToken()))
+         status.lint().unexpectedToken(cursor.nextSignificantToken());
       
       MOVE_TO_NEXT_SIGNIFICANT_TOKEN(cursor, status);
       goto START;
@@ -1859,7 +2215,10 @@ BINARY_OPERATOR:
 ARGUMENT_LIST:
       
       DEBUG("-- Begin argument list " << cursor);
-      validateFunctionCall(cursor, status);
+      if (status.parseOptions().checkArgumentsToRFunctionCalls())
+         validateFunctionCall(cursor, status);
+      
+      addExtraScopedSymbolsForCall(cursor, status);
       
       // Update the current state.
       switch (cursor.type())
@@ -1867,21 +2226,29 @@ ARGUMENT_LIST:
       case RToken::LPAREN:
          status.pushFunctionCallState(
                   ParseStatus::ParseStateParenArgumentList,
-                  cursor.previousSignificantToken().content());
+                  cursor.previousSignificantToken().content(),
+                  status.isWithinNseCall() ||
+                     mightPerformNonstandardEvaluation(cursor, status));
          break;
       case RToken::LBRACKET:
          status.pushFunctionCallState(
                   ParseStatus::ParseStateSingleBracketArgumentList,
-                  cursor.previousSignificantToken().content());
+                  cursor.previousSignificantToken().content(),
+                  status.isWithinNseCall() ||
+                     mightPerformNonstandardEvaluation(cursor, status));
          break;
       case RToken::LDBRACKET:
          status.pushFunctionCallState(
                   ParseStatus::ParseStateDoubleBracketArgumentList,
-                  cursor.previousSignificantToken().content());
+                  cursor.previousSignificantToken().content(),
+                  status.isWithinNseCall() ||
+                  mightPerformNonstandardEvaluation(cursor, status));
          break;
       default:
          GOTO_INVALID_TOKEN(cursor);
       }
+      
+      status.pushBracket(cursor);
       
       // Skip over data.table `[` calls
       if (isDataTableSingleBracketCall(cursor))
@@ -1894,25 +2261,40 @@ ARGUMENT_LIST:
          goto ARGUMENT_LIST_END;
       }
       
-      // If we're about to enter a function call that performs
-      // non-standard evaluation, then we want to record symbol definitions
-      // but _not_ lint symbol usage.
-      if (mightPerformNonstandardEvaluation(cursor, status))
-         status.pushNseCall(cursor.getCallingString());
-      
       MOVE_TO_NEXT_SIGNIFICANT_TOKEN(cursor, status);
       
 ARGUMENT_START:
       
-      while (cursor.isType(RToken::COMMA))
+      if (cursor.isType(RToken::COMMA))
+      {
+         if (status.parseOptions().checkArgumentsToRFunctionCalls())
+            if (cursor.previousSignificantToken().isType(RToken::LPAREN))
+               status.lint().missingArgumentToFunctionCall(cursor);
+         
          MOVE_TO_NEXT_SIGNIFICANT_TOKEN(cursor, status);
+         while (cursor.isType(RToken::COMMA))
+         {
+            if (status.parseOptions().checkArgumentsToRFunctionCalls())
+               if (status.isWithinParenFunctionCall())
+                  status.lint().missingArgumentToFunctionCall(cursor);
+            MOVE_TO_NEXT_SIGNIFICANT_TOKEN(cursor, status);
+         }
+      }
       
       if (closesArgumentList(cursor, status))
+      {
+         if (status.parseOptions().checkArgumentsToRFunctionCalls() &&
+             status.isWithinParenFunctionCall() &&
+             cursor.previousSignificantToken().isType(RToken::COMMA))
+         {
+            status.lint().missingArgumentToFunctionCall(cursor.previousSignificantToken());
+         }
          goto ARGUMENT_LIST_END;
+      }
       
-      // Step over named arguments.
-      if (cursor.isType(RToken::ID) &&
-          cursor.nextSignificantToken().contentEquals(L"="))
+      // Step over named arguments. Note that it is legal to quote named
+      // arguments, with any of [`'"].
+      if (cursor.isLookingAtNamedArgumentInFunctionCall())
       {
          MOVE_TO_NEXT_SIGNIFICANT_TOKEN_WARN_IF_NO_WHITESPACE(cursor, status);
          MOVE_TO_NEXT_SIGNIFICANT_TOKEN_WARN_IF_NO_WHITESPACE(cursor, status);
@@ -1926,29 +2308,34 @@ ARGUMENT_LIST_END:
       DEBUG("== State: " << status.currentStateAsString());
       
       status.popState();
-      status.popNseCall();
+      status.popBracket(cursor);
       
       DEBUG("== State: " << status.currentStateAsString());
       
-      // An argument list may end _two_ states, e.g. in this:
+      // An argument list may end multiple states, e.g. in this:
       //
       //    if (foo) a() else if (b()) b()
       //
-      // We need to close both the 'if' and the argument list.
+      // or even
+      //
+      //    if (1) if (2) if (3) a()\n
+      //
+      // The following newline signals that we are ending all current statements.
+      // We need to close both the 'if' and the argument list. Yet, context
+      // matters, as this would parse:
+      //
+      //    (if(1)if(2)if(3) 4\nelse 5)
+      //
+      // Even more, the number of 'scopes' closed if only 1 if there is a
+      // trailing else (as it just consumes the current 'if'); if there is
+      // no accompanying 'else' then all other parent scopes are closed.
       if (status.isInControlFlowStatement() &&
-          !canContinueStatement(cursor.nextSignificantToken()))
+          cursor.nextSignificantToken().contentEquals(L"else"))
       {
-         bool hasElse =
-               status.currentState() == ParseStatus::ParseStateIfStatement &&
-               cursor.nextSignificantToken().contentEquals(L"else");
-         
          status.popState();
-         if (hasElse)
-         {
-            MOVE_TO_NEXT_SIGNIFICANT_TOKEN(cursor, status);
-            MOVE_TO_NEXT_SIGNIFICANT_TOKEN(cursor, status);
-            goto START;
-         }
+         MOVE_TO_NEXT_SIGNIFICANT_TOKEN(cursor, status);
+         MOVE_TO_NEXT_SIGNIFICANT_TOKEN(cursor, status);
+         goto START;
       }
       
       // Pop out of control flow statements if this ends the statement.
@@ -1982,6 +2369,8 @@ ARGUMENT_LIST_END:
          goto START;
       }
       
+      checkForMissingComma(cursor, status);
+      
       MOVE_TO_NEXT_SIGNIFICANT_TOKEN(cursor, status);
       
       if (isLeftBracket(cursor))
@@ -1997,6 +2386,7 @@ FUNCTION_START:
       ENSURE_CONTENT(cursor, status, L"function");
       MOVE_TO_NEXT_SIGNIFICANT_TOKEN_WARN_ON_BLANK(cursor, status);
       ENSURE_TYPE(cursor, status, RToken::LPAREN);
+      status.pushBracket(cursor);
       enterFunctionScope(cursor, status);
       MOVE_TO_NEXT_SIGNIFICANT_TOKEN_WARN_ON_BLANK(cursor, status);
       if (cursor.isType(RToken::RPAREN))
@@ -2032,10 +2422,12 @@ FUNCTION_ARGUMENT_LIST_END:
       
       ENSURE_TYPE(cursor, status, RToken::RPAREN);
       status.popState();
+      status.popBracket(cursor);
       MOVE_TO_NEXT_SIGNIFICANT_TOKEN(cursor, status);
       if (cursor.isType(RToken::LBRACE))
       {
          status.pushState(ParseStatus::ParseStateFunctionExpression);
+         status.pushBracket(cursor);
          MOVE_TO_NEXT_SIGNIFICANT_TOKEN(cursor, status);
       }
       else
@@ -2048,6 +2440,7 @@ FOR_START:
       ENSURE_CONTENT(cursor, status, L"for");
       MOVE_TO_NEXT_SIGNIFICANT_TOKEN_WARN_IF_NO_WHITESPACE(cursor, status);
       ENSURE_TYPE(cursor, status, RToken::LPAREN);
+      status.pushBracket(cursor);
       MOVE_TO_NEXT_SIGNIFICANT_TOKEN_WARN_ON_BLANK(cursor, status);
       ENSURE_TYPE(cursor, status, RToken::ID);
       status.node()->addDefinedSymbol(cursor, cursor.currentPosition());
@@ -2062,11 +2455,13 @@ FOR_CONDITION_END:
       
       DEBUG("** For condition end ** " << cursor);
       ENSURE_TYPE(cursor, status, RToken::RPAREN);
-      MOVE_TO_NEXT_SIGNIFICANT_TOKEN_WARN_IF_NO_WHITESPACE(cursor, status);
       status.popState();
+      status.popBracket(cursor);
+      MOVE_TO_NEXT_SIGNIFICANT_TOKEN_WARN_IF_NO_WHITESPACE(cursor, status);
       if (cursor.isType(RToken::LBRACE))
       {
          status.pushState(ParseStatus::ParseStateForExpression);
+         status.pushBracket(cursor);
          MOVE_TO_NEXT_SIGNIFICANT_TOKEN(cursor, status);
       }
       else
@@ -2079,6 +2474,7 @@ WHILE_START:
       ENSURE_CONTENT(cursor, status, L"while");
       MOVE_TO_NEXT_SIGNIFICANT_TOKEN_WARN_IF_NO_WHITESPACE(cursor, status);
       ENSURE_TYPE(cursor, status, RToken::LPAREN);
+      status.pushBracket(cursor);
       status.pushState(ParseStatus::ParseStateWhileCondition);
       MOVE_TO_NEXT_SIGNIFICANT_TOKEN_WARN_ON_BLANK(cursor, status);
       ENSURE_TYPE_NOT(cursor, status, RToken::RPAREN);
@@ -2089,11 +2485,13 @@ WHILE_CONDITION_END:
       
       DEBUG("** While condition end ** " << cursor);
       ENSURE_TYPE(cursor, status, RToken::RPAREN);
-      MOVE_TO_NEXT_SIGNIFICANT_TOKEN_WARN_IF_NO_WHITESPACE(cursor, status);
       status.popState();
+      status.popBracket(cursor);
+      MOVE_TO_NEXT_SIGNIFICANT_TOKEN_WARN_IF_NO_WHITESPACE(cursor, status);
       if (cursor.isType(RToken::LBRACE))
       {
          status.pushState(ParseStatus::ParseStateWhileExpression);
+         status.pushBracket(cursor);
          MOVE_TO_NEXT_SIGNIFICANT_TOKEN(cursor, status);
       }
       else
@@ -2106,6 +2504,7 @@ IF_START:
       ENSURE_CONTENT(cursor, status, L"if");
       MOVE_TO_NEXT_SIGNIFICANT_TOKEN_WARN_IF_NO_WHITESPACE(cursor, status);
       ENSURE_TYPE(cursor, status, RToken::LPAREN);
+      status.pushBracket(cursor);
       MOVE_TO_NEXT_SIGNIFICANT_TOKEN(cursor, status);
       ENSURE_TYPE_NOT(cursor, status, RToken::RPAREN);
       status.pushState(ParseStatus::ParseStateIfCondition);
@@ -2115,11 +2514,13 @@ IF_CONDITION_END:
       
       DEBUG("** If condition end ** " << cursor);
       ENSURE_TYPE(cursor, status, RToken::RPAREN);
-      MOVE_TO_NEXT_SIGNIFICANT_TOKEN_WARN_IF_NO_WHITESPACE(cursor, status);
       status.popState();
+      status.popBracket(cursor);
+      MOVE_TO_NEXT_SIGNIFICANT_TOKEN_WARN_IF_NO_WHITESPACE(cursor, status);
       if (cursor.isType(RToken::LBRACE))
       {
          status.pushState(ParseStatus::ParseStateIfExpression);
+         status.pushBracket(cursor);
          MOVE_TO_NEXT_SIGNIFICANT_TOKEN(cursor, status);
       }
       else
@@ -2134,6 +2535,7 @@ REPEAT_START:
       if (cursor.isType(RToken::LBRACE))
       {
          status.pushState(ParseStatus::ParseStateRepeatExpression);
+         status.pushBracket(cursor);
          MOVE_TO_NEXT_SIGNIFICANT_TOKEN(cursor, status);
       }
       else

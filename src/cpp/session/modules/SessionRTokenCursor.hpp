@@ -16,6 +16,8 @@
 #ifndef SESSION_MODULES_RTOKENCURSOR_HPP
 #define SESSION_MODULES_RTOKENCURSOR_HPP
 
+#include <iostream>
+
 #include <core/r_util/RTokenizer.hpp>
 #include "SessionRParser.hpp"
 
@@ -74,6 +76,21 @@ public:
       return offset_;
    }
    
+   void setOffset(std::size_t offset)
+   {
+      offset_ = offset;
+   }
+   
+   void moveToStartOfTokenStream()
+   {
+      offset_ = 0;
+   }
+   
+   void moveToEndOfTokenStream()
+   {
+      offset_ = n_ - 1;
+   }
+   
    bool moveToNextToken()
    {
       if (UNLIKELY(offset_ == n_ - 1))
@@ -112,6 +129,11 @@ public:
       }
       
       return false;
+   }
+   
+   bool moveToPosition(std::size_t row, std::size_t column)
+   {
+      return moveToPosition(Position(row, column));
    }
    
    void moveToOffset(std::size_t destination,
@@ -155,10 +177,10 @@ public:
       return rTokens_.atUnsafe(offset_);
    }
    
-   const Position currentPosition() const
+   Position currentPosition(bool endOfToken = false) const
    {
       const RToken& token = currentToken();
-      return Position(token.row(), token.column());
+      return Position(token.row(), token.column() + (endOfToken ? token.length() : 0));
    }
    
    std::wstring::const_iterator begin() const
@@ -258,6 +280,11 @@ public:
    bool contentEquals(const std::wstring& content) const
    {
       return currentToken().contentEquals(content);
+   }
+   
+   bool contentEquals(wchar_t character) const
+   {
+      return currentToken().contentEquals(character);
    }
    
    RToken::TokenType type() const
@@ -469,22 +496,25 @@ public:
 
 public:
   
-  bool isAtEndOfExpression() const
+  // Significant here means non-comma and non-whitespace.
+  // This is slightly misleading as whitespace (newlines)
+  // are occasionally 'significant' insofar as newlines
+  // can end statements.
+  bool isLastSignificantTokenOnLine()
   {
-     return nextToken().contentContains(L'\n') ||
-            nextSignificantToken().isType(RToken::SEMI) ||
-            nextSignificantToken().isType(RToken::COMMA);
+     RTokenCursor cursor = clone();
+     
+     if (!cursor.moveToNextSignificantToken())
+        return true;
+     
+     return cursor.row() > row();
   }
   
-  bool endsExpression() const
+  bool isAtEndOfStatement(bool inParentheticalScope)
   {
-     return contentContains(L'\n') ||
-            isType(RToken::SEMI) ||
-            isType(RToken::COMMA);
-  }
-  
-  bool isAtEndOfStatement(const ParseStatus& status)
-  {
+     if (isBinaryOp(*this) || isLeftBracket(*this))
+        return false;
+     
      // Whether we're in a parenthetical scope is important!
      // For example, these parse the same:
      //
@@ -496,11 +526,8 @@ public:
      //      foo\n(1)
      //      foo  (1)
      //
-     if (!status.isInParentheticalScope() &&
-         isWhitespaceWithNewline(nextToken()))
-     {
+     if (!inParentheticalScope && isLastSignificantTokenOnLine())
         return true;
-     }
      
      const RToken& next = nextSignificantToken();
      return !(
@@ -508,6 +535,18 @@ public:
               next.isType(RToken::LPAREN) ||
               next.isType(RToken::LBRACKET) ||
               next.isType(RToken::LDBRACKET));
+     
+  }
+  
+  bool isLookingAtNamedArgumentInFunctionCall()
+  {
+     return isValidAsIdentifier(*this) &&
+            nextSignificantToken().contentEquals(L"=");
+  }
+  
+  bool isAtEndOfStatement(const ParseStatus& status)
+  {
+     return isAtEndOfStatement(status.isInParentheticalScope());
   }
   
   bool appearsToBeBinaryOperator() const
@@ -565,7 +604,7 @@ public:
   //    foo + bar::baz$bam()
   //          ^^^^^^^^^^^^
   //
-  std::wstring getCallingString() const
+  std::wstring getEvaluationAssociatedWithCall() const
   {
      RTokenCursor cursor = clone();
      
@@ -581,15 +620,54 @@ public:
      return std::wstring(begin, end);
   }
   
+  // Get the entirety of a function call, e.g.
+  //
+  //    foo + bar::baz$bam(a, b, c)
+  //          ^^^^^^^^^^^^^^^^^^^^^
+  //
+  std::wstring getFunctionCall() const
+  {
+     std::wstring evaluation = getEvaluationAssociatedWithCall();
+     RTokenCursor cursor = clone();
+     if (!cursor.moveToNextSignificantToken())
+        return std::wstring();
+     
+     if (!cursor.fwdToMatchingToken())
+        return std::wstring();
+     
+     return evaluation + std::wstring(this->end(), cursor.end());
+  }
+  
+  // Check to see if this is an 'assignment' call, e.g.
+  //
+  //    body(f, where) <- x
+  //
+  bool isAssignmentCall() const
+  {
+     RTokenCursor cursor = clone();
+     if (canOpenArgumentList(cursor.nextSignificantToken()))
+        if (!cursor.moveToNextSignificantToken())
+           return false;
+     
+     if (!canOpenArgumentList(cursor))
+        return false;
+     
+     if (!cursor.fwdToMatchingToken())
+        return false;
+     
+     return isLeftAssign(cursor.nextSignificantToken());
+  }
+  
   // Check if this is a 'simple' call; that is, the call is a single
   // call to a particular string / symbol, as in:
   //
   //    foo(1, 2)
   //
-  // We optimize for this case as we can then search for the symbol directly,
-  // and avoid other slow evaluation codepaths.
   bool isSimpleCall() const
   {
+     if (isAssignmentCall())
+        return false;
+     
      RTokenCursor cursor = clone();
      if (canOpenArgumentList(cursor))
         if (!cursor.moveToPreviousSignificantToken())
@@ -615,6 +693,9 @@ public:
   // 'bar' in the 'foo' namespace.
   bool isSimpleNamespaceCall() const
   {
+     if (isAssignmentCall())
+        return false;
+     
      RTokenCursor cursor = clone();
      if (canOpenArgumentList(cursor))
         if (!cursor.moveToPreviousSignificantToken())
@@ -733,6 +814,86 @@ public:
         
         return true;
      }
+  }
+  
+  // Move (backwards) to an opening paren, associated with
+  // a function call. This name is terribly long because it's
+  // surprisingly hard to express this concept.
+  //
+  //    my$call(a, b, c)
+  //           ^<<<^
+  //
+  // Note that we are careful to differentiate between
+  // opening parens associated with function calls (e.g. `foo()`)
+  // and statements placed within parens (e.g. `(1 + 2)`)
+  bool moveToOpeningParenAssociatedWithCurrentFunctionCall()
+  {
+     RTokenCursor cursor = clone();
+     
+     do
+     {
+        if (cursor.bwdToMatchingToken())
+           continue;
+        
+        if (cursor.isType(RToken::LPAREN))
+        {
+           const RToken& prev = cursor.previousSignificantToken();
+           if (isRightBracket(prev) || isValidAsIdentifier(prev))
+           {
+              setOffset(cursor.offset());
+              return true;
+           }
+        }
+        
+     } while (cursor.moveToPreviousSignificantToken());
+     
+     return false;
+  }
+  
+  // Get the head of a (magrittr) pipe chain.
+  //
+  // This function expects to be called with a pipe immediate
+  // preceding the current cursor position; for example:
+  //
+  //    head %>% foo() %>% bar$baz(1, 2, 3)
+  //                       ^^^
+  //
+  // In this example, the cursor should be on the 'bar' token.
+  std::string getHeadOfPipeChain()
+  {
+     RTokenCursor cursor = clone();
+     std::string onFailure;
+     
+PIPE_START:
+
+     // mtcars %>% foo$bar(
+     //        ???
+     if (!isPipeOperator(cursor.previousSignificantToken()))
+        return onFailure;
+
+     // mtcars %>% foo$bar(
+     //        ^<<<^
+     if (!cursor.moveToPreviousSignificantToken())
+        return onFailure;
+
+     // mtcars %>% foo$bar(
+     // ^<<<<<<^
+     if (!cursor.moveToPreviousSignificantToken())
+        return onFailure;
+
+     RTokenCursor endCursor = cursor.clone();
+
+     if (!cursor.moveToStartOfEvaluation())
+        return onFailure;
+
+     if (isPipeOperator(cursor.previousSignificantToken()))
+        goto PIPE_START;
+
+     return string_utils::wideToUtf8(std::wstring(
+                                        cursor.begin(), endCursor.end()));
+     
+     return onFailure;
+     
   }
   
   std::size_t length() const { return currentToken().length(); }

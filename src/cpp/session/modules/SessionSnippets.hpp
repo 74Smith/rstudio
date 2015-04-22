@@ -1,5 +1,5 @@
 /*
- * RPubsHtmlGenerator.java
+ * SessionSnippets.hpp
  *
  * Copyright (C) 2009-12 by RStudio, Inc.
  *
@@ -13,13 +13,26 @@
  *
  */
 
-package org.rstudio.studio.client.common.rpubs;
+#ifndef SESSION_MODULES_SNIPPETS_HPP
+#define SESSION_MODULES_SNIPPETS_HPP
 
-import org.rstudio.core.client.CommandWithArg;
-
-public interface RPubsHtmlGenerator
-{
-   void generateRPubsHtml(String title,
-                          String comment,
-                          CommandWithArg<String> onCompleted);
+namespace rstudio {
+namespace core {
+   class Error;
 }
+}
+
+namespace rstudio {
+namespace session {
+namespace modules {
+namespace snippets {
+
+core::Error initialize();
+
+} // end namespace snippets
+} // end namespace modules
+} // end namespace session
+} // end namespace rstudio
+
+
+#endif /* SESSION_MODULES_SNIPPETS_HPP */

@@ -27,7 +27,7 @@ Here's an example profiles file that illustrates each of these types:
 [*]
 cpu-affinity = 1-4
 max-processes = 100
-max-memory-mb = 1024
+max-memory-mb = 2048
 
 [@powerusers]
 cpu-affinity = 5-16
@@ -38,7 +38,7 @@ max-memory-mb = 4096
 r-version = /opt/R/3.1.0/bin/R
 ```
 
-This configuration specifies that by default users will run on cores 1 to 4 with a limit of 100 processes and 1GB of memory. It also specifies that members of the `powerusers` group will run on cores 5 to 16 with an elevated nice priority and a limit of 4GB of memory. Finally, the user `jsmith` is configured to use a different version of R from the system default. 
+This configuration specifies that by default users will run on cores 1 to 4 with a limit of 100 processes and 2GB of virtual memory. It also specifies that members of the `powerusers` group will run on cores 5 to 16 with an elevated nice priority and a limit of 4GB of memory. Finally, the user `jsmith` is configured to use a different version of R from the system default. 
 
 Note that the `/etc/rstudio/profiles` file is processed from top to bottom (i.e. settings matching the current user that occur later in the file always override ones that appeared prior). The settings available within `/etc/rstudio/profiles` are described in more depth below.
 
@@ -86,6 +86,8 @@ The `max-memory-mb` setting controls the maximum amount of addressable memory fo
 ```ini
 max-memory-mb = 2048
 ```
+
+Note that this value sets the amount of virtual memory that can be used by a process. Virtual memory includes code (i.e. shared libraries) loaded by the process as well as things like memory mapped files, so can often consume several hundred megabytes even for a vanilla R session. Therefore, you want to be sure not to set this threshold too low (in no case should you set it below 1024).
 
 #### Number of Processes
 
