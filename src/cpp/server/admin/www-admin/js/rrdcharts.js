@@ -157,6 +157,7 @@ var RRDCharts = (function () {
                 yaxis: {
                   min: 0,
                   max: 100,
+                  autoscaleMax: true,
                   tickFormatter: _percentTickFormatter
                 }
              }));
