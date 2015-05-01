@@ -18,7 +18,7 @@ To learn more about PAM and the many options and modules available for it see th
 
 ### Default PAM Configuration
 
-**Debian/Ubuntu**
+**Debian / Ubuntu**
 
 On Debian and Ubuntu systems RStudio Server does not provide an RStudio specific PAM configuration file. As a result, RStudio Server uses the `/etc/pam.d/other` profile, which by default inherits from a set of common configuration files:
 
@@ -33,9 +33,9 @@ On Debian and Ubuntu systems RStudio Server does not provide an RStudio specific
 
 If the `/etc/pam.d/other` profile reflects the authentication system and policies that you'd like RStudio Server to use then no further configuration is required. If you want to create a custom PAM profile for RStudio you would create a file named `/etc/pam.d/rstudio` and specify whatever settings are appropriate. 
 
-**RedHat/CentOS and SLES**
+**RedHat / CentOS / SUSE**
 
-On RedHat/CentOS and SLES systems applications without their own PAM profiles are denied access by default. Therefore to ensure that RStudio is running and available after installation a default PAM profile is installed at `/etc/pam.d/rstudio`. This profile is configured to require a user-id greater than 500 and to authenticate users against local system accounts:
+On RedHat, CentOS and SUSE systems applications without their own PAM profiles are denied access by default. Therefore to ensure that RStudio is running and available after installation a default PAM profile is installed at `/etc/pam.d/rstudio`. This profile is configured to require a user-id greater than 500 and to authenticate users against local system accounts:
 
 */etc/pam.d/rstudio*
 

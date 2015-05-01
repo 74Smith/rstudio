@@ -5,9 +5,9 @@ output: pdf_document
 
 ### Overview
 
-RStudio Server Pro provides experimental support for the [SPDY](http://en.wikipedia.org/wiki/SPDY) network protocol ([draft 3.1](http://www.chromium.org/spdy/spdy-protocol/spdy-protocol-draft3-1) of the protocol is implemented). The implementation uses the SPDY module provided by [nginx 1.6](http://nginx.org/en/docs/http/ngx_http_spdy_module.html).
+RStudio Server Pro provides experimental support for the [SPDY](http://en.wikipedia.org/wiki/SPDY) network protocol ([draft 3.1](http://www.chromium.org/spdy/spdy-protocol/spdy-protocol-draft3-1) of the protocol is implemented). The implementation uses the SPDY module provided by [nginx 1.8](http://nginx.org/en/docs/http/ngx_http_spdy_module.html).
 
-Note that SPDY is not supported on RedHat/CentOS 5 or SLES 11, however is supported on RedHat/CentOS 6 and 7 as well as Ubuntu and Debian systems.
+Note that SPDY is not supported on RedHat/CentOS 5 or SUSE 11, however is supported on RedHat/CentOS 6 and 7 as well as Ubuntu and Debian systems.
 
 ### Configuration
 
