@@ -75,3 +75,22 @@ session-rprofile-on-resume-default=1
 ```
 
 Note that this setting is specified in the `rsession.conf` config file and takes effect the next time a user launches an R session (rather than requiring a full restart of the server).
+
+### Workspace Storage
+
+Storage of workspaces (.RData files) in RStudio Server does not use compression by default. This differs from the behavior of base R. Compression is disabled because we've observed that for larger workspaces (> 50MB) compression can result in much lower performance for session startup and suspend/resume (on the order of 3 or 4 times slower).
+
+The default workspace save options under RStudio Server are as follows:
+
+```r
+options(save.defaults=list(ascii=FALSE, compress=FALSE))
+options(save.image.defaults=list(ascii=FALSE, safe=TRUE, compress=FALSE))
+```
+
+If you wish to use different defaults you can define the `save.defaults` and/or `save.image.defaults` options in your `Rprofile.site` or per-user `.Rprofile` and RStudio Server will respect the settings you specify rather than using it's own defaults.
+
+See <https://stat.ethz.ch/R-manual/R-devel/library/base/html/save.html> for additional details on how R saves objects and the storage and performance implications of using compression.
+
+
+
+
