@@ -112,7 +112,7 @@ int main(int argc, char * const argv[])
          workingDir = FilePath("/");
       }
 
-      // create working directory if necessary
+      // set working directory if necessary
       if (!workingDir.empty())
       {
          Error error = workingDir.makeCurrentPath();
