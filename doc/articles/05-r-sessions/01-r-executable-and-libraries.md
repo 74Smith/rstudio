@@ -82,7 +82,7 @@ You may also wish to run R sessions under a program supervisor that modifies the
 rsession-exec-command=nice -n 10
 ```
 
-This example uses the `nice` command to run all R sessions with a lower scheduling priority. See [http://linux.die.net/man/1/nice](http://linux.die.net/man/1/nice) for more details on `nice`. Note that for `nice` in particular it's possible to accomplish the same thing using the `pam_limits` module (and even specify a custom priority level per user or group). See the [PAM Sessions] and [User Resource Limits] sections for more details.
+This example uses the `nice` command to run all R sessions with a lower scheduling priority. See [http://linux.die.net/man/1/nice](http://linux.die.net/man/1/nice) for more details on `nice`. Note that for `nice` in particular it's possible to accomplish the same thing using user and group profiles (and even specify a custom priority level per user or group). See the [User and Group Profiles] section for more details.
 
 
 
