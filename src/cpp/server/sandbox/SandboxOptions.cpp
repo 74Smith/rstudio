@@ -30,7 +30,6 @@ ProgramStatus Options::read(int argc, char * const argv[])
    using namespace boost::program_options ;
    
    // sandbox options
-   std::string sandboxHome, sandboxTemp;
    std::vector<std::string> mounts;
    options_description sandbox("sandbox");
    sandbox.add_options()
@@ -42,18 +41,12 @@ ProgramStatus Options::read(int argc, char * const argv[])
                      ->default_value(std::vector<std::string>(), "")
                      ->composing(),
           "bind mounts for sandbox (optional, /foo:/bar[:ro]")
-         ("homedir,H",
-          value<std::string>(&sandboxHome)->default_value(""),
-          "sandbox home directory (optional, must be within /home)")
-         ("tempdir,T",
-          value<std::string>(&sandboxTemp)->default_value(""),
-          "sandbox temp directory (optional, must be within /tmp")
          ("command",
           value<std::vector<std::string> >(),
           "command and arguments")
          ("workingdir,W",
           value<std::string>(&workingDir_)->default_value(""),
-          "sandbox working directory (default is / or homedir if specified)");
+          "sandbox working directory (default is /)");
 
    // define program options (allow arbitrary positional args at the end)
    program_options::OptionsDescription optionsDesc("rsandbox");
@@ -93,19 +86,6 @@ ProgramStatus Options::read(int argc, char * const argv[])
       // add mount
       mounts_.push_back(Mount(from, to, !readOnly));
    }
-
-   // append home and tmp to mounts if specified
-   if (!sandboxHome.empty())
-      mounts_.push_back(Mount(FilePath(sandboxHome),
-                              FilePath("/home"),
-                              true,
-                              true));
-   if (!sandboxTemp.empty())
-      mounts_.push_back(Mount(FilePath(sandboxTemp),
-                              FilePath("/tmp"),
-                              true,
-                              true));
-
 
    // validate mounts
    BOOST_FOREACH(const Mount& mount, mounts_)
