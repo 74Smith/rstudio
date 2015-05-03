@@ -23,7 +23,6 @@ After downloading the appropriate Debian/Ubuntu package for RStudio Server Profe
 
 ```bash
 $ sudo apt-get install gdebi-core
-$ sudo apt-get install libapparmor1  # Required only for Ubuntu
 $ sudo gdebi <rstudio-server-package.deb>
 ```
 
