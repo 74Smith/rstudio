@@ -20,18 +20,8 @@
  * for mounts is e.g. "-M /foo:/bar". As a result of the unmount with
  * CLONE_NEWNS, these mount operations are private to this process.
  *
- * (3) There are also convenience command line arguments for the /home
- * and /tmp directories (--homedir or -H and --tempdir or -T). These
- * mounts will be executed *after* the explicit --mount commands and
- * will have an additional constraint of requiring the directory mounted
- * from to be within the directory mounted to (to mask the 'private'
- * /home or /tmp from other users). If this validation behavior isn't
- * desired for /home or /tmp then explicit --mount arguments can be used.
- *
- * (4) In all cases if there are mounts for the /home or /tmp directoires
- * then the HOME and TEMPDIR environment variables (respectively)
- * will be set. Further, the process will automatically change it's
- * working directory to /home
+ * The process will automatically change it's working directory to the value
+ * of the -W command-line option or '/' if -W is not provided.
  *
  */
 
@@ -115,29 +105,11 @@ int main(int argc, char * const argv[])
       rstudio::core::system::setenv("USERNAME", options.username());
       rstudio::core::system::setenv("LOGNAME", options.username());
 
-      // set HOME if specified
-      FilePath homeDir("/home");
-      if (options.hasMountTo(homeDir))
-      {
-         rstudio::core::system::setenv("HOME", homeDir.absolutePath());
-      }
-
-      // set TMP if specified
-      FilePath tmpDir("/tmp");
-      if (options.hasMountTo(tmpDir))
-      {
-         rstudio::core::system::setenv("TMPDIR", tmpDir.absolutePath());
-      }
-
-      // determine if we need to set a working directory (default to
-      // /home if the --homedir option was used)
+      // determine if we need to set a working directory, defaulting to '/'
       FilePath workingDir = options.workingDir();
       if (workingDir.empty())
       {
-         if (options.hasMountTo(homeDir))
-            workingDir = homeDir;
-         else
-            workingDir = FilePath("/");
+         workingDir = FilePath("/");
       }
 
       // set working directory if necessary
