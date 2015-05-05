@@ -79,6 +79,14 @@ Error startup()
 
 void shutdown()
 {
+   // restore priv for shutdown sequence
+   if (core::system::realUserIsRoot())
+   {
+      Error error = core::system::restorePriv();
+      if (error)
+         LOG_ERROR(error);
+   }
+
    server::processMonitor().terminateProcesses(
                                  boost::posix_time::milliseconds(500));
 }
