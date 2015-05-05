@@ -160,6 +160,7 @@
 
 ### Server
 
+* Use systemd to manage server processes on platforms where it is the default
 * Add server-set-umask option to control whether the server sets its umask to 022 at startup
 * Improved installation by reducing dependencies and providing additional platform-specific builds (e.g. SUSE, RHEL5 vs. RHEL6/7)
 * Server Pro: Support for SPDY protocol
@@ -194,6 +195,7 @@
 * Fix visual debugging issues when code isn't saved in system encoding
 * Fix compilation errors that occurred as a result of GCC concept checks
 * Persist last size setting in Save Plot as PDF dialog
+* R 3.2: Specify .Platform$pkgType when installing binary package archives
 
 
 
