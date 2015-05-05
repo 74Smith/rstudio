@@ -34,6 +34,12 @@ $ sudo rstudio-server start
 $ sudo rstudio-server restart
 ```
 
+To check the current stopped/started status of the server:
+
+```bash
+$ sudo rstudio-server status
+```
+
 ###  Managing Active Sessions
 
 There are a number of administrative commands which allow you to see what sessions are active and request suspension of running sessions.
