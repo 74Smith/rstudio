@@ -26,11 +26,13 @@ include_directories(
 )
 
 set(FILEBASE_SOURCE_FILES
-    FilebaseMain.cpp
+   Filebase.cpp
+   FilebaseNode.cpp
 )
 
 add_executable(filebase
   ${FILEBASE_SOURCE_FILES}
+  FilebaseMain.cpp
 )
 
 # add origin rpath for suse/sles
@@ -53,6 +55,7 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
 
    add_executable(filebase-tests
       TestMain.cpp
+      ${FILEBASE_SOURCE_FILES}
       ${FILEBASE_TEST_FILES}
       ${CORE_HEADER_FILES}
    )

@@ -14,14 +14,18 @@
  */
 
 #include <tests/TestThat.hpp>
+#include "FilebaseNode.hpp"
+#include "Filebase.hpp"
 
 namespace rstudio {
 
 context("data")
 {
-   test_that("a simple test passes")
+   Filebase base;
+   test_that("a simple value can be set")
    {
-      expect_true(true);
+      base.setValue("root/v1", "1");
+      expect_true(base.getValue("root/v1") == "1");
    }
 }
 
