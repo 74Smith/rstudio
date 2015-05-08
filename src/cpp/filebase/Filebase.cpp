@@ -23,6 +23,19 @@
 #include "Filebase.hpp"
 
 namespace rstudio {
+namespace {
+
+std::string leafName(const std::string& path)
+{
+   size_t idx = path.find('/');
+   if (idx == std::string::npos)
+   {
+      return path;
+   }
+   return path.substr(idx + 1);
+}
+
+} // anonymous namespace
 
 Filebase::Filebase() :
    root_(boost::make_shared<FilebaseContainerNode>(
@@ -70,6 +83,24 @@ std::string Filebase::getValue(const std::string& path)
    return node->value();
 }
 
+void Filebase::remove(const std::string &path)
+{
+   boost::shared_ptr<FilebaseNode> ref = getRef(path);
+   if (!ref)
+   {
+      // value not found
+      return;
+   }
+
+   // find the parent of the node to remove
+   boost::shared_ptr<FilebaseContainerNode> parent =
+         boost::dynamic_pointer_cast<FilebaseContainerNode>(ref->parent());
+   if (!parent)
+      return;
+
+   parent->removeChild(leafName(path));
+}
+
 boost::shared_ptr<FilebaseNode> Filebase::getRef(const std::string& path)
 {
    // split the ref "/foo/bar/baz" to ["foo", "bar", "baz"]
@@ -114,8 +145,6 @@ void Filebase::createValue(const std::string& path, const std::string &value)
    boost::algorithm::split(nodePath, path, boost::is_any_of("/"));
    boost::shared_ptr<FilebaseNode> current = root_;
    boost::shared_ptr<FilebaseContainerNode> container;
-
-   // iterate over all the parts of the path except the last
    for (unsigned i = 0; i < nodePath.size() - 1; i++)
    {
       container = boost::dynamic_pointer_cast<FilebaseContainerNode>(current);

@@ -28,7 +28,7 @@ class FilebaseNode
 {
 public:
    FilebaseNode(boost::shared_ptr<FilebaseNode> parent);
-   const FilebaseNode& parent();
+   boost::shared_ptr<FilebaseNode> parent();
    virtual core::json::Value dataSnapshot() = 0;
    virtual ~FilebaseNode();
    void addEventListener(EventType type,
@@ -45,6 +45,7 @@ class FilebaseContainerNode: public FilebaseNode
 public:
    FilebaseContainerNode(boost::shared_ptr<FilebaseNode> parent);
    void addChild(const std::string& name, boost::shared_ptr<FilebaseNode> node);
+   void removeChild(const std::string& name);
    boost::shared_ptr<FilebaseNode> getChild(const std::string& name);
    core::json::Value dataSnapshot();
 private:

@@ -56,6 +56,18 @@ context("data")
       expect_true(base.getValue("root/child/and/another/child/v2") == "2");
    }
 
+   test_that("simple values can be removed")
+   {
+      Filebase base;
+      base.setValue("root/a/a", "A");
+      base.setValue("root/a/b", "B");
+      base.setValue("root/c", "C");
+      expect_true(base.getValue("root/a/b") == "B");
+      base.remove("root/a");
+      expect_true(base.getValue("root/a/b") == "");
+      expect_true(base.getValue("root/c") == "C");
+   }
+
    test_that("data snapshots work")
    {
       Filebase base;

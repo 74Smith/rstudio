@@ -27,9 +27,9 @@ FilebaseNode::FilebaseNode(boost::shared_ptr<FilebaseNode> parent):
 {
 }
 
-const FilebaseNode& FilebaseNode::parent()
+boost::shared_ptr<FilebaseNode> FilebaseNode::parent()
 {
-   return *parent_;
+   return parent_;
 }
 
 FilebaseNode::~FilebaseNode()
@@ -60,6 +60,21 @@ void FilebaseContainerNode::addChild(const std::string &name,
    for (unsigned i = 0; i < listeners_[ChildAdded].size(); i++)
    {
       listeners_[ChildAdded][i]->fire(node->dataSnapshot());
+   }
+}
+
+void FilebaseContainerNode::removeChild(const std::string& name)
+{
+   std::map<std::string, boost::shared_ptr<FilebaseNode> >::iterator it =
+         children_.find(name);
+   if (it != children_.end())
+   {
+      boost::shared_ptr<FilebaseNode> node = it->second;
+      for (unsigned i = 0; i < listeners_[ChildRemoved].size(); i++)
+      {
+         listeners_[ChildRemoved][i]->fire(node->dataSnapshot());
+      }
+      children_.erase(it);
    }
 }
 

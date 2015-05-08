@@ -22,7 +22,7 @@ typedef enum
    ChildAdded,
    ChildChanged,
    ChildRemoved,
-   EventTypeMax = ChildRemoved
+   EventTypeMax
 } EventType;
 
 }
