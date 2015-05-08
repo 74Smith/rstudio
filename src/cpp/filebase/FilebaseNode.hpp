@@ -16,12 +16,16 @@
 #include <string>
 #include <map>
 #include <boost/shared_ptr.hpp>
+#include <core/json/Json.hpp>
+
+namespace rstudio {
 
 class FilebaseNode
 {
 public:
    FilebaseNode(boost::shared_ptr<FilebaseNode> parent);
    const FilebaseNode& parent();
+   virtual core::json::Value dataSnapshot() = 0;
    virtual ~FilebaseNode();
 private:
    boost::shared_ptr<FilebaseNode> parent_;
@@ -33,6 +37,7 @@ public:
    FilebaseContainerNode(boost::shared_ptr<FilebaseNode> parent);
    void addChild(const std::string& name, boost::shared_ptr<FilebaseNode> node);
    boost::shared_ptr<FilebaseNode> getChild(const std::string& name);
+   core::json::Value dataSnapshot();
 private:
    std::map<std::string, boost::shared_ptr<FilebaseNode> > children_;
 };
@@ -44,6 +49,9 @@ public:
                      const std::string& val);
    std::string value();
    void setValue(const std::string& val);
+   core::json::Value dataSnapshot();
 private:
    std::string value_;
 };
+
+}

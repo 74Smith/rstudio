@@ -13,7 +13,10 @@
  *
  */
 
+#include <iostream>
+
 #include <tests/TestThat.hpp>
+
 #include "FilebaseNode.hpp"
 #include "Filebase.hpp"
 
@@ -21,11 +24,37 @@ namespace rstudio {
 
 context("data")
 {
-   Filebase base;
    test_that("a simple value can be set")
    {
+      Filebase base;
       base.setValue("root/v1", "1");
       expect_true(base.getValue("root/v1") == "1");
+   }
+
+   test_that("long paths are supported")
+   {
+      Filebase base;
+      base.setValue("root/child/and/another/child/v2", "2");
+      expect_true(base.getValue("root/child/and/another/child/v2") == "2");
+   }
+
+   test_that("data snapshots work")
+   {
+      Filebase base;
+
+      // create a simple heirarchy
+      base.setValue("root/v1", "1");
+      base.setValue("root/v2", "2");
+      base.setValue("root/v3/v4", "34");
+
+      // take a snapshot from the root
+      core::json::Value data = base.dataSnapshot("root");
+      std::ostringstream ss;
+      core::json::write(data, ss);
+
+      // verify that the snapshot is represented correctly in json
+      expect_true(ss.str() ==
+                  "{\"v1\":\"1\",\"v2\":\"2\",\"v3\":{\"v4\":\"34\"}}");
    }
 }
 

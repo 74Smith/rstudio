@@ -17,6 +17,8 @@
 
 #include "FilebaseNode.hpp"
 
+namespace rstudio {
+
 // Base node ------------------------------------------------------------------
 
 FilebaseNode::FilebaseNode(boost::shared_ptr<FilebaseNode> parent):
@@ -59,6 +61,19 @@ boost::shared_ptr<FilebaseNode> FilebaseContainerNode::getChild(
    return boost::shared_ptr<FilebaseNode>();
 }
 
+core::json::Value FilebaseContainerNode::dataSnapshot()
+{
+   core::json::Object container;
+   for (std::map<std::string, boost::shared_ptr<FilebaseNode> >::iterator it =
+         children_.begin();
+        it != children_.end();
+        it++)
+   {
+      container[it->first] = it->second->dataSnapshot();
+   }
+   return container;
+}
+
 // Value node -----------------------------------------------------------------
 
 FilebaseValueNode::FilebaseValueNode(boost::shared_ptr<FilebaseNode> parent,
@@ -76,4 +91,11 @@ std::string FilebaseValueNode::value()
 void FilebaseValueNode::setValue(const std::string& val)
 {
    value_ = val;
+}
+
+core::json::Value FilebaseValueNode::dataSnapshot()
+{
+   return core::json::Value(value_);
+}
+
 }

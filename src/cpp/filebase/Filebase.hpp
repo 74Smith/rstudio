@@ -15,15 +15,21 @@
 
 #include <core/json/Json.hpp>
 
+namespace rstudio {
+
 class Filebase
 {
 public: 
    Filebase();
    void setValue(const std::string& path, const std::string& val);
    std::string getValue(const std::string& path);
+   core::json::Value dataSnapshot(const std::string& path);
+
 private:
    boost::shared_ptr<FilebaseNode> getRef(const std::string& path);
    void createValue(const std::string& path, const std::string &value);
+
    boost::shared_ptr<FilebaseContainerNode> root_;
 };
 
+}

@@ -22,9 +22,11 @@
 #include "FilebaseNode.hpp"
 #include "Filebase.hpp"
 
+namespace rstudio {
+
 Filebase::Filebase() :
    root_(boost::make_shared<FilebaseContainerNode>(
-            boost::shared_ptr<FilebaseNode>()))
+            boost::shared_ptr<FilebaseContainerNode>()))
 {
 
 }
@@ -128,8 +130,10 @@ void Filebase::createValue(const std::string& path, const std::string &value)
       current = container->getChild(nodePath[i]);
       if (!current)
       {
-         current = boost::make_shared<FilebaseContainerNode>(container);
-         container->addChild(nodePath[i], current);
+         boost::shared_ptr<FilebaseContainerNode> newContainer =
+               boost::make_shared<FilebaseContainerNode>(container);
+         container->addChild(nodePath[i], newContainer);
+         current = newContainer;
       }
    }
 
@@ -143,4 +147,14 @@ void Filebase::createValue(const std::string& path, const std::string &value)
 }
 
 
+core::json::Value Filebase::dataSnapshot(const std::string& path)
+{
+   boost::shared_ptr<FilebaseNode> ref = getRef(path);
+   if (ref)
+   {
+      return ref->dataSnapshot();
+   }
+   return core::json::Value();
+}
 
+}
