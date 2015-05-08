@@ -15,3 +15,6 @@ $VALGRIND ${CMAKE_CURRENT_BINARY_DIR}/session/rsession \
     --run-tests \
     --config-file=${CMAKE_CURRENT_BINARY_DIR}/conf/rdesktop-dev.conf
 
+echo Running 'filebase' tests...
+$VALGRIND ${CMAKE_CURRENT_BINARY_DIR}/filebase/filebase-tests
+
