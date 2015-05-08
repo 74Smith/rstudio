@@ -14,6 +14,7 @@
  */
 
 #include <core/json/Json.hpp>
+#include <boost/function.hpp>
 
 namespace rstudio {
 
@@ -24,6 +25,9 @@ public:
    void setValue(const std::string& path, const std::string& val);
    std::string getValue(const std::string& path);
    core::json::Value dataSnapshot(const std::string& path);
+   void addEventListener(const std::string& path,
+                         EventType type,
+                         boost::shared_ptr<FilebaseEventListener> listener);
 
 private:
    boost::shared_ptr<FilebaseNode> getRef(const std::string& path);

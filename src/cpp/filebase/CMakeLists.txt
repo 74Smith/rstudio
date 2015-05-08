@@ -28,6 +28,7 @@ include_directories(
 set(FILEBASE_SOURCE_FILES
    Filebase.cpp
    FilebaseNode.cpp
+   FilebaseEventListener.cpp
 )
 
 add_executable(filebase

@@ -22,7 +22,8 @@ namespace rstudio {
 // Base node ------------------------------------------------------------------
 
 FilebaseNode::FilebaseNode(boost::shared_ptr<FilebaseNode> parent):
-   parent_(parent)
+   parent_(parent),
+   listeners_(EventTypeMax)
 {
 }
 
@@ -33,6 +34,13 @@ const FilebaseNode& FilebaseNode::parent()
 
 FilebaseNode::~FilebaseNode()
 {
+}
+
+void FilebaseNode::addEventListener(EventType type,
+                                    boost::shared_ptr<FilebaseEventListener>
+                                       listener)
+{
+   listeners_[type].push_back(listener);
 }
 
 // Container node -------------------------------------------------------------

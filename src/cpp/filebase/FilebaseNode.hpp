@@ -16,7 +16,11 @@
 #include <string>
 #include <map>
 #include <boost/shared_ptr.hpp>
+#include <boost/function.hpp>
 #include <core/json/Json.hpp>
+
+#include "FilebaseEvents.hpp"
+#include "FilebaseEventListener.hpp"
 
 namespace rstudio {
 
@@ -27,8 +31,12 @@ public:
    const FilebaseNode& parent();
    virtual core::json::Value dataSnapshot() = 0;
    virtual ~FilebaseNode();
+   void addEventListener(EventType type,
+                         boost::shared_ptr<FilebaseEventListener> listener);
 private:
    boost::shared_ptr<FilebaseNode> parent_;
+   std::vector<std::vector<boost::shared_ptr<FilebaseEventListener> > >
+      listeners_;
 };
 
 class FilebaseContainerNode: public FilebaseNode

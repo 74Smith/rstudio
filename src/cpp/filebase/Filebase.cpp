@@ -157,4 +157,16 @@ core::json::Value Filebase::dataSnapshot(const std::string& path)
    return core::json::Value();
 }
 
+void Filebase::addEventListener(const std::string& path,
+                                EventType type,
+                                boost::shared_ptr<FilebaseEventListener>
+                                   listener)
+{
+   boost::shared_ptr<FilebaseNode> ref = getRef(path);
+   if (ref)
+   {
+      ref->addEventListener(type, listener);
+   }
+}
+
 }
