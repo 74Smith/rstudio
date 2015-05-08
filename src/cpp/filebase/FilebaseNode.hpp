@@ -33,10 +33,11 @@ public:
    virtual ~FilebaseNode();
    void addEventListener(EventType type,
                          boost::shared_ptr<FilebaseEventListener> listener);
-private:
-   boost::shared_ptr<FilebaseNode> parent_;
+protected:
    std::vector<std::vector<boost::shared_ptr<FilebaseEventListener> > >
       listeners_;
+private:
+   boost::shared_ptr<FilebaseNode> parent_;
 };
 
 class FilebaseContainerNode: public FilebaseNode

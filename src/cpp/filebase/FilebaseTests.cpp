@@ -15,12 +15,30 @@
 
 #include <iostream>
 
+#include <boost/bind.hpp>
+#include <boost/make_shared.hpp>
+#include <boost/function.hpp>
+
 #include <tests/TestThat.hpp>
 
 #include "FilebaseNode.hpp"
 #include "Filebase.hpp"
 
 namespace rstudio {
+
+class testListener
+{
+public:
+   testListener(): fired(false)
+   {
+   }
+   void onChildAdded(core::json::Value snapshot)
+   {
+      fired = true;
+   }
+
+   bool fired;
+};
 
 context("data")
 {
@@ -55,6 +73,22 @@ context("data")
       // verify that the snapshot is represented correctly in json
       expect_true(ss.str() ==
                   "{\"v1\":\"1\",\"v2\":\"2\",\"v3\":{\"v4\":\"34\"}}");
+   }
+
+   test_that("child_added events are fired")
+   {
+      Filebase base;
+      base.setValue("root/v1", "1");
+      testListener listener;
+
+      boost::function<void(core::json::Value&)> listenFn =
+            boost::bind(&testListener::onChildAdded, &listener, _1);
+      base.addEventListener("root", ChildAdded,
+            boost::make_shared<FilebaseEventListener>(listenFn));
+
+      expect_true(listener.fired == false);
+      base.setValue("root/v2", "2");
+      expect_true(listener.fired == true);
    }
 }
 

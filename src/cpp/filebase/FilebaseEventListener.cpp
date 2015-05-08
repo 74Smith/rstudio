@@ -18,9 +18,14 @@
 namespace rstudio {
 
 FilebaseEventListener::FilebaseEventListener(
-      boost::function<void(core::json::Object)> callback):
+      boost::function<void(core::json::Value)> callback):
    callback_(callback)
 {
+}
+
+void FilebaseEventListener::fire(core::json::Value data)
+{
+   callback_(data);
 }
 
 }

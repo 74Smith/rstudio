@@ -22,8 +22,8 @@ namespace rstudio {
 // Base node ------------------------------------------------------------------
 
 FilebaseNode::FilebaseNode(boost::shared_ptr<FilebaseNode> parent):
-   parent_(parent),
-   listeners_(EventTypeMax)
+   listeners_(EventTypeMax),
+   parent_(parent)
 {
 }
 
@@ -55,6 +55,12 @@ void FilebaseContainerNode::addChild(const std::string &name,
                                      boost::shared_ptr<FilebaseNode> node)
 {
    children_[name] = node;
+
+   // fire the ChildAdded event to anyone listening
+   for (unsigned i = 0; i < listeners_[ChildAdded].size(); i++)
+   {
+      listeners_[ChildAdded][i]->fire(node->dataSnapshot());
+   }
 }
 
 boost::shared_ptr<FilebaseNode> FilebaseContainerNode::getChild(
