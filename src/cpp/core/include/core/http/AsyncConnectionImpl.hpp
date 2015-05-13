@@ -49,15 +49,15 @@ public:
          boost::shared_ptr<AsyncConnectionImpl<ProtocolType> >,
          http::Request*)> Handler;
 
-   typedef boost::function<void(http::Response*)> ResponseFilter;
-
 public:
    AsyncConnectionImpl(boost::asio::io_service& ioService,
                        const Handler& handler,
-                       const ResponseFilter& responseFilter =ResponseFilter())
+                       const RequestFilter& requestFilter = RequestFilter(),
+                       const ResponseFilter& responseFilter = ResponseFilter())
       : ioService_(ioService),
         socket_(ioService),
         handler_(handler),
+        requestFilter_(requestFilter),
         responseFilter_(responseFilter)
         
    {
@@ -97,7 +97,7 @@ public:
 
       // call the response filter if we have one
       if (responseFilter_)
-         responseFilter_(&response_);
+         responseFilter_(originalUri_, &response_);
 
       // write
       boost::asio::async_write(
@@ -179,6 +179,14 @@ private:
             // got valid request -- handle it 
             else
             {
+               // record the original uri
+               originalUri_ = request_.uri();
+
+               // call the request filter if we have one
+               if (requestFilter_)
+                  requestFilter_(&request_);
+
+               // call the handler
                handler_(AsyncConnectionImpl<ProtocolType>::shared_from_this(),
                         &request_);
             }
@@ -249,9 +257,11 @@ private:
    boost::asio::io_service& ioService_;
    typename ProtocolType::socket socket_;
    Handler handler_;
+   RequestFilter requestFilter_;
    ResponseFilter responseFilter_;
    boost::array<char, 8192> buffer_ ;
    RequestParser requestParser_ ;
+   std::string originalUri_;
    http::Request request_;
    http::Response response_;
 };

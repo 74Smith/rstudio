@@ -22,6 +22,8 @@
 
 #include "ServerActivation.hpp"
 
+#include <server/ServerSessionContext.hpp>
+
 using namespace rstudio::core;
 
 namespace rstudio {
@@ -34,12 +36,6 @@ void handleInitMessagesRequest(const json::JsonRpcRequest& request,
                                json::JsonRpcResponse* pResponse)
 {
    server::activation::handleInitMessagesRequest(request, pResponse);
-}
-
-void handleContextInitRequest(const json::JsonRpcRequest& request,
-                              json::JsonRpcResponse* pResponse)
-{
-   pResponse->setResult(json::Value());
 }
 
 } // anonymous namespace
