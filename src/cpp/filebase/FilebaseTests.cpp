@@ -32,7 +32,7 @@ public:
    testListener(): fired(false)
    {
    }
-   void onChildAdded(core::json::Value snapshot)
+   void onEvent(core::json::Value snapshot)
    {
       fired = true;
    }
@@ -94,12 +94,28 @@ context("data")
       testListener listener;
 
       boost::function<void(core::json::Value&)> listenFn =
-            boost::bind(&testListener::onChildAdded, &listener, _1);
+            boost::bind(&testListener::onEvent, &listener, _1);
       base.addEventListener("root", ChildAdded,
             boost::make_shared<FilebaseEventListener>(listenFn));
 
       expect_true(listener.fired == false);
       base.setValue("root/v2", "2");
+      expect_true(listener.fired == true);
+   }
+
+   test_that("child_removed events are fired")
+   {
+      Filebase base;
+      base.setValue("root/v2", "2");
+      testListener listener;
+
+      boost::function<void(core::json::Value&)> listenFn =
+            boost::bind(&testListener::onEvent, &listener, _1);
+      base.addEventListener("root", ChildRemoved,
+            boost::make_shared<FilebaseEventListener>(listenFn));
+
+      expect_true(listener.fired == false);
+      base.remove("root/v2");
       expect_true(listener.fired == true);
    }
 }
