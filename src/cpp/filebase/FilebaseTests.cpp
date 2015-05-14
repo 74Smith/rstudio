@@ -68,6 +68,20 @@ context("data")
       expect_true(base.get("root/c").get_str() == "C");
    }
 
+   test_that("complex values can be retrieved")
+   {
+      Filebase base;
+      core::json::Object complex;
+      complex["a"] = "A";
+      complex["b"] = false;
+      complex["c"] = 15;
+      base.setValue("root/complex", complex);
+
+      expect_true(base.get("root/complex/a").get_str() == "A");
+      expect_true(base.get("root/complex/b").get_bool() == false);
+      expect_true(base.get("root/complex/c").get_int() == 15);
+   }
+
    test_that("data snapshots work")
    {
       Filebase base;

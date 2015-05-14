@@ -152,8 +152,30 @@ void Filebase::createValue(const std::string& path, core::json::Value value)
    if (container)
    {
       container->addChild(nodePath[nodePath.size() - 1],
-               boost::make_shared<FilebaseValueNode>(container, value));
+            nodeFromValue(current, value));
    }
+}
+
+// create a filebase heirarchy from a JSON heirarchy
+boost::shared_ptr<FilebaseNode> Filebase::nodeFromValue(
+      boost::shared_ptr<FilebaseNode> parent,
+      core::json::Value value)
+{
+   if (value.type() == core::json::ObjectType)
+   {
+      boost::shared_ptr<FilebaseContainerNode> node =
+            boost::make_shared<FilebaseContainerNode>(parent);
+      core::json::Object& obj = value.get_obj();
+      for (core::json::Object::iterator it = obj.begin();
+           it != obj.end();
+           it++)
+      {
+         node->addChild(it->first, nodeFromValue(node, it->second));
+      }
+      return boost::static_pointer_cast<FilebaseNode>(node);
+   }
+
+   return boost::make_shared<FilebaseValueNode>(parent, value);
 }
 
 
