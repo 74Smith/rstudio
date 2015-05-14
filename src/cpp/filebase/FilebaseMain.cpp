@@ -24,17 +24,65 @@
 #include <core/FileSerializer.hpp>
 #include <core/system/System.hpp>
 
+#include <websocketpp/config/asio_no_tls.hpp>
+#include <websocketpp/server.hpp>
+
 using namespace rstudio;
 using namespace rstudio::core;
 
+typedef websocketpp::server<websocketpp::config::asio> server;
+typedef server::message_ptr message_ptr;
+
 namespace {
 
+// Define a callback to handle incoming messages
+void onMessage(server* s, websocketpp::connection_hdl hdl, message_ptr msg)
+{
+    std::cout << "onMessage called with hdl: " << hdl.lock().get()
+              << " and message: " << msg->get_payload()
+              << std::endl;
 
+    try
+    {
+        s->send(hdl, msg->get_payload(), msg->get_opcode());
+    }
+    catch (const websocketpp::lib::error_code& e) {
+        std::cout << "Echo failed because: " << e
+                  << "(" << e.message() << ")" << std::endl;
+    }
+}
 
 } // anonymous namespace
 
 
 int main(int argc, char** argv)
 {
+
+   server wsServer;
+
+   try
+   {
+      // initialize logging and ASIO
+      wsServer.set_access_channels(websocketpp::log::alevel::all);
+      wsServer.clear_access_channels(
+               websocketpp::log::alevel::frame_payload);
+      wsServer.init_asio();
+
+      wsServer.set_message_handler(boost::bind(&onMessage, &wsServer, _1, _2));
+
+      // run the service
+      wsServer.listen(8788);
+      wsServer.start_accept();
+      wsServer.run();
+   }
+   catch (websocketpp::exception const & e)
+   {
+      std::cout << e.what() << std::endl;
+   }
+   catch (...)
+   {
+      std::cout << "other exception" << std::endl;
+   }
+
    return EXIT_SUCCESS;
 }

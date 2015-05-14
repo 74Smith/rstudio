@@ -23,6 +23,7 @@ include_directories(
    ${CORE_SOURCE_DIR}/include
    ${TESTS_INCLUDE_DIR}
    ${CMAKE_CURRENT_BINARY_DIR}
+   include
 )
 
 set(FILEBASE_SOURCE_FILES
