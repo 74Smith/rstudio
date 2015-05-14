@@ -106,25 +106,20 @@ core::json::Value FilebaseContainerNode::dataSnapshot()
 // Value node -----------------------------------------------------------------
 
 FilebaseValueNode::FilebaseValueNode(boost::shared_ptr<FilebaseNode> parent,
-                                     const std::string& val):
+                                     core::json::Value val):
    FilebaseNode(parent),
    value_(val)
 {
 }
 
-std::string FilebaseValueNode::value()
-{
-   return value_;
-}
-
-void FilebaseValueNode::setValue(const std::string& val)
+void FilebaseValueNode::setValue(core::json::Value val)
 {
    value_ = val;
 }
 
 core::json::Value FilebaseValueNode::dataSnapshot()
 {
-   return core::json::Value(value_);
+   return value_;
 }
 
 }

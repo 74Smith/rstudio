@@ -62,12 +62,12 @@ void onMessage(server* s, websocketpp::connection_hdl hdl, message_ptr msg)
    {
       std::string path = data["path"].get_str();
       base.setValue(path, data["val"].get_str());
-      result = base.getValue(path);
+      result = base.get(path);
    }
    else if (op == "val")
    {
       std::string path = data["path"].get_str();
-      result = base.dataSnapshot(path);
+      result = base.get(path);
    }
 
    try

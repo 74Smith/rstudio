@@ -44,7 +44,7 @@ Filebase::Filebase() :
 
 }
 
-void Filebase::setValue(const std::string& path, const std::string& val)
+void Filebase::setValue(const std::string& path, core::json::Value val)
 {
    boost::shared_ptr<FilebaseNode> node = getRef(path);
 
@@ -62,25 +62,6 @@ void Filebase::setValue(const std::string& path, const std::string& val)
          valueNode->setValue(val);
       }
    }
-}
-
-std::string Filebase::getValue(const std::string& path)
-{
-   boost::shared_ptr<FilebaseNode> ref = getRef(path);
-   if (!ref)
-   {
-      // value not found
-      return "";
-   }
-   boost::shared_ptr<FilebaseValueNode> node =
-         boost::dynamic_pointer_cast<FilebaseValueNode>(getRef(path));
-   if (!node)
-   {
-      // container node, not value
-      return "";
-   }
-
-   return node->value();
 }
 
 void Filebase::remove(const std::string &path)
@@ -139,7 +120,7 @@ boost::shared_ptr<FilebaseNode> Filebase::getRef(const std::string& path)
    return boost::shared_ptr<FilebaseNode>();
 }
 
-void Filebase::createValue(const std::string& path, const std::string &value)
+void Filebase::createValue(const std::string& path, core::json::Value value)
 {
    std::vector<std::string> nodePath;
    boost::algorithm::split(nodePath, path, boost::is_any_of("/"));
@@ -176,7 +157,7 @@ void Filebase::createValue(const std::string& path, const std::string &value)
 }
 
 
-core::json::Value Filebase::dataSnapshot(const std::string& path)
+core::json::Value Filebase::get(const std::string& path)
 {
    boost::shared_ptr<FilebaseNode> ref = getRef(path);
    if (ref)

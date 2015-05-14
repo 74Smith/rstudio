@@ -56,12 +56,11 @@ class FilebaseValueNode: public FilebaseNode
 {
 public: 
    FilebaseValueNode(boost::shared_ptr<FilebaseNode> parent,
-                     const std::string& val);
-   std::string value();
-   void setValue(const std::string& val);
+                     core::json::Value val);
+   void setValue(core::json::Value val);
    core::json::Value dataSnapshot();
 private:
-   std::string value_;
+   core::json::Value value_;
 };
 
 }

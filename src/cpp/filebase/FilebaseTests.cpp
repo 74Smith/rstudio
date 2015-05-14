@@ -46,14 +46,14 @@ context("data")
    {
       Filebase base;
       base.setValue("root/v1", "1");
-      expect_true(base.getValue("root/v1") == "1");
+      expect_true(base.get("root/v1").get_str() == "1");
    }
 
    test_that("long paths are supported")
    {
       Filebase base;
       base.setValue("root/child/and/another/child/v2", "2");
-      expect_true(base.getValue("root/child/and/another/child/v2") == "2");
+      expect_true(base.get("root/child/and/another/child/v2").get_str() == "2");
    }
 
    test_that("simple values can be removed")
@@ -62,10 +62,10 @@ context("data")
       base.setValue("root/a/a", "A");
       base.setValue("root/a/b", "B");
       base.setValue("root/c", "C");
-      expect_true(base.getValue("root/a/b") == "B");
+      expect_true(base.get("root/a/b").get_str() == "B");
       base.remove("root/a");
-      expect_true(base.getValue("root/a/b") == "");
-      expect_true(base.getValue("root/c") == "C");
+      expect_true(base.get("root/a/b").type() == core::json::NullType);
+      expect_true(base.get("root/c").get_str() == "C");
    }
 
    test_that("data snapshots work")
@@ -78,7 +78,7 @@ context("data")
       base.setValue("root/v3/v4", "34");
 
       // take a snapshot from the root
-      core::json::Value data = base.dataSnapshot("root");
+      core::json::Value data = base.get("root");
       std::ostringstream ss;
       core::json::write(data, ss);
 
