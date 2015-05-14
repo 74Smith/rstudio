@@ -23,9 +23,13 @@
 #include <core/FilePath.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/system/System.hpp>
+#include <core/json/Json.hpp>
 
 #include <websocketpp/config/asio_no_tls.hpp>
 #include <websocketpp/server.hpp>
+
+#include "FilebaseNode.hpp"
+#include "Filebase.hpp"
 
 using namespace rstudio;
 using namespace rstudio::core;
@@ -35,21 +39,47 @@ typedef server::message_ptr message_ptr;
 
 namespace {
 
-// Define a callback to handle incoming messages
+Filebase base;
+
 void onMessage(server* s, websocketpp::connection_hdl hdl, message_ptr msg)
 {
-    std::cout << "onMessage called with hdl: " << hdl.lock().get()
-              << " and message: " << msg->get_payload()
-              << std::endl;
+   // deserialize the message
+   json::Value payload;
+   json::parse(msg->get_payload(), &payload);
 
-    try
-    {
-        s->send(hdl, msg->get_payload(), msg->get_opcode());
-    }
-    catch (const websocketpp::lib::error_code& e) {
-        std::cout << "Echo failed because: " << e
-                  << "(" << e.message() << ")" << std::endl;
-    }
+   // we only understand objects
+   if (payload.type() != json::ObjectType)
+   {
+      return;
+   }
+
+   // extract the desired operation
+   json::Object data = payload.get_obj();
+   json::Value result;
+   std::string op = data["op"].get_str();
+
+   if (op == "set")
+   {
+      std::string path = data["path"].get_str();
+      base.setValue(path, data["val"].get_str());
+      result = base.getValue(path);
+   }
+   else if (op == "val")
+   {
+      std::string path = data["path"].get_str();
+      result = base.dataSnapshot(path);
+   }
+
+   try
+   {
+      std::ostringstream ss;
+      core::json::write(result, ss);
+      s->send(hdl, ss.str(), msg->get_opcode());
+   }
+   catch (const websocketpp::lib::error_code& e)
+   {
+      LOG_ERROR_MESSAGE(e.message());
+   }
 }
 
 } // anonymous namespace
