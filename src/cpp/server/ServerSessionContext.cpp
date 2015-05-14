@@ -47,7 +47,7 @@ struct Context
 
 const boost::regex& contextRegex()
 {
-   static boost::regex re("/c/([^/]+)/");
+   static boost::regex re("/s/(.+?/~\\d+)/");
    return re;
 }
 
