@@ -61,7 +61,8 @@
 // consider whether this is okay and/or if some type of side file
 // should be used to enable longer names.
 
-
+// TODO: what does rsession do when it gets an invalid path/project
+// from a URL (possible for stale URLs)
 
 
 
