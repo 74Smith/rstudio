@@ -27,6 +27,44 @@
 
 #include <server/ServerUriHandlers.hpp>
 
+
+// TODO: SessionProjects onSuspend writes the name of the current project
+// out and this is picked up by the startup() method, which then foils
+// the command-line driven project binding. This means that resumes will
+// often result in the wrong project! (and an incorrect binding from stream
+// name to actual running project). We could move the command-line / env
+// project binding up -- examine/review existing code for safety.
+
+// TODO: context_init needs to return a fully scoped URL otherwise
+// you could have a "username" and "username-scope" based stream
+// both connected to the same session! Probably needs to do some scanning
+// of what's "live" in the streams directory.
+
+// TODO: new/load/mru project needs to use/build the correct URLs
+
+// TODO: when we build our logic for producing routing URLs we need to
+// escape when we see "~-\d+" (otherwise ~-digit(s) can't be in any
+// of our project paths because it's the terminator)
+
+// TODO: check for use of correct path(s) for stream removal
+
+// TODO: review session for other if(server) logic we need to consider
+
+// TODO: consider wheter/when we need to remove the scope routing
+// header (don't want spoofing but need to work with load balancing)
+
+// TODO: Pro sessions page needs to pickup all sessions and also
+// form a stream name which includes project and scope id
+
+// TODO: Our current schme limits project filesystem addresses to ~200
+// characters (due to including the project in the stream name).
+// consider whether this is okay and/or if some type of side file
+// should be used to enable longer names.
+
+
+
+
+
 using namespace rstudio::core;
 
 #define kSessionContextHeader "X-RStudio-SessionContext"
@@ -36,7 +74,6 @@ namespace server {
 
 
 namespace {
-
 
 
 struct Context
