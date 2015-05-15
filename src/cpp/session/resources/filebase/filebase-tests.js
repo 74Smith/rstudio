@@ -14,7 +14,7 @@
  *
  */
 
-QUnit.module("filebase", {
+QUnit.module("Local filebase", {
   beforeEach: function() {
     this.base = new Filebase("ws://localhost:8788");
   }
@@ -27,6 +27,14 @@ QUnit.test("value callbacks are performed", function(assert) {
     done();
   });
   this.base.child("v1").set("1");
+});
+
+
+QUnit.module("Synchronization", {
+  beforeEach: function() {
+    this.baseA = new Filebase("ws://localhost:8788");
+    this.baseB = new Filebase("ws://localhost:8788");
+  }
 });
 
 

@@ -25,5 +25,8 @@ typedef enum
    EventTypeMax
 } EventType;
 
+EventType eventType(const std::string& type);
+std::string eventTypeString(EventType type);
+
 }
 
