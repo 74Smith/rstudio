@@ -28,6 +28,12 @@
 #include <server/ServerUriHandlers.hpp>
 
 
+
+// TODO: context_init needs to return a fully scoped URL otherwise
+// you could have a "username" and "username-scope" based stream
+// both connected to the same session! Probably needs to do some scanning
+// of what's "live" in the streams directory.
+
 // TODO: new/load/mru project needs to use/build the correct URLs
 
 // TODO: when we build our logic for producing routing URLs we need to
