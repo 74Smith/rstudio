@@ -28,18 +28,6 @@
 #include <server/ServerUriHandlers.hpp>
 
 
-// TODO: SessionProjects onSuspend writes the name of the current project
-// out and this is picked up by the startup() method, which then foils
-// the command-line driven project binding. This means that resumes will
-// often result in the wrong project! (and an incorrect binding from stream
-// name to actual running project). We could move the command-line / env
-// project binding up -- examine/review existing code for safety.
-
-// TODO: context_init needs to return a fully scoped URL otherwise
-// you could have a "username" and "username-scope" based stream
-// both connected to the same session! Probably needs to do some scanning
-// of what's "live" in the streams directory.
-
 // TODO: new/load/mru project needs to use/build the correct URLs
 
 // TODO: when we build our logic for producing routing URLs we need to
@@ -63,6 +51,8 @@
 
 // TODO: what does rsession do when it gets an invalid path/project
 // from a URL (possible for stale URLs)
+
+// TODO: project names on browser tabs?
 
 
 
