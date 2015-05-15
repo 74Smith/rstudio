@@ -29,7 +29,7 @@
 
 using namespace rstudio::core;
 
-#define kSessionContextHeader "X-RStudio-SessionContextId"
+#define kSessionContextHeader "X-RStudio-SessionContext"
 
 namespace rstudio {
 namespace server {
@@ -37,17 +37,19 @@ namespace server {
 
 namespace {
 
+
+
 struct Context
 {
    bool empty() const { return uriPrefix.empty(); }
-   std::string id;
+   r_util::SessionScope scope;
    std::string uriPrefix;
    std::string uriWithoutContext;
 };
 
 const boost::regex& contextRegex()
 {
-   static boost::regex re("/s/(.+?/~\\d+)/");
+   static boost::regex re("/s/(.+?)/~(\\d+)/");
    return re;
 }
 
@@ -57,7 +59,8 @@ Context contextForUri(const std::string& uri)
     if (boost::regex_search(uri, match, contextRegex()))
     {
        Context context;
-       context.id = match[1];
+       context.scope.project = match[1];
+       context.scope.id = match[2];
        context.uriPrefix = match[0];
        context.uriWithoutContext = boost::algorithm::replace_first_copy(
                                       uri, context.uriPrefix, "/");
@@ -70,7 +73,7 @@ Context contextForUri(const std::string& uri)
 }
 
 
-void sessionContxtRequestFilter(http::Request* pRequest)
+void sessionContextRequestFilter(http::Request* pRequest)
 {
    // get the context uri prefix (if any)
    std::string uri = pRequest->uri();
@@ -81,7 +84,7 @@ void sessionContxtRequestFilter(http::Request* pRequest)
       pRequest->setUri(context.uriWithoutContext);
 
       // write the context id as a special header
-      pRequest->addHeader(kSessionContextHeader, context.id);
+      pRequest->addHeader(kSessionContextHeader, context.uriPrefix);
    }
 }
 
@@ -172,7 +175,18 @@ bool sessionContextForRequest(
       const std::string& username,
       r_util::SessionContext* pSessionContext)
 {
-   *pSessionContext = r_util::SessionContext(username);
+   // check for the speical header
+   std::string header = ptrConnection->request().headerValue(kSessionContextHeader);
+   if (!header.empty())
+   {
+      Context context = contextForUri(header);
+      *pSessionContext = r_util::SessionContext(username, context.scope);
+   }
+   else
+   {
+      *pSessionContext = r_util::SessionContext(username);
+   }
+
    return true;
 }
 
@@ -197,7 +211,7 @@ void handleContextInitRequest(const json::JsonRpcRequest& request,
 
 Error initializeSessionContext()
 {
-   uri_handlers::addRequestFilter(sessionContxtRequestFilter);
+   uri_handlers::addRequestFilter(sessionContextRequestFilter);
    uri_handlers::addResponseFilter(sessionContextResponseFilter);
 
    return Success();
