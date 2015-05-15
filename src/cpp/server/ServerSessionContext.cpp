@@ -28,7 +28,6 @@
 #include <server/ServerUriHandlers.hpp>
 
 
-
 // TODO: context_init needs to return a fully scoped URL otherwise
 // you could have a "username" and "username-scope" based stream
 // both connected to the same session! Probably needs to do some scanning
@@ -39,8 +38,6 @@
 // TODO: when we build our logic for producing routing URLs we need to
 // escape when we see "~-\d+" (otherwise ~-digit(s) can't be in any
 // of our project paths because it's the terminator)
-
-// TODO: check for use of correct path(s) for stream removal
 
 // TODO: review session for other if(server) logic we need to consider
 
@@ -54,9 +51,6 @@
 // characters (due to including the project in the stream name).
 // consider whether this is okay and/or if some type of side file
 // should be used to enable longer names.
-
-// TODO: what does rsession do when it gets an invalid path/project
-// from a URL (possible for stale URLs)
 
 // TODO: project names on browser tabs?
 
