@@ -58,10 +58,12 @@ void emitJson(server* s, websocketpp::connection_hdl hdl,
 }
 
 void emitEvent(server* s, websocketpp::connection_hdl hdl,
-               const std::string& type, core::json::Value json)
+               const std::string& path, const std::string& type,
+               core::json::Value json)
 {
    core::json::Object event;
    event["type"] = "event";
+   event["path"] = path;
    event["event"] = type;
    event["data"] = json;
    emitJson(s, hdl, event);
@@ -95,13 +97,18 @@ void onMessage(server* s, websocketpp::connection_hdl hdl, message_ptr msg)
       std::string path = data["path"].get_str();
       result = base.get(path);
    }
+   else if (op == "remove")
+   {
+      std::string path = data["path"].get_str();
+      base.remove(path);
+   }
    else if (op == "listen")
    {
       std::string path = data["path"].get_str();
       std::string event = data["event"].get_str();
       base.addEventListener(path, eventType(event),
             boost::make_shared<FilebaseEventListener>(
-               boost::bind(emitEvent, s, hdl, event, _1)));
+               boost::bind(emitEvent, s, hdl, path, event, _1)));
    }
 
    emitJson(s, hdl, result);

@@ -23,6 +23,11 @@ function Filebase(url) {
 
   client.onmessage = function(event) {
     var data = JSON.parse(event.data);
+    if (data === null) {
+      // TODO: run onCompleted callback
+    } else if (data.type === "event") {
+      root.child(data.path).fireEvent(data.event, data.data);
+    }
   }; 
 
   client.onopen = function(event) {
@@ -50,7 +55,7 @@ function Filebase(url) {
     }
   }
 
-  function FilebaseNode(path) {
+  function FilebaseNode(parent, path) {
     var self = this;
     var data = null;
     var listeners = {};
@@ -64,11 +69,55 @@ function Filebase(url) {
         op: "set", 
         path: path,
         val: data,
-      }
+      };
       sendMessage(JSON.stringify(msg));
+      self.fireEvent("value", data);
+    };
 
-      // fire events
-      var receivers = listeners["value"];
+    self.child = function(name) {
+      // recurse through / entries
+      var slashPos = name.indexOf("/");
+      if (slashPos > 0) {
+        // generate or look up the immediate child
+        var child = self.child(name.substr(0, slashPos));
+
+        // ask it to do the same 
+        return child.child(name.substr(slashPos + 1));
+      } else {
+        if (slashPos === 0) 
+          name = name.substr(1);
+        var child = children[name];
+        if (child)
+          return child;
+        child = new FilebaseNode(self, path + "/" + name);
+        children[name] = child;
+        return child;
+      }
+    };
+
+    self.on = function(evt, callback, cancelCallback, ctx) {
+      if (typeof(listeners[evt]) === "undefined") {
+        listeners[evt] = [];
+      }
+
+      // add to local listener
+      listeners[evt].push({
+        callback: callback,
+        cancelCallback: cancelCallback, 
+        context: ctx
+      });
+
+      // listen on the server, too
+      var msg = {
+        op: "listen", 
+        path: path,
+        event: evt 
+      };
+      sendMessage(JSON.stringify(msg));
+    }
+
+    self.fireEvent = function(evt, data) {
+      var receivers = listeners[evt];
       if (receivers) {
         var snapshot = new DataSnapshot(data);
         for (var idx = 0; idx < receivers.length; idx++) {
@@ -80,34 +129,30 @@ function Filebase(url) {
       }
     };
 
-    self.child = function(name) {
-      var child = children[name];
-      if (child)
-        return child;
-      child = new FilebaseNode(self.path + "/" + name);
-      children[name] = child;
-      return child;
-    };
-
-    self.on = function(evt, callback, cancelCallback, ctx) {
-      if (typeof(listeners[evt]) === "undefined") {
-        listeners[evt] = [];
+    self.remove = function() {
+      if (parent) {
+        // synchronize with server
+        var msg = {
+          op: "remove", 
+          path: path,
+        };
+        sendMessage(JSON.stringify(msg));
+        parent.fireEvent("child_removed", data);
       }
-      listeners[evt].push({
-        callback: callback,
-        cancelCallback: cancelCallback, 
-        context: ctx
-      });
-    }
+    };
   };
 
   // treat the base object as a reference to the root node for most operations
-  var root = new FilebaseNode("");
+  var root = new FilebaseNode(null, "");
   this.set = root.set;
   this.child = root.child;
 
   this.root = function() {
     return root;
-  }
+  };
+
+  this.close = function() {
+    client.close();
+  };
 };
 

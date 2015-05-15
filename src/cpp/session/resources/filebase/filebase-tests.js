@@ -17,16 +17,20 @@
 QUnit.module("Local filebase", {
   beforeEach: function() {
     this.base = new Filebase("ws://localhost:8788");
+  }, 
+  afterEach: function() {
+    this.base.child("test").remove();
+    this.base.close();
   }
 });
 
 QUnit.test("value callbacks are performed", function(assert) {
   var done = assert.async();
-  this.base.child("v1").on("value", function(data) {
+  this.base.child("test").on("value", function(data) {
     assert.equal(data.val(), "1");
     done();
   });
-  this.base.child("v1").set("1");
+  this.base.child("test").set("1");
 });
 
 
@@ -34,7 +38,24 @@ QUnit.module("Synchronization", {
   beforeEach: function() {
     this.baseA = new Filebase("ws://localhost:8788");
     this.baseB = new Filebase("ws://localhost:8788");
+  }, 
+  afterEach: function() {
+    this.baseA.child("test").remove();
+    this.baseA.close();
+    this.baseB.close();
   }
 });
 
+QUnit.test("child_added events are fired", function(assert) {
+  var done = assert.async();
+  // emit data and add an event listener
+  this.baseA.child("test/val1").set("one");
+  this.baseA.child("test").on("child_added", function(data) {
+    assert.equal(data.val(), "two");
+    done();
+  });
+
+  // emit data to trigger the child_added event
+  this.baseB.child("test/val2").set("two");
+});
 
