@@ -27,6 +27,7 @@
 
 #include <websocketpp/config/asio_no_tls.hpp>
 #include <websocketpp/server.hpp>
+#include <websocketpp/frame.hpp>
 
 #include "FilebaseNode.hpp"
 #include "Filebase.hpp"
@@ -40,6 +41,31 @@ typedef server::message_ptr message_ptr;
 namespace {
 
 Filebase base;
+
+void emitJson(server* s, websocketpp::connection_hdl hdl,
+              core::json::Value json)
+{
+   try
+   {
+      std::ostringstream ss;
+      core::json::write(json, ss);
+      s->send(hdl, ss.str(), websocketpp::frame::opcode::text);
+   }
+   catch (const websocketpp::lib::error_code& e)
+   {
+      LOG_ERROR_MESSAGE(e.message());
+   }
+}
+
+void emitEvent(server* s, websocketpp::connection_hdl hdl,
+               const std::string& type, core::json::Value json)
+{
+   core::json::Object event;
+   event["type"] = "event";
+   event["event"] = type;
+   event["data"] = json;
+   emitJson(s, hdl, event);
+}
 
 void onMessage(server* s, websocketpp::connection_hdl hdl, message_ptr msg)
 {
@@ -69,17 +95,16 @@ void onMessage(server* s, websocketpp::connection_hdl hdl, message_ptr msg)
       std::string path = data["path"].get_str();
       result = base.get(path);
    }
+   else if (op == "listen")
+   {
+      std::string path = data["path"].get_str();
+      std::string event = data["event"].get_str();
+      base.addEventListener(path, eventType(event),
+            boost::make_shared<FilebaseEventListener>(
+               boost::bind(emitEvent, s, hdl, event, _1)));
+   }
 
-   try
-   {
-      std::ostringstream ss;
-      core::json::write(result, ss);
-      s->send(hdl, ss.str(), msg->get_opcode());
-   }
-   catch (const websocketpp::lib::error_code& e)
-   {
-      LOG_ERROR_MESSAGE(e.message());
-   }
+   emitJson(s, hdl, result);
 }
 
 } // anonymous namespace

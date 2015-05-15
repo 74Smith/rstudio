@@ -20,6 +20,7 @@ function Filebase(url) {
   var path = "";
   var connected = false;
   var messageQueue = [];
+
   client.onmessage = function(event) {
     var data = JSON.parse(event.data);
   }; 
@@ -61,7 +62,7 @@ function Filebase(url) {
       // synchronize with the server
       var msg = {
         op: "set", 
-        path: self.path,
+        path: path,
         val: data,
       }
       sendMessage(JSON.stringify(msg));
@@ -104,5 +105,9 @@ function Filebase(url) {
   var root = new FilebaseNode("");
   this.set = root.set;
   this.child = root.child;
+
+  this.root = function() {
+    return root;
+  }
 };
 
