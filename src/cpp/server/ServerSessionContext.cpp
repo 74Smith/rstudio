@@ -28,10 +28,17 @@
 #include <server/ServerUriHandlers.hpp>
 
 
+// TODO: we could probably get rid of context_init in favor of a
+// handler for the root URL that performs the logic/redirection.
+// our filter could actually kick out ALL unprefixed URLs
+
 // TODO: context_init needs to return a fully scoped URL otherwise
 // you could have a "username" and "username-scope" based stream
 // both connected to the same session! Probably needs to do some scanning
 // of what's "live" in the streams directory.
+
+// TODO: what happens for an invalid path -- need to update the URL
+// if the session ends up not being able to load
 
 // TODO: new/load/mru project needs to use/build the correct URLs
 
@@ -39,10 +46,10 @@
 // escape when we see "~-\d+" (otherwise ~-digit(s) can't be in any
 // of our project paths because it's the terminator)
 
-// TODO: review session for other if(server) logic we need to consider
-
 // TODO: consider wheter/when we need to remove the scope routing
-// header (don't want spoofing but need to work with load balancing)
+// header (don't want spoofing but need to work with load balancing).
+// we probably don't ever want to remove it (as it's trivial to
+// spoof by just forming the right URL!)
 
 // TODO: Pro sessions page needs to pickup all sessions and also
 // form a stream name which includes project and scope id
@@ -51,9 +58,6 @@
 // characters (due to including the project in the stream name).
 // consider whether this is okay and/or if some type of side file
 // should be used to enable longer names.
-
-// TODO: project names on browser tabs?
-
 
 
 using namespace rstudio::core;
