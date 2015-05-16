@@ -27,7 +27,7 @@ namespace {
 
 std::string leafName(const std::string& path)
 {
-   size_t idx = path.find('/');
+   size_t idx = path.find_last_of('/');
    if (idx == std::string::npos)
    {
       return path;
@@ -156,7 +156,7 @@ void Filebase::createValue(const std::string& path, core::json::Value value)
    }
 }
 
-// create a filebase heirarchy from a JSON heirarchy
+// recursively create a filebase heirarchy from a JSON heirarchy
 boost::shared_ptr<FilebaseNode> Filebase::nodeFromValue(
       boost::shared_ptr<FilebaseNode> parent,
       core::json::Value value)

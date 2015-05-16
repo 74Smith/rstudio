@@ -15,6 +15,17 @@
  *
  */
 
+// TODO: wrap in closure.
+
+function nameFromPath(path) {
+  var idx = path.lastIndexOf("/");
+  if (idx >= 0) {
+    return path.substr(idx + 1);
+  } else {
+    return path;
+  }
+}
+
 function Filebase(url) {
   var client = new WebSocket(url);
   var path = "";
@@ -60,6 +71,9 @@ function Filebase(url) {
     var data = null;
     var listeners = {};
     var children = {};
+
+    // Firebase node API implementation --------------------------------------
+ 
     self.set = function(val) {
       // save the data at this node
       data = val;
@@ -116,6 +130,21 @@ function Filebase(url) {
       sendMessage(JSON.stringify(msg));
     }
 
+    self.remove = function() {
+      // synchronize with server
+      var msg = {
+        op: "remove", 
+        path: path,
+      };
+      sendMessage(JSON.stringify(msg));
+
+      // remove from parent
+      if (parent) {
+        parent.removeChild(nameFromPath(path), data);
+      }
+    };
+
+    // Internal state management ---------------------------------------------
     self.fireEvent = function(evt, data) {
       var receivers = listeners[evt];
       if (receivers) {
@@ -129,16 +158,9 @@ function Filebase(url) {
       }
     };
 
-    self.remove = function() {
-      if (parent) {
-        // synchronize with server
-        var msg = {
-          op: "remove", 
-          path: path,
-        };
-        sendMessage(JSON.stringify(msg));
-        parent.fireEvent("child_removed", data);
-      }
+    self.removeChild = function(name, removedData) {
+      delete children[name];
+      self.fireEvent("child_removed", removedData);
     };
   };
 
