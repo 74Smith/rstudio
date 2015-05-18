@@ -70,3 +70,14 @@ QUnit.test("child_removed events are fired", function(assert) {
   this.baseB.child("test").child("val1").remove();
 });
 
+QUnit.test("simple value events are fired", function(assert) {
+  var done = assert.async();
+  this.baseA.child("test/val").set("before");
+  this.baseA.child("test/val").on("value", function (data) {
+    assert.equal(data.val(), "after");
+    done();
+  });
+  this.baseB.child("test/val").set("after");
+});
+
+

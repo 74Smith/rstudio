@@ -89,17 +89,24 @@ function Filebase(url) {
     };
 
     self.child = function(name) {
+      // deal with empty/null names
+      if (name == null || name.length === 0)
+        return null;
+      
+      // ignore leading slash
+      if (name[0] === '/') {
+        name = name.substr(1);
+      }
+
       // recurse through / entries
       var slashPos = name.indexOf("/");
-      if (slashPos > 0) {
+      if (slashPos >= 0) {
         // generate or look up the immediate child
         var child = self.child(name.substr(0, slashPos));
 
         // ask it to do the same 
         return child.child(name.substr(slashPos + 1));
       } else {
-        if (slashPos === 0) 
-          name = name.substr(1);
         var child = children[name];
         if (child)
           return child;

@@ -43,6 +43,14 @@ void FilebaseNode::addEventListener(EventType type,
    listeners_[type].push_back(listener);
 }
 
+void FilebaseNode::fireEvent(EventType type, core::json::Value data)
+{
+   for (unsigned i = 0; i < listeners_[type].size(); i++)
+   {
+      listeners_[type][i]->fire(data);
+   }
+}
+
 // Container node -------------------------------------------------------------
 
 FilebaseContainerNode::FilebaseContainerNode(
@@ -55,12 +63,7 @@ void FilebaseContainerNode::addChild(const std::string &name,
                                      boost::shared_ptr<FilebaseNode> node)
 {
    children_[name] = node;
-
-   // fire the ChildAdded event to anyone listening
-   for (unsigned i = 0; i < listeners_[ChildAdded].size(); i++)
-   {
-      listeners_[ChildAdded][i]->fire(node->dataSnapshot());
-   }
+   fireEvent(ChildAdded, node->dataSnapshot());
 }
 
 void FilebaseContainerNode::removeChild(const std::string& name)
@@ -70,10 +73,7 @@ void FilebaseContainerNode::removeChild(const std::string& name)
    if (it != children_.end())
    {
       boost::shared_ptr<FilebaseNode> node = it->second;
-      for (unsigned i = 0; i < listeners_[ChildRemoved].size(); i++)
-      {
-         listeners_[ChildRemoved][i]->fire(node->dataSnapshot());
-      }
+      fireEvent(ChildRemoved, node->dataSnapshot());
       children_.erase(it);
    }
 }
@@ -115,6 +115,7 @@ FilebaseValueNode::FilebaseValueNode(boost::shared_ptr<FilebaseNode> parent,
 void FilebaseValueNode::setValue(core::json::Value val)
 {
    value_ = val;
+   fireEvent(Value, val);
 }
 
 core::json::Value FilebaseValueNode::dataSnapshot()
