@@ -36,6 +36,7 @@ public:
 protected:
    std::vector<std::vector<boost::shared_ptr<FilebaseEventListener> > >
       listeners_;
+   void fireEvent(EventType type, core::json::Value data);
 private:
    boost::shared_ptr<FilebaseNode> parent_;
 };
