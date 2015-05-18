@@ -120,8 +120,8 @@ void existingSessionFailed(
               boost::bind(handleNodeStatus, username, ptrConnection, _1));
 }
 
-bool proxyFilter(const r_util::SessionContext& context,
-                 boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
+bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+                 const std::string& username)
 {
    // leave the request alone if it came from us
    std::string via = ptrConnection->request().headerValue(kViaHeader);
@@ -143,7 +143,7 @@ bool proxyFilter(const r_util::SessionContext& context,
       nodes,
       ptrConnection,
       headers,
-      boost::bind(existingSessionFailed, context.username, ptrConnection));
+      boost::bind(existingSessionFailed, username, ptrConnection));
 
    // true indicates we handled the request
    return true;
