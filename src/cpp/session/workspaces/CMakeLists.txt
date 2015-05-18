@@ -1,0 +1,57 @@
+#
+# CMakeLists.txt
+#
+# Copyright (C) 2009-12 by RStudio, Inc.
+#
+# Unless you have received this program directly from RStudio pursuant
+# to the terms of a commercial license agreement with RStudio, then
+# this program is licensed to you under the terms of version 3 of the
+# GNU Affero General Public License. This program is distributed WITHOUT
+# ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+# MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+# AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+#
+#
+
+project (WORKSPACES)
+
+# include files
+file(GLOB_RECURSE WORKSPACES_HEADER_FILES "*.h*")
+
+# source files
+set(WORKSPACES_SOURCE_FILES
+   WorkspacesMain.cpp
+   WorkspacesOptions.cpp
+)
+
+# set include directories
+include_directories(
+   ${CORE_SOURCE_DIR}/include
+   ${SESSION_SOURCE_DIR}/include
+   ${MONITOR_SOURCE_DIR}/include
+   ${CMAKE_CURRENT_BINARY_DIR}
+)
+
+# define executable
+add_executable(rworkspaces ${WORKSPACES_SOURCE_FILES} ${WORKSPACES_HEADER_FILES})
+
+# add origin rpath for suse/sles
+if(RSTUDIO_PACKAGE_BUILD_SLES)
+   set(CMAKE_BUILD_WITH_INSTALL_RPATH TRUE)
+   set_target_properties(rworkspaces PROPERTIES
+                         INSTALL_RPATH \$ORIGIN)
+endif()
+
+# set link dependencies
+target_link_libraries(rworkspaces
+   rstudio-core
+   ${RSTUDIO_CORE_ZLIB}
+   rstudio-monitor
+)
+
+# installation rules
+install(TARGETS rworkspaces DESTINATION ${RSTUDIO_INSTALL_BIN})
+
+
+
+
