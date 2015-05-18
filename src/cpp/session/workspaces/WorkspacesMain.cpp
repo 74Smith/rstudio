@@ -17,8 +17,12 @@
 #include <core/Error.hpp>
 #include <core/Log.hpp>
 #include <core/ProgramStatus.hpp>
+
 #include <core/system/System.hpp>
 
+#include <core/r_util/REnvironment.hpp>
+
+#include <monitor/MonitorClient.hpp>
 
 #include "WorkspacesOptions.hpp"
 
@@ -40,12 +44,23 @@ int main(int argc, char * const argv[])
       if (error)
          LOG_ERROR(error);
 
+      // ensure LANG
+      r_util::ensureLang();
+
       // read program options 
       Options& options = session::workspaces::options();
       ProgramStatus status = options.read(argc, argv); 
       if ( status.exit() )
-         return status.exitCode() ;
-      
+         return status.exitCode();
+
+
+      // initialize monitor and register monitor log writer
+      monitor::initializeMonitorClient(kMonitorSocketPath,
+                                       options.monitorSharedSecret());
+      core::system::addLogWriter(monitor::client().createLogWriter(
+                                             options.programIdentity()));
+
+
 
       return EXIT_SUCCESS;
    }

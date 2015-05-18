@@ -44,9 +44,19 @@ private:
 public:
    core::ProgramStatus read(int argc, char * const argv[]);
 
+   const std::string& programIdentity()
+   {
+      return programIdentity_;
+   }
+
+   const std::string& monitorSharedSecret()
+   {
+      return monitorSharedSecret_;
+   }
 
 private:
-
+   std::string programIdentity_;
+   std::string monitorSharedSecret_;
 };
 
 } // namespace workspaces
