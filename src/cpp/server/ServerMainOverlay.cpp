@@ -33,6 +33,7 @@
 #include "ServerProxyAuth.hpp"
 #include "ServerSessionExec.hpp"
 #include "ServerUserProfiles.hpp"
+#include "ServerMultiSession.hpp"
 #include "load_balancer/LoadBalancer.hpp"
 
 #include "google_auth/ServerGoogleAuth.hpp"
@@ -47,6 +48,7 @@ Error initialize()
 {
    ExecBlock exec;
    exec.addFunctions()
+      (server::multi_session::initialize)
       (server::load_balancer::initialize)
       (server::activation::initialize)
       (server::user_profiles::initialize)

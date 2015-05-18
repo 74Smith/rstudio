@@ -37,7 +37,6 @@ set(SERVER_SOURCE_FILES
    ServerPAMAuthOverlay.cpp
    ServerProcessSupervisor.cpp
    ServerREnvironment.cpp
-   ServerSessionContext.cpp
    ServerSessionProxy.cpp
    ServerSessionManager.cpp
    auth/ServerAuthHandler.cpp
@@ -53,6 +52,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerAdmin.cpp
    ServerHealthCheck.cpp
    ServerMonitor.cpp
+   ServerMultiSession.cpp
    ServerNginx.cpp
    ServerPasswordManager.cpp
    ServerProcessMonitor.cpp

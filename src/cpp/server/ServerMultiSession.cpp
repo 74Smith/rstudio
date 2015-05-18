@@ -1,5 +1,5 @@
 /*
- * ServerSessionContext.cpp
+ * ServerMultiSession.cpp
  *
  * Copyright (C) 2009-12 by RStudio, Inc.
  *
@@ -13,7 +13,7 @@
  *
  */
 
-#include <server/ServerSessionContext.hpp>
+#include "ServerMultiSession.hpp"
 
 #include <boost/regex.hpp>
 #include <boost/format.hpp>
@@ -27,6 +27,10 @@
 
 #include <server/ServerUriHandlers.hpp>
 
+#include <server/ServerSessionProxy.hpp>
+
+
+// TODO: File -> Quit seems to be broken under multi-session
 
 // TODO: we could probably get rid of context_init in favor of a
 // handler for the root URL that performs the logic/redirection.
@@ -66,7 +70,7 @@ using namespace rstudio::core;
 
 namespace rstudio {
 namespace server {
-
+namespace multi_session {
 
 namespace {
 
@@ -199,9 +203,6 @@ void sessionContextResponseFilter(const std::string& originalUri,
    }
 }
 
-} // anonymous namespace
-
-
 bool sessionContextForRequest(
       boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
       const std::string& username,
@@ -222,33 +223,23 @@ bool sessionContextForRequest(
    return true;
 }
 
-void handleContextInitRequest(const json::JsonRpcRequest& request,
-                              json::JsonRpcResponse* pResponse)
+
+} // anonymous namespace
+
+
+Error initialize()
 {
-   // read parameters
-   std::string hostPageUrl;
-   Error error = json::readParams(request.params, &hostPageUrl);
-   if (error)
-   {
-      pResponse->setError(error);
-      return;
-   }
+   // set session context source
+   session_proxy::setSessionContextSource(sessionContextForRequest);
 
-   // supress polling for events after this RPC request
-   pResponse->setField("ep", "false");
-
-   // no redirect for now
-   pResponse->setResult(json::Value());
-}
-
-Error initializeSessionContext()
-{
+   // add request and response filters (for uri -> header mapping)
    uri_handlers::addRequestFilter(sessionContextRequestFilter);
    uri_handlers::addResponseFilter(sessionContextResponseFilter);
 
    return Success();
 }
 
+} // namespace multi_session
 } // namespace server
 } // namespace rstudio
 
