@@ -49,6 +49,7 @@ void emitJson(server* s, websocketpp::connection_hdl hdl,
    {
       std::ostringstream ss;
       core::json::write(json, ss);
+      std::cerr << "SEND: " << ss.str() << std::endl;
       s->send(hdl, ss.str(), websocketpp::frame::opcode::text);
    }
    catch (const websocketpp::lib::error_code& e)
@@ -62,15 +63,27 @@ void emitEvent(server* s, websocketpp::connection_hdl hdl,
                core::json::Value json)
 {
    core::json::Object event;
-   event["type"] = "event";
-   event["path"] = path;
+   event["type"]  = "event";
+   event["path"]  = path;
    event["event"] = type;
-   event["data"] = json;
+   event["data"]  = json;
    emitJson(s, hdl, event);
+}
+
+void emitResult(server* s, websocketpp::connection_hdl hdl,
+                int seq, core::json::Value json)
+{
+   core::json::Object result;
+   result["type"] = "result";
+   result["seq"]  = seq;
+   result["data"] = json;
+   emitJson(s, hdl, result);
 }
 
 void onMessage(server* s, websocketpp::connection_hdl hdl, message_ptr msg)
 {
+   std::cerr << "RECV: " << msg->get_payload() << std::endl;
+
    // deserialize the message
    json::Value payload;
    json::parse(msg->get_payload(), &payload);
@@ -90,7 +103,7 @@ void onMessage(server* s, websocketpp::connection_hdl hdl, message_ptr msg)
    {
       std::string path = data["path"].get_str();
       base.setValue(path, data["val"].get_str());
-      result = base.get(path);
+      result = json::Value();
    }
    else if (op == "val")
    {
@@ -111,7 +124,16 @@ void onMessage(server* s, websocketpp::connection_hdl hdl, message_ptr msg)
                boost::bind(emitEvent, s, hdl, path, event, _1)));
    }
 
-   emitJson(s, hdl, result);
+   // emit a sequenced result if requested
+   json::Object::iterator seqIt = data.find("seq");
+   if (seqIt != data.end() && seqIt->second.type() == core::json::IntegerType)
+   {
+      emitResult(s, hdl, seqIt->second.get_int(), result);
+   }
+   else
+   {
+      emitJson(s, hdl, result);
+   }
 }
 
 } // anonymous namespace

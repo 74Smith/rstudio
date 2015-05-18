@@ -27,17 +27,21 @@ function nameFromPath(path) {
 }
 
 function Filebase(url) {
-  var client = new WebSocket(url);
-  var path = "";
-  var connected = false;
-  var messageQueue = [];
+  var client       = new WebSocket(url);
+  var path         = "";
+  var connected    = false;
+  var messageQueue = [];    // queue of messages to send
+  var seq          = 1;     // message sequence # (monotonically increasing)
+  var onCompleted  = {};    // pending onCompleted callbacks
 
   client.onmessage = function(event) {
     var data = JSON.parse(event.data);
-    if (data === null) {
-      // TODO: run onCompleted callback
-    } else if (data.type === "event") {
+    if (data.type === "event") {
       root.child(data.path).fireEvent(data.event, data.data);
+    } else if (data.seq && onCompleted[data.seq]) {
+      // there's an onCompleted callback; run it and remove
+      onCompleted[data.seq](data.data);
+      delete onCompleted[data.seq];
     }
   }; 
 
@@ -52,11 +56,17 @@ function Filebase(url) {
   };
   
   // queue messages until the server connection exists
-  var sendMessage = function(message) {
+  var sendMessage = function(msg, completed) {
     if (!connected) 
-      messageQueue.push(message);
+      messageQueue.push(JSON.stringify(msg));
     else
-      client.send(message);
+      client.send(JSON.stringify(msg));
+
+    // if the caller wants to do something when the server responds to the
+    // message, remember it
+    if (completed && msg.seq) {
+      onCompleted[msg.seq] = completed;
+    }
   }
   
   function DataSnapshot(data) {
@@ -74,17 +84,18 @@ function Filebase(url) {
 
     // Firebase node API implementation --------------------------------------
  
-    self.set = function(val) {
+    self.set = function(val, completed) {
       // save the data at this node
       data = val;
 
       // synchronize with the server
       var msg = {
-        op: "set", 
+        op:   "set", 
         path: path,
-        val: data,
+        val:  data,
+        seq:  seq++
       };
-      sendMessage(JSON.stringify(msg));
+      sendMessage(msg, completed);
       self.fireEvent("value", data);
     };
 
@@ -130,25 +141,31 @@ function Filebase(url) {
 
       // listen on the server, too
       var msg = {
-        op: "listen", 
-        path: path,
-        event: evt 
+        op:    "listen", 
+        path:  path,
+        event: evt,
+        seq:   seq++
       };
-      sendMessage(JSON.stringify(msg));
+      sendMessage(msg);
     }
 
     self.remove = function() {
       // synchronize with server
       var msg = {
-        op: "remove", 
+        op:   "remove", 
         path: path,
+        seq:  seq++
       };
-      sendMessage(JSON.stringify(msg));
+      sendMessage(msg);
 
       // remove from parent
       if (parent) {
         parent.removeChild(nameFromPath(path), data);
       }
+    };
+
+    self.root = function() {
+      return root;
     };
 
     // Internal state management ---------------------------------------------

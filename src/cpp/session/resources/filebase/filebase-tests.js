@@ -14,6 +14,7 @@
  *
  */
 
+// ---------------------------------------------------------------------------
 QUnit.module("Local filebase", {
   beforeEach: function() {
     this.base = new Filebase("ws://localhost:8788");
@@ -33,7 +34,26 @@ QUnit.test("value callbacks are performed", function(assert) {
   this.base.child("test").set("1");
 });
 
+// ---------------------------------------------------------------------------
+QUnit.module("Remote filebase", {
+  beforeEach: function() {
+    this.base = new Filebase("ws://localhost:8788");
+  }, 
+  afterEach: function() {
+    this.base.child("test").remove();
+    this.base.close();
+  }
+});
 
+QUnit.test("onCompleted callbacks are run", function(assert) {
+  var done = assert.async();
+  this.base.child("test").set("1", function(result) {
+    assert.equal(result, null);
+    done();
+  });
+});
+
+// ---------------------------------------------------------------------------
 QUnit.module("Synchronization", {
   beforeEach: function() {
     this.baseA = new Filebase("ws://localhost:8788");
@@ -80,4 +100,25 @@ QUnit.test("simple value events are fired", function(assert) {
   this.baseB.child("test/val").set("after");
 });
 
+/*
+QUnit.test("local and remote bases both receive events", function(assert) {
+  var localDone = assert.async();
+  var remoteDone = assert.async();
+  var self = this;
+  self.baseA.child("test/val/first").set("1", function(result) {
+    assert.equal(result, null);
+    self.baseA.child("test/val").on("child_added", function(data) {
+      assert.equal(data.val(), "2");
+      localDone();
+    });
+    self.baseB.child("test/val").on("child_added", function(data) {
+      assert.equal(data.val(), "2");
+      remoteDone();
+    });
+    self.baseB.child("test/val").set("2", function(result) {
+      self.baseA.child("test/val/second").set("2");
+    });
+  });
+});
 
+*/
