@@ -29,7 +29,6 @@
 
 #include <server/ServerSessionProxy.hpp>
 
-
 // TODO: we could probably get rid of context_init in favor of a
 // handler for the root URL that performs the logic/redirection.
 // our filter could actually kick out ALL unprefixed URLs
@@ -60,6 +59,14 @@
 // characters (due to including the project in the stream name).
 // consider whether this is okay and/or if some type of side file
 // should be used to enable longer names.
+
+// TODO: Option to enable multi-session?
+
+// TODO: Don't clean up pam sessions by default. Add an option to
+// re-enable (e.g. auth-pam-sessions-cleanup=1) and only do the 
+// cleanup on an exit or suspend (not a restart or project switch)
+
+// TODO: Utility to cleanup all pam sessions on a cluster
 
 
 using namespace rstudio::core;
