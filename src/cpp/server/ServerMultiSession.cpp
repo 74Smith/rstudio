@@ -109,7 +109,8 @@ Context contextForUri(const std::string& uri)
 }
 
 
-void sessionContextRequestFilter(http::Request* pRequest)
+void sessionContextRequestFilter(http::Request* pRequest,
+                                 boost::function<void()> continuation)
 {
    // get the context uri prefix (if any)
    std::string uri = pRequest->uri();
@@ -122,6 +123,9 @@ void sessionContextRequestFilter(http::Request* pRequest)
       // write the context id as a special header
       pRequest->addHeader(kSessionContextHeader, context.uriPrefix);
    }
+
+   // call the continuation
+   continuation();
 }
 
 void rewriteResponseLocationHeader(const std::string& headerName,
@@ -233,8 +237,8 @@ Error initialize()
    session_proxy::setSessionContextSource(sessionContextForRequest);
 
    // add request and response filters (for uri -> header mapping)
-   uri_handlers::addRequestFilter(sessionContextRequestFilter);
-   uri_handlers::addResponseFilter(sessionContextResponseFilter);
+   uri_handlers::setRequestFilter(sessionContextRequestFilter);
+   uri_handlers::setResponseFilter(sessionContextResponseFilter);
 
    return Success();
 }
