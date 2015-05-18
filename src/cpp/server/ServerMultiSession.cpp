@@ -30,8 +30,6 @@
 #include <server/ServerSessionProxy.hpp>
 
 
-// TODO: File -> Quit seems to be broken under multi-session
-
 // TODO: we could probably get rid of context_init in favor of a
 // handler for the root URL that performs the logic/redirection.
 // our filter could actually kick out ALL unprefixed URLs
