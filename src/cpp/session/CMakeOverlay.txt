@@ -5,6 +5,11 @@
 #
 
 
+# include workspaces
+if (RSTUDIO_SERVER)
+   add_subdirectory(workspaces)
+endif()
+
 # configure and install run script
 
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/rsession-run.in
