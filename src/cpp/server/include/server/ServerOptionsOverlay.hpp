@@ -20,6 +20,9 @@
 #define kServerHealthCheckEnabled            "server-health-check-enabled"
 #define kServerLicenseManagerPath            "server-license-manager-path"
 #define kServerBalancerPath                  "server-balancer-path"
+#define kServerWorkspacesPath                "server-workspaces-path"
+
+#define kServerMultiSession                  "server-multi-session"
 
 #define kRSessionExecCommand                 "rsession-exec-command"
 

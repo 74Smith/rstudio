@@ -39,7 +39,7 @@ int main(int argc, char * const argv[])
    try
    {
       // initialize log
-      initializeSystemLog("rworkspaces" + core::system::username(),
+      initializeSystemLog("rworkspaces-" + core::system::username(),
                           core::system::kLogLevelWarning);
 
       // ignore SIGPIPE

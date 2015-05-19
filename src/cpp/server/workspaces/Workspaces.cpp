@@ -1,0 +1,73 @@
+/*
+ * Workspaces.cpp
+ *
+ * Copyright (C) 2009-12 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#include "Workspaces.hpp"
+
+#include <core/Error.hpp>
+
+#include <session/SessionWorkspaces.hpp>
+
+#include <server/ServerUriHandlers.hpp>
+#include <server/ServerSessionProxy.hpp>
+#include <server/ServerSessionManager.hpp>
+#include <server/ServerOptionsOverlay.hpp>
+#include <server/auth/ServerSecureUriHandler.hpp>
+
+using namespace rstudio::core;
+
+namespace rstudio {
+namespace server {
+namespace workspaces {
+
+namespace {
+
+void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
+{
+   // if this is a request for a workspaces url
+   if (pProfile->scope == session::workspaces::workspacesSessionScope())
+   {
+      // use the rworkspaces binary rather than the rsession binary
+      pProfile->executablePath =
+                    getServerPathOption(kServerWorkspacesPath).absolutePath();
+
+      // strip the command line
+      pProfile->config.args.clear();
+   }
+}
+
+} // anonymous namespace
+
+
+Error initialize()
+{
+   if (getServerBoolOption(kServerMultiSession))
+   {
+      // proxy /workspaces through to user owned rworkspaces executable
+      uri_handlers::add(
+         "/workspaces",
+         auth::secureAsyncHttpHandler(session_proxy::proxyContentRequest));
+
+      // session profile filter to change the target executable whenever
+      // a request for /s/w/~0/ comes through
+      sessionManager().addSessionLaunchProfileFilter(sessionProfileFilter);
+   }
+
+   return Success();
+}
+
+} // namespace workspaces
+} // namespace server
+} // namespace rstudio
+

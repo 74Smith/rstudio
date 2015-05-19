@@ -28,12 +28,15 @@ namespace rstudio {
 namespace session {
 namespace workspaces {
 
+inline core::r_util::SessionScope workspacesSessionScope()
+{
+   return core::r_util::SessionScope("w", "0");
+}
+
 inline core::r_util::SessionContext workspacesSessionContext(
                                              const std::string& username)
 {
-   return core::r_util::SessionContext(
-            username,
-            core::r_util::SessionScope("home", "0"));
+   return core::r_util::SessionContext(username, workspacesSessionScope());
 }
 
 inline core::FilePath workspacesLocalStreamPath(const std::string& username)

@@ -141,6 +141,14 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kServerBalancerPath])
                                 ->default_value("bin/rserver-balancer"),
        "path to custom load balancing script")
+      (kServerWorkspacesPath,
+       value<std::string>(&overlayOptions_[kServerWorkspacesPath])
+                                ->default_value("bin/rworkspaces"),
+       "path to rworkspaces binary")
+      (kServerMultiSession,
+       value<std::string>(&overlayOptions_[kServerMultiSession])
+                                                 ->default_value("0"),
+       "allow multiple sessions per user")
       (kAdminEnabled,
        value<std::string>(&overlayOptions_[kAdminEnabled])
                                                  ->default_value("0"),
@@ -437,6 +445,8 @@ void Options::resolveOverlayOptions()
                &overlayOptions_[kServerLicenseManagerPath]);
    resolvePath(installPath_,
                &overlayOptions_[kServerBalancerPath]);
+   resolvePath(installPath_,
+               &overlayOptions_[kServerWorkspacesPath]);
    resolvePath(installPath_,
                &overlayOptions_[kAdminPath]);
    resolvePath(installPath_,

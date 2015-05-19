@@ -74,7 +74,14 @@ Server::Server()
 
 Error Server::init()
 {
-   return httpServer_.init(workspacesLocalStreamPath(core::system::username()));
+   Error error =  httpServer_.init(
+                        workspacesLocalStreamPath(core::system::username()));
+   if (error)
+      return error;
+
+   httpServer_.setDefaultHandler(boost::bind(&Server::handleRequest, this, _1));
+
+   return Success();
 }
 
 Error Server::run()
@@ -88,6 +95,9 @@ void Server::handleRequest(
    if (!validateConnection(pConnection))
       return;
 
+   pConnection->response().setContentType("text/plain");
+   pConnection->response().setBody("Hello Workspaces!");
+   pConnection->writeResponse();
 }
 
 

@@ -25,9 +25,11 @@
 #include <core/http/Util.hpp>
 #include <core/http/Response.hpp>
 
+#include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerUriHandlers.hpp>
-
 #include <server/ServerSessionProxy.hpp>
+
+
 
 // TODO: we could probably get rid of context_init in favor of a
 // handler for the root URL that performs the logic/redirection.
@@ -59,8 +61,6 @@
 // characters (due to including the project in the stream name).
 // consider whether this is okay and/or if some type of side file
 // should be used to enable longer names.
-
-// TODO: Option to enable multi-session?
 
 // TODO: Don't clean up pam sessions by default. Add an option to
 // re-enable (e.g. auth-pam-sessions-cleanup=1) and only do the 
@@ -238,12 +238,15 @@ bool sessionContextForRequest(
 
 Error initialize()
 {
-   // set session context source
-   session_proxy::setSessionContextSource(sessionContextForRequest);
+   if (getServerBoolOption(kServerMultiSession))
+   {
+      // set session context source
+      session_proxy::setSessionContextSource(sessionContextForRequest);
 
-   // add request and response filters (for uri -> header mapping)
-   uri_handlers::setRequestFilter(sessionContextRequestFilter);
-   uri_handlers::setResponseFilter(sessionContextResponseFilter);
+      // add request and response filters (for uri -> header mapping)
+      uri_handlers::setRequestFilter(sessionContextRequestFilter);
+      uri_handlers::setResponseFilter(sessionContextResponseFilter);
+   }
 
    return Success();
 }
