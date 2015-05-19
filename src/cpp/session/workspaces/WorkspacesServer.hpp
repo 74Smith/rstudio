@@ -20,6 +20,7 @@
 
 #include <boost/asio/signal_set.hpp>
 
+#include <core/http/AsyncConnection.hpp>
 #include <core/http/LocalStreamAsyncServer.hpp>
 
 namespace rstudio {
@@ -52,8 +53,8 @@ public:
 
 private:
 
-   void defaultHttpHandler(const core::http::Request& request,
-                           core::http::Response* pResponse);
+   void handleRequest(
+            boost::shared_ptr<core::http::AsyncConnection> pConnection);
 
    void addTerminationSignal(int sig);
    void handleTerminationSignal(const boost::system::error_code& ec);

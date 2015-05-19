@@ -44,19 +44,27 @@ private:
 public:
    core::ProgramStatus read(int argc, char * const argv[]);
 
-   const std::string& programIdentity()
+   const std::string& programIdentity() const
    {
       return programIdentity_;
    }
 
-   const std::string& monitorSharedSecret()
+   unsigned int minimumUserId() const { return 100; }
+
+   const std::string& monitorSharedSecret() const
    {
       return monitorSharedSecret_;
+   }
+
+   int limitRpcClientUid() const
+   {
+      return limitRpcClientUid_;
    }
 
 private:
    std::string programIdentity_;
    std::string monitorSharedSecret_;
+   int limitRpcClientUid_;
 };
 
 } // namespace workspaces

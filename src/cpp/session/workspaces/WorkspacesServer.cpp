@@ -19,11 +19,34 @@
 
 #include <session/SessionWorkspaces.hpp>
 
+#include "WorkspacesOptions.hpp"
+
 using namespace rstudio::core ;
 
 namespace rstudio {
 namespace session {
 namespace workspaces {
+
+namespace {
+
+bool validateConnection(
+      boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   if (options().limitRpcClientUid() != -1)
+   {
+      if (pConnection->request().remoteUid() != options().limitRpcClientUid())
+      {
+         http::Response& response = pConnection->response();
+         response.setError(http::status::Unauthorized, "Unauthorized");
+         pConnection->writeResponse();
+         return false;
+      }
+   }
+
+   return true;
+}
+
+} // anonymous namespace
 
 Server& server()
 {
@@ -59,11 +82,14 @@ Error Server::run()
    return httpServer_.runSingleThreaded();
 }
 
-void Server::defaultHttpHandler(const core::http::Request& request,
-                                core::http::Response* pResponse)
+void Server::handleRequest(
+         boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
+   if (!validateConnection(pConnection))
+      return;
 
 }
+
 
 void Server::addTerminationSignal(int sig)
 {

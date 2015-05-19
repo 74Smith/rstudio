@@ -17,11 +17,14 @@
 
 #include <core/ProgramStatus.hpp>
 #include <core/ProgramOptions.hpp>
+#include <core/SafeConvert.hpp>
 
 #include <core/system/Environment.hpp>
 #include <core/system/System.hpp>
 
 #include <monitor/MonitorConstants.hpp>
+
+#include <session/SessionConstants.hpp>
 
 using namespace rstudio::core ;
 
@@ -47,6 +50,15 @@ ProgramStatus Options::read(int argc, char * const argv[])
    monitorSharedSecret_ = core::system::getenv(kMonitorSharedSecretEnvVar);
    core::system::unsetenv(kMonitorSharedSecretEnvVar);
 
+
+   // get the client ipc uid
+   limitRpcClientUid_ = -1;
+   std::string limitUid = core::system::getenv(kRStudioLimitRpcClientUid);
+   if (!limitUid.empty())
+   {
+      limitRpcClientUid_ = core::safe_convert::stringTo<int>(limitUid, -1);
+      core::system::unsetenv(kRStudioLimitRpcClientUid);
+   }
 
    options_description workspaces("workspaces");
 
