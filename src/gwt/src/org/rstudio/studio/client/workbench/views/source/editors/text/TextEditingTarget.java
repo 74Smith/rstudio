@@ -2426,6 +2426,12 @@ public class TextEditingTarget implements
       docDisplay_.expandToMatching();
       docDisplay_.ensureCursorVisible();
    }
+   
+   @Handler
+   void onSplitIntoLines()
+   {
+      docDisplay_.splitIntoLines();
+   }
 
    @Handler
    void onCommentUncomment()
@@ -3640,9 +3646,9 @@ public class TextEditingTarget implements
    }
    
    @Handler
-   void onMarkdownHelp()
+   void onKnitDocument()
    {
-      events_.fireEvent(new ShowHelpEvent("help/doc/markdown_help.html")) ;
+      onPreviewHTML();
    }
    
    @Handler
@@ -3652,30 +3658,6 @@ public class TextEditingTarget implements
          globalDisplay_.openRStudioLink("using_rmarkdown");
       else
          globalDisplay_.openRStudioLink("using_markdown");
-   }
-   
-   @Handler
-   void onAuthoringRPresentationsHelp()
-   {
-      globalDisplay_.openRStudioLink("authoring_presentations");
-   }
-   
-   @Handler
-   void onRcppHelp()
-   {
-      globalDisplay_.openRStudioLink("rcpp_help");
-   }
-   
-   @Handler
-   void onDebugHelp()
-   {
-      globalDisplay_.openRStudioLink("visual_debugger");
-   }
-   
-   @Handler
-   void onKnitDocument()
-   {
-      onPreviewHTML();
    }
    
    @Handler

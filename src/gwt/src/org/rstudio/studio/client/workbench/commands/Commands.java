@@ -67,6 +67,13 @@ public abstract class
    public abstract AppCommand sourceNavigateBack();
    public abstract AppCommand sourceNavigateForward();
    public abstract AppCommand markdownHelp();
+   public abstract AppCommand openDataVisualizationCheatSheet();
+   public abstract AppCommand openPackageDevelopmentCheatSheet();
+   public abstract AppCommand openDataWranglingCheatSheet();
+   public abstract AppCommand openRMarkdownCheatSheet();
+   public abstract AppCommand openRMarkdownReferenceGuide();
+   public abstract AppCommand openShinyCheatSheet();
+   public abstract AppCommand openRoxygenQuickReference();
    public abstract AppCommand usingRMarkdownHelp();
    public abstract AppCommand authoringRPresentationsHelp();
    public abstract AppCommand knitDocument();
@@ -95,6 +102,7 @@ public abstract class
    public abstract AppCommand jumpToMatching();
    public abstract AppCommand selectToMatching();
    public abstract AppCommand expandToMatching();
+   public abstract AppCommand splitIntoLines();
    public abstract AppCommand extractFunction();
    public abstract AppCommand extractLocalVariable();
    public abstract AppCommand commentUncomment();
