@@ -22,6 +22,8 @@
 #include <core/system/Environment.hpp>
 #include <core/system/System.hpp>
 
+#include <core/r_util/RSessionContext.hpp>
+
 #include <monitor/MonitorConstants.hpp>
 
 #include <session/SessionConstants.hpp>
@@ -59,6 +61,13 @@ ProgramStatus Options::read(int argc, char * const argv[])
       limitRpcClientUid_ = core::safe_convert::stringTo<int>(limitUid, -1);
       core::system::unsetenv(kRStudioLimitRpcClientUid);
    }
+
+   // get the names of the user directories
+   r_util::UserDirectories userDirs = r_util::userDirectories(
+                                                  r_util::SessionTypeServer);
+   userHomePath_ = userDirs.homePath;
+   userScratchPath_ = userDirs.scratchPath;
+
 
    options_description workspaces("workspaces");
 

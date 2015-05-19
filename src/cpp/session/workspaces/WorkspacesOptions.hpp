@@ -20,6 +20,8 @@
 
 #include <boost/utility.hpp>
 
+#include <core/FilePath.hpp>
+
 namespace rstudio {
 namespace core {
    class ProgramStatus;
@@ -61,10 +63,22 @@ public:
       return limitRpcClientUid_;
    }
 
+   core::FilePath userHomePath()
+   {
+      return core::FilePath(userHomePath_.c_str());
+   }
+
+   core::FilePath userScratchPath()
+   {
+      return core::FilePath(userScratchPath_.c_str());
+   }
+
 private:
    std::string programIdentity_;
    std::string monitorSharedSecret_;
    int limitRpcClientUid_;
+   std::string userHomePath_;
+   std::string userScratchPath_;
 };
 
 } // namespace workspaces
