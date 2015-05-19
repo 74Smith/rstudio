@@ -13,8 +13,8 @@
  *
  */
 
-#ifndef POSTBACK_WORKSPACES_HPP
-#define POSTBACK_WORKSPACES_HPP
+#ifndef SESSION_WORKSPACES_OPTIONS_HPP
+#define SESSION_WORKSPACES_OPTIONS_HPP
 
 #include <string>
 
@@ -63,5 +63,5 @@ private:
 } // namespace session
 } // namespace rstudio
 
-#endif // POSTBACK_WORKSPACES_HPP
+#endif // SESSION_WORKSPACES_OPTIONS_HPP
 

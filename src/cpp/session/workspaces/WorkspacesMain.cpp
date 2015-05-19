@@ -22,9 +22,12 @@
 
 #include <core/r_util/REnvironment.hpp>
 
+#include <core/http/LocalStreamAsyncServer.hpp>
+
 #include <monitor/MonitorClient.hpp>
 
 #include "WorkspacesOptions.hpp"
+#include "WorkspacesServer.hpp"
 
 using namespace rstudio;
 using namespace rstudio::core;
@@ -53,14 +56,22 @@ int main(int argc, char * const argv[])
       if ( status.exit() )
          return status.exitCode();
 
+      // initialize http server
+      error = server().init();
+      if (error)
+         return core::system::exitFailure(error, ERROR_LOCATION);
 
-      // initialize monitor and register monitor log writer
+      // register log handler
       monitor::initializeMonitorClient(kMonitorSocketPath,
-                                       options.monitorSharedSecret());
+                                       options.monitorSharedSecret(),
+                                       server().ioService());
       core::system::addLogWriter(monitor::client().createLogWriter(
-                                             options.programIdentity()));
+                                                  options.programIdentity()));
 
-
+      // run the http server
+      error = server().run();
+      if (error)
+         return core::system::exitFailure(error, ERROR_LOCATION);
 
       return EXIT_SUCCESS;
    }

@@ -22,6 +22,7 @@ file(GLOB_RECURSE WORKSPACES_HEADER_FILES "*.h*")
 set(WORKSPACES_SOURCE_FILES
    WorkspacesMain.cpp
    WorkspacesOptions.cpp
+   WorkspacesServer.cpp
 )
 
 # set include directories

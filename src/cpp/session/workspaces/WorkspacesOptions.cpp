@@ -54,8 +54,13 @@ ProgramStatus Options::read(int argc, char * const argv[])
    program_options::OptionsDescription optionsDesc("rworkspaces");
    optionsDesc.commandLine.add(workspaces);
 
-   // read options
-   ProgramStatus status = core::program_options::read(optionsDesc, argc, argv);
+   // read options (allow unrecognized since this will be getting
+   // the session command line)
+   std::vector<std::string> unrecognized;
+   ProgramStatus status = core::program_options::read(optionsDesc,
+                                                      argc,
+                                                      argv,
+                                                      &unrecognized);
    if (status.exit())
       return status;
 
