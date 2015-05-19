@@ -80,6 +80,17 @@ void emitResult(server* s, websocketpp::connection_hdl hdl,
    emitJson(s, hdl, result);
 }
 
+void emitError(server* s, websocketpp::connection_hdl hdl,
+               int seq, core::Error error)
+{
+   core::json::Object err;
+   err["type"]    = "error";
+   err["seq"]     = seq;
+   err["message"] = error.getProperty("message");
+   err["code"]    = error.code().value();
+   emitJson(s, hdl, err);
+}
+
 void onMessage(server* s, websocketpp::connection_hdl hdl, message_ptr msg)
 {
    std::cerr << "RECV: " << msg->get_payload() << std::endl;
@@ -98,6 +109,7 @@ void onMessage(server* s, websocketpp::connection_hdl hdl, message_ptr msg)
    json::Object data = payload.get_obj();
    json::Value result;
    std::string op = data["op"].get_str();
+   core::Error err = Success();
 
    if (op == "set")
    {
@@ -113,7 +125,7 @@ void onMessage(server* s, websocketpp::connection_hdl hdl, message_ptr msg)
    else if (op == "remove")
    {
       std::string path = data["path"].get_str();
-      base.remove(path);
+      err = base.remove(path);
    }
    else if (op == "listen")
    {
@@ -128,7 +140,14 @@ void onMessage(server* s, websocketpp::connection_hdl hdl, message_ptr msg)
    json::Object::iterator seqIt = data.find("seq");
    if (seqIt != data.end() && seqIt->second.type() == core::json::IntegerType)
    {
-      emitResult(s, hdl, seqIt->second.get_int(), result);
+      if (err)
+      {
+         emitError(s, hdl, seqIt->second.get_int(), err);
+      }
+      else
+      {
+         emitResult(s, hdl, seqIt->second.get_int(), result);
+      }
    }
    else
    {

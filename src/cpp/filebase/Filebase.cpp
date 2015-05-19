@@ -16,6 +16,8 @@
 #include <iostream>
 #include <string>
 
+#include <core/json/JsonRpc.hpp>
+
 #include <boost/make_shared.hpp>
 #include <boost/algorithm/string.hpp>
 
@@ -24,6 +26,14 @@
 
 namespace rstudio {
 namespace {
+
+core::Error invalidPathError(const std::string& path,
+                             const core::ErrorLocation& location)
+{
+   core::Error err(core::json::errc::ParamInvalid, location);
+   err.addProperty("message", "Invalid path '" + path + "'");
+   return err;
+}
 
 std::string leafName(const std::string& path)
 {
@@ -64,22 +74,24 @@ void Filebase::setValue(const std::string& path, core::json::Value val)
    }
 }
 
-void Filebase::remove(const std::string &path)
+core::Error Filebase::remove(const std::string &path)
 {
    boost::shared_ptr<FilebaseNode> ref = getRef(path);
    if (!ref)
    {
-      // value not found
-      return;
+      return invalidPathError(path, ERROR_LOCATION);
    }
 
    // find the parent of the node to remove
    boost::shared_ptr<FilebaseContainerNode> parent =
          boost::dynamic_pointer_cast<FilebaseContainerNode>(ref->parent());
    if (!parent)
-      return;
+   {
+      return core::Error(core::json::errc::ExecutionError, ERROR_LOCATION);
+   }
 
    parent->removeChild(leafName(path));
+   return core::Success();
 }
 
 boost::shared_ptr<FilebaseNode> Filebase::getRef(const std::string& path)

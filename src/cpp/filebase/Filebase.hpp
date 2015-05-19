@@ -15,6 +15,7 @@
 
 #include <core/json/Json.hpp>
 #include <boost/function.hpp>
+#include <core/Error.hpp>
 
 namespace rstudio {
 
@@ -23,7 +24,7 @@ class Filebase
 public: 
    Filebase();
    void setValue(const std::string& path, core::json::Value val);
-   void remove(const std::string& path);
+   core::Error remove(const std::string& path);
    core::json::Value get(const std::string& path);
    void addEventListener(const std::string& path,
                          EventType type,

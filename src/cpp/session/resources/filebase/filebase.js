@@ -40,7 +40,11 @@ function Filebase(url) {
       root.child(data.path).fireEvent(data.event, data.data);
     } else if (data.seq && onCompleted[data.seq]) {
       // there's an onCompleted callback; run it and remove
-      onCompleted[data.seq](data.data);
+      if (data.type === "result")
+        onCompleted[data.seq](data.data);
+      else if (data.type === "error") 
+        onCompleted[data.seq](new Error(data.message));
+
       delete onCompleted[data.seq];
     }
   }; 
@@ -149,14 +153,14 @@ function Filebase(url) {
       sendMessage(msg);
     }
 
-    self.remove = function() {
+    self.remove = function(completed) {
       // synchronize with server
       var msg = {
         op:   "remove", 
         path: path,
         seq:  seq++
       };
-      sendMessage(msg);
+      sendMessage(msg, completed);
 
       // remove from parent
       if (parent) {

@@ -53,6 +53,14 @@ QUnit.test("onCompleted callbacks are run", function(assert) {
   });
 });
 
+QUnit.test("invalid paths cause errors", function(assert) {
+  var done = assert.async();
+  this.base.child("test/invalid/node").remove(function (result) {
+    assert.ok(result instanceof Error);
+    done();
+  });
+});
+
 // ---------------------------------------------------------------------------
 QUnit.module("Synchronization", {
   beforeEach: function() {
