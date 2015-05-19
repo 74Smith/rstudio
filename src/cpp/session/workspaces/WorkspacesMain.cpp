@@ -68,6 +68,14 @@ int main(int argc, char * const argv[])
       core::system::addLogWriter(monitor::client().createLogWriter(
                                                   options.programIdentity()));
 
+      // ensure we aren't being started as a low (priviliged) account
+      if (core::system::currentUserIsPrivilleged(options.minimumUserId()))
+      {
+         Error error = systemError(boost::system::errc::permission_denied,
+                                   ERROR_LOCATION);
+         return core::system::exitFailure(error, ERROR_LOCATION);
+      }
+
       // run the http server
       error = server().run();
       if (error)
