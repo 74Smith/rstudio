@@ -58,7 +58,8 @@
 // form a stream name which includes project and scope id
 
 // TODO: Our current schme limits project filesystem addresses to ~200
-// characters (due to including the project in the stream name).
+// characters (due to including the project in the stream name and
+// due to including the project in the session lock/route file names).
 // consider whether this is okay and/or if some type of side file
 // should be used to enable longer names.
 

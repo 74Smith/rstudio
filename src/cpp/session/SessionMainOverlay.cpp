@@ -21,7 +21,7 @@
 #include <core/system/Environment.hpp>
 
 #include <session/SessionOptions.hpp>
-
+#include <session/SessionRoute.hpp>
 #include <session/SessionModuleContext.hpp>
 
 using namespace rstudio::core ;
@@ -32,17 +32,50 @@ namespace overlay {
 
 namespace {
 
-std::string sessionRoute()
+SessionRoute sessionRoute()
 {
-   return core::system::getenv("RSTUDIO_SESSION_ROUTE");
+   return session::routeFromString(
+                        core::system::getenv("RSTUDIO_SESSION_ROUTE"));
 }
+
+FilePath sessionsFilePath(const std::string& name)
+{
+   // get the scope from the session options
+   core::r_util::SessionScope scope = options().sessionContext().scope;
+
+   // start with name
+   std::string path = name;
+
+   // append url encoded scope
+   path += http::util::urlEncode(scope.project);
+   path += http::util::urlEncode(scope.id);
+
+   FilePath sessionsDir = module_context::userScratchPath()
+                                                       .childPath("sessions");
+   Error error = sessionsDir.ensureDirectory();
+   if (error)
+      LOG_ERROR(error);
+
+   return sessionsDir.childPath(path);
+}
+
+
+FilePath sessionLockFilePath()
+{
+   return sessionsFilePath("session-lock");
+}
+
+FilePath sessionRouteFilePath()
+{
+   return sessionsFilePath("session-route");
+}
+
 
 
 Error acquireSessionLock()
 {
    // get the lock file and it's time of creation
-   FilePath lockFilePath =
-       module_context::userScratchPath().childPath("session-lock");
+   FilePath lockFilePath = sessionLockFilePath();
    std::time_t lastWrite = lockFilePath.lastWriteTime();
    double ageSeconds = date_time::secondsSinceEpoch() -
                        date_time::secondsSinceEpoch(lastWrite);
@@ -54,14 +87,19 @@ Error acquireSessionLock()
    // then bail (another session is alive)
    if (isLocked && (ageSeconds <= 30))
    {
+      SessionRoute route = sessionRoute();
+
       // return error, but mark as "expected" so that it isn't logged
       // (since errors of this type can occur in the normal course of
       // the request storm caused by suspend_for_restart)
       Error error = systemError(boost::system::errc::operation_in_progress,
-                                "Attempting to start an R session on host "
-                                + sessionRoute() + " when another session is "
+                                "Attempting to start an R session on route "
+                                "when another session is "
                                 "already active. Aborting new R session.",
                                 ERROR_LOCATION);
+      error.addProperty("project", route.scope.project);
+      error.addProperty("id", route.scope.id);
+      error.addProperty("node", route.node);
       error.setExpected();
       return error;
    }
@@ -88,14 +126,19 @@ Error acquireSessionLock()
 
 Error routeConfictError(int seconds, const ErrorLocation& location)
 {
-   return systemError(
+   Error error = systemError(
       boost::system::errc::operation_in_progress,
-      "Attempted to start R session on host "
-      + sessionRoute() + " when a session has "
+      "Attempted to start R session on host when a session has "
       "already been started for this user in the last " +
        safe_convert::numberToString(seconds) +
        " seconds. Aborting R session.",
       location);
+
+   SessionRoute route = sessionRoute();
+   error.addProperty("project", route.scope.project);
+   error.addProperty("id", route.scope.id);
+   error.addProperty("node", route.node);
+   return error;
 }
 
 Error detectRouteFileConflict(const FilePath& routeFile)
@@ -115,7 +158,7 @@ Error detectRouteFileConflict(const FilePath& routeFile)
                           date_time::secondsSinceEpoch(lastWrite);
 
       // is this a different route that another written in the last 30 seconds?
-      if (route != sessionRoute() && ageSeconds <= 30)
+      if (route != sessionRoute().node && ageSeconds <= 30)
          return routeConfictError(30, ERROR_LOCATION);
    }
 
@@ -126,12 +169,12 @@ Error verifyRoute()
 {
    // if a route was specified then confirm that it doesn't conflict
    // with a previously written route
-   std::string route = sessionRoute();
+   std::string route = sessionRoute().node;
    if (!route.empty())
    {
       // check for an existing route file that conflicts
       using namespace module_context;
-      FilePath routeFile = userScratchPath().childPath("session-route");
+      FilePath routeFile = sessionRouteFilePath();
       Error error = detectRouteFileConflict(routeFile);
       if (error)
          return error;
@@ -150,9 +193,7 @@ Error verifyRoute()
 
 Error removeRouteFile()
 {
-   using namespace module_context;
-   FilePath routeFile = userScratchPath().childPath("session-route");
-   return routeFile.removeIfExists();
+   return sessionRouteFilePath().removeIfExists();
 }
 
 void onShutdown(bool)

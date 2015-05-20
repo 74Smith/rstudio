@@ -45,6 +45,8 @@
 #include <server/ServerSessionProxy.hpp>
 #include <server/ServerConstants.hpp>
 
+#include <session/SessionRoute.hpp>
+
 #include "Common.hpp"
 #include "Config.hpp"
 #include "NodeStatus.hpp"
@@ -63,10 +65,13 @@ void filterSessionLaunch(core::r_util::SessionLaunchProfile* pProfile)
 {
    // add the RSTUDIO_SESSION_ROUTE environment variable so that sessions can
    // participate in preventing race conditions where a session is
-   // simultaneously created on more than one node
+   // simultaneously created on more than one node. this value includes
+   // the scope (project and id) and the IP address of the current node.
+   session::SessionRoute route(pProfile->scope,
+                               config().localNode().toString());
    core::system::setenv(&(pProfile->config.environment),
                         "RSTUDIO_SESSION_ROUTE",
-                        config().localNode().toString());
+                        session::routeToString(route));
 }
 
 void proxyFailed(boost::shared_ptr<core::http::AsyncConnection> ptrConnection)

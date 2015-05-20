@@ -60,6 +60,11 @@ struct Node
    {
       return !(*this == other);
    }
+
+   bool operator<(const Node &other) const {
+       return address < other.address ||
+              (address == other.address && port < other.port);
+   }
 };
 
 struct NodeStatus
