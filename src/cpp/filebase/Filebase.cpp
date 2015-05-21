@@ -45,6 +45,16 @@ std::string leafName(const std::string& path)
    return path.substr(idx + 1);
 }
 
+std::string parentPath(const std::string& path)
+{
+   size_t idx = path.find_last_of('/');
+   if (idx == std::string::npos)
+   {
+      return path;
+   }
+   return path.substr(0, idx);
+}
+
 } // anonymous namespace
 
 Filebase::Filebase() :
@@ -54,24 +64,35 @@ Filebase::Filebase() :
 
 }
 
-void Filebase::setValue(const std::string& path, core::json::Value val)
+core::Error Filebase::setValue(const std::string& path, core::json::Value val)
 {
    boost::shared_ptr<FilebaseNode> node = getRef(path);
 
+   // if the value doesn't exist yet, create it and return
    if (!node)
    {
       createValue(path, val);
+      return core::Success();
    }
-   else
+
+   // the value does exist; we need to set it and reconcile it with any
+   // existing data at the path
+   boost::shared_ptr<FilebaseNode> parent = root_;
+   if (!path.empty())
    {
-      boost::shared_ptr<FilebaseValueNode> valueNode =
-            boost::dynamic_pointer_cast<FilebaseValueNode>(node);
-      // TODO: it should be an error to set a value on a container node
-      if (valueNode)
-      {
-         valueNode->setValue(val);
-      }
+      parent = getRef(parentPath(path));
    }
+   boost::shared_ptr<FilebaseContainerNode> parentNode =
+         boost::dynamic_pointer_cast<FilebaseContainerNode>(parent);
+   if (parentNode)
+   {
+      boost::shared_ptr<FilebaseNode> newNode = nodeFromValue(parentNode, val);
+      return parentNode->replaceChild(leafName(path), newNode);
+   }
+
+   // TODO: what if a node that previously contained a simple value is being
+   // set to a complex one?
+   return core::Success();
 }
 
 core::Error Filebase::remove(const std::string &path)

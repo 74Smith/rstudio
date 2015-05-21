@@ -71,16 +71,16 @@ function Filebase(url) {
     if (completed && msg.seq) {
       onCompleted[msg.seq] = completed;
     }
-  }
+  };
   
   function DataSnapshot(data) {
     var self = this;
     self.val = function() {
       return data;
-    }
+    };
   }
 
-  function FilebaseNode(parent, path) {
+  function FilebaseNode(parent, key, path) {
     var self = this;
     var data = null;
     var listeners = {};
@@ -105,7 +105,7 @@ function Filebase(url) {
 
     self.child = function(name) {
       // deal with empty/null names
-      if (name == null || name.length === 0)
+      if (name === null || name.length === 0)
         return null;
       
       // ignore leading slash
@@ -117,17 +117,17 @@ function Filebase(url) {
       var slashPos = name.indexOf("/");
       if (slashPos >= 0) {
         // generate or look up the immediate child
-        var child = self.child(name.substr(0, slashPos));
+        var child1 = self.child(name.substr(0, slashPos));
 
         // ask it to do the same 
-        return child.child(name.substr(slashPos + 1));
+        return child1.child(name.substr(slashPos + 1));
       } else {
-        var child = children[name];
-        if (child)
-          return child;
-        child = new FilebaseNode(self, path + "/" + name);
-        children[name] = child;
-        return child;
+        var child2 = children[name];
+        if (child2)
+          return child2;
+        child2 = new FilebaseNode(self, name, path + "/" + name);
+        children[name] = child2;
+        return child2;
       }
     };
 
@@ -151,7 +151,7 @@ function Filebase(url) {
         seq:   seq++
       };
       sendMessage(msg);
-    }
+    };
 
     self.remove = function(completed) {
       // synchronize with server
@@ -172,6 +172,14 @@ function Filebase(url) {
       return root;
     };
 
+    self.key = function() {
+      return key;
+    };
+
+    self.parent = function() {
+      return parent;
+    };
+
     // Internal state management ---------------------------------------------
     self.fireEvent = function(evt, data) {
       var receivers = listeners[evt];
@@ -190,10 +198,10 @@ function Filebase(url) {
       delete children[name];
       self.fireEvent("child_removed", removedData);
     };
-  };
+  }
 
   // treat the base object as a reference to the root node for most operations
-  var root = new FilebaseNode(null, "");
+  var root = new FilebaseNode(null, null, "");
   this.set = root.set;
   this.child = root.child;
 
@@ -204,5 +212,5 @@ function Filebase(url) {
   this.close = function() {
     client.close();
   };
-};
+}
 

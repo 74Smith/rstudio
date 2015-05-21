@@ -114,7 +114,7 @@ void onMessage(server* s, websocketpp::connection_hdl hdl, message_ptr msg)
    if (op == "set")
    {
       std::string path = data["path"].get_str();
-      base.setValue(path, data["val"].get_str());
+      err = base.setValue(path, data["val"]);
       result = json::Value();
    }
    else if (op == "val")

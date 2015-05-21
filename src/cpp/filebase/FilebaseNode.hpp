@@ -33,10 +33,10 @@ public:
    virtual ~FilebaseNode();
    void addEventListener(EventType type,
                          boost::shared_ptr<FilebaseEventListener> listener);
+   void fireEvent(EventType type, core::json::Value data);
 protected:
    std::vector<std::vector<boost::shared_ptr<FilebaseEventListener> > >
       listeners_;
-   void fireEvent(EventType type, core::json::Value data);
 private:
    boost::shared_ptr<FilebaseNode> parent_;
 };
@@ -46,7 +46,9 @@ class FilebaseContainerNode: public FilebaseNode
 public:
    FilebaseContainerNode(boost::shared_ptr<FilebaseNode> parent);
    void addChild(const std::string& name, boost::shared_ptr<FilebaseNode> node);
-   void removeChild(const std::string& name);
+   core::Error replaceChild(const std::string& name,
+                            boost::shared_ptr<FilebaseNode> node);
+   core::Error removeChild(const std::string& name);
    boost::shared_ptr<FilebaseNode> getChild(const std::string& name);
    core::json::Value dataSnapshot();
 private:

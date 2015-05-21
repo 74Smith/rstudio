@@ -14,10 +14,22 @@
  */
 
 #include <iostream>
+#include <core/json/JsonRpc.hpp>
 
 #include "FilebaseNode.hpp"
 
 namespace rstudio {
+namespace {
+
+core::Error invalidKeyError(const std::string& key,
+                            const core::ErrorLocation& location)
+{
+   core::Error err(core::json::errc::ExecutionError, location);
+   err.addProperty("message", "Invalid key '" + key + "'");
+   return err;
+}
+
+} // anonymous namespace
 
 // Base node ------------------------------------------------------------------
 
@@ -66,7 +78,7 @@ void FilebaseContainerNode::addChild(const std::string &name,
    fireEvent(ChildAdded, node->dataSnapshot());
 }
 
-void FilebaseContainerNode::removeChild(const std::string& name)
+core::Error FilebaseContainerNode::removeChild(const std::string& name)
 {
    std::map<std::string, boost::shared_ptr<FilebaseNode> >::iterator it =
          children_.find(name);
@@ -75,7 +87,25 @@ void FilebaseContainerNode::removeChild(const std::string& name)
       boost::shared_ptr<FilebaseNode> node = it->second;
       fireEvent(ChildRemoved, node->dataSnapshot());
       children_.erase(it);
+      return core::Success();
    }
+   return invalidKeyError(name, ERROR_LOCATION);
+}
+
+core::Error FilebaseContainerNode::replaceChild(
+      const std::string &name,
+      boost::shared_ptr<FilebaseNode> node)
+{
+   std::map<std::string, boost::shared_ptr<FilebaseNode> >::iterator it =
+         children_.find(name);
+   if (it != children_.end())
+   {
+      it->second->fireEvent(Value, node->dataSnapshot());
+      // TODO: sync event listeners
+      children_[name] = node;
+      return core::Success();
+   }
+   return invalidKeyError(name, ERROR_LOCATION);
 }
 
 boost::shared_ptr<FilebaseNode> FilebaseContainerNode::getChild(

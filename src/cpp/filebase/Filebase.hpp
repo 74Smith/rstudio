@@ -23,12 +23,13 @@ class Filebase
 {
 public: 
    Filebase();
-   void setValue(const std::string& path, core::json::Value val);
+   core::Error setValue(const std::string& path, core::json::Value val);
    core::Error remove(const std::string& path);
    core::json::Value get(const std::string& path);
    void addEventListener(const std::string& path,
                          EventType type,
                          boost::shared_ptr<FilebaseEventListener> listener);
+   // void push(const std::string& path, core::json::Value val);
 
 private:
    boost::shared_ptr<FilebaseNode> getRef(const std::string& path);

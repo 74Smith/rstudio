@@ -108,6 +108,16 @@ QUnit.test("simple value events are fired", function(assert) {
   this.baseB.child("test/val").set("after");
 });
 
+QUnit.test("complex value events are fired", function(assert) {
+  var done = assert.async();
+  this.baseA.child("test/val").set({a: "123", b: "456"});
+  this.baseA.child("test/val").on("value", function (data) {
+    assert.deepEqual(data.val(), {a: "a", b: "b"});
+    done();
+  });
+  this.baseB.child("test/val").set({a: "a", b: "b"});
+});
+
 /*
 QUnit.test("local and remote bases both receive events", function(assert) {
   var localDone = assert.async();
