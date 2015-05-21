@@ -49,11 +49,6 @@
 // escape when we see "~-\d+" (otherwise ~-digit(s) can't be in any
 // of our project paths because it's the terminator)
 
-// TODO: consider wheter/when we need to remove the scope routing
-// header (don't want spoofing but need to work with load balancing).
-// we probably don't ever want to remove it (as it's trivial to
-// spoof by just forming the right URL!)
-
 // TODO: Pro sessions page needs to pickup all sessions and also
 // form a stream name which includes project and scope id
 
