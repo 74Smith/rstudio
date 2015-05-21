@@ -25,25 +25,18 @@
 #include <core/http/Util.hpp>
 #include <core/http/Response.hpp>
 
+#include <session/SessionConstants.hpp>
+
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerUriHandlers.hpp>
 #include <server/ServerSessionProxy.hpp>
+#include <server/ServerSessionManager.hpp>
 
 
-
-// TODO: we could probably get rid of context_init in favor of a
-// handler for the root URL that performs the logic/redirection.
-// our filter could actually kick out ALL unprefixed URLs
-
-// TODO: context_init needs to return a fully scoped URL otherwise
-// you could have a "username" and "username-scope" based stream
-// both connected to the same session! Probably needs to do some scanning
-// of what's "live" in the streams directory.
+// TODO: unqualfied URL needs to hunt for active/last session
 
 // TODO: what happens for an invalid path -- need to update the URL
 // if the session ends up not being able to load
-
-// TODO: new/load/mru project needs to use/build the correct URLs
 
 // TODO: when we build our logic for producing routing URLs we need to
 // escape when we see "~-\d+" (otherwise ~-digit(s) can't be in any
@@ -59,8 +52,8 @@
 // should be used to enable longer names.
 
 // TODO: Don't clean up pam sessions by default. Add an option to
-// re-enable (e.g. auth-pam-sessions-cleanup=1) and only do the 
-// cleanup on an exit or suspend (not a restart or project switch)
+// re-enable (e.g. auth-pam-sessions-cleanup=1). Always cleanup
+// PAM sessions on a force-suspend? (or create another signal?)
 
 // TODO: Utility to cleanup all pam sessions on a cluster
 
@@ -78,35 +71,30 @@ namespace {
 
 struct Context
 {
-   bool empty() const { return uriPrefix.empty(); }
    r_util::SessionScope scope;
    std::string uriPrefix;
    std::string uriWithoutContext;
 };
 
-const boost::regex& contextRegex()
-{
-   static boost::regex re("/s/(.+?)/~(\\d+)/");
-   return re;
-}
 
 Context contextForUri(const std::string& uri)
 {
-    boost::smatch match;
-    if (boost::regex_search(uri, match, contextRegex()))
-    {
-       Context context;
-       context.scope.project = match[1];
-       context.scope.id = match[2];
-       context.uriPrefix = match[0];
-       context.uriWithoutContext = boost::algorithm::replace_first_copy(
-                                      uri, context.uriPrefix, "/");
-       return context;
-    }
-    else
-    {
-       return Context();
-    }
+   Context context;
+   r_util::parseSessionUrl(uri,
+                           &(context.scope),
+                           &(context.uriPrefix),
+                           &(context.uriWithoutContext));
+   return context;
+}
+
+
+void redirectToLastProjectOpened(const http::Request& request,
+                                 http::RequestFilterContinuation continuation)
+{
+   using namespace boost;
+   shared_ptr<http::Response> pResponse = make_shared<http::Response>();
+   pResponse->setMovedTemporarily(request, "/s/default/~0/");
+   continuation(pResponse);
 }
 
 
@@ -114,20 +102,29 @@ void sessionContextRequestFilter(
             http::Request* pRequest,
             http::RequestFilterContinuation continuation)
 {
-   // get the context uri prefix (if any)
+   // the root url (or index.htm) isn't valid in multi-session mode
    std::string uri = pRequest->uri();
-   Context context = contextForUri(uri);
-   if (!context.empty())
+   if (uri == "/" || uri == "/index.htm")
    {
-      // re-write the uri
-      pRequest->setUri(context.uriWithoutContext);
-
-      // write the context id as a special header
-      pRequest->addHeader(kSessionContextHeader, context.uriPrefix);
+      redirectToLastProjectOpened(*pRequest, continuation);
    }
+   else
+   {
+      // get the context uri prefix (if any)
+      std::string uri = pRequest->uri();
+      Context context = contextForUri(uri);
+      if (!context.uriPrefix.empty())
+      {
+         // re-write the uri
+         pRequest->setUri(context.uriWithoutContext);
 
-   // call the continuation
-   continuation(boost::shared_ptr<http::Response>());
+         // write the context id as a special header
+         pRequest->addHeader(kSessionContextHeader, context.uriPrefix);
+      }
+
+      // call the continuation
+      continuation(boost::shared_ptr<http::Response>());
+   }
 }
 
 void rewriteResponseLocationHeader(const std::string& headerName,
@@ -186,7 +183,7 @@ void sessionContextResponseFilter(const std::string& originalUri,
       // find the session context from the original uri
       // (bail if there is none)
       Context context = contextForUri(originalUri);
-      if (context.empty())
+      if (context.uriPrefix.empty())
          return;
 
       // rewrite location if we have it
@@ -220,13 +217,23 @@ bool sessionContextForRequest(
    {
       Context context = contextForUri(header);
       *pSessionContext = r_util::SessionContext(username, context.scope);
+      return true;
    }
    else
    {
-      *pSessionContext = r_util::SessionContext(username);
+      ptrConnection->response().setError(
+               http::status::NotFound,
+               "Not found: " + ptrConnection->request().uri());
+      ptrConnection->writeResponse();
+      return false;
    }
+}
 
-   return true;
+void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
+{
+   pProfile->config.environment.push_back(
+                        std::make_pair(kRStudioMultiSession, "1"));
+
 }
 
 
@@ -243,6 +250,9 @@ Error initialize()
       // add request and response filters (for uri -> header mapping)
       uri_handlers::setRequestFilter(sessionContextRequestFilter);
       uri_handlers::setResponseFilter(sessionContextResponseFilter);
+
+      // add launch profile filter to indicate multi-session is enabled
+      sessionManager().addSessionLaunchProfileFilter(sessionProfileFilter);
    }
 
    return Success();
