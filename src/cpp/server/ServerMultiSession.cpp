@@ -115,8 +115,9 @@ Context contextForUri(const std::string& uri)
 }
 
 
-void sessionContextRequestFilter(http::Request* pRequest,
-                                 boost::function<void()> continuation)
+void sessionContextRequestFilter(
+            http::Request* pRequest,
+            boost::function<void(http::status::Code)> continuation)
 {
    // get the context uri prefix (if any)
    std::string uri = pRequest->uri();
@@ -131,7 +132,7 @@ void sessionContextRequestFilter(http::Request* pRequest,
    }
 
    // call the continuation
-   continuation();
+   continuation(http::status::Ok);
 }
 
 void rewriteResponseLocationHeader(const std::string& headerName,
