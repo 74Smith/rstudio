@@ -83,12 +83,12 @@ private:
       if (passwordManager().isActive())
       {
          // do we have a password?
-         const char * pw = passwordManager().get(pProfile->username);
+         const char * pw = passwordManager().get(pProfile->context.username);
          if (pw == NULL)
             return Error(errc::AuthenticationError, ERROR_LOCATION);
 
          // it is still valid?
-         if (!pam_auth::pamLogin(pProfile->username, pw))
+         if (!pam_auth::pamLogin(pProfile->context.username, pw))
             return Error(errc::AuthenticationError, ERROR_LOCATION);
 
          // okay, add it to the profile

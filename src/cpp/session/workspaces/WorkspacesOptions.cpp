@@ -22,7 +22,7 @@
 #include <core/system/Environment.hpp>
 #include <core/system/System.hpp>
 
-#include <core/r_util/RSessionContext.hpp>
+#include <core/r_util/RUserData.hpp>
 
 #include <monitor/MonitorConstants.hpp>
 

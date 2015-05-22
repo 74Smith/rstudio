@@ -67,7 +67,7 @@ void filterSessionLaunch(core::r_util::SessionLaunchProfile* pProfile)
    // participate in preventing race conditions where a session is
    // simultaneously created on more than one node. this value includes
    // the scope (project and id) and the IP address of the current node.
-   session::SessionRoute route(pProfile->scope,
+   session::SessionRoute route(pProfile->context.scope,
                                config().localNode().toString());
    core::system::setenv(&(pProfile->config.environment),
                         "RSTUDIO_SESSION_ROUTE",

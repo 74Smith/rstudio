@@ -36,7 +36,7 @@ namespace {
 void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
 {
    // if this is a request for a workspaces url
-   if (pProfile->scope == session::workspaces::workspacesSessionScope())
+   if (pProfile->context.scope == session::workspaces::workspacesSessionScope())
    {
       // use the rworkspaces binary rather than the rsession binary
       pProfile->executablePath =

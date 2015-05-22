@@ -345,7 +345,8 @@ void filterSessionLaunchProfile(boost::shared_ptr<UserProfiles> pUserProfiles,
    mergedProfile.limits = pProfile->config.limits;
 
    // lookup the profile for this user and merge it
-   UserProfile userProfile = pUserProfiles->profileForUser(pProfile->username);
+   UserProfile userProfile = pUserProfiles->profileForUser(
+                                             pProfile->context.username);
    mergeProfile(userProfile, &mergedProfile);
 
    // set environment variables for r-version if we have one

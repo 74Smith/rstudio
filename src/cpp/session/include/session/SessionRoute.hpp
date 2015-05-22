@@ -20,7 +20,7 @@
 
 #include <core/http/Util.hpp>
 
-#include <core/r_util/RSessionScope.hpp>
+#include <core/r_util/RSessionContext.hpp>
 
 namespace rstudio {
 namespace session {

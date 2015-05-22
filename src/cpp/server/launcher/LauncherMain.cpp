@@ -89,7 +89,7 @@ void handleStdInput(const std::string& input,
 
    // login (assume priv first)
    executePrivileged(boost::bind(&PAMSession::login, pPAM,
-                                 profile.username, profile.password));
+                                 profile.context.username, profile.password));
    if (pPAM->status() != PAM_SUCCESS)
       return;
 
@@ -116,7 +116,7 @@ void handleStdInput(const std::string& input,
 
    // track process and hookup onSessionExit handler
    pChildTracker->addProcess(pid, boost::bind(onSessionExit,
-                                              profile.username,
+                                              profile.context.username,
                                               pid,
                                               pPAM));
 }
