@@ -29,6 +29,11 @@ core::Error invalidKeyError(const std::string& key,
    return err;
 }
 
+bool expiredListener(boost::shared_ptr<FilebaseEventListener> listener)
+{
+   return listener->isExpired();
+}
+
 } // anonymous namespace
 
 // Base node ------------------------------------------------------------------
@@ -61,6 +66,12 @@ void FilebaseNode::fireEvent(EventType type, core::json::Value data)
    {
       listeners_[type][i]->fire(data);
    }
+
+   // remove any single-shot listeners
+   listeners_[type].erase(std::remove_if(listeners_[type].begin(),
+                                         listeners_[type].end(),
+                                         expiredListener),
+                          listeners_[type].end());
 }
 
 // Container node -------------------------------------------------------------
