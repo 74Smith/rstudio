@@ -41,8 +41,13 @@
 // TODO: what happens for an invalid path (project not found). Need to update
 // the URL if the session ends up not being able to load
 
+// For this we probably need a special JSON-RPC and/or HTTP code that
+// can be returned from the SessionHttpConnectionListener that results
+// in a redirection to a different URL (for the same project) or to
+// the / URL (which will cause a redirect to active/last session)
+
 // TODO: Pro sessions page needs to pickup all sessions and also
-// form a stream name which includes project and scope id
+// form a stream name which includes project and scope id.
 
 // TODO: Don't clean up pam sessions by default. Add an option to
 // re-enable (e.g. auth-pam-sessions-cleanup=1). Always cleanup
