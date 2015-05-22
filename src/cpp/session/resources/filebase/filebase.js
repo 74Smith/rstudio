@@ -180,6 +180,23 @@ function Filebase(url) {
       return parent;
     };
 
+    self.push = function(val, completed) {
+      // randomly select 16 alphanumeric characters for the new node's name
+      var alnum = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz".split("");
+      var key = [];
+      for (var i = 0; i < 16; i++) {
+        key.push(alnum[0 | Math.random() * alnum.length]);
+      }
+      var child = self.child(key.join(""));
+
+      // if no value was passed, use null
+      if (typeof(val) === "undefined") 
+        val = null;
+
+      // set the new child to the given value
+      child.set(val, completed);
+    };
+
     // Internal state management ---------------------------------------------
     self.fireEvent = function(evt, data) {
       var receivers = listeners[evt];
