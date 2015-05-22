@@ -51,6 +51,14 @@
 // consider whether this is okay and/or if some type of side file
 // should be used to enable longer names.
 
+// -- one solution would be to actually use the full hierarchy in the
+// name of the stream path or the sessions entry. enumeration would
+// be done via file scanner. no "encoding" at the FS level would be
+// necessary.
+
+// TODO: what happens on too long project name? (same as above?)
+
+
 // TODO: Don't clean up pam sessions by default. Add an option to
 // re-enable (e.g. auth-pam-sessions-cleanup=1). Always cleanup
 // PAM sessions on a force-suspend? (or create another signal?)
