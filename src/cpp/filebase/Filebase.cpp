@@ -229,12 +229,17 @@ core::Error Filebase::addEventListener(const std::string& path,
                                    listener)
 {
    boost::shared_ptr<FilebaseNode> ref = getRef(path);
-   if (ref)
+   // if there's no node at the given path yet, create an empty one
+   if (!ref)
    {
-      ref->addEventListener(type, listener);
-      return core::Success();
+      createValue(path, core::json::Value());
+      ref = getRef(path);
    }
-   return invalidPathError(path, ERROR_LOCATION);
+   if (!ref)
+      return invalidPathError(path, ERROR_LOCATION);
+
+   ref->addEventListener(type, listener);
+   return core::Success();
 }
 
 core::Error Filebase::removeEventListener(const std::string& path,
