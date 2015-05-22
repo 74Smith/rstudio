@@ -29,15 +29,15 @@ namespace rstudio {
 class testListener
 {
 public:
-   testListener(): fired(false)
+   testListener(): fired(0)
    {
    }
    void onEvent(core::json::Value snapshot)
    {
-      fired = true;
+      fired++;
    }
 
-   bool fired;
+   unsigned fired;
 };
 
 context("data")
@@ -110,27 +110,49 @@ context("data")
       boost::function<void(core::json::Value&)> listenFn =
             boost::bind(&testListener::onEvent, &listener, _1);
       base.addEventListener("root", ChildAdded,
-            boost::make_shared<FilebaseEventListener>(listenFn));
+            boost::make_shared<FilebaseEventListener>(listenFn, false));
 
-      expect_true(listener.fired == false);
+      expect_true(listener.fired == 0);
       base.setValue("root/v2", "2");
-      expect_true(listener.fired == true);
+      expect_true(listener.fired == 1);
    }
 
    test_that("child_removed events are fired")
    {
       Filebase base;
       base.setValue("root/v2", "2");
+      base.setValue("root/v3", "3");
       testListener listener;
 
       boost::function<void(core::json::Value&)> listenFn =
             boost::bind(&testListener::onEvent, &listener, _1);
       base.addEventListener("root", ChildRemoved,
-            boost::make_shared<FilebaseEventListener>(listenFn));
+            boost::make_shared<FilebaseEventListener>(listenFn, false));
 
-      expect_true(listener.fired == false);
+      expect_true(listener.fired == 0);
       base.remove("root/v2");
-      expect_true(listener.fired == true);
+      expect_true(listener.fired == 1);
+      base.remove("root/v3");
+      expect_true(listener.fired == 2);
+   }
+
+   test_that("one-time event callbacks run only once")
+   {
+      Filebase base;
+      base.setValue("root/v2", "2");
+      base.setValue("root/v3", "3");
+      testListener listener;
+
+      boost::function<void(core::json::Value&)> listenFn =
+            boost::bind(&testListener::onEvent, &listener, _1);
+      base.addEventListener("root", ChildRemoved,
+            boost::make_shared<FilebaseEventListener>(listenFn, true));
+
+      expect_true(listener.fired == 0);
+      base.remove("root/v2");
+      expect_true(listener.fired == 1);
+      base.remove("root/v3");
+      expect_true(listener.fired == 1);
    }
 }
 

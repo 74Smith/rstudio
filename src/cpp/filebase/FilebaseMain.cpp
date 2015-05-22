@@ -131,9 +131,11 @@ void onMessage(server* s, websocketpp::connection_hdl hdl, message_ptr msg)
    {
       std::string path = data["path"].get_str();
       std::string event = data["event"].get_str();
+      bool once = data["once"].get_bool();
       base.addEventListener(path, eventType(event),
             boost::make_shared<FilebaseEventListener>(
-               boost::bind(emitEvent, s, hdl, path, event, _1)));
+               boost::bind(emitEvent, s, hdl, path, event, _1),
+                               once));
    }
 
    // emit a sequenced result if requested

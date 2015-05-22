@@ -131,16 +131,17 @@ function Filebase(url) {
       }
     };
 
-    self.on = function(evt, callback, cancelCallback, ctx) {
+    var onEvent = function(evt, callback, cancelCallback, ctx, once) {
       if (typeof(listeners[evt]) === "undefined") {
         listeners[evt] = [];
       }
 
       // add to local listener
       listeners[evt].push({
-        callback: callback,
+        callback:       callback,
         cancelCallback: cancelCallback, 
-        context: ctx
+        context:        ctx,
+        seq:            seq++
       });
 
       // listen on the server, too
@@ -148,9 +149,21 @@ function Filebase(url) {
         op:    "listen", 
         path:  path,
         event: evt,
-        seq:   seq++
+        once:  once,
+        seq:   seq
       };
       sendMessage(msg);
+    };
+
+    self.on = function(evt, callback, cancelCallback, ctx, once) {
+      onEvent(evt, callback, cancelCallback, ctx, false);
+    };
+
+    self.once = function(evt, callback, cancelCallback, ctx, once) {
+      onEvent(evt, callback, cancelCallback, ctx, false);
+    };
+
+    self.off = function(evt, callback, ctx) {
     };
 
     self.remove = function(completed) {

@@ -22,11 +22,15 @@ namespace rstudio {
 class FilebaseEventListener
 {
 public:
-   FilebaseEventListener(boost::function<void(core::json::Value)>);
+   FilebaseEventListener(boost::function<void(core::json::Value)>,
+                         bool once);
    void fire(core::json::Value data);
+   bool isExpired();
 
 private:
    boost::function<void(core::json::Value)> callback_;
+   bool once_;
+   bool fired_;
 };
 
 }
