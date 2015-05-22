@@ -35,8 +35,8 @@
 
 // TODO: unqualfied URL needs to hunt for active/last session
 
-// TODO: what happens for an invalid path -- need to update the URL
-// if the session ends up not being able to load
+// TODO: what happens for an invalid path (project not found). Need to update
+// the URL if the session ends up not being able to load
 
 // TODO: when we build our logic for producing routing URLs we need to
 // escape when we see "~-\d+" (otherwise ~-digit(s) can't be in any
@@ -44,19 +44,6 @@
 
 // TODO: Pro sessions page needs to pickup all sessions and also
 // form a stream name which includes project and scope id
-
-// TODO: Our current schme limits project filesystem addresses to ~200
-// characters (due to including the project in the stream name and
-// due to including the project in the session lock/route file names).
-// consider whether this is okay and/or if some type of side file
-// should be used to enable longer names.
-
-// -- one solution would be to actually use the full hierarchy in the
-// name of the stream path or the sessions entry. enumeration would
-// be done via file scanner. no "encoding" at the FS level would be
-// necessary.
-
-// TODO: what happens on too long project name? (same as above?)
 
 
 // TODO: Don't clean up pam sessions by default. Add an option to

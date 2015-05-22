@@ -41,7 +41,7 @@ inline core::r_util::SessionContext workspacesSessionContext(
 
 inline core::FilePath workspacesLocalStreamPath(const std::string& username)
 {
-   std::string streamFile = core::r_util::sessionContextToStreamFile(
+   std::string streamFile = core::r_util::sessionContextFile(
                                           workspacesSessionContext(username));
    return local_streams::streamPath(streamFile);
 }

@@ -20,6 +20,8 @@
 
 #include <core/system/Environment.hpp>
 
+#include <core/r_util/RSessionContext.hpp>
+
 #include <session/SessionOptions.hpp>
 #include <session/SessionRoute.hpp>
 #include <session/SessionModuleContext.hpp>
@@ -38,25 +40,28 @@ SessionRoute sessionRoute()
                         core::system::getenv("RSTUDIO_SESSION_ROUTE"));
 }
 
-FilePath sessionsFilePath(const std::string& name)
+FilePath sessionsFilePath(std::string name)
 {
    // get the scope from the session options
    core::r_util::SessionScope scope = options().sessionContext().scope;
 
-   // start with name
-   std::string path = name;
+   // get the name of the file
+   std::string file = r_util::sessionScopeFile(name, scope);
 
-   // append url encoded scope
-   path += http::util::urlEncode(scope.project);
-   path += http::util::urlEncode(scope.id);
-
+   // ensure we have a sessions dir
    FilePath sessionsDir = module_context::userScratchPath()
                                                        .childPath("sessions");
    Error error = sessionsDir.ensureDirectory();
    if (error)
       LOG_ERROR(error);
 
-   return sessionsDir.childPath(path);
+   // form the path
+   FilePath filePath = sessionsDir.complete(file);
+   error = filePath.parent().ensureDirectory();
+   if (error)
+      LOG_ERROR(error);
+
+   return filePath;
 }
 
 
