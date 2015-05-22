@@ -26,9 +26,12 @@ public:
    core::Error setValue(const std::string& path, core::json::Value val);
    core::Error remove(const std::string& path);
    core::json::Value get(const std::string& path);
-   void addEventListener(const std::string& path,
+   core::Error addEventListener(const std::string& path,
                          EventType type,
                          boost::shared_ptr<FilebaseEventListener> listener);
+   core::Error removeEventListener(const std::string& path,
+                                   EventType type,
+                                   const std::string& key);
    // void push(const std::string& path, core::json::Value val);
 
 private:

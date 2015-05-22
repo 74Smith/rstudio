@@ -26,6 +26,15 @@ function nameFromPath(path) {
   }
 }
 
+function makeUniqueKey() {
+  var alnum = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz".split("");
+  var key = [];
+  for (var i = 0; i < 16; i++) {
+    key.push(alnum[0 | Math.random() * alnum.length]);
+  }
+  return key.join("");
+}
+
 function Filebase(url) {
   var client       = new WebSocket(url);
   var path         = "";
@@ -136,21 +145,25 @@ function Filebase(url) {
         listeners[evt] = [];
       }
 
+      // create a unique id for the listener
+      var key = makeUniqueKey();
+
       // add to local listener
       listeners[evt].push({
         callback:       callback,
         cancelCallback: cancelCallback, 
         context:        ctx,
-        seq:            seq++
+        key:            key
       });
 
       // listen on the server, too
       var msg = {
-        op:    "listen", 
+        op:    "on", 
         path:  path,
         event: evt,
         once:  once,
-        seq:   seq
+        key:   key,
+        seq:   seq++
       };
       sendMessage(msg);
     };
@@ -164,6 +177,37 @@ function Filebase(url) {
     };
 
     self.off = function(evt, callback, ctx) {
+      for (var type in listeners) {
+        // skip inherited properties
+        if (!listeners.hasOwnProperty(type))
+          continue;
+
+        // if an event type was specified, only remove events of that type
+        if (typeof(evt) !== "undefined" && evt !== type) 
+          continue;
+
+        for (var idx = 0; idx < listeners[type].length; idx++) {
+          listener = listeners[type][idx];
+
+          // if a callback was specified, only remove that callback
+          if (typeof(callback) !== "undefined" && 
+              listener.callback !== callback) 
+            continue;
+
+          // remove the callback from the server
+          var msg = {
+            op:     "off",
+            path:   path,
+            event:  type,
+            key:    listener.key,
+            seq:    seq++
+          };
+          sendMessage(msg);
+          
+          // remove the callback locally
+          listeners[type] = listeners[type].splice(idx, 1);
+        }
+      }
     };
 
     self.remove = function(completed) {
@@ -194,13 +238,7 @@ function Filebase(url) {
     };
 
     self.push = function(val, completed) {
-      // randomly select 16 alphanumeric characters for the new node's name
-      var alnum = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz".split("");
-      var key = [];
-      for (var i = 0; i < 16; i++) {
-        key.push(alnum[0 | Math.random() * alnum.length]);
-      }
-      var child = self.child(key.join(""));
+      var child = self.child(makeUniqueKey());
 
       // if no value was passed, use null
       if (typeof(val) === "undefined") 

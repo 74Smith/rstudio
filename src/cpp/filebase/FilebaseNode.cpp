@@ -60,6 +60,23 @@ void FilebaseNode::addEventListener(EventType type,
    listeners_[type].push_back(listener);
 }
 
+core::Error FilebaseNode::removeEventListener(EventType type,
+                                              const std::string& key)
+{
+   for (std::vector<boost::shared_ptr<FilebaseEventListener> >::iterator it =
+        listeners_[type].begin();
+        it != listeners_[type].end();
+        it++)
+   {
+      if ((*it)->key() == key)
+      {
+         listeners_[type].erase(it);
+         return core::Success();
+      }
+   }
+   return invalidKeyError(key, ERROR_LOCATION);
+}
+
 void FilebaseNode::fireEvent(EventType type, core::json::Value data)
 {
    for (unsigned i = 0; i < listeners_[type].size(); i++)

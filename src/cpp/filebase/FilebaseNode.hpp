@@ -33,6 +33,8 @@ public:
    virtual ~FilebaseNode();
    void addEventListener(EventType type,
                          boost::shared_ptr<FilebaseEventListener> listener);
+   core::Error removeEventListener(EventType type,
+                                   const std::string& key);
    void fireEvent(EventType type, core::json::Value data);
 protected:
    std::vector<std::vector<boost::shared_ptr<FilebaseEventListener> > >

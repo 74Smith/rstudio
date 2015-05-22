@@ -222,7 +222,7 @@ core::json::Value Filebase::get(const std::string& path)
    return core::json::Value();
 }
 
-void Filebase::addEventListener(const std::string& path,
+core::Error Filebase::addEventListener(const std::string& path,
                                 EventType type,
                                 boost::shared_ptr<FilebaseEventListener>
                                    listener)
@@ -231,7 +231,22 @@ void Filebase::addEventListener(const std::string& path,
    if (ref)
    {
       ref->addEventListener(type, listener);
+      return core::Success();
    }
+   return invalidPathError(path, ERROR_LOCATION);
 }
+
+core::Error Filebase::removeEventListener(const std::string& path,
+                                EventType type,
+                                const std::string& key)
+{
+   boost::shared_ptr<FilebaseNode> ref = getRef(path);
+   if (ref)
+   {
+      return ref->removeEventListener(type, key);
+   }
+   return invalidPathError(path, ERROR_LOCATION);
+}
+
 
 }

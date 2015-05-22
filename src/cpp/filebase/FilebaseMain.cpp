@@ -127,15 +127,23 @@ void onMessage(server* s, websocketpp::connection_hdl hdl, message_ptr msg)
       std::string path = data["path"].get_str();
       err = base.remove(path);
    }
-   else if (op == "listen")
+   else if (op == "on" || op == "off")
    {
       std::string path = data["path"].get_str();
       std::string event = data["event"].get_str();
-      bool once = data["once"].get_bool();
-      base.addEventListener(path, eventType(event),
-            boost::make_shared<FilebaseEventListener>(
-               boost::bind(emitEvent, s, hdl, path, event, _1),
-                               once));
+      std::string key = data["key"].get_str();
+      if (op == "on")
+      {
+         bool once = data["once"].get_bool();
+         err = base.addEventListener(path, eventType(event),
+               boost::make_shared<FilebaseEventListener>(
+                  boost::bind(emitEvent, s, hdl, path, event, _1),
+                                  key, once));
+      }
+      else if (op == "off")
+      {
+         err = base.removeEventListener(path, eventType(event), key);
+      }
    }
 
    // emit a sequenced result if requested

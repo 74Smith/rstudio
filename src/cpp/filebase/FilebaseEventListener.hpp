@@ -23,12 +23,14 @@ class FilebaseEventListener
 {
 public:
    FilebaseEventListener(boost::function<void(core::json::Value)>,
-                         bool once);
+                         const std::string& key, bool once);
    void fire(core::json::Value data);
+   std::string key();
    bool isExpired();
 
 private:
    boost::function<void(core::json::Value)> callback_;
+   std::string key_;
    bool once_;
    bool fired_;
 };
