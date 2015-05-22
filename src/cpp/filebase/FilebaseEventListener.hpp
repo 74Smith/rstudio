@@ -18,6 +18,7 @@
 #include <core/json/Json.hpp>
 
 namespace rstudio {
+namespace filebase{
 
 class FilebaseEventListener
 {
@@ -35,4 +36,5 @@ private:
    bool fired_;
 };
 
-}
+} // namespace filebase
+} // namespace rstudio

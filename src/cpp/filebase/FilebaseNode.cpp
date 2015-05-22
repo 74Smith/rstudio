@@ -19,6 +19,7 @@
 #include "FilebaseNode.hpp"
 
 namespace rstudio {
+namespace filebase {
 namespace {
 
 core::Error invalidKeyError(const std::string& key,
@@ -181,4 +182,5 @@ core::json::Value FilebaseValueNode::dataSnapshot()
    return value_;
 }
 
-}
+} // namespace filebase
+} // namespace rstudio

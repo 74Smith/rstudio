@@ -15,6 +15,7 @@
 
 
 namespace rstudio {
+namespace filebase {
 
 typedef enum
 {
@@ -28,5 +29,6 @@ typedef enum
 EventType eventType(const std::string& type);
 std::string eventTypeString(EventType type);
 
-}
+} // namespace filebase
+} // namespace rstudio
 

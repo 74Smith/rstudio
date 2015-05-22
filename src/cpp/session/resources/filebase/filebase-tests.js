@@ -15,26 +15,6 @@
  */
 
 // ---------------------------------------------------------------------------
-QUnit.module("Local filebase", {
-  beforeEach: function() {
-    this.base = new Filebase("ws://localhost:8788");
-  }, 
-  afterEach: function() {
-    this.base.child("test").remove();
-    this.base.close();
-  }
-});
-
-QUnit.test("value callbacks are performed", function(assert) {
-  var done = assert.async();
-  this.base.child("test").on("value", function(data) {
-    assert.equal(data.val(), "1");
-    done();
-  });
-  this.base.child("test").set("1");
-});
-
-// ---------------------------------------------------------------------------
 QUnit.module("Remote filebase", {
   beforeEach: function() {
     this.base = new Filebase("ws://localhost:8788");
@@ -59,6 +39,16 @@ QUnit.test("invalid paths cause errors", function(assert) {
     assert.ok(result instanceof Error);
     done();
   });
+});
+
+QUnit.test("value callbacks are performed", function(assert) {
+  var done = assert.async();
+  this.base.child("test").set("1");
+  this.base.child("test").on("value", function(data) {
+    assert.equal(data.val(), "2");
+    done();
+  });
+  this.base.child("test").set("2");
 });
 
 // ---------------------------------------------------------------------------
@@ -130,6 +120,26 @@ QUnit.test("pushes create new values", function(assert) {
     assert.equal(result, null);
     doneB();
   });
+});
+
+QUnit.test("disconnect events are fired", function(assert) {
+  var doneA = assert.async();
+  var doneB = assert.async();
+  var self = this;
+  self.baseA.child("test/val").set("val1", function(result) {
+    self.baseA.child("test/val").onDisconnect().remove(function(result){
+      assert.equal(result, null);
+      doneA();
+      self.baseB.child("test").on("child_removed", function(data) {
+        doneB();
+      });
+      self.baseB.child("test/val").set("val2", function(result) {
+        assert.equal(result, null);
+        self.baseA.close();
+      });
+    });
+  });
+
 });
 
 /*

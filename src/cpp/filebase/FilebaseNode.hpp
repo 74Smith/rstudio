@@ -23,6 +23,7 @@
 #include "FilebaseEventListener.hpp"
 
 namespace rstudio {
+namespace filebase {
 
 class FilebaseNode
 {
@@ -68,4 +69,5 @@ private:
    core::json::Value value_;
 };
 
+}
 }

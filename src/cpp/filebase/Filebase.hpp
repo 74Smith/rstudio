@@ -18,6 +18,7 @@
 #include <core/Error.hpp>
 
 namespace rstudio {
+namespace filebase {
 
 class Filebase
 {
@@ -44,4 +45,5 @@ private:
    boost::shared_ptr<FilebaseContainerNode> root_;
 };
 
-}
+} // namespace filebase
+} // namespace rstudio

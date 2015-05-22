@@ -18,6 +18,7 @@
 #include "FilebaseEvents.hpp"
 
 namespace rstudio {
+namespace filebase {
 
 EventType eventType(const std::string& type)
 {
@@ -46,4 +47,5 @@ std::string eventTypeString(EventType type)
    return "";
 }
 
-}
+} // namespace filebase
+} // namespace rstudio

@@ -25,6 +25,7 @@
 #include "Filebase.hpp"
 
 namespace rstudio {
+namespace filebase {
 namespace {
 
 core::Error invalidPathError(const std::string& path,
@@ -248,5 +249,5 @@ core::Error Filebase::removeEventListener(const std::string& path,
    return invalidPathError(path, ERROR_LOCATION);
 }
 
-
-}
+} // namespace filebase
+} // namespace rstudio

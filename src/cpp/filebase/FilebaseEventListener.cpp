@@ -16,6 +16,7 @@
 #include "FilebaseEventListener.hpp"
 
 namespace rstudio {
+namespace filebase {
 
 FilebaseEventListener::FilebaseEventListener(
       boost::function<void(core::json::Value)> callback,
@@ -46,4 +47,5 @@ std::string FilebaseEventListener::key()
    return key_;
 }
 
-}
+} // namespace filebase
+} // namespace rstudio

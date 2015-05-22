@@ -33,6 +33,7 @@
 #include "Filebase.hpp"
 
 using namespace rstudio;
+using namespace rstudio::filebase;
 using namespace rstudio::core;
 
 typedef websocketpp::server<websocketpp::config::asio> server;
@@ -41,6 +42,7 @@ typedef server::message_ptr message_ptr;
 namespace {
 
 Filebase base;
+std::map<websocketpp::connection_hdl, json::Array> onDisconnect;
 
 void emitJson(server* s, websocketpp::connection_hdl hdl,
               core::json::Value json)
@@ -91,23 +93,9 @@ void emitError(server* s, websocketpp::connection_hdl hdl,
    emitJson(s, hdl, err);
 }
 
-void onMessage(server* s, websocketpp::connection_hdl hdl, message_ptr msg)
+core::Error performOperation(server* s, websocketpp::connection_hdl hdl,
+                             json::Object data, json::Value* result)
 {
-   std::cerr << "RECV: " << msg->get_payload() << std::endl;
-
-   // deserialize the message
-   json::Value payload;
-   json::parse(msg->get_payload(), &payload);
-
-   // we only understand objects
-   if (payload.type() != json::ObjectType)
-   {
-      return;
-   }
-
-   // extract the desired operation
-   json::Object data = payload.get_obj();
-   json::Value result;
    std::string op = data["op"].get_str();
    core::Error err = Success();
 
@@ -115,12 +103,14 @@ void onMessage(server* s, websocketpp::connection_hdl hdl, message_ptr msg)
    {
       std::string path = data["path"].get_str();
       err = base.setValue(path, data["val"]);
-      result = json::Value();
+      if (result)
+         *result = json::Value();
    }
    else if (op == "val")
    {
       std::string path = data["path"].get_str();
-      result = base.get(path);
+      if (result)
+         *result = base.get(path);
    }
    else if (op == "remove")
    {
@@ -145,6 +135,59 @@ void onMessage(server* s, websocketpp::connection_hdl hdl, message_ptr msg)
          err = base.removeEventListener(path, eventType(event), key);
       }
    }
+   else if (op == "on_disconnect")
+   {
+      // ensure we have a set of disconnect operations for this connection
+      std::map<websocketpp::connection_hdl, json::Array>::iterator it =
+            onDisconnect.find(hdl);
+      if (it == onDisconnect.end())
+      {
+         onDisconnect[hdl] = json::Array();
+      }
+
+      // add the given operation
+      onDisconnect[hdl].push_back(data["payload"]);
+   }
+
+   return err;
+}
+
+void onClose(server* s, websocketpp::connection_hdl hdl)
+{
+   // when the connection closes, play the queue of operations if we have one
+   std::map<websocketpp::connection_hdl, json::Array>::iterator it =
+         onDisconnect.find(hdl);
+   if (it != onDisconnect.end())
+   {
+      for (json::Array::iterator opIt = it->second.begin();
+           opIt != it->second.end();
+           opIt++)
+      {
+         performOperation(s, hdl, opIt->get_obj(), NULL);
+      }
+   }
+}
+
+void onMessage(server* s, websocketpp::connection_hdl hdl, message_ptr msg)
+{
+   std::cerr << "RECV: " << msg->get_payload() << std::endl;
+
+   // deserialize the message
+   json::Value payload;
+   json::parse(msg->get_payload(), &payload);
+
+   // we only understand objects
+   if (payload.type() != json::ObjectType)
+   {
+      return;
+   }
+
+   // extract the desired operation
+   json::Object data = payload.get_obj();
+   json::Value result;
+
+   // perform it!
+   core::Error err = performOperation(s, hdl, data, &result);
 
    // emit a sequenced result if requested
    json::Object::iterator seqIt = data.find("seq");
@@ -167,7 +210,6 @@ void onMessage(server* s, websocketpp::connection_hdl hdl, message_ptr msg)
 
 } // anonymous namespace
 
-
 int main(int argc, char** argv)
 {
 
@@ -182,6 +224,7 @@ int main(int argc, char** argv)
       wsServer.init_asio();
 
       wsServer.set_message_handler(boost::bind(&onMessage, &wsServer, _1, _2));
+      wsServer.set_close_handler(boost::bind(&onClose, &wsServer, _1));
 
       // run the service
       wsServer.listen(8788);
@@ -199,3 +242,4 @@ int main(int argc, char** argv)
 
    return EXIT_SUCCESS;
 }
+

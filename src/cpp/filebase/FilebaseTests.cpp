@@ -25,6 +25,7 @@
 #include "Filebase.hpp"
 
 namespace rstudio {
+namespace filebase {
 
 class testListener
 {
@@ -178,4 +179,5 @@ context("data")
    }
 }
 
-}
+} // namespace filebase
+} // namespace rstudio

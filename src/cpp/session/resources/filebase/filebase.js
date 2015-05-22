@@ -95,6 +95,36 @@ function Filebase(url) {
     var listeners = {};
     var children = {};
 
+    // Private functions -----------------------------------------------------
+
+    var onEvent = function(evt, callback, cancelCallback, ctx, once) {
+      if (typeof(listeners[evt]) === "undefined") {
+        listeners[evt] = [];
+      }
+
+      // create a unique id for the listener
+      var key = makeUniqueKey();
+
+      // add to local listener
+      listeners[evt].push({
+        callback:       callback,
+        cancelCallback: cancelCallback, 
+        context:        ctx,
+        key:            key
+      });
+
+      // listen on the server, too
+      var msg = {
+        op:    "on", 
+        path:  path,
+        event: evt,
+        once:  once,
+        key:   key,
+        seq:   seq++
+      };
+      sendMessage(msg);
+    };
+
     // Firebase node API implementation --------------------------------------
  
     self.set = function(val, completed) {
@@ -109,7 +139,6 @@ function Filebase(url) {
         seq:  seq++
       };
       sendMessage(msg, completed);
-      self.fireEvent("value", data);
     };
 
     self.child = function(name) {
@@ -138,34 +167,6 @@ function Filebase(url) {
         children[name] = child2;
         return child2;
       }
-    };
-
-    var onEvent = function(evt, callback, cancelCallback, ctx, once) {
-      if (typeof(listeners[evt]) === "undefined") {
-        listeners[evt] = [];
-      }
-
-      // create a unique id for the listener
-      var key = makeUniqueKey();
-
-      // add to local listener
-      listeners[evt].push({
-        callback:       callback,
-        cancelCallback: cancelCallback, 
-        context:        ctx,
-        key:            key
-      });
-
-      // listen on the server, too
-      var msg = {
-        op:    "on", 
-        path:  path,
-        event: evt,
-        once:  once,
-        key:   key,
-        seq:   seq++
-      };
-      sendMessage(msg);
     };
 
     self.on = function(evt, callback, cancelCallback, ctx, once) {
@@ -246,6 +247,25 @@ function Filebase(url) {
 
       // set the new child to the given value
       child.set(val, completed);
+      return child;
+    };
+
+    self.onDisconnect = function() {
+      return {
+        remove: function(completed) {
+          sendMessage({
+            op:  "on_disconnect", 
+            payload: {
+              op:   "remove",
+              path: path
+            },
+            seq: seq++
+          }, completed);
+        },
+        cancel: function() {
+          // NYI
+        }
+      };
     };
 
     // Internal state management ---------------------------------------------
@@ -264,7 +284,6 @@ function Filebase(url) {
 
     self.removeChild = function(name, removedData) {
       delete children[name];
-      self.fireEvent("child_removed", removedData);
     };
   }
 
@@ -272,13 +291,16 @@ function Filebase(url) {
   var root = new FilebaseNode(null, null, "");
   this.set = root.set;
   this.child = root.child;
+  this.push = root.push;
 
   this.root = function() {
     return root;
   };
 
   this.close = function() {
-    client.close();
+    // close the connection if it's currently open
+    if (client.readyState === 1) 
+      client.close();
   };
 }
 
