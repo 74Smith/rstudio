@@ -33,14 +33,13 @@
 #include <server/ServerSessionManager.hpp>
 
 
+// TODO: allocate guids for each project. store a mapping of guid to path
+// within the user home directory (think this through before coding!)
+
 // TODO: unqualfied URL needs to hunt for active/last session
 
 // TODO: what happens for an invalid path (project not found). Need to update
 // the URL if the session ends up not being able to load
-
-// TODO: when we build our logic for producing routing URLs we need to
-// escape when we see "~-\d+" (otherwise ~-digit(s) can't be in any
-// of our project paths because it's the terminator)
 
 // TODO: Pro sessions page needs to pickup all sessions and also
 // form a stream name which includes project and scope id
