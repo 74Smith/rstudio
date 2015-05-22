@@ -21,9 +21,18 @@
 
 #include <string>
 
-#include <core/FilePath.hpp>
+#include <boost/algorithm/string/trim.hpp>
 
-#include <core/r_util/RSessionContext.hpp>
+#include <core/FilePath.hpp>
+#include <core/FileSerializer.hpp>
+
+#define kProjectsSettings              "projects_settings"
+#define kNextSessionProject            "next-session-project"
+#define kSwitchToProject               "switch-to-project"
+#define kProjectNone                   "none"
+#define kLastProjectPath               "last-project-path"
+#define kLastProjectOpenedPath         "last-project-opened-path"
+#define kAlwaysRestoreLastProject      "restoreLastProject"
 
 namespace rstudio {
 namespace session {
@@ -33,7 +42,7 @@ class ProjectsSettings
 {
 public:
    explicit ProjectsSettings(const core::FilePath& userScratchPath)
-      : settingsPath_(core::r_util::projectsSettingsPath(userScratchPath))
+      : settingsPath_(projectsSettingsPath(userScratchPath))
    {
    }
 
@@ -97,12 +106,60 @@ public:
 
    std::string readSetting(const char * const settingName) const
    {
-      return core::r_util::readProjectsSetting(settingsPath_, settingName);
+      return readProjectsSetting(settingsPath_, settingName);
    }
 
    void writeSetting(const char * const settingName, const std::string& value)
    {
-      core::r_util::writeProjectsSetting(settingsPath_, settingName, value);
+      writeProjectsSetting(settingsPath_, settingName, value);
+   }
+
+private:
+
+   static core::FilePath projectsSettingsPath(
+                     const core::FilePath& userScratchPath)
+   {
+      using namespace rstudio::core;
+      FilePath settingsPath = userScratchPath.complete(kProjectsSettings);
+      Error error = settingsPath.ensureDirectory();
+      if (error)
+         LOG_ERROR(error);
+
+      return settingsPath;
+   }
+
+   static std::string readProjectsSetting(const core::FilePath& settingsPath,
+                                          const char * const settingName)
+   {
+      using namespace rstudio::core;
+      FilePath readPath = settingsPath.complete(settingName);
+      if (readPath.exists())
+      {
+         std::string value;
+         Error error = core::readStringFromFile(readPath, &value);
+         if (error)
+         {
+            LOG_ERROR(error);
+            return std::string();
+         }
+         boost::algorithm::trim(value);
+         return value;
+      }
+      else
+      {
+         return std::string();
+      }
+   }
+
+   static void writeProjectsSetting(const core::FilePath& settingsPath,
+                                    const char * const settingName,
+                                    const std::string& value)
+   {
+      using namespace rstudio::core;
+      FilePath writePath = settingsPath.complete(settingName);
+      Error error = core::writeStringToFile(writePath, value);
+      if (error)
+         LOG_ERROR(error);
    }
 
 private:
