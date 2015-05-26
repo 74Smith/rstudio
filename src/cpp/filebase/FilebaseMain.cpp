@@ -42,22 +42,29 @@ typedef server::message_ptr message_ptr;
 namespace {
 
 Filebase base;
-std::map<websocketpp::connection_hdl, json::Array> onDisconnect;
+
+// a set of operations to perform when the connection handle disconnects
+std::map<websocketpp::connection_hdl, json::Array> hdlDisconnect;
+
+// a set of known event listeners (path and key) on the given connection handle
+// (for cleanup when connection closes)
+struct hdlListener {
+   EventType type;
+   std::string key;
+   std::string path;
+};
+std::map<websocketpp::connection_hdl, std::vector<hdlListener> > hdlListeners;
 
 void emitJson(server* s, websocketpp::connection_hdl hdl,
               core::json::Value json)
 {
-   try
-   {
-      std::ostringstream ss;
-      core::json::write(json, ss);
-      std::cerr << "SEND: " << ss.str() << std::endl;
-      s->send(hdl, ss.str(), websocketpp::frame::opcode::text);
-   }
-   catch (const websocketpp::lib::error_code& e)
-   {
-      LOG_ERROR_MESSAGE(e.message());
-   }
+   std::ostringstream ss;
+   core::json::write(json, ss);
+   websocketpp::lib::error_code ec;
+   std::cerr << "SEND: " << ss.str() << std::endl;
+   s->send(hdl, ss.str(), websocketpp::frame::opcode::text, ec);
+   // TODO: handle errors here; some are expected if e.g. the connection
+   // unexpectedly closes
 }
 
 void emitEvent(server* s, websocketpp::connection_hdl hdl,
@@ -130,6 +137,27 @@ core::Error performOperation(server* s, websocketpp::connection_hdl hdl,
                boost::make_shared<FilebaseEventListener>(
                   boost::bind(emitEvent, s, hdl, path, event, _1, _2),
                                   key, once));
+         // if we added the listener successfully...
+         if (!err)
+         {
+            // check to see if we're tracking listeners for this connection
+            // already
+            std::map<websocketpp::connection_hdl, std::vector<hdlListener> >
+                  ::iterator it = hdlListeners.find(hdl);
+            if (it == hdlListeners.end())
+            {
+               hdlListeners[hdl] = std::vector<hdlListener>();
+            }
+
+            // remember this listener so we can clean it up when the connection
+            // closes
+            hdlListener listener;
+            listener.type = eventType(event);
+            listener.path = path;
+            listener.key = key;
+            hdlListeners[hdl].push_back(listener);
+         }
+
       }
       else if (op == "off")
       {
@@ -140,14 +168,14 @@ core::Error performOperation(server* s, websocketpp::connection_hdl hdl,
    {
       // ensure we have a set of disconnect operations for this connection
       std::map<websocketpp::connection_hdl, json::Array>::iterator it =
-            onDisconnect.find(hdl);
-      if (it == onDisconnect.end())
+            hdlDisconnect.find(hdl);
+      if (it == hdlDisconnect.end())
       {
-         onDisconnect[hdl] = json::Array();
+         hdlDisconnect[hdl] = json::Array();
       }
 
       // add the given operation
-      onDisconnect[hdl].push_back(data["payload"]);
+      hdlDisconnect[hdl].push_back(data["payload"]);
    }
 
    return err;
@@ -157,8 +185,8 @@ void onClose(server* s, websocketpp::connection_hdl hdl)
 {
    // when the connection closes, play the queue of operations if we have one
    std::map<websocketpp::connection_hdl, json::Array>::iterator it =
-         onDisconnect.find(hdl);
-   if (it != onDisconnect.end())
+         hdlDisconnect.find(hdl);
+   if (it != hdlDisconnect.end())
    {
       for (json::Array::iterator opIt = it->second.begin();
            opIt != it->second.end();
@@ -166,6 +194,21 @@ void onClose(server* s, websocketpp::connection_hdl hdl)
       {
          performOperation(s, hdl, opIt->get_obj(), NULL);
       }
+      hdlDisconnect.erase(it);
+   }
+
+   // when the connection closes, remove all event listeners associated with it
+   std::map<websocketpp::connection_hdl, std::vector<hdlListener> >::iterator
+         lt =  hdlListeners.find(hdl);
+   if (lt != hdlListeners.end())
+   {
+      for (std::vector<hdlListener>::iterator l = lt->second.begin();
+           l != lt->second.end();
+           l++)
+      {
+         base.removeEventListener(l->path, l->type, l->key);
+      }
+      hdlListeners.erase(lt);
    }
 }
 
