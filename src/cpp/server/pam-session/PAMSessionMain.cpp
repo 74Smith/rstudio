@@ -149,7 +149,7 @@ int main(int argc, char * const argv[])
 
       // login (assume priv first)
       executePrivileged(boost::bind(&PAMSession::login, &pamSession,
-                                    profile.username, profile.password));
+                                 profile.context.username, profile.password));
       if (pamSession.status() != PAM_SUCCESS)
          return kAuthFailure;
 

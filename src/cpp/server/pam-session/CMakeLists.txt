@@ -39,8 +39,10 @@ target_link_libraries(pam-session
 # configure test script
 configure_file(test.sh test.sh COPYONLY)
 
-# installation rules
-install(TARGETS pam-session DESTINATION ${RSTUDIO_INSTALL_BIN})
+# installation rules (only install for SSP/Connect)
+if(RSTUDIO_CONFIG_MONITOR_ONLY)
+   install(TARGETS pam-session DESTINATION ${RSTUDIO_INSTALL_BIN})
+endif()
 
 
 

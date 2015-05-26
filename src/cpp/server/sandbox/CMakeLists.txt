@@ -33,8 +33,12 @@ target_link_libraries(rsandbox
 # configure test script
 configure_file(test.sh test.sh COPYONLY)
 
-# installation rules
-install(TARGETS rsandbox DESTINATION ${RSTUDIO_INSTALL_BIN})
+# installation rules (only install for SSP/Connect)
+if(RSTUDIO_CONFIG_MONITOR_ONLY)
+   install(TARGETS rsandbox DESTINATION ${RSTUDIO_INSTALL_BIN})
+endif()
+
+
 
 
 

@@ -17,8 +17,9 @@
 # we want explicitly here (since the server directory will be bypassed)
 
 if(RSTUDIO_CONFIG_MONITOR_ONLY)
-   add_subdirectory(server/pam-session)
    add_subdirectory(server/monitor)
    add_subdirectory(server/activation)
-   add_subdirectory(server/sandbox)
 endif()
+
+add_subdirectory(server/pam-session)
+add_subdirectory(server/sandbox)
