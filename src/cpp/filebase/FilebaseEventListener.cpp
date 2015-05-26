@@ -19,7 +19,7 @@ namespace rstudio {
 namespace filebase {
 
 FilebaseEventListener::FilebaseEventListener(
-      boost::function<void(core::json::Value)> callback,
+      boost::function<void(const std::string&, core::json::Value)> callback,
       const std::string& key, bool once):
    callback_(callback),
    key_(key),
@@ -28,11 +28,12 @@ FilebaseEventListener::FilebaseEventListener(
 {
 }
 
-void FilebaseEventListener::fire(core::json::Value data)
+void FilebaseEventListener::fire(const std::string& key,
+                                 core::json::Value data)
 {
    if (!isExpired())
    {
-      callback_(data);
+      callback_(key, data);
       fired_ = true;
    }
 }

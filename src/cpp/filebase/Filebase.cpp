@@ -60,7 +60,7 @@ std::string parentPath(const std::string& path)
 
 Filebase::Filebase() :
    root_(boost::make_shared<FilebaseContainerNode>(
-            boost::shared_ptr<FilebaseContainerNode>()))
+            "", boost::shared_ptr<FilebaseContainerNode>()))
 {
 
 }
@@ -87,7 +87,8 @@ core::Error Filebase::setValue(const std::string& path, core::json::Value val)
          boost::dynamic_pointer_cast<FilebaseContainerNode>(parent);
    if (parentNode)
    {
-      boost::shared_ptr<FilebaseNode> newNode = nodeFromValue(parentNode, val);
+      boost::shared_ptr<FilebaseNode> newNode = nodeFromValue(leafName(path),
+                                                              parentNode, val);
       return parentNode->replaceChild(leafName(path), newNode);
    }
 
@@ -175,7 +176,8 @@ void Filebase::createValue(const std::string& path, core::json::Value value)
       if (!current)
       {
          boost::shared_ptr<FilebaseContainerNode> newContainer =
-               boost::make_shared<FilebaseContainerNode>(container);
+               boost::make_shared<FilebaseContainerNode>(nodePath[i],
+                                                         container);
          container->addChild(nodePath[i], newContainer);
          current = newContainer;
       }
@@ -183,6 +185,7 @@ void Filebase::createValue(const std::string& path, core::json::Value value)
 
    // add a child at the leaf node
    container = boost::dynamic_pointer_cast<FilebaseContainerNode>(current);
+   std::string nodeName = nodePath[nodePath.size() - 1];
    if (!container && nodePath.size() > 1)
    {
       // if this is a value node, it needs to be replaced with a container
@@ -197,39 +200,39 @@ void Filebase::createValue(const std::string& path, core::json::Value value)
          return;
       }
       // replace the value node with a new container node
-      container = boost::make_shared<FilebaseContainerNode>(parent);
-      container->addChild(nodePath[nodePath.size() - 1],
-            nodeFromValue(current, value));
+      container = boost::make_shared<FilebaseContainerNode>(
+               nodePath[nodePath.size() - 2], parent);
+      container->addChild(nodeName, nodeFromValue(nodeName, current, value));
       parent->replaceChild(nodePath[nodePath.size() - 2],
             container);
    }
    else
    {
-      container->addChild(nodePath[nodePath.size() - 1],
-            nodeFromValue(current, value));
+      container->addChild(nodeName, nodeFromValue(nodeName, current, value));
    }
 }
 
 // recursively create a filebase heirarchy from a JSON heirarchy
 boost::shared_ptr<FilebaseNode> Filebase::nodeFromValue(
+      const std::string& key,
       boost::shared_ptr<FilebaseNode> parent,
       core::json::Value value)
 {
    if (value.type() == core::json::ObjectType)
    {
       boost::shared_ptr<FilebaseContainerNode> node =
-            boost::make_shared<FilebaseContainerNode>(parent);
+            boost::make_shared<FilebaseContainerNode>(key, parent);
       core::json::Object& obj = value.get_obj();
       for (core::json::Object::iterator it = obj.begin();
            it != obj.end();
            it++)
       {
-         node->addChild(it->first, nodeFromValue(node, it->second));
+         node->addChild(it->first, nodeFromValue(it->first, node, it->second));
       }
       return boost::static_pointer_cast<FilebaseNode>(node);
    }
 
-   return boost::make_shared<FilebaseValueNode>(parent, value);
+   return boost::make_shared<FilebaseValueNode>(key, parent, value);
 }
 
 
@@ -251,7 +254,7 @@ core::Error Filebase::addEventListener(const std::string& path,
    // if the caller is requesting a value listener on the special virtual path
    // .info/connected, just fire it right away (we don't support offline mode)
    if (path == "/.info/connected") {
-      listener->fire(true);
+      listener->fire("connected", true);
       return core::Success();
    }
 

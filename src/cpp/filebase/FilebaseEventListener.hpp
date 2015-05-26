@@ -23,14 +23,15 @@ namespace filebase{
 class FilebaseEventListener
 {
 public:
-   FilebaseEventListener(boost::function<void(core::json::Value)>,
+   FilebaseEventListener(boost::function<void(const std::string&,
+                                              core::json::Value)>,
                          const std::string& key, bool once);
-   void fire(core::json::Value data);
+   void fire(const std::string& key, core::json::Value data);
    std::string key();
    bool isExpired();
 
 private:
-   boost::function<void(core::json::Value)> callback_;
+   boost::function<void(const std::string&, core::json::Value)> callback_;
    std::string key_;
    bool once_;
    bool fired_;

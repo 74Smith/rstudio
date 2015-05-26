@@ -32,7 +32,7 @@ namespace filebase {
 class FilebaseNode
 {
 public:
-   FilebaseNode(boost::shared_ptr<FilebaseNode> parent);
+   FilebaseNode(const std::string& key, boost::shared_ptr<FilebaseNode> parent);
    boost::shared_ptr<FilebaseNode> parent();
    virtual core::json::Value dataSnapshot() = 0;
    virtual ~FilebaseNode();
@@ -40,18 +40,22 @@ public:
                          boost::shared_ptr<FilebaseEventListener> listener);
    core::Error removeEventListener(EventType type,
                                    const std::string& key);
-   void fireEvent(EventType type, core::json::Value data);
+   void fireEvent(EventType type, const std::string& key,
+                  core::json::Value data);
 protected:
    std::vector<std::vector<boost::shared_ptr<FilebaseEventListener> > >
       listeners_;
+   std::string key();
 private:
    boost::shared_ptr<FilebaseNode> parent_;
+   std::string key_;
 };
 
 class FilebaseContainerNode: public FilebaseNode
 {
 public:
-   FilebaseContainerNode(boost::shared_ptr<FilebaseNode> parent);
+   FilebaseContainerNode(const std::string& key,
+                         boost::shared_ptr<FilebaseNode> parent);
    void addChild(const std::string& name, boost::shared_ptr<FilebaseNode> node);
    core::Error replaceChild(const std::string& name,
                             boost::shared_ptr<FilebaseNode> node);
@@ -65,7 +69,8 @@ private:
 class FilebaseValueNode: public FilebaseNode
 {
 public: 
-   FilebaseValueNode(boost::shared_ptr<FilebaseNode> parent,
+   FilebaseValueNode(const std::string& key,
+                     boost::shared_ptr<FilebaseNode> parent,
                      core::json::Value val);
    void setValue(core::json::Value val);
    core::json::Value dataSnapshot();

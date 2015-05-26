@@ -39,6 +39,7 @@ private:
    boost::shared_ptr<FilebaseNode> getRef(const std::string& path);
    void createValue(const std::string& path, core::json::Value val);
    boost::shared_ptr<FilebaseNode> nodeFromValue(
+         const std::string& key,
          boost::shared_ptr<FilebaseNode> parent,
          core::json::Value val);
 

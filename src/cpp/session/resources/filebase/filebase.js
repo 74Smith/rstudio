@@ -46,7 +46,7 @@ function Filebase(url) {
   client.onmessage = function(event) {
     var data = JSON.parse(event.data);
     if (data.type === "event") {
-      root.child(data.path).fireEvent(data.event, data.data);
+      root.child(data.path).fireEvent(data.event, data.key, data.data);
     } else if (data.seq && onCompleted[data.seq]) {
       // there's an onCompleted callback; run it and remove
       if (data.type === "result")
@@ -82,16 +82,19 @@ function Filebase(url) {
     }
   };
   
-  function DataSnapshot(data) {
+  function DataSnapshot(key, data) {
     var self = this;
     self.val = function() {
       return data;
     };
+    self.key = function() {
+      return key;
+    };
     self.child = function(key) {
       if (data !== null && data.hasOwnProperty(key)) {
-        return new DataSnapshot(data[key]);
+        return new DataSnapshot(key, data[key]);
       } else {
-        return new DataSnapshot(null);
+        return new DataSnapshot(key, null);
       }
     };
   }
@@ -290,17 +293,17 @@ function Filebase(url) {
         var next = updateFunction(current);
         if (typeof(next) !== "undefined") {
           self.set(next, function() {
-            completed(null, true, new DataSnapshot(next));
+            completed(null, true, new DataSnapshot(key, next));
           });
         }
       });
     };
 
     // Internal state management ---------------------------------------------
-    self.fireEvent = function(evt, data) {
+    self.fireEvent = function(evt, dataKey, data) {
       var receivers = listeners[evt];
       if (receivers) {
-        var snapshot = new DataSnapshot(data);
+        var snapshot = new DataSnapshot(dataKey, data);
         for (var idx = 0; idx < receivers.length; idx++) {
           if (receivers[idx].context)
             receivers[idx].callback.call(context, snapshot);

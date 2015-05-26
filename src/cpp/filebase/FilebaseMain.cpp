@@ -62,13 +62,14 @@ void emitJson(server* s, websocketpp::connection_hdl hdl,
 
 void emitEvent(server* s, websocketpp::connection_hdl hdl,
                const std::string& path, const std::string& type,
-               core::json::Value json)
+               const std::string& key, core::json::Value json)
 {
    core::json::Object event;
    event["type"]  = "event";
    event["path"]  = path;
    event["event"] = type;
    event["data"]  = json;
+   event["key"]   = key;
    emitJson(s, hdl, event);
 }
 
@@ -127,7 +128,7 @@ core::Error performOperation(server* s, websocketpp::connection_hdl hdl,
          bool once = data["once"].get_bool();
          err = base.addEventListener(path, eventType(event),
                boost::make_shared<FilebaseEventListener>(
-                  boost::bind(emitEvent, s, hdl, path, event, _1),
+                  boost::bind(emitEvent, s, hdl, path, event, _1, _2),
                                   key, once));
       }
       else if (op == "off")

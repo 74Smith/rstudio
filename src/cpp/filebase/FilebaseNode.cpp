@@ -41,9 +41,11 @@ bool expiredListener(boost::shared_ptr<FilebaseEventListener> listener)
 
 // Base node ------------------------------------------------------------------
 
-FilebaseNode::FilebaseNode(boost::shared_ptr<FilebaseNode> parent):
+FilebaseNode::FilebaseNode(const std::string& key,
+                           boost::shared_ptr<FilebaseNode> parent):
    listeners_(EventTypeMax),
-   parent_(parent)
+   parent_(parent),
+   key_(key)
 {
 }
 
@@ -66,7 +68,7 @@ void FilebaseNode::addEventListener(EventType type,
    // of the node
    if (type == Value)
    {
-      listener->fire(dataSnapshot());
+      listener->fire(key_, dataSnapshot());
    }
 }
 
@@ -87,11 +89,12 @@ core::Error FilebaseNode::removeEventListener(EventType type,
    return invalidKeyError(key, ERROR_LOCATION);
 }
 
-void FilebaseNode::fireEvent(EventType type, core::json::Value data)
+void FilebaseNode::fireEvent(EventType type, const std::string& key,
+                             core::json::Value data)
 {
    for (unsigned i = 0; i < listeners_[type].size(); i++)
    {
-      listeners_[type][i]->fire(data);
+      listeners_[type][i]->fire(key, data);
    }
 
    // remove any single-shot listeners
@@ -101,11 +104,17 @@ void FilebaseNode::fireEvent(EventType type, core::json::Value data)
                           listeners_[type].end());
 }
 
+std::string FilebaseNode::key()
+{
+   return key_;
+}
+
 // Container node -------------------------------------------------------------
 
 FilebaseContainerNode::FilebaseContainerNode(
+      const std::string& key,
       boost::shared_ptr<FilebaseNode> parent):
-   FilebaseNode(parent)
+   FilebaseNode(key, parent)
 {
 }
 
@@ -113,7 +122,7 @@ void FilebaseContainerNode::addChild(const std::string &name,
                                      boost::shared_ptr<FilebaseNode> node)
 {
    children_[name] = node;
-   fireEvent(ChildAdded, node->dataSnapshot());
+   fireEvent(ChildAdded, name, node->dataSnapshot());
 }
 
 core::Error FilebaseContainerNode::removeChild(const std::string& name)
@@ -123,7 +132,7 @@ core::Error FilebaseContainerNode::removeChild(const std::string& name)
    if (it != children_.end())
    {
       boost::shared_ptr<FilebaseNode> node = it->second;
-      fireEvent(ChildRemoved, node->dataSnapshot());
+      fireEvent(ChildRemoved, name, node->dataSnapshot());
       children_.erase(it);
       return core::Success();
    }
@@ -138,7 +147,7 @@ core::Error FilebaseContainerNode::replaceChild(
          children_.find(name);
    if (it != children_.end())
    {
-      it->second->fireEvent(Value, node->dataSnapshot());
+      it->second->fireEvent(Value, name, node->dataSnapshot());
       // TODO: sync event listeners
       children_[name] = node;
       return core::Success();
@@ -173,9 +182,10 @@ core::json::Value FilebaseContainerNode::dataSnapshot()
 
 // Value node -----------------------------------------------------------------
 
-FilebaseValueNode::FilebaseValueNode(boost::shared_ptr<FilebaseNode> parent,
+FilebaseValueNode::FilebaseValueNode(const std::string& key,
+                                     boost::shared_ptr<FilebaseNode> parent,
                                      core::json::Value val):
-   FilebaseNode(parent)
+   FilebaseNode(key, parent)
 {
    setValue(val);
 }
@@ -195,7 +205,7 @@ void FilebaseValueNode::setValue(core::json::Value val)
    {
       value_ = val;
    }
-   fireEvent(Value, value_);
+   fireEvent(Value, key(), value_);
 }
 
 core::json::Value FilebaseValueNode::dataSnapshot()
