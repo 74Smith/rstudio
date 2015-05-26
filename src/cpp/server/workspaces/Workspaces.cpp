@@ -60,7 +60,7 @@ Error initialize()
          auth::secureAsyncHttpHandler(session_proxy::proxyContentRequest));
 
       // session profile filter to change the target executable whenever
-      // a request for /s/w/~0/ comes through
+      // a request for /workspaces comes through
       sessionManager().addSessionLaunchProfileFilter(sessionProfileFilter);
    }
 

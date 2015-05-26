@@ -33,8 +33,9 @@
 #include <server/ServerSessionManager.hpp>
 
 
-// TODO: allocate guids for each project. store a mapping of guid to path
-// within the user home directory (think this through before coding!)
+// TODO: consider whether or not projects could ever be backed by
+// multiple id's (via different paths) and thus whether we need
+// to involve real paths
 
 // TODO: unqualfied URL needs to hunt for active/last session
 
