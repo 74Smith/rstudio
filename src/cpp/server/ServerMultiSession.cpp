@@ -92,7 +92,7 @@ void redirectToLastProjectOpened(const http::Request& request,
    shared_ptr<http::Response> pResponse = make_shared<http::Response>();
    pResponse->setMovedTemporarily(
                       request,
-                      urlPathForSessionScope(projectNoneSessionScope()));
+                      urlPathForSessionScope(SessionScope::projectNone()));
    continuation(pResponse);
 }
 

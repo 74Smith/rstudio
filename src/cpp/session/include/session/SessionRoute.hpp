@@ -52,8 +52,8 @@ inline std::string routeToString(const SessionRoute& route)
 {
    using namespace rstudio::core;
    http::Fields fields;
-   fields.push_back(std::make_pair("project", route.scope.project));
-   fields.push_back(std::make_pair("id", route.scope.id));
+   fields.push_back(std::make_pair("project", route.scope.project()));
+   fields.push_back(std::make_pair("id", route.scope.id()));
    fields.push_back(std::make_pair("node", route.node));
    std::string str;
    http::util::buildQueryString(fields, &str);
@@ -66,8 +66,9 @@ inline SessionRoute routeFromString(const std::string& route)
    http::Fields fields;
    http::util::parseQueryString(route, &fields);
 
-   r_util::SessionScope scope(http::util::fieldValue(fields, "project"),
-                              http::util::fieldValue(fields, "id"));
+   r_util::SessionScope scope = r_util::SessionScope::fromProjectId(
+                                  http::util::fieldValue(fields, "project"),
+                                  http::util::fieldValue(fields, "id"));
 
    std::string node = http::util::fieldValue(fields, "node");
 

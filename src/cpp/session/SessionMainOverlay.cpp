@@ -102,8 +102,8 @@ Error acquireSessionLock()
                                 "when another session is "
                                 "already active. Aborting new R session.",
                                 ERROR_LOCATION);
-      error.addProperty("project", route.scope.project);
-      error.addProperty("id", route.scope.id);
+      error.addProperty("project", route.scope.project());
+      error.addProperty("id", route.scope.id());
       error.addProperty("node", route.node);
       error.setExpected();
       return error;
@@ -140,8 +140,8 @@ Error routeConfictError(int seconds, const ErrorLocation& location)
       location);
 
    SessionRoute route = sessionRoute();
-   error.addProperty("project", route.scope.project);
-   error.addProperty("id", route.scope.id);
+   error.addProperty("project", route.scope.project());
+   error.addProperty("id", route.scope.id());
    error.addProperty("node", route.node);
    return error;
 }
