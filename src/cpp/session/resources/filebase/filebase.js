@@ -87,6 +87,13 @@ function Filebase(url) {
     self.val = function() {
       return data;
     };
+    self.child = function(key) {
+      if (data !== null && data.hasOwnProperty(key)) {
+        return new DataSnapshot(data[key]);
+      } else {
+        return new DataSnapshot(null);
+      }
+    };
   }
 
   function FilebaseNode(parent, key, path) {
@@ -174,7 +181,7 @@ function Filebase(url) {
     };
 
     self.once = function(evt, callback, cancelCallback, ctx, once) {
-      onEvent(evt, callback, cancelCallback, ctx, false);
+      onEvent(evt, callback, cancelCallback, ctx, true);
     };
 
     self.off = function(evt, callback, ctx) {
@@ -266,6 +273,12 @@ function Filebase(url) {
           // NYI
         }
       };
+    };
+
+    self.startAt = function(val, startKey) {
+      // Intended to create a query object, but for now just return our entire
+      // contents.
+      return self;
     };
 
     // Internal state management ---------------------------------------------
