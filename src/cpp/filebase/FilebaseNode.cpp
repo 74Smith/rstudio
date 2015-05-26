@@ -59,6 +59,13 @@ void FilebaseNode::addEventListener(EventType type,
                                        listener)
 {
    listeners_[type].push_back(listener);
+
+   // if this is a value listener, invoke it immediately with the current value
+   // of the node
+   if (type == Value)
+   {
+      listener->fire(dataSnapshot());
+   }
 }
 
 core::Error FilebaseNode::removeEventListener(EventType type,

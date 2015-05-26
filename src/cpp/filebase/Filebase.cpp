@@ -228,6 +228,14 @@ core::Error Filebase::addEventListener(const std::string& path,
                                 boost::shared_ptr<FilebaseEventListener>
                                    listener)
 {
+   // if the caller is requesting a value listener on the special virtual path
+   // .info/connected, just fire it right away (we don't support offline mode)
+   if (path == "/.info/connected") {
+      listener->fire(true);
+      return core::Success();
+   }
+
+   // find the path being requested
    boost::shared_ptr<FilebaseNode> ref = getRef(path);
    // if there's no node at the given path yet, create an empty one
    if (!ref)
