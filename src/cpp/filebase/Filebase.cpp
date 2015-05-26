@@ -183,7 +183,27 @@ void Filebase::createValue(const std::string& path, core::json::Value value)
 
    // add a child at the leaf node
    container = boost::dynamic_pointer_cast<FilebaseContainerNode>(current);
-   if (container)
+   if (!container && nodePath.size() > 1)
+   {
+      // if this is a value node, it needs to be replaced with a container
+      // node
+      boost::shared_ptr<FilebaseContainerNode> parent =
+            boost::dynamic_pointer_cast<FilebaseContainerNode>(
+               current->parent());
+      if (!parent)
+      {
+         // should never happen unless we're at the root (a parent should
+         // always be a container!)
+         return;
+      }
+      // replace the value node with a new container node
+      container = boost::make_shared<FilebaseContainerNode>(parent);
+      container->addChild(nodePath[nodePath.size() - 1],
+            nodeFromValue(current, value));
+      parent->replaceChild(nodePath[nodePath.size() - 2],
+            container);
+   }
+   else
    {
       container->addChild(nodePath[nodePath.size() - 1],
             nodeFromValue(current, value));

@@ -281,6 +281,21 @@ function Filebase(url) {
       return self;
     };
 
+    self.transaction = function(updateFunction, completed, applyLocally) {
+      // a transaction gets the current value, transforms it, and writes the
+      // result. TODO: this needs to be guaranteed atomic, and under the 
+      // original API the updateFunction can be run multiple times as new
+      // values come in, until one is successfully committed.
+      self.once("value", function(current) {
+        var next = updateFunction(current);
+        if (typeof(next) !== "undefined") {
+          self.set(next, function() {
+            completed(null, true, new DataSnapshot(next));
+          });
+        }
+      });
+    };
+
     // Internal state management ---------------------------------------------
     self.fireEvent = function(evt, data) {
       var receivers = listeners[evt];
