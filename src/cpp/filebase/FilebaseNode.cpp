@@ -16,6 +16,8 @@
 #include <iostream>
 #include <core/json/JsonRpc.hpp>
 
+#include <sys/time.h>
+
 #include "FilebaseNode.hpp"
 
 namespace rstudio {
@@ -173,15 +175,27 @@ core::json::Value FilebaseContainerNode::dataSnapshot()
 
 FilebaseValueNode::FilebaseValueNode(boost::shared_ptr<FilebaseNode> parent,
                                      core::json::Value val):
-   FilebaseNode(parent),
-   value_(val)
+   FilebaseNode(parent)
 {
+   setValue(val);
 }
 
 void FilebaseValueNode::setValue(core::json::Value val)
 {
-   value_ = val;
-   fireEvent(Value, val);
+   if (val.type() == core::json::StringType &&
+       val.get_str() == TIMESTAMP_KEY)
+   {
+      struct timeval time;
+      gettimeofday(&time, NULL);
+      long long ms = static_cast<long long>(
+               time.tv_sec * 1000L + time.tv_usec / 1000);
+      value_ = ms;
+   }
+   else
+   {
+      value_ = val;
+   }
+   fireEvent(Value, value_);
 }
 
 core::json::Value FilebaseValueNode::dataSnapshot()

@@ -175,7 +175,6 @@ context("data")
       base.removeEventListener("root", ChildRemoved, "abc");
       base.remove("root/v3");
       expect_true(listener.fired == 1);
-
    }
 }
 

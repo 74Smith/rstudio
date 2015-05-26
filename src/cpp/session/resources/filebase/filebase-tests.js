@@ -42,13 +42,36 @@ QUnit.test("invalid paths cause errors", function(assert) {
 });
 
 QUnit.test("value callbacks are performed", function(assert) {
-  var done = assert.async();
+  var done1 = assert.async();
+  var done2 = assert.async();
+  var fired = false;
   this.base.child("test").set("1");
   this.base.child("test").on("value", function(data) {
-    assert.equal(data.val(), "2");
-    done();
+    // we should get two callbacks, one for the initial data and one for 
+    // subsequent values
+    if (!fired) {
+      assert.equal(data.val(), "1");
+      done1();
+      fired = true;
+    } else {
+      assert.equal(data.val(), "2");
+      done2();
+    }
   });
   this.base.child("test").set("2");
+});
+
+QUnit.test("server timestamps are issued", function(assert) {
+  var done = assert.async();
+  this.base.child("test").on("value", function(data) {
+    // ignore initial null value
+    if (data.val() === null || data.val() === {})
+      return;
+    assert.equal(typeof data.val(), "number");
+    assert.ok(data.val() > 1024);
+    done();
+  });
+  this.base.child("test").set(Firebase.ServerValue.TIMESTAMP);
 });
 
 // ---------------------------------------------------------------------------
@@ -90,8 +113,14 @@ QUnit.test("child_removed events are fired", function(assert) {
 
 QUnit.test("simple value events are fired", function(assert) {
   var done = assert.async();
+  var fired = false;
   this.baseA.child("test/val").set("before");
   this.baseA.child("test/val").on("value", function (data) {
+    // ignore initial value
+    if (!fired) {
+      fired = true;
+      return;
+    }
     assert.equal(data.val(), "after");
     done();
   });
@@ -99,11 +128,19 @@ QUnit.test("simple value events are fired", function(assert) {
 });
 
 QUnit.test("complex value events are fired", function(assert) {
-  var done = assert.async();
+  var done1 = assert.async();
+  var done2 = assert.async();
+  var fired = false;
   this.baseA.child("test/val").set({a: "123", b: "456"});
   this.baseA.child("test/val").on("value", function (data) {
+    // ignore initial value
+    if (!fired) {
+      fired = true;
+      done1();
+      return;
+    }
     assert.deepEqual(data.val(), {a: "a", b: "b"});
-    done();
+    done2();
   });
   this.baseB.child("test/val").set({a: "a", b: "b"});
 });

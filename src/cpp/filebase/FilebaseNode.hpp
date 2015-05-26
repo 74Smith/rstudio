@@ -22,6 +22,10 @@
 #include "FilebaseEvents.hpp"
 #include "FilebaseEventListener.hpp"
 
+// a special value sent by the client to indicate that an object's value
+// should be stamped with the current time by the server
+#define TIMESTAMP_KEY "_filebase_timestamp"
+
 namespace rstudio {
 namespace filebase {
 

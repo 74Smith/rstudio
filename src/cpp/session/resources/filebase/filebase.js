@@ -317,3 +317,11 @@ function Filebase(url) {
   };
 }
 
+// Export
+window.Firebase = {
+  ServerValue: {
+    TIMESTAMP: "_filebase_timestamp"
+  }
+};
+
+
