@@ -88,8 +88,11 @@ void redirectToLastProjectOpened(const http::Request& request,
                                  http::RequestFilterContinuation continuation)
 {
    using namespace boost;
+   using namespace rstudio::core::r_util;
    shared_ptr<http::Response> pResponse = make_shared<http::Response>();
-   pResponse->setMovedTemporarily(request, "/s/default/~0/");
+   pResponse->setMovedTemporarily(
+                      request,
+                      urlPathForSessionScope(projectNoneSessionScope()));
    continuation(pResponse);
 }
 
