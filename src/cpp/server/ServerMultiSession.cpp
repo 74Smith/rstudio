@@ -39,8 +39,7 @@
 
 // TODO: Timeout for rworkspaces executable
 
-// TODO: understand why non-existing target dir (cpp-completion)
-// results in redirect to other project
+// TODO: Does rworkspaces executable require race detection?
 
 // TODO: Pro sessions page needs to pickup all sessions and also
 // form a stream name which includes project and scope id.
