@@ -44,6 +44,7 @@ public:
 
    virtual core::json::Value dataSnapshot() = 0;
    virtual void addEventListener(
+         const std::string& startKey,
          EventType type,
          boost::shared_ptr<FilebaseEventListener> listener);
 protected:
@@ -61,6 +62,7 @@ public:
    FilebaseContainerNode(const std::string& key,
                          boost::shared_ptr<FilebaseNode> parent);
    void addEventListener(
+         const std::string& startKey,
          EventType type,
          boost::shared_ptr<FilebaseEventListener> listener);
    void addChild(const std::string& name, boost::shared_ptr<FilebaseNode> node);

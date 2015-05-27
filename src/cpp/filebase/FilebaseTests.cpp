@@ -112,12 +112,16 @@ context("data")
 
       boost::function<void(const std::string&, core::json::Value&)> listenFn =
             boost::bind(&testListener::onEvent, &listener, _1, _2);
-      base.addEventListener("root", ChildAdded,
+      base.addEventListener("root", "", ChildAdded,
             boost::make_shared<FilebaseEventListener>(listenFn, "", false));
 
-      expect_true(listener.fired == 0);
-      base.setValue("root/v2", "2");
+      // first fire for existing data
       expect_true(listener.fired == 1);
+      expect_true(listener.key == "v1");
+      base.setValue("root/v2", "2");
+
+      // second fire for new data
+      expect_true(listener.fired == 2);
       expect_true(listener.key == "v2");
    }
 
@@ -130,7 +134,7 @@ context("data")
 
       boost::function<void(const std::string&, core::json::Value&)> listenFn =
             boost::bind(&testListener::onEvent, &listener, _1, _2);
-      base.addEventListener("root", ChildRemoved,
+      base.addEventListener("root", "", ChildRemoved,
             boost::make_shared<FilebaseEventListener>(listenFn, "", false));
 
       expect_true(listener.fired == 0);
@@ -149,7 +153,7 @@ context("data")
 
       boost::function<void(const std::string&, core::json::Value&)> listenFn =
             boost::bind(&testListener::onEvent, &listener, _1, _2);
-      base.addEventListener("root", ChildRemoved,
+      base.addEventListener("root", "", ChildRemoved,
             boost::make_shared<FilebaseEventListener>(listenFn, "", true));
 
       expect_true(listener.fired == 0);
@@ -168,7 +172,7 @@ context("data")
 
       boost::function<void(const std::string&, core::json::Value&)> listenFn =
             boost::bind(&testListener::onEvent, &listener, _1, _2);
-      base.addEventListener("root", ChildRemoved,
+      base.addEventListener("root", "", ChildRemoved,
             boost::make_shared<FilebaseEventListener>(listenFn, "abc", false));
 
       expect_true(listener.fired == 0);
@@ -178,6 +182,28 @@ context("data")
       base.removeEventListener("root", ChildRemoved, "abc");
       base.remove("root/v3");
       expect_true(listener.fired == 1);
+   }
+
+   test_that("start queries return only matching nodes")
+   {
+      Filebase base;
+      base.setValue("root/v1", "one");
+      base.setValue("root/v2", "two");
+      base.setValue("root/v3", "three");
+      base.setValue("root/v4", "four");
+      testListener listener;
+
+      boost::function<void(const std::string&, core::json::Value&)> listenFn =
+            boost::bind(&testListener::onEvent, &listener, _1, _2);
+      base.addEventListener("root", "v3", ChildAdded,
+            boost::make_shared<FilebaseEventListener>(listenFn, "", false));
+
+      // should fire for nodes v3 and v4
+      expect_true(listener.fired == 2);
+
+      // should continue to fire for new data
+      base.setValue("root/v5", "2");
+      expect_true(listener.fired == 3);
    }
 }
 

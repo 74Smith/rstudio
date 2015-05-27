@@ -58,7 +58,8 @@ FilebaseNode::~FilebaseNode()
 {
 }
 
-void FilebaseNode::addEventListener(EventType type,
+void FilebaseNode::addEventListener(const std::string& startKey,
+                                    EventType type,
                                     boost::shared_ptr<FilebaseEventListener>
                                        listener)
 {
@@ -119,20 +120,34 @@ FilebaseContainerNode::FilebaseContainerNode(
 }
 
 void FilebaseContainerNode::addEventListener(
+      const std::string& startKey,
       EventType type,
       boost::shared_ptr<FilebaseEventListener> listener)
 {
-   FilebaseNode::addEventListener(type, listener);
+   FilebaseNode::addEventListener(startKey, type, listener);
 
    // when a child_added event listener is added, fire it for all existing
-   // children
+   // children (respecting start point if specified)
    if (type == ChildAdded)
    {
+      // we've found the start point if one wasn't specified
+      bool foundStart = startKey.empty();
+
       for(std::map<std::string, boost::shared_ptr<FilebaseNode> >::iterator it =
             children_.begin();
           it != children_.end();
           it++)
       {
+         // if we haven't found the start point for this query yet:
+         if (!foundStart)
+         {
+            // still haven't found it, continue
+            if (it->first != startKey)
+               continue;
+
+            // found the start point, return all children starting here
+            foundStart = true;
+         }
          listener->fire(it->first, it->second->dataSnapshot());
       }
    }

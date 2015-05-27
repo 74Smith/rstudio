@@ -130,10 +130,11 @@ core::Error performOperation(server* s, websocketpp::connection_hdl hdl,
       std::string path = data["path"].get_str();
       std::string event = data["event"].get_str();
       std::string key = data["key"].get_str();
+      std::string startKey = data["start_key"].get_str();
       if (op == "on")
       {
          bool once = data["once"].get_bool();
-         err = base.addEventListener(path, eventType(event),
+         err = base.addEventListener(path, startKey, eventType(event),
                boost::make_shared<FilebaseEventListener>(
                   boost::bind(emitEvent, s, hdl, path, event, _1, _2),
                                   key, once));

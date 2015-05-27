@@ -246,10 +246,11 @@ core::json::Value Filebase::get(const std::string& path)
    return core::json::Value();
 }
 
-core::Error Filebase::addEventListener(const std::string& path,
-                                EventType type,
-                                boost::shared_ptr<FilebaseEventListener>
-                                   listener)
+core::Error Filebase::addEventListener(
+      const std::string& path,
+      const std::string& startKey,
+      EventType type,
+      boost::shared_ptr<FilebaseEventListener> listener)
 {
    // if the caller is requesting a value listener on the special virtual path
    // .info/connected, just fire it right away (we don't support offline mode)
@@ -269,7 +270,7 @@ core::Error Filebase::addEventListener(const std::string& path,
    if (!ref)
       return invalidPathError(path, ERROR_LOCATION);
 
-   ref->addEventListener(type, listener);
+   ref->addEventListener(startKey, type, listener);
    return core::Success();
 }
 
