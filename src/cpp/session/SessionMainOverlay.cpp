@@ -224,10 +224,9 @@ Error initialize()
       // write file
       session::writeInvalidScope(options().sessionContext());
 
-      // exit with error
+      // exit with error (set expected=true to prevent logging)
       Error error = core::pathNotFoundError(ERROR_LOCATION);
-      error.addProperty(
-         "scope", r_util::urlPathForSessionScope(options().sessionScope()));
+      error.setExpected();
       return error;
    }
 
