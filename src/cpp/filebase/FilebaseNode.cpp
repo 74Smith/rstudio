@@ -118,6 +118,26 @@ FilebaseContainerNode::FilebaseContainerNode(
 {
 }
 
+void FilebaseContainerNode::addEventListener(
+      EventType type,
+      boost::shared_ptr<FilebaseEventListener> listener)
+{
+   FilebaseNode::addEventListener(type, listener);
+
+   // when a child_added event listener is added, fire it for all existing
+   // children
+   if (type == ChildAdded)
+   {
+      for(std::map<std::string, boost::shared_ptr<FilebaseNode> >::iterator it =
+            children_.begin();
+          it != children_.end();
+          it++)
+      {
+         listener->fire(it->first, it->second->dataSnapshot());
+      }
+   }
+}
+
 void FilebaseContainerNode::addChild(const std::string &name,
                                      boost::shared_ptr<FilebaseNode> node)
 {
@@ -147,6 +167,18 @@ core::Error FilebaseContainerNode::replaceChild(
          children_.find(name);
    if (it != children_.end())
    {
+      boost::shared_ptr<FilebaseValueNode> valueNode =
+            boost::dynamic_pointer_cast<FilebaseValueNode>(it->second);
+      if (valueNode && valueNode->dataSnapshot() == core::json::Value())
+      {
+         // we're replacing a null value node with an actual value; treat as
+         // a child add
+         fireEvent(ChildAdded, name, node->dataSnapshot());
+      }
+      else
+      {
+         fireEvent(ChildChanged, name, node->dataSnapshot());
+      }
       it->second->fireEvent(Value, name, node->dataSnapshot());
       // TODO: sync event listeners
       children_[name] = node;

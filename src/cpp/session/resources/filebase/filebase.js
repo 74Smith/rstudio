@@ -290,7 +290,7 @@ function Filebase(url) {
       // original API the updateFunction can be run multiple times as new
       // values come in, until one is successfully committed.
       self.once("value", function(current) {
-        var next = updateFunction(current);
+        var next = updateFunction(current.val());
         if (typeof(next) !== "undefined") {
           self.set(next, function() {
             completed(null, true, new DataSnapshot(key, next));
