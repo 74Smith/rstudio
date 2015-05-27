@@ -20,6 +20,7 @@
 #include <core/http/LocalStreamAsyncServer.hpp>
 
 #include <server/ServerOptions.hpp>
+#include <server/ServerConstants.hpp>
 
 using namespace rstudio::core;
 
@@ -36,7 +37,7 @@ http::AsyncServer* httpServerCreate()
 Error httpServerInit(http::AsyncServer* pAsyncServer)
 {
    return dynamic_cast<http::LocalStreamAsyncServer*>(pAsyncServer)->init(
-                          FilePath("/tmp/rstudio-rserver/rserver.socket"));
+                          FilePath(kRStudioServerLocalStream));
 }
 
 } // namespace server

@@ -50,6 +50,48 @@ bool validateConnection(
    return true;
 }
 
+std::string defaultSessionScopeUrl()
+{
+   // get last project opened (none is used as the fallback)
+   using namespace session::projects;
+   r_util::SessionScope scope = r_util::SessionScope::projectNone();
+   ProjectsSettings projSettings(options().userScratchPath());
+   std::string lastOpened = projSettings.lastProjectOpened();
+   if (!lastOpened.empty() && (lastOpened != kProjectNone))
+   {
+      // verify that it exists
+      FilePath projPath = FilePath::resolveAliasedPath(lastOpened,
+                                                       options().userHomePath());
+      if (projPath.exists() && !projPath.isDirectory())
+      {
+         std::string proj = FilePath::createAliasedPath(projPath.parent(),
+                                                        options().userHomePath());
+
+         // create a scope from it
+         scope = r_util::SessionScope::fromProjectPath(
+                    proj,
+                    "1",
+                    session::filePathToProjectId(options().userScratchPath()));
+      }
+   }
+
+   // return scope as url path
+   return r_util::urlPathForSessionScope(scope);
+}
+
+void handleDefaultSessionScope(
+         boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
+{
+   // validate connection
+   if (!validateConnection(ptrConnection))
+      return;
+
+   ptrConnection->response().setContentType("text/plain");
+   ptrConnection->response().setBody(defaultSessionScopeUrl());
+   ptrConnection->writeResponse();
+}
+
+
 void handleRpcRequest(
                boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
 {
@@ -67,36 +109,12 @@ void handleRpcRequest(
       json::setJsonRpcError(error, &(ptrConnection->response()));
    }
 
-   // default session scope
-   else if (request.method == kWorkspacesRpcDefaultSessionScope)
+   /* handle methods here
+   else if (request.method == kFooMethod)
    {
-      // get last project opened
-      using namespace session::projects;
-      r_util::SessionScope scope;
-      ProjectsSettings projSettings(options().userScratchPath());
-      std::string lastOpened = projSettings.lastProjectOpened();
-      if (lastOpened.empty() || lastOpened == kProjectNone)
-      {
-         scope = r_util::SessionScope::projectNone();
-      }
-      else
-      {
-         // in case it was stored as an absolute path add aliasing
-         lastOpened = FilePath::createAliasedPath(FilePath(lastOpened),
-                                                  options().userHomePath());
 
-         // create a scope from it
-         scope = r_util::SessionScope::fromProjectPath(
-                    lastOpened,
-                    "1",
-                    session::filePathToProjectId(options().userScratchPath()));
-      }
-
-      // return scope as url path
-      json::JsonRpcResponse response;
-      response.setResult(r_util::urlPathForSessionScope(scope));
-      json::setJsonRpcResponse(response, &(ptrConnection->response()));
    }
+   */
    else
    {
       Error methodError = Error(json::errc::MethodNotFound, ERROR_LOCATION);
@@ -143,6 +161,8 @@ Error Server::init()
       return error;
 
    httpServer_.addHandler(kWorkspacesPath kWorkspacesRpc, handleRpcRequest);
+   httpServer_.addHandler(kWorkspacesPath kWorkspacesDefaultSessionScope,
+                          handleDefaultSessionScope);
 
    return Success();
 }

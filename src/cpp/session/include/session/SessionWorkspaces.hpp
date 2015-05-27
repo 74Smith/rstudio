@@ -24,9 +24,10 @@
 // rserver and rworkspaces processes (since both have the session/include
 // directory on their include path)
 
-#define kWorkspacesPath                     "/workspaces"
+#define kWorkspaces                         "workspaces"
+#define kWorkspacesPath                     "/" kWorkspaces
 #define kWorkspacesRpc                      "/rpc"
-#define kWorkspacesRpcDefaultSessionScope   "get_default_session_scope"
+#define kWorkspacesDefaultSessionScope      "/default_session_scope"
 
 namespace rstudio {
 namespace session {

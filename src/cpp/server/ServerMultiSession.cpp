@@ -21,19 +21,26 @@
 
 #include <core/Error.hpp>
 
+#include <core/json/JsonRpc.hpp>
+
 #include <core/http/URL.hpp>
 #include <core/http/Util.hpp>
 #include <core/http/Response.hpp>
+#include <core/http/LocalStreamAsyncClient.hpp>
 
 #include <session/SessionConstants.hpp>
+#include <session/SessionWorkspaces.hpp>
 
+#include <server/ServerConstants.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerUriHandlers.hpp>
 #include <server/ServerSessionProxy.hpp>
 #include <server/ServerSessionManager.hpp>
 
+// TODO: Timeout for rworkspaces executable
 
-// TODO: unqualfied URL needs to hunt for active/last session
+// TODO: understand why non-existing target dir (cpp-completion)
+// results in redirect to other project
 
 // TODO: Pro sessions page needs to pickup all sessions and also
 // form a stream name which includes project and scope id.
@@ -73,20 +80,79 @@ Context contextForUri(const std::string& uri)
 }
 
 
-void redirectToLastProjectOpened(const http::Request& request,
-                                 http::RequestFilterContinuation continuation)
+void lastProjectResponseHandler(const core::http::Request& request,
+                                const core::http::Response& response,
+                                http::RequestFilterContinuation continuation)
 {
    using namespace boost;
-   using namespace rstudio::core::r_util;
    shared_ptr<http::Response> pResponse = make_shared<http::Response>();
-   pResponse->setMovedTemporarily(
-                      request,
-                      urlPathForSessionScope(SessionScope::projectNone()));
+
+   if (response.statusCode() == http::status::Ok)
+   {
+      using namespace rstudio::core::r_util;
+      std::string urlPath = algorithm::trim_copy(response.body());
+      pResponse->setMovedTemporarily(request, urlPath);
+      continuation(pResponse);
+   }
+   else
+   {
+      pResponse->assign(response);
+      continuation(pResponse);
+   }
+}
+
+void lastProjectErrorHandler(const Error& error,
+                             http::RequestFilterContinuation continuation)
+{
+   using namespace boost;
+   shared_ptr<http::Response> pResponse = make_shared<http::Response>();
+   pResponse->setError(error);
    continuation(pResponse);
 }
 
 
+void redirectToLastProjectOpened(boost::asio::io_service& ioService,
+                                 const http::Request& request,
+                                 http::RequestFilterContinuation continuation)
+{
+   // we need to call the rworkspaces executable to sort this out
+   // (since it will be able to read from the user's shared storage).
+   // however, we don't know exactly where in the cluster the rworkspaces
+   // executable is (or even if it's in the cluster) so we need to
+   // go in through the front http door and allow the system to route to
+   // (and if necessary create) the rworkspaces process
+
+   // create async client for the main server url
+   FilePath streamPath(kRStudioServerLocalStream);
+   boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
+    new http::LocalStreamAsyncClient(ioService, streamPath));
+
+   // build URI
+   r_util::SessionScope scope = session::workspaces::workspacesSessionScope();
+   std::string uri = r_util::urlPathForSessionScope(scope);
+   uri += (kWorkspaces kWorkspacesDefaultSessionScope);
+
+   // build request
+   http::Request projRequest;
+   projRequest.setMethod("GET");
+   projRequest.setUri(uri);
+   bool sslEnabled = getServerBoolOption(kSslEnabled);
+   std::string wwwPort = options().wwwPort(sslEnabled);
+   projRequest.setHost("localhost:" + wwwPort);
+   projRequest.setHeader("Accept", "*/*");
+   projRequest.setHeader("Connection", "close");
+   projRequest.setHeader("Cookie", request.headerValue("cookie"));
+
+   // execute
+   pClient->request().assign(projRequest);
+   pClient->execute(
+       boost::bind(lastProjectResponseHandler, boost::ref(request), _1, continuation),
+       boost::bind(lastProjectErrorHandler, _1, continuation));
+}
+
+
 void sessionContextRequestFilter(
+            boost::asio::io_service& ioService,
             http::Request* pRequest,
             http::RequestFilterContinuation continuation)
 {
@@ -94,7 +160,7 @@ void sessionContextRequestFilter(
    std::string uri = pRequest->uri();
    if (uri == "/" || uri == "/index.htm")
    {
-      redirectToLastProjectOpened(*pRequest, continuation);
+      redirectToLastProjectOpened(ioService, *pRequest, continuation);
    }
    else
    {
