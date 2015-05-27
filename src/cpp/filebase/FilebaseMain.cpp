@@ -17,6 +17,9 @@
 #include <vector>
 
 #include <boost/algorithm/string.hpp>
+#include <boost/thread/mutex.hpp>
+#include <boost/thread/recursive_mutex.hpp>
+#include <boost/thread/reverse_lock.hpp>
 
 #include <core/Error.hpp>
 #include <core/Log.hpp>
@@ -43,6 +46,10 @@ namespace {
 
 // the root data structure
 Filebase base;
+
+// a mutex that guards access to the base--recursive since we may attempt to
+// acquire the lock several times from the same connection
+boost::recursive_mutex baseMutex;
 
 // a set of operations to perform when the connection handle disconnects
 std::map<websocketpp::connection_hdl, json::Array> hdlDisconnect;
@@ -133,6 +140,12 @@ core::Error performOperation(server* s, websocketpp::connection_hdl hdl,
    std::string op = data["op"].get_str();
    core::Error err = Success();
 
+   // acquire a lock for performing the operation--we don't want two connections
+   // to both modify the database at the same time for thread safety reasons
+   // (this is overly pessimistic since some operations can be safely
+   // interleaved, but safety first!)
+   boost::unique_lock<boost::recursive_mutex> opLock(baseMutex) ;
+
    if (op == "set")
    {
       std::string path = data["path"].get_str();
@@ -210,6 +223,9 @@ core::Error performOperation(server* s, websocketpp::connection_hdl hdl,
 
 void onClose(server* s, websocketpp::connection_hdl hdl)
 {
+   // lock the base for modification
+   boost::unique_lock<boost::recursive_mutex> closeLock(baseMutex) ;
+
    // when the connection closes, play the queue of operations if we have one
    std::map<websocketpp::connection_hdl, json::Array>::iterator it =
          hdlDisconnect.find(hdl);
