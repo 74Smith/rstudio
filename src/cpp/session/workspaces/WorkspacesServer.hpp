@@ -53,9 +53,6 @@ public:
 
 private:
 
-   void handleRequest(
-            boost::shared_ptr<core::http::AsyncConnection> pConnection);
-
    void addTerminationSignal(int sig);
    void handleTerminationSignal(const boost::system::error_code& ec);
 

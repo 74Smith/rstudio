@@ -56,11 +56,11 @@ Error initialize()
    {
       // proxy /workspaces through to user owned rworkspaces executable
       uri_handlers::add(
-         "/workspaces",
+         kWorkspacesPath,
          auth::secureAsyncHttpHandler(session_proxy::proxyContentRequest));
 
       // session profile filter to change the target executable whenever
-      // a request for /workspaces comes through
+      // a request for workspacesSessionScope comes through
       sessionManager().addSessionLaunchProfileFilter(sessionProfileFilter);
    }
 

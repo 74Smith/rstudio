@@ -17,7 +17,11 @@
 
 #include <core/Error.hpp>
 
+#include <core/json/JsonRpc.hpp>
+
 #include <session/SessionWorkspaces.hpp>
+#include <session/SessionScopes.hpp>
+#include <session/projects/ProjectsSettings.hpp>
 
 #include "WorkspacesOptions.hpp"
 
@@ -44,6 +48,65 @@ bool validateConnection(
    }
 
    return true;
+}
+
+void handleRpcRequest(
+               boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
+{
+   // validate connection
+   if (!validateConnection(ptrConnection))
+      return;
+
+   // parse request
+   json::JsonRpcRequest request;
+   Error error = json::parseJsonRpcRequest(ptrConnection->request().body(),
+                                           &request);
+   if (error)
+   {
+      LOG_ERROR(error);
+      json::setJsonRpcError(error, &(ptrConnection->response()));
+   }
+
+   // default session scope
+   else if (request.method == kWorkspacesRpcDefaultSessionScope)
+   {
+      // get last project opened
+      using namespace session::projects;
+      r_util::SessionScope scope;
+      ProjectsSettings projSettings(options().userScratchPath());
+      std::string lastOpened = projSettings.lastProjectOpened();
+      if (lastOpened.empty() || lastOpened == kProjectNone)
+      {
+         scope = r_util::SessionScope::projectNone();
+      }
+      else
+      {
+         // in case it was stored as an absolute path add aliasing
+         lastOpened = FilePath::createAliasedPath(FilePath(lastOpened),
+                                                  options().userHomePath());
+
+         // create a scope from it
+         scope = r_util::SessionScope::fromProjectPath(
+                    lastOpened,
+                    "1",
+                    session::filePathToProjectId(options().userScratchPath()));
+      }
+
+      // return scope as url path
+      json::JsonRpcResponse response;
+      response.setResult(r_util::urlPathForSessionScope(scope));
+      json::setJsonRpcResponse(response, &(ptrConnection->response()));
+   }
+   else
+   {
+      Error methodError = Error(json::errc::MethodNotFound, ERROR_LOCATION);
+      methodError.addProperty("method", request.method);
+      LOG_ERROR(methodError);
+      json::setJsonRpcError(methodError, &(ptrConnection->response()));
+   }
+
+   // write response
+   ptrConnection->writeResponse();
 }
 
 } // anonymous namespace
@@ -79,7 +142,7 @@ Error Server::init()
    if (error)
       return error;
 
-   httpServer_.setDefaultHandler(boost::bind(&Server::handleRequest, this, _1));
+   httpServer_.addHandler(kWorkspacesPath kWorkspacesRpc, handleRpcRequest);
 
    return Success();
 }
@@ -88,18 +151,6 @@ Error Server::run()
 {
    return httpServer_.runSingleThreaded();
 }
-
-void Server::handleRequest(
-         boost::shared_ptr<core::http::AsyncConnection> pConnection)
-{
-   if (!validateConnection(pConnection))
-      return;
-
-   pConnection->response().setContentType("text/plain");
-   pConnection->response().setBody("Hello Workspaces!");
-   pConnection->writeResponse();
-}
-
 
 void Server::addTerminationSignal(int sig)
 {
