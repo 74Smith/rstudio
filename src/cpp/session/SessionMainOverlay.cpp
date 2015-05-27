@@ -25,6 +25,7 @@
 #include <session/SessionOptions.hpp>
 #include <session/SessionRoute.hpp>
 #include <session/SessionModuleContext.hpp>
+#include <session/SessionInvalidScope.hpp>
 
 using namespace rstudio::core ;
 
@@ -215,6 +216,20 @@ Error initialize()
    // don't proceed if there is no session route
    if (sessionRoute().empty())
       return Success();
+
+   // check for invalid session scope. if we have one then write a sentinel
+   // file and exit with an error
+   if (options().invalidScope())
+   {
+      // write file
+      session::writeInvalidScope(options().sessionContext());
+
+      // exit with error
+      Error error = core::pathNotFoundError(ERROR_LOCATION);
+      error.addProperty(
+         "scope", r_util::urlPathForSessionScope(options().sessionScope()));
+      return error;
+   }
 
    // acquire the session lock
    Error error = acquireSessionLock();
