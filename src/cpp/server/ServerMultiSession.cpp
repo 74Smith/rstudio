@@ -33,14 +33,13 @@
 #include <server/ServerSessionManager.hpp>
 
 
-// TODO: consider whether or not projects could ever be backed by
-// multiple id's (via different paths) and thus whether we need
-// to involve real paths
+// TODO: is there ever a case where we can get a 0-based URL
+// or a crash (saw some in adhoc testing)
 
 // TODO: unqualfied URL needs to hunt for active/last session
 
 // TODO: what happens for an invalid path (project not found). Need to update
-// the URL if the session ends up not being able to load
+// the URL if the session ends up not being able to load.
 
 // For this we probably need a special JSON-RPC and/or HTTP code that
 // can be returned from the SessionHttpConnectionListener that results
