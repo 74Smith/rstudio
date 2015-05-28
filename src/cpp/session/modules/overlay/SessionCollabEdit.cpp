@@ -20,8 +20,10 @@
 #include <unistd.h>
 
 #include <session/SessionModuleContext.hpp>
+#include <core/system/FileMonitor.hpp>
 
 #define TMP_COLLAB_DIR "/tmp/rstudio-server/collab"
+#define SENTRY_EXT ".sentry"
 
 using namespace rstudio::core;
 
@@ -48,7 +50,7 @@ FilePath sentryFromDoc(FilePath document)
             module_context::resolveAliasedPath(
                document.absolutePath()).absolutePath().substr(1))
             .childPath(boost::lexical_cast<std::string>(getpid())
-                       + ".sentry");
+                       + SENTRY_EXT);
 
 }
 
@@ -129,15 +131,83 @@ void onCloseAllDocuments()
    }
 }
 
+void onSentryFilesChanged(const std::vector<system::FileChangeEvent>& events)
+{
+   for (unsigned i = 0; i < events.size(); i++)
+   {
+      // we're just looking for added sentries right now
+      if (events[i].type() != system::FileChangeEvent::FileAdded)
+         continue;
+
+      FilePath sentryPath(events[i].fileInfo().absolutePath());
+
+      // check to see whether we have a sentry for the same file
+      for (std::map<std::string, FilePath>::iterator it = s_activeSentries.begin();
+           it != s_activeSentries.end();
+           it++)
+      {
+         // if this isn't our sentry but it's for the same file...
+         if (sentryPath != it->second &&
+             sentryPath.parent() == it->second.parent())
+         {
+            // TODO: start collab server
+         }
+      }
+   }
+}
+
+void onShutdown(bool)
+{
+   onCloseAllDocuments();
+}
+
+void onSuspend(Settings*)
+{
+   // the source database fires removeAll on resume rather than on suspend,
+   // but at that point it's too late for us to know what we need to clean up,
+   // so do cleanup on suspend (all our sentries include our pid, which is
+   // going to change)
+   onCloseAllDocuments();
+}
+
+void onResume(const Settings&)
+{
+   // currently no work required here
+}
+
+bool sentryFilter(const core::FileInfo& fileInfo)
+{
+   FilePath filePath(fileInfo.absolutePath());
+   return filePath.extensionLowerCase() == SENTRY_EXT;
+}
+
 } // anonymous namespace
 
 Error initialize()
 {
    using namespace session::module_context;
 
+   // listen for suspend/resume/shutdown
+   module_context::events().onShutdown.connect(onShutdown);
+   addSuspendHandler(SuspendHandler(boost::bind(onSuspend, _2), onResume));
+
+   // listen for changes to the source database
    source_database::events().onDocUpdated.connect(bind(onUpdateDocument, _1));
    source_database::events().onDocRemoved.connect(bind(onCloseDocument, _1));
    source_database::events().onRemoveAll.connect(onCloseAllDocuments);
+
+   // create the directory hosting collaborative edit sessions, if it doesn't
+   // yet exist
+   FilePath tmpCollabDir(TMP_COLLAB_DIR);
+   tmpCollabDir.ensureDirectory();
+
+   // listen for changes to the filesystem in the collab temp folder
+   core::system::file_monitor::Callbacks cb;
+   cb.onRegistrationError =  boost::bind(core::log::logError, _1, ERROR_LOCATION);
+   cb.onFilesChanged = onSentryFilesChanged;
+   cb.onMonitoringError = boost::bind(core::log::logError, _1, ERROR_LOCATION);
+   core::system::file_monitor::registerMonitor(tmpCollabDir, true,
+                                               sentryFilter, cb);
 
    return Success();
 }
