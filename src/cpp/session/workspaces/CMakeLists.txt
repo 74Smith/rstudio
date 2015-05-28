@@ -15,6 +15,11 @@
 
 project (WORKSPACES)
 
+# config file
+configure_file(${CMAKE_CURRENT_SOURCE_DIR}/workspaces-config.h.in
+               ${CMAKE_CURRENT_BINARY_DIR}/workspaces-config.h)
+
+
 # include files
 file(GLOB_RECURSE WORKSPACES_HEADER_FILES "*.h*")
 

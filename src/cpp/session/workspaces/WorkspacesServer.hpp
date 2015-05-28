@@ -56,9 +56,14 @@ private:
    void addTerminationSignal(int sig);
    void handleTerminationSignal(const boost::system::error_code& ec);
 
+   bool checkForTimeout();
+   void recordLastRequestTime();
+   boost::posix_time::ptime now();
+
 private:
    core::http::LocalStreamAsyncServer httpServer_;
    boost::asio::signal_set terminationSignalSet_;
+   boost::posix_time::ptime lastRequestTime_;
 };
 
 

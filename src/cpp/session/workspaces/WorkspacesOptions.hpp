@@ -19,6 +19,7 @@
 #include <string>
 
 #include <boost/utility.hpp>
+#include <boost/date_time/posix_time/posix_time_duration.hpp>
 
 #include <core/FilePath.hpp>
 
@@ -62,6 +63,8 @@ public:
    {
       return limitRpcClientUid_;
    }
+
+   boost::posix_time::time_duration timeout() const;
 
    core::FilePath userHomePath()
    {

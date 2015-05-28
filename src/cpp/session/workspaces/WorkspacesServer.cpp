@@ -16,6 +16,7 @@
 #include "WorkspacesServer.hpp"
 
 #include <core/Error.hpp>
+#include <core/PeriodicCommand.hpp>
 
 #include <core/json/JsonRpc.hpp>
 
@@ -141,16 +142,26 @@ Server::Server()
                  core::system::EveryoneReadWriteMode),
      terminationSignalSet_(httpServer_.ioService())
 {
+   // wait for termination signals
    addTerminationSignal(SIGINT);
    addTerminationSignal(SIGTERM);
    addTerminationSignal(SIGHUP);
    addTerminationSignal(SIGQUIT);
    addTerminationSignal(SIGUSR1);
    addTerminationSignal(SIGUSR2);
-
    terminationSignalSet_.async_wait(
         boost::bind(&Server::handleTerminationSignal, this,
                                     boost::asio::placeholders::error));
+
+   // setup a response filter to record the time of the last request
+   recordLastRequestTime();
+   httpServer_.setResponseFilter(boost::bind(&Server::recordLastRequestTime,
+                                             this));
+
+   // scheduled command to check for timeout
+   httpServer_.addScheduledCommand(boost::shared_ptr<ScheduledCommand>(
+                  new PeriodicCommand(boost::posix_time::minutes(1),
+                  boost::bind(&Server::checkForTimeout, this))));
 }
 
 Error Server::init()
@@ -194,6 +205,29 @@ void Server::handleTerminationSignal(const boost::system::error_code& ec)
    {
       LOG_ERROR(Error(ec, ERROR_LOCATION));
    }
+}
+
+bool Server::checkForTimeout()
+{
+   if ((lastRequestTime_ + options().timeout()) < now())
+   {
+      httpServer_.stop();
+      return false;
+   }
+   else
+   {
+      return true;
+   }
+}
+
+void Server::recordLastRequestTime()
+{
+   lastRequestTime_ = now();
+}
+
+boost::posix_time::ptime Server::now()
+{
+   return boost::posix_time::microsec_clock::universal_time();
 }
 
 

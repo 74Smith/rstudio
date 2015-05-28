@@ -37,8 +37,6 @@
 #include <server/ServerSessionProxy.hpp>
 #include <server/ServerSessionManager.hpp>
 
-// TODO: Timeout for rworkspaces executable
-
 // TODO: Better URL for session scope
 
 // TODO: Pro sessions page needs to pickup all sessions and also
