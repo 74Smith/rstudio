@@ -37,7 +37,6 @@
 #include <server/ServerSessionProxy.hpp>
 #include <server/ServerSessionManager.hpp>
 
-// TODO: Better URL for session scope
 
 // TODO: Pro sessions page needs to pickup all sessions and also
 // form a stream name which includes project and scope id.
@@ -46,6 +45,7 @@
 // re-enable (e.g. auth-pam-sessions-cleanup=1). Always cleanup
 // PAM sessions on a force-suspend? (or create another signal?)
 
+// TODO: update docs on multi-session and pam sessions
 
 using namespace rstudio::core;
 
