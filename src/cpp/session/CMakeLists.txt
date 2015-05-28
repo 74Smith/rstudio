@@ -171,6 +171,7 @@ set (SESSION_SOURCE_FILES
 # pro source files
 set(SESSION_SOURCE_FILES ${SESSION_SOURCE_FILES}
    modules/presentation/TutorialInstaller.cpp
+   modules/SessionCollabEdit.cpp
 )
 
 
