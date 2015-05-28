@@ -242,6 +242,10 @@ void handleSessionRpcError(
 FilePath streamPathForPid(const std::string& username,
                           const std::string& pid)
 {
+   // we're going to have to write stream/pid mappings
+   // because lsof won't work without sudo on many systems
+
+
    // lsof -U -w -a -p 8546 -Fn
 
    // lsof -w -Fn /tmp/rstudio-rsession/jjallaire-sessions/281be16277ef47caa8dd724ea3cc0b4f/1
