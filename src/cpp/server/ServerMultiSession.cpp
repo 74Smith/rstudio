@@ -39,7 +39,7 @@
 
 // TODO: Timeout for rworkspaces executable
 
-// TODO: Does rworkspaces executable require race detection?
+// TODO: Better URL for session scope
 
 // TODO: Pro sessions page needs to pickup all sessions and also
 // form a stream name which includes project and scope id.

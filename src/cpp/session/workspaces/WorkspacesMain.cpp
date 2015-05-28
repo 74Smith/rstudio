@@ -26,6 +26,9 @@
 
 #include <monitor/MonitorClient.hpp>
 
+#include <session/SessionRouteLock.hpp>
+#include <session/SessionWorkspaces.hpp>
+
 #include "WorkspacesOptions.hpp"
 #include "WorkspacesServer.hpp"
 
@@ -56,6 +59,21 @@ int main(int argc, char * const argv[])
       if ( status.exit() )
          return status.exitCode();
 
+      // acquire session lock
+      session::SessionRouteLock routeLock(
+                        options.userScratchPath(),
+                        session::workspaces::workspacesSessionScope());
+
+      // acquire the session lock
+      error = routeLock.acquire();
+      if (error)
+         return core::system::exitFailure(error, ERROR_LOCATION);
+
+      // verify route
+      error = routeLock.verifyRoute();
+      if (error)
+         return core::system::exitFailure(error, ERROR_LOCATION);
+
       // initialize http server
       error = server().init();
       if (error)
@@ -78,6 +96,11 @@ int main(int argc, char * const argv[])
 
       // run the http server
       error = server().run();
+      if (error)
+         return core::system::exitFailure(error, ERROR_LOCATION);
+
+      // remove the route file
+      error = routeLock.removeRoute();
       if (error)
          return core::system::exitFailure(error, ERROR_LOCATION);
 
