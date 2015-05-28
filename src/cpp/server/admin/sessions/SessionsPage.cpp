@@ -77,7 +77,7 @@ private:
       entryJson["5"] = formatMB(row.memory);
       entryJson["6"] = formatPercent(row.memoryPercent);
       if (isSuperuser_)
-         entryJson["7"] = actionsHTML(row.username);
+         entryJson["7"] = actionsHTML(row.username, row.pid);
 
       // row highlight for high cpu usage
       if (row.cpuPercent > 50)
@@ -136,19 +136,22 @@ private:
       return a.memoryPercent < b.memoryPercent;
    }
 
-   std::string actionsHTML(const std::string& username) const
+   std::string actionsHTML(const std::string& username,
+                           PidType pid) const
    {
       const char * const kButtonSpacer = "&nbsp;";
       std::ostringstream ostr;
       ostr << makeButton("icon-download-alt",
                          "Suspend the session",
                          "Suspend",
-                         username)
+                         username,
+                         pid)
            << kButtonSpacer << kButtonSpacer
            << makeButton("icon-ban-circle",
                          "Forcibly terminate the session",
                          "Terminate",
-                         username);
+                         username,
+                         pid);
 
       if (canLoginAsUser_)
       {
@@ -157,7 +160,8 @@ private:
                 << makeButton("icon-signin",
                               "Login as user and assume control of session",
                               "Impersonate",
-                              username);
+                              username,
+                              pid);
       }
 
       return ostr.str();
@@ -166,21 +170,23 @@ private:
    std::string makeButton(const std::string& icon,
                           const std::string& title,
                           const std::string& action,
-                          const std::string& username) const
+                          const std::string& username,
+                          PidType pid) const
    {
       std::string reloadDataTable = "function() "
             "{$('.sessions-data-table').dataTable().fnClearTable(true);}";
 
       boost::format fmt(
                "<a class='btn btn-mini' title='%1%'"
-               "   onclick=\"doSession%2%('%3%', %5%); return false;\">"
-               "     <i class='%4% admin-button-icon'></i>"
+               "   onclick=\"doSession%2%('%3%', '%4%', %6%); return false;\">"
+               "     <i class='%5% admin-button-icon'></i>"
                "</a>");
 
       return boost::str(fmt %
                         title %
                         action %
                         username %
+                        pid %
                         icon %
                         reloadDataTable);
    }
@@ -233,9 +239,20 @@ void handleSessionRpcError(
    pConnection->writeError(error);
 }
 
+FilePath streamPathForPid(const std::string& username,
+                          const std::string& pid)
+{
+   // lsof -U -w -a -p 8546 -Fn
+
+   // lsof -w -Fn /tmp/rstudio-rsession/jjallaire-sessions/281be16277ef47caa8dd724ea3cc0b4f/1
+
+   return session::local_streams::streamPath(username);
+}
+
 void sendMethodToSession(
       boost::shared_ptr<core::http::AsyncConnection> pConnection,
       const std::string& username,
+      const std::string& pid,
       const std::string& method,
       const json::Array& params = json::Array())
 {
@@ -255,7 +272,7 @@ void sendMethodToSession(
    json::write(rpcJson, ostr);
 
    // send http request asynchronously to the session
-   FilePath streamPath = session::local_streams::streamPath(username);
+   FilePath streamPath = streamPathForPid(username, pid);
    boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
     new http::LocalStreamAsyncClient(pConnection->ioService(), streamPath));
    http::Request& sessionRequest = pClient->request();
@@ -276,6 +293,7 @@ void suspendSessionHandler(
    paramsJson.push_back(true);
    sendMethodToSession(pConnection,
                        pConnection->request().queryParamValue("username"),
+                       pConnection->request().queryParamValue("pid"),
                        "suspend_session",
                        paramsJson);
 }
@@ -290,6 +308,7 @@ void terminateSessionHandler(
    // send abort method
    sendMethodToSession(pConnection,
                        pConnection->request().queryParamValue("username"),
+                       pConnection->request().queryParamValue("pid"),
                        "abort",
                        params);
 }
