@@ -1,0 +1,54 @@
+<!-- 
+
+This file is a test harness for verifying Firepad integration with a standalone
+Ace editor.
+
+It's set up to work with the Firebase emulator; however, you can connect it to
+an actual Firebase by performing these changes:
+
+1) Add this line at the very top of the file:
+   
+   <script src="https://cdn.firebase.com/js/client/2.2.5/firebase.js"></script>
+
+2) Comment out the reference to filebase.js
+
+3) Replace the firepadRef line with this one:
+   
+   var firepadRef = new Firebase("https://$YOUR_FIREBASE.firebaseio.com/");
+
+-->
+
+<!-- Load ACE and Firepad -->
+<link rel="stylesheet" href="https://cdn.firebase.com/libs/firepad/1.1.0/firepad.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.1.9/ace.js" type="text/javascript" charset="utf-8"></script>
+<script src="https://cdn.firebase.com/libs/firepad/1.1.0/firepad.js"></script>
+
+<!-- Load Firebase emulation -->
+<script src="./filebase.js"></script>
+
+<style type="text/css" media="screen">
+    #firepad { 
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
+    }
+</style>
+
+<html>
+
+<!-- Host for ACE -->
+<div id="firepad"></div>
+</html>
+
+<script>
+    var editor = ace.edit("firepad");
+    editor.setTheme("ace/theme/monokai");
+    editor.getSession().setMode("ace/mode/javascript");
+    var firepadRef = new Filebase('ws://localhost:8788');
+    Firepad.fromACE(firepadRef, editor, 
+            { richTextShortcuts: false, richTextToolbar: false, defaultText: '// Loop 10 times.\nfor (var i = 0; i < 10; i++) {\n \n}' });
+</script>
+
+
