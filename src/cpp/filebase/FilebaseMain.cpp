@@ -17,6 +17,9 @@
 #include <vector>
 
 #include <boost/algorithm/string.hpp>
+#include <boost/thread/mutex.hpp>
+#include <boost/thread/recursive_mutex.hpp>
+#include <boost/thread/reverse_lock.hpp>
 
 #include <core/Error.hpp>
 #include <core/Log.hpp>
@@ -41,7 +44,12 @@ typedef server::message_ptr message_ptr;
 
 namespace {
 
+// the root data structure
 Filebase base;
+
+// a mutex that guards access to the base--recursive since we may attempt to
+// acquire the lock several times from the same connection
+boost::recursive_mutex baseMutex;
 
 // a set of operations to perform when the connection handle disconnects
 std::map<websocketpp::connection_hdl, json::Array> hdlDisconnect;
@@ -55,17 +63,42 @@ struct hdlListener {
 };
 std::map<websocketpp::connection_hdl, std::vector<hdlListener> > hdlListeners;
 
+// the current logging level
+enum LogLevel
+{
+   Off,
+   Errors,
+   Traffic,
+   Network,
+   All
+};
+int logLevel = 0;
+
 void emitJson(server* s, websocketpp::connection_hdl hdl,
               core::json::Value json)
 {
+   // convert the json object to a string
    std::ostringstream ss;
    core::json::write(json, ss);
+
+   // send it over the wire
    websocketpp::lib::error_code ec;
-   std::cerr << "SEND: " << ss.str() << std::endl;
+   if (logLevel >= Traffic)
+      std::cout << "SEND: " << ss.str() << std::endl;
    s->send(hdl, ss.str(), websocketpp::frame::opcode::text, ec);
-   // TODO: handle errors here; some are expected if e.g. the connection
-   // unexpectedly closes
+
+   // log the error, if we got one
+   if (ec)
+   {
+      // errors always go to the system log
+      LOG_ERROR_MESSAGE(ec.message());
+
+      // log errors to the console if requested
+      if (logLevel >= Errors)
+         std::cerr << "ERROR: " << ec.message() << std::endl;
+   }
 }
+
 
 void emitEvent(server* s, websocketpp::connection_hdl hdl,
                const std::string& path, const std::string& type,
@@ -106,6 +139,12 @@ core::Error performOperation(server* s, websocketpp::connection_hdl hdl,
 {
    std::string op = data["op"].get_str();
    core::Error err = Success();
+
+   // acquire a lock for performing the operation--we don't want two connections
+   // to both modify the database at the same time for thread safety reasons
+   // (this is overly pessimistic since some operations can be safely
+   // interleaved, but safety first!)
+   boost::unique_lock<boost::recursive_mutex> opLock(baseMutex) ;
 
    if (op == "set")
    {
@@ -184,6 +223,9 @@ core::Error performOperation(server* s, websocketpp::connection_hdl hdl,
 
 void onClose(server* s, websocketpp::connection_hdl hdl)
 {
+   // lock the base for modification
+   boost::unique_lock<boost::recursive_mutex> closeLock(baseMutex) ;
+
    // when the connection closes, play the queue of operations if we have one
    std::map<websocketpp::connection_hdl, json::Array>::iterator it =
          hdlDisconnect.find(hdl);
@@ -215,7 +257,8 @@ void onClose(server* s, websocketpp::connection_hdl hdl)
 
 void onMessage(server* s, websocketpp::connection_hdl hdl, message_ptr msg)
 {
-   std::cerr << "RECV: " << msg->get_payload() << std::endl;
+   if (logLevel >= Traffic)
+      std::cout << "RECV: " << msg->get_payload() << std::endl;
 
    // deserialize the message
    json::Value payload;
@@ -257,32 +300,105 @@ void onMessage(server* s, websocketpp::connection_hdl hdl, message_ptr msg)
 
 int main(int argc, char** argv)
 {
-
+   // the main WebSocket server
    server wsServer;
+   long port = 0;
 
+   // ensure we have the correct number of arguments
+   if (argc < 2 || (argc == 2 && strcmp(argv[1], "--help") == 0))
+   {
+      std::cout <<
+         "Usage: filebase [--logLevel N] port" << std::endl <<
+         "Start a websocket-based server for synchronizing "
+            "JSON-based data." << std::endl <<
+         std::endl <<
+         "Arguments:" << std::endl <<
+         " --logLevel N   The level of console logging detail: " << std::endl <<
+         "                0 (default) - No console logging" << std::endl <<
+         "                1 - Errors only" << std::endl <<
+         "                2 - Websocket traffic" << std::endl <<
+         "                3 - Network events" << std::endl <<
+         "                4 - Everything" << std::endl <<
+         " port           The port to listen on" << std::endl <<
+         std::endl;
+      return EXIT_SUCCESS;
+   }
+
+   // validate argument count
+   if (argc > 4)
+   {
+      std::cerr << "Too many arguments." << std::endl;
+      return EXIT_FAILURE;
+   }
+
+   // extract the specified log level (if any)
+   int portArg = 1;
+   if (strcmp(argv[1], "--logLevel") == 0)
+   {
+      if (argc < 4)
+      {
+         std::cerr << "--logLevel must supply log level and port." << std::endl;
+         return EXIT_FAILURE;
+      }
+      logLevel = strtol(argv[2], NULL, 10);
+      if (logLevel == 0)
+      {
+         std::cerr << "Invalid log level '" << argv[2] << "'." << std::endl;
+         return EXIT_FAILURE;
+      }
+      portArg = 3;
+   }
+
+   // extract and validate the specified port
+   port = strtol(argv[portArg], NULL, 10);
+   if (port == 0)
+   {
+      std::cerr << "Unrecognized option '" << argv[portArg] << "'."
+                << std::endl;
+      return EXIT_FAILURE;
+   }
+   if (port <= 1000)
+   {
+      std::cerr << "Invalid port '" << argv[portArg] << "'." << std::endl;
+      return EXIT_FAILURE;
+   }
+
+   // start the service
    try
    {
       // initialize logging and ASIO
-      wsServer.set_access_channels(websocketpp::log::alevel::all);
-      wsServer.clear_access_channels(
-               websocketpp::log::alevel::frame_payload);
+      if (logLevel >= Network)
+      {
+         std::cout << "Starting server on port " << port << "... " << std::endl;
+         wsServer.set_access_channels(websocketpp::log::alevel::all);
+         wsServer.clear_access_channels(
+                  websocketpp::log::alevel::frame_payload);
+      }
+
       wsServer.init_asio();
 
       wsServer.set_message_handler(boost::bind(&onMessage, &wsServer, _1, _2));
       wsServer.set_close_handler(boost::bind(&onClose, &wsServer, _1));
 
       // run the service
-      wsServer.listen(8788);
+      wsServer.listen(port);
       wsServer.start_accept();
+
+      if (logLevel >= Network)
+         std::cout << "Server started successfully." << std::endl;
+
       wsServer.run();
    }
    catch (websocketpp::exception const & e)
    {
-      std::cout << e.what() << std::endl;
+      LOG_ERROR_MESSAGE(e.what());
+      if (logLevel >= Errors)
+         std::cerr << "Aborting Filebase server from WebSocket exception: "
+                   << e.what() << std::endl;
    }
    catch (...)
    {
-      std::cout << "other exception" << std::endl;
+      LOG_ERROR_MESSAGE("Filebase terminated with an unexpected exception");
    }
 
    return EXIT_SUCCESS;

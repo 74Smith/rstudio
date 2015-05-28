@@ -205,6 +205,26 @@ context("data")
       base.setValue("root/v5", "2");
       expect_true(listener.fired == 3);
    }
+
+   test_that("parents report a change when children change")
+   {
+      Filebase base;
+      base.setValue("root/foo/bar", "bar");
+      base.setValue("root/foo/baz", "baz");
+      testListener listener;
+
+      boost::function<void(const std::string&, core::json::Value&)> listenFn =
+            boost::bind(&testListener::onEvent, &listener, _1, _2);
+      base.addEventListener("root/foo", "", ChildChanged,
+            boost::make_shared<FilebaseEventListener>(listenFn, "", false));
+
+      // should not initially fire
+      expect_true(listener.fired == 0);
+
+      // change a child
+      base.setValue("root/foo/baz", "quux");
+      expect_true(listener.fired == 1);
+   }
 }
 
 } // namespace filebase

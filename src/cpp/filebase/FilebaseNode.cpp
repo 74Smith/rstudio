@@ -195,8 +195,19 @@ core::Error FilebaseContainerNode::replaceChild(
          fireEvent(ChildChanged, name, node->dataSnapshot());
       }
       it->second->fireEvent(Value, name, node->dataSnapshot());
-      // TODO: sync event listeners
+
+      // CONSIDER: because the event listeners are attached to the individual
+      // node objects, we effective lose listeners at the path once we've
+      // swapped in the new nodes. should we copy them?
       children_[name] = node;
+
+      // fire parent's child_changed as well. CONSIDER: should this recurse all
+      // the way up the chain?
+      if (parent())
+      {
+         parent()->fireEvent(ChildChanged, key(), dataSnapshot());
+      }
+
       return core::Success();
    }
    return invalidKeyError(name, ERROR_LOCATION);

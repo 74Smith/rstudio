@@ -74,6 +74,18 @@ QUnit.test("server timestamps are issued", function(assert) {
   this.base.child("test").set(Firebase.ServerValue.TIMESTAMP);
 });
 
+QUnit.test("start queries return only matching nodes", function(assert) {
+  var done = assert.async();
+  this.base.child("test/val1").set("1");
+  this.base.child("test/val2").set("2");
+  this.base.child("test/val3").set("3");
+  this.base.child("test").startAt(null, "val3")
+           .on("child_added", function(data) {
+    assert.equal(data.val(), "3");
+    done();
+  });
+});
+
 // ---------------------------------------------------------------------------
 QUnit.module("Synchronization", {
   beforeEach: function() {
@@ -88,12 +100,22 @@ QUnit.module("Synchronization", {
 });
 
 QUnit.test("child_added events are fired", function(assert) {
-  var done = assert.async();
+  var done1 = assert.async();
+  var done2 = assert.async();
+  var fired = false;
   // emit data and add an event listener
   this.baseA.child("test/val1").set("one");
   this.baseA.child("test").on("child_added", function(data) {
-    assert.equal(data.val(), "two");
-    done();
+    if (!fired) {
+      // first fire for existing data
+      assert.equal(data.val(), "one");
+      done1();
+      fired = true;
+    } else {
+      // then fire for new data
+      assert.equal(data.val(), "two");
+      done2();
+    }
   });
 
   // emit data to trigger the child_added event
@@ -150,8 +172,11 @@ QUnit.test("pushes create new values", function(assert) {
   var doneB = assert.async();
   this.baseA.child("test/val").set({a: "123", b: "456"});
   this.baseA.child("test/val").on("child_added", function (data) {
-    assert.equal(data.val(), "c");
-    doneA();
+    // will fire a couple of times for "a" and "b" -- we're not done until
+    // we get the value for "c"
+    if (data.val() === "c") {
+      doneA();
+    }
   });
   this.baseB.child("test/val").push("c", function(result) {
     assert.equal(result, null);
@@ -176,28 +201,5 @@ QUnit.test("disconnect events are fired", function(assert) {
       });
     });
   });
-
 });
 
-/*
-QUnit.test("local and remote bases both receive events", function(assert) {
-  var localDone = assert.async();
-  var remoteDone = assert.async();
-  var self = this;
-  self.baseA.child("test/val/first").set("1", function(result) {
-    assert.equal(result, null);
-    self.baseA.child("test/val").on("child_added", function(data) {
-      assert.equal(data.val(), "2");
-      localDone();
-    });
-    self.baseB.child("test/val").on("child_added", function(data) {
-      assert.equal(data.val(), "2");
-      remoteDone();
-    });
-    self.baseB.child("test/val").set("2", function(result) {
-      self.baseA.child("test/val/second").set("2");
-    });
-  });
-});
-
-*/

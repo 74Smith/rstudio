@@ -15,8 +15,18 @@
  *
  */
 
-// TODO: wrap in closure.
+// "Filebase" is intended to provide a very limited emulation of the Firebase
+// JavaScript API (see https://www.firebase.com/docs/web/api/) for the purpose
+// of backing a Firepad edit session.
+//
+// Instantiate it like this:
+//
+// var ref = new Filebase("ws://host:port/");
+// 
 
+(function() {
+
+// given a full path (i.e. /foo/bar/baz), return the last segment (i.e. baz)
 function nameFromPath(path) {
   var idx = path.lastIndexOf("/");
   if (idx >= 0) {
@@ -26,6 +36,8 @@ function nameFromPath(path) {
   }
 }
 
+// returns a 16-character unique key; used when auto-creating keys for event
+// listeners and nodes
 function makeUniqueKey() {
   var alnum = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz".split("");
   var key = [];
@@ -35,6 +47,7 @@ function makeUniqueKey() {
   return key.join("");
 }
 
+// create and return a reference to the filebase at the given WebSocket URL
 function Filebase(url) {
   var client       = new WebSocket(url);
   var path         = "";
@@ -46,14 +59,21 @@ function Filebase(url) {
   client.onmessage = function(event) {
     var data = JSON.parse(event.data);
     if (data.type === "event") {
+      // fire the event on the given node
       root.child(data.path).fireEvent(data.event, data.key, data.data);
     } else if (data.seq && onCompleted[data.seq]) {
-      // there's an onCompleted callback; run it and remove
+      // the 'seq' field is used to create an RPC-like layer over the 
+      // websocket; when we send a message that requires a response, we
+      // include a sequence number in the message. the server may send us any
+      // number of messages prior to the response, but when it sends the 
+      // response, it will include the client-provided sequence number, which
+      // we pair here with the queued callback.
       if (data.type === "result")
         onCompleted[data.seq](data.data);
       else if (data.type === "error") 
         onCompleted[data.seq](new Error(data.message));
 
+      // remove the callback now that it's been fired
       delete onCompleted[data.seq];
     }
   }; 
@@ -82,6 +102,8 @@ function Filebase(url) {
     }
   };
   
+  // minimal implementation of a "snapshot"--a read-only copy of the server 
+  // data at some point in time
   function DataSnapshot(key, data) {
     var self = this;
     self.val = function() {
@@ -99,15 +121,23 @@ function Filebase(url) {
     };
   }
 
-  function FilebaseNode(parent, key, path) {
-    var self = this;
-    var data = null;
+  // the core data structure in the API: a reference to a particular point
+  // in the server's data heirarchy. parameters:
+  // parent:   this reference's parent (if any)
+  // key:      this reference's name (e.g. for /foo/bar/baz, "baz")
+  // path:     the full path to this reference
+  // startKey: if this reference is a query, its start key
+  function FilebaseRef(parent, key, path, startKey) {
+    var self      = this;
     var listeners = {};
-    var children = {};
+    var children  = {};
+    var startKey  = startKey;
+    var queries   = [];
 
     // Private functions -----------------------------------------------------
 
     var onEvent = function(evt, callback, cancelCallback, ctx, once) {
+      // ensure we have an array to queue listeners to
       if (typeof(listeners[evt]) === "undefined") {
         listeners[evt] = [];
       }
@@ -125,12 +155,13 @@ function Filebase(url) {
 
       // listen on the server, too
       var msg = {
-        op:    "on", 
-        path:  path,
-        event: evt,
-        once:  once,
-        key:   key,
-        seq:   seq++
+        op:        "on",
+        path:      path,
+        event:     evt,
+        once:      once,
+        key:       key,
+        start_key: startKey,
+        seq:       seq++
       };
       sendMessage(msg);
     };
@@ -138,14 +169,11 @@ function Filebase(url) {
     // Firebase node API implementation --------------------------------------
  
     self.set = function(val, completed) {
-      // save the data at this node
-      data = val;
-
       // synchronize with the server
       var msg = {
         op:   "set", 
         path: path,
-        val:  data,
+        val:  val,
         seq:  seq++
       };
       sendMessage(msg, completed);
@@ -170,23 +198,34 @@ function Filebase(url) {
         // ask it to do the same 
         return child1.child(name.substr(slashPos + 1));
       } else {
+        // no slash, we're at a leaf node
         var child2 = children[name];
         if (child2)
           return child2;
-        child2 = new FilebaseNode(self, name, path + "/" + name);
+
+        // no child with the given name was found; make a blank one
+        child2 = new FilebaseRef(self, name, path + "/" + name, startKey);
         children[name] = child2;
         return child2;
       }
     };
 
+    // add a recurring event listener
     self.on = function(evt, callback, cancelCallback, ctx, once) {
       onEvent(evt, callback, cancelCallback, ctx, false);
     };
 
+    // add a single-shot event listener
     self.once = function(evt, callback, cancelCallback, ctx, once) {
       onEvent(evt, callback, cancelCallback, ctx, true);
     };
 
+    // remove an existing event listener (of any type). if a parameter is 
+    // missing, we presume that the caller wishes to remove listeners with
+    // any value for that parameter, e.g. 
+    // self.off() - remove all listeners
+    // self.off("child_added") - remove all child_added listeners
+    // self.off("child_added", fun) - remove just one listener
     self.off = function(evt, callback, ctx) {
       for (var type in listeners) {
         // skip inherited properties
@@ -221,6 +260,7 @@ function Filebase(url) {
       }
     };
 
+    // removes this reference from the server
     self.remove = function(completed) {
       // synchronize with server
       var msg = {
@@ -230,9 +270,9 @@ function Filebase(url) {
       };
       sendMessage(msg, completed);
 
-      // remove from parent
+      // remove from parent, too
       if (parent) {
-        parent.removeChild(nameFromPath(path), data);
+        parent.removeChild(nameFromPath(path));
       }
     };
 
@@ -278,10 +318,12 @@ function Filebase(url) {
       };
     };
 
-    self.startAt = function(val, startKey) {
-      // Intended to create a query object, but for now just return our entire
-      // contents.
-      return self;
+    self.startAt = function(val, newStartKey) {
+      // starting at values isn't supported; return a copy of this node with
+      // the supplied start key
+      var query = new FilebaseRef(self.parent(), self.key(), path, newStartKey);
+      queries.push(query);
+      return query;
     };
 
     self.transaction = function(updateFunction, completed, applyLocally) {
@@ -301,6 +343,7 @@ function Filebase(url) {
 
     // Internal state management ---------------------------------------------
     self.fireEvent = function(evt, dataKey, data) {
+      // fire an event for all registered receivers of that event
       var receivers = listeners[evt];
       if (receivers) {
         var snapshot = new DataSnapshot(dataKey, data);
@@ -311,18 +354,25 @@ function Filebase(url) {
             receivers[idx].callback(snapshot);
         }
       }
+
+      // if we have queries, fire events for them too (since we only support
+      // startAt with ordered keys, newly inserted data is going to always 
+      // match) 
+      for (var i = 0; i < queries.length; i++) {
+        queries[i].fireEvent(evt, dataKey, data);
+      }
     };
 
-    self.removeChild = function(name, removedData) {
+    self.removeChild = function(name) {
       delete children[name];
     };
   }
 
   // treat the base object as a reference to the root node for most operations
-  var root = new FilebaseNode(null, null, "");
-  this.set = root.set;
+  var root   = new FilebaseRef(null, null, "", "");
+  this.set   = root.set;
   this.child = root.child;
-  this.push = root.push;
+  this.push  = root.push;
 
   this.root = function() {
     return root;
@@ -335,11 +385,13 @@ function Filebase(url) {
   };
 }
 
-// Export
+// Exports
 window.Firebase = {
   ServerValue: {
     TIMESTAMP: "_filebase_timestamp"
   }
 };
+window.Filebase = Filebase;
 
+})();
 
