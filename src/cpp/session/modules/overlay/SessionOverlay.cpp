@@ -14,8 +14,10 @@
  */
 
 #include "SessionOverlay.hpp"
+#include "SessionCollabEdit.hpp"
 
 #include <core/Error.hpp>
+#include <core/Exec.hpp>
 
 using namespace rstudio::core ;
 
@@ -26,7 +28,13 @@ namespace overlay {
 
 Error initialize()
 {
-   return Success();
+   using namespace rstudio::core;
+
+   ExecBlock initialize;
+   initialize.addFunctions()
+         (modules::collab::initialize);
+
+   return initialize.execute();
 }
 
 } // namespace overlay

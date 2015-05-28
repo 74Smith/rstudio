@@ -150,9 +150,6 @@ extern "C" const char *locale2charset(const char *);
 #include "modules/SessionGit.hpp"
 #include "modules/SessionSVN.hpp"
 
-// pro modules
-#include "modules/SessionCollabEdit.hpp"
-
 #include <session/SessionConsoleProcess.hpp>
 
 #include <session/projects/ProjectsSettings.hpp>
@@ -1684,9 +1681,6 @@ Error rInit(const rstudio::r::session::RInitInfo& rInitInfo)
       (modules::diagnostics::initialize)
       (modules::markers::initialize)
       (modules::snippets::initialize)
-
-      // pro modules
-      (modules::collab::initialize)
 
       // workers
       (workers::web_request::initialize)
