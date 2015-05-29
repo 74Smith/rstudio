@@ -14,13 +14,16 @@
  */
 
 #include "SessionCollabEdit.hpp"
+#include "FilebaseHost.hpp"
 
 #include <boost/filesystem.hpp>
 #include <sys/types.h>
 #include <unistd.h>
+#include <limits.h>
 
 #include <session/SessionModuleContext.hpp>
 #include <core/system/FileMonitor.hpp>
+#include <core/system/Process.hpp>
 
 #define TMP_COLLAB_DIR "/tmp/rstudio-server/collab"
 #define SENTRY_EXT ".sentry"
@@ -35,6 +38,9 @@ namespace {
 
 // a map of source database IDs to the active sentries that represent them
 std::map<std::string, FilePath> s_activeSentries;
+
+// a map of source database IDs to running collaboration processes
+std::map<std::string, boost::shared_ptr<FilebaseHost> > s_activeServers;
 
 // given a document path, return the location of its sentry file
 FilePath sentryFromDoc(FilePath document)
@@ -135,9 +141,27 @@ void onCloseAllDocuments()
    }
 }
 
-void startCollabServer()
+void onCollabServerStarted(const std::string& id, int port)
 {
+   // TODO: write "server started" sentry and emit client event for client
+   // to connect
+}
 
+void onCollabServerStartFailed(const std::string& id, core::Error error)
+{
+   LOG_ERROR(error);
+}
+
+void startCollabServer(const std::string& id)
+{
+   boost::shared_ptr<FilebaseHost> host = boost::make_shared<FilebaseHost>();
+   Error error = host->start(
+            boost::bind(onCollabServerStarted, id, _1),
+            boost::bind(onCollabServerStartFailed, id, _1));
+   if (error)
+   {
+      LOG_ERROR(error);
+   }
 }
 
 void onSentryFilesChanged(const std::vector<system::FileChangeEvent>& events)
@@ -159,7 +183,7 @@ void onSentryFilesChanged(const std::vector<system::FileChangeEvent>& events)
          if (sentryPath != it->second &&
              sentryPath.parent() == it->second.parent())
          {
-            startCollabServer();
+            startCollabServer(it->first);
          }
       }
    }

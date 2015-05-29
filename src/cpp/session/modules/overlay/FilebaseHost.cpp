@@ -1,0 +1,99 @@
+/*
+ * FilebaseHost.cpp
+ *
+ * Copyright (C) 2009-15 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#include <core/Error.hpp>
+#include <core/FilePath.hpp>
+#include <core/system/System.hpp>
+#include <core/system/Process.hpp>
+
+#include <session/SessionModuleContext.hpp>
+
+#include "FilebaseHost.hpp"
+
+using namespace rstudio::core;
+
+namespace rstudio {
+namespace session {  
+namespace modules {
+namespace collab {
+
+core::Error FilebaseHost::start(boost::function<void(int)> onStarted,
+                                boost::function<void(core::Error)> onError)
+{
+   // find the location of the filebase server executable relative to the
+   // rsession executable location (consider: is this the best way to locate
+   // the file at runtime?)
+   FilePath rsessionPath;
+   Error error = system::executablePath("", &rsessionPath);
+   if (error)
+      return error;
+
+   FilePath filebaseDir = rsessionPath.parent().parent().childPath("filebase");
+
+   // ensure the executable exists
+   if (!filebaseDir.childPath("filebase").exists())
+   {
+      return pathNotFoundError(filebaseDir.childPath("filebase").absolutePath(),
+                               ERROR_LOCATION);
+   }
+
+   // set up process options
+   core::system::ProcessOptions options;
+   options.workingDir = filebaseDir;
+   options.detachSession = true;
+
+   // set up callbacks
+   core::system::ProcessCallbacks cb;
+   cb.onContinue = boost::bind(&FilebaseHost::onContinue,
+                               FilebaseHost::shared_from_this());
+   cb.onStdout = boost::bind(&FilebaseHost::onStdout,
+                             FilebaseHost::shared_from_this(),
+                             _2);
+   cb.onStderr = boost::bind(&FilebaseHost::onStderr,
+                             FilebaseHost::shared_from_this(),
+                             _2);
+   cb.onExit =  boost::bind(&FilebaseHost::onCompleted,
+                             FilebaseHost::shared_from_this(),
+                             _1);
+
+   // run the filebase
+   return module_context::processSupervisor().runProgram("filebase",
+            std::vector<std::string>(), options, cb);
+}
+
+bool FilebaseHost::onContinue()
+{
+   return true;
+}
+
+void FilebaseHost::onStdout(const std::string &output)
+{
+
+}
+
+void FilebaseHost::onStderr(const std::string &output)
+{
+
+}
+
+void FilebaseHost::onCompleted(int exitStatus)
+{
+
+}
+
+} // namespace collab
+} // namespace modules
+} // namespace session
+} // namespace rstudio

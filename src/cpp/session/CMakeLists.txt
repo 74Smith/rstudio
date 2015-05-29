@@ -172,6 +172,7 @@ set (SESSION_SOURCE_FILES
 set(SESSION_SOURCE_FILES ${SESSION_SOURCE_FILES}
    modules/presentation/TutorialInstaller.cpp
    modules/overlay/SessionCollabEdit.cpp
+   modules/overlay/FilebaseHost.cpp
 )
 
 
