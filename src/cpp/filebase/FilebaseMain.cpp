@@ -20,6 +20,7 @@
 #include <boost/thread/mutex.hpp>
 #include <boost/thread/recursive_mutex.hpp>
 #include <boost/thread/reverse_lock.hpp>
+#include <boost/asio.hpp>
 
 #include <core/Error.hpp>
 #include <core/Log.hpp>
@@ -41,6 +42,10 @@ using namespace rstudio::core;
 
 typedef websocketpp::server<websocketpp::config::asio> server;
 typedef server::message_ptr message_ptr;
+
+// the time, in seconds, to wait before shutting down the server due to
+// inactivity
+#define INACTIVE_SECONDS 180
 
 namespace {
 
@@ -73,6 +78,27 @@ enum LogLevel
    All
 };
 int logLevel = 0;
+
+// the number of active clients, and a timer that shuts us down when we've been
+// without active clients for too long
+int activeClients = 0;
+boost::asio::io_service ioService;
+boost::asio::deadline_timer shutdownTimer(ioService);
+
+void onServerTimeout(boost::system::error_code ec)
+{
+   // this code indicates that the shutdown timer was cancelled because a client
+   // connected before it ran down
+   if (ec == boost::asio::error::operation_aborted)
+      return;
+
+   // we're done here; end the process
+   if (logLevel >= Traffic)
+      std::cout << "Auto-shutdown: no clients for "
+                << INACTIVE_SECONDS << " seconds." << std::endl;
+
+   exit(EXIT_SUCCESS);
+}
 
 void emitJson(server* s, websocketpp::connection_hdl hdl,
               core::json::Value json)
@@ -221,10 +247,35 @@ core::Error performOperation(server* s, websocketpp::connection_hdl hdl,
    return err;
 }
 
+void onOpen(server* s, websocketpp::connection_hdl hdl)
+{
+   activeClients++;
+   if (logLevel >= Traffic)
+      std::cout << "Client connected; there are now " << activeClients
+                << " active client(s)." << std::endl;
+
+   // we have an active client; cancel the inactive timer
+   shutdownTimer.cancel();
+}
+
 void onClose(server* s, websocketpp::connection_hdl hdl)
 {
    // lock the base for modification
    boost::unique_lock<boost::recursive_mutex> closeLock(baseMutex) ;
+
+   activeClients--;
+   if (logLevel >= Traffic)
+      std::cout << "Client disconnected; there are now " << activeClients
+                << " active client(s)." << std::endl;
+
+   // last client disconnected? start a timer and end the process if no new
+   // clients connect
+   if (activeClients == 0)
+   {
+      shutdownTimer.expires_from_now(
+               boost::posix_time::seconds(INACTIVE_SECONDS));
+      shutdownTimer.async_wait(onServerTimeout);
+   }
 
    // when the connection closes, play the queue of operations if we have one
    std::map<websocketpp::connection_hdl, json::Array>::iterator it =
@@ -379,10 +430,22 @@ int main(int argc, char** argv)
 
       wsServer.set_message_handler(boost::bind(&onMessage, &wsServer, _1, _2));
       wsServer.set_close_handler(boost::bind(&onClose, &wsServer, _1));
+      wsServer.set_open_handler(boost::bind(&onOpen, &wsServer, _1));
 
       // run the service
       wsServer.listen(port);
       wsServer.start_accept();
+
+      // shut down the server if no clients connect in time
+      shutdownTimer.expires_from_now(
+               boost::posix_time::seconds(INACTIVE_SECONDS));
+      shutdownTimer.async_wait(onServerTimeout);
+
+      // wait for the shutdown timer on a separate thread, and keep it alive
+      // indefinitely (so we can start/stop the timer at any time; otherwise
+      // io_service::run() exits when it runs out of async work)
+      boost::asio::io_service::work work(ioService);
+      boost::thread bt(boost::bind(&boost::asio::io_service::run, &ioService));
 
       if (logLevel >= Network)
          std::cout << "Server started successfully." << std::endl;
