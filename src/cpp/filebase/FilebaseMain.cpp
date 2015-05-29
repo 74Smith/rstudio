@@ -353,13 +353,18 @@ int main(int argc, char** argv)
 {
    // the main WebSocket server
    server wsServer;
-   long port = 0;
 
-   // ensure we have the correct number of arguments
-   if (argc < 2 || (argc == 2 && strcmp(argv[1], "--help") == 0))
+   // the port, whether it was user-specified, and the number of retries for
+   // port binding
+   long port = 0;
+   bool userPort = false;
+   unsigned portRetries = 0;
+
+   // provide help, if requested
+   if (argc > 1 && strcmp(argv[1], "--help") == 0)
    {
       std::cout <<
-         "Usage: filebase [--logLevel N] port" << std::endl <<
+         "Usage: filebase [--logLevel N] [port]" << std::endl <<
          "Start a websocket-based server for synchronizing "
             "JSON-based data." << std::endl <<
          std::endl <<
@@ -384,13 +389,8 @@ int main(int argc, char** argv)
 
    // extract the specified log level (if any)
    int portArg = 1;
-   if (strcmp(argv[1], "--logLevel") == 0)
+   if (argc > 2 && strcmp(argv[1], "--logLevel") == 0)
    {
-      if (argc < 4)
-      {
-         std::cerr << "--logLevel must supply log level and port." << std::endl;
-         return EXIT_FAILURE;
-      }
       logLevel = strtol(argv[2], NULL, 10);
       if (logLevel == 0)
       {
@@ -400,18 +400,30 @@ int main(int argc, char** argv)
       portArg = 3;
    }
 
-   // extract and validate the specified port
-   port = strtol(argv[portArg], NULL, 10);
-   if (port == 0)
+   // initialize seed for random port selection
+   srand(time(NULL));
+
+   // extract and validate the port, if specified
+   if (portArg < argc)
    {
-      std::cerr << "Unrecognized option '" << argv[portArg] << "'."
-                << std::endl;
-      return EXIT_FAILURE;
+      port = strtol(argv[portArg], NULL, 10);
+      if (port == 0)
+      {
+         std::cerr << "Unrecognized option '" << argv[portArg] << "'."
+                   << std::endl;
+         return EXIT_FAILURE;
+      }
+      if (port <= 1000)
+      {
+         std::cerr << "Invalid port '" << argv[portArg] << "'." << std::endl;
+         return EXIT_FAILURE;
+      }
+      userPort = true;
    }
-   if (port <= 1000)
+   else
    {
-      std::cerr << "Invalid port '" << argv[portArg] << "'." << std::endl;
-      return EXIT_FAILURE;
+      // no user-specified port; pick a random port
+      port = 3000 + (rand() % 5000);
    }
 
    // start the service
@@ -420,7 +432,6 @@ int main(int argc, char** argv)
       // initialize logging and ASIO
       if (logLevel >= Network)
       {
-         std::cout << "Starting server on port " << port << "... " << std::endl;
          wsServer.set_access_channels(websocketpp::log::alevel::all);
          wsServer.clear_access_channels(
                   websocketpp::log::alevel::frame_payload);
@@ -432,9 +443,46 @@ int main(int argc, char** argv)
       wsServer.set_close_handler(boost::bind(&onClose, &wsServer, _1));
       wsServer.set_open_handler(boost::bind(&onOpen, &wsServer, _1));
 
-      // run the service
-      wsServer.listen(port);
-      wsServer.start_accept();
+      // try to bind to the given port
+      do
+      {
+         try
+         {
+            wsServer.listen(port);
+            wsServer.start_accept();
+            break;
+         }
+         catch (websocketpp::exception const& e)
+         {
+            // rethrow the exception if this isn't the code we're expecting
+            // (we're only trying to deal with address in use errors here)
+            if (e.code() != websocketpp::transport::asio::error::pass_through)
+            {
+               throw e;
+            }
+
+            // if the user asked us to bind to this port, don't try any other
+            // ports, and stop now
+            if (userPort)
+            {
+               std::cerr << "Couldn't bind to port " << port << "."
+                         << std::endl;
+               return EXIT_FAILURE;
+            }
+
+            // try another random port
+            port = 3000 + (rand() % 5000);
+         }
+      }
+      while (++portRetries < 20);
+
+      // if we used up all our retries, abort now
+      if (portRetries == 20)
+      {
+         std::cerr << "Couldn't find an available port; invoke with --help "
+                      "to see how to specify one." << std::endl;
+         return EXIT_FAILURE;
+      }
 
       // shut down the server if no clients connect in time
       shutdownTimer.expires_from_now(
@@ -447,12 +495,12 @@ int main(int argc, char** argv)
       boost::asio::io_service::work work(ioService);
       boost::thread bt(boost::bind(&boost::asio::io_service::run, &ioService));
 
-      if (logLevel >= Network)
-         std::cout << "Server started successfully." << std::endl;
+      std::cout << "Listening for clients on port " << port << "." << std::endl;
 
+      // run the service (this does not return)
       wsServer.run();
    }
-   catch (websocketpp::exception const & e)
+   catch (websocketpp::exception const& e)
    {
       LOG_ERROR_MESSAGE(e.what());
       if (logLevel >= Errors)
