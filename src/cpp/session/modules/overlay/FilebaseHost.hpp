@@ -35,6 +35,7 @@ class FilebaseHost : boost::noncopyable,
                      public boost::enable_shared_from_this<FilebaseHost>
 {
 public:
+   FilebaseHost();
    core::Error start(boost::function<void(int)> onStarted,
                      boost::function<void(core::Error)> onError);
 private:
@@ -42,6 +43,10 @@ private:
    void onStdout(const std::string& output);
    void onStderr(const std::string& output);
    void onCompleted(int exitStatus);
+
+   bool initialized_;
+   boost::function<void(int)> onStarted_;
+   boost::function<void(core::Error)> onError_;
 };
 
 } // namespace collab

@@ -29,6 +29,11 @@ namespace session {
 namespace modules {
 namespace collab {
 
+FilebaseHost::FilebaseHost() :
+   initialized_(false)
+{
+}
+
 core::Error FilebaseHost::start(boost::function<void(int)> onStarted,
                                 boost::function<void(core::Error)> onError)
 {
@@ -48,6 +53,10 @@ core::Error FilebaseHost::start(boost::function<void(int)> onStarted,
       return pathNotFoundError(filebaseDir.childPath("filebase").absolutePath(),
                                ERROR_LOCATION);
    }
+
+   // save callbacks
+   onStarted_ = onStarted;
+   onError_ = onError;
 
    // set up process options
    core::system::ProcessOptions options;
@@ -80,7 +89,19 @@ bool FilebaseHost::onContinue()
 
 void FilebaseHost::onStdout(const std::string &output)
 {
-
+   // scrape the output to see if the filebase indicated that it's listening
+   boost::regex portRegex("port (\\d{4})");
+   boost::smatch match;
+   if (boost::regex_search(output, match, portRegex))
+   {
+      int port = 0;
+      port = safe_convert::stringTo<int>(match[1], port);
+      if (port > 0 && onStarted_)
+      {
+         initialized_ = true;
+         onStarted_(port);
+      }
+   }
 }
 
 void FilebaseHost::onStderr(const std::string &output)
