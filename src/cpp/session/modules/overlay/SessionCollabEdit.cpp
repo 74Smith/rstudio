@@ -24,9 +24,11 @@
 #include <session/SessionModuleContext.hpp>
 #include <core/system/FileMonitor.hpp>
 #include <core/system/Process.hpp>
+#include <core/system/Crypto.hpp>
 
 #define TMP_COLLAB_DIR "/tmp/rstudio-server/collab"
 #define SENTRY_EXT ".sentry"
+#define SENTRY_SEPARATOR "-"
 
 using namespace rstudio::core;
 
@@ -43,20 +45,46 @@ std::map<std::string, FilePath> s_activeSentries;
 std::map<std::string, boost::shared_ptr<FilebaseHost> > s_activeServers;
 
 // given a document path, return the location of its sentry file
-FilePath sentryFromDoc(FilePath document)
+core::Error sentryFromDoc(FilePath doc, FilePath* pSentry)
 {
-   // if the file is in
-   //   ~/foo/bar.txt
-   // the sentry is
-   //   /tmp/rstudio-server/collab/home/users/foo/bar.txt/1234.sentry
-   //
-   // where '1234' is our process ID--this is used to ensure that we only ever
-   // read/write our own sentries, not those owned by other sessions
-   return FilePath(TMP_COLLAB_DIR).childPath(
-            module_context::resolveAliasedPath(
-               document.absolutePath()).absolutePath().substr(1))
-            .childPath(boost::lexical_cast<std::string>(getpid())
-                       + SENTRY_EXT);
+   // we generate the name of the sentry file via a SHA1 hash of the
+   // document's location on the file system; this provides some privacy and
+   // prevents us from having to monitor deeply nested heirarchies for
+   // sentry files (the inotify-based file monitoring system doesn't appear to
+   // add watches for these reliably)
+   std::string sha1;
+   unsigned char key[] = {
+      88 , 169, 250, 232, 188, 91 , 154, 97 ,
+      64 , 203, 23 , 239, 158, 205, 124 };
+   std::vector<unsigned char> keyv(key, key + 15);
+   std::vector<unsigned char> s;
+   core::Error error = core::system::crypto::HMAC_SHA1(
+         module_context::resolveAliasedPath(doc.absolutePath()).absolutePath(),
+         keyv, &s);
+   if (error)
+      return error;
+   error = core::system::crypto::base64Encode(&s[0], s.size(), &sha1);
+   if (error)
+      return error;
+
+   // the base64 encoding can produce '/' characters; replace them with _ so
+   // we don't generate a directory (we never need to reverse this hash)
+   boost::replace_all(sha1, "/", "_");
+
+   *pSentry = FilePath(TMP_COLLAB_DIR).childPath(
+            sha1 + SENTRY_SEPARATOR +
+            boost::lexical_cast<std::string>(core::system::currentProcessId()) +
+            SENTRY_EXT);
+   return Success();
+}
+
+std::string hashFromSentry(FilePath sentryPath)
+{
+   std::string sentrySha1 = sentryPath.stem();
+   unsigned sepPos = sentrySha1.find_first_of(SENTRY_SEPARATOR);
+   if (sepPos == std::string::npos)
+      return std::string();
+   return sentrySha1.substr(0, sepPos);
 }
 
 void onUpdateDocument(boost::shared_ptr<source_database::SourceDocument> pDoc)
@@ -70,10 +98,20 @@ void onUpdateDocument(boost::shared_ptr<source_database::SourceDocument> pDoc)
    if (s_activeSentries.find(pDoc->id()) != s_activeSentries.end())
       return;
 
+   // consider: we should check the file's permissions, and avoid creating a
+   // collaborative editing sentry for a file that others don't have permission
+   // to read
+
    // ensure the sentry directory exists (TODO: probably need to ensure this
    // creates sufficiently permissive access bits)
-   FilePath sentryPath = sentryFromDoc(FilePath(path));
-   Error error = sentryPath.parent().ensureDirectory();
+   FilePath sentryPath;
+   Error error = sentryFromDoc(FilePath(path), &sentryPath);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+   error = sentryPath.parent().ensureDirectory();
    if (error)
    {
       LOG_ERROR(error);
@@ -173,15 +211,20 @@ void onSentryFilesChanged(const std::vector<system::FileChangeEvent>& events)
          continue;
 
       FilePath sentryPath(events[i].fileInfo().absolutePath());
+      std::string sentrySha1 = hashFromSentry(sentryPath);
+
+      // if we can't determine the hash from this sentry's filename, bail out
+      if (sentrySha1.empty())
+         continue;
 
       // check to see whether we have a sentry for the same file
       for (std::map<std::string, FilePath>::iterator it = s_activeSentries.begin();
            it != s_activeSentries.end();
            it++)
       {
-         // if this isn't our sentry but it's for the same file...
-         if (sentryPath != it->second &&
-             sentryPath.parent() == it->second.parent())
+         // if this isn't our own sentry, but the hashes match, start a server
+         if (it->second != sentryPath &&
+             hashFromSentry(it->second) == sentrySha1)
          {
             startCollabServer(it->first);
          }
