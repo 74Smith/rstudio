@@ -37,8 +37,6 @@
 #include <server/ServerSessionProxy.hpp>
 #include <server/ServerSessionManager.hpp>
 
-// TODO: Check that assume identity works
-
 // TODO: Don't clean up pam sessions by default. Add an option to
 // re-enable (e.g. auth-pam-sessions-cleanup=1). Always cleanup
 // PAM sessions on a force-suspend? (or create another signal?)

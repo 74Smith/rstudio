@@ -22,6 +22,8 @@
 #include <server/auth/ServerSecureUriHandler.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
 
+#include <session/SessionPidToContext.hpp>
+
 #include "monitor/MonitorConstants.hpp"
 #include "admin/AdminConstants.hpp"
 
@@ -157,7 +159,7 @@ void handleLoginAsUser(const std::string& username,
       return;
    }
 
-   // check for username url param
+   // check for username and pid url params
    std::string loginAsUsername = request.queryParamValue("username");
    if (loginAsUsername.empty())
    {
@@ -165,6 +167,9 @@ void handleLoginAsUser(const std::string& username,
                           "username parameter missing");
       return;
    }
+
+   // get the pid (it can be empty)
+   std::string pid = request.queryParamValue("pid");
 
    // this is an implicit logout of the current user
    using namespace monitor;
@@ -185,8 +190,24 @@ void handleLoginAsUser(const std::string& username,
                            username, // note impersonating user
                            loginAsUsername));
 
+   // determiene the path for this pid
+   std::string path;
+   if (!pid.empty())
+   {
+      // determine the context for this pid
+      r_util::SessionContext context = session::sessionContextForPid(username,
+                                                                     pid);
+
+      // determine the url path for the context's scope
+      path = r_util::urlPathForSessionScope(context.scope);
+   }
+   else
+   {
+      path = "/";
+   }
+
    // redirect to the application
-   pResponse->setMovedTemporarily(request, "/");
+   pResponse->setMovedTemporarily(request, path);
 }
 
 void handleAdminDisabled(const std::string& username,

@@ -26,6 +26,7 @@
 #include <core/r_util/RSessionContext.hpp>
 
 #include <session/SessionLocalStreams.hpp>
+#include <session/SessionPidToContext.hpp>
 
 #include <admin/AdminRouter.hpp>
 #include <admin/AdminUtils.hpp>
@@ -242,66 +243,6 @@ void handleSessionRpcError(
    pConnection->writeError(error);
 }
 
-std::string readPid(const core::FilePath& pidFilePath)
-{
-   std::string pid;
-   Error error = core::readStringFromFile(pidFilePath, &pid);
-   if (error)
-      LOG_ERROR(error);
-
-   return boost::algorithm::trim_copy(pid);
-}
-
-
-bool streamForPidIterator(const FilePath& filePath,
-                          const std::string& pid,
-                          FilePath* pStreamFile)
-{
-   if (!filePath.isDirectory() && filePath.extensionLowerCase() == ".pid")
-   {
-      if (readPid(filePath) == pid)
-      {
-         *pStreamFile = filePath.parent().childPath(filePath.stem());
-         return false; // halt ieration
-      }
-      else
-      {
-         return true; // continue iteration
-      }
-   }
-   else
-   {
-      return true; // continue iteration
-   }
-}
-
-FilePath streamPathForPid(const std::string& username,
-                          const std::string& pid)
-{
-   // first check for a single pid path (when not running multi-session)
-   FilePath userStreamPidPath = session::local_streams::streamPath(
-                          r_util::sessionScopePrefix(username) + ".pid");
-   if (userStreamPidPath.exists())
-   {
-      if (readPid(userStreamPidPath) == pid)
-         return userStreamPidPath.parent().childPath(userStreamPidPath.stem());
-      else
-         return FilePath();
-   }
-   // now scan the entire scopes directory for pid files
-   else
-   {
-      FilePath sessionsDir = session::local_streams::streamPath(
-                                    r_util::sessionScopesPrefix(username));
-
-      FilePath streamPath;
-      Error error = sessionsDir.childrenRecursive(
-             boost::bind(streamForPidIterator, _2, pid, &streamPath));
-      if (error)
-         LOG_ERROR(error);
-      return streamPath;
-   }
-}
 
 void sendMethodToSession(
       boost::shared_ptr<core::http::AsyncConnection> pConnection,
@@ -326,7 +267,7 @@ void sendMethodToSession(
    json::write(rpcJson, ostr);
 
    // get the stream path
-   FilePath streamPath = streamPathForPid(username, pid);
+   FilePath streamPath = session::streamPathForPid(username, pid);
    if (streamPath.empty())
    {
       pConnection->response().setError(http::status::NotFound,

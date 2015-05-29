@@ -57,7 +57,7 @@ std::string createImpersonateButton(const std::string& username)
 {
    boost::format fmt(
       "<a class='btn' title='Login as user'"
-      "   onclick=\"doSessionImpersonate('%1%', null); return false;\">"
+      "   onclick=\"doSessionImpersonate('%1%', '', null); return false;\">"
       "     <i class='icon-signin admin-button-icon'></i>"
       "</a>");
 
