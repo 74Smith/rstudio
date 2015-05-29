@@ -51,7 +51,6 @@ FilePath sentryFromDoc(FilePath document)
                document.absolutePath()).absolutePath().substr(1))
             .childPath(boost::lexical_cast<std::string>(getpid())
                        + SENTRY_EXT);
-
 }
 
 void onUpdateDocument(boost::shared_ptr<source_database::SourceDocument> pDoc)
@@ -68,11 +67,16 @@ void onUpdateDocument(boost::shared_ptr<source_database::SourceDocument> pDoc)
    // ensure the sentry directory exists (TODO: probably need to ensure this
    // creates sufficiently permissive access bits)
    FilePath sentryPath = sentryFromDoc(FilePath(path));
-   sentryPath.parent().ensureDirectory();
+   Error error = sentryPath.parent().ensureDirectory();
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
 
    // create the sentry itself with trivial content
    boost::shared_ptr<std::ostream> pStream;
-   Error error = sentryPath.open_w(&pStream);
+   error = sentryPath.open_w(&pStream);
    if (error)
    {
       LOG_ERROR(error);
@@ -131,6 +135,11 @@ void onCloseAllDocuments()
    }
 }
 
+void startCollabServer()
+{
+
+}
+
 void onSentryFilesChanged(const std::vector<system::FileChangeEvent>& events)
 {
    for (unsigned i = 0; i < events.size(); i++)
@@ -150,7 +159,7 @@ void onSentryFilesChanged(const std::vector<system::FileChangeEvent>& events)
          if (sentryPath != it->second &&
              sentryPath.parent() == it->second.parent())
          {
-            // TODO: start collab server
+            startCollabServer();
          }
       }
    }
@@ -159,20 +168,6 @@ void onSentryFilesChanged(const std::vector<system::FileChangeEvent>& events)
 void onShutdown(bool)
 {
    onCloseAllDocuments();
-}
-
-void onSuspend(Settings*)
-{
-   // the source database fires removeAll on resume rather than on suspend,
-   // but at that point it's too late for us to know what we need to clean up,
-   // so do cleanup on suspend (all our sentries include our pid, which is
-   // going to change)
-   onCloseAllDocuments();
-}
-
-void onResume(const Settings&)
-{
-   // currently no work required here
 }
 
 bool sentryFilter(const core::FileInfo& fileInfo)
@@ -189,7 +184,6 @@ Error initialize()
 
    // listen for suspend/resume/shutdown
    module_context::events().onShutdown.connect(onShutdown);
-   addSuspendHandler(SuspendHandler(boost::bind(onSuspend, _2), onResume));
 
    // listen for changes to the source database
    source_database::events().onDocUpdated.connect(bind(onUpdateDocument, _1));
@@ -199,15 +193,25 @@ Error initialize()
    // create the directory hosting collaborative edit sessions, if it doesn't
    // yet exist
    FilePath tmpCollabDir(TMP_COLLAB_DIR);
-   tmpCollabDir.ensureDirectory();
-
-   // listen for changes to the filesystem in the collab temp folder
-   core::system::file_monitor::Callbacks cb;
-   cb.onRegistrationError =  boost::bind(core::log::logError, _1, ERROR_LOCATION);
-   cb.onFilesChanged = onSentryFilesChanged;
-   cb.onMonitoringError = boost::bind(core::log::logError, _1, ERROR_LOCATION);
-   core::system::file_monitor::registerMonitor(tmpCollabDir, true,
-                                               sentryFilter, cb);
+   Error error = tmpCollabDir.ensureDirectory();
+   if (error)
+   {
+      LOG_ERROR(error);
+      LOG_ERROR_MESSAGE("Could not create "  TMP_COLLAB_DIR "; collaborative "
+                        "editing sessions will not be initiated.");
+   }
+   else
+   {
+      // listen for changes to the filesystem in the collab temp folder
+      core::system::file_monitor::Callbacks cb;
+      cb.onRegistrationError =  boost::bind(core::log::logError, _1,
+                                            ERROR_LOCATION);
+      cb.onFilesChanged = onSentryFilesChanged;
+      cb.onMonitoringError = boost::bind(core::log::logError, _1,
+                                         ERROR_LOCATION);
+      core::system::file_monitor::registerMonitor(tmpCollabDir, true,
+                                                  sentryFilter, cb);
+   }
 
    return Success();
 }
