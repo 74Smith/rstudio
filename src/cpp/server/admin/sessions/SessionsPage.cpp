@@ -15,12 +15,15 @@
 
 #include <core/Error.hpp>
 #include <core/SafeConvert.hpp>
+#include <core/FileSerializer.hpp>
 
 #include <core/system/System.hpp>
 
 #include <core/json/Json.hpp>
 
 #include <core/http/LocalStreamAsyncClient.hpp>
+
+#include <core/r_util/RSessionContext.hpp>
 
 #include <session/SessionLocalStreams.hpp>
 
@@ -239,18 +242,65 @@ void handleSessionRpcError(
    pConnection->writeError(error);
 }
 
+std::string readPid(const core::FilePath& pidFilePath)
+{
+   std::string pid;
+   Error error = core::readStringFromFile(pidFilePath, &pid);
+   if (error)
+      LOG_ERROR(error);
+
+   return boost::algorithm::trim_copy(pid);
+}
+
+
+bool streamForPidIterator(const FilePath& filePath,
+                          const std::string& pid,
+                          FilePath* pStreamFile)
+{
+   if (!filePath.isDirectory() && filePath.extensionLowerCase() == ".pid")
+   {
+      if (readPid(filePath) == pid)
+      {
+         *pStreamFile = filePath.parent().childPath(filePath.stem());
+         return false; // halt ieration
+      }
+      else
+      {
+         return true; // continue iteration
+      }
+   }
+   else
+   {
+      return true; // continue iteration
+   }
+}
+
 FilePath streamPathForPid(const std::string& username,
                           const std::string& pid)
 {
-   // we're going to have to write stream/pid mappings
-   // because lsof won't work without sudo on many systems
+   // first check for a single pid path (when not running multi-session)
+   FilePath userStreamPidPath = session::local_streams::streamPath(
+                          r_util::sessionScopePrefix(username) + ".pid");
+   if (userStreamPidPath.exists())
+   {
+      if (readPid(userStreamPidPath) == pid)
+         return userStreamPidPath.parent().childPath(userStreamPidPath.stem());
+      else
+         return FilePath();
+   }
+   // now scan the entire scopes directory for pid files
+   else
+   {
+      FilePath sessionsDir = session::local_streams::streamPath(
+                                    r_util::sessionScopesPrefix(username));
 
-
-   // lsof -U -w -a -p 8546 -Fn
-
-   // lsof -w -Fn /tmp/rstudio-rsession/jjallaire-sessions/281be16277ef47caa8dd724ea3cc0b4f/1
-
-   return session::local_streams::streamPath(username);
+      FilePath streamPath;
+      Error error = sessionsDir.childrenRecursive(
+             boost::bind(streamForPidIterator, _2, pid, &streamPath));
+      if (error)
+         LOG_ERROR(error);
+      return streamPath;
+   }
 }
 
 void sendMethodToSession(
@@ -275,8 +325,17 @@ void sendMethodToSession(
    std::ostringstream ostr;
    json::write(rpcJson, ostr);
 
-   // send http request asynchronously to the session
+   // get the stream path
    FilePath streamPath = streamPathForPid(username, pid);
+   if (streamPath.empty())
+   {
+      pConnection->response().setError(http::status::NotFound,
+                                       "User Session Not Found");
+      pConnection->writeResponse();
+      return;
+   }
+
+   // send http request asynchronously to the session
    boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
     new http::LocalStreamAsyncClient(pConnection->ioService(), streamPath));
    http::Request& sessionRequest = pClient->request();
