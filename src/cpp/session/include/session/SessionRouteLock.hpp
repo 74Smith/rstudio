@@ -217,6 +217,10 @@ private:
    {
       using namespace rstudio::core;
 
+      // pluralize name if we have a project
+      if (!scope_.project().empty())
+         name += "s";
+
       // get the name of the file
       std::string file = r_util::sessionScopeFile(name, scope_);
 
