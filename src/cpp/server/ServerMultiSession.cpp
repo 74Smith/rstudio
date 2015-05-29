@@ -37,10 +37,6 @@
 #include <server/ServerSessionProxy.hpp>
 #include <server/ServerSessionManager.hpp>
 
-
-// TODO: Pro sessions page needs to pickup all sessions and also
-// form a stream name which includes project and scope id.
-
 // TODO: Check that assume identity works
 
 // TODO: Don't clean up pam sessions by default. Add an option to
