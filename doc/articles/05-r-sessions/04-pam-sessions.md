@@ -95,6 +95,26 @@ If you want to learn more about PAM profile configuration the following are good
 
 \newpage
 
+### PAM Session Cleanup
+
+By default, RStudio Server does not close PAM sessions when their associated R process exits. This is because PAM sessions often initialize and maintain resources that require more persistence that the lifetime of a single R session (e.g. mounted drives, Kerberos tickets, etc.). If a user has multiple active R sessions then closing the PAM session associated with one of them might unmount a drive or revoke a ticket that is still required by another R session.
+
+It is however possible to manually close the PAM session associated with an R session by force suspending it. This can be accomplished in one of two ways:
+
+1. By pressing the **Suspend** button on the *Sessions* page of the [Administrative Dashboard].
+
+2. By executing a `force-suspend` or `force-suspend-all` command as described in [Suspending Sessions].
+
+If you prefer that PAM sessions be closed whenever their associated R session exits you can use the `auth-pam-sessions-close` setting. For example:
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+auth-pam-sessions-close=1
+```
+
+Note that if you specify this setting be aware that depending upon what resources are managed by your PAM sessions it may be incompatible with users running multiple concurrent R sessions. In this case you may wish to disable support for multiple R sessions (see the section on [Multiple R Sessions] for details on how to do this).
+
 ### Disabling PAM Sessions
 
 If you don't want RStudio Server to utilize PAM sessions you can disable this feature using the `auth-pam-sessions-enabled` setting. For example:
