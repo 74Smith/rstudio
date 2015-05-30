@@ -147,7 +147,7 @@ void Options::addOverlayOptions(
        "path to rworkspaces binary")
       (kServerMultiSession,
        value<std::string>(&overlayOptions_[kServerMultiSession])
-                                                 ->default_value("0"),
+                                                 ->default_value("1"),
        "allow multiple sessions per user")
       (kAdminEnabled,
        value<std::string>(&overlayOptions_[kAdminEnabled])
