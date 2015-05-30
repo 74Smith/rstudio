@@ -28,6 +28,8 @@
 ### Server
 
 * Include active project in document title (caption of browser tab) 
+* Server Pro: Support for multiple concurrent R sessions per-user
+* Server Pro: Don't close PAM sessions by default (configurable via an option)
 
 
 ### Bug Fixes
@@ -41,4 +43,6 @@
 * Avoid spurious R warnings when autocompletions requested
 * Allow completions in statements following infix operators
 * Completions in Install Packages are now correct for the case of multiple active repositories.
+* Vim mode: prevent paste operation from entering visual mode via Ctrl+V cross-talk
+
 
