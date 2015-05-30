@@ -24,8 +24,10 @@ namespace system {
 class PAMSession : public PAM
 {
 public:
-   PAMSession(const std::string& service, bool silent)
-      : PAM(service, silent)
+   PAMSession(const std::string& service,
+              bool silent,
+              bool closeOnDestroy = true)
+      : PAM(service, silent, closeOnDestroy)
    {
    }
 

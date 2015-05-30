@@ -26,6 +26,8 @@
 #include "EventService.hpp"
 #include "LauncherOptions.hpp"
 
+#define EX_FORCE 101 // also defined in RSession.hpp
+
 using namespace rstudio;
 using namespace rstudio::core;
 using namespace rstudio::launcher;
@@ -51,13 +53,16 @@ void executePrivileged(boost::function<void()> func)
       LOG_ERROR(error);
 }
 
-void onSessionExit(const std::string& username,
-                   PidType pid,
+void onSessionExit(int exitStatus,
                    boost::shared_ptr<PAMSession> pPAM)
 {
-   // close PAM (execute privileged)
-   boost::function<void()> closePAM = boost::bind(&PAMSession::close, pPAM);
-   executePrivileged(closePAM);
+   // close the session if dictated by our options or if the session exited
+   // due to SIGUSR2 (the signal we use for force-suspend)
+   if (options().pamSessionsClose() || (exitStatus == EX_FORCE))
+   {
+      boost::function<void()> closePAM = boost::bind(&PAMSession::close, pPAM);
+      executePrivileged(closePAM);
+   }
 }
 
 void handleStdInput(const std::string& input,
@@ -85,7 +90,9 @@ void handleStdInput(const std::string& input,
    // initiate a PAM session -- create as shared_ptr so that we
    // can bind it into the child process exit handler
    boost::shared_ptr<PAMSession> pPAM =
-         boost::make_shared<PAMSession>(options().pamProfile(), false);
+         boost::make_shared<PAMSession>(options().pamProfile(),
+                                        false,
+                                        options().pamSessionsClose());
 
    // login (assume priv first)
    executePrivileged(boost::bind(&PAMSession::login, pPAM,
@@ -115,10 +122,7 @@ void handleStdInput(const std::string& input,
    }
 
    // track process and hookup onSessionExit handler
-   pChildTracker->addProcess(pid, boost::bind(onSessionExit,
-                                              profile.context.username,
-                                              pid,
-                                              pPAM));
+   pChildTracker->addProcess(pid, boost::bind(onSessionExit, _2, pPAM));
 }
 
 void handleStdInputClosed()

@@ -134,6 +134,8 @@ Error initialize()
       args.push_back(server::options().serverUser());
       args.push_back("--pam-profile");
       args.push_back(server::getServerStringOption(kAuthPamSessionsProfile));
+      args.push_back("--pam-sessions-close");
+      args.push_back(server::getServerStringOption(kAuthPamSessionsClose));
 
       // environment
       core::system::Options environment;

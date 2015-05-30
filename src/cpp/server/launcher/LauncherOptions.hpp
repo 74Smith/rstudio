@@ -45,6 +45,11 @@ public:
       return std::string(pamProfile_.c_str());
    }
 
+   bool pamSessionsClose() const
+   {
+      return pamSessionsClose_;
+   }
+
    std::string monitorSharedSecret() const
    {
       return std::string(monitorSharedSecret_.c_str());
@@ -53,6 +58,7 @@ public:
 private:
    std::string serverUser_;
    std::string pamProfile_;
+   bool pamSessionsClose_;
    std::string monitorSharedSecret_;
 };
 

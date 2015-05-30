@@ -214,6 +214,10 @@ void Options::addOverlayOptions(
           value<std::string>(&overlayOptions_[kAuthPamSessionsUsePassword])
                                ->default_value("0"),
           "use password when creating PAM sessions")
+       (kAuthPamSessionsClose,
+          value<std::string>(&overlayOptions_[kAuthPamSessionsClose])
+                               ->default_value("0"),
+          "close PAM session when R session exits")
        (kLauncherPath,
         value<std::string>(&overlayOptions_[kLauncherPath])
                                       ->default_value("bin/rserver-launcher"),

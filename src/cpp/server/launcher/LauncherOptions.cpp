@@ -39,7 +39,11 @@ ProgramStatus Options::read(int argc, char * const argv[])
        value<std::string>(&serverUser_),
        "user to run server as")
       ("pam-profile",
-       value<std::string>(&pamProfile_));
+       value<std::string>(&pamProfile_),
+       "pam profile to use for sessions")
+      ("pam-sessions-close",
+       value<bool>(&pamSessionsClose_),
+       "close PAM session when R session exits");
    
    // define program options (allow positional specification)
    program_options::OptionsDescription optionsDesc("rserver-launcher");
