@@ -81,7 +81,7 @@ core::Error sentryFromDoc(FilePath doc, FilePath* pSentry)
 std::string hashFromSentry(FilePath sentryPath)
 {
    std::string sentrySha1 = sentryPath.stem();
-   unsigned sepPos = sentrySha1.find_first_of(SENTRY_SEPARATOR);
+   size_t sepPos = sentrySha1.find_first_of(SENTRY_SEPARATOR);
    if (sepPos == std::string::npos)
       return std::string();
    return sentrySha1.substr(0, sepPos);
@@ -202,15 +202,16 @@ void startCollabServer(const std::string& id)
    }
 }
 
-void onSentryFilesChanged(const std::vector<system::FileChangeEvent>& events)
+void onSentryFilesChanged(
+      const std::vector<core::system::FileChangeEvent>& changeEvents)
 {
-   for (unsigned i = 0; i < events.size(); i++)
+   for (unsigned i = 0; i < changeEvents.size(); i++)
    {
       // we're just looking for added sentries right now
-      if (events[i].type() != system::FileChangeEvent::FileAdded)
+      if (changeEvents[i].type() != core::system::FileChangeEvent::FileAdded)
          continue;
 
-      FilePath sentryPath(events[i].fileInfo().absolutePath());
+      FilePath sentryPath(changeEvents[i].fileInfo().absolutePath());
       std::string sentrySha1 = hashFromSentry(sentryPath);
 
       // if we can't determine the hash from this sentry's filename, bail out
