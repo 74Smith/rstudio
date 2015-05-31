@@ -255,7 +255,7 @@ void FilebaseValueNode::setValue(core::json::Value val)
    {
       struct timeval time;
       gettimeofday(&time, NULL);
-      long long ms = static_cast<long long>(
+      boost::uint64_t ms = static_cast<boost::uint64_t>(
                time.tv_sec * 1000L + time.tv_usec / 1000);
       value_ = ms;
    }
