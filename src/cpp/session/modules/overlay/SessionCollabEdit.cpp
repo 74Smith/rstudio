@@ -20,17 +20,65 @@
 #include <sys/types.h>
 #include <unistd.h>
 #include <limits.h>
+#include <fstream>
 
 #include <session/SessionModuleContext.hpp>
+
 #include <core/system/FileMonitor.hpp>
+#include <core/FileSerializer.hpp>
 #include <core/system/Process.hpp>
 #include <core/system/Crypto.hpp>
 
-#define TMP_COLLAB_DIR "/tmp/rstudio-server/collab"
-#define SENTRY_EXT ".sentry"
-#define SENTRY_SEPARATOR "-"
+#define kTmpCollabDir "/tmp/rstudio-server/collab"
+#define kSentryExt ".sentry"
+#define kCollabExt ".collab"
+#define kSentrySeparator "-"
 
 using namespace rstudio::core;
+
+// Collaborative editing handshake overview
+// ----------------------------------------
+//
+// In order for a collaborative editing session to begin, two client sessions
+// must discover that they are both editing the same process, a server must be
+// started to coordinate the editing, and both sessions must connect to the
+// server. This is how that workflow's implemented here:
+//
+// 1. The first user (Alice) opens the file. Alice's session writes a
+//    sentry file to a location Bob can read to indicate that the file she has
+//    open is eligible for collaboration:
+//
+//    /tmp/rstudio-server/collab/8r90w9jf009wy-1234.sentry
+//
+//    The first part of the filename is a hash of the file's path.
+//
+// 2. The second user (Bob) opens the file. Bob's session also writes
+//    sentry file. It goes to the same folder as Alice's but includes Bob's
+//    process ID:
+//
+//    /tmp/rstudio-server/collab/8r90w9jf009wy-5678.sentry
+//
+// 3. Alice's session is notified that there's a new sentry file. Since it
+//    matches the hash of a file Alice has open already, Alice's session
+//    starts a server to handle the collaborative editing session.
+//
+// 4. Alice's session uses her source database to populate the initial content
+//    of the session; since she's had the file open for some time and Bob's
+//    just now opening it, she's more likely to have unsaved content.
+//    [TBD]
+//
+// 5. Alice's session writes a file containing the information needed to
+//    connect to the collaborative editing server ("filebase"). It's called:
+//
+//    /tmp/rstudio-server/collab/8r90w9jf009wy.collab
+//
+//    and its content is the URL to connect to:
+//
+//    ws://alicehost:9402
+//
+// 6. Both Alice and Bob's sessions are notified of this new file. Each session
+//    emits a client event, which causes their repective clients to connect to
+//    the collaborative editing server.
 
 namespace rstudio {
 namespace session {
@@ -44,14 +92,14 @@ std::map<std::string, FilePath> s_activeSentries;
 // a map of source database IDs to running collaboration processes
 std::map<std::string, boost::shared_ptr<FilebaseHost> > s_activeServers;
 
-// given a document path, return the location of its sentry file
-core::Error sentryFromDoc(FilePath doc, FilePath* pSentry)
+core::Error sha1FromPath(const std::string& path, std::string* pSha1)
 {
    // we generate the name of the sentry file via a SHA1 hash of the
    // document's location on the file system; this provides some privacy and
    // prevents us from having to monitor deeply nested heirarchies for
    // sentry files (the inotify-based file monitoring system doesn't appear to
-   // add watches for these reliably)
+   // add watches for these reliably), while ensuring that two sessions will
+   // both generate the same hash key
    std::string sha1;
    unsigned char key[] = {
       88 , 169, 250, 232, 188, 91 , 154, 97 ,
@@ -59,7 +107,7 @@ core::Error sentryFromDoc(FilePath doc, FilePath* pSentry)
    std::vector<unsigned char> keyv(key, key + 15);
    std::vector<unsigned char> s;
    core::Error error = core::system::crypto::HMAC_SHA1(
-         module_context::resolveAliasedPath(doc.absolutePath()).absolutePath(),
+         module_context::resolveAliasedPath(path).absolutePath(),
          keyv, &s);
    if (error)
       return error;
@@ -70,20 +118,47 @@ core::Error sentryFromDoc(FilePath doc, FilePath* pSentry)
    // the base64 encoding can produce '/' characters; replace them with _ so
    // we don't generate a directory (we never need to reverse this hash)
    boost::replace_all(sha1, "/", "_");
-
-   *pSentry = FilePath(TMP_COLLAB_DIR).childPath(
-            sha1 + SENTRY_SEPARATOR +
-            boost::lexical_cast<std::string>(core::system::currentProcessId()) +
-            SENTRY_EXT);
+   *pSha1 = sha1;
    return Success();
 }
 
+// given a port, return a fully qualified URL to the socket
+std::string collabServerFromPort(int port)
+{
+   return "ws://" + session::options().wwwAddress() + ":" +
+                    boost::lexical_cast<std::string>(port);
+}
+
+// given a document path, return the location of its sentry file
+core::Error sentryFromDoc(const std::string& doc, bool includePid,
+                          const std::string& ext, FilePath* pSentry)
+{
+   std::string sha1;
+   Error error = sha1FromPath(doc, &sha1);
+   if (error)
+      return error;
+   *pSentry = FilePath(kTmpCollabDir).childPath(
+            sha1 +
+            (includePid ?
+                (kSentrySeparator +
+                 boost::lexical_cast<std::string>(
+                    core::system::currentProcessId())) :
+                "" ) +
+            ext);
+   return Success();
+}
+
+// given a path to a sentry file, return a string containing the portion of
+// the filename to treat as the hash
+// e.g. "/tmp/rstudio-server/collab/9232990fw90fawef-1234.sentry" =>
+//      "9232990fw90fawef"
 std::string hashFromSentry(FilePath sentryPath)
 {
    std::string sentrySha1 = sentryPath.stem();
-   size_t sepPos = sentrySha1.find_first_of(SENTRY_SEPARATOR);
+   size_t sepPos = sentrySha1.find_first_of(kSentrySeparator);
+   // use the file stem if there's no separator
    if (sepPos == std::string::npos)
-      return std::string();
+      return sentrySha1;
    return sentrySha1.substr(0, sepPos);
 }
 
@@ -105,7 +180,7 @@ void onUpdateDocument(boost::shared_ptr<source_database::SourceDocument> pDoc)
    // ensure the sentry directory exists (TODO: probably need to ensure this
    // creates sufficiently permissive access bits)
    FilePath sentryPath;
-   Error error = sentryFromDoc(FilePath(path), &sentryPath);
+   Error error = sentryFromDoc(path, true, kSentryExt, &sentryPath);
    if (error)
    {
       LOG_ERROR(error);
@@ -118,15 +193,8 @@ void onUpdateDocument(boost::shared_ptr<source_database::SourceDocument> pDoc)
       return;
    }
 
-   // create the sentry itself with trivial content
-   boost::shared_ptr<std::ostream> pStream;
-   error = sentryPath.open_w(&pStream);
-   if (error)
-   {
-      LOG_ERROR(error);
-      return;
-   }
-   *pStream << std::endl;
+   // create the sentry file itself with empty content
+   std::ofstream(sentryPath.absolutePath().c_str(), std::ios::out);
 
    // add to the list of known active sentries
    s_activeSentries[pDoc->id()] = sentryPath;
@@ -146,7 +214,7 @@ void onCloseDocument(const std::string& id)
       FilePath parent = it->second.parent();
       std::vector<FilePath> children;
       Error err;
-      while (parent.absolutePath() != TMP_COLLAB_DIR) {
+      while (parent.absolutePath() != kTmpCollabDir) {
          err = parent.children(&children);
          if (err)
          {
@@ -179,10 +247,44 @@ void onCloseAllDocuments()
    }
 }
 
+void enqueueCollabServerStartedEvent(const FilePath& path,
+                                     const std::string& url)
+{
+   core::json::Object details;
+   details["path"] = module_context::createAliasedPath(path);
+   details["url"] = url;
+   ClientEvent evt(client_events::kCollabEditStarted, details);
+   module_context::enqueClientEvent(evt);
+}
+
 void onCollabServerStarted(const std::string& id, int port)
 {
-   // TODO: write "server started" sentry and emit client event for client
-   // to connect
+   // look up the path of the document from the source database
+   boost::shared_ptr<source_database::SourceDocument> pDoc(
+            new source_database::SourceDocument());
+   Error error = source_database::get(id, pDoc);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   // create the file with connection details
+   FilePath collabPath;
+   error = sentryFromDoc(pDoc->path(), false, kCollabExt, &collabPath);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   // write the connection string to the file
+   error = core::writeStringToFile(collabPath, collabServerFromPort(port));
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
 }
 
 void onCollabServerStartFailed(const std::string& id, core::Error error)
@@ -192,6 +294,19 @@ void onCollabServerStartFailed(const std::string& id, core::Error error)
 
 void startCollabServer(const std::string& id)
 {
+   // ensure we're not trying to start a server for a document that already
+   // has one active
+   std::map<std::string, boost::shared_ptr<FilebaseHost> >::iterator it =
+         s_activeServers.find(id);
+   if (it != s_activeServers.end())
+   {
+      // TODO: this could happen if e.g. a third user opens a file we already
+      // started a session for--in that case the third user needs to connect
+      // to our session right away
+      return;
+   }
+
+   // start a new server
    boost::shared_ptr<FilebaseHost> host = boost::make_shared<FilebaseHost>();
    Error error = host->start(
             boost::bind(onCollabServerStarted, id, _1),
@@ -200,6 +315,27 @@ void startCollabServer(const std::string& id)
    {
       LOG_ERROR(error);
    }
+   s_activeServers[id] = host;
+}
+
+void connectCollabServer(const std::string& id, const FilePath& collabFile)
+{
+   // read the connection URL from the file
+   std::string url;
+   core::readStringFromFile(collabFile, &url);
+
+   // get the doc from the source database
+   boost::shared_ptr<source_database::SourceDocument> pDoc(
+            new source_database::SourceDocument());
+   Error error = source_database::get(id, pDoc);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   // emit the client event
+   enqueueCollabServerStartedEvent(FilePath(pDoc->path()), url);
 }
 
 void onSentryFilesChanged(
@@ -219,15 +355,26 @@ void onSentryFilesChanged(
          continue;
 
       // check to see whether we have a sentry for the same file
-      for (std::map<std::string, FilePath>::iterator it = s_activeSentries.begin();
+      for (std::map<std::string, FilePath>::iterator it =
+               s_activeSentries.begin();
            it != s_activeSentries.end();
            it++)
       {
-         // if this isn't our own sentry, but the hashes match, start a server
-         if (it->second != sentryPath &&
-             hashFromSentry(it->second) == sentrySha1)
+         // not the same file
+         if (hashFromSentry(it->second) != sentrySha1)
+            continue;
+
+         if (sentryPath.extensionLowerCase() == kSentryExt &&
+             it->second != sentryPath)
          {
+            // if this isn't our own sentry, but the hashes match, start a
+            // server
             startCollabServer(it->first);
+         }
+         else if (sentryPath.extensionLowerCase() == kCollabExt)
+         {
+            // if this is a collaboration file sentry, connect to it
+            connectCollabServer(it->first, sentryPath);
          }
       }
    }
@@ -241,7 +388,8 @@ void onShutdown(bool)
 bool sentryFilter(const core::FileInfo& fileInfo)
 {
    FilePath filePath(fileInfo.absolutePath());
-   return filePath.extensionLowerCase() == SENTRY_EXT;
+   return filePath.extensionLowerCase() == kSentryExt ||
+          filePath.extensionLowerCase() == kCollabExt;
 }
 
 } // anonymous namespace
@@ -260,12 +408,12 @@ Error initialize()
 
    // create the directory hosting collaborative edit sessions, if it doesn't
    // yet exist
-   FilePath tmpCollabDir(TMP_COLLAB_DIR);
+   FilePath tmpCollabDir(kTmpCollabDir);
    Error error = tmpCollabDir.ensureDirectory();
    if (error)
    {
       LOG_ERROR(error);
-      LOG_ERROR_MESSAGE("Could not create "  TMP_COLLAB_DIR "; collaborative "
+      LOG_ERROR_MESSAGE("Could not create "  kTmpCollabDir "; collaborative "
                         "editing sessions will not be initiated.");
    }
    else
