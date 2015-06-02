@@ -41,7 +41,7 @@ core::Error FilebaseHost::start(boost::function<void(int)> onStarted,
    // rsession executable location (consider: is this the best way to locate
    // the file at runtime?)
    FilePath rsessionPath;
-   Error error = system::executablePath("", &rsessionPath);
+   Error error = core::system::executablePath("", &rsessionPath);
    if (error)
       return error;
 
