@@ -71,7 +71,7 @@ std::string defaultSessionScopeUrl()
          // create a scope from it
          scope = r_util::SessionScope::fromProjectPath(
                     proj,
-                    "1",
+                    kDefaultSessionScopeId,
                     session::filePathToProjectId(options().userScratchPath()));
       }
    }
