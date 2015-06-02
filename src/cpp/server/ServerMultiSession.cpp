@@ -143,9 +143,10 @@ void sessionContextRequestFilter(
             http::Request* pRequest,
             http::RequestFilterContinuation continuation)
 {
-   // the root url (or index.htm) isn't valid in multi-session mode
-   std::string uri = pRequest->uri();
-   if (uri == "/" || uri == "/index.htm")
+   // the root path (or index.htm) isn't valid in multi-session mode
+   std::string path = pRequest->path();
+
+   if (path == "/" || path == "/index.htm")
    {
       redirectToLastProjectOpened(ioService, *pRequest, continuation);
    }
