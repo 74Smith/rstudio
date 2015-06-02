@@ -45,10 +45,6 @@ using namespace rstudio::core;
 typedef websocketpp::server<websocketpp::config::asio> server;
 typedef server::message_ptr message_ptr;
 
-// the time, in seconds, to wait before shutting down the server due to
-// inactivity
-#define INACTIVE_SECONDS 180
-
 namespace {
 
 // the root data structure
@@ -79,7 +75,10 @@ enum LogLevel
    Network,
    All
 };
-int logLevel = 0;
+int s_logLevel = 0;
+
+// number of seconds to wait before shutting down
+int s_inactiveSeconds = 180;
 
 // the number of active clients, and a timer that shuts us down when we've been
 // without active clients for too long
@@ -95,9 +94,9 @@ void onServerTimeout(boost::system::error_code ec)
       return;
 
    // we're done here; end the process
-   if (logLevel >= Traffic)
+   if (s_logLevel >= Traffic)
       std::cout << "Auto-shutdown: no clients for "
-                << INACTIVE_SECONDS << " seconds." << std::endl;
+                << s_inactiveSeconds << " seconds." << std::endl;
 
    exit(EXIT_SUCCESS);
 }
@@ -111,7 +110,7 @@ void emitJson(server* s, websocketpp::connection_hdl hdl,
 
    // send it over the wire
    websocketpp::lib::error_code ec;
-   if (logLevel >= Traffic)
+   if (s_logLevel >= Traffic)
       std::cout << "SEND: " << ss.str() << std::endl;
    s->send(hdl, ss.str(), websocketpp::frame::opcode::text, ec);
 
@@ -122,7 +121,7 @@ void emitJson(server* s, websocketpp::connection_hdl hdl,
       LOG_ERROR_MESSAGE(ec.message());
 
       // log errors to the console if requested
-      if (logLevel >= Errors)
+      if (s_logLevel >= Errors)
          std::cerr << "ERROR: " << ec.message() << std::endl;
    }
 }
@@ -252,7 +251,7 @@ core::Error performOperation(server* s, websocketpp::connection_hdl hdl,
 void onOpen(server* s, websocketpp::connection_hdl hdl)
 {
    activeClients++;
-   if (logLevel >= Traffic)
+   if (s_logLevel >= Traffic)
       std::cout << "Client connected; there are now " << activeClients
                 << " active client(s)." << std::endl;
 
@@ -266,7 +265,7 @@ void onClose(server* s, websocketpp::connection_hdl hdl)
    boost::unique_lock<boost::recursive_mutex> closeLock(s_baseMutex) ;
 
    activeClients--;
-   if (logLevel >= Traffic)
+   if (s_logLevel >= Traffic)
       std::cout << "Client disconnected; there are now " << activeClients
                 << " active client(s)." << std::endl;
 
@@ -275,7 +274,7 @@ void onClose(server* s, websocketpp::connection_hdl hdl)
    if (activeClients == 0)
    {
       shutdownTimer.expires_from_now(
-               boost::posix_time::seconds(INACTIVE_SECONDS));
+               boost::posix_time::seconds(s_inactiveSeconds));
       shutdownTimer.async_wait(onServerTimeout);
    }
 
@@ -310,7 +309,7 @@ void onClose(server* s, websocketpp::connection_hdl hdl)
 
 void onMessage(server* s, websocketpp::connection_hdl hdl, message_ptr msg)
 {
-   if (logLevel >= Traffic)
+   if (s_logLevel >= Traffic)
       std::cout << "RECV: " << msg->get_payload() << std::endl;
 
    // deserialize the message
@@ -400,7 +399,7 @@ int main(int argc, char** argv)
          boost::program_options::value<long>(&port)->default_value(0),
          "port to listen on (0 for pick random)")
       ("log-level",
-         boost::program_options::value<int>(&logLevel)->default_value(0),
+         boost::program_options::value<int>(&s_logLevel)->default_value(0),
          "level of console logging detail:\n"
          "  0 - no console logging\n"
          "  1 - errors only\n"
@@ -414,7 +413,11 @@ int main(int argc, char** argv)
       ("sentry-url",
           boost::program_options::value<std::string>(&sentryUrl)
             ->default_value(""),
-          "URL to write to sentry file (less port)");
+          "URL to write to sentry file (less port)")
+      ("timeout",
+          boost::program_options::value<int>(&s_inactiveSeconds)
+            ->default_value(180),
+          "seconds to wait before shutting down due to inactivity");
 
    program_options::OptionsDescription optionsDesc("filebase");
    optionsDesc.commandLine.add(filebase);
@@ -442,7 +445,7 @@ int main(int argc, char** argv)
    try
    {
       // initialize logging and ASIO
-      if (logLevel >= Network)
+      if (s_logLevel >= Network)
       {
          wsServer.set_access_channels(websocketpp::log::alevel::all);
          wsServer.clear_access_channels(
@@ -498,7 +501,7 @@ int main(int argc, char** argv)
 
       // shut down the server if no clients connect in time
       shutdownTimer.expires_from_now(
-               boost::posix_time::seconds(INACTIVE_SECONDS));
+               boost::posix_time::seconds(s_inactiveSeconds));
       shutdownTimer.async_wait(onServerTimeout);
 
       // wait for the shutdown timer on a separate thread, and keep it alive
@@ -521,7 +524,7 @@ int main(int argc, char** argv)
    catch (websocketpp::exception const& e)
    {
       LOG_ERROR_MESSAGE(e.what());
-      if (logLevel >= Errors)
+      if (s_logLevel >= Errors)
          std::cerr << "Aborting Filebase server from WebSocket exception: "
                    << e.what() << std::endl;
    }
