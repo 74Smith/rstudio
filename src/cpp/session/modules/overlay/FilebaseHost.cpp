@@ -34,7 +34,8 @@ FilebaseHost::FilebaseHost() :
 {
 }
 
-core::Error FilebaseHost::start(boost::function<void(int)> onStarted,
+core::Error FilebaseHost::start(const std::string& sentryPath,
+                                boost::function<void(int)> onStarted,
                                 boost::function<void(core::Error)> onError)
 {
    // find the location of the filebase server executable relative to the
@@ -77,9 +78,17 @@ core::Error FilebaseHost::start(boost::function<void(int)> onStarted,
                              FilebaseHost::shared_from_this(),
                              _1);
 
+   // define the sentry file and URL to be sent to the filebase--it will take
+   // care of creating the file and cleaning it up when the server exits
+   std::vector<std::string> params;
+   params.push_back("--sentry-file");
+   params.push_back(sentryPath);
+   params.push_back("--sentry-url");
+   params.push_back("ws://" + session::options().wwwAddress());
+
    // run the filebase
    return module_context::processSupervisor().runProgram("filebase",
-            std::vector<std::string>(), options, cb);
+            params, options, cb);
 }
 
 bool FilebaseHost::onContinue()

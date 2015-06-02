@@ -259,32 +259,6 @@ void enqueueCollabServerStartedEvent(const FilePath& path,
 
 void onCollabServerStarted(const std::string& id, int port)
 {
-   // look up the path of the document from the source database
-   boost::shared_ptr<source_database::SourceDocument> pDoc(
-            new source_database::SourceDocument());
-   Error error = source_database::get(id, pDoc);
-   if (error)
-   {
-      LOG_ERROR(error);
-      return;
-   }
-
-   // create the file with connection details
-   FilePath collabPath;
-   error = sentryFromDoc(pDoc->path(), false, kCollabExt, &collabPath);
-   if (error)
-   {
-      LOG_ERROR(error);
-      return;
-   }
-
-   // write the connection string to the file
-   error = core::writeStringToFile(collabPath, collabServerFromPort(port));
-   if (error)
-   {
-      LOG_ERROR(error);
-      return;
-   }
 }
 
 void onCollabServerStartFailed(const std::string& id, core::Error error)
@@ -306,14 +280,36 @@ void startCollabServer(const std::string& id)
       return;
    }
 
+   // look up the path of the document from the source database
+   boost::shared_ptr<source_database::SourceDocument> pDoc(
+            new source_database::SourceDocument());
+   Error error = source_database::get(id, pDoc);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   // create the filename (but not the file) for the collaborative editing
+   // sentry
+   FilePath collabFilePath;
+   error = sentryFromDoc(pDoc->path(), false, kCollabExt, &collabFilePath);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
    // start a new server
    boost::shared_ptr<FilebaseHost> host = boost::make_shared<FilebaseHost>();
-   Error error = host->start(
+   error = host->start(
+            collabFilePath.absolutePath(),
             boost::bind(onCollabServerStarted, id, _1),
             boost::bind(onCollabServerStartFailed, id, _1));
    if (error)
    {
       LOG_ERROR(error);
+      return;
    }
    s_activeServers[id] = host;
 }

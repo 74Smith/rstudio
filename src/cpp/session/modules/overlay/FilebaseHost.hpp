@@ -36,7 +36,8 @@ class FilebaseHost : boost::noncopyable,
 {
 public:
    FilebaseHost();
-   core::Error start(boost::function<void(int)> onStarted,
+   core::Error start(const std::string& sentryPath,
+                     boost::function<void(int)> onStarted,
                      boost::function<void(core::Error)> onError);
 private:
    bool onContinue();
