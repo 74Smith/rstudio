@@ -28,6 +28,8 @@
 #include <core/FileSerializer.hpp>
 #include <core/system/System.hpp>
 #include <core/json/Json.hpp>
+#include <core/ProgramStatus.hpp>
+#include <core/ProgramOptions.hpp>
 
 #include <websocketpp/config/asio_no_tls.hpp>
 #include <websocketpp/server.hpp>
@@ -50,11 +52,11 @@ typedef server::message_ptr message_ptr;
 namespace {
 
 // the root data structure
-Filebase base;
+Filebase s_base;
 
 // a mutex that guards access to the base--recursive since we may attempt to
 // acquire the lock several times from the same connection
-boost::recursive_mutex baseMutex;
+boost::recursive_mutex s_baseMutex;
 
 // a set of operations to perform when the connection handle disconnects
 std::map<websocketpp::connection_hdl, json::Array> hdlDisconnect;
@@ -66,7 +68,7 @@ struct hdlListener {
    std::string key;
    std::string path;
 };
-std::map<websocketpp::connection_hdl, std::vector<hdlListener> > hdlListeners;
+std::map<websocketpp::connection_hdl, std::vector<hdlListener> > s_hdlListeners;
 
 // the current logging level
 enum LogLevel
@@ -170,12 +172,12 @@ core::Error performOperation(server* s, websocketpp::connection_hdl hdl,
    // to both modify the database at the same time for thread safety reasons
    // (this is overly pessimistic since some operations can be safely
    // interleaved, but safety first!)
-   boost::unique_lock<boost::recursive_mutex> opLock(baseMutex) ;
+   boost::unique_lock<boost::recursive_mutex> opLock(s_baseMutex) ;
 
    if (op == "set")
    {
       std::string path = data["path"].get_str();
-      err = base.setValue(path, data["val"]);
+      err = s_base.setValue(path, data["val"]);
       if (result)
          *result = json::Value();
    }
@@ -183,12 +185,12 @@ core::Error performOperation(server* s, websocketpp::connection_hdl hdl,
    {
       std::string path = data["path"].get_str();
       if (result)
-         *result = base.get(path);
+         *result = s_base.get(path);
    }
    else if (op == "remove")
    {
       std::string path = data["path"].get_str();
-      err = base.remove(path);
+      err = s_base.remove(path);
    }
    else if (op == "on" || op == "off")
    {
@@ -199,7 +201,7 @@ core::Error performOperation(server* s, websocketpp::connection_hdl hdl,
       if (op == "on")
       {
          bool once = data["once"].get_bool();
-         err = base.addEventListener(path, startKey, eventType(event),
+         err = s_base.addEventListener(path, startKey, eventType(event),
                boost::make_shared<FilebaseEventListener>(
                   boost::bind(emitEvent, s, hdl, path, event, _1, _2),
                                   key, once));
@@ -209,10 +211,10 @@ core::Error performOperation(server* s, websocketpp::connection_hdl hdl,
             // check to see if we're tracking listeners for this connection
             // already
             std::map<websocketpp::connection_hdl, std::vector<hdlListener> >
-                  ::iterator it = hdlListeners.find(hdl);
-            if (it == hdlListeners.end())
+                  ::iterator it = s_hdlListeners.find(hdl);
+            if (it == s_hdlListeners.end())
             {
-               hdlListeners[hdl] = std::vector<hdlListener>();
+               s_hdlListeners[hdl] = std::vector<hdlListener>();
             }
 
             // remember this listener so we can clean it up when the connection
@@ -221,13 +223,13 @@ core::Error performOperation(server* s, websocketpp::connection_hdl hdl,
             listener.type = eventType(event);
             listener.path = path;
             listener.key = key;
-            hdlListeners[hdl].push_back(listener);
+            s_hdlListeners[hdl].push_back(listener);
          }
 
       }
       else if (op == "off")
       {
-         err = base.removeEventListener(path, eventType(event), key);
+         err = s_base.removeEventListener(path, eventType(event), key);
       }
    }
    else if (op == "on_disconnect")
@@ -261,7 +263,7 @@ void onOpen(server* s, websocketpp::connection_hdl hdl)
 void onClose(server* s, websocketpp::connection_hdl hdl)
 {
    // lock the base for modification
-   boost::unique_lock<boost::recursive_mutex> closeLock(baseMutex) ;
+   boost::unique_lock<boost::recursive_mutex> closeLock(s_baseMutex) ;
 
    activeClients--;
    if (logLevel >= Traffic)
@@ -293,16 +295,16 @@ void onClose(server* s, websocketpp::connection_hdl hdl)
 
    // when the connection closes, remove all event listeners associated with it
    std::map<websocketpp::connection_hdl, std::vector<hdlListener> >::iterator
-         lt =  hdlListeners.find(hdl);
-   if (lt != hdlListeners.end())
+         lt =  s_hdlListeners.find(hdl);
+   if (lt != s_hdlListeners.end())
    {
       for (std::vector<hdlListener>::iterator l = lt->second.begin();
            l != lt->second.end();
            l++)
       {
-         base.removeEventListener(l->path, l->type, l->key);
+         s_base.removeEventListener(l->path, l->type, l->key);
       }
-      hdlListeners.erase(lt);
+      s_hdlListeners.erase(lt);
    }
 }
 
@@ -347,6 +349,34 @@ void onMessage(server* s, websocketpp::connection_hdl hdl, message_ptr msg)
    }
 }
 
+// simple class for writing and automatically cleaning up a sentry file when the
+// program exits
+class SentryFile {
+public:
+   void write(const std::string& filePath, const std::string& url,
+              int port)
+   {
+      core::Error error =
+            core::writeStringToFile(FilePath(filePath), url + ":" +
+                                    boost::lexical_cast<std::string>(port));
+      // log an error if we couldn't write the sentry; otherwise, save the path
+      // so we can clean up the file later
+      if (error)
+         LOG_ERROR(error);
+      else
+         filePath_ = filePath;
+   }
+   ~SentryFile() {
+     // remove the sentry file if one was specified
+     if (!filePath_.empty())
+     {
+        unlink(filePath_.c_str());
+     }
+   }
+private:
+   std::string filePath_;
+} sentryFile;
+
 } // anonymous namespace
 
 int main(int argc, char** argv)
@@ -360,70 +390,52 @@ int main(int argc, char** argv)
    bool userPort = false;
    unsigned portRetries = 0;
 
-   // provide help, if requested
-   if (argc > 1 && strcmp(argv[1], "--help") == 0)
-   {
-      std::cout <<
-         "Usage: filebase [--logLevel N] [port]" << std::endl <<
-         "Start a websocket-based server for synchronizing "
-            "JSON-based data." << std::endl <<
-         std::endl <<
-         "Arguments:" << std::endl <<
-         " --logLevel N   The level of console logging detail: " << std::endl <<
-         "                0 (default) - No console logging" << std::endl <<
-         "                1 - Errors only" << std::endl <<
-         "                2 - Websocket traffic" << std::endl <<
-         "                3 - Network events" << std::endl <<
-         "                4 - Everything" << std::endl <<
-         " port           The port to listen on" << std::endl <<
-         std::endl;
-      return EXIT_SUCCESS;
-   }
+   // the sentry file (to clean up on exit)
+   std::string sentryFilePath;
+   std::string sentryUrl;
 
-   // validate argument count
-   if (argc > 4)
-   {
-      std::cerr << "Too many arguments." << std::endl;
-      return EXIT_FAILURE;
-   }
+   boost::program_options::options_description filebase("filebase");
+   filebase.add_options()
+      ("port",
+         boost::program_options::value<long>(&port)->default_value(0),
+         "port to listen on (0 for pick random)")
+      ("log-level",
+         boost::program_options::value<int>(&logLevel)->default_value(0),
+         "level of console logging detail:\n"
+         "  0 - no console logging\n"
+         "  1 - errors only\n"
+         "  2 - websocket traffic\n"
+         "  3 - network events\n"
+         "  4 - everything")
+      ("sentry-file",
+          boost::program_options::value<std::string>(&sentryFilePath)
+            ->default_value(""),
+          "sentry file (removed on exit)")
+      ("sentry-url",
+          boost::program_options::value<std::string>(&sentryUrl)
+            ->default_value(""),
+          "URL to write to sentry file (less port)");
 
-   // extract the specified log level (if any)
-   int portArg = 1;
-   if (argc > 2 && strcmp(argv[1], "--logLevel") == 0)
-   {
-      logLevel = strtol(argv[2], NULL, 10);
-      if (logLevel == 0)
-      {
-         std::cerr << "Invalid log level '" << argv[2] << "'." << std::endl;
-         return EXIT_FAILURE;
-      }
-      portArg = 3;
-   }
+   program_options::OptionsDescription optionsDesc("filebase");
+   optionsDesc.commandLine.add(filebase);
+
+   // collect and validate options
+   ProgramStatus status = core::program_options::read(optionsDesc, argc, argv);
+   if (status.exit())
+      return status.exitCode();
 
    // initialize seed for random port selection
    srand(time(NULL));
 
-   // extract and validate the port, if specified
-   if (portArg < argc)
-   {
-      port = strtol(argv[portArg], NULL, 10);
-      if (port == 0)
-      {
-         std::cerr << "Unrecognized option '" << argv[portArg] << "'."
-                   << std::endl;
-         return EXIT_FAILURE;
-      }
-      if (port <= 1000)
-      {
-         std::cerr << "Invalid port '" << argv[portArg] << "'." << std::endl;
-         return EXIT_FAILURE;
-      }
-      userPort = true;
-   }
-   else
+   if (port == 0)
    {
       // no user-specified port; pick a random port
       port = 3000 + (rand() % 5000);
+   }
+   else
+   {
+      // user-specified port
+      userPort = true;
    }
 
    // start the service
@@ -496,6 +508,12 @@ int main(int argc, char** argv)
       boost::thread bt(boost::bind(&boost::asio::io_service::run, &ioService));
 
       std::cout << "Listening for clients on port " << port << "." << std::endl;
+
+      // save sentry file if requested
+      if (!sentryFilePath.empty())
+      {
+         sentryFile.write(sentryFilePath, sentryUrl, port);
+      }
 
       // run the service (this does not return)
       wsServer.run();
