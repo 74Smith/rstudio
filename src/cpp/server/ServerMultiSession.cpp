@@ -36,6 +36,7 @@
 #include <server/ServerUriHandlers.hpp>
 #include <server/ServerSessionProxy.hpp>
 #include <server/ServerSessionManager.hpp>
+#include <server/auth/ServerAuthHandler.hpp>
 
 using namespace rstudio::core;
 
@@ -148,7 +149,18 @@ void sessionContextRequestFilter(
 
    if (path == "/" || path == "/index.htm")
    {
-      redirectToLastProjectOpened(ioService, *pRequest, continuation);
+      // first go through the auth filter so that we ensure that we
+      // have the cookies required to send a request to rworkspaces
+      boost::shared_ptr<http::Response> pResponse =
+                                 boost::make_shared<http::Response>();
+      if (!server::auth::handler::mainPageFilter(*pRequest, pResponse.get()))
+      {
+         continuation(pResponse);
+      }
+      else
+      {
+         redirectToLastProjectOpened(ioService, *pRequest, continuation);
+      }
    }
    else
    {
