@@ -37,7 +37,7 @@ inline core::r_util::SessionScope workspacesSessionScope()
 {
    return core::r_util::SessionScope::fromProjectId(
                     "9b40035603c711e59c28000c29352562",
-                    "b7c4b0c60a1b11e59ef2000c29352562");
+                    "b7c4b2");
 }
 
 inline core::r_util::SessionContext workspacesSessionContext(
