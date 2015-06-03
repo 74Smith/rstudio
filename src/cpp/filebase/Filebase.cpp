@@ -56,6 +56,24 @@ std::string parentPath(const std::string& path)
    return path.substr(0, idx);
 }
 
+bool isEmpty(const std::string& input)
+{
+   return input.empty();
+}
+
+std::vector<std::string> splitPath(const std::string& path)
+{
+   // split the path into segments
+   std::vector<std::string> nodePath;
+   boost::algorithm::split(nodePath, path, boost::is_any_of("/"));
+
+   // remove empty segments -- otherwise e.g. "foo/bar" becomes "foo", "bar"
+   // but "/" becomes "", ""
+   nodePath.erase(std::remove_if(nodePath.begin(), nodePath.end(), isEmpty),
+                  nodePath.end());
+   return nodePath;
+}
+
 } // anonymous namespace
 
 Filebase::Filebase() :
@@ -70,7 +88,7 @@ core::Error Filebase::setValue(const std::string& path, core::json::Value val)
    boost::shared_ptr<FilebaseNode> node = getRef(path);
 
    // if the value doesn't exist yet, create it and return
-   if (!node)
+   if (!node || node == root_)
    {
       createValue(path, val);
       return core::Success();
@@ -119,30 +137,33 @@ core::Error Filebase::remove(const std::string &path)
 
 boost::shared_ptr<FilebaseNode> Filebase::getRef(const std::string& path)
 {
-   // split the ref "/foo/bar/baz" to ["foo", "bar", "baz"]
-   std::vector<std::string> nodePath;
-   boost::algorithm::split(nodePath, path, boost::is_any_of("/"));
+   std::vector<std::string> nodePath = splitPath(path);
+   if (nodePath.size() == 0)
+      return root_;
 
    // start at the root
    boost::shared_ptr<FilebaseNode> current = root_;
    boost::shared_ptr<FilebaseContainerNode> container;
 
    // iterate over all the parts of the path except the last
-   for (unsigned i = 0; i < nodePath.size() - 1; i++)
+   if (nodePath.size() > 0)
    {
-      // this needs to be a container node to proceed
-      container = boost::dynamic_pointer_cast<FilebaseContainerNode>(current);
-      if (!container)
+      for (unsigned i = 0; i < nodePath.size() - 1; i++)
       {
-         return container;
-      }
+         // this needs to be a container node to proceed
+         container = boost::dynamic_pointer_cast<FilebaseContainerNode>(current);
+         if (!container)
+         {
+            return container;
+         }
 
-      current = container->getChild(nodePath[i]);
+         current = container->getChild(nodePath[i]);
 
-      // child with given name does not exist; stop here
-      if (!current)
-      {
-         return current;
+         // child with given name does not exist; stop here
+         if (!current)
+         {
+            return current;
+         }
       }
    }
 
@@ -157,58 +178,71 @@ boost::shared_ptr<FilebaseNode> Filebase::getRef(const std::string& path)
 
 void Filebase::createValue(const std::string& path, core::json::Value value)
 {
-   std::vector<std::string> nodePath;
-   boost::algorithm::split(nodePath, path, boost::is_any_of("/"));
+   std::vector<std::string> nodePath = splitPath(path);
    boost::shared_ptr<FilebaseNode> current = root_;
    boost::shared_ptr<FilebaseContainerNode> container;
-   for (unsigned i = 0; i < nodePath.size() - 1; i++)
-   {
-      container = boost::dynamic_pointer_cast<FilebaseContainerNode>(current);
-      if (!container)
-      {
-         // TODO: this is an error; it implies that we're attempting to store
-         // a value as a descendent of a value
-         return;
-      }
 
-      // create a container at this location if we don't already have one
-      current = container->getChild(nodePath[i]);
-      if (!current)
+   // create any empty containers required to host this value
+   if (nodePath.size() > 0)
+   {
+      for (unsigned i = 0; i < nodePath.size() - 1; i++)
       {
-         boost::shared_ptr<FilebaseContainerNode> newContainer =
-               boost::make_shared<FilebaseContainerNode>(nodePath[i],
-                                                         container);
-         container->addChild(nodePath[i], newContainer);
-         current = newContainer;
+         container = boost::dynamic_pointer_cast<FilebaseContainerNode>(current);
+         if (!container)
+         {
+            // TODO: this is an error; it implies that we're attempting to store
+            // a value as a descendent of a value
+            return;
+         }
+
+         // create a container at this location if we don't already have one
+         current = container->getChild(nodePath[i]);
+         if (!current)
+         {
+            boost::shared_ptr<FilebaseContainerNode> newContainer =
+                  boost::make_shared<FilebaseContainerNode>(nodePath[i],
+                                                            container);
+            container->addChild(nodePath[i], newContainer);
+            current = newContainer;
+         }
       }
    }
 
-   // add a child at the leaf node
+   // add the value itself
    container = boost::dynamic_pointer_cast<FilebaseContainerNode>(current);
-   std::string nodeName = nodePath[nodePath.size() - 1];
-   if (!container && nodePath.size() > 1)
+   if (nodePath.size() > 0)
    {
-      // if this is a value node, it needs to be replaced with a container
-      // node
-      boost::shared_ptr<FilebaseContainerNode> parent =
-            boost::dynamic_pointer_cast<FilebaseContainerNode>(
-               current->parent());
-      if (!parent)
+      std::string nodeName = nodePath[nodePath.size() - 1];
+      if (!container && nodePath.size() > 1)
       {
-         // should never happen unless we're at the root (a parent should
-         // always be a container!)
-         return;
+         // if this is a value node, it needs to be replaced with a container
+         // node
+         boost::shared_ptr<FilebaseContainerNode> parent =
+               boost::dynamic_pointer_cast<FilebaseContainerNode>(
+                  current->parent());
+         if (!parent)
+         {
+            // should never happen unless we're at the root (a parent should
+            // always be a container!)
+            return;
+         }
+         // replace the value node with a new container node
+         container = boost::make_shared<FilebaseContainerNode>(
+                  nodePath[nodePath.size() - 2], parent);
+         container->addChild(nodeName, nodeFromValue(nodeName, current, value));
+         parent->replaceChild(nodePath[nodePath.size() - 2],
+               container);
       }
-      // replace the value node with a new container node
-      container = boost::make_shared<FilebaseContainerNode>(
-               nodePath[nodePath.size() - 2], parent);
-      container->addChild(nodeName, nodeFromValue(nodeName, current, value));
-      parent->replaceChild(nodePath[nodePath.size() - 2],
-            container);
+      else
+      {
+         container->addChild(nodeName, nodeFromValue(nodeName, current, value));
+      }
    }
    else
    {
-      container->addChild(nodeName, nodeFromValue(nodeName, current, value));
+      root_ = boost::dynamic_pointer_cast<FilebaseContainerNode>(
+               nodeFromValue("", boost::shared_ptr<FilebaseContainerNode>(),
+                             value));
    }
 }
 

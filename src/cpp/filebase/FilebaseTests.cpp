@@ -225,6 +225,34 @@ context("data")
       base.setValue("root/foo/baz", "quux");
       expect_true(listener.fired == 1);
    }
+
+   test_that("initial structured data population succeeds")
+   {
+      Filebase base;
+      testListener listener;
+
+      core::json::Object bar;
+      bar["baz"] = "1";
+      core::json::Object root;
+      root["foo"] = "2";
+      root["bar"] = bar;
+      base.setValue("/", root);
+
+      boost::function<void(const std::string&, core::json::Value&)> listenFn =
+            boost::bind(&testListener::onEvent, &listener, _1, _2);
+      base.addEventListener("/bar", "", ChildAdded,
+            boost::make_shared<FilebaseEventListener>(listenFn, "", false));
+
+      core::json::Value data = base.get("/");
+      std::ostringstream ss;
+      core::json::write(data, ss);
+
+      expect_true(ss.str() ==
+                  "{\"bar\":{\"baz\":\"1\"},\"foo\":\"2\"}");
+
+      expect_true(listener.fired == 1);
+      expect_true(listener.key == "baz");
+   }
 }
 
 } // namespace filebase

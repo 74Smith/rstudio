@@ -30,6 +30,7 @@
 #include <core/json/Json.hpp>
 #include <core/ProgramStatus.hpp>
 #include <core/ProgramOptions.hpp>
+#include <core/Thread.hpp>
 
 #include <websocketpp/config/asio_no_tls.hpp>
 #include <websocketpp/server.hpp>
@@ -82,9 +83,9 @@ int s_inactiveSeconds = 180;
 
 // the number of active clients, and a timer that shuts us down when we've been
 // without active clients for too long
-int activeClients = 0;
-boost::asio::io_service ioService;
-boost::asio::deadline_timer shutdownTimer(ioService);
+int s_activeClients = 0;
+boost::asio::io_service s_ioService;
+boost::asio::deadline_timer s_shutdownTimer(s_ioService);
 
 void onServerTimeout(boost::system::error_code ec)
 {
@@ -171,140 +172,144 @@ core::Error performOperation(server* s, websocketpp::connection_hdl hdl,
    // to both modify the database at the same time for thread safety reasons
    // (this is overly pessimistic since some operations can be safely
    // interleaved, but safety first!)
-   boost::unique_lock<boost::recursive_mutex> opLock(s_baseMutex) ;
-
-   if (op == "set")
+   RECURSIVE_LOCK_MUTEX(s_baseMutex)
    {
-      std::string path = data["path"].get_str();
-      err = s_base.setValue(path, data["val"]);
-      if (result)
-         *result = json::Value();
-   }
-   else if (op == "val")
-   {
-      std::string path = data["path"].get_str();
-      if (result)
-         *result = s_base.get(path);
-   }
-   else if (op == "remove")
-   {
-      std::string path = data["path"].get_str();
-      err = s_base.remove(path);
-   }
-   else if (op == "on" || op == "off")
-   {
-      std::string path = data["path"].get_str();
-      std::string event = data["event"].get_str();
-      std::string key = data["key"].get_str();
-      std::string startKey = data["start_key"].get_str();
-      if (op == "on")
+      if (op == "set")
       {
-         bool once = data["once"].get_bool();
-         err = s_base.addEventListener(path, startKey, eventType(event),
-               boost::make_shared<FilebaseEventListener>(
-                  boost::bind(emitEvent, s, hdl, path, event, _1, _2),
-                                  key, once));
-         // if we added the listener successfully...
-         if (!err)
+         std::string path = data["path"].get_str();
+         err = s_base.setValue(path, data["val"]);
+         if (result)
+            *result = json::Value();
+      }
+      else if (op == "val")
+      {
+         std::string path = data["path"].get_str();
+         if (result)
+            *result = s_base.get(path);
+      }
+      else if (op == "remove")
+      {
+         std::string path = data["path"].get_str();
+         err = s_base.remove(path);
+      }
+      else if (op == "on" || op == "off")
+      {
+         std::string path = data["path"].get_str();
+         std::string event = data["event"].get_str();
+         std::string key = data["key"].get_str();
+         std::string startKey = data["start_key"].get_str();
+         if (op == "on")
          {
-            // check to see if we're tracking listeners for this connection
-            // already
-            std::map<websocketpp::connection_hdl, std::vector<hdlListener> >
-                  ::iterator it = s_hdlListeners.find(hdl);
-            if (it == s_hdlListeners.end())
+            bool once = data["once"].get_bool();
+            err = s_base.addEventListener(path, startKey, eventType(event),
+                  boost::make_shared<FilebaseEventListener>(
+                     boost::bind(emitEvent, s, hdl, path, event, _1, _2),
+                                     key, once));
+            // if we added the listener successfully...
+            if (!err)
             {
-               s_hdlListeners[hdl] = std::vector<hdlListener>();
+               // check to see if we're tracking listeners for this connection
+               // already
+               std::map<websocketpp::connection_hdl, std::vector<hdlListener> >
+                     ::iterator it = s_hdlListeners.find(hdl);
+               if (it == s_hdlListeners.end())
+               {
+                  s_hdlListeners[hdl] = std::vector<hdlListener>();
+               }
+
+               // remember this listener so we can clean it up when the connection
+               // closes
+               hdlListener listener;
+               listener.type = eventType(event);
+               listener.path = path;
+               listener.key = key;
+               s_hdlListeners[hdl].push_back(listener);
             }
 
-            // remember this listener so we can clean it up when the connection
-            // closes
-            hdlListener listener;
-            listener.type = eventType(event);
-            listener.path = path;
-            listener.key = key;
-            s_hdlListeners[hdl].push_back(listener);
+         }
+         else if (op == "off")
+         {
+            err = s_base.removeEventListener(path, eventType(event), key);
+         }
+      }
+      else if (op == "on_disconnect")
+      {
+         // ensure we have a set of disconnect operations for this connection
+         std::map<websocketpp::connection_hdl, json::Array>::iterator it =
+               hdlDisconnect.find(hdl);
+         if (it == hdlDisconnect.end())
+         {
+            hdlDisconnect[hdl] = json::Array();
          }
 
-      }
-      else if (op == "off")
-      {
-         err = s_base.removeEventListener(path, eventType(event), key);
+         // add the given operation
+         hdlDisconnect[hdl].push_back(data["payload"]);
       }
    }
-   else if (op == "on_disconnect")
-   {
-      // ensure we have a set of disconnect operations for this connection
-      std::map<websocketpp::connection_hdl, json::Array>::iterator it =
-            hdlDisconnect.find(hdl);
-      if (it == hdlDisconnect.end())
-      {
-         hdlDisconnect[hdl] = json::Array();
-      }
-
-      // add the given operation
-      hdlDisconnect[hdl].push_back(data["payload"]);
-   }
+   END_LOCK_MUTEX
 
    return err;
 }
 
 void onOpen(server* s, websocketpp::connection_hdl hdl)
 {
-   activeClients++;
+   s_activeClients++;
    if (s_logLevel >= Traffic)
-      std::cout << "Client connected; there are now " << activeClients
+      std::cout << "Client connected; there are now " << s_activeClients
                 << " active client(s)." << std::endl;
 
    // we have an active client; cancel the inactive timer
-   shutdownTimer.cancel();
+   s_shutdownTimer.cancel();
 }
 
 void onClose(server* s, websocketpp::connection_hdl hdl)
 {
    // lock the base for modification
-   boost::unique_lock<boost::recursive_mutex> closeLock(s_baseMutex) ;
-
-   activeClients--;
-   if (s_logLevel >= Traffic)
-      std::cout << "Client disconnected; there are now " << activeClients
-                << " active client(s)." << std::endl;
-
-   // last client disconnected? start a timer and end the process if no new
-   // clients connect
-   if (activeClients == 0)
+   RECURSIVE_LOCK_MUTEX(s_baseMutex)
    {
-      shutdownTimer.expires_from_now(
-               boost::posix_time::seconds(s_inactiveSeconds));
-      shutdownTimer.async_wait(onServerTimeout);
-   }
+      s_activeClients--;
+      if (s_logLevel >= Traffic)
+         std::cout << "Client disconnected; there are now " << s_activeClients
+                   << " active client(s)." << std::endl;
 
-   // when the connection closes, play the queue of operations if we have one
-   std::map<websocketpp::connection_hdl, json::Array>::iterator it =
-         hdlDisconnect.find(hdl);
-   if (it != hdlDisconnect.end())
-   {
-      for (json::Array::iterator opIt = it->second.begin();
-           opIt != it->second.end();
-           opIt++)
+      // last client disconnected? start a timer and end the process if no new
+      // clients connect
+      if (s_activeClients == 0)
       {
-         performOperation(s, hdl, opIt->get_obj(), NULL);
+         s_shutdownTimer.expires_from_now(
+                  boost::posix_time::seconds(s_inactiveSeconds));
+         s_shutdownTimer.async_wait(onServerTimeout);
       }
-      hdlDisconnect.erase(it);
-   }
 
-   // when the connection closes, remove all event listeners associated with it
-   std::map<websocketpp::connection_hdl, std::vector<hdlListener> >::iterator
-         lt =  s_hdlListeners.find(hdl);
-   if (lt != s_hdlListeners.end())
-   {
-      for (std::vector<hdlListener>::iterator l = lt->second.begin();
-           l != lt->second.end();
-           l++)
+      // when the connection closes, play the queue of operations if we have one
+      std::map<websocketpp::connection_hdl, json::Array>::iterator it =
+            hdlDisconnect.find(hdl);
+      if (it != hdlDisconnect.end())
       {
-         s_base.removeEventListener(l->path, l->type, l->key);
+         for (json::Array::iterator opIt = it->second.begin();
+              opIt != it->second.end();
+              opIt++)
+         {
+            performOperation(s, hdl, opIt->get_obj(), NULL);
+         }
+         hdlDisconnect.erase(it);
       }
-      s_hdlListeners.erase(lt);
+
+      // when the connection closes, remove all event listeners associated with it
+      std::map<websocketpp::connection_hdl, std::vector<hdlListener> >::iterator
+            lt =  s_hdlListeners.find(hdl);
+      if (lt != s_hdlListeners.end())
+      {
+         for (std::vector<hdlListener>::iterator l = lt->second.begin();
+              l != lt->second.end();
+              l++)
+         {
+            s_base.removeEventListener(l->path, l->type, l->key);
+         }
+         s_hdlListeners.erase(lt);
+      }
    }
+   END_LOCK_MUTEX
 }
 
 void onMessage(server* s, websocketpp::connection_hdl hdl, message_ptr msg)
@@ -352,6 +357,7 @@ void onMessage(server* s, websocketpp::connection_hdl hdl, message_ptr msg)
 // program exits
 class SentryFile {
 public:
+   // write a sentry file (and remember its location for cleanup later)
    void write(const std::string& filePath, const std::string& url,
               int port)
    {
@@ -365,16 +371,25 @@ public:
       else
          filePath_ = filePath;
    }
-   ~SentryFile() {
-     // remove the sentry file if one was specified
-     if (!filePath_.empty())
+
+   ~SentryFile()
+   {
+     try
      {
-        unlink(filePath_.c_str());
-     }
+        // remove the sentry file if one was specified
+        if (!filePath_.empty())
+        {
+           FilePath(filePath_).remove();
+        }
+      }
+      catch(...)
+      {
+         // ignore errors during cleanup
+      }
    }
 private:
    std::string filePath_;
-} sentryFile;
+} s_sentryFile;
 
 } // anonymous namespace
 
@@ -393,13 +408,16 @@ int main(int argc, char** argv)
    std::string sentryFilePath;
    std::string sentryUrl;
 
+   // initial data for the filebase
+   std::string initialDataPath;
+
    boost::program_options::options_description filebase("filebase");
    filebase.add_options()
       ("port",
          boost::program_options::value<long>(&port)->default_value(0),
          "port to listen on (0 for pick random)")
       ("log-level",
-         boost::program_options::value<int>(&s_logLevel)->default_value(0),
+         boost::program_options::value<int>(&s_logLevel)->default_value(1),
          "level of console logging detail:\n"
          "  0 - no console logging\n"
          "  1 - errors only\n"
@@ -417,7 +435,11 @@ int main(int argc, char** argv)
       ("timeout",
           boost::program_options::value<int>(&s_inactiveSeconds)
             ->default_value(180),
-          "seconds to wait before shutting down due to inactivity");
+          "seconds to wait before shutting down due to inactivity")
+      ("initial-data",
+          boost::program_options::value<std::string>(&initialDataPath)
+            ->default_value(""),
+          "populate initial data from a JSON file");
 
    program_options::OptionsDescription optionsDesc("filebase");
    optionsDesc.commandLine.add(filebase);
@@ -439,6 +461,36 @@ int main(int argc, char** argv)
    {
       // user-specified port
       userPort = true;
+   }
+
+   // if the user specified a JSON file, read it directly into the filebase
+   if (!initialDataPath.empty())
+   {
+      std::string initialContents;
+      json::Value initialData;
+
+      // read and parse the data (and fail hard if we can't)
+      core::Error err = core::readStringFromFile(FilePath(initialDataPath),
+                                                 &initialContents);
+      if (err)
+      {
+         LOG_ERROR(err);
+         return EXIT_FAILURE;
+      }
+      if (core::json::parse(initialContents, &initialData))
+      {
+         s_base.setValue("/", initialData);
+      }
+      else
+      {
+         std::string errMessage = "Failed to parse JSON in " + initialDataPath;
+
+         // we want this one to show up in server logs as well as the console
+         LOG_ERROR_MESSAGE(errMessage);
+         std::cerr << errMessage << std::endl;
+
+         return EXIT_FAILURE;
+      }
    }
 
    // start the service
@@ -500,22 +552,22 @@ int main(int argc, char** argv)
       }
 
       // shut down the server if no clients connect in time
-      shutdownTimer.expires_from_now(
+      s_shutdownTimer.expires_from_now(
                boost::posix_time::seconds(s_inactiveSeconds));
-      shutdownTimer.async_wait(onServerTimeout);
+      s_shutdownTimer.async_wait(onServerTimeout);
 
       // wait for the shutdown timer on a separate thread, and keep it alive
       // indefinitely (so we can start/stop the timer at any time; otherwise
       // io_service::run() exits when it runs out of async work)
-      boost::asio::io_service::work work(ioService);
-      boost::thread bt(boost::bind(&boost::asio::io_service::run, &ioService));
+      boost::asio::io_service::work work(s_ioService);
+      boost::thread bt(boost::bind(&boost::asio::io_service::run, &s_ioService));
 
       std::cout << "Listening for clients on port " << port << "." << std::endl;
 
       // save sentry file if requested
       if (!sentryFilePath.empty())
       {
-         sentryFile.write(sentryFilePath, sentryUrl, port);
+         s_sentryFile.write(sentryFilePath, sentryUrl, port);
       }
 
       // run the service (this does not return)

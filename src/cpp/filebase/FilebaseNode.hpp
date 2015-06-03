@@ -47,10 +47,10 @@ public:
          const std::string& startKey,
          EventType type,
          boost::shared_ptr<FilebaseEventListener> listener);
+   std::string key();
 protected:
    std::vector<std::vector<boost::shared_ptr<FilebaseEventListener> > >
       listeners_;
-   std::string key();
 private:
    boost::shared_ptr<FilebaseNode> parent_;
    std::string key_;
