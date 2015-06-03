@@ -405,8 +405,11 @@ int main(int argc, char** argv)
    unsigned portRetries = 0;
 
    // the sentry file (to clean up on exit)
-   std::string s_sentryFilePath;
+   std::string sentryFilePath;
    std::string sentryUrl;
+
+   // initial data for the filebase
+   std::string initialDataPath;
 
    boost::program_options::options_description filebase("filebase");
    filebase.add_options()
@@ -422,7 +425,7 @@ int main(int argc, char** argv)
          "  3 - network events\n"
          "  4 - everything")
       ("sentry-file",
-          boost::program_options::value<std::string>(&s_sentryFilePath)
+          boost::program_options::value<std::string>(&sentryFilePath)
             ->default_value(""),
           "sentry file (removed on exit)")
       ("sentry-url",
@@ -432,7 +435,11 @@ int main(int argc, char** argv)
       ("timeout",
           boost::program_options::value<int>(&s_inactiveSeconds)
             ->default_value(180),
-          "seconds to wait before shutting down due to inactivity");
+          "seconds to wait before shutting down due to inactivity")
+      ("initial-data",
+          boost::program_options::value<std::string>(&initialDataPath)
+            ->default_value(""),
+          "populate initial data from a JSON file");
 
    program_options::OptionsDescription optionsDesc("filebase");
    optionsDesc.commandLine.add(filebase);
@@ -454,6 +461,36 @@ int main(int argc, char** argv)
    {
       // user-specified port
       userPort = true;
+   }
+
+   // if the user specified a JSON file, read it directly into the filebase
+   if (!initialDataPath.empty())
+   {
+      std::string initialContents;
+      json::Value initialData;
+
+      // read and parse the data (and fail hard if we can't)
+      core::Error err = core::readStringFromFile(FilePath(initialDataPath),
+                                                 &initialContents);
+      if (err)
+      {
+         LOG_ERROR(err);
+         return EXIT_FAILURE;
+      }
+      if (core::json::parse(initialContents, &initialData))
+      {
+         s_base.setValue("/", initialData);
+      }
+      else
+      {
+         std::string errMessage = "Failed to parse JSON in " + initialDataPath;
+
+         // we want this one to show up in server logs as well as the console
+         LOG_ERROR_MESSAGE(errMessage);
+         std::cerr << errMessage << std::endl;
+
+         return EXIT_FAILURE;
+      }
    }
 
    // start the service
@@ -528,9 +565,9 @@ int main(int argc, char** argv)
       std::cout << "Listening for clients on port " << port << "." << std::endl;
 
       // save sentry file if requested
-      if (!s_sentryFilePath.empty())
+      if (!sentryFilePath.empty())
       {
-         s_sentryFile.write(s_sentryFilePath, sentryUrl, port);
+         s_sentryFile.write(sentryFilePath, sentryUrl, port);
       }
 
       // run the service (this does not return)
