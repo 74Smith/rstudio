@@ -46,7 +46,10 @@ an actual Firebase by performing these changes:
     var editor = ace.edit("firepad");
     editor.setTheme("ace/theme/monokai");
     editor.getSession().setMode("ace/mode/javascript");
-    var firepadRef = new Filebase('ws://localhost:8788');
+    var port = "8788";
+    if (location.search.length > 1) 
+        port = location.search.substr(1);
+    var firepadRef = new Filebase("ws://localhost:" + port);
     Firepad.fromACE(firepadRef, editor, 
             { richTextShortcuts: false, richTextToolbar: false, defaultText: '' });
 </script>

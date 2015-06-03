@@ -257,12 +257,19 @@ void enqueueCollabServerStartedEvent(const FilePath& path,
    module_context::enqueClientEvent(evt);
 }
 
-void onCollabServerStarted(const std::string& id, int port)
+void onCollabServerStarted(const std::string& id, const FilePath& initialData,
+                           int port)
 {
+   // clean up the initial data file when the server starts
+   initialData.remove();
 }
 
-void onCollabServerStartFailed(const std::string& id, core::Error error)
+void onCollabServerStartFailed(const std::string& id,
+                               const FilePath& initialData,
+                               core::Error error)
 {
+   // clean up the initial data file if the server fails to start
+   initialData.remove();
    LOG_ERROR(error);
 }
 
@@ -354,8 +361,8 @@ void startCollabServer(const std::string& id)
    error = host->start(
             collabFilePath.absolutePath(),
             initialDataPath.absolutePath(),
-            boost::bind(onCollabServerStarted, id, _1),
-            boost::bind(onCollabServerStartFailed, id, _1));
+            boost::bind(onCollabServerStarted, id, initialDataPath, _1),
+            boost::bind(onCollabServerStartFailed, id, initialDataPath, _1));
    if (error)
    {
       LOG_ERROR(error);

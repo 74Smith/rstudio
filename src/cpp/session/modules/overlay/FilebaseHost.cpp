@@ -126,7 +126,12 @@ void FilebaseHost::onStderr(const std::string &output)
 
 void FilebaseHost::onCompleted(int exitStatus)
 {
-
+   // if the process exited without letting us know it's listening, emit an
+   // error
+   if (!initialized_ && onError_)
+   {
+      onError_(core::Error());
+   }
 }
 
 } // namespace collab
