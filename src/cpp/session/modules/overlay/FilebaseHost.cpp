@@ -35,6 +35,7 @@ FilebaseHost::FilebaseHost() :
 }
 
 core::Error FilebaseHost::start(const std::string& sentryPath,
+                                const std::string& initialDataPath,
                                 boost::function<void(int)> onStarted,
                                 boost::function<void(core::Error)> onError)
 {
@@ -85,6 +86,11 @@ core::Error FilebaseHost::start(const std::string& sentryPath,
    params.push_back(sentryPath);
    params.push_back("--sentry-url");
    params.push_back("ws://" + session::options().wwwAddress());
+   if (!initialDataPath.empty())
+   {
+      params.push_back("--initial-data");
+      params.push_back(initialDataPath);
+   }
 
    // run the filebase
    return module_context::processSupervisor().runProgram("filebase",

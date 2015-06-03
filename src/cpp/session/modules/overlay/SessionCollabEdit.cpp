@@ -266,6 +266,46 @@ void onCollabServerStartFailed(const std::string& id, core::Error error)
    LOG_ERROR(error);
 }
 
+// write the initial contents of a source document to JSON in the format
+// used internally by Firepad
+core::Error writeInitialJson(const source_database::SourceDocument& doc,
+                             FilePath* pOutput)
+{
+   // the structure used by Firepad to represent document history is:
+   // history/
+   //   (revision_id)/
+   //     a - user id
+   //     o - array of operations that make up revision
+   //     t - time revision was made
+   //
+   // here we construct the document's initial history, which contains just one
+   // entry at revision A0, containing an insertion of the whole document's
+   // contents from the source database.
+   json::Array fileContents;
+   fileContents.push_back(doc.contents());
+
+   core::json::Object historyEntry;
+   historyEntry["a"] = ""; // user ID (empty)
+   historyEntry["o"] = fileContents;
+   historyEntry["t"] = 0;  // time history entry was made
+
+   core::json::Object history;
+   history["A0"] = historyEntry;
+
+   core::json::Object root;
+   root["history"] = history;
+
+   Error error = FilePath::tempFilePath(pOutput);
+   if (error)
+      return error;
+
+   // write to the file
+   std::ostringstream ss;
+   core::json::write(root, ss);
+   return core::writeStringToFile(*pOutput, ss.str());
+}
+
+
 void startCollabServer(const std::string& id)
 {
    // ensure we're not trying to start a server for a document that already
@@ -300,10 +340,20 @@ void startCollabServer(const std::string& id)
       return;
    }
 
+   // write the initial content for the collaboration session
+   FilePath initialDataPath;
+   error = writeInitialJson(*pDoc, &initialDataPath);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
    // start a new server
    boost::shared_ptr<FilebaseHost> host = boost::make_shared<FilebaseHost>();
    error = host->start(
             collabFilePath.absolutePath(),
+            initialDataPath.absolutePath(),
             boost::bind(onCollabServerStarted, id, _1),
             boost::bind(onCollabServerStartFailed, id, _1));
    if (error)
