@@ -30,6 +30,7 @@
 #include <core/json/Json.hpp>
 #include <core/ProgramStatus.hpp>
 #include <core/ProgramOptions.hpp>
+#include <core/Thread.hpp>
 
 #include <websocketpp/config/asio_no_tls.hpp>
 #include <websocketpp/server.hpp>
@@ -171,79 +172,81 @@ core::Error performOperation(server* s, websocketpp::connection_hdl hdl,
    // to both modify the database at the same time for thread safety reasons
    // (this is overly pessimistic since some operations can be safely
    // interleaved, but safety first!)
-   boost::unique_lock<boost::recursive_mutex> opLock(s_baseMutex) ;
-
-   if (op == "set")
+   RECURSIVE_LOCK_MUTEX(s_baseMutex)
    {
-      std::string path = data["path"].get_str();
-      err = s_base.setValue(path, data["val"]);
-      if (result)
-         *result = json::Value();
-   }
-   else if (op == "val")
-   {
-      std::string path = data["path"].get_str();
-      if (result)
-         *result = s_base.get(path);
-   }
-   else if (op == "remove")
-   {
-      std::string path = data["path"].get_str();
-      err = s_base.remove(path);
-   }
-   else if (op == "on" || op == "off")
-   {
-      std::string path = data["path"].get_str();
-      std::string event = data["event"].get_str();
-      std::string key = data["key"].get_str();
-      std::string startKey = data["start_key"].get_str();
-      if (op == "on")
+      if (op == "set")
       {
-         bool once = data["once"].get_bool();
-         err = s_base.addEventListener(path, startKey, eventType(event),
-               boost::make_shared<FilebaseEventListener>(
-                  boost::bind(emitEvent, s, hdl, path, event, _1, _2),
-                                  key, once));
-         // if we added the listener successfully...
-         if (!err)
+         std::string path = data["path"].get_str();
+         err = s_base.setValue(path, data["val"]);
+         if (result)
+            *result = json::Value();
+      }
+      else if (op == "val")
+      {
+         std::string path = data["path"].get_str();
+         if (result)
+            *result = s_base.get(path);
+      }
+      else if (op == "remove")
+      {
+         std::string path = data["path"].get_str();
+         err = s_base.remove(path);
+      }
+      else if (op == "on" || op == "off")
+      {
+         std::string path = data["path"].get_str();
+         std::string event = data["event"].get_str();
+         std::string key = data["key"].get_str();
+         std::string startKey = data["start_key"].get_str();
+         if (op == "on")
          {
-            // check to see if we're tracking listeners for this connection
-            // already
-            std::map<websocketpp::connection_hdl, std::vector<hdlListener> >
-                  ::iterator it = s_hdlListeners.find(hdl);
-            if (it == s_hdlListeners.end())
+            bool once = data["once"].get_bool();
+            err = s_base.addEventListener(path, startKey, eventType(event),
+                  boost::make_shared<FilebaseEventListener>(
+                     boost::bind(emitEvent, s, hdl, path, event, _1, _2),
+                                     key, once));
+            // if we added the listener successfully...
+            if (!err)
             {
-               s_hdlListeners[hdl] = std::vector<hdlListener>();
+               // check to see if we're tracking listeners for this connection
+               // already
+               std::map<websocketpp::connection_hdl, std::vector<hdlListener> >
+                     ::iterator it = s_hdlListeners.find(hdl);
+               if (it == s_hdlListeners.end())
+               {
+                  s_hdlListeners[hdl] = std::vector<hdlListener>();
+               }
+
+               // remember this listener so we can clean it up when the connection
+               // closes
+               hdlListener listener;
+               listener.type = eventType(event);
+               listener.path = path;
+               listener.key = key;
+               s_hdlListeners[hdl].push_back(listener);
             }
 
-            // remember this listener so we can clean it up when the connection
-            // closes
-            hdlListener listener;
-            listener.type = eventType(event);
-            listener.path = path;
-            listener.key = key;
-            s_hdlListeners[hdl].push_back(listener);
+         }
+         else if (op == "off")
+         {
+            err = s_base.removeEventListener(path, eventType(event), key);
+         }
+      }
+      else if (op == "on_disconnect")
+      {
+         // ensure we have a set of disconnect operations for this connection
+         std::map<websocketpp::connection_hdl, json::Array>::iterator it =
+               hdlDisconnect.find(hdl);
+         if (it == hdlDisconnect.end())
+         {
+            hdlDisconnect[hdl] = json::Array();
          }
 
-      }
-      else if (op == "off")
-      {
-         err = s_base.removeEventListener(path, eventType(event), key);
+         // add the given operation
+         hdlDisconnect[hdl].push_back(data["payload"]);
       }
    }
-   else if (op == "on_disconnect")
-   {
-      // ensure we have a set of disconnect operations for this connection
-      std::map<websocketpp::connection_hdl, json::Array>::iterator it =
-            hdlDisconnect.find(hdl);
-      if (it == hdlDisconnect.end())
-      {
-         hdlDisconnect[hdl] = json::Array();
-      }
-
-      // add the given operation
-      hdlDisconnect[hdl].push_back(data["payload"]);
-   }
+   END_LOCK_MUTEX
 
    return err;
 }
@@ -262,49 +265,51 @@ void onOpen(server* s, websocketpp::connection_hdl hdl)
 void onClose(server* s, websocketpp::connection_hdl hdl)
 {
    // lock the base for modification
-   boost::unique_lock<boost::recursive_mutex> closeLock(s_baseMutex) ;
-
-   s_activeClients--;
-   if (s_logLevel >= Traffic)
-      std::cout << "Client disconnected; there are now " << s_activeClients
-                << " active client(s)." << std::endl;
-
-   // last client disconnected? start a timer and end the process if no new
-   // clients connect
-   if (s_activeClients == 0)
+   RECURSIVE_LOCK_MUTEX(s_baseMutex)
    {
-      s_shutdownTimer.expires_from_now(
-               boost::posix_time::seconds(s_inactiveSeconds));
-      s_shutdownTimer.async_wait(onServerTimeout);
-   }
+      s_activeClients--;
+      if (s_logLevel >= Traffic)
+         std::cout << "Client disconnected; there are now " << s_activeClients
+                   << " active client(s)." << std::endl;
 
-   // when the connection closes, play the queue of operations if we have one
-   std::map<websocketpp::connection_hdl, json::Array>::iterator it =
-         hdlDisconnect.find(hdl);
-   if (it != hdlDisconnect.end())
-   {
-      for (json::Array::iterator opIt = it->second.begin();
-           opIt != it->second.end();
-           opIt++)
+      // last client disconnected? start a timer and end the process if no new
+      // clients connect
+      if (s_activeClients == 0)
       {
-         performOperation(s, hdl, opIt->get_obj(), NULL);
+         s_shutdownTimer.expires_from_now(
+                  boost::posix_time::seconds(s_inactiveSeconds));
+         s_shutdownTimer.async_wait(onServerTimeout);
       }
-      hdlDisconnect.erase(it);
-   }
 
-   // when the connection closes, remove all event listeners associated with it
-   std::map<websocketpp::connection_hdl, std::vector<hdlListener> >::iterator
-         lt =  s_hdlListeners.find(hdl);
-   if (lt != s_hdlListeners.end())
-   {
-      for (std::vector<hdlListener>::iterator l = lt->second.begin();
-           l != lt->second.end();
-           l++)
+      // when the connection closes, play the queue of operations if we have one
+      std::map<websocketpp::connection_hdl, json::Array>::iterator it =
+            hdlDisconnect.find(hdl);
+      if (it != hdlDisconnect.end())
       {
-         s_base.removeEventListener(l->path, l->type, l->key);
+         for (json::Array::iterator opIt = it->second.begin();
+              opIt != it->second.end();
+              opIt++)
+         {
+            performOperation(s, hdl, opIt->get_obj(), NULL);
+         }
+         hdlDisconnect.erase(it);
       }
-      s_hdlListeners.erase(lt);
+
+      // when the connection closes, remove all event listeners associated with it
+      std::map<websocketpp::connection_hdl, std::vector<hdlListener> >::iterator
+            lt =  s_hdlListeners.find(hdl);
+      if (lt != s_hdlListeners.end())
+      {
+         for (std::vector<hdlListener>::iterator l = lt->second.begin();
+              l != lt->second.end();
+              l++)
+         {
+            s_base.removeEventListener(l->path, l->type, l->key);
+         }
+         s_hdlListeners.erase(lt);
+      }
    }
+   END_LOCK_MUTEX
 }
 
 void onMessage(server* s, websocketpp::connection_hdl hdl, message_ptr msg)
