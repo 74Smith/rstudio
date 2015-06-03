@@ -82,9 +82,9 @@ int s_inactiveSeconds = 180;
 
 // the number of active clients, and a timer that shuts us down when we've been
 // without active clients for too long
-int activeClients = 0;
-boost::asio::io_service ioService;
-boost::asio::deadline_timer shutdownTimer(ioService);
+int s_activeClients = 0;
+boost::asio::io_service s_ioService;
+boost::asio::deadline_timer s_shutdownTimer(s_ioService);
 
 void onServerTimeout(boost::system::error_code ec)
 {
@@ -250,13 +250,13 @@ core::Error performOperation(server* s, websocketpp::connection_hdl hdl,
 
 void onOpen(server* s, websocketpp::connection_hdl hdl)
 {
-   activeClients++;
+   s_activeClients++;
    if (s_logLevel >= Traffic)
-      std::cout << "Client connected; there are now " << activeClients
+      std::cout << "Client connected; there are now " << s_activeClients
                 << " active client(s)." << std::endl;
 
    // we have an active client; cancel the inactive timer
-   shutdownTimer.cancel();
+   s_shutdownTimer.cancel();
 }
 
 void onClose(server* s, websocketpp::connection_hdl hdl)
@@ -264,18 +264,18 @@ void onClose(server* s, websocketpp::connection_hdl hdl)
    // lock the base for modification
    boost::unique_lock<boost::recursive_mutex> closeLock(s_baseMutex) ;
 
-   activeClients--;
+   s_activeClients--;
    if (s_logLevel >= Traffic)
-      std::cout << "Client disconnected; there are now " << activeClients
+      std::cout << "Client disconnected; there are now " << s_activeClients
                 << " active client(s)." << std::endl;
 
    // last client disconnected? start a timer and end the process if no new
    // clients connect
-   if (activeClients == 0)
+   if (s_activeClients == 0)
    {
-      shutdownTimer.expires_from_now(
+      s_shutdownTimer.expires_from_now(
                boost::posix_time::seconds(s_inactiveSeconds));
-      shutdownTimer.async_wait(onServerTimeout);
+      s_shutdownTimer.async_wait(onServerTimeout);
    }
 
    // when the connection closes, play the queue of operations if we have one
@@ -352,6 +352,7 @@ void onMessage(server* s, websocketpp::connection_hdl hdl, message_ptr msg)
 // program exits
 class SentryFile {
 public:
+   // write a sentry file (and remember its location for cleanup later)
    void write(const std::string& filePath, const std::string& url,
               int port)
    {
@@ -365,16 +366,25 @@ public:
       else
          filePath_ = filePath;
    }
-   ~SentryFile() {
-     // remove the sentry file if one was specified
-     if (!filePath_.empty())
+
+   ~SentryFile()
+   {
+     try
      {
-        unlink(filePath_.c_str());
-     }
+        // remove the sentry file if one was specified
+        if (!filePath_.empty())
+        {
+           FilePath(filePath_).remove();
+        }
+      }
+      catch(...)
+      {
+         // ignore errors during cleanup
+      }
    }
 private:
    std::string filePath_;
-} sentryFile;
+} s_sentryFile;
 
 } // anonymous namespace
 
@@ -390,7 +400,7 @@ int main(int argc, char** argv)
    unsigned portRetries = 0;
 
    // the sentry file (to clean up on exit)
-   std::string sentryFilePath;
+   std::string s_sentryFilePath;
    std::string sentryUrl;
 
    boost::program_options::options_description filebase("filebase");
@@ -399,7 +409,7 @@ int main(int argc, char** argv)
          boost::program_options::value<long>(&port)->default_value(0),
          "port to listen on (0 for pick random)")
       ("log-level",
-         boost::program_options::value<int>(&s_logLevel)->default_value(0),
+         boost::program_options::value<int>(&s_logLevel)->default_value(1),
          "level of console logging detail:\n"
          "  0 - no console logging\n"
          "  1 - errors only\n"
@@ -407,7 +417,7 @@ int main(int argc, char** argv)
          "  3 - network events\n"
          "  4 - everything")
       ("sentry-file",
-          boost::program_options::value<std::string>(&sentryFilePath)
+          boost::program_options::value<std::string>(&s_sentryFilePath)
             ->default_value(""),
           "sentry file (removed on exit)")
       ("sentry-url",
@@ -500,22 +510,22 @@ int main(int argc, char** argv)
       }
 
       // shut down the server if no clients connect in time
-      shutdownTimer.expires_from_now(
+      s_shutdownTimer.expires_from_now(
                boost::posix_time::seconds(s_inactiveSeconds));
-      shutdownTimer.async_wait(onServerTimeout);
+      s_shutdownTimer.async_wait(onServerTimeout);
 
       // wait for the shutdown timer on a separate thread, and keep it alive
       // indefinitely (so we can start/stop the timer at any time; otherwise
       // io_service::run() exits when it runs out of async work)
-      boost::asio::io_service::work work(ioService);
-      boost::thread bt(boost::bind(&boost::asio::io_service::run, &ioService));
+      boost::asio::io_service::work work(s_ioService);
+      boost::thread bt(boost::bind(&boost::asio::io_service::run, &s_ioService));
 
       std::cout << "Listening for clients on port " << port << "." << std::endl;
 
       // save sentry file if requested
-      if (!sentryFilePath.empty())
+      if (!s_sentryFilePath.empty())
       {
-         sentryFile.write(sentryFilePath, sentryUrl, port);
+         s_sentryFile.write(s_sentryFilePath, sentryUrl, port);
       }
 
       // run the service (this does not return)
