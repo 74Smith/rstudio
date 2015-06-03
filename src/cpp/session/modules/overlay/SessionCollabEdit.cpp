@@ -28,6 +28,7 @@
 #include <core/FileSerializer.hpp>
 #include <core/system/Process.hpp>
 #include <core/system/Crypto.hpp>
+#include <core/Exec.hpp>
 
 #define kTmpCollabDir "/tmp/rstudio-server/collab"
 #define kSentryExt ".sentry"
@@ -445,10 +446,16 @@ bool sentryFilter(const core::FileInfo& fileInfo)
           filePath.extensionLowerCase() == kCollabExt;
 }
 
+void handleCollabReq(const http::Request& request, http::Response* pResponse)
+{
+   // TODO: serve Firepad JS
+}
+
 } // anonymous namespace
 
 Error initialize()
 {
+   using boost::bind;
    using namespace session::module_context;
 
    // listen for suspend/resume/shutdown
@@ -482,7 +489,10 @@ Error initialize()
                                                   sentryFilter, cb);
    }
 
-   return Success();
+   ExecBlock initBlock ;
+   initBlock.addFunctions()
+      (bind(registerUriHandler, "/collab", handleCollabReq));
+   return initBlock.execute();
 }
 
 } // namespace collab
