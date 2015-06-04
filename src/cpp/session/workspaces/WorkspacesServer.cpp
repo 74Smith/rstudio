@@ -95,6 +95,28 @@ Error defaultSessionScopeUrl(const std::string& projectId, std::string* pUrl)
                  pSelectedSession->project(),
                  pSelectedSession->id(),
                  session::filePathToProjectId(options().userScratchPath()));
+
+      // validate that the session open is going to work (otherwise we
+      // could get into an infinite redirect loop trying to open the
+      // same project over and over again). this runs the exact same
+      // code as sessions options does at startup to validate
+      if (!scope.isProjectNone())
+      {
+         FilePath userHomePath = options().userHomePath();
+         FilePath userScratchPath = options().userScratchPath();
+         std::string projectPath;
+         if (!r_util::validateProjectSessionScope(
+                              scope,
+                              userHomePath,
+                              userScratchPath,
+                              session::projectIdToFilePath(userScratchPath),
+                              &projectPath))
+         {
+            // invalid so reset scope to empty (will resolve to a new
+            // project none session below)
+            scope = r_util::SessionScope();
+         }
+      }
    }
    else
    {
@@ -146,19 +168,19 @@ Error defaultSessionScopeUrl(const std::string& projectId, std::string* pUrl)
                   session::filePathToProjectId(options().userScratchPath()));
          }
       }
+   }
 
-      // if we still don't have a scope then use project none
-      if (scope.empty())
-      {
-         // allocate a session
-         std::string id;
-         Error error = activeSessions.create(kProjectNone, &id);
-         if (error)
-            return error;
+   // if we still don't have a scope then use project none
+   if (scope.empty())
+   {
+      // allocate a session
+      std::string id;
+      Error error = activeSessions.create(kProjectNone, &id);
+      if (error)
+         return error;
 
-         // create a scope from it
-         scope = r_util::SessionScope::projectNone(id);
-      }
+      // create a scope from it
+      scope = r_util::SessionScope::projectNone(id);
    }
 
    // return scope as url path
