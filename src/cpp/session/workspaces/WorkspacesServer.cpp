@@ -98,32 +98,54 @@ Error defaultSessionScopeUrl(const std::string& projectId, std::string* pUrl)
    }
    else
    {
+      // resolve which project to open in the absence of any sessions
       ProjectsSettings projSettings(options().userScratchPath());
-      std::string lastOpened = projSettings.lastProjectOpened();
-      if (!lastOpened.empty() && (lastOpened != kProjectNone))
+      std::string nextSessionProject = projSettings.nextSessionProject();
+      FilePath lastProjectPath = projSettings.lastProjectPath();
+      std::string project;
+
+      // We use nextSessionProject to migrate from v0.99a (that ensures
+      // that we use the same project it was using during it's last
+      // suspend operation). If nextSessionProject doesn't exist then
+      // we check lastProjectPath (which would be populated by the
+      // last quit operation)
+      if (!nextSessionProject.empty())
+      {
+         projSettings.setNextSessionProject(""); // one shot
+         project = nextSessionProject;
+      }
+      else if (!lastProjectPath.empty())
+      {
+         projSettings.setLastProjectPath(FilePath()); // one shot
+         project = FilePath::createAliasedPath(lastProjectPath,
+                                               options().userHomePath());
+      }
+
+      if (!project.empty() && (project != kProjectNone))
       {
          // verify that it exists
-         FilePath projPath = FilePath::resolveAliasedPath(lastOpened,
+         FilePath projPath = FilePath::resolveAliasedPath(project,
                                                           options().userHomePath());
          if (projPath.exists() && !projPath.isDirectory())
          {
-            std::string proj = FilePath::createAliasedPath(projPath.parent(),
-                                                           options().userHomePath());
+            // get an aliased version of the project parent
+            FilePath projDirPath = projPath.parent();
+            project = FilePath::createAliasedPath(projDirPath,
+                                                  options().userHomePath());
 
             // allocate a session
             std::string id;
-            Error error = activeSessions.create(proj, &id);
+            Error error = activeSessions.create(project, &id);
             if (error)
                return error;
 
             // create a scope from it
             scope = r_util::SessionScope::fromProject(
-                  proj,
+                  project,
                   id,
                   session::filePathToProjectId(options().userScratchPath()));
          }
       }
-
 
       // if we still don't have a scope then use project none
       if (scope.empty())
