@@ -362,8 +362,11 @@ public:
               int port)
    {
       core::Error error =
-            core::writeStringToFile(FilePath(filePath), url + ":" +
-                                    boost::lexical_cast<std::string>(port));
+            core::writeStringToFile(
+               FilePath(filePath),
+               boost::lexical_cast<std::string>(
+                  core::system::currentProcessId()) + "," +
+               url + ":" + boost::lexical_cast<std::string>(port));
       // log an error if we couldn't write the sentry; otherwise, save the path
       // so we can clean up the file later
       if (error)

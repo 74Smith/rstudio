@@ -17,6 +17,8 @@
 #include "FilebaseHost.hpp"
 
 #include <boost/filesystem.hpp>
+#include <boost/algorithm/string.hpp>
+
 #include <sys/types.h>
 #include <unistd.h>
 #include <limits.h>
@@ -30,7 +32,7 @@
 #include <core/system/Crypto.hpp>
 #include <core/Exec.hpp>
 
-#define kTmpCollabDir "/tmp/rstudio-server/collab"
+#define kTmpCollabDir "/tmp/rstudio-collab"
 #define kSentryExt ".sentry"
 #define kCollabExt ".collab"
 #define kSentrySeparator "-"
@@ -73,9 +75,9 @@ using namespace rstudio::core;
 //
 //    /tmp/rstudio-server/collab/8r90w9jf009wy.collab
 //
-//    and its content is the URL to connect to:
+//    and its content is server's PID, and the URL to connect to:
 //
-//    ws://alicehost:9402
+//    22027,ws://alicehost:9402
 //
 // 6. Both Alice and Bob's sessions are notified of this new file. Each session
 //    emits a client event, which causes their repective clients to connect to
@@ -382,14 +384,45 @@ void startCollabServer(const std::string& id)
 
 void connectCollabServer(const std::string& id, const FilePath& collabFile)
 {
-   // read the connection URL from the file
-   std::string url;
-   core::readStringFromFile(collabFile, &url);
+   // read the server process ID and connection URL from the file
+   std::string contents;
+   std::vector<std::string> pieces;
+
+   core::Error error = core::readStringFromFile(collabFile, &contents);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   // the .collab file is just a CSV with two entries--the process ID of the
+   // serer, and the server's connection URL
+   boost::algorithm::split(pieces, contents, boost::is_any_of(","));
+
+   // if the file's format didn't match our expectations, try to clean it up
+   if (pieces.size() < 2)
+   {
+      // it's okay if this fails
+      collabFile.remove();
+      return;
+   }
+
+   // make sure it's a live server (i.e. its stated process ID exists in the
+   // process table); if it's not, it's probably stale, so try to clean it up.
+   // this should not happen in the course of normal operation since the
+   // filebase cleans up its sentry on exit, but could be caused by e.g. a
+   // filebase crash.
+   FilePath proc("/proc/" + pieces[0]);
+   if (!proc.exists())
+   {
+      collabFile.remove();
+      return;
+   }
 
    // get the doc from the source database
    boost::shared_ptr<source_database::SourceDocument> pDoc(
             new source_database::SourceDocument());
-   Error error = source_database::get(id, pDoc);
+   error = source_database::get(id, pDoc);
    if (error)
    {
       LOG_ERROR(error);
@@ -397,7 +430,7 @@ void connectCollabServer(const std::string& id, const FilePath& collabFile)
    }
 
    // emit the client event
-   enqueueCollabServerStartedEvent(FilePath(pDoc->path()), url);
+   enqueueCollabServerStartedEvent(FilePath(pDoc->path()), pieces[1]);
 }
 
 void onSentryFilesChanged(
