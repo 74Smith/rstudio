@@ -271,7 +271,14 @@ void onCollabServerStartFailed(const std::string& id,
 {
    // clean up the initial data file if the server fails to start
    initialData.remove();
+   s_activeServers.erase(id);
    LOG_ERROR(error);
+}
+
+void onCollabServerCompleted(const std::string& id)
+{
+   // clean up our knowledge of this server
+   s_activeServers.erase(id);
 }
 
 // write the initial contents of a source document to JSON in the format
@@ -363,7 +370,8 @@ void startCollabServer(const std::string& id)
             collabFilePath.absolutePath(),
             initialDataPath.absolutePath(),
             boost::bind(onCollabServerStarted, id, initialDataPath, _1),
-            boost::bind(onCollabServerStartFailed, id, initialDataPath, _1));
+            boost::bind(onCollabServerStartFailed, id, initialDataPath, _1),
+            boost::bind(onCollabServerCompleted, id));
    if (error)
    {
       LOG_ERROR(error);
@@ -446,11 +454,6 @@ bool sentryFilter(const core::FileInfo& fileInfo)
           filePath.extensionLowerCase() == kCollabExt;
 }
 
-void handleCollabReq(const http::Request& request, http::Response* pResponse)
-{
-   // TODO: serve Firepad JS
-}
-
 } // anonymous namespace
 
 Error initialize()
@@ -489,10 +492,7 @@ Error initialize()
                                                   sentryFilter, cb);
    }
 
-   ExecBlock initBlock ;
-   initBlock.addFunctions()
-      (bind(registerUriHandler, "/collab", handleCollabReq));
-   return initBlock.execute();
+   return Success();
 }
 
 } // namespace collab

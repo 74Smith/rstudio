@@ -54,15 +54,15 @@ public class CollabEditorPro extends CollabEditor
    private final native void beginNativeSession(JavaScriptObject aceJSO,
          String serverUrl) /*-{
       // create the filebase connection
-      var filebase = new window.Filebase(serverUrl);
+      var filebase = new $wnd.Filebase(serverUrl);
       
       // initialize Firepad
-      window.Firepad.fromACE(filebase, aceJSO, 
-                             { 
-                                richTextShortcuts: false, 
-                                richTextToolbar: false, 
-                                defaultText: '' 
-                             });
+      $wnd.Firepad.fromACE(filebase, aceJSO, 
+                           { 
+                              richTextShortcuts: false, 
+                              richTextToolbar: false, 
+                              defaultText: '' 
+                           });
    }-*/;
 
    private static final ExternalJavaScriptLoader firepadLoader_ =

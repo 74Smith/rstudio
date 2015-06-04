@@ -37,7 +37,8 @@ FilebaseHost::FilebaseHost() :
 core::Error FilebaseHost::start(const std::string& sentryPath,
                                 const std::string& initialDataPath,
                                 boost::function<void(int)> onStarted,
-                                boost::function<void(core::Error)> onError)
+                                boost::function<void(core::Error)> onError,
+                                boost::function<void()> onCompleted)
 {
    // find the location of the filebase server executable relative to the
    // rsession executable location (consider: is this the best way to locate
@@ -59,6 +60,7 @@ core::Error FilebaseHost::start(const std::string& sentryPath,
    // save callbacks
    onStarted_ = onStarted;
    onError_ = onError;
+   onCompleted_ = onCompleted;
 
    // set up process options
    core::system::ProcessOptions options;
@@ -131,6 +133,12 @@ void FilebaseHost::onCompleted(int exitStatus)
    if (!initialized_ && onError_)
    {
       onError_(core::Error());
+   }
+
+   // run oncompleted callback if we have one
+   if (onCompleted_)
+   {
+      onCompleted_();
    }
 }
 

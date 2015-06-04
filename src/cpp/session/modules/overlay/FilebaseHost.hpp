@@ -39,7 +39,8 @@ public:
    core::Error start(const std::string& sentryPath,
                      const std::string& initialDataPath,
                      boost::function<void(int)> onStarted,
-                     boost::function<void(core::Error)> onError);
+                     boost::function<void(core::Error)> onError,
+                     boost::function<void()> onCompleted);
 private:
    bool onContinue();
    void onStdout(const std::string& output);
@@ -49,6 +50,7 @@ private:
    bool initialized_;
    boost::function<void(int)> onStarted_;
    boost::function<void(core::Error)> onError_;
+   boost::function<void()> onCompleted_;
 };
 
 } // namespace collab
