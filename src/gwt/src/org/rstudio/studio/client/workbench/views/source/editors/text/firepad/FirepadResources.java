@@ -12,17 +12,17 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
-package org.rstudio.studio.client.workbench.views.source.editors.text.ace;
+package org.rstudio.studio.client.workbench.views.source.editors.text.firepad;
 
 import org.rstudio.core.client.resources.StaticDataResource;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.resources.client.ClientBundle;
 
-public interface CollabResources extends ClientBundle
+public interface FirepadResources extends ClientBundle
 {
-   public static final CollabResources INSTANCE = 
-         GWT.create(CollabResources.class);
+   public static final FirepadResources INSTANCE = 
+         GWT.create(FirepadResources.class);
 
    @Source("firepad.js")
    StaticDataResource firepadjs();

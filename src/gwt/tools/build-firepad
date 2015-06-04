@@ -2,7 +2,7 @@
 
 # compiler options for minify
 CC_OPTS="--compilation_level SIMPLE_OPTIMIZATIONS --language_in ECMASCRIPT5"
-TARGET_FOLDER=../src/org/rstudio/studio/client/workbench/views/source/editors/text/ace/
+TARGET_FOLDER=../src/org/rstudio/studio/client/workbench/views/source/editors/text/firepad/
 
 if [ "$1" != "debug" ]; then
    echo "Minifying scripts"
