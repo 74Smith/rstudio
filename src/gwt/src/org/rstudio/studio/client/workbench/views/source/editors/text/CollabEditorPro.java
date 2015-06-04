@@ -18,8 +18,11 @@ import java.util.HashMap;
 
 import org.rstudio.core.client.ExternalJavaScriptLoader;
 import org.rstudio.core.client.ExternalJavaScriptLoader.Callback;
-import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.FirepadNative;
+import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Position;
+import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.Firepad;
 import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.FirepadResources;
+
+import com.google.gwt.user.client.Command;
 
 public class CollabEditorPro extends CollabEditor
 {
@@ -54,15 +57,28 @@ public class CollabEditorPro extends CollabEditor
       }
    }
    
-   private void beginLoadedSession(AceEditor editor, String serverUrl)
+   private void beginLoadedSession(final AceEditor editor, String serverUrl)
    {
+      // save the cursor position (we're about to lose it)
+      final Position cursorPos = editor.getCursorPosition();
+      
       // clean out the editor's existing contents
       editor.setText("");
       
       // create a new firepad (will populate the editor contents from the 
       // initialized filebase) 
-      firepads_.put(editor, FirepadNative.create(
-            editor.getWidget().getEditor(), serverUrl));
+      firepads_.put(editor, new Firepad(editor, serverUrl, new Command()
+      {
+         @Override
+         public void execute()
+         {
+            // restore cursor position
+            editor.setCursorPosition(cursorPos);
+            
+            // TODO: if the contents haven't changed, we also need to clear the
+            // dirty flag.
+         }
+      }));
    }
    
    
@@ -73,6 +89,6 @@ public class CollabEditorPro extends CollabEditor
          new ExternalJavaScriptLoader(FirepadResources.INSTANCE.filebasejs()
                .getSafeUri().asString());
    
-   private HashMap<AceEditor, FirepadNative> firepads_= 
-         new HashMap<AceEditor, FirepadNative>();
+   private HashMap<AceEditor, Firepad> firepads_= 
+         new HashMap<AceEditor, Firepad>();
 }

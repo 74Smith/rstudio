@@ -25,10 +25,11 @@ public class FirepadNative extends JavaScriptObject
    {
    }
 
-   public static FirepadNative create(JavaScriptObject aceJSO, String serverUrl)
+   public static FirepadNative create(Firepad host, JavaScriptObject aceJSO, 
+         String serverUrl)
    {
       Session session = RStudioGinjector.INSTANCE.getSession();
-      return create(aceJSO, serverUrl, 
+      return create(host, aceJSO, serverUrl, 
             session.getSessionInfo().getUserIdentity());
    }
 
@@ -40,7 +41,7 @@ public class FirepadNative extends JavaScriptObject
       this.firepad.dispose();
    }-*/;
 
-   private final native static FirepadNative create(
+   private final native static FirepadNative create(Firepad host,
          JavaScriptObject aceJSO, String serverUrl, String userIdentity) /*-{
 
       var obj = {};
@@ -49,17 +50,20 @@ public class FirepadNative extends JavaScriptObject
       obj.filebase = new $wnd.Filebase(serverUrl);
       
       // initialize Firepad
-  
       obj.firepad = $wnd.Firepad.fromACE(obj.filebase, aceJSO, 
-                           { 
-                              // for now we salt the user ID so you can see 
-                              // your cursor when collaborating with yourself
-                              // (Firepad wants user IDs to be unique and at
-                              // this point we don't have the user ID list)
-                              userId: userIdentity + (Math.floor(Math.random() * 899) + 100),
-                              defaultText: '' 
-                           });
-      return obj;
+      { 
+         // for now we salt the user ID so you can see 
+         // your cursor when collaborating with yourself
+         // (Firepad wants user IDs to be unique and at
+         // this point we don't have the user ID list)
+         userId: userIdentity + (Math.floor(Math.random() * 899) + 100),
+         defaultText: '' 
+      });
+      
+      // run host callback when Firepad is ready
+      obj.firepad.on('ready', function() 
+      {
+         host.@org.rstudio.studio.client.workbench.views.source.editors.text.firepad.Firepad::onReady()();
+      });
    }-*/;
-   
 }
