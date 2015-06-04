@@ -20,7 +20,7 @@
 
 #include <boost/function.hpp>
 
-#define kProjectNoneId "c005c13362fc48e9b486451c0fc7847a"
+#define kProjectNoneId "cfc78a31"
 
 namespace rstudio {
 namespace core {
@@ -86,6 +86,9 @@ private:
    std::string id_;
 };
 
+
+bool validateSessionScopeId(const FilePath& userScratchPath,
+                            const std::string& id);
 
 bool validateProjectSessionScope(
            const SessionScope& scope,
