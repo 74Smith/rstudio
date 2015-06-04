@@ -18,6 +18,7 @@
 #include <boost/foreach.hpp>
 
 #include <core/Error.hpp>
+#include <core/Exec.hpp>
 
 #include <core/system/Environment.hpp>
 
@@ -28,6 +29,8 @@
 
 #include <session/SessionScopes.hpp>
 #include <session/SessionOptions.hpp>
+
+#include <session/SessionModuleContext.hpp>
 
 using namespace rstudio::core;
 
@@ -78,6 +81,34 @@ SEXP rs_activeSessions()
 }
 
 
+Error getNewSessionUrl(const json::JsonRpcRequest& request,
+                       json::JsonRpcResponse* pResponse)
+{
+   // read params
+   std::string hostPageUrl, project;
+   Error error = json::readParams(request.params, &hostPageUrl, &project);
+   if (error)
+      return error;
+
+   // allocate a new session
+   std::string id;
+   error = module_context::activeSessions().create(project, &id);
+   if (error)
+      return error;
+
+   // create the scope
+   r_util::SessionScope scope = r_util::SessionScope::fromProject(
+                    project,
+                    id,
+                    filePathToProjectId(module_context::userScratchPath()));
+
+   pResponse->setResult(r_util::createSessionUrl(hostPageUrl, scope));
+
+   return Success();
+}
+
+
+
 
 } // anonymous namespace
 
@@ -89,7 +120,13 @@ Error initialize()
             (DL_FUNC) rs_activeSessions,
             0);
 
-   return Success();
+   using boost::bind;
+   using namespace module_context;
+   ExecBlock initBlock ;
+   initBlock.addFunctions()
+      (bind(registerRpcMethod, "get_new_session_url", getNewSessionUrl))
+   ;
+   return initBlock.execute();
 }
 
 
