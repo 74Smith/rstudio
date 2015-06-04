@@ -102,7 +102,7 @@ Error defaultSessionScopeUrl(const std::string& projectId, std::string* pUrl)
       // code as sessions options does at startup to validate
       if (scope.isProjectNone())
       {
-         if (!r_util::validateSessionScopeId(options.userScratchPath(),
+         if (!r_util::validateSessionScopeId(options().userScratchPath(),
                                              scope.id()))
          {
             // invalid so reset scope to empty (will resolve to a new
