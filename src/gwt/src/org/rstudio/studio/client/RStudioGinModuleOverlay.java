@@ -16,6 +16,8 @@ package org.rstudio.studio.client;
 
 import org.rstudio.studio.client.workbench.views.presentation.PresentationDispatcher;
 import org.rstudio.studio.client.workbench.views.presentation.PresentationDispatcherPro;
+import org.rstudio.studio.client.workbench.views.source.editors.text.CollabEditor;
+import org.rstudio.studio.client.workbench.views.source.editors.text.CollabEditorPro;
 
 public class RStudioGinModuleOverlay extends RStudioGinModule
 {
@@ -25,5 +27,6 @@ public class RStudioGinModuleOverlay extends RStudioGinModule
       super.configure();
 
       bind(PresentationDispatcher.class).to(PresentationDispatcherPro.class);
+      bind(CollabEditor.class).to(CollabEditorPro.class);
    }
 }
