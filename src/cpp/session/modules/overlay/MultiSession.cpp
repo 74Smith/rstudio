@@ -85,25 +85,40 @@ Error getNewSessionUrl(const json::JsonRpcRequest& request,
                        json::JsonRpcResponse* pResponse)
 {
    // read params
-   std::string hostPageUrl, project;
-   Error error = json::readParams(request.params, &hostPageUrl, &project);
+   bool isProject;
+   std::string hostPageUrl, directory;
+   Error error = json::readParams(request.params,
+                                  &hostPageUrl,
+                                  &isProject,
+                                  &directory);
    if (error)
       return error;
 
    // allocate a new session
    std::string id;
-   error = module_context::activeSessions().create(project, &id);
+   error = module_context::activeSessions().create(
+                                 isProject ? directory : kProjectNone,
+                                 directory,
+                                 &id);
    if (error)
       return error;
 
    // create the scope
-   r_util::SessionScope scope = r_util::SessionScope::fromProject(
-                    project,
+   r_util::SessionScope scope;
+   if (isProject)
+   {
+      scope = r_util::SessionScope::fromProject(
+                    directory,
                     id,
                     filePathToProjectId(module_context::userScratchPath()));
+   }
+   else
+   {
+      scope = r_util::SessionScope::projectNone(id);
+   }
 
+   // return the url for the scope
    pResponse->setResult(r_util::createSessionUrl(hostPageUrl, scope));
-
    return Success();
 }
 
