@@ -62,6 +62,12 @@ public class CollabEditorPro extends CollabEditor
       // save the cursor position (we're about to lose it)
       final Position cursorPos = editor.getCursorPosition();
       
+      // make sure this editor isn't already running a collaborative session
+      if (firepads_.containsKey(editor))
+      {
+         return;
+      }
+      
       // clean out the editor's existing contents
       editor.setText("");
       
