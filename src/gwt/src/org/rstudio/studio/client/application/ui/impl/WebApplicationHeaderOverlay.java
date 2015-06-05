@@ -16,6 +16,8 @@
 package org.rstudio.studio.client.application.ui.impl;
 
 import org.rstudio.studio.client.RStudioGinjector;
+import org.rstudio.studio.client.application.model.ApplicationServerOperations;
+import org.rstudio.studio.client.workbench.commands.Commands;
 
 import com.google.gwt.user.client.ui.Widget;
 import com.google.inject.Inject;
@@ -34,11 +36,23 @@ public class WebApplicationHeaderOverlay
    }
    
    @Inject
-   public void initialize()
+   public void initialize(Commands commands,
+                          ApplicationServerOperations server)
    {
+      commands_ = commands;
+      server_ = server;
+
    }
    
    public void addCommands(Context context)
    {
+      context.addCommand(commands_.newSession().createToolbarButton());
+      context.addCommandSeparator();
    }
+   
+   private Commands commands_;
+   
+   @SuppressWarnings("unused")
+   private ApplicationServerOperations server_;
+   
 }
