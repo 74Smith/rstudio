@@ -20,10 +20,13 @@ import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.model.ApplicationServerOperations;
 import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.workbench.commands.Commands;
+import org.rstudio.studio.client.workbench.model.Session;
 
+import com.google.gwt.dom.client.Style.Unit;
 import com.google.gwt.resources.client.ImageResource;
 import com.google.gwt.user.client.ui.Widget;
 import com.google.inject.Inject;
+import com.google.inject.Provider;
 
 public class WebApplicationHeaderOverlay
 {
@@ -41,28 +44,35 @@ public class WebApplicationHeaderOverlay
    @Inject
    public void initialize(Commands commands,
                           ApplicationServerOperations server,
-                          GlobalDisplay globalDisplay)
+                          GlobalDisplay globalDisplay,
+                          Provider<Session> pSession)
    {
       commands_ = commands;
       server_ = server;
       globalDisplay_ = globalDisplay;
+      pSession_ = pSession;
    }
    
    public void addCommands(Context context)
    {
-      sessionsMenu_ = new SessionsPopupMenu(server_, globalDisplay_); 
-      sessionsButton_ = new ToolbarButton("Sessions", 
-                                          (ImageResource)null,
-                                          sessionsMenu_);
-      context.addCommand(sessionsButton_);
-      context.addCommand(commands_.newSession().createToolbarButton());
-      context.addCommandSeparator();
+      if (pSession_.get().getSessionInfo().getMultiSession())
+      {
+         sessionsMenu_ = new SessionsPopupMenu(server_, globalDisplay_); 
+         sessionsButton_ = new ToolbarButton("Sessions", 
+                                             (ImageResource)null,
+                                             sessionsMenu_);
+         sessionsButton_.getElement().getStyle().setMarginTop(-3, Unit.PX);
+         context.addCommand(sessionsButton_);
+         context.addCommand(commands_.newSession().createToolbarButton());
+         context.addCommandSeparator();
+      }
    }
    
    private Commands commands_;
    
    private ApplicationServerOperations server_;
    private GlobalDisplay globalDisplay_;
+   private Provider<Session> pSession_;
    
    private ToolbarButton sessionsButton_;
    private SessionsPopupMenu sessionsMenu_;

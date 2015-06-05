@@ -14,6 +14,7 @@
  */
 package org.rstudio.studio.client.application.ui.impl;
 
+import org.rstudio.core.client.SafeHtmlUtil;
 import org.rstudio.core.client.widget.ScrollableToolbarPopupMenu;
 import org.rstudio.studio.client.application.model.ActiveSession;
 import org.rstudio.studio.client.application.model.ApplicationServerOperations;
@@ -23,7 +24,9 @@ import org.rstudio.studio.client.common.SimpleRequestCallback;
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.JsArray;
 import com.google.gwt.resources.client.ClientBundle;
+import com.google.gwt.resources.client.CssResource;
 import com.google.gwt.resources.client.ImageResource;
+import com.google.gwt.safehtml.shared.SafeHtmlBuilder;
 import com.google.gwt.user.client.Command;
 import com.google.gwt.user.client.Window;
 import com.google.gwt.user.client.ui.MenuItem;
@@ -51,8 +54,15 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
            @Override
            public void onResponseReceived(JsArray<ActiveSession> sessions)
            {
+              // add a menu for each session
+              // TODO: order this session first
               for (int i = 0; i<sessions.length(); i++)
                  addSessionMenu(sessions.get(i));
+              
+              // if there is more than one session then
+              // add the open all sessions item
+              if (sessions.length() > 1)
+                 addOpenAllSessionsMenu(sessions);
               
               callback.onPopupMenu(SessionsPopupMenu.this);
            }
@@ -62,8 +72,10 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    
    private void addSessionMenu(final ActiveSession session)
    {
-      MenuItem menuItem = new MenuItem(session.getWorkingDir(), 
-            true, new Command()
+      MenuItem menuItem = new MenuItem(
+            createSessionHtml(session), 
+            true, 
+            new Command()
       {
          @Override
          public void execute()
@@ -73,6 +85,48 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       });
       
       addItem(menuItem);
+      addSeparator();
+   }
+   
+   private void addOpenAllSessionsMenu(final JsArray<ActiveSession> sessions)
+   {
+      MenuItem menuItem = new MenuItem(
+            createSessionHtml(RES.openAllSessions(), "Open All Sessions"), 
+            true, 
+            new Command()
+      {
+         @Override
+         public void execute()
+         {
+            String thisSessionUrl = GWT.getHostPageBaseURL();
+            for (int i = 0; i<sessions.length(); i++)
+            {
+               ActiveSession session = sessions.get(i);
+               if (!session.getUrl().equals(thisSessionUrl))
+                  globalDisplay_.openWindow(session.getUrl());
+            }
+      
+         }
+      });
+      
+      addItem(menuItem);
+     
+   }
+   
+   String createSessionHtml(ActiveSession session)
+   {
+      ImageResource image = session.getProject() == null ?
+            RES.iconFolder() : RES.iconRproject();
+      return createSessionHtml(image, session.getWorkingDir());
+   }
+   
+   
+   String createSessionHtml(ImageResource icon, String name)
+   {
+      SafeHtmlBuilder sb = new SafeHtmlBuilder();
+      SafeHtmlUtil.appendImage(sb, RES.styles().icon(), icon);
+      SafeHtmlUtil.appendSpan(sb, RES.styles().name(), name);    
+      return sb.toSafeHtml().asString();
    }
    
    @Override
@@ -83,18 +137,30 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    
    interface Resources extends ClientBundle
    {
+      @Source("SessionsPopupMenu.css")
+      Styles styles();
+      
       ImageResource iconRproject();
       ImageResource iconFolder();
       ImageResource openAllSessions();
       ImageResource openInNewWindow();
    }
    
-   @SuppressWarnings("unused")
-   private static final Resources RESOURCES =  
+   interface Styles extends CssResource
+   {
+      String icon();
+      String name();
+   }
+   
+   private static final Resources RES =  
                               (Resources) GWT.create(Resources.class);
    
    private ApplicationServerOperations server_;
    
-   @SuppressWarnings("unused")
    private GlobalDisplay globalDisplay_;
+   
+   static 
+   {
+      RES.styles().ensureInjected();
+   }
 }

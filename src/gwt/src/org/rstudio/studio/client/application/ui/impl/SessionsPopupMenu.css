@@ -1,0 +1,14 @@
+
+
+.icon {
+   float: left;
+   top: 2px;
+   margin-right: 12px;
+}
+
+.name {
+   margin-right: 7px;
+   font-weight: bold;
+   float: left;
+   width: 250px;
+}
