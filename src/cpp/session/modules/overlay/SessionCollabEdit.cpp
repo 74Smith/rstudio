@@ -92,8 +92,11 @@ namespace {
 // a map of source database IDs to the active sentries that represent them
 std::map<std::string, FilePath> s_activeSentries;
 
-// a map of source database IDs to running collaboration processes
-std::map<std::string, boost::shared_ptr<FilebaseHost> > s_activeServers;
+// a map of source database IDs to servers we've started
+std::map<std::string, boost::shared_ptr<FilebaseHost> > s_startedServers;
+
+// a map of source database IDs to their respective server info sentries
+std::map<std::string, FilePath> s_activeServers;
 
 core::Error sha1FromPath(const std::string& path, std::string* pSha1)
 {
@@ -123,13 +126,6 @@ core::Error sha1FromPath(const std::string& path, std::string* pSha1)
    boost::replace_all(sha1, "/", "_");
    *pSha1 = sha1;
    return Success();
-}
-
-// given a port, return a fully qualified URL to the socket
-std::string collabServerFromPort(int port)
-{
-   return "ws://" + session::options().wwwAddress() + ":" +
-                    boost::lexical_cast<std::string>(port);
 }
 
 // given a document path, return the location of its sentry file
@@ -273,14 +269,13 @@ void onCollabServerStartFailed(const std::string& id,
 {
    // clean up the initial data file if the server fails to start
    initialData.remove();
-   s_activeServers.erase(id);
+   s_startedServers.erase(id);
    LOG_ERROR(error);
 }
 
 void onCollabServerCompleted(const std::string& id)
 {
-   // clean up our knowledge of this server
-   s_activeServers.erase(id);
+   s_startedServers.erase(id);
 }
 
 // write the initial contents of a source document to JSON in the format
@@ -327,13 +322,18 @@ void startCollabServer(const std::string& id)
 {
    // ensure we're not trying to start a server for a document that already
    // has one active
-   std::map<std::string, boost::shared_ptr<FilebaseHost> >::iterator it =
-         s_activeServers.find(id);
-   if (it != s_activeServers.end())
+   std::map<std::string, FilePath>::iterator act = s_activeServers.find(id);
+   if (act != s_activeServers.end())
    {
-      // TODO: this could happen if e.g. a third user opens a file we already
-      // started a session for--in that case the third user needs to connect
-      // to our session right away
+      return;
+   }
+
+   // ensure we're not trying to start a server for the same document twice
+   // (during server startup, the server is in "started" but not yet "active")
+   std::map<std::string, boost::shared_ptr<FilebaseHost> >::iterator it =
+         s_startedServers.find(id);
+   if (it != s_startedServers.end())
+   {
       return;
    }
 
@@ -379,7 +379,7 @@ void startCollabServer(const std::string& id)
       LOG_ERROR(error);
       return;
    }
-   s_activeServers[id] = host;
+   s_startedServers[id] = host;
 }
 
 void connectCollabServer(const std::string& id, const FilePath& collabFile)
@@ -429,8 +429,62 @@ void connectCollabServer(const std::string& id, const FilePath& collabFile)
       return;
    }
 
+   // rememeber this server
+   s_activeServers[id] = collabFile;
+
    // emit the client event
    enqueueCollabServerStartedEvent(FilePath(pDoc->path()), pieces[1]);
+}
+
+void processSentryFile(const core::FileInfo& fileInfo)
+{
+   FilePath sentryPath(fileInfo.absolutePath());
+   std::string sentrySha1 = hashFromSentry(sentryPath);
+
+   // if we can't determine the hash from this sentry's filename, bail out
+   if (sentrySha1.empty())
+      return;
+
+   // check to see whether we have a sentry for the same file
+   for (std::map<std::string, FilePath>::iterator it =
+            s_activeSentries.begin();
+        it != s_activeSentries.end();
+        it++)
+   {
+      // not the same file
+      if (hashFromSentry(it->second) != sentrySha1)
+         continue;
+
+      if (sentryPath.extensionLowerCase() == kSentryExt &&
+          it->second != sentryPath)
+      {
+         // if this isn't our own sentry, but the hashes match, start a
+         // server
+         startCollabServer(it->first);
+      }
+      else if (sentryPath.extensionLowerCase() == kCollabExt)
+      {
+         // if this is a collaboration file sentry, connect to it
+         connectCollabServer(it->first, sentryPath);
+      }
+   }
+}
+
+void onFileMonitorRegistered(core::system::file_monitor::Handle,
+                             const tree<core::FileInfo>& files)
+{
+   // on session init, reconnect to any running collaboration servers for files
+   // open in the session
+   for (tree<core::FileInfo>::iterator it = files.begin();
+        it != files.end();
+        it++)
+   {
+      FilePath filePath(it->absolutePath());
+      if (filePath.extensionLowerCase() == kCollabExt)
+      {
+         processSentryFile(*it);
+      }
+   }
 }
 
 void onSentryFilesChanged(
@@ -442,36 +496,7 @@ void onSentryFilesChanged(
       if (changeEvents[i].type() != core::system::FileChangeEvent::FileAdded)
          continue;
 
-      FilePath sentryPath(changeEvents[i].fileInfo().absolutePath());
-      std::string sentrySha1 = hashFromSentry(sentryPath);
-
-      // if we can't determine the hash from this sentry's filename, bail out
-      if (sentrySha1.empty())
-         continue;
-
-      // check to see whether we have a sentry for the same file
-      for (std::map<std::string, FilePath>::iterator it =
-               s_activeSentries.begin();
-           it != s_activeSentries.end();
-           it++)
-      {
-         // not the same file
-         if (hashFromSentry(it->second) != sentrySha1)
-            continue;
-
-         if (sentryPath.extensionLowerCase() == kSentryExt &&
-             it->second != sentryPath)
-         {
-            // if this isn't our own sentry, but the hashes match, start a
-            // server
-            startCollabServer(it->first);
-         }
-         else if (sentryPath.extensionLowerCase() == kCollabExt)
-         {
-            // if this is a collaboration file sentry, connect to it
-            connectCollabServer(it->first, sentryPath);
-         }
-      }
+      processSentryFile(changeEvents[i].fileInfo());
    }
 }
 
@@ -487,6 +512,18 @@ bool sentryFilter(const core::FileInfo& fileInfo)
           filePath.extensionLowerCase() == kCollabExt;
 }
 
+void onClientInit()
+{
+   // when the client initializes, pump collab session init events for any
+   // of its documents that currently have sessions open
+   for (std::map<std::string, FilePath>::iterator it = s_activeServers.begin();
+        it != s_activeServers.end();
+        it++)
+   {
+      connectCollabServer(it->first, it->second);
+   }
+}
+
 } // anonymous namespace
 
 Error initialize()
@@ -496,6 +533,7 @@ Error initialize()
 
    // listen for suspend/resume/shutdown
    module_context::events().onShutdown.connect(onShutdown);
+   module_context::events().onClientInit.connect(onClientInit);
 
    // listen for changes to the source database
    source_database::events().onDocUpdated.connect(bind(onUpdateDocument, _1));
@@ -516,6 +554,7 @@ Error initialize()
    {
       // listen for changes to the filesystem in the collab temp folder
       core::system::file_monitor::Callbacks cb;
+      cb.onRegistered = onFileMonitorRegistered;
       cb.onRegistrationError =  boost::bind(core::log::logError, _1,
                                             ERROR_LOCATION);
       cb.onFilesChanged = onSentryFilesChanged;
