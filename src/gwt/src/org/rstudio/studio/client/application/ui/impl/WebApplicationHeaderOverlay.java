@@ -22,6 +22,7 @@ import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.model.Session;
 
+import com.google.gwt.dom.client.Style;
 import com.google.gwt.dom.client.Style.Unit;
 import com.google.gwt.resources.client.ImageResource;
 import com.google.gwt.user.client.ui.Widget;
@@ -60,8 +61,11 @@ public class WebApplicationHeaderOverlay
          sessionsMenu_ = new SessionsPopupMenu(server_, globalDisplay_); 
          sessionsButton_ = new ToolbarButton("Sessions", 
                                              (ImageResource)null,
-                                             sessionsMenu_);
-         sessionsButton_.getElement().getStyle().setMarginTop(-3, Unit.PX);
+                                             sessionsMenu_,
+                                             true);
+         Style style = sessionsButton_.getElement().getStyle();
+         style.setMarginTop(-3, Unit.PX);
+         style.setMarginRight(3, Unit.PX);
          context.addCommand(sessionsButton_);
          context.addCommand(commands_.newSession().createToolbarButton());
          context.addCommandSeparator();
