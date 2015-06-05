@@ -15,10 +15,13 @@
 
 package org.rstudio.studio.client.application.ui.impl;
 
+import org.rstudio.core.client.widget.ToolbarButton;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.model.ApplicationServerOperations;
+import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.workbench.commands.Commands;
 
+import com.google.gwt.resources.client.ImageResource;
 import com.google.gwt.user.client.ui.Widget;
 import com.google.inject.Inject;
 
@@ -37,22 +40,31 @@ public class WebApplicationHeaderOverlay
    
    @Inject
    public void initialize(Commands commands,
-                          ApplicationServerOperations server)
+                          ApplicationServerOperations server,
+                          GlobalDisplay globalDisplay)
    {
       commands_ = commands;
       server_ = server;
-
+      globalDisplay_ = globalDisplay;
    }
    
    public void addCommands(Context context)
    {
+      sessionsMenu_ = new SessionsPopupMenu(server_, globalDisplay_); 
+      sessionsButton_ = new ToolbarButton("Sessions", 
+                                          (ImageResource)null,
+                                          sessionsMenu_);
+      context.addCommand(sessionsButton_);
       context.addCommand(commands_.newSession().createToolbarButton());
       context.addCommandSeparator();
    }
    
    private Commands commands_;
    
-   @SuppressWarnings("unused")
    private ApplicationServerOperations server_;
+   private GlobalDisplay globalDisplay_;
+   
+   private ToolbarButton sessionsButton_;
+   private SessionsPopupMenu sessionsMenu_;
    
 }

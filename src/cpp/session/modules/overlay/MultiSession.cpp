@@ -122,7 +122,45 @@ Error getNewSessionUrl(const json::JsonRpcRequest& request,
    return Success();
 }
 
+Error getActiveSessions(const json::JsonRpcRequest& request,
+                        json::JsonRpcResponse* pResponse)
+{
+   // read params
+   std::string hostPageUrl;
+   Error error = json::readParams(request.params, &hostPageUrl);
+   if (error)
+      return error;
 
+   // enumerate active sessions
+   using namespace r_util;
+   json::Array sessionsJson;
+   std::vector<boost::shared_ptr<ActiveSession> > sessions =
+         ActiveSessions(options().userScratchPath()).list();
+   BOOST_FOREACH(boost::shared_ptr<ActiveSession> pSession, sessions)
+   {
+      // create a scope for this session (need for the url)
+      std::string projectId = session::projectToProjectId(
+                                         options().userScratchPath(),
+                                         pSession->project());
+      using namespace r_util;
+      SessionScope scope = SessionScope::fromProjectId(projectId,
+                                                       pSession->id());
+
+      // create session json
+      json::Object sessionJson;
+      sessionJson["url"] = createSessionUrl(hostPageUrl, scope);
+      sessionJson["project"] = scope.isProjectNone() ? json::Value() :
+                                                       scope.project();
+      sessionJson["working_dir"] = pSession->workingDir();
+
+      // add to sessions
+      sessionsJson.push_back(sessionJson);
+   }
+
+   // return sesssions
+   pResponse->setResult(sessionsJson);
+   return Success();
+}
 
 
 } // anonymous namespace
@@ -140,6 +178,7 @@ Error initialize()
    ExecBlock initBlock ;
    initBlock.addFunctions()
       (bind(registerRpcMethod, "get_new_session_url", getNewSessionUrl))
+      (bind(registerRpcMethod, "get_active_sessions", getActiveSessions))
    ;
    return initBlock.execute();
 }

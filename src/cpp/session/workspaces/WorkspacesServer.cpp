@@ -37,14 +37,6 @@ namespace workspaces {
 namespace {
 
 
-std::string projectToProjectId(const std::string& project)
-{
-   if (project == kProjectNone)
-      return kProjectNoneId;
-   else
-      return session::filePathToProjectId(options().userScratchPath())(project);
-}
-
 bool validateConnection(
       boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
@@ -78,7 +70,9 @@ Error defaultSessionScopeUrl(const std::string& projectId, std::string* pUrl)
       boost::shared_ptr<ActiveSession> pSelectedSession;
       BOOST_FOREACH(boost::shared_ptr<ActiveSession> pSession, sessions)
       {
-         std::string sessionProjectId = projectToProjectId(pSession->project());
+         std::string sessionProjectId = projectToProjectId(
+                                            options().userScratchPath(),
+                                            pSession->project());
          if (sessionProjectId == projectId)
          {
             pSelectedSession = pSession;
