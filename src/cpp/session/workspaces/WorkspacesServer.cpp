@@ -167,7 +167,9 @@ Error defaultSessionScopeUrl(const std::string& projectId, std::string* pUrl)
 
             // allocate a session
             std::string id;
-            Error error = activeSessions.create(project, &id);
+            Error error = activeSessions.create(project,
+                                                project,
+                                                &id);
             if (error)
                return error;
 
@@ -185,7 +187,9 @@ Error defaultSessionScopeUrl(const std::string& projectId, std::string* pUrl)
    {
       // allocate a session
       std::string id;
-      Error error = activeSessions.create(kProjectNone, &id);
+      Error error = activeSessions.create(kProjectNone,
+                                          "~",
+                                          &id);
       if (error)
          return error;
 
