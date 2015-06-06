@@ -141,14 +141,30 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       return createSessionHtml(image, session.getWorkingDir());
    }
    
-   
    String createSessionHtml(ImageResource icon, String name)
    {
       SafeHtmlBuilder sb = new SafeHtmlBuilder();
       SafeHtmlUtil.appendImage(sb, RES.styles().icon(), icon);
-      SafeHtmlUtil.appendSpan(sb, RES.styles().name(), name);    
+      
+      // info sub-builder
+      SafeHtmlBuilder sib = new SafeHtmlBuilder();  
+      SafeHtmlUtil.appendDiv(sib, RES.styles().name(), name);
+    
+      SafeHtmlUtil.appendDiv(sb, RES.styles().name(), sib.toSafeHtml()); 
+      appendNewWindowImage(sb);
+     
       return sb.toSafeHtml().asString();
    }
+   
+   void appendNewWindowImage(SafeHtmlBuilder sb)
+   {
+      sb.append(SafeHtmlUtil.createOpenTag("img",
+            "class", RES.styles().newWindow(),
+            "title", "Open session in new window",
+            "src", RES.openInNewWindow().getSafeUri().asString()));
+      sb.appendHtmlConstant("</img>");   
+   }
+   
    
    String createProgressHtml()
    {
@@ -157,7 +173,8 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       SafeHtmlBuilder msgSb = new SafeHtmlBuilder();
       SafeHtmlUtil.appendSpan(msgSb, RES.styles().progress(),
                               "Retreiving active sessions...");
-      SafeHtmlUtil.appendSpan(sb, RES.styles().name(), msgSb.toSafeHtml());                
+      SafeHtmlUtil.appendDiv(sb, RES.styles().name(), msgSb.toSafeHtml());
+      SafeHtmlUtil.appendSpan(sb, RES.styles().icon(), "");
       return sb.toSafeHtml().asString();
    }
    
@@ -182,6 +199,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    {
       String icon();
       String name();
+      String newWindow();
       String progress();
    }
    
