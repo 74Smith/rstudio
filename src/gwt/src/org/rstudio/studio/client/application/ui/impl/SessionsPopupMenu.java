@@ -43,9 +43,13 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    
    @Override
    public void getDynamicPopupMenu(final DynamicPopupMenuCallback callback)
-   {  
-      // clear menu items we have
+   {   
+      // show progress menu and return. we need to do this because the
+      // menu show/hide mouse handling doesn't work for dynamic pop ups
+      // when the pop up callback is called asynchronously
       clearItems();
+      addProgressMenu();
+      callback.onPopupMenu(SessionsPopupMenu.this);
       
       // get active sessions
       server_.getActiveSessions(
@@ -54,6 +58,9 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
            @Override
            public void onResponseReceived(JsArray<ActiveSession> sessions)
            {
+              // clear progress menu
+              clearItems();
+              
               // add a menu for each session
               // TODO: order this session first
               for (int i = 0; i<sessions.length(); i++)
@@ -63,12 +70,26 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
               // add the open all sessions item
               if (sessions.length() > 1)
                  addOpenAllSessionsMenu(sessions);
-              
-              callback.onPopupMenu(SessionsPopupMenu.this);
            }
         });
    }
 
+   
+   private void addProgressMenu()
+   {
+      MenuItem menuItem = new MenuItem(
+            createProgressHtml(), 
+            true, 
+            new Command()
+      {
+         @Override
+         public void execute()
+         {
+         }
+      });
+      addItem(menuItem);
+   }
+   
    
    private void addSessionMenu(final ActiveSession session)
    {
@@ -129,10 +150,21 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       return sb.toSafeHtml().asString();
    }
    
+   String createProgressHtml()
+   {
+      SafeHtmlBuilder sb = new SafeHtmlBuilder();
+      SafeHtmlUtil.appendSpan(sb, RES.styles().icon(), "");
+      SafeHtmlBuilder msgSb = new SafeHtmlBuilder();
+      SafeHtmlUtil.appendSpan(msgSb, RES.styles().progress(),
+                              "Retreiving active sessions...");
+      SafeHtmlUtil.appendSpan(sb, RES.styles().name(), msgSb.toSafeHtml());                
+      return sb.toSafeHtml().asString();
+   }
+   
    @Override
    protected int getMaxHeight()
    {
-      return 500;
+      return Window.getClientHeight() - 200;
    }
    
    interface Resources extends ClientBundle
@@ -150,6 +182,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    {
       String icon();
       String name();
+      String progress();
    }
    
    private static final Resources RES =  

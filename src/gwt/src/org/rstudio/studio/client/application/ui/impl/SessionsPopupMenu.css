@@ -3,6 +3,7 @@
 .icon {
    float: left;
    top: 2px;
+   width: 16px;
    margin-right: 12px;
 }
 
@@ -10,4 +11,8 @@
    margin-right: 7px;
    float: left;
    width: 250px;
+}
+
+.progress {
+   font-style: italic;
 }
