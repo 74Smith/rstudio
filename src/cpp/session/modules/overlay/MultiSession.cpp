@@ -162,6 +162,12 @@ Error getActiveSessions(const json::JsonRpcRequest& request,
    return Success();
 }
 
+bool updateLastUsed()
+{
+   module_context::activeSession().setLastUsed();
+   return true;
+}
+
 
 } // anonymous namespace
 
@@ -172,6 +178,13 @@ Error initialize()
             "rs_activeSessions",
             (DL_FUNC) rs_activeSessions,
             0);
+
+
+   // schedule callback to update active session last used
+   module_context::schedulePeriodicWork(boost::posix_time::minutes(1),
+                                        updateLastUsed,
+                                        false, // allow execution during idle
+                                        true); // execute immediately
 
    using boost::bind;
    using namespace module_context;
