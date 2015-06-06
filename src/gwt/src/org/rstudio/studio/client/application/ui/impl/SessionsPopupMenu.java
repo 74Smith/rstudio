@@ -14,6 +14,8 @@
  */
 package org.rstudio.studio.client.application.ui.impl;
 
+import java.util.Date;
+
 import org.rstudio.core.client.SafeHtmlUtil;
 import org.rstudio.core.client.widget.ScrollableToolbarPopupMenu;
 import org.rstudio.studio.client.application.model.ActiveSession;
@@ -23,9 +25,11 @@ import org.rstudio.studio.client.common.SimpleRequestCallback;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.JsArray;
+import com.google.gwt.i18n.client.DateTimeFormat;
 import com.google.gwt.resources.client.ClientBundle;
 import com.google.gwt.resources.client.CssResource;
 import com.google.gwt.resources.client.ImageResource;
+import com.google.gwt.safehtml.shared.SafeHtml;
 import com.google.gwt.safehtml.shared.SafeHtmlBuilder;
 import com.google.gwt.user.client.Command;
 import com.google.gwt.user.client.Window;
@@ -136,12 +140,43 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    
    String createSessionHtml(ActiveSession session)
    {
+      // build info html
+      SafeHtmlBuilder sb = new SafeHtmlBuilder();
+      sb.appendEscaped("Status: " + 
+                       (session.getRunning() ? "Running" : "Suspended"));
+      sb.appendHtmlConstant("<br/>");
+      sb.appendEscaped("Last used: " + formatSessionLastUsed(session));
+      
+      // icon
       ImageResource image = session.getProject() == null ?
             RES.iconFolder() : RES.iconRproject();
-      return createSessionHtml(image, session.getWorkingDir());
+            
+      // create html
+      return createSessionHtml(image, 
+                               session.getWorkingDir(),
+                               sb.toSafeHtml(),
+                               true);
    }
    
+   String formatSessionLastUsed(ActiveSession session)
+   {
+      Double lastUsed = new Double(session.getLastUsed());
+      Date lastUsedDate = new Date(lastUsed.longValue());
+      return LAST_USED_FORMAT.format(lastUsedDate);
+   }
+   
+   private static final DateTimeFormat LAST_USED_FORMAT
+            = DateTimeFormat.getFormat("E MMM d, h:mm a");
+   
    String createSessionHtml(ImageResource icon, String name)
+   {
+      return createSessionHtml(icon, name, null, false);
+   }
+   
+   String createSessionHtml(ImageResource icon, 
+                            String name,
+                            SafeHtml infoHtml,
+                            boolean includeNewWindow)
    {
       SafeHtmlBuilder sb = new SafeHtmlBuilder();
       SafeHtmlUtil.appendImage(sb, RES.styles().icon(), icon);
@@ -149,9 +184,15 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       // info sub-builder
       SafeHtmlBuilder sib = new SafeHtmlBuilder();  
       SafeHtmlUtil.appendDiv(sib, RES.styles().name(), name);
+      if (infoHtml != null)
+         SafeHtmlUtil.appendDiv(sib, RES.styles().info(), infoHtml);
     
-      SafeHtmlUtil.appendDiv(sb, RES.styles().name(), sib.toSafeHtml()); 
-      appendNewWindowImage(sb);
+      SafeHtmlUtil.appendDiv(sb, RES.styles().center(), sib.toSafeHtml());
+      
+      if (includeNewWindow)
+         appendNewWindowImage(sb);
+      else
+         SafeHtmlUtil.appendSpan(sb, RES.styles().newWindow(), "");
      
       return sb.toSafeHtml().asString();
    }
@@ -199,6 +240,8 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    {
       String icon();
       String name();
+      String info();
+      String center();
       String newWindow();
       String progress();
    }
