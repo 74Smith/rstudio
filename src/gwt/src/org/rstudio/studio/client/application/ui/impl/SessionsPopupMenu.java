@@ -25,6 +25,9 @@ import org.rstudio.studio.client.common.SimpleRequestCallback;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.JsArray;
+import com.google.gwt.dom.client.Element;
+import com.google.gwt.event.logical.shared.SelectionEvent;
+import com.google.gwt.event.logical.shared.SelectionHandler;
 import com.google.gwt.i18n.client.DateTimeFormat;
 import com.google.gwt.resources.client.ClientBundle;
 import com.google.gwt.resources.client.CssResource;
@@ -32,6 +35,8 @@ import com.google.gwt.resources.client.ImageResource;
 import com.google.gwt.safehtml.shared.SafeHtml;
 import com.google.gwt.safehtml.shared.SafeHtmlBuilder;
 import com.google.gwt.user.client.Command;
+import com.google.gwt.user.client.DOM;
+import com.google.gwt.user.client.Event;
 import com.google.gwt.user.client.Window;
 import com.google.gwt.user.client.ui.MenuItem;
 
@@ -54,6 +59,9 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       clearItems();
       addProgressMenu();
       callback.onPopupMenu(SessionsPopupMenu.this);
+      
+      // set new window to false
+      newWindow_ = false;
       
       // get active sessions
       server_.getActiveSessions(
@@ -105,7 +113,10 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
          @Override
          public void execute()
          {
-            Window.Location.replace(session.getUrl());
+            if (newWindow_)
+               globalDisplay_.openWindow(session.getUrl());
+            else
+               Window.Location.replace(session.getUrl());
          }
       });
       
@@ -224,6 +235,42 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    {
       return Window.getClientHeight() - 200;
    }
+   
+   @Override
+   protected ToolbarMenuBar createMenuBar()
+   {
+      final SessionsPopupMenuBar menuBar = new SessionsPopupMenuBar();
+      menuBar.addSelectionHandler(new SelectionHandler<MenuItem>()
+      {
+         public void onSelection(SelectionEvent<MenuItem> event)
+         {
+            ensureSelectedIsVisible();
+         }
+      });
+      return menuBar;
+   }
+   
+   private class SessionsPopupMenuBar extends ScrollableToolbarMenuBar
+   {
+      public SessionsPopupMenuBar()
+      {
+         super(true);
+      }
+      
+      @Override
+      public void onBrowserEvent(Event event) {
+        Element element = DOM.eventGetTarget(event);
+        switch (DOM.eventGetType(event)) {
+          case Event.ONCLICK: {
+             if (element.getClassName().equals(RES.styles().newWindow()))
+                newWindow_ = true;
+          }
+        }
+        super.onBrowserEvent(event);
+      }
+   }
+   
+   private boolean newWindow_ = false;
    
    interface Resources extends ClientBundle
    {
