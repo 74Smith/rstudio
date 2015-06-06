@@ -152,6 +152,8 @@ Error getActiveSessions(const json::JsonRpcRequest& request,
       sessionJson["project"] = scope.isProjectNone() ? json::Value() :
                                                        scope.project();
       sessionJson["working_dir"] = pSession->workingDir();
+      sessionJson["running"] = pSession->running();
+      sessionJson["last_used"] = pSession->lastUsed();
 
       // add to sessions
       sessionsJson.push_back(sessionJson);

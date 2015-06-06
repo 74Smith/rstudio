@@ -33,4 +33,13 @@ public class ActiveSession extends JavaScriptObject
    public native final String getWorkingDir() /*-{
       return this.working_dir;
    }-*/;
+   
+   public native final boolean getRunning() /*-{
+      return this.running;
+   }-*/;
+   
+   public native final double getLastUsed() /*-{
+      return this.last_used;
+   }-*/;
+   
 }
