@@ -19,13 +19,14 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
 
-import org.rstudio.core.client.DuplicateHelper;
 import org.rstudio.core.client.SafeHtmlUtil;
+import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.widget.ScrollableToolbarPopupMenu;
 import org.rstudio.studio.client.application.model.ActiveSession;
 import org.rstudio.studio.client.application.model.ApplicationServerOperations;
 import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.common.SimpleRequestCallback;
+import org.rstudio.studio.client.workbench.commands.Commands;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.JsArray;
@@ -47,11 +48,13 @@ import com.google.gwt.user.client.ui.MenuItem;
 public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
 {
    public SessionsPopupMenu(ApplicationServerOperations server,
-                            GlobalDisplay globalDisplay)
+                            GlobalDisplay globalDisplay,
+                            Commands commands)
    {
       super();
       server_ = server;
       globalDisplay_ = globalDisplay;
+      commands_ = commands;
    }
    
    @Override
@@ -119,11 +122,13 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
          
       });
       
-      // do path de-duplication
+      // display only the directory name
       ArrayList<String> paths = new ArrayList<String>();
       for (int i = 0; i<displaySessions.size(); i++)
-         paths.add(displaySessions.get(i).getDisplayName());
-      paths = DuplicateHelper.getPathLabels(paths, true);
+      {
+         paths.add(FileSystemItem.getNameFromPath(
+                           displaySessions.get(i).getDisplayName()));
+      }
       for (int i = 0; i<displaySessions.size(); i++)
          displaySessions.get(i).setDisplayName(paths.get(i));
       
@@ -169,6 +174,25 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       addSeparator();
    }
    
+   private void addNewSessionMenu()
+   {
+      MenuItem menuItem = new MenuItem(
+            createSessionHtml(commands_.newSession().getImageResource(), 
+                              "New Session"), 
+            true, 
+            new Command()
+      {
+         @Override
+         public void execute()
+         {
+            commands_.newSession().execute();
+         }
+      });
+      
+      addItem(menuItem);
+     
+   }
+   
    private void addOpenAllSessionsMenu(final JsArray<ActiveSession> sessions)
    {
       MenuItem menuItem = new MenuItem(
@@ -198,11 +222,14 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    {
       // build info html
       SafeHtmlBuilder sb = new SafeHtmlBuilder();
-      sb.appendEscaped("Status: " + 
-                       (session.getRunning() ? "Running" : "Suspended"));
+      
+      sb.appendEscaped(session.getWorkingDir());
       sb.appendHtmlConstant("<br/>");
       sb.appendEscaped("Last used: " + formatSessionLastUsed(session));
-      
+      sb.appendHtmlConstant("<br/>");
+      sb.appendEscaped("Status: " + 
+                       (session.getRunning() ? "Running" : "Suspended"));
+    
       // icon
       ImageResource image = session.getProject() == null ?
             RES.iconFolder() : RES.iconRproject();
@@ -342,7 +369,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
                               (Resources) GWT.create(Resources.class);
    
    private ApplicationServerOperations server_;
-   
+   private Commands commands_;
    private GlobalDisplay globalDisplay_;
    
    static 

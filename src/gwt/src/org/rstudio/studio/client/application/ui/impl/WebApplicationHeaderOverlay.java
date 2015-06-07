@@ -58,7 +58,9 @@ public class WebApplicationHeaderOverlay
    {
       if (pSession_.get().getSessionInfo().getMultiSession())
       {
-         sessionsMenu_ = new SessionsPopupMenu(server_, globalDisplay_); 
+         sessionsMenu_ = new SessionsPopupMenu(server_, 
+                                               globalDisplay_,
+                                               commands_); 
          sessionsButton_ = new ToolbarButton("Sessions", 
                                              (ImageResource)null,
                                              sessionsMenu_,
