@@ -14,6 +14,9 @@
  */
 package org.rstudio.studio.client.application.ui.impl;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.Date;
 
 import org.rstudio.core.client.SafeHtmlUtil;
@@ -74,9 +77,10 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
               clearItems();
               
               // add a menu for each session
-              // TODO: order this session first
-              for (int i = 0; i<sessions.length(); i++)
-                 addSessionMenu(sessions.get(i));
+              ArrayList<ActiveSession> orderedSessions = 
+                                           getSessionsOrdered(sessions);
+              for (int i = 0; i<orderedSessions.size(); i++)
+                 addSessionMenu(orderedSessions.get(i));
               
               // if there is more than one session then
               // add the open all sessions item
@@ -86,6 +90,37 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
         });
    }
 
+   private ArrayList<ActiveSession> getSessionsOrdered(
+                                  JsArray<ActiveSession> sessions)
+   {
+      ArrayList<ActiveSession> orderedSessions = 
+                                 new ArrayList<ActiveSession>();
+      for (int i = 0; i<sessions.length(); i++)
+         orderedSessions.add(sessions.get(i));
+      
+      
+      Collections.sort(orderedSessions, new Comparator<ActiveSession>() {
+
+         @Override
+         public int compare(ActiveSession a, ActiveSession b)
+         {
+            if (a.getUrl().equals(GWT.getHostPageBaseURL()))
+               return -1;
+            else if (b.getUrl().equals(GWT.getHostPageBaseURL()))
+               return 1;
+            else if (a.getRunning() && !b.getRunning())
+               return -1;
+            else if (b.getRunning() && !a.getRunning())
+               return 1;
+            else
+               return -Double.compare(a.getLastUsed(), b.getLastUsed());
+         }
+         
+      });
+      
+      return orderedSessions;
+   }
+   
    
    private void addProgressMenu()
    {
