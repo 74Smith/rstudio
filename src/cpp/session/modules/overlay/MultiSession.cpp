@@ -149,8 +149,18 @@ Error getActiveSessions(const json::JsonRpcRequest& request,
       // create session json
       json::Object sessionJson;
       sessionJson["url"] = createSessionUrl(hostPageUrl, scope);
-      sessionJson["project"] = scope.isProjectNone() ? json::Value() :
-                                                       scope.project();
+
+      if (scope.isProjectNone())
+      {
+         sessionJson["project"] = json::Value();
+         sessionJson["display_name"] = pSession->workingDir();
+      }
+      else
+      {
+         sessionJson["project"] = scope.project();
+         sessionJson["display_name"] = pSession->project();
+      }
+
       sessionJson["working_dir"] = pSession->workingDir();
       sessionJson["running"] = pSession->running();
       sessionJson["last_used"] = pSession->lastUsed();

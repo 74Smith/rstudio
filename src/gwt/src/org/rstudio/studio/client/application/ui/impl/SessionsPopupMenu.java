@@ -199,7 +199,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
             
       // create html
       return createSessionHtml(image, 
-                               session.getWorkingDir(),
+                               session.getDisplayName(),
                                sb.toSafeHtml(),
                                true);
    }
