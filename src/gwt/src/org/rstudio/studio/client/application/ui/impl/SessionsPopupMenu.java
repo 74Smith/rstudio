@@ -19,6 +19,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
 
+import org.rstudio.core.client.DuplicateHelper;
 import org.rstudio.core.client.SafeHtmlUtil;
 import org.rstudio.core.client.widget.ScrollableToolbarPopupMenu;
 import org.rstudio.studio.client.application.model.ActiveSession;
@@ -77,10 +78,10 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
               clearItems();
               
               // add a menu for each session
-              ArrayList<ActiveSession> orderedSessions = 
-                                           getSessionsOrdered(sessions);
-              for (int i = 0; i<orderedSessions.size(); i++)
-                 addSessionMenu(orderedSessions.get(i));
+              ArrayList<ActiveSession> displaySessions = 
+                                           getSessionsForDisplay(sessions);
+              for (int i = 0; i<displaySessions.size(); i++)
+                 addSessionMenu(displaySessions.get(i));
               
               // if there is more than one session then
               // add the open all sessions item
@@ -90,16 +91,16 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
         });
    }
 
-   private ArrayList<ActiveSession> getSessionsOrdered(
+   private ArrayList<ActiveSession> getSessionsForDisplay(
                                   JsArray<ActiveSession> sessions)
    {
-      ArrayList<ActiveSession> orderedSessions = 
+      ArrayList<ActiveSession> displaySessions = 
                                  new ArrayList<ActiveSession>();
       for (int i = 0; i<sessions.length(); i++)
-         orderedSessions.add(sessions.get(i));
+         displaySessions.add(sessions.get(i));
       
       
-      Collections.sort(orderedSessions, new Comparator<ActiveSession>() {
+      Collections.sort(displaySessions, new Comparator<ActiveSession>() {
 
          @Override
          public int compare(ActiveSession a, ActiveSession b)
@@ -118,7 +119,16 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
          
       });
       
-      return orderedSessions;
+      // do path de-duplication
+      ArrayList<String> paths = new ArrayList<String>();
+      for (int i = 0; i<displaySessions.size(); i++)
+         paths.add(displaySessions.get(i).getDisplayName());
+      paths = DuplicateHelper.getPathLabels(paths, true);
+      for (int i = 0; i<displaySessions.size(); i++)
+         displaySessions.get(i).setDisplayName(paths.get(i));
+      
+      // return
+      return displaySessions;
    }
    
    
