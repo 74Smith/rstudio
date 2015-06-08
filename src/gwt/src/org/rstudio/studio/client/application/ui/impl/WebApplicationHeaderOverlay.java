@@ -15,6 +15,7 @@
 
 package org.rstudio.studio.client.application.ui.impl;
 
+import org.rstudio.core.client.BrowseCap;
 import org.rstudio.core.client.widget.ToolbarButton;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.model.ApplicationServerOperations;
@@ -66,8 +67,16 @@ public class WebApplicationHeaderOverlay
                                              sessionsMenu_,
                                              true);
          Style style = sessionsButton_.getElement().getStyle();
-         style.setMarginTop(-3, Unit.PX);
-         style.setMarginRight(3, Unit.PX);
+         if (BrowseCap.isFirefox())
+         {
+            style.setMarginTop(-3, Unit.PX);
+            style.setMarginRight(3, Unit.PX);
+         }
+         else
+         {
+            style.setMarginTop(-1, Unit.PX);
+            style.setMarginRight(7, Unit.PX);
+         }
          context.addCommand(sessionsButton_);
          context.addCommand(commands_.newSession().createToolbarButton());
          context.addCommandSeparator();
