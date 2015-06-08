@@ -118,9 +118,9 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
          @Override
          public int compare(ActiveSession a, ActiveSession b)
          {
-            if (a.getUrl().equals(GWT.getHostPageBaseURL()))
+            if (isCurrentSession(a))
                return -1;
-            else if (b.getUrl().equals(GWT.getHostPageBaseURL()))
+            else if (isCurrentSession(b))
                return 1;
             else if (a.getRunning() && !b.getRunning())
                return -1;
@@ -310,6 +310,11 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       SafeHtmlUtil.appendDiv(sb, RES.styles().name(), msgSb.toSafeHtml());
       SafeHtmlUtil.appendSpan(sb, RES.styles().icon(), "");
       return sb.toSafeHtml().asString();
+   }
+   
+   private boolean isCurrentSession(ActiveSession session)
+   {
+      return session.getUrl().equals(GWT.getHostPageBaseURL());
    }
    
    @Override
