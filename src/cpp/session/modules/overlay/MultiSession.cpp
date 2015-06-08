@@ -194,8 +194,9 @@ bool updateLastUsed(boost::shared_ptr<bool> pHadInput)
 
 void onSessionCountChanged(size_t count)
 {
-   json::Value countJson(safe_convert::numberTo<int>(count, 1));
-   ClientEvent event(client_events::kSessionCountChanged, countJson);
+   json::Object dataJson;
+   dataJson["count"] = count;
+   ClientEvent event(client_events::kSessionCountChanged, dataJson);
    module_context::enqueClientEvent(event);
 }
 
