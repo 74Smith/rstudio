@@ -70,7 +70,8 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       addProgressMenu();
       callback.onPopupMenu(SessionsPopupMenu.this);
       
-      // set new window to false
+      // set click tracking states to false
+      newSession_ = false;
       newWindow_ = false;
       
       // get active sessions
@@ -173,7 +174,9 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
          @Override
          public void execute()
          {
-            if (newWindow_)
+            if (newSession_)
+               commands_.newSession().execute();
+            else if (newWindow_)
                globalDisplay_.openWindow(session.getUrl());
             else
                Window.Location.replace(session.getUrl());
@@ -183,25 +186,6 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       addItem(menuItem);
    }
    
-   @SuppressWarnings("unused")
-   private void addNewSessionMenu()
-   {
-      MenuItem menuItem = new MenuItem(
-            createSessionHtml(commands_.newSession().getImageResource(), 
-                              "New Session"), 
-            true, 
-            new Command()
-      {
-         @Override
-         public void execute()
-         {
-            commands_.newSession().execute();
-         }
-      });
-      
-      addItem(menuItem);
-     
-   }
    
    private void addOpenAllSessionsMenu(final JsArray<ActiveSession> sessions)
    {
@@ -241,14 +225,20 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
                        (session.getRunning() ? "Running" : "Suspended"));
     
       // icon
-      ImageResource image = session.getProject() == null ?
-            RES.iconFolder() : RES.iconRproject();
+      boolean isProject = session.getProject() != null;
+      ImageResource image = isProject ? RES.iconRproject() : RES.iconFolder();
             
+      // determine if we need a session button
+      SessionButton sessionButton = isCurrentSession(session) ?
+                                            SessionButton.NewSession :
+                                            SessionButton.NewWindow;
+       
       // create html
       return createSessionHtml(image, 
                                session.getDisplayName(),
                                sb.toSafeHtml(),
-                               true);
+                               sessionButton,
+                               isProject);
    }
    
    String formatSessionLastUsed(ActiveSession session)
@@ -263,13 +253,21 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    
    String createSessionHtml(ImageResource icon, String name)
    {
-      return createSessionHtml(icon, name, null, false);
+      return createSessionHtml(icon, name, null, SessionButton.None, false);
+   }
+   
+   private enum SessionButton
+   {
+      None,
+      NewSession,
+      NewWindow
    }
    
    String createSessionHtml(ImageResource icon, 
                             String name,
                             SafeHtml infoHtml,
-                            boolean includeNewWindow)
+                            SessionButton sessionButton,
+                            boolean isProject)
    {
       SafeHtmlBuilder sb = new SafeHtmlBuilder();
       SafeHtmlUtil.appendImage(sb, RES.styles().icon(), icon);
@@ -282,20 +280,44 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
     
       SafeHtmlUtil.appendDiv(sb, RES.styles().center(), sib.toSafeHtml());
       
-      if (includeNewWindow)
+      if (sessionButton == SessionButton.NewWindow)
          appendNewWindowImage(sb);
+      else if (sessionButton == SessionButton.NewSession)
+         appendNewSessionImage(sb, isProject);
       else
-         SafeHtmlUtil.appendSpan(sb, RES.styles().newWindow(), "");
+         SafeHtmlUtil.appendSpan(sb, RES.styles().imageButton(), "");
      
       return sb.toSafeHtml().asString();
    }
    
    void appendNewWindowImage(SafeHtmlBuilder sb)
    {
+      appendImageButton(sb, 
+                        NEW_WINDOW_ID,
+                        "Open session in new window", 
+                        RES.openInNewWindow());
+   }
+   
+   void appendNewSessionImage(SafeHtmlBuilder sb, boolean isProject)
+   {
+      appendImageButton(sb, 
+                        NEW_SESSION_ID,
+                        "Open a new R session " + 
+                        (isProject ? "for this project" : 
+                                     "in this working directory") , 
+                        commands_.newSession().getImageResource());
+   }
+   
+   void appendImageButton(SafeHtmlBuilder sb, 
+                          String id,
+                          String title, 
+                          ImageResource image)
+   {
       sb.append(SafeHtmlUtil.createOpenTag("img",
-            "class", RES.styles().newWindow(),
-            "title", "Open session in new window",
-            "src", RES.openInNewWindow().getSafeUri().asString()));
+            "id", id,
+            "class", RES.styles().imageButton(),
+            "title", title,
+            "src", image.getSafeUri().asString()));
       sb.appendHtmlConstant("</img>");   
    }
    
@@ -349,7 +371,9 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
         Element element = DOM.eventGetTarget(event);
         switch (DOM.eventGetType(event)) {
           case Event.ONCLICK: {
-             if (element.getClassName().equals(RES.styles().newWindow()))
+             if (element.getId().equals(NEW_SESSION_ID))
+                newSession_ = true;
+             else if (element.getId().equals(NEW_WINDOW_ID))
                 newWindow_ = true;
           }
         }
@@ -357,6 +381,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       }
    }
    
+   private boolean newSession_ = false;
    private boolean newWindow_ = false;
    
    interface Resources extends ClientBundle
@@ -376,9 +401,12 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       String name();
       String info();
       String center();
-      String newWindow();
+      String imageButton();
       String progress();
    }
+   
+   private static final String NEW_WINDOW_ID = "c9c028fb-81a7-43d7-a4f6-4e072fd5ae88";
+   private static final String NEW_SESSION_ID = "c463dba9-2480-4568-a85e-f26b8d20629a";
    
    private static final Resources RES =  
                               (Resources) GWT.create(Resources.class);
