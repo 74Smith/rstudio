@@ -137,8 +137,11 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       ArrayList<String> paths = new ArrayList<String>();
       for (int i = 0; i<displaySessions.size(); i++)
       {
-         paths.add(FileSystemItem.getNameFromPath(
-                           displaySessions.get(i).getDisplayName()));
+         String path = FileSystemItem.getNameFromPath(
+                       displaySessions.get(i).getDisplayName());
+         if (path.equals(FileSystemItem.HOME_PATH))
+            path = "(Home)";
+         paths.add(path);
       }
       for (int i = 0; i<displaySessions.size(); i++)
          displaySessions.get(i).setDisplayName(paths.get(i));
