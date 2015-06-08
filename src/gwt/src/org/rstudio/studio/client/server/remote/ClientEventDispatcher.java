@@ -658,8 +658,8 @@ public class ClientEventDispatcher
          }
          else if (type.equals(ClientEvent.SessionCountChanged))
          {
-            Integer count = event.getData();
-            eventBus_.fireEvent(new SessionCountChangedEvent(count));
+            SessionCountChangedEvent.Data data = event.getData();
+            eventBus_.fireEvent(new SessionCountChangedEvent(data));
          }
          else
          {
