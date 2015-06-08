@@ -174,6 +174,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       addSeparator();
    }
    
+   @SuppressWarnings("unused")
    private void addNewSessionMenu()
    {
       MenuItem menuItem = new MenuItem(
