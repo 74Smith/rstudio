@@ -19,6 +19,7 @@
 #include <core/ProgramStatus.hpp>
 
 #include <core/system/System.hpp>
+#include <core/system/FileMonitor.hpp>
 
 #include <core/r_util/REnvironment.hpp>
 
@@ -93,6 +94,9 @@ int main(int argc, char * const argv[])
                                    ERROR_LOCATION);
          return core::system::exitFailure(error, ERROR_LOCATION);
       }
+
+      // start the file monitor
+      core::system::file_monitor::initialize();
 
       // run the http server
       error = server().run();
