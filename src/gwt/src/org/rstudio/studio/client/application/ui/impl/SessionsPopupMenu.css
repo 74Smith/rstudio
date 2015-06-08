@@ -8,8 +8,11 @@
 }
 
 .name {
-  width: 250px;
-  float: left;
+   width: 250px;
+   float: left;
+   white-space: nowrap;
+   overflow: hidden;
+   text-overflow: ellipsis;
 }
 
 .info {
@@ -19,6 +22,9 @@
    margin-bottom: 5px;
    color: #707070;
    font-size: 0.9em;
+   white-space: nowrap;
+   overflow: hidden;
+   text-overflow: ellipsis;
 }
 
 .center {
