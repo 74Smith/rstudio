@@ -200,6 +200,12 @@ void onSessionCountChanged(size_t count)
    module_context::enqueClientEvent(event);
 }
 
+void onClientInit()
+{
+   onSessionCountChanged(
+       r_util::ActiveSessions(module_context::userScratchPath()).count());
+}
+
 
 } // anonymous namespace
 
@@ -219,6 +225,9 @@ Error initialize()
                                         boost::bind(updateLastUsed, pHadInput),
                                         false, // allow execution during idle
                                         true); // execute immediately
+
+   // emit session count on client init
+   module_context::events().onClientInit.connect(onClientInit);
 
    // track the active session count
    r_util::trackActiveSessionCount(module_context::userScratchPath(),
