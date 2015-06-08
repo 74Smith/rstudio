@@ -84,12 +84,19 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
               ArrayList<ActiveSession> displaySessions = 
                                            getSessionsForDisplay(sessions);
               for (int i = 0; i<displaySessions.size(); i++)
+              {
                  addSessionMenu(displaySessions.get(i));
+                 if (i < (displaySessions.size() - 1))
+                    addSeparator();
+              }
               
               // if there is more than one session then
               // add the open all sessions item
               if (sessions.length() > 1)
+              {
+                 addSeparator();
                  addOpenAllSessionsMenu(sessions);
+              }
            }
         });
    }
@@ -171,7 +178,6 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       });
       
       addItem(menuItem);
-      addSeparator();
    }
    
    @SuppressWarnings("unused")
