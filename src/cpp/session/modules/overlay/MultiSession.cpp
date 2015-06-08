@@ -16,6 +16,8 @@
 #include "MultiSession.hpp"
 
 #include <boost/foreach.hpp>
+#include <boost/bind.hpp>
+#include <boost/shared_ptr.hpp>
 
 #include <core/Error.hpp>
 #include <core/Exec.hpp>
@@ -174,9 +176,19 @@ Error getActiveSessions(const json::JsonRpcRequest& request,
    return Success();
 }
 
-bool updateLastUsed()
+void onConsoleInput(boost::shared_ptr<bool> pHadInput)
 {
-   module_context::activeSession().setLastUsed();
+   *pHadInput = true;
+}
+
+
+bool updateLastUsed(boost::shared_ptr<bool> pHadInput)
+{
+   if (*pHadInput)   
+   {
+      module_context::activeSession().setLastUsed();
+      *pHadInput = false;
+   }
    return true;
 }
 
@@ -193,8 +205,10 @@ Error initialize()
 
 
    // schedule callback to update active session last used
+   boost::shared_ptr<bool> pHadInput(new bool(true));
+   module_context::events().onConsoleInput.connect(boost::bind(onConsoleInput, pHadInput));
    module_context::schedulePeriodicWork(boost::posix_time::minutes(1),
-                                        updateLastUsed,
+                                        boost::bind(updateLastUsed, pHadInput),
                                         false, // allow execution during idle
                                         true); // execute immediately
 
