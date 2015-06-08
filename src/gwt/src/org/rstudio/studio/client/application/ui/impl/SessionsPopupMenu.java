@@ -60,6 +60,9 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    @Override
    public void getDynamicPopupMenu(final DynamicPopupMenuCallback callback)
    {   
+      // dynamically set max height
+      setMaxHeight(getMaxHeight());
+      
       // show progress menu and return. we need to do this because the
       // menu show/hide mouse handling doesn't work for dynamic pop ups
       // when the pop up callback is called asynchronously
@@ -312,7 +315,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    @Override
    protected int getMaxHeight()
    {
-      return Window.getClientHeight() - 200;
+      return Window.getClientHeight() - 100;
    }
    
    @Override
