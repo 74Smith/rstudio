@@ -18,6 +18,8 @@ package org.rstudio.studio.client.application.ui.impl;
 import org.rstudio.core.client.BrowseCap;
 import org.rstudio.core.client.widget.ToolbarButton;
 import org.rstudio.studio.client.RStudioGinjector;
+import org.rstudio.studio.client.application.events.EventBus;
+import org.rstudio.studio.client.application.events.SessionCountChangedEvent;
 import org.rstudio.studio.client.application.model.ApplicationServerOperations;
 import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.workbench.commands.Commands;
@@ -47,17 +49,19 @@ public class WebApplicationHeaderOverlay
    public void initialize(Commands commands,
                           ApplicationServerOperations server,
                           GlobalDisplay globalDisplay,
-                          Provider<Session> pSession)
+                          Provider<Session> pSession,
+                          EventBus eventBus)
    {
       commands_ = commands;
       server_ = server;
       globalDisplay_ = globalDisplay;
       pSession_ = pSession;
+      eventBus_ = eventBus;
    }
    
    public void addCommands(Context context)
    {
-      if (pSession_.get().getSessionInfo().getMultiSession())
+      if (isMultiSession())
       {
          sessionsMenu_ = new SessionsPopupMenu(server_, 
                                                globalDisplay_,
@@ -78,15 +82,34 @@ public class WebApplicationHeaderOverlay
             style.setMarginRight(7, Unit.PX);
          }
          context.addCommand(sessionsButton_);
+         eventBus_.addHandler(SessionCountChangedEvent.TYPE, new SessionCountChangedEvent.Handler()
+         {
+            @Override
+            public void onSessionCountChanged(SessionCountChangedEvent event)
+            {
+               String text = "Sessions";
+               if (event.getCount() > 1)
+                  text += " (" + event.getCount() + ")";
+               sessionsButton_.setText(text);
+            }
+         });
+         
+         
          context.addCommand(commands_.newSession().createToolbarButton());
          context.addCommandSeparator();
       }
+   }
+   
+   private boolean isMultiSession()
+   {
+      return pSession_.get().getSessionInfo().getMultiSession();
    }
    
    private Commands commands_;
    
    private ApplicationServerOperations server_;
    private GlobalDisplay globalDisplay_;
+   private EventBus eventBus_;
    private Provider<Session> pSession_;
    
    private ToolbarButton sessionsButton_;
