@@ -192,6 +192,13 @@ bool updateLastUsed(boost::shared_ptr<bool> pHadInput)
    return true;
 }
 
+void onSessionCountChanged(size_t count)
+{
+   json::Value countJson(safe_convert::numberTo<int>(count, 1));
+   ClientEvent event(client_events::kSessionCountChanged, countJson);
+   module_context::enqueClientEvent(event);
+}
+
 
 } // anonymous namespace
 
@@ -211,6 +218,10 @@ Error initialize()
                                         boost::bind(updateLastUsed, pHadInput),
                                         false, // allow execution during idle
                                         true); // execute immediately
+
+   // track the active session count
+   r_util::trackActiveSessionCount(module_context::userScratchPath(),
+                                   onSessionCountChanged);
 
    using boost::bind;
    using namespace module_context;
