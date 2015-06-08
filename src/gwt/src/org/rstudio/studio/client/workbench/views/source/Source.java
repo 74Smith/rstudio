@@ -558,24 +558,7 @@ public class Source implements InsertSourceHandler,
       vimCommands_.showHelpAtCursor(this);
       vimCommands_.reindent(this);
       vimCommands_.expandShrinkSelection(this);
-   }
-   
-   private void vimExpandSelection()
-   {
-      if (activeEditor_ == null)
-         return;
-      
-      if (activeEditor_ instanceof TextEditingTarget)
-         ((TextEditingTarget) activeEditor_).getDocDisplay().expandSelection();
-   }
-   
-   private void vimShrinkSelection()
-   {
-      if (activeEditor_ == null)
-         return;
-      
-      if (activeEditor_ instanceof TextEditingTarget)
-         ((TextEditingTarget) activeEditor_).getDocDisplay().shrinkSelection();
+      vimCommands_.addStarRegister();
    }
    
    private void closeAllTabs(boolean interactive)
