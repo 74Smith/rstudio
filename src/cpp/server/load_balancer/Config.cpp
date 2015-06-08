@@ -56,15 +56,6 @@ Error invalidLineError(const std::string& line, const ErrorLocation& location)
       location);
 }
 
-Error requiredFieldError(const std::string& name, const ErrorLocation& location)
-{
-   return systemError(
-      boost::system::errc::protocol_error,
-      "The config field '" + name + "' is required however was not specified "
-      "within " kLoadBalancerConfig,
-      location);
-}
-
 } // anonymous namespace
 
 
