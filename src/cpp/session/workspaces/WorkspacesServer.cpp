@@ -70,6 +70,7 @@ Error defaultSessionScopeUrl(const std::string& projectId, std::string* pUrl)
       boost::shared_ptr<ActiveSession> pSelectedSession;
       BOOST_FOREACH(boost::shared_ptr<ActiveSession> pSession, sessions)
       {
+         // matching project id automatically wins
          std::string sessionProjectId = projectToProjectId(
                                             options().userScratchPath(),
                                             pSession->project());
@@ -78,12 +79,14 @@ Error defaultSessionScopeUrl(const std::string& projectId, std::string* pUrl)
             pSelectedSession = pSession;
             break;
          }
+         
+         // otherwise, the most recently active wins
+         if (!pSelectedSession)
+            pSelectedSession = pSession;
+         else if (pSession->lastUsed() > pSelectedSession->lastUsed())
+            pSelectedSession = pSession;
       }
-
-      // if we don't have one yet then take the first session
-      if (!pSelectedSession)
-         pSelectedSession = sessions[0];
-
+      
       // create the scope
       scope = r_util::SessionScope::fromProject(
                  pSelectedSession->project(),
