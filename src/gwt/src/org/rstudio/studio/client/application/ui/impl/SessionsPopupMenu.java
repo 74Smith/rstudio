@@ -189,10 +189,17 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
             }
             else if (quitSession_)
             {
-               String url = URIUtils.addQueryParam(session.getUrl(), 
-                                                   "quit", 
-                                                   "1");
-               globalDisplay_.openWindow(url);
+               if (isCurrentSession(session))
+               {
+                  commands_.quitSession().execute();
+               }
+               else
+               {
+                  String url = URIUtils.addQueryParam(session.getUrl(), 
+                                                      "quit", 
+                                                      "1");
+                  globalDisplay_.openWindow(url);
+               }
             }
             else
             {
