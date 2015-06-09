@@ -40,10 +40,6 @@ void onShutdown(boost::function<core::Error()> removeRouteFunction)
 
 Error initialize()
 {
-   // don't proceed if there is no session route
-   if (sessionRoute().empty())
-      return Success();
-
    // check for invalid session scope. if we have one then write a sentinel
    // file and exit with an error
    if (options().invalidScope())
@@ -56,6 +52,10 @@ Error initialize()
       error.setExpected();
       return error;
    }
+
+   // don't proceed if there is no session route
+   if (sessionRoute().empty())
+      return Success();
 
    // acquire session lock
    session::SessionRouteLock routeLock(options().userScratchPath(),
