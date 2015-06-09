@@ -233,7 +233,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
             
       // determine if we need a session button
       SessionButton sessionButton = isCurrentSession(session) ?
-                                            SessionButton.NewSession :
+                                            SessionButton.None :
                                             SessionButton.NewWindow;
        
       // create html
