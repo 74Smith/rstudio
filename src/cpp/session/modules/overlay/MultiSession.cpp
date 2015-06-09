@@ -202,8 +202,8 @@ void onSessionCountChanged(size_t count)
 
 void onSessionInfo(json::Object* pSessionInfo)
 {
-   (*pSessionInfo)["active_session_count"] =
-       r_util::ActiveSessions(module_context::userScratchPath()).count();
+   (*pSessionInfo)["active_session_count"] =  safe_convert::numberTo<int>(
+       r_util::ActiveSessions(module_context::userScratchPath()).count(), 1);
 }
 
 
