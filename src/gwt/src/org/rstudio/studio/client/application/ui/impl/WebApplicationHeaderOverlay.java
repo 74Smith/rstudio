@@ -82,6 +82,7 @@ public class WebApplicationHeaderOverlay
             style.setMarginRight(7, Unit.PX);
          }
          context.addCommand(sessionsButton_);
+                  
          setSessionCount(pSession_.get().getSessionInfo().getActiveSessionCount());
          eventBus_.addHandler(SessionCountChangedEvent.TYPE, new SessionCountChangedEvent.Handler()
          {
@@ -93,9 +94,18 @@ public class WebApplicationHeaderOverlay
          });
          
          
+         commands_.newSession().setDesc(
+               sessionsMenu_.getNewSessionTooltip(isProject()));
+        
+         
          context.addCommand(commands_.newSession().createToolbarButton());
          context.addCommandSeparator();
       }
+   }
+   
+   private boolean isProject()
+   {
+      return pSession_.get().getSessionInfo().getActiveProjectFile() != null;
    }
    
    private boolean isMultiSession()

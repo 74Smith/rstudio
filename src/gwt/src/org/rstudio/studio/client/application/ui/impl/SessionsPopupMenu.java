@@ -305,10 +305,15 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    {
       appendImageButton(sb, 
                         NEW_SESSION_ID,
-                        "Open a new R session " + 
-                        (isProject ? "for this project" : 
-                                     "in this working directory") , 
+                        getNewSessionTooltip(isProject),
                         commands_.newSession().getImageResource());
+   }
+   
+   String getNewSessionTooltip(boolean isProject)
+   {
+      return "Open a new R session " + 
+            (isProject ? "for this project" : 
+            "in this working directory");
    }
    
    void appendImageButton(SafeHtmlBuilder sb, 
