@@ -82,15 +82,13 @@ public class WebApplicationHeaderOverlay
             style.setMarginRight(7, Unit.PX);
          }
          context.addCommand(sessionsButton_);
+         setSessionCount(pSession_.get().getSessionInfo().getActiveSessionCount());
          eventBus_.addHandler(SessionCountChangedEvent.TYPE, new SessionCountChangedEvent.Handler()
          {
             @Override
             public void onSessionCountChanged(SessionCountChangedEvent event)
             {
-               String text = "Sessions";
-               if (event.getCount() > 1)
-                  text += " (" + event.getCount() + ")";
-               sessionsButton_.setText(text);
+               setSessionCount(event.getCount());
             }
          });
          
@@ -103,6 +101,14 @@ public class WebApplicationHeaderOverlay
    private boolean isMultiSession()
    {
       return pSession_.get().getSessionInfo().getMultiSession();
+   }
+   
+   private void setSessionCount(int count)
+   {
+      if (count > 1)
+         sessionsButton_.setInfoText("(" + count + ")");
+      else
+         sessionsButton_.setInfoText(null);
    }
    
    private Commands commands_;

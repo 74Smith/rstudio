@@ -200,10 +200,10 @@ void onSessionCountChanged(size_t count)
    module_context::enqueClientEvent(event);
 }
 
-void onClientInit()
+void onSessionInfo(json::Object* pSessionInfo)
 {
-   onSessionCountChanged(
-       r_util::ActiveSessions(module_context::userScratchPath()).count());
+   (*pSessionInfo)["active_session_count"] =
+       r_util::ActiveSessions(module_context::userScratchPath()).count();
 }
 
 
@@ -227,7 +227,7 @@ Error initialize()
                                         true); // execute immediately
 
    // emit session count on client init
-   module_context::events().onClientInit.connect(onClientInit);
+   module_context::events().onSessionInfo.connect(onSessionInfo);
 
    // track the active session count
    r_util::trackActiveSessionCount(module_context::userScratchPath(),
