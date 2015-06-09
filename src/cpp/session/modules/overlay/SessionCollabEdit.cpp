@@ -151,7 +151,7 @@ core::Error sentryFromDoc(const std::string& doc, bool includePid,
 // the filename to treat as the hash
 // e.g. "/tmp/rstudio-server/collab/9232990fw90fawef-1234.sentry" =>
 //      "9232990fw90fawef"
-std::string hashFromSentry(FilePath sentryPath)
+std::string hashFromSentry(const FilePath& sentryPath)
 {
    std::string sentrySha1 = sentryPath.stem();
    size_t sepPos = sentrySha1.find_first_of(kSentrySeparator);
@@ -253,6 +253,14 @@ void enqueueCollabServerStartedEvent(const FilePath& path,
    details["path"] = module_context::createAliasedPath(path);
    details["url"] = url;
    ClientEvent evt(client_events::kCollabEditStarted, details);
+   module_context::enqueClientEvent(evt);
+}
+
+void enqueueCollabServerEndedEvent(const FilePath& path)
+{
+   core::json::Object details;
+   details["path"] = module_context::createAliasedPath(path);
+   ClientEvent evt(client_events::kCollabEditEnded, details);
    module_context::enqueClientEvent(evt);
 }
 
@@ -492,11 +500,45 @@ void onSentryFilesChanged(
 {
    for (unsigned i = 0; i < changeEvents.size(); i++)
    {
-      // we're just looking for added sentries right now
-      if (changeEvents[i].type() != core::system::FileChangeEvent::FileAdded)
-         continue;
+      if (changeEvents[i].type() == core::system::FileChangeEvent::FileAdded)
+      {
+         // process added sentries
+         processSentryFile(changeEvents[i].fileInfo());
+      }
+      else if (changeEvents[i].type() ==
+               core::system::FileChangeEvent::FileRemoved)
+      {
+         FilePath sentryPath(changeEvents[i].fileInfo().absolutePath());
+         if (sentryPath.extensionLowerCase() == kCollabExt)
+         {
+            // the server process automatically cleans up its sentry when it
+            // exits; when it does this, tell the client to clean up any
+            // state it had bound to this server
+            for (std::map<std::string, FilePath>::iterator it =
+                    s_activeServers.begin();
+                 it != s_activeServers.end();
+                 it++)
+            {
+               if (it->second == sentryPath)
+               {
+                  // look up the document in the source database--no big deal
+                  // if we don't find it (it means the doc has already been
+                  // closed)
+                  boost::shared_ptr<source_database::SourceDocument> pDoc(
+                           new source_database::SourceDocument());
+                  Error error = source_database::get(it->first, pDoc);
+                  if (!error)
+                  {
+                     enqueueCollabServerEndedEvent(FilePath(pDoc->path()));
+                  }
 
-      processSentryFile(changeEvents[i].fileInfo());
+                  // forget our knowledge of this server process
+                  s_activeServers.erase(it);
+                  break;
+               }
+            }
+         }
+      }
    }
 }
 
