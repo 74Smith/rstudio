@@ -20,6 +20,7 @@ import java.util.Comparator;
 import java.util.Date;
 
 import org.rstudio.core.client.SafeHtmlUtil;
+import org.rstudio.core.client.URIUtils;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.widget.ScrollableToolbarPopupMenu;
 import org.rstudio.studio.client.application.model.ActiveSession;
@@ -73,6 +74,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       // set click tracking states to false
       newSession_ = false;
       newWindow_ = false;
+      quitSession_ = false;
       
       // get active sessions
       server_.getActiveSessions(
@@ -178,11 +180,24 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
          public void execute()
          {
             if (newSession_)
+            {
                commands_.newSession().execute();
+            }
             else if (newWindow_)
+            {
                globalDisplay_.openWindow(session.getUrl());
+            }
+            else if (quitSession_)
+            {
+               String url = URIUtils.addQueryParam(session.getUrl(), 
+                                                   "quit", 
+                                                   "1");
+               globalDisplay_.openWindow(url);
+            }
             else
+            {
                Window.Location.replace(session.getUrl());
+            }
          }
       });
       
@@ -241,7 +256,8 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
                                session.getDisplayName(),
                                sb.toSafeHtml(),
                                sessionButton,
-                               isProject);
+                               isProject,
+                               true);
    }
    
    String formatSessionLastUsed(ActiveSession session)
@@ -256,7 +272,12 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    
    String createSessionHtml(ImageResource icon, String name)
    {
-      return createSessionHtml(icon, name, null, SessionButton.None, false);
+      return createSessionHtml(icon, 
+                               name, 
+                               null, 
+                               SessionButton.None, 
+                               false,
+                               false);
    }
    
    private enum SessionButton
@@ -270,7 +291,8 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
                             String name,
                             SafeHtml infoHtml,
                             SessionButton sessionButton,
-                            boolean isProject)
+                            boolean isProject,
+                            boolean hasQuit)
    {
       SafeHtmlBuilder sb = new SafeHtmlBuilder();
       SafeHtmlUtil.appendImage(sb, RES.styles().icon(), icon);
@@ -288,9 +310,22 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       else if (sessionButton == SessionButton.NewSession)
          appendNewSessionImage(sb, isProject);
       else
-         SafeHtmlUtil.appendSpan(sb, RES.styles().imageButton(), "");
+         appendEmptyImage(sb);
+      
+      if (hasQuit)
+         appendQuitImage(sb);
+      else
+         appendEmptyImage(sb);
      
       return sb.toSafeHtml().asString();
+   }
+   
+   void appendQuitImage(SafeHtmlBuilder sb)
+   {
+      appendImageButton(sb, 
+                        QUIT_ID,
+                        "Quit session", 
+                        commands_.quitSession().getImageResource());
    }
    
    void appendNewWindowImage(SafeHtmlBuilder sb)
@@ -307,6 +342,11 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
                         NEW_SESSION_ID,
                         getNewSessionTooltip(isProject),
                         commands_.newSession().getImageResource());
+   }
+   
+   void appendEmptyImage(SafeHtmlBuilder sb)
+   {
+      SafeHtmlUtil.appendSpan(sb, RES.styles().noImage(), " ");
    }
    
    String getNewSessionTooltip(boolean isProject)
@@ -383,6 +423,8 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
                 newSession_ = true;
              else if (element.getId().equals(NEW_WINDOW_ID))
                 newWindow_ = true;
+             else if (element.getId().equals(QUIT_ID))
+                quitSession_ = true;
           }
         }
         super.onBrowserEvent(event);
@@ -391,6 +433,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    
    private boolean newSession_ = false;
    private boolean newWindow_ = false;
+   private boolean quitSession_ = false;
    
    interface Resources extends ClientBundle
    {
@@ -411,8 +454,10 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       String center();
       String imageButton();
       String progress();
+      String noImage();
    }
    
+   private static final String QUIT_ID = "4b8986c4-dd00-406b-b1a0-4bfd4e7a27ba";
    private static final String NEW_WINDOW_ID = "c9c028fb-81a7-43d7-a4f6-4e072fd5ae88";
    private static final String NEW_SESSION_ID = "c463dba9-2480-4568-a85e-f26b8d20629a";
    
