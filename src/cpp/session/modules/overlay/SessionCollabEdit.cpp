@@ -247,10 +247,12 @@ void onCloseAllDocuments()
 }
 
 void enqueueCollabServerStartedEvent(const FilePath& path,
+                                     bool master,
                                      const std::string& url)
 {
    core::json::Object details;
    details["path"] = module_context::createAliasedPath(path);
+   details["master"] = master;
    details["url"] = url;
    ClientEvent evt(client_events::kCollabEditStarted, details);
    module_context::enqueClientEvent(evt);
@@ -437,11 +439,21 @@ void connectCollabServer(const std::string& id, const FilePath& collabFile)
       return;
    }
 
+   // check to see whether this server is one our session started. if so, then
+   // our session is a "master": while sessions are generally fully P2P,
+   // the master session is special in that it is the one that initializes the
+   // content, so it gets to keep uncommitted changes instead of being asked
+   // to discard them in order to join the session.
+   std::map<std::string, boost::shared_ptr<FilebaseHost> >::iterator it =
+         s_startedServers.find(id);
+
    // rememeber this server
    s_activeServers[id] = collabFile;
 
    // emit the client event
-   enqueueCollabServerStartedEvent(FilePath(pDoc->path()), pieces[1]);
+   enqueueCollabServerStartedEvent(FilePath(pDoc->path()),
+                                   it != s_startedServers.end(),
+                                   pieces[1]);
 }
 
 void processSentryFile(const core::FileInfo& fileInfo)
