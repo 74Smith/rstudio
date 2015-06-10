@@ -59,7 +59,7 @@ void writeProxyResponse(
                          config().localNode().toString(),
                          ptrConnection->request(),
                          boost::posix_time::hours(24 * 365),
-                         false, // ensure we always set on "/"
+                         "/",
                          &responseWithRoute);
 
       pResponse = &responseWithRoute;
