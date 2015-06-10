@@ -24,6 +24,7 @@ import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.Fil
 import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.FilebaseValueCallback;
 import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.Firepad;
 import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.FirepadResources;
+import org.rstudio.studio.client.workbench.views.source.events.CollabEditStartParams;
 import org.rstudio.studio.client.workbench.views.source.model.DirtyState;
 
 import com.google.gwt.event.logical.shared.ValueChangeEvent;
@@ -34,7 +35,7 @@ public class CollabEditorPro extends CollabEditor
 {
    @Override
    public void beginCollabSession(final AceEditor editor, 
-                                  final String serverUrl,
+                                  final CollabEditStartParams params,
                                   final DirtyState dirtyState)
    {
       firepadLoader_.addCallback(new Callback() 
@@ -47,7 +48,7 @@ public class CollabEditorPro extends CollabEditor
                @Override
                public void onLoaded()
                {
-                  beginLoadedSession(editor, serverUrl, dirtyState);
+                  beginLoadedSession(editor, params, dirtyState);
                }
             });
          }
@@ -64,8 +65,8 @@ public class CollabEditorPro extends CollabEditor
       }
    }
    
-   private void beginLoadedSession(final AceEditor editor, String serverUrl,
-         final DirtyState dirtyState)
+   private void beginLoadedSession(final AceEditor editor, 
+         CollabEditStartParams params, final DirtyState dirtyState)
    {
       // save the cursor position (we're about to lose it)
       final Position cursorPos = editor.getCursorPosition();
@@ -77,7 +78,7 @@ public class CollabEditorPro extends CollabEditor
       }
       
       // create a new Filebase ref to back this session
-      final FilebaseNative filebase = FilebaseNative.create(serverUrl);
+      final FilebaseNative filebase = FilebaseNative.create(params.getUrl());
       
       // when our dirty state changes, write it to the collab server
       dirtyState.addValueChangeHandler(new ValueChangeHandler<Boolean>()
@@ -120,7 +121,7 @@ public class CollabEditorPro extends CollabEditor
       
       // create a new firepad (will populate the editor contents from the 
       // initialized filebase) 
-      firepads_.put(editor, new Firepad(editor, filebase, serverUrl, 
+      firepads_.put(editor, new Firepad(editor, filebase, params.getUrl(), 
             new Command()
       {
          @Override
