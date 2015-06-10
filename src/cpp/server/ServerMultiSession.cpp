@@ -189,16 +189,8 @@ void rewriteResponseLocationHeader(const std::string& headerName,
    // get the address
    std::string address = pResponse->headerValue(headerName);
 
-   // don't do any processing for auth urls
-   http::URL locationURL(address);
-   if (boost::algorithm::starts_with(locationURL.path(), "/auth-") ||
-       (address == server::getServerStringOption(kAuthProxySignInUrl)))
-   {
-      // do nothing for auth urls
-   }
-
    // relative address, just replace / with uriPrefix
-   else if (boost::algorithm::starts_with(address, "/"))
+   if (boost::algorithm::starts_with(address, "/"))
    {
       boost::algorithm::replace_first(address,
                                       "/",
