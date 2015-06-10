@@ -50,7 +50,6 @@ const char * const kErrorMessage = "errorMessage";
 const char * const kAppUri = "appUri";
 
 const char * const kUserIdentifier = "RSUserID_Google";
-const char * const kCookiePath = ""; // implicit cookie path--uses path of request
 
 std::string buildReturnToUrl(const http::Request& request,
                              const std::string& path)
@@ -149,7 +148,6 @@ void removeUserIdentifier(const http::Request& request,
 {
    auth::secure_cookie::remove(request,
                                kUserIdentifier,
-                               kCookiePath,
                                pResponse);
 }
 
@@ -323,7 +321,6 @@ void setUserIdentifier(const std::string& userIdentifier,
                             request,
                             boost::posix_time::hours(24 * loginDays),
                             expiry,
-                            kCookiePath,
                             pResponse);
 }
 
