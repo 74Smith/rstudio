@@ -148,6 +148,7 @@ void removeUserIdentifier(const http::Request& request,
 {
    auth::secure_cookie::remove(request,
                                kUserIdentifier,
+                               true,
                                pResponse);
 }
 
@@ -321,6 +322,7 @@ void setUserIdentifier(const std::string& userIdentifier,
                             request,
                             boost::posix_time::hours(24 * loginDays),
                             expiry,
+                            true,
                             pResponse);
 }
 
