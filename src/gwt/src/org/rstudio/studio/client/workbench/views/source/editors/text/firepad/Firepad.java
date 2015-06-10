@@ -37,8 +37,11 @@ public class Firepad
    
    public void dispose()
    {
-      firepadNative_.dispose();
-      firepadNative_ = null;
+      if (firepadNative_ != null)
+      {
+         firepadNative_.dispose();
+         firepadNative_ = null;
+      }
    }
    
    private FirepadNative firepadNative_;

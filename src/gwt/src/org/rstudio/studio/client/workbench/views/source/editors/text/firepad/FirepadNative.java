@@ -35,10 +35,12 @@ public class FirepadNative extends JavaScriptObject
 
    public final native void dispose() /*-{ 
       // close the connection to the server
-      this.filebase.close();
+      if (this.filebase)
+         this.filebase.close();
       
       // clean up Firepad
-      this.firepad.dispose();
+      if (this.firepad)
+         this.firepad.dispose();
    }-*/;
 
    private final native static FirepadNative create(Firepad host,
