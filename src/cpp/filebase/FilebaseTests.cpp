@@ -37,10 +37,12 @@ public:
    {
       key = keyName;
       fired++;
+      val = snapshot;
    }
 
    unsigned fired;
    std::string key;
+   core::json::Value val;
 };
 
 context("data")
@@ -252,6 +254,33 @@ context("data")
 
       expect_true(listener.fired == 1);
       expect_true(listener.key == "baz");
+   }
+
+   test_that("value change callbacks run")
+   {
+      Filebase base;
+      testListener listener;
+
+      boost::function<void(const std::string&, core::json::Value&)> listenFn =
+            boost::bind(&testListener::onEvent, &listener, _1, _2);
+      base.addEventListener("/valtest", "", Value,
+            boost::make_shared<FilebaseEventListener>(listenFn, "", false));
+
+      // fire for initial value
+      expect_true(listener.fired == 1);
+      expect_true(listener.key == "valtest");
+
+      base.setValue("/valtest", false);
+
+      expect_true(listener.fired == 2);
+      expect_true(listener.key == "valtest");
+      expect_true(listener.val.get_bool() == false);
+
+      base.setValue("/valtest", true);
+
+      expect_true(listener.fired == 3);
+      expect_true(listener.key == "valtest");
+      expect_true(listener.val.get_bool() == true);
    }
 }
 

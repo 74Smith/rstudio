@@ -110,6 +110,17 @@ std::string FilebaseNode::key()
    return key_;
 }
 
+void FilebaseNode::copyListenersFrom(const FilebaseNode& other)
+{
+   for (unsigned i = 0; i < std::min(listeners_.size(),
+                                     other.listeners_.size()); i++)
+   {
+      listeners_[i].insert(listeners_[i].end(),
+                           other.listeners_[i].begin(),
+                           other.listeners_[i].end());
+   }
+}
+
 // Container node -------------------------------------------------------------
 
 FilebaseContainerNode::FilebaseContainerNode(
@@ -196,9 +207,10 @@ core::Error FilebaseContainerNode::replaceChild(
       }
       it->second->fireEvent(Value, name, node->dataSnapshot());
 
-      // CONSIDER: because the event listeners are attached to the individual
-      // node objects, we effective lose listeners at the path once we've
-      // swapped in the new nodes. should we copy them?
+      // copy any event listeners from the node we're about to discard
+      node->copyListenersFrom(*it->second);
+
+      // replace the node
       children_[name] = node;
 
       // fire parent's child_changed as well. CONSIDER: should this recurse all

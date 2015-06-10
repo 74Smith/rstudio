@@ -48,6 +48,7 @@ public:
          EventType type,
          boost::shared_ptr<FilebaseEventListener> listener);
    std::string key();
+   void copyListenersFrom(const FilebaseNode& other);
 protected:
    std::vector<std::vector<boost::shared_ptr<FilebaseEventListener> > >
       listeners_;
