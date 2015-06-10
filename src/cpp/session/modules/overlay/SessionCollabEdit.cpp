@@ -279,6 +279,12 @@ core::Error writeInitialJson(const source_database::SourceDocument& doc,
    core::json::Object root;
    root["history"] = history;
 
+   // this bit isn't used by Firepad but by us to sync the file's dirty state
+   // across sessions (i.e. when one user saves it everyone's dirty flags
+   // should all drop instantly)--since we're the ones generating the content,
+   // use the dirty state from our own source database
+   root["dirty"] = doc.dirty();
+
    Error error = FilePath::tempFilePath(pOutput);
    if (error)
       return error;
@@ -591,7 +597,14 @@ void onClientInit()
         it != s_activeServers.end();
         it++)
    {
-      connectCollabServer(it->first, it->second);
+      if (it->second.exists())
+      {
+         connectCollabServer(it->first, it->second);
+      }
+      else
+      {
+         s_activeServers.erase(it);
+      }
    }
 }
 

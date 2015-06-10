@@ -80,23 +80,11 @@ public class CollabEditorPro extends CollabEditor
       // create a new Filebase ref to back this session
       final FilebaseNative filebase = FilebaseNative.create(params.getUrl());
       
-      // when our dirty state changes, write it to the collab server
-      dirtyState.addValueChangeHandler(new ValueChangeHandler<Boolean>()
-      {
-         @Override
-         public void onValueChange(ValueChangeEvent<Boolean> event)
-         {
-            updatingDirty_ = true;
-            filebase.setBool("/dirty", event.getValue(), new Command() 
-            {
-               @Override
-               public void execute()
-               {
-                  updatingDirty_ = false;
-               }
-            });
-         }
-      });
+      // clean out the editor's existing contents (TODO: this blinks a little
+      // more than it should, but Firepad doesn't like starting with content
+      // in the editor) -- do this before listening for dirty state changes so
+      // we don't get an event for it
+      editor.setText("");
       
       // when the server's dirty state changes, write it locally
       filebase.on("/dirty", FilebaseNative.VALUE_EVENT, 
@@ -105,6 +93,7 @@ public class CollabEditorPro extends CollabEditor
          @Override
          public void onValue(FilebaseSnapshot arg)
          {
+            dirty_ = arg.getBoolValue();
             if (updatingDirty_)
                return;
             if (arg.getBoolValue())
@@ -113,11 +102,6 @@ public class CollabEditorPro extends CollabEditor
                dirtyState.markClean();
          }
       });
-      
-      // clean out the editor's existing contents (TODO: this blinks a little
-      // more than it should, but Firepad doesn't like starting with content
-      // in the editor)
-      editor.setText("");
       
       // create a new firepad (will populate the editor contents from the 
       // initialized filebase) 
@@ -129,6 +113,31 @@ public class CollabEditorPro extends CollabEditor
          {
             // restore cursor position
             editor.setCursorPosition(cursorPos);
+            
+            // apply dirty flag from server
+            if (dirty_)
+               dirtyState.markDirty(false);
+            else
+               dirtyState.markClean();
+
+            // when our dirty state changes from here out, write it to the
+            // collab server
+            dirtyState.addValueChangeHandler(new ValueChangeHandler<Boolean>()
+            {
+               @Override
+               public void onValueChange(ValueChangeEvent<Boolean> event)
+               {
+                  updatingDirty_ = true;
+                  filebase.setBool("/dirty", event.getValue(), new Command() 
+                  {
+                     @Override
+                     public void execute()
+                     {
+                        updatingDirty_ = false;
+                     }
+                  });
+               }
+            });
          }
       }));
    }
@@ -144,4 +153,5 @@ public class CollabEditorPro extends CollabEditor
    private HashMap<AceEditor, Firepad> firepads_= 
          new HashMap<AceEditor, Firepad>();
    private boolean updatingDirty_ = false;
+   private boolean dirty_ = false;
 }
