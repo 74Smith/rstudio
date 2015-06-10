@@ -24,7 +24,7 @@
 
 #include <monitor/MonitorClient.hpp>
 
-#include <server/ServerOptions.hpp>
+#include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerUriHandlers.hpp>
 #include <server/auth/ServerSecureCookie.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
@@ -549,7 +549,7 @@ bool isConfigured()
 
 Error initialize()
 {
-   if (isConfigured())
+   if (server::getServerBoolOption(kAuthGoogleAccounts) && isConfigured())
    {
       // initialize the client secret (need do do this while
       // we are root since the secret may have tight permissions)

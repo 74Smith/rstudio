@@ -37,7 +37,7 @@
 #include "load_balancer/LoadBalancer.hpp"
 #include "workspaces/Workspaces.hpp"
 
-#include "google_auth/ServerGoogleAuth.hpp"
+#include "google_auth/ServerGoogleOAuth.hpp"
 
 using namespace rstudio::core ;
 
@@ -61,7 +61,7 @@ Error initialize()
       (server::nginx::initialize)
       (server::launcher::initialize)
       (server::proxy_auth::initialize)
-      (server::google_auth::initialize)
+      (server::google_auth::oauth::initialize)
       (server::session_exec::initialize);
    return exec.execute();
 }

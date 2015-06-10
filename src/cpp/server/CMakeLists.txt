@@ -62,12 +62,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerSessionExec.cpp
    ServerUserProfiles.cpp
    google_auth/AccountsMapping.cpp
-   google_auth/ServerGoogleAuth.cpp
    google_auth/ServerGoogleOAuth.cpp
-   google_auth/open_id/OpenId.cpp
-   google_auth/open_id/OpenIdErrorCategory.cpp
-   google_auth/open_id/OpenIdNonces.cpp
-   google_auth/open_id/OpenIdUtil.cpp
    load_balancer/CityHash.cpp
    load_balancer/Common.cpp
    load_balancer/Config.cpp
