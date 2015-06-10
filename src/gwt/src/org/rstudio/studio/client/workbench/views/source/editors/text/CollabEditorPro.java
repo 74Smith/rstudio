@@ -21,6 +21,7 @@ import org.rstudio.core.client.ExternalJavaScriptLoader.Callback;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Position;
 import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.Firepad;
 import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.FirepadResources;
+import org.rstudio.studio.client.workbench.views.source.model.DirtyState;
 
 import com.google.gwt.user.client.Command;
 
@@ -28,7 +29,8 @@ public class CollabEditorPro extends CollabEditor
 {
    @Override
    public void beginCollabSession(final AceEditor editor, 
-                                  final String serverUrl)
+                                  final String serverUrl,
+                                  final DirtyState dirtyState)
    {
       firepadLoader_.addCallback(new Callback() 
       {
