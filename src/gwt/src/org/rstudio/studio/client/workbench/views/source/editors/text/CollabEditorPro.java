@@ -56,6 +56,12 @@ public class CollabEditorPro extends CollabEditor
    }
    
    @Override
+   public boolean hasActiveCollabSession(AceEditor editor)
+   {
+      return firepads_.containsKey(editor);
+   }
+   
+   @Override
    public void endCollabSession(AceEditor editor)
    {
       if (firepads_.containsKey(editor))
