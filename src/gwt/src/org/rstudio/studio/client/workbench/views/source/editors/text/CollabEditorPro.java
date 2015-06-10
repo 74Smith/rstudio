@@ -19,10 +19,15 @@ import java.util.HashMap;
 import org.rstudio.core.client.ExternalJavaScriptLoader;
 import org.rstudio.core.client.ExternalJavaScriptLoader.Callback;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Position;
+import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.FilebaseNative;
+import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.FilebaseSnapshot;
+import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.FilebaseValueCallback;
 import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.Firepad;
 import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.FirepadResources;
 import org.rstudio.studio.client.workbench.views.source.model.DirtyState;
 
+import com.google.gwt.event.logical.shared.ValueChangeEvent;
+import com.google.gwt.event.logical.shared.ValueChangeHandler;
 import com.google.gwt.user.client.Command;
 
 public class CollabEditorPro extends CollabEditor
@@ -42,7 +47,7 @@ public class CollabEditorPro extends CollabEditor
                @Override
                public void onLoaded()
                {
-                  beginLoadedSession(editor, serverUrl);
+                  beginLoadedSession(editor, serverUrl, dirtyState);
                }
             });
          }
@@ -59,7 +64,8 @@ public class CollabEditorPro extends CollabEditor
       }
    }
    
-   private void beginLoadedSession(final AceEditor editor, String serverUrl)
+   private void beginLoadedSession(final AceEditor editor, String serverUrl,
+         final DirtyState dirtyState)
    {
       // save the cursor position (we're about to lose it)
       final Position cursorPos = editor.getCursorPosition();
@@ -70,21 +76,58 @@ public class CollabEditorPro extends CollabEditor
          return;
       }
       
-      // clean out the editor's existing contents
+      // create a new Filebase ref to back this session
+      final FilebaseNative filebase = FilebaseNative.create(serverUrl);
+      
+      // when our dirty state changes, write it to the collab server
+      dirtyState.addValueChangeHandler(new ValueChangeHandler<Boolean>()
+      {
+         @Override
+         public void onValueChange(ValueChangeEvent<Boolean> event)
+         {
+            updatingDirty_ = true;
+            filebase.setBool("/dirty", event.getValue(), new Command() 
+            {
+               @Override
+               public void execute()
+               {
+                  updatingDirty_ = false;
+               }
+            });
+         }
+      });
+      
+      // when the server's dirty state changes, write it locally
+      filebase.on("/dirty", FilebaseNative.VALUE_EVENT, 
+            new FilebaseValueCallback()
+      {
+         @Override
+         public void onValue(FilebaseSnapshot arg)
+         {
+            if (updatingDirty_)
+               return;
+            if (arg.getBoolValue())
+               dirtyState.markDirty(false);
+            else
+               dirtyState.markClean();
+         }
+      });
+      
+      // clean out the editor's existing contents (TODO: this blinks a little
+      // more than it should, but Firepad doesn't like starting with content
+      // in the editor)
       editor.setText("");
       
       // create a new firepad (will populate the editor contents from the 
       // initialized filebase) 
-      firepads_.put(editor, new Firepad(editor, serverUrl, new Command()
+      firepads_.put(editor, new Firepad(editor, filebase, serverUrl, 
+            new Command()
       {
          @Override
          public void execute()
          {
             // restore cursor position
             editor.setCursorPosition(cursorPos);
-            
-            // TODO: if the contents haven't changed, we also need to clear the
-            // dirty flag.
          }
       }));
    }
@@ -99,4 +142,5 @@ public class CollabEditorPro extends CollabEditor
    
    private HashMap<AceEditor, Firepad> firepads_= 
          new HashMap<AceEditor, Firepad>();
+   private boolean updatingDirty_ = false;
 }

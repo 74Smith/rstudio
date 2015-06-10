@@ -25,34 +25,24 @@ public class FirepadNative extends JavaScriptObject
    {
    }
 
-   public static FirepadNative create(Firepad host, JavaScriptObject aceJSO, 
-         String serverUrl)
+   public static FirepadNative create(Firepad host, FilebaseNative filebase,
+         JavaScriptObject aceJSO, String serverUrl)
    {
       Session session = RStudioGinjector.INSTANCE.getSession();
-      return create(host, aceJSO, serverUrl, 
+      return create(host, filebase, aceJSO, serverUrl, 
             session.getSessionInfo().getUserIdentity());
    }
 
    public final native void dispose() /*-{ 
-      // close the connection to the server
-      if (this.filebase)
-         this.filebase.close();
-      
-      // clean up Firepad
-      if (this.firepad)
-         this.firepad.dispose();
+      this.dispose();
    }-*/;
 
-   private final native static FirepadNative create(Firepad host,
-         JavaScriptObject aceJSO, String serverUrl, String userIdentity) /*-{
+   private final native static FirepadNative create(Firepad host, 
+         FilebaseNative filebase, JavaScriptObject aceJSO, String serverUrl, 
+         String userIdentity) /*-{
 
-      var obj = {};
-      
-      // create the filebase connection
-      obj.filebase = new $wnd.Filebase(serverUrl);
-      
       // initialize Firepad
-      obj.firepad = $wnd.Firepad.fromACE(obj.filebase, aceJSO, 
+      var obj = $wnd.Firepad.fromACE(filebase, aceJSO, 
       { 
          // for now we salt the user ID so you can see 
          // your cursor when collaborating with yourself
@@ -63,9 +53,11 @@ public class FirepadNative extends JavaScriptObject
       });
       
       // run host callback when Firepad is ready
-      obj.firepad.on('ready', function() 
+      obj.on('ready', function() 
       {
          host.@org.rstudio.studio.client.workbench.views.source.editors.text.firepad.Firepad::onReady()();
       });
+      
+      return obj;
    }-*/;
 }
