@@ -161,44 +161,6 @@ std::string hashFromSentry(const FilePath& sentryPath)
    return sentrySha1.substr(0, sepPos);
 }
 
-void onUpdateDocument(boost::shared_ptr<source_database::SourceDocument> pDoc)
-{
-   // ignore documents that don't have a filesystem location
-   std::string path = pDoc->path();
-   if (path.empty())
-      return;
-
-   // ignore documents for which we already have an active sentry
-   if (s_activeSentries.find(pDoc->id()) != s_activeSentries.end())
-      return;
-
-   // consider: we should check the file's permissions, and avoid creating a
-   // collaborative editing sentry for a file that others don't have permission
-   // to read
-
-   // ensure the sentry directory exists (TODO: probably need to ensure this
-   // creates sufficiently permissive access bits)
-   FilePath sentryPath;
-   Error error = sentryFromDoc(path, true, kSentryExt, &sentryPath);
-   if (error)
-   {
-      LOG_ERROR(error);
-      return;
-   }
-   error = sentryPath.parent().ensureDirectory();
-   if (error)
-   {
-      LOG_ERROR(error);
-      return;
-   }
-
-   // create the sentry file itself with empty content
-   std::ofstream(sentryPath.absolutePath().c_str(), std::ios::out);
-
-   // add to the list of known active sentries
-   s_activeSentries[pDoc->id()] = sentryPath;
-}
-
 void onCloseDocument(const std::string& id)
 {
    // clean up the sentry if we have one
@@ -456,9 +418,9 @@ void connectCollabServer(const std::string& id, const FilePath& collabFile)
                                    pieces[1]);
 }
 
-void processSentryFile(const core::FileInfo& fileInfo)
+void processSentryFile(const std::string& path)
 {
-   FilePath sentryPath(fileInfo.absolutePath());
+   FilePath sentryPath(path);
    std::string sentrySha1 = hashFromSentry(sentryPath);
 
    // if we can't determine the hash from this sentry's filename, bail out
@@ -490,6 +452,61 @@ void processSentryFile(const core::FileInfo& fileInfo)
    }
 }
 
+void onUpdateDocument(boost::shared_ptr<source_database::SourceDocument> pDoc)
+{
+   // ignore documents that don't have a filesystem location
+   std::string path = pDoc->path();
+   if (path.empty())
+      return;
+
+   // ignore documents for which we already have an active sentry
+   if (s_activeSentries.find(pDoc->id()) != s_activeSentries.end())
+      return;
+
+   // consider: we should check the file's permissions, and avoid creating a
+   // collaborative editing sentry for a file that others don't have permission
+   // to read
+
+   // ensure the sentry directory exists (TODO: probably need to ensure this
+   // creates sufficiently permissive access bits)
+   FilePath sentryPath;
+   Error error = sentryFromDoc(path, true, kSentryExt, &sentryPath);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+   error = sentryPath.parent().ensureDirectory();
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   // create the sentry file itself with empty content
+   std::ofstream(sentryPath.absolutePath().c_str(), std::ios::out);
+
+   // add to the list of known active sentries
+   s_activeSentries[pDoc->id()] = sentryPath;
+
+   // check to see if there's already a collab server running for this document
+   // that we can connect to
+   FilePath collabPath;
+   error = sentryFromDoc(pDoc->path(), false, kCollabExt, &collabPath);
+   if (error)
+   {
+      // not fatal--we can still write our own sentry below (and we need to, so
+      // someone else can start a collab session if needed)
+      LOG_ERROR(error);
+   }
+   else if (collabPath.exists())
+   {
+      // there's a server running--verify the hash and fire a client event to
+      // connect to it
+      processSentryFile(collabPath.absolutePath());
+   }
+}
+
 void onFileMonitorRegistered(core::system::file_monitor::Handle,
                              const tree<core::FileInfo>& files)
 {
@@ -502,7 +519,7 @@ void onFileMonitorRegistered(core::system::file_monitor::Handle,
       FilePath filePath(it->absolutePath());
       if (filePath.extensionLowerCase() == kCollabExt)
       {
-         processSentryFile(*it);
+         processSentryFile(it->absolutePath());
       }
    }
 }
@@ -515,7 +532,7 @@ void onSentryFilesChanged(
       if (changeEvents[i].type() == core::system::FileChangeEvent::FileAdded)
       {
          // process added sentries
-         processSentryFile(changeEvents[i].fileInfo());
+         processSentryFile(changeEvents[i].fileInfo().absolutePath());
       }
       else if (changeEvents[i].type() ==
                core::system::FileChangeEvent::FileRemoved)
