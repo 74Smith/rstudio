@@ -32,7 +32,6 @@
 #include <core/system/Crypto.hpp>
 #include <core/Exec.hpp>
 
-#define kTmpCollabDir "/tmp/rstudio-collab"
 #define kSentryExt ".sentry"
 #define kCollabExt ".collab"
 #define kSentrySeparator "-"
@@ -98,6 +97,12 @@ std::map<std::string, boost::shared_ptr<FilebaseHost> > s_startedServers;
 // a map of source database IDs to their respective server info sentries
 std::map<std::string, FilePath> s_activeServers;
 
+// the directory that hosts all the filesystem state we manage in this module
+FilePath collabDir()
+{
+   return module_context::sharedScratchPath().complete("collab");
+}
+
 core::Error sha1FromPath(const std::string& path, std::string* pSha1)
 {
    // we generate the name of the sentry file via a SHA1 hash of the
@@ -136,7 +141,7 @@ core::Error sentryFromDoc(const std::string& doc, bool includePid,
    Error error = sha1FromPath(doc, &sha1);
    if (error)
       return error;
-   *pSentry = FilePath(kTmpCollabDir).childPath(
+   *pSentry = collabDir().childPath(
             sha1 +
             (includePid ?
                 (kSentrySeparator +
@@ -175,7 +180,7 @@ void onCloseDocument(const std::string& id)
       FilePath parent = it->second.parent();
       std::vector<FilePath> children;
       Error err;
-      while (parent.absolutePath() != kTmpCollabDir) {
+      while (parent != collabDir()) {
          err = parent.children(&children);
          if (err)
          {
@@ -626,13 +631,13 @@ Error initialize()
 
    // create the directory hosting collaborative edit sessions, if it doesn't
    // yet exist
-   FilePath tmpCollabDir(kTmpCollabDir);
-   Error error = tmpCollabDir.ensureDirectory();
+   Error error = collabDir().ensureDirectory();
    if (error)
    {
       LOG_ERROR(error);
-      LOG_ERROR_MESSAGE("Could not create "  kTmpCollabDir "; collaborative "
-                        "editing sessions will not be initiated.");
+      LOG_ERROR_MESSAGE("Could not create "  + collabDir().absolutePath() +
+                        "; collaborative editing sessions will not be "
+                        "initiated.");
    }
    else
    {
@@ -644,7 +649,7 @@ Error initialize()
       cb.onFilesChanged = onSentryFilesChanged;
       cb.onMonitoringError = boost::bind(core::log::logError, _1,
                                          ERROR_LOCATION);
-      core::system::file_monitor::registerMonitor(tmpCollabDir, true,
+      core::system::file_monitor::registerMonitor(collabDir(), true,
                                                   sentryFilter, cb);
    }
 
