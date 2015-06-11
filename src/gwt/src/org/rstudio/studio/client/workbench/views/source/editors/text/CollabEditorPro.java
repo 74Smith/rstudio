@@ -36,7 +36,8 @@ public class CollabEditorPro extends CollabEditor
    @Override
    public void beginCollabSession(final AceEditor editor, 
                                   final CollabEditStartParams params,
-                                  final DirtyState dirtyState)
+                                  final DirtyState dirtyState,
+                                  final Command onComplete)
    {
       firepadLoader_.addCallback(new Callback() 
       {
@@ -48,7 +49,7 @@ public class CollabEditorPro extends CollabEditor
                @Override
                public void onLoaded()
                {
-                  beginLoadedSession(editor, params, dirtyState);
+                  beginLoadedSession(editor, params, dirtyState, onComplete);
                }
             });
          }
@@ -72,7 +73,8 @@ public class CollabEditorPro extends CollabEditor
    }
    
    private void beginLoadedSession(final AceEditor editor, 
-         CollabEditStartParams params, final DirtyState dirtyState)
+         CollabEditStartParams params, final DirtyState dirtyState,
+         final Command onComplete)
    {
       // save the cursor position (we're about to lose it)
       final Position cursorPos = editor.getCursorPosition();
@@ -144,6 +146,8 @@ public class CollabEditorPro extends CollabEditor
                   });
                }
             });
+            
+            onComplete.execute();
          }
       }));
    }
