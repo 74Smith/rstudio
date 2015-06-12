@@ -18,6 +18,7 @@
 #include <core/json/Json.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/Exec.hpp>
+#include <core/system/FileMonitor.hpp>
 
 #include <session/SessionOptions.hpp>
 #include <session/SessionModuleContext.hpp>
@@ -57,7 +58,6 @@ Error initializeUserFile()
    std::string sessionId = options().sessionScope().id();
    s_userFile = projectUserDir().complete(sessionId + kUserExt);
 
-
    // create a JSON object reprsenting our own user information
    json::Object user;
    user["username"] = options().userIdentity();
@@ -86,17 +86,109 @@ void onShutdown(bool)
 {
    if (s_userFile.exists())
    {
+      Error error;
       // if our user file is locked, release it
       if (FileLock::isLocked(s_userFile))
-         s_userFileLock.release();
+      {
+         error = s_userFileLock.release();
+         if (error)
+         {
+            LOG_ERROR(error);
+         }
+      }
 
       // remove our user file
-      Error error = s_userFile.remove();
+      error = s_userFile.remove();
       if (error)
       {
          LOG_ERROR(error);
       }
    }
+}
+
+void enqueueUserJoinedEvent(const FilePath& userFile)
+{
+   // read the JSON from the file
+   std::string userJson;
+   Error error =  readStringFromFile(userFile, &userJson);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   // attempt to parse it into an object
+   json::Value userInfo;
+   if (json::parse(userJson, &userInfo))
+   {
+      // successful, create and emit the client event
+      json::Object event;
+      event["change_type"] = "joined";
+      event["user"] = userInfo;
+      ClientEvent userJoined(client_events::kProjectUsersChanged, event);
+      module_context::enqueClientEvent(userJoined);
+   }
+   else
+   {
+      LOG_ERROR_MESSAGE("failed to parse JSON data in " +
+                        userFile.absolutePath());
+   }
+}
+
+void onFileMonitorRegistered(core::system::file_monitor::Handle,
+                             const tree<core::FileInfo>& files)
+{
+   for (tree<core::FileInfo>::iterator it = files.begin();
+        it != files.end();
+        it++)
+   {
+      FilePath filePath(it->absolutePath());
+      if (filePath.extensionLowerCase() == kUserExt)
+      {
+         // ensure that the user file is backed by an active process
+         if (FileLock::isLocked(filePath))
+         {
+            enqueueUserJoinedEvent(filePath);
+         }
+         else
+         {
+            // if it's not locked, it's probably stale--possibly from a
+            // crashed session. attempt to clean it up.
+            Error error = filePath.remove();
+            if (error)
+               LOG_ERROR(error);
+         }
+      }
+   }
+
+   // now that we've read all of the others, create our own
+   Error error = initializeUserFile();
+   if (error)
+      LOG_ERROR(error);
+}
+
+void onUserFilesChanged(
+      const std::vector<core::system::FileChangeEvent>& changeEvents)
+{
+   for (unsigned i = 0; i < changeEvents.size(); i++)
+   {
+      if (changeEvents[i].type() == core::system::FileChangeEvent::FileAdded)
+      {
+         enqueueUserJoinedEvent(FilePath(
+              changeEvents[i].fileInfo().absolutePath()));
+      }
+      else if (changeEvents[i].type() ==
+               core::system::FileChangeEvent::FileRemoved)
+      {
+         // TODO: emit user-left event
+      }
+   }
+}
+
+bool userFilter(const core::FileInfo& fileInfo)
+{
+   FilePath filePath(fileInfo.absolutePath());
+   return filePath.extensionLowerCase() == kUserExt;
 }
 
 } // anonymous namespace
@@ -108,12 +200,27 @@ Error initialize()
 
    module_context::events().onShutdown.connect(onShutdown);
 
-   ExecBlock initBlock;
-   initBlock.addFunctions()
-      (initializeUserFile)
-   ;
+   Error error = projectUserDir().ensureDirectory();
+   if (error)
+   {
+      LOG_ERROR(error);
+      LOG_ERROR_MESSAGE("Could not create "  + projectUserDir().absolutePath() +
+                        "; this user session will not be visible to others.");
+   }
+   else
+   {
+      core::system::file_monitor::Callbacks cb;
+      cb.onRegistered = onFileMonitorRegistered;
+      cb.onRegistrationError =  boost::bind(core::log::logError, _1,
+                                            ERROR_LOCATION);
+      cb.onFilesChanged = onUserFilesChanged;
+      cb.onMonitoringError = boost::bind(core::log::logError, _1,
+                                         ERROR_LOCATION);
+      core::system::file_monitor::registerMonitor(projectUserDir(), true,
+                                                  userFilter, cb);
+   }
 
-   return initBlock.execute();
+   return Success();
 }
 
 
