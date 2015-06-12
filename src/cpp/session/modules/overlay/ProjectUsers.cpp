@@ -19,6 +19,7 @@
 #include <core/FileSerializer.hpp>
 #include <core/Exec.hpp>
 #include <core/system/FileMonitor.hpp>
+#include <core/ColorUtils.hpp>
 
 #include <session/SessionOptions.hpp>
 #include <session/SessionModuleContext.hpp>
@@ -52,6 +53,27 @@ FilePath projectUserDir()
    return module_context::sharedScratchPath().complete("users");
 }
 
+std::string createUserColor()
+{
+   // use the session ID string to generate a random hue
+   int hue = 0;
+   std::string id = options().sessionScope().id();
+   for (unsigned i = 0; i < id.length(); i ++)
+   {
+      hue = (hue + id[i]) % 360;
+   }
+
+   // fix saturation and value so we always wind up with relatively saturated,
+   // bright color
+   color_utils::hsv hsv;
+   hsv.s = 0.75;
+   hsv.v = 0.80;
+   hsv.h = hue;
+
+   // convert to RGB and return as HTML
+   return color_utils::rgb2html(color_utils::hsv2rgb(hsv));
+}
+
 Error initializeUserFile()
 {
    // ensure we have a directory to host the user file
@@ -67,7 +89,7 @@ Error initializeUserFile()
    json::Object user;
    user["username"] = options().userIdentity();
    user["session_id"] = sessionId;
-   user["color"] = "#ff0000";
+   user["color"] = createUserColor();
 
    // write the file
    std::ofstream userFile(s_userFile.absolutePath().c_str(), std::ios::out);
