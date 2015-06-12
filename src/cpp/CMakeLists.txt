@@ -263,9 +263,6 @@ else()
          configure_file(conf/rserver-dev.conf ${CMAKE_CURRENT_BINARY_DIR}/conf/rserver-dev.conf)
          configure_file(conf/rsession-dev.conf ${CMAKE_CURRENT_BINARY_DIR}/conf/rsession-dev.conf)
 
-         # filebase (supports collaborative editing)
-         add_subdirectory(filebase)
-
       endif()
    endif()
 

@@ -48,7 +48,8 @@ core::Error FilebaseHost::start(const std::string& sentryPath,
    if (error)
       return error;
 
-   FilePath filebaseDir = rsessionPath.parent().parent().childPath("filebase");
+   FilePath filebaseDir = rsessionPath.parent().parent().childPath("server")
+                                      .childPath("filebase");
 
    // ensure the executable exists
    if (!filebaseDir.childPath("filebase").exists())
