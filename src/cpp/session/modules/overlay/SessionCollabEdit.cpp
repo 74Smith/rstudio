@@ -42,7 +42,7 @@ using namespace rstudio::core;
 // ----------------------------------------
 //
 // In order for a collaborative editing session to begin, two client sessions
-// must discover that they are both editing the same process, a server must be
+// must discover that they are both editing the same file, a server must be
 // started to coordinate the editing, and both sessions must connect to the
 // server. This is how that workflow's implemented here:
 //
@@ -50,37 +50,49 @@ using namespace rstudio::core;
 //    sentry file to a location Bob can read to indicate that the file she has
 //    open is eligible for collaboration:
 //
-//    /tmp/rstudio-server/collab/8r90w9jf009wy-1234.sentry
+//    /usr/alice/proj/.Rproj.user/shared/collab/8r90w9jf009wy-1234.sentry
 //
 //    The first part of the filename is a hash of the file's path.
 //
-// 2. The second user (Bob) opens the file. Bob's session also writes
-//    sentry file. It goes to the same folder as Alice's but includes Bob's
-//    process ID:
+// 2. The second user (Bob) opens Alice's project 'proj', then the file.
+//    Bob's session also writes a sentry file. It goes to the same folder as
+//    Alice's but includes Bob's process ID:
 //
-//    /tmp/rstudio-server/collab/8r90w9jf009wy-5678.sentry
+//    /usr/alice/proj/.Rproj.user/shared/collab/8r90w9jf009wy-5678.sentry
 //
 // 3. Alice's session is notified that there's a new sentry file. Since it
 //    matches the hash of a file Alice has open already, Alice's session
-//    starts a server to handle the collaborative editing session.
+//    will start a server to handle the collaborative editing session.
 //
 // 4. Alice's session uses her source database to populate the initial content
-//    of the session; since she's had the file open for some time and Bob's
+//    of the server; since she's had the file open for some time and Bob's
 //    just now opening it, she's more likely to have unsaved content.
-//    [TBD]
+//    Her session writes a temporary file containing the data (in JSON) to add
+//    to the server.
 //
-// 5. Alice's session writes a file containing the information needed to
-//    connect to the collaborative editing server ("filebase"). It's called:
+// 5. Alice's session starts a server, supplying the initial JSON data and
+//    letting the server know where to drop its sentry file.
 //
-//    /tmp/rstudio-server/collab/8r90w9jf009wy.collab
+// 6. When the server has started, it writes a sentry containing the information
+//    needed to connect to the collaborative editing server ("filebase"). It's
+//    called:
+//
+//    /usr/alice/proj/.Rproj.user/shared/collab/8r90w9jf009wy.collab
 //
 //    and its content is server's PID, and the URL to connect to:
 //
 //    22027,ws://alicehost:9402
 //
-// 6. Both Alice and Bob's sessions are notified of this new file. Each session
+// 7. Both Alice and Bob's sessions are notified of this new file. Each session
 //    emits a client event, which causes their repective clients to connect to
 //    the collaborative editing server.
+//
+// 8. As new users join the session, they find the .collab file and connect to
+//    the server as well.
+//
+// 9. When everyone's browsers have been disconnected from the session for a
+//    set period of time, the server automatically shuts down and removes its
+//    sentry file.
 
 namespace rstudio {
 namespace session {
