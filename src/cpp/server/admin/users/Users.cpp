@@ -64,7 +64,7 @@ struct UserQueryContext
    {
    }
    UserInfo userInfo;
-   UnpairedSession unpairedSession;
+   std::map<PidType,UnpairedSession> unpairedSessions;
 };
 
 
@@ -115,6 +115,9 @@ bool usersQuery(int metricsDays,
    // get context (inserting if necessary)
    UserQueryContext& context = (*pUserContexts)[event.username()];
 
+   // get reference to unpaired session for this pid
+   UnpairedSession& unpairedSession = context.unpairedSessions[event.pid()];
+
    // accumulate usage when we see session start
    if (event.id() == kSessionStartEvent)
    {
@@ -124,16 +127,16 @@ bool usersQuery(int metricsDays,
 
       // was this the start of a session we previously noted the exit of?
       // if so then add the session's duration
-      if (!context.unpairedSession.exitTime.is_not_a_date_time() &&
-          (context.unpairedSession.pid == event.pid()))
+      if (!unpairedSession.exitTime.is_not_a_date_time() &&
+          (unpairedSession.pid == event.pid()))
       {
          // add to total
          time_duration sessionTime =
-               context.unpairedSession.exitTime - event.timestamp();
+               unpairedSession.exitTime - event.timestamp();
          context.userInfo.usage += sessionTime;
 
-         // reset waiting for next session exit
-         context.unpairedSession = UnpairedSession();
+         // remvoe the unpaired session since we're done with it
+         context.unpairedSessions.erase(event.pid());
       }
    }
 
@@ -141,7 +144,8 @@ bool usersQuery(int metricsDays,
    else if (event.id() == kSessionExitEvent ||
             event.id() == kSessionSuspendEvent)
    {
-      collectSessionTerminationEvent(event, &context.unpairedSession);
+
+      collectSessionTerminationEvent(event, &unpairedSession);
    }
 
    return true;
