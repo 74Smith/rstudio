@@ -386,6 +386,27 @@ std::vector<ProcessInfo> getProcesses(const std::vector<PidType>& pids)
    return getProcesses(boost::bind(pidListProcessFilter, _1, pids));
 }
 
+ProcessesByUser getProcessesByUser(const std::string& named)
+{
+   ProcessesByUser processesByUser;
+   std::vector<ProcessInfo> processes = getProcesses(named);
+   BOOST_FOREACH(const ProcessInfo& process, processes)
+   {
+      std::string username;
+      Error error = process.username(&username);
+      if (error)
+      {
+         LOG_ERROR(error);
+         continue;
+      }
+
+      processesByUser[username].push_back(process);
+   }
+
+   return processesByUser;
+}
+
+
 
 } // namespace metrics
 } // namespace monitor

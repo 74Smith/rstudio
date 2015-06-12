@@ -253,58 +253,75 @@ void collectSystemMetrics(const MultiMetricHandler& multiMetricHandler)
 void collectRSessionMetrics(const MetricHandler& metricHandler,
                             const MultiMetricHandler& multiMetricHandler)
 {
-   // enumerate rsession processes
-   std::vector<ProcessInfo> processes = getProcesses("rsession");
+   // get processes by user
+   ProcessesByUser processesByUser = getProcessesByUser("rsession");
 
-   // report number of sessions
-   Metric sessionsMetric("rsessions",
-                         MetricData("count", processes.size()));
-   metricHandler(sessionsMetric);
-
-   // report metrics for each process
-   BOOST_FOREACH(const ProcessInfo& proc, processes)
+   size_t totalSessions = 0;
+   BOOST_FOREACH(const ProcessesByUser::value_type& pair, processesByUser)
    {
-      // first get the username
-      std::string username;
-      Error error = proc.username(&username);
-      if (error)
+      // get processes for user
+      std::string username = pair.first;
+      const std::vector<ProcessInfo>& processes = pair.second;
+
+      // increment total sessions
+      totalSessions += processes.size();
+
+      // aggregate user data accross sessions
+      size_t userSessions = processes.size();
+      double userCpuPercent = 0;
+      MemoryInfo userMemInfo;
+      BOOST_FOREACH(const ProcessInfo& proc, processes)
       {
-         ProcessInfo::logErrorIfNecessary(error, ERROR_LOCATION);
-         continue;
+         // get the cpu percent
+         double cpuPercent;
+         Error error = proc.cpuPercent(boost::posix_time::milliseconds(100),
+                                       &cpuPercent);
+         if (error)
+         {
+            ProcessInfo::logErrorIfNecessary(error, ERROR_LOCATION);
+            continue;
+         }
+         userCpuPercent += cpuPercent;
+
+         // get the memory usage
+         MemoryInfo memInfo;
+         error = proc.memoryInfo(&memInfo);
+         if (error)
+         {
+            ProcessInfo::logErrorIfNecessary(error, ERROR_LOCATION);
+            continue;
+         }
+         userMemInfo.rss += memInfo.rss;
+         userMemInfo.vms += memInfo.vms;
       }
 
-      // get the cpu percent and log it
-      double cpuPercent;
-      error = proc.cpuPercent(boost::posix_time::milliseconds(100),
-                              &cpuPercent);
-      if (error)
-      {
-         ProcessInfo::logErrorIfNecessary(error, ERROR_LOCATION);
-         continue;
-      }
+      // report user sessions
+      Metric sessionsMetric("rsession." + username + ".sessions",
+                            MetricData("count", userSessions));
+      metricHandler(sessionsMetric);
+
+      // report cpu usage for user
       Metric cpuMetric("rsession." + username + ".cpu",
-                       MetricData("usage", cpuPercent),
+                       MetricData("usage", userCpuPercent),
                        "gauge",
                        "percent");
       metricHandler(cpuMetric);
 
-      // get the memory usage and log it
-      MemoryInfo memInfo;
-      error = proc.memoryInfo(&memInfo);
-      if (error)
-      {
-         ProcessInfo::logErrorIfNecessary(error, ERROR_LOCATION);
-         continue;
-      }
+      // report memory usage for user
       std::vector<MetricData> memData;
-      memData.push_back(MetricData("rss", memInfo.rss));
-      memData.push_back(MetricData("vms", memInfo.vms));
+      memData.push_back(MetricData("rss", userMemInfo.rss));
+      memData.push_back(MetricData("vms", userMemInfo.vms));
       MultiMetric memMetric("rsession." + username + ".memory",
                             memData,
                             "gauge",
                             "Bytes");
       multiMetricHandler(memMetric);
    }
+
+   // report total number of sessions
+   Metric sessionsMetric("rsessions",
+                         MetricData("count", totalSessions));
+   metricHandler(sessionsMetric);
 }
 
 } // namespace metrics

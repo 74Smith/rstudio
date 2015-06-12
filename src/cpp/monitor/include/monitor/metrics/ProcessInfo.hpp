@@ -98,6 +98,10 @@ std::vector<ProcessInfo> getProcesses(const std::string& named = std::string());
 
 std::vector<ProcessInfo> getProcesses(const std::vector<PidType>& pids);
 
+typedef std::map<std::string,std::vector<ProcessInfo> > ProcessesByUser;
+ProcessesByUser getProcessesByUser(const std::string& named = std::string());
+
+
 
 } // namespace metrics
 } // namespace monitor
