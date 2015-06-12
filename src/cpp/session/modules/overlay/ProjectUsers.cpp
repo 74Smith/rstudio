@@ -125,8 +125,8 @@ void enqueueUserEvent(const std::string& changeType,
 
 void enqueueUserJoinedEvent(const FilePath& userFile)
 {
-   // don't emit events for our own file
-   if (userFile == s_userFile)
+   // don't emit events for our own file, or files that don't exist
+   if (userFile == s_userFile || !userFile.exists())
       return;
 
    // read the JSON from the file
@@ -248,14 +248,14 @@ std::string computeUserColor()
    std::string id = options().sessionScope().id();
    for (unsigned i = 0; i < id.length(); i ++)
    {
-      hue = (hue + id[i]) % 360;
+      hue = (hue + (id[i] * 13)) % 360;
    }
 
    // fix saturation and value so we always wind up with relatively saturated,
    // bright color
    color_utils::hsv hsv;
    hsv.s = 0.70;
-   hsv.v = 0.85;
+   hsv.v = 0.90;
    hsv.h = hue;
 
    // convert to RGB and return as HTML

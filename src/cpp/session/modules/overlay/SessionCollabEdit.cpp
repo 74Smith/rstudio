@@ -385,6 +385,10 @@ void connectCollabServer(const std::string& id, const FilePath& collabFile)
    std::string contents;
    std::vector<std::string> pieces;
 
+   // ignore if this file doesn't exist
+   if (!collabFile.exists())
+      return;
+
    core::Error error = core::readStringFromFile(collabFile, &contents);
    if (error)
    {
