@@ -123,7 +123,7 @@ Error defaultSessionScopeUrl(const std::string& projectId,
    // get all the active sessions
    ActiveSessions activeSessions(options().userScratchPath());
    std::vector<boost::shared_ptr<ActiveSession> > sessions =
-                                                   activeSessions.list();
+                               activeSessions.list(options().userHomePath());
 
    // see if this matches an active session exactly
    boost::shared_ptr<ActiveSession> pSession = activeSession(projectId,

@@ -58,7 +58,8 @@ SEXP rs_activeSessions()
 
    using namespace core::r_util;
    ActiveSessions active(options().userScratchPath());
-   std::vector<boost::shared_ptr<ActiveSession> > sessions = active.list();
+   std::vector<boost::shared_ptr<ActiveSession> > sessions = active.list(
+                                        module_context::userHomePath());
    BOOST_FOREACH(boost::shared_ptr<ActiveSession> pSession, sessions)
    {
       // project
@@ -137,7 +138,7 @@ Error getActiveSessions(const json::JsonRpcRequest& request,
    using namespace r_util;
    json::Array sessionsJson;
    std::vector<boost::shared_ptr<ActiveSession> > sessions =
-         ActiveSessions(options().userScratchPath()).list();
+      ActiveSessions(options().userScratchPath()).list(module_context::userHomePath());
    BOOST_FOREACH(boost::shared_ptr<ActiveSession> pSession, sessions)
    {
       // create a scope for this session (need for the url)
@@ -202,8 +203,12 @@ void onSessionCountChanged(size_t count)
 
 void onSessionInfo(json::Object* pSessionInfo)
 {
-   (*pSessionInfo)["active_session_count"] =  safe_convert::numberTo<int>(
-       r_util::ActiveSessions(module_context::userScratchPath()).count(), 1);
+   using namespace safe_convert;
+   using namespace module_context;
+
+   r_util::ActiveSessions sessions(userScratchPath());
+   size_t count = sessions.list(userHomePath()).size();
+   (*pSessionInfo)["active_session_count"] =  numberTo<int>(count, 1);
 }
 
 
@@ -231,6 +236,7 @@ Error initialize()
 
    // track the active session count
    r_util::trackActiveSessionCount(module_context::userScratchPath(),
+                                   module_context::userHomePath(),
                                    onSessionCountChanged);
 
    using boost::bind;
