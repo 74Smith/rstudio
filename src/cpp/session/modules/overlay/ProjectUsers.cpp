@@ -28,6 +28,8 @@
 #include "ProjectUsers.hpp"
 
 #define kUserExt ".user"
+#define kUserJoined "joined"
+#define kUserLeft "left"
 
 using namespace rstudio::core;
 
@@ -38,9 +40,12 @@ namespace project_users {
 
 namespace {
 
-// the file that represents our own user data
+// the file that represents our own user data, and its lock
 FilePath s_userFile;
 FileLock s_userFileLock;
+
+// a map indicating the user data present in each known user file
+std::map<FilePath, json::Value> s_userData;
 
 FilePath projectUserDir()
 {
@@ -106,6 +111,17 @@ void onShutdown(bool)
    }
 }
 
+void enqueueUserEvent(const std::string& changeType,
+                      const json::Value& userData)
+{
+   // successful, create and emit the client event
+   json::Object event;
+   event["change_type"] = changeType;
+   event["user"] = userData;
+   ClientEvent userEvent(client_events::kProjectUsersChanged, event);
+   module_context::enqueClientEvent(userEvent);
+}
+
 void enqueueUserJoinedEvent(const FilePath& userFile)
 {
    // read the JSON from the file
@@ -121,18 +137,27 @@ void enqueueUserJoinedEvent(const FilePath& userFile)
    json::Value userInfo;
    if (json::parse(userJson, &userInfo))
    {
-      // successful, create and emit the client event
-      json::Object event;
-      event["change_type"] = "joined";
-      event["user"] = userInfo;
-      ClientEvent userJoined(client_events::kProjectUsersChanged, event);
-      module_context::enqueClientEvent(userJoined);
+      enqueueUserEvent(kUserJoined, userInfo);
+      s_userData[userFile] = userInfo;
    }
    else
    {
       LOG_ERROR_MESSAGE("failed to parse JSON data in " +
                         userFile.absolutePath());
    }
+}
+
+void enqueueUserLeftEvent(const FilePath& userFile)
+{
+   std::map<FilePath, json::Value>::iterator it = s_userData.find(userFile);
+
+   // ignore this request if we don't know the user it's paired with
+   if (it == s_userData.end())
+      return;
+
+   // let the client know that the user's gone
+   enqueueUserEvent(kUserLeft, it->second);
+   s_userData.erase(it);
 }
 
 void onFileMonitorRegistered(core::system::file_monitor::Handle,
@@ -172,15 +197,15 @@ void onUserFilesChanged(
 {
    for (unsigned i = 0; i < changeEvents.size(); i++)
    {
+      FilePath path(changeEvents[i].fileInfo().absolutePath());
       if (changeEvents[i].type() == core::system::FileChangeEvent::FileAdded)
       {
-         enqueueUserJoinedEvent(FilePath(
-              changeEvents[i].fileInfo().absolutePath()));
+         enqueueUserJoinedEvent(path);
       }
       else if (changeEvents[i].type() ==
                core::system::FileChangeEvent::FileRemoved)
       {
-         // TODO: emit user-left event
+         enqueueUserLeftEvent(path);
       }
    }
 }
