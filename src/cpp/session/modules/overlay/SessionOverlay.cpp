@@ -20,6 +20,7 @@
 
 #include "SessionCollabEdit.hpp"
 #include "MultiSession.hpp"
+#include "ProjectUsers.hpp"
 
 using namespace rstudio::core ;
 
@@ -40,7 +41,8 @@ Error initialize()
    ExecBlock initialize;
    initialize.addFunctions()
          (modules::collab::initialize)
-         (modules::multi_session::initialize);
+         (modules::multi_session::initialize)
+         (modules::project_users::initialize);
 
    return initialize.execute();
 }
