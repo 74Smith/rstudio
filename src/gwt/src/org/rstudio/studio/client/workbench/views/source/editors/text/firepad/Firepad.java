@@ -21,11 +21,11 @@ import com.google.gwt.user.client.Command;
 public class Firepad
 {
    public Firepad(AceEditor host, FilebaseNative filebase, String serverUrl, 
-         Command onReady)
+         String userColor, Command onReady)
    {
       onReady_ = onReady;
       firepadNative_ = FirepadNative.create(this, filebase, 
-            host.getWidget().getEditor(), serverUrl);
+            host.getWidget().getEditor(), serverUrl, userColor);
    }
    
    public void onReady()

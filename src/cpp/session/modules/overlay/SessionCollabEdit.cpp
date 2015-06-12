@@ -15,6 +15,7 @@
 
 #include "SessionCollabEdit.hpp"
 #include "FilebaseHost.hpp"
+#include "ProjectUsers.hpp"
 
 #include <boost/filesystem.hpp>
 #include <boost/algorithm/string.hpp>
@@ -233,6 +234,7 @@ void enqueueCollabServerStartedEvent(const FilePath& path,
    details["path"] = module_context::createAliasedPath(path);
    details["master"] = master;
    details["url"] = url;
+   details["cursor_color"] = project_users::computeUserColor();
    ClientEvent evt(client_events::kCollabEditStarted, details);
    module_context::enqueClientEvent(evt);
 }

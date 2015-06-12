@@ -26,11 +26,12 @@ public class FirepadNative extends JavaScriptObject
    }
 
    public static FirepadNative create(Firepad host, FilebaseNative filebase,
-         JavaScriptObject aceJSO, String serverUrl)
+         JavaScriptObject aceJSO, String serverUrl, String userColor)
    {
       Session session = RStudioGinjector.INSTANCE.getSession();
       return create(host, filebase, aceJSO, serverUrl, 
-            session.getSessionInfo().getUserIdentity());
+            session.getSessionInfo().getUserIdentity(),
+            userColor);
    }
 
    public final native void dispose() /*-{ 
@@ -39,16 +40,13 @@ public class FirepadNative extends JavaScriptObject
 
    private final native static FirepadNative create(Firepad host, 
          FilebaseNative filebase, JavaScriptObject aceJSO, String serverUrl, 
-         String userIdentity) /*-{
+         String userIdentity, String userColor) /*-{
 
       // initialize Firepad
       var obj = $wnd.Firepad.fromACE(filebase, aceJSO, 
       { 
-         // for now we salt the user ID so you can see 
-         // your cursor when collaborating with yourself
-         // (Firepad wants user IDs to be unique and at
-         // this point we don't have the user ID list)
          userId: userIdentity + (Math.floor(Math.random() * 899) + 100),
+         userColor: userColor, 
          defaultText: '' 
       });
       

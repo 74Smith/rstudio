@@ -28,6 +28,8 @@ namespace modules {
 namespace project_users {
 
 
+std::string computeUserColor();
+
 core::Error initialize();
 
 
