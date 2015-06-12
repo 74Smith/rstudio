@@ -21,6 +21,7 @@ import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.application.events.SessionCountChangedEvent;
 import org.rstudio.studio.client.application.model.ApplicationServerOperations;
+import org.rstudio.studio.client.application.ui.ProjectUserList;
 import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.model.Session;
@@ -59,6 +60,7 @@ public class WebApplicationHeaderOverlay
       globalDisplay_ = globalDisplay;
       pSession_ = pSession;
       eventBus_ = eventBus;
+      userList_ = new ProjectUserList();
    }
    
    public void addCommands(Context context)
@@ -103,6 +105,8 @@ public class WebApplicationHeaderOverlay
          context.addCommand(commands_.newSession().createToolbarButton());
          context.addCommandSeparator();
       }
+      
+      context.addProjectCommand(userList_);
    }
    
    private boolean isProject()
@@ -129,6 +133,7 @@ public class WebApplicationHeaderOverlay
    private GlobalDisplay globalDisplay_;
    private EventBus eventBus_;
    private Provider<Session> pSession_;
+   private ProjectUserList userList_;
    
    private ToolbarButton sessionsButton_;
    private SessionsPopupMenu sessionsMenu_;

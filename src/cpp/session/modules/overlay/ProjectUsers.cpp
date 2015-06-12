@@ -125,6 +125,10 @@ void enqueueUserEvent(const std::string& changeType,
 
 void enqueueUserJoinedEvent(const FilePath& userFile)
 {
+   // don't emit events for our own file
+   if (userFile == s_userFile)
+      return;
+
    // read the JSON from the file
    std::string userJson;
    Error error =  readStringFromFile(userFile, &userJson);
@@ -217,6 +221,24 @@ bool userFilter(const core::FileInfo& fileInfo)
    return filePath.extensionLowerCase() == kUserExt;
 }
 
+// when the client initializes, replay the list of connected users
+void onClientInit()
+{
+   for (std::map<FilePath, json::Value>::iterator it = s_userData.begin();
+        it != s_userData.end();
+        it++)
+   {
+      if (it->first.exists())
+      {
+         enqueueUserJoinedEvent(it->first);
+      }
+      else
+      {
+         s_userData.erase(it);
+      }
+   }
+}
+
 } // anonymous namespace
 
 std::string computeUserColor()
@@ -232,8 +254,8 @@ std::string computeUserColor()
    // fix saturation and value so we always wind up with relatively saturated,
    // bright color
    color_utils::hsv hsv;
-   hsv.s = 0.75;
-   hsv.v = 0.80;
+   hsv.s = 0.70;
+   hsv.v = 0.85;
    hsv.h = hue;
 
    // convert to RGB and return as HTML
@@ -246,6 +268,7 @@ Error initialize()
    using namespace session::module_context;
 
    module_context::events().onShutdown.connect(onShutdown);
+   module_context::events().onClientInit.connect(onClientInit);
 
    Error error = projectUserDir().ensureDirectory();
    if (error)
