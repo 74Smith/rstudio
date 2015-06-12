@@ -97,32 +97,18 @@ Error defaultSessionScopeUrl(const std::string& projectId, std::string* pUrl)
       // could get into an infinite redirect loop trying to open the
       // same project over and over again). this runs the exact same
       // code as sessions options does at startup to validate
-      if (scope.isProjectNone())
+      FilePath userHomePath = options().userHomePath();
+      FilePath userScratchPath = options().userScratchPath();
+      std::string projectPath;
+      if (!r_util::validateSessionScope(scope,
+                                        userHomePath,
+                                        userScratchPath,
+                                        session::projectIdToFilePath(userScratchPath),
+                                        &projectPath))
       {
-         if (!r_util::validateSessionScopeId(options().userScratchPath(),
-                                             scope.id()))
-         {
-            // invalid so reset scope to empty (will resolve to a new
-            // project none session below)
-            scope = r_util::SessionScope();
-         }
-      }
-      else
-      {
-         FilePath userHomePath = options().userHomePath();
-         FilePath userScratchPath = options().userScratchPath();
-         std::string projectPath;
-         if (!r_util::validateProjectSessionScope(
-                              scope,
-                              userHomePath,
-                              userScratchPath,
-                              session::projectIdToFilePath(userScratchPath),
-                              &projectPath))
-         {
-            // invalid so reset scope to empty (will resolve to a new
-            // project none session below)
-            scope = r_util::SessionScope();
-         }
+         // invalid so reset scope to empty (will resolve to a new
+         // project none session below)
+         scope = r_util::SessionScope();
       }
    }
    else
