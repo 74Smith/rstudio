@@ -120,6 +120,21 @@ void redirectToLastProjectOpened(boost::asio::io_service& ioService,
    std::string uri = r_util::urlPathForSessionScope(scope);
    uri += (kWorkspaces kWorkspacesDefaultSessionScope);
 
+   // add last project and id to URI
+   http::Fields params;
+   std::string project = request.queryParamValue("project");
+   if (!project.empty())
+      params.push_back(std::make_pair("project", project));
+   std::string id = request.queryParamValue("id");
+   if (!id.empty())
+      params.push_back(std::make_pair("id", id));
+   if (!params.empty())
+   {
+      std::string queryString;
+      http::util::buildQueryString(params, &queryString);
+      uri += "?" + queryString;
+   }
+
    // build request
    http::Request projRequest;
    projRequest.setMethod("GET");

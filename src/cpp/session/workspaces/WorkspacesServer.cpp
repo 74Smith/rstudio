@@ -54,43 +54,105 @@ bool validateConnection(
    return true;
 }
 
-Error defaultSessionScopeUrl(const std::string& projectId, std::string* pUrl)
+namespace {
+
+using namespace r_util;
+
+boost::shared_ptr<ActiveSession> activeSession(
+      const std::string& projectId,
+      const std::string& id,
+      const std::vector<boost::shared_ptr<ActiveSession> >& sessions)
+{
+   BOOST_FOREACH(boost::shared_ptr<ActiveSession> pSession, sessions)
+   {
+      std::string sessionProjectId = projectToProjectId(
+                                         options().userScratchPath(),
+                                         pSession->project());
+
+      if (sessionProjectId == projectId && pSession->id() == id)
+         return pSession;
+   }
+
+   return boost::shared_ptr<ActiveSession>();
+}
+
+boost::shared_ptr<ActiveSession> activeSessionForProjectId(
+      const std::string& projectId,
+      const std::vector<boost::shared_ptr<ActiveSession> >& sessions)
+{
+   BOOST_FOREACH(boost::shared_ptr<ActiveSession> pSession, sessions)
+   {
+      std::string sessionProjectId = projectToProjectId(
+                                         options().userScratchPath(),
+                                         pSession->project());
+      if (sessionProjectId == projectId)
+         return pSession;
+   }
+
+   return boost::shared_ptr<ActiveSession>();
+}
+
+boost::shared_ptr<ActiveSession> lastActiveSession(
+      const std::vector<boost::shared_ptr<ActiveSession> >& sessions)
+{
+   boost::shared_ptr<ActiveSession> pSelectedSession;
+   BOOST_FOREACH(boost::shared_ptr<ActiveSession> pSession, sessions)
+   {
+      if (!pSelectedSession)
+         pSelectedSession = pSession;
+      else if (pSession->lastUsed() > pSelectedSession->lastUsed())
+         pSelectedSession = pSession;
+   }
+
+   return pSelectedSession;
+}
+
+
+} // anonymous namespace
+
+
+Error defaultSessionScopeUrl(const std::string& projectId,
+                             const std::string& id,
+                             std::string* pUrl)
 {
    // determine scope
    using namespace r_util;
    using namespace session::projects;
    r_util::SessionScope scope;
 
+   // get all the active sessions
    ActiveSessions activeSessions(options().userScratchPath());
    std::vector<boost::shared_ptr<ActiveSession> > sessions =
                                                    activeSessions.list();
-   if (!sessions.empty())
+
+   // see if this matches an active session exactly
+   boost::shared_ptr<ActiveSession> pSession = activeSession(projectId,
+                                                             id,
+                                                             sessions);
+
+   // no match yet
+   if (!pSession)
    {
-      // look for an existing session that has this project
-      boost::shared_ptr<ActiveSession> pSelectedSession;
-      BOOST_FOREACH(boost::shared_ptr<ActiveSession> pSession, sessions)
+      // perhaps we can find an existing session with this project?
+      pSession = activeSessionForProjectId(projectId, sessions);
+
+      // no match yet
+      if (!pSession)
       {
-         // matching project id automatically wins
-         std::string sessionProjectId = projectToProjectId(
-                                            options().userScratchPath(),
-                                            pSession->project());
-         if (sessionProjectId == projectId)
-         {
-            pSelectedSession = pSession;
-            break;
-         }
-         
-         // otherwise, the most recently active wins
-         if (!pSelectedSession)
-            pSelectedSession = pSession;
-         else if (pSession->lastUsed() > pSelectedSession->lastUsed())
-            pSelectedSession = pSession;
+         // if the user isn't looking for a specific project then we
+         // can try to get the most recently active session
+         if (projectId.empty())
+            pSession = lastActiveSession(sessions);
       }
-      
+   }
+
+   // if we have a session then create a scope for it and then validate it
+   if (pSession)
+   {
       // create the scope
       scope = r_util::SessionScope::fromProject(
-                 pSelectedSession->project(),
-                 pSelectedSession->id(),
+                 pSession->project(),
+                 pSession->id(),
                  session::filePathToProjectId(options().userScratchPath()));
 
       // validate that the session open is going to work (otherwise we
@@ -106,12 +168,14 @@ Error defaultSessionScopeUrl(const std::string& projectId, std::string* pUrl)
                                         session::projectIdToFilePath(userScratchPath),
                                         &projectPath))
       {
-         // invalid so reset scope to empty (will resolve to a new
-         // project none session below)
+         // invalid so reset scope to empty (so we hit the codepath below)
          scope = r_util::SessionScope();
       }
    }
-   else
+
+
+   // if we don't have a scope yet then we need to allocate a new session
+   if (scope.empty())
    {
       // resolve which project to open in the absence of any sessions
       ProjectsSettings projSettings(options().userScratchPath());
@@ -119,35 +183,65 @@ Error defaultSessionScopeUrl(const std::string& projectId, std::string* pUrl)
       FilePath lastProjectPath = projSettings.lastProjectPath();
       std::string project;
 
-      // We use nextSessionProject to migrate from v0.99a (that ensures
-      // that we use the same project it was using during it's last
-      // suspend operation). If nextSessionProject doesn't exist then
-      // we check lastProjectPath (which would be populated by the
-      // last quit operation)
-      if (!nextSessionProject.empty())
+      // if the url has a project in it then try to use that
+      if (!projectId.empty())
       {
-         projSettings.setNextSessionProject(""); // one shot
-         project = nextSessionProject;
-      }
-      else if (!lastProjectPath.empty())
-      {
-         projSettings.setLastProjectPath(FilePath()); // one shot
-         project = FilePath::createAliasedPath(lastProjectPath,
-                                               options().userHomePath());
+         if (projectId == kProjectNoneId)
+         {
+            project = kProjectNone;
+         }
+         else
+         {
+            FilePath userScratchPath = options().userScratchPath();
+            project = session::projectIdToFilePath(userScratchPath)(projectId);
+         }
       }
 
+      // if we still don't have a project then use global hints
+      if (project.empty())
+      {
+         std::string projectFile;
+
+         // We use nextSessionProject to migrate from v0.99a (that ensures
+         // that we use the same project it was using during it's last
+         // suspend operation). If nextSessionProject doesn't exist then
+         // we check lastProjectPath (which would be populated by the
+         // last quit operation)
+         if (!nextSessionProject.empty())
+         {
+            projSettings.setNextSessionProject(""); // one shot
+            projectFile = nextSessionProject;
+         }
+         else if (!lastProjectPath.empty())
+         {
+            projSettings.setLastProjectPath(FilePath()); // one shot
+            projectFile = FilePath::createAliasedPath(lastProjectPath,
+                                                  options().userHomePath());
+         }
+
+         // if we have a project file then resolve it to a project dir
+         if (!projectFile.empty())
+         {
+            // get an aliased version of the project parent
+            FilePath projPath = FilePath::resolveAliasedPath(projectFile,
+                                                             options().userHomePath());
+            if (projPath.exists() && !projPath.isDirectory())
+            {
+               FilePath projDirPath = projPath.parent();
+               project = FilePath::createAliasedPath(projDirPath,
+                                                     options().userHomePath());
+            }
+         }
+      }
+
+      // if we have a project then validate and add a new session for it
       if (!project.empty() && (project != kProjectNone))
       {
          // verify that it exists
          FilePath projPath = FilePath::resolveAliasedPath(project,
                                                           options().userHomePath());
-         if (projPath.exists() && !projPath.isDirectory())
+         if (projPath.exists())
          {
-            // get an aliased version of the project parent
-            FilePath projDirPath = projPath.parent();
-            project = FilePath::createAliasedPath(projDirPath,
-                                                  options().userHomePath());
-
             // allocate a session
             std::string id;
             Error error = activeSessions.create(project,
@@ -192,13 +286,13 @@ void handleDefaultSessionScope(
    if (!validateConnection(ptrConnection))
       return;
 
-   // get url parameters (id currently not used)
+   // get url parameters
    std::string project = ptrConnection->request().queryParamValue("project");
-   // std::string id = ptrConnection->request().queryParamValue("id");
+   std::string id = ptrConnection->request().queryParamValue("id");
 
    // get session scope url
    std::string url;
-   Error error = defaultSessionScopeUrl(project, &url);
+   Error error = defaultSessionScopeUrl(project, id, &url);
    if (!error)
    {
       ptrConnection->response().setContentType("text/plain");
