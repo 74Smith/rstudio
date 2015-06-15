@@ -53,7 +53,6 @@ Error initialize()
       (server::workspaces::initialize)
       (server::load_balancer::initialize)
       (server::activation::initialize)
-      (server::user_profiles::initialize)
       (boost::bind(&PasswordManager::initialize, &passwordManager()))
       (server::health_check::initialize)
       (server::admin::initialize)
@@ -62,7 +61,8 @@ Error initialize()
       (server::launcher::initialize)
       (server::proxy_auth::initialize)
       (server::google_auth::oauth::initialize)
-      (server::session_exec::initialize);
+      (server::session_exec::initialize)
+      (server::user_profiles::initialize);
    return exec.execute();
 }
 
