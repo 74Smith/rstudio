@@ -19,6 +19,7 @@
 
 #include <boost/filesystem.hpp>
 #include <boost/algorithm/string.hpp>
+#include <boost/foreach.hpp>
 
 #include <sys/types.h>
 #include <unistd.h>
@@ -193,7 +194,8 @@ void onCloseDocument(const std::string& id)
       FilePath parent = it->second.parent();
       std::vector<FilePath> children;
       Error err;
-      while (parent != collabDir()) {
+      while (parent != collabDir())
+      {
          err = parent.children(&children);
          if (err)
          {
@@ -454,6 +456,11 @@ void connectCollabServer(const std::string& id, const FilePath& collabFile)
    // dirty edits from a collab session (which we can safely "fast-forward" to
    // the current collab view)
    pDoc->setCollabServer(pieces[1]);
+   error = source_database::put(pDoc);
+   if (error)
+   {
+      LOG_ERROR(error);
+   }
 }
 
 void processSentryFile(const std::string& path)
@@ -522,21 +529,24 @@ void onUpdateDocument(boost::shared_ptr<source_database::SourceDocument> pDoc)
    // add to the list of known active sentries
    s_activeSentries[pDoc->id()] = sentryPath;
 
-   // check to see if there's already a collab server running for this document
-   // that we can connect to
-   FilePath collabPath;
-   error = sentryFromDoc(pDoc->path(), false, kCollabExt, &collabPath);
-   if (error)
+   // if the doc isn't connected to a server already, check to see if there's a
+   // collab server running for this document that we can connect to
+   if (pDoc->collabServer().empty())
    {
-      // not fatal--we can still write our own sentry below (and we need to, so
-      // someone else can start a collab session if needed)
-      LOG_ERROR(error);
-   }
-   else if (collabPath.exists())
-   {
-      // there's a server running--verify the hash and fire a client event to
-      // connect to it
-      processSentryFile(collabPath.absolutePath());
+      FilePath collabPath;
+      error = sentryFromDoc(pDoc->path(), false, kCollabExt, &collabPath);
+      if (error)
+      {
+         // not fatal--we can still write our own sentry below (and we need to,
+         // so someone else can start a collab session if needed)
+         LOG_ERROR(error);
+      }
+      else if (collabPath.exists())
+      {
+         // there's a server running--verify the hash and fire a client event to
+         // connect to it
+         processSentryFile(collabPath.absolutePath());
+      }
    }
 }
 
@@ -544,7 +554,10 @@ void onFileMonitorRegistered(core::system::file_monitor::Handle,
                              const tree<core::FileInfo>& files)
 {
    // on session init, reconnect to any running collaboration servers for files
-   // open in the session
+   // open in the session--this includes both re-establishment for connections
+   // that were previously open (for e.g. session resume/restart) as we as
+   // the creation of new connections for files that other users are currently
+   // editing together
    for (tree<core::FileInfo>::iterator it = files.begin();
         it != files.end();
         it++)
@@ -553,6 +566,39 @@ void onFileMonitorRegistered(core::system::file_monitor::Handle,
       if (filePath.extensionLowerCase() == kCollabExt)
       {
          processSentryFile(it->absolutePath());
+      }
+   }
+
+   // if the session was suspended while collab editing was active for a doc but
+   // the editing ended while the session was asleep, we need clean up the
+   // reference to the session in the source database.
+   std::vector<boost::shared_ptr<source_database::SourceDocument> > docs;
+   Error error = source_database::list(&docs);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   BOOST_FOREACH(boost::shared_ptr<source_database::SourceDocument>& pDoc, docs)
+   {
+      // does this doc think it's connected to a server?
+      if (!pDoc->collabServer().empty())
+      {
+         // do we know if it's _actually_ connected?
+         std::map<std::string, FilePath>::iterator it = s_activeServers.find(
+                  pDoc->id());
+
+         // it's not connected, so have the doc forget the server
+         if (it == s_activeServers.end())
+         {
+            pDoc->setCollabServer("");
+            error = source_database::put(pDoc);
+            if (error)
+            {
+               LOG_ERROR(error);
+            }
+         }
       }
    }
 }
@@ -593,6 +639,11 @@ void onSentryFilesChanged(
                   {
                      enqueueCollabServerEndedEvent(FilePath(pDoc->path()));
                      pDoc->setCollabServer("");
+                     error = source_database::put(pDoc);
+                     if (error)
+                     {
+                        LOG_ERROR(error);
+                     }
                   }
 
                   // forget our knowledge of this server process
