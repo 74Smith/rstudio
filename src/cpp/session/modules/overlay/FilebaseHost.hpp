@@ -23,6 +23,9 @@
 namespace rstudio {
 namespace core {
    class Error;
+   namespace system {
+      class ProcessSupervisor;
+   }
 }
 }
  
@@ -38,6 +41,7 @@ public:
    FilebaseHost();
    core::Error start(const std::string& sentryPath,
                      const std::string& initialDataPath,
+                     core::system::ProcessSupervisor& supervisor,
                      boost::function<void(int)> onStarted,
                      boost::function<void(core::Error)> onError,
                      boost::function<void()> onCompleted);
