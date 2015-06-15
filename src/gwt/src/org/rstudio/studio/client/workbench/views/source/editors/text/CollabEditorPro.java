@@ -67,7 +67,7 @@ public class CollabEditorPro extends CollabEditor
    {
       if (firepads_.containsKey(editor))
       {
-         firepads_.get(editor).dispose();;
+         firepads_.get(editor).dispose();
          firepads_.remove(editor);
       }
    }

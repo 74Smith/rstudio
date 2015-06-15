@@ -24,6 +24,7 @@ public class Firepad
          String userColor, Command onReady)
    {
       onReady_ = onReady;
+      filebaseNative_ = filebase;
       firepadNative_ = FirepadNative.create(this, filebase, 
             host.getWidget().getEditor(), serverUrl, userColor);
    }
@@ -43,8 +44,14 @@ public class Firepad
          firepadNative_.dispose();
          firepadNative_ = null;
       }
+      if (filebaseNative_ != null)
+      {
+         filebaseNative_.close();
+         filebaseNative_ = null;
+      }
    }
    
    private FirepadNative firepadNative_;
+   private FilebaseNative filebaseNative_;
    private Command onReady_;
 }
