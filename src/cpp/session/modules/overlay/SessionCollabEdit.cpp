@@ -228,11 +228,13 @@ void onCloseAllDocuments()
 
 void enqueueCollabServerStartedEvent(const FilePath& path,
                                      bool master,
+                                     bool rejoining,
                                      const std::string& url)
 {
    core::json::Object details;
    details["path"] = module_context::createAliasedPath(path);
    details["master"] = master;
+   details["rejoining"] = rejoining;
    details["url"] = url;
    details["cursor_color"] = project_users::computeUserColor();
    ClientEvent evt(client_events::kCollabEditStarted, details);
@@ -444,7 +446,14 @@ void connectCollabServer(const std::string& id, const FilePath& collabFile)
    // emit the client event
    enqueueCollabServerStartedEvent(FilePath(pDoc->path()),
                                    it != s_startedServers.end(),
+                                   !pDoc->collabServer().empty(),
                                    pieces[1]);
+
+   // mark the server in the source database. on session resume, this will allow
+   // us to distinguish between dirty local edits (which we need to keep) and
+   // dirty edits from a collab session (which we can safely "fast-forward" to
+   // the current collab view)
+   pDoc->setCollabServer(pieces[1]);
 }
 
 void processSentryFile(const std::string& path)
@@ -492,12 +501,7 @@ void onUpdateDocument(boost::shared_ptr<source_database::SourceDocument> pDoc)
    if (s_activeSentries.find(pDoc->id()) != s_activeSentries.end())
       return;
 
-   // consider: we should check the file's permissions, and avoid creating a
-   // collaborative editing sentry for a file that others don't have permission
-   // to read
-
-   // ensure the sentry directory exists (TODO: probably need to ensure this
-   // creates sufficiently permissive access bits)
+   // ensure the sentry directory exists
    FilePath sentryPath;
    Error error = sentryFromDoc(path, true, kSentryExt, &sentryPath);
    if (error)
@@ -588,6 +592,7 @@ void onSentryFilesChanged(
                   if (!error)
                   {
                      enqueueCollabServerEndedEvent(FilePath(pDoc->path()));
+                     pDoc->setCollabServer("");
                   }
 
                   // forget our knowledge of this server process
