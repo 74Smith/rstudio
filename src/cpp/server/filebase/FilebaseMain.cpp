@@ -506,6 +506,10 @@ int main(int argc, char** argv)
          wsServer.clear_access_channels(
                   websocketpp::log::alevel::frame_payload);
       }
+      else
+      {
+         wsServer.set_access_channels(websocketpp::log::alevel::none);
+      }
 
       wsServer.init_asio();
 
