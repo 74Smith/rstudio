@@ -15,6 +15,8 @@
 
 #include "ServerRVersions.hpp"
 
+#include <boost/foreach.hpp>
+
 #include <core/Error.hpp>
 #include <core/FileSerializer.hpp>
 
@@ -66,8 +68,33 @@ Error initialize()
 {
    // read additional user-specified R home directories
    std::vector<FilePath> userRDirs;
-
-   // TODO
+   FilePath userRDirsPath("/etc/rstudio/r-versions");
+   if (userRDirsPath.exists())
+   {
+      std::vector<std::string> userDirList;
+      Error error = core::readStringVectorFromFile(userRDirsPath, &userDirList);
+      if (!error)
+      {
+         BOOST_FOREACH(const std::string& dir, userDirList)
+         {
+            FilePath dirPath(dir);
+            if (dirPath.isDirectory())
+            {
+               userRDirs.push_back(dirPath);
+            }
+            else
+            {
+               LOG_ERROR_MESSAGE(
+                  "R version specified in /etc/rstudio/r-versions does not "
+                  "point to a valid directory: " + dirPath.absolutePath());
+            }
+         }
+      }
+      else
+      {
+         LOG_ERROR(error);
+      }
+   }
 
    // scan for available R versions
    using namespace r_util;
