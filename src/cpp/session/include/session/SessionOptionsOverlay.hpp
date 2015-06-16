@@ -19,6 +19,7 @@
 #include <session/SessionOptions.hpp>
 
 #define kTutorialsEnabledOption              "tutorials-enabled"
+#define kFilebasePath                        "filebase-path"
 
 #endif // SESSION_OPTIONS_OVERLAY_HPP
 

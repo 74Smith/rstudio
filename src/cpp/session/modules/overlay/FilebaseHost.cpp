@@ -19,6 +19,7 @@
 #include <core/system/Process.hpp>
 
 #include <session/SessionModuleContext.hpp>
+#include <session/SessionOptionsOverlay.hpp>
 
 #include "FilebaseHost.hpp"
 
@@ -42,21 +43,11 @@ core::Error FilebaseHost::start(
                           boost::function<void(core::Error)> onError,
                           boost::function<void()> onCompleted)
 {
-   // find the location of the filebase server executable relative to the
-   // rsession executable location (consider: is this the best way to locate
-   // the file at runtime?)
-   FilePath rsessionPath;
-   Error error = core::system::executablePath("", &rsessionPath);
-   if (error)
-      return error;
-
-   FilePath filebaseDir = rsessionPath.parent().parent().childPath("server")
-                                      .childPath("filebase");
-
    // ensure the executable exists
-   if (!filebaseDir.childPath("filebase").exists())
+   FilePath filebasePath(session::options().getOverlayOption(kFilebasePath));
+   if (!filebasePath.exists())
    {
-      return pathNotFoundError(filebaseDir.childPath("filebase").absolutePath(),
+      return pathNotFoundError(filebasePath.absolutePath(),
                                ERROR_LOCATION);
    }
 
@@ -67,7 +58,7 @@ core::Error FilebaseHost::start(
 
    // set up process options
    core::system::ProcessOptions options;
-   options.workingDir = filebaseDir;
+   options.workingDir = filebasePath.parent();
    options.detachSession = true;
 
    // set up callbacks

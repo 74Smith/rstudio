@@ -29,16 +29,28 @@ void Options::addOverlayOptions(
       (kTutorialsEnabledOption,
        value<std::string>(&overlayOptions_[kTutorialsEnabledOption])
                                           ->default_value("0"),
-       "tutorials enabled");
+       "tutorials enabled")
+      (kFilebasePath,
+       value<std::string>(&overlayOptions_[kFilebasePath])
+                                          ->default_value("bin/filebase"),
+       "path to filebase (collaborative server) binary");
 }
 
 bool Options::validateOverlayOptions(std::string* pErrMsg)
 {
+   FilePath filebasePath(getOverlayOption(kFilebasePath));
+   if (!filebasePath.exists())
+   {
+      *pErrMsg = "Specified '" kFilebasePath "' file not found (" +
+                 filebasePath.absolutePath() + ")";
+      return false;
+   }
    return true;
 }
 
 void Options::resolveOverlayOptions()
 {
+   resolvePath(resourcePath_, &overlayOptions_[kFilebasePath]);
 }
 
 bool Options::allowOverlay() const
