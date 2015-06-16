@@ -110,13 +110,13 @@ max-open-files = 2048
 As illustrated above, you can bind users or groups to distinct versions of R installed on your server. This is controlled by the `r-version` option. Here are several examples of it's use:
 
 ```ini
-r-version = /usr/bin/R
-r-version = /usr/lib/R/bin/R
-r-version = /usr/local/R/bin/R
-r-version = /opt/R/3.1.0/bin/R
+r-version = /usr/lib/R
+r-version = /usr/local/lib/R
+r-version = /opt/R/3.1.0
+r-version = /opt/R/3.2.0
 ```
 
-Note that `r-version` specifies the full path to the binary used to invoke R within the shell (rather than the directory where R is installed). The first two lines in the above example are equivalent (since `/usr/bin/R` is typically either an alias to or copy of `/usr/lib/R/bin/R`).
+Note that `r-version` specifies the full path to the directory where R is installed.
 
 #### Installing Additional Versions of R
 

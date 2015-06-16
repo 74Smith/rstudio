@@ -260,6 +260,19 @@ private:
          // create a file path
          FilePath rFilePath(rVersion);
 
+         // if it's a directory then look for a script at "bin/R"
+         if (rFilePath.isDirectory())
+         {
+            rFilePath = rFilePath.childPath("bin/R");
+            if (!rFilePath.exists())
+            {
+               LOG_WARNING_MESSAGE(
+                 "Directory for R version specified however it does "
+                 "not contain an R script at " + rFilePath.absolutePath());
+               return;
+            }
+         }
+
          // attempt to detect R environment
          std::string errMsg;
          EnvironmentVars vars;
