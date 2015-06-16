@@ -108,6 +108,12 @@ std::map<std::string, FilePath> s_activeSentries;
 // a map of source database IDs to servers we've started
 std::map<std::string, boost::shared_ptr<FilebaseHost> > s_startedServers;
 
+// the process supervisor for all started server processes--we use our own
+// rather than the shared supervisor in module_context because the shared
+// supervisor terminates all its children when the session ends, and we need
+// the filebases to outlive the session that spawned them
+core::system::ProcessSupervisor s_serverSupervisor;
+
 // a map of source database IDs to their respective server info sentries
 std::map<std::string, FilePath> s_activeServers;
 
@@ -372,6 +378,7 @@ void startCollabServer(const std::string& id)
    error = host->start(
             collabFilePath.absolutePath(),
             initialDataPath.absolutePath(),
+            s_serverSupervisor,
             boost::bind(onCollabServerStarted, id, initialDataPath, _1),
             boost::bind(onCollabServerStartFailed, id, initialDataPath, _1),
             boost::bind(onCollabServerCompleted, id));
