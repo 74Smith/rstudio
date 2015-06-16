@@ -1,0 +1,96 @@
+/*
+ * ServerRVersions.cpp
+ *
+ * Copyright (C) 2009-12 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#include "ServerRVersions.hpp"
+
+#include <core/Error.hpp>
+#include <core/FileSerializer.hpp>
+
+#include <core/json/JsonRpc.hpp>
+
+#include <core/r_util/RVersionsPosix.hpp>
+
+#include <server/ServerOptionsOverlay.hpp>
+
+using namespace rstudio::core;
+
+namespace rstudio {
+namespace server {
+namespace r_versions {
+  
+namespace {
+
+json::Object rVersionToJson(const r_util::RVersion& version)
+{
+   json::Object versionJson;
+   versionJson["number"] = version.number;
+   versionJson["environment"] = json::toJsonObject(version.environment);
+   return versionJson;
+}
+
+r_util::RVersion rVersionFromJson(const json::Object& versionJson)
+{
+   std::string number;
+   json::Object environmentJson;
+   Error error = json::readObject(versionJson,
+                                  "number", &number,
+                                  "environment", &environmentJson);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return r_util::RVersion();
+   }
+
+   r_util::RVersion version;
+   version.number = number;
+   version.environment = json::optionsFromJson(environmentJson);
+   return version;
+}
+
+
+} // anonymous namespace
+
+Error initialize()
+{
+   // read additional user-specified R home directories
+   std::vector<FilePath> userRDirs;
+
+   // TODO
+
+   // scan for available R versions
+   using namespace r_util;
+   std::vector<r_util::RVersion> versions = r_util::enumerateRVersions(
+            userRDirs,
+            FilePath(server::options().rldpathPath()),
+            server::options().rsessionLdLibraryPath());
+
+   // convert to json
+   json::Array versionsJson;
+   std::transform(versions.begin(),
+                  versions.end(),
+                  std::back_inserter(versionsJson),
+                  rVersionToJson);
+   std::ostringstream ostr;
+   json::writeFormatted(versionsJson, ostr);
+
+   // write them to a file for future reference
+   FilePath versionsFile = server::getServerPathOption(kRVersionsPath);
+   return core::writeStringToFile(versionsFile, ostr.str());
+}
+
+} // namespace r_versions
+} // namespace server
+} // namespace rstudio
+

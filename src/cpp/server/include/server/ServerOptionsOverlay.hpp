@@ -56,6 +56,8 @@
 #define kSpdyHeadersComp                     "spdy-headers-comp"
 #define kSpdyChunkSizeKb                     "spdy-chunk-size-kb"
 
+#define kRVersionsPath                       "r-versions-path"
+
 namespace rstudio {
 namespace core {
    class FilePath;

@@ -34,6 +34,7 @@
 #include "ServerSessionExec.hpp"
 #include "ServerUserProfiles.hpp"
 #include "ServerMultiSession.hpp"
+#include "ServerRVersions.hpp"
 #include "load_balancer/LoadBalancer.hpp"
 #include "workspaces/Workspaces.hpp"
 
@@ -62,6 +63,7 @@ Error initialize()
       (server::proxy_auth::initialize)
       (server::google_auth::oauth::initialize)
       (server::session_exec::initialize)
+      (server::r_versions::initialize)
       (server::user_profiles::initialize);
    return exec.execute();
 }

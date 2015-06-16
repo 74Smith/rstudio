@@ -169,7 +169,11 @@ void Options::addOverlayOptions(
       (kAdminWwwPath,
        value<std::string>(&overlayOptions_[kAdminWwwPath])
                                           ->default_value("www-admin"),
-       "path to www files for admin application");
+       "path to www files for admin application")
+      (kRVersionsPath,
+       value<std::string>(&overlayOptions_[kRVersionsPath])
+                      ->default_value("/var/lib/rstudio-server/r-versions"),
+       "path to file containing list of available r versions");
 
    pRSession->add_options()
        (kRSessionExecCommand,
