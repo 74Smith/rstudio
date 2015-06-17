@@ -16,6 +16,12 @@
 #ifndef SERVER_USER_PROFILES_HPP
 #define SERVER_USER_PROFILES_HPP
 
+#include <string>
+
+#include <core/system/PosixSystem.hpp>
+
+#include <core/r_util/RVersionsPosix.hpp>
+
 namespace rstudio {
 namespace core {
    class Error;
@@ -26,6 +32,17 @@ namespace rstudio {
 namespace server {
 namespace user_profiles {
   
+
+std::vector<core::FilePath> rHomeDirs();
+
+struct UserProfile
+{
+   std::string rVersion;
+   core::system::ProcessLimits limits;
+};
+
+UserProfile profileForUser(const std::string& username);
+
 core::Error initialize();
 
 } // namespace user_profiles

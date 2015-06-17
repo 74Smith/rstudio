@@ -49,12 +49,6 @@ namespace {
 
 typedef std::vector<std::pair<std::string,std::string> > EnvironmentVars;
 
-struct UserProfile
-{
-   std::string rVersion;
-   core::system::ProcessLimits limits;
-};
-
 template<typename T>
 void applyLimit(const T& from, T* pTo)
 {
@@ -250,6 +244,18 @@ public:
       return EnvironmentVars();
    }
 
+   std::vector<FilePath> rHomeDirs()
+   {
+      LOCK_MUTEX(mutex_)
+      {
+         return rHomeDirs_;
+      }
+      END_LOCK_MUTEX
+
+      // keep compiler happy
+      return std::vector<FilePath>();
+   }
+
 private:
 
    void addRVersion(const std::string& rVersion)
@@ -257,12 +263,19 @@ private:
       // add it if we don't already have it
       if (rEnvironments_.find(rVersion) == rEnvironments_.end())
       {
+         // record the directory if that's how it's specified
+         // (we'll make these available to ServerRVersions)
+         FilePath rHomeDir;
+
          // create a file path
          FilePath rFilePath(rVersion);
 
          // if it's a directory then look for a script at "bin/R"
          if (rFilePath.isDirectory())
          {
+            // record for ServerRVersions
+            rHomeDir = rFilePath;
+
             rFilePath = rFilePath.childPath("bin/R");
             if (!rFilePath.exists())
             {
@@ -282,6 +295,9 @@ private:
          if (detected)
          {
             rEnvironments_[rVersion] = vars;
+
+            if (!rHomeDir.empty())
+               rHomeDirs_.push_back(rHomeDir);
          }
          else
          {
@@ -346,11 +362,19 @@ private:
    boost::mutex mutex_;
    typedef std::map<std::string, EnvironmentVars> REnvironments;
    REnvironments rEnvironments_;
+   std::vector<FilePath> rHomeDirs_;
    ptree profileTree_;
 };
 
-void filterSessionLaunchProfile(boost::shared_ptr<UserProfiles> pUserProfiles,
-                                core::r_util::SessionLaunchProfile* pProfile)
+// static user profiles singleton
+UserProfiles& userProfiles()
+{
+   static UserProfiles instance;
+   return instance;
+}
+
+
+void filterSessionLaunchProfile(core::r_util::SessionLaunchProfile* pProfile)
 {
    // create a temporary profile to merge into
    UserProfile mergedProfile;
@@ -358,7 +382,7 @@ void filterSessionLaunchProfile(boost::shared_ptr<UserProfiles> pUserProfiles,
    mergedProfile.limits = pProfile->config.limits;
 
    // lookup the profile for this user and merge it
-   UserProfile userProfile = pUserProfiles->profileForUser(
+   UserProfile userProfile = userProfiles().profileForUser(
                                              pProfile->context.username);
    mergeProfile(userProfile, &mergedProfile);
 
@@ -368,7 +392,7 @@ void filterSessionLaunchProfile(boost::shared_ptr<UserProfiles> pUserProfiles,
    if (!mergedProfile.rVersion.empty())
    {
       // get the environment variables for this R version
-      EnvironmentVars vars = pUserProfiles->environmentVarsForRVersion
+      EnvironmentVars vars = userProfiles().environmentVarsForRVersion
                                                       (mergedProfile.rVersion);
 
       // set all environment variables
@@ -388,19 +412,27 @@ void filterSessionLaunchProfile(boost::shared_ptr<UserProfiles> pUserProfiles,
 
 } // anonymous namespace
 
+
+std::vector<FilePath> rHomeDirs()
+{
+   return userProfiles().rHomeDirs();
+}
+
+UserProfile profileForUser(const std::string& username)
+{
+   return userProfiles().profileForUser(username);
+}
+
+
 Error initialize()
 {
-   // create a shared_ptr to the UserProfiles context
-   boost::shared_ptr<UserProfiles> pUserProfiles(new UserProfiles());
-
    // read the profiles
-   Error error = pUserProfiles->readProfiles();
+   Error error = userProfiles().readProfiles();
    if (error)
       LOG_ERROR(error);
 
    // add a launch profile filter
-   sessionManager().addSessionLaunchProfileFilter(
-               boost::bind(filterSessionLaunchProfile, pUserProfiles, _1));
+   sessionManager().addSessionLaunchProfileFilter(filterSessionLaunchProfile);
 
    return Success();
 }

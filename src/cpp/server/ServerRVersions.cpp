@@ -26,6 +26,8 @@
 
 #include <server/ServerOptionsOverlay.hpp>
 
+#include "ServerUserProfiles.hpp"
+
 using namespace rstudio::core;
 
 namespace rstudio {
@@ -66,8 +68,10 @@ r_util::RVersion rVersionFromJson(const json::Object& versionJson)
 
 Error initialize()
 {
+   // home dirs referenced in user profiles
+   std::vector<FilePath> otherRHomeDirs = user_profiles::rHomeDirs();
+
    // read additional user-specified R home directories
-   std::vector<FilePath> userRDirs;
    FilePath userRDirsPath("/etc/rstudio/r-versions");
    if (userRDirsPath.exists())
    {
@@ -80,7 +84,7 @@ Error initialize()
             FilePath dirPath(dir);
             if (dirPath.isDirectory())
             {
-               userRDirs.push_back(dirPath);
+               otherRHomeDirs.push_back(dirPath);
             }
             else
             {
@@ -99,7 +103,7 @@ Error initialize()
    // scan for available R versions
    using namespace r_util;
    std::vector<r_util::RVersion> versions = r_util::enumerateRVersions(
-            userRDirs,
+            otherRHomeDirs,
             FilePath(server::options().rldpathPath()),
             server::options().rsessionLdLibraryPath());
 

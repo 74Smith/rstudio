@@ -63,8 +63,8 @@ Error initialize()
       (server::proxy_auth::initialize)
       (server::google_auth::oauth::initialize)
       (server::session_exec::initialize)
-      (server::r_versions::initialize)
-      (server::user_profiles::initialize);
+      (server::user_profiles::initialize)
+      (server::r_versions::initialize);
    return exec.execute();
 }
 
