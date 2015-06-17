@@ -8,6 +8,7 @@
 * Split into lines command for multiple cursors (Ctrl+Alt+A)
 * New keyboard shortcuts for expand/contract selection
 * Enhanced display of sections in R scope navigator
+* Added document outline display to Rmd, R, C++ documents
 
 
 ### R Markdown
@@ -50,6 +51,7 @@
 * Avoid spurious R warnings when autocompletions requested
 * Allow completions in statements following infix operators
 * Completions in Install Packages are now correct for the case of multiple active repositories.
+* Rename sundown functions to eliminate link conflict with markdown package on Debian.
 * Vim mode: prevent paste operation from entering visual mode via Ctrl+V cross-talk
 
 
