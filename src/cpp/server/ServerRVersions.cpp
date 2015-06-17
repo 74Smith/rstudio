@@ -16,6 +16,7 @@
 #include "ServerRVersions.hpp"
 
 #include <boost/foreach.hpp>
+#include <boost/algorithm/string/predicate.hpp>
 
 #include <core/Error.hpp>
 #include <core/FileSerializer.hpp>
@@ -83,6 +84,9 @@ Error initialize()
       {
          BOOST_FOREACH(const std::string& dir, userDirList)
          {
+            if (boost::algorithm::starts_with(dir, "#"))
+               continue;
+
             FilePath dirPath(dir);
             if (dirPath.isDirectory())
             {
