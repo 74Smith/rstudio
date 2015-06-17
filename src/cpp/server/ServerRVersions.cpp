@@ -39,17 +39,19 @@ namespace {
 json::Object rVersionToJson(const r_util::RVersion& version)
 {
    json::Object versionJson;
-   versionJson["number"] = version.number;
-   versionJson["environment"] = json::toJsonObject(version.environment);
+   versionJson["number"] = version.number();
+   versionJson["directory"] = version.directory();
+   versionJson["environment"] = json::toJsonObject(version.environment());
    return versionJson;
 }
 
 r_util::RVersion rVersionFromJson(const json::Object& versionJson)
 {
-   std::string number;
+   std::string number, directory;
    json::Object environmentJson;
    Error error = json::readObject(versionJson,
                                   "number", &number,
+                                  "directory", &directory,
                                   "environment", &environmentJson);
    if (error)
    {
@@ -57,9 +59,9 @@ r_util::RVersion rVersionFromJson(const json::Object& versionJson)
       return r_util::RVersion();
    }
 
-   r_util::RVersion version;
-   version.number = number;
-   version.environment = json::optionsFromJson(environmentJson);
+   r_util::RVersion version(number,
+                            directory,
+                            json::optionsFromJson(environmentJson));
    return version;
 }
 
