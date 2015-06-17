@@ -21,6 +21,7 @@
 #include <core/json/JsonRpc.hpp>
 
 #include "ServerActivation.hpp"
+#include "ServerRVersions.hpp"
 
 using namespace rstudio::core;
 
@@ -57,6 +58,12 @@ void handleMetaRequest(const std::string& username,
    {
       json::JsonRpcResponse jsonResponse;
       handleInitMessagesRequest(jsonRpcRequest, &jsonResponse);
+      json::setJsonRpcResponse(jsonResponse, pResponse);
+   }
+   else if (jsonRpcRequest.method == "get_r_versions")
+   {
+      json::JsonRpcResponse jsonResponse;
+      r_versions::handleGetRVersionsRequest(jsonRpcRequest, &jsonResponse);
       json::setJsonRpcResponse(jsonResponse, pResponse);
    }
    else

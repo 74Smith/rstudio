@@ -16,6 +16,8 @@
 #ifndef SERVER_R_VERSIONS_HPP
 #define SERVER_R_VERSIONS_HPP
 
+#include <core/json/JsonRpc.hpp>
+
 namespace rstudio {
 namespace core {
    class Error;
@@ -26,6 +28,9 @@ namespace rstudio {
 namespace server {
 namespace r_versions {
    
+void handleGetRVersionsRequest(const core::json::JsonRpcRequest& request,
+                               core::json::JsonRpcResponse* pResponse);
+
 core::Error initialize();
 
 } // namespace r_versions

@@ -82,6 +82,13 @@ json::Array versionsAsJson()
 
 } // anonymous namespace
 
+void handleGetRVersionsRequest(const core::json::JsonRpcRequest& request,
+                               core::json::JsonRpcResponse* pResponse)
+{
+   pResponse->setResult(versionsAsJson());
+}
+
+
 Error initialize()
 {
    // home dirs referenced in user profiles
@@ -126,7 +133,10 @@ Error initialize()
             FilePath(server::options().rldpathPath()),
             server::options().rsessionLdLibraryPath());
 
-
+   // sort the versions
+   std::sort(s_versions.begin(),
+             s_versions.end(),
+             !boost::bind(r_util::compareVersion, _1, _2));
 
    // convert to json and write to file (for debugging)
    std::ostringstream ostr;
