@@ -517,12 +517,24 @@ int main(int argc, char** argv)
       wsServer.set_close_handler(boost::bind(&onClose, &wsServer, _1));
       wsServer.set_open_handler(boost::bind(&onOpen, &wsServer, _1));
 
+
       // try to bind to the given port
       do
       {
          try
          {
-            wsServer.listen(port);
+            if (FilePath("/proc/net/if_inet6").exists())
+            {
+               // listen will fail without ipv6 support on the machine so we
+               // only use it for machines with a ipv6 stack
+               wsServer.listen(port);
+            }
+            else
+            {
+               // no ipv6 support, fall back to ipv4
+               wsServer.listen(boost::asio::ip::tcp::v4(), port);
+            }
+
             wsServer.start_accept();
             break;
          }
