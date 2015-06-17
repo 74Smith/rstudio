@@ -80,8 +80,6 @@ core::Error FilebaseHost::start(
    std::vector<std::string> params;
    params.push_back("--sentry-file");
    params.push_back(sentryPath);
-   params.push_back("--sentry-url");
-   params.push_back("ws://" + session::options().wwwAddress());
    if (!initialDataPath.empty())
    {
       params.push_back("--initial-data");

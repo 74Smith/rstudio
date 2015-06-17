@@ -312,6 +312,19 @@ void onClose(server* s, websocketpp::connection_hdl hdl)
    END_LOCK_MUTEX
 }
 
+void onHttp(server* s, websocketpp::connection_hdl hdl) {
+    server::connection_ptr con = s->get_con_from_hdl(hdl);
+
+    std::stringstream output;
+    json::Value data = s_base.get("");
+    output << "<html><body><pre>" << std::endl;
+    json::writeFormatted(data, output);
+    output << "</pre></body><html>" << std::endl;
+
+    con->set_status(websocketpp::http::status_code::ok);
+    con->set_body(output.str());
+}
+
 void onMessage(server* s, websocketpp::connection_hdl hdl, message_ptr msg)
 {
    if (s_logLevel >= Traffic)
@@ -366,7 +379,7 @@ public:
                FilePath(filePath),
                boost::lexical_cast<std::string>(
                   core::system::currentProcessId()) + "," +
-               url + ":" + boost::lexical_cast<std::string>(port));
+               url + boost::lexical_cast<std::string>(port));
       // log an error if we couldn't write the sentry; otherwise, save the path
       // so we can clean up the file later
       if (error)
@@ -514,6 +527,7 @@ int main(int argc, char** argv)
       wsServer.init_asio();
 
       wsServer.set_message_handler(boost::bind(&onMessage, &wsServer, _1, _2));
+      wsServer.set_http_handler(boost::bind(&onHttp, &wsServer, _1));
       wsServer.set_close_handler(boost::bind(&onClose, &wsServer, _1));
       wsServer.set_open_handler(boost::bind(&onOpen, &wsServer, _1));
 

@@ -27,6 +27,7 @@ import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.Fir
 import org.rstudio.studio.client.workbench.views.source.events.CollabEditStartParams;
 import org.rstudio.studio.client.workbench.views.source.model.DirtyState;
 
+import com.google.gwt.core.client.GWT;
 import com.google.gwt.event.logical.shared.ValueChangeEvent;
 import com.google.gwt.event.logical.shared.ValueChangeHandler;
 import com.google.gwt.user.client.Command;
@@ -82,11 +83,25 @@ public class CollabEditorPro extends CollabEditor
       // make sure this editor isn't already running a collaborative session
       if (firepads_.containsKey(editor))
       {
+         onComplete.execute();
          return;
       }
       
-      // create a new Filebase ref to back this session
-      final FilebaseNative filebase = FilebaseNative.create(params.getUrl());
+      // create a new Filebase ref to back this session; use our host page URL
+      // with the given port
+      String url = GWT.getHostPageBaseURL(); 
+      if (url.startsWith("https:"))
+         url = "wss:" + url.substring(6) + "p/" + params.getUrl() + "/";
+      else if (url.startsWith("http:"))
+         url = "ws:" + url.substring(5) + "p/" + params.getUrl() + "/";
+      else
+      {
+         // don't try to connect if we can't discover the scheme
+         onComplete.execute();
+         return;
+      }
+
+      final FilebaseNative filebase = FilebaseNative.create(url);
       
       // clean out the editor's existing contents (TODO: this blinks a little
       // more than it should, but Firepad doesn't like starting with content
