@@ -64,6 +64,8 @@ import org.rstudio.studio.client.workbench.views.source.DocumentOutlineWidget;
 import org.rstudio.studio.client.workbench.views.source.PanelWithToolbars;
 import org.rstudio.studio.client.workbench.views.source.editors.EditingTargetToolbar;
 import org.rstudio.studio.client.workbench.views.source.editors.text.TextEditingTarget.Display;
+import org.rstudio.studio.client.workbench.views.source.editors.text.events.EditorLoadedEvent;
+import org.rstudio.studio.client.workbench.views.source.editors.text.events.EditorLoadedHandler;
 import org.rstudio.studio.client.workbench.views.source.editors.text.findreplace.FindReplaceBar;
 import org.rstudio.studio.client.workbench.views.source.editors.text.status.StatusBar;
 import org.rstudio.studio.client.workbench.views.source.editors.text.status.StatusBarWidget;
@@ -187,8 +189,21 @@ public class TextEditingTargetWidget
             statusBar_);
       
       adaptToFileType(fileType);
-
+      addHandlers();
       initWidget(panel_);
+   }
+   
+   private void addHandlers()
+   {
+      target_.getDocDisplay().addEditorLoadedHandler(new EditorLoadedHandler()
+      {
+         @Override
+         public void onEditorLoaded(EditorLoadedEvent event)
+         {
+            toggleDocOutlineButton_.setVisible(
+                  target_.getDocDisplay().hasScopeTree());
+         }
+      });
    }
    
    public void initWidgetSize()
@@ -198,6 +213,11 @@ public class TextEditingTargetWidget
          double size = target_.getPreferredOutlineWidgetSize();
          editorPanel_.setWidgetSize(docOutlineWidget_, size);
       }
+   }
+   
+   public void toggleDocumentOutline()
+   {
+      toggleDocOutlineButton_.click();
    }
    
    private StatusBarWidget statusBar_;
@@ -357,10 +377,9 @@ public class TextEditingTargetWidget
                      @Override
                      protected void onUpdate(double progress)
                      {
-                        double interpolated = interpolate(progress);
                         double size =
-                              destination * interpolated +
-                              initialSize * (1 - interpolated);
+                              destination * progress +
+                              initialSize * (1 - progress);
                         editorPanel_.setWidgetSize(docOutlineWidget_, size);
                         editor_.onResize();
                      }
@@ -370,11 +389,12 @@ public class TextEditingTargetWidget
                      {
                         target_.setPreferredOutlineWidgetVisibility(destination != 0);
                      }
-                  }.run(700);
+                  }.run(500);
                }
             });
       
-      toggleDocOutlineButton_.setTitle("Show/hide document outline");
+      toggleDocOutlineButton_.setTitle(
+            commands_.toggleDocumentOutline().getTooltip());
       
       // Time-out setting the latch just to ensure the document outline
       // has actually been appropriately rendered
@@ -519,6 +539,8 @@ public class TextEditingTargetWidget
       
       // set the content type based on the extended type
       setPublishPath(extendedType_, publishPath_);
+      toggleDocOutlineButton_.setVisible(
+            target_.getDocDisplay().hasScopeTree());
       
       toolbar_.invalidateSeparators();
    }

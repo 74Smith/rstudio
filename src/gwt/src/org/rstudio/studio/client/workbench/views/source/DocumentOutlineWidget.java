@@ -17,6 +17,7 @@ package org.rstudio.studio.client.workbench.views.source;
 import org.rstudio.core.client.Counter;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.dom.DomUtils;
+import org.rstudio.core.client.theme.res.ThemeStyles;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.workbench.views.source.editors.text.Scope;
@@ -124,6 +125,7 @@ public class DocumentOutlineWidget extends Composite
             label_.setText(text);
          
          label_.addStyleName(RES.styles().nodeLabel());
+         label_.addStyleName(ThemeStyles.INSTANCE.handCursor());
          
          label_.removeStyleName(RES.styles().nodeLabelChunk());
          label_.removeStyleName(RES.styles().nodeLabelSection());
@@ -374,13 +376,25 @@ public class DocumentOutlineWidget extends Composite
       
       JsArray<Scope> children = node.getChildren();
       for (int i = 0; i < children.length(); i++)
-         buildScopeTreeImpl(children.get(i), depth + 1, counter);
+      {
+         int newDepth = depth + 1;
+         
+         // Don't add extra indentation for items within namespaces
+         if (node.isNamespace())
+            newDepth--;
+         
+         buildScopeTreeImpl(children.get(i), newDepth, counter);
+      }
    }
    
    private boolean shouldDisplayNode(Scope node)
    {
       // NOTE: the 'is*' items are not mutually exclusive
       if (node.isAnon() || node.isLambda() || node.isTopLevel())
+         return false;
+      
+      // Don't show namespaces in the scope tree
+      if (node.isNamespace())
          return false;
       
       // TODO: Annotate scope tree in such a way that this isn't necessary
