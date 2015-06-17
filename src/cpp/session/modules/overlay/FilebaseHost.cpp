@@ -112,19 +112,40 @@ void FilebaseHost::onStdout(const std::string &output)
          onStarted_(port);
       }
    }
+
+   // if we haven't started successfully yet, save output
+   if (!initialized_)
+   {
+      output_.append(output);
+   }
 }
 
 void FilebaseHost::onStderr(const std::string &output)
 {
+   // if we haven't started successfully yet, save output
+   if (!initialized_)
+   {
+      output_.append(output);
+   }
 }
 
 void FilebaseHost::onCompleted(int exitStatus)
 {
    // if the process exited without letting us know it's listening, emit an
    // error
-   if (!initialized_ && onError_)
+   if (!initialized_)
    {
-      onError_(core::Error());
+      if (onError_)
+      {
+         onError_(core::Error());
+      }
+
+      // write a log entry with the exit status and whatever output the
+      // process produced before dying
+      LOG_ERROR_MESSAGE("couldn't start filebase server; failed with exit "
+                        "code " +
+                        boost::lexical_cast<std::string>(exitStatus) + " "
+                        "and output" + output_);
    }
 
    // run oncompleted callback if we have one

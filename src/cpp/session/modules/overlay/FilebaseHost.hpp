@@ -52,6 +52,7 @@ private:
    void onCompleted(int exitStatus);
 
    bool initialized_;
+   std::string output_;
    boost::function<void(int)> onStarted_;
    boost::function<void(core::Error)> onError_;
    boost::function<void()> onCompleted_;
