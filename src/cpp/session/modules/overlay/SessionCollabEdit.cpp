@@ -27,6 +27,7 @@
 #include <fstream>
 
 #include <session/SessionModuleContext.hpp>
+#include <session/projects/SessionProjects.hpp>
 
 #include <core/system/FileMonitor.hpp>
 #include <core/FileSerializer.hpp>
@@ -510,6 +511,15 @@ void onUpdateDocument(boost::shared_ptr<source_database::SourceDocument> pDoc)
    std::string path = pDoc->path();
    if (path.empty())
       return;
+
+   // ignore if we don't have a project
+   if (!projects::projectContext().hasProject())
+      return;
+
+   // ignore files that aren't inside the project directory
+   if (!module_context::resolveAliasedPath(path)
+         .isWithin(projects::projectContext().directory()))
+       return;
 
    // ignore documents for which we already have an active sentry
    if (s_activeSentries.find(pDoc->id()) != s_activeSentries.end())
