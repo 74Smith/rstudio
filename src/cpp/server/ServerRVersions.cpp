@@ -37,6 +37,10 @@ namespace r_versions {
   
 namespace {
 
+// static list of versions populated at startup
+std::vector<r_util::RVersion> s_versions;
+
+
 json::Object rVersionToJson(const r_util::RVersion& version)
 {
    json::Object versionJson;
@@ -66,6 +70,15 @@ r_util::RVersion rVersionFromJson(const json::Object& versionJson)
    return version;
 }
 
+json::Array versionsAsJson()
+{
+   json::Array versionsJson;
+   std::transform(s_versions.begin(),
+                  s_versions.end(),
+                  std::back_inserter(versionsJson),
+                  rVersionToJson);
+   return versionsJson;
+}
 
 } // anonymous namespace
 
@@ -108,23 +121,23 @@ Error initialize()
 
    // scan for available R versions
    using namespace r_util;
-   std::vector<r_util::RVersion> versions = r_util::enumerateRVersions(
+   s_versions = r_util::enumerateRVersions(
             otherRHomeDirs,
             FilePath(server::options().rldpathPath()),
             server::options().rsessionLdLibraryPath());
 
-   // convert to json
-   json::Array versionsJson;
-   std::transform(versions.begin(),
-                  versions.end(),
-                  std::back_inserter(versionsJson),
-                  rVersionToJson);
-   std::ostringstream ostr;
-   json::writeFormatted(versionsJson, ostr);
 
-   // write them to a file for future reference
+
+   // convert to json and write to file (for debugging)
+   std::ostringstream ostr;
+   json::writeFormatted(versionsAsJson(), ostr);
    FilePath versionsFile = server::getServerPathOption(kRVersionsPath);
-   return core::writeStringToFile(versionsFile, ostr.str());
+   Error error = core::writeStringToFile(versionsFile, ostr.str());
+   if (error)
+      LOG_ERROR(error);
+
+   // success!
+   return Success();
 }
 
 } // namespace r_versions
