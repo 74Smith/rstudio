@@ -13,6 +13,7 @@
 
 #include <core/Thread.hpp>
 
+#include <core/r_util/RVersionsPosix.hpp>
 #include <core/r_util/RSessionLaunchProfile.hpp>
 
 #include <monitor/MonitorConstants.hpp>
@@ -142,6 +143,10 @@ Error initialize()
       environment.push_back(std::make_pair(
                                  kMonitorSharedSecretEnvVar,
                                  server::options().monitorSharedSecret()));
+      environment.push_back(std::make_pair(
+                                 kRStudioRVersionsPath,
+                                 server::getServerPathOption(kRVersionsPath)
+                                                             .absolutePath()));
 
       // register the launcher executable with the process monitor
       // the onContinue callback will peridocially transmit any pending

@@ -12,6 +12,8 @@
 
 #include <boost/utility.hpp>
 
+#include <core/FilePath.hpp>
+
 namespace rstudio {
 namespace core {
    class ProgramStatus;
@@ -54,12 +56,18 @@ public:
    {
       return std::string(monitorSharedSecret_.c_str());
    }
+
+   core::FilePath rVersionsPath() const
+   {
+      return rVersionsPath_;
+   }
    
 private:
    std::string serverUser_;
    std::string pamProfile_;
    bool pamSessionsClose_;
    std::string monitorSharedSecret_;
+   core::FilePath rVersionsPath_;
 };
 
 } // namespace launcher

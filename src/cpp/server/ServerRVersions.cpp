@@ -25,6 +25,7 @@
 
 #include <core/r_util/RVersionsPosix.hpp>
 
+#include <server/ServerSessionManager.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 
 #include "ServerUserProfiles.hpp"
@@ -55,6 +56,14 @@ void setFallbackREnvironment(const std::vector<r_util::RVersion>& versions)
    // set fallback if we've got it
    if (!rVars.empty())
       r_environment::setFallbackVariables(rVars);
+}
+
+void filterSessionLaunchProfile(core::r_util::SessionLaunchProfile* pProfile)
+{
+   core::system::setenv(
+           &(pProfile->config.environment),
+           kRStudioRVersionsPath,
+           server::getServerPathOption(kRVersionsPath).absolutePath());
 }
 
 } // anonymous namespace
@@ -110,6 +119,10 @@ Error initialize()
 
    // set fallback environemnt
    setFallbackREnvironment(versions);
+
+   // install a session launch profile filter to pass along the kRVersionsPath
+   sessionManager().addSessionLaunchProfileFilter(filterSessionLaunchProfile);
+
 
    // convert to json and write to file (for later reading by
    // the config filter for session launches and rsession for

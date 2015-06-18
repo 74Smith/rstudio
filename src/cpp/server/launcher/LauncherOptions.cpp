@@ -10,6 +10,7 @@
 #include <core/ProgramStatus.hpp>
 #include <core/ProgramOptions.hpp>
 #include <core/system/Environment.hpp>
+#include <core/r_util/RVersionsPosix.hpp>
 
 #include <monitor/MonitorConstants.hpp>
 
@@ -54,6 +55,11 @@ ProgramStatus Options::read(int argc, char * const argv[])
    if (status.exit())
       return status;
    
+   // get R versions path
+   rVersionsPath_ = FilePath(core::system::getenv(kRStudioRVersionsPath));
+   core::system::unsetenv(kRStudioRVersionsPath);
+
+
    // return status
    return ProgramStatus::run();
 }
