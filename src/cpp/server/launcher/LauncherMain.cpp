@@ -114,6 +114,7 @@ void handleStdInput(const std::string& input,
    Error error = core::system::launchChildProcess(profile.executablePath,
                                                   pPAM->user(),
                                                   profile.config,
+                                                  core::system::ProcessConfigFilter(),
                                                   &pid);
    if (error)
    {
