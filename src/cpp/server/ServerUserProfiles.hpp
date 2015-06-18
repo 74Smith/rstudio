@@ -21,6 +21,7 @@
 #include <core/system/PosixSystem.hpp>
 
 #include <core/r_util/RVersionsPosix.hpp>
+#include <core/r_util/REnvironment.hpp>
 
 namespace rstudio {
 namespace core {
@@ -40,6 +41,8 @@ struct UserProfile
    std::string rVersion;
    core::system::ProcessLimits limits;
 };
+
+core::r_util::EnvironmentVars defaultREnvironment();
 
 UserProfile profileForUser(const std::string& username);
 

@@ -174,6 +174,27 @@ public:
       return Success();
    }
 
+   r_util::EnvironmentVars defaultREnvironment()
+   {
+      LOCK_MUTEX(mutex_)
+      {
+         BOOST_FOREACH(const ptree::value_type& child, profileTree_)
+         {
+            std::string section = boost::algorithm::trim_copy(child.first);
+            if (section == "*" && (child.second.size() != 0))
+            {
+               UserProfile profile = profileFromNode(child.second);
+               if (!profile.rVersion.empty())
+                  return rEnvironments_[profile.rVersion];
+            }
+         }
+      }
+      END_LOCK_MUTEX
+
+      // no default environment
+      return r_util::EnvironmentVars();
+   }
+
    UserProfile profileForUser(const std::string& username)
    {
       UserProfile userProfile;
@@ -416,6 +437,11 @@ void filterSessionLaunchProfile(core::r_util::SessionLaunchProfile* pProfile)
 std::vector<FilePath> rHomeDirs()
 {
    return userProfiles().rHomeDirs();
+}
+
+r_util::EnvironmentVars defaultREnvironment()
+{
+   return userProfiles().defaultREnvironment();
 }
 
 UserProfile profileForUser(const std::string& username)

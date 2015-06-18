@@ -28,6 +28,7 @@
 #include <server/ServerOptionsOverlay.hpp>
 
 #include "ServerUserProfiles.hpp"
+#include "ServerREnvironment.hpp"
 
 using namespace rstudio::core;
 
@@ -78,6 +79,25 @@ json::Array versionsAsJson()
                   std::back_inserter(versionsJson),
                   rVersionToJson);
    return versionsJson;
+}
+
+// set a fallback R environment (for the case where there are no
+// versions of R on the machine located on the PATH or specified
+// by rsession-which-r)
+void setFallbackREnvironment()
+{
+   // first see if there is a version specified in /etc/rstudio/profiles [*]
+   r_util::EnvironmentVars rVars = user_profiles::defaultREnvironment();
+   if (rVars.empty())
+   {
+      // if not take our most recent available R version.
+      if (s_versions.size() > 0)
+         rVars = s_versions[0].environment();
+   }
+
+   // set fallback if we've got it
+   if (!rVars.empty())
+      r_environment::setFallbackVariables(rVars);
 }
 
 } // anonymous namespace
@@ -137,6 +157,9 @@ Error initialize()
    std::sort(s_versions.begin(),
              s_versions.end(),
              !boost::bind(r_util::compareVersion, _1, _2));
+
+   // set fallback environemnt
+   setFallbackREnvironment();
 
    // convert to json and write to file (for debugging)
    std::ostringstream ostr;
