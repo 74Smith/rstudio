@@ -38,61 +38,18 @@ namespace r_versions {
   
 namespace {
 
-// static list of versions populated at startup
-std::vector<r_util::RVersion> s_versions;
-
-
-json::Object rVersionToJson(const r_util::RVersion& version)
-{
-   json::Object versionJson;
-   versionJson["number"] = version.number();
-   versionJson["directory"] = version.directory();
-   versionJson["environment"] = json::toJsonObject(version.environment());
-   return versionJson;
-}
-
-r_util::RVersion rVersionFromJson(const json::Object& versionJson)
-{
-   std::string number, directory;
-   json::Object environmentJson;
-   Error error = json::readObject(versionJson,
-                                  "number", &number,
-                                  "directory", &directory,
-                                  "environment", &environmentJson);
-   if (error)
-   {
-      LOG_ERROR(error);
-      return r_util::RVersion();
-   }
-
-   r_util::RVersion version(number,
-                            directory,
-                            json::optionsFromJson(environmentJson));
-   return version;
-}
-
-json::Array versionsAsJson()
-{
-   json::Array versionsJson;
-   std::transform(s_versions.begin(),
-                  s_versions.end(),
-                  std::back_inserter(versionsJson),
-                  rVersionToJson);
-   return versionsJson;
-}
-
 // set a fallback R environment (for the case where there are no
 // versions of R on the machine located on the PATH or specified
 // by rsession-which-r)
-void setFallbackREnvironment()
+void setFallbackREnvironment(const std::vector<r_util::RVersion>& versions)
 {
    // first see if there is a version specified in /etc/rstudio/profiles [*]
    r_util::EnvironmentVars rVars = user_profiles::defaultREnvironment();
    if (rVars.empty())
    {
       // if not take our most recent available R version.
-      if (s_versions.size() > 0)
-         rVars = s_versions[0].environment();
+      if (versions.size() > 0)
+         rVars = versions[0].environment();
    }
 
    // set fallback if we've got it
@@ -101,13 +58,6 @@ void setFallbackREnvironment()
 }
 
 } // anonymous namespace
-
-void handleGetRVersionsRequest(const core::json::JsonRpcRequest& request,
-                               core::json::JsonRpcResponse* pResponse)
-{
-   pResponse->setResult(versionsAsJson());
-}
-
 
 Error initialize()
 {
@@ -148,24 +98,25 @@ Error initialize()
 
    // scan for available R versions
    using namespace r_util;
-   s_versions = r_util::enumerateRVersions(
+   std::vector<r_util::RVersion> versions = r_util::enumerateRVersions(
             otherRHomeDirs,
             FilePath(server::options().rldpathPath()),
             server::options().rsessionLdLibraryPath());
 
    // sort the versions
-   std::sort(s_versions.begin(),
-             s_versions.end(),
+   std::sort(versions.begin(),
+             versions.end(),
              !boost::bind(r_util::compareVersion, _1, _2));
 
    // set fallback environemnt
-   setFallbackREnvironment();
+   setFallbackREnvironment(versions);
 
-   // convert to json and write to file (for debugging)
-   std::ostringstream ostr;
-   json::writeFormatted(versionsAsJson(), ostr);
-   FilePath versionsFile = server::getServerPathOption(kRVersionsPath);
-   Error error = core::writeStringToFile(versionsFile, ostr.str());
+   // convert to json and write to file (for later reading by
+   // the config filter for session launches and rsession for
+   // presenting a list of available versions in the IDE)
+   Error error = r_util::writeRVersionsToFile(
+                           server::getServerPathOption(kRVersionsPath),
+                           versions);
    if (error)
       LOG_ERROR(error);
 

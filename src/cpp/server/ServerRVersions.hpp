@@ -27,9 +27,6 @@ namespace core {
 namespace rstudio {
 namespace server {
 namespace r_versions {
-   
-void handleGetRVersionsRequest(const core::json::JsonRpcRequest& request,
-                               core::json::JsonRpcResponse* pResponse);
 
 core::Error initialize();
 
