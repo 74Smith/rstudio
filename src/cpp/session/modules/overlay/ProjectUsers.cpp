@@ -19,6 +19,7 @@
 #include <core/FileSerializer.hpp>
 #include <core/Exec.hpp>
 #include <core/system/FileMonitor.hpp>
+#include <core/system/FileMode.hpp>
 #include <core/ColorUtils.hpp>
 
 #include <session/SessionOptions.hpp>
@@ -74,6 +75,11 @@ Error initializeUserFile()
    std::ofstream userFile(s_userFile.absolutePath().c_str(), std::ios::out);
    json::write(user, userFile);
    userFile.close();
+
+   // give the file looser permissions (so other users can attempt to verify
+   // that we have its lock)
+   error = core::system::changeFileMode(s_userFile,
+                                        core::system::EveryoneReadWriteMode);
 
    // acquire a lock on it, so other user sessions will know it's connected
    // to a live session
