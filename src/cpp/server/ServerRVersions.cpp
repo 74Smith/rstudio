@@ -135,9 +135,7 @@ Error initialize()
    sessionManager().addSessionLaunchProfileFilter(filterSessionLaunchProfile);
 
    // set a process config filter
-#ifndef RSTUDIO_DEVELOPMENT
    server::setProcessConfigFilter(session::processConfigFilter(versions));
-#endif
 
    // convert to json and write to file (for later reading by
    // the config filter for session launches and rsession for

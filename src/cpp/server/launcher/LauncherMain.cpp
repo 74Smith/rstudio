@@ -117,9 +117,7 @@ void handleStdInput(const std::string& input,
 
    // add process config filter if we aren't in development mode
    core::system::ProcessConfigFilter processConfigFilter;
-#ifndef RSTUDIO_DEVELOPMENT
    processConfigFilter = session::processConfigFilter(rVersions);
-#endif
 
    // launch the process
    PidType pid = -1;

@@ -408,7 +408,6 @@ void filterSessionLaunchProfile(core::r_util::SessionLaunchProfile* pProfile)
 
    // set environment variables for r-version if we have one
    // (don't do this in development mode)
-#ifndef RSTUDIO_DEVELOPMENT
    if (!mergedProfile.rVersion.empty())
    {
       // get the environment variables for this R version
@@ -423,7 +422,6 @@ void filterSessionLaunchProfile(core::r_util::SessionLaunchProfile* pProfile)
                               var.second);
       }
    }
-#endif
 
    // set limits
    pProfile->config.limits = mergedProfile.limits;
