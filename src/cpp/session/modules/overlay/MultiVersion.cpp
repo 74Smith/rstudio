@@ -53,6 +53,7 @@ void onSessionInfo(json::Object* pSessionInfo)
          versionsJson.push_back(versionSpecJson);
       }
 
+      (*pSessionInfo)["multi_version"] = versions.size() > 1;
       (*pSessionInfo)["available_r_versions"] = versionsJson;
    }
    else

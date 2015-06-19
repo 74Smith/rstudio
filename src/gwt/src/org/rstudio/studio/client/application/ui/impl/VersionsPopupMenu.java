@@ -45,9 +45,10 @@ public class VersionsPopupMenu extends ToolbarPopupMenu
       sessionInfo_ = sessionInfo;
       eventBus_ = eventBus;
     
-      JsArray<RVersionSpec> rVersions = sessionInfo.getAvailableRVersions();
-      if (rVersions != null)
+      if (sessionInfo_.getMultiVersion())
       {
+         JsArray<RVersionSpec> rVersions = sessionInfo.getAvailableRVersions();
+         
          // check for duplicates (need to disambiguate home paths if there are)
          boolean duplicates = hasDuplicates(rVersions);
           
