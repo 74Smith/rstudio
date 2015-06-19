@@ -31,6 +31,7 @@
 #include <core/Thread.hpp>
 #include <core/system/Environment.hpp>
 #include <core/system/PosixUser.hpp>
+#include <core/r_util/RVersionsPosix.hpp>
 
 #include <server/ServerSessionManager.hpp>
 
@@ -174,7 +175,7 @@ public:
       return Success();
    }
 
-   r_util::EnvironmentVars defaultREnvironment()
+   r_util::RVersion defaultRVersion()
    {
       LOCK_MUTEX(mutex_)
       {
@@ -185,14 +186,14 @@ public:
             {
                UserProfile profile = profileFromNode(child.second);
                if (!profile.rVersion.empty())
-                  return rEnvironments_[profile.rVersion];
+                  return rVersions_[profile.rVersion];
             }
          }
       }
       END_LOCK_MUTEX
 
       // no default environment
-      return r_util::EnvironmentVars();
+      return r_util::RVersion();
    }
 
    UserProfile profileForUser(const std::string& username)
@@ -257,7 +258,7 @@ public:
    {
       LOCK_MUTEX(mutex_)
       {
-         return rEnvironments_[rVersion];
+         return rVersions_[rVersion].environment();
       }
       END_LOCK_MUTEX
 
@@ -282,7 +283,7 @@ private:
    void addRVersion(const std::string& rVersion)
    {
       // add it if we don't already have it
-      if (rEnvironments_.find(rVersion) == rEnvironments_.end())
+      if (rVersions_.find(rVersion) == rVersions_.end())
       {
          // record the directory if that's how it's specified
          // (we'll make these available to ServerRVersions)
@@ -309,16 +310,14 @@ private:
 
          // attempt to detect R environment
          std::string errMsg;
-         EnvironmentVars vars;
-         bool detected = r_environment::detectREnvironment(rFilePath,
-                                                           &vars,
-                                                           &errMsg);
+         core::r_util::RVersion ver;
+         bool detected = r_environment::detectRVersion(rFilePath,
+                                                       &ver,
+                                                       &errMsg);
          if (detected)
          {
-            rEnvironments_[rVersion] = vars;
-
-            if (!rHomeDir.empty())
-               rHomeDirs_.push_back(rHomeDir);
+            rVersions_[rVersion] = ver;
+            rHomeDirs_.push_back(ver.homeDir());
          }
          else
          {
@@ -381,9 +380,9 @@ private:
 
 private:
    boost::mutex mutex_;
-   typedef std::map<std::string, EnvironmentVars> REnvironments;
-   REnvironments rEnvironments_;
    std::vector<FilePath> rHomeDirs_;
+   typedef std::map<std::string,core::r_util::RVersion> RVersions;
+   RVersions rVersions_;
    ptree profileTree_;
 };
 
@@ -439,9 +438,9 @@ std::vector<FilePath> rHomeDirs()
    return userProfiles().rHomeDirs();
 }
 
-r_util::EnvironmentVars defaultREnvironment()
+r_util::RVersion defaultRVersion()
 {
-   return userProfiles().defaultREnvironment();
+   return userProfiles().defaultRVersion();
 }
 
 UserProfile profileForUser(const std::string& username)

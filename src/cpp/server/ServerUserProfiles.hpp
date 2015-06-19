@@ -42,7 +42,7 @@ struct UserProfile
    core::system::ProcessLimits limits;
 };
 
-core::r_util::EnvironmentVars defaultREnvironment();
+core::r_util::RVersion defaultRVersion();
 
 UserProfile profileForUser(const std::string& username);
 

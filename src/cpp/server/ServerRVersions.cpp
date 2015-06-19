@@ -25,11 +25,15 @@
 
 #include <core/r_util/RVersionsPosix.hpp>
 
+#include <session/SessionProcessConfigFilter.hpp>
+
 #include <server/ServerSessionManager.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 
 #include "ServerUserProfiles.hpp"
 #include "ServerREnvironment.hpp"
+
+#include "server-config.h"
 
 using namespace rstudio::core;
 
@@ -39,23 +43,23 @@ namespace r_versions {
   
 namespace {
 
-// set a fallback R environment (for the case where there are no
+// set a fallback R version (for the case where there are no
 // versions of R on the machine located on the PATH or specified
 // by rsession-which-r)
-void setFallbackREnvironment(const std::vector<r_util::RVersion>& versions)
+void setFallbackRVersion(const std::vector<r_util::RVersion>& versions)
 {
    // first see if there is a version specified in /etc/rstudio/profiles [*]
-   r_util::EnvironmentVars rVars = user_profiles::defaultREnvironment();
-   if (rVars.empty())
+   r_util::RVersion rVersion = user_profiles::defaultRVersion();
+   if (rVersion.empty())
    {
       // if not take our most recent available R version.
       if (versions.size() > 0)
-         rVars = versions[0].environment();
+         rVersion = versions[0];
    }
 
    // set fallback if we've got it
-   if (!rVars.empty())
-      r_environment::setFallbackVariables(rVars);
+   if (!rVersion.empty())
+      r_environment::setFallbackVersion(rVersion);
 }
 
 void filterSessionLaunchProfile(core::r_util::SessionLaunchProfile* pProfile)
@@ -70,8 +74,20 @@ void filterSessionLaunchProfile(core::r_util::SessionLaunchProfile* pProfile)
 
 Error initialize()
 {
-   // home dirs referenced in user profiles
-   std::vector<FilePath> otherRHomeDirs = user_profiles::rHomeDirs();
+   // first collect other R home dirs we know about
+   std::vector<FilePath> otherRHomeDirs;
+
+   // see if there is a detectable system R
+   std::string errMsg;
+   core::r_util::RVersion sysVersion;
+   if (server::r_environment::detectSystemRVersion(&sysVersion, &errMsg))
+      otherRHomeDirs.push_back(sysVersion.homeDir());
+
+   // copy home dirs referenced in user profiles
+   std::vector<FilePath> profileHomeDirs = user_profiles::rHomeDirs();
+   std::copy(profileHomeDirs.begin(),
+             profileHomeDirs.end(),
+             std::back_inserter(otherRHomeDirs));
 
    // read additional user-specified R home directories
    FilePath userRDirsPath("/etc/rstudio/r-versions");
@@ -112,17 +128,16 @@ Error initialize()
             FilePath(server::options().rldpathPath()),
             server::options().rsessionLdLibraryPath());
 
-   // sort the versions
-   std::sort(versions.begin(),
-             versions.end(),
-             !boost::bind(r_util::compareVersion, _1, _2));
-
-   // set fallback environemnt
-   setFallbackREnvironment(versions);
+   // set fallback R version
+   setFallbackRVersion(versions);
 
    // install a session launch profile filter to pass along the kRVersionsPath
    sessionManager().addSessionLaunchProfileFilter(filterSessionLaunchProfile);
 
+   // set a process config filter
+#ifndef RSTUDIO_DEVELOPMENT
+   server::setProcessConfigFilter(session::processConfigFilter(versions));
+#endif
 
    // convert to json and write to file (for later reading by
    // the config filter for session launches and rsession for

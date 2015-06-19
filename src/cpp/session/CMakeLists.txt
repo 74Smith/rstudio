@@ -174,6 +174,7 @@ set(SESSION_SOURCE_FILES ${SESSION_SOURCE_FILES}
    modules/overlay/SessionCollabEdit.cpp
    modules/overlay/FilebaseHost.cpp
    modules/overlay/MultiSession.cpp
+   modules/overlay/MultiVersion.cpp
    modules/overlay/ProjectUsers.cpp
 )
 

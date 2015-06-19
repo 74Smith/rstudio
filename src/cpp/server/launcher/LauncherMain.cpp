@@ -19,12 +19,17 @@
 #include <core/system/PAMSession.hpp>
 #include <core/system/PosixChildProcessTracker.hpp>
 
+#include <core/r_util/RVersionsPosix.hpp>
 #include <core/r_util/RSessionLaunchProfile.hpp>
 
 #include <monitor/MonitorClient.hpp>
 
+#include <session/SessionProcessConfigFilter.hpp>
+
 #include "EventService.hpp"
 #include "LauncherOptions.hpp"
+
+#include "launcher-config.h"
 
 #define EX_FORCE 101 // also defined in RSession.hpp
 
@@ -66,6 +71,7 @@ void onSessionExit(int exitStatus,
 }
 
 void handleStdInput(const std::string& input,
+                    const std::vector<core::r_util::RVersion>& rVersions,
                     rstudio::core::system::ChildProcessTracker* pChildTracker)
 {
    // parse to json object
@@ -109,13 +115,20 @@ void handleStdInput(const std::string& input,
       core::system::setenv(&profile.config.environment, it->first, it->second);
    }
 
+   // add process config filter if we aren't in development mode
+   core::system::ProcessConfigFilter processConfigFilter;
+#ifndef RSTUDIO_DEVELOPMENT
+   processConfigFilter = session::processConfigFilter(rVersions);
+#endif
+
    // launch the process
    PidType pid = -1;
-   Error error = core::system::launchChildProcess(profile.executablePath,
-                                                  pPAM->user(),
-                                                  profile.config,
-                                                  core::system::ProcessConfigFilter(),
-                                                  &pid);
+   Error error = core::system::launchChildProcess(
+                                profile.executablePath,
+                                pPAM->user(),
+                                profile.config,
+                                processConfigFilter,
+                                &pid);
    if (error)
    {
       LOG_ERROR(error);
@@ -137,6 +150,16 @@ void handleStdInputClosed()
 
     // abort so we can be restarted if necessary
     ::exit(EXIT_FAILURE);
+}
+
+std::vector<core::r_util::RVersion> readRVersions()
+{
+   std::vector<r_util::RVersion> versions;
+   Error error = r_util::readRVersionsFromFile(options().rVersionsPath(),
+                                               &versions);
+   if (error)
+      LOG_ERROR(error);
+   return versions;
 }
 
 } // anonymous namespace
@@ -178,7 +201,7 @@ int main(int argc, char * const argv[])
 
       // setup event service
       launcher::EventService eventService(
-          boost::bind(handleStdInput, _1,  &childTracker),
+          boost::bind(handleStdInput, _1, readRVersions(), &childTracker),
           boost::bind(handleStdInputClosed),
           boost::bind(&ChildProcessTracker::notifySIGCHILD, &childTracker));
 

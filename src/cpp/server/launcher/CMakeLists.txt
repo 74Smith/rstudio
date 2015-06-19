@@ -18,12 +18,17 @@ set(LAUNCHER_SOURCE_FILES
    LauncherOptions.cpp
 )
 
+# generate config file
+configure_file(${CMAKE_CURRENT_SOURCE_DIR}/launcher-config.h.in
+               ${CMAKE_CURRENT_BINARY_DIR}/launcher-config.h)
+
 # set include directories
 include_directories(
    ${Boost_INCLUDE_DIRS}
    ${CORE_SOURCE_DIR}/include
    ${MONITOR_SOURCE_DIR}/include
    ${PAM_INCLUDE_DIR}
+   ${CMAKE_CURRENT_BINARY_DIR}
 )
 
 
