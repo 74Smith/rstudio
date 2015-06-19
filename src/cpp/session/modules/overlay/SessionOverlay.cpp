@@ -20,6 +20,7 @@
 
 #include "SessionCollabEdit.hpp"
 #include "MultiSession.hpp"
+#include "MultiVersion.hpp"
 #include "ProjectUsers.hpp"
 
 using namespace rstudio::core ;
@@ -42,6 +43,7 @@ Error initialize()
    initialize.addFunctions()
          (modules::collab::initialize)
          (modules::multi_session::initialize)
+         (modules::multi_version::initialize)
          (modules::project_users::initialize);
 
    return initialize.execute();

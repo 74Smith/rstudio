@@ -25,6 +25,7 @@ import org.rstudio.studio.client.application.ui.ProjectUserList;
 import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.model.Session;
+import org.rstudio.studio.client.workbench.model.SessionInfo;
 
 import com.google.gwt.dom.client.Style;
 import com.google.gwt.dom.client.Style.Unit;
@@ -88,8 +89,9 @@ public class WebApplicationHeaderOverlay
             style.setMarginRight(7, Unit.PX);
          }
          context.addCommand(sessionsButton_);
-                  
-         setSessionCount(pSession_.get().getSessionInfo().getActiveSessionCount());
+             
+         SessionInfo sessionInfo = pSession_.get().getSessionInfo();
+         setSessionCount(sessionInfo.getActiveSessionCount());
          eventBus_.addHandler(SessionCountChangedEvent.TYPE, new SessionCountChangedEvent.Handler()
          {
             @Override
@@ -106,6 +108,16 @@ public class WebApplicationHeaderOverlay
          
          context.addCommand(commands_.newSession().createToolbarButton());
          context.addCommandSeparator();
+         
+         // R versions
+         VersionsPopupMenu versionsPopupMenu = 
+                          new VersionsPopupMenu(sessionInfo, eventBus_);
+         if (versionsPopupMenu.getHasVersions())
+         {
+            context.addProjectRightCommandSeparator();
+            context.addProjectRightCommand(
+                              versionsPopupMenu.createToolbarButton());
+         }                                      
       }
       
       context.addProjectCommand(userList_);
