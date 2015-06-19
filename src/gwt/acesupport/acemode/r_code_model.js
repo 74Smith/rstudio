@@ -767,12 +767,30 @@ var RCodeModel = function(session, tokenizer,
          type = token.type;
          position = iterator.getCurrentTokenPosition();
 
+         // Figure out if we're in R mode. This is a hack since
+         // unfortunately the code model is handling both R and
+         // non-R modes right now -- for example, '{' should only
+         // create a scope when encountered within a chunk.
+         var isInRMode = true;
+         if (this.$codeBeginPattern)
+            isInRMode = /^r-/.test(this.$session.getState(iterator.$row));
+
          // Add Markdown headers.
          //
          // The markdown highlight rules are a bit strange in that
          // 'types' are not really consistent. Likely due to the lack
          // of general lookahead / lookbehind in the Ace tokenizer. We
          // just manually check for each 'state'.
+         //
+         // Furthermore, the Ace tokenizer does not handle
+         // bold or italic headers, e.g. this header is tokenized as:
+         //
+         //    ## __Foo__
+         //    ^              markup.heading.2
+         //      ^            heading
+         //       ^^^^^^^     string.strong
+         //
+         // So make sure we manually scrape the header text out of the line.
          if (Utils.startsWith(type, "markup.heading"))
          {
             var label = "";
@@ -783,8 +801,8 @@ var RCodeModel = function(session, tokenizer,
             if (/^\s*#+\s*$/.test(value))
             {
                depth = value.split("#").length - 1;
-               var nextToken = iterator.peekFwd(1);
-               label = nextToken ? nextToken.value : "";
+               var line = this.$session.getLine(position.row);
+               label = line.replace(/^\s*[#]+\s*/, "");
             }
 
             // Check if this is a 2-line heading, e.g.
@@ -794,8 +812,7 @@ var RCodeModel = function(session, tokenizer,
             else if (/^[-=]{3,}\s*$/.test(value))
             {
                depth = value[0] === "=" ? 1 : 2;
-               var prevToken = iterator.peekBwd(1);
-               label = prevToken ? prevToken.value : "";
+               label = this.$session.getLine(position.row - 1).trim();
                labelPos.row--;
             }
 
@@ -818,7 +835,7 @@ var RCodeModel = function(session, tokenizer,
          //
          // Note that sections can only be closed implicitly by new
          // sections following later in the document.
-         else if (/\bsectionhead\b/.test(type))
+         else if (isInRMode && /\bsectionhead\b/.test(type))
          {
             var sectionHeadMatch = /^#+'?[-=#\s]*(.*?)\s*[-=#]+\s*$/.exec(value);
             var label = sectionHeadMatch[1];
@@ -874,7 +891,7 @@ var RCodeModel = function(session, tokenizer,
          // determine the 'type' of brace -- e.g. is it associated
          // with a function definition, or just it's own code block?
          // And so on.
-         else if (value === "{")
+         else if (isInRMode && value === "{")
          {
             // Within here, since we know that we're dealing with R code, we
             // can fall back to using the R token cursor.
@@ -941,7 +958,7 @@ var RCodeModel = function(session, tokenizer,
          }
 
          // A closing brace will close a scope.
-         else if (value === "}")
+         else if (isInRMode && value === "}")
          {
             this.$scopes.onScopeEnd(position);
          }
