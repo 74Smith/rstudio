@@ -15,6 +15,9 @@
 package org.rstudio.studio.client.application.ui.impl;
 
 
+import org.rstudio.core.client.SafeHtmlUtil;
+import org.rstudio.core.client.command.AppCommand;
+import org.rstudio.core.client.theme.res.ThemeResources;
 import org.rstudio.core.client.widget.ToolbarButton;
 import org.rstudio.core.client.widget.ToolbarPopupMenu;
 import org.rstudio.studio.client.application.events.EventBus;
@@ -22,9 +25,13 @@ import org.rstudio.studio.client.application.events.SwitchToRVersionEvent;
 import org.rstudio.studio.client.application.model.RVersionSpec;
 import org.rstudio.studio.client.workbench.model.SessionInfo;
 
+import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.JsArray;
 import com.google.gwt.core.client.Scheduler;
+import com.google.gwt.resources.client.ClientBundle;
+import com.google.gwt.resources.client.CssResource;
 import com.google.gwt.resources.client.ImageResource;
+import com.google.gwt.safehtml.shared.SafeHtmlBuilder;
 import com.google.gwt.user.client.ui.MenuItem;
 
 
@@ -41,10 +48,35 @@ public class VersionsPopupMenu extends ToolbarPopupMenu
       JsArray<RVersionSpec> rVersions = sessionInfo.getAvailableRVersions();
       if (rVersions != null)
       {
+         // check for duplicates (need to disambiguate home paths if there are)
+         boolean duplicates = hasDuplicates(rVersions);
+          
          for (int i = 0; i<rVersions.length(); i++)
          {
             final RVersionSpec version = rVersions.get(i);
-            addItem(new MenuItem("R " + version.getVersion(),
+            
+            // build text
+            SafeHtmlBuilder sb = new SafeHtmlBuilder();
+            SafeHtmlUtil.appendSpan(sb, 
+                                    RES.styles().version(),
+                                    "R version " + version.getVersion());
+            if (duplicates)
+            {
+               SafeHtmlUtil.appendSpan(sb, 
+                                       RES.styles().homePath(),
+                                       version.getRHome());
+            }
+            
+            ImageResource image = null;
+            if (version.getRHome().equals(sessionInfo.getRHomeDir()))
+               image = ThemeResources.INSTANCE.menuCheck();
+            
+            String html = AppCommand.formatMenuLabel(
+                  image, sb.toSafeHtml().asString(), true, null);
+            
+            
+            
+            MenuItem menu = new MenuItem(html, true,
                     new Scheduler.ScheduledCommand()
                {
                   @Override
@@ -52,7 +84,10 @@ public class VersionsPopupMenu extends ToolbarPopupMenu
                   {
                      eventBus_.fireEvent(new SwitchToRVersionEvent(version));
                   }
-               }));
+               });
+               
+            addItem(menu);
+                  
          }
       }
    }
@@ -65,13 +100,54 @@ public class VersionsPopupMenu extends ToolbarPopupMenu
    
    ToolbarButton createToolbarButton()
    {
-      return new ToolbarButton("R " + sessionInfo_.getRVersion(),
-                               (ImageResource)null,
-                               this);
+      ToolbarButton button = new ToolbarButton(
+                     "v" + sessionInfo_.getRVersion(),
+                     (ImageResource)null,
+                     this);
+      button.addStyleName(RES.styles().button());
+      return button;
    }
    
+   private static boolean hasDuplicates(JsArray<RVersionSpec> rVersions)
+   {
+      for (int i = 0; i<rVersions.length(); i++)
+      {
+         for (int j = 0; j<rVersions.length(); j++)
+         {
+            if (i != j && rVersions.get(i).getVersion().equals(
+                          rVersions.get(j).getVersion())) 
+               return true;
+         }
+      }
+      
+      return false;
+   }
 
    private SessionInfo sessionInfo_;
    private EventBus eventBus_;
+   
+   interface Resources extends ClientBundle
+   {
+      @Source("VersionsPopupMenu.css")
+      Styles styles();
+      
+     
+   }
+   
+   interface Styles extends CssResource
+   {
+      String button();
+      String version();
+      String homePath();
+   }
+
+   private static final Resources RES =  
+         (Resources) GWT.create(Resources.class);
+
+
+   static 
+   {
+      RES.styles().ensureInjected();
+   }
 
 }
