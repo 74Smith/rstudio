@@ -103,8 +103,9 @@ public class VersionsPopupMenu extends ToolbarPopupMenu
    {
       ToolbarButton button = new ToolbarButton(
                      "v" + sessionInfo_.getRVersion(),
-                     (ImageResource)null,
-                     this);
+                     RES.iconEmpty(),
+                     this,
+                     true);
       button.addStyleName(RES.styles().button());
       return button;
    }
@@ -132,7 +133,7 @@ public class VersionsPopupMenu extends ToolbarPopupMenu
       @Source("VersionsPopupMenu.css")
       Styles styles();
       
-     
+      ImageResource iconEmpty();
    }
    
    interface Styles extends CssResource
