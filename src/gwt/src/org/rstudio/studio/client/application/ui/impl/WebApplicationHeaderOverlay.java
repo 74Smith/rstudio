@@ -31,6 +31,7 @@ import org.rstudio.studio.client.workbench.model.SessionInfo;
 import com.google.gwt.dom.client.Style;
 import com.google.gwt.dom.client.Style.Unit;
 import com.google.gwt.resources.client.ImageResource;
+import com.google.gwt.user.client.ui.MenuItem;
 import com.google.gwt.user.client.ui.Widget;
 import com.google.inject.Inject;
 import com.google.inject.Provider;
@@ -141,13 +142,21 @@ public class WebApplicationHeaderOverlay
    
    public void setGlobalToolbarVisible(Context context, boolean visible)
    {
+      // show/hide versions menu
       if (pSession_.get().getSessionInfo().getMultiVersion())
       {
          altVersionsSeparator_.setVisible(!visible);
          altVersionsMenuButton_.setVisible(!visible);
       }
          
-         
+      // trim the main menu if we've added a bunch of other stuff to 
+      // the right side 
+      for (MenuItem menuItem : context.getMainMenu().getItems())
+      {
+         String text = menuItem.getText();
+         if (text.equals("Plots") || text.equals("Build"))
+            menuItem.setVisible(visible);
+      }
    }
    
    private boolean isProject()
