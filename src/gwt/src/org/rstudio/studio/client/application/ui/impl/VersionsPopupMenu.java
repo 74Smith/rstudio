@@ -50,7 +50,7 @@ public class VersionsPopupMenu extends ToolbarPopupMenu
          JsArray<RVersionSpec> rVersions = sessionInfo.getAvailableRVersions();
          
          // check for duplicates (need to disambiguate home paths if there are)
-         boolean duplicates = hasDuplicates(rVersions);
+         boolean duplicates = RVersionSpec.hasDuplicates(rVersions);
           
          for (int i = 0; i<rVersions.length(); i++)
          {
@@ -109,21 +109,6 @@ public class VersionsPopupMenu extends ToolbarPopupMenu
                      true);
       button.addStyleName(RES.styles().button());
       return button;
-   }
-   
-   private static boolean hasDuplicates(JsArray<RVersionSpec> rVersions)
-   {
-      for (int i = 0; i<rVersions.length(); i++)
-      {
-         for (int j = 0; j<rVersions.length(); j++)
-         {
-            if (i != j && rVersions.get(i).getVersion().equals(
-                          rVersions.get(j).getVersion())) 
-               return true;
-         }
-      }
-      
-      return false;
    }
 
    private SessionInfo sessionInfo_;
