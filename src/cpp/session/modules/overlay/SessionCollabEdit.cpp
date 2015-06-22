@@ -438,7 +438,23 @@ void connectCollabServer(const std::string& id, const FilePath& collabFile)
    error = source_database::get(id, pDoc);
    if (error)
    {
-      LOG_ERROR(error);
+      if (error.code() == boost::system::errc::no_such_file_or_directory)
+      {
+         // this collab server doesn't connect to a document in our source
+         // database; erase the sentry if we had one
+         std::map<std::string, FilePath>::iterator it =
+               s_activeSentries.find(id);
+         if (it != s_activeSentries.end())
+         {
+            it->second.remove();
+            s_activeSentries.erase(it);
+         }
+         return;
+      }
+      else
+      {
+         LOG_ERROR(error);
+      }
       return;
    }
 
