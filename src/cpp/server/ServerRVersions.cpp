@@ -69,7 +69,8 @@ void filterSessionLaunchProfile(core::r_util::SessionLaunchProfile* pProfile)
       // ensure that the user is allowed to have multiple R versions
       using namespace user_profiles;
       UserProfile profile = profileForUser(pProfile->context.username);
-      if (profile.rVersionsMultiple != false)
+      if (profile.rVersionsMultiple == boost::none ||
+          profile.rVersionsMultiple.get() == true)
       {
          core::system::setenv(
            &(pProfile->config.environment),

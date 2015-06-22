@@ -57,19 +57,13 @@ void applyLimit(const T& from, T* pTo)
       *pTo = from;
 }
 
-void applyLimit(const boost::logic::tribool& from,
-                boost::logic::tribool* pTo)
-{
-   if (!boost::logic::indeterminate(from))
-      *pTo = from;
-}
-
 void mergeProfile(const UserProfile& from, UserProfile* pTo)
 {
    if (!from.rVersion.empty())
       pTo->rVersion = from.rVersion;
 
-   applyLimit(from.rVersionsMultiple, &(pTo->rVersionsMultiple));
+   if (from.rVersionsMultiple != boost::none)
+      pTo->rVersionsMultiple = from.rVersionsMultiple.get();
 
    if (!core::system::isCpuAffinityEmpty(from.limits.cpuAffinity))
       pTo->limits.cpuAffinity = from.limits.cpuAffinity;

@@ -18,7 +18,7 @@
 
 #include <string>
 
-#include <boost/logic/tribool.hpp>
+#include <boost/optional.hpp>
 
 #include <core/system/PosixSystem.hpp>
 
@@ -40,9 +40,9 @@ std::vector<core::FilePath> rHomeDirs();
 
 struct UserProfile
 {
-   UserProfile() : rVersionsMultiple(boost::logic::indeterminate) {}
+   UserProfile() : rVersionsMultiple(boost::none) {}
    std::string rVersion;
-   boost::logic::tribool rVersionsMultiple;
+   boost::optional<bool> rVersionsMultiple;
    core::system::ProcessLimits limits;
 };
 
