@@ -34,10 +34,6 @@ namespace {
 
 void onSessionInfo(json::Object* pSessionInfo)
 {
-   // note the current version and home directory
-   (*pSessionInfo)["r_version"] = module_context::rVersion();
-   (*pSessionInfo)["r_home_dir"] = module_context::rHomeDir();
-
    // see if we have multiple versions
    json::Array versionsJson;
    FilePath versionsPath = options().rVersionsPath();

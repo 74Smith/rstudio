@@ -87,6 +87,7 @@ public class VersionsPopupMenu extends ToolbarPopupMenu
                   }
                });
                
+            menu.setTitle(version.getRHome());
             addItem(menu);
                   
          }
