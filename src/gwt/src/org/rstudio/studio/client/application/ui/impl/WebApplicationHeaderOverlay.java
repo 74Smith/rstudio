@@ -139,8 +139,7 @@ public class WebApplicationHeaderOverlay
       context.addProjectCommand(userList_);
    }
    
-      
-   public void setGlobalToolbarVisible(boolean visible)
+   public void setGlobalToolbarVisible(Context context, boolean visible)
    {
       if (pSession_.get().getSessionInfo().getMultiVersion())
       {
