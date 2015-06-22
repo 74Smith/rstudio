@@ -18,6 +18,8 @@
 #include <boost/bind.hpp>
 #include <boost/foreach.hpp>
 
+#include <core/Exec.hpp>
+
 #include <core/r_util/RVersionsPosix.hpp>
 
 #include <session/SessionOptions.hpp>
@@ -32,9 +34,8 @@ namespace multi_version {
 
 namespace {
 
-void onSessionInfo(json::Object* pSessionInfo)
+json::Array rVersionsAsJson()
 {
-   // see if we have multiple versions
    json::Array versionsJson;
    FilePath versionsPath = options().rVersionsPath();
    if (!versionsPath.empty())
@@ -57,9 +58,21 @@ void onSessionInfo(json::Object* pSessionInfo)
          LOG_ERROR(error);
       }
    }
+   return versionsJson;
+}
 
+void onSessionInfo(json::Object* pSessionInfo)
+{
+   json::Array versionsJson = rVersionsAsJson();
    (*pSessionInfo)["multi_version"] = versionsJson.size() > 1;
    (*pSessionInfo)["available_r_versions"] = versionsJson;
+}
+
+Error getAvailableRVersions(const json::JsonRpcRequest& request,
+                            json::JsonRpcResponse* pResponse)
+{
+   pResponse->setResult(rVersionsAsJson());
+   return Success();
 }
 
 } // anonymous namespace
@@ -68,7 +81,15 @@ Error initialize()
 {
    module_context::events().onSessionInfo.connect(onSessionInfo);
 
-   return Success();
+   using boost::bind;
+   using namespace module_context;
+   core::ExecBlock execBlock;
+   execBlock.addFunctions()
+      (bind(registerRpcMethod, "get_available_r_versions", getAvailableRVersions))
+   ;
+
+
+   return execBlock.execute();
 }
 
 
