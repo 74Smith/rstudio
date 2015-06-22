@@ -24,9 +24,6 @@
 
 #define kServerMultiSession                  "server-sessions-multiple"
 
-#define kServerRVersionsMultiple             "server-r-versions-multiple"
-#define kServerRVersionsScan                 "server-r-versions-scan"
-
 #define kRSessionExecCommand                 "rsession-exec-command"
 
 #define kAdminEnabled                        "admin-enabled"
@@ -60,6 +57,9 @@
 #define kSpdyChunkSizeKb                     "spdy-chunk-size-kb"
 
 #define kRVersionsPath                       "r-versions-path"
+#define kServerRVersionsMultiple             "r-versions-multiple"
+#define kServerRVersionsScan                 "r-versions-scan"
+
 
 namespace rstudio {
 namespace core {

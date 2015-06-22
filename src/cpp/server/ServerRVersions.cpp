@@ -66,10 +66,16 @@ void filterSessionLaunchProfile(core::r_util::SessionLaunchProfile* pProfile)
 {
    if (getServerBoolOption(kServerRVersionsMultiple))
    {
-      core::system::setenv(
+      // ensure that the user is allowed to have multiple R versions
+      using namespace user_profiles;
+      UserProfile profile = profileForUser(pProfile->context.username);
+      if (profile.rVersionsMultiple != false)
+      {
+         core::system::setenv(
            &(pProfile->config.environment),
            kRStudioRVersionsPath,
            server::getServerPathOption(kRVersionsPath).absolutePath());
+      }
    }
 }
 

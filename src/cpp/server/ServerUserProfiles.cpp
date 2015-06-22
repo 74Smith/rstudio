@@ -57,10 +57,19 @@ void applyLimit(const T& from, T* pTo)
       *pTo = from;
 }
 
+void applyLimit(const boost::logic::tribool& from,
+                boost::logic::tribool* pTo)
+{
+   if (!boost::logic::indeterminate(from))
+      *pTo = from;
+}
+
 void mergeProfile(const UserProfile& from, UserProfile* pTo)
 {
    if (!from.rVersion.empty())
       pTo->rVersion = from.rVersion;
+
+   applyLimit(from.rVersionsMultiple, &(pTo->rVersionsMultiple));
 
    if (!core::system::isCpuAffinityEmpty(from.limits.cpuAffinity))
       pTo->limits.cpuAffinity = from.limits.cpuAffinity;
@@ -339,6 +348,12 @@ private:
             {
                userProfile.rVersion = boost::algorithm::trim_copy(
                                                          child.second.data());
+            }
+            else if (child.first == "r-versions-multiple")
+            {
+               std::string value = child.second.data();
+               bool multiVersion = boost::algorithm::trim_copy(value) == "1";
+               userProfile.rVersionsMultiple = multiVersion;
             }
             else if (child.first == "cpu-affinity")
             {
