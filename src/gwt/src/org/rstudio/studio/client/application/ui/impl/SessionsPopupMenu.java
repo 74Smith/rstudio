@@ -82,7 +82,10 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
         new SimpleRequestCallback<JsArray<ActiveSession>>() {
            @Override
            public void onResponseReceived(JsArray<ActiveSession> sessions)
-           {
+           { 
+              // do we need to disambiguate R versions?
+              boolean showRVersion = hasDistinctVersions(sessions);
+                
               // clear progress menu
               clearItems();
               
@@ -91,7 +94,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
                                            getSessionsForDisplay(sessions);
               for (int i = 0; i<displaySessions.size(); i++)
               {
-                 addSessionMenu(displaySessions.get(i));
+                 addSessionMenu(displaySessions.get(i), showRVersion);
                  if (i < (displaySessions.size() - 1))
                     addSeparator();
               }
@@ -169,10 +172,11 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    }
    
    
-   private void addSessionMenu(final ActiveSession session)
+   private void addSessionMenu(final ActiveSession session,
+                               boolean showRVersion)
    {
       MenuItem menuItem = new MenuItem(
-            createSessionHtml(session), 
+            createSessionHtml(session, showRVersion), 
             true, 
             new Command()
       {
@@ -237,12 +241,31 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
      
    }
    
-   String createSessionHtml(ActiveSession session)
+   private static boolean hasDistinctVersions(JsArray<ActiveSession> sessions)
+   {
+      for (int i = 0; i<sessions.length(); i++)
+      {
+         for (int j = 0; j<sessions.length(); j++)
+         {
+            if (!sessions.get(i).getRVersion().equals(
+                 sessions.get(j).getRVersion())) 
+               return true;
+         }
+      }
+      
+      return false;
+   }
+   
+   String createSessionHtml(ActiveSession session, boolean showRVersion)
    {
       // build info html
       SafeHtmlBuilder sb = new SafeHtmlBuilder();
-      
       sb.appendEscaped(session.getWorkingDir());
+      if (showRVersion)
+      {
+         sb.appendHtmlConstant("<br/>");
+         sb.appendEscaped("R version " + session.getRVersion());
+      }
       sb.appendHtmlConstant("<br/>");
       sb.appendEscaped("Last used: " + formatSessionLastUsed(session));
       sb.appendHtmlConstant("<br/>");

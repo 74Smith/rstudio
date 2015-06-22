@@ -167,6 +167,8 @@ Error getActiveSessions(const json::JsonRpcRequest& request,
       sessionJson["working_dir"] = pSession->workingDir();
       sessionJson["running"] = pSession->running();
       sessionJson["last_used"] = pSession->lastUsed();
+      sessionJson["r_version"] = pSession->rVersion();
+      sessionJson["r_version_home"] = pSession->rVersionHome();
 
       // add to sessions
       sessionsJson.push_back(sessionJson);
