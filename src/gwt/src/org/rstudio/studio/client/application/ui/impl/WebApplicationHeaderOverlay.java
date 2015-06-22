@@ -112,14 +112,26 @@ public class WebApplicationHeaderOverlay
          context.addCommandSeparator();
          
          // R versions
-         VersionsPopupMenu versionsPopupMenu = 
-                          new VersionsPopupMenu(sessionInfo, eventBus_);
-         if (versionsPopupMenu.getHasVersions())
+         if (sessionInfo.getMultiVersion())
          {
+            VersionsPopupMenu versionsPopupMenu = 
+                          new VersionsPopupMenu(sessionInfo, eventBus_);
+         
             context.addProjectRightCommandSeparator();
             context.addProjectRightCommand(
                               versionsPopupMenu.createToolbarButton());
-         }                                      
+            
+            altVersionsSeparator_ = context.addRightCommandSeparator();
+            VersionsPopupMenu altVersionsPopupMenu = 
+                          new VersionsPopupMenu(sessionInfo, eventBus_);
+            altVersionsMenuButton_ = altVersionsPopupMenu.createToolbarButton();
+            Style btnStyle = altVersionsMenuButton_.getElement().getStyle();
+            if (BrowseCap.isFirefox())
+               btnStyle.setMarginTop(1, Unit.PX);
+            else
+               btnStyle.setMarginTop(2, Unit.PX);
+            context.addRightCommand(altVersionsMenuButton_);
+         }
       }
       
       context.addProjectCommand(userList_);
@@ -128,6 +140,13 @@ public class WebApplicationHeaderOverlay
       
    public void setGlobalToolbarVisible(boolean visible)
    {
+      if (pSession_.get().getSessionInfo().getMultiVersion())
+      {
+         altVersionsSeparator_.setVisible(!visible);
+         altVersionsMenuButton_.setVisible(!visible);
+      }
+         
+         
    }
    
    private boolean isProject()
@@ -155,6 +174,8 @@ public class WebApplicationHeaderOverlay
    private EventBus eventBus_;
    private Provider<Session> pSession_;
    private ProjectUserList userList_;
+   private Widget altVersionsSeparator_;
+   private ToolbarButton altVersionsMenuButton_;
    
    private ToolbarButton sessionsButton_;
    private SessionsPopupMenu sessionsMenu_;
