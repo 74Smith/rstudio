@@ -50,4 +50,11 @@ public class ActiveSession extends JavaScriptObject
       return this.last_used;
    }-*/;
    
+   public native final String getRVersion() /*-{
+      return this.r_version;
+   }-*/;
+   
+   public native final String getRVersionHome() /*-{
+      return this.r_version_home;
+   }-*/;
 }
