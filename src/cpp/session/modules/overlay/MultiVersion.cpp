@@ -38,28 +38,32 @@ void onSessionInfo(json::Object* pSessionInfo)
    (*pSessionInfo)["r_version"] = module_context::rVersion();
    (*pSessionInfo)["r_home_dir"] = module_context::rHomeDir();
 
-   // read the available versions from the versions file
-   std::vector<r_util::RVersion> versions;
-   Error error = r_util::readRVersionsFromFile(options().rVersionsPath(),
-                                               &versions);
-   if (!error)
+   // see if we have multiple versions
+   json::Array versionsJson;
+   FilePath versionsPath = options().rVersionsPath();
+   if (!versionsPath.empty())
    {
-      json::Array versionsJson;
-      BOOST_FOREACH(const r_util::RVersion& version, versions)
+      // read the available versions from the versions file
+      std::vector<r_util::RVersion> versions;
+      Error error = r_util::readRVersionsFromFile(versionsPath, &versions);
+      if (!error)
       {
-         json::Object versionSpecJson;
-         versionSpecJson["version"] = version.number();
-         versionSpecJson["r_home"] = version.homeDir().absolutePath();
-         versionsJson.push_back(versionSpecJson);
+         BOOST_FOREACH(const r_util::RVersion& version, versions)
+         {
+            json::Object versionSpecJson;
+            versionSpecJson["version"] = version.number();
+            versionSpecJson["r_home"] = version.homeDir().absolutePath();
+            versionsJson.push_back(versionSpecJson);
+         }
       }
+      else
+      {
+         LOG_ERROR(error);
+      }
+   }
 
-      (*pSessionInfo)["multi_version"] = versions.size() > 1;
-      (*pSessionInfo)["available_r_versions"] = versionsJson;
-   }
-   else
-   {
-      LOG_ERROR(error);
-   }
+   (*pSessionInfo)["multi_version"] = versionsJson.size() > 1;
+   (*pSessionInfo)["available_r_versions"] = versionsJson;
 }
 
 } // anonymous namespace

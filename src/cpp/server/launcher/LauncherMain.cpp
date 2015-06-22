@@ -153,10 +153,15 @@ void handleStdInputClosed()
 std::vector<core::r_util::RVersion> readRVersions()
 {
    std::vector<r_util::RVersion> versions;
-   Error error = r_util::readRVersionsFromFile(options().rVersionsPath(),
-                                               &versions);
-   if (error)
-      LOG_ERROR(error);
+
+   FilePath versionsPath = options().rVersionsPath();
+   if (!versionsPath.empty())
+   {
+      Error error = r_util::readRVersionsFromFile(versionsPath, &versions);
+      if (error)
+         LOG_ERROR(error);
+   }
+
    return versions;
 }
 

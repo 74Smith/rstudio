@@ -143,10 +143,13 @@ Error initialize()
       environment.push_back(std::make_pair(
                                  kMonitorSharedSecretEnvVar,
                                  server::options().monitorSharedSecret()));
-      environment.push_back(std::make_pair(
+      if (getServerBoolOption(kServerRVersionsMultiple))
+      {
+         environment.push_back(std::make_pair(
                                  kRStudioRVersionsPath,
                                  server::getServerPathOption(kRVersionsPath)
                                                              .absolutePath()));
+      }
 
       // register the launcher executable with the process monitor
       // the onContinue callback will peridocially transmit any pending

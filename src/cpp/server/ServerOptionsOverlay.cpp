@@ -149,6 +149,14 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kServerMultiSession])
                                                  ->default_value("1"),
        "allow multiple sessions per user")
+      (kServerRVersionsMultiple,
+       value<std::string>(&overlayOptions_[kServerRVersionsMultiple])
+                                                  ->default_value("1"),
+       "allow use of multiple R versions")
+      (kServerRVersionsScan,
+       value<std::string>(&overlayOptions_[kServerRVersionsScan])
+                                                   ->default_value("1"),
+       "scan for available R versions on the system")
       (kAdminEnabled,
        value<std::string>(&overlayOptions_[kAdminEnabled])
                                                  ->default_value("0"),

@@ -64,30 +64,37 @@ void setFallbackRVersion(const std::vector<r_util::RVersion>& versions)
 
 void filterSessionLaunchProfile(core::r_util::SessionLaunchProfile* pProfile)
 {
-   core::system::setenv(
+   if (getServerBoolOption(kServerRVersionsMultiple))
+   {
+      core::system::setenv(
            &(pProfile->config.environment),
            kRStudioRVersionsPath,
            server::getServerPathOption(kRVersionsPath).absolutePath());
+   }
 }
 
 } // anonymous namespace
 
 Error initialize()
 {
+   // bail if multi-version is disabled
+   if (!getServerBoolOption(kServerRVersionsMultiple))
+      return Success();
+
    // first collect other R home dirs we know about
-   std::vector<FilePath> otherRHomeDirs;
+   std::vector<FilePath> rHomeDirs;
 
    // see if there is a detectable system R
    std::string errMsg;
    core::r_util::RVersion sysVersion;
    if (server::r_environment::detectSystemRVersion(&sysVersion, &errMsg))
-      otherRHomeDirs.push_back(sysVersion.homeDir());
+      rHomeDirs.push_back(sysVersion.homeDir());
 
    // copy home dirs referenced in user profiles
    std::vector<FilePath> profileHomeDirs = user_profiles::rHomeDirs();
    std::copy(profileHomeDirs.begin(),
              profileHomeDirs.end(),
-             std::back_inserter(otherRHomeDirs));
+             std::back_inserter(rHomeDirs));
 
    // read additional user-specified R home directories
    FilePath userRDirsPath("/etc/rstudio/r-versions");
@@ -105,7 +112,7 @@ Error initialize()
             FilePath dirPath(dir);
             if (dirPath.isDirectory())
             {
-               otherRHomeDirs.push_back(dirPath);
+               rHomeDirs.push_back(dirPath);
             }
             else
             {
@@ -124,7 +131,8 @@ Error initialize()
    // scan for available R versions
    using namespace r_util;
    std::vector<r_util::RVersion> versions = r_util::enumerateRVersions(
-            otherRHomeDirs,
+            rHomeDirs,
+            getServerBoolOption(kServerRVersionsScan),
             FilePath(server::options().rldpathPath()),
             server::options().rsessionLdLibraryPath());
 

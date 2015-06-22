@@ -22,7 +22,10 @@
 #define kServerBalancerPath                  "server-balancer-path"
 #define kServerWorkspacesPath                "server-workspaces-path"
 
-#define kServerMultiSession                  "server-multi-session"
+#define kServerMultiSession                  "server-sessions-multiple"
+
+#define kServerRVersionsMultiple             "server-r-versions-multiple"
+#define kServerRVersionsScan                 "server-r-versions-scan"
 
 #define kRSessionExecCommand                 "rsession-exec-command"
 
