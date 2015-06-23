@@ -103,7 +103,7 @@ public class VersionsPopupMenu extends ToolbarPopupMenu
    ToolbarButton createToolbarButton()
    {
       ToolbarButton button = new ToolbarButton(
-                     "v" + sessionInfo_.getRVersion(),
+                     "R " + sessionInfo_.getRVersion(),
                      RES.iconEmpty(),
                      this,
                      true);

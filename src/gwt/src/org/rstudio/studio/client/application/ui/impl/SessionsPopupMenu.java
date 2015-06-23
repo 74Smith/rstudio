@@ -260,12 +260,12 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    {
       // build info html
       SafeHtmlBuilder sb = new SafeHtmlBuilder();
-      sb.appendEscaped(session.getWorkingDir());
       if (showRVersion)
       {
+         sb.appendEscaped("R " + session.getRVersion());
          sb.appendHtmlConstant("<br/>");
-         sb.appendEscaped("R version " + session.getRVersion());
       }
+      sb.appendEscaped(session.getWorkingDir());
       sb.appendHtmlConstant("<br/>");
       sb.appendEscaped("Last used: " + formatSessionLastUsed(session));
       sb.appendHtmlConstant("<br/>");
