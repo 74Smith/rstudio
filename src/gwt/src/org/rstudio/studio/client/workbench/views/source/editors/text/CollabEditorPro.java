@@ -77,9 +77,6 @@ public class CollabEditorPro extends CollabEditor
          CollabEditStartParams params, final DirtyState dirtyState,
          final Command onComplete)
    {
-      // save the cursor position (we're about to lose it)
-      final Position cursorPos = editor.getCursorPosition();
-      
       // make sure this editor isn't already running a collaborative session
       if (firepads_.containsKey(editor))
       {
@@ -102,12 +99,6 @@ public class CollabEditorPro extends CollabEditor
       }
 
       final FilebaseNative filebase = FilebaseNative.create(url);
-      
-      // clean out the editor's existing contents (TODO: this blinks a little
-      // more than it should, but Firepad doesn't like starting with content
-      // in the editor) -- do this before listening for dirty state changes so
-      // we don't get an event for it
-      editor.setText("");
       
       // when the server's dirty state changes, write it locally
       filebase.on("/dirty", FilebaseNative.VALUE_EVENT, 
@@ -135,9 +126,6 @@ public class CollabEditorPro extends CollabEditor
          @Override
          public void execute()
          {
-            // restore cursor position
-            editor.setCursorPosition(cursorPos);
-            
             // apply dirty flag from server
             if (dirty_)
                dirtyState.markDirty(false);

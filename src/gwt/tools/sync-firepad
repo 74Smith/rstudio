@@ -12,6 +12,10 @@ git clean -dfx
 # Use this commit
 git checkout 8f57459
 
+npm install
+
+git merge origin/feature/ace-boot-nonempty -m "merge branches"
+
 # Minify and combine with our own scripts 
 cd ..
 ./build-firepad $1
