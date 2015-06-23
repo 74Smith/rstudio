@@ -73,6 +73,8 @@ public class WebApplicationHeaderOverlay
    
    public void addCommands(Context context)
    {
+      SessionInfo sessionInfo = pSession_.get().getSessionInfo();
+      
       if (isMultiSession())
       {
          sessionsMenu_ = new SessionsPopupMenu(server_, 
@@ -95,7 +97,6 @@ public class WebApplicationHeaderOverlay
          }
          context.addCommand(sessionsButton_);
              
-         SessionInfo sessionInfo = pSession_.get().getSessionInfo();
          setSessionCount(sessionInfo.getActiveSessionCount());
          eventBus_.addHandler(SessionCountChangedEvent.TYPE, new SessionCountChangedEvent.Handler()
          {
@@ -113,26 +114,26 @@ public class WebApplicationHeaderOverlay
          
          context.addCommand(commands_.newSession().createToolbarButton());
          context.addCommandSeparator();
-         
-         // R versions (global toolbar)
-         Widget separator = context.addProjectRightCommandSeparator();
-         VersionsPopupMenu versionsPopupMenu = 
-                 new VersionsPopupMenu(sessionInfo, separator, eventBus_);
-         context.addProjectRightCommand(
-                           versionsPopupMenu.getToolbarButton());
-         
-         // R versions (alternate display in header)
-         Widget altSeparator = context.addRightCommandSeparator();
-         altVersionsMenu_ = 
-                 new VersionsPopupMenu(sessionInfo, altSeparator, eventBus_);
-         ToolbarButton altButton = altVersionsMenu_.getToolbarButton();
-         Style btnStyle = altButton.getElement().getStyle();
-         if (BrowseCap.isFirefox())
-            btnStyle.setMarginTop(1, Unit.PX);
-         else
-            btnStyle.setMarginTop(2, Unit.PX);
-         context.addRightCommand(altButton);
       }
+      
+      // R versions (global toolbar)
+      Widget separator = context.addProjectRightCommandSeparator();
+      VersionsPopupMenu versionsPopupMenu = 
+              new VersionsPopupMenu(sessionInfo, separator, eventBus_);
+      context.addProjectRightCommand(
+                        versionsPopupMenu.getToolbarButton());
+      
+      // R versions (alternate display in header)
+      Widget altSeparator = context.addRightCommandSeparator();
+      altVersionsMenu_ = 
+              new VersionsPopupMenu(sessionInfo, altSeparator, eventBus_);
+      ToolbarButton altButton = altVersionsMenu_.getToolbarButton();
+      Style btnStyle = altButton.getElement().getStyle();
+      if (BrowseCap.isFirefox())
+         btnStyle.setMarginTop(1, Unit.PX);
+      else
+         btnStyle.setMarginTop(2, Unit.PX);
+      context.addRightCommand(altButton);
       
       context.addProjectCommand(userList_);
    }
