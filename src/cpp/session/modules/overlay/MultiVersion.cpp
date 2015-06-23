@@ -24,6 +24,9 @@
 
 #include <session/SessionOptions.hpp>
 #include <session/SessionModuleContext.hpp>
+#include <session/RVersionSettings.hpp>
+
+#include <session/projects/SessionProjects.hpp>
 
 using namespace rstudio::core;
 
@@ -70,6 +73,20 @@ json::Object rVersionsInfo()
    return rVersionsInfoJson;
 }
 
+void onDeferredInit(bool newSession)
+{
+   // if this is a new session and we have a project then record the
+   // project's R version
+   using namespace module_context;
+   if (newSession && projects::projectContext().hasProject())
+   {
+      std::string projectDir = createAliasedPath(
+                                 projects::projectContext().directory());
+      RVersionSettings verSettings(userScratchPath());
+      verSettings.setProjectLastRVersion(projectDir, rVersion(), rHomeDir());
+   }
+}
+
 void onSessionInfo(json::Object* pSessionInfo)
 {
    (*pSessionInfo)["r_versions_info"] = rVersionsInfo();
@@ -97,6 +114,7 @@ Error getAvailableRVersions(const json::JsonRpcRequest& request,
 Error initialize()
 {
    using namespace module_context;
+   events().onDeferredInit.connect(onDeferredInit);
    events().onSessionInfo.connect(onSessionInfo);
    addSuspendHandler(SuspendHandler(onSuspend, onResume));
 

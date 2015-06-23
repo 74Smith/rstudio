@@ -30,6 +30,7 @@
 #include <core/r_util/RActiveSessions.hpp>
 
 #include <session/SessionConstants.hpp>
+#include <session/RVersionSettings.hpp>
 
 #include <session/projects/ProjectsSettings.hpp>
 
@@ -69,6 +70,27 @@ inline void matchAndRestoreVersion(
    }
 }
 
+inline core::r_util::SessionScope collectSessionScopeFromEnvironment(
+                                      core::system::Options* pEnvironment)
+{
+   using namespace rstudio::core::system;
+   using namespace rstudio::core::r_util;
+
+   std::string projectId = core::system::getenv(*pEnvironment,
+                                                kRStudioSessionScopeProject);
+   if (!projectId.empty())
+      unsetenv(pEnvironment, kRStudioSessionScopeProject);
+   std::string scopeId = core::system::getenv(*pEnvironment,
+                                              kRStudioSessionScopeId);
+   if (!scopeId.empty())
+      unsetenv(pEnvironment, kRStudioSessionScopeId);
+
+   if (!projectId.empty() && !scopeId.empty())
+      return SessionScope::fromProjectId(projectId, scopeId);
+   else
+      return SessionScope();
+}
+
 
 } // anonymous namespace
 
@@ -78,32 +100,126 @@ inline void rVersionsProcessConfigFilter(
                   core::system::ProcessConfig* pConfig)
 {
    using namespace rstudio::core;
+   using namespace rstudio::core::system;
    using namespace rstudio::core::r_util;
 
-   // check for a session id
-   std::string sessionId = core::system::getenv(pConfig->environment,
-                                                kRStudioSessionScopeId);
-   if (!sessionId.empty())
+   // determine the user home and scratch paths
+   FilePath userHomePath(user.homeDirectory);
+   UserDirectories userDirs = userDirectories(SessionTypeServer,
+                                              userHomePath.absolutePath());
+   core::FilePath userScratchPath(userDirs.scratchPath);
+
+   // get the session scope if we have one
+   SessionScope scope = collectSessionScopeFromEnvironment(
+                                                &(pConfig->environment));
+
+   // get access to version settings
+   RVersionSettings verSettings(userScratchPath);
+
+   // if we are restoring project R versions then try to do that
+   if (verSettings.restoreProjectRVersion())
    {
-      // remove the environment variable
-      core::system::unsetenv(&(pConfig->environment), kRStudioSessionScopeId);
+      // find the project file, first try the scope
+      std::string projectFile;
+      if (!scope.empty())
+      {
+         validateSessionScope(scope,
+                              userHomePath,
+                              userScratchPath,
+                              session::projectIdToFilePath(userScratchPath),
+                              &projectFile);
+      }
 
-      // determine the user home and scratch paths
-      FilePath userHomePath(user.homeDirectory);
-      UserDirectories userDirs = userDirectories(SessionTypeServer,
-                                                 userHomePath.absolutePath());
-      core::FilePath userScratchPath(userDirs.scratchPath);
+      // otherwise we are running in single-session mode so check
+      // the projSettings
+      else
+      {
+         // note: this mirrors the logic in SessionProjects::startup
+         projects::ProjectsSettings projSettings(userScratchPath);
+         std::string nextSessionProject = projSettings.nextSessionProject();
+         std::string switchToProject = projSettings.switchToProjectPath();
+         FilePath lastProjectPath = projSettings.lastProjectPath();
 
-      // lookup the session and restore the R version
+         if (!nextSessionProject.empty())
+         {
+            if (nextSessionProject != kProjectNone)
+               projectFile = nextSessionProject;
+         }
+         else if (!switchToProject.empty())
+         {
+            if (switchToProject != kProjectNone)
+               projectFile = switchToProject;
+         }
+         else if (!lastProjectPath.empty())
+         {
+            projectFile = FilePath::createAliasedPath(lastProjectPath,
+                                                      userHomePath);
+         }
+
+         // ensure the path is aliased
+         if (!projectFile.empty())
+         {
+            FilePath projectFilePath = FilePath::resolveAliasedPath(
+                                                       projectFile,
+                                                       userHomePath);
+            projectFile = FilePath::createAliasedPath(projectFilePath,
+                                                       userHomePath);
+         }
+
+      }
+
+      // did we get a project file path? if so then see if we can
+      // restore it's saved R version
+      if (!projectFile.empty())
+      {
+         FilePath projectFilePath = FilePath::resolveAliasedPath(projectFile,
+                                                                 userHomePath);
+         FilePath projectDirPath = projectFilePath.parent();
+         std::string projectDir = FilePath::createAliasedPath(projectDirPath,
+                                                              userHomePath);
+
+         std::string rVersion, rHomeDir;
+         verSettings.readProjectLastRVersion(projectDir, &rVersion, &rHomeDir);
+         if (!rVersion.empty() && !rHomeDir.empty())
+         {
+            matchAndRestoreVersion(rVersion, rHomeDir, versions, pConfig);
+            return;
+         }
+      }
+   }
+
+   // if we to this far we weren't able to restore via a saved project
+   // version. now we try to restore the R version of the session scope
+   if (!scope.id().empty())
+   {
       ActiveSessions sessions(userScratchPath);
-      boost::shared_ptr<ActiveSession> pSession = sessions.get(sessionId);
+      boost::shared_ptr<ActiveSession> pSession = sessions.get(scope.id());
       if (!pSession->empty() && pSession->validate(userHomePath))
       {
-         matchAndRestoreVersion(pSession->rVersion(),
-                                pSession->rVersionHome(),
-                                versions,
-                                pConfig);
+         std::string rVersion = pSession->rVersion();
+         std::string rVersionHome = pSession->rVersionHome();
+         if (!rVersion.empty() && !rVersionHome.empty())
+         {
+            matchAndRestoreVersion(rVersion,
+                                   rVersionHome,
+                                   versions,
+                                   pConfig);
+            return;
+         }
       }
+   }
+
+   // didn't get a version based on the project or session so we are
+   // binding to a new session/version. see if the user has a preference
+   // established and if so respect it
+   std::string defaultRVersion = verSettings.defaultRVersion();
+   std::string defaultRVersionHome = verSettings.defaultRVersionHome();
+   if (!defaultRVersion.empty() && !defaultRVersionHome.empty())
+   {
+      matchAndRestoreVersion(defaultRVersion,
+                             defaultRVersionHome,
+                             versions,
+                             pConfig);
    }
 }
 
