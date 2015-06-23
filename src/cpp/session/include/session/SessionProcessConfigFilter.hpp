@@ -100,7 +100,9 @@ inline void rVersionsProcessConfigFilter(
       if (!pSession->empty() && pSession->validate(userHomePath))
       {
          matchAndRestoreVersion(pSession->rVersion(),
-                                pSession->rVersionHome());
+                                pSession->rVersionHome(),
+                                versions,
+                                pConfig);
       }
    }
 }
