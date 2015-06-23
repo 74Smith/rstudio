@@ -157,7 +157,8 @@ std::vector<core::r_util::RVersion> readRVersions()
    FilePath versionsPath = options().rVersionsPath();
    if (!versionsPath.empty())
    {
-      Error error = r_util::readRVersionsFromFile(versionsPath, &versions);
+      Error error = r_util::validatedReadRVersionsFromFile(versionsPath,
+                                                           &versions);
       if (error)
          LOG_ERROR(error);
    }

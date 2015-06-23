@@ -45,7 +45,8 @@ json::Array rVersionsAsJson()
    {
       // read the available versions from the versions file
       std::vector<r_util::RVersion> versions;
-      Error error = r_util::readRVersionsFromFile(versionsPath, &versions);
+      Error error = r_util::validatedReadRVersionsFromFile(versionsPath,
+                                                           &versions);
       if (!error)
       {
          BOOST_FOREACH(const r_util::RVersion& version, versions)
