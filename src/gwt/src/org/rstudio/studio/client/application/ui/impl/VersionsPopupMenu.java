@@ -21,8 +21,10 @@ import org.rstudio.core.client.theme.res.ThemeResources;
 import org.rstudio.core.client.widget.ToolbarButton;
 import org.rstudio.core.client.widget.ToolbarPopupMenu;
 import org.rstudio.studio.client.application.events.EventBus;
+import org.rstudio.studio.client.application.events.RVersionsChangedEvent;
 import org.rstudio.studio.client.application.events.SwitchToRVersionEvent;
 import org.rstudio.studio.client.application.model.RVersionSpec;
+import org.rstudio.studio.client.application.model.RVersionsInfo;
 import org.rstudio.studio.client.workbench.model.SessionInfo;
 
 import com.google.gwt.core.client.GWT;
@@ -33,21 +35,63 @@ import com.google.gwt.resources.client.CssResource;
 import com.google.gwt.resources.client.ImageResource;
 import com.google.gwt.safehtml.shared.SafeHtmlBuilder;
 import com.google.gwt.user.client.ui.MenuItem;
-
+import com.google.gwt.user.client.ui.Widget;
 
 
 public class VersionsPopupMenu extends ToolbarPopupMenu
 {
    public VersionsPopupMenu(SessionInfo sessionInfo, 
+                            Widget separator,
                             EventBus eventBus)
    {
       super();
-      sessionInfo_ = sessionInfo;
+      separator_ = separator;
       eventBus_ = eventBus;
+      visible_ = true;
     
-      if (sessionInfo_.getMultiVersion())
+      // initialize toolbar button
+      toolbarButton_ = new ToolbarButton("", RES.iconEmpty(), this, true);
+      toolbarButton_.addStyleName(RES.styles().button());
+      
+      // update UI
+      update(sessionInfo.getRVersionsInfo());
+      
+      // subscribe to changes
+      eventBus_.addHandler(RVersionsChangedEvent.TYPE, 
+                           new RVersionsChangedEvent.Handler()
       {
-         JsArray<RVersionSpec> rVersions = sessionInfo.getAvailableRVersions();
+         @Override
+         public void onRVersionsChanged(RVersionsChangedEvent event)
+         {
+            update(event.getRVersionsInfo());
+         }
+      });
+   }
+      
+   public ToolbarButton getToolbarButton()
+   {
+      return toolbarButton_;
+   }
+   
+   public void setVisibility(boolean visible)
+   {
+      visible_ = visible;
+      updateButtonVisibility();
+   }
+   
+   private void update(RVersionsInfo versionsInfo)
+   { 
+      versionsInfo_ = versionsInfo;
+      
+      updateButtonVisibility();
+
+      clearItems();
+      
+      if (versionsInfo.isMultiVersion())
+      {
+         toolbarButton_.setText("R " + versionsInfo.getRVersion());
+         
+         JsArray<RVersionSpec> rVersions = versionsInfo.getAvailableRVersions();
          
          // check for duplicates (need to disambiguate home paths if there are)
          boolean duplicates = RVersionSpec.hasDuplicates(rVersions);
@@ -69,7 +113,7 @@ public class VersionsPopupMenu extends ToolbarPopupMenu
             }
             
             ImageResource image = null;
-            if (version.getRHome().equals(sessionInfo.getRHomeDir()))
+            if (version.getRHome().equals(versionsInfo.getRVersionHome()))
                image = ThemeResources.INSTANCE.menuCheck();
             
             String html = AppCommand.formatMenuLabel(
@@ -95,24 +139,12 @@ public class VersionsPopupMenu extends ToolbarPopupMenu
    }
       
    
-   boolean getHasVersions()
-   {
-      return getItemCount() > 0;
-   }
    
-   ToolbarButton createToolbarButton()
+   private void updateButtonVisibility()
    {
-      ToolbarButton button = new ToolbarButton(
-                     "R " + sessionInfo_.getRVersion(),
-                     RES.iconEmpty(),
-                     this,
-                     true);
-      button.addStyleName(RES.styles().button());
-      return button;
+      separator_.setVisible(visible_ && versionsInfo_.isMultiVersion());
+      toolbarButton_.setVisible(visible_ && versionsInfo_.isMultiVersion());
    }
-
-   private SessionInfo sessionInfo_;
-   private EventBus eventBus_;
    
    interface Resources extends ClientBundle
    {
@@ -137,5 +169,12 @@ public class VersionsPopupMenu extends ToolbarPopupMenu
    {
       RES.styles().ensureInjected();
    }
+   
+   private RVersionsInfo versionsInfo_;
+   private final EventBus eventBus_;
+   private Widget separator_;
+   private ToolbarButton toolbarButton_;
+   private boolean visible_;
+ 
 
 }

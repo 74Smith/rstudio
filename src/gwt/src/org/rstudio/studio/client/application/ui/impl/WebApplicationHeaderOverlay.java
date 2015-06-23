@@ -114,27 +114,24 @@ public class WebApplicationHeaderOverlay
          context.addCommand(commands_.newSession().createToolbarButton());
          context.addCommandSeparator();
          
-         // R versions
-         if (sessionInfo.getMultiVersion())
-         {
-            VersionsPopupMenu versionsPopupMenu = 
-                          new VersionsPopupMenu(sessionInfo, eventBus_);
+         // R versions (global toolbar)
+         Widget separator = context.addProjectRightCommandSeparator();
+         VersionsPopupMenu versionsPopupMenu = 
+                 new VersionsPopupMenu(sessionInfo, separator, eventBus_);
+         context.addProjectRightCommand(
+                           versionsPopupMenu.getToolbarButton());
          
-            context.addProjectRightCommandSeparator();
-            context.addProjectRightCommand(
-                              versionsPopupMenu.createToolbarButton());
-            
-            altVersionsSeparator_ = context.addRightCommandSeparator();
-            VersionsPopupMenu altVersionsPopupMenu = 
-                          new VersionsPopupMenu(sessionInfo, eventBus_);
-            altVersionsMenuButton_ = altVersionsPopupMenu.createToolbarButton();
-            Style btnStyle = altVersionsMenuButton_.getElement().getStyle();
-            if (BrowseCap.isFirefox())
-               btnStyle.setMarginTop(1, Unit.PX);
-            else
-               btnStyle.setMarginTop(2, Unit.PX);
-            context.addRightCommand(altVersionsMenuButton_);
-         }
+         // R versions (alternate display in header)
+         Widget altSeparator = context.addRightCommandSeparator();
+         altVersionsMenu_ = 
+                 new VersionsPopupMenu(sessionInfo, altSeparator, eventBus_);
+         ToolbarButton altButton = altVersionsMenu_.getToolbarButton();
+         Style btnStyle = altButton.getElement().getStyle();
+         if (BrowseCap.isFirefox())
+            btnStyle.setMarginTop(1, Unit.PX);
+         else
+            btnStyle.setMarginTop(2, Unit.PX);
+         context.addRightCommand(altButton);
       }
       
       context.addProjectCommand(userList_);
@@ -143,11 +140,7 @@ public class WebApplicationHeaderOverlay
    public void setGlobalToolbarVisible(Context context, boolean visible)
    {
       // show/hide versions menu
-      if (pSession_.get().getSessionInfo().getMultiVersion())
-      {
-         altVersionsSeparator_.setVisible(!visible);
-         altVersionsMenuButton_.setVisible(!visible);
-      }
+      altVersionsMenu_.setVisibility(!visible);
          
       // trim the main menu if we've added a bunch of other stuff to 
       // the right side 
@@ -184,8 +177,7 @@ public class WebApplicationHeaderOverlay
    private EventBus eventBus_;
    private Provider<Session> pSession_;
    private ProjectUserList userList_;
-   private Widget altVersionsSeparator_;
-   private ToolbarButton altVersionsMenuButton_;
+   private VersionsPopupMenu altVersionsMenu_;
    
    private ToolbarButton sessionsButton_;
    private SessionsPopupMenu sessionsMenu_;

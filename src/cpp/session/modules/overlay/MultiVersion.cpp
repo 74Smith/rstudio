@@ -61,11 +61,28 @@ json::Array rVersionsAsJson()
    return versionsJson;
 }
 
+json::Object rVersionsInfo()
+{
+   json::Object rVersionsInfoJson;
+   rVersionsInfoJson["r_version"] = module_context::rVersion();
+   rVersionsInfoJson["r_home_dir"] = module_context::rHomeDir();
+   rVersionsInfoJson["available_r_versions"] = rVersionsAsJson();
+   return rVersionsInfoJson;
+}
+
 void onSessionInfo(json::Object* pSessionInfo)
 {
-   json::Array versionsJson = rVersionsAsJson();
-   (*pSessionInfo)["multi_version"] = versionsJson.size() > 1;
-   (*pSessionInfo)["available_r_versions"] = versionsJson;
+   (*pSessionInfo)["r_versions_info"] = rVersionsInfo();
+}
+
+void onSuspend(const r::session::RSuspendOptions&, Settings*)
+{
+}
+
+void onResume(const core::Settings&)
+{
+   ClientEvent event(client_events::kRVersionsChanged, rVersionsInfo());
+   module_context::enqueClientEvent(event);
 }
 
 Error getAvailableRVersions(const json::JsonRpcRequest& request,
@@ -79,15 +96,15 @@ Error getAvailableRVersions(const json::JsonRpcRequest& request,
 
 Error initialize()
 {
-   module_context::events().onSessionInfo.connect(onSessionInfo);
+   using namespace module_context;
+   events().onSessionInfo.connect(onSessionInfo);
+   addSuspendHandler(SuspendHandler(onSuspend, onResume));
 
    using boost::bind;
-   using namespace module_context;
    core::ExecBlock execBlock;
    execBlock.addFunctions()
       (bind(registerRpcMethod, "get_available_r_versions", getAvailableRVersions))
    ;
-
 
    return execBlock.execute();
 }
