@@ -18,12 +18,12 @@ Sessions will suspend automatically when they are idle and then be automatically
 
 ### Disabling Multiple Sessions
 
-If you wish disable support for multiple sessions you can use the `server-multi-session` option. For example:
+If you wish disable support for multiple sessions you can use the `server-multiple-sessions` option. For example:
 
 */etc/rstudio/rserver.conf*
 
 ```ini
-server-multi-session=0
+server-multiple-sessions=0
 ```
 
 
