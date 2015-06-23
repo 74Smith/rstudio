@@ -31,6 +31,8 @@
 
 #include <session/SessionConstants.hpp>
 
+#include <session/projects/ProjectsSettings.hpp>
+
 // This header is basically for code and constant sharing between the
 // rserver and rlauncher processes (since both have the session/include
 // directory on their include path)
@@ -39,6 +41,36 @@ namespace rstudio {
 namespace session {
 
 namespace {
+
+namespace {
+
+inline void matchAndRestoreVersion(
+      const std::string& rVersion,
+      const std::string& rHomeDir,
+      const std::vector<core::r_util::RVersion>& versions,
+      core::system::ProcessConfig* pConfig)
+{
+   using namespace core::r_util;
+   if (!rVersion.empty() && !rHomeDir.empty())
+   {
+      // find the best matching R version
+      RVersion version = selectVersion(rVersion, rHomeDir, versions);
+      if (!version.empty())
+      {
+         // set all environment variables
+         BOOST_FOREACH(EnvironmentVars::value_type var,
+                       version.environment())
+         {
+            core::system::setenv(&(pConfig->environment),
+                                 var.first,
+                                 var.second);
+         }
+      }
+   }
+}
+
+
+} // anonymous namespace
 
 inline void rVersionsProcessConfigFilter(
                   const core::system::user::User& user,
@@ -62,30 +94,13 @@ inline void rVersionsProcessConfigFilter(
                                                  userHomePath.absolutePath());
       core::FilePath userScratchPath(userDirs.scratchPath);
 
-      // lookup and validate the session
+      // lookup the session and restore the R version
       ActiveSessions sessions(userScratchPath);
       boost::shared_ptr<ActiveSession> pSession = sessions.get(sessionId);
       if (!pSession->empty() && pSession->validate(userHomePath))
       {
-         // get the r version and home directory (proceed if we get both)
-         std::string rVersion = pSession->rVersion();
-         std::string rHomeDir = pSession->rVersionHome();
-         if (!rVersion.empty() && !rHomeDir.empty())
-         {
-            // find the best matching R version
-            RVersion version = selectVersion(rVersion, rHomeDir, versions);
-            if (!version.empty())
-            {
-               // set all environment variables
-               BOOST_FOREACH(EnvironmentVars::value_type var,
-                             version.environment())
-               {
-                  core::system::setenv(&(pConfig->environment),
-                                       var.first,
-                                       var.second);
-               }
-            }
-         }
+         matchAndRestoreVersion(pSession->rVersion(),
+                                pSession->rVersionHome());
       }
    }
 }
