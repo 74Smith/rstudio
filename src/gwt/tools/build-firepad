@@ -4,13 +4,24 @@
 CC_OPTS="--compilation_level SIMPLE_OPTIMIZATIONS --language_in ECMASCRIPT5"
 TARGET_FOLDER=../src/org/rstudio/studio/client/workbench/views/source/editors/text/firepad/
 
+
+# to configure your system for building firepad:
+# 1. install node and npm
+# 2. install grunt (npm install -g grunt-cli)
+# 3. in the Firepad directory, run npm install
+
+pushd .
+cd firepad
+grunt build 
+popd
+
 if [ "$1" != "debug" ]; then
-   echo "Minifying scripts"
-   java -Xmx128M -jar "compiler/compiler.jar" $CC_OPTS --js ./firepad/examples/firepad.js --js_output_file $TARGET_FOLDER/firepad.js
+   echo "Copying release scripts"
    java -Xmx128M -jar "compiler/compiler.jar" $CC_OPTS --js ../../cpp/session/resources/filebase/filebase.js --js_output_file $TARGET_FOLDER/filebase.js
+   cp ./firepad/dist/firepad.min.js $TARGET_FOLDER/firepad.js
 else
-   echo "Copying scripts"
-   cp ./firepad/examples/firepad.js $TARGET_FOLDER/firepad.js
+   echo "Copying debug scripts"
+   cp ./firepad/dist/firepad.js $TARGET_FOLDER/firepad.js
    cp ../../cpp/session/resources/filebase/filebase.js $TARGET_FOLDER/filebase.js
 fi 
 
