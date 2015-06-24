@@ -479,7 +479,10 @@ void Options::resolveOverlayOptions()
 
 std::string Options::gwtPrefix() const
 {
-   return std::string();
+   if (getServerBoolOption(kServerMultiSession))
+      return "../../";
+   else
+      return "";
 }
 
 } // namespace server
