@@ -55,6 +55,8 @@ function Filebase(url) {
   var messageQueue = [];    // queue of messages to send
   var seq          = 1;     // message sequence # (monotonically increasing)
   var onCompleted  = {};    // pending onCompleted callbacks
+  var curTrans     = null;  // whether we're currently processing a transaction
+  var lastTransId  = 1;     // identifier for last transaction
 
   client.onmessage = function(event) {
     var data = JSON.parse(event.data);
@@ -80,17 +82,33 @@ function Filebase(url) {
 
   client.onopen = function(event) {
     connected = true;
+    processMessageQueue();
+  };
 
+  var processMessageQueue = function() {
     // send any pending messages and clear the queue
     for (var idx = 0; idx < messageQueue.length; idx++) {
       client.send(messageQueue[idx]);
     }
     messageQueue = [];
   };
+
+  // begins a transaction and returns the new transaction ID
+  var beginTransaction = function() {
+    curTrans = lastTransId++;
+    return curTrans;
+  };
+
+  // ends the current transaction, if any
+  var endTransaction = function() {
+    curTrans = null;
+    processMessageQueue();
+  };
   
   // queue messages until the server connection exists
-  var sendMessage = function(msg, completed) {
-    if (!connected) 
+  var sendMessage = function(msg, completed, transId) {
+    // queue messages not part of the current transaction
+    if (!connected || (curTrans !== null && transId !== curTrans))
       messageQueue.push(JSON.stringify(msg));
     else
       client.send(JSON.stringify(msg));
@@ -133,6 +151,7 @@ function Filebase(url) {
     var children  = {};
     var startKey  = startKey;
     var queries   = [];
+    var nodeTrans = null;
 
     // Private functions -----------------------------------------------------
 
@@ -163,7 +182,7 @@ function Filebase(url) {
         start_key: startKey,
         seq:       seq++
       };
-      sendMessage(msg);
+      sendMessage(msg, null, nodeTrans);
     };
 
     // Firebase node API implementation --------------------------------------
@@ -176,7 +195,7 @@ function Filebase(url) {
         val:  val,
         seq:  seq++
       };
-      sendMessage(msg, completed);
+      sendMessage(msg, completed, nodeTrans);
     };
 
     self.child = function(name) {
@@ -331,12 +350,18 @@ function Filebase(url) {
       // result. TODO: this needs to be guaranteed atomic, and under the 
       // original API the updateFunction can be run multiple times as new
       // values come in, until one is successfully committed.
+      nodeTrans = beginTransaction();
       self.once("value", function(current) {
         var next = updateFunction(current.val());
         if (typeof(next) !== "undefined") {
           self.set(next, function() {
+            endTransaction();
+            nodeTrans = null;
             completed(null, true, new DataSnapshot(key, next));
           });
+        } else {
+          endTransaction();
+          nodeTrans = null;
         }
       });
     };
