@@ -6,7 +6,7 @@ RStudio Server Professional enables users to have multiple concurrent R sessions
 
 You can start a new R Session using the **New Session** command from the **Session** menu (or the corresponding toolbar button near the top-right of the IDE). 
 
-You can also open an existing RStudio project in a new R session by using the **Open Project in New Window** command. When switching projects there is also a button on the right side of the projects menu that lets you specify that the project should be opened in a new session rather than within the current one.
+You can also open an existing RStudio project in a new R session by using the **Open Project in New Session** command. When switching projects there is also a button on the right side of the projects menu that lets you specify that the project should be opened in a new session rather than within the current one.
 
 You can review all currently running sessions and switch between them using the **Sessions** toolbar near the top-right of the IDE.
 
