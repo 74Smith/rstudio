@@ -142,7 +142,8 @@ public class DocumentOutlineWidget extends Composite
       
       private void setIndent(int depth)
       {
-         String text = StringUtil.repeat("&nbsp;", depth * 3);
+         depth = Math.max(0, depth);
+         String text = StringUtil.repeat("&nbsp;", depth * 2);
          if (indent_ == null)
             indent_ = new HTML(text);
          else
@@ -197,6 +198,10 @@ public class DocumentOutlineWidget extends Composite
    {
       RStudioGinjector.INSTANCE.injectMembers(this);
       
+      emptyPlaceholder_ = new FlowPanel();
+      emptyPlaceholder_.add(new Label("No outline available"));
+      emptyPlaceholder_.addStyleName(RES.styles().emptyPlaceholder());
+      
       container_ = new DockLayoutPanel(Unit.PX);
       container_.addStyleName(RES.styles().container());
       target_ = target;
@@ -213,11 +218,14 @@ public class DocumentOutlineWidget extends Composite
       tree_ = new Tree();
       tree_.addStyleName(RES.styles().tree());
       
-      container_.add(tree_);
+      panel_ = new FlowPanel();
+      panel_.add(tree_);
+      
+      container_.add(panel_);
       initHandlers();
       
       // Since render events can be run in quick succession, we use a timer
-      // to ensure multiple render events are 'bundled' into a single run
+      // to ensure multiple render events are 'bundled' into a single run (debounced)
       renderTimer_ = new Timer()
       {
          @Override
@@ -227,7 +235,8 @@ public class DocumentOutlineWidget extends Composite
          }
       };
       
-      // Sync themes with editor on startup
+      // Sync themes with editor on startup. Because this requires the CSS
+      // styles to have been read and rendered, we briefly time this out.
       new Timer()
       {
          @Override
@@ -325,8 +334,14 @@ public class DocumentOutlineWidget extends Composite
       
       Element content = aceContentElements[0];
       Style computed = DomUtils.getComputedStyles(content);
-      Style outlineStyles = getElement().getStyle();
       
+      updateStyles(container_, computed);
+      updateStyles(emptyPlaceholder_, computed);
+   }
+   
+   private void updateStyles(Widget widget, Style computed)
+   {
+      Style outlineStyles = widget.getElement().getStyle();
       outlineStyles.setBackgroundColor(computed.getBackgroundColor());
       outlineStyles.setColor(computed.getColor());
    }
@@ -352,13 +367,40 @@ public class DocumentOutlineWidget extends Composite
       rebuildScopeTree();
    }
    
+   private void setActiveWidget(Widget widget)
+   {
+      panel_.clear();
+      panel_.add(widget);
+   }
+   
    private void rebuildScopeTree()
    {
       scopeTree_ = target_.getDocDisplay().getScopeTree();
+      
+      if (scopeTree_.length() == 0)
+      {
+         setActiveWidget(emptyPlaceholder_);
+         return;
+      }
+      
+      setActiveWidget(tree_);
+      
+      int h1Count = 0;
+      for (int i = 0; i < scopeTree_.length(); i++)
+      {
+         Scope node = scopeTree_.get(i);
+         if (node.isMarkdownHeader())
+         {
+            if (node.getDepth() == 1)
+               h1Count++;
+         }
+      }
+      
+      int initialDepth = h1Count == 1 ? -1 : 0;
+      
       Counter counter = new Counter(-1);
-      JsArray<Scope> scopeTree = target_.getDocDisplay().getScopeTree();
-      for (int i = 0; i < scopeTree.length(); i++)
-         buildScopeTreeImpl(scopeTree.get(i), 0, counter);
+      for (int i = 0; i < scopeTree_.length(); i++)
+         buildScopeTreeImpl(scopeTree_.get(i), initialDepth, counter);
       
       // Clean up leftovers in the tree. 
       int oldTreeSize = tree_.getItemCount();
@@ -459,8 +501,10 @@ public class DocumentOutlineWidget extends Composite
    }
    
    private final DockLayoutPanel container_;
+   private final FlowPanel panel_;
    private final VerticalSeparator separator_;
    private final Tree tree_;
+   private final FlowPanel emptyPlaceholder_;
    private final TextEditingTarget target_;
    
    private final Timer renderTimer_;
@@ -476,6 +520,7 @@ public class DocumentOutlineWidget extends Composite
       String container();
       
       String leftSeparator();
+      String emptyPlaceholder();
       
       String tree();
       
