@@ -10,9 +10,7 @@ $ which R
 
 The `which` command performs a search for the R executable using the system PATH. RStudio will therefore by default bind to the same version that is run when R is executed from a terminal.
 
-For versions of R installed by system package managers this will be `/usr/bin/R`. For versions of R installed from source this will typically (but not always) be `/usr/local/bin/R`.
-
-If RStudio is unable to locate R using which R, it will fall back to scanning explicitly for the R script in the `/usr/local/bin` and `/usr/bin` directories.
+For versions of R installed by system package managers this will be `/usr/lib/R`. For versions of R installed from source this will typically (but not always) be `/usr/local/lib/R`.
 
 If you want to override which version of R is used then you can use the `rsession-which-r` setting. For example:
 
@@ -26,7 +24,7 @@ Note that this change will not take effect until the server is restarted.
 
 #### Using Multiple Versions of R
 
-The section above describes how RStudio Server locates the global default version of R. It's also possible to specify alternate versions of R either by user or by group. The [User and Group Profiles] section describes this in more detail.
+The section above describes how RStudio Server locates the global default version of R. It's also possible to specify alternate versions of R either by user or by group. The [R Versions] section describes this in more detail.
 
 ### Locating Shared Libraries
 

@@ -35,7 +35,7 @@ nice = -10
 max-memory-mb = 4096
 
 [jsmith]
-r-version = /opt/R/3.1.0/bin/R
+r-version = /opt/R/3.1.0
 ```
 
 This configuration specifies that by default users will run on cores 1 to 4 with a limit of 100 processes and 2GB of virtual memory. It also specifies that members of the `powerusers` group will run on cores 5 to 16 with an elevated nice priority and a limit of 4GB of memory. Finally, the user `jsmith` is configured to use a different version of R from the system default. 
@@ -118,44 +118,7 @@ r-version = /opt/R/3.2.0
 
 Note that `r-version` specifies the full path to the directory where R is installed.
 
-#### Installing Additional Versions of R
-
-Installing additional versions of R side-by-side with the system version requires building R from source but is very straightforward. First, ensure that you have the build dependencies required for R. On RedHat/CentOS you'd use this command:
-
-```bash
-$ sudo yum-builddep R
-```
-
-On Debian/Ubuntu systems you'd use this command:
-
-```bash
-$ sudo apt-get build-dep r-base
-```
-
-Once you've satisfied the build dependencies, you should obtain and unarchive the source tarball for the version of R you want to install. Then from within the extracted source directory execute these commands (this example assumes you are installing R 3.1.0):
-
-```bash
-$ ./configure --prefix=/opt/R/3.1.0 --enable-R-shlib
-$ make
-$ sudo make install
-```
-
-Note that the `--enable-R-shlib` option is required in order to make the underlying R runtime library available to RStudio Server.
-
-You may also wish to link to the system BLAS libraries rather than use the R internal versions. For this you'd use the following configure command:
-
-```bash
-./configure --prefix=/opt/R/3.1.0 --enable-R-shlib --with-blas --with-lapack
-```
-
-This version of R could then be specified with a profile setting as follows:
-
-```ini
-r-version = /opt/R/3.1.0/bin/R
-```
-
-Note that the full path to the R executable rather than the R home directory is specified.
-
+See the [R Versions] chapter for additional details on running multiple versions of R on a single server.
 
 
 
