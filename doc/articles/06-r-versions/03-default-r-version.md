@@ -1,6 +1,6 @@
 ## Configuring the Default Version of R
 
-When multiple versions of R are installed you will need to specify which version is the default one for new R sessions. This can be done automatically via the system PATH however several other mechanisms are provied when more flexiblity is required.
+When multiple versions of R are installed you will need to specify which version is the default one for new R sessions. This can be done automatically via the system PATH however several other mechanisms are provided when more flexibility is required.
 
 ### Single Default Version of R
 
@@ -26,7 +26,7 @@ Note that this change will not take effect until the server is restarted.
 
 ### Default Version Per User or Group
 
-You can use the [User and Group Profiles] feature to specify distinct default versions for various users and group. For example, the following profile configuration uses R 3.1.0 as the system default, R 3.2.0 for the `powerusers` group, and R 3.0.2 for the user `jsmith`:
+You can use the [User and Group Profiles] feature to specify distinct default versions of R for various users and groups. For example, the following profile configuration uses R 3.1.0 as the system default, R 3.2.0 for the `powerusers` group, and R 3.0.2 for the user `jsmith`:
 
 ```ini
 [*]
@@ -47,17 +47,8 @@ Users can also configure their own default version of R. This is done using the 
 
 ![Set Default R Version](images/SetDefaultRVersion.png)
 
-#### Disabling Version Switching
+See the [Disabling Use of Multiple Versions] section for details on how to disable version switching entirely either system-wide or on a per-user or per-group basis.
 
-If you want to prevent users from being able to change R versions at all you can use the `r-versions-multiple` option:
-
-**/etc/rstudio/rserver.conf**
-
-```ini
-r-versions-multiple=0
-```
-
-You can also configure this on a per-user or per-group basis by specifying the `r-versions-multiple` option within [User and Group Profiles].
 
 
 

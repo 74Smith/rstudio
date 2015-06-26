@@ -62,7 +62,7 @@ For example, any of the following installed versions of R will be automatically 
 /opt/local/R/3.2.0
 ```
 
-If you have versions of R located at other places in the filesystem RStudio Server can still utilitize them however you'll need to explicitly specify their location in a configuration file (this is covered in more detail in the [Using Multiple Versions] section).
+If you have versions of R located at other places in the file system RStudio Server can still utilize them however you'll need to explicitly specify their location in a configuration file (this is covered in more detail in the [Using Multiple Versions] section).
 
 
 
