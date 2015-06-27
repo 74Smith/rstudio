@@ -145,6 +145,10 @@ void redirectToLastProjectOpened(boost::asio::io_service& ioService,
    projRequest.setHeader("Accept", "*/*");
    projRequest.setHeader("Connection", "close");
    projRequest.setHeader("Cookie", request.headerValue("cookie"));
+   std::string userHeader = getServerStringOption(kAuthProxyUserHeader);
+   std::string proxiedUser = request.headerValue(userHeader);
+   if (!proxiedUser.empty())
+      projRequest.setHeader(userHeader, proxiedUser);
 
    // execute
    pClient->request().assign(projRequest);
