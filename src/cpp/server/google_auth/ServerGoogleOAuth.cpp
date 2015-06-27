@@ -307,12 +307,12 @@ void setUserIdentifier(const std::string& userIdentifier,
    // the user will always need to login again after this many days
    // (even if they keep their browser open and/or specify that they
    // should stay signed in)
-   const int loginDays = 30;
+   int staySignedInDays = server::options().authStaySignedInDays();
 
    // optional persistance beyond the browser session
    boost::optional<boost::gregorian::days> expiry;
    if (staySignedIn)
-      expiry = boost::gregorian::days(loginDays);
+      expiry = boost::gregorian::days(staySignedInDays);
    else
       expiry = boost::none;
 
@@ -320,7 +320,7 @@ void setUserIdentifier(const std::string& userIdentifier,
    auth::secure_cookie::set(kUserIdentifier,
                             userIdentifier,
                             request,
-                            boost::posix_time::hours(24 * loginDays),
+                            boost::posix_time::hours(24 * staySignedInDays),
                             expiry,
                             "/",
                             pResponse);
