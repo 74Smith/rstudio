@@ -22,6 +22,7 @@
 #include <core/SafeConvert.hpp>
 #include <core/FileSerializer.hpp>
 
+#include <core/system/FileMode.hpp>
 #include <core/system/System.hpp>
 
 #include <server/ServerOptions.hpp>
@@ -442,6 +443,25 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       *pErrMsg = "Invalid value for " + std::string(kMonitorGraphitePort) +
                  " (must be an integer)";
       return false;
+   }
+
+   // see if there is a file with the kAuthProxyUserHeader value in
+   // it (this would take precedence over the option)
+   FilePath secureUserHeaderPath("/etc/rstudio/secure-proxy-user-header");
+   if (secureUserHeaderPath.exists())
+   {
+      std::string headerName;
+      Error error = core::readStringFromFile(secureUserHeaderPath, &headerName);
+      if (!error)
+      {
+         // set the header name
+         headerName = boost::algorithm::trim_copy(headerName);
+         setOverlayOption(kAuthProxyUserHeader, headerName);
+      }
+      else
+      {
+         LOG_ERROR(error);
+      }
    }
 
    return true;

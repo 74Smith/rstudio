@@ -397,24 +397,11 @@ FilePath getInitialWorkingDirectory()
 
 std::string userIdentityDisplay(const http::Request& request)
 {
-   const char* const kRStudioAuthUserHeader = "RSTUDIO_AUTH_USER_HEADER";
-   std::string header = core::system::getenv(kRStudioAuthUserHeader);
-   if (!header.empty())
-   {
-      core::system::unsetenv(kRStudioAuthUserHeader);
-
-      std::string rstudioUsername = request.headerValue(header);
-      std::size_t pos = rstudioUsername.find_first_of('/');
-      if (pos != std::string::npos)
-      {
-         std::string displayName = rstudioUsername.substr(pos + 1);
-         if (!displayName.empty())
-            return displayName;
-      }
-   }
-
-   // fallback to user identity
-   return rstudio::session::options().userIdentity();
+   std::string userIdentity = request.headerValue(kRStudioUserIdentityDisplay);
+   if (!userIdentity.empty())
+      return userIdentity;
+   else
+      return rstudio::session::options().userIdentity();
 }
 
 

@@ -14,9 +14,12 @@
 #include <core/http/Response.hpp>
 #include <core/http/AsyncConnection.hpp>
 
+#include <session/SessionConstants.hpp>
+
 #include <server/ServerLicense.hpp>
 #include <server/ServerSessionManager.hpp>
 #include <server/ServerOptionsOverlay.hpp>
+#include <server/ServerSessionProxy.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
 
 using namespace rstudio::core;
@@ -88,11 +91,35 @@ void signOut(const http::Request& request, http::Response* pResponse)
    redirectToSignInPage(request, pResponse);
 }
 
-void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
+std::string userIdentityDisplay(const std::string& username)
 {
-   pProfile->config.environment.push_back(
-      std::make_pair("RSTUDIO_AUTH_USER_HEADER",
-                     options().getOverlayOption(kAuthProxyUserHeader)));
+   std::size_t pos = username.find_first_of('/');
+   if (pos != std::string::npos)
+   {
+      std::string displayName = username.substr(pos + 1);
+      if (!displayName.empty())
+         return displayName;
+   }
+
+   return username;
+}
+
+void sessionProxyRequestFilter(core::http::Request* pRequest)
+{
+   // get the auth proxy user header name
+   std::string userHeader = options().getOverlayOption(kAuthProxyUserHeader);
+
+   // get the value of the header
+   std::string user = pRequest->headerValue(userHeader);
+
+   // remove the header
+   pRequest->removeHeader(userHeader);
+
+   // parse the user identity display out of the header
+   std::string userDisplay = userIdentityDisplay(user);
+
+   // set the user display as a header to forward to rsession
+   pRequest->setHeader(kRStudioUserIdentityDisplay, userDisplay);
 }
 
 } // anonymous namespace
@@ -114,8 +141,9 @@ Error initialize()
          return Success();
       }
 
-      // session launch profile filter to add name of header to environment
-      sessionManager().addSessionLaunchProfileFilter(sessionProfileFilter);
+      // add proxy request filter to strip authentication header from
+      // requests to rsession and add an identity header
+      server::session_proxy::setProxyRequestFilter(sessionProxyRequestFilter);
 
       // register auth handlers
       server::auth::handler::Handler handler;
