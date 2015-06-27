@@ -14,7 +14,6 @@
  */
 
 #include <core/Error.hpp>
-#include <core/FileLock.hpp>
 #include <core/json/Json.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/Exec.hpp>
@@ -45,7 +44,6 @@ namespace {
 
 // the file that represents our own user data, and its lock
 FilePath s_userFile;
-FileLock s_userFileLock;
 
 // a map indicating the user data present in each known user file
 std::map<FilePath, json::Value> s_userData;
@@ -71,6 +69,7 @@ Error initializeUserFile()
    user["username"] = options().userIdentity();
    user["session_id"] = sessionId;
    user["color"] = computeUserColor();
+   user["pid"] = core::system::currentProcessId();
 
    // write the file
    std::ofstream userFile(s_userFile.absolutePath().c_str(), std::ios::out);
@@ -82,16 +81,6 @@ Error initializeUserFile()
    error = core::system::changeFileMode(s_userFile,
                                         core::system::EveryoneReadWriteMode);
 
-   // acquire a lock on it, so other user sessions will know it's connected
-   // to a live session
-   error = s_userFileLock.acquire(s_userFile);
-   if (error)
-   {
-      // if we can't acquire a lock, we shouldn't fail startup--this just means
-      // that other sessions won't know ours is live
-      LOG_ERROR(error);
-   }
-
    return Success();
 }
 
@@ -99,19 +88,8 @@ void onShutdown(bool)
 {
    if (s_userFile.exists())
    {
-      Error error;
-      // if our user file is locked, release it
-      if (FileLock::isLocked(s_userFile))
-      {
-         error = s_userFileLock.release();
-         if (error)
-         {
-            LOG_ERROR(error);
-         }
-      }
-
       // remove our user file
-      error = s_userFile.remove();
+      Error error = s_userFile.remove();
       if (error)
       {
          LOG_ERROR(error);
@@ -147,10 +125,27 @@ void enqueueUserJoinedEvent(const FilePath& userFile)
 
    // attempt to parse it into an object
    json::Value userInfo;
-   if (json::parse(userJson, &userInfo))
+   if (json::parse(userJson, &userInfo) && userInfo.type() == json::ObjectType)
    {
-      enqueueUserEvent(kUserJoined, userInfo);
-      s_userData[userFile] = userInfo;
+      json::Object userObject = userInfo.get_obj();
+      json::Object::iterator it = userObject.find("pid");
+      if (it != userObject.end() && it->second.type() == json::IntegerType)
+      {
+         int pid = it->second.get_int();
+         if (FilePath("/proc/" + boost::lexical_cast<std::string>(pid))
+             .exists())
+         {
+            enqueueUserEvent(kUserJoined, userInfo);
+            s_userData[userFile] = userInfo;
+         }
+         else
+         {
+            // this looks like a stale file--we know what pid it refers to and
+            // we know that pid isn't running. attempt to clean it up (it's
+            // okay if this doesn't work, as other sessions will also ignore it)
+            userFile.remove();
+         }
+      }
    }
    else
    {
@@ -182,19 +177,7 @@ void onFileMonitorRegistered(core::system::file_monitor::Handle,
       FilePath filePath(it->absolutePath());
       if (filePath.extensionLowerCase() == kUserExt)
       {
-         // ensure that the user file is backed by an active process
-         if (FileLock::isLocked(filePath))
-         {
-            enqueueUserJoinedEvent(filePath);
-         }
-         else
-         {
-            // if it's not locked, it's probably stale--possibly from a
-            // crashed session. attempt to clean it up.
-            Error error = filePath.remove();
-            if (error)
-               LOG_ERROR(error);
-         }
+         enqueueUserJoinedEvent(filePath);
       }
    }
 
