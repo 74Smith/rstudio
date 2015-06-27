@@ -19,7 +19,7 @@ Note that changes to the configuration will not take effect until the server is 
 
 ### Implementing the Proxy
 
-When proxying pre-authenticated traffic to RStudio Server you need to include a special HTTP header (`X-RStudio-Username`) with each request indicating which user the request is associated with. For example:
+When proxying pre-authenticated traffic to RStudio Server you need to include a special HTTP header (by default `X-RStudio-Username`) with each request indicating which user the request is associated with. For example:
 
 ```ini
 X-RStudio-Username: jsmith
@@ -31,17 +31,25 @@ It's also possible to specify both a system username and a display username (in 
 X-RStudio-Username: rsuser24/jsmith
 ```
 
-When implementing the proxy it's important to remember that RStudio Server will always trust the `X-RStudio-Username` header to authenticate users. It's therefore critical from the standpoint of security that all requests originating from the proxy have this header set explicitly by the proxy (as opposed to the header being set by a remote client).
+Note that is highly recommended that you *do not use* the default `X-RStudio-Username` header name. The reasons for this are described in the section on security considerations immediately below.
 
-#### Customizing the Header Name
+### Security Considerations
 
-You can customize the name of the HTTP header used to determine the user's identity via the `auth-proxy-user-header` setting. For example, to use the header `X-Proxied-Username` rather than the default `X-RStudio-Username` you would use:
+#### Keeping the Header Name Secret
 
-*/etc/rstudio/rserver.conf*
+Using the the default header name `X-RStudio-Username` creates a security problem: code running behind the proxy (i.e. code within R sessions) could form requests back to the server which impersonate other users (by simply inserting the header in their request).
 
-```ini
-auth-proxy-user-header=X-Proxied-Username
+To prevent this issue you can specify a custom header name which is kept secret from end users. This is done by creating a special configuration file (`/etc/rstudio/secure-proxy-user-header`) that contains the name of the header, and then setting it's file permissions so that it's not readable by normal users. For example:
+
+```bash
+sudo sh -c "echo 'X-Secret-User-Header' > /etc/rstudio/secure-proxy-user-header"
+sudo chmod 0600 /etc/rstudio/secure-proxy-user-header
 ```
+
+#### Preventing Remote Use of the Header
+
+When implementing the proxy it's important to remember that RStudio Server will always trust the username header to authenticate users. It's therefore critical from the standpoint of security that all requests originating from the proxy have this header set explicitly by the proxy (as opposed to allowing the header to be specified by a remote client).
+
 
 
 
