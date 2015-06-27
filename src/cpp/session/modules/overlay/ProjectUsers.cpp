@@ -24,6 +24,7 @@
 
 #include <session/SessionOptions.hpp>
 #include <session/SessionModuleContext.hpp>
+#include <session/projects/SessionProjects.hpp>
 
 #include <fstream>
 
@@ -272,6 +273,10 @@ Error initialize()
 {
    using namespace rstudio::core;
    using namespace session::module_context;
+
+   // this module is not useful outside a project
+   if (!projects::projectContext().hasProject())
+      return Success();
 
    module_context::events().onShutdown.connect(onShutdown);
    module_context::events().onClientInit.connect(onClientInit);
