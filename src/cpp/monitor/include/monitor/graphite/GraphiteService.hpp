@@ -27,9 +27,12 @@ namespace graphite {
 class GraphiteService : boost::noncopyable
 {
 public:
-   GraphiteService(const std::string& address, const std::string& port)
+   GraphiteService(const std::string& address,
+                   const std::string& port,
+                   const std::string& clientId)
       : address_(address),
-        port_(port)
+        port_(port),
+        clientId_(clientId)
    {
    }
 
@@ -48,6 +51,7 @@ private:
 private:
    std::string address_;
    std::string port_;
+   std::string clientId_;
    boost::asio::io_service ioService_;
    std::ostringstream pendingMetrics_;
 };

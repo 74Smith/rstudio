@@ -78,6 +78,7 @@ public:
    bool graphiteEnabled() const { return graphiteEnabled_; }
    std::string graphiteHost() const { return graphiteHost_; }
    std::string graphitePort() const { return graphitePort_; }
+   std::string graphiteClientId() const { return graphiteClientId_; }
 
    int intervalSeconds() const { return intervalSeconds_; }
 
@@ -94,6 +95,7 @@ private:
    bool graphiteEnabled_;
    std::string graphiteHost_;
    std::string graphitePort_;
+   std::string graphiteClientId_;
    int intervalSeconds_;
    std::string sharedSecret_;
 };

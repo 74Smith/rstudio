@@ -164,6 +164,7 @@ void registerMonitorProcess()
    {
       forwardOption(kMonitorGraphiteHost, &args);
       forwardOption(kMonitorGraphitePort, &args);
+      forwardOption(kMonitorGraphiteClientId, &args);
    }
 
    // pass monitor shared secret in environment

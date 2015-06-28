@@ -13,7 +13,6 @@
 
 #include <boost/asio/write.hpp>
 #include <boost/asio/placeholders.hpp>
-#include <boost/asio/ip/host_name.hpp>
 #include <boost/asio/ip/tcp.hpp>
 
 #include <core/DateTime.hpp>
@@ -118,17 +117,14 @@ void GraphiteService::poll()
 
 void GraphiteService::enqueMetric(const metrics::Metric& metric)
 {
-   // format: <hostname>.<scope>.<name> <value> <timestamp>\n
+   // format: <clientid>.<scope>.<name> <value> <timestamp>\n
 
    // convert timestamp to unix epoch
    double timestampSeconds = date_time::secondsSinceEpoch(metric.timestamp());
 
-   // get hostname
-   std::string hostname = boost::asio::ip::host_name();
-
    // format metric into graphite string and add it to pending metrics
    std::ostringstream os;
-   os << hostname << "." << metric.scope() << "." << metric.data().name << " ";
+   os << clientId_ << "." << metric.scope() << "." << metric.data().name << " ";
    os << std::fixed << metric.data().value << " ";
    os << std::setprecision(0) << timestampSeconds << std::endl;
    pendingMetrics_ << os.str();

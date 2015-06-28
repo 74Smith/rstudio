@@ -121,7 +121,8 @@ int main(int argc, char * const argv[])
       {
          // initialize graphite
          pGraphite.reset(new graphite::GraphiteService(options.graphiteHost(),
-                                                       options.graphitePort()));
+                                                       options.graphitePort(),
+                                                       options.graphiteClientId()));
 
          // create a graphite backend
          MetricBackend graphiteBackend(

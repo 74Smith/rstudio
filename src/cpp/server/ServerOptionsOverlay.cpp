@@ -299,7 +299,11 @@ void Options::addOverlayOptions(
           value<std::string>(&overlayOptions_[kMonitorGraphitePort])
                ->default_value(
                    safe_convert::numberToString(kMonitorDefaultGraphitePort)),
-          "port to send graphite metrics to");
+          "port to send graphite metrics to")
+         (kMonitorGraphiteClientId,
+          value<std::string>(&overlayOptions_[kMonitorGraphiteClientId])
+               ->default_value(""),
+          "client id to include along with metrics (defaults to hostname)");
 }
 
 bool Options::validateOverlayOptions(std::string* pErrMsg,
