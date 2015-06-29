@@ -7,8 +7,6 @@
 
 #include "MonitorOptions.hpp"
 
-#include <boost/asio/ip/host_name.hpp>
-
 #include <core/ProgramStatus.hpp>
 #include <core/ProgramOptions.hpp>
 #include <core/SafeConvert.hpp>
@@ -78,7 +76,7 @@ ProgramStatus Options::read(int argc, char * const argv[])
      "port to send graphite metrics to")
      (kMonitorGraphiteClientId,
      value<std::string>(&graphiteClientId_)->default_value(""),
-     "client id to include along with metrics (defaults to hostname)")
+     "optional client id to include along with graphite metrics")
      (kMonitorIntervalSeconds,
      value<int>(&intervalSeconds_)->default_value(60),
      "frequency of metric collection in seconds");
@@ -96,10 +94,6 @@ ProgramStatus Options::read(int argc, char * const argv[])
    // convert port to string
    graphitePort_ = safe_convert::numberToString(graphitePort,
                                                 kMonitorDefaultGraphitePort);
-
-   // provide a default client id if none was specified
-   if (graphiteClientId_.empty())
-      graphiteClientId_ = boost::asio::ip::host_name();
    
    // return status
    return ProgramStatus::run();

@@ -8,7 +8,7 @@ There are four settings that control interaction with Graphite:
 **monitor-graphite-enabled**   | Write monitoring data to Graphite (defaults to `0`)
 **monitor-graphite-host**      | Host running Graphite (defaults to `127.0.0.1`)
 **monitor-graphite-port**      | Port Graphite is listening on (defaults to `2003`)
-**monitor-graphite-client-id** | Client ID for sender (defaults to hostname)
+**monitor-graphite-client-id** | Optional client ID for sender
 
 For example, to enable Graphite monitoring on a remote host with the default Graphite port you would use these settings:
 

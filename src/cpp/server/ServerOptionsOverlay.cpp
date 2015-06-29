@@ -303,7 +303,7 @@ void Options::addOverlayOptions(
          (kMonitorGraphiteClientId,
           value<std::string>(&overlayOptions_[kMonitorGraphiteClientId])
                ->default_value(""),
-          "client id to include along with metrics (defaults to hostname)");
+          "optional client id to include along with graphite metrics");
 }
 
 bool Options::validateOverlayOptions(std::string* pErrMsg,

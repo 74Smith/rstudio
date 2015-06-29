@@ -13,6 +13,7 @@
 
 #include <boost/noncopyable.hpp>
 #include <boost/asio/io_service.hpp>
+#include <boost/asio/ip/host_name.hpp>
 
 namespace rstudio {
 namespace monitor {
@@ -32,7 +33,8 @@ public:
                    const std::string& clientId)
       : address_(address),
         port_(port),
-        clientId_(clientId)
+        clientId_(clientId),
+        hostname_(boost::asio::ip::host_name())
    {
    }
 
@@ -52,6 +54,7 @@ private:
    std::string address_;
    std::string port_;
    std::string clientId_;
+   std::string hostname_;
    boost::asio::io_service ioService_;
    std::ostringstream pendingMetrics_;
 };
