@@ -21,6 +21,7 @@
 #include <core/system/PosixUser.hpp>
 
 #include <monitor/MonitorConstants.hpp>
+#include <monitor/audit/AuditUtils.hpp>
 #include <monitor/events/EventUtils.hpp>
 #include <monitor/metrics/Metric.hpp>
 #include <monitor/metrics/ProcessInfo.hpp>
@@ -134,6 +135,24 @@ Error parseEvent(const std::string& body, Event* pEvent)
    }
 }
 
+Error parseCommand(const std::string& body, audit::Command* pCommand)
+{
+   // parse the json
+   json::Value bodyJson;
+   if (!json::parse(body, &bodyJson))
+      return Error(json::errc::ParseError, ERROR_LOCATION);
+
+   // ensure it's an object
+   if (json::isType<json::Object>(bodyJson))
+   {
+      return audit::commandFromJson(bodyJson.get_obj(), pCommand);
+   }
+   else
+   {
+      return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
+   }
+}
+
 } // anonymous namespace
    
 Server::Server(const std::string& name,
@@ -143,6 +162,7 @@ Server::Server(const std::string& name,
                metrics::MultiMetricHandler multiMetricHandler,
                const core::FilePath& logDirectory,
                boost::function<void(const Event&)> eventHandler,
+               boost::function<void(const audit::Command&)> commandHandler,
                const core::FilePath& rrdtoolPath,
                const core::FilePath& rrdDataPath)
    : httpServer_(name,
@@ -154,6 +174,7 @@ Server::Server(const std::string& name,
      multiMetricHandler_(multiMetricHandler),
      pLogWriter_(new MonitorLogWriter(logDirectory)),
      eventHandler_(eventHandler),
+     commandHandler_(commandHandler),
      rrdGraph_(rrdtoolPath.absolutePath(),
                rrdDataPath.absolutePath(),
                &processSupervisor_)
@@ -200,6 +221,9 @@ Error Server::run()
 
    httpServer_.addBlockingHandler(kMonitorLogEvent,
      secureHandler(boost::bind(&Server::logEventHandler, this, _1, _2)));
+
+   httpServer_.addBlockingHandler(kMonitorLogCommand,
+     secureHandler(boost::bind(&Server::logCommandHandler, this, _1, _2)));
 
    httpServer_.addBlockingHandler("/get_process_info",
      secureHandler(boost::bind(&Server::getProcessInfo, this, _1, _2)));
@@ -327,6 +351,25 @@ void Server::logEventHandler(const core::http::Request& request,
 
    // forward to underlying handler
    eventHandler_(event);
+
+   // return success
+   pResponse->setStatusCode(core::http::status::Ok);
+}
+
+void Server::logCommandHandler(const core::http::Request& request,
+                               core::http::Response* pResponse)
+{
+   // parse the command
+   audit::Command command;
+   Error error = parseCommand(request.body(), &command);
+   if (error)
+   {
+      setResponse(error, pResponse);
+      return;
+   }
+
+   // forward to underlying handler
+   commandHandler_(command);
 
    // return success
    pResponse->setStatusCode(core::http::status::Ok);

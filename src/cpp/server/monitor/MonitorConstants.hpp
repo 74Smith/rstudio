@@ -22,6 +22,7 @@
 #define kMonitorGraphiteHost           "monitor-graphite-host"
 #define kMonitorGraphitePort           "monitor-graphite-port"
 #define kMonitorGraphiteClientId       "monitor-graphite-client-id"
+#define kMonitorAuditCommands          "monitor-audit-commands"
 
 #define kMonitorRrdStep                60
 #define kMonitorRrdHeartbeat           300

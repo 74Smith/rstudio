@@ -16,6 +16,9 @@
 #include <core/FilePath.hpp>
 #include <core/Error.hpp>
 #include <core/DateTime.hpp>
+#include <core/FileSerializer.hpp>
+
+#include <core/http/Util.hpp>
 
 #include <monitor/events/EventDatabase.hpp>
 #include <monitor/http/Server.hpp>
@@ -51,6 +54,27 @@ void logMultiMetricToStream(const metrics::MultiMetric& metric,
    }
 }
 
+void logCommand(const audit::Command& command,
+                const FilePath& commandsDirectory)
+{
+   // bail if there is no commands directory
+   if (commandsDirectory.empty())
+      return;
+
+   // calculate desination file path
+   std::string username = core::http::util::urlEncode(command.username);
+   FilePath logFilePath = commandsDirectory.childPath(username);
+
+   // build log entry
+   std::ostringstream ostr;
+   ostr << std::fixed << std::setprecision(0)
+        << command.timestamp << ":" << command.command << std::endl;
+
+   // append the log entry
+   Error error = core::appendToFile(logFilePath, ostr.str());
+   if (error)
+      LOG_ERROR(error);
+}
 
 } // anonymous namespace
 
@@ -70,6 +94,7 @@ Error run(const std::string& socketPath,
           const std::vector<MetricBackend>& backends,
           const core::FilePath& logDirectory,
           const core::FilePath& eventsDirectory,
+          const core::FilePath& commandsDirectory,
           const core::FilePath& rrdtoolPath,
           const core::FilePath& rrdDataPath)
 {
@@ -85,6 +110,11 @@ Error run(const std::string& socketPath,
    boost::function<void(const Event&)> eventHandler =
                            bind(&EventDatabase::insert, &eventDatabase, _1);
 
+
+   // create a command handler
+   boost::function<void(const audit::Command&)> commandHandler =
+                           bind(logCommand, _1, commandsDirectory);
+
    // create a metrics server so other processes can send us metrics
    // (hook it up directly to the metric stream)
    monitor::http::Server server("RStudio Monitor",
@@ -94,6 +124,7 @@ Error run(const std::string& socketPath,
                                 recordMultiMetric,
                                 logDirectory,
                                 eventHandler,
+                                commandHandler,
                                 rrdtoolPath,
                                 rrdDataPath);
 

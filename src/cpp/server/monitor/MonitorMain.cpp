@@ -133,6 +133,12 @@ int main(int argc, char * const argv[])
          backends.push_back(graphiteBackend);
       }
 
+      // determine the commmands path (empty if auditing of commands
+      // has been disabled)
+      FilePath commandsPath;
+      if (monitor::options().auditCommands())
+         commandsPath = options.commandsPath();
+
       // run the monitor
       error = monitor::run(options.domainSocket(),
                            options.sharedSecret(),
@@ -140,6 +146,7 @@ int main(int argc, char * const argv[])
                            backends,
                            options.logPath(),
                            options.eventsPath(),
+                           commandsPath,
                            FilePath(options.rrdRrdtoolBinary()),
                            FilePath(options.rrdPath()));
       if (error)

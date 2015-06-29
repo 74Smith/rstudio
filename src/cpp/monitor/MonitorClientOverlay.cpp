@@ -28,6 +28,7 @@
 #include <core/http/LocalStreamBlockingClient.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
 
+#include <monitor/audit/AuditUtils.hpp>
 #include <monitor/events/EventUtils.hpp>
 #include <monitor/metrics/Metric.hpp>
 
@@ -246,10 +247,19 @@ void AsyncClient::logEvent(const Event& event)
 
 void SyncClient::logCommand(const audit::Command& command)
 {
+   sendMonitorRequestImpl(metricsSocket(),
+                          sharedSecret(),
+                          kMonitorLogCommand,
+                          monitor::audit::commandToJson(command));
 }
 
 void AsyncClient::logCommand(const audit::Command& command)
 {
+   sendMonitorRequestAsyncImpl(ioService(),
+                               metricsSocket(),
+                               sharedSecret(),
+                               kMonitorLogCommand,
+                               monitor::audit::commandToJson(command));
 }
 
 

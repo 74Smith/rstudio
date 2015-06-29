@@ -28,6 +28,7 @@ set (MONITOR_SOURCE_FILES
 
 # overlay source files
 set (MONITOR_SOURCE_FILES ${MONITOR_SOURCE_FILES}
+   audit/AuditUtils.cpp
    events/EventDatabase.cpp
    events/EventUtils.cpp
    http/Server.cpp
