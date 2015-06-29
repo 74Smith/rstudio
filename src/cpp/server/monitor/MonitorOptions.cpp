@@ -79,7 +79,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
      "optional client id to include along with graphite metrics")
      (kMonitorIntervalSeconds,
      value<int>(&intervalSeconds_)->default_value(60),
-     "frequency of metric collection in seconds");
+     "frequency of metric collection in seconds")
+     (kMonitorAuditCommands,
+     value<bool>(&auditCommands_)->default_value(false),
+     "enable auditing of commands entered at the R console");
 
    // define options
    program_options::OptionsDescription optionsDesc("rserver-monitor");

@@ -307,7 +307,11 @@ void Options::addOverlayOptions(
          (kMonitorGraphiteClientId,
           value<std::string>(&overlayOptions_[kMonitorGraphiteClientId])
                ->default_value(""),
-          "optional client id to include along with graphite metrics");
+          "optional client id to include along with graphite metrics")
+         (kMonitorAuditCommands,
+          value<std::string>(&overlayOptions_[kMonitorAuditCommands])
+                                                  ->default_value("0"),
+          "enable auditing of commands entered at the R console");
 }
 
 bool Options::validateOverlayOptions(std::string* pErrMsg,

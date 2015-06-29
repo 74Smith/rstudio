@@ -63,6 +63,11 @@ public:
       return dataPath().childPath(kMonitorEventsDir);
    }
 
+   core::FilePath commandsPath() const
+   {
+      return dataPath().childPath(kMonitorCommandsDir);
+   }
+
    bool createDataDirs() const
    {
       return createDataDirs_;
@@ -80,6 +85,8 @@ public:
    std::string graphitePort() const { return graphitePort_; }
    std::string graphiteClientId() const { return graphiteClientId_; }
 
+   bool auditCommands() const { return auditCommands_; }
+
    int intervalSeconds() const { return intervalSeconds_; }
 
    std::string sharedSecret() const { return sharedSecret_; }
@@ -96,6 +103,7 @@ private:
    std::string graphiteHost_;
    std::string graphitePort_;
    std::string graphiteClientId_;
+   bool auditCommands_;
    int intervalSeconds_;
    std::string sharedSecret_;
 };

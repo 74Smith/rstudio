@@ -86,6 +86,7 @@ void ensureMonitorDataDirectories()
    ensureMonitorDataDirectory(dataPath.childPath(kMonitorRrdDir));
    ensureMonitorDataDirectory(dataPath.childPath(kMonitorLogDir));
    ensureMonitorDataDirectory(dataPath.childPath(kMonitorEventsDir));
+   ensureMonitorDataDirectory(dataPath.childPath(kMonitorCommandsDir));
    ensureMonitorDataDirectory(dataPath.childPath(kMonitorEggCache));
 
    // convert ownership of rdd files
@@ -152,6 +153,7 @@ void registerMonitorProcess()
    forwardOption(kMonitorStderrEnabled, &args);
    forwardOption(kMonitorRrdEnabled, &args);
    forwardOption(kMonitorGraphiteEnabled, &args);
+   forwardOption(kMonitorAuditCommands, &args);
    args.push_back("--" kMonitorIntervalSeconds);
    args.push_back(monitorInterval());
 

@@ -11,6 +11,7 @@
 #define kMonitorRrdDir             "rrd"
 #define kMonitorEventsDir          "events"
 #define kMonitorLogDir             "log"
+#define kMonitorCommandsDir        "commands"
 #define kMonitorEggCache           "python-eggs"
 #define kMonitorLogFileStem        "rstudio-server"
 
