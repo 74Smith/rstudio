@@ -269,7 +269,7 @@ Error initialize()
 #else
       std::string path = "/var/log/rstudio-server/rserver-http-access.log";
 #endif
-      vars["access-log"] = "access_log " + path + " rstudio";
+      vars["access-log"] = "access_log " + path + " rstudio;";
    }
 
    std::string nginxConfig;
