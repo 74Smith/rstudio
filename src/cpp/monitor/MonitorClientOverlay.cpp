@@ -244,6 +244,14 @@ void AsyncClient::logEvent(const Event& event)
                                monitor::eventToJson(event));
 }
 
+void SyncClient::logCommand(const audit::Command& command)
+{
+}
+
+void AsyncClient::logCommand(const audit::Command& command)
+{
+}
+
 
 } // namespace monitor
 } // namespace rstudio
