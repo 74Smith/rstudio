@@ -19,6 +19,20 @@ Note that changes to the configuration will not take effect until the server is 
 
 ### Implementing the Proxy
 
+#### Sign In URL
+
+The sign in URL should host a page where the user specifies their credentials (this might be for example the main page for an existing web-based authentication system). After collecting and authorizing the credentials the sign in URL should then redirect back to the URL hosting the RStudio Server.
+
+RStudio will redirect to the sign in URL under the following conditions:
+
+1. Whenever an HTTP request that lacks the username header is received by the server; and
+
+2. When the user clicks the "Sign out" button in the RStudio IDE user interface.
+
+You should be sure in setting up the proxy server that traffic bound for the sign-in URL is excluded from forwarding to RStudio Server (otherwise it will end up in an infinite redirect loop).
+
+#### Forwarding the Username
+
 When proxying pre-authenticated traffic to RStudio Server you need to include a special HTTP header (by default `X-RStudio-Username`) with each request indicating which user the request is associated with. For example:
 
 ```ini
@@ -50,8 +64,33 @@ sudo chmod 0600 /etc/rstudio/secure-proxy-user-header
 
 When implementing the proxy it's important to remember that RStudio Server will always trust the username header to authenticate users. It's therefore critical from the standpoint of security that all requests originating from the proxy have this header set explicitly by the proxy (as opposed to allowing the header to be specified by a remote client).
 
+### Troubleshooting with Access Logs
 
+If you want to see exactly which requests RStudio Server is receiving and whether they include the expected username information, you can temporarily enable server access logs using the `server-access-logs` setting as follows:
 
+**/etc/rstudio/rserver.conf**
+
+```ini
+server-access-logs=1
+```
+
+After restarting RStudio Server the following file will contain a record of each HTTP request made to the server along with it's HTTP response code:
+
+```bash
+/var/log/rstudio-server/rserver-http-access.log
+```
+
+The log file will contain entries that look like this:
+
+```
+127.0.0.1 - - [29/Jun/2015:06:30:41 -0400] "GET /s/f01ddf8222bea98a/ HTTP/1.1"
+200 91 "http://localhost:8787/s/f01ddf8222bea98a/" "Mozilla/5.0 (X11; Linux x86_64)
+AppleWebKit/537.36 (KHTML, like Gecko) Chrome/43.0.2357.125 Safari/537.36" "jsmith"
+```
+
+Note that the very last item in the log file entry is `"jsmith"`. This is the username that RStudio Server read from the header passed by the proxy server. If this shows up as blank (`"-"`) then your proxy server isn't forwarding the header or using the correct header name in forwarding.
+
+**Important Note**: Once you've concluded troubleshooting it's important that you remove the `server-access-logs=1` option from the `/etc/rstudio/rserver.conf` file (since this log file is not rotated it will eventually consume a large amount of disk space if you don't remove the option).
 
 
 
