@@ -251,6 +251,27 @@ Error initialize()
    // load-balancer ip access rules
    vars["load-balancer-ip-rules"] = loadBalancerIpRules();
 
+   // auth-proxy user header
+   std::string userHeader = getServerStringOption(kAuthProxyUserHeader);
+   userHeader = string_utils::toLower(userHeader);
+   boost::algorithm::replace_all(userHeader, "-", "_");
+   vars["auth-proxy-user-header"] = userHeader;
+
+   // access log
+   if (!getServerBoolOption(kServerNginxAccessLog))
+   {
+      vars["access-log"] = "access_log off;";
+   }
+   else
+   {
+#ifdef RSTUDIO_DEVELOPMENT
+      std::string path = "/tmp/rserver-http-access.log" ;
+#else
+      std::string path = "/var/log/rstudio-server/rserver-http-access.log";
+#endif
+      vars["access-log"] = "access_log " + path + " rstudio";
+   }
+
    std::string nginxConfig;
    error = core::readStringFromFile(confTemplatePath.childPath(kNginxConf),
                                     text::TemplateFilter(vars),

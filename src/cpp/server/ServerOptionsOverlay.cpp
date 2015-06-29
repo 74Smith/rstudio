@@ -126,6 +126,10 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kServerNginxLdLibraryPathOption])
                                ->default_value(""),
        "ld library path for nginx executable")
+      (kServerNginxAccessLog,
+       value<std::string>(&overlayOptions_[kServerNginxAccessLog])
+                               ->default_value("0"),
+       "write http access log to /var/log/rstudio-server")
       (kServerUpstreamVersionPathOption,
        value<std::string>(&overlayOptions_[kServerUpstreamVersionPathOption])
                                ->default_value("UPSTREAM_VERSION"),
