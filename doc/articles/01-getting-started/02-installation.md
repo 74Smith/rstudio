@@ -6,8 +6,8 @@
 
 RStudio requires a previous installation of R version 2.11.1 or higher. To install the latest version of R you should first add the CRAN repository to your system as described here:
 
-- Debian: [http://cran.rstudio.com/bin/linux/debian/README.html](http://cran.rstudio.com/bin/linux/debian/README.html)
-- Ubuntu: [http://cran.rstudio.com/bin/linux/ubuntu/README.html](http://cran.rstudio.com/bin/linux/ubuntu/README.html)
+- Debian: [https://cran.rstudio.com/bin/linux/debian/README.html](https://cran.rstudio.com/bin/linux/debian/README.html)
+- Ubuntu: [https://cran.rstudio.com/bin/linux/ubuntu/README.html](https://cran.rstudio.com/bin/linux/ubuntu/README.html)
 
 You can then install R using the following command:
   
@@ -50,7 +50,7 @@ sudo yum install --nogpgcheck <rstudio-server-package.rpm>
 
 **Installing R**
 
-You can install R for openSUSE or SLES using the instructions on the CRAN SUSE download page: [http://cran.rstudio.com/bin/linux/suse/](http://cran.rstudio.com/bin/linux/suse/).
+You can install R for openSUSE or SLES using the instructions on the CRAN SUSE download page: [https://cran.rstudio.com/bin/linux/suse/](https://cran.rstudio.com/bin/linux/suse/).
 
 Note that the binaries linked to from this page have one additional requirement that isn't satisfied using the default repositories. Before installing R you should install the `libgfortran43` package. This package is available from the [SUSE Linux Enterprise SDK](https://www.suse.com/partners/isv/suse_linux_sdk_9.html). If the SDK repository is available in your environment you can install `libgfortran43` as follows:
 

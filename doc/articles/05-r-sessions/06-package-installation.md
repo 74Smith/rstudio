@@ -32,7 +32,7 @@ Note that this setting merely discourages package installation by removing user-
 
 ### CRAN Repositories
 
-RStudio Server uses the RStudio CRAN mirror ([http://cran.rstudio.com](http://cran.rstudio.com)) by default. This mirror is globally distributed using Amazon S3 storage so should provide good performance for all locales. You may however wish to override the default CRAN mirror. This can be done with the `r-cran-repos` settings. For example:
+RStudio Server uses the RStudio CRAN mirror ([https://cran.rstudio.com](https://cran.rstudio.com)) by default. This mirror is globally distributed using Amazon S3 storage so should provide good performance for all locales. You may however wish to override the default CRAN mirror. This can be done with the `r-cran-repos` settings. For example:
 
 */etc/rstudio/rsession.conf*
 
