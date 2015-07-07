@@ -137,6 +137,7 @@ import org.rstudio.studio.client.workbench.views.source.editors.text.status.Stat
 import org.rstudio.studio.client.workbench.views.source.editors.text.status.StatusBarPopupRequest;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ui.ChooseEncodingDialog;
 import org.rstudio.studio.client.workbench.views.source.events.CollabEditStartParams;
+import org.rstudio.studio.client.workbench.views.source.events.PopoutDocEvent;
 import org.rstudio.studio.client.workbench.views.source.events.RecordNavigationPositionEvent;
 import org.rstudio.studio.client.workbench.views.source.events.RecordNavigationPositionHandler;
 import org.rstudio.studio.client.workbench.views.source.events.SourceFileSavedEvent;
@@ -2605,6 +2606,18 @@ public class TextEditingTarget implements
          doCommentUncomment("//"); 
    }
    
+   @Handler
+   void onPopoutDoc()
+   {
+      if (docUpdateSentinel_ != null)
+         events_.fireEvent(new PopoutDocEvent(docUpdateSentinel_.getDoc()));
+      // TODO: close this instance of the document when popout is finished:
+      // a) with some way to suppress removal of the doc from the source db, or
+      // b) when the satellite window opens, or
+      // c) a + support multiple windows into one doc
+      // CloseEvent.fire(TextEditingTarget.this, null);
+   }
+
    private void doCommentUncomment(String c)
    {
       InputEditorSelection initialSelection = docDisplay_.getSelection();
