@@ -32,9 +32,12 @@ import org.rstudio.studio.client.application.ApplicationUncaughtExceptionHandler
 import org.rstudio.studio.client.application.Desktop;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.GlobalDisplay.NewWindowOptions;
+import org.rstudio.studio.client.common.satellite.events.SatelliteClosedEvent;
 import org.rstudio.studio.client.common.satellite.events.WindowClosedEvent;
 import org.rstudio.studio.client.common.satellite.events.WindowOpenedEvent;
 import org.rstudio.studio.client.workbench.model.Session;
+import org.rstudio.studio.client.workbench.model.SessionInfo;
+import org.rstudio.studio.client.workbench.views.source.SourceWindowManager;
 
 import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.dom.client.Document;
@@ -51,10 +54,12 @@ public class SatelliteManager implements CloseHandler<Window>
    public SatelliteManager(
          Session session,
          EventBus events,
+         Provider<SourceWindowManager> pSourceWindowManager,
          Provider<ApplicationUncaughtExceptionHandler> pUncaughtExceptionHandler)
    {
       session_ = session;
       events_ = events;
+      pSourceWindowManager_ = pSourceWindowManager;
       pUncaughtExceptionHandler_ = pUncaughtExceptionHandler;
    }
    
@@ -371,8 +376,14 @@ public class SatelliteManager implements CloseHandler<Window>
       if (!satellites_.contains(satellite))
          satellites_.add(satellite);
       
-      // call setSessionInfo
-      callSetSessionInfo(satelliteWnd, session_.getSessionInfo());
+      // augment the current session info with an up-to-date set of source 
+      // documents
+      SessionInfo sessionInfo = session_.getSessionInfo();
+      sessionInfo.setSourceDocuments(
+            pSourceWindowManager_.get().getSourceDocs());
+      
+      // pass the session info to the satellite
+      callSetSessionInfo(satelliteWnd, sessionInfo);
       
       // call setParams
       JavaScriptObject params = satelliteParams_.get(name);
@@ -393,6 +404,7 @@ public class SatelliteManager implements CloseHandler<Window>
       if (SatelliteUtils.windowNameIsSatellite(name))
          name = SatelliteUtils.getWindowNameFromSatelliteName(name);
       events_.fireEvent(new WindowClosedEvent(name));
+      events_.fireEvent(new SatelliteClosedEvent(name));
 
       // remove this satellite from the list of active satellites; ordinarily
       // we'd rely on the window object's isClosed() method, but it's possible
@@ -460,7 +472,17 @@ public class SatelliteManager implements CloseHandler<Window>
             manager.@org.rstudio.studio.client.common.satellite.SatelliteManager::unregisterDesktopChildWindow(Ljava/lang/String;)(name);
          }
       );
+      $wnd.notifyRStudioSatelliteClosed = $entry(
+         function(name) {
+            manager.@org.rstudio.studio.client.common.satellite.SatelliteManager::notifyRStudioSatelliteClosed(Ljava/lang/String;)(name);
+         }
+      );
    }-*/;
+   
+   private void notifyRStudioSatelliteClosed(String name)
+   {
+      events_.fireEvent(new SatelliteClosedEvent(name));
+   }
    
    // call setSessionInfo on a satellite
    private native void callSetSessionInfo(JavaScriptObject satellite,
@@ -518,6 +540,7 @@ public class SatelliteManager implements CloseHandler<Window>
    
    private final Session session_;
    private final EventBus events_;
+   private final Provider<SourceWindowManager> pSourceWindowManager_;
    private final Provider<ApplicationUncaughtExceptionHandler> pUncaughtExceptionHandler_;
    private final ArrayList<ActiveSatellite> satellites_ = 
                                           new ArrayList<ActiveSatellite>();

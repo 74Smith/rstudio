@@ -1,5 +1,5 @@
 /*
- * SerializableEvent.java
+ * CrossWindowEvent.java
  *
  * Copyright (C) 2009-15 by RStudio, Inc.
  *
@@ -14,31 +14,14 @@
  */
 package org.rstudio.studio.client.application.events;
 
-import org.rstudio.core.client.Debug;
-
-import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.event.shared.EventHandler;
 import com.google.gwt.event.shared.GwtEvent;
 
-public abstract class SerializableEvent<T, 
-       H extends EventHandler> extends GwtEvent<H>
+public abstract class CrossWindowEvent<T extends EventHandler> 
+                      extends GwtEvent<T>
 {
-   public SerializableEvent(EventSerializer<T> serializer)
+   public boolean forward()
    {
-      serializer_ = serializer;
+      return true;
    }
-
-   public JavaScriptObject serializeToJSO(GwtEvent<?> event)
-   {
-      Debug.devlog("serializing");
-      Debug.logObject(serializer_.serializeToJSO(event));
-      return serializer_.serializeToJSO(event);
-   }
-
-   public T deserializeFromJSO(JavaScriptObject jso)
-   {
-      return serializer_.deserializeFromJSO(jso);
-   }
-   
-   private final EventSerializer<T> serializer_;
 }

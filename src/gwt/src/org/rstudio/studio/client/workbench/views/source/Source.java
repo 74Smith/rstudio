@@ -66,6 +66,7 @@ import org.rstudio.studio.client.common.filetypes.events.OpenSourceFileEvent.Nav
 import org.rstudio.studio.client.common.filetypes.events.OpenSourceFileHandler;
 import org.rstudio.studio.client.common.rnw.RnwWeave;
 import org.rstudio.studio.client.common.rnw.RnwWeaveRegistry;
+import org.rstudio.studio.client.common.satellite.Satellite;
 import org.rstudio.studio.client.common.synctex.Synctex;
 import org.rstudio.studio.client.common.synctex.events.SynctexStatusChangedEvent;
 import org.rstudio.studio.client.rmarkdown.model.RMarkdownContext;
@@ -144,7 +145,8 @@ public class Source implements InsertSourceHandler,
                              CodeBrowserHighlightEvent.Handler,
                              SourceExtendedTypeDetectedEvent.Handler,
                              BeforeShowHandler,
-                             SnippetsChangedEvent.Handler
+                             SnippetsChangedEvent.Handler,
+                             PopoutDocEvent.Handler
 {
    public interface Display extends IsWidget,
                                     HasTabClosingHandlers,
@@ -207,9 +209,11 @@ public class Source implements InsertSourceHandler,
                  WorkbenchContext workbenchContext,
                  Provider<FileMRUList> pMruList,
                  UIPrefs uiPrefs,
+                 Satellite satellite,
                  RnwWeaveRegistry rnwWeaveRegistry,
                  ChunkIconsManager chunkIconsManager,
-                 DependencyManager dependencyManager)
+                 DependencyManager dependencyManager,
+                 SourceWindowManager windowManager)
    {
       commands_ = commands;
       view_ = view;
@@ -229,7 +233,7 @@ public class Source implements InsertSourceHandler,
       rnwWeaveRegistry_ = rnwWeaveRegistry;
       chunkIconsManager_ = chunkIconsManager;
       dependencyManager_ = dependencyManager;
-      windowManager_ = new SourceWindowManager();
+      windowManager_ = windowManager;
       
       vimCommands_ = new SourceVimCommands();
       
@@ -264,8 +268,6 @@ public class Source implements InsertSourceHandler,
       dynamicCommands_.add(commands.executeNextChunk());
       dynamicCommands_.add(commands.sourceActiveDocument());
       dynamicCommands_.add(commands.sourceActiveDocumentWithEcho());
-      dynamicCommands_.add(commands.usingRMarkdownHelp());
-      dynamicCommands_.add(commands.authoringRPresentationsHelp());
       dynamicCommands_.add(commands.knitDocument());
       dynamicCommands_.add(commands.previewHTML());
       dynamicCommands_.add(commands.compilePDF());
@@ -293,7 +295,6 @@ public class Source implements InsertSourceHandler,
       dynamicCommands_.add(commands.checkSpelling());
       dynamicCommands_.add(commands.codeCompletion());
       dynamicCommands_.add(commands.findUsages());
-      dynamicCommands_.add(commands.rcppHelp());
       dynamicCommands_.add(commands.debugBreakpoint());
       dynamicCommands_.add(commands.vcsViewOnGitHub());
       dynamicCommands_.add(commands.vcsBlameOnGitHub());
@@ -489,6 +490,8 @@ public class Source implements InsertSourceHandler,
             newDoc(event.getType(), event.getContents(), null);
          }
       });
+      
+      events.addHandler(PopoutDocEvent.TYPE, this);
 
       // Suppress 'CTRL + ALT + SHIFT + click' to work around #2483 in Ace
       Event.addNativePreviewHandler(new NativePreviewHandler()
@@ -687,7 +690,23 @@ public class Source implements InsertSourceHandler,
 
       for (int i = 0; i < docs.length(); i++)
       {
-         addTab(docs.get(i));
+         // restore the docs assigned to this source window
+         SourceDocument doc = docs.get(i);
+         String docWindowId = 
+               doc.getProperties().getString(
+                     SourceWindowManager.SOURCE_WINDOW_ID);
+         if (docWindowId == null)
+            docWindowId = "";
+         String currentSourceWindowId = windowManager_.getSourceWindowId();
+         
+         // it belongs in this window if (a) it's assigned to it, or (b) this
+         // is the main window, and the window it's assigned to isn't open.
+         if (currentSourceWindowId == docWindowId ||
+             (currentSourceWindowId.isEmpty() && 
+              !windowManager_.isSourceWindowOpen(docWindowId)))
+         {
+            addTab(doc);
+         }
       }
    }
    
@@ -1396,6 +1415,21 @@ public class Source implements InsertSourceHandler,
       ensureVisible(false);
       if (view_.getTabCount() > 0)
          setPhysicalTabIndex(view_.getTabCount() - 1);
+   }
+
+   @Override
+   public void onPopoutDoc(PopoutDocEvent e)
+   {
+      suspendDocumentClose_ = true;
+      for (int i = 0; i < editors_.size(); i++)
+      {
+         if (editors_.get(i).getId() == e.getDoc().getId())
+         {
+            view_.closeTab(i, false);
+            break;
+         }
+      }
+      suspendDocumentClose_ = false;
    }
 
    @Handler
@@ -2160,7 +2194,7 @@ public class Source implements InsertSourceHandler,
       return target.asWidget();
    }
 
-   public EditingTarget addTab(SourceDocument doc)
+   private EditingTarget addTab(SourceDocument doc)
    {
       final EditingTarget target = editingTargetSource_.getEditingTarget(
             doc, fileContext_, new Provider<String>()
@@ -2218,6 +2252,8 @@ public class Source implements InsertSourceHandler,
             view_.closeTab(widget, false);
          }
       });
+      
+      events_.fireEvent(new SourceDocAddedEvent(doc));
 
       return target;
    }
@@ -2312,15 +2348,15 @@ public class Source implements InsertSourceHandler,
          }
       }
    }
-
-   public void onTabClosed(TabClosedEvent event)
+   
+   private void closeTabIndex(int idx, boolean closeDocument)
    {
-      EditingTarget target = editors_.remove(event.getTabIndex());
+      EditingTarget target = editors_.remove(idx);
 
-      tabOrder_.remove(new Integer(event.getTabIndex()));
+      tabOrder_.remove(new Integer(idx));
       for (int i = 0; i < tabOrder_.size(); i++)
       {
-         if (tabOrder_.get(i) > event.getTabIndex())
+         if (tabOrder_.get(i) > idx)
          {
             tabOrder_.set(i, tabOrder_.get(i) - 1);
          }
@@ -2332,8 +2368,12 @@ public class Source implements InsertSourceHandler,
          activeEditor_.onDeactivate();
          activeEditor_ = null;
       }
-      server_.closeDocument(target.getId(),
-                            new VoidServerRequestCallback());
+
+      if (closeDocument)
+      {
+         server_.closeDocument(target.getId(),
+                               new VoidServerRequestCallback());
+      }
 
       manageCommands();
       fireDocTabsChanged();
@@ -2343,6 +2383,11 @@ public class Source implements InsertSourceHandler,
          sourceNavigationHistory_.clear();
          events_.fireEvent(new LastSourceDocClosedEvent());
       }
+   }
+
+   public void onTabClosed(TabClosedEvent event)
+   {
+      closeTabIndex(event.getTabIndex(), !suspendDocumentClose_);
    }
 
    
@@ -3170,6 +3215,7 @@ public class Source implements InsertSourceHandler,
    private final SourceVimCommands vimCommands_;
 
    private boolean suspendSourceNavigationAdding_;
+   private boolean suspendDocumentClose_ = false;
   
    private static final String MODULE_SOURCE = "source-pane";
    private static final String KEY_ACTIVETAB = "activeTab";
