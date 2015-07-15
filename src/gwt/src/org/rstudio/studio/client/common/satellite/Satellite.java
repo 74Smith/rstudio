@@ -145,6 +145,13 @@ public class Satellite implements HasCloseHandlers<Satellite>
       $wnd.notifyPendingReactivate = $entry(function() {
          satellite.@org.rstudio.studio.client.common.satellite.Satellite::notifyPendingReactivate()();
       });
+      
+      // export point containment callback
+      $wnd.isPointWithinSatellite = $entry(function(x, y) {
+         // x and y are screen coordinates; translate them into window
+         // (viewport) coordinates
+         return $wnd.document.elementFromPoint(x - $wnd.screenX, y - $wnd.screenY) != null;
+      });
 
       $wnd.addEventListener(
             "unload",
@@ -166,6 +173,12 @@ public class Satellite implements HasCloseHandlers<Satellite>
    // get the name of the current satellite window (null if not a satellite)
    public native String getSatelliteName() /*-{
       return $wnd.RStudioSatelliteName;
+   }-*/;
+   
+   // satellites only: call the main window to ask if it knows about any windows
+   // (including itself) at the given location
+   public native String getWindowAtPoint(int x, int y) /*-{
+      return $wnd.opener.getWindowAtPoint(x, y);
    }-*/;
    
    public JavaScriptObject getParams()

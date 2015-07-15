@@ -17,6 +17,8 @@ package org.rstudio.core.client.theme;
 
 import java.util.ArrayList;
 
+import org.rstudio.core.client.BrowseCap;
+import org.rstudio.core.client.Point;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.dom.DomUtils;
 import org.rstudio.core.client.dom.DomUtils.NodePredicate;
@@ -36,9 +38,11 @@ import org.rstudio.core.client.theme.res.ThemeResources;
 import org.rstudio.core.client.theme.res.ThemeStyles;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.EventBus;
+import org.rstudio.studio.client.common.satellite.Satellite;
 import org.rstudio.studio.client.workbench.views.source.events.DocTabDragStartedEvent;
 import org.rstudio.studio.client.workbench.views.source.events.DocTabDragStateChangedEvent;
 import org.rstudio.studio.client.workbench.views.source.events.DocWindowChangedEvent;
+import org.rstudio.studio.client.workbench.views.source.events.PopoutDocEvent;
 
 import com.google.gwt.animation.client.Animation;
 import com.google.gwt.core.client.Scheduler;
@@ -387,6 +391,7 @@ public class DocTabLayoutPanel
             {
                endDrag(event, ACTION_CANCEL);
             }
+            event.preventDefault();
          }
          else if (event.getType() == "dragleave")
          {
@@ -766,10 +771,6 @@ public class DocTabLayoutPanel
 
          if (dragElement_ != null && action == ACTION_COMMIT)
          {
-            // unsink mousedown/mouseup and simulate a click to activate the tab
-            if (evt != null)
-               simulateClick(evt);
-            
             // let observer know we moved; adjust the destination position one to
             // the left if we're right of the start position to account for the
             // position of the tab prior to movement
@@ -784,7 +785,8 @@ public class DocTabLayoutPanel
          if (dragElement_ == null && evt != null && action == ACTION_COMMIT)
          {
             // pull the document ID and source window out
-            String data = evt.getDataTransfer().getData("text");
+            String data = evt.getDataTransfer().getData(
+                  getDataTransferFormat());
             if (StringUtil.isNullOrEmpty(data))
                return;
             
@@ -798,6 +800,43 @@ public class DocTabLayoutPanel
                         pieces.length > 1 ? pieces[1] : "", destPos_));
          }
          
+         // this is the case when our own drag ends; if it ended outside our
+         // window and outside all satellites, treat it as a tab tear-off
+         // (only if multiple source windows are enabled)
+         if (dragElement_ != null && evt != null && action == ACTION_CANCEL &&
+             RStudioGinjector.INSTANCE.getUIPrefs().enableSourceWindows()
+                                                   .getGlobalValue())
+         {
+            // did the drag end outside our doc?
+            if (DomUtils.elementFromPoint(evt.getClientX(), 
+                  evt.getClientY()) == null)
+            {
+               // did it end in any RStudio satellite window?
+               String targetWindowName;
+               Satellite satellite = RStudioGinjector.INSTANCE.getSatellite();
+               if (satellite.isCurrentWindowSatellite())
+               {
+                  // this is a satellite, ask the main window 
+                  targetWindowName = satellite.getWindowAtPoint(
+                        evt.getScreenX(), evt.getScreenY());
+               }
+               else
+               {
+                  // this is the main window, query our own satellites
+                  targetWindowName = 
+                     RStudioGinjector.INSTANCE.getSatelliteManager()
+                         .getWindowAtPoint(evt.getScreenX(), evt.getScreenY());
+               }
+               if (targetWindowName == null)
+               {
+                  // it was dragged over nothing RStudio owns--pop it out
+                  events_.fireEvent(new PopoutDocEvent(
+                        initDragDocId_, new Point(
+                              evt.getScreenX(), evt.getScreenY())));
+               }
+            }
+         }
+         
          if (curState_ != STATE_EXTERNAL)
          {
             // if we're in an end state, clear the drag element
@@ -805,17 +844,6 @@ public class DocTabLayoutPanel
          }
       }
 
-      private void simulateClick(Event evt)
-      {
-         /*
-         DomEvent.fireNativeEvent(Document.get().createClickEvent(0,
-               evt.getScreenX(), evt.getScreenY(), 
-               evt.getClientX(), evt.getClientY(), 
-               evt.getCtrlKey(), evt.getAltKey(), 
-               evt.getShiftKey(), evt.getMetaKey()), this.getParent());
-               */
-      }
-      
       private int lastCursorX_ = 0;
       private int lastElementX_ = 0;
       private int startPos_ = 0;
@@ -871,7 +899,8 @@ public class DocTabLayoutPanel
             @Override
             public void onDragStart(DragStartEvent evt)
             {
-               evt.getDataTransfer().setData("text", docId_ + "|" + 
+               evt.getDataTransfer().setData(
+                     getDataTransferFormat(), docId_ + "|" + 
                   RStudioGinjector.INSTANCE.getSourceWindowManager()
                                            .getSourceWindowId());
                events_.fireEvent(new DocTabDragStartedEvent(docId_, 
@@ -1079,6 +1108,16 @@ public class DocTabLayoutPanel
          lastTab = lastTab.getPreviousSibling();
       }
       return Element.as(lastTab);
+   }
+   
+   private String getDataTransferFormat()
+   {
+      // IE only supports textual data; for other browsers, though, use our own
+      // format so it doesn't activate text drag targets in other apps
+      if (BrowseCap.INSTANCE.isInternetExplorer()) 
+         return "text";
+      else
+         return "application/rstudio-tab";
    }
 
    public static final int BAR_HEIGHT = 24;

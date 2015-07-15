@@ -715,7 +715,7 @@ public class Source implements InsertSourceHandler,
              (windowManager_.isMainSourceWindow() && 
               !windowManager_.isSourceWindowOpen(docWindowId)))
          {
-            addTab(doc);
+            addTab(doc, true);
          }
       }
    }
@@ -1428,9 +1428,18 @@ public class Source implements InsertSourceHandler,
    }
 
    @Override
-   public void onPopoutDoc(PopoutDocEvent e)
+   public void onPopoutDoc(final PopoutDocEvent e)
    {
-      disownDoc(e.getDoc().getId());
+      // disowning the doc may cause the entire window to close, so defer it
+      // to allow any other popout processing to occur
+      Scheduler.get().scheduleDeferred(new ScheduledCommand()
+      {
+         @Override
+         public void execute()
+         {
+            disownDoc(e.getDocId());
+         }
+      });
    }
    
    @Override
@@ -1898,10 +1907,12 @@ public class Source implements InsertSourceHandler,
    {
       // if this is the main window, check to see if we should route an event
       // there instead
+      String sourceWindowId = 
+            windowManager_.getWindowIdOfDocPath(file.getPath());
       if (windowManager_.isMainSourceWindow())
       {
-         String sourceWindowId = 
-               windowManager_.getWindowIdOfDocPath(file.getPath());
+         // if this is the main window but the doc is open in a satellite,
+         // forward the navigation event to the appropriate source window
          if (!StringUtil.isNullOrEmpty(sourceWindowId) && 
              windowManager_.isSourceWindowOpen(sourceWindowId))
          {
@@ -1909,6 +1920,21 @@ public class Source implements InsertSourceHandler,
                   new OpenSourceFileEvent(file, position, null, navMethod));
             return;
          }
+      }
+      else if (sourceWindowId != null && 
+               sourceWindowId != windowManager_.getSourceWindowId())
+      {
+         // if this is the satellite, and we know the doc is open somewhere
+         // else, forward the event there (route through main window)
+         events_.fireEventToMainWindow(
+               new OpenSourceFileEvent(file, position, null, navMethod));
+         
+         // if the destination is the main window, raise it
+         if (sourceWindowId.isEmpty())
+         {
+            RStudioGinjector.INSTANCE.getSatellite().focusMainWindow();
+         }
+         return;
       }
       
       final boolean isDebugNavigation = 
@@ -2261,7 +2287,13 @@ public class Source implements InsertSourceHandler,
    
    private EditingTarget addTab(SourceDocument doc)
    {
-      return addTab(doc, null);
+      return addTab(doc, false);
+   }
+   
+   private EditingTarget addTab(SourceDocument doc, boolean atEnd)
+   {
+      // by default, add at the tab immediately after the current tab
+      return addTab(doc, atEnd ? null : getPhysicalTabIndex() + 1);
    }
 
    private EditingTarget addTab(SourceDocument doc, Integer position)
@@ -2277,7 +2309,11 @@ public class Source implements InsertSourceHandler,
       
       final Widget widget = createWidget(target);
 
-      editors_.add(target);
+      if (position == null)
+         editors_.add(target);
+      else
+         editors_.add(position, target);
+
       view_.addTab(widget,
                    target.getIcon(),
                    target.getId(),
@@ -2443,6 +2479,7 @@ public class Source implements InsertSourceHandler,
 
       if (closeDocument)
       {
+         events_.fireEvent(new DocTabClosedEvent(target.getId()));
          server_.closeDocument(target.getId(),
                                new VoidServerRequestCallback());
       }
@@ -2490,6 +2527,10 @@ public class Source implements InsertSourceHandler,
          ids.add(editors_.get(tabOrder_.get(i)).getId());
       }
       server_.setDocOrder(ids, new VoidServerRequestCallback());
+      
+      // activate the tab 
+      setPhysicalTabIndex(event.getNewPos());
+
       fireDocTabsChanged();
    }
 

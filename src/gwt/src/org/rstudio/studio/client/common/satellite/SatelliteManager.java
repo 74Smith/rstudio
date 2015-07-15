@@ -1,7 +1,7 @@
 /*
  * SatelliteManager.java
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-15 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -26,6 +26,7 @@ import org.rstudio.core.client.Point;
 import org.rstudio.core.client.Size;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.command.AppCommand;
+import org.rstudio.core.client.dom.DomUtils;
 import org.rstudio.core.client.dom.WindowEx;
 import org.rstudio.core.client.layout.ScreenUtils;
 import org.rstudio.studio.client.RStudioGinjector;
@@ -286,6 +287,21 @@ public class SatelliteManager implements CloseHandler<Window>
       pendingEventsBySatelliteName_.clear();
    }
    
+   public String getWindowAtPoint(int x, int y)
+   {
+      for (ActiveSatellite satellite : satellites_)
+      {
+         if (isPointWithinSatellite(satellite.getWindow(), x, y))
+            return satellite.getName();
+      } 
+      if (DomUtils.elementFromPoint(x - WindowEx.get().getScreenX(), 
+            y - WindowEx.get().getScreenY()) != null)
+      {
+         return "";
+      }
+      return null;
+   }
+   
    // close one satellite window 
    public void closeSatelliteWindow(String name)
    {
@@ -515,6 +531,12 @@ public class SatelliteManager implements CloseHandler<Window>
          }
       ); 
       
+      $wnd.getWindowAtPoint = $entry(
+         function(x, y) {
+            return manager.@org.rstudio.studio.client.common.satellite.SatelliteManager::getWindowAtPoint(II)(x,y);
+         }
+      );
+      
    }-*/;
    
    private void dispatchCommandExternal(String commandId)
@@ -558,6 +580,11 @@ public class SatelliteManager implements CloseHandler<Window>
    private native void callDispatchCommandSatellite(JavaScriptObject satellite,
                                            String commandId) /*-{
       satellite.dispatchRStudioCommandExternal(commandId);
+   }-*/;
+   
+   private native boolean isPointWithinSatellite(JavaScriptObject satellite, 
+         int x, int y) /*-{
+      return satellite.isPointWithinSatellite(x, y);
    }-*/;
    
    private native void callDispatchCommandMain(String commandId) /*-{

@@ -16,6 +16,7 @@ package org.rstudio.studio.client.workbench.views.source;
 
 import java.util.HashMap;
 
+import org.rstudio.core.client.JsArrayUtil;
 import org.rstudio.core.client.Point;
 import org.rstudio.core.client.Size;
 import org.rstudio.core.client.StringUtil;
@@ -34,9 +35,11 @@ import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
 import org.rstudio.studio.client.server.Void;
 import org.rstudio.studio.client.server.VoidServerRequestCallback;
+import org.rstudio.studio.client.shiny.events.ShinyApplicationStatusEvent;
 import org.rstudio.studio.client.workbench.model.ClientState;
 import org.rstudio.studio.client.workbench.model.Session;
 import org.rstudio.studio.client.workbench.model.helper.JSObjectStateValue;
+import org.rstudio.studio.client.workbench.views.source.events.DocTabClosedEvent;
 import org.rstudio.studio.client.workbench.views.source.events.DocTabDragStartedEvent;
 import org.rstudio.studio.client.workbench.views.source.events.DocWindowChangedEvent;
 import org.rstudio.studio.client.workbench.views.source.events.LastSourceDocClosedEvent;
@@ -60,7 +63,9 @@ public class SourceWindowManager implements PopoutDocEvent.Handler,
                                             SatelliteClosedEvent.Handler,
                                             DocTabDragStartedEvent.Handler,
                                             DocWindowChangedEvent.Handler,
-                                            AllSatellitesClosingEvent.Handler
+                                            DocTabClosedEvent.Handler,
+                                            AllSatellitesClosingEvent.Handler,
+                                            ShinyApplicationStatusEvent.Handler
 {
    @Inject
    public SourceWindowManager(
@@ -83,8 +88,10 @@ public class SourceWindowManager implements PopoutDocEvent.Handler,
       events_.addHandler(LastSourceDocClosedEvent.TYPE, this);
       events_.addHandler(SatelliteClosedEvent.TYPE, this);
       events_.addHandler(DocTabDragStartedEvent.TYPE, this);
+      events_.addHandler(DocTabClosedEvent.TYPE, this);
       events_.addHandler(DocWindowChangedEvent.TYPE, this);
       events_.addHandler(AllSatellitesClosingEvent.TYPE, this);
+      events_.addHandler(ShinyApplicationStatusEvent.TYPE, this);
       
       if (isMainSourceWindow())
       {
@@ -132,7 +139,7 @@ public class SourceWindowManager implements PopoutDocEvent.Handler,
             if (!StringUtil.isNullOrEmpty(windowId) &&
                 !isSourceWindowOpen(windowId))
             {
-               openSourceWindow(windowId);
+               openSourceWindow(windowId, null);
             }
          }
          
@@ -216,7 +223,7 @@ public class SourceWindowManager implements PopoutDocEvent.Handler,
          SourceDocument doc = docs.get(i);
          if (doc.getId() == docId)
          {
-            doc.getProperties().setString(SOURCE_WINDOW_ID, windowId);
+            doc.assignSourceWindowId(windowId);
             break;
          }
       }
@@ -228,7 +235,8 @@ public class SourceWindowManager implements PopoutDocEvent.Handler,
                @Override
                public void onResponseReceived(Void v)
                {
-                  onComplete.execute();
+                  if (onComplete != null)
+                     onComplete.execute();
                }
 
                @Override
@@ -242,47 +250,43 @@ public class SourceWindowManager implements PopoutDocEvent.Handler,
             });
    }
    
-   public void openSourceWindow(String windowId)
-   {
-      // create default options
-      Size size = new Size(800, 800);
-      Point position = null;
-
-      // if we have geometry for the window, apply it
-      SatelliteWindowGeometry geometry = windowGeometry_.getObject(windowId);
-      if (geometry != null)
-      {
-         size = geometry.getSize();
-         position = geometry.getPosition();
-      }
-
-      pSatelliteManager_.get().openSatellite(
-            SourceSatellite.NAME_PREFIX + windowId, null, size, position);
-      sourceWindows_.put(windowId, 
-            pSatelliteManager_.get().getSatelliteWindowObject(
-                  SourceSatellite.NAME_PREFIX + windowId));
-   }
-   
    // Event handlers ----------------------------------------------------------
    @Override
    public void onPopoutDoc(final PopoutDocEvent evt)
    {
-      // assign a new window ID to the source document
-      final String windowId = createSourceWindowId();
-      assignSourceDocWindowId(evt.getDoc().getId(), windowId, 
-            new Command()
-            {
-               @Override
-               public void execute()
+      if (isMainSourceWindow())
+      {
+         // assign a new window ID to the source document
+         final String windowId = createSourceWindowId();
+         assignSourceDocWindowId(evt.getDocId(), windowId, 
+               new Command()
                {
-                  openSourceWindow(windowId);
-               }
-            });
+                  @Override
+                  public void execute()
+                  {
+                     openSourceWindow(windowId, evt.getPosition());
+                  }
+               });
+      }
+      else
+      {
+         // can't pop out directly from a satellite to another satellite; fire
+         // this one on the main window
+         events_.fireEventToMainWindow(evt);
+      }
    }
    
    @Override
    public void onSourceDocAdded(SourceDocAddedEvent e)
    {
+      // if the window that fired the event is not already the owner of the
+      // document, make it the owner
+      if (e.getDoc().getSourceWindowId() != e.getWindowId())
+      {
+         assignSourceDocWindowId(e.getDoc().getId(), 
+               e.getWindowId(), null);
+      }
+
       // ensure the doc isn't already in our index
       for (int i = 0; i < sourceDocs_.length(); i++)
       {
@@ -347,10 +351,7 @@ public class SourceWindowManager implements PopoutDocEvent.Handler,
       {
          // if this the main source window, fire the event to all the source
          // satellites
-         for (String sourceWindowId: sourceWindows_.keySet())
-         {
-            fireEventToSourceWindow(sourceWindowId, event);
-         }
+         fireEventToAllSourceWindows(event);
       }
       else if (!event.isFromMainWindow())
       {
@@ -382,7 +383,51 @@ public class SourceWindowManager implements PopoutDocEvent.Handler,
       }
    }
 
+   @Override
+   public void onDocTabClosed(DocTabClosedEvent event)
+   {
+      JsArray<SourceDocument> sourceDocs = getSourceDocs();
+      for (int i = 0; i < sourceDocs.length(); i++)
+      {
+         if (sourceDocs.get(i).getId() == event.getDocId())
+         {
+            JsArrayUtil.remove(sourceDocs, i);
+            break;
+         }
+      }
+   }
+
+
+   @Override
+   public void onShinyApplicationStatus(ShinyApplicationStatusEvent event)
+   {
+      // fire this event from the main window to all source satellites
+      if (isMainSourceWindow())
+         fireEventToAllSourceWindows(event);
+   }
+
    // Private methods ---------------------------------------------------------
+   
+   private void openSourceWindow(String windowId, Point position)
+   {
+      // create default options
+      Size size = new Size(800, 800);
+
+      // if we have geometry for the window, apply it
+      SatelliteWindowGeometry geometry = windowGeometry_.getObject(windowId);
+      if (geometry != null)
+      {
+         size = geometry.getSize();
+         if (position == null)
+            position = geometry.getPosition();
+      }
+
+      pSatelliteManager_.get().openSatellite(
+            SourceSatellite.NAME_PREFIX + windowId, null, size, position);
+      sourceWindows_.put(windowId, 
+            pSatelliteManager_.get().getSatelliteWindowObject(
+                  SourceSatellite.NAME_PREFIX + windowId));
+   }
    
    private void broadcastDocWindowChanged(DocWindowChangedEvent event)
    {
@@ -467,6 +512,14 @@ public class SourceWindowManager implements PopoutDocEvent.Handler,
          windowGeometry_ = newGeometries;
       
       return geometryChanged;
+   }
+   
+   private void fireEventToAllSourceWindows(CrossWindowEvent<?> event)
+   {
+      for (String sourceWindowId: sourceWindows_.keySet())
+      {
+         fireEventToSourceWindow(sourceWindowId, event);
+      }
    }
    
    private EventBus events_;
