@@ -139,6 +139,7 @@ import org.rstudio.studio.client.workbench.views.source.editors.text.status.Stat
 import org.rstudio.studio.client.workbench.views.source.editors.text.status.StatusBarPopupRequest;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ui.ChooseEncodingDialog;
 import org.rstudio.studio.client.workbench.views.source.events.CollabEditStartParams;
+import org.rstudio.studio.client.workbench.views.source.events.DocTabDragStateChangedEvent;
 import org.rstudio.studio.client.workbench.views.source.events.PopoutDocEvent;
 import org.rstudio.studio.client.workbench.views.source.events.RecordNavigationPositionEvent;
 import org.rstudio.studio.client.workbench.views.source.events.RecordNavigationPositionHandler;
@@ -691,6 +692,19 @@ public class TextEditingTarget implements
                   {
                      addAdditionalResourceFiles(settings.getAdditionalFiles());
                   }
+               }
+            });
+
+      events_.addHandler(DocTabDragStateChangedEvent.TYPE, 
+            new DocTabDragStateChangedEvent.Handler()
+            {
+               
+               @Override
+               public void onDocTabDragStateChanged(
+                     DocTabDragStateChangedEvent e)
+               {
+                  docDisplay_.setDragEnabled(e.getState() == 
+                        DocTabDragStateChangedEvent.STATE_NONE);
                }
             });
    }
@@ -4185,12 +4199,6 @@ public class TextEditingTarget implements
       handlePdfCommand(action, useInternalPreview, null);
    }
    
-   @Handler
-   void onEditRmdParameters()
-   {
-      globalDisplay_.showMessage(MessageDisplay.MSG_WARNING, 
-         "Not Yet Implemented", "This command is not yet implemented.");
-   }
    
    @Handler
    void onKnitWithParameters()
