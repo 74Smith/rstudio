@@ -51,10 +51,10 @@ fi
 cd ..
 
 # download pcre
-PCRE_VERSION=8.32
+PCRE_VERSION=8.36
 PCRE_RELEASE=pcre-$PCRE_VERSION
 PCRE_TARBALL=$PCRE_RELEASE.tar.bz2
-PCRE_URL=http://sourceforge.net/projects/pcre/files/pcre/$PCRE_VERSION/$PCRE_TARBALL/download
+PCRE_URL=ftp://ftp.csx.cam.ac.uk/pub/software/programming/pcre/pcre-$PCRE_VERSION.tar.bz2
 if [ -d $PCRE_RELEASE ]
 then
    echo "$PCRE_RELEASE already installed"
