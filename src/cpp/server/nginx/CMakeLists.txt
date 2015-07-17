@@ -45,7 +45,7 @@ foreach(NGINX_CONF_FILE ${NGINX_CONF_FILES})
 endforeach()
 
 # add pcre for all platforms
-set(OS_NGINX_CONFIG "--with-pcre=${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/pcre-8.36")
+set(OS_NGINX_CONFIG "--with-pcre=${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/pcre-8.32")
 
 # external project module
 include(ExternalProject)
