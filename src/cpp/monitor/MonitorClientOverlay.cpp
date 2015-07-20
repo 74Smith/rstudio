@@ -262,6 +262,13 @@ void AsyncClient::logCommand(const audit::Command& command)
                                monitor::audit::commandToJson(command));
 }
 
+void SyncClient::logConsoleAction(const audit::ConsoleAction& action)
+{
+}
+
+void AsyncClient::logConsoleAction(const audit::ConsoleAction& action)
+{
+}
 
 } // namespace monitor
 } // namespace rstudio
