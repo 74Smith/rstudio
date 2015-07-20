@@ -176,6 +176,7 @@ set(SESSION_SOURCE_FILES ${SESSION_SOURCE_FILES}
    modules/overlay/MultiSession.cpp
    modules/overlay/MultiVersion.cpp
    modules/overlay/ProjectUsers.cpp
+   modules/overlay/ConsoleAudit.cpp
 )
 
 
