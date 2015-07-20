@@ -39,6 +39,7 @@ The commands entered by each user are written into individual files within the c
 1435585091675:summary(cars)
 ```
 
-Note that all commands are stored and there is no automatic rotation of the command log files as they get larger. Depending on the number of users and their activity level this means that you should either periodically move the files off the server onto auxiliary storage and/or ensure that the volume they are stored on has sufficient capacity.
+Note that all commands are stored and there is no automatic rotation of the command log files as they get larger. Depending on the number of users and their activity level this means that you should either create a scheduled (e.g. cron) job to periodically move the files off the server onto auxiliary storage and/or ensure that the volume they are stored on has sufficient capacity.
+
 
 
