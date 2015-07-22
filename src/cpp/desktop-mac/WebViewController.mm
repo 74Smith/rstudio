@@ -129,6 +129,7 @@ static PendingWindow pendingWindow_;
    [webView_ release];
    [baseUrl_ release];
    [viewerUrl_ release];
+   [shinyDialogUrl_ release];
    [super dealloc];
 }
 
@@ -267,6 +268,15 @@ static PendingWindow pendingWindow_;
       }
       
       viewerUrl_ = [authorityFromUrl(url) retain];
+   }
+}
+
+- (void) setShinyDialogURL:(NSString *) url
+{
+   if (url != shinyDialogUrl_)
+   {
+      [shinyDialogUrl_ release];
+      shinyDialogUrl_ = [authorityFromUrl(url) retain];
    }
 }
 
@@ -421,6 +431,11 @@ runJavaScriptAlertPanelWithMessage: (NSString *) message
    }
    else if (isLocal && (viewerUrl_ != nil) &&
             [[url absoluteString] hasPrefix: viewerUrl_])
+   {
+      [listener use];
+   }
+   else if (isLocal && (shinyDialogUrl_ != nil) &&
+            [[url absoluteString] hasPrefix: shinyDialogUrl_])
    {
       [listener use];
    }
@@ -630,7 +645,7 @@ decidePolicyForMIMEType: (NSDictionary *) actionInformation
          (NSDeviceIndependentModifierFlagsMask ^ NSAlphaShiftKeyMask);
    if ([chr isEqualToString: @"w"] && mod == NSCommandKeyMask)
    {
-      if ([clientName_ hasPrefix: @"_rstudio_satellite_source_window_"])
+      if ([clientName_ hasPrefix: SOURCE_WINDOW_PREFIX])
       {
          // in the source window, cmd+w should close the current tab
          [self invokeCommand: @"closeSourceDoc"];

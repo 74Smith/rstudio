@@ -189,14 +189,16 @@
     NULL
 })
 
-
-.rs.addGlobalFunction("knit_with_parameters", function(file) {
+.rs.addGlobalFunction("knit_with_parameters", 
+                      function(file, encoding = getOption("encoding")) {
    
    # result to return via event
    result <- NULL
    
    # check for parameters 
-   if (length(knitr::knit_params(readLines(file))) > 0) {
+   if (length(knitr::knit_params(readLines(file, 
+                                           warn = FALSE, 
+                                           encoding = encoding))) > 0) {
       
       # allocate temp file to hold parameter values
       paramsFile <- .Call("rs_paramsFileForRmd", file)
@@ -207,13 +209,17 @@
          params <- readRDS(paramsFile)
       
       # ask for parameters
-      params <- rmarkdown::knit_params_ask(file, params = params,
+      params <- rmarkdown::knit_params_ask(
+         file, 
+         params = params,
          shiny_args = list(
             launch.browser = function(url, ...) {
                .Call("rs_showRmdParamsEditor", url)
             },
-            quiet = TRUE
-      ))
+            quiet = TRUE),
+         save_caption = "Knit",
+         encoding = encoding
+      )
       
       if (!is.null(params)) {
          saveRDS(params, file = paramsFile)
