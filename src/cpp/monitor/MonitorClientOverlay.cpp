@@ -245,23 +245,6 @@ void AsyncClient::logEvent(const Event& event)
                                monitor::eventToJson(event));
 }
 
-void SyncClient::logCommand(const audit::Command& command)
-{
-   sendMonitorRequestImpl(metricsSocket(),
-                          sharedSecret(),
-                          kMonitorLogCommand,
-                          monitor::audit::commandToJson(command));
-}
-
-void AsyncClient::logCommand(const audit::Command& command)
-{
-   sendMonitorRequestAsyncImpl(ioService(),
-                               metricsSocket(),
-                               sharedSecret(),
-                               kMonitorLogCommand,
-                               monitor::audit::commandToJson(command));
-}
-
 void SyncClient::logConsoleAction(const audit::ConsoleAction& action)
 {
 }
