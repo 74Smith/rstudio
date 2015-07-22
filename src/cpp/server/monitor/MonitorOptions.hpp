@@ -85,7 +85,7 @@ public:
    std::string graphitePort() const { return graphitePort_; }
    std::string graphiteClientId() const { return graphiteClientId_; }
 
-   bool auditCommands() const { return auditCommands_; }
+   int auditCommands() const { return auditCommands_; }
 
    int intervalSeconds() const { return intervalSeconds_; }
 
@@ -103,7 +103,7 @@ private:
    std::string graphiteHost_;
    std::string graphitePort_;
    std::string graphiteClientId_;
-   bool auditCommands_;
+   int auditCommands_;
    int intervalSeconds_;
    std::string sharedSecret_;
 };

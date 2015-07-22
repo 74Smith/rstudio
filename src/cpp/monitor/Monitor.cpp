@@ -54,13 +54,23 @@ void logMultiMetricToStream(const metrics::MultiMetric& metric,
    }
 }
 
-void logCommand(const audit::Command& command,
+// TODO: output coalescing (too chatty otherwise)
+// TODO: gzip compression/rotation
+// TODO: log input only or input and output
+// TODO: is the option name right? (monitor-audit-commands)
+// TODO: other related renaming
+// TODO: documentaiton / jsonlite examples
+
+void logCommand(const audit::ConsoleAction& action,
                 const FilePath& commandsDirectory)
 {
    // bail if there is no commands directory
    if (commandsDirectory.empty())
       return;
 
+
+
+   /*
    // calculate desination file path
    std::string username = core::http::util::urlEncode(command.username);
    FilePath logFilePath = commandsDirectory.childPath(username);
@@ -74,6 +84,7 @@ void logCommand(const audit::Command& command,
    Error error = core::appendToFile(logFilePath, ostr.str());
    if (error)
       LOG_ERROR(error);
+   */
 }
 
 } // anonymous namespace
@@ -112,7 +123,7 @@ Error run(const std::string& socketPath,
 
 
    // create a command handler
-   boost::function<void(const audit::Command&)> commandHandler =
+   boost::function<void(const audit::ConsoleAction&)> commandHandler =
                            bind(logCommand, _1, commandsDirectory);
 
    // create a metrics server so other processes can send us metrics

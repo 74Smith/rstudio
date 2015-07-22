@@ -135,7 +135,7 @@ Error parseEvent(const std::string& body, Event* pEvent)
    }
 }
 
-Error parseCommand(const std::string& body, audit::Command* pCommand)
+Error parseConsoleAction(const std::string& body, audit::ConsoleAction* pAction)
 {
    // parse the json
    json::Value bodyJson;
@@ -145,7 +145,8 @@ Error parseCommand(const std::string& body, audit::Command* pCommand)
    // ensure it's an object
    if (json::isType<json::Object>(bodyJson))
    {
-      return audit::commandFromJson(bodyJson.get_obj(), pCommand);
+      *pAction = audit::consoleActionFromJson(bodyJson.get_obj());
+      return Success();
    }
    else
    {
@@ -162,7 +163,7 @@ Server::Server(const std::string& name,
                metrics::MultiMetricHandler multiMetricHandler,
                const core::FilePath& logDirectory,
                boost::function<void(const Event&)> eventHandler,
-               boost::function<void(const audit::Command&)> commandHandler,
+               boost::function<void(const audit::ConsoleAction&)> commandHandler,
                const core::FilePath& rrdtoolPath,
                const core::FilePath& rrdDataPath)
    : httpServer_(name,
@@ -222,8 +223,8 @@ Error Server::run()
    httpServer_.addBlockingHandler(kMonitorLogEvent,
      secureHandler(boost::bind(&Server::logEventHandler, this, _1, _2)));
 
-   httpServer_.addBlockingHandler(kMonitorLogCommand,
-     secureHandler(boost::bind(&Server::logCommandHandler, this, _1, _2)));
+   httpServer_.addBlockingHandler(kMonitorLogConsoleAction,
+     secureHandler(boost::bind(&Server::logConsoleActionHandler, this, _1, _2)));
 
    httpServer_.addBlockingHandler("/get_process_info",
      secureHandler(boost::bind(&Server::getProcessInfo, this, _1, _2)));
@@ -356,12 +357,12 @@ void Server::logEventHandler(const core::http::Request& request,
    pResponse->setStatusCode(core::http::status::Ok);
 }
 
-void Server::logCommandHandler(const core::http::Request& request,
-                               core::http::Response* pResponse)
+void Server::logConsoleActionHandler(const core::http::Request& request,
+                                     core::http::Response* pResponse)
 {
-   // parse the command
-   audit::Command command;
-   Error error = parseCommand(request.body(), &command);
+   // parse the console action
+   audit::ConsoleAction action;
+   Error error = parseConsoleAction(request.body(), &action);
    if (error)
    {
       setResponse(error, pResponse);
@@ -369,7 +370,7 @@ void Server::logCommandHandler(const core::http::Request& request,
    }
 
    // forward to underlying handler
-   commandHandler_(command);
+   commandHandler_(action);
 
    // return success
    pResponse->setStatusCode(core::http::status::Ok);

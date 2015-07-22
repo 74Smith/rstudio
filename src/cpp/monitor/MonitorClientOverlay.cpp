@@ -247,10 +247,19 @@ void AsyncClient::logEvent(const Event& event)
 
 void SyncClient::logConsoleAction(const audit::ConsoleAction& action)
 {
+   sendMonitorRequestImpl(metricsSocket(),
+                          sharedSecret(),
+                          kMonitorLogConsoleAction,
+                          monitor::audit::consoleActionToJson(action));
 }
 
 void AsyncClient::logConsoleAction(const audit::ConsoleAction& action)
 {
+   sendMonitorRequestAsyncImpl(ioService(),
+                               metricsSocket(),
+                               sharedSecret(),
+                               kMonitorLogConsoleAction,
+                               monitor::audit::consoleActionToJson(action));
 }
 
 } // namespace monitor

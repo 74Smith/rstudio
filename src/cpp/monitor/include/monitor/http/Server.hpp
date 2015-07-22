@@ -16,7 +16,7 @@
 
 #include <core/http/LocalStreamAsyncServer.hpp>
 
-#include <monitor/audit/Command.hpp>
+#include <monitor/audit/ConsoleAction.hpp>
 #include <monitor/events/Event.hpp>
 #include <monitor/metrics/Metric.hpp>
 #include <monitor/rrd/RRDGraph.hpp>
@@ -46,7 +46,7 @@ public:
           metrics::MultiMetricHandler multiMetricHandler,
           const core::FilePath& logDirectory,
           boost::function<void(const Event&)> eventHandler,
-          boost::function<void(const audit::Command&)> commandHandler,
+          boost::function<void(const audit::ConsoleAction&)> commandHandler,
           const core::FilePath& rrdtoolPath,
           const core::FilePath& rrdDataPath);
 
@@ -84,8 +84,8 @@ private:
    void logEventHandler(const core::http::Request& request,
                         core::http::Response* pResponse);
 
-   void logCommandHandler(const core::http::Request& request,
-                          core::http::Response* pResponse);
+   void logConsoleActionHandler(const core::http::Request& request,
+                                core::http::Response* pResponse);
 
    void getProcessInfo(const core::http::Request& request,
                        core::http::Response* pResponse);
@@ -100,7 +100,7 @@ private:
    metrics::MultiMetricHandler multiMetricHandler_;
    boost::shared_ptr<core::FileLogWriter> pLogWriter_;
    boost::function<void(const Event&)> eventHandler_;
-   boost::function<void(const audit::Command&)> commandHandler_;
+   boost::function<void(const audit::ConsoleAction&)> commandHandler_;
    core::system::ProcessSupervisor processSupervisor_;
    monitor::rrd::RRDGraph rrdGraph_;
 };

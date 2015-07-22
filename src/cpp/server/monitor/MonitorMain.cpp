@@ -136,7 +136,7 @@ int main(int argc, char * const argv[])
       // determine the commmands path (empty if auditing of commands
       // has been disabled)
       FilePath commandsPath;
-      if (monitor::options().auditCommands())
+      if (monitor::options().auditCommands() != kMonitorAuditCommandsNone)
          commandsPath = options.commandsPath();
 
       // run the monitor

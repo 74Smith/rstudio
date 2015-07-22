@@ -13,10 +13,15 @@
  *
  */
 #include <core/Error.hpp>
+#include <core/SafeConvert.hpp>
 
+#include <monitor/MonitorClient.hpp>
+
+#include <session/projects/SessionProjects.hpp>
 #include <session/SessionModuleContext.hpp>
 
 using namespace rstudio::core;
+using namespace rstudio::monitor::audit;
 
 namespace rstudio {
 namespace session {
@@ -26,11 +31,55 @@ namespace console {
 
 namespace {
 
+ConsoleAction consoleAction(int type, const std::string& data)
+{
+   using namespace projects;
+   using namespace module_context;
+   ConsoleAction action;
+   action.sessionId = module_context::activeSession().id();
+   if (projectContext().hasProject())
+      action.project = createAliasedPath(projectContext().directory());
+   action.pid = safe_convert::numberTo<double>(core::system::currentProcessId(),
+                                               0);
+   action.username = session::options().userIdentity();
+   action.timestamp = date_time::millisecondsSinceEpoch();
+   action.type = type;
+   action.data = data;
+   return action;
+}
+
+void onConsolePrompt(const std::string& prompt)
+{
+   ConsoleAction action = consoleAction(kConsoleActionPrompt, prompt);
+   monitor::client().logConsoleAction(action);
+}
+
+
+void onConsoleInput(const std::string& input)
+{
+   ConsoleAction action = consoleAction(kConsoleActionInput, input);
+   monitor::client().logConsoleAction(action);
+}
+
+void onConsoleOutput(module_context::ConsoleOutputType type,
+                     const std::string& output)
+{
+   int actionType = (type == module_context::ConsoleOutputNormal) ?
+                                kConsoleActionOutput :
+                                kConsoleActionOutputError;
+
+   ConsoleAction action = consoleAction(actionType, output);
+   monitor::client().logConsoleAction(action);
+}
 
 } // anonymous namespace
 
 Error initialize()
 {
+   using namespace module_context;
+   events().onConsolePrompt.connect(onConsolePrompt);
+   events().onConsoleInput.connect(onConsoleInput);
+   events().onConsoleOutput.connect(onConsoleOutput);
 
    return Success();
 }

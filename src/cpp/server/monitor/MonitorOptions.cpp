@@ -81,7 +81,7 @@ ProgramStatus Options::read(int argc, char * const argv[])
      value<int>(&intervalSeconds_)->default_value(60),
      "frequency of metric collection in seconds")
      (kMonitorAuditCommands,
-     value<bool>(&auditCommands_)->default_value(false),
+     value<int>(&auditCommands_)->default_value(0),
      "enable auditing of commands entered at the R console");
 
    // define options
