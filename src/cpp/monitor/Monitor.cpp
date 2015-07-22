@@ -60,6 +60,7 @@ void logMultiMetricToStream(const metrics::MultiMetric& metric,
 // TODO: is the option name right? (monitor-audit-commands)
 // TODO: other related renaming
 // TODO: documentaiton / jsonlite examples
+// TODO: streaming via custom executable
 
 void logCommand(const audit::ConsoleAction& action,
                 const FilePath& commandsDirectory)
