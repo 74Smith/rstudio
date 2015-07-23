@@ -1243,7 +1243,7 @@ public class AceEditor implements DocDisplay,
          int col =  (match != null) ? match.getIndex() : 0;
          getSession().getSelection().moveCursorTo(curRow, col, false);
          getSession().unfold(curRow, true);
-         ensureCursorVisible();
+         scrollCursorIntoViewIfNecessary();
          return true;
       }
       return false;
@@ -1673,8 +1673,7 @@ public class AceEditor implements DocDisplay,
    @Override
    public void ensureCursorVisible()
    {
-      int screenRow = getSession().documentToScreenRow(getCursorPosition());
-      if (!widget_.getEditor().isRowFullyVisible(screenRow))
+      if (!widget_.getEditor().isRowFullyVisible(getCursorPosition().getRow()))
          moveCursorNearTop();
    }
 
@@ -1683,6 +1682,30 @@ public class AceEditor implements DocDisplay,
    {
       if (!widget_.getEditor().isRowFullyVisible(row))
          setCursorPosition(Position.create(row, 0));
+   }
+   
+   @Override
+   public void scrollCursorIntoViewIfNecessary(int rowsAround)
+   {
+      Position cursorPos = getCursorPosition();
+      int cursorRow = cursorPos.getRow();
+      
+      if (cursorRow >= widget_.getEditor().getLastVisibleRow() - rowsAround)
+      {
+         Position alignPos = Position.create(cursorRow + rowsAround, 0);
+         widget_.getEditor().getRenderer().alignCursor(alignPos, 1);
+      }
+      else if (cursorRow <= widget_.getEditor().getFirstVisibleRow() + rowsAround)
+      {
+         Position alignPos = Position.create(cursorRow - rowsAround, 0);
+         widget_.getEditor().getRenderer().alignCursor(alignPos, 0);
+      }
+   }
+   
+   @Override
+   public void scrollCursorIntoViewIfNecessary()
+   {
+      scrollCursorIntoViewIfNecessary(0);
    }
 
    @Override
