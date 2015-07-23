@@ -20,6 +20,8 @@
 
 #include <core/http/Util.hpp>
 
+#include <monitor/gzlog/gzlog.h>
+
 #include <monitor/audit/AuditConstants.hpp>
 #include <monitor/events/EventDatabase.hpp>
 #include <monitor/http/Server.hpp>
@@ -55,30 +57,62 @@ void logMultiMetricToStream(const metrics::MultiMetric& metric,
    }
 }
 
-// TODO: gzip compression/rotation
-// TODO: documentaiton / jsonlite examples
 
 void logConsoleAction(const audit::ConsoleAction& action,
-                      const AuditOptions& auditOptions)
+                      const AuditOptions& options)
 {
    // bail if we aren't auditing
-   if (auditOptions.auditRConsole == kAuditRConsoleNone)
+   if (options.auditRConsole == kAuditRConsoleNone)
    {
       return;
    }
 
    // bail for input only filter
-   if (auditOptions.auditRConsole == kAuditRConsoleInput &&
+   if (options.auditRConsole == kAuditRConsoleInput &&
        action.type != kConsoleActionInput)
    {
       return;
    }
 
-   /*
-   json::write(audit::consoleActionToJson(action), std::cerr);
-   std::cerr << std::endl;
-   */
+   // open gzipped jsonl file
+   FilePath logFilePath = options.rConsolePath.childPath("r-console.jsonl");
+   std::string logFile = logFilePath.absolutePath();
+   gzlog* log = ::gzlog_open(const_cast<char*>(logFile.c_str()));
+   if (log == NULL)
+   {
+      LOG_ERROR_MESSAGE("Unable to open console audit log file");
+      return;
+   }
 
+   // write
+   std::string data = json::write(audit::consoleActionToJson(action)) + "\n";
+   int res = ::gzlog_write(log, (void*)(data.data()), data.length());
+   if (res != 0)
+   {
+      std::string err;
+      if (res == -1)
+         err = "File I/O";
+      else if (res == -2)
+         err = "Memory allocation";
+      else if (res == -3)
+         err = "Invalid log pointer";
+      else
+         err = "Unknown";
+      LOG_ERROR_MESSAGE(err + " error writing to console audit log file");
+      return;
+   }
+
+   // close
+   res = ::gzlog_close(log);
+   if (res != 0)
+   {
+      std::string err;
+      if (res == -3)
+         err = "Invalid log pointer";
+      else
+         err = "Unknown";
+      LOG_ERROR_MESSAGE(err + " error closing console audit log file");
+   }
 }
 
 } // anonymous namespace
