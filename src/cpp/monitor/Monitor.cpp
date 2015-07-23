@@ -55,10 +55,8 @@ void logMultiMetricToStream(const metrics::MultiMetric& metric,
    }
 }
 
-// TODO: output coalescing (too chatty otherwise)
 // TODO: gzip compression/rotation
 // TODO: documentaiton / jsonlite examples
-// TODO: streaming via custom executable
 
 void logConsoleAction(const audit::ConsoleAction& action,
                       const AuditOptions& auditOptions)

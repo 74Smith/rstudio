@@ -48,8 +48,21 @@ ConsoleAction consoleAction(int type, const std::string& data)
    return action;
 }
 
+ConsoleAction s_outputBuffer;
+
+void flushOutputBuffer()
+{
+   if (!s_outputBuffer.empty())
+   {
+      monitor::client().logConsoleAction(s_outputBuffer);
+      s_outputBuffer = ConsoleAction();
+   }
+}
+
 void onConsolePrompt(const std::string& prompt)
 {
+   flushOutputBuffer();
+
    ConsoleAction action = consoleAction(kConsoleActionPrompt, prompt);
    monitor::client().logConsoleAction(action);
 }
@@ -64,12 +77,27 @@ void onConsoleInput(const std::string& input)
 void onConsoleOutput(module_context::ConsoleOutputType type,
                      const std::string& output)
 {
+   // determine the action type
    int actionType = (type == module_context::ConsoleOutputNormal) ?
                                 kConsoleActionOutput :
                                 kConsoleActionOutputError;
 
-   ConsoleAction action = consoleAction(actionType, output);
-   monitor::client().logConsoleAction(action);
+   // see if we can append to the existing output buffer
+   if (!s_outputBuffer.empty() && (actionType == s_outputBuffer.type))
+   {
+      s_outputBuffer.data += output;
+   }
+   // otherwise flush any existing buffer and start a new one
+   else
+   {
+      flushOutputBuffer();
+      s_outputBuffer = consoleAction(actionType, output);
+   }
+}
+
+void onShutdown(bool)
+{
+   flushOutputBuffer();
 }
 
 } // anonymous namespace
@@ -80,6 +108,7 @@ Error initialize()
    events().onConsolePrompt.connect(onConsolePrompt);
    events().onConsoleInput.connect(onConsoleInput);
    events().onConsoleOutput.connect(onConsoleOutput);
+   events().onShutdown.connect(onShutdown);
 
    return Success();
 }
