@@ -28,6 +28,8 @@
 #include <server/ServerOptions.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 
+#include <monitor/audit/AuditConstants.hpp>
+
 #include "admin/AdminConstants.hpp"
 #include "monitor/MonitorConstants.hpp"
 
@@ -308,10 +310,14 @@ void Options::addOverlayOptions(
           value<std::string>(&overlayOptions_[kMonitorGraphiteClientId])
                ->default_value(""),
           "optional client id to include along with graphite metrics")
-         (kMonitorAuditCommands,
-          value<std::string>(&overlayOptions_[kMonitorAuditCommands])
-                                                  ->default_value("0"),
-          "enable auditing of commands entered at the R console");
+         (kAuditDataPath,
+          value<std::string>(&overlayOptions_[kAuditDataPath])
+                                      ->default_value(kAuditDefaultDataPath),
+          "path to write audit data to")
+         (kAuditRConsole,
+          value<std::string>(&overlayOptions_[kAuditRConsole])
+                                      ->default_value(kAuditRConsoleNone),
+          "audit r console activity (none, input, or all)");
 }
 
 bool Options::validateOverlayOptions(std::string* pErrMsg,
@@ -474,6 +480,16 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       {
          LOG_ERROR(error);
       }
+   }
+
+   std::string auditRConsole = getServerStringOption(kAuditRConsole);
+   if (auditRConsole != kAuditRConsoleNone &&
+       auditRConsole != kAuditRConsoleInput &&
+       auditRConsole != kAuditRConsoleAll)
+   {
+      *pErrMsg = "Invalid value for " + std::string(kAuditRConsole) +
+                 " (must be 'none', 'input', or 'all')";
+      return false;
    }
 
    return true;

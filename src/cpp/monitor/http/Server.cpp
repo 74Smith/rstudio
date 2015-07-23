@@ -21,7 +21,6 @@
 #include <core/system/PosixUser.hpp>
 
 #include <monitor/MonitorConstants.hpp>
-#include <monitor/audit/AuditUtils.hpp>
 #include <monitor/events/EventUtils.hpp>
 #include <monitor/metrics/Metric.hpp>
 #include <monitor/metrics/ProcessInfo.hpp>
@@ -163,7 +162,7 @@ Server::Server(const std::string& name,
                metrics::MultiMetricHandler multiMetricHandler,
                const core::FilePath& logDirectory,
                boost::function<void(const Event&)> eventHandler,
-               boost::function<void(const audit::ConsoleAction&)> commandHandler,
+               boost::function<void(const audit::ConsoleAction&)> consoleHandler,
                const core::FilePath& rrdtoolPath,
                const core::FilePath& rrdDataPath)
    : httpServer_(name,
@@ -175,7 +174,7 @@ Server::Server(const std::string& name,
      multiMetricHandler_(multiMetricHandler),
      pLogWriter_(new MonitorLogWriter(logDirectory)),
      eventHandler_(eventHandler),
-     commandHandler_(commandHandler),
+     consoleHandler_(consoleHandler),
      rrdGraph_(rrdtoolPath.absolutePath(),
                rrdDataPath.absolutePath(),
                &processSupervisor_)
@@ -370,7 +369,7 @@ void Server::logConsoleActionHandler(const core::http::Request& request,
    }
 
    // forward to underlying handler
-   commandHandler_(action);
+   consoleHandler_(action);
 
    // return success
    pResponse->setStatusCode(core::http::status::Ok);

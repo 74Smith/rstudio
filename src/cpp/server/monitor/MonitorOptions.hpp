@@ -15,6 +15,7 @@
 #include <core/FilePath.hpp>
 
 #include <monitor/MonitorConstants.hpp>
+#include <monitor/audit/AuditConstants.hpp>
 
 namespace rstudio {
 namespace core {
@@ -43,29 +44,39 @@ public:
 
    bool stderrEnabled() const { return stderrEnabled_; }
 
-   core::FilePath dataPath() const
+   core::FilePath monitorDataPath() const
    {
-      return core::FilePath(dataPath_.c_str());
+      return core::FilePath(monitorDataPath_.c_str());
+   }
+
+   core::FilePath auditDataPath() const
+   {
+      return core::FilePath(auditDataPath_.c_str());
    }
 
    core::FilePath rrdPath() const
    {
-      return dataPath().childPath(kMonitorRrdDir);
+      return monitorDataPath().childPath(kMonitorRrdDir);
    }
 
    core::FilePath logPath() const
    {
-      return dataPath().childPath(kMonitorLogDir);
+      return monitorDataPath().childPath(kMonitorLogDir);
    }
 
    core::FilePath eventsPath() const
    {
-      return dataPath().childPath(kMonitorEventsDir);
+      return monitorDataPath().childPath(kMonitorEventsDir);
    }
 
    core::FilePath commandsPath() const
    {
-      return dataPath().childPath(kMonitorCommandsDir);
+      return monitorDataPath().childPath(kMonitorCommandsDir);
+   }
+
+   core::FilePath rConsolePath() const
+   {
+      return auditDataPath().childPath(kAuditRConsoleDir);
    }
 
    bool createDataDirs() const
@@ -85,7 +96,7 @@ public:
    std::string graphitePort() const { return graphitePort_; }
    std::string graphiteClientId() const { return graphiteClientId_; }
 
-   int auditCommands() const { return auditCommands_; }
+   std::string auditRConsole() const { return auditRConsole_; }
 
    int intervalSeconds() const { return intervalSeconds_; }
 
@@ -93,7 +104,8 @@ public:
 
 private:
    std::string domainSocket_;
-   std::string dataPath_;
+   std::string monitorDataPath_;
+   std::string auditDataPath_;
    bool createDataDirs_;
    bool rstudioSessionMetrics_;
    bool stderrEnabled_;
@@ -103,7 +115,7 @@ private:
    std::string graphiteHost_;
    std::string graphitePort_;
    std::string graphiteClientId_;
-   int auditCommands_;
+   std::string auditRConsole_;
    int intervalSeconds_;
    std::string sharedSecret_;
 };

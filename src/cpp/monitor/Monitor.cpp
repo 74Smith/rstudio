@@ -20,6 +20,7 @@
 
 #include <core/http/Util.hpp>
 
+#include <monitor/audit/AuditConstants.hpp>
 #include <monitor/events/EventDatabase.hpp>
 #include <monitor/http/Server.hpp>
 #include <monitor/metrics/MetricStream.hpp>
@@ -56,36 +57,30 @@ void logMultiMetricToStream(const metrics::MultiMetric& metric,
 
 // TODO: output coalescing (too chatty otherwise)
 // TODO: gzip compression/rotation
-// TODO: log input only or input and output
-// TODO: is the option name right? (monitor-audit-commands)
-// TODO: other related renaming
 // TODO: documentaiton / jsonlite examples
 // TODO: streaming via custom executable
 
-void logCommand(const audit::ConsoleAction& action,
-                const FilePath& commandsDirectory)
+void logConsoleAction(const audit::ConsoleAction& action,
+                      const AuditOptions& auditOptions)
 {
-   // bail if there is no commands directory
-   if (commandsDirectory.empty())
+   // bail if we aren't auditing
+   if (auditOptions.auditRConsole == kAuditRConsoleNone)
+   {
       return;
+   }
 
-
+   // bail for input only filter
+   if (auditOptions.auditRConsole == kAuditRConsoleInput &&
+       action.type != kConsoleActionInput)
+   {
+      return;
+   }
 
    /*
-   // calculate desination file path
-   std::string username = core::http::util::urlEncode(command.username);
-   FilePath logFilePath = commandsDirectory.childPath(username);
-
-   // build log entry
-   std::ostringstream ostr;
-   ostr << std::fixed << std::setprecision(0)
-        << command.timestamp << ":" << command.command << std::endl;
-
-   // append the log entry
-   Error error = core::appendToFile(logFilePath, ostr.str());
-   if (error)
-      LOG_ERROR(error);
+   json::write(audit::consoleActionToJson(action), std::cerr);
+   std::cerr << std::endl;
    */
+
 }
 
 } // anonymous namespace
@@ -106,7 +101,7 @@ Error run(const std::string& socketPath,
           const std::vector<MetricBackend>& backends,
           const core::FilePath& logDirectory,
           const core::FilePath& eventsDirectory,
-          const core::FilePath& commandsDirectory,
+           const AuditOptions& auditOptions,
           const core::FilePath& rrdtoolPath,
           const core::FilePath& rrdDataPath)
 {
@@ -123,9 +118,9 @@ Error run(const std::string& socketPath,
                            bind(&EventDatabase::insert, &eventDatabase, _1);
 
 
-   // create a command handler
-   boost::function<void(const audit::ConsoleAction&)> commandHandler =
-                           bind(logCommand, _1, commandsDirectory);
+   // create a console handler
+   boost::function<void(const audit::ConsoleAction&)> consoleHandler =
+                           bind(logConsoleAction, _1, auditOptions);
 
    // create a metrics server so other processes can send us metrics
    // (hook it up directly to the metric stream)
@@ -136,7 +131,7 @@ Error run(const std::string& socketPath,
                                 recordMultiMetric,
                                 logDirectory,
                                 eventHandler,
-                                commandHandler,
+                                consoleHandler,
                                 rrdtoolPath,
                                 rrdDataPath);
 

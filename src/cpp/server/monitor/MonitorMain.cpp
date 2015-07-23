@@ -133,11 +133,10 @@ int main(int argc, char * const argv[])
          backends.push_back(graphiteBackend);
       }
 
-      // determine the commmands path (empty if auditing of commands
-      // has been disabled)
-      FilePath commandsPath;
-      if (monitor::options().auditCommands() != kMonitorAuditCommandsNone)
-         commandsPath = options.commandsPath();
+      // audit options
+      AuditOptions auditOptions;
+      auditOptions.auditRConsole = monitor::options().auditRConsole();
+      auditOptions.rConsolePath = monitor::options().rConsolePath();
 
       // run the monitor
       error = monitor::run(options.domainSocket(),
@@ -146,7 +145,7 @@ int main(int argc, char * const argv[])
                            backends,
                            options.logPath(),
                            options.eventsPath(),
-                           commandsPath,
+                           auditOptions,
                            FilePath(options.rrdRrdtoolBinary()),
                            FilePath(options.rrdPath()));
       if (error)

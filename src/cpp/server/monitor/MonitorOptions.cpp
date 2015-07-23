@@ -15,6 +15,7 @@
 #include <core/system/Environment.hpp>
 
 #include <monitor/MonitorConstants.hpp>
+#include <monitor/audit/AuditConstants.hpp>
 
 #include "MonitorConstants.hpp"
 
@@ -46,9 +47,13 @@ ProgramStatus Options::read(int argc, char * const argv[])
                            ->default_value(kMonitorSocketPath),
      "path for unix domain socket to listen on")
      (kMonitorDataPath,
-      value<std::string>(&dataPath_)
+      value<std::string>(&monitorDataPath_)
                    ->default_value(kMonitorDefaultDataPath),
       "path to write log entries and rrd database files to")
+     (kAuditDataPath,
+      value<std::string>(&auditDataPath_)
+                    ->default_value(kAuditDefaultDataPath),
+      "path to write audit data to")
      (kMonitorCreateDataDirs,
       value<bool>(&createDataDirs_)->default_value(false),
       "automatically create data directories")
@@ -80,8 +85,8 @@ ProgramStatus Options::read(int argc, char * const argv[])
      (kMonitorIntervalSeconds,
      value<int>(&intervalSeconds_)->default_value(60),
      "frequency of metric collection in seconds")
-     (kMonitorAuditCommands,
-     value<int>(&auditCommands_)->default_value(0),
+     (kAuditRConsole,
+     value<std::string>(&auditRConsole_)->default_value(kAuditRConsoleNone),
      "enable auditing of commands entered at the R console");
 
    // define options

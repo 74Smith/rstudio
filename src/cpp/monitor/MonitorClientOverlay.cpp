@@ -28,7 +28,6 @@
 #include <core/http/LocalStreamBlockingClient.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
 
-#include <monitor/audit/AuditUtils.hpp>
 #include <monitor/events/EventUtils.hpp>
 #include <monitor/metrics/Metric.hpp>
 

@@ -12,12 +12,13 @@
 
 #include <boost/date_time/time_duration.hpp>
 
+#include <core/FilePath.hpp>
+
 #include <monitor/metrics/Metric.hpp>
 
 namespace rstudio {
 namespace core {
    class Error;
-   class FilePath;
 }
 }
 
@@ -42,6 +43,11 @@ struct MetricBackend
 // create stderr backend
 MetricBackend stderrBackend();
 
+struct AuditOptions
+{
+   std::string auditRConsole;
+   core::FilePath rConsolePath;
+};
 
 core::Error run(const std::string& socketPath,
                 const std::string& sharedSecret,
@@ -49,7 +55,7 @@ core::Error run(const std::string& socketPath,
                 const std::vector<MetricBackend>& backends,
                 const core::FilePath& logDirectory,
                 const core::FilePath& eventsDirectory,
-                const core::FilePath& commandsDirectory,
+                const AuditOptions& auditOptions,
                 const core::FilePath& rrdtoolPath,
                 const core::FilePath& rrdDataPath);
 

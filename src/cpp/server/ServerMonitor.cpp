@@ -21,6 +21,7 @@
 #include <server/ServerProcessMonitor.hpp>
 
 #include <monitor/MonitorConstants.hpp>
+#include <monitor/audit/AuditConstants.hpp>
 
 #include "monitor/MonitorConstants.hpp"
 
@@ -89,6 +90,10 @@ void ensureMonitorDataDirectories()
    ensureMonitorDataDirectory(dataPath.childPath(kMonitorCommandsDir));
    ensureMonitorDataDirectory(dataPath.childPath(kMonitorEggCache));
 
+   FilePath auditDataPath = getServerPathOption(kAuditDataPath);
+   ensureMonitorDataDirectory(auditDataPath);
+   ensureMonitorDataDirectory(auditDataPath.childPath(kAuditRConsoleDir));
+
    // convert ownership of rdd files
    FilePath rrdPath = dataPath.childPath(kMonitorRrdDir);
    if (core::system::effectiveUserIsRoot())
@@ -153,9 +158,10 @@ void registerMonitorProcess()
    forwardOption(kMonitorStderrEnabled, &args);
    forwardOption(kMonitorRrdEnabled, &args);
    forwardOption(kMonitorGraphiteEnabled, &args);
-   forwardOption(kMonitorAuditCommands, &args);
    args.push_back("--" kMonitorIntervalSeconds);
    args.push_back(monitorInterval());
+   forwardOption(kAuditDataPath, &args);
+   forwardOption(kAuditRConsole, &args);
 
    // pass back-end dependent args
    if (server::getServerBoolOption(kMonitorRrdEnabled))

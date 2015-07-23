@@ -46,7 +46,7 @@ public:
           metrics::MultiMetricHandler multiMetricHandler,
           const core::FilePath& logDirectory,
           boost::function<void(const Event&)> eventHandler,
-          boost::function<void(const audit::ConsoleAction&)> commandHandler,
+          boost::function<void(const audit::ConsoleAction&)> consoleHandler,
           const core::FilePath& rrdtoolPath,
           const core::FilePath& rrdDataPath);
 
@@ -100,7 +100,7 @@ private:
    metrics::MultiMetricHandler multiMetricHandler_;
    boost::shared_ptr<core::FileLogWriter> pLogWriter_;
    boost::function<void(const Event&)> eventHandler_;
-   boost::function<void(const audit::ConsoleAction&)> commandHandler_;
+   boost::function<void(const audit::ConsoleAction&)> consoleHandler_;
    core::system::ProcessSupervisor processSupervisor_;
    monitor::rrd::RRDGraph rrdGraph_;
 };
