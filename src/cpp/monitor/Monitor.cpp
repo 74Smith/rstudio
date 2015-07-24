@@ -11,6 +11,7 @@
 
 #include <boost/function.hpp>
 #include <boost/foreach.hpp>
+#include <boost/format.hpp>
 
 #include <core/Log.hpp>
 #include <core/FilePath.hpp>
@@ -58,6 +59,14 @@ void logMultiMetricToStream(const metrics::MultiMetric& metric,
 }
 
 
+bool isConsoleLogFileAtLimit(const core::FilePath& logFilePath,
+                             const AuditOptions& options)
+{
+   const size_t kLogMax = options.auditRConsoleUserLimitMb*1024*1024;
+   size_t logFileSize = logFilePath.size();
+   return logFileSize >= kLogMax;
+}
+
 void logConsoleAction(const audit::ConsoleAction& action,
                       const AuditOptions& options)
 {
@@ -74,10 +83,19 @@ void logConsoleAction(const audit::ConsoleAction& action,
       return;
    }
 
-   // open gzipped jsonl file
-   FilePath logFilePath = options.rConsolePath.childPath("r-console.jsonl");
-   std::string logFile = logFilePath.absolutePath();
-   gzlog* log = ::gzlog_open(const_cast<char*>(logFile.c_str()));
+   // path to user's gzipped jsonl file
+   std::string logFile = action.username + ".jsonl";
+   FilePath logFilePath = options.rConsolePath.childPath(logFile);
+
+   // bail if it's at the limit
+   if (isConsoleLogFileAtLimit(logFilePath, options))
+   {
+      return;
+   }
+
+   // open the file
+   gzlog* log = ::gzlog_open(const_cast<char*>(
+                                    logFilePath.absolutePath().c_str()));
    if (log == NULL)
    {
       LOG_ERROR_MESSAGE("Unable to open console audit log file");
@@ -113,6 +131,19 @@ void logConsoleAction(const audit::ConsoleAction& action,
          err = "Unknown";
       LOG_ERROR_MESSAGE(err + " error closing console audit log file");
    }
+
+   // check for the limit and log a warning if we've reached it
+   if (isConsoleLogFileAtLimit(logFilePath, options))
+   {
+      boost::format fmt("R Console log file %1% has reached size limit of "
+                        "%2%mb so no further console actions will be logged "
+                        "for user %3% until the log file is removed/rotated.");
+      std::string msg = boost::str(fmt % logFilePath.absolutePath()
+                                       % options.auditRConsoleUserLimitMb
+                                       % action.username);
+      LOG_WARNING_MESSAGE(msg);
+   }
+
 }
 
 } // anonymous namespace

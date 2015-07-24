@@ -79,6 +79,11 @@ public:
       return auditDataPath().childPath(kAuditRConsoleDir);
    }
 
+   int auditRConsoleUserLimitMb() const
+   {
+      return auditRConsoleUserLimitMb_;
+   }
+
    bool createDataDirs() const
    {
       return createDataDirs_;
@@ -116,6 +121,7 @@ private:
    std::string graphitePort_;
    std::string graphiteClientId_;
    std::string auditRConsole_;
+   int auditRConsoleUserLimitMb_;
    int intervalSeconds_;
    std::string sharedSecret_;
 };

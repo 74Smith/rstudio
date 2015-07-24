@@ -316,8 +316,13 @@ void Options::addOverlayOptions(
           "path to write audit data to")
          (kAuditRConsole,
           value<std::string>(&overlayOptions_[kAuditRConsole])
-                                      ->default_value(kAuditRConsoleNone),
-          "audit r console activity (none, input, or all)");
+                                  ->default_value(kAuditRConsoleNone),
+          "audit r console activity (none, input, or all)")
+         (kAuditRConsoleUserLimitMb,
+          value<std::string>(&overlayOptions_[kAuditRConsoleUserLimitMb])
+            ->default_value(
+               safe_convert::numberToString(kAuditRConsoleUserLimitMbDefault)),
+          "mb limit on user console actions to retain in the audit log");
 }
 
 bool Options::validateOverlayOptions(std::string* pErrMsg,
@@ -489,6 +494,17 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
    {
       *pErrMsg = "Invalid value for " + std::string(kAuditRConsole) +
                  " (must be 'none', 'input', or 'all')";
+      return false;
+   }
+
+
+   // validate that integers were provided for audit options
+   int consoleLimitMb = getServerIntOption(kAuditRConsoleUserLimitMb,
+                                           kAuditRConsoleUserLimitMbDefault);
+   if (consoleLimitMb <= 0)
+   {
+      *pErrMsg = "Invalid value for " + std::string(kAuditRConsoleUserLimitMb) +
+                 " (must be an integer)";
       return false;
    }
 

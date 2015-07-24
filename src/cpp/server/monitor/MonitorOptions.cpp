@@ -87,7 +87,11 @@ ProgramStatus Options::read(int argc, char * const argv[])
      "frequency of metric collection in seconds")
      (kAuditRConsole,
      value<std::string>(&auditRConsole_)->default_value(kAuditRConsoleNone),
-     "enable auditing of commands entered at the R console");
+     "enable auditing of commands entered at the R console")
+     (kAuditRConsoleUserLimitMb,
+     value<int>(&auditRConsoleUserLimitMb_)
+                    ->default_value(kAuditRConsoleUserLimitMbDefault),
+     "mb limit on user console actions to retain in the audit log");
 
    // define options
    program_options::OptionsDescription optionsDesc("rserver-monitor");

@@ -136,6 +136,8 @@ int main(int argc, char * const argv[])
       // audit options
       AuditOptions auditOptions;
       auditOptions.auditRConsole = monitor::options().auditRConsole();
+      auditOptions.auditRConsoleUserLimitMb =
+                           monitor::options().auditRConsoleUserLimitMb();
       auditOptions.rConsolePath = monitor::options().rConsolePath();
 
       // run the monitor

@@ -16,14 +16,17 @@
 #ifndef AUDIT_CONSTANTS_HPP
 #define AUDIT_CONSTANTS_HPP
 
-#define kAuditDataPath          "audit-data-path"
-#define kAuditDefaultDataPath   "/var/lib/rstudio-server/audit"
+#define kAuditDataPath                     "audit-data-path"
+#define kAuditDefaultDataPath              "/var/lib/rstudio-server/audit"
 
-#define kAuditRConsoleDir       "r-console"
-#define kAuditRConsole          "audit-r-console"
-#define kAuditRConsoleNone      "none"
-#define kAuditRConsoleInput     "input"
-#define kAuditRConsoleAll       "all"
+#define kAuditRConsoleDir                  "r-console"
+#define kAuditRConsole                     "audit-r-console"
+#define kAuditRConsoleNone                 "none"
+#define kAuditRConsoleInput                "input"
+#define kAuditRConsoleAll                  "all"
+
+#define kAuditRConsoleUserLimitMb          "audit-r-console-user-limit-mb"
+#define kAuditRConsoleUserLimitMbDefault   50
 
 #endif // AUDIT_CONSTANTS_HPP
 

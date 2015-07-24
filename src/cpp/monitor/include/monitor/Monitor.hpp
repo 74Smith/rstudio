@@ -46,6 +46,7 @@ MetricBackend stderrBackend();
 struct AuditOptions
 {
    std::string auditRConsole;
+   int auditRConsoleUserLimitMb;
    core::FilePath rConsolePath;
 };
 
