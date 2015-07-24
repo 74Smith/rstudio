@@ -20,6 +20,7 @@ import org.rstudio.core.client.dom.WindowEx;
 import org.rstudio.studio.client.application.ApplicationQuit;
 import org.rstudio.studio.client.application.Desktop;
 import org.rstudio.studio.client.application.DesktopHooks;
+import org.rstudio.studio.client.application.MacZoomHandler;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.application.model.SaveAction;
 import org.rstudio.studio.client.common.FilePathUtils;
@@ -52,6 +53,7 @@ public class SourceWindow implements LastSourceDocClosedHandler,
          Satellite satellite,
          SourceWindowManager windowManager,
          EventBus events,
+         MacZoomHandler zoomHandler,
          SourceShim shim)
    {
       sourceShim_ = shim;
@@ -215,8 +217,8 @@ public class SourceWindow implements LastSourceDocClosedHandler,
    
    private void closeSourceWindow()
    {
-      ApplicationQuit.handleUnsavedChanges(SaveAction.SAVEASK, 
-            "Close Source Window", sourceShim_, null, null, 
+      
+      ApplicationQuit.QuitContext quitContext = 
             new ApplicationQuit.QuitContext()
             {
                @Override
@@ -225,7 +227,14 @@ public class SourceWindow implements LastSourceDocClosedHandler,
                   markReadyToClose();
                   WindowEx.get().close();
                }
-            });
+            };
+
+      // prompt to save any unsaved documents
+      if (sourceShim_.getUnsavedChanges().size() == 0)
+         quitContext.onReadyToQuit(false);
+      else
+         ApplicationQuit.handleUnsavedChanges(SaveAction.SAVEASK, 
+               "Close Source Window", sourceShim_, null, null, quitContext);
    }
    
    private final native void markReadyToClose() /*-{
