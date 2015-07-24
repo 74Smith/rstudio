@@ -21,8 +21,6 @@
 
 #include <core/http/Util.hpp>
 
-#include <monitor/gzlog/gzlog.h>
-
 #include <monitor/audit/AuditConstants.hpp>
 #include <monitor/events/EventDatabase.hpp>
 #include <monitor/http/Server.hpp>
@@ -93,44 +91,12 @@ void logConsoleAction(const audit::ConsoleAction& action,
       return;
    }
 
-   // open the file
-   gzlog* log = ::gzlog_open(const_cast<char*>(
-                                    logFilePath.absolutePath().c_str()));
-   if (log == NULL)
-   {
-      LOG_ERROR_MESSAGE("Unable to open console audit log file");
-      return;
-   }
-
-   // write
+   // append
    std::string data = json::write(audit::consoleActionToJson(action)) + "\n";
-   int res = ::gzlog_write(log, (void*)(data.data()), data.length());
-   if (res != 0)
-   {
-      std::string err;
-      if (res == -1)
-         err = "File I/O";
-      else if (res == -2)
-         err = "Memory allocation";
-      else if (res == -3)
-         err = "Invalid log pointer";
-      else
-         err = "Unknown";
-      LOG_ERROR_MESSAGE(err + " error writing to console audit log file");
-      return;
-   }
+   Error error = core::appendToFile(logFilePath, data);
+   if (error)
+      LOG_ERROR(error);
 
-   // close
-   res = ::gzlog_close(log);
-   if (res != 0)
-   {
-      std::string err;
-      if (res == -3)
-         err = "Invalid log pointer";
-      else
-         err = "Unknown";
-      LOG_ERROR_MESSAGE(err + " error closing console audit log file");
-   }
 
    // check for the limit and log a warning if we've reached it
    if (isConsoleLogFileAtLimit(logFilePath, options))

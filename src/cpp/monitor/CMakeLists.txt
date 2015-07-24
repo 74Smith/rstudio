@@ -31,7 +31,6 @@ set (MONITOR_SOURCE_FILES
 set (MONITOR_SOURCE_FILES ${MONITOR_SOURCE_FILES}
    events/EventDatabase.cpp
    events/EventUtils.cpp
-   gzlog/gzlog.c
    http/Server.cpp
    metrics/Utilization.cpp
    rrd/RRDTool.cpp
