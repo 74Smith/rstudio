@@ -102,7 +102,7 @@ void logConsoleAction(const audit::ConsoleAction& action,
    if (isConsoleLogFileAtLimit(logFilePath, options))
    {
       boost::format fmt("R Console log file %1% has reached size limit of "
-                        "%2%mb so no further console actions will be logged "
+                        "%2% mb so no further console actions will be logged "
                         "for user %3% until the log file is removed/rotated.");
       std::string msg = boost::str(fmt % logFilePath.absolutePath()
                                        % options.auditRConsoleUserLimitMb
