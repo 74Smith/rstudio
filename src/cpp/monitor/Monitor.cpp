@@ -60,6 +60,11 @@ void logMultiMetricToStream(const metrics::MultiMetric& metric,
 bool isConsoleLogFileAtLimit(const core::FilePath& logFilePath,
                              const AuditOptions& options)
 {
+   // zero or negative limit means no limit
+   if (options.auditRConsoleUserLimitMb < 1)
+      return false;
+
+   // check for limit
    const size_t kLogMax = options.auditRConsoleUserLimitMb*1024*1024;
    size_t logFileSize = logFilePath.size();
    return logFileSize >= kLogMax;
