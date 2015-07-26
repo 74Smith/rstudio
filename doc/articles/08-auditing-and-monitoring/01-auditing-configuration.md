@@ -7,18 +7,20 @@ RStudio Server can be optionally configured to audit all R console activity by w
 */etc/rstudio/rserver.conf*
 
 ```ini
-audit-r-console=all
+audit-r-console=input
 ```
 
-The configuration above records all console input and output. If you wish to audit console input only you can use the `input` setting. For example:
+This will audit all R console *input*. If you wish to record both console input and output then you can use the `all` setting. For example:
 
 */etc/rstudio/rserver.conf*
 
 ```ini
-audit-r-console=input
+audit-r-console=all
 ```
 
-#### Data Format
+Note that if you choose to record both input and output you'll need considerably more storage available than if you record input only. See the [Storage Options] section below for additional discussion of storage requirements and configuration.
+
+### Data Format
 
 The R console activity for each user is written into individual files within the `r-console` data directory (by default `/var/lib/rstudio-server/audit/r-console`). The data is recorded in JSON records (one per-line) which contain the following fields:
 
