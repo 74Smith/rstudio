@@ -547,7 +547,7 @@ public class Source implements InsertSourceHandler,
       // get the key to use for active tab persistence; use ordinal-based key
       // for source windows rather than their ID to avoid unbounded accumulation
       String activeTabKey = KEY_ACTIVETAB;
-      if (!windowManager_.isMainSourceWindow())
+      if (!SourceWindowManager.isMainSourceWindow())
          activeTabKey += "SourceWindow" + 
                          windowManager_.getSourceWindowOrdinal();
 
@@ -746,12 +746,12 @@ public class Source implements InsertSourceHandler,
                      SourceWindowManager.SOURCE_WINDOW_ID);
          if (docWindowId == null)
             docWindowId = "";
-         String currentSourceWindowId = windowManager_.getSourceWindowId();
+         String currentSourceWindowId = SourceWindowManager.getSourceWindowId();
          
          // it belongs in this window if (a) it's assigned to it, or (b) this
          // is the main window, and the window it's assigned to isn't open.
          if (currentSourceWindowId == docWindowId ||
-             (windowManager_.isMainSourceWindow() && 
+             (SourceWindowManager.isMainSourceWindow() && 
               !windowManager_.isSourceWindowOpen(docWindowId)))
          {
             addTab(doc, true);
@@ -832,7 +832,7 @@ public class Source implements InsertSourceHandler,
    public void onShowData(ShowDataEvent event)
    {
       // ignore if we're a satellite
-      if (!windowManager_.isMainSourceWindow())
+      if (!SourceWindowManager.isMainSourceWindow())
          return;
       
       DataItem data = event.getData();
@@ -1384,6 +1384,10 @@ public class Source implements InsertSourceHandler,
    @Handler
    public void onActivateSource()
    {
+      // give the window manager a chance to activate the last source pane
+      if (windowManager_.activateLastFocusedSource())
+         return;
+      
       if (activeEditor_ == null)
       {
          newDoc(FileTypeRegistry.R, new ResultCallback<EditingTarget, ServerError>()
@@ -1488,7 +1492,7 @@ public class Source implements InsertSourceHandler,
    @Override
    public void onDocWindowChanged(final DocWindowChangedEvent e)
    {
-      if (e.getNewWindowId() == windowManager_.getSourceWindowId())
+      if (e.getNewWindowId() == SourceWindowManager.getSourceWindowId())
       {
          // if we're the adopting window, add the doc
          server_.getSourceDocument(e.getDocId(),
@@ -1509,7 +1513,7 @@ public class Source implements InsertSourceHandler,
             }
          });
       }
-      else if (e.getOldWindowId() == windowManager_.getSourceWindowId())
+      else if (e.getOldWindowId() == SourceWindowManager.getSourceWindowId())
       {
          // cancel tab drag if it was occurring
          view_.cancelTabDrag();
@@ -1716,7 +1720,7 @@ public class Source implements InsertSourceHandler,
    public void closeAllSourceDocs(final String caption, 
          final Command onCompleted, final boolean excludeActive)
    { 
-      if (windowManager_.isMainSourceWindow() && !excludeActive)
+      if (SourceWindowManager.isMainSourceWindow() && !excludeActive)
       {
          // if this is the main window, close docs in the satellites first 
          windowManager_.closeAllSatelliteDocs(caption, new Command()
@@ -1799,7 +1803,7 @@ public class Source implements InsertSourceHandler,
 
       // if this is the main window, collect all unsaved changes from 
       // the satellite windows as well
-      if (windowManager_.isMainSourceWindow())
+      if (SourceWindowManager.isMainSourceWindow())
       {
          targets.addAll(windowManager_.getAllSatelliteUnsavedChanges());
       }
@@ -1820,7 +1824,7 @@ public class Source implements InsertSourceHandler,
                               Command onCompleted,
                               Command onCancelled)
    {
-      if (windowManager_.isMainSourceWindow() &&
+      if (SourceWindowManager.isMainSourceWindow() &&
           !windowManager_.getWindowIdOfDocId(target.getId()).isEmpty())
       {
          // we are the main window, and we're being asked to save a document
@@ -1850,7 +1854,7 @@ public class Source implements InsertSourceHandler,
 
       // if this is the main source window, let satellite windows save any
       // changes first
-      if (windowManager_.isMainSourceWindow())
+      if (SourceWindowManager.isMainSourceWindow())
       {
          windowManager_.handleUnsavedChangesBeforeExit(
                saveTargets, new Command()
@@ -2461,7 +2465,12 @@ public class Source implements InsertSourceHandler,
       });
       
       events_.fireEvent(new SourceDocAddedEvent(doc));
-
+      
+      // adding a tab may enable commands that are only available when 
+      // multiple documents are open; if this is the second document, go check
+      if (editors_.size() == 2)
+         manageMultiTabCommands();
+      
       return target;
    }
 
@@ -2712,7 +2721,6 @@ public class Source implements InsertSourceHandler,
       boolean hasDocs = editors_.size() > 0;
 
       commands_.closeSourceDoc().setEnabled(hasDocs);
-      commands_.closeOtherSourceDocs().setEnabled(editors_.size() > 1);
       commands_.closeAllSourceDocs().setEnabled(hasDocs);
       commands_.nextTab().setEnabled(hasDocs);
       commands_.previousTab().setEnabled(hasDocs);
@@ -2767,11 +2775,31 @@ public class Source implements InsertSourceHandler,
       
       // manage R Markdown commands
       manageRMarkdownCommands();
-
+      
+      // manage multi-tab commands
+      manageMultiTabCommands();
+      
       activeCommands_ = newCommands;
 
       assert verifyNoUnsupportedCommands(newCommands)
             : "Unsupported commands detected (please add to Source.dynamicCommands_)";
+   }
+   
+   private void manageMultiTabCommands()
+   {
+      boolean hasMultipleDocs = editors_.size() > 1;
+
+      // special case--the TextEditingTarget always supports popout, but it's
+      // nonsensical to show it if it's the only tab in a satellite; hide it in
+      // this case
+      if (activeEditor_ != null &&
+          activeEditor_ instanceof TextEditingTarget &&
+          !SourceWindowManager.isMainSourceWindow())
+      {
+         commands_.popoutDoc().setVisible(hasMultipleDocs);
+      }
+      
+      commands_.closeOtherSourceDocs().setEnabled(hasMultipleDocs);
    }
    
    private void manageSynctexCommands()

@@ -40,6 +40,7 @@ import org.rstudio.core.client.theme.res.ThemeStyles;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.satellite.Satellite;
+import org.rstudio.studio.client.workbench.views.source.SourceWindowManager;
 import org.rstudio.studio.client.workbench.views.source.events.DocTabDragStartedEvent;
 import org.rstudio.studio.client.workbench.views.source.events.DocTabDragStateChangedEvent;
 import org.rstudio.studio.client.workbench.views.source.events.DocWindowChangedEvent;
@@ -858,19 +859,22 @@ public class DocTabLayoutPanel
          
          // this is the case when our own drag ends; if it ended outside our
          // window and outside all satellites, treat it as a tab tear-off
-         // (only if multiple source windows are enabled)
-         if (dragElement_ != null && evt != null && action == ACTION_CANCEL &&
-             RStudioGinjector.INSTANCE.getUIPrefs().enableSourceWindows()
-                                                   .getGlobalValue())
+         if (dragElement_ != null && evt != null && action == ACTION_CANCEL)
          {
-            // did the drag end outside our doc?
-            if (DomUtils.elementFromPoint(evt.getClientX(), 
+            // if this is the last tab in satellite, we don't want to tear
+            // it out
+            boolean isLastSatelliteTab = docTabs_.size() == 1 && 
+                  Satellite.isCurrentWindowSatellite();
+
+            // did the user drag the tab outside this doc?
+            if (!isLastSatelliteTab &&
+                DomUtils.elementFromPoint(evt.getClientX(), 
                   evt.getClientY()) == null)
             {
                // did it end in any RStudio satellite window?
                String targetWindowName;
                Satellite satellite = RStudioGinjector.INSTANCE.getSatellite();
-               if (satellite.isCurrentWindowSatellite())
+               if (Satellite.isCurrentWindowSatellite())
                {
                   // this is a satellite, ask the main window 
                   targetWindowName = satellite.getWindowAtPoint(
@@ -958,8 +962,7 @@ public class DocTabLayoutPanel
             {
                evt.getDataTransfer().setData(
                      getDataTransferFormat(), docId_ + "|" + 
-                  RStudioGinjector.INSTANCE.getSourceWindowManager()
-                                           .getSourceWindowId());
+                  SourceWindowManager.getSourceWindowId());
                JsObject dt = evt.getDataTransfer().cast();
                dt.setString("effectAllowed", "move");
                events_.fireEvent(new DocTabDragStartedEvent(docId_, 
