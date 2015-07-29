@@ -14,9 +14,9 @@
  */
 package org.rstudio.studio.client.workbench.views.source.events;
 
-import org.rstudio.core.client.Point;
 import org.rstudio.core.client.js.JavaScriptSerializable;
 import org.rstudio.studio.client.application.events.CrossWindowEvent;
+import org.rstudio.studio.client.workbench.views.source.model.SourcePosition;
 
 import com.google.gwt.event.shared.EventHandler;
 
@@ -30,32 +30,35 @@ public class PopoutDocEvent extends CrossWindowEvent<PopoutDocEvent.Handler>
    
    public PopoutDocEvent()
    {
-      posX_ = 0;
-      posY_ = 0;
    }
    
-   public PopoutDocEvent(String docId, Point position)
+   public PopoutDocEvent(String docId, SourcePosition sourcePosition)
    {
-      docId_ = docId;
-      if (position != null)
-      { 
-         posX_ = position.getX();
-         posY_ = position.getY();
-      }
+      this(new PopoutDocInitiatedEvent(docId, null), sourcePosition);
    }
-
+   
+   public PopoutDocEvent(PopoutDocInitiatedEvent originator,
+         SourcePosition sourcePosition)
+   {
+      originator_ = originator;
+      sourcePosition_ = sourcePosition;
+   }
+   
+   public PopoutDocInitiatedEvent getOriginator()
+   {
+      return originator_;
+   }
+   
+   public SourcePosition getSourcePosition()
+   {
+      return sourcePosition_;
+   }
+   
    public String getDocId()
    {
-      return docId_;
+      return originator_.getDocId();
    }
    
-   public Point getPosition()
-   {
-      if (posX_ == 0 && posY_ == 0)
-         return null;
-      return new Point(posX_, posY_);
-   }
-  
    @Override
    public Type<Handler> getAssociatedType()
    {
@@ -74,9 +77,8 @@ public class PopoutDocEvent extends CrossWindowEvent<PopoutDocEvent.Handler>
       return false;
    }
 
-   private String docId_;
-   private int posX_;
-   private int posY_;
+   private SourcePosition sourcePosition_;
+   private PopoutDocInitiatedEvent originator_;
    
    public static final Type<Handler> TYPE = new Type<Handler>();
 }
