@@ -84,13 +84,15 @@ public class ModifyKeyboardShortcutsWidget extends ModalDialogBase
                             String displayName,
                             KeySequence keySequence,
                             int commandType,
-                            boolean isCustom)
+                            boolean isCustom,
+                            AppCommand.Context context)
       {
          id_ = id;
          name_ = displayName;
          keySequence_ = keySequence;
          commandType_ = commandType;
          isCustom_ = isCustom;
+         context_ = context;
       }
       
       public String getId()
@@ -118,17 +120,20 @@ public class ModifyKeyboardShortcutsWidget extends ModalDialogBase
       
       public String getDisplayType()
       {
-         if (commandType_ == TYPE_RSTUDIO_COMMAND)
-            return "RStudio Command";
-         else if (commandType_ == TYPE_EDITOR_COMMAND)
-            return "Editor Command";
+         if (commandType_ == TYPE_EDITOR_COMMAND)
+            return "Editor";
          
-         return "<Unknown Command>";
+         return context_.toString();
       }
       
       public boolean isCustomBinding()
       {
          return isCustom_;
+      }
+      
+      public AppCommand.Context getContext()
+      {
+         return context_;
       }
       
       public void setKeySequence(KeySequence keys)
@@ -163,6 +168,7 @@ public class ModifyKeyboardShortcutsWidget extends ModalDialogBase
       private final KeySequence keySequence_;
       private final int commandType_;
       private final boolean isCustom_;
+      private final AppCommand.Context context_;
       
       private KeySequence newKeySequence_;
       
@@ -186,7 +192,7 @@ public class ModifyKeyboardShortcutsWidget extends ModalDialogBase
       emptyWidget.add(emptyLabel);
       table_.setEmptyTableWidget(emptyWidget);
       
-      table_.setWidth("800px");
+      table_.setWidth("700px");
       table_.setHeight("400px");
       
       dataProvider_ = new ListDataProvider<CommandBinding>();
@@ -353,7 +359,7 @@ public class ModifyKeyboardShortcutsWidget extends ModalDialogBase
          }
       });
       
-      typeColumn_ = textColumn("Type", new TextColumn<CommandBinding>()
+      typeColumn_ = textColumn("Scope", new TextColumn<CommandBinding>()
       {
          @Override
          public String getValue(CommandBinding object)
@@ -361,6 +367,8 @@ public class ModifyKeyboardShortcutsWidget extends ModalDialogBase
             return object.getDisplayType();
          }
       });
+      table_.setColumnWidth(typeColumn_, "160px");
+      
    }
    
    private TextColumn<CommandBinding> textColumn(String name, TextColumn<CommandBinding> column)
@@ -453,7 +461,7 @@ public class ModifyKeyboardShortcutsWidget extends ModalDialogBase
             }
             else if (column == 2)
             {
-               result = o1.getCommandType() > o2.getCommandType() ? 1 : -1;
+               result = o1.getContext().toString().compareTo(o2.getContext().toString());
             }
                
             return ascending ? result : -result;
@@ -464,13 +472,17 @@ public class ModifyKeyboardShortcutsWidget extends ModalDialogBase
    private void filter()
    {
       String query = filterWidget_.getValue();
+      
+      boolean isEmptyQuery = StringUtil.isNullOrEmpty(query);
       boolean customOnly = radioCustomized_.getValue();
       
       List<CommandBinding> filtered = new ArrayList<CommandBinding>();
       for (int i = 0; i < originalBindings_.size(); i++)
       {
          CommandBinding binding = originalBindings_.get(i);
+         
          String name = binding.getName();
+         String context = binding.getContext().toString();
          
          if (StringUtil.isNullOrEmpty(name))
             continue;
@@ -478,7 +490,12 @@ public class ModifyKeyboardShortcutsWidget extends ModalDialogBase
          if (customOnly && !binding.isCustomBinding())
             continue;
          
-         if (name.toLowerCase().indexOf(query.toLowerCase()) != -1)
+         boolean isGoodBinding =
+               isEmptyQuery ||
+               name.toLowerCase().indexOf(query.toLowerCase()) != -1 ||
+               context.toLowerCase().indexOf(query.toLowerCase()) != -1;
+         
+         if (isGoodBinding)
             filtered.add(binding);
       }
       
@@ -491,11 +508,8 @@ public class ModifyKeyboardShortcutsWidget extends ModalDialogBase
       NativeEvent event = preview.getNativeEvent();
       String type = event.getType();
       
-      setEscapeDisabled(true);
-      
       if (type.equals("blur"))
       {
-         setEscapeDisabled(false);
          buffer_.clear();
       }
       else if (event.getType().equals("keydown"))
@@ -503,18 +517,17 @@ public class ModifyKeyboardShortcutsWidget extends ModalDialogBase
          if (KeyboardHelper.isModifierKey(event.getKeyCode()))
             return;
          
+         event.stopPropagation();
+         event.preventDefault();
+         
          CommandBinding binding = preview.getValue();
          
          if (event.getKeyCode() == KeyCodes.KEY_BACKSPACE)
          {
-            // Stop event propagation to prevent browser 'Back'.
-            event.stopPropagation();
-            event.preventDefault();
-            
             buffer_.pop();
             binding.setKeySequence(buffer_);
          }
-         else if (event.getKeyCode() == KeyCodes.KEY_ESCAPE)
+         else if (event.getKeyCode() == KeyCodes.KEY_DELETE)
          {
             buffer_.clear();
             binding.restoreOriginalKeySequence();
@@ -530,7 +543,8 @@ public class ModifyKeyboardShortcutsWidget extends ModalDialogBase
                   binding.getName(),
                   buffer_.clone(),
                   binding.getCommandType(),
-                  true);
+                  true,
+                  binding.getContext());
 
             changes_.put(binding, newBinding);
          }
@@ -639,7 +653,8 @@ public class ModifyKeyboardShortcutsWidget extends ModalDialogBase
                String shortcut = shortcuts.get(j);
                KeySequence keys = KeySequence.fromShortcutString(shortcut);
                int type = CommandBinding.TYPE_EDITOR_COMMAND;
-               bindings.add(new CommandBinding(id, name, keys, type, custom));
+               bindings.add(new CommandBinding(id, name, keys, type, custom,
+                     AppCommand.Context.Editor));
             }
          }
       }
@@ -662,9 +677,22 @@ public class ModifyKeyboardShortcutsWidget extends ModalDialogBase
                KeySequence keySequence = command.getKeySequence();
                int type = CommandBinding.TYPE_RSTUDIO_COMMAND;
                boolean isCustom = customBindings.hasKey(id);
-               bindings.add(new CommandBinding(id, name, keySequence, type, isCustom));
+               bindings.add(new CommandBinding(id, name, keySequence, type, isCustom,
+                     command.getContext()));
             }
-
+            
+            Collections.sort(bindings, new Comparator<CommandBinding>()
+            {
+               @Override
+               public int compare(CommandBinding o1, CommandBinding o2)
+               {
+                  if (o1.getContext() != o2.getContext())
+                     return o1.getContext().compareTo(o2.getContext());
+                  
+                  return o1.getName().compareTo(o2.getName());
+               }
+            });
+            
             originalBindings_ = bindings;
             updateData(bindings);
          }
@@ -693,12 +721,18 @@ public class ModifyKeyboardShortcutsWidget extends ModalDialogBase
       // something we could live with.
       for (int i = 0; i < bindings.size(); i++)
       {
+         CommandBinding cb1 = bindings.get(i);
+         if (cb1.getKeySequence() == null || cb1.getKeySequence().isEmpty())
+            continue;
+         
          for (int j = 0; j < originalBindings_.size(); j++)
          {
-            CommandBinding cb1 = bindings.get(i);
             CommandBinding cb2 = originalBindings_.get(j);
             
             if (cb1.equals(cb2))
+               continue;
+            
+            if (cb1.getContext() != cb2.getContext())
                continue;
             
             int t1 = cb1.getCommandType();
@@ -808,7 +842,7 @@ public class ModifyKeyboardShortcutsWidget extends ModalDialogBase
    
    private boolean isExcludedCommand(AppCommand command)
    {
-      if (!command.isRebindable() || !command.isVisible())
+      if (!command.isRebindable())
          return true;
       
       String id = command.getId();
