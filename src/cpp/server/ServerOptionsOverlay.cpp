@@ -488,7 +488,8 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
    }
 
    std::string auditRConsole = getServerStringOption(kAuditRConsole);
-   if (auditRConsole != kAuditRConsoleNone &&
+   if (auditRConsole != "" &&
+       auditRConsole != kAuditRConsoleNone &&
        auditRConsole != kAuditRConsoleInput &&
        auditRConsole != kAuditRConsoleAll)
    {
