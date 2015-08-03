@@ -201,7 +201,8 @@ SEXP rs_rstudioProgramMode()
 // get rstudio edition
 SEXP rs_rstudioEdition()
 {
-   return R_NilValue;
+   r::sexp::Protect rProtect;
+   return r::sexp::create("Professional", &rProtect);
 }
 
 // get version
