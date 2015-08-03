@@ -167,6 +167,11 @@ void RRDTool::createRRDFile(const core::FilePath& rrdPath,
                             const metrics::MetricBase& metric,
                             const std::vector<std::string>& dsArgs)
 {
+   // remove the file if it already exists
+   Error error = rrdPath.removeIfExists();
+   if (error)
+      LOG_ERROR(error);
+
    // build args to create call
    std::vector<std::string> args;
 

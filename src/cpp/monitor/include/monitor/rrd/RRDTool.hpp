@@ -161,7 +161,7 @@ private:
    {
       // create an rrd file if necessary
       core::FilePath rrdPath = rrdPathForMetric(metric);
-      if (!rrdPath.exists())
+      if (!rrdPath.exists() || (rrdPath.size() == 0))
          createRRDFileForMetric(rrdPath, metric);
 
       // update the database
