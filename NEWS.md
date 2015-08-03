@@ -1,7 +1,6 @@
 
 ## v0.99b - Release Notes
 
-
 ### Source Editor
 
 * Support for multiple source windows (tear editor tabs off main window)
@@ -16,7 +15,6 @@
 * More context-sensitive highlighting of R keywords
 * Option to enable highlighting of R function calls
 
-
 ### R Markdown
 
 * New run chunk and options buttons overlaid at the top right of chunks
@@ -24,6 +22,7 @@
 * Outline view for quick navigation between sections/code chunks
 * Support for htmlwidgets in R Presentations
 * Added Run Setup Chunk command
+* Knit with Parameters command for previewing with varying parameters
 
 ### Data Viewer
 
@@ -47,7 +46,6 @@
 * Automatically create ~/.ssh directory if necessary on Windows
 * Added `Makefile` mode (used for `Makefile`, `Makevars`)
 
-
 ### Server
 
 * Include active project in document title (caption of browser tab) 
@@ -59,7 +57,6 @@
 * Server Pro: Remove Google OpenID auth (deprecated by Google in favor of OAuth)
 * Server Pro: Add option to specify client-id for Graphite metrics back end
 * Server Pro: Ability to record user console history for audit purposes
-
 
 ### Bug Fixes
 
