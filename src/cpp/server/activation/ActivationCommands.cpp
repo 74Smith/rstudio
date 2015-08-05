@@ -449,6 +449,26 @@ json::Object buildEvaluationStatus()
    return statusJson;
 }
 
+void printInternetWarning(std::ostream& os, bool continueUse)
+{
+   os << "The product is activated however the license manager "
+      << "is currently unable to connect to the license server "
+      << "to verify the activation.";
+
+   if (continueUse)
+   {
+      os << " You can continue to use the product for a few days however you "
+         << "should ensure that internet connections are possible so that "
+            "subsequent connections to the license server succeed.";
+   }
+
+   os << " If internet connections are permantently unavailable on this system "
+      << "you should re-activate using an offline activation (see the "
+      << "License Management chapter of the server Admin Guide for details "
+      << "on offline activation)."
+      << std::endl << std::endl;
+}
+
 } // anonymous namespace
 
 
@@ -514,45 +534,32 @@ int verify()
    if (!proxy.empty())
       activation::setProxy(proxy);
 
-   // check for offline (always offline if we aren't yet activated,
-   // this ensures that we never talk to the internet until the user
-   // explicitly does an online activation)
-   bool offline = verifyConfig().offline();
-   if (!isActivated())
-       offline = true;
-
-   // do verification (optionally offline)
-   HRESULT hr = TA_FAIL;
-   if (!offline)
-   {
-      // call IsGenuineEx so that we only periodically hit the server
-      GENUINE_OPTIONS options;
-      options.nLength = sizeof(GENUINE_OPTIONS);
-      options.flags = 0;
-      options.nDaysBetweenChecks = 30;
-      options.nGraceDaysOnInetErr = 7;
-      hr = ::IsGenuineEx(LIMELM_VERSION_GUID, &options);
-   }
-   // offline = couldn't talk to internet
-   else
-   {
-      hr = TA_E_INET;
-   }
-
-   // implement local fallback
-   if (hr == TA_E_INET || hr == TA_E_INET_DELAYED || hr == TA_FAIL)
-   {
-      hr = ::IsActivated(LIMELM_VERSION_GUID);
-   }
+   // do verification (skip inet errors if offline)
+   GENUINE_OPTIONS options;
+   options.nLength = sizeof(GENUINE_OPTIONS);
+   options.flags = TA_SKIP_OFFLINE;
+   options.nDaysBetweenChecks = 90;
+   options.nGraceDaysOnInetErr = 14;
+   HRESULT hr = ::IsGenuineEx(LIMELM_VERSION_GUID, &options);
 
    // build json status to return
    json::Object statusJson;
-   if (hr == TA_OK || hr == TA_E_FEATURES_CHANGED)
+   if (hr == TA_OK || hr == TA_E_FEATURES_CHANGED ||
+       hr == TA_E_INET || hr == TA_E_INET_DELAYED)
    {
+      if (hr == TA_E_INET || hr == TA_E_INET_DELAYED)
+         printInternetWarning(std::cerr, true);
+
       statusJson = buildActivatedStatus();
    }
    else
    {
+      // if we still have local activation data then this is an
+      // error resulting from inability to communicate with the
+      // activation servers
+      if (isActivated())
+         printInternetWarning(std::cerr, false);
+
       // log errors that aren't lack of activation
       if (hr != TA_E_ACTIVATE && hr != TA_FAIL)
          std::cerr << errorMessage(hr) << std::endl;
@@ -583,27 +590,36 @@ int verify()
    return EXIT_SUCCESS;
 }
 
-int status(bool offline)
+int status()
 { 
-   // check status (optionally offline)
-   HRESULT hr = TA_OK;
-   if (offline)
-      hr = ::IsActivated(LIMELM_VERSION_GUID);
-   else
-      hr = ::IsGenuine(LIMELM_VERSION_GUID);
+   // check status (skip inet errors if offline)
+   GENUINE_OPTIONS options;
+   options.nLength = sizeof(GENUINE_OPTIONS);
+   options.flags = TA_SKIP_OFFLINE;
+   options.nDaysBetweenChecks = 90;
+   options.nGraceDaysOnInetErr = 14;
+   HRESULT hr = ::IsGenuineEx(LIMELM_VERSION_GUID, &options);
 
    // report as necessary
-   if (hr == TA_OK || hr == TA_E_FEATURES_CHANGED)
+   if (hr == TA_OK || hr == TA_E_FEATURES_CHANGED ||
+       hr == TA_E_INET || hr == TA_E_INET_DELAYED)
    {
+      if (hr == TA_E_INET || hr == TA_E_INET_DELAYED)
+         printInternetWarning(std::cerr, true);
+
       reportActivatedStatus();
    }
    else
    {
+      // if we still have local activation data then this is an
+      // error resulting from inability to communicate with the
+      // activation servers
+      if (isActivated())
+         printInternetWarning(std::cerr, false);
+
       // show errors that aren't lack of activation
       if (hr != TA_E_ACTIVATE && hr != TA_FAIL)
-      {
          std::cerr << errorMessage(hr) << std::endl;
-      }
 
       reportEvaluationStatus();
    }
@@ -632,7 +648,7 @@ int extendEvaluation(const std::string& key, bool offline)
    HRESULT hr = ::ExtendTrial(key.c_str());
    if (hr == TA_OK)
    {
-      return status(offline);
+      return status();
    }
    else
    {
@@ -644,7 +660,7 @@ int extendEvaluation(const std::string& key, bool offline)
 int activate(const std::string& key)
 { 
    int exitStatus;
-   if (!prepareForActivation(key, boost::bind(status, false), &exitStatus))
+   if (!prepareForActivation(key, boost::bind(status), &exitStatus))
       return exitStatus;
 
    // perform the activation
@@ -677,7 +693,7 @@ int activateOffline(const std::string& file)
    if (hr != TA_OK)
       return reportError("performing offline activation", hr);
 
-   return status(true);
+   return status();
 }
 
 int deactivate()

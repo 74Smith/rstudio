@@ -24,7 +24,7 @@ void setProxy(const std::string& proxy);
 
 int initialize();
 int verify();
-int status(bool offline = false);
+int status();
 int extendEvaluation(const std::string& key, bool offline);
 int activate(const std::string& key);
 int activateOfflineRequest(const std::string& key);

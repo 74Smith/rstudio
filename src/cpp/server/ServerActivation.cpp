@@ -8,6 +8,7 @@
 #include "ServerActivation.hpp"
 
 #include <boost/format.hpp>
+#include <boost/algorithm/string/trim.hpp>
 
 #include <core/Error.hpp>
 #include <core/Thread.hpp>
@@ -242,6 +243,10 @@ bool updateLicenseState()
    }
    else
    {
+      std::string stdErr = boost::algorithm::trim_copy(result.stdErr);
+      if (!stdErr.empty())
+         LOG_WARNING_MESSAGE(stdErr);
+
       s_licenseState.set(parseLicenseState(result.stdOut));
    }
 

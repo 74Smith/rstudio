@@ -123,7 +123,7 @@ int main(int argc, char * const argv[])
       }
       else if (options.command() == "status-offline")
       {
-         return activation::status(true);
+         return activation::status();
       }
       else if (options.command() == "extend-evaluation" ||
                options.command() == "extend-evaluation-offline")
