@@ -2358,7 +2358,7 @@ public class AceEditor implements DocDisplay,
          executionLine_ = null;
       }
    }
-
+   
    public void setPopupVisible(boolean visible)
    {
       popupVisible_ = visible;
