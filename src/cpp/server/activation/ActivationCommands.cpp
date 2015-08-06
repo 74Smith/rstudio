@@ -182,9 +182,24 @@ std::string getProductKey()
 }
 
 // quick offline check for activation status
-bool isActivated()
+bool isActivated(HRESULT* pHR = NULL)
 {
-   return ::IsActivated(LIMELM_VERSION_GUID) == TA_OK;
+   HRESULT hr;
+   if (pHR == NULL)
+      pHR = &hr;
+
+   *pHR = ::IsActivated(LIMELM_VERSION_GUID);
+   return *pHR == TA_OK;
+}
+
+bool isGenuine(HRESULT* pHR = NULL)
+{
+   HRESULT hr;
+   if (pHR == NULL)
+      pHR = &hr;
+
+   *pHR = ::IsGenuine(LIMELM_VERSION_GUID);
+   return (*pHR == TA_OK || *pHR == TA_E_FEATURES_CHANGED);
 }
 
 std::string getLicenseField(const std::string& name,
@@ -449,18 +464,17 @@ json::Object buildEvaluationStatus()
    return statusJson;
 }
 
-void printInternetWarning(std::ostream& os, bool continueUse)
+void printInternetWarning(std::ostream& os)
 {
    os << "The product is activated however the license manager "
       << "is currently unable to connect to the license server "
-      << "to verify the activation.";
+      << "to verify the activation." << std::endl << std::endl;
 
-   if (continueUse)
-   {
-      os << " You can continue to use the product for a few days however you "
-         << "should ensure that internet connections are possible so that "
-            "subsequent connections to the license server succeed.";
-   }
+   os << " You can continue to use the product for a few days however you "
+      << "should ensure that internet connections are possible so that "
+      << "subsequent connections to the license server succeed."
+      << " Please ensure that you can make a connection to the activation "
+      << "server and then re-activate the product." << std::endl << std::endl;
 
    os << " If internet connections are permantently unavailable on this system "
       << "you should re-activate using an offline activation (see the "
@@ -548,23 +562,32 @@ int verify()
        hr == TA_E_INET || hr == TA_E_INET_DELAYED)
    {
       if (hr == TA_E_INET || hr == TA_E_INET_DELAYED)
-         printInternetWarning(std::cerr, true);
+         printInternetWarning(std::cerr);
 
       statusJson = buildActivatedStatus();
    }
    else
    {
-      // if we still have local activation data then this is an
-      // error resulting from inability to communicate with the
-      // activation servers
-      if (isActivated())
-         printInternetWarning(std::cerr, false);
+      // There is still activation data on the computer and it's valid.
+      // This means that IsGenuineEx() is saying "not activated"
+      // (a.k.a. TA_FAIL) because the customer blocked connections to the
+      // activation servers (intentionally or not) for nDaysBetweenChecks +
+      // nGraceDaysOnInetErr days. In this case we call IsGenuine directly
+      // to ensure that we connect to the internet (just calling
+      // IsGenuineEx isn't enough because it waits 5 hours after a failure
+      // to actually call the server back again)
+      if (isActivated() && isGenuine(&hr))
+      {
+         statusJson = buildActivatedStatus();
+      }
+      else
+      {
+         // log errors that aren't lack of activation
+         if (hr != TA_E_ACTIVATE && hr != TA_FAIL)
+            std::cerr << errorMessage(hr) << std::endl;
 
-      // log errors that aren't lack of activation
-      if (hr != TA_E_ACTIVATE && hr != TA_FAIL)
-         std::cerr << errorMessage(hr) << std::endl;
-
-      statusJson = buildEvaluationStatus();
+         statusJson = buildEvaluationStatus();
+      }
    }
 
    // add timestamp
@@ -605,23 +628,32 @@ int status()
        hr == TA_E_INET || hr == TA_E_INET_DELAYED)
    {
       if (hr == TA_E_INET || hr == TA_E_INET_DELAYED)
-         printInternetWarning(std::cerr, true);
+         printInternetWarning(std::cerr);
 
       reportActivatedStatus();
    }
    else
    {
-      // if we still have local activation data then this is an
-      // error resulting from inability to communicate with the
-      // activation servers
-      if (isActivated())
-         printInternetWarning(std::cerr, false);
+      // There is still activation data on the computer and it's valid.
+      // This means that IsGenuineEx() is saying "not activated"
+      // (a.k.a. TA_FAIL) because the customer blocked connections to the
+      // activation servers (intentionally or not) for nDaysBetweenChecks +
+      // nGraceDaysOnInetErr days. In this case we call IsGenuine directly
+      // to ensure that we connect to the internet (just calling
+      // IsGenuineEx isn't enough because it waits 5 hours after a failure
+      // to actually call the server back again)
+      if (isActivated() && isGenuine(&hr))
+      {
+         reportActivatedStatus();
+      }
+      else
+      {
+         // show errors that aren't lack of activation
+         if (hr != TA_E_ACTIVATE && hr != TA_FAIL)
+            std::cerr << errorMessage(hr) << std::endl;
 
-      // show errors that aren't lack of activation
-      if (hr != TA_E_ACTIVATE && hr != TA_FAIL)
-         std::cerr << errorMessage(hr) << std::endl;
-
-      reportEvaluationStatus();
+         reportEvaluationStatus();
+      }
    }
 
    return EXIT_SUCCESS;
