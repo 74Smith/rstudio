@@ -470,10 +470,7 @@ void printInternetWarning(std::ostream& os)
       << "is currently unable to connect to the license server "
       << "to verify the activation." << std::endl << std::endl;
 
-   os << " You can continue to use the product for a few days however you "
-      << "should ensure that internet connections are possible so that "
-      << "subsequent connections to the license server succeed."
-      << " Please ensure that you can make a connection to the activation "
+   os << " Please ensure that you can make a connection to the activation "
       << "server and then re-activate the product." << std::endl << std::endl;
 
    os << " If internet connections are permantently unavailable on this system "
@@ -582,6 +579,10 @@ int verify()
       }
       else
       {
+         // if we are activated but can't connect to reverify let the user know
+         if (IsActivated())
+             printInternetWarning(std::cerr);
+
          // log errors that aren't lack of activation
          if (hr != TA_E_ACTIVATE && hr != TA_FAIL)
             std::cerr << errorMessage(hr) << std::endl;
@@ -648,6 +649,10 @@ int status()
       }
       else
       {
+          // if we are activated but can't connect to reverify let the user know
+          if (IsActivated())
+              printInternetWarning(std::cerr);
+
          // show errors that aren't lack of activation
          if (hr != TA_E_ACTIVATE && hr != TA_FAIL)
             std::cerr << errorMessage(hr) << std::endl;
