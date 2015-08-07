@@ -26,7 +26,6 @@ public class RStudioGinModuleOverlay extends RStudioGinModule
    {
       super.configure();
 
-      bind(PresentationDispatcher.class).to(PresentationDispatcherPro.class);
       bind(CollabEditor.class).to(CollabEditorPro.class);
    }
 }
