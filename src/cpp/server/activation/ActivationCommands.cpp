@@ -580,7 +580,7 @@ int verify()
       else
       {
          // if we are activated but can't connect to reverify let the user know
-         if (IsActivated())
+         if (isActivated())
              printInternetWarning(std::cerr);
 
          // log errors that aren't lack of activation
@@ -650,7 +650,7 @@ int status()
       else
       {
           // if we are activated but can't connect to reverify let the user know
-          if (IsActivated())
+          if (isActivated())
               printInternetWarning(std::cerr);
 
          // show errors that aren't lack of activation
