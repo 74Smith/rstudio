@@ -13,20 +13,12 @@
 
 #include <core/FilePath.hpp>
 
+#include "Tutorial.hpp"
+
 namespace rstudio {
 namespace session {
 namespace modules { 
 namespace presentation {
-
-struct Tutorial
-{
-   Tutorial() : caption("Tutorial") {}
-   core::FilePath slidesPath;
-   std::string caption;
-   std::vector<std::string> depends;
-   std::vector<std::string> installFiles;
-   std::vector<std::string> installReadonlyFiles;
-};
 
 void installTutorial(const core::FilePath& tutorialPath,
                      const Tutorial& tutorial,

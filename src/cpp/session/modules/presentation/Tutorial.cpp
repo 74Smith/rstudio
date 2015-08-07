@@ -25,7 +25,6 @@
 
 #include <session/SessionModuleContext.hpp>
 #include <session/projects/SessionProjects.hpp>
-#include <session/SessionOptionsOverlay.hpp>
 
 #include "PresentationState.hpp"
 #include "TutorialInstaller.hpp"
@@ -41,8 +40,6 @@ namespace presentation {
 void onSlideDeckChangedOverlay(const SlideDeck& slideDeck)
 {
 }
-
-namespace state {
 
 namespace {
 
@@ -146,7 +143,7 @@ void initializeTutorial(const FilePath& tutorialPath)
 
 } // anonymous namespace
 
-Error initializeOverlay()
+Error initializeTutorial()
 {
    // bail if there is no project
    if (!projects::projectContext().hasProject())
@@ -172,7 +169,6 @@ Error initializeOverlay()
    return Success();
 }
 
-} // namespace state
 } // namespace presentation
 } // namespace modules
 } // namesapce session
