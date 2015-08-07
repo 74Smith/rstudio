@@ -29,6 +29,8 @@
 #include <core/http/AsyncClient.hpp>
 #include <core/http/AsyncConnection.hpp>
 
+#include <core/r_util/RSessionContext.hpp>
+
 #include "Node.hpp"
 
 namespace rstudio {
@@ -64,7 +66,7 @@ void sendRequest(boost::asio::io_service& ioService,
 
 void DIAGNOSTICS(const std::string& diagnostics,
                  const std::string& uri = std::string(),
-                 const std::string& username = std::string());
+                 const core::r_util::SessionContext& context = core::r_util::SessionContext());
 
 } // namespace load_balancer
 } // namespace server

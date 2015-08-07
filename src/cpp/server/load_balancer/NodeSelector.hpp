@@ -20,6 +20,8 @@
 
 #include <boost/function.hpp>
 
+#include <core/r_util/RSessionContext.hpp>
+
 #include "Node.hpp"
 
 namespace rstudio {
@@ -28,7 +30,7 @@ namespace load_balancer {
 
 typedef boost::function<void(std::vector<Node>)> SelectNodesHandler;
 
-void selectNodes(const std::string& username,
+void selectNodes(const core::r_util::SessionContext& context,
                  std::vector<NodeStatus> nodeStatus,
                  SelectNodesHandler handler);
 

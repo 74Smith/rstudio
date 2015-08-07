@@ -170,7 +170,7 @@ void sendRequest(boost::asio::io_service& ioService,
 
 void DIAGNOSTICS(const std::string& diagnostics,
                  const std::string& uri,
-                 const std::string& username)
+                 const core::r_util::SessionContext& context)
 {
    Diagnostics diagnosticsType = config().diagnostics();
    if (diagnosticsType != DiagnosticsNone)
@@ -182,8 +182,12 @@ void DIAGNOSTICS(const std::string& diagnostics,
       else
          output = "    " + output;
 
-      if (!username.empty())
-         output = username + " - " + output;
+      if (!context.empty())
+      {
+         std::ostringstream ostr;
+         ostr << context;
+         output = ostr.str() + " - " + output;
+      }
 
       if (diagnosticsType == DiagnosticsStderr)
       {

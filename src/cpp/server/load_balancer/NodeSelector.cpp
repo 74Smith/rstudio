@@ -58,13 +58,13 @@ private:
    friend NodeSelectionCache& cache();
 
 public:
-   std::vector<Node> lookup(const std::string& username)
+   std::vector<Node> lookup(const r_util::SessionContext& context)
    {
       std::vector<Node> nodes;
 
       LOCK_MUTEX(mutex_)
       {
-         NodeSelectionMap::iterator it = cache_.find(username);
+         NodeSelectionMap::iterator it = cache_.find(context);
          if (it != cache_.end())
          {
             using namespace boost::posix_time;
@@ -77,7 +77,7 @@ public:
             }
             else
             {
-               cache_.erase(username);
+               cache_.erase(context);
             }
          }
       }
@@ -86,7 +86,7 @@ public:
       return nodes;
    }
 
-   void insert(const std::string& username, std::vector<Node> nodes)
+   void insert(const r_util::SessionContext& context, std::vector<Node> nodes)
    {
       NodeSelection selection;
       selection.timestamp = boost::posix_time::second_clock::universal_time();
@@ -94,7 +94,7 @@ public:
 
       LOCK_MUTEX(mutex_)
       {
-         cache_[username] = selection;
+         cache_[context] = selection;
       }
       END_LOCK_MUTEX
    }
@@ -106,7 +106,7 @@ private:
       boost::posix_time::ptime timestamp;
       std::vector<Node> nodes;
    };
-   typedef std::map<std::string, NodeSelection> NodeSelectionMap;
+   typedef std::map<core::r_util::SessionContext, NodeSelection> NodeSelectionMap;
    NodeSelectionMap cache_;
 };
 
@@ -117,11 +117,11 @@ NodeSelectionCache& cache()
 }
 
 void cachingSelectNodesHandler(SelectNodesHandler wrappedHandler,
-                               const std::string& username,
+                               const r_util::SessionContext& context,
                                std::vector<Node> nodes)
 {
    if (nodes.size() > 0)
-      cache().insert(username, nodes);
+      cache().insert(context, nodes);
 
    wrappedHandler(nodes);
 }
@@ -285,12 +285,12 @@ void balanceByCustom(const std::string& username,
 
 
 
-void selectNodes(const std::string& username,
+void selectNodes(const r_util::SessionContext& context,
                  std::vector<NodeStatus> nodeStatus,
                  SelectNodesHandler handler)
 {
    // see if there is a cached value
-   std::vector<Node> cachedNodes = cache().lookup(username);
+   std::vector<Node> cachedNodes = cache().lookup(context);
    if (!cachedNodes.empty())
    {
       DIAGNOSTICS("Selected node from cache: " + selectedNode(cachedNodes));
@@ -305,12 +305,12 @@ void selectNodes(const std::string& username,
    );
 
    // convert to a handler that will cache it's results
-   handler = boost::bind(cachingSelectNodesHandler, handler, username, _1);
+   handler = boost::bind(cachingSelectNodesHandler, handler, context, _1);
 
    // if this is a custom balancer then fulfill it async
    if (config().balancer() == BalancerCustom)
    {
-      balanceByCustom(username, nodeStatus, handler);
+      balanceByCustom(context.username, nodeStatus, handler);
    }
    // otherwise call the appropriate sync balancer function
    else
@@ -326,7 +326,8 @@ void selectNodes(const std::string& username,
             break;
 
          case BalancerHashed:
-            handler(balanceByHash(username, nodeStatus));
+            handler(balanceByHash(context.username + context.scope.project(),
+                                  nodeStatus));
             break;
 
          default:

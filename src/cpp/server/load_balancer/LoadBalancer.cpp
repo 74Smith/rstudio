@@ -103,30 +103,30 @@ void handleSelectNodes(
 }
 
 void handleNodeStatus(
-      const std::string& username,
+      const r_util::SessionContext& context,
       boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
       std::vector<NodeStatus> nodeStatus)
 {
-   selectNodes(username,
+   selectNodes(context,
                nodeStatus,
                boost::bind(handleSelectNodes, ptrConnection, _1));
 }
 
 void existingSessionFailed(
-      const std::string& username,
+      const r_util::SessionContext& context,
       boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
 {
    DIAGNOSTICS("Unable to locate session",
                ptrConnection->request().uri(),
-               username);
+               context);
 
    // discover the current status of all of the nodes
    nodeStatus(ptrConnection->ioService(),
-              boost::bind(handleNodeStatus, username, ptrConnection, _1));
+              boost::bind(handleNodeStatus, context, ptrConnection, _1));
 }
 
 bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
-                 const std::string& username)
+                 const core::r_util::SessionContext& context)
 {
    // leave the request alone if it came from us
    std::string via = ptrConnection->request().headerValue(kViaHeader);
@@ -148,7 +148,7 @@ bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
       nodes,
       ptrConnection,
       headers,
-      boost::bind(existingSessionFailed, username, ptrConnection));
+      boost::bind(existingSessionFailed, context, ptrConnection));
 
    // true indicates we handled the request
    return true;
