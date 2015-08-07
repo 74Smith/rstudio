@@ -360,7 +360,7 @@ private:
             else if (child.first == "max-memory-mb")
             {
                l.memoryLimitBytes = child.second.get_value<RLimitType>()
-                                     * 1024 * 1024;
+                                     * 1024L * 1024L;
             }
             else if (child.first == "max-processes")
             {
