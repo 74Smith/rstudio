@@ -14,6 +14,7 @@
  */
 
 #include <session/SessionOptionsOverlay.hpp>
+#include <session/projects/SessionProjectSharing.hpp>
 
 using namespace rstudio::core ;
 
@@ -29,7 +30,11 @@ void Options::addOverlayOptions(
       (kFilebasePath,
        value<std::string>(&overlayOptions_[kFilebasePath])
                                           ->default_value("bin/filebase"),
-       "path to filebase (collaborative server) binary");
+       "path to filebase (collaborative server) binary")
+      (kProjectSharingSessionOption,
+       value<std::string>(&overlayOptions_[kProjectSharingSessionOption])
+                                          ->default_value("1"),
+       "allow users to share their projects");
 }
 
 bool Options::validateOverlayOptions(std::string* pErrMsg)
