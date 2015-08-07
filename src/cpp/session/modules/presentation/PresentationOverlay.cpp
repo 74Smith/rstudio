@@ -152,10 +152,6 @@ Error initializeOverlay()
    if (!projects::projectContext().hasProject())
       return Success();
 
-   // bail if tutorials are not enabled
-   if (!session::options().getBoolOverlayOption(kTutorialsEnabledOption))
-      return Success();
-
    // check for a tutorial tied to this project
    std::string tutorial = projects::projectContext().config().tutorialPath;
    if (!tutorial.empty())

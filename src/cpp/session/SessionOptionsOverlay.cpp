@@ -26,10 +26,6 @@ void Options::addOverlayOptions(
    using namespace boost::program_options;
 
    pOpt->add_options()
-      (kTutorialsEnabledOption,
-       value<std::string>(&overlayOptions_[kTutorialsEnabledOption])
-                                          ->default_value("0"),
-       "tutorials enabled")
       (kFilebasePath,
        value<std::string>(&overlayOptions_[kFilebasePath])
                                           ->default_value("bin/filebase"),
