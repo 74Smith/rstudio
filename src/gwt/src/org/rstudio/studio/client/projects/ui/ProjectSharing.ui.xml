@@ -1,0 +1,25 @@
+<!DOCTYPE ui:UiBinder SYSTEM "http://dl.google.com/gwt/DTD/xhtml.ent">
+<ui:UiBinder xmlns:ui="urn:ui:com.google.gwt.uibinder"
+    xmlns:g="urn:import:com.google.gwt.user.client.ui"
+    xmlns:rsc="urn:import:org.rstudio.core.client.widget">
+    <ui:style>
+
+    </ui:style>
+    <g:HTMLPanel>
+    <g:Label text="Shared With:"></g:Label>
+    <g:HorizontalPanel>
+        <g:HTMLPanel>
+            <g:ListBox visibleItemCount="6"></g:ListBox>
+            <g:TextBox></g:TextBox>
+            <rsc:ThemedButton title="Add"></rsc:ThemedButton>
+        </g:HTMLPanel>
+        <rsc:ThemedButton title="Remove"></rsc:ThemedButton>
+    </g:HorizontalPanel>
+    <g:HTML>
+    <p>
+        Users you share with will have the same permissions you do on all the
+        project's files.
+    </p>
+    </g:HTML>
+    </g:HTMLPanel>
+</ui:UiBinder> 

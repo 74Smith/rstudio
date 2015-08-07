@@ -17,6 +17,7 @@ package org.rstudio.studio.client.projects;
 import org.rstudio.core.client.command.CommandBinder;
 import org.rstudio.core.client.command.Handler;
 import org.rstudio.studio.client.RStudioGinjector;
+import org.rstudio.studio.client.projects.ui.ProjectSharingDialog;
 import org.rstudio.studio.client.workbench.commands.Commands;
 
 import com.google.inject.Inject;
@@ -36,7 +37,7 @@ public class SharedProjectPro extends SharedProject
    @Handler
    public void onShareProject()
    {
-      RStudioGinjector.INSTANCE.getGlobalDisplay().showErrorMessage("NYI", 
-            "Not yet implemented");
+      ProjectSharingDialog dialog = new ProjectSharingDialog();
+      dialog.showModal();
    }
 }
