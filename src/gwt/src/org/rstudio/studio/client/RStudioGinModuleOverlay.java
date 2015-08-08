@@ -17,7 +17,6 @@ package org.rstudio.studio.client;
 import org.rstudio.studio.client.projects.SharedProject;
 import org.rstudio.studio.client.projects.SharedProjectPro;
 import org.rstudio.studio.client.workbench.views.presentation.PresentationDispatcher;
-import org.rstudio.studio.client.workbench.views.presentation.PresentationDispatcherPro;
 import org.rstudio.studio.client.workbench.views.source.editors.text.CollabEditor;
 import org.rstudio.studio.client.workbench.views.source.editors.text.CollabEditorPro;
 
