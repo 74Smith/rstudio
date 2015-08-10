@@ -29,8 +29,9 @@ public class ProjectSharingDialog extends ModalDialog<Integer>
          public void execute(Integer input)
          {
          }
-         
       });
+      
+      setWidth("400px");
    }
 
    @Override

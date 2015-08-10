@@ -4,16 +4,30 @@
     xmlns:rsc="urn:import:org.rstudio.core.client.widget">
     <ui:style>
 
+    .usersList
+    {
+        width: 300px;
+        height: 200px;
+        margin-bottom: 15px;
+    }
+
     </ui:style>
     <g:HTMLPanel>
     <g:Label text="Shared With:"></g:Label>
     <g:HorizontalPanel>
-        <g:HTMLPanel>
-            <g:ListBox visibleItemCount="6"></g:ListBox>
-            <g:TextBox></g:TextBox>
-            <rsc:ThemedButton title="Add"></rsc:ThemedButton>
-        </g:HTMLPanel>
-        <rsc:ThemedButton title="Remove"></rsc:ThemedButton>
+        <g:VerticalPanel>
+            <g:ListBox styleName="{style.usersList}"
+                       visibleItemCount="6" 
+                       ui:field="sharedUsersList_">
+            </g:ListBox>
+            <g:HorizontalPanel>
+                <g:TextBox ui:field="newUserText_"></g:TextBox>
+                <rsc:ThemedButton ui:field="addUserButton_" text="Add">
+                </rsc:ThemedButton>
+            </g:HorizontalPanel>
+        </g:VerticalPanel>
+        <rsc:ThemedButton ui:field="removeUserButton_" text="Remove">
+        </rsc:ThemedButton>
     </g:HorizontalPanel>
     <g:HTML>
     <p>

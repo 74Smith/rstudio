@@ -14,9 +14,18 @@
  */
 package org.rstudio.studio.client.projects.ui;
 
+import org.rstudio.core.client.widget.ThemedButton;
+
 import com.google.gwt.core.client.GWT;
+import com.google.gwt.event.dom.client.ChangeEvent;
+import com.google.gwt.event.dom.client.ChangeHandler;
+import com.google.gwt.event.dom.client.ClickEvent;
+import com.google.gwt.event.dom.client.ClickHandler;
 import com.google.gwt.uibinder.client.UiBinder;
+import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.user.client.ui.Composite;
+import com.google.gwt.user.client.ui.ListBox;
+import com.google.gwt.user.client.ui.TextBox;
 import com.google.gwt.user.client.ui.Widget;
 
 public class ProjectSharing extends Composite
@@ -32,6 +41,40 @@ public class ProjectSharing extends Composite
    public ProjectSharing()
    {
       initWidget(uiBinder.createAndBindUi(this));
-   }
+      
+      addUserButton_.addClickHandler(new ClickHandler()
+      {
+         @Override
+         public void onClick(ClickEvent event)
+         {
+            sharedUsersList_.addItem(newUserText_.getText());
+         }
+      });
+      
+      removeUserButton_.addClickHandler(new ClickHandler()
+      {
+         @Override
+         public void onClick(ClickEvent event)
+         {
+            if (sharedUsersList_.getSelectedIndex() >= 0)
+               sharedUsersList_.removeItem(sharedUsersList_.getSelectedIndex());
+         }
+      });
+      
+      sharedUsersList_.addChangeHandler(new ChangeHandler()
+      {
+         @Override
+         public void onChange(ChangeEvent event)
+         {
+            removeUserButton_.setEnabled(sharedUsersList_.getItemCount() > 0);
+         }
+      });
 
+      removeUserButton_.setEnabled(false);
+   }
+   
+   @UiField ListBox sharedUsersList_;
+   @UiField TextBox newUserText_;
+   @UiField ThemedButton addUserButton_;
+   @UiField ThemedButton removeUserButton_;
 }
