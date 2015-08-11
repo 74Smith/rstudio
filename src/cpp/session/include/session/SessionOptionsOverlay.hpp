@@ -19,6 +19,7 @@
 #include <session/SessionOptions.hpp>
 
 #define kFilebasePath                        "filebase-path"
+#define kSharedStoragePath                   "shared-storage-path"
 
 #endif // SESSION_OPTIONS_OVERLAY_HPP
 
