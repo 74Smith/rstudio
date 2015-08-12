@@ -16,6 +16,7 @@
 #include <iostream>
 
 #include <boost/regex.hpp>
+#include <boost/format.hpp>
 #include <boost/algorithm/string/trim.hpp>
 
 #include <core/FilePath.hpp>
@@ -322,7 +323,15 @@ void Options::addOverlayOptions(
           value<std::string>(&overlayOptions_[kAuditRConsoleUserLimitMb])
             ->default_value(
                safe_convert::numberToString(kAuditRConsoleUserLimitMbDefault)),
-          "mb limit on user console actions to retain in the audit log");
+          "mb limit on user console actions to retain in the audit log")
+         (kAuditRConsoleCompress,
+          value<std::string>(&overlayOptions_[kAuditRConsoleCompress])
+                                                         ->default_value("1"),
+          "compress console audit log using gzip (gz) compression")
+         (kAuditRConsoleFormat,
+          value<std::string>(&overlayOptions_[kAuditRConsoleFormat])
+                                      ->default_value(kAuditRConsoleFormatCsv),
+          "format for console audit log (csv or json)");
 }
 
 bool Options::validateOverlayOptions(std::string* pErrMsg,
@@ -506,6 +515,18 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
    {
       *pErrMsg = "Invalid value for " + std::string(kAuditRConsoleUserLimitMb) +
                  " (must be an integer)";
+      return false;
+   }
+
+   // verify the audit R console format
+   std::string auditRConsoleFormat = getServerStringOption(kAuditRConsoleFormat);
+   if (auditRConsoleFormat != kAuditRConsoleFormatCsv &&
+       auditRConsoleFormat != kAuditRConsoleFormatJson)
+   {
+      boost::format fmt("Invalid value for %1% (must be either %2% or %3%)");
+      *pErrMsg = boost::str(fmt % kAuditRConsoleFormat
+                                % kAuditRConsoleFormatCsv
+                                % kAuditRConsoleFormatJson);
       return false;
    }
 

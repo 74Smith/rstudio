@@ -14,6 +14,7 @@
 
 #include <core/FilePath.hpp>
 
+#include <monitor/Monitor.hpp>
 #include <monitor/MonitorConstants.hpp>
 #include <monitor/audit/AuditConstants.hpp>
 
@@ -84,6 +85,16 @@ public:
       return auditRConsoleUserLimitMb_;
    }
 
+   bool auditRConsoleCompress() const
+   {
+      return auditRConsoleCompress_;
+   }
+
+   AuditRecordFormat auditRConsoleRecordFormat() const
+   {
+      return auditRConsoleRecordFormat_;
+   }
+
    bool createDataDirs() const
    {
       return createDataDirs_;
@@ -122,6 +133,8 @@ private:
    std::string graphiteClientId_;
    std::string auditRConsole_;
    int auditRConsoleUserLimitMb_;
+   bool auditRConsoleCompress_;
+   AuditRecordFormat auditRConsoleRecordFormat_;
    int intervalSeconds_;
    std::string sharedSecret_;
 };

@@ -163,6 +163,8 @@ void registerMonitorProcess()
    forwardOption(kAuditDataPath, &args);
    forwardOption(kAuditRConsole, &args);
    forwardOption(kAuditRConsoleUserLimitMb, &args);
+   forwardOption(kAuditRConsoleCompress, &args);
+   forwardOption(kAuditRConsoleFormat, &args);
 
    // pass back-end dependent args
    if (server::getServerBoolOption(kMonitorRrdEnabled))

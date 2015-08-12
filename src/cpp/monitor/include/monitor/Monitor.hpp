@@ -43,10 +43,18 @@ struct MetricBackend
 // create stderr backend
 MetricBackend stderrBackend();
 
+enum AuditRecordFormat
+{
+    AuditRecordCsv,
+    AuditRecordJson
+};
+
 struct AuditOptions
 {
    std::string auditRConsole;
    int auditRConsoleUserLimitMb;
+   bool compress;
+   AuditRecordFormat format;
    core::FilePath rConsolePath;
 };
 

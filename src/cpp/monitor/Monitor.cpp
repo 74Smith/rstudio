@@ -22,6 +22,8 @@
 
 #include <core/http/Util.hpp>
 
+#include <monitor/gzlog/gzlog.h>
+
 #include <monitor/audit/AuditConstants.hpp>
 #include <monitor/events/EventDatabase.hpp>
 #include <monitor/http/Server.hpp>
@@ -112,7 +114,59 @@ std::string consoleActionToCsv(const audit::ConsoleAction& action)
    fields.push_back(doubleStringNoDecimals(action.timestamp));
    fields.push_back(actionTypeToString(action.type));
    fields.push_back(csvString(action.data));
-   return boost::algorithm::join(fields, ", ") + "\n";
+   return boost::algorithm::join(fields, ", ");
+}
+
+void appendToLogFile(const std::string& logFilePath, const std::string& data, bool compress)
+{
+    // compress if requested
+    if (compress)
+    {
+        // open the file
+        gzlog* log = ::gzlog_open(const_cast<char*>(logFilePath.c_str()));
+        if (log == NULL)
+        {
+           LOG_ERROR_MESSAGE("Unable to open console audit log file");
+           return;
+        }
+
+        // write
+        int res = ::gzlog_write(log, (void*)(data.data()), data.length());
+        if (res != 0)
+        {
+           std::string err;
+           if (res == -1)
+              err = "File I/O";
+           else if (res == -2)
+              err = "Memory allocation";
+           else if (res == -3)
+              err = "Invalid log pointer";
+           else
+              err = "Unknown";
+           LOG_ERROR_MESSAGE(err + " error writing to console audit log file");
+           return;
+        }
+
+        // close
+        res = ::gzlog_close(log);
+        if (res != 0)
+        {
+           std::string err;
+           if (res == -3)
+              err = "Invalid log pointer";
+           else
+              err = "Unknown";
+           LOG_ERROR_MESSAGE(err + " error closing console audit log file");
+        }
+    }
+    // write without compression
+    else
+    {
+        // write without compression
+        Error error = core::appendToFile(FilePath(logFilePath), data);
+        if (error)
+           LOG_ERROR(error);
+    }
 }
 
 void logConsoleAction(const audit::ConsoleAction& action,
@@ -131,22 +185,15 @@ void logConsoleAction(const audit::ConsoleAction& action,
       return;
    }
 
-   // path to user's csv file
-   std::string logFile = action.username + ".csv";
-   FilePath logFilePath = options.rConsolePath.childPath(logFile);
-
-   // ensure it exists and has a header
-   if (!logFilePath.exists())
-   {
-       std::string header = "session_id, project, pid, username, "
-                            "timestamp, type, data\n";
-       Error error = core::writeStringToFile(logFilePath, header);
-       if (error)
-       {
-           LOG_ERROR(error);
-           return;
-       }
-   }
+   // path to user's file. capture a "base path" that we send to our
+   // append function (the gzlog library will automatically add a .gz
+   // extension to the base path). also record the logFilePath that
+   // will actually be written to disk for existence/size checking
+   bool isCsv = options.format == AuditRecordCsv;
+   std::string ext = isCsv ? ".csv" : ".jsonl";
+   std::string logFile = action.username + ext;
+   std::string logFileBasePath = options.rConsolePath.childPath(logFile).absolutePath();
+   FilePath logFilePath(options.compress ? logFileBasePath + ".gz" : logFileBasePath);
 
    // bail if it's at the limit
    if (isConsoleLogFileAtLimit(logFilePath, options))
@@ -154,11 +201,24 @@ void logConsoleAction(const audit::ConsoleAction& action,
       return;
    }
 
-   // append
-   Error error = core::appendToFile(logFilePath, consoleActionToCsv(action));
-   if (error)
-      LOG_ERROR(error);
+   // if it's a csv then ensure it exists and has a header
+   if (isCsv && !logFilePath.exists())
+   {
+       std::string header = "session_id, project, pid, username, "
+                            "timestamp, type, data\n";
+       appendToLogFile(logFileBasePath, header, options.compress);
+   }
 
+   // get data to append
+   std::string data;
+   if (isCsv)
+      data = consoleActionToCsv(action);
+   else
+      data = json::write(audit::consoleActionToJson(action));
+   data += "\n";
+
+   // append the data
+   appendToLogFile(logFileBasePath, data, options.compress);
 
    // check for the limit and log a warning if we've reached it
    if (isConsoleLogFileAtLimit(logFilePath, options))

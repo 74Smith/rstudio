@@ -39,6 +39,7 @@ ProgramStatus Options::read(int argc, char * const argv[])
    core::system::unsetenv(kMonitorSharedSecretEnvVar);
 
    // monitor options
+   std::string auditRConsoleFormat;
    int graphitePort;
    options_description monitor("monitor");
    monitor.add_options()
@@ -91,7 +92,13 @@ ProgramStatus Options::read(int argc, char * const argv[])
      (kAuditRConsoleUserLimitMb,
      value<int>(&auditRConsoleUserLimitMb_)
                     ->default_value(kAuditRConsoleUserLimitMbDefault),
-     "mb limit on user console actions to retain in the audit log");
+     "mb limit on user console actions to retain in the audit log")
+     (kAuditRConsoleCompress,
+     value<bool>(&auditRConsoleCompress_)->default_value(true),
+     "compress console audit log using gzip (gz) compression")
+     (kAuditRConsoleFormat,
+     value<std::string>(&auditRConsoleFormat)->default_value(kAuditRConsoleFormatCsv),
+     "format for console audit log (csv or json)");
 
    // define options
    program_options::OptionsDescription optionsDesc("rserver-monitor");
@@ -106,6 +113,14 @@ ProgramStatus Options::read(int argc, char * const argv[])
    // convert port to string
    graphitePort_ = safe_convert::numberToString(graphitePort,
                                                 kMonitorDefaultGraphitePort);
+
+   // convert console audit format to enum
+   if (auditRConsoleFormat == kAuditRConsoleFormatCsv)
+      auditRConsoleRecordFormat_ = AuditRecordCsv;
+   else if (auditRConsoleFormat == kAuditRConsoleFormatJson)
+      auditRConsoleRecordFormat_ = AuditRecordJson;
+   else
+      auditRConsoleRecordFormat_ = AuditRecordCsv;
    
    // return status
    return ProgramStatus::run();

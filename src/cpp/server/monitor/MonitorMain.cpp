@@ -138,6 +138,8 @@ int main(int argc, char * const argv[])
       auditOptions.auditRConsole = monitor::options().auditRConsole();
       auditOptions.auditRConsoleUserLimitMb =
                            monitor::options().auditRConsoleUserLimitMb();
+      auditOptions.compress = monitor::options().auditRConsoleCompress();
+      auditOptions.format = monitor::options().auditRConsoleRecordFormat();
       auditOptions.rConsolePath = monitor::options().rConsolePath();
 
       // run the monitor
