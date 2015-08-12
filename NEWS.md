@@ -4,6 +4,7 @@
 ### Source Editor
 
 * Support for multiple source windows (tear editor tabs off main window)
+* New global and per-project options for line feed conversion
 * Snippets: pass parameters to snippet generating R functions
 * Split into lines command for multiple cursors (Ctrl+Alt+A)
 * New keyboard shortcuts for expand/contract selection
@@ -45,6 +46,7 @@
 * Change default Rpres template to specify autosize: true
 * Automatically create ~/.ssh directory if necessary on Windows
 * Added Makefile mode (used for Makefile, Makevars)
+* Always use LF for line endings in Unix Makefiles
 
 ### Server
 

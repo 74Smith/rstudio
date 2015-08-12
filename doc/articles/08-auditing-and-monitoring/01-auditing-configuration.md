@@ -22,7 +22,7 @@ Note that if you choose to record both input and output you'll need considerably
 
 ### Data Format
 
-The R console activity for each user is written into individual files within the `r-console` data directory (by default `/var/lib/rstudio-server/audit/r-console`). The data is recorded in JSON records (one per-line) which contain the following fields:
+The R console activity for each user is written into individual CSV files within the `r-console` data directory (by default `/var/lib/rstudio-server/audit/r-console`). The following fields are included:
 
 |       |      | 
 |:------|:-----|
@@ -31,19 +31,10 @@ The R console activity for each user is written into individual files within the
 | `pid`    |  Unix process ID where this console action occurred.  |
 | `username`    | Unix user which executed this console action. |
 | `timestamp`   | Timestamp of action in milliseconds since the epoch.  |
-| `type`    | Console action type (0 = prompt, 1 = input, 2 = normal output, 3 = error output).    |
-| `data`    | Console data associated with this action (prompt, input, or output).  |
+| `type`    | Console action type (prompt, input, output, or error).    |
+| `data`    | Console data associated with this action (e.g. output text).  |
 
 The `session_id` field refers to a concurrent R session as described in the section on [Multiple R Sessions] (i.e. it can span multiple projects and/or pids).
-
-Note that the entire file is not a valid JSON object but rather each individual line is one. This follows the [Newline Delimited JSON](http://ndjson.org/) specification supported by several libraries including the R **jsonlite** package.
-
-You can read console audit data into an R data frame using the `stream_in` function of the **jsonlite** package. For example:
-
-```r
-library(jsonlite)
-jsmith_console = stream_in("/var/lib/rstudio-server/audit/r-console/jsmith.jsonl")
-```
 
 ### Storage Options
 
