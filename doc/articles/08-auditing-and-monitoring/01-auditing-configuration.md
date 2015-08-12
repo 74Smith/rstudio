@@ -22,7 +22,7 @@ Note that if you choose to record both input and output you'll need considerably
 
 ### Data Format
 
-The R console activity for each user is written into individual CSV files within the `r-console` data directory (by default `/var/lib/rstudio-server/audit/r-console`). The following fields are included:
+The R console activity for each user is written into individual files within the `r-console` data directory (by default `/var/lib/rstudio-server/audit/r-console`). The following fields are included:
 
 |       |      | 
 |:------|:-----|
@@ -35,6 +35,14 @@ The R console activity for each user is written into individual CSV files within
 | `data`    | Console data associated with this action (e.g. output text).  |
 
 The `session_id` field refers to a concurrent R session as described in the section on [Multiple R Sessions] (i.e. it can span multiple projects and/or pids).
+
+The default format for the log file is CSV (Comma Separated Values). It's also possible to write the data to [Newline Delimited JSON](http://ndjson.org/) by using the `audit-r-console-format` option. For example:
+
+```ini
+audit-r-console-format=json
+```
+
+Note that when using the JSON format the entire file is not a valid JSON object but rather each individual line is one. This follows the Newline Delimited JSON specification supported by several libraries including the R **jsonlite** package.
 
 ### Storage Options
 
@@ -55,5 +63,16 @@ audit-r-console-user-limit-mb=100
 ```
 
 The default maximum R console log file size is 50 megabytes per-user. Note that there is no automatic rotation of the audit log files as they get larger. Depending on the number of users and their activity level this means that you should either create a scheduled (e.g. cron) job to periodically move the files off the server onto auxiliary storage and/or ensure that the volume they are stored on has sufficient capacity.
+
+By default console log files are gzip compressed as they are written. You can turn off compression using the `audit-r-console-compress` option. For example:
+
+```ini
+audit-r-console-compress=0
+```
+
+
+
+
+
 
 
