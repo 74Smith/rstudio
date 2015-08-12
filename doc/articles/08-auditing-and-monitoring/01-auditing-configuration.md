@@ -42,7 +42,7 @@ You can read console audit data into an R data frame using the `stream_in` funct
 
 ```r
 library(jsonlite)
-jsmith_console = stream_in("/var/lib/rstudio-server/audit/r-console/jsmith.jsonl")
+jsmith <- stream_in(file("/var/lib/rstudio-server/audit/r-console/jsmith.jsonl"))
 ```
 
 ### Storage Options
