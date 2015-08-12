@@ -29,12 +29,16 @@ void Options::addOverlayOptions(
    pOpt->add_options()
       (kFilebasePath,
        value<std::string>(&overlayOptions_[kFilebasePath])
-                                          ->default_value("bin/filebase"),
+                          ->default_value("bin/filebase"),
        "path to filebase (collaborative server) binary")
       (kProjectSharingSessionOption,
        value<std::string>(&overlayOptions_[kProjectSharingSessionOption])
-                                          ->default_value("1"),
-       "allow users to share their projects");
+                         ->default_value("1"),
+       "allow users to share their projects")
+      (kSharedStoragePath,
+       value<std::string>(&overlayOptions_[kSharedStoragePath])
+                          ->default_value("/var/lib/rstudio-server"),
+       "path to shared storage directory");
 }
 
 bool Options::validateOverlayOptions(std::string* pErrMsg)
@@ -45,6 +49,26 @@ bool Options::validateOverlayOptions(std::string* pErrMsg)
       *pErrMsg = "Specified '" kFilebasePath "' file not found (" +
                  filebasePath.absolutePath() + ")";
       return false;
+   }
+
+   // it's acceptable to configure the server without shared storage, so only
+   // validate the path if one was provided
+   std::string sharedStorageDir = getOverlayOption(kSharedStoragePath);
+   if (!sharedStorageDir.empty())
+   {
+      FilePath sharedStoragePath(sharedStorageDir);
+      if (!sharedStoragePath.exists())
+      {
+         // attempt to create the shared storage path if it doesn't exist
+         Error error = sharedStoragePath.ensureDirectory();
+         if (error)
+         {
+            *pErrMsg = "Specified '" kSharedStoragePath "' directory (" +
+                       sharedStorageDir + ") does not exist and could not be "
+                       "created: " + error.summary();
+            return false;
+         }
+      }
    }
    return true;
 }
