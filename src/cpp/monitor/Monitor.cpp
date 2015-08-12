@@ -18,6 +18,7 @@
 #include <core/Error.hpp>
 #include <core/DateTime.hpp>
 #include <core/FileSerializer.hpp>
+#include <core/SafeConvert.hpp>
 
 #include <core/http/Util.hpp>
 
@@ -70,6 +71,50 @@ bool isConsoleLogFileAtLimit(const core::FilePath& logFilePath,
    return logFileSize >= kLogMax;
 }
 
+std::string csvString(std::string str)
+{
+   boost::algorithm::replace_all(str, "\n", "\\n");
+   boost::algorithm::replace_all(str, "\"", "\"\"");
+   return "\"" + str + "\"";
+}
+
+std::string doubleStringNoDecimals(double value)
+{
+    std::ostringstream ostr;
+    ostr << std::fixed << std::setprecision(0) << value;
+    return ostr.str();
+}
+
+std::string actionTypeToString(int type)
+{
+    switch(type)
+    {
+        case kConsoleActionPrompt:
+            return "prompt";
+        case kConsoleActionInput:
+            return "input";
+        case kConsoleActionOutput:
+            return "output";
+        case kConsoleActionOutputError:
+            return "error";
+        default:
+            return "";
+    }
+}
+
+std::string consoleActionToCsv(const audit::ConsoleAction& action)
+{
+   std::vector<std::string> fields;
+   fields.push_back(action.sessionId);
+   fields.push_back(csvString(action.project));
+   fields.push_back(doubleStringNoDecimals(action.pid));
+   fields.push_back(csvString(action.username));
+   fields.push_back(doubleStringNoDecimals(action.timestamp));
+   fields.push_back(actionTypeToString(action.type));
+   fields.push_back(csvString(action.data));
+   return boost::algorithm::join(fields, ", ") + "\n";
+}
+
 void logConsoleAction(const audit::ConsoleAction& action,
                       const AuditOptions& options)
 {
@@ -86,9 +131,22 @@ void logConsoleAction(const audit::ConsoleAction& action,
       return;
    }
 
-   // path to user's gzipped jsonl file
-   std::string logFile = action.username + ".jsonl";
+   // path to user's csv file
+   std::string logFile = action.username + ".csv";
    FilePath logFilePath = options.rConsolePath.childPath(logFile);
+
+   // ensure it exists and has a header
+   if (!logFilePath.exists())
+   {
+       std::string header = "session_id, project, pid, username, "
+                            "timestamp, type, data\n";
+       Error error = core::writeStringToFile(logFilePath, header);
+       if (error)
+       {
+           LOG_ERROR(error);
+           return;
+       }
+   }
 
    // bail if it's at the limit
    if (isConsoleLogFileAtLimit(logFilePath, options))
@@ -97,8 +155,7 @@ void logConsoleAction(const audit::ConsoleAction& action,
    }
 
    // append
-   std::string data = json::write(audit::consoleActionToJson(action)) + "\n";
-   Error error = core::appendToFile(logFilePath, data);
+   Error error = core::appendToFile(logFilePath, consoleActionToCsv(action));
    if (error)
       LOG_ERROR(error);
 
