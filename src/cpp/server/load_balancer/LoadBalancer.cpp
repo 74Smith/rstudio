@@ -45,6 +45,7 @@
 #include <server/ServerSessionProxy.hpp>
 #include <server/ServerConstants.hpp>
 
+#include <session/SessionConstants.hpp>
 #include <session/SessionRoute.hpp>
 
 #include "Common.hpp"
@@ -70,7 +71,7 @@ void filterSessionLaunch(core::r_util::SessionLaunchProfile* pProfile)
    session::SessionRoute route(pProfile->context.scope,
                                config().localNode().toString());
    core::system::setenv(&(pProfile->config.environment),
-                        "RSTUDIO_SESSION_ROUTE",
+                        kRStudioSessionRoute,
                         session::routeToString(route));
 }
 

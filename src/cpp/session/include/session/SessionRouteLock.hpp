@@ -32,6 +32,7 @@
 
 #include <core/system/Environment.hpp>
 
+#include <session/SessionConstants.hpp>
 #include <session/SessionRoute.hpp>
 
 namespace rstudio {
@@ -49,7 +50,7 @@ core::Error removeFile(const core::FilePath& filePath)
 inline SessionRoute sessionRoute()
 {
    return session::routeFromString(
-                        core::system::getenv("RSTUDIO_SESSION_ROUTE"));
+                        core::system::getenv(kRStudioSessionRoute));
 }
 
 class SessionRouteLock : boost::noncopyable
