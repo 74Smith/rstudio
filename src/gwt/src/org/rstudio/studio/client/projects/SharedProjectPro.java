@@ -16,10 +16,17 @@ package org.rstudio.studio.client.projects;
 
 import org.rstudio.core.client.command.CommandBinder;
 import org.rstudio.core.client.command.Handler;
+import org.rstudio.core.client.widget.OperationWithInput;
 import org.rstudio.studio.client.RStudioGinjector;
+import org.rstudio.studio.client.common.GlobalDisplay;
+import org.rstudio.studio.client.projects.model.ProjectsServerOperations;
 import org.rstudio.studio.client.projects.ui.ProjectSharingDialog;
+import org.rstudio.studio.client.server.ServerError;
+import org.rstudio.studio.client.server.ServerRequestCallback;
+import org.rstudio.studio.client.server.VoidServerRequestCallback;
 import org.rstudio.studio.client.workbench.commands.Commands;
 
+import com.google.gwt.core.client.JsArrayString;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
 
@@ -29,15 +36,51 @@ public class SharedProjectPro extends SharedProject
    public interface Binder extends CommandBinder<Commands, SharedProjectPro> {}
 
    @Inject
-   public SharedProjectPro(Commands commands, Binder binder)
+   public SharedProjectPro(Commands commands, 
+                           Binder binder,
+                           ProjectsServerOperations server,
+                           GlobalDisplay display)
    {
       binder.bind(commands, this);
+      server_ = server;
+      display_ = display;
    }
    
    @Handler
    public void onShareProject()
    {
-      ProjectSharingDialog dialog = new ProjectSharingDialog();
-      dialog.showModal();
+      server_.getProjectSharedUsers(new ServerRequestCallback<JsArrayString>()
+      {
+         @Override
+         public void onResponseReceived(JsArrayString users)
+         {
+            ProjectSharingDialog dialog = new ProjectSharingDialog(users,
+                  new OperationWithInput<JsArrayString>()
+                  {
+                     @Override
+                     public void execute(JsArrayString input)
+                     {
+                        setProjectSharedUsers(input);
+                     }
+                  });
+            dialog.showModal();
+         }
+
+         @Override
+         public void onError(ServerError error)
+         {
+            display_.showErrorMessage("Sharing Settings",
+                  "Could not retrieve this project's sharing settings. \n\n" + 
+                  error.getMessage());
+         }
+      });
    }
+   
+   private void setProjectSharedUsers(JsArrayString users)
+   {
+      server_.setProjectSharedUsers(users, new VoidServerRequestCallback());
+   }
+   
+   private final ProjectsServerOperations server_;
+   private final GlobalDisplay display_;
 }

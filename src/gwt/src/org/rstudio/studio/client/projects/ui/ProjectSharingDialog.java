@@ -17,32 +17,32 @@ package org.rstudio.studio.client.projects.ui;
 import org.rstudio.core.client.widget.ModalDialog;
 import org.rstudio.core.client.widget.OperationWithInput;
 
+import com.google.gwt.core.client.JsArrayString;
 import com.google.gwt.user.client.ui.Widget;
 
-public class ProjectSharingDialog extends ModalDialog<Integer>
+public class ProjectSharingDialog extends ModalDialog<JsArrayString>
 {
-   public ProjectSharingDialog()
+   public ProjectSharingDialog(JsArrayString initialUserList,
+         OperationWithInput<JsArrayString> onApplySettings)
    {
-      super("Sharing Settings", new OperationWithInput<Integer>()
-      {
-         @Override
-         public void execute(Integer input)
-         {
-         }
-      });
-      
+      super("Sharing Settings", onApplySettings);
+      initialUserList_ = initialUserList;
       setWidth("400px");
    }
 
    @Override
-   protected Integer collectInput()
+   protected JsArrayString collectInput()
    {
-      return null;
+      return contents_.getSharedUsers();
    }
 
    @Override
    protected Widget createMainWidget()
    {
-      return new ProjectSharing();
+      contents_ = new ProjectSharing(initialUserList_);
+      return contents_;
    }
+   
+   ProjectSharing contents_;
+   JsArrayString initialUserList_;
 }

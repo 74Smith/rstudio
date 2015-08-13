@@ -54,7 +54,15 @@ Error saveSharedUsers(std::vector<std::string>& users)
 Error getSharedUsers(const json::JsonRpcRequest& request,
                      json::JsonRpcResponse* pResponse)
 {
+   // if we don't have a record of shared users, just return an empty list
+   if (!sharedUsersPath().exists())
+   {
+      pResponse->setResult(json::Array());
+      return Success();
+   }
+
    std::vector<std::string> sharedUsers;
+
    Error error = loadSharedUsers(&sharedUsers);
    if (error)
       return error;

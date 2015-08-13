@@ -17,6 +17,7 @@ package org.rstudio.studio.client.projects.ui;
 import org.rstudio.core.client.widget.ThemedButton;
 
 import com.google.gwt.core.client.GWT;
+import com.google.gwt.core.client.JsArrayString;
 import com.google.gwt.event.dom.client.ChangeEvent;
 import com.google.gwt.event.dom.client.ChangeHandler;
 import com.google.gwt.event.dom.client.ClickEvent;
@@ -38,9 +39,17 @@ public class ProjectSharing extends Composite
    {
    }
 
-   public ProjectSharing()
+   public ProjectSharing(JsArrayString initialUserList)
    {
       initWidget(uiBinder.createAndBindUi(this));
+      
+      if (initialUserList != null)
+      {
+         for (int i = 0; i < initialUserList.length(); i++)
+         {
+            sharedUsersList_.addItem(initialUserList.get(i));
+         }
+      }
       
       addUserButton_.addClickHandler(new ClickHandler()
       {
@@ -69,8 +78,18 @@ public class ProjectSharing extends Composite
             removeUserButton_.setEnabled(sharedUsersList_.getItemCount() > 0);
          }
       });
-
+      
       removeUserButton_.setEnabled(false);
+   }
+   
+   public JsArrayString getSharedUsers()
+   {
+      JsArrayString users = JsArrayString.createArray().cast();
+      for (int i = 0; i < sharedUsersList_.getItemCount(); i++)
+      {
+         users.push(sharedUsersList_.getItemText(i));
+      }
+      return users;
    }
    
    @UiField ListBox sharedUsersList_;
