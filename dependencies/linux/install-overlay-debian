@@ -3,7 +3,7 @@
 #
 # install-overlay-debian
 #
-# Copyright (C) 2009-12 by RStudio, Inc.
+# Copyright (C) 2009-15 by RStudio, Inc.
 #
 #
 
@@ -11,6 +11,9 @@ set -e
 
 # rrdtool
 sudo apt-get -y install rrdtool
+
+# libacl1-dev; used tor ACLs when sharing projects
+sudo apt-get -y install libacl1-dev
 
 # common
 ./install-overlay-common
