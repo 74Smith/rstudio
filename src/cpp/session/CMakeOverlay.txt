@@ -10,6 +10,11 @@ if (RSTUDIO_SERVER)
    add_subdirectory(workspaces)
 endif()
 
+# add Pro-specific libraries
+target_link_libraries(rsession
+   libacl1
+)
+
 # configure and install run script
 
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/rsession-run.in

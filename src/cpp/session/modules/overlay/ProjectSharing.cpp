@@ -16,9 +16,17 @@
 #include <core/Error.hpp>
 #include <core/Exec.hpp>
 #include <core/FileSerializer.hpp>
+#include <core/collection/Tree.hpp>
+
+#include <core/system/FileScanner.hpp>
 
 #include <session/SessionModuleContext.hpp>
 #include <session/projects/SessionProjects.hpp>
+
+#include <sys/acl.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+#include <pwd.h>
 
 #include "ProjectSharing.hpp"
 
@@ -30,6 +38,119 @@ namespace rstudio {
 namespace session {
 namespace modules {
 namespace project_sharing {
+
+Error createAcl(acl_perm_t userPerm, const std::vector<uid_t>& users,
+                acl_t* pAcl)
+{
+   // create a new ACL
+   *pAcl = ::acl_init(users.size());
+
+   // create ACL entries for each user
+   for (unsigned i = 0; i < users.size(); i++)
+   {
+      // create a new entry
+      acl_entry_t entry = { 0 };
+      if (::acl_create_entry(pAcl, &entry) != 0)
+         return systemError(errno, ERROR_LOCATION);
+
+      // apply the user ID
+      if (::acl_set_tag_type(entry, ACL_USER) != 0)
+         return systemError(errno, ERROR_LOCATION);
+      if (::acl_set_qualifier(entry, &users[i]) != 0)
+         return systemError(errno, ERROR_LOCATION);
+
+      // get the entry's existing permission set
+      acl_permset_t perms = { 0 };
+      if (::acl_get_permset(entry, &perms) != 0)
+         return systemError(errno, ERROR_LOCATION);
+
+      // clear it and set the new permissions
+      if (::acl_add_perm(perms, userPerm))
+         return systemError(errno, ERROR_LOCATION);
+   }
+
+   return Success();
+}
+
+Error applyAcl(const core::FileInfo& file,
+               const std::vector<uid_t>& users)
+{
+   // get the mode of the file
+   struct stat st;
+   if (::stat(file.absolutePath().c_str(), &st) == -1)
+   {
+      Error error = systemError(errno, ERROR_LOCATION);
+      error.addProperty("path", file.absolutePath());
+      return error;
+   }
+
+   // derive ACL permission bits from user permission bits
+   acl_perm_t userPerm = 0;
+   if (st.st_mode & S_IRUSR)
+      userPerm |= ACL_READ;
+   if (st.st_mode & S_IWUSR)
+      userPerm |= ACL_WRITE;
+   if (st.st_mode & S_IXUSR)
+      userPerm |= ACL_EXECUTE;
+
+   acl_t acl = { 0 };
+   Error error = createAcl(userPerm, users, &acl);
+   if (error)
+   {
+      ::acl_free(&acl);
+      return error;
+   }
+
+   // apply the ACL
+   if (::acl_set_file(file.absolutePath().c_str(), ACL_TYPE_ACCESS, acl) != 0)
+      error = systemError(errno, ERROR_LOCATION);
+
+   // if this is a directory, make this ACL the default for objects in the
+   // directory as well
+   if (!error &&
+       file.isDirectory() &&
+       ::acl_set_file(file.absolutePath().c_str(), ACL_TYPE_DEFAULT, acl) != 0)
+      error = systemError(errno, ERROR_LOCATION);
+
+   ::acl_free(&acl);
+   return error;
+}
+
+Error applySharedUsers(std::vector<std::string>& users)
+{
+   core::system::FileScannerOptions options;
+   options.recursive = true;
+   tree<FileInfo> projectContents;
+
+   // populate file information
+   Error error = core::system::scanFiles(
+            core::toFileInfo(projects::projectContext().directory()),
+            options, &projectContents);
+   if (error)
+      return error;
+
+   // look up user ids for all the users we're about to sharewith
+   std::vector<uid_t> userIds;
+   for (unsigned i = 0; i < users.size(); i++)
+   {
+      passwd* pwentry = ::getpwnam(users[i].c_str());
+      if (pwentry == NULL)
+      {
+         // this shouldn't happen but if it does ignore it with a warning
+         LOG_WARNING_MESSAGE("Project not shared with user '" + users[i] + "';"
+                             "could not find account with that name.");
+         continue;
+      }
+      userIds.push_back(pwentry->pw_uid);
+   }
+
+   for (tree<FileInfo>::iterator it = projectContents.begin();
+        it != projectContents.end(); it++)
+   {
+      applyAcl(*it, userIds);
+   }
+   return Success();
+}
 
 namespace {
 
@@ -87,6 +208,10 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
       if (error)
          return error;
    }
+
+   error = applySharedUsers(users);
+   if (error)
+      return error;
 
    return Success();
 }
