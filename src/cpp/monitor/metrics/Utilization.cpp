@@ -51,7 +51,7 @@ SystemUtilization getSystemUtilization()
    if (error)
       LOG_ERROR(error);
    double t1All = std::accumulate(t1.begin(), t1.end(), 0.0);
-   double t1Busy = t1All - t1[kCpuIdle];\
+   double t1Busy = t1All - t1[kCpuIdle];
    double t2All = std::accumulate(t2.begin(), t2.end(), 0.0);
    double t2Busy = t2All - t2[kCpuIdle];
    if (t2Busy <= t1Busy)
