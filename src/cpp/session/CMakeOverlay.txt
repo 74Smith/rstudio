@@ -12,7 +12,7 @@ endif()
 
 # add Pro-specific libraries
 target_link_libraries(rsession
-   libacl1
+   acl
 )
 
 # configure and install run script
