@@ -11,7 +11,7 @@ set -e
 
 # rrdtool
 sudo yum install -y rrdtool
-sudo yum install -y libacl
+sudo yum install -y libacl-devel
 
 # common
 ./install-overlay-common
