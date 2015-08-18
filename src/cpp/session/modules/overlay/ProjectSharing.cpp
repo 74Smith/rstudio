@@ -42,9 +42,6 @@ namespace project_sharing {
 Error createAcl(acl_perm_t userPerm, const std::vector<uid_t>& users,
                 acl_t* pAcl)
 {
-   // create a new ACL
-   *pAcl = ::acl_init(users.size());
-
    // create ACL entries for each user
    for (unsigned i = 0; i < users.size(); i++)
    {
@@ -68,6 +65,10 @@ Error createAcl(acl_perm_t userPerm, const std::vector<uid_t>& users,
       if (::acl_add_perm(perms, userPerm))
          return systemError(errno, ERROR_LOCATION);
    }
+
+   // calculate the new ACL's mask
+   if (::acl_calc_mask(pAcl) != 0)
+      return systemError(errno, ERROR_LOCATION);
 
    return Success();
 }
@@ -93,16 +94,35 @@ Error applyAcl(const core::FileInfo& file,
    if (st.st_mode & S_IXUSR)
       userPerm |= ACL_EXECUTE;
 
+   // pull the file's existing ACL for modification (TODO: this memory needs
+   // to be freed)
    acl_t acl = { 0 };
-   Error error = createAcl(userPerm, users, &acl);
-   if (error)
+   acl = ::acl_get_file(file.absolutePath().c_str(), ACL_TYPE_ACCESS);
+   if (acl == NULL)
+      return systemError(errno, ERROR_LOCATION);
+
+   // clean out all the existing ACL_USER entries
+   acl_entry_t entry = { 0 };
+   int ok = ::acl_get_entry(acl, ACL_FIRST_ENTRY, &entry);
+   while (ok == 1)
    {
-      ::acl_free(&acl);
-      return error;
+      acl_tag_t entryTag;
+      if (::acl_get_tag_type(entry, &entryTag) == 0 &&
+          entryTag == ACL_USER)
+      {
+         // it's OK if this fails (it may be an ACL entry not managed by this
+         // feature)
+         ::acl_delete_entry(acl, entry);
+      }
+      ok = ::acl_get_entry(acl, ACL_NEXT_ENTRY, &entry);
    }
 
+   // add new ACL_USER entries for each user with permissions
+   Error error = createAcl(userPerm, users, &acl);
+
    // apply the ACL
-   if (::acl_set_file(file.absolutePath().c_str(), ACL_TYPE_ACCESS, acl) != 0)
+   if (!error &&
+       ::acl_set_file(file.absolutePath().c_str(), ACL_TYPE_ACCESS, acl) != 0)
       error = systemError(errno, ERROR_LOCATION);
 
    // if this is a directory, make this ACL the default for objects in the
@@ -112,7 +132,9 @@ Error applyAcl(const core::FileInfo& file,
        ::acl_set_file(file.absolutePath().c_str(), ACL_TYPE_DEFAULT, acl) != 0)
       error = systemError(errno, ERROR_LOCATION);
 
-   ::acl_free(&acl);
+   // clean up
+   ::acl_free(acl);
+
    return error;
 }
 
@@ -147,7 +169,9 @@ Error applySharedUsers(std::vector<std::string>& users)
    for (tree<FileInfo>::iterator it = projectContents.begin();
         it != projectContents.end(); it++)
    {
-      applyAcl(*it, userIds);
+      error = applyAcl(*it, userIds);
+      if (error)
+         return error;
    }
    return Success();
 }
