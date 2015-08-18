@@ -13,6 +13,8 @@
  *
  */
 
+#include <fstream>
+
 #include <core/Error.hpp>
 #include <core/Exec.hpp>
 #include <core/FileSerializer.hpp>
@@ -244,12 +246,48 @@ Error getAllUsers(const json::JsonRpcRequest&, json::JsonRpcResponse* pResponse)
 {
    std::vector<std::string> users;
 
+   // We need to figure out which users are "real" users and which are
+   // system accounts. On some systems this information is supplied in
+   // /etc/login.defs, but not all; on systems in which it isn't supplied, guess
+   // the nearest multiple of 100 or 1000
+   long int minId = ::getuid() - (::getuid() % 100);
+   if (minId > 1000)
+      minId = minId - (minId % 1000);
+
+   // if /etc/login.defs exists, scan it and look for a UID_MIN setting
+   FilePath loginDefs("/etc/login.defs");
+   if (loginDefs.exists())
+   {
+      const char uidMin[] = "UID_MIN";
+      std::ifstream defStream(loginDefs.absolutePath().c_str());
+      std::string line;
+      while (std::getline(defStream, line))
+      {
+         if (line.substr(0, sizeof(uidMin) - 1) == uidMin)
+         {
+            int uid = ::strtol(line.substr(sizeof(uidMin) + 1).c_str(),
+                               NULL, 10);
+            if (uid == 0 || uid == LONG_MAX || uid == LONG_MIN)
+            {
+               LOG_WARNING_MESSAGE("Could not read UID_MIN value from "
+                                   "/etc/login.defs: \n" + line);
+            }
+            else
+            {
+               minId = uid;
+            }
+            break;
+         }
+      }
+   }
+
    // enumerate the password file and return the list of users
    ::setpwent();
    struct passwd* pPwent = NULL;
    while ((pPwent = ::getpwent()) != NULL)
    {
-      users.push_back(pPwent->pw_name);
+      if (pPwent->pw_uid >= minId)
+         users.push_back(pPwent->pw_name);
    }
    ::endpwent();
 
