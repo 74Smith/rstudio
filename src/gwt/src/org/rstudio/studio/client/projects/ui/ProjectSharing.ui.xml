@@ -21,7 +21,7 @@
                        ui:field="sharedUsersList_">
             </g:ListBox>
             <g:HorizontalPanel>
-                <g:TextBox ui:field="newUserText_"></g:TextBox>
+                <g:SuggestBox ui:field="newUser_"></g:SuggestBox>
                 <rsc:ThemedButton ui:field="addUserButton_" text="Add">
                 </rsc:ThemedButton>
             </g:HorizontalPanel>

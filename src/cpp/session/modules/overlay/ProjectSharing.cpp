@@ -239,6 +239,23 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
 
    return Success();
 }
+
+Error getAllUsers(const json::JsonRpcRequest&, json::JsonRpcResponse* pResponse)
+{
+   std::vector<std::string> users;
+
+   // enumerate the password file and return the list of users
+   ::setpwent();
+   struct passwd* pPwent = NULL;
+   while ((pPwent = ::getpwent()) != NULL)
+   {
+      users.push_back(pPwent->pw_name);
+   }
+   ::endpwent();
+
+   pResponse->setResult(json::toJsonArray(users));
+   return Success();
+}
 }
 
 Error initialize()
@@ -252,6 +269,7 @@ Error initialize()
    ExecBlock initBlock ;
    initBlock.addFunctions()
       (bind(registerRpcMethod, "get_shared_users", getSharedUsers))
+      (bind(registerRpcMethod, "get_all_users", getAllUsers))
       (bind(registerRpcMethod, "set_shared_users", setSharedUsers));
 
    return initBlock.execute();

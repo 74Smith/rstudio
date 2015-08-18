@@ -14,20 +14,32 @@
  */
 package org.rstudio.studio.client.projects.ui;
 
+import org.rstudio.core.client.Debug;
+import org.rstudio.core.client.JsArrayUtil;
 import org.rstudio.core.client.widget.ThemedButton;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.JsArrayString;
+import com.google.gwt.core.client.Scheduler;
 import com.google.gwt.event.dom.client.ChangeEvent;
 import com.google.gwt.event.dom.client.ChangeHandler;
 import com.google.gwt.event.dom.client.ClickEvent;
 import com.google.gwt.event.dom.client.ClickHandler;
+import com.google.gwt.event.dom.client.KeyPressEvent;
+import com.google.gwt.event.dom.client.KeyPressHandler;
+import com.google.gwt.event.logical.shared.SelectionEvent;
+import com.google.gwt.event.logical.shared.SelectionHandler;
+import com.google.gwt.event.logical.shared.ValueChangeEvent;
+import com.google.gwt.event.logical.shared.ValueChangeHandler;
 import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.ListBox;
+import com.google.gwt.user.client.ui.MultiWordSuggestOracle;
+import com.google.gwt.user.client.ui.SuggestBox;
 import com.google.gwt.user.client.ui.TextBox;
 import com.google.gwt.user.client.ui.Widget;
+import com.google.gwt.user.client.ui.SuggestOracle.Suggestion;
 
 public class ProjectSharing extends Composite
 {
@@ -39,8 +51,53 @@ public class ProjectSharing extends Composite
    {
    }
 
-   public ProjectSharing(JsArrayString initialUserList)
+   public ProjectSharing(JsArrayString initialUserList, 
+                         final JsArrayString allUserList)
    {
+      
+      // populate a suggestion oracle with all of the user names from the server
+      MultiWordSuggestOracle oracle = new MultiWordSuggestOracle();
+      // oracle.addAll(JsArrayUtil.fromJsArrayString(allUserList));
+      for (int i = 0; i < allUserList.length(); i++)
+      {
+         oracle.add(allUserList.get(i));
+      }
+      
+      // create the autocomplete box for user name
+      newUser_ = new SuggestBox(oracle);
+      newUser_.addSelectionHandler(
+            new SelectionHandler<Suggestion>()
+      {
+         @Override
+         public void onSelection(SelectionEvent<Suggestion> event)
+         {
+            lastSelectedName_ = event.getSelectedItem().getDisplayString();
+            addUserButton_.setEnabled(true);
+         }
+      });
+
+      // when the value in the box changes, enable/disable the add button
+      // appropriately
+      newUser_.addValueChangeHandler(new ValueChangeHandler<String>()
+      {
+         @Override
+         public void onValueChange(ValueChangeEvent<String> event)
+         {
+            addUserButton_.setEnabled(JsArrayUtil.jsArrayStringContains(
+                  allUserList, event.getValue()));
+         }
+      });
+      newUser_.addKeyPressHandler(new KeyPressHandler()
+      {
+         @Override
+         public void onKeyPress(KeyPressEvent arg0)
+         {
+            addUserButton_.setEnabled(JsArrayUtil.jsArrayStringContains(
+                  allUserList, newUser_.getValue()));
+            
+         }
+      });
+
       initWidget(uiBinder.createAndBindUi(this));
       
       if (initialUserList != null)
@@ -56,9 +113,10 @@ public class ProjectSharing extends Composite
          @Override
          public void onClick(ClickEvent event)
          {
-            sharedUsersList_.addItem(newUserText_.getText());
+            sharedUsersList_.addItem(newUser_.getText());
          }
       });
+      addUserButton_.setEnabled(false);
       
       removeUserButton_.addClickHandler(new ClickHandler()
       {
@@ -93,7 +151,8 @@ public class ProjectSharing extends Composite
    }
    
    @UiField ListBox sharedUsersList_;
-   @UiField TextBox newUserText_;
    @UiField ThemedButton addUserButton_;
    @UiField ThemedButton removeUserButton_;
+   @UiField(provided = true) SuggestBox newUser_; 
+   private String lastSelectedName_;
 }

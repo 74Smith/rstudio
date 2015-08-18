@@ -23,11 +23,14 @@ import com.google.gwt.user.client.ui.Widget;
 public class ProjectSharingDialog extends ModalDialog<JsArrayString>
 {
    public ProjectSharingDialog(JsArrayString initialUserList,
+         JsArrayString allUserList,
          OperationWithInput<JsArrayString> onApplySettings)
    {
       super("Sharing Settings", onApplySettings);
       initialUserList_ = initialUserList;
+      allUserList_ = allUserList;
       setWidth("400px");
+      setOkButtonCaption("Apply");
    }
 
    @Override
@@ -39,10 +42,11 @@ public class ProjectSharingDialog extends ModalDialog<JsArrayString>
    @Override
    protected Widget createMainWidget()
    {
-      contents_ = new ProjectSharing(initialUserList_);
+      contents_ = new ProjectSharing(initialUserList_, allUserList_);
       return contents_;
    }
    
    ProjectSharing contents_;
    JsArrayString initialUserList_;
+   JsArrayString allUserList_;
 }
