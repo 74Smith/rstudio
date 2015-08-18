@@ -21,7 +21,6 @@ import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.JsArray;
 import com.google.gwt.core.client.JsArrayString;
 import com.google.gwt.dom.client.Element;
-import com.google.gwt.dom.client.InputElement;
 import com.google.gwt.dom.client.NativeEvent;
 import com.google.gwt.dom.client.Style;
 import com.google.gwt.dom.client.Style.Unit;
@@ -43,6 +42,7 @@ import com.google.gwt.user.cellview.client.DataGrid;
 import com.google.gwt.user.cellview.client.TextColumn;
 import com.google.gwt.user.cellview.client.TextHeader;
 import com.google.gwt.user.client.Command;
+import com.google.gwt.user.client.DOM;
 import com.google.gwt.user.client.Event;
 import com.google.gwt.user.client.Event.NativePreviewEvent;
 import com.google.gwt.user.client.Event.NativePreviewHandler;
@@ -725,7 +725,7 @@ public class ModifyKeyboardShortcutsWidget extends ModalDialogBase
    
    private Element shortcutInput()
    {
-      Element el = new FlowPanel(InputElement.TAG).getElement();
+      Element el = DOM.createInputText();
       el.addClassName(RES.dataGridStyle().shortcutInput());
       return el;
    }
@@ -1053,9 +1053,9 @@ public class ModifyKeyboardShortcutsWidget extends ModalDialogBase
             if (hasConflict)
             {
                if (t1 == CommandBinding.TYPE_EDITOR_COMMAND && t1 != t2)
-                  addMaskedCommandStyles(i, cb2);
+                  addMaskedCommandStyles(i, j, cb2);
                else if (t1 == t2)
-                  addConflictCommandStyles(i, cb2);
+                  addConflictCommandStyles(i, j, cb2);
             }
          }
       }
@@ -1070,7 +1070,7 @@ public class ModifyKeyboardShortcutsWidget extends ModalDialogBase
       return builder.toString();
    }
    
-   private void addMaskedCommandStyles(int index, CommandBinding maskedBy)
+   private void addMaskedCommandStyles(int index, int maskedIndex, CommandBinding maskedBy)
    {
       Element shortcutCell =
             table_.getRowElement(index).getChild(1).cast();
@@ -1078,12 +1078,13 @@ public class ModifyKeyboardShortcutsWidget extends ModalDialogBase
       embedIcon(
             shortcutCell,
             ThemeResources.INSTANCE.syntaxInfo(),
-            "Masked by RStudio command: " + describeCommand(maskedBy));
+            "Masked by RStudio command: ",
+            maskedIndex);
       
       shortcutCell.addClassName(RES.dataGridStyle().maskedEditorCommandCell());
    }
    
-   private void addConflictCommandStyles(int index, CommandBinding conflictsWith)
+   private void addConflictCommandStyles(int index, int maskedIndex, CommandBinding conflictsWith)
    {
       Element shortcutCell =
             table_.getRowElement(index).getChild(1).cast();
@@ -1091,39 +1092,85 @@ public class ModifyKeyboardShortcutsWidget extends ModalDialogBase
       embedIcon(
             shortcutCell,
             ThemeResources.INSTANCE.syntaxWarning(),
-            "Conflicts with command: " + describeCommand(conflictsWith));
+            "Conflicts with command: ",
+            maskedIndex);
       
       shortcutCell.addClassName(RES.dataGridStyle().conflictRow());
    }
    
-   private void embedIcon(Element el, ImageResource res, String toolTipText)
+   private void embedIcon(Element el, ImageResource res, String toolTipText, int maskedIndex)
    {
       Image icon = new Image(res);
       icon.addStyleName(RES.dataGridStyle().icon());
       icon.setTitle(toolTipText);
+      icon.getElement().setAttribute("__rstudio_masked_index", String.valueOf(maskedIndex));
       bindNativeClickToShowToolTip(icon.getElement(), toolTipText);
       el.appendChild(icon.getElement());
    }
    
-   private static native final void bindNativeClickToShowToolTip(Element icon, String text)
+   private native final void bindNativeClickToShowToolTip(Element icon, String text)
    /*-{
+      var self = this;
       icon.addEventListener("click", $entry(function(evt) {
          
          // Prevent click from reaching shortcut cell
          evt.stopPropagation();
          evt.preventDefault();
          
-         @org.rstudio.core.client.widget.ModifyKeyboardShortcutsWidget::showToolTip(Ljava/lang/Object;Ljava/lang/String;)(icon, text);
+         self.@org.rstudio.core.client.widget.ModifyKeyboardShortcutsWidget::showToolTip(Ljava/lang/Object;Ljava/lang/String;)(icon, text);
       }));
    }-*/;
    
-   private static void showToolTip(Object object, String text)
+   private native final void bindNativeClickToSelectRow(Element el, Element parent, int index) /*-{
+      var self = this;
+      el.addEventListener("click", $entry(function(evt) {
+         
+         evt.stopPropagation();
+         evt.preventDefault();
+         
+         parent.parentNode.removeChild(parent);
+         
+         self.@org.rstudio.core.client.widget.ModifyKeyboardShortcutsWidget::selectRow(I)(index);
+      }));
+   }-*/;
+   
+   private void selectRow(int index)
+   {
+      table_.setKeyboardSelectedRow(index);
+      table_.setKeyboardSelectedColumn(0);
+   }
+   
+   private void showToolTip(Object object, String text)
    {
       assert object instanceof Element;
       Element el = (Element) object;
       
+      int index = StringUtil.parseInt(el.getAttribute("__rstudio_masked_index"), -1);
+      CommandBinding conflictBinding = dataProvider_.getList().get(index);
+      
+      Element divEl = DOM.createDiv();
+      Element spanEl = DOM.createSpan();
+      spanEl.setInnerHTML(text);
+      divEl.appendChild(spanEl);
+      
+      String conflictDescription = describeCommand(conflictBinding);
+      
+      // We use an anchor element here just to get browser default styling for
+      // anchor links; we take over the click behaviour to ensure that the normal
+      // 'href' navigation doesn't actually occur.
+      Element conflictEl = DOM.createAnchor();
+      conflictEl.setAttribute("href", "#");
+      conflictEl.setInnerHTML(conflictDescription);
+      divEl.appendChild(conflictEl);
+      
       MiniPopupPanel tooltip = new MiniPopupPanel(true);
-      tooltip.add(new Label(text));
+      
+      bindNativeClickToSelectRow(
+            conflictEl,
+            tooltip.getElement(),
+            index);
+      
+      tooltip.getElement().appendChild(divEl);
       tooltip.show();
       PopupPositioner.setPopupPosition(
             tooltip,
