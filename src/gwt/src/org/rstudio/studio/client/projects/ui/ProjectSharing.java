@@ -14,16 +14,26 @@
  */
 package org.rstudio.studio.client.projects.ui;
 
+import java.util.List;
+
 import org.rstudio.core.client.JsArrayUtil;
 import org.rstudio.core.client.widget.ThemedButton;
 import org.rstudio.core.client.widget.WidgetListBox;
+import org.rstudio.studio.client.RStudioGinjector;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.JsArrayString;
+import com.google.gwt.core.client.Scheduler;
+import com.google.gwt.event.dom.client.BlurEvent;
+import com.google.gwt.event.dom.client.BlurHandler;
 import com.google.gwt.event.dom.client.ChangeEvent;
 import com.google.gwt.event.dom.client.ChangeHandler;
 import com.google.gwt.event.dom.client.ClickEvent;
 import com.google.gwt.event.dom.client.ClickHandler;
+import com.google.gwt.event.dom.client.FocusEvent;
+import com.google.gwt.event.dom.client.FocusHandler;
+import com.google.gwt.event.dom.client.KeyDownEvent;
+import com.google.gwt.event.dom.client.KeyDownHandler;
 import com.google.gwt.event.dom.client.KeyPressEvent;
 import com.google.gwt.event.dom.client.KeyPressHandler;
 import com.google.gwt.event.logical.shared.SelectionEvent;
@@ -32,11 +42,14 @@ import com.google.gwt.event.logical.shared.ValueChangeEvent;
 import com.google.gwt.event.logical.shared.ValueChangeHandler;
 import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
+import com.google.gwt.user.client.Event;
 import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.MultiWordSuggestOracle;
 import com.google.gwt.user.client.ui.SuggestBox;
 import com.google.gwt.user.client.ui.Widget;
 import com.google.gwt.user.client.ui.SuggestOracle.Suggestion;
+
+import elemental.events.KeyboardEvent.KeyCode;
 
 public class ProjectSharing extends Composite
 {
@@ -49,7 +62,8 @@ public class ProjectSharing extends Composite
    }
 
    public ProjectSharing(JsArrayString initialUserList, 
-                         final JsArrayString allUserList)
+                         final JsArrayString allUserList,
+                         final ProjectSharingDialog hostDialog)
    {
       
       // populate a suggestion oracle with all of the user names from the server
@@ -86,13 +100,47 @@ public class ProjectSharing extends Composite
       newUser_.addKeyPressHandler(new KeyPressHandler()
       {
          @Override
-         public void onKeyPress(KeyPressEvent arg0)
+         public void onKeyPress(KeyPressEvent event)
          {
             addUserButton_.setEnabled(JsArrayUtil.jsArrayStringContains(
                   allUserList, newUser_.getValue()));
+         }
+      });
+      
+      newUser_.addKeyDownHandler(new KeyDownHandler()
+      {
+         @Override
+         public void onKeyDown(KeyDownEvent event)
+         {
+            // if the user presses Enter in the textbox, add the user
+            if (event.getNativeEvent().getKeyCode() == KeyCode.ENTER &&
+                addUserButton_.isEnabled())
+            {
+               addUserButton_.click();
+               event.preventDefault();
+            }
             
          }
       });
+      
+      // when the new user textbox is focused, enter shouldn't close the
+      // dialog
+      newUser_.addDomHandler(new FocusHandler()
+      {
+         @Override
+         public void onFocus(FocusEvent event)
+         {
+            hostDialog.setEnterDisabled(true);
+         }
+      }, FocusEvent.getType());
+      newUser_.addDomHandler(new BlurHandler()
+      {
+         @Override
+         public void onBlur(BlurEvent event)
+         {
+            hostDialog.setEnterDisabled(false);
+         }
+      }, BlurEvent.getType());
 
       initWidget(uiBinder.createAndBindUi(this));
       
@@ -110,8 +158,50 @@ public class ProjectSharing extends Composite
          @Override
          public void onClick(ClickEvent event)
          {
-            sharedUsersList_.addItem(
-                  new ProjectUserWidget(newUser_.getText()));
+            // ignore if no text
+            if (newUser_.getText().trim().isEmpty())
+               return;
+
+            // check for duplicate users
+            List<ProjectUserWidget> users = sharedUsersList_.getItems(); 
+            for (ProjectUserWidget userWidget: users)
+            {
+               if (userWidget.getUsername() == newUser_.getText())
+               {
+                  RStudioGinjector.INSTANCE.getGlobalDisplay().showErrorMessage(
+                        "Duplicate user", 
+                        "This project is already shared with '" + 
+                              newUser_.getText() + "'.");
+                  newUser_.setText("");
+                  return;
+               }
+            }
+            
+            // ensure the user is in the list of all users -- we should 
+            // generally disable in this case, but let's be safe
+            boolean found = false;
+            for (int i = 0; i < allUserList.length(); i++)
+            {
+               if (allUserList.get(i) == newUser_.getText())
+               {
+                  found = true;
+                  break;
+               }
+            }
+            if (found)
+            {
+               // add the new user to the list
+               sharedUsersList_.addItem(
+                     new ProjectUserWidget(newUser_.getText()));
+            }
+            else
+            {
+               RStudioGinjector.INSTANCE.getGlobalDisplay().showErrorMessage(
+                     "User does not exist", 
+                     "No user could be found with the username '" + 
+                     newUser_.getText());
+            }
+            newUser_.setText("");
          }
       });
       addUserButton_.setEnabled(false);
@@ -138,6 +228,16 @@ public class ProjectSharing extends Composite
       removeUserButton_.setEnabled(false);
       sharedUsersList_.setEmptyText("This project is not currently " +
             "shared with anyone.");
+      
+      // focus the new user textbox initially 
+      Scheduler.get().scheduleDeferred(new Scheduler.ScheduledCommand()
+      {
+         @Override
+         public void execute()
+         {
+            newUser_.setFocus(true);
+         }
+      });
    }
    
    public JsArrayString getSharedUsers()

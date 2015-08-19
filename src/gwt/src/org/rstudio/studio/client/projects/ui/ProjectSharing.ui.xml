@@ -9,12 +9,15 @@
         width: 300px;
         height: 200px;
         margin-bottom: 15px;
-        margin-top: 5px;
     }
-
+    
+    .sharedWith
+    {
+        margin-bottom: 5px;
+    }
     </ui:style>
     <g:HTMLPanel>
-    <g:Label text="Shared With:"></g:Label>
+    <g:Label styleName="{style.sharedWith}" text="Shared With:"></g:Label>
     <g:HorizontalPanel>
         <g:VerticalPanel>
             <rsc:WidgetListBox styleName="{style.usersList}"
