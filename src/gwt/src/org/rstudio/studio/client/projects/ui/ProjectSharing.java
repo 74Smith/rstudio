@@ -16,6 +16,7 @@ package org.rstudio.studio.client.projects.ui;
 
 import org.rstudio.core.client.JsArrayUtil;
 import org.rstudio.core.client.widget.ThemedButton;
+import org.rstudio.core.client.widget.WidgetListBox;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.JsArrayString;
@@ -32,7 +33,6 @@ import com.google.gwt.event.logical.shared.ValueChangeHandler;
 import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.user.client.ui.Composite;
-import com.google.gwt.user.client.ui.ListBox;
 import com.google.gwt.user.client.ui.MultiWordSuggestOracle;
 import com.google.gwt.user.client.ui.SuggestBox;
 import com.google.gwt.user.client.ui.Widget;
@@ -68,11 +68,10 @@ public class ProjectSharing extends Composite
          @Override
          public void onSelection(SelectionEvent<Suggestion> event)
          {
-            lastSelectedName_ = event.getSelectedItem().getDisplayString();
             addUserButton_.setEnabled(true);
          }
       });
-
+      
       // when the value in the box changes, enable/disable the add button
       // appropriately
       newUser_.addValueChangeHandler(new ValueChangeHandler<String>()
@@ -101,7 +100,8 @@ public class ProjectSharing extends Composite
       {
          for (int i = 0; i < initialUserList.length(); i++)
          {
-            sharedUsersList_.addItem(initialUserList.get(i));
+            sharedUsersList_.addItem(
+                  new ProjectUserWidget(initialUserList.get(i)));
          }
       }
       
@@ -110,7 +110,8 @@ public class ProjectSharing extends Composite
          @Override
          public void onClick(ClickEvent event)
          {
-            sharedUsersList_.addItem(newUser_.getText());
+            sharedUsersList_.addItem(
+                  new ProjectUserWidget(newUser_.getText()));
          }
       });
       addUserButton_.setEnabled(false);
@@ -135,6 +136,8 @@ public class ProjectSharing extends Composite
       });
       
       removeUserButton_.setEnabled(false);
+      sharedUsersList_.setEmptyText("This project is not currently " +
+            "shared with anyone.");
    }
    
    public JsArrayString getSharedUsers()
@@ -142,14 +145,13 @@ public class ProjectSharing extends Composite
       JsArrayString users = JsArrayString.createArray().cast();
       for (int i = 0; i < sharedUsersList_.getItemCount(); i++)
       {
-         users.push(sharedUsersList_.getItemText(i));
+         users.push(sharedUsersList_.getItemAtIdx(i).getUsername());
       }
       return users;
    }
    
-   @UiField ListBox sharedUsersList_;
+   @UiField WidgetListBox<ProjectUserWidget> sharedUsersList_;
    @UiField ThemedButton addUserButton_;
    @UiField ThemedButton removeUserButton_;
    @UiField(provided = true) SuggestBox newUser_; 
-   private String lastSelectedName_;
 }

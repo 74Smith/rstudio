@@ -9,6 +9,7 @@
         width: 300px;
         height: 200px;
         margin-bottom: 15px;
+        margin-top: 5px;
     }
 
     </ui:style>
@@ -16,10 +17,9 @@
     <g:Label text="Shared With:"></g:Label>
     <g:HorizontalPanel>
         <g:VerticalPanel>
-            <g:ListBox styleName="{style.usersList}"
-                       visibleItemCount="6" 
-                       ui:field="sharedUsersList_">
-            </g:ListBox>
+            <rsc:WidgetListBox styleName="{style.usersList}"
+                               ui:field="sharedUsersList_">
+            </rsc:WidgetListBox>
             <g:HorizontalPanel>
                 <g:SuggestBox ui:field="newUser_"></g:SuggestBox>
                 <rsc:ThemedButton ui:field="addUserButton_" text="Add">
