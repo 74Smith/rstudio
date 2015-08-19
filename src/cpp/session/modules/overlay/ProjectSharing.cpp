@@ -286,7 +286,10 @@ Error getAllUsers(const json::JsonRpcRequest&, json::JsonRpcResponse* pResponse)
    struct passwd* pPwent = NULL;
    while ((pPwent = ::getpwent()) != NULL)
    {
-      if (pPwent->pw_uid >= minId)
+      // return only users with IDs above UID_MIN, and don't return the current
+      // user
+      if (pPwent->pw_uid >= minId &&
+          pPwent->pw_uid != ::getuid())
          users.push_back(pPwent->pw_name);
    }
    ::endpwent();
