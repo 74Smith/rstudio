@@ -23,12 +23,16 @@
 #include <core/system/FileScanner.hpp>
 
 #include <session/SessionModuleContext.hpp>
+#include <session/SessionScopes.hpp>
+#include <session/SessionOptionsOverlay.hpp>
 #include <session/projects/SessionProjects.hpp>
+#include <session/projects/SessionProjectSharing.hpp>
 
 #include <sys/acl.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <pwd.h>
+#include <stdio.h>
 
 #include "ProjectSharing.hpp"
 
@@ -40,6 +44,23 @@ namespace rstudio {
 namespace session {
 namespace modules {
 namespace project_sharing {
+namespace {
+
+void getUidsFromNames(const std::vector<std::string>& users,
+                      std::vector<uid_t> *pUids)
+{
+   for (unsigned i = 0; i < users.size(); i++)
+   {
+      passwd* pwentry = ::getpwnam(users[i].c_str());
+      if (pwentry == NULL)
+      {
+         // this shouldn't happen but if it does ignore it with a warning
+         LOG_WARNING_MESSAGE("Could not find user account '" + users[i] + "'.");
+         continue;
+      }
+      pUids->push_back(pwentry->pw_uid);
+   }
+}
 
 Error createAcl(acl_perm_t userPerm, const std::vector<uid_t>& users,
                 acl_t* pAcl)
@@ -75,15 +96,16 @@ Error createAcl(acl_perm_t userPerm, const std::vector<uid_t>& users,
    return Success();
 }
 
-Error applyAcl(const core::FileInfo& file,
+Error applyAcl(const char* filePath,
+               bool isDirectory,
                const std::vector<uid_t>& users)
 {
    // get the mode of the file
    struct stat st;
-   if (::stat(file.absolutePath().c_str(), &st) == -1)
+   if (::stat(filePath, &st) == -1)
    {
       Error error = systemError(errno, ERROR_LOCATION);
-      error.addProperty("path", file.absolutePath());
+      error.addProperty("path", filePath);
       return error;
    }
 
@@ -99,7 +121,7 @@ Error applyAcl(const core::FileInfo& file,
    // pull the file's existing ACL for modification (TODO: this memory needs
    // to be freed)
    acl_t acl = { 0 };
-   acl = ::acl_get_file(file.absolutePath().c_str(), ACL_TYPE_ACCESS);
+   acl = ::acl_get_file(filePath, ACL_TYPE_ACCESS);
    if (acl == NULL)
       return systemError(errno, ERROR_LOCATION);
 
@@ -124,14 +146,14 @@ Error applyAcl(const core::FileInfo& file,
 
    // apply the ACL
    if (!error &&
-       ::acl_set_file(file.absolutePath().c_str(), ACL_TYPE_ACCESS, acl) != 0)
+       ::acl_set_file(filePath, ACL_TYPE_ACCESS, acl) != 0)
       error = systemError(errno, ERROR_LOCATION);
 
    // if this is a directory, make this ACL the default for objects in the
    // directory as well
    if (!error &&
-       file.isDirectory() &&
-       ::acl_set_file(file.absolutePath().c_str(), ACL_TYPE_DEFAULT, acl) != 0)
+       isDirectory &&
+       ::acl_set_file(filePath, ACL_TYPE_DEFAULT, acl) != 0)
       error = systemError(errno, ERROR_LOCATION);
 
    // clean up
@@ -140,7 +162,7 @@ Error applyAcl(const core::FileInfo& file,
    return error;
 }
 
-Error applySharedUsers(std::vector<std::string>& users)
+Error applySharedUsers(const std::vector<uid_t>& userIds)
 {
    core::system::FileScannerOptions options;
    options.recursive = true;
@@ -153,32 +175,16 @@ Error applySharedUsers(std::vector<std::string>& users)
    if (error)
       return error;
 
-   // look up user ids for all the users we're about to sharewith
-   std::vector<uid_t> userIds;
-   for (unsigned i = 0; i < users.size(); i++)
-   {
-      passwd* pwentry = ::getpwnam(users[i].c_str());
-      if (pwentry == NULL)
-      {
-         // this shouldn't happen but if it does ignore it with a warning
-         LOG_WARNING_MESSAGE("Project not shared with user '" + users[i] + "';"
-                             "could not find account with that name.");
-         continue;
-      }
-      userIds.push_back(pwentry->pw_uid);
-   }
-
    for (tree<FileInfo>::iterator it = projectContents.begin();
         it != projectContents.end(); it++)
    {
-      error = applyAcl(*it, userIds);
+      error = applyAcl(it->absolutePath().c_str(),
+                       it->isDirectory(), userIds);
       if (error)
          return error;
    }
    return Success();
 }
-
-namespace {
 
 FilePath sharedUsersPath()
 {
@@ -219,6 +225,53 @@ Error getSharedUsers(const json::JsonRpcRequest& request,
    return Success();
 }
 
+Error publishProjectEntry(const std::vector<uid_t>& users)
+{
+   // ensure we have a place to put the entry file
+   FilePath projectEntryDir =
+         FilePath(options().getOverlayOption(kSharedStoragePath)).complete(
+            "shared-projects");
+   Error error = projectEntryDir.ensureDirectory();
+   if (error)
+      return error;
+
+   // create the components of the file name (user id and project id)
+   std::ostringstream ustr;
+   ustr << std::setw(4) << std::setfill('0') << std::hex
+        << OBFUSCATE_USER_ID(::getuid());
+   std::string projectId = session::projectToProjectId(
+            options().userScratchPath(),
+            module_context::activeSession().project());
+
+   // figure out where we should put this entry, and remove any existing entry
+   FilePath projectEntry = projectEntryDir.complete(
+                                ustr.str() + projectId + ".proj");
+   error = projectEntry.removeIfExists();
+   if (error)
+      return error;
+
+   // if no users are present, we're done now
+   if (users.empty())
+      return Success();
+
+   // write an empty file (we won't fill it until we have permissions set)
+   error = writeStringToFile(projectEntry, "");
+   if (error)
+      return error;
+
+   // make the file readable only by us and by the users we've shared with
+   core::system::changeFileMode(projectEntry,
+                                core::system::UserReadWriteMode, false);
+   error = applyAcl(projectEntry.absolutePath().c_str(), false, users);
+   if (error)
+      return error;
+
+   // write the path to the project into the file
+   error = writeStringToFile(projectEntry,
+      projects::projectContext().file().absolutePath());
+   return Success();
+}
+
 Error setSharedUsers(const json::JsonRpcRequest& request,
                      json::JsonRpcResponse* pResponse)
 {
@@ -235,7 +288,15 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
          return error;
    }
 
-   error = applySharedUsers(users);
+   // look up user ids for all the users we're about to share with
+   std::vector<uid_t> userIds;
+   getUidsFromNames(users, &userIds);
+
+   error = applySharedUsers(userIds);
+   if (error)
+      return error;
+
+   error = publishProjectEntry(userIds);
    if (error)
       return error;
 
@@ -297,7 +358,8 @@ Error getAllUsers(const json::JsonRpcRequest&, json::JsonRpcResponse* pResponse)
    pResponse->setResult(json::toJsonArray(users));
    return Success();
 }
-}
+
+} // anonymous namespace
 
 Error initialize()
 {
