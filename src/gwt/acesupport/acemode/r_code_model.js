@@ -798,15 +798,6 @@ var RCodeModel = function(session, tokenizer,
          if (iterator.$row > maxRow)
             break;
 
-         // Skip over comments.
-         while (token != null && /\bcomment\b/.test(token.type))
-            token = iterator.moveToStartOfNextRowWithTokens();
-
-         // Bail if the current token is null (can occur if the document
-         // ends with tokens)
-         if (token == null)
-            break;
-
          // Cache access to the current token + cursor.
          value = token.value;
          type = token.type;
@@ -894,6 +885,40 @@ var RCodeModel = function(session, tokenizer,
             this.$scopes.onSectionHead(label, position);
          }
 
+         // Sweave
+         //
+         // Handle Sweave sections.
+         // TODO: Maybe handle '\begin{}' and '\end{}' pairs?
+         else if (type === "keyword" &&
+                  value.indexOf("\\") === 0 && (
+                     value === "\\chapter" ||
+                     value === "\\section" ||
+                     value === "\\subsection" ||
+                     value === "\\subsubsection"
+                  ))
+         {
+            // Infer the depth of the label.
+            var depth = 1;
+            if (value === "\\chapter")
+               depth = 2;
+            else if (value === "\\section")
+               depth = 3;
+            else if (value === "\\subsection")
+               depth = 4;
+            else if (value === "\\subsubsection")
+               depth = 5;
+
+            var line = this.$doc.getLine(position.row);
+            var reSection = /{([^}]*)}/;
+            var match = reSection.exec(line);
+            var label = match[1];
+
+            var labelStartPos = {row: position.row, column: 0};
+            var labelEndPos = {row: position.row, column: Infinity};
+
+            this.$scopes.onMarkdownHead(label, labelStartPos, labelEndPos, depth);
+         }
+
          // Check specifically for YAML header boundaries ('---')
          //
          // TODO: We should encode the state we're transitioning into
@@ -907,6 +932,7 @@ var RCodeModel = function(session, tokenizer,
 
          else if (/\bcodeend\b/.test(type) && value === "---")
          {
+            position.column = Infinity;
             this.$scopes.onSectionEnd(position);
          }
 
