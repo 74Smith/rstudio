@@ -49,23 +49,8 @@
 #define OBFUSCATE_USER_ID(x)    ((x * 34117) % 65535)
 #define DEOBFUSCATE_USER_ID(x)  ((x * 22363) % 65535)
 
-#define kUserIdLen 4
-
 namespace rstudio {
 namespace session {
-
-class ProjectId
-{
-public:
-   ProjectId(const std::string& idIn, const std::string& userIdIn):
-      id(idIn), userId(userIdIn)
-   {}
-   ProjectId(const std::string &idIn):
-      id(idIn), userId(obfuscatedUserId(::getuid()))
-   {}
-   std::string id;
-   std::string userId;
-};
 
 namespace {
 
@@ -92,35 +77,49 @@ inline std::map<std::string,std::string> projectIdsMap(
    return idMap;
 }
 
-inline std::string toFilePath(const ProjectId& projectId,
+inline std::string toFilePath(const core::r_util::ProjectId& projectId,
                               const core::FilePath& userScratchPath,
                               const core::FilePath& sharedStoragePath)
 {
-   uid_t uid = deobfuscatedUserId(projectId.userId);
-   if (uid == 0 || uid == ::getuid())
+   // try the map first; it contains both our own projects and shared projects
+   // that we've opened
+   core::FilePath projectIdsPath = projectIdsFilePath(userScratchPath);
+   std::map<std::string,std::string> idMap = projectIdsMap(projectIdsPath);
+   std::map<std::string,std::string>::iterator it;
+   it = idMap.find(projectId.asString());
+   if (it != idMap.end())
    {
-      // this project belongs to us; get our local id map
-      core::FilePath projectIdsPath = projectIdsFilePath(userScratchPath);
-      std::map<std::string,std::string> idMap = projectIdsMap(projectIdsPath);
-
-      // return the file path (empty if not found)
-      return idMap[projectId.id];
+      // we found it!
+      return it->second;
    }
-   else
+   else if (!projectId.userId.empty() &&
+            projectId.userId != obfuscatedUserId(::getuid()))
    {
       // this project does not belong to us; see if it has an entry in shared
       // storage
       core::FilePath projectEntryPath =
-            sharedStoragePath.complete(projectId.userId +
-                                       projectId.id + kProjectEntryExt);
+            sharedStoragePath.complete(projectId.asString() + kProjectEntryExt);
       if (projectEntryPath.exists())
       {
+         // get the path from shared storage
          std::string path;
-         Error error = core::readStringFromFile(projectEntryPath, &path);
+         core::Error error = core::readStringFromFile(projectEntryPath, &path);
+         if (error)
+         {
+            LOG_ERROR(error);
+            return "";
+         }
+
+         // save the path to our own mapping so we can reverse lookup later
+         core::FilePath projectIdsPath = projectIdsFilePath(userScratchPath);
+         std::map<std::string,std::string> idMap = projectIdsMap(projectIdsPath);
+         idMap[projectId.asString()] = path;
+         error = core::writeStringMapToFile(projectIdsPath, idMap);
          if (error)
             LOG_ERROR(error);
-         else
-            return path;
+
+         // return the path
+         return path;
       }
    }
    return "";
@@ -141,10 +140,9 @@ inline ProjectId toProjectId(const std::string& projectDir,
       {
          std::string projectId = projId.first;
          if (projectId.length() == kProjectIdLen)
-            return ProjectId(projId.first);
+            return ProjectId(projId.first, obfuscatedUserId(::getuid()));
          else if (projectId.length() == kUserIdLen + kProjectIdLen)
-            return ProjectId(projId.first.substr(kUserIdLen) +
-                             projId.first.substr(0, kUserIdLen));
+            return ProjectId(projId.first);
       }
    }
 

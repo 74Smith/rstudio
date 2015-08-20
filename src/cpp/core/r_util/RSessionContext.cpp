@@ -44,11 +44,11 @@ namespace core {
 namespace r_util {
 
 SessionScope SessionScope::fromProject(
-                               std::string project,
+                               ProjectId project,
                                const std::string& id,
                                const FilePathToProjectId& filePathToProjectId)
 {
-   if (project != kProjectNone)
+   if (project.id() != kProjectNone)
    {
       project = filePathToProjectId(project);
       return SessionScope(project, id);
@@ -64,11 +64,11 @@ std::string SessionScope::projectPathForScope(
                                const SessionScope& scope,
                                const ProjectIdToFilePath& projectIdToFilePath)
 {
-   return projectIdToFilePath(scope.project());
+   return projectIdToFilePath(scope.projectId());
 }
 
 
-SessionScope SessionScope::fromProjectId(const std::string& project,
+SessionScope SessionScope::fromProjectId(const ProjectId& project,
                                          const std::string& id)
 {
    return SessionScope(project, id);
@@ -76,7 +76,7 @@ SessionScope SessionScope::fromProjectId(const std::string& project,
 
 SessionScope SessionScope::projectNone(const std::string& id)
 {
-   return SessionScope(kProjectNoneId, id);
+   return SessionScope(ProjectId(kProjectNoneId), id);
 }
 
 bool SessionScope::isProjectNone() const
