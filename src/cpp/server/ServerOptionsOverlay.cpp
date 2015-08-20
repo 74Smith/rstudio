@@ -331,7 +331,11 @@ void Options::addOverlayOptions(
          (kAuditRConsoleFormat,
           value<std::string>(&overlayOptions_[kAuditRConsoleFormat])
                                       ->default_value(kAuditRConsoleFormatCsv),
-          "format for console audit log (csv or json)");
+          "format for console audit log (csv or json)")
+         (kSharedStoragePath,
+          value<std::string>(&overlayOptions_[kSharedStoragePath])
+                             ->default_value("/var/lib/rstudio-server"),
+          "path to shared storage directory");
 }
 
 bool Options::validateOverlayOptions(std::string* pErrMsg,
@@ -530,6 +534,25 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       return false;
    }
 
+   // it's acceptable to configure the server without shared storage, so only
+   // validate the path if one was provided
+   std::string sharedStorageDir = getServerStringOption(kSharedStoragePath);
+   if (!sharedStorageDir.empty())
+   {
+      FilePath sharedStoragePath(sharedStorageDir);
+      if (!sharedStoragePath.exists())
+      {
+         // attempt to create the shared storage path if it doesn't exist
+         Error error = sharedStoragePath.ensureDirectory();
+         if (error)
+         {
+            *pErrMsg = "Specified '" kSharedStoragePath "' directory (" +
+                       sharedStorageDir + ") does not exist and could not be "
+                       "created: " + error.summary();
+            return false;
+         }
+      }
+   }
    return true;
 }
 
@@ -561,6 +584,8 @@ void Options::resolveOverlayOptions()
                &overlayOptions_[kSslCertificate]);
    resolvePath(installPath_,
                &overlayOptions_[kSslCertificateKey]);
+   resolvePath(installPath_,
+               &overlayOptions_[kSharedStoragePath]);
 }
 
 std::string Options::gwtPrefix() const

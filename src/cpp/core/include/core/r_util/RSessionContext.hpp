@@ -22,6 +22,7 @@
 #include <boost/function.hpp>
 
 #define kProjectNone   "none"
+#define kProjectIdLen   8
 #define kProjectNoneId "cfc78a31"
 #define kWorkspacesId  "3c286bd3"
 
@@ -32,7 +33,8 @@ class FilePath;
 
 namespace r_util {
 
-typedef boost::function<std::string(const std::string&)> ProjectIdToFilePath;
+typedef boost::function<std::string(const std::string&,
+                                    const std::string&)> ProjectIdToFilePath;
 typedef boost::function<std::string(const std::string&)> FilePathToProjectId;
 
 class SessionScope

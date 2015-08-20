@@ -230,22 +230,19 @@ Error publishProjectEntry(const std::vector<uid_t>& users)
    // ensure we have a place to put the entry file
    FilePath projectEntryDir =
          FilePath(options().getOverlayOption(kSharedStoragePath)).complete(
-            "shared-projects");
+            kProjectSharedDir);
    Error error = projectEntryDir.ensureDirectory();
    if (error)
       return error;
 
    // create the components of the file name (user id and project id)
-   std::ostringstream ustr;
-   ustr << std::setw(4) << std::setfill('0') << std::hex
-        << OBFUSCATE_USER_ID(::getuid());
    std::string projectId = session::projectToProjectId(
             options().userScratchPath(),
             module_context::activeSession().project());
 
    // figure out where we should put this entry, and remove any existing entry
-   FilePath projectEntry = projectEntryDir.complete(
-                                ustr.str() + projectId + ".proj");
+   FilePath projectEntry = projectEntryDir.complete(obfuscatedUserId(::getuid())
+                                + projectId + kProjectEntryExt);
    error = projectEntry.removeIfExists();
    if (error)
       return error;

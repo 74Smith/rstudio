@@ -17,19 +17,8 @@
 #define SESSION_PROJECTS_SHARING_HPP
 
 #define kProjectSharingSessionOption "enable-project-sharing"
-
-// these macros obfuscate user IDs, with the goal of making it difficult to
-// a) know that a number is a user ID (with UIDs near UID_MIN this is otherwise
-//    obvious);
-// b) twiddle a URL or other artifact to make it refer to a specific user, even
-//    if you know their UID on the system
-//
-// the "magic numbers" 34117 and 22363 form a modular multiplicative inverse
-// (many such pairs exist)
-//
-// *not* cryptographically secure
-#define OBFUSCATE_USER_ID(x)  ((x * 34117) % 65535)
-#define DEOBFUSCATE_USER_ID(x)  ((x * 22363) % 65535)
+#define kProjectEntryExt ".proj"
+#define kProjectSharedDir "shared-projects"
 
 namespace rstudio {
 namespace session {

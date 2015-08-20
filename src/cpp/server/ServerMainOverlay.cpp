@@ -32,6 +32,7 @@
 #include "ServerHealthCheck.hpp"
 #include "ServerProxyAuth.hpp"
 #include "ServerSessionExec.hpp"
+#include "ServerSharedStorage.hpp"
 #include "ServerUserProfiles.hpp"
 #include "ServerMultiSession.hpp"
 #include "ServerRVersions.hpp"
@@ -63,6 +64,7 @@ Error initialize()
       (server::proxy_auth::initialize)
       (server::google_auth::oauth::initialize)
       (server::session_exec::initialize)
+      (server::shared_storage::initialize)
       (server::user_profiles::initialize)
       (server::r_versions::initialize);
    return exec.execute();

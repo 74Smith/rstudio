@@ -76,12 +76,18 @@ public:
       return core::FilePath(userScratchPath_.c_str());
    }
 
+   core::FilePath sharedStoragePath()
+   {
+      return core::FilePath(sharedStoragePath_.c_str());
+   }
+
 private:
    std::string programIdentity_;
    std::string monitorSharedSecret_;
    int limitRpcClientUid_;
    std::string userHomePath_;
    std::string userScratchPath_;
+   std::string sharedStoragePath_;
 };
 
 } // namespace workspaces

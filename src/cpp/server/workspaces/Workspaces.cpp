@@ -45,6 +45,11 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
       // strip the command line
       pProfile->config.args.clear();
    }
+
+   // add the shared storage path
+   pProfile->config.args.push_back("--" kSharedStoragePath);
+   pProfile->config.args.push_back(
+            getServerPathOption(kSharedStoragePath).absolutePath());
 }
 
 } // anonymous namespace

@@ -111,7 +111,8 @@ boost::shared_ptr<ActiveSession> lastActiveSession(
 } // anonymous namespace
 
 
-Error defaultSessionScopeUrl(const std::string& projectId,
+Error defaultSessionScopeUrl(const std::string& user,
+                             const std::string& projectId,
                              const std::string& id,
                              std::string* pUrl)
 {
@@ -134,7 +135,7 @@ Error defaultSessionScopeUrl(const std::string& projectId,
    if (!pSession)
    {
       // perhaps we can find an existing session with this project?
-      pSession = activeSessionForProjectId(projectId, sessions);
+      pSession = activeSessionForProjectId(user, projectId, sessions);
 
       // no match yet
       if (!pSession)
@@ -161,11 +162,14 @@ Error defaultSessionScopeUrl(const std::string& projectId,
       // code as sessions options does at startup to validate
       FilePath userHomePath = options().userHomePath();
       FilePath userScratchPath = options().userScratchPath();
+      FilePath sharedStoragePath = options().sharedStoragePath();
       std::string projectPath;
       if (!r_util::validateSessionScope(scope,
                                         userHomePath,
                                         userScratchPath,
-                                        session::projectIdToFilePath(userScratchPath),
+                                        session::projectIdToFilePath(
+                                           userScratchPath,
+                                           sharedStoragePath),
                                         &projectPath))
       {
          // invalid so reset scope to empty (so we hit the codepath below)
@@ -193,7 +197,9 @@ Error defaultSessionScopeUrl(const std::string& projectId,
          else
          {
             FilePath userScratchPath = options().userScratchPath();
-            project = session::projectIdToFilePath(userScratchPath)(projectId);
+            FilePath sharedStoragePath = options().sharedStoragePath();
+            project = session::projectIdToFilePath(
+                     userScratchPath, sharedStoragePath)(projectId);
          }
       }
 
@@ -288,11 +294,12 @@ void handleDefaultSessionScope(
 
    // get url parameters
    std::string project = ptrConnection->request().queryParamValue("project");
+   std::string user = ptrConnection->request().queryParamValue("user");
    std::string id = ptrConnection->request().queryParamValue("id");
 
    // get session scope url
    std::string url;
-   Error error = defaultSessionScopeUrl(project, id, &url);
+   Error error = defaultSessionScopeUrl(user, project, id, &url);
    if (!error)
    {
       ptrConnection->response().setContentType("text/plain");

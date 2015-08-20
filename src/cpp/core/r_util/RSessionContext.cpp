@@ -287,16 +287,15 @@ std::string generateScopeId(const std::vector<std::string>& reserved)
                                  core::system::generateShortenedUuid());
 
    // ensure 8 chracters
-   const size_t kLen = 8;
-   if (id.length() != kLen)
+   if (id.length() != kProjectIdLen)
    {
-      if (id.length() > kLen)
+      if (id.length() > kProjectIdLen)
       {
-         id = id.substr(0, kLen);
+         id = id.substr(0, kProjectIdLen);
       }
       else
       {
-         size_t diff = kLen - id.length();
+         size_t diff = kProjectIdLen - id.length();
          std::string pad(diff, 'f');
          id += pad;
       }
