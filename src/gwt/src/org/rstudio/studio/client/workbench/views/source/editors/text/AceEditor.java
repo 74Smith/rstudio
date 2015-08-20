@@ -1786,6 +1786,11 @@ public class AceEditor implements DocDisplay,
    {
       return getSession().getSelection().getCursor();
    }
+   
+   public Position getCursorPositionScreen()
+   {
+      return widget_.getEditor().getCursorPositionScreen();
+   }
 
    public void setCursorPosition(Position position)
    {
@@ -1848,6 +1853,16 @@ public class AceEditor implements DocDisplay,
    public boolean isCursorInSingleLineString()
    {
       return StringUtil.isEndOfLineInRStringState(getCurrentLineUpToCursor());
+   }
+   
+   public void gotoPageUp()
+   {
+      widget_.getEditor().gotoPageUp();
+   }
+   
+   public void gotoPageDown()
+   {
+      widget_.getEditor().gotoPageDown();
    }
 
    public void scrollToBottom()

@@ -191,12 +191,18 @@ public interface DocDisplay extends HasValueChangeHandlers<Void>,
    
    Position getCursorPosition();
    void setCursorPosition(Position position);
+   
+   Position getCursorPositionScreen();
+   
    void moveCursorNearTop();
    void moveCursorNearTop(int rowOffset);
    void ensureCursorVisible();
    void scrollCursorIntoViewIfNecessary();
    void scrollCursorIntoViewIfNecessary(int rowsAround);
    boolean isCursorInSingleLineString();
+   
+   void gotoPageDown();
+   void gotoPageUp();
    
    void ensureRowVisible(int row);
    

@@ -131,7 +131,6 @@ import org.rstudio.studio.client.workbench.views.source.SourceBuildHelper;
 import org.rstudio.studio.client.workbench.views.source.SourceWindowManager;
 import org.rstudio.studio.client.workbench.views.source.editors.EditingTarget;
 import org.rstudio.studio.client.workbench.views.source.editors.EditingTargetCodeExecution;
-import org.rstudio.studio.client.workbench.views.source.editors.text.ScopeList.ContainsFoldPredicate;
 import org.rstudio.studio.client.workbench.views.source.editors.text.TextEditingTargetRMarkdownHelper.RmdSelectedTemplate;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.AceFold;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Mode.InsertChunkInfo;
@@ -745,6 +744,90 @@ public class TextEditingTarget implements
                         DocTabDragStateChangedEvent.STATE_NONE);
                }
             });
+   }
+   
+   private boolean moveCursorToNextSectionOrChunk()
+   {
+      Scope current = docDisplay_.getCurrentScope();
+      ScopeList scopes = new ScopeList(docDisplay_);
+      Position cursorPos = docDisplay_.getCursorPosition();
+      
+      int n = scopes.size();
+      for (int i = 0; i < n; i++)
+      {
+         Scope scope = scopes.get(i);
+         if (!(scope.isChunk() || scope.isSection()))
+            continue;
+         
+         if (scope.equals(current))
+            continue;
+         
+         if (scope.getPreamble().isAfter(cursorPos))
+         {
+            if (scope.getPreamble().getRow() - cursorPos.getRow() < 50)
+            {
+               docDisplay_.setCursorPosition(scope.getPreamble());
+               return true;
+            }
+            return false;
+         }
+      }
+      
+      return false;
+   }
+   
+   private boolean moveCursorToPreviousSectionOrChunk()
+   {
+      ScopeList scopes = new ScopeList(docDisplay_);
+      Position cursorPos = docDisplay_.getCursorPosition();
+      
+      int n = scopes.size();
+      for (int i = n - 1; i >= 0; i--)
+      {
+         Scope scope = scopes.get(i);
+         if (!(scope.isChunk() || scope.isSection()))
+            continue;
+         
+         if (scope.getPreamble().isBefore(cursorPos))
+         {
+            if (cursorPos.getRow() - scope.getPreamble().getRow() < 50)
+            {
+               docDisplay_.setCursorPosition(scope.getPreamble());
+               return true;
+            }
+            return false;
+         }
+      }
+      
+      return false;
+   }
+   
+   @Handler
+   void onGoToNextSection()
+   {
+      if (docDisplay_.getFileType().isRmd() || docDisplay_.getFileType().isRpres())
+      {
+         if (!moveCursorToNextSectionOrChunk())
+            docDisplay_.gotoPageDown();
+      }
+      else
+      {
+         docDisplay_.gotoPageDown();
+      }
+   }
+   
+   @Handler
+   void onGoToPrevSection()
+   {
+      if (docDisplay_.getFileType().isRmd() || docDisplay_.getFileType().isRpres())
+      {
+         if (!moveCursorToPreviousSectionOrChunk())
+            docDisplay_.gotoPageUp();
+      }
+      else
+      {
+         docDisplay_.gotoPageUp();
+      }
    }
    
    public void onExecuteUserCommand(final ExecuteUserCommandEvent event)
@@ -2810,35 +2893,55 @@ public class TextEditingTarget implements
    {
       if (docUpdateSentinel_ != null)
       {
-         // sync doc contents before popping it out
-         SourceWindowManager manager = 
-               RStudioGinjector.INSTANCE.getSourceWindowManager();
-         JsArray<SourceDocument> docs = manager.getSourceDocs();
-         for (int i = 0; i < docs.length(); i++)
+         // ensure doc is synchronized with source database before popping it
+         // out
+         docUpdateSentinel_.withSavedDoc(new Command()
          {
-            if (docs.get(i).getId() == getId())
+            @Override
+            public void execute()
             {
-               docs.get(i).setContents(docUpdateSentinel_.getContents());
-               docs.get(i).setDirty(dirtyState_.getValue());
-               break;
+               // push the new doc state into the source database that the 
+               // new window will inherit
+               SourceWindowManager manager =
+                     RStudioGinjector.INSTANCE.getSourceWindowManager();
+               JsArray<SourceDocument> docs = manager.getSourceDocs();
+               for (int i = 0; i < docs.length(); i++)
+               {
+                  if (docs.get(i).getId() == getId())
+                  {
+                     docs.get(i).setContents(docDisplay_.getCode());
+                     docs.get(i).setDirty(dirtyState_.getValue());
+                     break;
+                  }
+               }
+               
+               // fire popout event (this triggers a close in the current window
+               // and the creation of a new window with the doc)
+               events_.fireEvent(new PopoutDocEvent(getId(), 
+                     currentPosition()));
             }
-         }
-         
-         // fire popout event (this triggers a close in the current window
-         // and the creation of a new window with the doc)
-         events_.fireEvent(new PopoutDocEvent(getId(), currentPosition()));
+         });
       }
    }
+
    
    @Handler
    void onReturnDocToMain()
    {
+      // ensure doc is synchronized with source database before returning it
       if (!SourceWindowManager.isMainSourceWindow() && 
           docUpdateSentinel_ != null)
       {
-         events_.fireEventToMainWindow(new DocWindowChangedEvent(
-               getId(), SourceWindowManager.getSourceWindowId(), "",
-               DocTabDragParams.create(getId(), currentPosition()), 0));
+         docUpdateSentinel_.withSavedDoc(new Command()
+         {
+            @Override
+            public void execute()
+            {
+               events_.fireEventToMainWindow(new DocWindowChangedEvent(
+                     getId(), SourceWindowManager.getSourceWindowId(), "",
+                     DocTabDragParams.create(getId(), currentPosition()), 0));
+            }
+         });
       }
    }
 
@@ -4545,22 +4648,18 @@ public class TextEditingTarget implements
          if (range.isEmpty())
          {
             // If no selection, fold the innermost non-anonymous scope
+            Scope scope = docDisplay_.getCurrentScope();
+            while (scope != null && scope.isAnon())
+               scope = scope.getParentScope();
    
-            ScopeList scopeList = new ScopeList(docDisplay_);
-            scopeList.removeAll(ScopeList.ANON_BRACE);
-            Scope scope = scopeList.findLast(new ContainsFoldPredicate(
-                  Range.fromPoints(docDisplay_.getSelectionStart(),
-                                   docDisplay_.getSelectionEnd())));
-   
-            if (scope == null)
+            if (scope == null || scope.isTopLevel())
                return;
-   
+            
             docDisplay_.addFoldFromRow(scope.getFoldStart().getRow());
          }
          else
          {
             // If selection, fold the selection
-   
             docDisplay_.addFold(range);
          }
       }
@@ -4580,15 +4679,28 @@ public class TextEditingTarget implements
                                         docDisplay_.getSelectionEnd());
          if (range.isEmpty())
          {
-            // If no selection, unfold the closest fold on the current row
+            // If no selection, either:
+            //
+            // 1) Unfold a fold containing the cursor, or
+            // 2) Unfold the closest fold on the current row.
+            Position pos = docDisplay_.getCursorPosition();
    
-            Position pos = range.getStart();
-   
+            AceFold containingCandidate = null;
             AceFold startCandidate = null;
             AceFold endCandidate = null;
    
             for (AceFold f : JsUtil.asIterable(docDisplay_.getFolds()))
             {
+               // Check to see whether this fold contains the cursor position.
+               if (f.getRange().contains(pos))
+               {
+                  if (containingCandidate == null ||
+                      containingCandidate.getRange().contains(f.getRange()))
+                  {
+                     containingCandidate = f;
+                  }
+               }
+               
                if (startCandidate == null
                    && f.getStart().getRow() == pos.getRow()
                    && f.getStart().getColumn() >= pos.getColumn())
@@ -4596,19 +4708,24 @@ public class TextEditingTarget implements
                   startCandidate = f;
                }
    
-               if (f.getEnd().getRow() == pos.getRow()
-                   && f.getEnd().getColumn() <= pos.getColumn())
+               if (startCandidate == null &&
+                   f.getEnd().getRow() == pos.getRow() &&
+                   f.getEnd().getColumn() <= pos.getColumn())
                {
                   endCandidate = f;
                }
             }
-   
-            if (startCandidate == null ^ endCandidate == null)
+            
+            if (containingCandidate != null)
+            {
+               docDisplay_.unfold(containingCandidate);
+            }
+            else if (startCandidate == null ^ endCandidate == null)
             {
                docDisplay_.unfold(startCandidate != null ? startCandidate
                                                           : endCandidate);
             }
-            else if (startCandidate != null)
+            else if (startCandidate != null && endCandidate != null)
             {
                // Both are candidates; see which is closer
                int startDelta = startCandidate.getStart().getColumn() - pos.getColumn();
@@ -4672,7 +4789,7 @@ public class TextEditingTarget implements
    
    boolean useScopeTreeFolding()
    {
-      return docDisplay_.hasScopeTree() && !fileType_.isRmd();
+      return docDisplay_.hasScopeTree();
    }
 
    void handlePdfCommand(final String completedAction,

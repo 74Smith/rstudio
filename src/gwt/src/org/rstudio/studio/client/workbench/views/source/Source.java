@@ -322,6 +322,8 @@ public class Source implements InsertSourceHandler,
       dynamicCommands_.add(commands.shrinkSelection());
       dynamicCommands_.add(commands.toggleDocumentOutline());
       dynamicCommands_.add(commands.knitWithParameters());
+      dynamicCommands_.add(commands.goToNextSection());
+      dynamicCommands_.add(commands.goToPrevSection());
       for (AppCommand command : dynamicCommands_)
       {
          command.setVisible(false);
@@ -1618,8 +1620,26 @@ public class Source implements InsertSourceHandler,
          @Override
          public void execute(EditingTarget editor)
          {
-            events_.fireEvent(new PopoutDocEvent(event, 
-                  editor.currentPosition()));
+            // if this is a text editor, ensure that its content is 
+            // synchronized with the server before we pop it out
+            if (editor instanceof TextEditingTarget)
+            {
+               final TextEditingTarget textEditor = (TextEditingTarget)editor;
+               textEditor.withSavedDoc(new Command()
+               {
+                  @Override
+                  public void execute()
+                  {
+                     events_.fireEvent(new PopoutDocEvent(event, 
+                           textEditor.currentPosition()));
+                  }
+               });
+            }
+            else
+            {
+               events_.fireEvent(new PopoutDocEvent(event, 
+                     editor.currentPosition()));
+            }
          }
       });
    }
