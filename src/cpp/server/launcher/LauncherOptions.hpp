@@ -61,13 +61,19 @@ public:
    {
       return rVersionsPath_;
    }
-   
+
+   std::string sharedStoragePath() const
+   {
+      return sharedStoragePath_;
+   }
+
 private:
    std::string serverUser_;
    std::string pamProfile_;
    bool pamSessionsClose_;
    std::string monitorSharedSecret_;
    core::FilePath rVersionsPath_;
+   std::string sharedStoragePath_;
 };
 
 } // namespace launcher

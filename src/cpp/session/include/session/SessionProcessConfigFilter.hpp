@@ -1,7 +1,7 @@
 /*
  * SessionProcessConfigFilter.hpp
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-15 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -98,7 +98,8 @@ inline core::r_util::SessionScope collectSessionScopeFromEnvironment(
 inline void rVersionsProcessConfigFilter(
                   const core::system::user::User& user,
                   const std::vector<core::r_util::RVersion>& versions,
-                  core::system::ProcessConfig* pConfig)
+                  core::system::ProcessConfig* pConfig,
+                  const std::string& sharedStoragePath)
 {
    using namespace rstudio::core;
    using namespace rstudio::core::system;
@@ -129,7 +130,7 @@ inline void rVersionsProcessConfigFilter(
             userScratchPath,
             session::projectIdToFilePath(
                userScratchPath,
-               FilePath(options().getOverlayOption("shared-storage-path"))),
+               FilePath(sharedStoragePath)),
             &projectFile);
       }
 
@@ -229,11 +230,12 @@ inline void rVersionsProcessConfigFilter(
 } // anonymous namespace
 
 
-
 inline core::system::ProcessConfigFilter processConfigFilter(
-                  const std::vector<core::r_util::RVersion>& versions)
+                  const std::vector<core::r_util::RVersion>& versions,
+                  const std::string& sharedStoragePath)
 {
-   return boost::bind(rVersionsProcessConfigFilter, _1, versions, _2);
+   return boost::bind(rVersionsProcessConfigFilter, _1, versions, _2,
+                      sharedStoragePath);
 }
 
 

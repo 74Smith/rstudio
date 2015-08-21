@@ -32,8 +32,9 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
    FilePath sharedStoragePath = getServerPathOption(kSharedStoragePath);
    if (!sharedStoragePath.empty())
    {
-      pProfile->config.args.push_back("--" kSharedStoragePath);
-      pProfile->config.args.push_back(sharedStoragePath.absolutePath());
+      pProfile->config.args.push_back(
+               core::system::Option(kSharedStoragePath,
+                                    sharedStoragePath.absolutePath()));
    }
 }
 

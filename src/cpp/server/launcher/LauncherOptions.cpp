@@ -44,7 +44,9 @@ ProgramStatus Options::read(int argc, char * const argv[])
        "pam profile to use for sessions")
       ("pam-sessions-close",
        value<bool>(&pamSessionsClose_),
-       "close PAM session when R session exits");
+       "close PAM session when R session exits")
+      ("shared-storage-path",
+       value<std::string>(&sharedStoragePath_));
    
    // define program options (allow positional specification)
    program_options::OptionsDescription optionsDesc("rserver-launcher");

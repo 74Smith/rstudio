@@ -26,8 +26,6 @@
 #include <core/StringUtils.hpp>
 #include <core/ProgramOptions.hpp>
 
-#include <R_ext/RStartup.h>
-
 #include <core/r_util/RSessionContext.hpp>
 
 #include <session/SessionConstants.hpp>
