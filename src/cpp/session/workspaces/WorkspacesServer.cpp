@@ -59,13 +59,13 @@ namespace {
 using namespace r_util;
 
 boost::shared_ptr<ActiveSession> activeSession(
-      const std::string& projectId,
+      const ProjectId& projectId,
       const std::string& id,
       const std::vector<boost::shared_ptr<ActiveSession> >& sessions)
 {
    BOOST_FOREACH(boost::shared_ptr<ActiveSession> pSession, sessions)
    {
-      std::string sessionProjectId = projectToProjectId(
+      ProjectId sessionProjectId = projectToProjectId(
                                          options().userScratchPath(),
                                          pSession->project());
 
@@ -77,12 +77,12 @@ boost::shared_ptr<ActiveSession> activeSession(
 }
 
 boost::shared_ptr<ActiveSession> activeSessionForProjectId(
-      const std::string& projectId,
+      const ProjectId& projectId,
       const std::vector<boost::shared_ptr<ActiveSession> >& sessions)
 {
    BOOST_FOREACH(boost::shared_ptr<ActiveSession> pSession, sessions)
    {
-      std::string sessionProjectId = projectToProjectId(
+      ProjectId sessionProjectId = projectToProjectId(
                                          options().userScratchPath(),
                                          pSession->project());
       if (sessionProjectId == projectId)
@@ -111,8 +111,7 @@ boost::shared_ptr<ActiveSession> lastActiveSession(
 } // anonymous namespace
 
 
-Error defaultSessionScopeUrl(const std::string& user,
-                             const std::string& projectId,
+Error defaultSessionScopeUrl(const ProjectId& projectId,
                              const std::string& id,
                              std::string* pUrl)
 {
@@ -135,14 +134,14 @@ Error defaultSessionScopeUrl(const std::string& user,
    if (!pSession)
    {
       // perhaps we can find an existing session with this project?
-      pSession = activeSessionForProjectId(user, projectId, sessions);
+      pSession = activeSessionForProjectId(projectId, sessions);
 
       // no match yet
       if (!pSession)
       {
          // if the user isn't looking for a specific project then we
          // can try to get the most recently active session
-         if (projectId.empty())
+         if (projectId.id().empty())
             pSession = lastActiveSession(sessions);
       }
    }
@@ -188,9 +187,9 @@ Error defaultSessionScopeUrl(const std::string& user,
       std::string project;
 
       // if the url has a project in it then try to use that
-      if (!projectId.empty())
+      if (!projectId.id().empty())
       {
-         if (projectId == kProjectNoneId)
+         if (projectId.id() == kProjectNoneId)
          {
             project = kProjectNone;
          }
@@ -294,12 +293,11 @@ void handleDefaultSessionScope(
 
    // get url parameters
    std::string project = ptrConnection->request().queryParamValue("project");
-   std::string user = ptrConnection->request().queryParamValue("user");
    std::string id = ptrConnection->request().queryParamValue("id");
 
    // get session scope url
    std::string url;
-   Error error = defaultSessionScopeUrl(user, project, id, &url);
+   Error error = defaultSessionScopeUrl(ProjectId(project), id, &url);
    if (!error)
    {
       ptrConnection->response().setContentType("text/plain");

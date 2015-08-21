@@ -16,8 +16,6 @@
 #include <session/SessionOptionsOverlay.hpp>
 #include <session/projects/SessionProjectSharing.hpp>
 
-#include <server/include/server/ServerOptionsOverlay.hpp>
-
 using namespace rstudio::core ;
 
 namespace rstudio {
@@ -37,8 +35,8 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kProjectSharingSessionOption])
                          ->default_value("1"),
        "allow users to share their projects")
-      (kSharedStoragePath,
-       value<std::string>(&overlayOptions_[kSharedStoragePath])
+      ("shared-storage-path",
+       value<std::string>(&overlayOptions_["shared-storage-path"])
                           ->default_value(""),
        "path to shared storage directory");
 }

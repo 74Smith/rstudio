@@ -30,6 +30,7 @@
 #include <core/r_util/RActiveSessions.hpp>
 
 #include <session/SessionConstants.hpp>
+#include <session/SessionOptions.hpp>
 #include <session/RVersionSettings.hpp>
 
 #include <session/projects/ProjectsSettings.hpp>
@@ -124,10 +125,12 @@ inline void rVersionsProcessConfigFilter(
       if (!scope.empty())
       {
          validateSessionScope(scope,
-                              userHomePath,
-                              userScratchPath,
-                              session::projectIdToFilePath(userScratchPath),
-                              &projectFile);
+            userHomePath,
+            userScratchPath,
+            session::projectIdToFilePath(
+               userScratchPath,
+               FilePath(options().getOverlayOption("shared-storage-path"))),
+            &projectFile);
       }
 
       // otherwise we are running in single-session mode so check

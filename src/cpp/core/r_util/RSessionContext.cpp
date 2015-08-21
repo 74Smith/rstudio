@@ -44,14 +44,14 @@ namespace core {
 namespace r_util {
 
 SessionScope SessionScope::fromProject(
-                               ProjectId project,
+                               const std::string& project,
                                const std::string& id,
                                const FilePathToProjectId& filePathToProjectId)
 {
-   if (project.id() != kProjectNone)
+   if (project != kProjectNone)
    {
-      project = filePathToProjectId(project);
-      return SessionScope(project, id);
+      ProjectId projectId = filePathToProjectId(project);
+      return SessionScope(projectId, id);
    }
    else
    {
@@ -142,7 +142,7 @@ bool validateSessionScope(const SessionScope& scope,
 std::string urlPathForSessionScope(const SessionScope& scope)
 {
    // get a URL compatible project path
-   std::string project = http::util::urlEncode(scope.project());
+   std::string project = http::util::urlEncode(scope.projectId().asString());
    boost::algorithm::replace_all(project, "%2F", "/");
 
    // create url
@@ -155,16 +155,18 @@ void parseSessionUrl(const std::string& url,
                      std::string* pUrlPrefix,
                      std::string* pUrlWithoutPrefix)
 {
-   static boost::regex re("/s/([A-Fa-f0-9]{8})([A-Fa-f0-9]{8})/");
+   static boost::regex re("/s/([A-Fa-f0-9]{4})([A-Fa-f0-9]{8})([A-Fa-f0-9]{8})/");
 
    boost::smatch match;
    if (boost::regex_search(url, match, re))
    {
       if (pScope)
       {
-         std::string project = http::util::urlDecode(match[1]);
-         std::string id = match[2];
-         *pScope = r_util::SessionScope::fromProjectId(project, id);
+         std::string user = http::util::urlDecode(match[1]);
+         std::string project = http::util::urlDecode(match[2]);
+         std::string id = match[3];
+         *pScope = r_util::SessionScope::fromProjectId(
+                  ProjectId(project, user), id);
       }
       if (pUrlPrefix)
       {

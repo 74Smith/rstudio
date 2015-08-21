@@ -75,11 +75,12 @@ public:
       // get a project id
       core::r_util::FilePathToProjectId filePathToProjectId =
                            session::filePathToProjectId(userScratchPath_);
-      std::string projectId = filePathToProjectId(projectDir);
+      core::r_util::ProjectId projectId = filePathToProjectId(projectDir);
 
       // save the version
-      writeProjectSetting(projectId, kRVersionSuffix, version);
-      writeProjectSetting(projectId, kRVersionHomeSuffix, versionHome);
+      writeProjectSetting(projectId.asString(), kRVersionSuffix, version);
+      writeProjectSetting(projectId.asString(), kRVersionHomeSuffix,
+                          versionHome);
    }
 
    void readProjectLastRVersion(const std::string& projectDir,
@@ -89,10 +90,12 @@ public:
       // get a project id
       core::r_util::FilePathToProjectId filePathToProjectId =
                            session::filePathToProjectId(userScratchPath_);
-      std::string projectId = filePathToProjectId(projectDir);
+      core::r_util::ProjectId projectId = filePathToProjectId(projectDir);
 
-      *pVersion = readProjectSetting(projectId, kRVersionSuffix);
-      *pVersionHome = readProjectSetting(projectId, kRVersionHomeSuffix);
+      *pVersion = readProjectSetting(projectId.asString(),
+                                     kRVersionSuffix);
+      *pVersionHome = readProjectSetting(projectId.asString(),
+                                         kRVersionHomeSuffix);
    }
 
 private:

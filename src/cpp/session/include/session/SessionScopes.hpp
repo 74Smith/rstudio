@@ -52,6 +52,31 @@
 namespace rstudio {
 namespace session {
 
+inline std::string obfuscatedUserId(uid_t uid)
+{
+   std::ostringstream ustr;
+   ustr << std::setw(kUserIdLen) << std::setfill('0') << std::hex
+        << OBFUSCATE_USER_ID(uid);
+   return ustr.str();
+}
+
+inline uid_t deobfuscatedUserId(const std::string& userId)
+{
+   // shortcut if user ID is not known
+   if (userId.empty())
+      return 0;
+
+   // attempt to parse user id
+   long uid = strtol(userId.c_str(), NULL, 16);
+
+   // collapse all error cases
+   if (uid == LONG_MAX || uid == LONG_MIN)
+      uid = 0;
+   else if (uid != 0)
+      uid = DEOBFUSCATE_USER_ID(uid);
+   return uid;
+}
+
 namespace {
 
 inline core::FilePath projectIdsFilePath(const core::FilePath& userScratchPath)
@@ -92,8 +117,8 @@ inline std::string toFilePath(const core::r_util::ProjectId& projectId,
       // we found it!
       return it->second;
    }
-   else if (!projectId.userId.empty() &&
-            projectId.userId != obfuscatedUserId(::getuid()))
+   else if (!projectId.userId().empty() &&
+            projectId.userId() != obfuscatedUserId(::getuid()))
    {
       // this project does not belong to us; see if it has an entry in shared
       // storage
@@ -125,7 +150,7 @@ inline std::string toFilePath(const core::r_util::ProjectId& projectId,
    return "";
 }
 
-inline ProjectId toProjectId(const std::string& projectDir,
+inline core::r_util::ProjectId toProjectId(const std::string& projectDir,
                              const core::FilePath& userScratchPath)
 {
    // get the id map
@@ -140,9 +165,10 @@ inline ProjectId toProjectId(const std::string& projectDir,
       {
          std::string projectId = projId.first;
          if (projectId.length() == kProjectIdLen)
-            return ProjectId(projId.first, obfuscatedUserId(::getuid()));
+            return core::r_util::ProjectId(
+                     projId.first, obfuscatedUserId(::getuid()));
          else if (projectId.length() == kUserIdLen + kProjectIdLen)
-            return ProjectId(projId.first);
+            return core::r_util::ProjectId(projId.first);
       }
    }
 
@@ -171,42 +197,17 @@ inline ProjectId toProjectId(const std::string& projectDir,
 #endif
 
    // return the id
-   return id;
+   return core::r_util::ProjectId(id, obfuscatedUserId(::getuid()));
 }
 
 
 } // anonymous namespace
 
-inline std::string obfuscatedUserId(uid_t uid)
-{
-   std::ostringstream ustr;
-   ustr << std::setw(kUserIdLen) << std::setfill('0') << std::hex
-        << OBFUSCATE_USER_ID(uid);
-   return ustr.str();
-}
-
-inline uid_t deobfuscatedUserId(const std::string& userId)
-{
-   // shortcut if user ID is not known
-   if (userId.empty())
-      return 0;
-
-   // attempt to parse user id
-   long uid = strtol(userId.c_str(), NULL, 16);
-
-   // collapse all error cases
-   if (uid == LONG_MAX || uid == LONG_MIN)
-      uid = 0;
-   else if (uid != 0)
-      uid = DEOBFUSCATE_USER_ID(uid);
-   return uid;
-}
-
 inline core::r_util::ProjectIdToFilePath projectIdToFilePath(
                                     const core::FilePath& userScratchPath,
                                     const core::FilePath& sharedProjectPath)
 {
-   return boost::bind(toFilePath, _1, _2, userScratchPath, sharedProjectPath);
+   return boost::bind(toFilePath, _1, userScratchPath, sharedProjectPath);
 }
 
 inline core::r_util::FilePathToProjectId filePathToProjectId(
@@ -215,12 +216,12 @@ inline core::r_util::FilePathToProjectId filePathToProjectId(
    return boost::bind(toProjectId, _1, userScratchPath);
 }
 
-inline std::string projectToProjectId(
+inline core::r_util::ProjectId projectToProjectId(
                             const core::FilePath& userScratchPath,
                             const std::string& project)
 {
    if (project == kProjectNone)
-      return kProjectNoneId;
+      return core::r_util::ProjectId(kProjectNoneId);
    else
       return session::filePathToProjectId(userScratchPath)(project);
 }

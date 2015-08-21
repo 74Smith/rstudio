@@ -94,7 +94,7 @@ typedef boost::function<ProjectId(const std::string&)> FilePathToProjectId;
 class SessionScope
 {
 private:
-   SessionScope(ProjectId& project, const std::string& id)
+   SessionScope(const ProjectId& project, const std::string& id)
       : project_(project), id_(id)
    {
    }
@@ -102,7 +102,7 @@ private:
 public:
 
    static SessionScope fromProject(
-                           ProjectId project,
+                           const std::string& project,
                            const std::string& id,
                            const FilePathToProjectId& filePathToProjectId);
 
@@ -110,7 +110,7 @@ public:
                            const SessionScope& scope,
                            const ProjectIdToFilePath& projectIdToFilePath);
 
-   static SessionScope fromProjectId(const std::string& project,
+   static SessionScope fromProjectId(const ProjectId& project,
                                      const std::string& id);
 
    static SessionScope projectNone(const std::string& id);
