@@ -17,6 +17,7 @@
 * Option to enable highlighting of R function calls
 * F2 now navigates into files (e.g. within calls to source)
 * PageUp and PageDown navigate between sections within Rmd, Rpres
+* Enabled comment/uncomment (Cmd+Shift+C) for Markdown documents
 
 ### R Markdown
 
@@ -49,6 +50,7 @@
 * Automatically create ~/.ssh directory if necessary on Windows
 * Added Makefile mode (used for Makefile, Makevars)
 * Always use LF for line endings in Unix Makefiles
+* Return environment variables as completions within Sys.getenv(), Sys.setenv() calls
 
 ### Server
 
