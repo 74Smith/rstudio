@@ -201,16 +201,7 @@ Error ProcessInfo::cpuPercent(boost::posix_time::time_duration interval,
 
    if (deltaTime > 0)
    {
-      // compute overall percent
-      double overallPercent = (deltaProc / deltaTime) * 100;
-
-      // get number of processors
-      double numCpus = ::sysconf(_SC_NPROCESSORS_ONLN);
-      if (numCpus == -1)
-         return systemError(errno, ERROR_LOCATION);
-
-      // percentage of a single cpu
-      *pCpuPercent = overallPercent * numCpus;
+      *pCpuPercent = (deltaProc / deltaTime) * 100;
    }
    else
    {
