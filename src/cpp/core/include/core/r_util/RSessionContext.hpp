@@ -25,7 +25,7 @@
 #include <boost/function.hpp>
 
 #define kProjectNone   "none"
-#define kUserIdLen      4
+#define kUserIdLen      5
 #define kProjectIdLen   8
 #define kProjectNoneId "cfc78a31"
 #define kWorkspacesId  "3c286bd3"
@@ -36,12 +36,11 @@
 // b) twiddle a URL or other artifact to make it refer to a specific user, even
 //    if you know their UID on the system
 //
-// the "magic numbers" 34117 and 22363 form a modular multiplicative inverse
-// (many such pairs exist)
+// the "magic numbers" here form a modular multiplicative inverse
 //
 // *not* cryptographically secure
-#define OBFUSCATE_USER_ID(x)    ((x * 34117) % 65535)
-#define DEOBFUSCATE_USER_ID(x)  ((x * 22363) % 65535)
+#define OBFUSCATE_USER_ID(x)    ((x * 228417) % 1048576)
+#define DEOBFUSCATE_USER_ID(x)  ((x * 431041) % 1048576)
 
 namespace rstudio {
 namespace core {
