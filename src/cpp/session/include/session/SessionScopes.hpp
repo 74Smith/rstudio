@@ -73,14 +73,24 @@ inline std::string toFilePath(const core::r_util::ProjectId& projectId,
    core::FilePath projectIdsPath = projectIdsFilePath(userScratchPath);
    std::map<std::string,std::string> idMap = projectIdsMap(projectIdsPath);
    std::map<std::string,std::string>::iterator it;
-   it = idMap.find(projectId.asString());
+
+   // see if the project came from another user
+   bool fromOtherUser = !projectId.userId().empty() &&
+            projectId.userId() != core::r_util::obfuscatedUserId(::getuid());
+
+   // if it did, use the fully qualified name; otherwise, use just the project
+   // ID (our own projects are stored unqualified in the map)
+   if (fromOtherUser)
+      it = idMap.find(projectId.asString());
+   else
+      it = idMap.find(projectId.id());
+
    if (it != idMap.end())
    {
       // we found it!
       return it->second;
    }
-   else if (!projectId.userId().empty() &&
-            projectId.userId() != core::r_util::obfuscatedUserId(::getuid()))
+   else if (fromOtherUser)
    {
       // this project does not belong to us; see if it has an entry in shared
       // storage
