@@ -33,8 +33,8 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
    if (!sharedStoragePath.empty())
    {
       pProfile->config.args.push_back(
-               core::system::Option(kSharedStoragePath,
-                                    sharedStoragePath.absolutePath()));
+               std::make_pair<std::string>("--" kSharedStoragePath,
+                              sharedStoragePath.absolutePath()));
    }
 }
 

@@ -36,46 +36,8 @@
 #include <session/projects/ProjectsSettings.hpp>
 #include <session/projects/SessionProjectSharing.hpp>
 
-// these macros obfuscate user IDs, with the goal of making it difficult to
-// a) know that a number is a user ID (with UIDs near UID_MIN this is otherwise
-//    obvious);
-// b) twiddle a URL or other artifact to make it refer to a specific user, even
-//    if you know their UID on the system
-//
-// the "magic numbers" 34117 and 22363 form a modular multiplicative inverse
-// (many such pairs exist)
-//
-// *not* cryptographically secure
-#define OBFUSCATE_USER_ID(x)    ((x * 34117) % 65535)
-#define DEOBFUSCATE_USER_ID(x)  ((x * 22363) % 65535)
-
 namespace rstudio {
 namespace session {
-
-inline std::string obfuscatedUserId(uid_t uid)
-{
-   std::ostringstream ustr;
-   ustr << std::setw(kUserIdLen) << std::setfill('0') << std::hex
-        << OBFUSCATE_USER_ID(uid);
-   return ustr.str();
-}
-
-inline uid_t deobfuscatedUserId(const std::string& userId)
-{
-   // shortcut if user ID is not known
-   if (userId.empty())
-      return 0;
-
-   // attempt to parse user id
-   long uid = strtol(userId.c_str(), NULL, 16);
-
-   // collapse all error cases
-   if (uid == LONG_MAX || uid == LONG_MIN)
-      uid = 0;
-   else if (uid != 0)
-      uid = DEOBFUSCATE_USER_ID(uid);
-   return uid;
-}
 
 namespace {
 
@@ -118,7 +80,7 @@ inline std::string toFilePath(const core::r_util::ProjectId& projectId,
       return it->second;
    }
    else if (!projectId.userId().empty() &&
-            projectId.userId() != obfuscatedUserId(::getuid()))
+            projectId.userId() != core::r_util::obfuscatedUserId(::getuid()))
    {
       // this project does not belong to us; see if it has an entry in shared
       // storage
@@ -163,12 +125,7 @@ inline core::r_util::ProjectId toProjectId(const std::string& projectDir,
    {
       if (projId.second == projectDir)
       {
-         std::string projectId = projId.first;
-         if (projectId.length() == kProjectIdLen)
-            return core::r_util::ProjectId(
-                     projId.first, obfuscatedUserId(::getuid()));
-         else if (projectId.length() == kUserIdLen + kProjectIdLen)
-            return core::r_util::ProjectId(projId.first);
+         return core::r_util::ProjectId(projId.first);
       }
    }
 
@@ -197,7 +154,7 @@ inline core::r_util::ProjectId toProjectId(const std::string& projectDir,
 #endif
 
    // return the id
-   return core::r_util::ProjectId(id, obfuscatedUserId(::getuid()));
+   return core::r_util::ProjectId(id);
 }
 
 

@@ -81,7 +81,7 @@ SessionScope SessionScope::projectNone(const std::string& id)
 
 bool SessionScope::isProjectNone() const
 {
-   return project() == kProjectNoneId;
+   return project_.id() == kProjectNoneId;
 }
 
 

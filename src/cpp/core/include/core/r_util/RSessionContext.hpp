@@ -18,6 +18,9 @@
 
 #include <string>
 #include <vector>
+#include <sstream>
+#include <iomanip>
+#include <iostream>
 
 #include <boost/function.hpp>
 
@@ -27,12 +30,50 @@
 #define kProjectNoneId "cfc78a31"
 #define kWorkspacesId  "3c286bd3"
 
+// these macros obfuscate user IDs, with the goal of making it difficult to
+// a) know that a number is a user ID (with UIDs near UID_MIN this is otherwise
+//    obvious);
+// b) twiddle a URL or other artifact to make it refer to a specific user, even
+//    if you know their UID on the system
+//
+// the "magic numbers" 34117 and 22363 form a modular multiplicative inverse
+// (many such pairs exist)
+//
+// *not* cryptographically secure
+#define OBFUSCATE_USER_ID(x)    ((x * 34117) % 65535)
+#define DEOBFUSCATE_USER_ID(x)  ((x * 22363) % 65535)
+
 namespace rstudio {
 namespace core {
 
 class FilePath;
 
 namespace r_util {
+
+inline std::string obfuscatedUserId(uid_t uid)
+{
+   std::ostringstream ustr;
+   ustr << std::setw(kUserIdLen) << std::setfill('0') << std::hex
+        << OBFUSCATE_USER_ID(uid);
+   return ustr.str();
+}
+
+inline uid_t deobfuscatedUserId(const std::string& userId)
+{
+   // shortcut if user ID is not known
+   if (userId.empty())
+      return 0;
+
+   // attempt to parse user id
+   long uid = strtol(userId.c_str(), NULL, 16);
+
+   // collapse all error cases
+   if (uid == LONG_MAX || uid == LONG_MIN)
+      uid = 0;
+   else if (uid != 0)
+      uid = DEOBFUSCATE_USER_ID(uid);
+   return uid;
+}
 
 class ProjectId
 {
@@ -45,11 +86,12 @@ public:
       if (id.length() == kProjectIdLen)
       {
          id_ = id;
+         userId_ = obfuscatedUserId(::getuid());
       }
-      else
+      else if (id.length() == (kProjectIdLen + kUserIdLen))
       {
-         id_ = id.substr(kUserIdLen);
          userId_ = id.substr(0, kUserIdLen);
+         id_ = id.substr(kUserIdLen);
       }
    }
 
