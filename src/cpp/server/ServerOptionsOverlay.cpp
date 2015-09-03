@@ -334,7 +334,7 @@ void Options::addOverlayOptions(
           "format for console audit log (csv or json)")
          (kSharedStoragePath,
           value<std::string>(&overlayOptions_[kSharedStoragePath])
-                             ->default_value("/var/lib/rstudio-server"),
+                             ->default_value(""),
           "path to shared storage directory");
 }
 
@@ -395,6 +395,21 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
            "support for using passwords with PAM sessions." << std::endl;
          setOverlayOption(kAuthPamSessionsUsePassword, false);
       }
+
+      if (getServerStringOption(kSharedStoragePath).empty())
+      {
+         osWarnings <<
+           "The " << kSharedStoragePath << " option must be specified in a "
+           "load balanced configuration in order to enable project sharing. "
+           "Disabling project sharing." << std::endl;
+      }
+   }
+   else if (getServerStringOption(kSharedStoragePath).empty())
+   {
+      // in non load balanced configurations, populate the shared storage path
+      // with a default
+      setOverlayOption(kSharedStoragePath,
+                       std::string("/var/lib/rstudio-server/shared-storage"));
    }
 
    // validate that the conditions for using PAM sessions exist, and if
