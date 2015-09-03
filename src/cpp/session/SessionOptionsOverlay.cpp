@@ -35,8 +35,8 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kProjectSharingSessionOption])
                          ->default_value("1"),
        "allow users to share their projects")
-      ("shared-storage-path",
-       value<std::string>(&overlayOptions_["shared-storage-path"])
+      (kSharedStoragePath,
+       value<std::string>(&overlayOptions_[kSharedStoragePath])
                           ->default_value(""),
        "path to shared storage directory");
 }

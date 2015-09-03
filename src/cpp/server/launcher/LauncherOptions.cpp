@@ -14,6 +14,8 @@
 
 #include <monitor/MonitorConstants.hpp>
 
+#include <server/ServerOptionsOverlay.hpp>
+
 using namespace rstudio::core ;
 
 namespace rstudio {
@@ -45,7 +47,7 @@ ProgramStatus Options::read(int argc, char * const argv[])
       ("pam-sessions-close",
        value<bool>(&pamSessionsClose_),
        "close PAM session when R session exits")
-      ("shared-storage-path",
+      (kSharedStoragePath,
        value<std::string>(&sharedStoragePath_));
    
    // define program options (allow positional specification)

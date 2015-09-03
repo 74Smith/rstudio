@@ -229,7 +229,7 @@ Error publishProjectEntry(const std::vector<uid_t>& users)
 {
    // ensure we have a place to put the entry file
    FilePath projectEntryDir =
-         FilePath(options().getOverlayOption("shared-storage-path")).complete(
+         FilePath(options().getOverlayOption(kSharedStoragePath)).complete(
             kProjectSharedDir);
    Error error = projectEntryDir.ensureDirectory();
    if (error)
