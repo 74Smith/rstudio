@@ -84,6 +84,10 @@ bool SessionScope::isProjectNone() const
    return project_.id() == kProjectNoneId;
 }
 
+bool SessionScope::isWorkspaces() const
+{
+   return project_.id() == kWorkspacesId;
+}
 
 bool validateSessionScope(const SessionScope& scope,
                           const core::FilePath& userHomePath,
@@ -220,7 +224,10 @@ std::string sessionScopeFile(std::string prefix,
                              const SessionScope& scope)
 {   
    // resolve project path
-   std::string project = scope.project();
+   ProjectId projectId = scope.projectId();
+   std::string project = scope.isProjectNone() || scope.isWorkspaces() ?
+            projectId.id() : projectId.asString();
+
    if (!project.empty())
    {
       // pluralize in the presence of project context so there

@@ -45,7 +45,8 @@ inline core::r_util::SessionContext workspacesSessionContext(
    return core::r_util::SessionContext(username, workspacesSessionScope());
 }
 
-inline core::FilePath workspacesLocalStreamPath(const std::string& username)
+inline core::FilePath workspacesLocalStreamPath(const std::string& username,
+                                                uid_t userid)
 {
    std::string streamFile = core::r_util::sessionContextFile(
                                           workspacesSessionContext(username));

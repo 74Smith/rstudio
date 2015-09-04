@@ -225,6 +225,7 @@ void sendSignalToSelf(SignalType signal);
 
 // user info
 std::string username();
+uid_t userid();
 FilePath userHomePath(std::string envOverride = std::string());
 FilePath userSettingsPath(const FilePath& userHomeDirectory,
                           const std::string& appName);

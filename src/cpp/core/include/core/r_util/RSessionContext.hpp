@@ -98,6 +98,12 @@ public:
       id_(id), userId_(userId)
    {}
 
+   ProjectId(const std::string& id, uid_t userId):
+      id_(id)
+   {
+      userId_ = obfuscatedUserId(userId);
+   }
+
    std::string asString() const
    {
       return userId_ + id_;
@@ -161,6 +167,8 @@ public:
    }
 
    bool isProjectNone() const;
+
+   bool isWorkspaces() const;
 
    const std::string project() const { return project_.asString(); }
 
