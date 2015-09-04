@@ -61,6 +61,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerLicense.cpp
    ServerRVersions.cpp
    ServerSessionExec.cpp
+   ServerSharedStorage.cpp
    ServerUserProfiles.cpp
    google_auth/AccountsMapping.cpp
    google_auth/ServerGoogleOAuth.cpp

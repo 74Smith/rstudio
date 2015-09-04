@@ -53,7 +53,7 @@ SEXP rs_activeSessions()
    std::string hostPageUrl = core::system::getenv("RSTUDIO_HTTP_REFERER");
 
    // function for converting to session id
-   r_util::ProjectIdToFilePath filePathToProjectId =
+   r_util::FilePathToProjectId filePathToProjectId =
                session::filePathToProjectId(options().userScratchPath());
 
    using namespace core::r_util;
@@ -142,7 +142,7 @@ Error getActiveSessions(const json::JsonRpcRequest& request,
    BOOST_FOREACH(boost::shared_ptr<ActiveSession> pSession, sessions)
    {
       // create a scope for this session (need for the url)
-      std::string projectId = session::projectToProjectId(
+      ProjectId projectId = session::projectToProjectId(
                                          options().userScratchPath(),
                                          pSession->project());
       using namespace r_util;

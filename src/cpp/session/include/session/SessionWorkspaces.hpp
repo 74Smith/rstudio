@@ -36,7 +36,7 @@ namespace workspaces {
 inline core::r_util::SessionScope workspacesSessionScope()
 {
    return core::r_util::SessionScope::fromProjectId(
-                                           kWorkspacesId, kWorkspacesId);
+            core::r_util::ProjectId(kWorkspacesId), kWorkspacesId);
 }
 
 inline core::r_util::SessionContext workspacesSessionContext(

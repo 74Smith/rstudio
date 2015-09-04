@@ -230,23 +230,29 @@ Error publishProjectEntry(const std::vector<uid_t>& users)
    // ensure we have a place to put the entry file
    FilePath projectEntryDir =
          FilePath(options().getOverlayOption(kSharedStoragePath)).complete(
-            "shared-projects");
-   Error error = projectEntryDir.ensureDirectory();
-   if (error)
-      return error;
+            kProjectSharedDir);
+   if (!projectEntryDir.exists())
+   {
+      Error error = projectEntryDir.ensureDirectory();
+      if (error)
+         return error;
+
+      // everyone needs to be able to read and write to this directory
+      error = core::system::changeFileMode(projectEntryDir,
+                          core::system::EveryoneReadWriteExecuteMode, true);
+      if (error)
+         return error;
+   }
 
    // create the components of the file name (user id and project id)
-   std::ostringstream ustr;
-   ustr << std::setw(4) << std::setfill('0') << std::hex
-        << OBFUSCATE_USER_ID(::getuid());
-   std::string projectId = session::projectToProjectId(
+   core::r_util::ProjectId projectId = session::projectToProjectId(
             options().userScratchPath(),
             module_context::activeSession().project());
 
    // figure out where we should put this entry, and remove any existing entry
    FilePath projectEntry = projectEntryDir.complete(
-                                ustr.str() + projectId + ".proj");
-   error = projectEntry.removeIfExists();
+            projectId.asString() + kProjectEntryExt);
+   Error error = projectEntry.removeIfExists();
    if (error)
       return error;
 
@@ -260,15 +266,17 @@ Error publishProjectEntry(const std::vector<uid_t>& users)
       return error;
 
    // make the file readable only by us and by the users we've shared with
-   core::system::changeFileMode(projectEntry,
+   error = core::system::changeFileMode(projectEntry,
                                 core::system::UserReadWriteMode, false);
+   if (error)
+      return error;
    error = applyAcl(projectEntry.absolutePath().c_str(), false, users);
    if (error)
       return error;
 
    // write the path to the project into the file
    error = writeStringToFile(projectEntry,
-      projects::projectContext().file().absolutePath());
+      projects::projectContext().directory().absolutePath());
    return Success();
 }
 

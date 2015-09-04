@@ -70,8 +70,11 @@ ProgramStatus Options::read(int argc, char * const argv[])
    userHomePath_ = userDirs.homePath;
    userScratchPath_ = userDirs.scratchPath;
 
-
    options_description workspaces("workspaces");
+   workspaces.add_options()
+         ("shared-storage-path", value<std::string>(&sharedStoragePath_)
+                                 ->default_value(""),
+          "path to shared storage directory");
 
    // define program options
    program_options::OptionsDescription optionsDesc("rworkspaces");

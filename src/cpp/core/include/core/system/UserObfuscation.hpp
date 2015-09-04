@@ -13,6 +13,15 @@
  *
  */
 
-#define OBFUSCATE_USER_ID(x)    (x)
-#define DEOBFUSCATE_USER_ID(x)  (x)
+// these macros obfuscate user IDs, with the goal of making it difficult to
+// a) know that a number is a user ID (with UIDs near UID_MIN this is otherwise
+//    obvious);
+// b) twiddle a URL or other artifact to make it refer to a specific user, even
+//    if you know their UID on the system
+//
+// the "magic numbers" here form a modular multiplicative inverse
+//
+// *not* cryptographically secure
+#define OBFUSCATE_USER_ID(x)    ((x * 228417) % 1048576)
+#define DEOBFUSCATE_USER_ID(x)  ((x * 431041) % 1048576)
 

@@ -511,7 +511,7 @@ core::ProgramStatus Options::read(int argc, char * const argv[])
                        scope,
                        userHomePath(),
                        userScratchPath(),
-                       session::projectIdToFilePath(userScratchPath(), 
+                       session::projectIdToFilePath(userScratchPath(),
                                  FilePath(
                                    getOverlayOption("shared-storage-path"))),
                        &initialProjectPath_))

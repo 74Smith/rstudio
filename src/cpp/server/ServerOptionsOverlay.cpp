@@ -331,7 +331,11 @@ void Options::addOverlayOptions(
          (kAuditRConsoleFormat,
           value<std::string>(&overlayOptions_[kAuditRConsoleFormat])
                                       ->default_value(kAuditRConsoleFormatCsv),
-          "format for console audit log (csv or json)");
+          "format for console audit log (csv or json)")
+         (kSharedStoragePath,
+          value<std::string>(&overlayOptions_[kSharedStoragePath])
+                             ->default_value(""),
+          "path to shared storage directory");
 }
 
 bool Options::validateOverlayOptions(std::string* pErrMsg,
@@ -391,6 +395,21 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
            "support for using passwords with PAM sessions." << std::endl;
          setOverlayOption(kAuthPamSessionsUsePassword, false);
       }
+
+      if (getServerStringOption(kSharedStoragePath).empty())
+      {
+         osWarnings <<
+           "The " << kSharedStoragePath << " option must be specified in a "
+           "load balanced configuration in order to enable project sharing. "
+           "Disabling project sharing." << std::endl;
+      }
+   }
+   else if (getServerStringOption(kSharedStoragePath).empty())
+   {
+      // in non load balanced configurations, populate the shared storage path
+      // with a default
+      setOverlayOption(kSharedStoragePath,
+                       std::string("/var/lib/rstudio-server/shared-storage"));
    }
 
    // validate that the conditions for using PAM sessions exist, and if
@@ -530,6 +549,52 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       return false;
    }
 
+   // it's acceptable to configure the server without shared storage, so only
+   // validate the path if one was provided
+   std::string sharedStorageDir = getServerStringOption(kSharedStoragePath);
+   if (!sharedStorageDir.empty())
+   {
+      FilePath sharedStoragePath(sharedStorageDir);
+      if (!sharedStoragePath.exists())
+      {
+         // attempt to create the shared storage path if it doesn't exist
+         Error error = sharedStoragePath.ensureDirectory();
+         if (error)
+         {
+            *pErrMsg = "Specified '" kSharedStoragePath "' directory (" +
+                       sharedStorageDir + ") does not exist and could not be "
+                       "created: " + error.summary();
+            return false;
+         }
+      }
+
+      // validate permissions on shared storage path
+      struct stat st;
+      if (::stat(sharedStoragePath.absolutePath().c_str(), &st) == -1)
+      {
+         *pErrMsg = "Could not determine permissions on specified '"
+                   kSharedStoragePath "' directory (" +
+                    sharedStorageDir + "): " +
+                    systemError(errno, ERROR_LOCATION).summary();
+         return false;
+      }
+
+      // check to see if the folder has the correct permissions (access for all
+      // users, and the sticky bit)
+      unsigned desiredMode = S_IRWXU | S_IRWXG | S_IRWXO | S_ISVTX;
+      if ((st.st_mode & desiredMode) != desiredMode)
+      {
+         // if it doesn't, try to change them
+         Error error = core::system::changeFileMode(sharedStoragePath,
+                            core::system::EveryoneReadWriteExecuteMode,  true);
+         if (error)
+         {
+            *pErrMsg = "Specified '" kSharedStoragePath "' directory (" +
+                       sharedStorageDir + ") must be writable by all users.";
+            return false;
+         }
+      }
+   }
    return true;
 }
 
@@ -561,6 +626,8 @@ void Options::resolveOverlayOptions()
                &overlayOptions_[kSslCertificate]);
    resolvePath(installPath_,
                &overlayOptions_[kSslCertificateKey]);
+   resolvePath(installPath_,
+               &overlayOptions_[kSharedStoragePath]);
 }
 
 std::string Options::gwtPrefix() const
