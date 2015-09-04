@@ -95,7 +95,8 @@ inline std::string toFilePath(const core::r_util::ProjectId& projectId,
       // this project does not belong to us; see if it has an entry in shared
       // storage
       core::FilePath projectEntryPath =
-            sharedStoragePath.complete(projectId.asString() + kProjectEntryExt);
+            sharedStoragePath.complete(kProjectSharedDir)
+                             .complete(projectId.asString() + kProjectEntryExt);
       if (projectEntryPath.exists())
       {
          // get the path from shared storage

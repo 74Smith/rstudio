@@ -276,7 +276,7 @@ Error publishProjectEntry(const std::vector<uid_t>& users)
 
    // write the path to the project into the file
    error = writeStringToFile(projectEntry,
-      projects::projectContext().file().absolutePath());
+      projects::projectContext().directory().absolutePath());
    return Success();
 }
 
