@@ -161,10 +161,26 @@ Error applyAcl(const char* filePath,
    return error;
 }
 
+bool excludeRProjFilter(const FileInfo& fileInfo)
+{
+   std::string path = fileInfo.absolutePath();
+
+   // ignore directories beneath .Rproj.user (we don't want users to be able to
+   // see each others' private session state), but not "shared"
+   if (fileInfo.isDirectory() &&
+       boost::algorithm::contains(path, "/.Rproj.user/") &&
+       !boost::algorithm::contains(path, "/.Rproj.user/shared"))
+   {
+      return false;
+   }
+   return true;
+}
+
 Error applySharedUsers(const std::vector<uid_t>& userIds)
 {
    core::system::FileScannerOptions options;
    options.recursive = true;
+   options.filter = excludeRProjFilter;
    tree<FileInfo> projectContents;
 
    // populate file information
