@@ -52,6 +52,7 @@
 * Return environment variables as completions within Sys.getenv(), Sys.setenv() calls
 * Add 'R Scripts' preset filter to Find in Files dialog
 * OS X: Enable creation of directories in folder picker dialog
+* Added ability to zoom panes (e.g. Cmd+Shift+1 to zoom source pane)
 
 ### Server
 
@@ -85,4 +86,6 @@
 * Vim mode: prevent paste operation from entering visual mode via Ctrl+V cross-talk
 * Fixed chunk highlighter issues that occurred when editing chunk label
 * Correctly handle call to edit() with no arguments
+* Fix inability to start up on OS X when multiple conflicting R versions are on the library search path.
+
 
