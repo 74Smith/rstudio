@@ -21,6 +21,7 @@
 #include <core/collection/Tree.hpp>
 
 #include <core/system/FileScanner.hpp>
+#include <core/system/PosixUser.hpp>
 
 #include <session/SessionModuleContext.hpp>
 #include <session/SessionScopes.hpp>
@@ -51,14 +52,12 @@ void getUidsFromNames(const std::vector<std::string>& users,
 {
    for (unsigned i = 0; i < users.size(); i++)
    {
-      passwd* pwentry = ::getpwnam(users[i].c_str());
-      if (pwentry == NULL)
-      {
-         // this shouldn't happen but if it does ignore it with a warning
-         LOG_WARNING_MESSAGE("Could not find user account '" + users[i] + "'.");
-         continue;
-      }
-      pUids->push_back(pwentry->pw_uid);
+      core::system::user::User user;
+      Error error = core::system::user::userFromUsername(users[i], &user);
+      if (error)
+         LOG_ERROR(error);
+      else
+         pUids->push_back(user.userId);
    }
 }
 
