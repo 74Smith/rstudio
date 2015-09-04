@@ -1,7 +1,7 @@
 /*
  * RSessionContext.hpp
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-15 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -24,23 +24,13 @@
 
 #include <boost/function.hpp>
 
+#include <core/system/UserObfuscation.hpp>
+
 #define kProjectNone   "none"
 #define kUserIdLen      5
 #define kProjectIdLen   8
 #define kProjectNoneId "cfc78a31"
 #define kWorkspacesId  "3c286bd3"
-
-// these macros obfuscate user IDs, with the goal of making it difficult to
-// a) know that a number is a user ID (with UIDs near UID_MIN this is otherwise
-//    obvious);
-// b) twiddle a URL or other artifact to make it refer to a specific user, even
-//    if you know their UID on the system
-//
-// the "magic numbers" here form a modular multiplicative inverse
-//
-// *not* cryptographically secure
-#define OBFUSCATE_USER_ID(x)    ((x * 228417) % 1048576)
-#define DEOBFUSCATE_USER_ID(x)  ((x * 431041) % 1048576)
 
 namespace rstudio {
 namespace core {
