@@ -231,9 +231,18 @@ Error publishProjectEntry(const std::vector<uid_t>& users)
    FilePath projectEntryDir =
          FilePath(options().getOverlayOption(kSharedStoragePath)).complete(
             kProjectSharedDir);
-   Error error = projectEntryDir.ensureDirectory();
-   if (error)
-      return error;
+   if (!projectEntryDir.exists())
+   {
+      Error error = projectEntryDir.ensureDirectory();
+      if (error)
+         return error;
+
+      // everyone needs to be able to read and write to this directory
+      error = core::system::changeFileMode(projectEntryDir,
+                          core::system::EveryoneReadWriteExecuteMode, true);
+      if (error)
+         return error;
+   }
 
    // create the components of the file name (user id and project id)
    core::r_util::ProjectId projectId = session::projectToProjectId(
@@ -243,7 +252,7 @@ Error publishProjectEntry(const std::vector<uid_t>& users)
    // figure out where we should put this entry, and remove any existing entry
    FilePath projectEntry = projectEntryDir.complete(
             projectId.asString() + kProjectEntryExt);
-   error = projectEntry.removeIfExists();
+   Error error = projectEntry.removeIfExists();
    if (error)
       return error;
 
@@ -257,8 +266,10 @@ Error publishProjectEntry(const std::vector<uid_t>& users)
       return error;
 
    // make the file readable only by us and by the users we've shared with
-   core::system::changeFileMode(projectEntry,
+   error = core::system::changeFileMode(projectEntry,
                                 core::system::UserReadWriteMode, false);
+   if (error)
+      return error;
    error = applyAcl(projectEntry.absolutePath().c_str(), false, users);
    if (error)
       return error;

@@ -567,6 +567,33 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
             return false;
          }
       }
+
+      // validate permissions on shared storage path
+      struct stat st;
+      if (::stat(sharedStoragePath.absolutePath().c_str(), &st) == -1)
+      {
+         *pErrMsg = "Could not determine permissions on specified '"
+                   kSharedStoragePath "' directory (" +
+                    sharedStorageDir + "): " +
+                    systemError(errno, ERROR_LOCATION).summary();
+         return false;
+      }
+
+      // check to see if the folder has the correct permissions (access for all
+      // users, and the sticky bit)
+      unsigned desiredMode = S_IRWXU | S_IRWXG | S_IRWXO | S_ISVTX;
+      if ((st.st_mode & desiredMode) != desiredMode)
+      {
+         // if it doesn't, try to change them
+         Error error = core::system::changeFileMode(sharedStoragePath,
+                            core::system::EveryoneReadWriteExecuteMode,  true);
+         if (error)
+         {
+            *pErrMsg = "Specified '" kSharedStoragePath "' directory (" +
+                       sharedStorageDir + ") must be writable by all users.";
+            return false;
+         }
+      }
    }
    return true;
 }
