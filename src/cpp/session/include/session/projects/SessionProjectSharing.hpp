@@ -17,6 +17,8 @@
 #define SESSION_PROJECTS_SHARING_HPP
 
 #define kProjectSharingSessionOption "enable-project-sharing"
+#define kProjectEntryExt ".proj"
+#define kProjectSharedDir "shared-projects"
 
 // these macros obfuscate user IDs, with the goal of making it difficult to
 // a) know that a number is a user ID (with UIDs near UID_MIN this is otherwise
