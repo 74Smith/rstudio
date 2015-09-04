@@ -386,8 +386,7 @@ Server::Server()
 Error Server::init()
 {
    Error error =  httpServer_.init(
-                        workspacesLocalStreamPath(core::system::username(),
-                                                  core::system::userid()));
+                        workspacesLocalStreamPath(core::system::username()));
    if (error)
       return error;
 

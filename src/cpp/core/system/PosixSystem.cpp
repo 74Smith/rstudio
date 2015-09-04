@@ -433,11 +433,6 @@ std::string username()
    return system::getenv("USER");
 }
 
-uid_t userid()
-{
-   return boost::lexical_cast<uid_t>(system::getenv("USER_ID"));
-}
-
 FilePath userHomePath(std::string envOverride)
 {
    using namespace boost::algorithm;
@@ -1371,8 +1366,6 @@ Error launchChildProcess(std::string path,
       core::system::setenv(&env, "USER", user.username);
       core::system::setenv(&env, "LOGNAME", user.username);
       core::system::setenv(&env, "HOME", user.homeDirectory);
-      core::system::setenv(&env, "USER_ID", boost::lexical_cast<std::string>(
-                              user.userId));
       copyEnvironmentVar("SHELL", &env);
 
       // apply config filter if we have one
