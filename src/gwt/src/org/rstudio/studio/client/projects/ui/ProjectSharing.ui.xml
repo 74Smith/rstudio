@@ -11,13 +11,23 @@
         margin-bottom: 15px;
     }
     
-    .sharedWith
+    .headerLabel
     {
+        font-weight: bold;
+        margin-top: 10px;
         margin-bottom: 5px;
+    }
+    
+    .urlBox
+    {
+        font-size: 12px;
+        width: 95%;
+        padding: 3px;
     }
     </ui:style>
     <g:HTMLPanel>
-    <g:Label styleName="{style.sharedWith}" text="Shared With:"></g:Label>
+    <g:Label styleName="{style.headerLabel}"
+             text="Shared With:"></g:Label>
     <g:HorizontalPanel>
         <g:VerticalPanel>
             <rsc:WidgetListBox styleName="{style.usersList}"
@@ -36,6 +46,14 @@
     <p>
         Users you share with will have the same permissions you do on all the
         project's files.
+    </p>
+    </g:HTML>
+    
+    <g:Label styleName="{style.headerLabel}" text="Project URL"></g:Label>
+    <g:TextBox styleName="{style.urlBox}" ui:field="urlBox_"></g:TextBox>
+    <g:HTML>
+    <p>
+        Users you share with can open this project by opening the URL. 
     </p>
     </g:HTML>
     </g:HTMLPanel>

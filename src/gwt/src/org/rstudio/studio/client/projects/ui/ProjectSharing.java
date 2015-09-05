@@ -46,6 +46,7 @@ import com.google.gwt.user.client.Event;
 import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.MultiWordSuggestOracle;
 import com.google.gwt.user.client.ui.SuggestBox;
+import com.google.gwt.user.client.ui.TextBox;
 import com.google.gwt.user.client.ui.Widget;
 import com.google.gwt.user.client.ui.SuggestOracle.Suggestion;
 
@@ -226,8 +227,7 @@ public class ProjectSharing extends Composite
       });
       
       removeUserButton_.setEnabled(false);
-      sharedUsersList_.setEmptyText("This project is not currently " +
-            "shared with anyone.");
+      sharedUsersList_.setEmptyText("This project is not currently shared.");
       
       // focus the new user textbox initially 
       Scheduler.get().scheduleDeferred(new Scheduler.ScheduledCommand()
@@ -236,6 +236,18 @@ public class ProjectSharing extends Composite
          public void execute()
          {
             newUser_.setFocus(true);
+         }
+      });
+      
+      // set the project URL, and select it if the user clicks on the box
+      urlBox_.setText(GWT.getHostPageBaseURL());
+      urlBox_.addClickHandler(new ClickHandler()
+      {
+         
+         @Override
+         public void onClick(ClickEvent arg0)
+         {
+            urlBox_.selectAll();
          }
       });
    }
@@ -251,6 +263,7 @@ public class ProjectSharing extends Composite
    }
    
    @UiField WidgetListBox<ProjectUserWidget> sharedUsersList_;
+   @UiField TextBox urlBox_;
    @UiField ThemedButton addUserButton_;
    @UiField ThemedButton removeUserButton_;
    @UiField(provided = true) SuggestBox newUser_; 
