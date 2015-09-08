@@ -117,8 +117,7 @@ Error applyAcl(const char* filePath,
    if (st.st_mode & S_IXUSR)
       userPerm |= ACL_EXECUTE;
 
-   // pull the file's existing ACL for modification (TODO: this memory needs
-   // to be freed)
+   // pull the file's existing ACL for modification
    acl_t acl = { 0 };
    acl = ::acl_get_file(filePath, ACL_TYPE_ACCESS);
    if (acl == NULL)
@@ -382,6 +381,85 @@ Error getAllUsers(const json::JsonRpcRequest&, json::JsonRpcResponse* pResponse)
    return Success();
 }
 
+bool isSharingConfigValid(std::string* pErrMsg)
+{
+   // first, check for the execute bit on all directories up to the project
+   // directory
+   FilePath dir = projects::projectContext().directory();
+   do
+   {
+      dir = dir.parent();
+      struct stat st;
+      if (::stat(dir.absolutePath().c_str(), &st) == -1)
+      {
+         *pErrMsg = "Could not check permissions on directory " +
+               dir.absolutePath() + ".\n\n" +
+               systemError(errno, ERROR_LOCATION).summary();
+         return false;
+      }
+      if ((st.st_mode & S_IXOTH) == 0)
+      {
+         *pErrMsg = "The directory " + dir.absolutePath() + " does not have "
+               "the world-execute permission (directory traversal) bit set.";
+         return false;
+      }
+   } while (!dir.empty() && dir.absolutePath() != "/");
+
+   // next, check that ACLs are supported--this requires that the filesystem on
+   // which the project lives is mounted with extended attributes and ACL
+   // support, but detecting this state is not trivial, so just attempt to
+   // set an ACL and see if it's successful
+   FilePath dummyAclFile = module_context::scopedScratchPath().complete(
+            "dummy-acl");
+   dummyAclFile.removeIfExists();
+   Error error = writeStringToFile(dummyAclFile, "");
+   if (error)
+   {
+      *pErrMsg = "Could not create test ACL file: " + error.summary();
+      dummyAclFile.removeIfExists();
+      return false;
+   }
+
+   error = applyAcl(dummyAclFile.absolutePath().c_str(), false,
+                    std::vector<uid_t>());
+   dummyAclFile.removeIfExists();
+   if (error)
+   {
+      *pErrMsg = "The file system does not appear to support access control "
+            "lists (ACLs).\n\n" + error.summary();
+      return false;
+   }
+
+   // finally, ensure that the shared storage folder exists
+   std::string sharedPath = options().getOverlayOption(kSharedStoragePath);
+   if (sharedPath.empty())
+   {
+      *pErrMsg = "The server is not configured with a shared storage folder; "
+            "ask your administrator to set the " kSharedStoragePath " option "
+            "to a folder accessible to all RStudio Server users.";
+      return false;
+   }
+   if (!FilePath(sharedPath).exists())
+   {
+      *pErrMsg = "The shared storage folder " + sharedPath +
+            " does not exist.";
+      return false;
+   }
+
+   return true;
+}
+
+Error validateSharingConfig(const json::JsonRpcRequest& ,
+                     json::JsonRpcResponse* pResponse)
+{
+   json::Object result;
+   std::string errMsg;
+   result["config_valid"] = isSharingConfigValid(&errMsg);
+   result["error_message"] = errMsg;
+   pResponse->setResult(result);
+   return Success();
+}
+
 } // anonymous namespace
 
 Error initialize()
@@ -396,7 +474,9 @@ Error initialize()
    initBlock.addFunctions()
       (bind(registerRpcMethod, "get_shared_users", getSharedUsers))
       (bind(registerRpcMethod, "get_all_users", getAllUsers))
-      (bind(registerRpcMethod, "set_shared_users", setSharedUsers));
+      (bind(registerRpcMethod, "set_shared_users", setSharedUsers))
+      (bind(registerRpcMethod, "validate_sharing_config",
+            validateSharingConfig));
 
    return initBlock.execute();
    return Success();

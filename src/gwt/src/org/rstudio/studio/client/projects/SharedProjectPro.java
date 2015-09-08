@@ -19,6 +19,7 @@ import org.rstudio.core.client.command.Handler;
 import org.rstudio.core.client.widget.OperationWithInput;
 import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.projects.model.ProjectsServerOperations;
+import org.rstudio.studio.client.projects.model.SharingConfigResult;
 import org.rstudio.studio.client.projects.ui.ProjectSharingDialog;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
@@ -47,6 +48,52 @@ public class SharedProjectPro extends SharedProject
    
    @Handler
    public void onShareProject()
+   {
+      server_.validateSharingConfig(
+            new ServerRequestCallback<SharingConfigResult>()
+      {
+         @Override
+         public void onResponseReceived(SharingConfigResult result)
+         {
+            if (result.configValid())
+            {
+               showSharingSettings();
+            }
+            else
+            {
+               display_.showErrorMessage("Cannot share project", 
+                     "This project cannot be shared because of the following " +
+                     "issue: \n\n" + result.getErrorMessage() + "\n\n" +
+                     "You may need to contact your administrator to resolve " +
+                     "the issue.");
+            }
+         }
+
+         @Override
+         public void onError(ServerError error)
+         {
+            display_.showErrorMessage("Could not validate sharing config", 
+                  error.getMessage());
+         }
+      });
+   }
+   
+   private void setProjectSharedUsers(JsArrayString users)
+   {
+      server_.setProjectSharedUsers(users, new ServerRequestCallback<Void>()
+      {
+         @Override
+         public void onError(ServerError error)
+         {
+            display_.showErrorMessage("Couldn't apply sharing", 
+                  "An error occurred while RStudio was applying the sharing " +
+                  "settings to your project.\n\n" + 
+                  error.getMessage());
+         }
+      });
+   }
+   
+   private void showSharingSettings()
    {
       server_.getAllServerUsers(new ServerRequestCallback<JsArrayString>()
       {
@@ -87,22 +134,6 @@ public class SharedProjectPro extends SharedProject
          {
             display_.showErrorMessage("Sharing Settings",
                   "Could not retrieve this list of users on the server. \n\n" + 
-                  error.getMessage());
-         }
-      });
-
-   }
-   
-   private void setProjectSharedUsers(JsArrayString users)
-   {
-      server_.setProjectSharedUsers(users, new ServerRequestCallback<Void>()
-      {
-         @Override
-         public void onError(ServerError error)
-         {
-            display_.showErrorMessage("Could Not Apply Sharing", 
-                  "An error occurred while RStudio was applying the sharing " +
-                  "settings to your project.\n\n" + 
                   error.getMessage());
          }
       });

@@ -54,5 +54,8 @@ public interface ProjectsServerOperations extends PrefsServerOperations,
    void setProjectSharedUsers(JsArrayString users, 
                               ServerRequestCallback<Void> callback);
    
+   void validateSharingConfig(
+         ServerRequestCallback<SharingConfigResult> callback);
+   
    void getAllServerUsers(ServerRequestCallback<JsArrayString> callback);
 }

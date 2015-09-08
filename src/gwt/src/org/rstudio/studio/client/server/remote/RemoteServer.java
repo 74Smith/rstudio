@@ -90,6 +90,7 @@ import org.rstudio.studio.client.projects.model.NewProjectContext;
 import org.rstudio.studio.client.projects.model.NewShinyAppOptions;
 import org.rstudio.studio.client.projects.model.RProjectOptions;
 import org.rstudio.studio.client.projects.model.RProjectVcsOptions;
+import org.rstudio.studio.client.projects.model.SharingConfigResult;
 import org.rstudio.studio.client.rmarkdown.model.RMarkdownContext;
 import org.rstudio.studio.client.rmarkdown.model.RmdCreatedTemplate;
 import org.rstudio.studio.client.rmarkdown.model.RmdTemplateContent;
@@ -4267,6 +4268,13 @@ public class RemoteServer implements Server
    public void getAllServerUsers(ServerRequestCallback<JsArrayString> callback)
    {
       sendRequest(RPC_SCOPE, "get_all_users", callback);
+   }
+
+   @Override
+   public void validateSharingConfig(
+         ServerRequestCallback<SharingConfigResult> callback)
+   {
+      sendRequest(RPC_SCOPE, "validate_sharing_config", callback);
    }
 
    private String clientId_;
