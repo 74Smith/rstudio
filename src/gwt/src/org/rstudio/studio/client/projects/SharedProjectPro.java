@@ -20,6 +20,7 @@ import org.rstudio.core.client.widget.OperationWithInput;
 import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.projects.model.ProjectsServerOperations;
 import org.rstudio.studio.client.projects.model.SharingConfigResult;
+import org.rstudio.studio.client.projects.model.SharingResult;
 import org.rstudio.studio.client.projects.ui.ProjectSharingDialog;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
@@ -80,8 +81,23 @@ public class SharedProjectPro extends SharedProject
    
    private void setProjectSharedUsers(JsArrayString users)
    {
-      server_.setProjectSharedUsers(users, new ServerRequestCallback<Void>()
+      server_.setProjectSharedUsers(users,
+            new ServerRequestCallback<SharingResult>()
       {
+         @Override
+         public void onResponseReceived(SharingResult result)
+         {
+            JsArrayString failedPaths = result.getFailedPaths();
+            if (failedPaths.length() > 0)
+            {
+               display_.showMessage(GlobalDisplay.MSG_WARNING, 
+                     "Some files not shared", 
+                     "RStudio was not able to change permissions on the " +
+                     "following files:\n\n" +
+                     failedPaths.join("\n"));
+            }
+         }
+
          @Override
          public void onError(ServerError error)
          {

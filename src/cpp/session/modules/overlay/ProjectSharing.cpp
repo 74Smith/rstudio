@@ -175,7 +175,8 @@ bool excludeRProjFilter(const FileInfo& fileInfo)
    return true;
 }
 
-Error applySharedUsers(const std::vector<uid_t>& userIds)
+Error applySharedUsers(const std::vector<uid_t>& userIds,
+                       std::vector<std::string>* pFailedPaths)
 {
    core::system::FileScannerOptions options;
    options.recursive = true;
@@ -195,7 +196,9 @@ Error applySharedUsers(const std::vector<uid_t>& userIds)
       error = applyAcl(it->absolutePath().c_str(),
                        it->isDirectory(), userIds);
       if (error)
-         return error;
+      {
+         pFailedPaths->push_back(it->absolutePath());
+      }
    }
    return Success();
 }
@@ -298,6 +301,8 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
                      json::JsonRpcResponse* pResponse)
 {
    json::Array sharedUsers;
+   json::Object result;
+
    Error error = json::readParams(request.params, &sharedUsers);
    if (error)
       return error;
@@ -314,13 +319,22 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
    std::vector<uid_t> userIds;
    getUidsFromNames(users, &userIds);
 
-   error = applySharedUsers(userIds);
+   // apply to all files -- there's a chance this will fail for some files, for
+   // instance those owned by other users but without the correct ACL set so
+   // we can modify them; don't fail the entire share for this reason, but do
+   // report the errors
+   std::vector<std::string> failedPaths;
+   error = applySharedUsers(userIds, &failedPaths);
    if (error)
       return error;
+
+   result["failed_paths"] = json::toJsonArray(failedPaths);
 
    error = publishProjectEntry(userIds);
    if (error)
       return error;
+
+   pResponse->setResult(result);
 
    return Success();
 }

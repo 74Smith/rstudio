@@ -52,7 +52,7 @@ public interface ProjectsServerOperations extends PrefsServerOperations,
    void getProjectSharedUsers(ServerRequestCallback<JsArrayString> callback);
    
    void setProjectSharedUsers(JsArrayString users, 
-                              ServerRequestCallback<Void> callback);
+                              ServerRequestCallback<SharingResult> callback);
    
    void validateSharingConfig(
          ServerRequestCallback<SharingConfigResult> callback);

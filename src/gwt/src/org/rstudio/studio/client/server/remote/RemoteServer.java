@@ -91,6 +91,7 @@ import org.rstudio.studio.client.projects.model.NewShinyAppOptions;
 import org.rstudio.studio.client.projects.model.RProjectOptions;
 import org.rstudio.studio.client.projects.model.RProjectVcsOptions;
 import org.rstudio.studio.client.projects.model.SharingConfigResult;
+import org.rstudio.studio.client.projects.model.SharingResult;
 import org.rstudio.studio.client.rmarkdown.model.RMarkdownContext;
 import org.rstudio.studio.client.rmarkdown.model.RmdCreatedTemplate;
 import org.rstudio.studio.client.rmarkdown.model.RmdTemplateContent;
@@ -4257,7 +4258,7 @@ public class RemoteServer implements Server
 
    @Override
    public void setProjectSharedUsers(JsArrayString users,
-         ServerRequestCallback<Void> callback)
+         ServerRequestCallback<SharingResult> callback)
    {
       JSONArray params = new JSONArray();
       params.set(0, new JSONArray(users));
