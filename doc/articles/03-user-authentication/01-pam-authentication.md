@@ -65,7 +65,7 @@ You can find more detailed documentation on using `pamtester` here: [http://linu
 
 ### Managing PAM Login Lifetimes
 
-When logging in using PAM authentication users have am option to stay signed in across browser sessions. By default when choosing the stay signed in option users will remain signed in for 30 days. You can modify this behavior using the `auth-stay-signed-in-days` setting. For example:
+When logging in using PAM authentication users have an option to stay signed in across browser sessions. By default when choosing the stay signed in option users will remain signed in for 30 days. You can modify this behavior using the `auth-stay-signed-in-days` setting. For example:
 
 */etc/rstudio/rserver.conf*
 
