@@ -205,7 +205,7 @@ Error applySharedUsers(const std::vector<uid_t>& userIds,
 
 FilePath sharedUsersPath()
 {
-   return projects::projectContext().scratchPath().complete(
+   return projects::projectContext().sharedScratchPath().complete(
             SHARING_SETTINGS_FILE);
 }
 
