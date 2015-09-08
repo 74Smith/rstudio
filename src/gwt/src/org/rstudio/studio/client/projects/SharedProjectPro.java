@@ -22,7 +22,7 @@ import org.rstudio.studio.client.projects.model.ProjectsServerOperations;
 import org.rstudio.studio.client.projects.ui.ProjectSharingDialog;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
-import org.rstudio.studio.client.server.VoidServerRequestCallback;
+import org.rstudio.studio.client.server.Void;
 import org.rstudio.studio.client.workbench.commands.Commands;
 
 import com.google.gwt.core.client.JsArrayString;
@@ -95,7 +95,17 @@ public class SharedProjectPro extends SharedProject
    
    private void setProjectSharedUsers(JsArrayString users)
    {
-      server_.setProjectSharedUsers(users, new VoidServerRequestCallback());
+      server_.setProjectSharedUsers(users, new ServerRequestCallback<Void>()
+      {
+         @Override
+         public void onError(ServerError error)
+         {
+            display_.showErrorMessage("Could Not Apply Sharing", 
+                  "An error occurred while RStudio was applying the sharing " +
+                  "settings to your project.\n\n" + 
+                  error.getMessage());
+         }
+      });
    }
    
    private final ProjectsServerOperations server_;
