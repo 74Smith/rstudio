@@ -163,13 +163,15 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
       FilePath userScratchPath = options().userScratchPath();
       FilePath sharedStoragePath = options().sharedStoragePath();
       std::string projectPath;
-      if (!r_util::validateSessionScope(scope,
+      core::r_util::SessionScopeState scopeState =
+            r_util::validateSessionScope(scope,
                                         userHomePath,
                                         userScratchPath,
                                         session::projectIdToFilePath(
                                            userScratchPath,
                                            sharedStoragePath),
-                                        &projectPath))
+                                        &projectPath);
+      if (scopeState != core::r_util::ScopeValid)
       {
          // invalid so reset scope to empty (so we hit the codepath below)
          scope = r_util::SessionScope();

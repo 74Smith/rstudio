@@ -42,7 +42,7 @@ Error initialize()
 {
    // check for invalid session scope. if we have one then write a sentinel
    // file and exit with an error
-   if (options().invalidScope())
+   if (options().scopeState() != r_util::ScopeValid)
    {
       // write file
       session::writeInvalidScope(options().sessionContext());
