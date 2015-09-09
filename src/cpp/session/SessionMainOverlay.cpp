@@ -45,7 +45,8 @@ Error initialize()
    if (options().scopeState() != r_util::ScopeValid)
    {
       // write file
-      session::writeInvalidScope(options().sessionContext());
+      session::writeInvalidScope(options().sessionContext(),
+                                 options().scopeState());
 
       // exit with error (set expected=true to prevent logging)
       Error error = core::pathNotFoundError(ERROR_LOCATION);
