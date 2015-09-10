@@ -18,6 +18,7 @@
 #include <core/Error.hpp>
 #include <core/Exec.hpp>
 #include <core/FileSerializer.hpp>
+#include <core/FileLock.hpp>
 #include <core/collection/Tree.hpp>
 
 #include <core/system/FileScanner.hpp>
@@ -46,6 +47,9 @@ namespace session {
 namespace modules {
 namespace project_sharing {
 namespace {
+
+// guard for access to file containing list of shared users
+FileLock s_sharingSettingsLock;
 
 void getUidsFromNames(const std::vector<std::string>& users,
                       std::vector<uid_t> *pUids)
@@ -211,14 +215,32 @@ FilePath sharedUsersPath()
 
 Error loadSharedUsers(std::vector<std::string> *pUsers)
 {
-   return core::readStringVectorFromFile(sharedUsersPath(),
+   Error error = s_sharingSettingsLock.acquire(sharedUsersPath());
+   if (error)
+      return error;
+   error = core::readStringVectorFromFile(sharedUsersPath(),
             pUsers);
+   if (error)
+   {
+      s_sharingSettingsLock.release();
+      return error;
+   }
+   return s_sharingSettingsLock.release();
 }
 
 Error saveSharedUsers(std::vector<std::string>& users)
 {
-   return core::writeStringVectorToFile(sharedUsersPath(),
+   Error error = s_sharingSettingsLock.acquire(sharedUsersPath());
+   if (error)
+      return error;
+   error = core::writeStringVectorToFile(sharedUsersPath(),
              users);
+   if (error)
+   {
+      s_sharingSettingsLock.release();
+      return error;
+   }
+   return s_sharingSettingsLock.release();
 }
 
 Error getSharedUsers(const json::JsonRpcRequest& request,
