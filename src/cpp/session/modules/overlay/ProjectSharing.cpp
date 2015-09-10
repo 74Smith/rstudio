@@ -18,7 +18,6 @@
 #include <core/Error.hpp>
 #include <core/Exec.hpp>
 #include <core/FileSerializer.hpp>
-#include <core/FileLock.hpp>
 #include <core/collection/Tree.hpp>
 
 #include <core/system/FileScanner.hpp>
@@ -47,9 +46,6 @@ namespace session {
 namespace modules {
 namespace project_sharing {
 namespace {
-
-// guard for access to file containing list of shared users
-FileLock s_sharingSettingsLock;
 
 void getUidsFromNames(const std::vector<std::string>& users,
                       std::vector<uid_t> *pUids)
@@ -215,32 +211,14 @@ FilePath sharedUsersPath()
 
 Error loadSharedUsers(std::vector<std::string> *pUsers)
 {
-   Error error = s_sharingSettingsLock.acquire(sharedUsersPath());
-   if (error)
-      return error;
-   error = core::readStringVectorFromFile(sharedUsersPath(),
+   return core::readStringVectorFromFile(sharedUsersPath(),
             pUsers);
-   if (error)
-   {
-      s_sharingSettingsLock.release();
-      return error;
-   }
-   return s_sharingSettingsLock.release();
 }
 
 Error saveSharedUsers(std::vector<std::string>& users)
 {
-   Error error = s_sharingSettingsLock.acquire(sharedUsersPath());
-   if (error)
-      return error;
-   error = core::writeStringVectorToFile(sharedUsersPath(),
+   return core::writeStringVectorToFile(sharedUsersPath(),
              users);
-   if (error)
-   {
-      s_sharingSettingsLock.release();
-      return error;
-   }
-   return s_sharingSettingsLock.release();
 }
 
 Error getSharedUsers(const json::JsonRpcRequest& request,
@@ -264,7 +242,55 @@ Error getSharedUsers(const json::JsonRpcRequest& request,
    return Success();
 }
 
-Error publishProjectEntry(const std::vector<uid_t>& users)
+Error applyProjectEntry(const FilePath& projectEntry,
+                        const std::vector<uid_t>& users,
+                        const std::vector<std::string>& userNames)
+{
+   Error error = projectEntry.removeIfExists();
+   if (error)
+      return error;
+
+   // if no users are present, we're done now
+   if (userNames.empty())
+      return Success();
+
+   // write an empty file (we won't fill it until we have permissions set)
+   error = writeStringToFile(projectEntry, "");
+   if (error)
+      return error;
+
+   // make the file readable only by us and by the users we've shared with
+   error = core::system::changeFileMode(projectEntry,
+                                core::system::UserReadWriteMode, false);
+   if (error)
+      return error;
+   error = applyAcl(projectEntry.absolutePath().c_str(), false, users);
+   if (error)
+      return error;
+
+   core::system::user::User currentUser;
+   error = userFromId(::getuid(), &currentUser);
+   if (error)
+      return error;
+
+   // create the data to write into the entryfile
+   json::Object entry;
+   entry[kProjectEntryDir] =
+         projects::projectContext().directory().absolutePath();
+   entry[kProjectEntryOwner] = currentUser.username;
+   entry[kProjectEntrySharedWith] = json::toJsonArray(userNames);
+
+   // write the data into the entry file
+   std::ofstream entryStream(projectEntry.absolutePath().c_str(),
+                             std::ios::out);
+   json::write(entry, entryStream);
+   entryStream.close();
+
+   return Success();
+}
+
+Error publishProjectEntry(const std::vector<uid_t>& users,
+                          const std::vector<std::string>& userNames)
 {
    // ensure we have a place to put the entry file
    FilePath projectEntryDir =
@@ -288,35 +314,12 @@ Error publishProjectEntry(const std::vector<uid_t>& users)
             options().userScratchPath(),
             module_context::activeSession().project());
 
-   // figure out where we should put this entry, and remove any existing entry
+   // figure out where we should put this entry
    FilePath projectEntry = projectEntryDir.complete(
             projectId.asString() + kProjectEntryExt);
-   Error error = projectEntry.removeIfExists();
-   if (error)
-      return error;
 
-   // if no users are present, we're done now
-   if (users.empty())
-      return Success();
-
-   // write an empty file (we won't fill it until we have permissions set)
-   error = writeStringToFile(projectEntry, "");
-   if (error)
-      return error;
-
-   // make the file readable only by us and by the users we've shared with
-   error = core::system::changeFileMode(projectEntry,
-                                core::system::UserReadWriteMode, false);
-   if (error)
-      return error;
-   error = applyAcl(projectEntry.absolutePath().c_str(), false, users);
-   if (error)
-      return error;
-
-   // write the path to the project into the file
-   error = writeStringToFile(projectEntry,
-      projects::projectContext().directory().absolutePath());
-   return Success();
+   // emit the contents into the file
+   return applyProjectEntry(projectEntry, users, userNames);
 }
 
 Error setSharedUsers(const json::JsonRpcRequest& request,
@@ -352,7 +355,7 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
 
    result["failed_paths"] = json::toJsonArray(failedPaths);
 
-   error = publishProjectEntry(userIds);
+   error = publishProjectEntry(userIds, users);
    if (error)
       return error;
 
