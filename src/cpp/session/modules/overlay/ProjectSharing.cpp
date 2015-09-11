@@ -209,6 +209,12 @@ FilePath sharedUsersPath()
             SHARING_SETTINGS_FILE);
 }
 
+FilePath sharedProjectsPath()
+{
+   return FilePath(options().getOverlayOption(kSharedStoragePath)).complete(
+         kProjectSharedDir);
+}
+
 Error loadSharedUsers(std::vector<std::string> *pUsers)
 {
    return core::readStringVectorFromFile(sharedUsersPath(),
@@ -293,9 +299,7 @@ Error publishProjectEntry(const std::vector<uid_t>& users,
                           const std::vector<std::string>& userNames)
 {
    // ensure we have a place to put the entry file
-   FilePath projectEntryDir =
-         FilePath(options().getOverlayOption(kSharedStoragePath)).complete(
-            kProjectSharedDir);
+   FilePath projectEntryDir = sharedProjectsPath();
    if (!projectEntryDir.exists())
    {
       Error error = projectEntryDir.ensureDirectory();
@@ -499,6 +503,77 @@ Error validateSharingConfig(const json::JsonRpcRequest& ,
    return Success();
 }
 
+Error getSharedProjects(const json::JsonRpcRequest& ,
+                     json::JsonRpcResponse* pResponse)
+{
+   core::system::FileScannerOptions options;
+   options.recursive = false;
+   tree<FileInfo> sharedProjectFiles;
+
+   // populate file information
+   Error error = core::system::scanFiles(
+            core::toFileInfo(sharedProjectsPath()),
+            options, &sharedProjectFiles);
+   if (error)
+      return error;
+
+   // extract current user information
+   core::system::user::User currentUser;
+   error = userFromId(::getuid(), &currentUser);
+   if (error)
+      return error;
+
+   json::Array result;
+   for (tree<FileInfo>::iterator it = sharedProjectFiles.begin();
+        it != sharedProjectFiles.end(); it++)
+   {
+      FilePath filePath(it->absolutePath());
+      if (filePath.extensionLowerCase() != kProjectEntryExt)
+         continue;
+
+      // attempt to read the contents from the file--it's fully expected that
+      // this will fail for many files since we cannot read project entries that
+      // aren't shared with us
+      std::string contents;
+      error = core::readStringFromFile(filePath, &contents);
+      if (error || contents.empty())
+         continue;
+
+      // skip files that don't parse or don't parse to JSON objects
+      json::Value entryVal;
+      if (!json::parse(contents, &entryVal))
+         continue;
+      if (entryVal.type() != json::ObjectType)
+         continue;
+
+      // validate that we're on the list of users the project is shared with
+      // (we should already be on the list since we were able to read the file,
+      // so this validation is secondary)
+      json::Object entry = entryVal.get_obj();
+      json::Object::iterator entryIt = entry.find(kProjectEntrySharedWith);
+      if (entryIt == entry.end())
+         continue;
+
+      // extract the list of shared users
+      json::Value arrVal = entryIt->second;
+      if (arrVal.type() != json::ArrayType)
+         continue;
+      json::Array arr = arrVal.get_array();
+      for (json::Array::iterator arrIt = arr.begin();
+           arrIt != arr.end(); arrIt++)
+      {
+         if (arrIt->type() != json::StringType)
+            continue;
+         if (arrIt->get_str() == currentUser.username)
+            result.push_back(entry);
+      }
+   }
+
+   pResponse->setResult(result);
+   return Success();
+}
+
+
 } // anonymous namespace
 
 Error initialize()
@@ -514,6 +589,7 @@ Error initialize()
       (bind(registerRpcMethod, "get_shared_users", getSharedUsers))
       (bind(registerRpcMethod, "get_all_users", getAllUsers))
       (bind(registerRpcMethod, "set_shared_users", setSharedUsers))
+      (bind(registerRpcMethod, "get_shared_projects", getSharedProjects))
       (bind(registerRpcMethod, "validate_sharing_config",
             validateSharingConfig));
 
