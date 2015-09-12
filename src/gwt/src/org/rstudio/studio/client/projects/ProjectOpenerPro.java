@@ -14,7 +14,33 @@
  */
 package org.rstudio.studio.client.projects;
 
+import org.rstudio.core.client.files.FileSystemContext;
+import org.rstudio.core.client.files.FileSystemItem;
+import org.rstudio.core.client.widget.ProgressOperationWithInput;
+import org.rstudio.studio.client.RStudioGinjector;
+import org.rstudio.studio.client.projects.ui.OpenSharedProjectDialog;
+
 public class ProjectOpenerPro extends ProjectOpener
 {
-
+   public void showOpenProjectDialog(
+                  FileSystemContext fsContext,
+                  String defaultLocation,
+                  ProgressOperationWithInput<FileSystemItem> onCompleted)
+   {
+      if (RStudioGinjector.INSTANCE.getSession().getSessionInfo()
+                                   .getAllowOpenSharedProjects())
+      {
+         OpenSharedProjectDialog dialog = new OpenSharedProjectDialog(fsContext,
+               onCompleted);
+         if (defaultLocation != null)
+            fsContext.cd(defaultLocation);
+         else
+            fsContext.refresh();
+         dialog.showModal();
+      }
+      else
+      {
+         super.showOpenProjectDialog(fsContext, defaultLocation, onCompleted);
+      }
+   }
 }
