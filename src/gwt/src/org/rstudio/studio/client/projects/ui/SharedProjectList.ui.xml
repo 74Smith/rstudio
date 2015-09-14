@@ -1,0 +1,33 @@
+<!DOCTYPE ui:UiBinder SYSTEM "http://dl.google.com/gwt/DTD/xhtml.ent">
+<ui:UiBinder xmlns:ui="urn:ui:com.google.gwt.uibinder"
+             xmlns:g="urn:import:com.google.gwt.user.client.ui" 
+             xmlns:rsw="urn:import:org.rstudio.core.client.widget">
+<ui:style>
+.borderSized
+{
+   box-sizing: border-box;
+}
+
+</ui:style>
+<g:HTMLPanel styleName="{style.borderSized}">
+    <g:VerticalPanel styleName="{style.borderSized}" 
+                     height="100%" width="100%">
+        <g:cell height="20px">
+           <g:HorizontalPanel width="100%">
+               <g:cell width="70%">
+                   <g:Label text="Project"></g:Label>
+               </g:cell>
+               <g:cell width="30%">
+                   <g:Label text="Owner"></g:Label>
+               </g:cell>
+           </g:HorizontalPanel>
+        </g:cell>
+        <g:cell>
+           <rsw:WidgetListBox styleName="{style.borderSized}" 
+                              ui:field="projectList_"
+                              height="100%">
+           </rsw:WidgetListBox>
+        </g:cell>
+    </g:VerticalPanel>
+</g:HTMLPanel>
+</ui:UiBinder> 

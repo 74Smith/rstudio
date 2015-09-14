@@ -9,7 +9,7 @@
 }
 </ui:style>
 <g:HTMLPanel>
-   <g:HorizontalPanel>
+   <g:HorizontalPanel width="100%">
       <g:cell width="70%">
          <g:Label styleName="projectName" ui:field="projectName_"></g:Label>
       </g:cell>

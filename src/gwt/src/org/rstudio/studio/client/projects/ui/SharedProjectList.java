@@ -21,13 +21,30 @@ import org.rstudio.studio.client.projects.model.SharedProjectDetails;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
 
+import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.JsArray;
+import com.google.gwt.uibinder.client.UiBinder;
+import com.google.gwt.uibinder.client.UiField;
+import com.google.gwt.user.client.ui.Composite;
+import com.google.gwt.user.client.ui.Widget;
 
-public class SharedProjectList extends WidgetListBox<SharedProjectEntry>
+public class SharedProjectList extends Composite
 {
+   private static SharedProjectListUiBinder uiBinder = GWT
+         .create(SharedProjectListUiBinder.class);
+
+   interface SharedProjectListUiBinder extends
+         UiBinder<Widget, SharedProjectList>
+   {
+   }
+
    public SharedProjectList(ProjectsServerOperations server)
    {
       server_ = server;
+      projectList_ = new WidgetListBox<SharedProjectEntry>();
+      initWidget(uiBinder.createAndBindUi(this));
+      setHeight("100%");
+      setWidth("100%");
    }
 
    public void populate()
@@ -44,6 +61,13 @@ public class SharedProjectList extends WidgetListBox<SharedProjectEntry>
          {
             populating_ = false;
             populated_ = true;
+            if (projects.length() == 0)
+            {
+               projectList_.setEmptyText("No projects are currently shared " +
+                     "with you.");
+               return;
+            }
+
             for (int i = 0; i < projects.length(); i++)
             {
                SharedProjectEntry entry = new SharedProjectEntry();
@@ -51,7 +75,7 @@ public class SharedProjectList extends WidgetListBox<SharedProjectEntry>
                      projects.get(i).getProjectDir());
                entry.setProjectName(dir.getName());
                entry.setProjectOwner(projects.get(i).getProjectOwner());
-               addItem(entry);
+               projectList_.addItem(entry);
             }
          }
          
@@ -59,12 +83,14 @@ public class SharedProjectList extends WidgetListBox<SharedProjectEntry>
          public void onError(ServerError error)
          {
             populating_ = false;
-            setEmptyText("Could not load the list of shared projects: " + 
+            projectList_.setEmptyText(
+                  "Could not load the list of shared projects: " + 
                error.getMessage());
          }
       });
    }
    
+   @UiField(provided=true) WidgetListBox<SharedProjectEntry> projectList_;
    private boolean populated_ = false;
    private boolean populating_ = false;
    private final ProjectsServerOperations server_;
