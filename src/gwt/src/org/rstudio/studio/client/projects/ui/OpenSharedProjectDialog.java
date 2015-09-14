@@ -24,9 +24,10 @@ import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.files.filedialog.FileBrowserWidget;
 import org.rstudio.core.client.files.filedialog.FileSystemDialog;
 import org.rstudio.studio.client.RStudioGinjector;
+import org.rstudio.studio.client.projects.model.ProjectsServerOperations;
 
 import com.google.gwt.event.logical.shared.SelectionEvent;
-import com.google.gwt.user.client.ui.Label;
+import com.google.gwt.event.logical.shared.SelectionHandler;
 import com.google.gwt.user.client.ui.Widget;
 
 public class OpenSharedProjectDialog extends ModalDialogBase
@@ -34,14 +35,16 @@ public class OpenSharedProjectDialog extends ModalDialogBase
                                                 FileSystemContext.Callbacks
 {
    public OpenSharedProjectDialog(FileSystemContext context, 
+         ProjectsServerOperations server,
          ProgressOperationWithInput<FileSystemItem> onCompleted)
    {
       context_ = context;
       context_.setCallbacks(this);
+      server_ = server;
       onCompleted_ = onCompleted;
       addCancelButton();
       indicator_ = addProgressIndicator();
-      setWidth("550px");
+      setWidth("525px");
       setHeight("400px");
       setText("Open Project");
    }
@@ -54,9 +57,26 @@ public class OpenSharedProjectDialog extends ModalDialogBase
       DialogTabLayoutPanel tabPanel = new DialogTabLayoutPanel();
       browser_ = new FileBrowserWidget(context_, this);
       tabPanel.add(browser_, "My Projects");
-      tabPanel.add(new Label("NYI"), "Shared with Me");
-      tabPanel.setWidth("550px");
+
+      sharedProjects_ = new SharedProjectList(server_);
+      tabPanel.add(sharedProjects_, "Shared with Me");
+
+      tabPanel.setWidth("525px");
       tabPanel.setHeight("400px");
+      
+      tabPanel.addSelectionHandler(new SelectionHandler<Integer>()
+      {
+         @Override
+         public void onSelection(SelectionEvent<Integer> evt)
+         {
+            // when the second tab is selected, populate the shared project
+            // list 
+            if (evt.getSelectedItem() == 1)
+            {
+               sharedProjects_.populate();
+            }
+         }
+      });
       return tabPanel;
    }
    
@@ -65,7 +85,11 @@ public class OpenSharedProjectDialog extends ModalDialogBase
    @Override
    public void onSelectionCommit(SelectionCommitEvent<FileSystemItem> event)
    {
-      onCompleted_.execute(event.getSelectedItem(), indicator_);
+      FileSystemItem item = event.getSelectedItem();
+      if (item != null && item.isDirectory())
+         browser_.cd(item);
+      else
+         maybeAccept();
    }
 
    @Override
@@ -114,7 +138,10 @@ public class OpenSharedProjectDialog extends ModalDialogBase
    }
    
    private FileBrowserWidget browser_;
+   private SharedProjectList sharedProjects_;
    private FileSystemContext context_;
    private ProgressIndicator indicator_;
    private ProgressOperationWithInput<FileSystemItem> onCompleted_;
+
+   private final ProjectsServerOperations server_;
 }

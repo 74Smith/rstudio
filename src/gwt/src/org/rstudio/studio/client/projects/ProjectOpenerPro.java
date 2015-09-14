@@ -18,12 +18,14 @@ import org.rstudio.core.client.files.FileSystemContext;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.widget.ProgressOperationWithInput;
 import org.rstudio.studio.client.RStudioGinjector;
+import org.rstudio.studio.client.projects.model.ProjectsServerOperations;
 import org.rstudio.studio.client.projects.ui.OpenSharedProjectDialog;
 
 public class ProjectOpenerPro extends ProjectOpener
 {
    public void showOpenProjectDialog(
                   FileSystemContext fsContext,
+                  ProjectsServerOperations server,
                   String defaultLocation,
                   ProgressOperationWithInput<FileSystemItem> onCompleted)
    {
@@ -31,7 +33,7 @@ public class ProjectOpenerPro extends ProjectOpener
                                    .getAllowOpenSharedProjects())
       {
          OpenSharedProjectDialog dialog = new OpenSharedProjectDialog(fsContext,
-               onCompleted);
+               server, onCompleted);
          if (defaultLocation != null)
             fsContext.cd(defaultLocation);
          else
@@ -40,7 +42,8 @@ public class ProjectOpenerPro extends ProjectOpener
       }
       else
       {
-         super.showOpenProjectDialog(fsContext, defaultLocation, onCompleted);
+         super.showOpenProjectDialog(fsContext, server, defaultLocation, 
+               onCompleted);
       }
    }
 }
