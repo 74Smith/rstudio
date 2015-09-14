@@ -296,7 +296,13 @@ public abstract class FileSystemDialog extends ModalDialogBase
    @Override
    public FileSystemItem[] ls()
    {
-      FileSystemItem[] items = context_.ls();
+      return listFilesWithExtension(context_, filterExtension_);
+   }
+   
+   public static FileSystemItem[] listFilesWithExtension(
+         FileSystemContext context, String extension)
+   {
+      FileSystemItem[] items = context.ls();
       if (items == null)
          return new FileSystemItem[0];
       
@@ -305,9 +311,9 @@ public abstract class FileSystemDialog extends ModalDialogBase
       {
          if (items[i].isDirectory())
             filtered.add(items[i]);
-         else if (filterExtension_ == null)
+         else if (extension == null)
             filtered.add(items[i]);
-         else if (filterExtension_.equalsIgnoreCase(items[i].getExtension()))
+         else if (extension.equalsIgnoreCase(items[i].getExtension()))
             filtered.add(items[i]);
       }
        
@@ -320,7 +326,7 @@ public abstract class FileSystemDialog extends ModalDialogBase
       FileSystemItem[] clone = new FileSystemItem[filtered.size()];
       return filtered.toArray(clone);
    }
-
+   
    // NOTE: web mode only supports a single one-extension filter (whereas
    // desktop mode supports full multi-filetype, multi-extension filtering).
    // to support more sophisticated filtering we'd need to both add the 

@@ -1,0 +1,22 @@
+<!DOCTYPE ui:UiBinder SYSTEM "http://dl.google.com/gwt/DTD/xhtml.ent">
+<ui:UiBinder xmlns:ui="urn:ui:com.google.gwt.uibinder"
+             xmlns:g="urn:import:com.google.gwt.user.client.ui"
+             xmlns:pui="urn:import:org.rstudio.studio.client.projects.ui">
+<ui:style>
+.projectName
+{
+   font-weight: bold;
+}
+</ui:style>
+<g:HTMLPanel>
+   <g:HorizontalPanel>
+      <g:cell width="70%">
+         <g:Label styleName="projectName" ui:field="projectName_"></g:Label>
+      </g:cell>
+      <g:cell width="30%">
+         <pui:ProjectUserWidget ui:field="projectOwner_">
+         </pui:ProjectUserWidget>
+      </g:cell>
+   </g:HorizontalPanel>
+</g:HTMLPanel>
+</ui:UiBinder> 
