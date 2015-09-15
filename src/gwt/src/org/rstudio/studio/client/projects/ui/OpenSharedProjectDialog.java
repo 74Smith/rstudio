@@ -18,7 +18,10 @@ import org.rstudio.core.client.theme.DialogTabLayoutPanel;
 import org.rstudio.core.client.widget.ModalDialogBase;
 import org.rstudio.core.client.widget.ProgressIndicator;
 import org.rstudio.core.client.widget.ProgressOperationWithInput;
+import org.rstudio.core.client.widget.ThemedButton;
+import org.rstudio.core.client.events.HasSelectionCommitHandlers;
 import org.rstudio.core.client.events.SelectionCommitEvent;
+import org.rstudio.core.client.events.SelectionCommitHandler;
 import org.rstudio.core.client.files.FileSystemContext;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.files.filedialog.FileBrowserWidget;
@@ -26,6 +29,8 @@ import org.rstudio.core.client.files.filedialog.FileSystemDialog;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.projects.model.ProjectsServerOperations;
 
+import com.google.gwt.event.dom.client.ClickEvent;
+import com.google.gwt.event.dom.client.ClickHandler;
 import com.google.gwt.event.logical.shared.SelectionEvent;
 import com.google.gwt.event.logical.shared.SelectionHandler;
 import com.google.gwt.user.client.ui.Widget;
@@ -42,7 +47,21 @@ public class OpenSharedProjectDialog extends ModalDialogBase
       context_.setCallbacks(this);
       server_ = server;
       onCompleted_ = onCompleted;
+      ThemedButton okButton = new ThemedButton("Open Project");
+      okButton.addClickHandler(new ClickHandler()
+      {
+         @Override
+         public void onClick(ClickEvent arg0)
+         {
+            if (tabPanel_ != null && tabPanel_.getSelectedIndex() == 0)
+               maybeAccept();
+            else
+               commitProjectFile(sharedProjects_.getSelectedItem());
+         }
+      });
+      addOkButton(okButton);
       addCancelButton();
+
       indicator_ = addProgressIndicator();
       setWidth("525px");
       setHeight("400px");
@@ -54,17 +73,17 @@ public class OpenSharedProjectDialog extends ModalDialogBase
    @Override
    protected Widget createMainWidget()
    {
-      DialogTabLayoutPanel tabPanel = new DialogTabLayoutPanel();
+      tabPanel_ = new DialogTabLayoutPanel();
       browser_ = new FileBrowserWidget(context_, this);
-      tabPanel.add(browser_, "My Projects");
+      tabPanel_.add(browser_, "My Projects");
 
       sharedProjects_ = new SharedProjectList(server_);
-      tabPanel.add(sharedProjects_, "Shared with Me");
+      tabPanel_.add(sharedProjects_, "Shared with Me");
 
-      tabPanel.setWidth("525px");
-      tabPanel.setHeight("400px");
+      tabPanel_.setWidth("525px");
+      tabPanel_.setHeight("400px");
       
-      tabPanel.addSelectionHandler(new SelectionHandler<Integer>()
+      tabPanel_.addSelectionHandler(new SelectionHandler<Integer>()
       {
          @Override
          public void onSelection(SelectionEvent<Integer> evt)
@@ -77,7 +96,7 @@ public class OpenSharedProjectDialog extends ModalDialogBase
             }
          }
       });
-      return tabPanel;
+      return tabPanel_;
    }
    
    // FileBrowserWidget.Host implementation -----------------------------------
@@ -114,7 +133,7 @@ public class OpenSharedProjectDialog extends ModalDialogBase
    @Override
    public void maybeAccept()
    {
-      onCompleted_.execute(browser_.getSelectedItem(), indicator_);
+      commitProjectFile(browser_.getSelectedItem());
    }
 
    @Override
@@ -137,6 +156,23 @@ public class OpenSharedProjectDialog extends ModalDialogBase
       browser_.onDirectoryCreated(directory);
    }
    
+   // Private methods --------------------------------------------------------
+   
+   private void commitProjectFile(FileSystemItem file)
+   {
+      if (file == null)
+      {
+         RStudioGinjector.INSTANCE.getGlobalDisplay().showErrorMessage(
+               "No project selected", "Select a project to open, or click " +
+               "Cancel to close the dialog.");
+      }
+      else
+      {
+         onCompleted_.execute(file, indicator_);
+      }
+   }
+   
+   private DialogTabLayoutPanel tabPanel_;
    private FileBrowserWidget browser_;
    private SharedProjectList sharedProjects_;
    private FileSystemContext context_;

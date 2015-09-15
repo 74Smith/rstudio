@@ -283,6 +283,8 @@ Error applyProjectEntry(const FilePath& projectEntry,
    json::Object entry;
    entry[kProjectEntryDir] =
          projects::projectContext().directory().absolutePath();
+   entry[kProjectEntryFile] =
+         projects::projectContext().file().absolutePath();
    entry[kProjectEntryOwner] = currentUser.username;
    entry[kProjectEntrySharedWith] = json::toJsonArray(userNames);
 

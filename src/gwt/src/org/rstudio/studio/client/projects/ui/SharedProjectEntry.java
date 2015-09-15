@@ -14,6 +14,9 @@
  */
 package org.rstudio.studio.client.projects.ui;
 
+import org.rstudio.core.client.files.FileSystemItem;
+import org.rstudio.studio.client.projects.model.SharedProjectDetails;
+
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
@@ -31,21 +34,23 @@ public class SharedProjectEntry extends Composite
    {
    }
 
-   public SharedProjectEntry()
+   public SharedProjectEntry(SharedProjectDetails details)
    {
       initWidget(uiBinder.createAndBindUi(this));
+
+      details_ = details;
+      FileSystemItem projectDir = 
+            FileSystemItem.createDir(details.getProjectDir());
+      projectName_.setText(projectDir.getName());
+      projectOwner_.setUsername(details.getProjectOwner());
    }
    
-   public void setProjectName(String name)
+   public SharedProjectDetails getProjectDetails()
    {
-      projectName_.setText(name);
+      return details_;
    }
 
-   public void setProjectOwner(String owner)
-   {
-      projectOwner_.setUsername(owner);
-   }
-
+   private SharedProjectDetails details_;
    @UiField Label projectName_;
    @UiField ProjectUserWidget projectOwner_;
 }

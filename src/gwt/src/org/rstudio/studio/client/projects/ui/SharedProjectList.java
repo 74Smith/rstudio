@@ -70,11 +70,8 @@ public class SharedProjectList extends Composite
 
             for (int i = 0; i < projects.length(); i++)
             {
-               SharedProjectEntry entry = new SharedProjectEntry();
-               FileSystemItem dir = FileSystemItem.createDir(
-                     projects.get(i).getProjectDir());
-               entry.setProjectName(dir.getName());
-               entry.setProjectOwner(projects.get(i).getProjectOwner());
+               SharedProjectEntry entry = new SharedProjectEntry(
+                     projects.get(i));
                projectList_.addItem(entry);
             }
          }
@@ -88,6 +85,17 @@ public class SharedProjectList extends Composite
                error.getMessage());
          }
       });
+   }
+   
+   public FileSystemItem getSelectedItem()
+   {
+      SharedProjectEntry entry = projectList_.getSelectedItem();
+      if (entry != null)
+      {
+         return FileSystemItem.createFile(
+               entry.getProjectDetails().getProjectFile());
+      }
+      return null;
    }
    
    @UiField(provided=true) WidgetListBox<SharedProjectEntry> projectList_;
