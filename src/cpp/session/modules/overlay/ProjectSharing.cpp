@@ -505,15 +505,26 @@ Error validateSharingConfig(const json::JsonRpcRequest& ,
    return Success();
 }
 
-Error getSharedProjects(const json::JsonRpcRequest& ,
+bool writeTimeDescending(const FileInfo &first, const FileInfo& second)
+{
+   return first.lastWriteTime() > second.lastWriteTime();
+}
+
+Error getSharedProjects(const json::JsonRpcRequest& request,
                      json::JsonRpcResponse* pResponse)
 {
+   // read max number of records to return
+   int maxRecords = 0;
+   Error error = json::readParams(request.params, &maxRecords);
+   if (error)
+      return error;
+
    core::system::FileScannerOptions options;
    options.recursive = false;
    tree<FileInfo> sharedProjectFiles;
 
    // populate file information
-   Error error = core::system::scanFiles(
+   error = core::system::scanFiles(
             core::toFileInfo(sharedProjectsPath()),
             options, &sharedProjectFiles);
    if (error)
@@ -525,19 +536,31 @@ Error getSharedProjects(const json::JsonRpcRequest& ,
    if (error)
       return error;
 
+   // extract all the project entry files
    json::Array result;
+   std::vector<FileInfo> projectEntries;
    for (tree<FileInfo>::iterator it = sharedProjectFiles.begin();
         it != sharedProjectFiles.end(); it++)
    {
       FilePath filePath(it->absolutePath());
       if (filePath.extensionLowerCase() != kProjectEntryExt)
          continue;
+      projectEntries.push_back(*it);
+   }
 
+   // sort them by recency
+   std::sort(projectEntries.begin(), projectEntries.end(), writeTimeDescending);
+
+   // accumulate results until we run out of files or until we hit the user-
+   // defined maximum
+   for (std::vector<FileInfo>::iterator it = projectEntries.begin();
+        it != projectEntries.end(); it++)
+   {
       // attempt to read the contents from the file--it's fully expected that
       // this will fail for many files since we cannot read project entries that
       // aren't shared with us
       std::string contents;
-      error = core::readStringFromFile(filePath, &contents);
+      error = core::readStringFromFile(FilePath(it->absolutePath()), &contents);
       if (error || contents.empty())
          continue;
 
@@ -567,7 +590,14 @@ Error getSharedProjects(const json::JsonRpcRequest& ,
          if (arrIt->type() != json::StringType)
             continue;
          if (arrIt->get_str() == currentUser.username)
+         {
+            // we're on the list! save this entry and finish up if we hit a
+            // user-specified max
             result.push_back(entry);
+            if (maxRecords > 0 &&
+                result.size() >= static_cast<unsigned>(maxRecords))
+               break;
+         }
       }
    }
 

@@ -78,7 +78,7 @@ public class SharedProjectList extends Composite
          return;
       
       populating_ = true;
-      server_.getSharedProjects(
+      server_.getSharedProjects(0,
             new ServerRequestCallback<JsArray<SharedProjectDetails>>()
       {
          @Override
