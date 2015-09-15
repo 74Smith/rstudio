@@ -19,9 +19,7 @@ import org.rstudio.core.client.widget.ModalDialogBase;
 import org.rstudio.core.client.widget.ProgressIndicator;
 import org.rstudio.core.client.widget.ProgressOperationWithInput;
 import org.rstudio.core.client.widget.ThemedButton;
-import org.rstudio.core.client.events.HasSelectionCommitHandlers;
 import org.rstudio.core.client.events.SelectionCommitEvent;
-import org.rstudio.core.client.events.SelectionCommitHandler;
 import org.rstudio.core.client.files.FileSystemContext;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.files.filedialog.FileBrowserWidget;
@@ -53,10 +51,7 @@ public class OpenSharedProjectDialog extends ModalDialogBase
          @Override
          public void onClick(ClickEvent arg0)
          {
-            if (tabPanel_ != null && tabPanel_.getSelectedIndex() == 0)
-               maybeAccept();
-            else
-               commitProjectFile(sharedProjects_.getSelectedItem());
+            maybeAccept();
          }
       });
       addOkButton(okButton);
@@ -78,6 +73,7 @@ public class OpenSharedProjectDialog extends ModalDialogBase
       tabPanel_.add(browser_, "My Projects");
 
       sharedProjects_ = new SharedProjectList(server_);
+      sharedProjects_.addSelectionCommitHandler(this);
       tabPanel_.add(sharedProjects_, "Shared with Me");
 
       tabPanel_.setWidth("525px");
@@ -104,11 +100,7 @@ public class OpenSharedProjectDialog extends ModalDialogBase
    @Override
    public void onSelectionCommit(SelectionCommitEvent<FileSystemItem> event)
    {
-      FileSystemItem item = event.getSelectedItem();
-      if (item != null && item.isDirectory())
-         browser_.cd(item);
-      else
-         maybeAccept();
+      commitFileSystemItem(event.getSelectedItem());
    }
 
    @Override
@@ -131,15 +123,19 @@ public class OpenSharedProjectDialog extends ModalDialogBase
    }
 
    @Override
-   public void maybeAccept()
-   {
-      commitProjectFile(browser_.getSelectedItem());
-   }
-
-   @Override
    public FileSystemItem[] ls()
    {
       return FileSystemDialog.listFilesWithExtension(context_, ".Rproj");
+   }
+
+   @Override
+   public void maybeAccept()
+   {
+      if (tabPanel_ != null && tabPanel_.getSelectedIndex() == 0)
+         commitFileSystemItem(browser_.getSelectedItem());
+      else
+         commitProjectFile(sharedProjects_.getSelectedItem());
+      
    }
 
    // FileSystemContext.Callbacks implementation -----------------------------
@@ -157,6 +153,15 @@ public class OpenSharedProjectDialog extends ModalDialogBase
    }
    
    // Private methods --------------------------------------------------------
+   
+   private void commitFileSystemItem(FileSystemItem item)
+   {
+      if (item != null && tabPanel_.getSelectedIndex() == 0 && 
+          item.isDirectory())
+         browser_.cd(item);
+      else
+         commitProjectFile(item);
+   }
    
    private void commitProjectFile(FileSystemItem file)
    {

@@ -14,6 +14,9 @@
  */
 package org.rstudio.studio.client.projects.ui;
 
+import org.rstudio.core.client.events.HasSelectionCommitHandlers;
+import org.rstudio.core.client.events.SelectionCommitEvent;
+import org.rstudio.core.client.events.SelectionCommitHandler;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.widget.WidgetListBox;
 import org.rstudio.studio.client.projects.model.ProjectsServerOperations;
@@ -23,12 +26,14 @@ import org.rstudio.studio.client.server.ServerRequestCallback;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.JsArray;
+import com.google.gwt.event.shared.HandlerRegistration;
 import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.Widget;
 
 public class SharedProjectList extends Composite
+                      implements HasSelectionCommitHandlers<FileSystemItem>
 {
    private static SharedProjectListUiBinder uiBinder = GWT
          .create(SharedProjectListUiBinder.class);
@@ -42,6 +47,26 @@ public class SharedProjectList extends Composite
    {
       server_ = server;
       projectList_ = new WidgetListBox<SharedProjectEntry>();
+      projectList_.addSelectionCommitHandler(
+            new SelectionCommitHandler<SharedProjectEntry>()
+      {
+         @Override
+         public void onSelectionCommit(
+               SelectionCommitEvent<SharedProjectEntry> event)
+         {
+            // extract project details from selection commit event
+            SharedProjectEntry entry = event.getSelectedItem();
+            if (entry == null)
+               return;
+            SharedProjectDetails projectDetails = entry.getProjectDetails();
+            if (projectDetails == null)
+               return;
+
+            // fire commit event with project file
+            SelectionCommitEvent.fire(SharedProjectList.this, 
+                  FileSystemItem.createFile(projectDetails.getProjectFile()));
+         }
+      });
       initWidget(uiBinder.createAndBindUi(this));
       setHeight("100%");
       setWidth("100%");
@@ -98,6 +123,13 @@ public class SharedProjectList extends Composite
       return null;
    }
    
+   @Override
+   public HandlerRegistration addSelectionCommitHandler(
+         SelectionCommitHandler<FileSystemItem> handler)
+   {
+      return addHandler(handler, SelectionCommitEvent.getType());
+   }
+
    @UiField(provided=true) WidgetListBox<SharedProjectEntry> projectList_;
    private boolean populated_ = false;
    private boolean populating_ = false;
