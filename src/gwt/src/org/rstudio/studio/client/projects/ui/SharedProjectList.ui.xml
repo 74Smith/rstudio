@@ -8,24 +8,28 @@
    box-sizing: border-box;
 }
 
+.projectList
+{
+   height: 330px;
+}
+
 </ui:style>
 <g:HTMLPanel styleName="{style.borderSized}">
     <g:VerticalPanel styleName="{style.borderSized}" 
                      height="100%" width="100%">
         <g:cell height="20px">
            <g:HorizontalPanel width="100%">
-               <g:cell width="70%">
+               <g:cell width="60%">
                    <g:Label text="Project"></g:Label>
                </g:cell>
-               <g:cell width="30%">
+               <g:cell width="40%">
                    <g:Label text="Owner"></g:Label>
                </g:cell>
            </g:HorizontalPanel>
         </g:cell>
         <g:cell>
-           <rsw:WidgetListBox styleName="{style.borderSized}" 
-                              ui:field="projectList_"
-                              height="100%">
+           <rsw:WidgetListBox styleName="{style.borderSized} {style.projectList}" 
+                              ui:field="projectList_">
            </rsw:WidgetListBox>
         </g:cell>
     </g:VerticalPanel>

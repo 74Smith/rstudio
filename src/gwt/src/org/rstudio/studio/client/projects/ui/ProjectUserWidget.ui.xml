@@ -10,7 +10,7 @@
    
    .userName
    {
-      font-size: 14px;
+      vertical-align: middle;
    }
    </ui:style>
    <g:HTMLPanel>
