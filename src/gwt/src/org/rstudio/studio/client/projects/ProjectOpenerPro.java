@@ -19,6 +19,7 @@ import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.widget.ProgressOperationWithInput;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.projects.model.ProjectsServerOperations;
+import org.rstudio.studio.client.projects.model.OpenProjectParams;
 import org.rstudio.studio.client.projects.ui.OpenSharedProjectDialog;
 
 public class ProjectOpenerPro extends ProjectOpener
@@ -27,7 +28,7 @@ public class ProjectOpenerPro extends ProjectOpener
                   FileSystemContext fsContext,
                   ProjectsServerOperations server,
                   String defaultLocation,
-                  ProgressOperationWithInput<FileSystemItem> onCompleted)
+                  ProgressOperationWithInput<OpenProjectParams> onCompleted)
    {
       if (RStudioGinjector.INSTANCE.getSession().getSessionInfo()
                                    .getAllowOpenSharedProjects())
