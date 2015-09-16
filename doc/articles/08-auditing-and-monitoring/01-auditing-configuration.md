@@ -62,7 +62,15 @@ To specify the maximum amount of data to write to an individual user's R console
 audit-r-console-user-limit-mb=100
 ```
 
-The default maximum R console log file size is 50 megabytes per-user. Note that there is no automatic rotation of the audit log files as they get larger. Depending on the number of users and their activity level this means that you should either create a scheduled (e.g. cron) job to periodically move the files off the server onto auxiliary storage and/or ensure that the volume they are stored on has sufficient capacity.
+The default maximum R console log file size is 50 megabytes per-user. To configure no limit to the size of files which can be written you set the value to `0`, for example:
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+audit-r-console-user-limit-mb=0
+```
+
+Note that there is no automatic rotation of the audit log files as they get larger. Depending on the number of users and their activity level this means that you should either create a scheduled (e.g. cron) job to periodically move the files off the server onto auxiliary storage and/or ensure that the volume they are stored on has sufficient capacity. 
 
 By default console log files are gzip compressed as they are written. You can turn off compression using the `audit-r-console-compress` option. For example:
 
