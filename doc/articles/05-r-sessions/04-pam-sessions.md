@@ -113,7 +113,7 @@ If you prefer that PAM sessions be closed whenever their associated R session ex
 auth-pam-sessions-close=1
 ```
 
-Note that if you specify this setting be aware that depending upon what resources are managed by your PAM sessions it may be incompatible with users running multiple concurrent R sessions. In this case you may wish to disable support for multiple R sessions (see the section on [Multiple R Sessions] for details on how to do this).
+Note that if you specify this setting be aware that depending upon what resources are managed by your PAM sessions it may be incompatible with users running multiple concurrent R sessions (because for example a drive might be unmounted from underneath a running session). In this case you may wish to disable support for multiple R sessions (see the section on [Multiple R Sessions] for details on how to do this).
 
 ### Disabling PAM Sessions
 
