@@ -25,12 +25,14 @@ import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.files.filedialog.FileBrowserWidget;
 import org.rstudio.core.client.files.filedialog.FileSystemDialog;
 import org.rstudio.studio.client.RStudioGinjector;
+import org.rstudio.studio.client.projects.model.OpenProjectParams;
 import org.rstudio.studio.client.projects.model.ProjectsServerOperations;
 
 import com.google.gwt.event.dom.client.ClickEvent;
 import com.google.gwt.event.dom.client.ClickHandler;
 import com.google.gwt.event.logical.shared.SelectionEvent;
 import com.google.gwt.event.logical.shared.SelectionHandler;
+import com.google.gwt.user.client.ui.CheckBox;
 import com.google.gwt.user.client.ui.Widget;
 
 public class OpenSharedProjectDialog extends ModalDialogBase
@@ -39,7 +41,7 @@ public class OpenSharedProjectDialog extends ModalDialogBase
 {
    public OpenSharedProjectDialog(FileSystemContext context, 
          ProjectsServerOperations server,
-         ProgressOperationWithInput<FileSystemItem> onCompleted)
+         ProgressOperationWithInput<OpenProjectParams> onCompleted)
    {
       context_ = context;
       context_.setCallbacks(this);
@@ -56,6 +58,13 @@ public class OpenSharedProjectDialog extends ModalDialogBase
       });
       addOkButton(okButton);
       addCancelButton();
+      
+      newSession_ = new CheckBox("Open project in new session");
+      if (RStudioGinjector.INSTANCE.getSession().getSessionInfo()
+                                                .getMultiSession())
+      {
+         addLeftWidget(newSession_);
+      }
 
       indicator_ = addProgressIndicator();
       setWidth("525px");
@@ -173,16 +182,19 @@ public class OpenSharedProjectDialog extends ModalDialogBase
       }
       else
       {
-         onCompleted_.execute(file, indicator_);
+         onCompleted_.execute(new OpenProjectParams(file, 
+               newSession_.getValue()), indicator_);
       }
    }
    
    private DialogTabLayoutPanel tabPanel_;
    private FileBrowserWidget browser_;
    private SharedProjectList sharedProjects_;
+   private CheckBox newSession_;
+   
    private FileSystemContext context_;
    private ProgressIndicator indicator_;
-   private ProgressOperationWithInput<FileSystemItem> onCompleted_;
+   private ProgressOperationWithInput<OpenProjectParams> onCompleted_;
 
    private final ProjectsServerOperations server_;
 }
