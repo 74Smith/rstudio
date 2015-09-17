@@ -87,7 +87,7 @@ If either of the following occurs then there is an issue with file locking capab
 1) All nodes successfully acquire the file lock (i.e. more than one node can hold it concurrently).
 2) No nodes are able to acquire the file lock.
 
-If either of the above conditions hold then RStudio won't be able to correctly synchronize the creation of R sessions throughtout the cluster (potentially resulting in duplicate sessions and lost data due to sessions overriting eachother's state).
+If either of the above conditions hold then RStudio won't be able to correctly synchronize the creation of R sessions throughout the cluster (potentially resulting in duplicate sessions and lost data due to sessions overwriting each other's state).
 
 
 
