@@ -612,10 +612,6 @@ Error initialize()
 {
    using namespace session::module_context;
 
-   // this module is not useful outside a project
-   if (!projects::projectContext().hasProject())
-      return Success();
-
    ExecBlock initBlock ;
    initBlock.addFunctions()
       (bind(registerRpcMethod, "get_shared_users", getSharedUsers))
