@@ -18,6 +18,8 @@ import org.rstudio.studio.client.projects.ProjectOpener;
 import org.rstudio.studio.client.projects.ProjectOpenerPro;
 import org.rstudio.studio.client.projects.SharedProject;
 import org.rstudio.studio.client.projects.SharedProjectPro;
+import org.rstudio.studio.client.projects.ui.prefs.ProjectSharingPreferencesPane;
+import org.rstudio.studio.client.projects.ui.prefs.ProjectSharingPreferencesPanePro;
 import org.rstudio.studio.client.workbench.views.source.editors.text.CollabEditor;
 import org.rstudio.studio.client.workbench.views.source.editors.text.CollabEditorPro;
 
@@ -31,5 +33,7 @@ public class RStudioGinModuleOverlay extends RStudioGinModule
       bind(CollabEditor.class).to(CollabEditorPro.class);
       bind(SharedProject.class).to(SharedProjectPro.class);
       bind(ProjectOpener.class).to(ProjectOpenerPro.class);
+      bind(ProjectSharingPreferencesPane.class).to(
+            ProjectSharingPreferencesPanePro.class);
    }
 }
