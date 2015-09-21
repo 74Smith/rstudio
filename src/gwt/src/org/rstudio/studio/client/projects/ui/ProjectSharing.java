@@ -63,13 +63,11 @@ public class ProjectSharing extends Composite
    }
 
    public ProjectSharing(JsArrayString initialUserList, 
-                         final JsArrayString allUserList,
-                         final ProjectSharingDialog hostDialog)
+                         final JsArrayString allUserList)
    {
       
       // populate a suggestion oracle with all of the user names from the server
       MultiWordSuggestOracle oracle = new MultiWordSuggestOracle();
-      // oracle.addAll(JsArrayUtil.fromJsArrayString(allUserList));
       for (int i = 0; i < allUserList.length(); i++)
       {
          oracle.add(allUserList.get(i));
@@ -131,7 +129,8 @@ public class ProjectSharing extends Composite
          @Override
          public void onFocus(FocusEvent event)
          {
-            hostDialog.setEnterDisabled(true);
+            // TODO: forward to pref pane
+            // hostDialog.setEnterDisabled(true);
          }
       }, FocusEvent.getType());
       newUser_.addDomHandler(new BlurHandler()
@@ -139,7 +138,8 @@ public class ProjectSharing extends Composite
          @Override
          public void onBlur(BlurEvent event)
          {
-            hostDialog.setEnterDisabled(false);
+            // TODO: forward to pref pane
+            // hostDialog.setEnterDisabled(false);
          }
       }, BlurEvent.getType());
 

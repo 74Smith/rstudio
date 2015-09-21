@@ -14,16 +14,119 @@
  */
 package org.rstudio.studio.client.projects.ui.prefs;
 
+import org.rstudio.core.client.JsArrayUtil;
+import org.rstudio.studio.client.common.GlobalDisplay;
+import org.rstudio.studio.client.projects.model.ProjectsServerOperations;
 import org.rstudio.studio.client.projects.model.RProjectOptions;
+import org.rstudio.studio.client.projects.model.SharingResult;
+import org.rstudio.studio.client.projects.ui.ProjectSharing;
+import org.rstudio.studio.client.server.ServerError;
+import org.rstudio.studio.client.server.ServerRequestCallback;
 
+import com.google.gwt.core.client.JsArrayString;
 import com.google.gwt.user.client.ui.Label;
+import com.google.inject.Inject;
 
 public class ProjectSharingPreferencesPanePro 
              extends ProjectSharingPreferencesPane
 {
+   @Inject
+   public ProjectSharingPreferencesPanePro(ProjectsServerOperations server,
+         GlobalDisplay display)
+   {
+      server_ = server;
+      display_ = display;
+   }
+
+   
    @Override
    protected void initialize(RProjectOptions prefs)
    {
-      add(new Label("Not yet implemented."));
+      final String initFailedMsg = "RStudio could not retrieve project " +
+             "sharing settings.";
+      // consider: we could do this when the pane is shown rather than on init
+      server_.getAllServerUsers(new ServerRequestCallback<JsArrayString>()
+      {
+         @Override
+         public void onResponseReceived(final JsArrayString allUsers)
+         {
+            server_.getProjectSharedUsers(
+                  new ServerRequestCallback<JsArrayString>()
+            {
+               @Override
+               public void onResponseReceived(JsArrayString users)
+               {
+                  initialUsers_ = users;
+                  contents_ = new ProjectSharing(initialUsers_, allUsers);
+                  add(contents_);
+               }
+
+               @Override
+               public void onError(ServerError error)
+               {
+                  add(new Label(initFailedMsg + "\n\n" + error.getMessage()));
+               }
+            });
+         }
+
+         @Override
+         public void onError(ServerError error)
+         {
+            add(new Label(initFailedMsg + "\n\n" + error.getMessage()));
+         }
+      });
    }
+   
+   @Override
+   public boolean onApply(RProjectOptions prefs)
+   {
+      // it's possible we'll have nothing to do if the pane failed to init due
+      // to RPC errors
+      if (initialUsers_ == null ||
+          contents_ == null ||
+          contents_.getSharedUsers() == null)
+      {
+         return false;
+      }
+      
+      // do nothing if the user lists are equal
+      if (JsArrayUtil.jsArrayStringEqual(initialUsers_, 
+            contents_.getSharedUsers()))
+      {
+         return false;
+      }
+      
+      server_.setProjectSharedUsers(contents_.getSharedUsers(),
+            new ServerRequestCallback<SharingResult>()
+      {
+         @Override
+         public void onResponseReceived(SharingResult result)
+         {
+            JsArrayString failedPaths = result.getFailedPaths();
+            if (failedPaths.length() > 0)
+            {
+               display_.showMessage(GlobalDisplay.MSG_WARNING, 
+                     "Some files not shared", 
+                     "RStudio was not able to change permissions on the " +
+                     "following files:\n\n" +
+                     failedPaths.join("\n"));
+            }
+         }
+
+         @Override
+         public void onError(ServerError error)
+         {
+            display_.showErrorMessage("Couldn't apply sharing", 
+                  "An error occurred while RStudio was applying the sharing " +
+                  "settings to your project.\n\n" + 
+                  error.getMessage());
+         }
+      });
+      return false;
+   }
+   
+   private final ProjectsServerOperations server_;
+   private final GlobalDisplay display_;
+   private ProjectSharing contents_;
+   private JsArrayString initialUsers_;
 }

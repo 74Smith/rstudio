@@ -42,7 +42,7 @@ public class ProjectSharingDialog extends ModalDialog<JsArrayString>
    @Override
    protected Widget createMainWidget()
    {
-      contents_ = new ProjectSharing(initialUserList_, allUserList_, this);
+      contents_ = new ProjectSharing(initialUserList_, allUserList_);
       return contents_;
    }
    
