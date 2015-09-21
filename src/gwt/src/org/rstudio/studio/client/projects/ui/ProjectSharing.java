@@ -24,6 +24,7 @@ import org.rstudio.studio.client.RStudioGinjector;
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.JsArrayString;
 import com.google.gwt.core.client.Scheduler;
+import com.google.gwt.dom.client.Style.Unit;
 import com.google.gwt.event.dom.client.BlurEvent;
 import com.google.gwt.event.dom.client.BlurHandler;
 import com.google.gwt.event.dom.client.ChangeEvent;
@@ -250,6 +251,9 @@ public class ProjectSharing extends Composite
             urlBox_.selectAll();
          }
       });
+
+      addUserButton_.getElement().getStyle().setMarginLeft(0, Unit.PX);
+      addUserButton_.getElement().getStyle().setMarginRight(-1, Unit.PX);
    }
    
    public JsArrayString getSharedUsers()

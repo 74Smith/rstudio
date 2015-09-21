@@ -6,7 +6,6 @@
 
     .usersList
     {
-        width: 300px;
         height: 200px;
         margin-bottom: 15px;
     }
@@ -24,6 +23,13 @@
         width: 95%;
         padding: 3px;
     }
+    
+    .newUserControl,
+    .usersList
+    {
+        width:300px;
+    }
+    
     </ui:style>
     <g:HTMLPanel>
     <g:Label styleName="{style.headerLabel}"
@@ -33,10 +39,18 @@
             <rsc:WidgetListBox styleName="{style.usersList}"
                                ui:field="sharedUsersList_">
             </rsc:WidgetListBox>
-            <g:HorizontalPanel>
-                <g:SuggestBox ui:field="newUser_"></g:SuggestBox>
-                <rsc:ThemedButton ui:field="addUserButton_" text="Add">
-                </rsc:ThemedButton>
+            <g:HorizontalPanel styleName="{style.newUserControl}">
+                <g:cell width="75%"> 
+                   <g:SuggestBox ui:field="newUser_" width="90%">
+                   </g:SuggestBox>
+                </g:cell>
+                <g:cell width="25%"> 
+                   <rsc:ThemedButton ui:field="addUserButton_" text="Add"
+                                      width="100%"
+                                      wrapperWidth="100%"
+                                      leftAligned="true">
+                   </rsc:ThemedButton>
+                </g:cell>
             </g:HorizontalPanel>
         </g:VerticalPanel>
         <rsc:ThemedButton ui:field="removeUserButton_" text="Remove">
