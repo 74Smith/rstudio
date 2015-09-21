@@ -41,12 +41,14 @@ public class OpenSharedProjectDialog extends ModalDialogBase
 {
    public OpenSharedProjectDialog(FileSystemContext context, 
          ProjectsServerOperations server,
+         int defaultType,
          ProgressOperationWithInput<OpenProjectParams> onCompleted)
    {
       context_ = context;
       context_.setCallbacks(this);
       server_ = server;
       onCompleted_ = onCompleted;
+      defaultType_ = defaultType;
       ThemedButton okButton = new ThemedButton("Open Project");
       okButton.addClickHandler(new ClickHandler()
       {
@@ -101,6 +103,8 @@ public class OpenSharedProjectDialog extends ModalDialogBase
             }
          }
       });
+      tabPanel_.selectTab(defaultType_);
+
       return tabPanel_;
    }
    
@@ -191,6 +195,7 @@ public class OpenSharedProjectDialog extends ModalDialogBase
    private FileBrowserWidget browser_;
    private SharedProjectList sharedProjects_;
    private CheckBox newSession_;
+   private int defaultType_;
    
    private FileSystemContext context_;
    private ProgressIndicator indicator_;

@@ -28,13 +28,14 @@ public class ProjectOpenerPro extends ProjectOpener
                   FileSystemContext fsContext,
                   ProjectsServerOperations server,
                   String defaultLocation,
+                  int defaultType,
                   final ProgressOperationWithInput<OpenProjectParams> onCompleted)
    {
       if (RStudioGinjector.INSTANCE.getSession().getSessionInfo()
                                    .getAllowOpenSharedProjects())
       {
          OpenSharedProjectDialog dialog = new OpenSharedProjectDialog(fsContext,
-               server, onCompleted);
+               server, defaultType, onCompleted);
          if (defaultLocation != null)
             fsContext.cd(defaultLocation);
          else
@@ -44,7 +45,7 @@ public class ProjectOpenerPro extends ProjectOpener
       else
       {
          super.showOpenProjectDialog(fsContext, server, defaultLocation, 
-               onCompleted);
+               defaultType, onCompleted);
       }
    }
 }
