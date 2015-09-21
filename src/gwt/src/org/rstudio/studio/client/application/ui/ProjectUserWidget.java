@@ -30,17 +30,18 @@ public class ProjectUserWidget extends Composite
       Label letter = new Label(
             user.getUsername().toUpperCase().substring(0, 1));
       Style letterStyle = letter.getElement().getStyle();
-      letterStyle.setHeight(14, Unit.PX);
-      letterStyle.setWidth(12, Unit.PX);
+      letterStyle.setHeight(10, Unit.PX);
+      letterStyle.setWidth(10, Unit.PX);
       letterStyle.setBackgroundColor(user.getColor());
       letterStyle.setMarginLeft(5, Unit.PX);
       letterStyle.setMarginRight(5, Unit.PX);
+      letterStyle.setMarginTop(2, Unit.PX);
       letterStyle.setColor("#FFFFFF");
       letterStyle.setTextAlign(TextAlign.CENTER);
-      letterStyle.setFontWeight(FontWeight.BOLD);
+      letterStyle.setFontWeight(FontWeight.NORMAL);
       letterStyle.setPadding(3, Unit.PX);
-      letterStyle.setFontSize(12, Unit.PX);
-      letterStyle.setPaddingTop(0, Unit.PX);
+      letterStyle.setFontSize(10, Unit.PX);
+      letterStyle.setPaddingTop(4, Unit.PX);
       letterStyle.setProperty("borderRadius", 2, Unit.PX);
       letter.setTitle(user.getUsername());
       

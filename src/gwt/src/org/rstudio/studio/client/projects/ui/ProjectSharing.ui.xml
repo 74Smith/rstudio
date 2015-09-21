@@ -30,6 +30,11 @@
         width:300px;
     }
     
+    .newUserBox
+    {
+        margin-top: 2px;
+    }
+    
     </ui:style>
     <g:HTMLPanel>
     <g:Label styleName="{style.headerLabel}"
@@ -41,7 +46,8 @@
             </rsc:WidgetListBox>
             <g:HorizontalPanel styleName="{style.newUserControl}">
                 <g:cell width="75%"> 
-                   <g:SuggestBox ui:field="newUser_" width="90%">
+                   <g:SuggestBox ui:field="newUser_" width="90%"
+                                 styleName="{style.newUserBox}">
                    </g:SuggestBox>
                 </g:cell>
                 <g:cell width="25%"> 
