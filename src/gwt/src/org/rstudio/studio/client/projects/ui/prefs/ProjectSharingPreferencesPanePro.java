@@ -18,6 +18,7 @@ import org.rstudio.core.client.JsArrayUtil;
 import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.projects.model.ProjectsServerOperations;
 import org.rstudio.studio.client.projects.model.RProjectOptions;
+import org.rstudio.studio.client.projects.model.SharingConfigResult;
 import org.rstudio.studio.client.projects.model.SharingResult;
 import org.rstudio.studio.client.projects.ui.ProjectSharing;
 import org.rstudio.studio.client.server.ServerError;
@@ -96,29 +97,55 @@ public class ProjectSharingPreferencesPanePro
          return false;
       }
       
-      server_.setProjectSharedUsers(contents_.getSharedUsers(),
-            new ServerRequestCallback<SharingResult>()
+      server_.validateSharingConfig(
+            new ServerRequestCallback<SharingConfigResult>()
       {
          @Override
-         public void onResponseReceived(SharingResult result)
+         public void onResponseReceived(SharingConfigResult result)
          {
-            JsArrayString failedPaths = result.getFailedPaths();
-            if (failedPaths.length() > 0)
+            if (result.configValid())
             {
-               display_.showMessage(GlobalDisplay.MSG_WARNING, 
-                     "Some files not shared", 
-                     "RStudio was not able to change permissions on the " +
-                     "following files:\n\n" +
-                     failedPaths.join("\n"));
+               server_.setProjectSharedUsers(contents_.getSharedUsers(),
+                     new ServerRequestCallback<SharingResult>()
+               {
+                  @Override
+                  public void onResponseReceived(SharingResult result)
+                  {
+                     JsArrayString failedPaths = result.getFailedPaths();
+                     if (failedPaths.length() > 0)
+                     {
+                        display_.showMessage(GlobalDisplay.MSG_WARNING, 
+                              "Some files not shared", 
+                              "RStudio was not able to change permissions " +
+                              " on the following files:\n\n" +
+                              failedPaths.join("\n"));
+                     }
+                  }
+
+                  @Override
+                  public void onError(ServerError error)
+                  {
+                     display_.showErrorMessage("Couldn't apply sharing", 
+                           "An error occurred while RStudio was applying the " +
+                           "sharing settings to your project.\n\n" + 
+                           error.getMessage());
+                  }
+               });
+            }
+            else
+            {
+               display_.showErrorMessage("Cannot share project", 
+                     "This project cannot be shared because of the following " +
+                     "issue: \n\n" + result.getErrorMessage() + "\n\n" +
+                     "You may need to contact your administrator to resolve " +
+                     "the issue.");
             }
          }
 
          @Override
          public void onError(ServerError error)
          {
-            display_.showErrorMessage("Couldn't apply sharing", 
-                  "An error occurred while RStudio was applying the sharing " +
-                  "settings to your project.\n\n" + 
+            display_.showErrorMessage("Could not validate sharing config", 
                   error.getMessage());
          }
       });
