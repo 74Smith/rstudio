@@ -29,7 +29,7 @@ password    sufficient    pam_krb5.so use_authtok debug
 session     requisite     pam_krb5.so debug
 ```
 
-Note that typically when you create a custom PAM sessin profile you include the `auth sufficient pam_rootok.so` directive. However, in the case of configuring for Kerberos authentication you do not want this directive, rather you need to specify that authentication is done by Kerberos using an explicit password as illustrated in the above example.
+Note that typically when you create a custom PAM session profile you include the `auth sufficient pam_rootok.so` directive. However, in the case of configuring for Kerberos authentication you do not want this directive, rather you need to specify that authentication is done by Kerberos using an explicit password as illustrated in the above example.
 
 To ensure that the custom PAM session profile is used by RStudio Server and that PAM passwords are correctly forwarded to `pam_krb5` you'll also need to add the following entries to the `rserver.conf` config file:
 
