@@ -63,7 +63,15 @@ public class AutocompleteComboBox extends Composite
          @Override
          public void onClick(ClickEvent evt)
          {
-            suggestBox_.showSuggestionList();
+            // toggle state 
+            if (display.isSuggestionListShowing())
+            {
+               display.hideSuggestions();
+            }
+            else
+            {
+               suggestBox_.showSuggestionList();
+            }
          }
       });
       Scheduler.get().scheduleDeferred(new Scheduler.ScheduledCommand()

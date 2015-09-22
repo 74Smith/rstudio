@@ -612,7 +612,7 @@ Error initialize()
 {
    using namespace session::module_context;
 
-   ExecBlock initBlock ;
+   ExecBlock initBlock;
    initBlock.addFunctions()
       (bind(registerRpcMethod, "get_shared_users", getSharedUsers))
       (bind(registerRpcMethod, "get_all_users", getAllUsers))
@@ -622,7 +622,6 @@ Error initialize()
             validateSharingConfig));
 
    return initBlock.execute();
-   return Success();
 }
 
 } // namespace project_sharing

@@ -53,16 +53,22 @@ FilePath projectUserDir()
    return module_context::sharedScratchPath().complete("users");
 }
 
-Error initializeUserFile()
+Error writeUserFile(const std::string& editFilePath)
 {
-   // ensure we have a directory to host the user file
-   Error error = projectUserDir().ensureDirectory();
-   if (error)
-      return error;
-
-   // create the filename representing our session
    std::string sessionId = options().sessionScope().id();
-   s_userFile = projectUserDir().complete(sessionId + kUserExt);
+   bool createdUserFile = false;
+
+   // create the filename representing our session (if we haven't already)
+   if (s_userFile.empty() || !s_userFile.exists())
+   {
+      // ensure we have a directory to host the user file
+      Error error = projectUserDir().ensureDirectory();
+      if (error)
+         return error;
+
+      s_userFile = projectUserDir().complete(sessionId + kUserExt);
+      createdUserFile = true;
+   }
 
    // create a JSON object reprsenting our own user information
    json::Object user;
@@ -70,16 +76,22 @@ Error initializeUserFile()
    user["session_id"] = sessionId;
    user["color"] = computeUserColor();
    user["pid"] = core::system::currentProcessId();
+   user["currently_editing"] = editFilePath;
 
    // write the file
    std::ofstream userFile(s_userFile.absolutePath().c_str(), std::ios::out);
    json::write(user, userFile);
    userFile.close();
 
-   // give the file looser permissions (so other users can attempt to verify
-   // that we have its lock)
-   error = core::system::changeFileMode(s_userFile,
+   // if we created the file, attempt to give it looser permissions so other
+   // project users can read its contents
+   if (createdUserFile)
+   {
+      Error error = core::system::changeFileMode(s_userFile,
                                         core::system::EveryoneReadWriteMode);
+      if (error)
+         return error;
+   }
 
    return Success();
 }
@@ -182,7 +194,7 @@ void onFileMonitorRegistered(core::system::file_monitor::Handle,
    }
 
    // now that we've read all of the others, create our own
-   Error error = initializeUserFile();
+   Error error = writeUserFile("");
    if (error)
       LOG_ERROR(error);
 }
@@ -227,6 +239,40 @@ void onClientInit()
          s_userData.erase(it);
       }
    }
+}
+
+Error setCurrentlyEditing(const json::JsonRpcRequest& request,
+                          json::JsonRpcResponse* )
+{
+   std::string path;
+   Error error = json::readParams(request.params, &path);
+   if (error)
+      return error;
+
+   return writeUserFile(path);
+}
+
+Error getProjectUser(const json::JsonRpcRequest& request,
+                          json::JsonRpcResponse* pResponse)
+{
+   std::string sessionId;
+   Error error = json::readParams(request.params, &sessionId);
+   if (error)
+      return error;
+
+   // extract and parse the data for the user's session
+   FilePath userFile = projectUserDir().complete(sessionId + kUserExt);
+   std::string userContents;
+   error = core::readStringFromFile(userFile, &userContents);
+   if (error)
+      return error;
+
+   json::Value userData;
+   if (!json::parse(userContents, &userData))
+      return Error(json::errc::ParseError, ERROR_LOCATION);
+
+   pResponse->setResult(userData);
+   return Success();
 }
 
 } // anonymous namespace
@@ -284,7 +330,12 @@ Error initialize()
                                                   userFilter, cb);
    }
 
-   return Success();
+   ExecBlock initBlock;
+   initBlock.addFunctions()
+      (bind(registerRpcMethod, "set_currently_editing", setCurrentlyEditing))
+      (bind(registerRpcMethod, "get_project_user", getProjectUser));
+
+   return initBlock.execute();
 }
 
 
