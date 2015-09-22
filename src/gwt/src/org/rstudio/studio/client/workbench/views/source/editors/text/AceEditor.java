@@ -288,7 +288,7 @@ public class AceEditor implements DocDisplay,
          @Override
          public void onKeyDown(KeyDownEvent event)
          {
-            if (isVimModeOn())
+            if (isVimModeOn() || isEmacsModeOn())
                return;
 
             int mod = KeyboardShortcut.getModifierValue(event.getNativeEvent());
@@ -421,7 +421,7 @@ public class AceEditor implements DocDisplay,
       return getWidget().getEditor().getCommandManager();
    }
    
-   public void addEditorCommandBinding(String id, List<KeySequence> keys, boolean replace)
+   public void setEditorCommandBinding(String id, List<KeySequence> keys)
    {
       getWidget().getEditor().getCommandManager().rebindCommand(id, keys);
    }
