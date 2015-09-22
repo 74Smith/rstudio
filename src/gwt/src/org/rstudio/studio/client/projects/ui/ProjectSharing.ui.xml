@@ -46,9 +46,9 @@
             </rsc:WidgetListBox>
             <g:HorizontalPanel styleName="{style.newUserControl}">
                 <g:cell width="75%"> 
-                   <g:SuggestBox ui:field="newUser_" width="90%"
-                                 styleName="{style.newUserBox}">
-                   </g:SuggestBox>
+                   <rsc:AutocompleteComboBox ui:field="newUser_" width="90%"
+                               styleName="{style.newUserBox}">
+                   </rsc:AutocompleteComboBox>
                 </g:cell>
                 <g:cell width="25%"> 
                    <rsc:ThemedButton ui:field="addUserButton_" text="Add"

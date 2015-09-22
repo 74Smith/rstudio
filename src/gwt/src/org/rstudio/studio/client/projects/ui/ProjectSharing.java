@@ -14,9 +14,11 @@
  */
 package org.rstudio.studio.client.projects.ui;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.rstudio.core.client.JsArrayUtil;
+import org.rstudio.core.client.widget.AutocompleteComboBox;
 import org.rstudio.core.client.widget.ThemedButton;
 import org.rstudio.core.client.widget.WidgetListBox;
 import org.rstudio.studio.client.RStudioGinjector;
@@ -69,13 +71,13 @@ public class ProjectSharing extends Composite
       
       // populate a suggestion oracle with all of the user names from the server
       MultiWordSuggestOracle oracle = new MultiWordSuggestOracle();
-      for (int i = 0; i < allUserList.length(); i++)
-      {
-         oracle.add(allUserList.get(i));
-      }
+
+      ArrayList<String> allUsers = JsArrayUtil.fromJsArrayString(allUserList);
+      oracle.addAll(allUsers);
+      oracle.setDefaultSuggestionsFromText(allUsers);
       
       // create the autocomplete box for user name
-      newUser_ = new SuggestBox(oracle);
+      newUser_ = new AutocompleteComboBox(oracle);
       newUser_.addSelectionHandler(
             new SelectionHandler<Suggestion>()
       {
@@ -270,5 +272,5 @@ public class ProjectSharing extends Composite
    @UiField TextBox urlBox_;
    @UiField ThemedButton addUserButton_;
    @UiField ThemedButton removeUserButton_;
-   @UiField(provided = true) SuggestBox newUser_; 
+   @UiField(provided = true) AutocompleteComboBox newUser_; 
 }
