@@ -27,8 +27,8 @@ public class ProjectUserWidget extends Composite
 {
    public ProjectUserWidget(ProjectUser user)
    {
-      Label letter = new Label(
-            user.getUsername().toUpperCase().substring(0, 1));
+      String firstLetter = user.getUsername().toUpperCase().substring(0, 1);
+      Label letter = new Label(firstLetter);
       Style letterStyle = letter.getElement().getStyle();
       letterStyle.setHeight(10, Unit.PX);
       letterStyle.setWidth(10, Unit.PX);
@@ -39,9 +39,17 @@ public class ProjectUserWidget extends Composite
       letterStyle.setColor("#FFFFFF");
       letterStyle.setTextAlign(TextAlign.CENTER);
       letterStyle.setFontWeight(FontWeight.NORMAL);
-      letterStyle.setPadding(3, Unit.PX);
       letterStyle.setFontSize(10, Unit.PX);
-      letterStyle.setPaddingTop(4, Unit.PX);
+      letterStyle.setPadding(3, Unit.PX);
+      
+      // the letter J has a descender that makes it look uncentered, so adjust
+      // the margins to compensate
+      if (firstLetter.equals("J"))
+      {
+         letterStyle.setPaddingBottom(4, Unit.PX);
+         letterStyle.setPaddingTop(2, Unit.PX);
+      }
+
       letterStyle.setProperty("borderRadius", 2, Unit.PX);
       letter.setTitle(user.getUsername());
       
