@@ -23,6 +23,7 @@ import com.google.gwt.event.dom.client.KeyPressHandler;
 import com.google.gwt.event.logical.shared.SelectionHandler;
 import com.google.gwt.event.logical.shared.ValueChangeHandler;
 import com.google.gwt.event.shared.HandlerRegistration;
+import com.google.gwt.resources.client.CssResource;
 import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.user.client.ui.Button;
@@ -43,13 +44,17 @@ public class AutocompleteComboBox extends Composite
    {
    }
 
+   interface Style extends CssResource
+   {
+      String suggestionList();
+   }
+
    public AutocompleteComboBox(SuggestOracle oracle)
    {
       TextBox textBox = new TextBox();
       final AutocompleteSuggestionDisplay display = 
             new AutocompleteSuggestionDisplay();
       display.setAnimationEnabled(true);
-      // display.setPopupStyleName(style);
       suggestBox_ = new SuggestBox(oracle, textBox, display);
       initWidget(uiBinder.createAndBindUi(this));
       
@@ -66,6 +71,7 @@ public class AutocompleteComboBox extends Composite
          @Override
          public void execute()
          {
+            display.addPopupStyleName(style.suggestionList());
             display.setPopupWidth(getElement().getClientWidth() + "px");
          }
       });
@@ -116,4 +122,5 @@ public class AutocompleteComboBox extends Composite
 
    @UiField Button dropButton_;
    @UiField(provided=true) SuggestBox suggestBox_;
+   @UiField Style style;
 }

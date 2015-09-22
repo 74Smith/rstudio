@@ -28,4 +28,13 @@ public class AutocompleteSuggestionDisplay
       
       panel.setWidth(width);
    }
+   
+   public void addPopupStyleName(String styleName)
+   {
+      PopupPanel panel = getPopupPanel();
+      if (panel == null)
+         return;
+      
+      panel.addStyleName(styleName);
+   }
 }
