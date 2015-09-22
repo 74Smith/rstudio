@@ -15,6 +15,7 @@
 package org.rstudio.core.client.widget;
 
 import com.google.gwt.core.client.GWT;
+import com.google.gwt.core.client.Scheduler;
 import com.google.gwt.event.dom.client.ClickEvent;
 import com.google.gwt.event.dom.client.ClickHandler;
 import com.google.gwt.event.dom.client.KeyDownHandler;
@@ -29,6 +30,7 @@ import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.SuggestBox;
 import com.google.gwt.user.client.ui.SuggestOracle;
 import com.google.gwt.user.client.ui.SuggestOracle.Suggestion;
+import com.google.gwt.user.client.ui.TextBox;
 import com.google.gwt.user.client.ui.Widget;
 
 public class AutocompleteComboBox extends Composite
@@ -43,7 +45,12 @@ public class AutocompleteComboBox extends Composite
 
    public AutocompleteComboBox(SuggestOracle oracle)
    {
-      suggestBox_ = new SuggestBox(oracle);
+      TextBox textBox = new TextBox();
+      final AutocompleteSuggestionDisplay display = 
+            new AutocompleteSuggestionDisplay();
+      display.setAnimationEnabled(true);
+      // display.setPopupStyleName(style);
+      suggestBox_ = new SuggestBox(oracle, textBox, display);
       initWidget(uiBinder.createAndBindUi(this));
       
       dropButton_.addClickHandler(new ClickHandler()
@@ -52,6 +59,14 @@ public class AutocompleteComboBox extends Composite
          public void onClick(ClickEvent evt)
          {
             suggestBox_.showSuggestionList();
+         }
+      });
+      Scheduler.get().scheduleDeferred(new Scheduler.ScheduledCommand()
+      {
+         @Override
+         public void execute()
+         {
+            display.setPopupWidth(getElement().getClientWidth() + "px");
          }
       });
    }
