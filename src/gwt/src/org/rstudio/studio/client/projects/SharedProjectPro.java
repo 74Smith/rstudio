@@ -16,9 +16,18 @@ package org.rstudio.studio.client.projects;
 
 import org.rstudio.core.client.command.CommandBinder;
 import org.rstudio.core.client.command.Handler;
+import org.rstudio.studio.client.application.events.EventBus;
+import org.rstudio.studio.client.projects.model.ProjectsServerOperations;
 import org.rstudio.studio.client.projects.ui.prefs.ProjectPreferencesDialog;
+import org.rstudio.studio.client.server.ServerError;
+import org.rstudio.studio.client.server.ServerRequestCallback;
+import org.rstudio.studio.client.server.Void;
 import org.rstudio.studio.client.workbench.commands.Commands;
+import org.rstudio.studio.client.workbench.events.SessionInitEvent;
+import org.rstudio.studio.client.workbench.events.SessionInitHandler;
+import org.rstudio.studio.client.workbench.views.source.SourceWindowManager;
 
+import com.google.gwt.core.client.Scheduler;
 import com.google.inject.Inject;
 import com.google.inject.Provider;
 import com.google.inject.Singleton;
@@ -31,9 +40,36 @@ public class SharedProjectPro extends SharedProject
    @Inject
    public SharedProjectPro(Commands commands, 
                            Binder binder,
-                           Provider<Projects> pProjects) {
+                           EventBus events,
+                           Provider<ProjectsServerOperations> pServer,
+                           Provider<Projects> pProjects,
+                           Provider<SourceWindowManager> pSourceManager) {
       binder.bind(commands, this);
       pProjects_ = pProjects;
+      pServer_ = pServer;
+      pSourceWindowManager_ = pSourceManager;
+      
+      // don't do much if we're not the main source window
+      if (!SourceWindowManager.isMainSourceWindow())
+         return;
+      
+      // when the session is initialized, start watching for the current doc 
+      events.addHandler(SessionInitEvent.TYPE, new SessionInitHandler()
+      {
+         @Override
+         public void onSessionInit(SessionInitEvent sie)
+         {
+            Scheduler.get().scheduleFixedDelay(new Scheduler.RepeatingCommand()
+            {
+               @Override
+               public boolean execute()
+               {
+                  syncCurrentEditingPath();
+                  return true;
+               }
+            }, 500);
+         }
+      });
    }
    
    @Handler
@@ -42,5 +78,47 @@ public class SharedProjectPro extends SharedProject
       pProjects_.get().showProjectOptions(ProjectPreferencesDialog.SHARING);
    }
    
-   private Provider<Projects> pProjects_;
+   // Private methods ---------------------------------------------------------
+   private void syncCurrentEditingPath()
+   {
+      final String currentPath = 
+            pSourceWindowManager_.get().getCurrentDocPath();
+
+      // make sure the path has changed
+      if (currentPath == null)
+         return;
+      if (currentPath == currentlyEditingPath_)
+         return;
+      
+      // don't stack RPCs
+      if (savingCurrentPath_)
+         return;
+      
+      savingCurrentPath_ = true;
+      pServer_.get().setCurrentlyEditing(currentPath, 
+            new ServerRequestCallback<Void>()
+      {
+         @Override
+         public void onResponseReceived(Void v)
+         {
+            currentlyEditingPath_ = currentPath;
+            savingCurrentPath_ = false;
+         }
+
+         @Override
+         public void onError(ServerError error)
+         {
+            // nothing useful to do here--the worst that happens is that other
+            // users in this project don't find out which file we're working on
+            savingCurrentPath_ = false;
+         }
+      });
+   }
+   
+   private final Provider<ProjectsServerOperations> pServer_;
+   private final Provider<Projects> pProjects_;
+   private final Provider<SourceWindowManager> pSourceWindowManager_;
+
+   private String currentlyEditingPath_;
+   private boolean savingCurrentPath_ = false;
 }
