@@ -27,6 +27,8 @@
 
 #include <fstream>
 
+#include <time.h>
+
 #include "ProjectUsers.hpp"
 
 #define kUserExt ".user"
@@ -77,6 +79,8 @@ Error writeUserFile(const std::string& editFilePath)
    user["color"] = computeUserColor();
    user["pid"] = core::system::currentProcessId();
    user["currently_editing"] = editFilePath;
+   user["last_seen"] = boost::numeric_cast<boost::uint64_t>(::time(0));
+   user["time_since_last_seen"] = 0;
 
    // write the file
    std::ofstream userFile(s_userFile.absolutePath().c_str(), std::ios::out);
@@ -270,6 +274,26 @@ Error getProjectUser(const json::JsonRpcRequest& request,
    json::Value userData;
    if (!json::parse(userContents, &userData))
       return Error(json::errc::ParseError, ERROR_LOCATION);
+
+   // if we know when the user was last seen, compute the time since then
+   // (we do this on the server to ensure that non-synchronized clocks on the
+   // client won't skew results)
+   if (userData.type() == json::ObjectType)
+   {
+      json::Object userDataObj = userData.get_obj();
+      json::Object::iterator it = userDataObj.find("last_seen");
+      if (it != userDataObj.end())
+      {
+         json::Value lastSeen = it->second;
+         if (lastSeen.type() == json::IntegerType)
+         {
+            userDataObj["time_since_last_seen"] =
+                  boost::numeric_cast<boost::int64_t>(::time(0) -
+                     static_cast<time_t>(lastSeen.get_int64()));
+            userData = userDataObj;
+         }
+      }
+   }
 
    pResponse->setResult(userData);
    return Success();
