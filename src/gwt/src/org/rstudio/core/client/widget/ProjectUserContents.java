@@ -1,0 +1,70 @@
+/*
+ * ProjectUserContents.java
+ *
+ * Copyright (C) 2009-15 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+package org.rstudio.core.client.widget;
+
+import org.rstudio.core.client.StringUtil;
+import org.rstudio.studio.client.common.FilePathUtils;
+import org.rstudio.studio.client.projects.model.ProjectUser;
+
+import com.google.gwt.core.client.GWT;
+import com.google.gwt.event.dom.client.ClickEvent;
+import com.google.gwt.event.dom.client.ClickHandler;
+import com.google.gwt.uibinder.client.UiBinder;
+import com.google.gwt.uibinder.client.UiField;
+import com.google.gwt.user.client.ui.Composite;
+import com.google.gwt.user.client.ui.HTMLPanel;
+import com.google.gwt.user.client.ui.Label;
+import com.google.gwt.user.client.ui.Widget;
+
+public class ProjectUserContents extends Composite
+{
+
+   private static ProjectUserContentsUiBinder uiBinder = GWT
+         .create(ProjectUserContentsUiBinder.class);
+
+   interface ProjectUserContentsUiBinder extends
+         UiBinder<Widget, ProjectUserContents>
+   {
+   }
+
+   public ProjectUserContents(ProjectUser user)
+   {
+      initWidget(uiBinder.createAndBindUi(this));
+      userNameLabel_.setText(user.getUsername());
+      if (!StringUtil.isNullOrEmpty(user.getCurrentlyEditing()))
+      {
+         fileLink_.setText(FilePathUtils.friendlyFileName(
+               user.getCurrentlyEditing()));
+         fileLink_.addClickHandler(new ClickHandler()
+         {
+            @Override
+            public void onClick(ClickEvent arg0)
+            {
+               // TODO: jump to this file
+            }
+         });
+      }
+      else
+      {
+         filePanel_.setVisible(false);
+      }
+      lastSeenLabel_.setText(user.getTimeSinceLastSeen() + " seconds ago");
+   }
+   
+   @UiField Label userNameLabel_;
+   @UiField Label lastSeenLabel_;
+   @UiField HyperlinkLabel fileLink_;
+   @UiField HTMLPanel filePanel_;
+}

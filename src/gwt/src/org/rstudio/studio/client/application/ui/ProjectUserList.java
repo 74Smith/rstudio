@@ -19,6 +19,7 @@ import java.util.HashMap;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.projects.events.ProjectUserChangedEvent;
+import org.rstudio.studio.client.projects.model.ProjectsServerOperations;
 
 import com.google.gwt.dom.client.Style.Unit;
 import com.google.gwt.user.client.ui.Composite;
@@ -27,7 +28,7 @@ import com.google.gwt.user.client.ui.Widget;
 
 public class ProjectUserList extends Composite
 {
-   public ProjectUserList()
+   public ProjectUserList(final ProjectsServerOperations server)
    {
       // initialize our root widget
       panel_ = new HorizontalPanel();
@@ -46,7 +47,8 @@ public class ProjectUserList extends Composite
             {
                if (!userWidgets_.containsKey(sessionId))
                {
-                  Widget userWidget = new ProjectUserWidget(event.getUser());
+                  Widget userWidget = new ProjectUserWidget(server, 
+                        event.getUser());
                   userWidgets_.put(sessionId, userWidget);
                   panel_.add(userWidget);
                }

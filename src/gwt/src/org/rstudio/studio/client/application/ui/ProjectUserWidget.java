@@ -14,21 +14,31 @@
  */
 package org.rstudio.studio.client.application.ui;
 
+import org.rstudio.core.client.widget.ProjectUserContents;
+import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.projects.model.ProjectUser;
+import org.rstudio.studio.client.projects.model.ProjectsServerOperations;
+import org.rstudio.studio.client.server.ServerError;
+import org.rstudio.studio.client.server.ServerRequestCallback;
 
 import com.google.gwt.dom.client.Style;
+import com.google.gwt.dom.client.Style.Cursor;
 import com.google.gwt.dom.client.Style.FontWeight;
 import com.google.gwt.dom.client.Style.TextAlign;
 import com.google.gwt.dom.client.Style.Unit;
+import com.google.gwt.event.dom.client.ClickEvent;
+import com.google.gwt.event.dom.client.ClickHandler;
 import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.Label;
+import com.google.gwt.user.client.ui.PopupPanel;
 
 public class ProjectUserWidget extends Composite
 {
-   public ProjectUserWidget(ProjectUser user)
+   public ProjectUserWidget(final ProjectsServerOperations server, 
+         final ProjectUser user)
    {
       String firstLetter = user.getUsername().toUpperCase().substring(0, 1);
-      Label letter = new Label(firstLetter);
+      final Label letter = new Label(firstLetter);
       Style letterStyle = letter.getElement().getStyle();
       letterStyle.setHeight(10, Unit.PX);
       letterStyle.setWidth(10, Unit.PX);
@@ -41,6 +51,7 @@ public class ProjectUserWidget extends Composite
       letterStyle.setFontWeight(FontWeight.NORMAL);
       letterStyle.setFontSize(10, Unit.PX);
       letterStyle.setPadding(3, Unit.PX);
+      letterStyle.setCursor(Cursor.POINTER);
       
       // the letter J has a descender that makes it look uncentered, so adjust
       // the margins to compensate
@@ -52,6 +63,41 @@ public class ProjectUserWidget extends Composite
 
       letterStyle.setProperty("borderRadius", 2, Unit.PX);
       letter.setTitle(user.getUsername());
+      letter.addClickHandler(new ClickHandler()
+      {
+         @Override
+         public void onClick(ClickEvent arg0)
+         {
+            server.getProjectUser(user.getSessionId(), 
+                  new ServerRequestCallback<ProjectUser>()
+            {
+               @Override
+               public void onResponseReceived(ProjectUser projectUser)
+               {
+                  PopupPanel panel = new PopupPanel(true);
+                  ProjectUserContents panelContents = new ProjectUserContents(
+                        projectUser);
+                  panel.setWidget(panelContents);
+                  panel.showRelativeTo(letter);
+                  
+                  // center the panel on the letter
+                  panel.setPopupPosition((panel.getPopupLeft() - 
+                        panelContents.getOffsetWidth() / 2) + 
+                        letter.getOffsetWidth() / 2, 
+                        panel.getPopupTop() + 5);
+               }
+
+               @Override
+               public void onError(ServerError error)
+               {
+                  RStudioGinjector.INSTANCE.getGlobalDisplay().showErrorMessage(
+                         "User details not found", 
+                         "RStudio could locate details for this user. \n\n" +
+                         error.getMessage());
+               }
+            });
+         }
+      });
       
       initWidget(letter);
    }

@@ -1,7 +1,7 @@
 /*
  * WebApplicationHeaderOverlay.java
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-15 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -24,6 +24,7 @@ import org.rstudio.studio.client.application.events.SessionCountChangedEvent;
 import org.rstudio.studio.client.application.model.ApplicationServerOperations;
 import org.rstudio.studio.client.application.ui.ProjectUserList;
 import org.rstudio.studio.client.common.GlobalDisplay;
+import org.rstudio.studio.client.projects.model.ProjectsServerOperations;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.model.Session;
 import org.rstudio.studio.client.workbench.model.SessionInfo;
@@ -60,6 +61,7 @@ public class WebApplicationHeaderOverlay
    @Inject
    public void initialize(Commands commands,
                           ApplicationServerOperations server,
+                          ProjectsServerOperations projectsServer,
                           GlobalDisplay globalDisplay,
                           Provider<Session> pSession,
                           EventBus eventBus)
@@ -69,7 +71,7 @@ public class WebApplicationHeaderOverlay
       globalDisplay_ = globalDisplay;
       pSession_ = pSession;
       eventBus_ = eventBus;
-      userList_ = new ProjectUserList();
+      userList_ = new ProjectUserList(projectsServer);
    }
    
    public void addCommands(Context context)
