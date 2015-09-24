@@ -129,6 +129,40 @@ sudo rstudio-server start
 Note that adding and removing nodes does not require changing the list of defined nodes in `/etc/rstudio/load-balancer` (traffic is automatically routed around nodes not currently running).
 
 
+### Troubleshooting
+
+If users are having difficulty accessing RStudio Server in a load balanced configuration it's likely due to one of the load balancing requirements not being satisfied. This section describes several scenarios where a failure due to unsatisfied requirements might occur.
+
+#### User Accounts Not Synchronized
+
+One of the load balancing requirements is that user accounts must be accessible from each node and usernames and user ids must be identical on all nodes. If a user has the same username but *distinct* user ids on different nodes then permissions problems will result when the same user attempts to access shared storage using different user-ids.
+
+You can determine the ID for a given username via the `id` command. For example:
+
+```bash
+id -u jsmith
+```
+
+#### NFS Volume Mounting Problems
+
+If NFS volumes containing shared storage are unmounted during an RStudio session that session will become unreachable. Furthermore, unmounting can cause loss or corruption of file locks (see section below). If you are having problems related to accessing user directories then fully resetting the connections between RStudio nodes and NFS will often resolve them. To perform a full reset:
+
+1) Stop RStudio Server on all nodes (`sudo rstudio-server stop`).
+
+2) Fully unmount the NFS volume from all nodes.
+
+3) Remount the NFS volume on all nodes.
+
+4) Restart RStudio Server on all nodes (`sudo rstudio-server start`).
+
+#### File Locking Problems
+
+Shared user storage (e.g. NFS) must support file locking so that RStudio Server can synchronize access to sessions across the various nodes in the cluster. You can verify that file locking is working correctly by following the instructions in the [File Locking] section above.
+
+It's possible in some circumstances for NFS volumes to lose their file locking state (e.g. if one of them is unmounted during use). Fully unmounting and remounting NFS volumes from each node (as described in [NFS Volume Mounting Problems] above) should resolve these issues.
+
+
+
 
 
 
