@@ -14,6 +14,7 @@
  */
 package org.rstudio.studio.client.application.ui;
 
+import org.rstudio.core.client.dom.DomUtils;
 import org.rstudio.core.client.widget.ProjectUserContents;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.projects.model.ProjectUser;
@@ -21,6 +22,7 @@ import org.rstudio.studio.client.projects.model.ProjectsServerOperations;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
 
+import com.google.gwt.dom.client.Document;
 import com.google.gwt.dom.client.Style;
 import com.google.gwt.dom.client.Style.Cursor;
 import com.google.gwt.dom.client.Style.FontWeight;
@@ -28,6 +30,8 @@ import com.google.gwt.dom.client.Style.TextAlign;
 import com.google.gwt.dom.client.Style.Unit;
 import com.google.gwt.event.dom.client.ClickEvent;
 import com.google.gwt.event.dom.client.ClickHandler;
+import com.google.gwt.event.logical.shared.CloseEvent;
+import com.google.gwt.event.logical.shared.CloseHandler;
 import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.Label;
 import com.google.gwt.user.client.ui.PopupPanel;
@@ -68,23 +72,43 @@ public class ProjectUserWidget extends Composite
          @Override
          public void onClick(ClickEvent arg0)
          {
+            // if the panel's already up, the second click closes it
+            if (panel_ != null)
+            {
+               panel_.hide();
+               panel_ = null;
+               return;
+            }
+
             server.getProjectUser(user.getSessionId(), 
                   new ServerRequestCallback<ProjectUser>()
             {
                @Override
                public void onResponseReceived(ProjectUser projectUser)
                {
-                  PopupPanel panel = new PopupPanel(true);
+                  panel_ = new PopupPanel(true);
                   ProjectUserContents panelContents = new ProjectUserContents(
                         projectUser);
-                  panel.setWidget(panelContents);
-                  panel.showRelativeTo(letter);
+                  panel_.setWidget(panelContents);
+                  panel_.setWidth("150px");
                   
                   // center the panel on the letter
-                  panel.setPopupPosition((panel.getPopupLeft() - 
-                        panelContents.getOffsetWidth() / 2) + 
-                        letter.getOffsetWidth() / 2, 
-                        panel.getPopupTop() + 5);
+                  panel_.setPopupPosition(
+                        (DomUtils.leftRelativeTo(Document.get().getBody(), 
+                              letter.getElement()) + 
+                        (letter.getOffsetWidth() / 2)) - 75,
+                        DomUtils.topRelativeTo(Document.get().getBody(), 
+                              letter.getElement()) + 
+                        (letter.getOffsetHeight() + 5));
+                  panel_.show();
+                  panel_.addCloseHandler(new CloseHandler<PopupPanel>()
+                  {
+                     @Override
+                     public void onClose(CloseEvent<PopupPanel> arg0)
+                     {
+                        panel_ = null;
+                     }
+                  });
                }
 
                @Override
@@ -101,4 +125,5 @@ public class ProjectUserWidget extends Composite
       
       initWidget(letter);
    }
+   private PopupPanel panel_;
 }
