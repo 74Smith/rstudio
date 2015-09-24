@@ -135,7 +135,7 @@ If users are having difficulty accessing RStudio Server in a load balanced confi
 
 #### User Accounts Not Synchronized
 
-One of the load balancing requirements is that user accounts must be accessible from each node and usernames and user ids must be identical on all nodes. If a user has the same username but *distinct* user ids on different nodes then permissions problems will result when the same user attempts to access shared storage using different user-ids.
+One of the load balancing requirements is that user accounts must be accessible from each node and usernames and user ids must be identical on all nodes. If a user has the same username but *different* user ids on different nodes then permissions problems will result when the same user attempts to access shared storage using different user-ids.
 
 You can determine the ID for a given username via the `id` command. For example:
 
