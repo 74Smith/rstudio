@@ -32,6 +32,7 @@
 #include "ProjectUsers.hpp"
 
 #define kUserExt ".user"
+#define kSuspendedExt ".suspended"
 #define kUserJoined "joined"
 #define kUserLeft "left"
 
@@ -60,6 +61,49 @@ Error writeUserFile(const std::string& editFilePath)
    std::string sessionId = options().sessionScope().id();
    bool createdUserFile = false;
 
+   // create a JSON object reprsenting our own user information
+   json::Object user;
+   user["username"] = options().userIdentity();
+   user["session_id"] = sessionId;
+   user["color"] = computeUserColor();
+   user["pid"] = core::system::currentProcessId();
+   user["currently_editing"] = editFilePath.empty() ? "" :
+            module_context::resolveAliasedPath(editFilePath).absolutePath();
+   user["last_seen"] = boost::numeric_cast<boost::uint64_t>(::time(0));
+   user["time_since_last_seen"] = 0;
+
+   // if we have a suspended user file and no info about this session, we're
+   // likely restoring a suspended session--copy relevant info from that file
+   FilePath suspendedFile = projectUserDir().complete(
+            sessionId + kSuspendedExt);
+   if (editFilePath.empty() && suspendedFile.exists())
+   {
+      std::string userJson;
+      Error error =  readStringFromFile(suspendedFile, &userJson);
+      if (!error)
+      {
+         json::Value userInfo;
+         if (json::parse(userJson, &userInfo) &&
+             userInfo.type() == json::ObjectType)
+         {
+            json::Object userObj = userInfo.get_obj();
+            json::Object::iterator it = userObj.find("currently_editing");
+            if (it != userObj.end())
+            {
+               json::Value editingPath = it->second;
+               if (editingPath.type() == json::StringType)
+               {
+                  user["currently_editing"] = editingPath.get_str();
+               }
+            }
+         }
+      }
+      // clean up the suspend file
+      error = suspendedFile.remove();
+      if (error)
+         LOG_ERROR(error);
+   }
+
    // create the filename representing our session (if we haven't already)
    if (s_userFile.empty() || !s_userFile.exists())
    {
@@ -71,17 +115,6 @@ Error writeUserFile(const std::string& editFilePath)
       s_userFile = projectUserDir().complete(sessionId + kUserExt);
       createdUserFile = true;
    }
-
-   // create a JSON object reprsenting our own user information
-   json::Object user;
-   user["username"] = options().userIdentity();
-   user["session_id"] = sessionId;
-   user["color"] = computeUserColor();
-   user["pid"] = core::system::currentProcessId();
-   user["currently_editing"] = editFilePath.empty() ? "" :
-            module_context::resolveAliasedPath(editFilePath).absolutePath();
-   user["last_seen"] = boost::numeric_cast<boost::uint64_t>(::time(0));
-   user["time_since_last_seen"] = 0;
 
    // write the file
    std::ofstream userFile(s_userFile.absolutePath().c_str(), std::ios::out);
@@ -105,13 +138,23 @@ void onShutdown(bool)
 {
    if (s_userFile.exists())
    {
-      // remove our user file
-      Error error = s_userFile.remove();
+      // suspend the user file
+      FilePath suspendedFile(projectUserDir().complete(
+                              options().sessionScope().id() + kSuspendedExt));
+      Error error = s_userFile.move(suspendedFile);
       if (error)
       {
          LOG_ERROR(error);
       }
+      s_userFile = suspendedFile;
    }
+}
+
+void onQuit()
+{
+   Error error = s_userFile.removeIfExists();
+   if (error)
+      LOG_ERROR(error);
 }
 
 void enqueueUserEvent(const std::string& changeType,
@@ -349,6 +392,7 @@ Error initialize()
       return Success();
 
    module_context::events().onShutdown.connect(onShutdown);
+   module_context::events().onQuit.connect(onQuit);
    module_context::events().onClientInit.connect(onClientInit);
 
    Error error = projectUserDir().ensureDirectory();
