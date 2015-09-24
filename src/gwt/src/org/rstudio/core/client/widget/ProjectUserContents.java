@@ -15,10 +15,14 @@
 package org.rstudio.core.client.widget;
 
 import org.rstudio.core.client.StringUtil;
+import org.rstudio.core.client.files.FileSystemItem;
+import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.common.FilePathUtils;
+import org.rstudio.studio.client.common.filetypes.events.OpenSourceFileEvent;
 import org.rstudio.studio.client.projects.model.ProjectUser;
 
 import com.google.gwt.core.client.GWT;
+import com.google.gwt.dom.client.Style.Cursor;
 import com.google.gwt.event.dom.client.ClickEvent;
 import com.google.gwt.event.dom.client.ClickHandler;
 import com.google.gwt.uibinder.client.UiBinder;
@@ -39,10 +43,14 @@ public class ProjectUserContents extends Composite
    {
    }
 
-   public ProjectUserContents(ProjectUser user)
+   public ProjectUserContents(final ProjectUser user)
    {
       initWidget(uiBinder.createAndBindUi(this));
       userNameLabel_.setText(user.getUsername());
+      
+      // hint that the file name is clickable
+      fileLink_.getElement().getStyle().setCursor(Cursor.POINTER);
+
       if (!StringUtil.isNullOrEmpty(user.getCurrentlyEditing()))
       {
          fileLink_.setText(FilePathUtils.friendlyFileName(
@@ -52,7 +60,7 @@ public class ProjectUserContents extends Composite
             @Override
             public void onClick(ClickEvent arg0)
             {
-               // TODO: jump to this file
+               jumpToFile(user.getCurrentlyEditing());
             }
          });
       }
@@ -61,6 +69,15 @@ public class ProjectUserContents extends Composite
          filePanel_.setVisible(false);
       }
       lastSeenLabel_.setText(user.getTimeSinceLastSeen() + " seconds ago");
+   }
+   
+   private void jumpToFile(String path)
+   {
+      FileSystemItem file = FileSystemItem.createFile(path);
+      RStudioGinjector.INSTANCE.getEventBus().fireEvent(
+            new OpenSourceFileEvent(file, 
+                  RStudioGinjector.INSTANCE.getFileTypeRegistry()
+                                           .getTextTypeForFile(file)));
    }
    
    @UiField Label userNameLabel_;
