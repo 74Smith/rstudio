@@ -18,6 +18,7 @@ import org.rstudio.core.client.dom.DomUtils;
 import org.rstudio.core.client.widget.ProjectUserContents;
 import org.rstudio.core.client.widget.SoftDismissPopupPanel;
 import org.rstudio.studio.client.RStudioGinjector;
+import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.projects.model.ProjectUser;
 import org.rstudio.studio.client.projects.model.ProjectsServerOperations;
 import org.rstudio.studio.client.server.ServerError;
@@ -94,10 +95,24 @@ public class ProjectUserWidget extends Composite
                @Override
                public void onError(ServerError error)
                {
-                  RStudioGinjector.INSTANCE.getGlobalDisplay().showErrorMessage(
-                         "User details not found", 
-                         "RStudio could locate details for this user. \n\n" +
-                         error.getMessage());
+                  GlobalDisplay display = 
+                        RStudioGinjector.INSTANCE.getGlobalDisplay();
+                  if (error.getCause().getCode() == 2)
+                  {
+                     // this is the code returned when the user file isn't 
+                     // present; treat it differently than generic errors
+                     display.showMessage(GlobalDisplay.MSG_INFO, 
+                           "User no longer present", 
+                           "This user session was ended by its owner, or " +
+                           "has been temporarily suspended due to inactivity.");
+                  }
+                  else
+                  {
+                     display.showErrorMessage(
+                            "User details not found", 
+                            "RStudio could locate details for this user. \n\n" +
+                            error.getMessage());
+                  }
                }
             });
          }

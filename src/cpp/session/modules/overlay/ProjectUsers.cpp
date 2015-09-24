@@ -262,13 +262,12 @@ void onFileMonitorRegistered(core::system::file_monitor::Handle,
       }
    }
 
-   // extract the user data from each file and emit to the client
+   // extract the user data from each file and emit to the client--note that
+   // we need to do this even if no users are found, because we may need to
+   // replace a stale user list on the client with an empty list
    json::Array userData;
    userDataFromFiles(userFiles, &userData);
-   if (!userData.empty())
-   {
-      enqueueUserEvent(kUserReplaced, userData);
-   }
+   enqueueUserEvent(kUserReplaced, userData);
 
    // now that we've read all of the others, create our own
    Error error = writeUserFile("");
