@@ -32,6 +32,7 @@ import com.google.gwt.event.dom.client.ClickEvent;
 import com.google.gwt.event.dom.client.ClickHandler;
 import com.google.gwt.event.logical.shared.CloseEvent;
 import com.google.gwt.event.logical.shared.CloseHandler;
+import com.google.gwt.user.client.Command;
 import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.Label;
 import com.google.gwt.user.client.ui.PopupPanel;
@@ -88,7 +89,15 @@ public class ProjectUserWidget extends Composite
                {
                   panel_ = new PopupPanel(true);
                   ProjectUserContents panelContents = new ProjectUserContents(
-                        projectUser);
+                        projectUser, new Command()
+                        {
+                           @Override
+                           public void execute()
+                           {
+                              panel_.hide();
+                              panel_ = null;
+                           }
+                        });
                   panel_.setWidget(panelContents);
                   panel_.setWidth("150px");
                   

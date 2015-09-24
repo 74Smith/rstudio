@@ -27,6 +27,7 @@ import com.google.gwt.event.dom.client.ClickEvent;
 import com.google.gwt.event.dom.client.ClickHandler;
 import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
+import com.google.gwt.user.client.Command;
 import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.HTMLPanel;
 import com.google.gwt.user.client.ui.Label;
@@ -43,7 +44,7 @@ public class ProjectUserContents extends Composite
    {
    }
 
-   public ProjectUserContents(final ProjectUser user)
+   public ProjectUserContents(final ProjectUser user, final Command onDismissed)
    {
       initWidget(uiBinder.createAndBindUi(this));
       userNameLabel_.setText(user.getUsername());
@@ -60,6 +61,7 @@ public class ProjectUserContents extends Composite
             @Override
             public void onClick(ClickEvent arg0)
             {
+               onDismissed.execute();
                jumpToFile(user.getCurrentlyEditing());
             }
          });
@@ -68,7 +70,8 @@ public class ProjectUserContents extends Composite
       {
          filePanel_.setVisible(false);
       }
-      lastSeenLabel_.setText(user.getTimeSinceLastSeen() + " seconds ago");
+      lastSeenLabel_.setText(StringUtil.formatElapsedTime(
+            user.getTimeSinceLastSeen()) + " ago");
    }
    
    private void jumpToFile(String path)
