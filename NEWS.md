@@ -19,6 +19,7 @@
 * Enabled comment/uncomment (Cmd+Shift+C) for Markdown documents
 * Yank before/after (Ctrl+K, Ctrl+U) now use system clipboard on RStudio Desktop
 * Yank after cursor (Ctrl+K) no longer eats end of line character
+* Added option controlling 'surround on text insertion' behaviour
 
 ### R Markdown
 
@@ -94,6 +95,8 @@
 * Prevent crash when cancelling out of q() prompt on Windows
 * OSX: Viewer now correctly recognizes session temp dir even when prefixed by /private
 * Fix issue with rstudioapi previewRd function when path included spaces
+* R 3.3: Don't call setInternet2 or use --internet2 flag for child R processes
+
 
 
 
