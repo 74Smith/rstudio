@@ -78,7 +78,8 @@ Error writeUserFile(const std::string& editFilePath)
    user["session_id"] = sessionId;
    user["color"] = computeUserColor();
    user["pid"] = core::system::currentProcessId();
-   user["currently_editing"] = editFilePath;
+   user["currently_editing"] = editFilePath.empty() ? "" :
+            module_context::resolveAliasedPath(editFilePath).absolutePath();
    user["last_seen"] = boost::numeric_cast<boost::uint64_t>(::time(0));
    user["time_since_last_seen"] = 0;
 
@@ -275,12 +276,13 @@ Error getProjectUser(const json::JsonRpcRequest& request,
    if (!json::parse(userContents, &userData))
       return Error(json::errc::ParseError, ERROR_LOCATION);
 
-   // if we know when the user was last seen, compute the time since then
-   // (we do this on the server to ensure that non-synchronized clocks on the
-   // client won't skew results)
    if (userData.type() == json::ObjectType)
    {
       json::Object userDataObj = userData.get_obj();
+
+      // if we know when the user was last seen, compute the time since then
+      // (we do this on the server to ensure that non-synchronized clocks on the
+      // client won't skew results)
       json::Object::iterator it = userDataObj.find("last_seen");
       if (it != userDataObj.end())
       {
@@ -290,9 +292,24 @@ Error getProjectUser(const json::JsonRpcRequest& request,
             userDataObj["time_since_last_seen"] =
                   boost::numeric_cast<boost::int64_t>(::time(0) -
                      static_cast<time_t>(lastSeen.get_int64()));
-            userData = userDataObj;
          }
       }
+
+      // alias the path for the client
+      it = userDataObj.find("currently_editing");
+      if (it != userDataObj.end())
+      {
+         json::Value currentlyEditing = it->second;
+         if (currentlyEditing.type() == json::StringType &&
+             !currentlyEditing.get_str().empty())
+         {
+            userDataObj["currently_editing"] =
+                  module_context::createAliasedPath(
+                     FilePath(currentlyEditing.get_str()));
+         }
+      }
+
+      userData = userDataObj;
    }
 
    pResponse->setResult(userData);
