@@ -16,6 +16,7 @@ package org.rstudio.studio.client.application.ui;
 
 import org.rstudio.core.client.dom.DomUtils;
 import org.rstudio.core.client.widget.ProjectUserContents;
+import org.rstudio.core.client.widget.SoftDismissPopupPanel;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.projects.model.ProjectUser;
 import org.rstudio.studio.client.projects.model.ProjectsServerOperations;
@@ -44,6 +45,7 @@ public class ProjectUserWidget extends Composite
    {
       String firstLetter = user.getUsername().toUpperCase().substring(0, 1);
       final Label letter = new Label(firstLetter);
+      letter_ = letter;
       Style letterStyle = letter.getElement().getStyle();
       letterStyle.setHeight(10, Unit.PX);
       letterStyle.setWidth(10, Unit.PX);
@@ -76,8 +78,7 @@ public class ProjectUserWidget extends Composite
             // if the panel's already up, the second click closes it
             if (panel_ != null)
             {
-               panel_.hide();
-               panel_ = null;
+               cleanPanel();
                return;
             }
 
@@ -87,37 +88,7 @@ public class ProjectUserWidget extends Composite
                @Override
                public void onResponseReceived(ProjectUser projectUser)
                {
-                  panel_ = new PopupPanel(true);
-                  ProjectUserContents panelContents = new ProjectUserContents(
-                        projectUser, new Command()
-                        {
-                           @Override
-                           public void execute()
-                           {
-                              panel_.hide();
-                              panel_ = null;
-                           }
-                        });
-                  panel_.setWidget(panelContents);
-                  panel_.setWidth("150px");
-                  
-                  // center the panel on the letter
-                  panel_.setPopupPosition(
-                        (DomUtils.leftRelativeTo(Document.get().getBody(), 
-                              letter.getElement()) + 
-                        (letter.getOffsetWidth() / 2)) - 75,
-                        DomUtils.topRelativeTo(Document.get().getBody(), 
-                              letter.getElement()) + 
-                        (letter.getOffsetHeight() + 5));
-                  panel_.show();
-                  panel_.addCloseHandler(new CloseHandler<PopupPanel>()
-                  {
-                     @Override
-                     public void onClose(CloseEvent<PopupPanel> arg0)
-                     {
-                        panel_ = null;
-                     }
-                  });
+                  createPopup(projectUser);
                }
 
                @Override
@@ -134,5 +105,50 @@ public class ProjectUserWidget extends Composite
       
       initWidget(letter);
    }
+   
+   private void createPopup(final ProjectUser user)
+   {
+      panel_ = new SoftDismissPopupPanel(2000);
+      ProjectUserContents panelContents = new ProjectUserContents(user, 
+            new Command()
+            {
+               @Override
+               public void execute()
+               {
+                  cleanPanel();
+               }
+            });
+      panel_.setWidget(panelContents);
+      panel_.setWidth("150px");
+      
+      // center the panel on the letter
+      panel_.setPopupPosition(
+            (DomUtils.leftRelativeTo(Document.get().getBody(), 
+                  letter_.getElement()) + 
+            (letter_.getOffsetWidth() / 2)) - 75,
+            DomUtils.topRelativeTo(Document.get().getBody(), 
+                  letter_.getElement()) + 
+            (letter_.getOffsetHeight() + 5));
+      panel_.show();
+      panel_.addCloseHandler(new CloseHandler<PopupPanel>()
+      {
+         @Override
+         public void onClose(CloseEvent<PopupPanel> arg0)
+         {
+            cleanPanel();
+         }
+      });
+   }
+   
+   public void cleanPanel()
+   {
+      if (panel_ != null)
+      {
+         panel_.hide();
+         panel_ = null;
+      }
+   }
+
+   private Label letter_;
    private PopupPanel panel_;
 }
