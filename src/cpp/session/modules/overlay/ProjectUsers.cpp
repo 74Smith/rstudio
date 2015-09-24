@@ -13,6 +13,8 @@
  *
  */
 
+#include <boost/foreach.hpp>
+
 #include <core/Error.hpp>
 #include <core/json/Json.hpp>
 #include <core/FileSerializer.hpp>
@@ -31,10 +33,11 @@
 
 #include "ProjectUsers.hpp"
 
-#define kUserExt ".user"
+#define kUserExt      ".user"
 #define kSuspendedExt ".suspended"
-#define kUserJoined "joined"
-#define kUserLeft "left"
+#define kUserJoined    "joined"
+#define kUserLeft      "left"
+#define kUserReplaced  "replaced"
 
 using namespace rstudio::core;
 
@@ -160,57 +163,73 @@ void onQuit()
 void enqueueUserEvent(const std::string& changeType,
                       const json::Value& userData)
 {
-   // successful, create and emit the client event
    json::Object event;
    event["change_type"] = changeType;
-   event["user"] = userData;
+   // wrap single values in an array if necessary for the client
+   if (userData.type() != json::ArrayType)
+   {
+      json::Array arr;
+      arr.push_back(userData);
+      event["users"] = arr;
+   }
+   else
+   {
+      event["users"] = userData;
+   }
    ClientEvent userEvent(client_events::kProjectUsersChanged, event);
    module_context::enqueClientEvent(userEvent);
 }
 
-void enqueueUserJoinedEvent(const FilePath& userFile)
+void userDataFromFiles(const std::vector<FilePath>& userFiles,
+                        json::Array* pUserData)
 {
-   // don't emit events for our own file, or files that don't exist
-   if (userFile == s_userFile || !userFile.exists())
-      return;
-
-   // read the JSON from the file
-   std::string userJson;
-   Error error =  readStringFromFile(userFile, &userJson);
-   if (error)
+   BOOST_FOREACH(const FilePath& userFile, userFiles)
    {
-      LOG_ERROR(error);
-      return;
-   }
+      // don't emit events for our own file, or files that don't exist
+      if (userFile == s_userFile || !userFile.exists())
+         return;
 
-   // attempt to parse it into an object
-   json::Value userInfo;
-   if (json::parse(userJson, &userInfo) && userInfo.type() == json::ObjectType)
-   {
-      json::Object userObject = userInfo.get_obj();
-      json::Object::iterator it = userObject.find("pid");
-      if (it != userObject.end() && it->second.type() == json::IntegerType)
+      // read the JSON from the file
+      std::string userJson;
+      Error error =  readStringFromFile(userFile, &userJson);
+      if (error)
       {
-         int pid = it->second.get_int();
-         if (FilePath("/proc/" + boost::lexical_cast<std::string>(pid))
-             .exists())
+         LOG_ERROR(error);
+         continue;
+      }
+
+      // attempt to parse it into an object
+      json::Value userInfo;
+      if (json::parse(userJson, &userInfo) &&
+          userInfo.type() == json::ObjectType)
+      {
+         json::Object userObject = userInfo.get_obj();
+         json::Object::iterator it = userObject.find("pid");
+         if (it != userObject.end() && it->second.type() == json::IntegerType)
          {
-            enqueueUserEvent(kUserJoined, userInfo);
-            s_userData[userFile] = userInfo;
-         }
-         else
-         {
-            // this looks like a stale file--we know what pid it refers to and
-            // we know that pid isn't running. attempt to clean it up (it's
-            // okay if this doesn't work, as other sessions will also ignore it)
-            userFile.remove();
+            int pid = it->second.get_int();
+            if (FilePath("/proc/" + boost::lexical_cast<std::string>(pid))
+                .exists())
+            {
+               // save user data locally
+               s_userData[userFile] = userInfo;
+               pUserData->push_back(userInfo);
+            }
+            else
+            {
+               // this looks like a stale file--we know what pid it refers to
+               // and we know that pid isn't running. attempt to clean it up
+               // (it's okay if this doesn't work, as other sessions will also
+               // ignore it)
+               userFile.remove();
+            }
          }
       }
-   }
-   else
-   {
-      LOG_ERROR_MESSAGE("failed to parse JSON data in " +
-                        userFile.absolutePath());
+      else
+      {
+         LOG_ERROR_MESSAGE("failed to parse JSON data in " +
+                           userFile.absolutePath());
+      }
    }
 }
 
@@ -230,6 +249,8 @@ void enqueueUserLeftEvent(const FilePath& userFile)
 void onFileMonitorRegistered(core::system::file_monitor::Handle,
                              const tree<core::FileInfo>& files)
 {
+   // collect all the files that may have user data
+   std::vector<FilePath> userFiles;
    for (tree<core::FileInfo>::iterator it = files.begin();
         it != files.end();
         it++)
@@ -237,8 +258,16 @@ void onFileMonitorRegistered(core::system::file_monitor::Handle,
       FilePath filePath(it->absolutePath());
       if (filePath.extensionLowerCase() == kUserExt)
       {
-         enqueueUserJoinedEvent(filePath);
+         userFiles.push_back(filePath);
       }
+   }
+
+   // extract the user data from each file and emit to the client
+   json::Array userData;
+   userDataFromFiles(userFiles, &userData);
+   if (!userData.empty())
+   {
+      enqueueUserEvent(kUserReplaced, userData);
    }
 
    // now that we've read all of the others, create our own
@@ -250,12 +279,13 @@ void onFileMonitorRegistered(core::system::file_monitor::Handle,
 void onUserFilesChanged(
       const std::vector<core::system::FileChangeEvent>& changeEvents)
 {
+   std::vector<FilePath> usersJoining;
    for (unsigned i = 0; i < changeEvents.size(); i++)
    {
       FilePath path(changeEvents[i].fileInfo().absolutePath());
       if (changeEvents[i].type() == core::system::FileChangeEvent::FileAdded)
       {
-         enqueueUserJoinedEvent(path);
+         usersJoining.push_back(path);
       }
       else if (changeEvents[i].type() ==
                core::system::FileChangeEvent::FileRemoved)
@@ -263,6 +293,10 @@ void onUserFilesChanged(
          enqueueUserLeftEvent(path);
       }
    }
+   json::Array joiningUsers;
+   userDataFromFiles(usersJoining, &joiningUsers);
+   if (!joiningUsers.empty())
+      enqueueUserEvent(kUserJoined, joiningUsers);
 }
 
 bool userFilter(const core::FileInfo& fileInfo)
@@ -274,18 +308,24 @@ bool userFilter(const core::FileInfo& fileInfo)
 // when the client initializes, replay the list of connected users
 void onClientInit()
 {
+   json::Array userData;
    for (std::map<FilePath, json::Value>::iterator it = s_userData.begin();
         it != s_userData.end();
         it++)
    {
       if (it->first.exists())
       {
-         enqueueUserJoinedEvent(it->first);
+         userData.push_back(it->second);
       }
       else
       {
          s_userData.erase(it);
       }
+   }
+
+   if (!userData.empty())
+   {
+      enqueueUserEvent(kUserReplaced, userData);
    }
 }
 
@@ -360,6 +400,7 @@ Error getProjectUser(const json::JsonRpcRequest& request,
 }
 
 } // anonymous namespace
+
 
 std::string computeUserColor()
 {

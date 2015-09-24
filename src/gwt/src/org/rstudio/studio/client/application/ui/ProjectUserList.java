@@ -19,8 +19,10 @@ import java.util.HashMap;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.projects.events.ProjectUserChangedEvent;
+import org.rstudio.studio.client.projects.model.ProjectUser;
 import org.rstudio.studio.client.projects.model.ProjectsServerOperations;
 
+import com.google.gwt.core.client.JsArray;
 import com.google.gwt.dom.client.Style.Unit;
 import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.HorizontalPanel;
@@ -42,24 +44,38 @@ public class ProjectUserList extends Composite
          @Override
          public void onProjectUserChanged(ProjectUserChangedEvent event)
          {
-            String sessionId = event.getUser().getSessionId();
-            if (event.getChangeType() == ProjectUserChangedEvent.JOINED)
+            JsArray<ProjectUser> users = event.getUsers();
+
+            // if replacing the whole list, clear it out
+            if (event.getChangeType() == ProjectUserChangedEvent.REPLACED)
             {
-               if (!userWidgets_.containsKey(sessionId))
-               {
-                  Widget userWidget = new ProjectUserWidget(server, 
-                        event.getUser());
-                  userWidgets_.put(sessionId, userWidget);
-                  panel_.add(userWidget);
-               }
+               userWidgets_.clear();
+               panel_.clear();
             }
-            else if (event.getChangeType() == ProjectUserChangedEvent.LEFT)
+
+            // process each user received from the server
+            for (int i = 0; i < users.length(); i++)
             {
-               if (userWidgets_.containsKey(sessionId))
+               ProjectUser user = users.get(i);
+               String sessionId = user.getSessionId();
+               if (event.getChangeType() == ProjectUserChangedEvent.JOINED ||
+                   event.getChangeType() == ProjectUserChangedEvent.REPLACED)
                {
-                  Widget userWidget = userWidgets_.get(sessionId);
-                  panel_.remove(userWidget);
-                  userWidgets_.remove(sessionId);
+                  if (!userWidgets_.containsKey(sessionId))
+                  {
+                     Widget userWidget = new ProjectUserWidget(server, user);
+                     userWidgets_.put(sessionId, userWidget);
+                     panel_.add(userWidget);
+                  }
+               }
+               else if (event.getChangeType() == ProjectUserChangedEvent.LEFT)
+               {
+                  if (userWidgets_.containsKey(sessionId))
+                  {
+                     Widget userWidget = userWidgets_.get(sessionId);
+                     panel_.remove(userWidget);
+                     userWidgets_.remove(sessionId);
+                  }
                }
             }
          }
