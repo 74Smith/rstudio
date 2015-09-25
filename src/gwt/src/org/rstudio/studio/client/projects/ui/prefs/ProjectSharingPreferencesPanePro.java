@@ -14,6 +14,7 @@
  */
 package org.rstudio.studio.client.projects.ui.prefs;
 
+import org.rstudio.core.client.CommandWithArg;
 import org.rstudio.core.client.JsArrayUtil;
 import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.projects.model.ProjectsServerOperations;
@@ -58,7 +59,15 @@ public class ProjectSharingPreferencesPanePro
                public void onResponseReceived(JsArrayString users)
                {
                   initialUsers_ = users;
-                  contents_ = new ProjectSharing(initialUsers_, allUsers);
+                  contents_ = new ProjectSharing(initialUsers_, allUsers,
+                        new CommandWithArg<Boolean>()
+                        {
+                           @Override
+                           public void execute(Boolean arg)
+                           {
+                              setEnterDisabled(arg);
+                           }
+                        });
                   add(contents_);
                }
 

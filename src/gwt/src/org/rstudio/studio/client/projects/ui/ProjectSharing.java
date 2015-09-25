@@ -17,6 +17,7 @@ package org.rstudio.studio.client.projects.ui;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.rstudio.core.client.CommandWithArg;
 import org.rstudio.core.client.JsArrayUtil;
 import org.rstudio.core.client.widget.AutocompleteComboBox;
 import org.rstudio.core.client.widget.ThemedButton;
@@ -45,10 +46,8 @@ import com.google.gwt.event.logical.shared.ValueChangeEvent;
 import com.google.gwt.event.logical.shared.ValueChangeHandler;
 import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
-import com.google.gwt.user.client.Event;
 import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.MultiWordSuggestOracle;
-import com.google.gwt.user.client.ui.SuggestBox;
 import com.google.gwt.user.client.ui.TextBox;
 import com.google.gwt.user.client.ui.Widget;
 import com.google.gwt.user.client.ui.SuggestOracle.Suggestion;
@@ -66,7 +65,8 @@ public class ProjectSharing extends Composite
    }
 
    public ProjectSharing(JsArrayString initialUserList, 
-                         final JsArrayString allUserList)
+                         final JsArrayString allUserList,
+                         final CommandWithArg<Boolean> setEnterDisabled)
    {
       
       // populate a suggestion oracle with all of the user names from the server
@@ -127,22 +127,20 @@ public class ProjectSharing extends Composite
       
       // when the new user textbox is focused, enter shouldn't close the
       // dialog
-      newUser_.addDomHandler(new FocusHandler()
+      newUser_.addEntryDomHandler(new FocusHandler()
       {
          @Override
          public void onFocus(FocusEvent event)
          {
-            // TODO: forward to pref pane
-            // hostDialog.setEnterDisabled(true);
+            setEnterDisabled.execute(true);
          }
       }, FocusEvent.getType());
-      newUser_.addDomHandler(new BlurHandler()
+      newUser_.addEntryDomHandler(new BlurHandler()
       {
          @Override
          public void onBlur(BlurEvent event)
          {
-            // TODO: forward to pref pane
-            // hostDialog.setEnterDisabled(false);
+            setEnterDisabled.execute(false);
          }
       }, BlurEvent.getType());
 

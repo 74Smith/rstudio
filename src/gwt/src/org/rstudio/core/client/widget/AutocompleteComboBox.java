@@ -18,10 +18,12 @@ import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.Scheduler;
 import com.google.gwt.event.dom.client.ClickEvent;
 import com.google.gwt.event.dom.client.ClickHandler;
+import com.google.gwt.event.dom.client.DomEvent;
 import com.google.gwt.event.dom.client.KeyDownHandler;
 import com.google.gwt.event.dom.client.KeyPressHandler;
 import com.google.gwt.event.logical.shared.SelectionHandler;
 import com.google.gwt.event.logical.shared.ValueChangeHandler;
+import com.google.gwt.event.shared.EventHandler;
 import com.google.gwt.event.shared.HandlerRegistration;
 import com.google.gwt.resources.client.CssResource;
 import com.google.gwt.uibinder.client.UiBinder;
@@ -106,6 +108,12 @@ public class AutocompleteComboBox extends Composite
    public HandlerRegistration addKeyDownHandler(KeyDownHandler handler)
    {
       return suggestBox_.addKeyDownHandler(handler);
+   }
+   
+   public <H extends EventHandler> HandlerRegistration addEntryDomHandler(
+         H handler, DomEvent.Type<H> type)
+   {
+      return suggestBox_.addDomHandler(handler, type);
    }
    
    public String getValue()
