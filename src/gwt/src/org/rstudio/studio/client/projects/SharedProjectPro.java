@@ -17,14 +17,13 @@ package org.rstudio.studio.client.projects;
 import org.rstudio.core.client.command.CommandBinder;
 import org.rstudio.core.client.command.Handler;
 import org.rstudio.studio.client.application.events.EventBus;
+import org.rstudio.studio.client.projects.events.ProjectUserChangedEvent;
 import org.rstudio.studio.client.projects.model.ProjectsServerOperations;
 import org.rstudio.studio.client.projects.ui.prefs.ProjectPreferencesDialog;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
 import org.rstudio.studio.client.server.Void;
 import org.rstudio.studio.client.workbench.commands.Commands;
-import org.rstudio.studio.client.workbench.events.SessionInitEvent;
-import org.rstudio.studio.client.workbench.events.SessionInitHandler;
 import org.rstudio.studio.client.workbench.views.source.SourceWindowManager;
 
 import com.google.gwt.core.client.Scheduler;
@@ -53,21 +52,33 @@ public class SharedProjectPro extends SharedProject
       if (!SourceWindowManager.isMainSourceWindow())
          return;
       
-      // when the session is initialized, start watching for the current doc 
-      events.addHandler(SessionInitEvent.TYPE, new SessionInitHandler()
+      events.addHandler(ProjectUserChangedEvent.TYPE, 
+            new ProjectUserChangedEvent.Handler()
       {
          @Override
-         public void onSessionInit(SessionInitEvent sie)
+         public void onProjectUserChanged(ProjectUserChangedEvent event)
          {
-            Scheduler.get().scheduleFixedDelay(new Scheduler.RepeatingCommand()
+            // count how many active collaborators we have
+            int collaborators = numCollaborators_;
+            int delta = event.getUsers() == null ? 0 : 
+               event.getUsers().length();
+            if (event.getChangeType() == ProjectUserChangedEvent.JOINED)
+               collaborators += delta;
+            else if (event.getChangeType() == ProjectUserChangedEvent.LEFT)
+               collaborators -= delta;
+            else if (event.getChangeType() == ProjectUserChangedEvent.REPLACED)
+               collaborators = delta;
+            
+            // if we had no collaborators but now we have some, start broad-
+            // casting the current file
+            if (numCollaborators_ == 0 && collaborators > 0)
             {
-               @Override
-               public boolean execute()
-               {
-                  syncCurrentEditingPath();
-                  return true;
-               }
-            }, 500);
+               // the timer automatically stops firing once all collaborators
+               // have left
+               monitorEditingPath();
+            }
+            
+            numCollaborators_ = collaborators;
          }
       });
    }
@@ -115,10 +126,25 @@ public class SharedProjectPro extends SharedProject
       });
    }
    
+   private void monitorEditingPath()
+   {
+      syncCurrentEditingPath();
+      Scheduler.get().scheduleFixedDelay(new Scheduler.RepeatingCommand()
+      {
+         @Override
+         public boolean execute()
+         {
+            syncCurrentEditingPath();
+            return numCollaborators_ > 0;
+         }
+      }, 500);
+   }
+   
    private final Provider<ProjectsServerOperations> pServer_;
    private final Provider<Projects> pProjects_;
    private final Provider<SourceWindowManager> pSourceWindowManager_;
 
    private String currentlyEditingPath_;
    private boolean savingCurrentPath_ = false;
+   private int numCollaborators_ = 0;
 }
