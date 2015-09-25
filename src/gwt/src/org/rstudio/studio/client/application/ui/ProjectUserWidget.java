@@ -32,9 +32,14 @@ import com.google.gwt.dom.client.Style.TextAlign;
 import com.google.gwt.dom.client.Style.Unit;
 import com.google.gwt.event.dom.client.ClickEvent;
 import com.google.gwt.event.dom.client.ClickHandler;
+import com.google.gwt.event.dom.client.MouseOutEvent;
+import com.google.gwt.event.dom.client.MouseOutHandler;
+import com.google.gwt.event.dom.client.MouseOverEvent;
+import com.google.gwt.event.dom.client.MouseOverHandler;
 import com.google.gwt.event.logical.shared.CloseEvent;
 import com.google.gwt.event.logical.shared.CloseHandler;
 import com.google.gwt.user.client.Command;
+import com.google.gwt.user.client.Timer;
 import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.Label;
 import com.google.gwt.user.client.ui.PopupPanel;
@@ -47,6 +52,9 @@ public class ProjectUserWidget extends Composite
       String firstLetter = user.getUsername().toUpperCase().substring(0, 1);
       final Label letter = new Label(firstLetter);
       letter_ = letter;
+      server_ = server;
+      sessionId_ = user.getSessionId();
+      
       Style letterStyle = letter.getElement().getStyle();
       letterStyle.setHeight(10, Unit.PX);
       letterStyle.setWidth(10, Unit.PX);
@@ -70,60 +78,92 @@ public class ProjectUserWidget extends Composite
       }
 
       letterStyle.setProperty("borderRadius", 2, Unit.PX);
-      letter.setTitle(user.getUsername());
       letter.addClickHandler(new ClickHandler()
       {
          @Override
          public void onClick(ClickEvent arg0)
          {
-            // if the panel's already up, the second click closes it
-            if (panel_ != null)
-            {
-               cleanPanel();
-               return;
-            }
-
-            server.getProjectUser(user.getSessionId(), 
-                  new ServerRequestCallback<ProjectUser>()
-            {
-               @Override
-               public void onResponseReceived(ProjectUser projectUser)
-               {
-                  createPopup(projectUser);
-               }
-
-               @Override
-               public void onError(ServerError error)
-               {
-                  GlobalDisplay display = 
-                        RStudioGinjector.INSTANCE.getGlobalDisplay();
-                  if (error.getCause().getCode() == 2)
-                  {
-                     // this is the code returned when the user file isn't 
-                     // present; treat it differently than generic errors
-                     display.showMessage(GlobalDisplay.MSG_INFO, 
-                           "User no longer present", 
-                           "This user session was ended by its owner, or " +
-                           "has been temporarily suspended due to inactivity.");
-                  }
-                  else
-                  {
-                     display.showErrorMessage(
-                            "User details not found", 
-                            "RStudio could locate details for this user. \n\n" +
-                            error.getMessage());
-                  }
-               }
-            });
+            showUserDetails();
          }
       });
+
+      final Timer tooltipTimer = new Timer()
+      {
+         @Override
+         public void run()
+         {
+            showUserDetails();
+         }
+      };
+
+      letter.addDomHandler(new MouseOverHandler()
+      {
+         
+         @Override
+         public void onMouseOver(MouseOverEvent arg0)
+         {
+            tooltipTimer.schedule(200);
+         }
+      }, MouseOverEvent.getType());
+
+      letter.addDomHandler(new MouseOutHandler()
+      {
+         @Override
+         public void onMouseOut(MouseOutEvent arg0)
+         {
+            tooltipTimer.cancel();
+         }
+      }, MouseOutEvent.getType());
       
       initWidget(letter);
    }
    
+   private void showUserDetails()
+   {
+      // if the panel's already up, the second click closes it
+      if (panel_ != null)
+      {
+         cleanPanel();
+         return;
+      }
+
+      server_.getProjectUser(sessionId_, 
+            new ServerRequestCallback<ProjectUser>()
+      {
+         @Override
+         public void onResponseReceived(ProjectUser projectUser)
+         {
+            createPopup(projectUser);
+         }
+
+         @Override
+         public void onError(ServerError error)
+         {
+            GlobalDisplay display = 
+                  RStudioGinjector.INSTANCE.getGlobalDisplay();
+            if (error.getCause().getCode() == 2)
+            {
+               // this is the code returned when the user file isn't 
+               // present; treat it differently than generic errors
+               display.showMessage(GlobalDisplay.MSG_INFO, 
+                     "User no longer present", 
+                     "This user session was ended by its owner, or " +
+                     "has been temporarily suspended due to inactivity.");
+            }
+            else
+            {
+               display.showErrorMessage(
+                      "User details not found", 
+                      "RStudio could locate details for this user. \n\n" +
+                      error.getMessage());
+            }
+         }
+      });
+   }
+   
    private void createPopup(final ProjectUser user)
    {
-      panel_ = new SoftDismissPopupPanel(2000);
+      panel_ = new SoftDismissPopupPanel(1000, this);
       ProjectUserContents panelContents = new ProjectUserContents(user, 
             new Command()
             {
@@ -164,6 +204,9 @@ public class ProjectUserWidget extends Composite
       }
    }
 
+   private final String sessionId_;
+   private final ProjectsServerOperations server_;
+   
    private Label letter_;
    private PopupPanel panel_;
 }

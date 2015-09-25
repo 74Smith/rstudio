@@ -29,10 +29,11 @@ import com.google.gwt.user.client.ui.Widget;
 
 public class SoftDismissPopupPanel extends PopupPanel
 {
-   public SoftDismissPopupPanel(int autoDismissMs)
+   public SoftDismissPopupPanel(int autoDismissMs, Widget parent)
    {
       super(true);
       autoDismissMs_ = autoDismissMs;
+      parent_ = parent;
    }
    
    @Override
@@ -41,7 +42,7 @@ public class SoftDismissPopupPanel extends PopupPanel
       super.show();
 
       // don't auto dismiss when the mouse is inside the panel
-      addDomHandler(new MouseOutHandler()
+      MouseOutHandler outHandler = new MouseOutHandler()
       {
          @Override
          public void onMouseOut(MouseOutEvent arg0)
@@ -49,17 +50,24 @@ public class SoftDismissPopupPanel extends PopupPanel
             if (timer_ != null)
                timer_.schedule(autoDismissMs_);
          }
-      }, MouseOutEvent.getType());
-      addDomHandler(new MouseOverHandler()
+      };
+      
+      MouseOverHandler overHandler = new MouseOverHandler()
       {
-         
          @Override
          public void onMouseOver(MouseOverEvent arg0)
          {
             if (timer_ != null)
                timer_.cancel();
          }
-      }, MouseOverEvent.getType());
+      };
+      
+      // keep the popup alive as long as the mouse is in the parent widget
+      // or the popup
+      addDomHandler(outHandler, MouseOutEvent.getType());
+      addDomHandler(overHandler, MouseOverEvent.getType());
+      parent_.addDomHandler(outHandler, MouseOutEvent.getType());
+      parent_.addDomHandler(overHandler, MouseOverEvent.getType());
 
       // auto dismiss if the specified time elapses with no mouse entry/exit
       timer_ = new Timer()
@@ -70,7 +78,6 @@ public class SoftDismissPopupPanel extends PopupPanel
             hide();
          }
       };
-      timer_.schedule(autoDismissMs_);
    }
    
    @Override
@@ -107,6 +114,7 @@ public class SoftDismissPopupPanel extends PopupPanel
    }
    
    private final int autoDismissMs_;
+   private final Widget parent_;
 
    private Timer timer_;
    private FadeOutAnimation animation_;
