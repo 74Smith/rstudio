@@ -83,7 +83,7 @@ public class OpenSharedProjectDialog extends ModalDialogBase
       browser_ = new FileBrowserWidget(context_, this);
       tabPanel_.add(browser_, "My Projects");
 
-      sharedProjects_ = new SharedProjectList(server_);
+      sharedProjects_ = new SharedProjectList(server_, indicator_);
       sharedProjects_.addSelectionCommitHandler(this);
       tabPanel_.add(sharedProjects_, "Shared with Me");
 

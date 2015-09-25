@@ -18,7 +18,9 @@ import org.rstudio.core.client.events.HasSelectionCommitHandlers;
 import org.rstudio.core.client.events.SelectionCommitEvent;
 import org.rstudio.core.client.events.SelectionCommitHandler;
 import org.rstudio.core.client.files.FileSystemItem;
+import org.rstudio.core.client.widget.ProgressIndicator;
 import org.rstudio.core.client.widget.WidgetListBox;
+import org.rstudio.studio.client.common.ProgressDelayer;
 import org.rstudio.studio.client.projects.model.ProjectsServerOperations;
 import org.rstudio.studio.client.projects.model.SharedProjectDetails;
 import org.rstudio.studio.client.server.ServerError;
@@ -43,9 +45,11 @@ public class SharedProjectList extends Composite
    {
    }
 
-   public SharedProjectList(ProjectsServerOperations server)
+   public SharedProjectList(ProjectsServerOperations server,
+         ProgressIndicator indicator)
    {
       server_ = server;
+      indicator_ = indicator;
       projectList_ = new WidgetListBox<SharedProjectEntry>();
       projectList_.addSelectionCommitHandler(
             new SelectionCommitHandler<SharedProjectEntry>()
@@ -78,6 +82,8 @@ public class SharedProjectList extends Composite
          return;
       
       populating_ = true;
+      final ProgressDelayer progress = new ProgressDelayer(
+            indicator_, 250, "Finding projects...");
       server_.getSharedProjects(0,
             new ServerRequestCallback<JsArray<SharedProjectDetails>>()
       {
@@ -99,6 +105,7 @@ public class SharedProjectList extends Composite
                      projects.get(i));
                projectList_.addItem(entry);
             }
+            progress.dismiss();
          }
          
          @Override
@@ -108,6 +115,7 @@ public class SharedProjectList extends Composite
             projectList_.setEmptyText(
                   "Could not load the list of shared projects: " + 
                error.getMessage());
+            progress.dismiss();
          }
       });
    }
@@ -134,4 +142,5 @@ public class SharedProjectList extends Composite
    private boolean populated_ = false;
    private boolean populating_ = false;
    private final ProjectsServerOperations server_;
+   private final ProgressIndicator indicator_;
 }
