@@ -428,29 +428,7 @@ Error getAllUsers(const json::JsonRpcRequest&, json::JsonRpcResponse* pResponse)
 
 bool isSharingConfigValid(std::string* pErrMsg)
 {
-   // first, check for the execute bit on all directories up to the project
-   // directory
-   FilePath dir = projects::projectContext().directory();
-   do
-   {
-      dir = dir.parent();
-      struct stat st;
-      if (::stat(dir.absolutePath().c_str(), &st) == -1)
-      {
-         *pErrMsg = "Could not check permissions on directory " +
-               dir.absolutePath() + ".\n\n" +
-               systemError(errno, ERROR_LOCATION).summary();
-         return false;
-      }
-      if ((st.st_mode & S_IXOTH) == 0)
-      {
-         *pErrMsg = "The directory " + dir.absolutePath() + " does not have "
-               "the world-execute permission (directory traversal) bit set.";
-         return false;
-      }
-   } while (!dir.empty() && dir.absolutePath() != "/");
-
-   // next, check that ACLs are supported--this requires that the filesystem on
+   // check that ACLs are supported--this requires that the filesystem on
    // which the project lives is mounted with extended attributes and ACL
    // support, but detecting this state is not trivial, so just attempt to
    // set an ACL and see if it's successful
