@@ -6,6 +6,8 @@
    .userIcon
    {
       vertical-align: middle;
+      margin-left: 2px;
+      margin-right: 2px;
    }
    
    .userName

@@ -13,7 +13,6 @@
     .headerLabel
     {
         font-weight: bold;
-        margin-top: 10px;
         margin-bottom: 5px;
     }
     
@@ -35,6 +34,10 @@
         margin-top: 2px;
     }
     
+    .projectUrlLabel
+    {
+        margin-top: 10px;
+    }
     </ui:style>
     <g:HTMLPanel>
     <g:Label styleName="{style.headerLabel}"
@@ -64,12 +67,13 @@
     </g:HorizontalPanel>
     <g:HTML>
     <p>
-        Users you share with will have the same permissions you do on all the
-        project's files.
+        Users you share with will have the same permissions that you do on all
+        the project files.
     </p>
     </g:HTML>
     
-    <g:Label styleName="{style.headerLabel}" text="Project URL"></g:Label>
+    <g:Label styleName="{style.headerLabel} {style.projectUrlLabel}" 
+             text="Project URL"></g:Label>
     <g:TextBox styleName="{style.urlBox}" ui:field="urlBox_"></g:TextBox>
     <g:HTML>
     <p>
