@@ -19,6 +19,8 @@ import com.google.gwt.core.client.Scheduler;
 import com.google.gwt.event.dom.client.ClickEvent;
 import com.google.gwt.event.dom.client.ClickHandler;
 import com.google.gwt.event.dom.client.DomEvent;
+import com.google.gwt.event.dom.client.FocusEvent;
+import com.google.gwt.event.dom.client.FocusHandler;
 import com.google.gwt.event.dom.client.KeyDownHandler;
 import com.google.gwt.event.dom.client.KeyPressHandler;
 import com.google.gwt.event.logical.shared.SelectionHandler;
@@ -28,8 +30,8 @@ import com.google.gwt.event.shared.HandlerRegistration;
 import com.google.gwt.resources.client.CssResource;
 import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
-import com.google.gwt.user.client.ui.Button;
 import com.google.gwt.user.client.ui.Composite;
+import com.google.gwt.user.client.ui.FocusPanel;
 import com.google.gwt.user.client.ui.SuggestBox;
 import com.google.gwt.user.client.ui.SuggestOracle;
 import com.google.gwt.user.client.ui.SuggestOracle.Suggestion;
@@ -76,6 +78,18 @@ public class AutocompleteComboBox extends Composite
             }
          }
       });
+      
+      // move focus to the drop list when the button is clicked
+      dropButton_.addDomHandler(new FocusHandler()
+      {
+         @Override
+         public void onFocus(FocusEvent event)
+         {
+            suggestBox_.setFocus(true);
+         }
+      }, 
+      FocusEvent.getType());
+
       Scheduler.get().scheduleDeferred(new Scheduler.ScheduledCommand()
       {
          @Override
@@ -136,7 +150,7 @@ public class AutocompleteComboBox extends Composite
       suggestBox_.setFocus(focused);
    }
 
-   @UiField Button dropButton_;
+   @UiField FocusPanel dropButton_;
    @UiField(provided=true) SuggestBox suggestBox_;
    @UiField Style style;
 }
