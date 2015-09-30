@@ -15,28 +15,6 @@ xmlns:g="urn:import:com.google.gwt.user.client.ui">
    outline: 0;
 }
 
-.dropArrow 
-{
-   width: 0; 
-   height: 0; 
-   border-left: 3px solid transparent;
-   border-right: 3px solid transparent;
-   border-top: 6px solid #343434;
-   margin-left: auto;
-   margin-right: auto;
-   margin-top: 7px;
-}
-
-.dropButton
-{
-   border: 1px solid #909090;
-   border-left-width: 0px;
-   height: 19px;
-   background-color: #f1f2f3;
-   text-align: center;
-   cursor: pointer;
-}
-
 .suggestionList .suggestPopupContent
 {
    max-height: 150px;
@@ -53,12 +31,8 @@ xmlns:g="urn:import:com.google.gwt.user.client.ui">
        <g:SuggestBox styleName="{style.suggestBox}"
                      ui:field="suggestBox_"></g:SuggestBox>
    </g:cell>
-   <g:cell width="22px">
-      <g:FocusPanel styleName="{style.dropButton}" 
-              ui:field="dropButton_"
-              width="100%">
-       <g:HTMLPanel styleName="{style.dropArrow}"></g:HTMLPanel>
-     </g:FocusPanel>
+   <g:cell width="23px">
+      <g:Image ui:field="dropButton_"></g:Image>
    </g:cell>
 </g:HorizontalPanel>
 </ui:UiBinder> 
