@@ -16,6 +16,8 @@ package org.rstudio.core.client.widget;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.Scheduler;
+import com.google.gwt.event.dom.client.BlurEvent;
+import com.google.gwt.event.dom.client.BlurHandler;
 import com.google.gwt.event.dom.client.ClickEvent;
 import com.google.gwt.event.dom.client.ClickHandler;
 import com.google.gwt.event.dom.client.DomEvent;
@@ -27,11 +29,13 @@ import com.google.gwt.event.logical.shared.SelectionHandler;
 import com.google.gwt.event.logical.shared.ValueChangeHandler;
 import com.google.gwt.event.shared.EventHandler;
 import com.google.gwt.event.shared.HandlerRegistration;
+import com.google.gwt.resources.client.ClientBundle;
 import com.google.gwt.resources.client.CssResource;
+import com.google.gwt.resources.client.ImageResource;
 import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.user.client.ui.Composite;
-import com.google.gwt.user.client.ui.FocusPanel;
+import com.google.gwt.user.client.ui.Image;
 import com.google.gwt.user.client.ui.SuggestBox;
 import com.google.gwt.user.client.ui.SuggestOracle;
 import com.google.gwt.user.client.ui.SuggestOracle.Suggestion;
@@ -51,6 +55,15 @@ public class AutocompleteComboBox extends Composite
    interface Style extends CssResource
    {
       String suggestionList();
+   }
+
+   public interface Resources extends ClientBundle
+   {
+      @Source("dropButtonNormal.png")
+      ImageResource dropButtonNormal();
+
+      @Source("dropButtonPressed.png")
+      ImageResource dropButtonPressed();
    }
 
    public AutocompleteComboBox(SuggestOracle oracle)
@@ -97,6 +110,21 @@ public class AutocompleteComboBox extends Composite
          {
             display.addPopupStyleName(style.suggestionList());
             display.setPopupWidth(getElement().getClientWidth() + "px");
+         }
+      });
+      
+      // start the button image in the normal state, and swap it when the
+      // suggestion list is shown/hidden
+      dropButton_.setResource(RES.dropButtonNormal());
+      display.addShowSuggestionHandler(
+            new AutocompleteSuggestionDisplay.ShowSuggestionsHandler()
+      {
+         @Override
+         public void onSuggestionsShown(boolean shown)
+         {
+            dropButton_.setResource(shown ? 
+               RES.dropButtonPressed() : 
+               RES.dropButtonNormal());
          }
       });
    }
@@ -150,7 +178,9 @@ public class AutocompleteComboBox extends Composite
       suggestBox_.setFocus(focused);
    }
 
-   @UiField FocusPanel dropButton_;
+   @UiField Image dropButton_;
    @UiField(provided=true) SuggestBox suggestBox_;
    @UiField Style style;
+
+   private static final Resources RES = GWT.<Resources>create(Resources.class); 
 }
