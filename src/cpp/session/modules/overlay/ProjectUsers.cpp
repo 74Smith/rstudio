@@ -21,6 +21,7 @@
 #include <core/Exec.hpp>
 #include <core/system/FileMonitor.hpp>
 #include <core/system/FileMode.hpp>
+#include <core/system/FileScanner.hpp>
 #include <core/ColorUtils.hpp>
 
 #include <session/SessionOptions.hpp>
@@ -398,10 +399,7 @@ Error getProjectUser(const json::JsonRpcRequest& request,
    return Success();
 }
 
-} // anonymous namespace
-
-
-std::string computeUserColor()
+std::string colorFromSessionId()
 {
    // use the session ID string to generate a random hue
    int hue = 0;
@@ -420,6 +418,102 @@ std::string computeUserColor()
 
    // convert to RGB and return as HTML
    return color_utils::rgb2html(color_utils::hsv2rgb(hsv));
+}
+
+} // anonymous namespace
+
+
+std::string computeUserColor()
+{
+   // start by seeing which colors have already been used
+   tree<FileInfo> projectUserFiles;
+   core::system::FileScannerOptions fsoOptions;
+   fsoOptions.recursive = false;
+   Error error = core::system::scanFiles(
+            core::toFileInfo(projectUserDir()),
+            fsoOptions, &projectUserFiles);
+   if (error)
+   {
+      // if we can't ascertain what colors other users have, generate a random
+      // color
+      LOG_ERROR(error);
+      return colorFromSessionId();
+   }
+
+   std::vector<std::string> assignedColors;
+   for (tree<FileInfo>::iterator it = projectUserFiles.begin();
+        it != projectUserFiles.end(); it++)
+   {
+      // ignore files without the proper extension
+      FilePath projectUserFile(it->absolutePath());
+      if (projectUserFile.extensionLowerCase() != kUserExt &&
+          projectUserFile.extensionLowerCase() != kSuspendedExt)
+         continue;
+
+      // extract JSON data from file
+      std::string contents;
+      error = core::readStringFromFile(FilePath(it->absolutePath()), &contents);
+      if (error || contents.empty())
+         continue;
+      json::Value entryVal;
+      if (!json::parse(contents, &entryVal))
+         continue;
+      if (entryVal.type() != json::ObjectType)
+         continue;
+
+      // find this user's color
+      json::Object entry = entryVal.get_obj();
+      json::Object::iterator entryIt = entry.find("color");
+      if (entryIt == entry.end())
+         continue;
+      json::Value colorVal = entryIt->second;
+      if (colorVal.type() != json::StringType)
+         continue;
+
+      // if we found our own file, just re-use the color
+      if (projectUserFile.stem() == options().sessionScope().id())
+         return colorVal.get_str();
+
+      // someone else's color; save it
+      assignedColors.push_back(colorVal.get_str());
+   }
+
+   // we don't already have a color, so we need to pick one. this is the default
+   // palette of colors from which user colors are chosen; all these colors are
+   // relatively distinct and bright
+   const char* colors[] =
+   {
+      "#e545e6", "#e57a45", "#cccc3d", "#e645b0",
+      "#45e6e6", "#b045e6", "#9ccc3d", "#45e6b0",
+      "#e6b045", "#45b0e6", "#3dcc4d"
+   };
+   const unsigned numColors = sizeof(colors)/sizeof(colors[0]);
+
+   // use the username to select an initial color from the palette--this will
+   // give a user the same color across their sessions with other users and even
+   // servers in most cases
+   unsigned colorSeed = 0;
+   std::string username = options().userIdentity();
+   for (unsigned i = 0; i < username.length(); i++)
+   {
+      colorSeed += username.at(i);
+   }
+
+   // salt a bit to account for short usernames
+   colorSeed *= 173;
+
+   // walk through the list to find an unused color
+   for (unsigned i = 0; i < numColors; i++)
+   {
+      std::string candidate = colors[(colorSeed + i) % numColors];
+      std::vector<std::string>::iterator it = std::find(
+               assignedColors.begin(), assignedColors.end(), candidate);
+      if (it == assignedColors.end())
+         return candidate;
+   }
+
+   // couldn't find unassigned color; generate a random one
+   return colorFromSessionId();
 }
 
 Error initialize()
