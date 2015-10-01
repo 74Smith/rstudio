@@ -24,12 +24,14 @@ import org.rstudio.studio.client.projects.model.ProjectsServerOperations;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
 
+import com.google.gwt.core.client.Scheduler;
 import com.google.gwt.dom.client.Document;
 import com.google.gwt.dom.client.Style;
 import com.google.gwt.dom.client.Style.Cursor;
 import com.google.gwt.dom.client.Style.FontWeight;
 import com.google.gwt.dom.client.Style.TextAlign;
 import com.google.gwt.dom.client.Style.Unit;
+import com.google.gwt.dom.client.Style.Visibility;
 import com.google.gwt.event.dom.client.ClickEvent;
 import com.google.gwt.event.dom.client.ClickHandler;
 import com.google.gwt.event.dom.client.MouseOutEvent;
@@ -174,17 +176,28 @@ public class ProjectUserWidget extends Composite
                }
             });
       panel_.setWidget(panelContents);
-      panel_.setWidth("150px");
       
-      // center the panel on the letter
-      panel_.setPopupPosition(
-            (DomUtils.leftRelativeTo(Document.get().getBody(), 
-                  letter_.getElement()) + 
-            (letter_.getOffsetWidth() / 2)) - 75,
-            DomUtils.topRelativeTo(Document.get().getBody(), 
-                  letter_.getElement()) + 
-            (letter_.getOffsetHeight() + 5));
+      // we make the panel initially invisible so we can compute its position
+      // without flickering
+      panel_.getElement().getStyle().setVisibility(Visibility.HIDDEN);
       panel_.show();
+      Scheduler.get().scheduleDeferred(new Scheduler.ScheduledCommand()
+      {
+         @Override
+         public void execute()
+         {
+            // center the panel on the letter
+            panel_.setPopupPosition(
+                  (DomUtils.leftRelativeTo(Document.get().getBody(), 
+                        letter_.getElement()) + 
+                  (letter_.getOffsetWidth() / 2)) - 
+                   (panel_.getOffsetWidth() / 2),
+                  DomUtils.topRelativeTo(Document.get().getBody(), 
+                        letter_.getElement()) + 
+                  (letter_.getOffsetHeight() + 5));
+            panel_.getElement().getStyle().setVisibility(Visibility.VISIBLE);
+         }
+      });
       panel_.addCloseHandler(new CloseHandler<PopupPanel>()
       {
          @Override

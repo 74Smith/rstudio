@@ -35,30 +35,38 @@
 {
    background-color: white;
    border-radius: 3px;
-   padding: 15px;
+   padding: 10px;
    border: 1px solid #a0a0a0;
    box-shadow: 0px 4px 14px -6px #2e2e2e;
+   min-width: 130px;
 }
 
 .userName
 {
    font-weight: bold;
-   margin-bottom: 10px;
+   margin-bottom: 15px;
 }
 
 .filePanel
 {
-   margin-bottom: 10px;
+   margin-bottom: 15px;
 }
 
-.lastSeen
+.lastSeen, .currentlyEditing
 {
-   color: #909090;
+   color: #6B6B6B
 }
 
 .currentlyEditing
 {
    font-size: 10px;
+   margin-bottom: 3px;
+}
+
+.fileTypeIcon
+{
+   vertical-align: middle;
+   margin-right: 3px;
 }
 
 </ui:style>
@@ -71,9 +79,13 @@
                 ui:field="userNameLabel_"></g:Label>
        <g:HTMLPanel styleName="{style.filePanel}" ui:field="filePanel_">
           <g:Label styleName="{style.currentlyEditing}" 
-                   text="Currently editing">
+                   text="currently editing">
           </g:Label>
-          <rsc:HyperlinkLabel ui:field="fileLink_"></rsc:HyperlinkLabel>
+          <g:HorizontalPanel>
+             <g:Image styleName="{style.fileTypeIcon}" 
+                      ui:field="fileTypeIcon_"></g:Image>
+             <rsc:HyperlinkLabel ui:field="fileLink_"></rsc:HyperlinkLabel>
+          </g:HorizontalPanel>
        </g:HTMLPanel>
        <g:Label styleName="{style.lastSeen}"
                 ui:field="lastSeenLabel_"></g:Label>

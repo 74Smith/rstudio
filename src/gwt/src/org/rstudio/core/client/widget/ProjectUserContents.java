@@ -30,6 +30,7 @@ import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.user.client.Command;
 import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.HTMLPanel;
+import com.google.gwt.user.client.ui.Image;
 import com.google.gwt.user.client.ui.Label;
 import com.google.gwt.user.client.ui.Widget;
 
@@ -54,8 +55,11 @@ public class ProjectUserContents extends Composite
 
       if (!StringUtil.isNullOrEmpty(user.getCurrentlyEditing()))
       {
-         fileLink_.setText(FilePathUtils.friendlyFileName(
-               user.getCurrentlyEditing()));
+         FileSystemItem activeFile = FileSystemItem.createFile(
+               user.getCurrentlyEditing());
+         fileTypeIcon_.setResource(RStudioGinjector.INSTANCE
+               .getFileTypeRegistry().getIconForFile(activeFile));
+         fileLink_.setText(activeFile.getName());
          fileLink_.addClickHandler(new ClickHandler()
          {
             @Override
@@ -87,4 +91,5 @@ public class ProjectUserContents extends Composite
    @UiField Label lastSeenLabel_;
    @UiField HyperlinkLabel fileLink_;
    @UiField HTMLPanel filePanel_;
+   @UiField Image fileTypeIcon_;
 }
