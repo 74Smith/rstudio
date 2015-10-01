@@ -27,6 +27,7 @@
 #include <fstream>
 
 #include <session/SessionModuleContext.hpp>
+#include <session/SessionRoute.hpp>
 #include <session/projects/SessionProjects.hpp>
 
 #include <core/system/FileMonitor.hpp>
@@ -246,6 +247,17 @@ void enqueueCollabServerStartedEvent(const FilePath& path,
    details["rejoining"] = rejoining;
    details["url"] = url;
    details["cursor_color"] = project_users::computeUserColor();
+   details["host_node"] = "";
+
+   // in a load-balanced config, we need to know which node to direct users to
+   // connect to
+   if (module_context::isLoadBalanced())
+   {
+      SessionRoute route = session::routeFromString(
+               core::system::getenv(kRStudioSessionRoute));
+      details["host_node"] = route.node;
+   }
+
    ClientEvent evt(client_events::kCollabEditStarted, details);
    module_context::enqueClientEvent(evt);
 }

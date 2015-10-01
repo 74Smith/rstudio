@@ -18,7 +18,7 @@ import java.util.HashMap;
 
 import org.rstudio.core.client.ExternalJavaScriptLoader;
 import org.rstudio.core.client.ExternalJavaScriptLoader.Callback;
-import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Position;
+import org.rstudio.core.client.StringUtil;
 import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.FilebaseNative;
 import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.FilebaseSnapshot;
 import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.FilebaseValueCallback;
@@ -97,6 +97,10 @@ public class CollabEditorPro extends CollabEditor
          onComplete.execute();
          return;
       }
+      
+      // supply the host node if given
+      if (!StringUtil.isNullOrEmpty(params.getHostNode()))
+         url += "?host_node=" + params.getHostNode();
 
       final FilebaseNative filebase = FilebaseNative.create(url);
       
