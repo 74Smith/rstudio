@@ -35,8 +35,9 @@
 
 #include "ProjectUsers.hpp"
 
-#define kUserExt      ".user"
-#define kSuspendedExt ".suspended"
+#define kUserExt       ".user"
+#define kSuspendedExt  ".suspended"
+#define kLockExt       ".lock"
 #define kUserJoined    "joined"
 #define kUserLeft      "left"
 #define kUserReplaced  "replaced"
@@ -118,7 +119,7 @@ Error writeUserFile(const std::string& editFilePath)
          return error;
 
       s_userFile = projectUserDir().complete(sessionId + kUserExt);
-      error = s_userFileLock.acquire(s_userFile);
+      error = s_userFileLock.acquire(lockFileFromSentry(s_userFile));
       if (error)
          return error;
       createdUserFile = true;
@@ -149,19 +150,16 @@ void onShutdown(bool)
       // suspend the user file
       FilePath suspendedFile(projectUserDir().complete(
                               options().sessionScope().id() + kSuspendedExt));
-      Error error = s_userFile.copy(suspendedFile);
+      Error error = s_userFile.move(suspendedFile);
       if (error)
       {
          LOG_ERROR(error);
       }
 
-      // unlock the the user file (this will remove it)
-      if (FileLock::isLocked(s_userFile))
-      {
-         error = s_userFileLock.release();
-         if (error)
-            LOG_ERROR(error);
-      }
+      // release the lock on the user file
+      error = s_userFileLock.release();
+      if (error)
+         LOG_ERROR(error);
 
       // our new sentry is the suspended file
       s_userFile = suspendedFile;
@@ -516,10 +514,15 @@ std::string computeUserColor()
    return colorFromSessionId();
 }
 
+FilePath lockFileFromSentry(const FilePath& sentry)
+{
+   return sentry.parent().complete(sentry.stem() + kLockExt);
+}
+
 bool isSentryFileLive(const FilePath& sentry)
 {
    // check to see if the file is still locked by its owning process
-   if (FileLock::isLocked(sentry))
+   if (FileLock::isLocked(lockFileFromSentry(sentry)))
       return true;
 
    // it's not locked; attempt to remove it if we own it, and it's stale
@@ -529,7 +532,13 @@ bool isSentryFileLive(const FilePath& sentry)
       if (::stat(sentry.absolutePath().c_str(), &st) == 0 &&
           st.st_uid == ::getuid())
       {
+         // remove the sentry
          Error error = sentry.remove();
+         if (error)
+            LOG_ERROR(error);
+
+         // remove the lockfile
+         error = lockFileFromSentry(sentry).removeIfExists();
          if (error)
             LOG_ERROR(error);
       }

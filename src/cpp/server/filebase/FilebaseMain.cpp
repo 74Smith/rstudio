@@ -375,9 +375,10 @@ public:
    void write(const std::string& filePath, const std::string& url,
               int port)
    {
+      sentryPath_ = FilePath(filePath);
       core::Error error =
             core::writeStringToFile(
-               FilePath(filePath),
+               sentryPath_,
                boost::lexical_cast<std::string>(
                   core::system::currentProcessId()) + "," +
                url + boost::lexical_cast<std::string>(port));
@@ -388,8 +389,9 @@ public:
          return;
       }
 
-      // acquire an advisory lock on the file to let the server know wer'e alive
-      error = fileLock_.acquire(FilePath(filePath));
+      // acquire an advisory lock on the file to let the server know we're alive
+      error = fileLock_.acquire(
+               sentryPath_.parent().complete(sentryPath_.stem() + ".lock"));
       if (error)
          LOG_ERROR(error);
    }
@@ -401,6 +403,9 @@ public:
          Error error = fileLock_.release();
          if (error)
             LOG_ERROR(error);
+         error = sentryPath_.removeIfExists();
+         if (error)
+            LOG_ERROR(error);
       }
       catch(...)
       {
@@ -408,6 +413,7 @@ public:
       }
    }
 private:
+   FilePath sentryPath_;
    FileLock fileLock_;
 } s_sentryFile;
 
