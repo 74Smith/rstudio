@@ -15,7 +15,6 @@
 
 #include "SessionCollabEdit.hpp"
 #include "FilebaseHost.hpp"
-#include "ProjectUsers.hpp"
 
 #include <boost/filesystem.hpp>
 #include <boost/algorithm/string.hpp>
@@ -32,9 +31,12 @@
 
 #include <core/system/FileMonitor.hpp>
 #include <core/FileSerializer.hpp>
+#include <core/FileLock.hpp>
 #include <core/system/Process.hpp>
 #include <core/system/Crypto.hpp>
 #include <core/Exec.hpp>
+
+#include "ProjectUsers.hpp"
 
 #define kSentryExt ".sentry"
 #define kCollabExt ".collab"
@@ -432,17 +434,9 @@ void connectCollabServer(const std::string& id, const FilePath& collabFile)
       return;
    }
 
-   // make sure it's a live server (i.e. its stated process ID exists in the
-   // process table); if it's not, it's probably stale, so try to clean it up.
-   // this should not happen in the course of normal operation since the
-   // filebase cleans up its sentry on exit, but could be caused by e.g. a
-   // filebase crash.
-   FilePath proc("/proc/" + pieces[0]);
-   if (!proc.exists())
-   {
-      collabFile.remove();
+   // test for a live server
+   if (!project_users::isSentryFileLive(collabFile))
       return;
-   }
 
    // get the doc from the source database
    boost::shared_ptr<source_database::SourceDocument> pDoc(

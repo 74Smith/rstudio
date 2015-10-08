@@ -26,6 +26,7 @@
 #include <core/Log.hpp>
 #include <core/FilePath.hpp>
 #include <core/FileSerializer.hpp>
+#include <core/FileLock.hpp>
 #include <core/system/System.hpp>
 #include <core/json/Json.hpp>
 #include <core/ProgramStatus.hpp>
@@ -380,23 +381,26 @@ public:
                boost::lexical_cast<std::string>(
                   core::system::currentProcessId()) + "," +
                url + boost::lexical_cast<std::string>(port));
-      // log an error if we couldn't write the sentry; otherwise, save the path
-      // so we can clean up the file later
+      // log an error if we couldn't write the sentry
+      if (error)
+      {
+         LOG_ERROR(error);
+         return;
+      }
+
+      // acquire an advisory lock on the file to let the server know wer'e alive
+      error = fileLock_.acquire(FilePath(filePath));
       if (error)
          LOG_ERROR(error);
-      else
-         filePath_ = filePath;
    }
 
    ~SentryFile()
    {
      try
      {
-        // remove the sentry file if one was specified
-        if (!filePath_.empty())
-        {
-           FilePath(filePath_).remove();
-        }
+         Error error = fileLock_.release();
+         if (error)
+            LOG_ERROR(error);
       }
       catch(...)
       {
@@ -404,7 +408,7 @@ public:
       }
    }
 private:
-   std::string filePath_;
+   FileLock fileLock_;
 } s_sentryFile;
 
 } // anonymous namespace
