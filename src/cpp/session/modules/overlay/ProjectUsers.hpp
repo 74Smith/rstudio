@@ -30,6 +30,9 @@ namespace project_users {
 
 std::string computeUserColor();
 
+bool isSentryFileLive(const core::FilePath& sentry);
+core::FilePath lockFileFromSentry(const core::FilePath& sentry);
+
 core::Error initialize();
 
 

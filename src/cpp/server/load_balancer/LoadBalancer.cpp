@@ -136,15 +136,29 @@ bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
 
    // otherwise we need to proxy it...
 
-   // look for a route hint
-   Node route = connectionRoute(ptrConnection);
+   std::vector<Node> nodes;
+   core::http::Headers headers;
 
-   // get the list of nodes (with route ordered first)
-   std::vector<Node> nodes = config().nodes(route);
+   // check to see if the host node has been specified already
+   std::string hostNode = ptrConnection->request().queryParamValue("host_node");
+   if (hostNode.empty())
+   {
+      // no node specified;  look for a route hint
+      Node route = connectionRoute(ptrConnection);
+
+      // get the list of nodes (with route ordered first)
+      nodes = config().nodes(route);
+
+      // require a session
+      headers.push_back(core::http::Header(kRStudioSessionRequiredHeader, "1"));
+   }
+   else
+   {
+      // if so, route to the node specified (and don't require a session)
+      nodes.push_back(Node(hostNode));
+   }
 
    // try to proxy to an existing R session on one of the nodes
-   core::http::Headers headers;
-   headers.push_back(core::http::Header(kRStudioSessionRequiredHeader, "1"));
    SessionProxy::start(
       nodes,
       ptrConnection,

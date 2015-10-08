@@ -37,6 +37,20 @@ struct Node
    {
    }
 
+   Node(const std::string& node)
+   {
+      size_t idx = node.find(':');
+      if (idx != std::string::npos)
+      {
+         address = node.substr(0, idx);
+         port = node.substr(idx+1);
+      }
+      else
+      {
+         address = node;
+      }
+   }
+
    std::string address;
    std::string port;
 

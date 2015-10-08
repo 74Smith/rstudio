@@ -18,6 +18,7 @@
 #include <core/Error.hpp>
 #include <core/json/Json.hpp>
 #include <core/FileSerializer.hpp>
+#include <core/FileLock.hpp>
 #include <core/Exec.hpp>
 #include <core/system/FileMonitor.hpp>
 #include <core/system/FileMode.hpp>
@@ -34,8 +35,9 @@
 
 #include "ProjectUsers.hpp"
 
-#define kUserExt      ".user"
-#define kSuspendedExt ".suspended"
+#define kUserExt       ".user"
+#define kSuspendedExt  ".suspended"
+#define kLockExt       ".lock"
 #define kUserJoined    "joined"
 #define kUserLeft      "left"
 #define kUserReplaced  "replaced"
@@ -51,6 +53,7 @@ namespace {
 
 // the file that represents our own user data, and its lock
 FilePath s_userFile;
+FileLock s_userFileLock;
 
 // a map indicating the user data present in each known user file
 std::map<FilePath, json::Value> s_userData;
@@ -70,7 +73,6 @@ Error writeUserFile(const std::string& editFilePath)
    user["username"] = options().userIdentity();
    user["session_id"] = sessionId;
    user["color"] = computeUserColor();
-   user["pid"] = core::system::currentProcessId();
    user["currently_editing"] = editFilePath.empty() ? "" :
             module_context::resolveAliasedPath(editFilePath).absolutePath();
    user["last_seen"] = boost::numeric_cast<boost::uint64_t>(::time(0));
@@ -117,6 +119,9 @@ Error writeUserFile(const std::string& editFilePath)
          return error;
 
       s_userFile = projectUserDir().complete(sessionId + kUserExt);
+      error = s_userFileLock.acquire(lockFileFromSentry(s_userFile));
+      if (error)
+         return error;
       createdUserFile = true;
    }
 
@@ -150,6 +155,13 @@ void onShutdown(bool)
       {
          LOG_ERROR(error);
       }
+
+      // release the lock on the user file
+      error = s_userFileLock.release();
+      if (error)
+         LOG_ERROR(error);
+
+      // our new sentry is the suspended file
       s_userFile = suspendedFile;
    }
 }
@@ -190,46 +202,32 @@ void userDataFromFiles(const std::vector<FilePath>& userFiles,
       if (userFile == s_userFile || !userFile.exists())
          return;
 
-      // read the JSON from the file
-      std::string userJson;
-      Error error =  readStringFromFile(userFile, &userJson);
-      if (error)
+      // ensure the user data is attached to a live session
+      if (isSentryFileLive(userFile))
       {
-         LOG_ERROR(error);
-         continue;
-      }
-
-      // attempt to parse it into an object
-      json::Value userInfo;
-      if (json::parse(userJson, &userInfo) &&
-          userInfo.type() == json::ObjectType)
-      {
-         json::Object userObject = userInfo.get_obj();
-         json::Object::iterator it = userObject.find("pid");
-         if (it != userObject.end() && it->second.type() == json::IntegerType)
+         // read the JSON from the file
+         std::string userJson;
+         Error error =  readStringFromFile(userFile, &userJson);
+         if (error)
          {
-            int pid = it->second.get_int();
-            if (FilePath("/proc/" + boost::lexical_cast<std::string>(pid))
-                .exists())
-            {
-               // save user data locally
-               s_userData[userFile] = userInfo;
-               pUserData->push_back(userInfo);
-            }
-            else
-            {
-               // this looks like a stale file--we know what pid it refers to
-               // and we know that pid isn't running. attempt to clean it up
-               // (it's okay if this doesn't work, as other sessions will also
-               // ignore it)
-               userFile.remove();
-            }
+            LOG_ERROR(error);
+            continue;
          }
-      }
-      else
-      {
-         LOG_ERROR_MESSAGE("failed to parse JSON data in " +
-                           userFile.absolutePath());
+
+         // attempt to parse it into an object
+         json::Value userInfo;
+         if (json::parse(userJson, &userInfo) &&
+             userInfo.type() == json::ObjectType)
+         {
+            // save user data locally
+            s_userData[userFile] = userInfo;
+            pUserData->push_back(userInfo);
+         }
+         else
+         {
+            LOG_ERROR_MESSAGE("failed to parse JSON data in " +
+                              userFile.absolutePath());
+         }
       }
    }
 }
@@ -514,6 +512,38 @@ std::string computeUserColor()
 
    // couldn't find unassigned color; generate a random one
    return colorFromSessionId();
+}
+
+FilePath lockFileFromSentry(const FilePath& sentry)
+{
+   return sentry.parent().complete(sentry.stem() + kLockExt);
+}
+
+bool isSentryFileLive(const FilePath& sentry)
+{
+   // check to see if the file is still locked by its owning process
+   if (FileLock::isLocked(lockFileFromSentry(sentry)))
+      return true;
+
+   // it's not locked; attempt to remove it if we own it, and it's stale
+   if (std::difftime(std::time(NULL), sentry.lastWriteTime()) > 60*60*24)
+   {
+      struct stat st;
+      if (::stat(sentry.absolutePath().c_str(), &st) == 0 &&
+          st.st_uid == ::getuid())
+      {
+         // remove the sentry
+         Error error = sentry.remove();
+         if (error)
+            LOG_ERROR(error);
+
+         // remove the lockfile
+         error = lockFileFromSentry(sentry).removeIfExists();
+         if (error)
+            LOG_ERROR(error);
+      }
+   }
+   return false;
 }
 
 Error initialize()
