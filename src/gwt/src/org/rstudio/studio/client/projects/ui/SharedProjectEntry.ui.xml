@@ -10,10 +10,10 @@
 </ui:style>
 <g:HTMLPanel>
    <g:HorizontalPanel width="100%">
-      <g:cell width="60%">
+      <g:cell width="55%">
          <g:Label styleName="projectName" ui:field="projectName_"></g:Label>
       </g:cell>
-      <g:cell width="40%">
+      <g:cell width="45%">
          <pui:ProjectUserWidget ui:field="projectOwner_">
          </pui:ProjectUserWidget>
       </g:cell>

@@ -20,6 +20,7 @@ import org.rstudio.core.client.events.SelectionCommitHandler;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.widget.ProgressIndicator;
 import org.rstudio.core.client.widget.WidgetListBox;
+import org.rstudio.studio.client.common.HelpLink;
 import org.rstudio.studio.client.common.ProgressDelayer;
 import org.rstudio.studio.client.projects.model.ProjectsServerOperations;
 import org.rstudio.studio.client.projects.model.SharedProjectDetails;
@@ -74,6 +75,9 @@ public class SharedProjectList extends Composite
       initWidget(uiBinder.createAndBindUi(this));
       setHeight("100%");
       setWidth("100%");
+      helpLink_.setLink("project_sharing");
+      helpLink_.setCaption("Project Sharing");
+      helpLink_.setWithVersionInfo(true);
    }
 
    public void populate()
@@ -139,6 +143,8 @@ public class SharedProjectList extends Composite
    }
 
    @UiField(provided=true) WidgetListBox<SharedProjectEntry> projectList_;
+   @UiField HelpLink helpLink_;
+   
    private boolean populated_ = false;
    private boolean populating_ = false;
    private final ProjectsServerOperations server_;

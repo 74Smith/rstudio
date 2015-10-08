@@ -23,6 +23,7 @@ import org.rstudio.core.client.widget.AutocompleteComboBox;
 import org.rstudio.core.client.widget.ThemedButton;
 import org.rstudio.core.client.widget.WidgetListBox;
 import org.rstudio.studio.client.RStudioGinjector;
+import org.rstudio.studio.client.common.HelpLink;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.JsArrayString;
@@ -254,6 +255,10 @@ public class ProjectSharing extends Composite
 
       addUserButton_.getElement().getStyle().setMarginLeft(0, Unit.PX);
       addUserButton_.getElement().getStyle().setMarginRight(-1, Unit.PX);
+      
+      helpLink_.setLink("project_sharing");
+      helpLink_.setCaption("Project Sharing");
+      helpLink_.setWithVersionInfo(true);
    }
    
    public JsArrayString getSharedUsers()
@@ -271,4 +276,5 @@ public class ProjectSharing extends Composite
    @UiField ThemedButton addUserButton_;
    @UiField ThemedButton removeUserButton_;
    @UiField(provided = true) AutocompleteComboBox newUser_; 
+   @UiField HelpLink helpLink_;
 }

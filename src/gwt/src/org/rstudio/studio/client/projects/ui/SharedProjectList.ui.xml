@@ -1,7 +1,8 @@
 <!DOCTYPE ui:UiBinder SYSTEM "http://dl.google.com/gwt/DTD/xhtml.ent">
 <ui:UiBinder xmlns:ui="urn:ui:com.google.gwt.uibinder"
              xmlns:g="urn:import:com.google.gwt.user.client.ui" 
-             xmlns:rsw="urn:import:org.rstudio.core.client.widget">
+             xmlns:rsw="urn:import:org.rstudio.core.client.widget"
+             xmlns:rcc="urn:import:org.rstudio.studio.client.common">
 <ui:style>
 .borderSized
 {
@@ -13,17 +14,26 @@
    height: 330px;
 }
 
+.helpLink
+{
+   text-align: right;
+}
+
 </ui:style>
 <g:HTMLPanel styleName="{style.borderSized}">
     <g:VerticalPanel styleName="{style.borderSized}" 
                      height="100%" width="100%">
         <g:cell height="20px">
            <g:HorizontalPanel width="100%">
-               <g:cell width="60%">
+               <g:cell width="55%">
                    <g:Label text="Project"></g:Label>
                </g:cell>
-               <g:cell width="40%">
+               <g:cell width="20%">
                    <g:Label text="Owner"></g:Label>
+               </g:cell>
+               <g:cell width="25%" horizontalAlignment="right">
+                  <rcc:HelpLink styleName="{style.helpLink}"
+                                ui:field="helpLink_"></rcc:HelpLink>
                </g:cell>
            </g:HorizontalPanel>
         </g:cell>
