@@ -86,7 +86,16 @@ Error initialize()
 {
    // bail if multi-version is disabled
    if (!getServerBoolOption(kServerRVersionsMultiple))
+   {
+      // remove any existing r_versions file when it's disabled
+      FilePath versionsPath = server::getServerPathOption(kRVersionsPath);
+      Error error = versionsPath.removeIfExists();
+      if (error)
+         LOG_ERROR(error);
+
       return Success();
+
+   }
 
    // first collect other R home dirs we know about
    std::vector<FilePath> rHomeDirs;
