@@ -37,7 +37,7 @@ namespace multi_version {
 
 namespace {
 
-json::Array rVersionsAsJson()
+json::Value rVersionsAsJson()
 {
    json::Array versionsJson;
    FilePath versionsPath = options().rVersionsPath();
@@ -61,8 +61,13 @@ json::Array rVersionsAsJson()
       {
          LOG_ERROR(error);
       }
+
+      return versionsJson;
    }
-   return versionsJson;
+   else
+   {
+      return json::Value();
+   }
 }
 
 json::Object rVersionsInfo()
