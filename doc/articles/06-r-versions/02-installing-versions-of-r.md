@@ -1,5 +1,13 @@
 ## Installing Multiple Versions of R
 
+### Binary and Source Versions
+
+Versions of R can be obtained by various means, the most common of which is installing a binary version from a standard apt-get (Debian/Ubuntu) or yum (RHEL) repository. Versions installed this way are nearly always located in the `/usr/lib/R` directory.
+
+You may also have obtained a binary version of R from a vendor like Oracle, Revolution Analytics, or TIBCO. In those cases please consult the vendor's documentation to determine the location where R is installed and update the `/etc/rstudio/r-versions` file to point to it as described in [Determining Available Versions].
+
+To install additional versions of open-source R side-by-side with a version obtained from an apt-get or yum repository you will typically need to build R from source. The next section provides further details and recommendations on building from source.
+
 ### Building Additional Versions from Source
 
 #### Installing Dependencies
