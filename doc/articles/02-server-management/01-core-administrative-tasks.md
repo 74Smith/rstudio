@@ -9,6 +9,7 @@ RStudio Server uses several configuration files all located within the `/etc/rst
 `rserver.conf`         | Core server settings 
 `rsession.conf`        | Settings related to individual R sessions
 `profiles`             | User and group resource limits
+`r-versions`           | Manual specification of additional versions of R
 `ip-rules`             | IP access rules (allow or deny groups of IP addresses)
 `load-balancer`        | Load balancing configuration
 `health-check`         | Template for content to return for server health checks
