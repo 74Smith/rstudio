@@ -44,6 +44,7 @@ public class WebApplicationHeaderOverlay
       void addCommand(Widget widget);
       Widget addCommandSeparator();
       void addLeftCommand(Widget widget);
+      void addLeftCommand(Widget widget, String width);
       void addRightCommand(Widget widget);
       Widget addRightCommandSeparator();
       void addProjectCommand(Widget widget);
