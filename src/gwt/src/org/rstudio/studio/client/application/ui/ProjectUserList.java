@@ -14,8 +14,10 @@
  */
 package org.rstudio.studio.client.application.ui;
 
+import java.awt.Panel;
 import java.util.HashMap;
 
+import org.rstudio.core.client.theme.res.ThemeStyles;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.projects.events.ProjectUserChangedEvent;
@@ -23,18 +25,28 @@ import org.rstudio.studio.client.projects.model.ProjectUser;
 import org.rstudio.studio.client.projects.model.ProjectsServerOperations;
 
 import com.google.gwt.core.client.JsArray;
-import com.google.gwt.dom.client.Style.Unit;
+import com.google.gwt.dom.client.Style;
+import com.google.gwt.event.logical.shared.ResizeEvent;
+import com.google.gwt.event.logical.shared.ResizeHandler;
+import com.google.gwt.user.client.Window;
 import com.google.gwt.user.client.ui.Composite;
+import com.google.gwt.user.client.ui.FlowPanel;
 import com.google.gwt.user.client.ui.HorizontalPanel;
+import com.google.gwt.user.client.ui.Label;
 import com.google.gwt.user.client.ui.Widget;
 
 public class ProjectUserList extends Composite
 {
    public ProjectUserList(final ProjectsServerOperations server)
    {
+      HorizontalPanel outerPanel = new HorizontalPanel();
+      outerPanel.setWidth("100%");
+
       // initialize our root widget
-      panel_ = new HorizontalPanel();
-      panel_.getElement().getStyle().setMarginRight(10, Unit.PX);
+      panel_ = new FlowPanel();
+      panel_.setWidth("100%");
+      outerPanel.add(panel_);
+      outerPanel.setCellWidth(panel_, "100%");
 
       // register for add/remove events
       EventBus events = RStudioGinjector.INSTANCE.getEventBus();
@@ -65,25 +77,83 @@ public class ProjectUserList extends Composite
                   {
                      Widget userWidget = new ProjectUserWidget(server, user);
                      userWidgets_.put(sessionId, userWidget);
-                     panel_.add(userWidget);
                   }
                }
                else if (event.getChangeType() == ProjectUserChangedEvent.LEFT)
                {
                   if (userWidgets_.containsKey(sessionId))
                   {
-                     Widget userWidget = userWidgets_.get(sessionId);
-                     panel_.remove(userWidget);
                      userWidgets_.remove(sessionId);
                   }
                }
             }
+            
+            // redraw with new users
+            redraw();
          }
       });
       
-      initWidget(panel_);
+      // it'd be preferable to use the RequiresResize/ProvidesResize pattern
+      // here, but in this case our size can only change when the window's does,
+      // and there are a number of parent widgets in the chain that don't
+      // ProvidesResize
+      Window.addResizeHandler(new ResizeHandler()
+      {
+         @Override
+         public void onResize(ResizeEvent event)
+         {
+            redraw();
+         }
+      });
+
+      // we can't set margin/padding directly on the inner panel because its 
+      // content is floated
+      panel_.getElement().getParentElement().getStyle().setPaddingRight(10, 
+            Style.Unit.PX);
+
+      initWidget(outerPanel);
    }
    
+   private void redraw()
+   {
+      panel_.clear();
+
+      int userWidth = 26;
+
+      // too small to draw anything
+      if (panel_.getElement().getClientWidth() < userWidth)
+         return;
+      
+      // draw as many users as we can
+      int currentWidth = 0;
+      int maxWidth = panel_.getElement().getClientWidth();
+      int numUsers = 0;
+      for (String userSession: userWidgets_.keySet())
+      {
+         // if there isn't space for at least two more users, but we have at 
+         // least two more, draw an overflow indicator for the last one
+         if (currentWidth + (userWidth * 2) > maxWidth &&
+             (numUsers + 1) < userWidgets_.size())
+         {
+            // we're about to overflow; just add a label indicating the number
+            // of remaining users 
+            Label overflow = new Label("+" + (userWidgets_.size() - numUsers));
+            overflow.addStyleName(
+                  ProjectUserWidget.RESOURCES.style().projectUser());
+            overflow.addStyleName(
+                  ProjectUserWidget.RESOURCES.style().projectUserOverflow());
+            overflow.addStyleName(
+                  ThemeStyles.INSTANCE.toolbarButtonInfoLabel());
+            panel_.insert(overflow, 0);
+            break;
+         }
+         // add this user to the list
+         numUsers++;
+         panel_.add(userWidgets_.get(userSession));
+         currentWidth += userWidth;
+      }
+   }
+
    HashMap<String, Widget> userWidgets_ = new HashMap<String, Widget>();
-   private HorizontalPanel panel_;
+   private FlowPanel panel_;
 }

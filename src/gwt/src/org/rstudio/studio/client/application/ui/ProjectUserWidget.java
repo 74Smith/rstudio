@@ -25,11 +25,9 @@ import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
 
 import com.google.gwt.core.client.Scheduler;
+import com.google.gwt.core.shared.GWT;
 import com.google.gwt.dom.client.Document;
 import com.google.gwt.dom.client.Style;
-import com.google.gwt.dom.client.Style.Cursor;
-import com.google.gwt.dom.client.Style.FontWeight;
-import com.google.gwt.dom.client.Style.TextAlign;
 import com.google.gwt.dom.client.Style.Unit;
 import com.google.gwt.dom.client.Style.Visibility;
 import com.google.gwt.event.dom.client.ClickEvent;
@@ -40,6 +38,8 @@ import com.google.gwt.event.dom.client.MouseOverEvent;
 import com.google.gwt.event.dom.client.MouseOverHandler;
 import com.google.gwt.event.logical.shared.CloseEvent;
 import com.google.gwt.event.logical.shared.CloseHandler;
+import com.google.gwt.resources.client.ClientBundle;
+import com.google.gwt.resources.client.CssResource;
 import com.google.gwt.user.client.Command;
 import com.google.gwt.user.client.Timer;
 import com.google.gwt.user.client.ui.Composite;
@@ -48,38 +48,41 @@ import com.google.gwt.user.client.ui.PopupPanel;
 
 public class ProjectUserWidget extends Composite
 {
+   public interface ProjectUserResources extends ClientBundle
+   {
+      @Source("ProjectUserWidget.css")
+      ProjectUserStyle style();
+   }
+   
+   public interface ProjectUserStyle extends CssResource
+   {
+      String projectUser();
+      String projectUserLetter();
+      String projectUserOverflow();
+      String descender();
+   }
+
    public ProjectUserWidget(final ProjectsServerOperations server, 
          final ProjectUser user)
    {
       String firstLetter = user.getUsername().toUpperCase().substring(0, 1);
       final Label letter = new Label(firstLetter);
+      letter.addStyleName(RESOURCES.style().projectUser());
+      letter.addStyleName(RESOURCES.style().projectUserLetter());
       letter_ = letter;
       server_ = server;
       sessionId_ = user.getSessionId();
       
-      Style letterStyle = letter.getElement().getStyle();
-      letterStyle.setHeight(10, Unit.PX);
-      letterStyle.setWidth(10, Unit.PX);
-      letterStyle.setBackgroundColor(user.getColor());
-      letterStyle.setMarginLeft(5, Unit.PX);
-      letterStyle.setMarginRight(5, Unit.PX);
-      letterStyle.setMarginTop(2, Unit.PX);
-      letterStyle.setColor("#FFFFFF");
-      letterStyle.setTextAlign(TextAlign.CENTER);
-      letterStyle.setFontWeight(FontWeight.NORMAL);
-      letterStyle.setFontSize(10, Unit.PX);
-      letterStyle.setPadding(3, Unit.PX);
-      letterStyle.setCursor(Cursor.POINTER);
+      // add user's distinctive background color
+      letter.getElement().getStyle().setBackgroundColor(user.getColor());
       
       // the letter J has a descender that makes it look uncentered, so adjust
       // the margins to compensate
       if (firstLetter.equals("J"))
       {
-         letterStyle.setPaddingBottom(4, Unit.PX);
-         letterStyle.setPaddingTop(2, Unit.PX);
+         letter.addStyleName(RESOURCES.style().descender());
       }
 
-      letterStyle.setProperty("borderRadius", 2, Unit.PX);
       letter.addClickHandler(new ClickHandler()
       {
          @Override
@@ -100,7 +103,6 @@ public class ProjectUserWidget extends Composite
 
       letter.addDomHandler(new MouseOverHandler()
       {
-         
          @Override
          public void onMouseOver(MouseOverEvent arg0)
          {
@@ -219,6 +221,13 @@ public class ProjectUserWidget extends Composite
 
    private final String sessionId_;
    private final ProjectsServerOperations server_;
+   
+   public static ProjectUserResources RESOURCES = (ProjectUserResources)
+         GWT.create(ProjectUserResources.class); 
+   static
+   {
+      RESOURCES.style().ensureInjected();
+   }
    
    private Label letter_;
    private PopupPanel panel_;

@@ -139,7 +139,7 @@ public class WebApplicationHeaderOverlay
          btnStyle.setMarginTop(2, Unit.PX);
       context.addRightCommand(altButton);
 
-      context.addLeftCommand(userList_);
+      context.addLeftCommand(userList_, "100%");
    }
    
    public void setGlobalToolbarVisible(Context context, boolean visible)
