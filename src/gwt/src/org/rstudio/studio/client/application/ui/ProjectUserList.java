@@ -14,7 +14,6 @@
  */
 package org.rstudio.studio.client.application.ui;
 
-import java.awt.Panel;
 import java.util.HashMap;
 
 import org.rstudio.core.client.theme.res.ThemeStyles;

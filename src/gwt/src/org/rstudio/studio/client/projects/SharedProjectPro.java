@@ -25,6 +25,8 @@ import org.rstudio.studio.client.server.ServerRequestCallback;
 import org.rstudio.studio.client.server.Void;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.views.source.SourceWindowManager;
+import org.rstudio.studio.client.workbench.views.source.editors.codebrowser.CodeBrowserEditingTarget;
+import org.rstudio.studio.client.workbench.views.source.model.DataItem;
 
 import com.google.gwt.core.client.Scheduler;
 import com.google.inject.Inject;
@@ -99,6 +101,12 @@ public class SharedProjectPro extends SharedProject
       if (currentPath == null)
          return;
       if (currentPath == currentlyEditingPath_)
+         return;
+      
+      // exclude paths to the code browser and data viewer (they don't support
+      // collab sessions)
+      if (currentPath.startsWith(CodeBrowserEditingTarget.PATH) ||
+          currentPath.startsWith(DataItem.URI_PREFIX)) 
          return;
       
       // don't stack RPCs
