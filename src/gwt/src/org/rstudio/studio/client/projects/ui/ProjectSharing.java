@@ -220,8 +220,9 @@ public class ProjectSharing extends Composite
          {
             if (sharedUsersList_.getSelectedIndex() >= 0)
             {
-               if (sharedUsersList_.getSelectedItem().getUserRole().getRole() ==
-                   ProjectUserRole.ROLE_OWNER)
+               ProjectUserRole userRole = 
+                     sharedUsersList_.getSelectedItem().getUserRole();
+               if (userRole.getRole() == ProjectUserRole.ROLE_OWNER)
                {
                   RStudioGinjector.INSTANCE.getGlobalDisplay().showErrorMessage(
                         "Can't remove project owner", 
@@ -229,6 +230,17 @@ public class ProjectSharing extends Composite
                         sharedUsersList_.getSelectedItem().getUserRole()
                                         .getUsername() +
                         "' is the project's owner and cannot be removed.");
+                  return;
+               } 
+               else if (userRole.getUsername() == 
+                     RStudioGinjector.INSTANCE.getSession().getSessionInfo()
+                                                           .getUserIdentity())
+               {
+                  RStudioGinjector.INSTANCE.getGlobalDisplay().showErrorMessage(
+                        "Attempt to remove self", 
+                        "You cannot remove your own account from the list of " +
+                        "those with whom the project is shared. Ask the " +
+                        "project owner to remove you.");
                   return;
                }
                sharedUsersList_.removeItem(sharedUsersList_.getSelectedIndex());
@@ -242,14 +254,19 @@ public class ProjectSharing extends Composite
          @Override
          public void onChange(ChangeEvent event)
          {
-            // disable removing project owner
+            // disable removing project owner and self from list
             ProjectUserWidget userWidget = sharedUsersList_.getSelectedItem();
-            if (userWidget != null && 
-                userWidget.getUserRole().getRole() == 
-                   ProjectUserRole.ROLE_OWNER)
+            if (userWidget != null)
             {
-               removeUserButton_.setEnabled(false);
-               return;
+               ProjectUserRole userRole = userWidget.getUserRole();
+               if (userRole.getRole() == ProjectUserRole.ROLE_OWNER ||
+                   userRole.getUsername() == 
+                     RStudioGinjector.INSTANCE.getSession().getSessionInfo()
+                                                           .getUserIdentity())
+               {
+                  removeUserButton_.setEnabled(false);
+                  return;
+               }
             }
             
             // otherwise, set enabled state based on whether there's anyone to
