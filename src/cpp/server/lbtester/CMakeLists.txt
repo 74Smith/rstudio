@@ -31,7 +31,8 @@ target_link_libraries(lbtester
 )
 
 # installation rules
-install(TARGETS lbtester DESTINATION ${RSTUDIO_INSTALL_BIN})
+# (don't install for now)
+# install(TARGETS lbtester DESTINATION ${RSTUDIO_INSTALL_BIN})
 
 
 
