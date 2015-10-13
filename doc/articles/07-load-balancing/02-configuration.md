@@ -15,6 +15,8 @@ There are several requirements for nodes within RStudio clusters:
    
 5. The shared storage (e.g. NFS) must support file locking. If you are unsure about this see the [File Locking] section below for details on how to test your configuration for the required capabilities.
 
+6. To use the [Project Sharing] feature in a load balanced configuration an explicit server-wide shared storage path must be defined. This path needs to meet the same file locking requirements described above). See the [Shared Storage] section for additional details.
+
 ### Defining Nodes
 
 To define a cluster node, two configuration files need to be provided:
@@ -53,6 +55,16 @@ The secure cookie key is simply a unique value (in this case a UUID). Note that 
 sudo sh -c "echo `uuid` > /etc/rstudio/secure-cookie-key"
 sudo chmod 0600 /etc/rstudio/secure-cookie-key
 ```
+
+In addition, an explicit server-wide shared storage path must be defined (this is used for inter-node synchronization). This path is defined in the `/etc/rstudio/rserver.conf` file. For example:
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+shared-storage-path=/shared/rstudio-server/shared-storage
+```
+
+For convenience, this path will often be located on the same volume used for shared home directory storage (e.g. at path `/home/rstudio-server/shared-storage`).
 
 ### File Locking
 
