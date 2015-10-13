@@ -122,6 +122,13 @@ Error writeUserFile(const std::string& editFilePath)
       error = s_userFileLock.acquire(lockFileFromSentry(s_userFile));
       if (error)
          return error;
+
+      // attempt to allow everyone to write this file (so they can attempt to
+      // acquire a lock on it -- don't fail hard if this fails
+      error = core::system::changeFileMode(lockFileFromSentry(s_userFile),
+                                        core::system::EveryoneReadWriteMode);
+      if (error)
+         LOG_ERROR(error);
       createdUserFile = true;
    }
 

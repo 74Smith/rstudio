@@ -28,6 +28,7 @@
 #include <core/FileSerializer.hpp>
 #include <core/FileLock.hpp>
 #include <core/system/System.hpp>
+#include <core/system/FileMode.hpp>
 #include <core/json/Json.hpp>
 #include <core/ProgramStatus.hpp>
 #include <core/ProgramOptions.hpp>
@@ -390,8 +391,13 @@ public:
       }
 
       // acquire an advisory lock on the file to let the server know we're alive
-      error = fileLock_.acquire(
-               sentryPath_.parent().complete(sentryPath_.stem() + ".lock"));
+      FilePath lockFilePath =
+            sentryPath_.parent().complete(sentryPath_.stem() + ".lock");
+      error = fileLock_.acquire(lockFilePath);
+      if (error)
+         LOG_ERROR(error);
+      error = core::system::changeFileMode(lockFilePath,
+                                        core::system::EveryoneReadWriteMode);
       if (error)
          LOG_ERROR(error);
    }
