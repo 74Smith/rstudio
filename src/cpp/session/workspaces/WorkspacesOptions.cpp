@@ -72,7 +72,7 @@ ProgramStatus Options::read(int argc, char * const argv[])
 
    options_description workspaces("workspaces");
    workspaces.add_options()
-         ("shared-storage-path", value<std::string>(&sharedStoragePath_)
+         ("server-shared-storage-path", value<std::string>(&sharedStoragePath_)
                                  ->default_value(""),
           "path to shared storage directory");
 

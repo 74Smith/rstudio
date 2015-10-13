@@ -61,7 +61,7 @@
 #define kServerRVersionsMultiple             "r-versions-multiple"
 #define kServerRVersionsScan                 "r-versions-scan"
 
-#define kSharedStoragePath                   "shared-storage-path"
+#define kSharedStoragePath                   "server-shared-storage-path"
 
 namespace rstudio {
 namespace core {

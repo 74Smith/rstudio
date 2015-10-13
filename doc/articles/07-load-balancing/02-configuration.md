@@ -49,7 +49,7 @@ server2.example.com
 a55e5dc0-d6ae-11e3-9334-000c29635f71
 ```
 
-The secure cookie key is simply a unique value (in this case a UUID). Note that this file must have user read/write file permissions (i.e. 0600) to protect it's contents from other users. You can create a secure cookie key using the `uuid` utility as follows:
+The secure cookie key is simply a unique value (in this case a UUID). Note that this file must have user read/write file permissions (i.e. 0600) to protect its contents from other users. You can create a secure cookie key using the `uuid` utility as follows:
 
 ```bash
 sudo sh -c "echo `uuid` > /etc/rstudio/secure-cookie-key"
@@ -61,7 +61,7 @@ In addition, an explicit server-wide shared storage path must be defined (this i
 */etc/rstudio/rserver.conf*
 
 ```ini
-shared-storage-path=/shared/rstudio-server/shared-storage
+server-shared-storage-path=/shared/rstudio-server/shared-storage
 ```
 
 For convenience, this path will often be located on the same volume used for shared home directory storage (e.g. at path `/home/rstudio-server/shared-storage`).

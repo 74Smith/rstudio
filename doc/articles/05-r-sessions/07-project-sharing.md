@@ -20,23 +20,23 @@ To use Project Sharing, a directory must be specified to which all users on the 
 
     /var/lib/rstudio-server/shared-storage
 
-In a load-balanced configuration, however, RStudio does not provide a default, so it is necessary to provision a path both visible to and writeable by all users on the system (typically on the same filesystem on which home directories are mounted). This path can be supplied to RStudio Server via the `shared-storage-path` option, for example:
+In a load-balanced configuration, however, RStudio does not provide a default, so it is necessary to provision a path both visible to and writeable by all users on the system (typically on the same filesystem on which home directories are mounted). This path can be supplied to RStudio Server via the `server-shared-storage-path` option, for example:
 
 */etc/rstudio/rserver.conf*
 
 ```ini
-shared-storage-path=/shared/rstudio-server/shared-storage
+server-shared-storage-path=/shared/rstudio-server/shared-storage
 ```
 
-The `shared-storage-path` option (described above) configures the path used for shared project storage. Note that this storage contains only *links* to shared projects, not the projects themselves, so requires a very small amount of physical storage. 
+The `server-shared-storage-path` option (described above) configures the path used for shared project storage. Note that this storage contains only *links* to shared projects, not the projects themselves, so requires a very small amount of physical storage. 
 
 ### Disabling Project Sharing
 
-Project Sharing is enabled by default however you can disable it using the `enable-project-sharing` option, for example: 
+Project Sharing is enabled by default however you can disable it using the `allow-project-sharing` option, for example: 
 
 */etc/rstudio/rsession.conf*
 ```ini
-enable-project-sharing=0
+allow-project-sharing=0
 ```
 
 

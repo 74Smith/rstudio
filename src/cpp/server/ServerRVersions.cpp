@@ -160,7 +160,7 @@ Error initialize()
 
    // set a process config filter
    server::setProcessConfigFilter(session::processConfigFilter(versions,
-            server::options().getOverlayOption("shared-storage-path")));
+            server::options().getOverlayOption(kSharedStoragePath)));
 
    // convert to json and write to file (for later reading by
    // the config filter for session launches and rsession for
