@@ -14,6 +14,8 @@
  */
 package org.rstudio.studio.client.projects.ui;
 
+import org.rstudio.studio.client.projects.model.ProjectUserRole;
+
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
@@ -32,10 +34,10 @@ public class ProjectUserWidget extends Composite
    {
    }
    
-   public ProjectUserWidget(String username)
+   public ProjectUserWidget(ProjectUserRole userRole)
    {
       this();
-      setUsername(username);
+      applyUserRole(userRole);
    }
 
    public ProjectUserWidget()
@@ -43,15 +45,29 @@ public class ProjectUserWidget extends Composite
       initWidget(uiBinder.createAndBindUi(this));
    }
    
-   public void setUsername(String username)
+   public ProjectUserRole getUserRole()
    {
-      usernameLabel_.setText(username);
+      return userRole_;
    }
    
-   public String getUsername()
+   public void setUsername(String username)
    {
-      return usernameLabel_.getText();
+      ProjectUserRole userRole = ProjectUserRole.create(username, 
+            ProjectUserRole.ROLE_COLLABORATOR);
+      applyUserRole(userRole);
+   }
+   
+   private void applyUserRole(ProjectUserRole userRole)
+   {
+      usernameLabel_.setText(userRole.getUsername());
+      if (userRole.getRole() == ProjectUserRole.ROLE_OWNER) 
+      {
+         roleLabel_.setText("(owner)");
+      }
+      userRole_ = userRole;
    }
 
+   private ProjectUserRole userRole_;
    @UiField Label usernameLabel_;
+   @UiField Label roleLabel_;
 }

@@ -14,10 +14,17 @@
    {
       vertical-align: middle;
    }
+   
+   .userRole
+   {
+      color: #909090;
+   }
    </ui:style>
    <g:HTMLPanel>
      <g:Image styleName="{style.userIcon}" resource="{res.user}"></g:Image>
      <g:InlineLabel styleName="{style.userName}"
                     ui:field="usernameLabel_"></g:InlineLabel>
+     <g:InlineLabel styleName="{style.userRole}"
+                    ui:field="roleLabel_"></g:InlineLabel>
    </g:HTMLPanel>
 </ui:UiBinder> 

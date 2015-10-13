@@ -237,13 +237,48 @@ Error getSharedUsers(const json::JsonRpcRequest& request,
       return Success();
    }
 
-   std::vector<std::string> sharedUsers;
+   // pull the owner from the directory
+   struct stat st;
+   if (::stat(projects::projectContext().directory().absolutePath().c_str(),
+              &st) == -1)
+   {
+      Error error = systemError(errno, ERROR_LOCATION);
+      error.addProperty("path", projects::projectContext().directory());
+      return error;
+   }
 
+   // read the list of non-owners with whom the project is shared
+   std::vector<std::string> sharedUsers;
    Error error = loadSharedUsers(&sharedUsers);
    if (error)
       return error;
 
-   pResponse->setResult(json::toJsonArray(sharedUsers));
+   json::Array allUsers;
+
+   // if we aren't the owner, show the owner as one of the users with whom the
+   // project is shared
+   if (st.st_uid != ::getuid())
+   {
+      json::Object owner;
+      core::system::user::User user;
+      Error error = core::system::user::userFromId(st.st_uid, &user);
+      if (error)
+         return(error);
+      owner["username"] = user.username;
+      owner["role"] = "owner";
+      allUsers.push_back(owner);
+   }
+
+   // add the non-owners
+   for (unsigned i = 0; i < sharedUsers.size(); i++)
+   {
+      json::Object collaborator;
+      collaborator["username"] = sharedUsers[i];
+      collaborator["role"] = "collaborator";
+      allUsers.push_back(collaborator);
+   }
+
+   pResponse->setResult(allUsers);
 
    return Success();
 }

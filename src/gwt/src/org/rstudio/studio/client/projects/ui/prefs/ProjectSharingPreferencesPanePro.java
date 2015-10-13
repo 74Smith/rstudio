@@ -15,8 +15,8 @@
 package org.rstudio.studio.client.projects.ui.prefs;
 
 import org.rstudio.core.client.CommandWithArg;
-import org.rstudio.core.client.JsArrayUtil;
 import org.rstudio.studio.client.common.GlobalDisplay;
+import org.rstudio.studio.client.projects.model.ProjectUserRole;
 import org.rstudio.studio.client.projects.model.ProjectsServerOperations;
 import org.rstudio.studio.client.projects.model.RProjectOptions;
 import org.rstudio.studio.client.projects.model.SharingConfigResult;
@@ -25,6 +25,7 @@ import org.rstudio.studio.client.projects.ui.ProjectSharing;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
 
+import com.google.gwt.core.client.JsArray;
 import com.google.gwt.core.client.JsArrayString;
 import com.google.gwt.user.client.ui.Label;
 import com.google.inject.Inject;
@@ -53,10 +54,10 @@ public class ProjectSharingPreferencesPanePro
          public void onResponseReceived(final JsArrayString allUsers)
          {
             server_.getProjectSharedUsers(
-                  new ServerRequestCallback<JsArrayString>()
+                  new ServerRequestCallback<JsArray<ProjectUserRole>>()
             {
                @Override
-               public void onResponseReceived(JsArrayString users)
+               public void onResponseReceived(JsArray<ProjectUserRole> users)
                {
                   initialUsers_ = users;
                   contents_ = new ProjectSharing(initialUsers_, allUsers,
@@ -100,8 +101,7 @@ public class ProjectSharingPreferencesPanePro
       }
       
       // do nothing if the user lists are equal
-      if (JsArrayUtil.jsArrayStringEqual(initialUsers_, 
-            contents_.getSharedUsers()))
+      if (!contents_.isDirty())
       {
          return false;
       }
@@ -164,5 +164,5 @@ public class ProjectSharingPreferencesPanePro
    private final ProjectsServerOperations server_;
    private final GlobalDisplay display_;
    private ProjectSharing contents_;
-   private JsArrayString initialUsers_;
+   private JsArray<ProjectUserRole> initialUsers_;
 }

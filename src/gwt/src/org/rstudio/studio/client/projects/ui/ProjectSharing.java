@@ -24,8 +24,10 @@ import org.rstudio.core.client.widget.ThemedButton;
 import org.rstudio.core.client.widget.WidgetListBox;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.common.HelpLink;
+import org.rstudio.studio.client.projects.model.ProjectUserRole;
 
 import com.google.gwt.core.client.GWT;
+import com.google.gwt.core.client.JsArray;
 import com.google.gwt.core.client.JsArrayString;
 import com.google.gwt.core.client.Scheduler;
 import com.google.gwt.dom.client.Style.Unit;
@@ -65,7 +67,7 @@ public class ProjectSharing extends Composite
    {
    }
 
-   public ProjectSharing(JsArrayString initialUserList, 
+   public ProjectSharing(JsArray<ProjectUserRole> initialUserList, 
                          final JsArrayString allUserList,
                          final CommandWithArg<Boolean> setEnterDisabled)
    {
@@ -122,7 +124,6 @@ public class ProjectSharing extends Composite
                addUserButton_.click();
                event.preventDefault();
             }
-            
          }
       });
       
@@ -169,7 +170,7 @@ public class ProjectSharing extends Composite
             List<ProjectUserWidget> users = sharedUsersList_.getItems(); 
             for (ProjectUserWidget userWidget: users)
             {
-               if (userWidget.getUsername() == newUser_.getText())
+               if (userWidget.getUserRole().getUsername() == newUser_.getText())
                {
                   RStudioGinjector.INSTANCE.getGlobalDisplay().showErrorMessage(
                         "Duplicate user", 
@@ -195,7 +196,10 @@ public class ProjectSharing extends Composite
             {
                // add the new user to the list
                sharedUsersList_.addItem(
-                     new ProjectUserWidget(newUser_.getText()));
+                     new ProjectUserWidget(ProjectUserRole.create(
+                           newUser_.getText(), 
+                           ProjectUserRole.ROLE_COLLABORATOR)));
+               isDirty_ = true;
             }
             else
             {
@@ -215,7 +219,21 @@ public class ProjectSharing extends Composite
          public void onClick(ClickEvent event)
          {
             if (sharedUsersList_.getSelectedIndex() >= 0)
+            {
+               if (sharedUsersList_.getSelectedItem().getUserRole().getRole() ==
+                   ProjectUserRole.ROLE_OWNER)
+               {
+                  RStudioGinjector.INSTANCE.getGlobalDisplay().showErrorMessage(
+                        "Can't remove project owner", 
+                        "The user '" + 
+                        sharedUsersList_.getSelectedItem().getUserRole()
+                                        .getUsername() +
+                        "' is the project's owner and cannot be removed.");
+                  return;
+               }
                sharedUsersList_.removeItem(sharedUsersList_.getSelectedIndex());
+               isDirty_ = true;
+            }
          }
       });
       
@@ -224,6 +242,18 @@ public class ProjectSharing extends Composite
          @Override
          public void onChange(ChangeEvent event)
          {
+            // disable removing project owner
+            ProjectUserWidget userWidget = sharedUsersList_.getSelectedItem();
+            if (userWidget != null && 
+                userWidget.getUserRole().getRole() == 
+                   ProjectUserRole.ROLE_OWNER)
+            {
+               removeUserButton_.setEnabled(false);
+               return;
+            }
+            
+            // otherwise, set enabled state based on whether there's anyone to
+            // remove 
             removeUserButton_.setEnabled(sharedUsersList_.getItemCount() > 0);
          }
       });
@@ -261,16 +291,25 @@ public class ProjectSharing extends Composite
       helpLink_.setWithVersionInfo(true);
    }
    
+   public boolean isDirty()
+   {
+      return isDirty_;
+   }
+   
    public JsArrayString getSharedUsers()
    {
       JsArrayString users = JsArrayString.createArray().cast();
       for (int i = 0; i < sharedUsersList_.getItemCount(); i++)
       {
-         users.push(sharedUsersList_.getItemAtIdx(i).getUsername());
+         ProjectUserRole userRole = 
+               sharedUsersList_.getItemAtIdx(i).getUserRole();
+         if (userRole.getRole() != ProjectUserRole.ROLE_OWNER)
+            users.push(userRole.getUsername());
       }
       return users;
    }
    
+   boolean isDirty_ = false;
    @UiField WidgetListBox<ProjectUserWidget> sharedUsersList_;
    @UiField TextBox urlBox_;
    @UiField ThemedButton addUserButton_;
