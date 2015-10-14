@@ -39,6 +39,7 @@ import com.google.gwt.event.dom.client.ClickEvent;
 import com.google.gwt.event.dom.client.ClickHandler;
 import com.google.gwt.event.dom.client.FocusEvent;
 import com.google.gwt.event.dom.client.FocusHandler;
+import com.google.gwt.event.dom.client.KeyCodes;
 import com.google.gwt.event.dom.client.KeyDownEvent;
 import com.google.gwt.event.dom.client.KeyDownHandler;
 import com.google.gwt.event.dom.client.KeyPressEvent;
@@ -54,8 +55,6 @@ import com.google.gwt.user.client.ui.MultiWordSuggestOracle;
 import com.google.gwt.user.client.ui.TextBox;
 import com.google.gwt.user.client.ui.Widget;
 import com.google.gwt.user.client.ui.SuggestOracle.Suggestion;
-
-import elemental.events.KeyboardEvent.KeyCode;
 
 public class ProjectSharing extends Composite
 {
@@ -118,7 +117,7 @@ public class ProjectSharing extends Composite
          public void onKeyDown(KeyDownEvent event)
          {
             // if the user presses Enter in the textbox, add the user
-            if (event.getNativeEvent().getKeyCode() == KeyCode.ENTER &&
+            if (event.getNativeEvent().getKeyCode() == KeyCodes.KEY_ENTER &&
                 addUserButton_.isEnabled())
             {
                addUserButton_.click();
