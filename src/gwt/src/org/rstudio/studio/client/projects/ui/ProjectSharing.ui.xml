@@ -66,19 +66,14 @@
         <rsc:ThemedButton ui:field="removeUserButton_" text="Remove">
         </rsc:ThemedButton>
     </g:HorizontalPanel>
-    <g:HTML>
-    <p>
-        Users you share with will have the same permissions that you do on all
-        the project files.
-    </p>
-    </g:HTML>
-    
     <g:Label styleName="{style.headerLabel} {style.projectUrlLabel}" 
              text="Project URL"></g:Label>
     <g:TextBox styleName="{style.urlBox}" ui:field="urlBox_"></g:TextBox>
     <g:HTML>
     <p>
-        Users you share with can open this project by opening the URL. 
+        Users you share with can open this project by opening the URL.
+        Collaborators will have the same permissions that you do on all
+        of the project's files.
     </p>
     </g:HTML>
     <rcc:HelpLink ui:field="helpLink_"></rcc:HelpLink>
