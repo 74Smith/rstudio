@@ -25,13 +25,13 @@
                      height="100%" width="100%">
         <g:cell height="20px">
            <g:HorizontalPanel width="100%">
-               <g:cell width="55%">
+               <g:cell width="40%">
                    <g:Label text="Project"></g:Label>
                </g:cell>
-               <g:cell width="20%">
+               <g:cell width="30%">
                    <g:Label text="Owner"></g:Label>
                </g:cell>
-               <g:cell width="25%" horizontalAlignment="right">
+               <g:cell width="30%" horizontalAlignment="right">
                   <rcc:HelpLink styleName="{style.helpLink}"
                                 ui:field="helpLink_"></rcc:HelpLink>
                </g:cell>
