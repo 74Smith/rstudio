@@ -18,7 +18,9 @@ xmlns:g="urn:import:com.google.gwt.user.client.ui">
 .suggestionList .suggestPopupContent
 {
    max-height: 150px;
+   max-width: 185px;
    overflow-y: auto;
+   overflow-x: hidden;
 }
 
 .suggestionList table
