@@ -41,6 +41,7 @@
 #define kUserJoined    "joined"
 #define kUserLeft      "left"
 #define kUserReplaced  "replaced"
+#define kUserChanged   "changed"
 
 using namespace rstudio::core;
 
@@ -285,23 +286,38 @@ void onUserFilesChanged(
       const std::vector<core::system::FileChangeEvent>& changeEvents)
 {
    std::vector<FilePath> usersJoining;
+   std::vector<FilePath> usersChanged;
    for (unsigned i = 0; i < changeEvents.size(); i++)
    {
       FilePath path(changeEvents[i].fileInfo().absolutePath());
-      if (changeEvents[i].type() == core::system::FileChangeEvent::FileAdded)
+      switch(changeEvents[i].type())
       {
-         usersJoining.push_back(path);
-      }
-      else if (changeEvents[i].type() ==
-               core::system::FileChangeEvent::FileRemoved)
-      {
-         enqueueUserLeftEvent(path);
-      }
+         case core::system::FileChangeEvent::FileAdded:
+            usersJoining.push_back(path);
+            break;
+
+         case core::system::FileChangeEvent::FileRemoved:
+            enqueueUserLeftEvent(path);
+            break;
+
+         case core::system::FileChangeEvent::FileModified:
+            usersChanged.push_back(path);
+            break;
+
+         default:
+            // no action needed; this just makes the compiler happy
+            break;
+      };
    }
    json::Array joiningUsers;
    userDataFromFiles(usersJoining, &joiningUsers);
    if (!joiningUsers.empty())
       enqueueUserEvent(kUserJoined, joiningUsers);
+
+   json::Array changedUsers;
+   userDataFromFiles(usersChanged, &changedUsers);
+   if (!changedUsers.empty())
+      enqueueUserEvent(kUserChanged, changedUsers);
 }
 
 bool userFilter(const core::FileInfo& fileInfo)
