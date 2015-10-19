@@ -49,17 +49,17 @@
 
 .filePanel
 {
-   margin-bottom: 15px;
+   margin-bottom: 5px;
 }
 
 .lastSeen, .currentlyEditing
 {
+   font-size: 10px;
    color: #6B6B6B
 }
 
 .currentlyEditing
 {
-   font-size: 10px;
    margin-bottom: 3px;
 }
 
@@ -67,6 +67,34 @@
 {
    vertical-align: middle;
    margin-right: 3px;
+}
+
+.buttonPanel
+{
+   text-align: right;
+}
+
+.buttonHost
+{
+   margin-top: 10px;
+   height: 20px;
+}
+
+.buttonHost button
+{
+   float: right;
+}
+
+.goToButton
+{
+   padding-right: 10px;
+}
+
+.buttonSpacer
+{
+   width: 5px;
+   height: 1px;
+   float: right;
 }
 
 </ui:style>
@@ -89,6 +117,14 @@
        </g:HTMLPanel>
        <g:Label styleName="{style.lastSeen}"
                 ui:field="lastSeenLabel_"></g:Label>
+       <g:HTMLPanel styleName="{style.buttonHost}">
+          <rsc:SmallButton text="Follow" ui:field="followButton_">
+          </rsc:SmallButton>
+          <g:HTMLPanel styleName="{style.buttonSpacer}">
+          </g:HTMLPanel>
+          <rsc:SmallButton text="Go To" ui:field="goToButton_">
+          </rsc:SmallButton>
+       </g:HTMLPanel>
    </g:HTMLPanel>
 </g:HTMLPanel>
 </ui:UiBinder> 

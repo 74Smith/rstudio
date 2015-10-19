@@ -17,7 +17,7 @@ package org.rstudio.core.client.widget;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.studio.client.RStudioGinjector;
-import org.rstudio.studio.client.common.FilePathUtils;
+import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.common.filetypes.events.OpenSourceFileEvent;
 import org.rstudio.studio.client.projects.model.ProjectUser;
 
@@ -55,20 +55,22 @@ public class ProjectUserContents extends Composite
 
       if (!StringUtil.isNullOrEmpty(user.getCurrentlyEditing()))
       {
-         FileSystemItem activeFile = FileSystemItem.createFile(
-               user.getCurrentlyEditing());
-         fileTypeIcon_.setResource(RStudioGinjector.INSTANCE
-               .getFileTypeRegistry().getIconForFile(activeFile));
-         fileLink_.setText(activeFile.getName());
-         fileLink_.addClickHandler(new ClickHandler()
-         {
+        ClickHandler goToFile = new ClickHandler()
+        {
             @Override
             public void onClick(ClickEvent arg0)
             {
                onDismissed.execute();
                jumpToFile(user.getCurrentlyEditing());
             }
-         });
+         };
+         FileSystemItem activeFile = FileSystemItem.createFile(
+               user.getCurrentlyEditing());
+         fileTypeIcon_.setResource(RStudioGinjector.INSTANCE
+               .getFileTypeRegistry().getIconForFile(activeFile));
+         fileLink_.setText(activeFile.getName());
+         fileLink_.addClickHandler(goToFile);
+         goToButton_.addClickHandler(goToFile);
       }
       else
       {
@@ -76,6 +78,16 @@ public class ProjectUserContents extends Composite
       }
       lastSeenLabel_.setText(StringUtil.formatElapsedTime(
             user.getTimeSinceLastSeen()) + " ago");
+      followButton_.addClickHandler(new ClickHandler()
+      {
+         @Override
+         public void onClick(ClickEvent arg0)
+         {
+            RStudioGinjector.INSTANCE.getGlobalDisplay().showMessage(
+                  GlobalDisplay.MSG_INFO, "Not Yet Implemented", 
+                  "This feature is not yet implemented (check back soon)");
+         }
+      });
    }
    
    private void jumpToFile(String path)
@@ -92,4 +104,6 @@ public class ProjectUserContents extends Composite
    @UiField HyperlinkLabel fileLink_;
    @UiField HTMLPanel filePanel_;
    @UiField Image fileTypeIcon_;
+   @UiField SmallButton goToButton_;
+   @UiField SmallButton followButton_;
 }
