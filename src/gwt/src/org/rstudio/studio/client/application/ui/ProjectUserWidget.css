@@ -1,5 +1,12 @@
 @CHARSET "UTF-8";
 
+.projectUserHost
+{
+    float: right;
+    width: 26px;
+    position: relative;
+}
+
 .projectUser
 {
     height: 10px;
@@ -11,7 +18,6 @@
     font-size: 10px;
     padding: 3px;
     border-radius: 2px;
-    float: right;
 }
 
 .projectUser.projectUserOverflow
@@ -35,4 +41,11 @@
 {
    padding-bottom: 4px;
    padding-top: 2px;
+}
+
+.followingDecorator
+{
+   position: absolute;
+   right: 0px;
+   top: 0px;
 }

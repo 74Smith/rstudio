@@ -19,6 +19,7 @@ import java.util.HashMap;
 import org.rstudio.core.client.theme.res.ThemeStyles;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.EventBus;
+import org.rstudio.studio.client.projects.events.FollowProjectUserEvent;
 import org.rstudio.studio.client.projects.events.ProjectUserChangedEvent;
 import org.rstudio.studio.client.projects.model.ProjectUser;
 import org.rstudio.studio.client.projects.model.ProjectsServerOperations;
@@ -74,7 +75,8 @@ public class ProjectUserList extends Composite
                {
                   if (!userWidgets_.containsKey(sessionId))
                   {
-                     Widget userWidget = new ProjectUserWidget(server, user);
+                     ProjectUserWidget userWidget = 
+                           new ProjectUserWidget(server, user);
                      userWidgets_.put(sessionId, userWidget);
                   }
                }
@@ -89,6 +91,21 @@ public class ProjectUserList extends Composite
             
             // redraw with new users
             redraw();
+         }
+      });
+      
+      // decorate widgets when following a user
+      events.addHandler(FollowProjectUserEvent.TYPE, 
+            new FollowProjectUserEvent.Handler()
+      {
+         @Override
+         public void onFollowProjectUser(FollowProjectUserEvent event)
+         {
+            for (String sessionId: userWidgets_.keySet())
+            {
+               userWidgets_.get(sessionId).setFollowing(
+                     event.getSessionId() == sessionId);
+            }
          }
       });
       
@@ -153,6 +170,7 @@ public class ProjectUserList extends Composite
       }
    }
 
-   HashMap<String, Widget> userWidgets_ = new HashMap<String, Widget>();
+   HashMap<String, ProjectUserWidget> userWidgets_ = 
+         new HashMap<String, ProjectUserWidget>();
    private FlowPanel panel_;
 }

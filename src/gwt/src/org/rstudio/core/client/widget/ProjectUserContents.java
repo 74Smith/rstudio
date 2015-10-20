@@ -17,7 +17,6 @@ package org.rstudio.core.client.widget;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.studio.client.RStudioGinjector;
-import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.common.filetypes.events.OpenSourceFileEvent;
 import org.rstudio.studio.client.projects.events.FollowProjectUserEvent;
 import org.rstudio.studio.client.projects.model.ProjectUser;
@@ -49,7 +48,8 @@ public class ProjectUserContents extends Composite
    {
    }
 
-   public ProjectUserContents(final ProjectUser user, final Command onDismissed)
+   public ProjectUserContents(final ProjectUser user, boolean following, 
+         final Command onDismissed)
    {
       initWidget(uiBinder.createAndBindUi(this));
       userNameLabel_.setText(user.getUsername());
@@ -82,6 +82,7 @@ public class ProjectUserContents extends Composite
       lastSeenLabel_.setText(StringUtil.formatElapsedTime(
             user.getTimeSinceLastSeen()) + " ago");
 
+      followCheck_.setValue(following);
       followCheck_.addValueChangeHandler(new ValueChangeHandler<Boolean>()
       {
          @Override
