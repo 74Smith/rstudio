@@ -19,15 +19,19 @@ import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.common.filetypes.events.OpenSourceFileEvent;
+import org.rstudio.studio.client.projects.events.FollowProjectUserEvent;
 import org.rstudio.studio.client.projects.model.ProjectUser;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.dom.client.Style.Cursor;
 import com.google.gwt.event.dom.client.ClickEvent;
 import com.google.gwt.event.dom.client.ClickHandler;
+import com.google.gwt.event.logical.shared.ValueChangeEvent;
+import com.google.gwt.event.logical.shared.ValueChangeHandler;
 import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.user.client.Command;
+import com.google.gwt.user.client.ui.CheckBox;
 import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.HTMLPanel;
 import com.google.gwt.user.client.ui.Image;
@@ -70,7 +74,6 @@ public class ProjectUserContents extends Composite
                .getFileTypeRegistry().getIconForFile(activeFile));
          fileLink_.setText(activeFile.getName());
          fileLink_.addClickHandler(goToFile);
-         goToButton_.addClickHandler(goToFile);
       }
       else
       {
@@ -78,14 +81,16 @@ public class ProjectUserContents extends Composite
       }
       lastSeenLabel_.setText(StringUtil.formatElapsedTime(
             user.getTimeSinceLastSeen()) + " ago");
-      followButton_.addClickHandler(new ClickHandler()
+
+      followCheck_.addValueChangeHandler(new ValueChangeHandler<Boolean>()
       {
          @Override
-         public void onClick(ClickEvent arg0)
+         public void onValueChange(ValueChangeEvent<Boolean> event)
          {
-            RStudioGinjector.INSTANCE.getGlobalDisplay().showMessage(
-                  GlobalDisplay.MSG_INFO, "Not Yet Implemented", 
-                  "This feature is not yet implemented (check back soon)");
+            onDismissed.execute();
+            RStudioGinjector.INSTANCE.getEventBus().fireEvent(
+                  new FollowProjectUserEvent(
+                        event.getValue() ? user.getSessionId() : null));
          }
       });
    }
@@ -104,6 +109,5 @@ public class ProjectUserContents extends Composite
    @UiField HyperlinkLabel fileLink_;
    @UiField HTMLPanel filePanel_;
    @UiField Image fileTypeIcon_;
-   @UiField SmallButton goToButton_;
-   @UiField SmallButton followButton_;
+   @UiField CheckBox followCheck_;
 }

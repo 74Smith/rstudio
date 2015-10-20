@@ -52,10 +52,15 @@
    margin-bottom: 5px;
 }
 
-.lastSeen, .currentlyEditing
+.lastSeen, .currentlyEditing, .followCheck
 {
    font-size: 10px;
    color: #6B6B6B
+}
+
+.lastSeen
+{
+   margin-bottom: 10px;
 }
 
 .currentlyEditing
@@ -69,35 +74,24 @@
    margin-right: 3px;
 }
 
-.buttonPanel
+.followCheck
 {
-   text-align: right;
+   font-size: 12px;
+   margin-left: 0px;
 }
 
-.buttonHost
+.followCheck input
 {
-   margin-top: 10px;
-   height: 20px;
+   margin-left: 0px;
 }
 
-.buttonHost button
+.followCheck label
 {
-   float: right;
+   position: relative;
+   top: -2px;
 }
 
-.goToButton
-{
-   padding-right: 10px;
-}
-
-.buttonSpacer
-{
-   width: 5px;
-   height: 1px;
-   float: right;
-}
-
-</ui:style>
+.buttonPane</ui:style>
 <g:HTMLPanel>
    <g:HTMLPanel styleName="{style.calloutBorder}">
       <g:HTMLPanel styleName="{style.calloutBeak}"></g:HTMLPanel>
@@ -117,14 +111,8 @@
        </g:HTMLPanel>
        <g:Label styleName="{style.lastSeen}"
                 ui:field="lastSeenLabel_"></g:Label>
-       <g:HTMLPanel styleName="{style.buttonHost}">
-          <rsc:SmallButton text="Follow" ui:field="followButton_">
-          </rsc:SmallButton>
-          <g:HTMLPanel styleName="{style.buttonSpacer}">
-          </g:HTMLPanel>
-          <rsc:SmallButton text="Go To" ui:field="goToButton_">
-          </rsc:SmallButton>
-       </g:HTMLPanel>
+       <g:CheckBox styleName="{style.followCheck}"
+                   ui:field="followCheck_" text="Follow cursor"></g:CheckBox>
    </g:HTMLPanel>
 </g:HTMLPanel>
 </ui:UiBinder> 
