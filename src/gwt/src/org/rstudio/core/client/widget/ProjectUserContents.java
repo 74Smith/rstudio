@@ -19,6 +19,7 @@ import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.common.filetypes.events.OpenSourceFileEvent;
 import org.rstudio.studio.client.projects.events.FollowProjectUserEvent;
+import org.rstudio.studio.client.projects.events.SyncProjectUserCursorEvent;
 import org.rstudio.studio.client.projects.model.ProjectUser;
 
 import com.google.gwt.core.client.GWT;
@@ -66,6 +67,7 @@ public class ProjectUserContents extends Composite
             {
                onDismissed.execute();
                jumpToFile(user.getCurrentlyEditing());
+               syncProjectUserCursor(user, user.getCurrentlyEditing());
             }
          };
          FileSystemItem activeFile = FileSystemItem.createFile(
@@ -107,6 +109,12 @@ public class ProjectUserContents extends Composite
             new OpenSourceFileEvent(file, 
                   RStudioGinjector.INSTANCE.getFileTypeRegistry()
                                            .getTextTypeForFile(file)));
+   }
+   
+   private void syncProjectUserCursor(ProjectUser user, String path)
+   {
+      RStudioGinjector.INSTANCE.getEventBus().fireEvent(
+            new SyncProjectUserCursorEvent(user, path));
    }
    
    @UiField Label userNameLabel_;

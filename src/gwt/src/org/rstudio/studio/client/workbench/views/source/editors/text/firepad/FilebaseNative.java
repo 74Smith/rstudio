@@ -63,6 +63,15 @@ public class FilebaseNative extends JavaScriptObject
       this.child(path).off(event, registration);
    }-*/;
    
+   public final native JavaScriptObject once(String path, String event, 
+         FilebaseValueCallback onValue) /*-{
+      var registration = $entry(function(result) {
+         onValue.@org.rstudio.studio.client.workbench.views.source.editors.text.firepad.FilebaseValueCallback::onValue(Lorg/rstudio/studio/client/workbench/views/source/editors/text/firepad/FilebaseSnapshot;)(result);
+      });
+      this.child(path).once(event, registration);
+      return registration;
+   }-*/;
+   
    public final static String CHILD_ADDED_EVENT = "child_added";
    public final static String CHILD_REMOVED_EVENT = "child_removed";
    public final static String VALUE_EVENT = "value";

@@ -21,6 +21,7 @@ import org.rstudio.core.client.js.JsObject;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.projects.SharedProject;
 import org.rstudio.studio.client.projects.events.FollowProjectUserEvent;
+import org.rstudio.studio.client.projects.events.SyncProjectUserCursorEvent;
 import org.rstudio.studio.client.projects.model.ProjectUser;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Position;
 import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.FilebaseNative;
@@ -40,7 +41,8 @@ import com.google.inject.Inject;
 import com.google.inject.Provider;
 
 public class CollabEditorPro extends CollabEditor
-                             implements FollowProjectUserEvent.Handler
+                             implements FollowProjectUserEvent.Handler,
+                                        SyncProjectUserCursorEvent.Handler
 {
    @Inject
    public CollabEditorPro(EventBus events, 
@@ -48,6 +50,7 @@ public class CollabEditorPro extends CollabEditor
    {
       pSharedProject_ = pSharedProject;
       events.addHandler(FollowProjectUserEvent.TYPE, this);
+      events.addHandler(SyncProjectUserCursorEvent.TYPE, this);
    }
 
    @Override
@@ -91,6 +94,8 @@ public class CollabEditorPro extends CollabEditor
       }
    }
 
+   // Event handlers ----------------------------------------------------------
+
    @Override
    public void onFollowProjectUser(FollowProjectUserEvent event)
    {
@@ -100,6 +105,15 @@ public class CollabEditorPro extends CollabEditor
       }
    }
    
+   @Override
+   public void onSyncProjectUserCursor(SyncProjectUserCursorEvent event)
+   {
+      if (firepad_ != null && params_ != null &&
+          event.getPath() == params_.getPath())
+      {
+         syncUserCursor(event.getUser(), firepad_.getFilebase(), false);
+      }
+   }
    // Private methods ---------------------------------------------------------
   
    private void followUser(ProjectUser user, FilebaseNative filebase)
@@ -118,16 +132,7 @@ public class CollabEditorPro extends CollabEditor
          return;
 
       // begin synchronizing the user's cursor
-      followRegistration_ = filebase.on(
-            "/users/" + user.getClientId() + "/cursor", 
-            FilebaseNative.VALUE_EVENT, new FilebaseValueCallback()
-            {
-               @Override
-               public void onValue(FilebaseSnapshot val)
-               {
-                  ensureCursorVisible(val);
-               }
-            });
+      followRegistration_ = syncUserCursor(user, filebase, true);
       followUser_ = user;
    }
    
@@ -223,10 +228,30 @@ public class CollabEditorPro extends CollabEditor
          }
       });
       
+      // record bound editor and collab session params
       editor_ = editor;
+      params_ = params;
    }
    
-   private void ensureCursorVisible(FilebaseSnapshot cursorVal)
+   private JavaScriptObject syncUserCursor(ProjectUser user, 
+         FilebaseNative filebase, final boolean follow)
+   {
+      String path = "/users/" + user.getClientId() + "/cursor";
+      FilebaseValueCallback callback = new FilebaseValueCallback()
+      {
+         @Override
+         public void onValue(FilebaseSnapshot val)
+         {
+            ensureCursorVisible(val, !follow);
+         }
+      };
+      if (follow)
+         return filebase.on(path, FilebaseNative.VALUE_EVENT, callback);
+      else
+         return filebase.once(path, FilebaseNative.VALUE_EVENT, callback);
+   }
+   
+   private void ensureCursorVisible(FilebaseSnapshot cursorVal, boolean center)
    {
       if (editor_ == null)
          return;
@@ -246,7 +271,7 @@ public class CollabEditorPro extends CollabEditor
       if (!editor_.isPositionVisible(pos)) 
       {
          // consider: do we need to do horizontal scrolling too? 
-         editor_.scrollToLine(pos.getRow(), false);
+         editor_.scrollToLine(pos.getRow(), center);
       }
    }
    
@@ -264,6 +289,7 @@ public class CollabEditorPro extends CollabEditor
    private AceEditor editor_ = null;
    private boolean updatingDirty_ = false;
    private boolean dirty_ = false;
+   private CollabEditStartParams params_;
 
    private JavaScriptObject followRegistration_;
    private ProjectUser followUser_;
