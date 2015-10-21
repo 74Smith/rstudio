@@ -22,6 +22,7 @@ import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.filetypes.events.OpenSourceFileEvent;
 import org.rstudio.studio.client.projects.events.FollowProjectUserEvent;
 import org.rstudio.studio.client.projects.events.ProjectUserChangedEvent;
+import org.rstudio.studio.client.projects.events.SyncProjectUserCursorEvent;
 import org.rstudio.studio.client.projects.model.ProjectUser;
 import org.rstudio.studio.client.projects.model.ProjectsServerOperations;
 import org.rstudio.studio.client.projects.ui.prefs.ProjectPreferencesDialog;
@@ -42,7 +43,8 @@ import com.google.inject.Singleton;
 @Singleton
 public class SharedProjectPro extends SharedProject
                           implements ProjectUserChangedEvent.Handler,
-                                     FollowProjectUserEvent.Handler
+                                     FollowProjectUserEvent.Handler,
+                                     SyncProjectUserCursorEvent.Handler
                                     
 {
    public interface Binder extends CommandBinder<Commands, SharedProjectPro> {}
@@ -66,6 +68,7 @@ public class SharedProjectPro extends SharedProject
       
       events.addHandler(ProjectUserChangedEvent.TYPE, this);
       events.addHandler(FollowProjectUserEvent.TYPE, this);
+      events.addHandler(SyncProjectUserCursorEvent.TYPE, this);
    }
    
    @Handler
@@ -78,6 +81,21 @@ public class SharedProjectPro extends SharedProject
    public ProjectUser getFollowingUser()
    {
       return followingUser_;
+   }
+   
+   @Override
+   public ProjectUser popCursorSync(String path)
+   {
+      if (path == syncCursorPath_)
+      {
+         ProjectUser syncCursorUser = syncCursorUser_;
+
+         syncCursorPath_ = null;
+         syncCursorUser_ = null;
+         
+         return syncCursorUser;
+      }
+      return null;
    }
    
    // Event handlers  ---------------------------------------------------------
@@ -132,6 +150,13 @@ public class SharedProjectPro extends SharedProject
    public void onFollowProjectUser(FollowProjectUserEvent event)
    {
       followingUser_ = event.getUser();
+   }
+   
+   @Override
+   public void onSyncProjectUserCursor(SyncProjectUserCursorEvent event)
+   {
+      syncCursorPath_ = event.getPath();
+      syncCursorUser_ = event.getUser();
    }
 
    // Private methods ---------------------------------------------------------
@@ -200,4 +225,6 @@ public class SharedProjectPro extends SharedProject
    private boolean savingCurrentPath_ = false;
    private int numCollaborators_ = 0;
    private ProjectUser followingUser_ = null;
+   private String syncCursorPath_ = null;
+   private ProjectUser syncCursorUser_ = null;
 }

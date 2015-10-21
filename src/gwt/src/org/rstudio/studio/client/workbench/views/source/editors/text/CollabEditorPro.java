@@ -112,6 +112,9 @@ public class CollabEditorPro extends CollabEditor
           event.getPath() == params_.getPath())
       {
          syncUserCursor(event.getUser(), firepad_.getFilebase(), false);
+         
+         // pop this cursor from shared project state
+         pSharedProject_.get().popCursorSync(params_.getPath());
       }
    }
    // Private methods ---------------------------------------------------------
@@ -188,6 +191,14 @@ public class CollabEditorPro extends CollabEditor
       if (pSharedProject_.get().getFollowingUser() != null)
       {
          followUser(pSharedProject_.get().getFollowingUser(), filebase);
+      }
+      
+      // if we're doing a one-time cursor sync, queue it
+      ProjectUser syncCursorUser = pSharedProject_.get().popCursorSync(
+            params.getPath());
+      if (syncCursorUser != null)
+      {
+         syncUserCursor(syncCursorUser, filebase, false);
       }
 
       // create a new firepad (will populate the editor contents from the 
