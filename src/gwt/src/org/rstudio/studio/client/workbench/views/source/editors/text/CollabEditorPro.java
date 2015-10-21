@@ -17,9 +17,11 @@ package org.rstudio.studio.client.workbench.views.source.editors.text;
 import org.rstudio.core.client.ExternalJavaScriptLoader;
 import org.rstudio.core.client.ExternalJavaScriptLoader.Callback;
 import org.rstudio.core.client.StringUtil;
+import org.rstudio.core.client.js.JsObject;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.projects.events.FollowProjectUserEvent;
 import org.rstudio.studio.client.projects.model.ProjectUser;
+import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Position;
 import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.FilebaseNative;
 import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.FilebaseSnapshot;
 import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.FilebaseValueCallback;
@@ -121,7 +123,7 @@ public class CollabEditorPro extends CollabEditor
                @Override
                public void onValue(FilebaseSnapshot val)
                {
-                  // TODO: sync cursor to val's "position" arg (int)
+                  ensureCursorVisible(val);
                }
             });
       followUser_ = user;
@@ -214,6 +216,30 @@ public class CollabEditorPro extends CollabEditor
       });
       
       editor_ = editor;
+   }
+   
+   private void ensureCursorVisible(FilebaseSnapshot cursorVal)
+   {
+      if (editor_ == null)
+         return;
+
+      // extract the endpoint of the other user's selection 
+      JsObject cursor = cursorVal.getJsObjValue();
+      if (cursor == null)
+         return;
+      Integer idx = cursor.getInteger("selectionEnd");
+      if (idx == null)
+         return;
+      
+      // convert to a local position and ensure it's visible
+      Position pos = editor_.getSession().getDocument().indexToPosition(idx, 0);
+      if (pos == null)
+         return;
+      if (!editor_.isPositionVisible(pos)) 
+      {
+         // consider: do we need to do horizontal scrolling too? 
+         editor_.scrollToLine(pos.getRow(), false);
+      }
    }
    
    

@@ -14,6 +14,8 @@
  */
 package org.rstudio.studio.client.workbench.views.source.editors.text.firepad;
 
+import org.rstudio.core.client.js.JsObject;
+
 import com.google.gwt.core.client.JavaScriptObject;
 
 public class FilebaseSnapshot extends JavaScriptObject
@@ -23,6 +25,10 @@ public class FilebaseSnapshot extends JavaScriptObject
    }
 
    public final native boolean getBoolValue() /*-{
+      return this.val();
+   }-*/;
+   
+   public final native JsObject getJsObjValue() /*-{
       return this.val();
    }-*/;
    
