@@ -19,6 +19,7 @@ import org.rstudio.core.client.ExternalJavaScriptLoader.Callback;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.js.JsObject;
 import org.rstudio.studio.client.application.events.EventBus;
+import org.rstudio.studio.client.projects.SharedProject;
 import org.rstudio.studio.client.projects.events.FollowProjectUserEvent;
 import org.rstudio.studio.client.projects.model.ProjectUser;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Position;
@@ -36,13 +37,16 @@ import com.google.gwt.event.logical.shared.ValueChangeEvent;
 import com.google.gwt.event.logical.shared.ValueChangeHandler;
 import com.google.gwt.user.client.Command;
 import com.google.inject.Inject;
+import com.google.inject.Provider;
 
 public class CollabEditorPro extends CollabEditor
                              implements FollowProjectUserEvent.Handler
 {
    @Inject
-   public CollabEditorPro(EventBus events)
+   public CollabEditorPro(EventBus events, 
+                          Provider<SharedProject> pSharedProject)
    {
+      pSharedProject_ = pSharedProject;
       events.addHandler(FollowProjectUserEvent.TYPE, this);
    }
 
@@ -90,19 +94,17 @@ public class CollabEditorPro extends CollabEditor
    @Override
    public void onFollowProjectUser(FollowProjectUserEvent event)
    {
-      followUser(event.getUser());
+      if (firepad_ != null)
+      {
+         followUser(event.getUser(), firepad_.getFilebase());
+      }
    }
    
    // Private methods ---------------------------------------------------------
   
-   private void followUser(ProjectUser user)
+   private void followUser(ProjectUser user, FilebaseNative filebase)
    {
-      // ignore if we're not following anyone
-      if (editor_ == null || firepad_ == null)
-         return;
-      
       // remove any previous registration
-      FilebaseNative filebase = firepad_.getFilebase();
       if (followRegistration_ != null && followUser_ != null)
       {
          filebase.off("/users/" + followUser_.getClientId() + "/cursor", 
@@ -115,7 +117,7 @@ public class CollabEditorPro extends CollabEditor
       if (user == null)
          return;
 
-      // register the new user
+      // begin synchronizing the user's cursor
       followRegistration_ = filebase.on(
             "/users/" + user.getClientId() + "/cursor", 
             FilebaseNative.VALUE_EVENT, new FilebaseValueCallback()
@@ -176,6 +178,12 @@ public class CollabEditorPro extends CollabEditor
                dirtyState.markClean();
          }
       });
+      
+      // if we're following a user, begin synching their cursor immediately
+      if (pSharedProject_.get().getFollowingUser() != null)
+      {
+         followUser(pSharedProject_.get().getFollowingUser(), filebase);
+      }
 
       // create a new firepad (will populate the editor contents from the 
       // initialized filebase) 
@@ -249,6 +257,8 @@ public class CollabEditorPro extends CollabEditor
    private static final ExternalJavaScriptLoader filebaseLoader_ =
          new ExternalJavaScriptLoader(FirepadResources.INSTANCE.filebasejs()
                .getSafeUri().asString());
+   
+   private final Provider<SharedProject> pSharedProject_;
    
    private Firepad firepad_ = null;
    private AceEditor editor_ = null;

@@ -74,6 +74,12 @@ public class SharedProjectPro extends SharedProject
       pProjects_.get().showProjectOptions(ProjectPreferencesDialog.SHARING);
    }
    
+   @Override
+   public ProjectUser getFollowingUser()
+   {
+      return followingUser_;
+   }
+   
    // Event handlers  ---------------------------------------------------------
    @Override
    public void onProjectUserChanged(ProjectUserChangedEvent event)
