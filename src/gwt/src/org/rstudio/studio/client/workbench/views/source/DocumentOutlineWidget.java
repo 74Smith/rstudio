@@ -15,6 +15,7 @@
 package org.rstudio.studio.client.workbench.views.source;
 
 import org.rstudio.core.client.Counter;
+import org.rstudio.core.client.JsArrayUtil;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.dom.DomUtils;
 import org.rstudio.core.client.theme.res.ThemeStyles;
@@ -106,7 +107,7 @@ public class DocumentOutlineWidget extends Composite
          if (node.isChunk())
          {
             text = node.getChunkLabel();
-            if (text.isEmpty())
+            if (StringUtil.isNullOrEmpty(text))
                text = "(" + node.getLabel().toLowerCase() + ")";
          }
          else if (node.isFunction())
