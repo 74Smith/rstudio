@@ -33,7 +33,6 @@ import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.FlowPanel;
 import com.google.gwt.user.client.ui.HorizontalPanel;
 import com.google.gwt.user.client.ui.Label;
-import com.google.gwt.user.client.ui.Widget;
 
 public class ProjectUserList extends Composite
 {
@@ -77,6 +76,14 @@ public class ProjectUserList extends Composite
                   {
                      ProjectUserWidget userWidget = 
                            new ProjectUserWidget(server, user);
+
+                     // if we're following this user, decorate their icon
+                     if (followingUser_ != null &&
+                         followingUser_.getSessionId() == sessionId)
+                     {
+                        userWidget.setFollowing(true);
+                     }
+
                      userWidgets_.put(sessionId, userWidget);
                   }
                }
@@ -101,6 +108,7 @@ public class ProjectUserList extends Composite
          @Override
          public void onFollowProjectUser(FollowProjectUserEvent event)
          {
+            followingUser_ = event.getUser();
             for (String sessionId: userWidgets_.keySet())
             {
                userWidgets_.get(sessionId).setFollowing(
@@ -174,4 +182,5 @@ public class ProjectUserList extends Composite
    HashMap<String, ProjectUserWidget> userWidgets_ = 
          new HashMap<String, ProjectUserWidget>();
    private FlowPanel panel_;
+   private ProjectUser followingUser_;
 }
