@@ -15,6 +15,8 @@
 
 package org.rstudio.studio.client.projects.events;
 
+import org.rstudio.studio.client.projects.model.ProjectUser;
+
 import com.google.gwt.event.shared.EventHandler;
 import com.google.gwt.event.shared.GwtEvent;
 
@@ -26,14 +28,14 @@ public class FollowProjectUserEvent
       void onFollowProjectUser(FollowProjectUserEvent event);
    }
    
-   public FollowProjectUserEvent(String sessionId)
+   public FollowProjectUserEvent(ProjectUser user)
    {
-      sessionId_ = sessionId;
+      user_ = user;
    }
    
-   public String getSessionId()
+   public ProjectUser getUser()
    {
-      return sessionId_;
+      return user_;
    }
 
    @Override
@@ -48,7 +50,7 @@ public class FollowProjectUserEvent
       handler.onFollowProjectUser(this);
    }
    
-   private final String sessionId_;
+   private final ProjectUser user_;
    
    public static final Type<Handler> TYPE = new Type<Handler>();
 }

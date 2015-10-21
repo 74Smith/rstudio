@@ -104,7 +104,7 @@ public class ProjectUserList extends Composite
             for (String sessionId: userWidgets_.keySet())
             {
                userWidgets_.get(sessionId).setFollowing(
-                     event.getSessionId() == sessionId);
+                     event.getUser().getSessionId() == sessionId);
             }
          }
       });

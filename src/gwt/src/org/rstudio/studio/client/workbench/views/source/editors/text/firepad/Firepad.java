@@ -29,6 +29,11 @@ public class Firepad
             host.getWidget().getEditor(), serverUrl, userColor);
    }
    
+   public FilebaseNative getFilebase()
+   {
+      return filebaseNative_;
+   }
+
    public void onReady()
    {
       if (onReady_ != null)

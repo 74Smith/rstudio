@@ -27,6 +27,7 @@
 
 #include <session/SessionOptions.hpp>
 #include <session/SessionModuleContext.hpp>
+#include <session/SessionPersistentState.hpp>
 #include <session/projects/SessionProjects.hpp>
 
 #include <fstream>
@@ -73,6 +74,7 @@ Error writeUserFile(const std::string& editFilePath)
    json::Object user;
    user["username"] = options().userIdentity();
    user["session_id"] = sessionId;
+   user["client_id"] = persistentState().activeClientId();
    user["color"] = computeUserColor();
    user["currently_editing"] = editFilePath.empty() ? "" :
             module_context::resolveAliasedPath(editFilePath).absolutePath();

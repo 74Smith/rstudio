@@ -14,11 +14,12 @@
  */
 package org.rstudio.studio.client.workbench.views.source.editors.text;
 
-import java.util.HashMap;
-
 import org.rstudio.core.client.ExternalJavaScriptLoader;
 import org.rstudio.core.client.ExternalJavaScriptLoader.Callback;
 import org.rstudio.core.client.StringUtil;
+import org.rstudio.studio.client.application.events.EventBus;
+import org.rstudio.studio.client.projects.events.FollowProjectUserEvent;
+import org.rstudio.studio.client.projects.model.ProjectUser;
 import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.FilebaseNative;
 import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.FilebaseSnapshot;
 import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.FilebaseValueCallback;
@@ -28,12 +29,21 @@ import org.rstudio.studio.client.workbench.views.source.events.CollabEditStartPa
 import org.rstudio.studio.client.workbench.views.source.model.DirtyState;
 
 import com.google.gwt.core.client.GWT;
+import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.event.logical.shared.ValueChangeEvent;
 import com.google.gwt.event.logical.shared.ValueChangeHandler;
 import com.google.gwt.user.client.Command;
+import com.google.inject.Inject;
 
 public class CollabEditorPro extends CollabEditor
+                             implements FollowProjectUserEvent.Handler
 {
+   @Inject
+   public CollabEditorPro(EventBus events)
+   {
+      events.addHandler(FollowProjectUserEvent.TYPE, this);
+   }
+
    @Override
    public void beginCollabSession(final AceEditor editor, 
                                   final CollabEditStartParams params,
@@ -60,17 +70,61 @@ public class CollabEditorPro extends CollabEditor
    @Override
    public boolean hasActiveCollabSession(AceEditor editor)
    {
-      return firepads_.containsKey(editor);
+      return editor_ == editor;
    }
    
    @Override
    public void endCollabSession(AceEditor editor)
    {
-      if (firepads_.containsKey(editor))
+      if (editor_ == editor)
       {
-         firepads_.get(editor).dispose();
-         firepads_.remove(editor);
+         if (firepad_ != null)
+            firepad_.dispose();
+         firepad_ = null;
+         editor_ = null;
       }
+   }
+
+   @Override
+   public void onFollowProjectUser(FollowProjectUserEvent event)
+   {
+      followUser(event.getUser());
+   }
+   
+   // Private methods ---------------------------------------------------------
+  
+   private void followUser(ProjectUser user)
+   {
+      // ignore if we're not following anyone
+      if (editor_ == null || firepad_ == null)
+         return;
+      
+      // remove any previous registration
+      FilebaseNative filebase = firepad_.getFilebase();
+      if (followRegistration_ != null && followUser_ != null)
+      {
+         filebase.off("/users/" + followUser_.getClientId() + "/cursor", 
+               FilebaseNative.VALUE_EVENT, followRegistration_);
+         followRegistration_ = null;
+      }
+      followUser_ = null;
+
+      // expected -- happens when we unfollow without following someone new
+      if (user == null)
+         return;
+
+      // register the new user
+      followRegistration_ = filebase.on(
+            "/users/" + user.getClientId() + "/cursor", 
+            FilebaseNative.VALUE_EVENT, new FilebaseValueCallback()
+            {
+               @Override
+               public void onValue(FilebaseSnapshot val)
+               {
+                  // TODO: sync cursor to val's "position" arg (int)
+               }
+            });
+      followUser_ = user;
    }
    
    private void beginLoadedSession(final AceEditor editor, 
@@ -78,7 +132,7 @@ public class CollabEditorPro extends CollabEditor
          final Command onComplete)
    {
       // make sure this editor isn't already running a collaborative session
-      if (firepads_.containsKey(editor))
+      if (editor_ != null)
       {
          onComplete.execute();
          return;
@@ -120,10 +174,10 @@ public class CollabEditorPro extends CollabEditor
                dirtyState.markClean();
          }
       });
-      
+
       // create a new firepad (will populate the editor contents from the 
       // initialized filebase) 
-      firepads_.put(editor, new Firepad(editor, filebase, params.getUrl(), 
+      firepad_ = new Firepad(editor, filebase, params.getUrl(), 
             params.cursorColor(),
             new Command()
       {
@@ -157,7 +211,9 @@ public class CollabEditorPro extends CollabEditor
             
             onComplete.execute();
          }
-      }));
+      });
+      
+      editor_ = editor;
    }
    
    
@@ -168,8 +224,11 @@ public class CollabEditorPro extends CollabEditor
          new ExternalJavaScriptLoader(FirepadResources.INSTANCE.filebasejs()
                .getSafeUri().asString());
    
-   private HashMap<AceEditor, Firepad> firepads_= 
-         new HashMap<AceEditor, Firepad>();
+   private Firepad firepad_ = null;
+   private AceEditor editor_ = null;
    private boolean updatingDirty_ = false;
    private boolean dirty_ = false;
+
+   private JavaScriptObject followRegistration_;
+   private ProjectUser followUser_;
 }

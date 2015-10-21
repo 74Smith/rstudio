@@ -91,7 +91,7 @@ public class ProjectUserContents extends Composite
             onDismissed.execute();
             RStudioGinjector.INSTANCE.getEventBus().fireEvent(
                   new FollowProjectUserEvent(
-                        event.getValue() ? user.getSessionId() : null));
+                        event.getValue() ? user: null));
          }
       });
    }
