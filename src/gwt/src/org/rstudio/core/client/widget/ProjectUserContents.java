@@ -89,9 +89,13 @@ public class ProjectUserContents extends Composite
          public void onValueChange(ValueChangeEvent<Boolean> event)
          {
             onDismissed.execute();
+            // begin following this user
             RStudioGinjector.INSTANCE.getEventBus().fireEvent(
                   new FollowProjectUserEvent(
                         event.getValue() ? user: null));
+
+            // jump to whichever file they have open
+            jumpToFile(user.getCurrentlyEditing());
          }
       });
    }

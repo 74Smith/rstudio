@@ -16,8 +16,13 @@ package org.rstudio.studio.client.projects;
 
 import org.rstudio.core.client.command.CommandBinder;
 import org.rstudio.core.client.command.Handler;
+import org.rstudio.core.client.files.FileSystemItem;
+import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.EventBus;
+import org.rstudio.studio.client.common.filetypes.events.OpenSourceFileEvent;
+import org.rstudio.studio.client.projects.events.FollowProjectUserEvent;
 import org.rstudio.studio.client.projects.events.ProjectUserChangedEvent;
+import org.rstudio.studio.client.projects.model.ProjectUser;
 import org.rstudio.studio.client.projects.model.ProjectsServerOperations;
 import org.rstudio.studio.client.projects.ui.prefs.ProjectPreferencesDialog;
 import org.rstudio.studio.client.server.ServerError;
@@ -28,6 +33,7 @@ import org.rstudio.studio.client.workbench.views.source.SourceWindowManager;
 import org.rstudio.studio.client.workbench.views.source.editors.codebrowser.CodeBrowserEditingTarget;
 import org.rstudio.studio.client.workbench.views.source.model.DataItem;
 
+import com.google.gwt.core.client.JsArray;
 import com.google.gwt.core.client.Scheduler;
 import com.google.inject.Inject;
 import com.google.inject.Provider;
@@ -35,6 +41,9 @@ import com.google.inject.Singleton;
 
 @Singleton
 public class SharedProjectPro extends SharedProject
+                          implements ProjectUserChangedEvent.Handler,
+                                     FollowProjectUserEvent.Handler
+                                    
 {
    public interface Binder extends CommandBinder<Commands, SharedProjectPro> {}
 
@@ -49,40 +58,14 @@ public class SharedProjectPro extends SharedProject
       pProjects_ = pProjects;
       pServer_ = pServer;
       pSourceWindowManager_ = pSourceManager;
+      events_ = events;
       
       // don't do much if we're not the main source window
       if (!SourceWindowManager.isMainSourceWindow())
          return;
       
-      events.addHandler(ProjectUserChangedEvent.TYPE, 
-            new ProjectUserChangedEvent.Handler()
-      {
-         @Override
-         public void onProjectUserChanged(ProjectUserChangedEvent event)
-         {
-            // count how many active collaborators we have
-            int collaborators = numCollaborators_;
-            int delta = event.getUsers() == null ? 0 : 
-               event.getUsers().length();
-            if (event.getChangeType() == ProjectUserChangedEvent.JOINED)
-               collaborators += delta;
-            else if (event.getChangeType() == ProjectUserChangedEvent.LEFT)
-               collaborators -= delta;
-            else if (event.getChangeType() == ProjectUserChangedEvent.REPLACED)
-               collaborators = delta;
-            
-            // if we had no collaborators but now we have some, start broad-
-            // casting the current file
-            if (numCollaborators_ == 0 && collaborators > 0)
-            {
-               // the timer automatically stops firing once all collaborators
-               // have left
-               monitorEditingPath();
-            }
-            
-            numCollaborators_ = collaborators;
-         }
-      });
+      events.addHandler(ProjectUserChangedEvent.TYPE, this);
+      events.addHandler(FollowProjectUserEvent.TYPE, this);
    }
    
    @Handler
@@ -91,6 +74,60 @@ public class SharedProjectPro extends SharedProject
       pProjects_.get().showProjectOptions(ProjectPreferencesDialog.SHARING);
    }
    
+   // Event handlers  ---------------------------------------------------------
+   @Override
+   public void onProjectUserChanged(ProjectUserChangedEvent event)
+   {
+      // count how many active collaborators we have
+      int collaborators = numCollaborators_;
+      int delta = event.getUsers() == null ? 0 : 
+         event.getUsers().length();
+      if (event.getChangeType() == ProjectUserChangedEvent.JOINED)
+         collaborators += delta;
+      else if (event.getChangeType() == ProjectUserChangedEvent.LEFT)
+         collaborators -= delta;
+      else if (event.getChangeType() == ProjectUserChangedEvent.REPLACED)
+         collaborators = delta;
+      else if (event.getChangeType() == ProjectUserChangedEvent.CHANGED &&
+               followingUser_ != null)
+      {
+         // if we're following a user, see if we need to sync a file open
+         JsArray<ProjectUser> users = event.getUsers();
+         for (int i = 0; i < users.length(); i++)
+         {
+            // sync if this is the user we're following but their file is
+            // different than ours
+            if (users.get(i).getClientId() == followingUser_.getClientId() &&
+                pSourceWindowManager_.get().getCurrentDocPath() != 
+                  users.get(i).getCurrentlyEditing())
+            {
+               FileSystemItem file = FileSystemItem.createFile(
+                     users.get(i).getCurrentlyEditing());
+               events_.fireEvent(new OpenSourceFileEvent(file, 
+                           RStudioGinjector.INSTANCE.getFileTypeRegistry()
+                                                    .getTextTypeForFile(file)));
+            }
+         }
+      }
+      
+      // if we had no collaborators but now we have some, start broad-
+      // casting the current file
+      if (numCollaborators_ == 0 && collaborators > 0)
+      {
+         // the timer automatically stops firing once all collaborators
+         // have left
+         monitorEditingPath();
+      }
+      
+      numCollaborators_ = collaborators;
+   }
+   
+   @Override
+   public void onFollowProjectUser(FollowProjectUserEvent event)
+   {
+      followingUser_ = event.getUser();
+   }
+
    // Private methods ---------------------------------------------------------
    private void syncCurrentEditingPath()
    {
@@ -151,8 +188,10 @@ public class SharedProjectPro extends SharedProject
    private final Provider<ProjectsServerOperations> pServer_;
    private final Provider<Projects> pProjects_;
    private final Provider<SourceWindowManager> pSourceWindowManager_;
+   private final EventBus events_;
 
    private String currentlyEditingPath_;
    private boolean savingCurrentPath_ = false;
    private int numCollaborators_ = 0;
+   private ProjectUser followingUser_ = null;
 }
