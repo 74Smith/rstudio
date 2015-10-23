@@ -44,6 +44,15 @@ public class FilebaseNative extends JavaScriptObject
          }
       });
    }-*/;
+   
+   public final native void setString(String path, String value, 
+         Command onComplete) /*-{
+      this.child(path).set(value, function(result) {
+         if (onComplete) {
+            onComplete.@com.google.gwt.user.client.Command::execute()();
+         }
+      });
+   }-*/;
 
    public final native void close() /*-{
       this.close();

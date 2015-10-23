@@ -14,6 +14,8 @@
  */
 package org.rstudio.studio.client.workbench.views.source.editors.text;
 
+import java.util.ArrayList;
+
 import org.rstudio.core.client.ExternalJavaScriptLoader;
 import org.rstudio.core.client.ExternalJavaScriptLoader.Callback;
 import org.rstudio.core.client.StringUtil;
@@ -23,6 +25,7 @@ import org.rstudio.studio.client.projects.SharedProject;
 import org.rstudio.studio.client.projects.events.FollowProjectUserEvent;
 import org.rstudio.studio.client.projects.events.SyncProjectUserCursorEvent;
 import org.rstudio.studio.client.projects.model.ProjectUser;
+import org.rstudio.studio.client.workbench.model.Session;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Position;
 import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.FilebaseNative;
 import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.FilebaseSnapshot;
@@ -37,6 +40,7 @@ import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.event.logical.shared.ValueChangeEvent;
 import com.google.gwt.event.logical.shared.ValueChangeHandler;
 import com.google.gwt.user.client.Command;
+import com.google.gwt.user.client.Timer;
 import com.google.inject.Inject;
 import com.google.inject.Provider;
 
@@ -46,9 +50,11 @@ public class CollabEditorPro extends CollabEditor
 {
    @Inject
    public CollabEditorPro(EventBus events, 
-                          Provider<SharedProject> pSharedProject)
+                          Provider<SharedProject> pSharedProject,
+                          Provider<Session> pSession)
    {
       pSharedProject_ = pSharedProject;
+      pSession_ = pSession;
       events.addHandler(FollowProjectUserEvent.TYPE, this);
       events.addHandler(SyncProjectUserCursorEvent.TYPE, this);
    }
@@ -150,6 +156,8 @@ public class CollabEditorPro extends CollabEditor
          return;
       }
       
+      final boolean hadFocus = editor.isFocused();
+      
       // create a new Filebase ref to back this session; use our host page URL
       // with the given port
       String url = GWT.getHostPageBaseURL(); 
@@ -192,7 +200,7 @@ public class CollabEditorPro extends CollabEditor
       {
          followUser(pSharedProject_.get().getFollowingUser(), filebase);
       }
-      
+         
       // if we're doing a one-time cursor sync, queue it
       ProjectUser syncCursorUser = pSharedProject_.get().popCursorSync(
             params.getPath());
@@ -235,6 +243,25 @@ public class CollabEditorPro extends CollabEditor
                }
             });
             
+            // focus the editor if it was previously focused (firepad's content
+            // swapping can cause it to lose focus)
+            if (hadFocus)
+               editor.focus();
+
+            // write our own cursor immediately (firepad waits until the cursor
+            // is focused and moved, but we want to be able to bring it into
+            // view at the beginning of the session)
+            JsObject cursor = JsObject.createJsObject();
+            int cursorStart = editor.getSession().getDocument().positionToIndex(
+                  editor.getSelectionStart(), 0);
+            int cursorEnd = editor.getSession().getDocument().positionToIndex(
+                  editor.getSelectionEnd(), 0);
+            cursor.setInteger("position", cursorStart);
+            cursor.setInteger("selectionEnd", cursorEnd);
+            filebase.setJSO("/users/" + 
+               pSession_.get().getSessionInfo().getClientId() + "/cursor",
+               cursor, null);
+            
             onComplete.execute();
          }
       });
@@ -244,22 +271,45 @@ public class CollabEditorPro extends CollabEditor
       params_ = params;
    }
    
-   private JavaScriptObject syncUserCursor(ProjectUser user, 
-         FilebaseNative filebase, final boolean follow)
+   private JavaScriptObject syncUserCursor(final ProjectUser user, 
+         final FilebaseNative filebase, final boolean follow)
    {
-      String path = "/users/" + user.getClientId() + "/cursor";
-      FilebaseValueCallback callback = new FilebaseValueCallback()
+      final String path = "/users/" + user.getClientId() + "/cursor";
+      final ArrayList<FilebaseValueCallback> callbacks = 
+            new ArrayList<FilebaseValueCallback>();
+      callbacks.add(new FilebaseValueCallback()
       {
          @Override
          public void onValue(FilebaseSnapshot val)
          {
+            // if no cursor is available but we're trying to do a one-time sync,
+            // wait a few ms for the cursor to become available and try again
+            if (val.getJSOValue() == null && !follow)
+            {
+               retries_--;
+               if (retries_ > 0)
+               {
+                  new Timer() {
+                     @Override
+                     public void run()
+                     {
+                        filebase.once(path, FilebaseNative.VALUE_EVENT, 
+                              callbacks.get(0));
+                     }
+                  }.schedule(250);
+               }
+            }
             ensureCursorVisible(val, !follow);
          }
-      };
+         
+         private int retries_ = 8;
+      });
       if (follow)
-         return filebase.on(path, FilebaseNative.VALUE_EVENT, callback);
+         return filebase.on(path, FilebaseNative.VALUE_EVENT, 
+               callbacks.get(0));
       else
-         return filebase.once(path, FilebaseNative.VALUE_EVENT, callback);
+         return filebase.once(path, FilebaseNative.VALUE_EVENT, 
+               callbacks.get(0));
    }
    
    private void ensureCursorVisible(FilebaseSnapshot cursorVal, boolean center)
@@ -295,6 +345,7 @@ public class CollabEditorPro extends CollabEditor
                .getSafeUri().asString());
    
    private final Provider<SharedProject> pSharedProject_;
+   private final Provider<Session> pSession_;
    
    private Firepad firepad_ = null;
    private AceEditor editor_ = null;
