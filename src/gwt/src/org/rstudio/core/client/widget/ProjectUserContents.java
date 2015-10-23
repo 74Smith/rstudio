@@ -79,12 +79,12 @@ public class ProjectUserContents extends Composite
                .getFileTypeRegistry().getIconForFile(activeFile));
          fileLink_.setText(activeFile.getName());
          fileLink_.addClickHandler(goToFile);
-         editingLabel_.setText("editing (" + lastSeen + ")");
+         editingLabel_.setText("Editing (" + lastSeen + ")");
       }
       else
       {
          filePanel_.setVisible(false);
-         editingLabel_.setText("last seen " + lastSeen);
+         editingLabel_.setText("Last seen " + lastSeen);
       }
 
       followCheck_.setValue(following);
