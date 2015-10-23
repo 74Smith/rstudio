@@ -164,6 +164,8 @@ public class ProjectUserList extends Composite
             // of remaining users 
             Label overflow = new Label("+" + (userWidgets_.size() - numUsers));
             overflow.addStyleName(
+                  ProjectUserWidget.RESOURCES.style().projectUserHost());
+            overflow.addStyleName(
                   ProjectUserWidget.RESOURCES.style().projectUser());
             overflow.addStyleName(
                   ProjectUserWidget.RESOURCES.style().projectUserOverflow());
