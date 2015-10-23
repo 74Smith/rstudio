@@ -33,7 +33,7 @@ import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.user.client.Command;
 import com.google.gwt.user.client.ui.CheckBox;
 import com.google.gwt.user.client.ui.Composite;
-import com.google.gwt.user.client.ui.HTMLPanel;
+import com.google.gwt.user.client.ui.HorizontalPanel;
 import com.google.gwt.user.client.ui.Image;
 import com.google.gwt.user.client.ui.Label;
 import com.google.gwt.user.client.ui.Widget;
@@ -55,6 +55,9 @@ public class ProjectUserContents extends Composite
       initWidget(uiBinder.createAndBindUi(this));
       userNameLabel_.setText(user.getUsername());
       
+      final String lastSeen = StringUtil.formatElapsedTime(
+            user.getTimeSinceLastSeen()) + " ago";
+
       // hint that the file name is clickable
       fileLink_.getElement().getStyle().setCursor(Cursor.POINTER);
 
@@ -76,13 +79,13 @@ public class ProjectUserContents extends Composite
                .getFileTypeRegistry().getIconForFile(activeFile));
          fileLink_.setText(activeFile.getName());
          fileLink_.addClickHandler(goToFile);
+         editingLabel_.setText("editing (" + lastSeen + ")");
       }
       else
       {
          filePanel_.setVisible(false);
+         editingLabel_.setText("last seen " + lastSeen);
       }
-      lastSeenLabel_.setText(StringUtil.formatElapsedTime(
-            user.getTimeSinceLastSeen()) + " ago");
 
       followCheck_.setValue(following);
       followCheck_.addValueChangeHandler(new ValueChangeHandler<Boolean>()
@@ -97,7 +100,8 @@ public class ProjectUserContents extends Composite
                         event.getValue() ? user: null));
 
             // jump to whichever file they have open
-            jumpToFile(user.getCurrentlyEditing());
+            if (event.getValue())
+               jumpToFile(user.getCurrentlyEditing());
          }
       });
    }
@@ -118,9 +122,9 @@ public class ProjectUserContents extends Composite
    }
    
    @UiField Label userNameLabel_;
-   @UiField Label lastSeenLabel_;
+   @UiField Label editingLabel_;
    @UiField HyperlinkLabel fileLink_;
-   @UiField HTMLPanel filePanel_;
+   @UiField HorizontalPanel filePanel_;
    @UiField Image fileTypeIcon_;
    @UiField CheckBox followCheck_;
 }
