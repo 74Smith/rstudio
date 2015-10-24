@@ -3,6 +3,9 @@
 # set motd
 cp /vagrant/vagrant/build.motd.tail /etc/motd.tail
 
+# add port information to the motd
+echo "Access RStudio Server from your host machine on port $1." >> /etc/motd.tail
+
 # add repo for R 
 apt-key adv --keyserver keyserver.ubuntu.com --recv-keys E084DAB9
 echo "deb https://cran.rstudio.com/bin/linux/ubuntu trusty/" >> /etc/apt/sources.list
@@ -29,14 +32,14 @@ done
 
 # install dependencies
 cd /vagrant/dependencies/linux
-./install-dependencies-debian
+sudo -u vagrant ./install-dependencies-debian
 
 # resiliency (in case the above aborts early)
-./install-dependencies-debian
+sudo -u vagrant ./install-dependencies-debian
 
 # run overlay script if present
 if [ -f ./install-overlay-debian ]; then
-    ./install-overlay-debian
+    sudo -u vagrant ./install-overlay-debian
 fi 
 
 # create build folder and run cmake

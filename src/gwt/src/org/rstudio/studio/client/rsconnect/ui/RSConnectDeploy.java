@@ -120,7 +120,7 @@ public class RSConnectDeploy extends Composite
    public static DeployResources RESOURCES = GWT.create(DeployResources.class);
    
    public RSConnectDeploy(RSConnectPublishSource source,
-                          int contentType,
+                          final int contentType,
                           RSConnectDeploymentRecord fromPrevious,
                           boolean asWizard)
    {
@@ -144,6 +144,7 @@ public class RSConnectDeploy extends Composite
          asStatic_ = fromPrevious.getAsStatic();
       }
       
+      
       // inject dependencies 
       RStudioGinjector.INSTANCE.injectMembers(this);
       
@@ -155,33 +156,45 @@ public class RSConnectDeploy extends Composite
       {
          deployIllustration_.setVisible(false);
          rootPanel_.addStyleName(style_.wizard());
-         checkUncheckAllButton_.setVisible(false);
-         addFileButton_.getElement().getStyle().setMarginLeft(0, Unit.PX);
+         hideCheckUncheckAllButton();
       }
 
+      final boolean rsConnectEnabled = RStudioGinjector.INSTANCE.getUIPrefs()
+            .enableRStudioConnect().getGlobalValue();
+      
       // Invoke the "add account" wizard
-      addAccountAnchor_.addClickHandler(new ClickHandler()
+      if (contentType == RSConnect.CONTENT_TYPE_APP || rsConnectEnabled)
       {
-         @Override
-         public void onClick(ClickEvent event)
+         addAccountAnchor_.addClickHandler(new ClickHandler()
          {
-            connector_.showAccountWizard(false, !asStatic_, 
-                  new OperationWithInput<Boolean>() 
+            @Override
+            public void onClick(ClickEvent event)
             {
-               @Override
-               public void execute(Boolean successful)
+               connector_.showAccountWizard(false, 
+                     contentType == RSConnect.CONTENT_TYPE_APP, 
+                     new OperationWithInput<Boolean>() 
                {
-                  if (successful)
+                  @Override
+                  public void execute(Boolean successful)
                   {
-                     accountList_.refreshAccountList();
+                     if (successful)
+                     {
+                        accountList_.refreshAccountList();
+                     }
                   }
-               }
-            });
-            
-            event.preventDefault();
-            event.stopPropagation();
-         }
-      });
+               });
+               
+               event.preventDefault();
+               event.stopPropagation();
+            }
+         });
+      }
+      else
+      {
+         // if not deploying a Shiny app and RSConnect UI is not enabled, then
+         // there's no account we can add suitable for this content
+         addAccountAnchor_.setVisible(false);
+      }
       
       createNewAnchor_.addClickHandler(new ClickHandler()
       {
@@ -311,11 +324,18 @@ public class RSConnectDeploy extends Composite
       deployLabel_.setText(dir);
    }
    
-   public void setNewAppName(String name)
+   public void setUnsanitizedAppName(String unsanitizedName)
    {
-      appName_.setText(name);
-   }
+      // make the name into a valid URL slug
+      String sanitized = new String(unsanitizedName);
+      sanitized = sanitized.trim();
+      sanitized = sanitized.replaceAll("[^a-zA-Z0-9\\-]", "_");
+      if (sanitized.length() > 64)
+         sanitized = sanitized.substring(0, 64);
 
+      appName_.setText(sanitized);
+   }
+   
    public void setDefaultAccount(RSConnectAccount account)
    {
       accountList_.selectAccount(account);
@@ -353,11 +373,15 @@ public class RSConnectDeploy extends Composite
          urlAnchor_.setText(info.getUrl());
          urlAnchor_.setHref(info.getUrl());
       }
-      appInfoPanel_.setVisible(true);
       appDetailsPanel_.setVisible(true);
-      newAppPanel_.setVisible(false);
-      if (onDeployEnabled_ != null)
-         onDeployEnabled_.execute();
+
+      if (isUpdate())
+      {
+         appInfoPanel_.setVisible(true);
+         newAppPanel_.setVisible(false);
+         if (onDeployEnabled_ != null)
+            onDeployEnabled_.execute();
+      }
    }
    
    public HandlerRegistration addAccountChangeHandler(ChangeHandler handler)
@@ -537,11 +561,23 @@ public class RSConnectDeploy extends Composite
             addFile(additionalFiles.get(i), true);
          }
       }
+      
+      // hide check/uncheck all button if there are only a few files
+      if (fileChecks_.size() < 3)
+      {
+         hideCheckUncheckAllButton();
+      }
    }
    
    private RSConnectAccount getSelectedAccount()
    {
       return accountList_.getSelectedAccount();
+   }
+   
+   private void hideCheckUncheckAllButton()
+   {
+      checkUncheckAllButton_.setVisible(false);
+      addFileButton_.getElement().getStyle().setMarginLeft(0, Unit.PX);
    }
    
    private void setPreviousInfo()
@@ -900,7 +936,7 @@ public class RSConnectDeploy extends Composite
                   source_.getDeployDir());
          }
 
-         appName_.setText(appName);
+         setUnsanitizedAppName(appName);
       }
       
       ImageResource illustration = null;
@@ -921,6 +957,7 @@ public class RSConnectDeploy extends Composite
    private boolean isUpdate()
    {
       return fromPrevious_ != null && 
+            getSelectedAccount() != null &&
             getSelectedAccount().equals(fromPrevious_.getAccount());
    }
    
