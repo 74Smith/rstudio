@@ -40,11 +40,9 @@ public class PublishDocServicePage
                            RSConnectPublishResult>> pages =
                            new ArrayList<WizardPage<RSConnectPublishInput, 
                                                     RSConnectPublishResult>>();
-      String rscTitle = "RStudio Connect";
-      String rscDesc = 
-            "A local service running inside your organization. Publish and " +
-            "collaborate privately and securely.";
-
+      String rscTitle = RSConnectAccountWizard.SERVICE_NAME;
+      String rscDesc = RSConnectAccountWizard.SERVICE_DESCRIPTION;
+           
       WizardPage<RSConnectPublishInput, RSConnectPublishResult> connectPage;
       if (input.isMultiRmd())
       {
@@ -71,19 +69,10 @@ public class PublishDocServicePage
             new PublishRPubsPage("RPubs", "RPubs is a free service from " + 
          "RStudio for sharing documents on the web.");
 
-      // make the top/default page RStudio Connect if we have an account, 
-      // RPubs otherwise
-      if (input.hasConnectAccount())
-      {
-         pages.add(connectPage);
-         pages.add(rpubsPage);
-      }
-      else
-      {
-         pages.add(rpubsPage);
-         pages.add(connectPage);
-      }
-
+      // make Rpubs the top selection for now since RStudioConnect is in beta
+      pages.add(rpubsPage);
+      pages.add(connectPage);
+      
       return pages;
    }
 }
