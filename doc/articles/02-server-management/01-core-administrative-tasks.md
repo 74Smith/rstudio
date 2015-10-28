@@ -76,6 +76,24 @@ $ sudo rstudio-server force-suspend-all
 
 The `force-suspend-all` command should be issued immediately prior to any reboot so as to preserve the data and state of active R sessions across the restart.
 
+#### Killing Sessions
+
+If you are for any reason unable to cooperatively suspend an R session using the commands described above you may need to force kill the session. Force killing a session results in SIGKILL being sent to the process, causing an immediate termination.
+
+To force kill an individual session:
+
+```bash
+$ sudo rstudio-server kill-session <pid>
+```
+
+To force kill all running sessions:
+
+```bash
+$ sudo rstudio-server kill-all
+```
+
+Note that these commands should be exclusively reserved for situations where suspending doesn't work as force killing a session can cause user data loss (e.g. unsaved source files or R workspace content). 
+
 ### Taking the Server Offline
 
 If you need to perform system maintenance and want users to receive a friendly message indicating the server is offline you can issue the following command:
