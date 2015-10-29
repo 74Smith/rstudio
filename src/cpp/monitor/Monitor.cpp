@@ -143,7 +143,8 @@ void appendToLogFile(const std::string& logFilePath, const std::string& data, bo
               err = "Invalid log pointer";
            else
               err = "Unknown";
-           LOG_ERROR_MESSAGE(err + " error writing to console audit log file");
+           LOG_ERROR_MESSAGE(err + " error writing to console audit log file " +
+                             logFilePath);
            return;
         }
 
