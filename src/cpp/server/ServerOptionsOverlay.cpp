@@ -326,7 +326,7 @@ void Options::addOverlayOptions(
           "mb limit on user console actions to retain in the audit log")
          (kAuditRConsoleCompress,
           value<std::string>(&overlayOptions_[kAuditRConsoleCompress])
-                                                         ->default_value("1"),
+                                                         ->default_value("0"),
           "compress console audit log using gzip (gz) compression")
          (kAuditRConsoleFormat,
           value<std::string>(&overlayOptions_[kAuditRConsoleFormat])
@@ -547,6 +547,15 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
                                 % kAuditRConsoleFormatCsv
                                 % kAuditRConsoleFormatJson);
       return false;
+   }
+
+   // compression isn't currently available so turn it off and warn if it's specified
+   if (getServerBoolOption(kAuditRConsoleCompress))
+   {
+      setOverlayOption(kAuditRConsoleCompress, false);
+      osWarnings << "The " << std::string(kAuditRConsoleCompress) <<
+                    " option is not available. Please remove it" <<
+                    " from your config file." << std::endl;
    }
 
    // it's acceptable to configure the server without shared storage, so only
