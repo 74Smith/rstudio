@@ -61,31 +61,50 @@ void getUidsFromNames(const std::vector<std::string>& users,
    }
 }
 
+Error addUidPerms(acl_perm_t userPerm, uid_t uid, acl_t* pAcl)
+{
+   // create a new entry
+   acl_entry_t entry = { 0 };
+   if (::acl_create_entry(pAcl, &entry) != 0)
+      return systemError(errno, ERROR_LOCATION);
+
+   // apply the user ID
+   if (::acl_set_tag_type(entry, ACL_USER) != 0)
+      return systemError(errno, ERROR_LOCATION);
+   if (::acl_set_qualifier(entry, &uid) != 0)
+      return systemError(errno, ERROR_LOCATION);
+
+   // get the entry's existing permission set
+   acl_permset_t perms = { 0 };
+   if (::acl_get_permset(entry, &perms) != 0)
+      return systemError(errno, ERROR_LOCATION);
+
+   // clear it and set the new permissions
+   if (::acl_add_perm(perms, userPerm))
+      return systemError(errno, ERROR_LOCATION);
+
+   return Success();
+}
+
 Error createAcl(acl_perm_t userPerm, const std::vector<uid_t>& users,
-                acl_t* pAcl)
+                bool includeSelf, acl_t* pAcl)
 {
    // create ACL entries for each user
+   Error error;
    for (unsigned i = 0; i < users.size(); i++)
    {
-      // create a new entry
-      acl_entry_t entry = { 0 };
-      if (::acl_create_entry(pAcl, &entry) != 0)
-         return systemError(errno, ERROR_LOCATION);
+      error = addUidPerms(userPerm, users[i], pAcl);
+      if (error)
+         return error;
+   }
 
-      // apply the user ID
-      if (::acl_set_tag_type(entry, ACL_USER) != 0)
-         return systemError(errno, ERROR_LOCATION);
-      if (::acl_set_qualifier(entry, &users[i]) != 0)
-         return systemError(errno, ERROR_LOCATION);
-
-      // get the entry's existing permission set
-      acl_permset_t perms = { 0 };
-      if (::acl_get_permset(entry, &perms) != 0)
-         return systemError(errno, ERROR_LOCATION);
-
-      // clear it and set the new permissions
-      if (::acl_add_perm(perms, userPerm))
-         return systemError(errno, ERROR_LOCATION);
+   // add an entry for ourselves if requested (used when creating default
+   // directory ACLs)
+   if (includeSelf)
+   {
+      error = addUidPerms(userPerm, ::getuid(), pAcl);
+      if (error)
+         return error;
    }
 
    // calculate the new ACL's mask
@@ -140,7 +159,7 @@ Error applyAcl(const char* filePath,
    }
 
    // add new ACL_USER entries for each user with permissions
-   Error error = createAcl(userPerm, users, &acl);
+   Error error = createAcl(userPerm, users, isDirectory, &acl);
 
    // apply the ACL
    if (!error &&
@@ -167,7 +186,7 @@ bool excludeRProjFilter(const FileInfo& fileInfo)
    // ignore directories beneath .Rproj.user (we don't want users to be able to
    // see each others' private session state), but not "shared"
    if (fileInfo.isDirectory() &&
-       boost::algorithm::contains(path, "/.Rproj.user/") &&
+       boost::algorithm::contains(path, "/.Rproj.user") &&
        !boost::algorithm::contains(path, "/.Rproj.user/shared"))
    {
       return false;
@@ -193,8 +212,7 @@ Error applySharedUsers(const std::vector<uid_t>& userIds,
    for (tree<FileInfo>::iterator it = projectContents.begin();
         it != projectContents.end(); it++)
    {
-      error = applyAcl(it->absolutePath().c_str(),
-                       it->isDirectory(), userIds);
+      error = applyAcl(it->absolutePath().c_str(),  it->isDirectory(), userIds);
       if (error)
       {
          pFailedPaths->push_back(it->absolutePath());
