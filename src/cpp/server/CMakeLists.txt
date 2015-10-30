@@ -147,6 +147,7 @@ include_directories(
    ${SERVER_SYSTEM_INCLUDE_DIRS}
    ${CORE_INCLUDE_DIRS}
    ${MONITOR_SOURCE_DIR}/include
+   ${ACLS_SOURCE_DIR}/include
    ${SESSION_SOURCE_DIR}/include
 )
 

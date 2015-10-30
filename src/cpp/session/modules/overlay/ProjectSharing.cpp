@@ -23,11 +23,15 @@
 #include <core/system/FileScanner.hpp>
 #include <core/system/PosixUser.hpp>
 
+#include <core/http/LocalStreamBlockingClient.hpp>
+
 #include <session/SessionModuleContext.hpp>
 #include <session/SessionScopes.hpp>
 #include <session/SessionOptionsOverlay.hpp>
 #include <session/projects/SessionProjects.hpp>
 #include <session/projects/SessionProjectSharing.hpp>
+
+#include <acls/AclsConstants.hpp>
 
 #include <sys/acl.h>
 #include <sys/stat.h>
@@ -386,6 +390,15 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
 {
    json::Array sharedUsers;
    json::Object result;
+
+   // stub for requst to server ACL handler
+   core::http::Request req;
+   req.setMethod("POST");
+   req.setUri(kAclEndpoint);
+   req.setHeader("Connection", "close");
+   // TODO: add shared secret
+   core::http::Response resp;
+   core::http::sendRequest(FilePath(kAclSocketPath), req, &resp);
 
    Error error = json::readParams(request.params, &sharedUsers);
    if (error)

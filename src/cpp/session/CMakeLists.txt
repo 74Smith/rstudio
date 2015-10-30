@@ -283,6 +283,7 @@ include_directories(
    ${LIBR_INCLUDE_DIRS}
    ${CORE_INCLUDE_DIRS}
    ${MONITOR_SOURCE_DIR}/include
+   ${ACLS_SOURCE_DIR}/include
    ${R_SOURCE_DIR}/include
    ${CMAKE_CURRENT_BINARY_DIR}
    ${TESTS_INCLUDE_DIR}

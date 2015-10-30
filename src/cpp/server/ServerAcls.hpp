@@ -16,9 +16,6 @@
 #ifndef SERVER_ACLS_HPP
 #define SERVER_ACLS_HPP
 
-#define kAclEndpoint "/acl"
-#define kAclSocketPath "/tmp/rstudio-rserver/rserver-acl.socket"
-
 namespace rstudio {
 namespace core {
    class Error;

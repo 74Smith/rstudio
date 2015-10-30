@@ -13,6 +13,8 @@
  *
  */
 
+#include <acls/AclsConstants.hpp>
+
 #include "ServerAcls.hpp"
 
 #include <server/ServerOptionsOverlay.hpp>
