@@ -48,6 +48,7 @@ set(SERVER_SOURCE_FILES
 
 # pro source files
 set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
+   ServerAcls.cpp
    ServerActivation.cpp
    ServerAdmin.cpp
    ServerHealthCheck.cpp
