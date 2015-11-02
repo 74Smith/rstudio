@@ -46,8 +46,7 @@ void assumeRootPriv()
 void aclRequestHandler(const http::Request& request,
                        http::Response* pResponse)
 {
-   FilePath aclsHelperPath(
-         server::options().getOverlayOption(kServerAclsHelperPath));
+   FilePath aclsHelperPath = getServerPathOption(kServerAclsHelperPath);
    if (!aclsHelperPath.exists())
    {
       LOG_ERROR_MESSAGE("ACL helper binary does not exist at " +

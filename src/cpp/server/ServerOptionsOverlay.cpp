@@ -641,6 +641,8 @@ void Options::resolveOverlayOptions()
                &overlayOptions_[kSslCertificateKey]);
    resolvePath(installPath_,
                &overlayOptions_[kSharedStoragePath]);
+   resolvePath(installPath_,
+               &overlayOptions_[kServerAclsHelperPath]);
 }
 
 std::string Options::gwtPrefix() const
