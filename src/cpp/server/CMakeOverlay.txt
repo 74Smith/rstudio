@@ -22,6 +22,7 @@ add_subdirectory(monitor)
 add_subdirectory(pamtester)
 add_subdirectory(activation)
 add_subdirectory(filebase)
+add_subdirectory(acls)
 
 # install configured rsession-standalone script
 set(RSERVER_EXTRAS_SCRIPTS_DIR "extras/scripts")

@@ -21,6 +21,7 @@
 #include <server/ServerSessionManager.hpp>
 
 #include <core/http/LocalStreamAsyncServer.hpp>
+#include <core/system/Process.hpp>
 
 using namespace rstudio::core;
 
@@ -30,10 +31,48 @@ namespace acls {
 
 namespace {
 
+void assumeRootPriv()
+{
+    if (core::system::realUserIsRoot())
+    {
+       Error error = core::system::restorePriv();
+       if (error)
+       {
+          LOG_ERROR(error);
+       }
+    }
+}
+
 void aclRequestHandler(const http::Request& request,
                        http::Response* pResponse)
 {
-   std::cerr << "ACL got a request on " << request.absoluteUri() << std::endl;
+   FilePath aclsHelperPath(
+         server::options().getOverlayOption(kServerAclsHelperPath));
+   if (!aclsHelperPath.exists())
+   {
+      LOG_ERROR_MESSAGE("ACL helper binary does not exist at " +
+                        aclsHelperPath.absolutePath());
+      pResponse->setBody("false");
+      return;
+   }
+
+   core::system::ProcessOptions options;
+   options.onAfterFork = assumeRootPriv;
+
+   core::system::ProcessResult result;
+   Error error = core::system::runProgram(aclsHelperPath.absolutePath(),
+                                          std::vector<std::string>(),
+                                          request.body(),
+                                          options,
+                                          &result);
+   if (error)
+   {
+      LOG_ERROR(error);
+      pResponse->setBody("false");
+      return;
+   }
+
+
 }
 
 void aclMain()
