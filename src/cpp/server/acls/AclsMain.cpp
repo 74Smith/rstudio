@@ -17,17 +17,53 @@
 #include <iostream>
 #include <stdio.h>
 
+#include <sys/capability.h>
+
 #include <core/Error.hpp>
 #include <core/Log.hpp>
 
 using namespace rstudio;
 using namespace rstudio::core;
 
+Error dropCaps()
+{
+   cap_value_t needed[] = { CAP_FOWNER };
+   cap_t caps;
+
+   // get and then clear the initial set of capabilities
+   caps = cap_get_proc();
+   if (caps == NULL) 
+      return systemError(errno, ERROR_LOCATION);
+   if (::cap_clear(caps))
+      return systemError(errno, ERROR_LOCATION);
+
+   // set up the capability we need
+   if (::cap_set_flag(caps, CAP_EFFECTIVE, 1, needed, CAP_SET))
+      return systemError(errno, ERROR_LOCATION);
+   if (::cap_set_flag(caps, CAP_PERMITTED, 1, needed, CAP_SET))
+      return systemError(errno, ERROR_LOCATION);
+
+   // apply the new set of capabilities
+   if (::cap_set_proc(caps))
+      return systemError(errno, ERROR_LOCATION);
+
+   return Success();
+}
+
 int main(int argc, char * const argv[]) 
 {
    try
    { 
-      std::cerr << "ACL binary invoked." << std::endl;
+      LOG_ERROR_MESSAGE("ACL binary invoked.");
+      
+      // drop unneeded capabilities 
+      Error error = dropCaps();
+      if (error) 
+      {
+         LOG_ERROR(error);
+         return EXIT_FAILURE;
+      }
+
       return EXIT_SUCCESS;
    }
    CATCH_UNEXPECTED_EXCEPTION

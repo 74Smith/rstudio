@@ -36,7 +36,9 @@ add_executable(rserver-acls ${ACLS_SOURCE_FILES} ${ACLS_HEADER_FILES})
 # set link dependencies
 target_link_libraries(rserver-acls
    rstudio-core
-   ${PAM_LIBRARIES}
+   acl
+   cap
+   ${ACLS_LIBRARIES}
 )
 
 # installation rules
