@@ -31,6 +31,8 @@ namespace acls {
 
 namespace {
 
+std::string s_aclSharedSecret;
+
 void assumeRootPriv()
 {
     if (core::system::realUserIsRoot())
@@ -55,6 +57,14 @@ void aclRequestHandler(const http::Request& request,
       return;
    }
 
+   // validate shared secret
+   std::string secret = request.headerValue(kAclSharedSecretHeader);
+   if (secret != s_aclSharedSecret)
+   {
+      pResponse->setStatusCode(core::http::status::Unauthorized);
+      return;
+   }
+   
    // let the ACL helper binary know which user is requesting the change
    std::vector<std::string> args;
    args.push_back(boost::lexical_cast<std::string>(request.remoteUid()));
@@ -76,12 +86,13 @@ void aclRequestHandler(const http::Request& request,
       pResponse->setBody("false");
       return;
    }
-
-
 }
 
 void aclMain()
 {
+   // create the shared secret (TODO: plumb to rsession)
+   s_aclSharedSecret = core::system::generateUuid();
+
    http::LocalStreamAsyncServer aclServer(
             "ACL Management",
             std::string(),

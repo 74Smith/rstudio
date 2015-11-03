@@ -29,5 +29,8 @@
 #define kAclObjectTypeFile    "object_type_file"
 #define kAclObjectTypeProject "object_type_project"
 
+#define kAclSharedSecretHeader "X-RS-ACL-Shared-Secret"
+#define kAclSharedSecretEnvVar "RS_ACL_SHARED_SECRET"
+
 #endif // SERVER_ACLS_CONSTANTS_HPP
 
