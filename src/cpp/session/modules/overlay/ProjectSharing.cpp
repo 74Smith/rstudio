@@ -186,7 +186,7 @@ bool excludeRProjFilter(const FileInfo& fileInfo)
    // ignore directories beneath .Rproj.user (we don't want users to be able to
    // see each others' private session state), but not "shared"
    if (fileInfo.isDirectory() &&
-       boost::algorithm::contains(path, "/.Rproj.user") &&
+       boost::algorithm::contains(path, "/.Rproj.user/") &&
        !boost::algorithm::contains(path, "/.Rproj.user/shared"))
    {
       return false;
