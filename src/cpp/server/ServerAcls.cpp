@@ -55,6 +55,12 @@ void aclRequestHandler(const http::Request& request,
       return;
    }
 
+   // let the ACL helper binary know which user is requesting the change
+   std::vector<std::string> args;
+   args.push_back(boost::lexical_cast<std::string>(request.remoteUid()));
+
+   // assume root privilege after the fork (we'll drop capabilities in the
+   // child process)
    core::system::ProcessOptions options;
    options.onAfterFork = assumeRootPriv;
 

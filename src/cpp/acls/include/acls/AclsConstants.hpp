@@ -19,5 +19,15 @@
 #define kAclEndpoint "/acl"
 #define kAclSocketPath "/tmp/rstudio-rserver/rserver-acl.socket"
 
-#endif // SERVER_CONSTANTS_HPP
+// fields in ACL request objects
+#define kAclOwnerUid   "owner_uid"
+#define kAclRequestUid "request_uid"
+#define kAclObjectType "object_type"
+#define kAclUids       "uids"
+
+// objects on which we might set ACLs
+#define kAclObjectTypeFile    "object_type_file"
+#define kAclObjectTypeProject "object_type_project"
+
+#endif // SERVER_ACLS_CONSTANTS_HPP
 
