@@ -51,6 +51,8 @@ namespace modules {
 namespace project_sharing {
 namespace {
 
+std::string s_aclSharedSecret;
+
 void getUidsFromNames(const std::vector<std::string>& users,
                       std::vector<uid_t> *pUids)
 {
@@ -396,7 +398,7 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
    req.setMethod("POST");
    req.setUri(kAclEndpoint);
    req.setHeader("Connection", "close");
-   // TODO: add shared secret
+   req.setHeader(kAclSharedSecretHeader, s_aclSharedSecret);
    core::http::Response resp;
    core::http::sendRequest(FilePath(kAclSocketPath), req, &resp);
 
@@ -655,6 +657,10 @@ Error getSharedProjects(const json::JsonRpcRequest& request,
 Error initialize()
 {
    using namespace session::module_context;
+
+   // extract shared secret 
+   s_aclSharedSecret = core::system::getenv(kAclSharedSecretEnvVar);
+   core::system::unsetenv(kAclSharedSecretEnvVar);
 
    ExecBlock initBlock;
    initBlock.addFunctions()

@@ -59,6 +59,7 @@ void aclRequestHandler(const http::Request& request,
 
    // validate shared secret
    std::string secret = request.headerValue(kAclSharedSecretHeader);
+   LOG_WARNING_MESSAGE("request with shared secret " + secret);
    if (secret != s_aclSharedSecret)
    {
       pResponse->setStatusCode(core::http::status::Unauthorized);
@@ -90,9 +91,6 @@ void aclRequestHandler(const http::Request& request,
 
 void aclMain()
 {
-   // create the shared secret (TODO: plumb to rsession)
-   s_aclSharedSecret = core::system::generateUuid();
-
    http::LocalStreamAsyncServer aclServer(
             "ACL Management",
             std::string(),
@@ -115,12 +113,26 @@ void aclMain()
       LOG_ERROR(error);
 }
 
+void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
+{
+   pProfile->config.environment.push_back(
+         std::make_pair(kAclSharedSecretEnvVar, s_aclSharedSecret));
+}
+
 } // anonymous namespace
 
 
 Error initialize()
 {
+   // create the shared secret 
+   s_aclSharedSecret = core::system::generateUuid();
+
+   // inject the shared secret into the session
+   sessionManager().addSessionLaunchProfileFilter(sessionProfileFilter);
+
+   // launch a thread to listen for ACL modification requests
    thread::safeLaunchThread(aclMain);
+
    return Success();
 }
 
