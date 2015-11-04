@@ -200,33 +200,6 @@ bool excludeRProjFilter(const FileInfo& fileInfo)
    return true;
 }
 
-Error applySharedUsers(const std::vector<uid_t>& userIds,
-                       std::vector<std::string>* pFailedPaths)
-{
-   core::system::FileScannerOptions options;
-   options.recursive = true;
-   options.filter = excludeRProjFilter;
-   tree<FileInfo> projectContents;
-
-   // populate file information
-   Error error = core::system::scanFiles(
-            core::toFileInfo(projects::projectContext().directory()),
-            options, &projectContents);
-   if (error)
-      return error;
-
-   for (tree<FileInfo>::iterator it = projectContents.begin();
-        it != projectContents.end(); it++)
-   {
-      error = applyAcl(it->absolutePath().c_str(),  it->isDirectory(), userIds);
-      if (error)
-      {
-         pFailedPaths->push_back(it->absolutePath());
-      }
-   }
-   return Success();
-}
-
 FilePath sharedUsersPath()
 {
    return projects::projectContext().sharedScratchPath().complete(

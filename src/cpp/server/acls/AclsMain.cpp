@@ -93,7 +93,8 @@ Error addUidPerms(acl_perm_t userPerm, uid_t uid, acl_t* pAcl)
    return Success();
 }
 
-Error createAcl(acl_perm_t userPerm, const std::vector<uid_t>& users,
+Error createAcl(uid_t requestUid, acl_perm_t userPerm, 
+                const std::vector<uid_t>& users,
                 bool includeSelf, acl_t* pAcl)
 {
    // create ACL entries for each user
@@ -109,7 +110,7 @@ Error createAcl(acl_perm_t userPerm, const std::vector<uid_t>& users,
    // directory ACLs)
    if (includeSelf)
    {
-      error = addUidPerms(userPerm, ::getuid(), pAcl);
+      error = addUidPerms(userPerm, requestUid, pAcl);
       if (error)
          return error;
    }
@@ -121,10 +122,13 @@ Error createAcl(acl_perm_t userPerm, const std::vector<uid_t>& users,
    return Success();
 }
 
-Error applyAcl(const char* filePath,
+Error applyAcl(uid_t requestUid, 
+               const char* filePath,
                bool isDirectory,
                const std::vector<uid_t>& users)
 {
+   bool canModify = false;
+
    // get the mode of the file
    struct stat st;
    if (::stat(filePath, &st) == -1)
@@ -133,6 +137,10 @@ Error applyAcl(const char* filePath,
       error.addProperty("path", filePath);
       return error;
    }
+
+   // we can modify this ACL if we own the file
+   if (st.st_uid == requestUid)
+      canModify = true;
 
    // derive ACL permission bits from user permission bits
    acl_perm_t userPerm = 0;
@@ -158,6 +166,16 @@ Error applyAcl(const char* filePath,
       if (::acl_get_tag_type(entry, &entryTag) == 0 &&
           entryTag == ACL_USER)
       {
+
+         // if this entry corresponds to the requesting UID, let them modify
+         // the ACL
+         if (!canModify)
+         {
+            uid_t* pUid = static_cast<uid_t*>(::acl_get_qualifier(entry));
+            if (pUid != NULL && *pUid == requestUid)
+               canModify = true;
+         }
+
          // it's OK if this fails (it may be an ACL entry not managed by this
          // feature)
          ::acl_delete_entry(acl, entry);
@@ -165,8 +183,13 @@ Error applyAcl(const char* filePath,
       ok = ::acl_get_entry(acl, ACL_NEXT_ENTRY, &entry);
    }
 
+   // at this point we should know if we can modify the ACL or not; if not, 
+   // bail out now
+   if (!canModify) 
+      return systemError(EACCES, ERROR_LOCATION);
+
    // add new ACL_USER entries for each user with permissions
-   Error error = createAcl(userPerm, users, isDirectory, &acl);
+   Error error = createAcl(requestUid, userPerm, users, isDirectory, &acl);
 
    // apply the ACL
    if (!error &&
@@ -193,7 +216,7 @@ bool excludeRProjFilter(const FileInfo& fileInfo)
    // ignore directories beneath .Rproj.user (we don't want users to be able to
    // see each others' private session state), but not "shared"
    if (fileInfo.isDirectory() &&
-       boost::algorithm::contains(path, "/.Rproj.user") &&
+       boost::algorithm::contains(path, "/.Rproj.user/") &&
        !boost::algorithm::contains(path, "/.Rproj.user/shared"))
    {
       return false;
@@ -201,7 +224,8 @@ bool excludeRProjFilter(const FileInfo& fileInfo)
    return true;
 }
 
-Error applyRecursive(const std::vector<uid_t>& userIds,
+Error applyRecursive(uid_t requestUid,
+                     const std::vector<uid_t>& userIds,
                      const FilePath& dir,
                      std::vector<std::string>* pFailedPaths)
 {
@@ -219,7 +243,8 @@ Error applyRecursive(const std::vector<uid_t>& userIds,
    for (tree<FileInfo>::iterator it = projectContents.begin();
         it != projectContents.end(); it++)
    {
-      error = applyAcl(it->absolutePath().c_str(),  it->isDirectory(), userIds);
+      error = applyAcl(requestUid,
+            it->absolutePath().c_str(),  it->isDirectory(), userIds);
       if (error)
       {
          pFailedPaths->push_back(it->absolutePath());
@@ -275,15 +300,16 @@ Error executeAclJob(uid_t requestUid, const std::string& specIn,
          if (objType->second.get_str() == kAclObjectTypeFile)
          {
             // apply ACL to single file (typically used for project entry file)
-            error = applyAcl(objPath->second.get_str().c_str(), false, uids);
+            error = applyAcl(requestUid, 
+                  objPath->second.get_str().c_str(), false, uids);
             if (error)
                pFailedPaths->push_back(objPath->second.get_str());
          }
          else if (objType->second.get_str() == kAclObjectTypeProject)
          {
             // apply ACL to entire project
-            error = applyRecursive(uids, FilePath(objPath->second.get_str()), 
-                  pFailedPaths);
+            error = applyRecursive(requestUid, uids, 
+                  FilePath(objPath->second.get_str()), pFailedPaths);
             if (error)
                return error;
          }
@@ -295,41 +321,37 @@ Error executeAclJob(uid_t requestUid, const std::string& specIn,
    return Success();
 }
 
+Error executeJob(int argc, char* const argv[], 
+      std::vector<std::string>* pFailedPaths)
+{
+   // drop unneeded capabilities 
+   Error error = dropCaps();
+   if (error) 
+      return error;
+
+   // read UID of requesting user
+   if (argc < 2) 
+      return Error(json::errc::ParamMissing, ERROR_LOCATION);
+   uid_t requestUid = safe_convert::stringTo(argv[1], 0);
+
+   // read job spec from standard input (supplied by rserver)
+   std::string json;
+   std::getline(std::cin, json);
+
+   return executeAclJob(requestUid, json, pFailedPaths);
+}
+
 } // anonymous namespace
 
-int main(int argc, char * const argv[]) 
+int main(int argc, char* const argv[]) 
 {
    try
    { 
-      // drop unneeded capabilities 
-      Error error = dropCaps();
-      if (error) 
-      {
-         LOG_ERROR(error);
-         return EXIT_FAILURE;
-      }
-
-      // read UID of requesting user
-      if (argc < 2) 
-      {
-         LOG_ERROR_MESSAGE("ID of requesting user not specified in "
-               "rserver-acls.");
-         return EXIT_FAILURE;
-      }
-      uid_t requestUid = safe_convert::stringTo(argv[1], 0);
-
-      // TODO: validate that the requesting UID is someone with whom the 
-      // project is already shared
-     
       json::Object result;
-      
-      // read job spec from standard input (supplied by rserver)
-      std::string json;
-      std::getline(std::cin, json);
 
       // execute the spec 
       std::vector<std::string> failedPaths;
-      error = executeAclJob(requestUid, json, &failedPaths);
+      Error error = executeJob(argc, argv, &failedPaths);
       if (error)
       {
          result[kAclResultSucceeded] = false;
