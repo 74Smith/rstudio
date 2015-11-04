@@ -160,7 +160,6 @@ Error applyAcl(uid_t requestUid,
       if (::acl_get_tag_type(entry, &entryTag) == 0 &&
           entryTag == ACL_USER)
       {
-
          // if this entry corresponds to the requesting UID, let them modify
          // the ACL
          if (!canModify)
@@ -188,6 +187,7 @@ Error applyAcl(uid_t requestUid,
    uid_t excludeUid = 0;
    if (!isDirectory) 
       excludeUid = st.st_uid;
+
    Error error = createAcl(userPerm, users, excludeUid, &acl);
 
    // apply the ACL
@@ -244,7 +244,7 @@ Error applyRecursive(uid_t requestUid,
         it != projectContents.end(); it++)
    {
       error = applyAcl(requestUid,
-            it->absolutePath().c_str(),  it->isDirectory(), userIds);
+            it->absolutePath().c_str(), it->isDirectory(), userIds);
       if (error)
          pFailedPaths->push_back(it->absolutePath());
       else

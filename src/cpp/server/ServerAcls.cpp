@@ -75,7 +75,7 @@ void aclRequestHandler(const http::Request& request,
    // child process)
    core::system::ProcessOptions options;
    options.onAfterFork = assumeRootPriv;
-   options.redirectStdErrToStdOut = true;
+   options.redirectStdErrToStdOut = false;
 
    core::system::ProcessResult result;
    Error error = core::system::runProgram(aclsHelperPath.absolutePath(),
@@ -85,6 +85,12 @@ void aclRequestHandler(const http::Request& request,
                                           &result);
    if (error)
       LOG_ERROR(error);
+
+   if (!result.stdErr.empty())
+   {
+      LOG_WARNING_MESSAGE("Received error output from ACL helper binary: "+
+            result.stdErr);
+   }
 
    // pass the result back to the session
    pResponse->setBody(result.stdOut);

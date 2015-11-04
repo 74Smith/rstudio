@@ -161,22 +161,19 @@ Error applyProjectEntry(const FilePath& projectEntry,
                         const std::vector<uid_t>& users,
                         const std::vector<std::string>& userNames)
 {
-   Error error = projectEntry.removeIfExists();
-   if (error)
-      return error;
+   Error error;
 
-   // if no users are present, we're done now
+   // if no users are present, we're done now; clean up the file
    if (userNames.empty())
+   {
+      error = projectEntry.removeIfExists();
+      if (error)
+         return error;
       return Success();
+   }
 
    // write an empty file (we won't fill it until we have permissions set)
    error = writeStringToFile(projectEntry, "");
-   if (error)
-      return error;
-
-   // make the file readable only by us and by the users we've shared with
-   error = core::system::changeFileMode(projectEntry,
-                                core::system::UserReadWriteMode, false);
    if (error)
       return error;
 
@@ -276,12 +273,19 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
       LOG_ERROR(error);
       return error;
    }
-   error = projectEntryPath.ensureFile();
-   if (error)
+
+   // initialize the project entry object if necessary
+   if (!projectEntryPath.exists())
    {
-      LOG_ERROR(error);
-      return error;
+      error = projectEntryPath.ensureFile();
+      if (error)
+         return error;
+      error = core::system::changeFileMode(projectEntryPath,
+                                   core::system::UserReadWriteMode, false);
+      if (error)
+         return error;
    }
+
 
    // create the request (see header defining constants for an overview of the
    // request structure)
