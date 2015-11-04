@@ -87,23 +87,6 @@ std::string doubleStringNoDecimals(double value)
     return ostr.str();
 }
 
-std::string actionTypeToString(int type)
-{
-    switch(type)
-    {
-        case kConsoleActionPrompt:
-            return "prompt";
-        case kConsoleActionInput:
-            return "input";
-        case kConsoleActionOutput:
-            return "output";
-        case kConsoleActionOutputError:
-            return "error";
-        default:
-            return "";
-    }
-}
-
 std::string consoleActionToCsv(const audit::ConsoleAction& action)
 {
    std::vector<std::string> fields;
@@ -112,7 +95,7 @@ std::string consoleActionToCsv(const audit::ConsoleAction& action)
    fields.push_back(doubleStringNoDecimals(action.pid));
    fields.push_back(csvString(action.username));
    fields.push_back(doubleStringNoDecimals(action.timestamp));
-   fields.push_back(actionTypeToString(action.type));
+   fields.push_back(audit::consoleActionTypeToString(action.type));
    fields.push_back(csvString(action.data));
    return boost::algorithm::join(fields, ", ");
 }
@@ -215,7 +198,7 @@ void logConsoleAction(const audit::ConsoleAction& action,
    if (isCsv)
       data = consoleActionToCsv(action);
    else
-      data = json::write(audit::consoleActionToJson(action));
+      data = json::write(audit::consoleActionToJson(action, true));
    data += "\n";
 
    // append the data
