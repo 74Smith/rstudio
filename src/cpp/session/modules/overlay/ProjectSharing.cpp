@@ -329,9 +329,6 @@ Error applyProjectEntry(const FilePath& projectEntry,
                                 core::system::UserReadWriteMode, false);
    if (error)
       return error;
-   error = applyAcl(projectEntry.absolutePath().c_str(), false, users);
-   if (error)
-      return error;
 
    core::system::user::User currentUser;
    error = userFromId(::getuid(), &currentUser);
@@ -357,7 +354,8 @@ Error applyProjectEntry(const FilePath& projectEntry,
 }
 
 Error publishProjectEntry(const std::vector<uid_t>& users,
-                          const std::vector<std::string>& userNames)
+                          const std::vector<std::string>& userNames,
+                          FilePath* pEntryPath)
 {
    // ensure we have a place to put the entry file
    FilePath projectEntryDir = sharedProjectsPath();
@@ -380,11 +378,11 @@ Error publishProjectEntry(const std::vector<uid_t>& users,
             module_context::activeSession().project());
 
    // figure out where we should put this entry
-   FilePath projectEntry = projectEntryDir.complete(
+   *pEntryPath = projectEntryDir.complete(
             projectId.asString() + kProjectEntryExt);
 
    // emit the contents into the file
-   return applyProjectEntry(projectEntry, users, userNames);
+   return applyProjectEntry(*pEntryPath, users, userNames);
 }
 
 Error setSharedUsers(const json::JsonRpcRequest& request,
@@ -392,15 +390,6 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
 {
    json::Array sharedUsers;
    json::Object result;
-
-   // stub for requst to server ACL handler
-   core::http::Request req;
-   req.setMethod("POST");
-   req.setUri(kAclEndpoint);
-   req.setHeader("Connection", "close");
-   req.setHeader(kAclSharedSecretHeader, s_aclSharedSecret);
-   core::http::Response resp;
-   core::http::sendRequest(FilePath(kAclSocketPath), req, &resp);
 
    Error error = json::readParams(request.params, &sharedUsers);
    if (error)
@@ -417,24 +406,64 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
    // look up user ids for all the users we're about to share with
    std::vector<uid_t> userIds;
    getUidsFromNames(users, &userIds);
-
-   // apply to all files -- there's a chance this will fail for some files, for
-   // instance those owned by other users but without the correct ACL set so
-   // we can modify them; don't fail the entire share for this reason, but do
-   // report the errors
-   std::vector<std::string> failedPaths;
-   error = applySharedUsers(userIds, &failedPaths);
+   
+   // create or update the project entry file
+   FilePath projectEntryPath;
+   error = publishProjectEntry(userIds, users, &projectEntryPath);
    if (error)
       return error;
 
-   result["failed_paths"] = json::toJsonArray(failedPaths);
+   // create the request (see header defining constants for an overview of the
+   // request structure)
 
-   error = publishProjectEntry(userIds, users);
-   if (error)
-      return error;
+   json::Array objects;
 
-   pResponse->setResult(result);
+   // request to apply ACL to whole project directory 
+   json::Object project;
+   project[kAclObjectType] = kAclObjectTypeProject;
+   project[kAclObjectPath] = 
+      projects::projectContext().directory().absolutePath();
+   objects.push_back(project);
 
+   // request to apply ACL to project entry (in shared storage)
+   json::Object entry;
+   entry[kAclObjectType] = kAclObjectTypeFile;
+   entry[kAclObjectPath] = projectEntryPath.absolutePath();
+   objects.push_back(entry);
+
+   // add UIDs and objects to request
+   std::vector<int> intUids (userIds.begin(), userIds.end());
+   json::Object aclSpec; 
+   aclSpec[kAclRequestUid] = static_cast<int>(::getuid());
+   aclSpec[kAclUids]       = json::toJsonArray<int>(intUids);
+   aclSpec[kAclObjects]    = objects;
+
+   // output request to string
+   std::ostringstream oss;
+   json::write(aclSpec, oss);
+
+   // form the request 
+   core::http::Request req;
+   req.setMethod("POST");
+   req.setUri(kAclEndpoint);
+   req.setHeader("Connection", "close");
+   req.setHeader(kAclSharedSecretHeader, s_aclSharedSecret);
+   req.setBody(oss.str());
+
+   // send the request to the ACL helper
+   core::http::Response resp;
+   core::http::sendRequest(FilePath(kAclSocketPath), req, &resp);
+
+   // parse the result
+   json::Value aclResult;
+   if (!json::parse(resp.body(), &aclResult))
+   {
+      LOG_WARNING_MESSAGE("Received unparseable result from ACL helper: \n" +
+            resp.body());
+      return Error(json::errc::ParseError, ERROR_LOCATION);
+   }
+
+   pResponse->setResult(aclResult);
    return Success();
 }
 

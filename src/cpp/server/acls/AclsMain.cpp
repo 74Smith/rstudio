@@ -29,13 +29,19 @@
 #include <core/Log.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/json/Json.hpp>
+#include <core/json/JsonRpc.hpp>
 
 #include <core/collection/Tree.hpp>
 
 #include <core/system/FileScanner.hpp>
 
+#include <acls/AclsConstants.hpp>
+
 using namespace rstudio;
 using namespace rstudio::core;
+
+namespace
+{
 
 Error dropCaps()
 {
@@ -222,6 +228,75 @@ Error applyRecursive(const std::vector<uid_t>& userIds,
    return Success();
 }
 
+Error executeAclJob(uid_t requestUid, const std::string& specIn, 
+      std::vector<std::string> *pFailedPaths)
+{
+   Error error;
+   json::Object::const_iterator it;
+
+   // parse the job spec
+   json::Value jobSpec;
+   if (!core::json::parse(specIn, &jobSpec) || jobSpec.type() != json::ObjectType) 
+      return Error(json::errc::ParseError, ERROR_LOCATION);
+   json::Object spec = jobSpec.get_obj();
+
+   // extract the list of user IDs to apply
+   std::vector<int> intUids;
+   it = spec.find(kAclUids);
+   if (it != spec.end() && it->second.type() == json::ArrayType)
+      json::fillVectorInt(it->second.get_array(), &intUids);
+   else
+      return Error(json::errc::ParamMissing, ERROR_LOCATION);
+   std::vector<uid_t> uids(intUids.begin(), intUids.end());
+
+   // extract the list of objects to apply them to
+   it = spec.find(kAclObjects);
+   if (it != spec.end() && it->second.type() == json::ArrayType)
+   {
+      json::Array objects = it->second.get_array();
+      for (json::Array::iterator objIt = objects.begin();
+           objIt != objects.end();
+           objIt++) 
+      {
+         if (objIt->type() != json::ObjectType) 
+            continue;
+
+         // extract object name and path (ensure both exist and are of the 
+         // expected type
+         json::Object obj = objIt->get_obj();
+         json::Object::const_iterator 
+            objType = obj.find(kAclObjectType),
+            objPath = obj.find(kAclObjectPath);
+         if (objType == obj.end() || objPath == obj.end() ||
+             objType->second.type() != json::StringType ||
+             objPath->second.type() != json::StringType)
+            continue;
+
+         if (objType->second.get_str() == kAclObjectTypeFile)
+         {
+            // apply ACL to single file (typically used for project entry file)
+            error = applyAcl(objPath->second.get_str().c_str(), false, uids);
+            if (error)
+               pFailedPaths->push_back(objPath->second.get_str());
+         }
+         else if (objType->second.get_str() == kAclObjectTypeProject)
+         {
+            // apply ACL to entire project
+            error = applyRecursive(uids, FilePath(objPath->second.get_str()), 
+                  pFailedPaths);
+            if (error)
+               return error;
+         }
+      }
+   }
+   else
+      return Error(json::errc::ParamMissing, ERROR_LOCATION);
+
+   return Success();
+}
+
+} // anonymous namespace
+
 int main(int argc, char * const argv[]) 
 {
    try
@@ -241,18 +316,33 @@ int main(int argc, char * const argv[])
                "rserver-acls.");
          return EXIT_FAILURE;
       }
-      safe_convert::stringTo(argv[1], 0);
+      uid_t requestUid = safe_convert::stringTo(argv[1], 0);
 
+      // TODO: validate that the requesting UID is someone with whom the 
+      // project is already shared
+     
+      json::Object result;
+      
       // read job spec from standard input (supplied by rserver)
       std::string json;
       std::getline(std::cin, json);
 
-      json::Value val;
-      if (!core::json::parse(json, &val)) 
+      // execute the spec 
+      std::vector<std::string> failedPaths;
+      error = executeAclJob(requestUid, json, &failedPaths);
+      if (error)
       {
-         LOG_ERROR_MESSAGE("Invalid JSON job spec provided to rserver-acls");
-         return EXIT_FAILURE;
+         result[kAclResultSucceeded] = false;
+         result[kAclResultErrorMsg] = error.summary();
       }
+      else
+      {
+         result[kAclResultSucceeded] = true;
+         result[kAclResultFailedPaths] = json::toJsonArray(failedPaths);
+      }
+
+      // write the result to stdout
+      json::write(result, std::cout);
 
       return EXIT_SUCCESS;
    }

@@ -59,10 +59,11 @@ void aclRequestHandler(const http::Request& request,
 
    // validate shared secret
    std::string secret = request.headerValue(kAclSharedSecretHeader);
-   LOG_WARNING_MESSAGE("request with shared secret " + secret);
    if (secret != s_aclSharedSecret)
    {
+      LOG_WARNING_MESSAGE("Attempt to set ACLs with incorrect secret.");
       pResponse->setStatusCode(core::http::status::Unauthorized);
+      pResponse->setBody("false");
       return;
    }
    
@@ -74,23 +75,25 @@ void aclRequestHandler(const http::Request& request,
    // child process)
    core::system::ProcessOptions options;
    options.onAfterFork = assumeRootPriv;
+   options.redirectStdErrToStdOut = true;
 
    core::system::ProcessResult result;
    Error error = core::system::runProgram(aclsHelperPath.absolutePath(),
-                                          std::vector<std::string>(),
+                                          args,
                                           request.body(),
                                           options,
                                           &result);
    if (error)
-   {
       LOG_ERROR(error);
-      pResponse->setBody("false");
-      return;
-   }
+
+   // pass the result back to the session
+   pResponse->setBody(result.stdOut);
 }
 
 void aclMain()
 {
+   // create the async server instance -- TODO: can we be more restrictive with
+   // permissions on the socket?
    http::LocalStreamAsyncServer aclServer(
             "ACL Management",
             std::string(),
