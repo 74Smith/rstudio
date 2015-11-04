@@ -22,13 +22,15 @@ To enable an instance of Nginx running on the same server to act as a front-end 
 
 ```r
 http {
+
+  map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      close;
+  }
+  
   server {
     listen 80;
     
-    map $http_upgrade $connection_upgrade {
-      default upgrade;
-      ''      close;
-    }
     
     location / {
       proxy_pass http://localhost:8787;
@@ -46,13 +48,14 @@ If you want to serve RStudio Server from a custom path (e.g. /rstudio) you would
 
 ```r
 http {
+
+  map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      close;
+  }
+  
   server {
     listen 80;
-    
-    map $http_upgrade $connection_upgrade {
-      default upgrade;
-      ''      close;
-    }
     
     location /rstudio/ {
       rewrite ^/rstudio/(.*)$ /$1 break;
