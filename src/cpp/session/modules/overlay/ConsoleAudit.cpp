@@ -82,8 +82,10 @@ void onConsoleOutput(module_context::ConsoleOutputType type,
                                 kConsoleActionOutput :
                                 kConsoleActionOutputError;
 
-   // see if we can append to the existing output buffer
-   if (!s_outputBuffer.empty() && (actionType == s_outputBuffer.type))
+   // see if we can append to the existing output buffer (but never
+   // buffer more than 100K)
+   if (!s_outputBuffer.empty() && (actionType == s_outputBuffer.type) &&
+       s_outputBuffer.data.length() < (1024 * 100))
    {
       s_outputBuffer.data += output;
    }

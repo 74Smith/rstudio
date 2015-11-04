@@ -145,10 +145,10 @@ LicenseState parseLicenseState(const std::string& output)
       return LicenseState::expired();
    }
 
-   // verify the proximity of the timestamp
+   // verify the proximity of the timestamp (must be within 120 seconds)
    using namespace date_time;
    double proximity = std::abs(millisecondsSinceEpoch() - ts);
-   if (proximity > 100)
+   if (proximity > (120 * 1000))
    {
       LOG_ERROR_MESSAGE("Invalid timestamp for license verification");
       return LicenseState::expired();
