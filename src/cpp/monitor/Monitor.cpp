@@ -198,7 +198,7 @@ void logConsoleAction(const audit::ConsoleAction& action,
    if (isCsv)
       data = consoleActionToCsv(action);
    else
-      data = json::write(audit::consoleActionToJson(action));
+      data = json::write(audit::consoleActionToJsonLogEntry(action));
    data += "\n";
 
    // append the data
