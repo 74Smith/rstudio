@@ -26,7 +26,6 @@
 // + object_type       -- type of object (see object types)
 //   object_path       -- path of object
 
-#define kAclOwnerUid   "owner_uid"
 #define kAclRequestUid "request_uid"
 #define kAclUids       "uids"
 #define kAclObjects    "objects"

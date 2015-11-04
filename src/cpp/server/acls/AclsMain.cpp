@@ -93,26 +93,19 @@ Error addUidPerms(acl_perm_t userPerm, uid_t uid, acl_t* pAcl)
    return Success();
 }
 
-Error createAcl(uid_t requestUid, acl_perm_t userPerm, 
-                const std::vector<uid_t>& users,
-                bool includeSelf, acl_t* pAcl)
+Error createAcl(acl_perm_t userPerm, const std::vector<uid_t>& users, 
+      uid_t excludeUid, acl_t* pAcl)
 {
    // create ACL entries for each user
    Error error;
    for (unsigned i = 0; i < users.size(); i++)
    {
-      error = addUidPerms(userPerm, users[i], pAcl);
-      if (error)
-         return error;
-   }
-
-   // add an entry for ourselves if requested (used when creating default
-   // directory ACLs)
-   if (includeSelf)
-   {
-      error = addUidPerms(userPerm, requestUid, pAcl);
-      if (error)
-         return error;
+      if (users[i] != excludeUid)
+      {
+         error = addUidPerms(userPerm, users[i], pAcl);
+         if (error)
+            return error;
+      }
    }
 
    // calculate the new ACL's mask
@@ -188,8 +181,13 @@ Error applyAcl(uid_t requestUid,
    if (!canModify) 
       return systemError(EACCES, ERROR_LOCATION);
 
-   // add new ACL_USER entries for each user with permissions
-   Error error = createAcl(requestUid, userPerm, users, isDirectory, &acl);
+   // add new ACL_USER entries for each user with permissions; exclude the 
+   // owner of the file, unless this is a directory (in which case we want 
+   // all users to be explicitly ACL'ed)
+   uid_t excludeUid = 0;
+   if (!isDirectory) 
+      excludeUid = st.st_uid;
+   Error error = createAcl(userPerm, users, excludeUid, &acl);
 
    // apply the ACL
    if (!error &&
@@ -261,7 +259,8 @@ Error executeAclJob(uid_t requestUid, const std::string& specIn,
 
    // parse the job spec
    json::Value jobSpec;
-   if (!core::json::parse(specIn, &jobSpec) || jobSpec.type() != json::ObjectType) 
+   if (!core::json::parse(specIn, &jobSpec) || 
+       jobSpec.type() != json::ObjectType) 
       return Error(json::errc::ParseError, ERROR_LOCATION);
    json::Object spec = jobSpec.get_obj();
 

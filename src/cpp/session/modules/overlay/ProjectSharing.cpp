@@ -185,21 +185,6 @@ Error applyAcl(const char* filePath,
    return error;
 }
 
-bool excludeRProjFilter(const FileInfo& fileInfo)
-{
-   std::string path = fileInfo.absolutePath();
-
-   // ignore directories beneath .Rproj.user (we don't want users to be able to
-   // see each others' private session state), but not "shared"
-   if (fileInfo.isDirectory() &&
-       boost::algorithm::contains(path, "/.Rproj.user/") &&
-       !boost::algorithm::contains(path, "/.Rproj.user/shared"))
-   {
-      return false;
-   }
-   return true;
-}
-
 FilePath sharedUsersPath()
 {
    return projects::projectContext().sharedScratchPath().complete(
@@ -224,6 +209,22 @@ Error saveSharedUsers(std::vector<std::string>& users)
              users);
 }
 
+Error getProjectOwner(uid_t* pUid)
+{
+   // pull the owner from the directory
+   struct stat st;
+   if (::stat(projects::projectContext().directory().absolutePath().c_str(),
+              &st) == -1)
+   {
+      Error error = systemError(errno, ERROR_LOCATION);
+      error.addProperty("path", projects::projectContext().directory());
+      return error;
+   }
+   
+   *pUid = st.st_uid;
+   return Success();
+}
+
 Error getSharedUsers(const json::JsonRpcRequest& request,
                      json::JsonRpcResponse* pResponse)
 {
@@ -234,19 +235,15 @@ Error getSharedUsers(const json::JsonRpcRequest& request,
       return Success();
    }
 
-   // pull the owner from the directory
-   struct stat st;
-   if (::stat(projects::projectContext().directory().absolutePath().c_str(),
-              &st) == -1)
-   {
-      Error error = systemError(errno, ERROR_LOCATION);
-      error.addProperty("path", projects::projectContext().directory());
+   // find the project owner
+   uid_t ownerUid;
+   Error error = getProjectOwner(&ownerUid);
+   if (error)
       return error;
-   }
 
    // read the list of non-owners with whom the project is shared
    std::vector<std::string> sharedUsers;
-   Error error = loadSharedUsers(&sharedUsers);
+   error = loadSharedUsers(&sharedUsers);
    if (error)
       return error;
 
@@ -254,11 +251,11 @@ Error getSharedUsers(const json::JsonRpcRequest& request,
 
    // if we aren't the owner, show the owner as one of the users with whom the
    // project is shared
-   if (st.st_uid != ::getuid())
+   if (ownerUid != ::getuid())
    {
       json::Object owner;
       core::system::user::User user;
-      Error error = core::system::user::userFromId(st.st_uid, &user);
+      Error error = core::system::user::userFromId(ownerUid, &user);
       if (error)
          return(error);
       owner["username"] = user.username;
@@ -326,9 +323,7 @@ Error applyProjectEntry(const FilePath& projectEntry,
    return Success();
 }
 
-Error publishProjectEntry(const std::vector<uid_t>& users,
-                          const std::vector<std::string>& userNames,
-                          FilePath* pEntryPath)
+Error getProjectEntryPath(FilePath* pEntryPath)
 {
    // ensure we have a place to put the entry file
    FilePath projectEntryDir = sharedProjectsPath();
@@ -353,9 +348,16 @@ Error publishProjectEntry(const std::vector<uid_t>& users,
    // figure out where we should put this entry
    *pEntryPath = projectEntryDir.complete(
             projectId.asString() + kProjectEntryExt);
+   return Success();
+}
+
+Error publishProjectEntry(const std::vector<uid_t>& users,
+                          const std::vector<std::string>& userNames, 
+                          const FilePath& entryPath)
+{
 
    // emit the contents into the file
-   return applyProjectEntry(*pEntryPath, users, userNames);
+   return applyProjectEntry(entryPath, users, userNames);
 }
 
 Error setSharedUsers(const json::JsonRpcRequest& request,
@@ -368,21 +370,33 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
    if (error)
       return error;
 
+   // read the list of users from JSON
    std::vector<std::string> users;
-   if (json::fillVectorString(sharedUsers, &users))
-   {
-      error = saveSharedUsers(users);
-      if (error)
-         return error;
-   }
+   json::fillVectorString(sharedUsers, &users);
 
    // look up user ids for all the users we're about to share with
    std::vector<uid_t> userIds;
    getUidsFromNames(users, &userIds);
    
-   // create or update the project entry file
+   // get the project owner's UID 
+   uid_t ownerUid;
+   error = getProjectOwner(&ownerUid);
+   if (error)
+      return error;
+
+   // ensure that we have project entry file and shared user files--we don't
+   // actually populate these until we've successfully set ACLs, so that in the
+   // event of a failure they won't represent an incorrect state, but we need
+   // them to exist in some form so they'll get ACL'ed.
+   error = sharedUsersPath().ensureFile();
+   if (error)
+      return error;
+
    FilePath projectEntryPath;
-   error = publishProjectEntry(userIds, users, &projectEntryPath);
+   error = getProjectEntryPath(&projectEntryPath);
+   if (error)
+      return error;
+   error = projectEntryPath.ensureFile();
    if (error)
       return error;
 
@@ -404,8 +418,9 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
    entry[kAclObjectPath] = projectEntryPath.absolutePath();
    objects.push_back(entry);
 
-   // add UIDs and objects to request
+   // add UIDs and objects to request (include project owner) 
    std::vector<int> intUids (userIds.begin(), userIds.end());
+   intUids.push_back(static_cast<int>(ownerUid));
    json::Object aclSpec; 
    aclSpec[kAclRequestUid] = static_cast<int>(::getuid());
    aclSpec[kAclUids]       = json::toJsonArray<int>(intUids);
@@ -429,11 +444,30 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
 
    // parse the result
    json::Value aclResult;
-   if (!json::parse(resp.body(), &aclResult))
+   if (!json::parse(resp.body(), &aclResult) ||
+       aclResult.type() != json::ObjectType)
    {
       LOG_WARNING_MESSAGE("Received unparseable result from ACL helper: \n" +
             resp.body());
       return Error(json::errc::ParseError, ERROR_LOCATION);
+   }
+
+   // check to see if it succeeded
+   json::Object aclResultObj = aclResult.get_obj();
+   json::Object::iterator it = aclResultObj.find(kAclResultSucceeded);
+   if (it != aclResultObj.end() &&
+       it->second.type() == json::BooleanType &&
+       it->second.get_bool())
+   {
+      // the ACL change was successful -- update the project entry file and
+      // the shared user list
+      error = publishProjectEntry(userIds, users, projectEntryPath);
+      if (error)
+         return error;
+
+      error = saveSharedUsers(users);
+      if (error)
+         return error;
    }
 
    pResponse->setResult(aclResult);
