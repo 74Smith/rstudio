@@ -30,6 +30,7 @@
 #include <core/SafeConvert.hpp>
 #include <core/json/Json.hpp>
 #include <core/json/JsonRpc.hpp>
+#include <core/r_util/RUserData.hpp>
 
 #include <core/collection/Tree.hpp>
 
@@ -225,7 +226,8 @@ bool excludeRProjFilter(const FileInfo& fileInfo)
 Error applyRecursive(uid_t requestUid,
                      const std::vector<uid_t>& userIds,
                      const FilePath& dir,
-                     std::vector<std::string>* pFailedPaths)
+                     std::vector<std::string>* pFailedPaths,
+                     bool* pAnySucceeded)
 {
    core::system::FileScannerOptions options;
    options.recursive = true;
@@ -244,9 +246,9 @@ Error applyRecursive(uid_t requestUid,
       error = applyAcl(requestUid,
             it->absolutePath().c_str(),  it->isDirectory(), userIds);
       if (error)
-      {
          pFailedPaths->push_back(it->absolutePath());
-      }
+      else
+         *pAnySucceeded = true;
    }
    return Success();
 }
@@ -254,14 +256,19 @@ Error applyRecursive(uid_t requestUid,
 Error executeAclJob(uid_t requestUid, const std::string& specIn, 
       std::vector<std::string> *pFailedPaths)
 {
-   Error error;
+   Error error, failedPathError;
    json::Object::const_iterator it;
+   bool anySucceeded = false;
 
    // parse the job spec
    json::Value jobSpec;
    if (!core::json::parse(specIn, &jobSpec) || 
        jobSpec.type() != json::ObjectType) 
-      return Error(json::errc::ParseError, ERROR_LOCATION);
+   {
+      error = Error(json::errc::ParseError, ERROR_LOCATION);
+      error.addProperty("description", "Bad ACL job specification.");
+      return error;
+   }
    json::Object spec = jobSpec.get_obj();
 
    // extract the list of user IDs to apply
@@ -302,20 +309,45 @@ Error executeAclJob(uid_t requestUid, const std::string& specIn,
             error = applyAcl(requestUid, 
                   objPath->second.get_str().c_str(), false, uids);
             if (error)
+            {
+               failedPathError = error;
                pFailedPaths->push_back(objPath->second.get_str());
+            }
+            else
+               anySucceeded = true;
          }
          else if (objType->second.get_str() == kAclObjectTypeProject)
          {
             // apply ACL to entire project
             error = applyRecursive(requestUid, uids, 
-                  FilePath(objPath->second.get_str()), pFailedPaths);
+                  FilePath(objPath->second.get_str()), pFailedPaths,
+                  &anySucceeded);
             if (error)
                return error;
          }
       }
    }
    else
-      return Error(json::errc::ParamMissing, ERROR_LOCATION);
+   {
+      error = Error(json::errc::ParamMissing, ERROR_LOCATION);
+      error.addProperty("description", "ACL job spec must include list of "
+            "user IDs to grant access to.");
+   }
+
+   // return an error if we couldn't set ACLs on any files (probably a systemic
+   // problem)
+   if (!anySucceeded)
+   {
+      if (failedPathError)
+         error = failedPathError;
+      else
+         error = systemError(boost::system::errc::not_supported, 
+               ERROR_LOCATION);
+      error.addProperty("description", "Could not change ACLs on any of the "
+            "requested paths. Ensure that the file system supports access "
+            "control lists.");
+      return error;
+   }
 
    return Success();
 }
@@ -326,7 +358,10 @@ Error executeJob(int argc, char* const argv[],
    // drop unneeded capabilities 
    Error error = dropCaps();
    if (error) 
+   {
+      error.addProperty("description", "Could not drop capabilities.");
       return error;
+   }
 
    // read UID of requesting user
    if (argc < 2) 
@@ -354,7 +389,11 @@ int main(int argc, char* const argv[])
       if (error)
       {
          result[kAclResultSucceeded] = false;
-         result[kAclResultErrorMsg] = error.summary();
+         if (error.getProperty("description").empty())
+            result[kAclResultErrorMsg] = error.summary();
+         else
+            result[kAclResultErrorMsg] = error.getProperty("description") + 
+               " " + error.summary();
       }
       else
       {

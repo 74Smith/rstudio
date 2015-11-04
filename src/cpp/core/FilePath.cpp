@@ -772,7 +772,7 @@ Error FilePath::ensureFile() const
 
    // create output stream to ensure file creation
    boost::shared_ptr<std::ostream> pStream;
-   Error error = open_w(&pStream, true);
+   Error error = open_w(&pStream);
    if (error)
       return error;
 

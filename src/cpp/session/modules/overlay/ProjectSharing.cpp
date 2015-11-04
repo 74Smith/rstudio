@@ -33,9 +33,7 @@
 
 #include <acls/AclsConstants.hpp>
 
-#include <sys/acl.h>
 #include <sys/stat.h>
-#include <sys/types.h>
 #include <pwd.h>
 #include <stdio.h>
 
@@ -65,124 +63,6 @@ void getUidsFromNames(const std::vector<std::string>& users,
       else
          pUids->push_back(user.userId);
    }
-}
-
-Error addUidPerms(acl_perm_t userPerm, uid_t uid, acl_t* pAcl)
-{
-   // create a new entry
-   acl_entry_t entry = { 0 };
-   if (::acl_create_entry(pAcl, &entry) != 0)
-      return systemError(errno, ERROR_LOCATION);
-
-   // apply the user ID
-   if (::acl_set_tag_type(entry, ACL_USER) != 0)
-      return systemError(errno, ERROR_LOCATION);
-   if (::acl_set_qualifier(entry, &uid) != 0)
-      return systemError(errno, ERROR_LOCATION);
-
-   // get the entry's existing permission set
-   acl_permset_t perms = { 0 };
-   if (::acl_get_permset(entry, &perms) != 0)
-      return systemError(errno, ERROR_LOCATION);
-
-   // clear it and set the new permissions
-   if (::acl_add_perm(perms, userPerm))
-      return systemError(errno, ERROR_LOCATION);
-
-   return Success();
-}
-
-Error createAcl(acl_perm_t userPerm, const std::vector<uid_t>& users,
-                bool includeSelf, acl_t* pAcl)
-{
-   // create ACL entries for each user
-   Error error;
-   for (unsigned i = 0; i < users.size(); i++)
-   {
-      error = addUidPerms(userPerm, users[i], pAcl);
-      if (error)
-         return error;
-   }
-
-   // add an entry for ourselves if requested (used when creating default
-   // directory ACLs)
-   if (includeSelf)
-   {
-      error = addUidPerms(userPerm, ::getuid(), pAcl);
-      if (error)
-         return error;
-   }
-
-   // calculate the new ACL's mask
-   if (::acl_calc_mask(pAcl) != 0)
-      return systemError(errno, ERROR_LOCATION);
-
-   return Success();
-}
-
-Error applyAcl(const char* filePath,
-               bool isDirectory,
-               const std::vector<uid_t>& users)
-{
-   // get the mode of the file
-   struct stat st;
-   if (::stat(filePath, &st) == -1)
-   {
-      Error error = systemError(errno, ERROR_LOCATION);
-      error.addProperty("path", filePath);
-      return error;
-   }
-
-   // derive ACL permission bits from user permission bits
-   acl_perm_t userPerm = 0;
-   if (st.st_mode & S_IRUSR)
-      userPerm |= ACL_READ;
-   if (st.st_mode & S_IWUSR)
-      userPerm |= ACL_WRITE;
-   if (st.st_mode & S_IXUSR)
-      userPerm |= ACL_EXECUTE;
-
-   // pull the file's existing ACL for modification
-   acl_t acl = { 0 };
-   acl = ::acl_get_file(filePath, ACL_TYPE_ACCESS);
-   if (acl == NULL)
-      return systemError(errno, ERROR_LOCATION);
-
-   // clean out all the existing ACL_USER entries
-   acl_entry_t entry = { 0 };
-   int ok = ::acl_get_entry(acl, ACL_FIRST_ENTRY, &entry);
-   while (ok == 1)
-   {
-      acl_tag_t entryTag;
-      if (::acl_get_tag_type(entry, &entryTag) == 0 &&
-          entryTag == ACL_USER)
-      {
-         // it's OK if this fails (it may be an ACL entry not managed by this
-         // feature)
-         ::acl_delete_entry(acl, entry);
-      }
-      ok = ::acl_get_entry(acl, ACL_NEXT_ENTRY, &entry);
-   }
-
-   // add new ACL_USER entries for each user with permissions
-   Error error = createAcl(userPerm, users, isDirectory, &acl);
-
-   // apply the ACL
-   if (!error &&
-       ::acl_set_file(filePath, ACL_TYPE_ACCESS, acl) != 0)
-      error = systemError(errno, ERROR_LOCATION);
-
-   // if this is a directory, make this ACL the default for objects in the
-   // directory as well
-   if (!error &&
-       isDirectory &&
-       ::acl_set_file(filePath, ACL_TYPE_DEFAULT, acl) != 0)
-      error = systemError(errno, ERROR_LOCATION);
-
-   // clean up
-   ::acl_free(acl);
-
-   return error;
 }
 
 FilePath sharedUsersPath()
@@ -351,15 +231,6 @@ Error getProjectEntryPath(FilePath* pEntryPath)
    return Success();
 }
 
-Error publishProjectEntry(const std::vector<uid_t>& users,
-                          const std::vector<std::string>& userNames, 
-                          const FilePath& entryPath)
-{
-
-   // emit the contents into the file
-   return applyProjectEntry(entryPath, users, userNames);
-}
-
 Error setSharedUsers(const json::JsonRpcRequest& request,
                      json::JsonRpcResponse* pResponse)
 {
@@ -382,7 +253,10 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
    uid_t ownerUid;
    error = getProjectOwner(&ownerUid);
    if (error)
+   {
+      LOG_ERROR(error);
       return error;
+   }
 
    // ensure that we have project entry file and shared user files--we don't
    // actually populate these until we've successfully set ACLs, so that in the
@@ -390,15 +264,24 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
    // them to exist in some form so they'll get ACL'ed.
    error = sharedUsersPath().ensureFile();
    if (error)
+   {
+      LOG_ERROR(error);
       return error;
+   }
 
    FilePath projectEntryPath;
    error = getProjectEntryPath(&projectEntryPath);
    if (error)
+   {
+      LOG_ERROR(error);
       return error;
+   }
    error = projectEntryPath.ensureFile();
    if (error)
+   {
+      LOG_ERROR(error);
       return error;
+   }
 
    // create the request (see header defining constants for an overview of the
    // request structure)
@@ -461,13 +344,19 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
    {
       // the ACL change was successful -- update the project entry file and
       // the shared user list
-      error = publishProjectEntry(userIds, users, projectEntryPath);
+      error = applyProjectEntry(projectEntryPath, userIds, users);
       if (error)
+      {
+         LOG_ERROR(error);
          return error;
+      }
 
       error = saveSharedUsers(users);
       if (error)
+      {
+         LOG_ERROR(error);
          return error;
+      }
    }
 
    pResponse->setResult(aclResult);
@@ -532,32 +421,7 @@ Error getAllUsers(const json::JsonRpcRequest&, json::JsonRpcResponse* pResponse)
 
 bool isSharingConfigValid(std::string* pErrMsg)
 {
-   // check that ACLs are supported--this requires that the filesystem on
-   // which the project lives is mounted with extended attributes and ACL
-   // support, but detecting this state is not trivial, so just attempt to
-   // set an ACL and see if it's successful
-   FilePath dummyAclFile = module_context::scopedScratchPath().complete(
-            "dummy-acl");
-   dummyAclFile.removeIfExists();
-   Error error = writeStringToFile(dummyAclFile, "");
-   if (error)
-   {
-      *pErrMsg = "Could not create test ACL file: " + error.summary();
-      dummyAclFile.removeIfExists();
-      return false;
-   }
-
-   error = applyAcl(dummyAclFile.absolutePath().c_str(), false,
-                    std::vector<uid_t>());
-   dummyAclFile.removeIfExists();
-   if (error)
-   {
-      *pErrMsg = "The file system does not appear to support access control "
-            "lists (ACLs).\n\n" + error.summary();
-      return false;
-   }
-
-   // finally, ensure that the shared storage folder exists
+   // Ensure that the shared storage folder exists
    std::string sharedPath = options().getOverlayOption(kSharedStoragePath);
    if (sharedPath.empty())
    {
