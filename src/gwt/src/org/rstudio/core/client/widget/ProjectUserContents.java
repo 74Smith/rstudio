@@ -99,8 +99,10 @@ public class ProjectUserContents extends Composite
                   new FollowProjectUserEvent(
                         event.getValue() ? user: null));
 
-            // jump to whichever file they have open
-            if (event.getValue())
+            // jump to whichever file they have open (if they have any file open
+            // at all)
+            if (event.getValue() && 
+                !StringUtil.isNullOrEmpty(user.getCurrentlyEditing()))
                jumpToFile(user.getCurrentlyEditing());
          }
       });
