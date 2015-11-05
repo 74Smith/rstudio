@@ -13,9 +13,6 @@
 #
 #
 
-# acl shared data
-add_subdirectory(acls)
-
 # install upstream version file
 install(FILES upstream/VERSION
         DESTINATION ${RSTUDIO_INSTALL_SUPPORTING}
