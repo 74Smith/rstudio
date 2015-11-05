@@ -121,13 +121,21 @@ public class ProjectSharingPreferencesPanePro
                   public void onResponseReceived(SharingResult result)
                   {
                      JsArrayString failedPaths = result.getFailedPaths();
-                     if (failedPaths.length() > 0)
+                     if (result.succeeded() &&
+                         failedPaths.length() > 0)
                      {
                         display_.showMessage(GlobalDisplay.MSG_WARNING, 
                               "Some files not shared", 
+                              "Your project was shared successfully, but " +
                               "RStudio was not able to change permissions " +
-                              " on the following files:\n\n" +
+                              "on the following files:\n\n" +
                               failedPaths.join("\n"));
+                     }
+                     else if (!result.succeeded())
+                     {
+                        display_.showErrorMessage("Project not shared", 
+                              "RStudio was unable to share your project.\n\n" +
+                              result.getErrorMessage());
                      }
                   }
 
