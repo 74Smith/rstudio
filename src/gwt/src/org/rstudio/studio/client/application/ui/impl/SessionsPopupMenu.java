@@ -23,6 +23,8 @@ import org.rstudio.core.client.SafeHtmlUtil;
 import org.rstudio.core.client.URIUtils;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.widget.ScrollableToolbarPopupMenu;
+import org.rstudio.studio.client.application.events.EventBus;
+import org.rstudio.studio.client.application.events.SessionCountChangedEvent;
 import org.rstudio.studio.client.application.model.ActiveSession;
 import org.rstudio.studio.client.application.model.ApplicationServerOperations;
 import org.rstudio.studio.client.common.GlobalDisplay;
@@ -49,11 +51,13 @@ import com.google.gwt.user.client.ui.MenuItem;
 public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
 {
    public SessionsPopupMenu(ApplicationServerOperations server,
+                            EventBus eventBus,
                             GlobalDisplay globalDisplay,
                             Commands commands)
    {
       super();
       server_ = server;
+      eventBus_ = eventBus;
       globalDisplay_ = globalDisplay;
       commands_ = commands;
    }
@@ -106,6 +110,10 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
                  addSeparator();
                  addOpenAllSessionsMenu(sessions);
               }
+              
+              // fire the session count changed event
+              eventBus_.fireEvent(
+                    new SessionCountChangedEvent(sessions.length()));
            }
         });
    }
@@ -495,6 +503,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
                               (Resources) GWT.create(Resources.class);
    
    private ApplicationServerOperations server_;
+   private EventBus eventBus_;
    private Commands commands_;
    private GlobalDisplay globalDisplay_;
    

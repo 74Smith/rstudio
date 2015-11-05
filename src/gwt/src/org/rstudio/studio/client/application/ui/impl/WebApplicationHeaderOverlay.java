@@ -87,6 +87,7 @@ public class WebApplicationHeaderOverlay
       if (isMultiSession())
       {
          sessionsMenu_ = new SessionsPopupMenu(server_, 
+                                               eventBus_,
                                                globalDisplay_,
                                                commands_); 
          sessionsButton_ = new ToolbarButton("Sessions", 
