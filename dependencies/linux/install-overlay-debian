@@ -12,8 +12,9 @@ set -e
 # rrdtool
 sudo apt-get -y install rrdtool
 
-# libacl1-dev; used tor ACLs when sharing projects
+# needed to set ACLs for shared projects
 sudo apt-get -y install libacl1-dev
+sudo apt-get -y install libcap-dev
 
 # common
 ./install-overlay-common

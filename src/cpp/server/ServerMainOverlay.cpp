@@ -36,6 +36,7 @@
 #include "ServerUserProfiles.hpp"
 #include "ServerMultiSession.hpp"
 #include "ServerRVersions.hpp"
+#include "ServerAcls.hpp"
 #include "load_balancer/LoadBalancer.hpp"
 #include "workspaces/Workspaces.hpp"
 
@@ -66,7 +67,8 @@ Error initialize()
       (server::session_exec::initialize)
       (server::shared_storage::initialize)
       (server::user_profiles::initialize)
-      (server::r_versions::initialize);
+      (server::r_versions::initialize)
+      (server::acls::initialize);
    return exec.execute();
 }
 

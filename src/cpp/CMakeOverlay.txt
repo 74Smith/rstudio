@@ -13,6 +13,9 @@
 #
 #
 
+# acl shared data
+add_subdirectory(acls)
+
 # for the monitor-only config we need to include the server directories
 # we want explicitly here (since the server directory will be bypassed)
 

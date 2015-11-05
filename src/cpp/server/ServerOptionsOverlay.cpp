@@ -189,7 +189,11 @@ void Options::addOverlayOptions(
       (kRVersionsPath,
        value<std::string>(&overlayOptions_[kRVersionsPath])
                       ->default_value("/var/lib/rstudio-server/r-versions"),
-       "path to file containing list of available r versions");
+       "path to file containing list of available r versions")
+      (kServerAclsHelperPath,
+       value<std::string>(&overlayOptions_[kServerAclsHelperPath])
+                                   ->default_value("bin/rserver-acls"),
+       "path to ACL helper binary");
 
    pRSession->add_options()
        (kRSessionExecCommand,
@@ -641,6 +645,8 @@ void Options::resolveOverlayOptions()
                &overlayOptions_[kSslCertificateKey]);
    resolvePath(installPath_,
                &overlayOptions_[kSharedStoragePath]);
+   resolvePath(installPath_,
+               &overlayOptions_[kServerAclsHelperPath]);
 }
 
 std::string Options::gwtPrefix() const
