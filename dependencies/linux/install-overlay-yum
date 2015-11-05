@@ -11,7 +11,10 @@ set -e
 
 # rrdtool
 sudo yum install -y rrdtool
+
+# acls
 sudo yum install -y libacl-devel
+sudo yum install -y libcap-devel
 
 # common
 ./install-overlay-common

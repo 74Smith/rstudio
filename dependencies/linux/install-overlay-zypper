@@ -12,6 +12,10 @@ set -e
 # rrdtool
 sudo zypper --non-interactive in rrdtool
 
+# acls
+sudo zypper --non-interactive in libacl-devel
+sudo zypper --non-interactive in libcap-devel
+
 # common
 ./install-overlay-common
 

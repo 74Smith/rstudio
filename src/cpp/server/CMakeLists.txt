@@ -48,6 +48,7 @@ set(SERVER_SOURCE_FILES
 
 # pro source files
 set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
+   ServerAcls.cpp
    ServerActivation.cpp
    ServerAdmin.cpp
    ServerHealthCheck.cpp
@@ -146,6 +147,7 @@ include_directories(
    ${SERVER_SYSTEM_INCLUDE_DIRS}
    ${CORE_INCLUDE_DIRS}
    ${MONITOR_SOURCE_DIR}/include
+   ${ACLS_SOURCE_DIR}/include
    ${SESSION_SOURCE_DIR}/include
 )
 
