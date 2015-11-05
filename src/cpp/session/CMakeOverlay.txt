@@ -10,6 +10,11 @@ if (RSTUDIO_SERVER)
    add_subdirectory(workspaces)
 endif()
 
+# add include directories
+include_directories(
+   ${ACLS_SOURCE_DIR}/include
+)
+
 # configure and install run script
 
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/rsession-run.in
