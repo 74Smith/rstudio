@@ -26,7 +26,7 @@ inline core::Error sig(const std::string& m, std::string* pSig)
    std::vector<unsigned char> kv(k, k + 15);
 
    std::vector<unsigned char> s;
-   core::Error error = core::system::crypto::HMAC_SHA1(m, kv, &s);
+   core::Error error = core::system::crypto::HMAC_SHA2(m, kv, &s);
    if (error)
       return error;
 

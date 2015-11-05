@@ -51,6 +51,7 @@
 #define kSslEnabled                          "ssl-enabled"
 #define kSslCertificate                      "ssl-certificate"
 #define kSslCertificateKey                   "ssl-certificate-key"
+#define kSslProtocols                        "ssl-protocols"
 #define kSslRedirectHttp                     "ssl-redirect-http"
 
 #define kSpdyEnabled                         "spdy-enabled"

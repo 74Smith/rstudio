@@ -70,6 +70,7 @@
 * Allow specification of multiple groups in auth-required-user-group option
 * Suspend and resume running R sessions when server is restarted
 * Add kill-session and kill-all admin commands
+* Use SHA256 for signing cookies (previously used SHA1)
 * Server Pro: Shared Projects (including concurrent multi-user editing)
 * Server Pro: Support for multiple concurrent R sessions per-user
 * Server Pro: Support for running against multiple versions of R
@@ -77,6 +78,7 @@
 * Server Pro: Remove Google OpenID auth (deprecated by Google in favor of OAuth)
 * Server Pro: Add option to specify client-id for Graphite metrics back end
 * Server Pro: Ability to record user console history for audit purposes
+* Server Pro: Supported SSL protocols is now configurable
 
 ### Bug Fixes
 

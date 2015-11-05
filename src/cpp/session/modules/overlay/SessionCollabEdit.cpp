@@ -129,7 +129,7 @@ FilePath collabDir()
 
 core::Error sha1FromPath(const std::string& path, std::string* pSha1)
 {
-   // we generate the name of the sentry file via a SHA1 hash of the
+   // we generate the name of the sentry file via a SHA2 hash of the
    // document's location on the file system; this provides some privacy and
    // prevents us from having to monitor deeply nested heirarchies for
    // sentry files (the inotify-based file monitoring system doesn't appear to
@@ -141,7 +141,7 @@ core::Error sha1FromPath(const std::string& path, std::string* pSha1)
       64 , 203, 23 , 239, 158, 205, 124 };
    std::vector<unsigned char> keyv(key, key + 15);
    std::vector<unsigned char> s;
-   core::Error error = core::system::crypto::HMAC_SHA1(
+   core::Error error = core::system::crypto::HMAC_SHA2(
          module_context::resolveAliasedPath(path).absolutePath(),
          keyv, &s);
    if (error)
