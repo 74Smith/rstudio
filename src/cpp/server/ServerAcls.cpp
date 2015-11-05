@@ -20,6 +20,7 @@
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerSessionManager.hpp>
 
+#include <core/PeriodicCommand.hpp>
 #include <core/http/LocalStreamAsyncServer.hpp>
 #include <core/system/Process.hpp>
 
@@ -45,15 +46,37 @@ void assumeRootPriv()
     }
 }
 
-void aclRequestHandler(const http::Request& request,
-                       http::Response* pResponse)
+void handleAclHelperResult(
+          const core::system::ProcessResult& result,
+          boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
+   if (!result.stdErr.empty())
+   {
+      LOG_WARNING_MESSAGE("Received error output from ACL helper binary: "+
+            result.stdErr);
+   }
+
+   // pass the result back to the session
+   pConnection->response().setBody(result.stdOut);
+   pConnection->writeResponse();
+}
+
+void aclRequestHandler(
+          boost::shared_ptr<core::http::AsyncConnection> pConnection,
+          core::system::ProcessSupervisor* pSupervisor)
+{
+   // alias request and response
+   const http::Request& request = pConnection->request();
+   http::Response* pResponse = &(pConnection->response());
+
    FilePath aclsHelperPath = getServerPathOption(kServerAclsHelperPath);
    if (!aclsHelperPath.exists())
    {
       LOG_ERROR_MESSAGE("ACL helper binary does not exist at " +
                         aclsHelperPath.absolutePath());
+
       pResponse->setBody("false");
+      pConnection->writeResponse();
       return;
    }
 
@@ -64,6 +87,7 @@ void aclRequestHandler(const http::Request& request,
       LOG_WARNING_MESSAGE("Attempt to set ACLs with incorrect secret.");
       pResponse->setStatusCode(core::http::status::Unauthorized);
       pResponse->setBody("false");
+      pConnection->writeResponse();
       return;
    }
    
@@ -77,23 +101,20 @@ void aclRequestHandler(const http::Request& request,
    options.onAfterFork = assumeRootPriv;
    options.redirectStdErrToStdOut = false;
 
-   core::system::ProcessResult result;
-   Error error = core::system::runProgram(aclsHelperPath.absolutePath(),
-                                          args,
-                                          request.body(),
-                                          options,
-                                          &result);
+   Error error = pSupervisor->runProgram(
+                     aclsHelperPath.absolutePath(),
+                     args,
+                     request.body(),
+                     options,
+                     boost::bind(handleAclHelperResult, _1, pConnection));
    if (error)
       LOG_ERROR(error);
+}
 
-   if (!result.stdErr.empty())
-   {
-      LOG_WARNING_MESSAGE("Received error output from ACL helper binary: "+
-            result.stdErr);
-   }
-
-   // pass the result back to the session
-   pResponse->setBody(result.stdOut);
+bool pollProcessSupervisor(core::system::ProcessSupervisor* pSupervisor)
+{
+   pSupervisor->poll();
+   return true;
 }
 
 void aclMain()
@@ -113,8 +134,20 @@ void aclMain()
       return;
    }
 
+   // create a process supervisor for async execution of helper binary
+   // (schedule polling for every 50ms)
+   core::system::ProcessSupervisor supervisor;
+   boost::posix_time::milliseconds schedulerInterval(50);
+   aclServer.setScheduledCommandInterval(schedulerInterval);
+   aclServer.addScheduledCommand(boost::shared_ptr<ScheduledCommand>(
+      new PeriodicCommand(schedulerInterval,
+                          boost::bind(pollProcessSupervisor, &supervisor),
+                          false)
+   ));
+
    // add handler for setting ACLs
-   aclServer.addBlockingHandler(kAclEndpoint, aclRequestHandler);
+   aclServer.addHandler(kAclEndpoint,
+                        boost::bind(aclRequestHandler,_1, &supervisor));
 
    // start the server
    error = aclServer.runSingleThreaded();
