@@ -19,16 +19,21 @@ import org.rstudio.core.client.BrowseCap;
 import org.rstudio.core.client.widget.ToolbarButton;
 import org.rstudio.core.client.command.AppMenuBar;
 import org.rstudio.studio.client.RStudioGinjector;
+import org.rstudio.studio.client.application.events.ApplicationVisibilityChangedEvent;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.application.events.SessionCountChangedEvent;
+import org.rstudio.studio.client.application.model.ActiveSession;
 import org.rstudio.studio.client.application.model.ApplicationServerOperations;
 import org.rstudio.studio.client.application.ui.ProjectUserList;
 import org.rstudio.studio.client.common.GlobalDisplay;
+import org.rstudio.studio.client.common.SimpleRequestCallback;
 import org.rstudio.studio.client.projects.model.ProjectsServerOperations;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.model.Session;
 import org.rstudio.studio.client.workbench.model.SessionInfo;
 
+import com.google.gwt.core.client.GWT;
+import com.google.gwt.core.client.JsArray;
 import com.google.gwt.dom.client.Style;
 import com.google.gwt.dom.client.Style.Unit;
 import com.google.gwt.resources.client.ImageResource;
@@ -111,6 +116,31 @@ public class WebApplicationHeaderOverlay
             }
          });
          
+         // update session count when we become visible
+         eventBus_.addHandler(ApplicationVisibilityChangedEvent.TYPE, 
+            new ApplicationVisibilityChangedEvent.Handler()
+            {  
+               @Override
+               public void onApplicationVisibilityChanged(
+                                        ApplicationVisibilityChangedEvent e)
+               {
+                  // if we are becoming visible
+                  if (!e.isHidden())
+                  {
+                     // get the session count and update it
+                     server_.getActiveSessions(
+                        GWT.getHostPageBaseURL(),
+                        new SimpleRequestCallback<JsArray<ActiveSession>>() {
+                          @Override
+                          public void onResponseReceived(
+                                               JsArray<ActiveSession> sessions)
+                          { 
+                             setSessionCount(sessions.length());
+                          }
+                     });
+                  }
+               }
+            });
          
          commands_.newSession().setDesc(
                sessionsMenu_.getNewSessionTooltip(isProject()));
