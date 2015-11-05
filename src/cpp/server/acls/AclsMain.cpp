@@ -394,10 +394,12 @@ int main(int argc, char* const argv[])
          else
             result[kAclResultErrorMsg] = error.getProperty("description") + 
                " " + error.summary();
+         result[kAclResultFailedPaths] = json::Array();
       }
       else
       {
          result[kAclResultSucceeded] = true;
+         result[kAclResultErrorMsg] = "";
          result[kAclResultFailedPaths] = json::toJsonArray(failedPaths);
       }
 

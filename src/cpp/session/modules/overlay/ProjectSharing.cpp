@@ -39,7 +39,7 @@
 
 #include "ProjectSharing.hpp"
 
-#define SHARING_SETTINGS_FILE "project-sharing.users"
+#define SHARING_SETTINGS_FILE "project-user-list"
 
 using namespace rstudio::core;
 
