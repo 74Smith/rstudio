@@ -27,6 +27,18 @@ It's also important to ensure that the file permissions on your SSL certificate 
 $ sudo chmod 600 /var/certs/your_domain_name.key 
 ```
 
+### SSL Protocols
+
+By default RStudio Server supports the TLSv1, TLSv1.1, and TLSv1.2 protocols for SSL. The list of supported protocols can configured via the `ssl-protocols` option. For example, to use only the TLSv1.1 and TLSv1.2 protocols you would use:
+
+*/etc/rstudio/rserver.conf*
+
+```bash
+ssl-protocols=TLSv1.1 TLSv1.2
+```
+
+The list of supported protocols is space delimted (as illustrated above). Valid protocol values are: `SSLv2`, `SSLv3`, `TLSv1`, `TLSv1.1`, and `TLSv1.2`.
+
 ### SSL Ports
 
 When RStudio Server is configured to use SSL the default behavior with respect to ports is:
