@@ -255,6 +255,10 @@ void Options::addOverlayOptions(
           value<std::string>(&overlayOptions_[kSslCertificateKey])
                              ->default_value(""),
           "path to ssl certificate key")
+         (kSslProtocols,
+          value<std::string>(&overlayOptions_[kSslProtocols])
+                             ->default_value("TLSv1 TLSv1.1 TLSv1.2"),
+          "supported ssl protocols")
          (kSslRedirectHttp,
           value<std::string>(&overlayOptions_[kSslRedirectHttp])
                              ->default_value("1"),
