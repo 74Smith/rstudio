@@ -50,8 +50,11 @@ RStudio Server automatically scans for versions of R at the following locations:
 
 ```bash
 /usr/lib/R
+/usr/lib64/R
 /usr/local/lib/R
+/usr/local/lib64/R
 /opt/local/lib/R
+/opt/local/lib64/R
 ```
 
 In addition, RStudio Server scans all subdirectorires of the following directories within `/opt`:
