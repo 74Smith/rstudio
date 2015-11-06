@@ -31,10 +31,6 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kFilebasePath])
                           ->default_value("bin/filebase"),
        "path to filebase (collaborative server) binary")
-      (kProjectSharingSessionOption,
-       value<std::string>(&overlayOptions_[kProjectSharingSessionOption])
-                         ->default_value("1"),
-       "allow users to share their projects")
       (kSharedStoragePath,
        value<std::string>(&overlayOptions_[kSharedStoragePath])
                           ->default_value(""),

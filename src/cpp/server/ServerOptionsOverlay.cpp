@@ -161,6 +161,10 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kServerRVersionsMultiple])
                                                   ->default_value("1"),
        "allow use of multiple R versions")
+      (kServerProjectSharing,
+       value<std::string>(&overlayOptions_[kServerProjectSharing])
+                                                  ->default_value("1"),
+       "allow project sharing")
       (kServerRVersionsScan,
        value<std::string>(&overlayOptions_[kServerRVersionsScan])
                                                    ->default_value("1"),

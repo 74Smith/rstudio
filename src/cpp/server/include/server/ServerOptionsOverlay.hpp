@@ -24,6 +24,7 @@
 #define kServerWorkspacesPath                "server-workspaces-path"
 
 #define kServerMultiSession                  "server-multiple-sessions"
+#define kServerProjectSharing                "server-project-sharing"
 
 #define kRSessionExecCommand                 "rsession-exec-command"
 

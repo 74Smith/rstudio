@@ -20,6 +20,8 @@
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerSessionManager.hpp>
 
+#include <session/projects/SessionProjectSharing.hpp>
+
 #include <core/PeriodicCommand.hpp>
 #include <core/http/LocalStreamAsyncServer.hpp>
 #include <core/system/Process.hpp>
@@ -161,19 +163,34 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
          std::make_pair(kAclSharedSecretEnvVar, s_aclSharedSecret));
 }
 
+void disableSharingFilter(core::r_util::SessionLaunchProfile* pProfile)
+{
+   pProfile->config.environment.push_back(
+      std::make_pair<std::string>(kRStudioDisableProjectSharing, "1"));
+}
+
+
 } // anonymous namespace
 
 
 Error initialize()
 {
-   // create the shared secret 
-   s_aclSharedSecret = core::system::generateUuid();
+   if (getServerBoolOption(kServerProjectSharing))
+   {
+      // create the shared secret
+      s_aclSharedSecret = core::system::generateUuid();
 
-   // inject the shared secret into the session
-   sessionManager().addSessionLaunchProfileFilter(sessionProfileFilter);
+      // inject the shared secret into the session
+      sessionManager().addSessionLaunchProfileFilter(sessionProfileFilter);
 
-   // launch a thread to listen for ACL modification requests
-   thread::safeLaunchThread(aclMain);
+      // launch a thread to listen for ACL modification requests
+      thread::safeLaunchThread(aclMain);
+   }
+   else
+   {
+      // add filter to disable project sharing
+      sessionManager().addSessionLaunchProfileFilter(disableSharingFilter);
+   }
 
    return Success();
 }

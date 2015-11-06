@@ -32,11 +32,12 @@ The `server-shared-storage-path` option (described above) configures the path us
 
 ### Disabling Project Sharing
 
-Project Sharing is enabled by default however you can disable it using the `allow-project-sharing` option, for example: 
+Project Sharing is enabled by default however you can disable it using the `server-project-sharing` option, for example:
 
-*/etc/rstudio/rsession.conf*
+*/etc/rstudio/rserver.conf*
+
 ```ini
-allow-project-sharing=0
+server-project-sharing=0
 ```
 
 
