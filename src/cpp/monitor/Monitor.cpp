@@ -63,13 +63,28 @@ void logMultiMetricToStream(const metrics::MultiMetric& metric,
 bool isConsoleLogFileAtLimit(const core::FilePath& logFilePath,
                              const AuditOptions& options)
 {
-   // zero or negative limit means no limit
-   if (options.auditRConsoleUserLimitMb < 1)
+   // convert int to uintmax_t
+   using namespace boost;
+   uintmax_t limitMb;
+   try
+   {
+      limitMb = numeric_cast<uintmax_t>(options.auditRConsoleUserLimitMb);
+   }
+   catch(numeric::bad_numeric_cast e)
+   {
+      format fmt("Bad console log file limit: %1% (%2%)");
+      std::string msg = str(fmt % options.auditRConsoleUserLimitMb % e.what());
+      LOG_ERROR_MESSAGE(msg);
+      return true;
+   }
+
+   // zero means no limit
+   if (limitMb == 0)
       return false;
 
-   // check for limit
-   const size_t kLogMax = options.auditRConsoleUserLimitMb*1024*1024;
-   size_t logFileSize = logFilePath.size();
+   // check for limit 
+   uintmax_t kLogMax = limitMb*1024U*1024U;
+   uintmax_t logFileSize = logFilePath.size();
    return logFileSize >= kLogMax;
 }
 
