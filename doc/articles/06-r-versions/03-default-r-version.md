@@ -19,7 +19,7 @@ If you want to override which version of R is used then you can use the `rsessio
 */etc/rstudio/rserver.conf*
 
 ```ini
-rsession-which-r=/usr/local/bin/R
+rsession-which-r=/usr/local/lib/R
 ```
 
 Note that this change will not take effect until the server is restarted. 
