@@ -16,8 +16,8 @@
 #ifndef SESSION_PROJECTS_SHARING_HPP
 #define SESSION_PROJECTS_SHARING_HPP
 
-#define kProjectSharingSessionOption "allow-project-sharing"
-#define kProjectEntryExt ".project"
+#define kRStudioDisableProjectSharing "RSTUDIO_DISABLE_PROJECT_SHARING"
+#define kProjectEntryExt ".proj"
 #define kProjectSharedDir "shared-projects"
 
 // a server option passed to the sesion
