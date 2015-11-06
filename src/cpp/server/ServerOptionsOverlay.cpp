@@ -542,10 +542,10 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
    // validate that integers were provided for audit options
    int consoleLimitMb = getServerIntOption(kAuditRConsoleUserLimitMb,
                                            kAuditRConsoleUserLimitMbDefault);
-   if (consoleLimitMb <= 0)
+   if (consoleLimitMb < 0)
    {
       *pErrMsg = "Invalid value for " + std::string(kAuditRConsoleUserLimitMb) +
-                 " (must be an integer)";
+                 " (specify 0 for no limit or a positive integer to enforce a limit)";
       return false;
    }
 
