@@ -175,7 +175,8 @@ void disableSharingFilter(core::r_util::SessionLaunchProfile* pProfile)
 
 Error initialize()
 {
-   if (getServerBoolOption(kServerProjectSharing))
+   if (getServerBoolOption(kServerProjectSharing) &&
+       !getServerPathOption(kSharedStoragePath).empty())
    {
       // create the shared secret
       s_aclSharedSecret = core::system::generateUuid();
