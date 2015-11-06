@@ -390,7 +390,7 @@ Error getAllUsers(const json::JsonRpcRequest&, json::JsonRpcResponse* pResponse)
       {
          if (line.substr(0, sizeof(uidMin) - 1) == uidMin)
          {
-            int uid = ::strtol(line.substr(sizeof(uidMin) + 1).c_str(),
+            long uid = ::strtol(line.substr(sizeof(uidMin) + 1).c_str(),
                                NULL, 10);
             if (uid == 0 || uid == LONG_MAX || uid == LONG_MIN)
             {
