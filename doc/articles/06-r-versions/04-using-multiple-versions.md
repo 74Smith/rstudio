@@ -6,8 +6,11 @@ RStudio Server scans for and automatically discovers versions of R in the follow
 
 ```bash
 /usr/lib/R
+/usr/lib64/R
 /usr/local/lib/R
+/usr/local/lib64/R
 /opt/local/lib/R
+/opt/local/lib64/R
 /opt/R/*
 /opt/local/R/*
 ```
