@@ -65,10 +65,11 @@ bool isConsoleLogFileAtLimit(const core::FilePath& logFilePath,
 {
    // convert int to uintmax_t
    using namespace boost;
-   uintmax_t limitMb;
+   boost::uintmax_t limitMb;
    try
    {
-      limitMb = numeric_cast<uintmax_t>(options.auditRConsoleUserLimitMb);
+      limitMb = numeric_cast<boost::uintmax_t>(
+               options.auditRConsoleUserLimitMb);
    }
    catch(numeric::bad_numeric_cast e)
    {
@@ -83,8 +84,8 @@ bool isConsoleLogFileAtLimit(const core::FilePath& logFilePath,
       return false;
 
    // check for limit 
-   uintmax_t kLogMax = limitMb*1024U*1024U;
-   uintmax_t logFileSize = logFilePath.size();
+   boost::uintmax_t kLogMax = limitMb*1024U*1024U;
+   boost::uintmax_t logFileSize = logFilePath.size();
    return logFileSize >= kLogMax;
 }
 
