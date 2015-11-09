@@ -25,6 +25,8 @@
 #include <sys/types.h>
 #include <sys/capability.h>
 
+#include <acl/libacl.h>
+
 #include <core/Error.hpp>
 #include <core/Log.hpp>
 #include <core/SafeConvert.hpp>
@@ -35,6 +37,7 @@
 #include <core/collection/Tree.hpp>
 
 #include <core/system/FileScanner.hpp>
+#include <core/system/PosixUser.hpp>
 
 #include <acls/AclsConstants.hpp>
 
@@ -46,7 +49,13 @@ namespace
 
 Error dropCaps()
 {
-   cap_value_t needed[] = { CAP_FOWNER };
+   // CAP_FOWNER -- allows us to set ACLs on arbitrary files (so we can share
+   // all content in the project)
+   //
+   // CAP_DAC_READ_SEARCH -- allows us to read arbitrary files/dirs (so we can
+   // aggregate permissions when fixing execute bits)
+   //
+   cap_value_t needed[] = { CAP_FOWNER, CAP_DAC_READ_SEARCH };
    cap_t caps;
 
    // get and then clear the initial set of capabilities
@@ -57,9 +66,9 @@ Error dropCaps()
       return systemError(errno, ERROR_LOCATION);
 
    // set up the capability we need
-   if (::cap_set_flag(caps, CAP_EFFECTIVE, 1, needed, CAP_SET))
+   if (::cap_set_flag(caps, CAP_EFFECTIVE, 2, needed, CAP_SET))
       return systemError(errno, ERROR_LOCATION);
-   if (::cap_set_flag(caps, CAP_PERMITTED, 1, needed, CAP_SET))
+   if (::cap_set_flag(caps, CAP_PERMITTED, 2, needed, CAP_SET))
       return systemError(errno, ERROR_LOCATION);
 
    // apply the new set of capabilities
@@ -112,6 +121,207 @@ Error createAcl(acl_perm_t userPerm, const std::vector<uid_t>& users,
    // calculate the new ACL's mask
    if (::acl_calc_mask(pAcl) != 0)
       return systemError(errno, ERROR_LOCATION);
+
+   return Success();
+}
+
+bool excludeFilesFilter(const FileInfo& fileInfo)
+{
+   return !fileInfo.isDirectory();
+}
+
+// This routine ensures that users who are in a project's ACL list are able
+// to switch to its directory, by recomputing the ACLs on each of its parent
+// directories (up to the owner's home directory). For instance, suppose 
+// the following hierarchy exists:
+//
+// ~bob
+// + finance
+//   + projections (shared with alice)
+//   + current (shared with eve)
+// + other
+//   + stats (shared with tim)
+//
+// In this case, execute (--x) rights are necessary as follows:
+// ~bob/finance - alice, eve
+// ~bob/other - tim
+// ~bob - alice, eve, tim
+//
+// So, for example, if bob shares "projections" with frank, frank now needs
+// --x rights on ~bob and ~bob/finance; if bob unshares "current" with eve,
+// eve's --x rights must be removed on those same two folders. 
+
+Error fixParentAcls(const FilePath& projectPath)
+{
+   // get the project owner 
+   struct stat st;
+   if (::stat(projectPath.absolutePath().c_str(), &st) == -1)
+   {
+      Error error = systemError(errno, ERROR_LOCATION);
+      error.addProperty("path", projectPath);
+      return error;
+   }
+
+   // find the owner's home directory
+   core::system::user::User owner;
+   Error error = core::system::user::userFromId(st.st_uid, &owner);
+   if (error)
+      return error;
+
+   // if no home directory, or the project path isn't inside the home
+   // directory, we have no reference point for fixing ACLs, so do no work 
+   FilePath homeDir(owner.homeDirectory);
+   if (homeDir.empty() || !homeDir.exists() ||
+       !projectPath.isWithin(homeDir))
+   {
+      return Success();
+   }
+
+   // walk up the hierarchy; we'll end at the home directory
+   FilePath currentDir = projectPath;
+   do
+   {
+      // move up one dir (halt if we somehow got somewhere nonsensical)
+      currentDir = currentDir.parent(); 
+      if (currentDir.empty() || !currentDir.exists() || 
+          currentDir.absolutePath() == "/")
+         break;
+
+      // get all the sub-directories beneath this directory
+      core::system::FileScannerOptions options;
+      options.recursive = false;
+      tree<FileInfo> subDirs;
+      Error error = core::system::scanFiles(core::toFileInfo(currentDir),
+               options, &subDirs);
+      if (error)
+      {
+         error.addProperty("description", "Could not scan subdirectories of " + 
+               currentDir.absolutePath());
+         return error;
+      }
+
+      // walk through each sub-dir and read the ACLs to discover the set of 
+      // users who need access
+      std::set<uid_t> subUsers;
+      for (tree<FileInfo>::iterator it = subDirs.begin();
+           it != subDirs.end(); it++)
+      {
+         // skip home directory itself
+         if (it->absolutePath() == homeDir.absolutePath())
+            continue;
+
+         acl_t acl = { 0 };
+         acl = ::acl_get_file(it->absolutePath().c_str(), ACL_TYPE_ACCESS);
+         if (acl == NULL)
+         {
+            Error error = systemError(errno, ERROR_LOCATION);
+            error.addProperty("description", "Could not get ACL from " +
+                  it->absolutePath());
+         }
+
+         // walk the list of ACLs and add to the set of users who have ACL 
+         // entries 
+         acl_entry_t entry = { 0 };
+         int ok = ::acl_get_entry(acl, ACL_FIRST_ENTRY, &entry);
+         while (ok == 1)
+         {
+            acl_tag_t entryTag;
+            if (::acl_get_tag_type(entry, &entryTag) == 0 &&
+                entryTag == ACL_USER)
+            {
+               uid_t* pUid = static_cast<uid_t*>(::acl_get_qualifier(entry));
+               if (pUid)
+                  subUsers.insert(*pUid);
+            }
+            ok = ::acl_get_entry(acl, ACL_NEXT_ENTRY, &entry);
+         }
+      }
+
+      // walk through our own ACL and correct it 
+      acl_t acl = { 0 };
+      acl = ::acl_get_file(currentDir.absolutePath().c_str(), ACL_TYPE_ACCESS);
+      if (acl == NULL)
+      {
+         error = systemError(errno, ERROR_LOCATION);
+         error.addProperty("description", "Could not get ACL from directory " + 
+               currentDir.absolutePath());
+         return error;
+      }
+
+      std::set<uid_t> existingUsers;
+      acl_entry_t entry = { 0 };
+      int ok = ::acl_get_entry(acl, ACL_FIRST_ENTRY, &entry);
+      while (ok == 1)
+      {
+         acl_tag_t entryTag;
+         if (::acl_get_tag_type(entry, &entryTag) == 0 &&
+             entryTag == ACL_USER)
+         {
+            // extract user's existing permissions
+            acl_permset_t perms = { 0 };
+            if (::acl_get_permset(entry, &perms) != 0)
+               return systemError(errno, ERROR_LOCATION);
+
+            uid_t* pUid = static_cast<uid_t*>(::acl_get_qualifier(entry));
+            if (pUid)
+            {
+               // if user doesn't have permissions in any subdir, remove their
+               // permissions from the parent dir
+               if (subUsers.find(*pUid) == subUsers.end())
+               {
+                  if (::acl_get_perm(perms, ACL_READ) == 0 &&
+                      ::acl_get_perm(perms, ACL_WRITE) == 0)
+                  {
+                     // no permissions left at all, remove their entry
+                     ::acl_delete_entry(acl, entry);
+                  }
+                  else
+                  {
+                     // read/write permissions present, grant execute too
+                     ::acl_delete_perm(perms, ACL_EXECUTE);
+                  }
+               }
+               else
+               {
+                  // user has some permissions in this folder--grant them 
+                  // execute permissions too
+                  ::acl_add_perm(perms, ACL_EXECUTE);
+                  existingUsers.insert(*pUid);
+               }
+            }
+         }
+         ok = ::acl_get_entry(acl, ACL_NEXT_ENTRY, &entry);
+      }
+
+      // give permissions to any user we missed earlier 
+      for (std::set<uid_t>::iterator newIt = subUsers.begin(); 
+            newIt != subUsers.end(); newIt++)
+      {
+         // skip if we already got this user
+         if (existingUsers.find(*newIt) != existingUsers.end())
+            continue;
+
+         // add a new entry for the user giving them execute rights
+         error = addUidPerms(ACL_EXECUTE, *newIt, &acl);
+         if (error)
+            return error;
+      }
+
+      // calculate the new ACL's mask
+      if (::acl_calc_mask(&acl) != 0)
+         return systemError(errno, ERROR_LOCATION);
+
+      // whew! write out the new permissions
+      if (::acl_set_file(currentDir.absolutePath().c_str(), 
+                         ACL_TYPE_ACCESS, acl) != 0)
+      {
+         error = systemError(errno, ERROR_LOCATION);
+         error.addProperty("description", "Could not apply execute ACL on " +
+               currentDir.absolutePath());
+         return error;
+      }
+   }
+   while (!currentDir.empty() && currentDir != homeDir);
 
    return Success();
 }
@@ -238,7 +448,11 @@ Error applyRecursive(uid_t requestUid,
    Error error = core::system::scanFiles(core::toFileInfo(dir),
             options, &projectContents);
    if (error)
+   {
+      error.addProperty("description", "Could not read project files in " + 
+           dir.absolutePath());
       return error;
+   }
 
    for (tree<FileInfo>::iterator it = projectContents.begin();
         it != projectContents.end(); it++)
@@ -319,9 +533,14 @@ Error executeAclJob(uid_t requestUid, const std::string& specIn,
          else if (objType->second.get_str() == kAclObjectTypeProject)
          {
             // apply ACL to entire project
-            error = applyRecursive(requestUid, uids, 
-                  FilePath(objPath->second.get_str()), pFailedPaths,
-                  &anySucceeded);
+            FilePath projectPath(objPath->second.get_str());
+            error = applyRecursive(requestUid, uids, projectPath, pFailedPaths,
+                                   &anySucceeded);
+            if (error)
+               return error;
+
+            // apply to parent directories as necessary
+            error = fixParentAcls(projectPath);
             if (error)
                return error;
          }
@@ -390,7 +609,7 @@ int main(int argc, char* const argv[])
       {
          result[kAclResultSucceeded] = false;
          if (error.getProperty("description").empty())
-            result[kAclResultErrorMsg] = error.summary();
+            result[kAclResultErrorMsg] = error.summary() + " (" + error.location().asString() + ")";
          else
             result[kAclResultErrorMsg] = error.getProperty("description") + 
                " " + error.summary();
