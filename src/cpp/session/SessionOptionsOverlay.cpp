@@ -34,7 +34,15 @@ void Options::addOverlayOptions(
       (kSharedStoragePath,
        value<std::string>(&overlayOptions_[kSharedStoragePath])
                           ->default_value(""),
-       "path to shared storage directory");
+       "path to shared storage directory")
+      (kTutorialApiEnabled,
+       value<std::string>(&overlayOptions_[kTutorialApiEnabled])
+                          ->default_value("0"),
+       "tutorial api enabled")
+      (kTutorialApiClientOrigin,
+       value<std::string>(&overlayOptions_[kTutorialApiClientOrigin])
+                          ->default_value(""),
+       "tutorial api client origin");
 }
 
 bool Options::validateOverlayOptions(std::string* pErrMsg)

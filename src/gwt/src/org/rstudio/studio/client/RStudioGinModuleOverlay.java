@@ -14,6 +14,8 @@
  */
 package org.rstudio.studio.client;
 
+import org.rstudio.studio.client.application.ApplicationCBT;
+import org.rstudio.studio.client.application.ApplicationCBTPro;
 import org.rstudio.studio.client.projects.ProjectOpener;
 import org.rstudio.studio.client.projects.ProjectOpenerPro;
 import org.rstudio.studio.client.projects.SharedProject;
@@ -35,5 +37,6 @@ public class RStudioGinModuleOverlay extends RStudioGinModule
       bind(ProjectOpener.class).to(ProjectOpenerPro.class);
       bind(ProjectSharingPreferencesPane.class).to(
             ProjectSharingPreferencesPanePro.class);
+      bind(ApplicationCBT.class).to(ApplicationCBTPro.class);
    }
 }

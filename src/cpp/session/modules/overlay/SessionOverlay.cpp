@@ -24,6 +24,7 @@
 #include "ProjectUsers.hpp"
 #include "ProjectSharing.hpp"
 #include "ConsoleAudit.hpp"
+#include "TutorialApi.hpp"
 
 using namespace rstudio::core ;
 
@@ -48,7 +49,8 @@ Error initialize()
          (modules::multi_version::initialize)
          (modules::project_users::initialize)
          (modules::project_sharing::initialize)
-         (modules::audit::console::initialize);
+         (modules::audit::console::initialize)
+         (modules::tutorial_api::initialize);
 
    return initialize.execute();
 }

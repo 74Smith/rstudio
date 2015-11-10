@@ -20,6 +20,8 @@
 
 #define kFilebasePath                        "filebase-path"
 #define kSharedStoragePath                   "server-shared-storage-path"
+#define kTutorialApiEnabled                  "tutorial-api-enabled"
+#define kTutorialApiClientOrigin             "tutorial-api-client-origin"
 
 #endif // SESSION_OPTIONS_OVERLAY_HPP
 
