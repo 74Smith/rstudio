@@ -25,7 +25,20 @@ using namespace rstudio::core;
 
 namespace {
 
+boost::shared_ptr<FileLock>& testerLock()
+{
+   static boost::shared_ptr<FileLock> instance = FileLock::create();
+   return instance;
+}
 
+void refreshLocks()
+{
+   for (;;)
+   {
+      ::sleep(20);
+      FileLock::refresh();
+   }
+}
 
 } // anonymous namespace
 
@@ -64,11 +77,14 @@ int main(int argc, char * const argv[])
          }
          lockFilePath = scratchPath.childPath("locktester_file");
       }
+      
+      // initialize locks
+      FileLock::initialize();
+      thread::safeLaunchThread(refreshLocks);
 
       // attempt to acquire lock
       std::cerr << std::endl;
-      static FileLock s_testerLock;
-      error = s_testerLock.acquire(lockFilePath);
+      error = testerLock().acquire(lockFilePath);
       if (!error)
       {
          std::cerr << "*** File Lock Acquired ***" << std::endl << std::endl;
@@ -78,6 +94,7 @@ int main(int argc, char * const argv[])
             boost::this_thread::sleep(boost::posix_time::seconds(60));
 
          // return
+         FileLock::cleanUp();
          return EXIT_SUCCESS;
       }
       else
@@ -89,6 +106,7 @@ int main(int argc, char * const argv[])
             LOG_ERROR(error);
          }
 
+         FileLock::cleanUp();
          return EXIT_FAILURE;
       }
    }

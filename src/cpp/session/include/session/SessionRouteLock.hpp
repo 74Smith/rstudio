@@ -72,8 +72,10 @@ public:
       double ageSeconds = date_time::secondsSinceEpoch() -
                           date_time::secondsSinceEpoch(lastWrite);
 
+      static boost::shared_ptr<FileLock> s_pSessionLock = FileLock::create();
+      
       // is it locked?
-      bool isLocked = FileLock::isLocked(lockFilePath);
+      bool isLocked = s_pSessionLock->isLocked(lockFilePath);
 
       // if it is locked and was created within the last 30 seconds
       // then bail (another session is alive)
@@ -105,11 +107,10 @@ public:
       // we'd never have multiple R sessions but we'd leave ourselves open
       // to a zombie process holding the lock in perpetuity (exactly the
       // issue that the 30 second window above is designed to address)
-      static FileLock s_sessionLock;
       Error error = lockFilePath.removeIfExists();
       if (error)
          LOG_ERROR(error);
-      error = s_sessionLock.acquire(lockFilePath);
+      error = s_pSessionLock->acquire(lockFilePath);
       if (error)
          LOG_ERROR(error);
 

@@ -101,7 +101,11 @@ void onServerTimeout(boost::system::error_code ec)
       std::cout << "Auto-shutdown: no clients for "
                 << s_inactiveSeconds << " seconds." << std::endl;
 
-   exit(EXIT_SUCCESS);
+   // clean up any locks
+   FileLock::cleanUp();
+   
+   // success
+   ::exit(EXIT_SUCCESS);
 }
 
 void emitJson(server* s, websocketpp::connection_hdl hdl,
@@ -372,6 +376,12 @@ void onMessage(server* s, websocketpp::connection_hdl hdl, message_ptr msg)
 // program exits
 class SentryFile {
 public:
+   
+   SentryFile()
+   {
+      pFileLock_ = FileLock::create();
+   }
+
    // write a sentry file (and remember its location for cleanup later)
    void write(const std::string& filePath, const std::string& url,
               int port)
@@ -393,7 +403,7 @@ public:
       // acquire an advisory lock on the file to let the server know we're alive
       FilePath lockFilePath =
             sentryPath_.parent().complete(sentryPath_.stem() + ".lock");
-      error = fileLock_.acquire(lockFilePath);
+      error = pFileLock_->acquire(lockFilePath);
       if (error)
          LOG_ERROR(error);
       error = core::system::changeFileMode(lockFilePath,
@@ -406,7 +416,7 @@ public:
    {
      try
      {
-         Error error = fileLock_.release();
+         Error error = pFileLock_->release();
          if (error)
             LOG_ERROR(error);
          error = sentryPath_.removeIfExists();
@@ -420,8 +430,15 @@ public:
    }
 private:
    FilePath sentryPath_;
-   FileLock fileLock_;
-} s_sentryFile;
+   boost::shared_ptr<FileLock> pFileLock_;
+};
+
+// delay sentry file construction so we can control file lock initialization
+SentryFile& sentryFile()
+{
+   static SentryFile instance;
+   return instance;
+}
 
 } // anonymous namespace
 
@@ -604,6 +621,10 @@ int main(int argc, char** argv)
       s_shutdownTimer.expires_from_now(
                boost::posix_time::seconds(s_inactiveSeconds));
       s_shutdownTimer.async_wait(onServerTimeout);
+      
+      // initialize file locks
+      FileLock::initialize();
+      FileLock::refreshPeriodically(s_ioService);
 
       // wait for the shutdown timer on a separate thread, and keep it alive
       // indefinitely (so we can start/stop the timer at any time; otherwise
@@ -616,7 +637,7 @@ int main(int argc, char** argv)
       // save sentry file if requested
       if (!sentryFilePath.empty())
       {
-         s_sentryFile.write(sentryFilePath, sentryUrl, port);
+         sentryFile().write(sentryFilePath, sentryUrl, port);
       }
 
       // run the service (this does not return)
