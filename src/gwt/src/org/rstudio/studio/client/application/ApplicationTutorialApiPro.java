@@ -19,6 +19,7 @@ import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.dom.PostMessageEvent;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.codetools.RCompletionType;
+import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.events.SessionInitEvent;
 import org.rstudio.studio.client.workbench.events.SessionInitHandler;
 import org.rstudio.studio.client.workbench.model.Session;
@@ -38,10 +39,12 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
 {
    @Inject
    ApplicationTutorialApiPro(final Session session,
-                     EventBus eventBus, 
-                     WorkbenchServerOperations server)
+                             EventBus eventBus, 
+                             Commands commands,
+                             WorkbenchServerOperations server)
    {
       eventBus_ = eventBus;
+      commands_ = commands;
       server_ = server;
       
       eventBus_.addHandler(SessionInitEvent.TYPE, new SessionInitHandler(){
@@ -79,6 +82,12 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
          return {
             consoleInput: $entry(function(code) {
                thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::consoleInput(Ljava/lang/String;)(code);
+            }),
+            consoleClear: $entry(function() {
+               thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::consoleClear()();
+            }),
+            consoleMaximize: $entry(function() {
+               thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::consoleMaximize()();
             }),
             helpTopic: $entry(function(topic) {
                thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::helpTopic(Ljava/lang/String;)(topic);
@@ -118,15 +127,31 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
       JsArrayString params = message.getParams();
       if (message.getMethod().equals("consoleInput"))
          consoleInput(params.get(0));
+      else if (message.getMethod().equals("consoleClear"))
+         consoleClear();
+      else if (message.getMethod().equals("consoleMaximize"))
+         consoleMaximize();
       else if (message.getMethod().equals("helpTopic"))
          helpTopic(params.get(0));
       else if (message.getMethod().equals("helpDoc"))
          helpDoc(params.get(0));
    }
    
+  
+   
    private void consoleInput(String code)
    {
       eventBus_.fireEvent(new SendToConsoleEvent(code, true, false, true));
+   }
+   
+   private void consoleClear()
+   {
+      commands_.consoleClear().execute();
+   }
+   
+   private void consoleMaximize()
+   {
+      commands_.maximizeConsole().execute();
    }
    
    private void helpTopic(String topic)
@@ -161,6 +186,7 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
    }
    
    private final EventBus eventBus_;
+   private final Commands commands_;
    private final WorkbenchServerOperations server_;
    
 }

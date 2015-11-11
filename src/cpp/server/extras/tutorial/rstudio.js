@@ -16,6 +16,14 @@ var RStudio = (function () {
       _invoke("consoleInput", [code]);
    }
    
+   function consoleClear() {
+      _invoke("consoleClear", []);
+   }
+   
+    function consoleMaximize() {
+      _invoke("consoleMaximize", []);
+   }
+   
    function helpTopic(topic) {
       _invoke("helpTopic", [topic]);
    }
@@ -40,6 +48,8 @@ var RStudio = (function () {
    RStudio.prototype = {
       constructor: RStudio,
       consoleInput: consoleInput,
+      consoleClear: consoleClear,
+      consoleMaximize: consoleMaximize,
       helpTopic: helpTopic,
       helpDoc: helpDoc
    };
