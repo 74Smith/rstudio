@@ -19,6 +19,7 @@ import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.dom.PostMessageEvent;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.codetools.RCompletionType;
+import org.rstudio.studio.client.server.VoidServerRequestCallback;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.events.SessionInitEvent;
 import org.rstudio.studio.client.workbench.events.SessionInitHandler;
@@ -89,6 +90,9 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
             consoleMaximize: $entry(function() {
                thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::consoleMaximize()();
             }),
+            executeR: $entry(function(code) {
+               thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::executeR(Ljava/lang/String;)(code);
+            }),
             helpTopic: $entry(function(topic) {
                thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::helpTopic(Ljava/lang/String;)(topic);
             }),
@@ -131,6 +135,8 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
          consoleClear();
       else if (message.getMethod().equals("consoleMaximize"))
          consoleMaximize();
+      else if (message.getMethod().equals("executeR"))
+         executeR(params.get(0));
       else if (message.getMethod().equals("helpTopic"))
          helpTopic(params.get(0));
       else if (message.getMethod().equals("helpDoc"))
@@ -152,6 +158,11 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
    private void consoleMaximize()
    {
       commands_.maximizeConsole().execute();
+   }
+   
+   private void executeR(String code)
+   {
+      server_.executeCode(code, new VoidServerRequestCallback());
    }
    
    private void helpTopic(String topic)

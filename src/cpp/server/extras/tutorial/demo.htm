@@ -115,6 +115,9 @@ http://localhost:8080/demo.htm
    <button onclick="RStudio.consoleClear();">Clear Console</button>  
    
    <button onclick="RStudio.consoleMaximize();">Maximize Console</button>  
+   
+   Execute R: <input type="text" 
+      onkeydown="execOnEnter(event,this,RStudio.executeR);"/>
    </p>
    
    <p>
