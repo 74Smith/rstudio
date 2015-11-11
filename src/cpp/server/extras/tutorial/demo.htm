@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+
+<!-- 
+
+RStudio Tutorial API Demo 
+
+Copyright (C) 2009-15 by RStudio, Inc.
+
+This file demonstrates using the RStudio Tutorial API to drive an
+instance of the RStudio IDE hosted inside an iframe. This demo
+assumes that RStudio is hosted locally at http://localhost:8787
+(if it's not you need to change this value in a couple of places
+below). 
+
+The RStudio Tutorial API is not enabled by default. To enable 
+it you should add the following entries to the config file at
+/etc/rstudio/rsession.conf:
+
+tutorial-api-enabled=1
+tutorial-api-client-origin=http://localhost:8080
+
+The tutorial-api-client-origin indicates the origin from which
+RStudio Tutorial API requests will be made (i.e. the origin
+from which this page is served from). To serve this page from
+http://localhost:8080 you can run a simple python server from
+within the directory where this example file is located:
+
+$ python -m SimpleHTTPServer 8080
+
+At this point you can load up the following URL in a web browser
+and try out various API calls:
+
+http://localhost:8080/demo.htm
+
+-->
+
+<html lang="en">
+   
+<head>
+   
+<meta charset="utf-8">
+<title>RStudio Tutorial API Demo</title>
+
+<style type="text/css">
+   body {
+      padding: 0px;
+   } 
+
+   #header {
+      padding: 10px;
+      position: absolute;
+      top: 0px;
+      left: 0px;
+      right: 0px;
+      bottom: 100px;
+   }
+   
+   #header input {
+      margin-right: 10px;
+   }
+   
+   #content {
+      position: absolute;
+      top: 100px;
+      left: 0px;
+      right: 0px;
+      bottom: 3px;
+   }
+   
+   #rstudio {
+      width: 100%;
+      height: 100%;
+      border: none;
+   }
+</style>
+
+
+<!-- Include the RStudio API -->
+<script src="rstudio.js"></script>
+
+<!-- Create the RStudio API object and define some helpers -->
+<script type="text/javascript">
+
+   // Create an instance of the RStudio API when the document loads.
+   // The RStudio constructor takes as parameters the iframe where 
+   // the IDE is hosted as well as the origin from which it is server.
+   window.onload = function() {
+      window.RStudio = new RStudio(document.getElementById("rstudio"), 
+                                   "http://localhost:8787");
+   };
+   
+   // Convenince onkeydown handler for text inputs that will 
+   // pass their value to function when enter is pressed. We
+   // use this with the text inputs below to exercise various
+   // functions within the RStudio API
+   function execOnEnter(event, element, func) {
+      if (event.keyCode == 13) {
+         func(element.value); 
+         element.value = "";
+      }
+   }
+
+</script>
+
+</head>
+
+<body>
+
+<div id="header">
+   
+   Console Input: <input type="text" 
+      onkeydown="execOnEnter(event,this,RStudio.consoleInput);"/>
+      
+   Help Topic: <input type="text" 
+      onkeydown="execOnEnter(event,this,RStudio.helpTopic);"/>
+      
+   Help Doc: <input type="text" 
+      onkeydown="execOnEnter(event,this,RStudio.helpDoc);"/>
+
+</div>
+
+<div id="content">
+   <iframe id="rstudio" src="http://localhost:8787"></iframe>
+</div>
+
+</body>
+
+</html>
+
+
+

@@ -80,11 +80,11 @@ public class ApplicationCBTPro extends ApplicationCBT
             consoleInput: $entry(function(code) {
                thiz.@org.rstudio.studio.client.application.ApplicationCBTPro::consoleInput(Ljava/lang/String;)(code);
             }),
-            showHelpTopic: $entry(function(packageName, topic) {
-               thiz.@org.rstudio.studio.client.application.ApplicationCBTPro::showHelpTopic(Ljava/lang/String;Ljava/lang/String;)(packageName, topic);
+            helpTopic: $entry(function(topic) {
+               thiz.@org.rstudio.studio.client.application.ApplicationCBTPro::helpTopic(Ljava/lang/String;)(topic);
             }),
-            showHelpDoc: $entry(function(doc) {
-               thiz.@org.rstudio.studio.client.application.ApplicationCBTPro::showHelpDoc(Ljava/lang/String;)(doc);
+            helpDoc: $entry(function(doc) {
+               thiz.@org.rstudio.studio.client.application.ApplicationCBTPro::helpDoc(Ljava/lang/String;)(doc);
             })
          };
       
@@ -118,10 +118,10 @@ public class ApplicationCBTPro extends ApplicationCBT
       JsArrayString params = message.getParams();
       if (message.getMethod().equals("consoleInput"))
          consoleInput(params.get(0));
-      else if (message.getMethod().equals("showHelpTopic"))
-         showHelpTopic(params.get(0), params.get(1));
-      else if (message.getMethod().equals("showHelpDoc"))
-         showHelpDoc(params.get(0));
+      else if (message.getMethod().equals("helpTopic"))
+         helpTopic(params.get(0));
+      else if (message.getMethod().equals("helpDoc"))
+         helpDoc(params.get(0));
    }
    
    private void consoleInput(String code)
@@ -129,12 +129,20 @@ public class ApplicationCBTPro extends ApplicationCBT
       eventBus_.fireEvent(new SendToConsoleEvent(code, true, false, true));
    }
    
-   private void showHelpTopic(String packageName, String topic)
+   private void helpTopic(String topic)
    {
+      String packageName = "base";
+      int delimLoc = topic.indexOf("::");
+      if (delimLoc != -1)
+      {
+         packageName = topic.substring(0, delimLoc);
+         topic = topic.substring(delimLoc+2);
+      }
+      
       server_.showHelpTopic(topic, packageName, RCompletionType.FUNCTION);
    }
    
-   private void showHelpDoc(String doc)
+   private void helpDoc(String doc)
    {
       String url = "help/presentation/?file=" + URL.encodeQueryString(doc);
       eventBus_.fireEvent(new ShowHelpEvent(url));  
