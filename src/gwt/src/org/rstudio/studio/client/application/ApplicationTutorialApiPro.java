@@ -1,5 +1,5 @@
 /*
- * ApplicationCBT.java
+ * ApplicationTutorialApiPro.java
  *
  * Copyright (C) 2009-12 by RStudio, Inc.
  *
@@ -34,10 +34,10 @@ import com.google.inject.Inject;
 import com.google.inject.Singleton;
 
 @Singleton
-public class ApplicationCBTPro extends ApplicationCBT
+public class ApplicationTutorialApiPro extends ApplicationTutorialApi
 {
    @Inject
-   ApplicationCBTPro(final Session session,
+   ApplicationTutorialApiPro(final Session session,
                      EventBus eventBus, 
                      WorkbenchServerOperations server)
    {
@@ -78,13 +78,13 @@ public class ApplicationCBTPro extends ApplicationCBT
       $wnd.RStudio = (function () {
          return {
             consoleInput: $entry(function(code) {
-               thiz.@org.rstudio.studio.client.application.ApplicationCBTPro::consoleInput(Ljava/lang/String;)(code);
+               thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::consoleInput(Ljava/lang/String;)(code);
             }),
             helpTopic: $entry(function(topic) {
-               thiz.@org.rstudio.studio.client.application.ApplicationCBTPro::helpTopic(Ljava/lang/String;)(topic);
+               thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::helpTopic(Ljava/lang/String;)(topic);
             }),
             helpDoc: $entry(function(doc) {
-               thiz.@org.rstudio.studio.client.application.ApplicationCBTPro::helpDoc(Ljava/lang/String;)(doc);
+               thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::helpDoc(Ljava/lang/String;)(doc);
             })
          };
       
@@ -105,7 +105,7 @@ public class ApplicationCBTPro extends ApplicationCBT
                return;
             if (e.data.type !== 'TutorialApi')
                return;
-            thiz.@org.rstudio.studio.client.application.ApplicationCBTPro::onMessage(Lcom/google/gwt/core/client/JavaScriptObject;)(e);
+            thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::onMessage(Lcom/google/gwt/core/client/JavaScriptObject;)(e);
          }),
          true);
    
