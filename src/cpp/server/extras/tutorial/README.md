@@ -9,8 +9,8 @@ The API supports a variety of interactions with the IDE including typing console
 
 This document describes the basic workings of the Tutorial API. Note that the examples provided will assume the following regarding the domains utilized:
 
-- The main host page is served from domain *http://localhost:8080*
-- The RStudio IDE is served from domain *http://localhost:8787*
+- The main host page is served from domain <http://localhost:8080>
+- The RStudio IDE is served from domain <http://localhost:8787>
 
 ## Configuration
 
@@ -44,15 +44,17 @@ Note that you should be sure to do this only after the host page has loaded (so 
 
 The **RStudio** object supports the following methods:
 
-*consoleInput(code)*
+
+
+**consoleInput(code)**
 
 Type input in the R console and execute it.
 
-*consoleClear()*
+**consoleClear()**
 
 Clear all previous input and output from the console.
 
-*consoleMaximize()*
+**consoleMaximize()**
 
 Maximize the console so it occupies the full height of the IDE.
 
