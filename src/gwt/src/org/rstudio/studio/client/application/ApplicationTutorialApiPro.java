@@ -16,10 +16,18 @@
 package org.rstudio.studio.client.application;
 
 import org.rstudio.core.client.Debug;
+import org.rstudio.core.client.FilePosition;
+import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.dom.PostMessageEvent;
+import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.studio.client.application.events.EventBus;
+import org.rstudio.studio.client.common.FilePathUtils;
 import org.rstudio.studio.client.common.codetools.RCompletionType;
+import org.rstudio.studio.client.common.filetypes.FileTypeRegistry;
+import org.rstudio.studio.client.common.filetypes.TextFileType;
+import org.rstudio.studio.client.common.filetypes.events.OpenPresentationSourceFileEvent;
 import org.rstudio.studio.client.server.VoidServerRequestCallback;
+import org.rstudio.studio.client.workbench.WorkbenchContext;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.events.SessionInitEvent;
 import org.rstudio.studio.client.workbench.events.SessionInitHandler;
@@ -33,6 +41,7 @@ import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.core.client.JsArrayString;
 import com.google.gwt.http.client.URL;
 import com.google.inject.Inject;
+import com.google.inject.Provider;
 import com.google.inject.Singleton;
 
 @Singleton
@@ -42,11 +51,15 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
    ApplicationTutorialApiPro(final Session session,
                              EventBus eventBus, 
                              Commands commands,
-                             WorkbenchServerOperations server)
+                             WorkbenchServerOperations server,
+                             Provider<WorkbenchContext> pWorkbenchContext,
+                             Provider<FileTypeRegistry> pFileTypeRegistry)
    {
       eventBus_ = eventBus;
       commands_ = commands;
       server_ = server;
+      pWorkbenchContext_ = pWorkbenchContext;
+      pFileTypeRegistry_ = pFileTypeRegistry;
       
       eventBus_.addHandler(SessionInitEvent.TYPE, new SessionInitHandler(){
          @Override
@@ -93,6 +106,9 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
             executeR: $entry(function(code) {
                thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::executeR(Ljava/lang/String;)(code);
             }),
+            openFile: $entry(function(file, location) {
+               thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::openFile(Ljava/lang/String;Ljava/lang/String;)(file, location);
+            }),
             helpTopic: $entry(function(topic) {
                thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::helpTopic(Ljava/lang/String;)(topic);
             }),
@@ -137,6 +153,8 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
          consoleMaximize();
       else if (message.getMethod().equals("executeR"))
          executeR(params.get(0));
+      else if (message.getMethod().equals("openFile"))
+         openFile(params.get(0), params.get(1));
       else if (message.getMethod().equals("helpTopic"))
          helpTopic(params.get(0));
       else if (message.getMethod().equals("helpDoc"))
@@ -165,6 +183,35 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
       server_.executeCode(code, new VoidServerRequestCallback());
    }
    
+   private void openFile(String file, String location)
+   {
+      // normalize path
+      FileSystemItem fsi = FileSystemItem.createFile(normalizePath(file));
+      TextFileType fileType = pFileTypeRegistry_.get().getTextTypeForFile(fsi); 
+      
+      // check for a file position and/or pattern
+      FilePosition pos = null;
+      String pattern = null;
+      if (!StringUtil.isNullOrEmpty(location))
+      {
+         if (location.length() > 2 && 
+             location.startsWith("/") && location.endsWith("/"))
+         {
+            pattern = location.substring(1, location.length()-1);
+         }
+         else
+         {
+            int line = StringUtil.parseInt(location, 0);
+            if (line > 0)
+               pos = FilePosition.create(line, 1);
+         }
+      }
+      
+      // dispatch
+      eventBus_.fireEvent(
+        new OpenPresentationSourceFileEvent(fsi, fileType, pos, pattern));
+   }
+   
    private void helpTopic(String topic)
    {
       String packageName = "base";
@@ -180,8 +227,16 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
    
    private void helpDoc(String doc)
    {
+      doc = normalizePath(doc);
       String url = "help/presentation/?file=" + URL.encodeQueryString(doc);
       eventBus_.fireEvent(new ShowHelpEvent(url));  
+   }
+   
+   private String normalizePath(String path)
+   {
+      return FilePathUtils.normalizePath(
+         path, 
+         pWorkbenchContext_.get().getCurrentWorkingDir().getPath());
    }
    
    private static class RStudioApiMessage extends JavaScriptObject
@@ -198,6 +253,8 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
    
    private final EventBus eventBus_;
    private final Commands commands_;
+   private final Provider<WorkbenchContext> pWorkbenchContext_;
+   private final Provider<FileTypeRegistry> pFileTypeRegistry_;
    private final WorkbenchServerOperations server_;
    
 }

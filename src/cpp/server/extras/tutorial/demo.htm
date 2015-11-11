@@ -59,6 +59,14 @@ http://localhost:8080/demo.htm
       margin-right: 10px;
    }
    
+   #header #openFile {
+      margin-right: 2px;
+   }
+   
+   #openFileLocation {
+      width: 80px;
+   }
+   
    #content {
       position: absolute;
       top: 100px;
@@ -99,6 +107,16 @@ http://localhost:8080/demo.htm
          element.value = "";
       }
    }
+   
+   // Utility function to open a file (collects both the file
+   // and an optional location field)
+   function openFile() {
+      var file = document.getElementById("openFile");
+      var location = document.getElementById("openFileLocation");
+      RStudio.openFile(file.value, location.value);
+      file.value = "";
+      location.value = "";
+   }
 
 </script>
 
@@ -121,6 +139,11 @@ http://localhost:8080/demo.htm
    </p>
    
    <p>
+      
+   Open File: <input id="openFile" type="text"
+      onkeydown="execOnEnter(event,this,openFile);"/>
+   @ <input id="openFileLocation" type="text"
+      onkeydown="execOnEnter(event,this,openFile);"/>   
    Help Topic: <input type="text" 
       onkeydown="execOnEnter(event,this,RStudio.helpTopic);"/>
       

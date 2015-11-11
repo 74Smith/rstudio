@@ -28,6 +28,10 @@ var RStudio = (function () {
       _invoke("executeR", [code]);
    }
    
+   function openFile(file, location) {
+      _invoke("openFile", [file, location]);
+   }
+   
    function helpTopic(topic) {
       _invoke("helpTopic", [topic]);
    }
@@ -53,8 +57,9 @@ var RStudio = (function () {
       constructor: RStudio,
       consoleInput: consoleInput,
       consoleClear: consoleClear,
-      executeR: executeR,
       consoleMaximize: consoleMaximize,
+      executeR: executeR,
+      openFile: openFile,
       helpTopic: helpTopic,
       helpDoc: helpDoc
    };
