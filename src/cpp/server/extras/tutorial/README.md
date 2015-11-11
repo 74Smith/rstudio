@@ -5,6 +5,8 @@
 
 This document describes the RStudio Tutorial API, which provides an interface for driving automated interactions with the RStudio IDE from a self-paced education environment. The Tutorial API assumes that RStudio is hosted within an `<iframe>` with the tutorial content surrounding it (e.g. in a sidebar).
 
+The API supports a variety of interactions with the IDE including typing console input, opening source files, showing help topics, and executing arbitrary R code.
+
 This document describes the basic workings of the Tutorial API. Note that the examples provided will assume the following regarding the domains utilized:
 
 - The main host page is served from domain *http://localhost:8080*
@@ -12,19 +14,18 @@ This document describes the basic workings of the Tutorial API. Note that the ex
 
 ## Configuration
 
-The RStudio Tutorial API is not enabled by default. To enable it you should add the following entries to the config file at
-**/etc/rstudio/rsession.conf**:
+The RStudio Tutorial API is not enabled by default. To enable it you should add the following entries to the config file at **/etc/rstudio/rsession.conf**:
 
 ```ini
 tutorial-api-enabled=1
 tutorial-api-client-origin=http://localhost:8080
 ```
 
-Where the value of the `tutorial-api-client-origin` option specifies the domain and port where your host page is served from (this is used by RStuido to validate that API calls are coming from an approved domain).
+Where the value of the `tutorial-api-client-origin` option specifies the domain and port where your host page is served from (this is used by RStudio to validate that API calls are coming from an approved domain).
 
 ## Interface
 
-You can access the Tutorial API by including [rstudio.js](rstudio.js) within your host page. This will enable you to instantiate an `RStudio` object that has a connection to the RStudio IDE within an iframe. For example, if the IDE were hosted in an iframe as follows:
+You can access the Tutorial API by including [rstudio.js](rstudio.js) within your host page. This will enable you to instantiate an **RStudio** object that has a connection to the RStudio IDE within an iframe. For example, if the IDE were hosted in an iframe as follows:
 
 ```html
 <iframe id="rstudio" src="http://localhost:8787"></iframe>
@@ -38,6 +39,21 @@ var RStudio = new RStudio(document.getElementById("rstudio"),
 ```
 
 Note that you should be sure to do this only after the host page has loaded (so that you can obtain a valid reference to the iframe hosting the RStudio IDE).
+
+
+## Demo
+
+The file [demo.htm](demo.htm) includes a fully functional demonstration of the Tutorial API. Assuming you are running the RStudio IDE at http://localhost:8787 you can try the demo by:
+
+1) Adding the `tutorial-api-enabled` and `tutorial-api-client-origin` options to the **/etc/rstudio/rsession.conf** file as described above;
+
+2) Changing to the working directory of [demo.htm](demo.htm) within a terminal and then running a local webserver:
+
+    ```bash
+    $ python -m SimpleHTTPServer 8080
+    ```
+
+3) Loading the demo in a browser via the URL [http://localhost:8080](http://localhost:8080).
 
 
 
