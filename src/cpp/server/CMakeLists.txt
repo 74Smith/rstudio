@@ -51,6 +51,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerAcls.cpp
    ServerActivation.cpp
    ServerAdmin.cpp
+   ServerDistributedEvents.cpp
    ServerHealthCheck.cpp
    ServerMonitor.cpp
    ServerMultiSession.cpp

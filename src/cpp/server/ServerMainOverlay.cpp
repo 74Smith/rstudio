@@ -26,6 +26,7 @@
 
 #include "ServerActivation.hpp"
 #include "ServerAdmin.hpp"
+#include "ServerDistributedEvents.hpp"
 #include "ServerNginx.hpp"
 #include "ServerLauncher.hpp"
 #include "ServerMonitor.hpp"
@@ -68,7 +69,8 @@ Error initialize()
       (server::shared_storage::initialize)
       (server::user_profiles::initialize)
       (server::r_versions::initialize)
-      (server::acls::initialize);
+      (server::acls::initialize)
+      (server::distributed_events::initialize);
    return exec.execute();
 }
 
