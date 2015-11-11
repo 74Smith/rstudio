@@ -21,7 +21,7 @@ tutorial-api-enabled=1
 tutorial-api-client-origin=http://localhost:8080
 ```
 
-Where the value of the `tutorial-api-client-origin` option specifies the domain and port where your host page is served from (this is used by RStudio to validate that API calls are coming from an approved domain).
+The value of the `tutorial-api-client-origin` option specifies the domain and port where your host page is served from (this is used by RStudio to validate that API calls are coming from an approved domain).
 
 ## Interface
 
@@ -44,39 +44,19 @@ Note that you should be sure to do this only after the host page has loaded (so 
 
 The **RStudio** object supports the following methods:
 
-
-
-**consoleInput(code)**
-
-Type input in the R console and execute it.
-
-**consoleClear()**
-
-Clear all previous input and output from the console.
-
-**consoleMaximize()**
-
-Maximize the console so it occupies the full height of the IDE.
-
-*executeR(code)*
-
-Execute arbitrary R code within the global environment.
-
-*openFile(file, location)*
-
-Open the specified source file and (optionally) navigate it to a specific location. The `location` parameter can either be a line number (e.g. `42`) or a regular expression delimited by `/` (e.g. `/foo/`).
-
-*helpTopic(topic)*
-
-Navigate the help pane to a topic. The topic should be a namespace qualified reference to package documentation (e.g. `graphics::plot`). Note that help topics defined within the base package do not need qualification.
-
-*helpDoc(doc)*
-
-Show a markdown (.md) or R Markdown (.Rmd) document within the help pane.
+| Method | Description |
+|---|---|
+| `consoleInput(code)` | Type input in the R console and execute it. |
+| `consoleClear()`| Clear all previous input and output from the console. |
+| `consoleMaximize()` | Maximize the console so it occupies the full height of the IDE. |
+| `executeR(code)` | Execute arbitrary R code within the global environment. |
+| `openFile(file, location)` | Open the specified source file and (optionally) navigate it to a specific location. The `location` parameter can either be a line number (e.g. `42`) or a regular expression delimited by `/` (e.g. `/foo/`). |
+| `helpTopic(topic)` | Navigate the help pane to a topic. The topic should be a namespace qualified reference to package documentation (e.g. `graphics::plot`). Note that help topics defined within the base package do not need qualification. |
+| `helpDoc(doc)` | Show a markdown (.md) or R Markdown (.Rmd) document within the help pane. |
 
 ## Demo
 
-The file [demo.htm](demo.htm) includes a fully functional demonstration of the Tutorial API. Assuming you are running the RStudio IDE at [http://localhost:8787](http://localhost:8787) you can try the demo by:
+The file [demo.htm](demo.htm) includes a fully functional demonstration of the Tutorial API. Assuming you are running the RStudio IDE at <http://localhost:8787> you can try the demo by:
 
 1. Adding the `tutorial-api-enabled` and `tutorial-api-client-origin` options to the **/etc/rstudio/rsession.conf** file as described above.
 
@@ -84,7 +64,7 @@ The file [demo.htm](demo.htm) includes a fully functional demonstration of the T
 
     python -m SimpleHTTPServer 8080
 
-3. Loading the demo in a browser via the URL [http://localhost:8080](http://localhost:8080).
+3. Loading the demo in a browser via the URL <http://localhost:8080>
 
 
 
