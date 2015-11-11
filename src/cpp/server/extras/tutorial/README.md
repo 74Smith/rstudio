@@ -44,15 +44,21 @@ Note that you should be sure to do this only after the host page has loaded (so 
 
 The **RStudio** object supports the following methods:
 
-*consoleInput(code)*
+```js
+consoleInput(code)
+```
 
 Type input in the R console and execute it.
 
-*consoleClear()*
+```js
+consoleClear()
+```
 
 Clear all previous input and output from the console.
 
+```js
 *consoleMaximize()*
+```
 
 Maximize the console so it occupies the full height of the IDE.
 
