@@ -101,6 +101,10 @@ public class ApplicationCBTPro extends ApplicationCBT
          $entry(function(e) {    
             if (e.origin !== clientOrigin)
                return;
+            if (typeof e.data != 'object')
+               return;
+            if (e.data.type !== 'TutorialApi')
+               return;
             thiz.@org.rstudio.studio.client.application.ApplicationCBTPro::onMessage(Lcom/google/gwt/core/client/JavaScriptObject;)(e);
          }),
          true);
