@@ -103,8 +103,7 @@ http://localhost:8080/demo.htm
    // functions within the RStudio API
    function execOnEnter(event, element, func) {
       if (event.keyCode == 13) {
-         func(element.value); 
-         element.value = "";
+         func(element.value);
       }
    }
    
@@ -114,8 +113,6 @@ http://localhost:8080/demo.htm
       var file = document.getElementById("openFile");
       var location = document.getElementById("openFileLocation");
       RStudio.openFile(file.value, location.value);
-      file.value = "";
-      location.value = "";
    }
 
 </script>
