@@ -25,6 +25,9 @@
 
 #include <session/SessionLocalStreams.hpp>
 #include <session/SessionDistributedEvents.hpp>
+#include <session/SessionServerRpc.hpp>
+
+#include "ServerSessionRpc.hpp"
 
 using namespace rstudio::core;
 
@@ -33,6 +36,8 @@ namespace server {
 namespace distributed_events {
 
 namespace {
+
+std::string s_sharedSecret;
 
 void handleResponse(const http::Response& response)
 {
@@ -67,6 +72,17 @@ void proxySessionEventRequest(
    }
 }
 
+void eventRequestHandler(
+          boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   // alias request and response
+   // const http::Request& request = pConnection->request();
+   // http::Response* pResponse = &(pConnection->response());
+
+   // TODO distribute event to other nodes
+}
+
+
 } // anonymous namespace
 
 
@@ -76,6 +92,10 @@ Error initialize()
    uri_handlers::add(
       kDistributedEventsEndpoint,
       auth::secureAsyncHttpHandler(proxySessionEventRequest));
+
+   // expose endpoint for session to call
+   session_rpc::addHandler(kDistributedEventsEndpoint,
+      eventRequestHandler);
 
    return Success();
 }
