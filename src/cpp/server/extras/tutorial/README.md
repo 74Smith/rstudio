@@ -1,0 +1,73 @@
+
+# RStudio Tutorial API
+
+## Overview
+
+This document describes the RStudio Tutorial API, which provides an interface for driving automated interactions with the RStudio IDE from a self-paced education environment. The Tutorial API assumes that RStudio is hosted within an `<iframe>` with the tutorial content surrounding it (e.g. in a sidebar).
+
+The API supports a variety of interactions with the IDE including typing console input, opening source files, showing help topics, and executing arbitrary R code.
+
+This document describes the basic workings of the Tutorial API. Note that the examples provided will assume the following regarding the domains utilized:
+
+- The main host page is served from domain <http://localhost:8080>
+- The RStudio IDE is served from domain <http://localhost:8787>
+
+## Configuration
+
+The RStudio Tutorial API is not enabled by default. To enable it you should add the following entries to the config file at **/etc/rstudio/rsession.conf**:
+
+```ini
+tutorial-api-enabled=1
+tutorial-api-client-origin=http://localhost:8080
+```
+
+The value of the `tutorial-api-client-origin` option specifies the domain and port where your host page is served from (this is used by RStudio to validate that API calls are coming from an approved domain).
+
+## Interface
+
+You can access the Tutorial API by including [rstudio.js](rstudio.js) within your host page. This will enable you to instantiate an **RStudio** object that has a connection to the RStudio IDE within an iframe. For example, if the IDE were hosted in an iframe as follows:
+
+```html
+<iframe id="rstudio" src="http://localhost:8787"></iframe>
+```
+
+Then you would instantiate an RStudio object as follows:
+
+```js
+var RStudio = new RStudio(document.getElementById("rstudio"), 
+                          "http://localhost:8787");
+```
+
+Note that you should be sure to do this only after the host page has loaded (so that you can obtain a valid reference to the iframe hosting the RStudio IDE).
+
+### Methods
+
+The **RStudio** object supports the following methods:
+
+| Method | Description |
+|---|---|
+| `consoleInput(code)` | Type input in the R console and execute it. |
+| `consoleClear()`| Clear all previous input and output from the console. |
+| `consoleMaximize()` | Maximize the console so it occupies the full height of the IDE. |
+| `executeR(code)` | Execute arbitrary R code within the global environment. |
+| `openFile(file, location)` | Open the specified source file and (optionally) navigate it to a specific location. The `location` parameter can either be a line number (e.g. `42`) or a regular expression delimited by `/` (e.g. `/foo/`). |
+| `helpTopic(topic)` | Navigate the help pane to a topic. The topic should be a namespace qualified reference to package documentation (e.g. `graphics::plot`). Note that help topics defined within the base package do not need qualification. |
+| `helpDoc(doc)` | Show a markdown (.md) or R Markdown (.Rmd) document within the help pane. |
+
+## Demo
+
+The file [demo.htm](demo.htm) includes a fully functional demonstration of the Tutorial API. Assuming you are running the RStudio IDE at <http://localhost:8787> you can try the demo by:
+
+1. Adding the `tutorial-api-enabled` and `tutorial-api-client-origin` options to the **/etc/rstudio/rsession.conf** file as described above.
+
+2. Changing to the working directory of [demo.htm](demo.htm) within a terminal and then running a local web server:
+
+    python -m SimpleHTTPServer 8080
+
+3. Loading the demo in a browser via the URL <http://localhost:8080>
+
+
+
+
+
+
