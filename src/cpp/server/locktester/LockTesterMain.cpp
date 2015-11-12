@@ -21,14 +21,16 @@
 
 #include <core/r_util/RUserData.hpp>
 
+#include <boost/scope_exit.hpp>
+
 using namespace rstudio::core;
 
 namespace {
 
-boost::shared_ptr<FileLock>& testerLock()
+FileLock& testerLock()
 {
    static boost::shared_ptr<FileLock> instance = FileLock::create();
-   return instance;
+   return *instance;
 }
 
 void refreshLocks()
@@ -81,6 +83,11 @@ int main(int argc, char * const argv[])
       // initialize locks
       FileLock::initialize();
       thread::safeLaunchThread(refreshLocks);
+      BOOST_SCOPE_EXIT()
+      {
+         FileLock::cleanUp();
+      }
+      BOOST_SCOPE_EXIT_END
 
       // attempt to acquire lock
       std::cerr << std::endl;
@@ -94,7 +101,6 @@ int main(int argc, char * const argv[])
             boost::this_thread::sleep(boost::posix_time::seconds(60));
 
          // return
-         FileLock::cleanUp();
          return EXIT_SUCCESS;
       }
       else
@@ -106,7 +112,6 @@ int main(int argc, char * const argv[])
             LOG_ERROR(error);
          }
 
-         FileLock::cleanUp();
          return EXIT_FAILURE;
       }
    }
