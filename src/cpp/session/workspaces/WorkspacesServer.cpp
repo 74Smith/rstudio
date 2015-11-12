@@ -392,7 +392,7 @@ Server::Server()
                   boost::bind(&Server::checkForTimeout, this))));
    
    httpServer_.addScheduledCommand(boost::shared_ptr<ScheduledCommand>(
-                  new PeriodicCommand(boost::posix_time::seconds(20),
+                  new PeriodicCommand(FileLock::getRefreshRate(),
                   refreshLocks)));
 }
 

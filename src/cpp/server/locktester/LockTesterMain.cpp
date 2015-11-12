@@ -37,7 +37,7 @@ void refreshLocks()
 {
    for (;;)
    {
-      ::sleep(20);
+      ::sleep(FileLock::getRefreshRate().total_seconds());
       FileLock::refresh();
    }
 }
