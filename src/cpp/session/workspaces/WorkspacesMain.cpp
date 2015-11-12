@@ -30,6 +30,8 @@
 #include <session/SessionRouteLock.hpp>
 #include <session/SessionWorkspaces.hpp>
 
+#include <boost/scope_exit.hpp>
+
 #include "WorkspacesOptions.hpp"
 #include "WorkspacesServer.hpp"
 
@@ -60,6 +62,14 @@ int main(int argc, char * const argv[])
       if ( status.exit() )
          return status.exitCode();
 
+      // initialize and clean up locks
+      FileLock::initialize();
+      BOOST_SCOPE_EXIT()
+      {
+         FileLock::cleanUp();
+      }
+      BOOST_SCOPE_EXIT_END
+            
       // acquire session lock
       session::SessionRouteLock routeLock(
                         options.userScratchPath(),
