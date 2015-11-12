@@ -64,7 +64,8 @@ int main(int argc, char * const argv[])
 
       // initialize and clean up locks
       FileLock::initialize();
-      BOOST_SCOPE_EXIT()
+      int dummy;
+      BOOST_SCOPE_EXIT( (dummy) )
       {
          FileLock::cleanUp();
       }

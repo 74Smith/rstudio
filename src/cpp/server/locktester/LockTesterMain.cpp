@@ -83,7 +83,8 @@ int main(int argc, char * const argv[])
       // initialize locks
       FileLock::initialize();
       thread::safeLaunchThread(refreshLocks);
-      BOOST_SCOPE_EXIT()
+      int dummy;
+      BOOST_SCOPE_EXIT( (dummy) )
       {
          FileLock::cleanUp();
       }
