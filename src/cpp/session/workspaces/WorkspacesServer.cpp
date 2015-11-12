@@ -17,6 +17,7 @@
 
 #include <core/Error.hpp>
 #include <core/PeriodicCommand.hpp>
+#include <core/FileLock.hpp>
 
 #include <core/r_util/RActiveSessions.hpp>
 
@@ -349,6 +350,12 @@ void handleRpcRequest(
    ptrConnection->writeResponse();
 }
 
+bool refreshLocks()
+{
+   FileLock::refresh();
+   return true;
+}
+
 } // anonymous namespace
 
 Server& server()
@@ -383,6 +390,10 @@ Server::Server()
    httpServer_.addScheduledCommand(boost::shared_ptr<ScheduledCommand>(
                   new PeriodicCommand(boost::posix_time::minutes(1),
                   boost::bind(&Server::checkForTimeout, this))));
+   
+   httpServer_.addScheduledCommand(boost::shared_ptr<ScheduledCommand>(
+                  new PeriodicCommand(FileLock::getRefreshRate(),
+                  refreshLocks)));
 }
 
 Error Server::init()

@@ -90,10 +90,12 @@ Error getNewSessionUrl(const json::JsonRpcRequest& request,
    // read params
    bool isProject;
    std::string hostPageUrl, directory;
+   json::Value rVersionJson;
    Error error = json::readParams(request.params,
                                   &hostPageUrl,
                                   &isProject,
-                                  &directory);
+                                  &directory,
+                                  &rVersionJson);
    if (error)
       return error;
 
@@ -118,6 +120,26 @@ Error getNewSessionUrl(const json::JsonRpcRequest& request,
    else
    {
       scope = r_util::SessionScope::projectNone(id);
+   }
+
+   // check for a version specification
+   if (json::isType<json::Object>(rVersionJson))
+   {
+      std::string version, rHome;
+      Error error = json::readObject(rVersionJson.get_obj(),
+                                     "version", &version,
+                                     "r_home", &rHome);
+      if (!error)
+      {
+         // get the session and set the version
+         boost::shared_ptr<r_util::ActiveSession> pSession =
+                                 module_context::activeSessions().get(id);
+         pSession->setRVersion(version, rHome);
+      }
+      else
+      {
+         LOG_ERROR(error);
+      }
    }
 
    // return the url for the scope
