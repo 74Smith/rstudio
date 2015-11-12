@@ -19,6 +19,9 @@ import org.rstudio.core.client.widget.ModalDialog;
 import org.rstudio.core.client.widget.OperationWithInput;
 import org.rstudio.studio.client.application.model.RVersionSpec;
 
+import com.google.gwt.core.client.GWT;
+import com.google.gwt.resources.client.ClientBundle;
+import com.google.gwt.resources.client.CssResource;
 import com.google.gwt.user.client.ui.Label;
 import com.google.gwt.user.client.ui.Widget;
 
@@ -54,7 +57,9 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
    @Override
    protected Widget createMainWidget() 
    {
-      return new Label("Foo");
+      Label label = new Label();
+      label.addStyleName(RESOURCES.styles().mainWidget());
+      return label;
    }
 
    @Override
@@ -80,5 +85,23 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
    }
    
    private final WorkbenchContext workbenchContext_;
+   
+
+   static interface Styles extends CssResource
+   {
+      String mainWidget();
+   }
+  
+   interface Resources extends ClientBundle
+   {
+      @Source("WorkbenchNewSessionDialog.css")
+      Styles styles();
+   }
+   
+   static Resources RESOURCES = (Resources)GWT.create(Resources.class) ;
+   public static void ensureStylesInjected()
+   {
+      RESOURCES.styles().ensureInjected();
+   }
 
 }
