@@ -379,7 +379,7 @@ public:
    
    SentryFile()
    {
-      pFileLock_ = FileLock::create();
+      pFileLock_ = FileLock::createDefault();
    }
 
    // write a sentry file (and remember its location for cleanup later)
