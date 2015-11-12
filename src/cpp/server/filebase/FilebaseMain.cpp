@@ -378,8 +378,9 @@ class SentryFile {
 public:
    
    SentryFile()
+      : pFileLock_(FileLock::createDefault()),
+        fileLock_(*pFileLock_)
    {
-      pFileLock_ = FileLock::createDefault();
    }
 
    // write a sentry file (and remember its location for cleanup later)
@@ -403,7 +404,7 @@ public:
       // acquire an advisory lock on the file to let the server know we're alive
       FilePath lockFilePath =
             sentryPath_.parent().complete(sentryPath_.stem() + ".lock");
-      error = pFileLock_->acquire(lockFilePath);
+      error = fileLock_.acquire(lockFilePath);
       if (error)
          LOG_ERROR(error);
       error = core::system::changeFileMode(lockFilePath,
@@ -416,7 +417,7 @@ public:
    {
      try
      {
-         Error error = pFileLock_->release();
+         Error error = fileLock_.release();
          if (error)
             LOG_ERROR(error);
          error = sentryPath_.removeIfExists();
@@ -431,6 +432,7 @@ public:
 private:
    FilePath sentryPath_;
    boost::shared_ptr<FileLock> pFileLock_;
+   FileLock& fileLock_;
 };
 
 // delay sentry file construction so we can control file lock initialization
