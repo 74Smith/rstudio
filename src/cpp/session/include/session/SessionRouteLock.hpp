@@ -61,6 +61,16 @@ public:
       : userScratchPath_(userScratchPath), scope_(scope)
    {
    }
+   
+private:
+   
+   core::FileLock& sessionLock()
+   {
+      static boost::shared_ptr<FileLock> instance = FileLock::createDefault();
+      return *instance;
+   }
+   
+public:
 
    core::Error acquire()
    {
@@ -71,11 +81,9 @@ public:
       std::time_t lastWrite = lockFilePath.lastWriteTime();
       double ageSeconds = date_time::secondsSinceEpoch() -
                           date_time::secondsSinceEpoch(lastWrite);
-
-      static boost::shared_ptr<FileLock> s_pSessionLock = FileLock::create();
       
       // is it locked?
-      bool isLocked = s_pSessionLock->isLocked(lockFilePath);
+      bool isLocked = sessionLock().isLocked(lockFilePath);
 
       // if it is locked and was created within the last 30 seconds
       // then bail (another session is alive)
@@ -110,7 +118,7 @@ public:
       Error error = lockFilePath.removeIfExists();
       if (error)
          LOG_ERROR(error);
-      error = s_pSessionLock->acquire(lockFilePath);
+      error = sessionLock().acquire(lockFilePath);
       if (error)
          LOG_ERROR(error);
 
