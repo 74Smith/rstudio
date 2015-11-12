@@ -55,10 +55,10 @@ namespace {
 
 // the file that represents our own user data, and its lock
 FilePath s_userFile;
-boost::shared_ptr<FileLock>& userFileLock()
+FileLock& userFileLock()
 {
    static boost::shared_ptr<FileLock> instance = FileLock::create();
-   return instance;
+   return *instance;
 }
 
 // a map indicating the user data present in each known user file
@@ -126,7 +126,7 @@ Error writeUserFile(const std::string& editFilePath)
          return error;
 
       s_userFile = projectUserDir().complete(sessionId + kUserExt);
-      error = userFileLock()->acquire(lockFileFromSentry(s_userFile));
+      error = userFileLock().acquire(lockFileFromSentry(s_userFile));
       if (error)
          return error;
 
@@ -171,7 +171,7 @@ void onShutdown(bool)
       }
 
       // release the lock on the user file
-      error = userFileLock()->release();
+      error = userFileLock().release();
       if (error)
          LOG_ERROR(error);
 
@@ -551,7 +551,7 @@ FilePath lockFileFromSentry(const FilePath& sentry)
 bool isSentryFileLive(const FilePath& sentry)
 {
    // check to see if the file is still locked by its owning process
-   if (userFileLock()->isLocked(lockFileFromSentry(sentry)))
+   if (userFileLock().isLocked(lockFileFromSentry(sentry)))
       return true;
 
    // it's not locked; attempt to remove it if we own it, and it's stale
