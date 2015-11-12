@@ -186,7 +186,7 @@ public class OpenSharedProjectDialog extends ModalDialogBase
       }
       else
       {
-         onCompleted_.execute(new OpenProjectParams(file, 
+         onCompleted_.execute(new OpenProjectParams(file, null, 
                newSession_.getValue()), indicator_);
       }
    }
