@@ -13,6 +13,8 @@
  *
  */
 
+#include <boost/foreach.hpp>
+
 #include <server/ServerUriHandlers.hpp>
 #include <server/ServerSessionProxy.hpp>
 #include <server/ServerOptionsOverlay.hpp>
@@ -49,23 +51,67 @@ void handleError(const Error& error)
    // TODO
 }
 
+bool accumulateStreams(const core::FilePath& filePath,
+                       const std::string& projectId,
+                       std::vector<FilePath>* pStreamPaths)
+{
+   if (!filePath.isDirectory() && filePath.extensionLowerCase() == ".pid")
+   {
+      if (filePath.parent().filename() == projectId)
+      {
+         FilePath streamFile(filePath.parent().childPath(filePath.stem()));
+         if (streamFile.exists())
+            pStreamPaths->push_back(streamFile);
+      }
+   }
+   return true;
+}
+
 void proxySessionEventRequest(
       const std::string& username,
-      boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
+      boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   // TODO: loop over sessions and proxy request to each of them
-   while (false)
-   {
-      r_util::SessionContext context;
+   const http::Request& request = pConnection->request();
+   http::Response* pResponse = &(pConnection->response());
 
+   // parse the event definition
+   json::Value reqVal;
+   if (!json::parse(request.body(), &reqVal) ||
+       reqVal.type() != json::ObjectType)
+   {
+      pResponse->setStatusCode(http::status::BadRequest);
+      return;
+   }
+
+   // right now we only handle addressing specific project IDs
+   json::Object req = reqVal.get_obj();
+   json::Object::iterator it =  req.find(kDistEvtTargetType);
+   if (it == req.end() || it->second.type() != json::StringType ||
+       it->second.get_str() != kDistEvtTargetProject)
+      return;
+
+   std::string projectId;
+   it = req.find(kDistEvtTarget);
+   if (it == req.end() || it->second.type() != json::StringType)
+      return;
+   projectId = it->second.get_str();
+
+   // enumerate all the local session streams
+   FilePath sessionsDir(kSessionLocalStreamsDir);
+   std::vector<FilePath> streamPaths;
+   Error error = sessionsDir.childrenRecursive(
+          boost::bind(accumulateStreams, _2, projectId, &streamPaths));
+   if (error)
+      return;
+
+   BOOST_FOREACH(const FilePath& streamPath, streamPaths)
+   {
       // create async client
-      std::string streamFile = r_util::sessionContextFile(context);
-      FilePath streamPath = session::local_streams::streamPath(streamFile);
       boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
-       new http::LocalStreamAsyncClient(ptrConnection->ioService(), streamPath));
+       new http::LocalStreamAsyncClient(pConnection->ioService(), streamPath));
 
       // assign request
-      pClient->request().assign(ptrConnection->request());
+      pClient->request().assign(pConnection->request());
 
       // call request filter if we have one
       pClient->execute(handleResponse, handleError);

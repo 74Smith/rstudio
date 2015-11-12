@@ -18,5 +18,12 @@
 
 #define kDistributedEventsEndpoint "/distributed_events"
 
+#define kDistEvtTargetType "target_type"
+#define kDistEvtTarget     "target"
+#define kDistEvtEventType  "event_type"
+#define kDistEvtEventData  "event_data"
+
+#define kDistEvtTargetProject "project"
+
 #endif // SESSION_DISTRIBUTED_EVENTS_HPP
 

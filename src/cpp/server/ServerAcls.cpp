@@ -117,8 +117,7 @@ Error initialize()
    session_rpc::addPeriodicCommand(boost::shared_ptr<PeriodicCommand>(
       new PeriodicCommand(schedulerInterval,
                           boost::bind(pollProcessSupervisor, &supervisor),
-                          false)
-   ));
+                          false)));
    session_rpc::addHandler(kAclEndpoint,
                         boost::bind(aclRequestHandler,_1, &supervisor));
 
