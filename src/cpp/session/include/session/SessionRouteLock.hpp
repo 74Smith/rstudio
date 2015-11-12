@@ -61,6 +61,16 @@ public:
       : userScratchPath_(userScratchPath), scope_(scope)
    {
    }
+   
+private:
+   
+   core::FileLock& sessionLock()
+   {
+      static boost::shared_ptr<core::FileLock> instance = core::FileLock::createDefault();
+      return *instance;
+   }
+   
+public:
 
    core::Error acquire()
    {
@@ -71,9 +81,9 @@ public:
       std::time_t lastWrite = lockFilePath.lastWriteTime();
       double ageSeconds = date_time::secondsSinceEpoch() -
                           date_time::secondsSinceEpoch(lastWrite);
-
+      
       // is it locked?
-      bool isLocked = FileLock::isLocked(lockFilePath);
+      bool isLocked = sessionLock().isLocked(lockFilePath);
 
       // if it is locked and was created within the last 30 seconds
       // then bail (another session is alive)
@@ -105,11 +115,10 @@ public:
       // we'd never have multiple R sessions but we'd leave ourselves open
       // to a zombie process holding the lock in perpetuity (exactly the
       // issue that the 30 second window above is designed to address)
-      static FileLock s_sessionLock;
       Error error = lockFilePath.removeIfExists();
       if (error)
          LOG_ERROR(error);
-      error = s_sessionLock.acquire(lockFilePath);
+      error = sessionLock().acquire(lockFilePath);
       if (error)
          LOG_ERROR(error);
 
