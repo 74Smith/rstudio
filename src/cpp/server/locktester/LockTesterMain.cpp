@@ -21,11 +21,26 @@
 
 #include <core/r_util/RUserData.hpp>
 
+#include <boost/scope_exit.hpp>
+
 using namespace rstudio::core;
 
 namespace {
 
+FileLock& testerLock()
+{
+   static boost::shared_ptr<FileLock> instance = FileLock::create();
+   return *instance;
+}
 
+void refreshLocks()
+{
+   for (;;)
+   {
+      ::sleep(FileLock::getRefreshRate().total_seconds());
+      FileLock::refresh();
+   }
+}
 
 } // anonymous namespace
 
@@ -64,11 +79,20 @@ int main(int argc, char * const argv[])
          }
          lockFilePath = scratchPath.childPath("locktester_file");
       }
+      
+      // initialize locks
+      FileLock::initialize();
+      thread::safeLaunchThread(refreshLocks);
+      int dummy;
+      BOOST_SCOPE_EXIT( (dummy) )
+      {
+         FileLock::cleanUp();
+      }
+      BOOST_SCOPE_EXIT_END
 
       // attempt to acquire lock
       std::cerr << std::endl;
-      static FileLock s_testerLock;
-      error = s_testerLock.acquire(lockFilePath);
+      error = testerLock().acquire(lockFilePath);
       if (!error)
       {
          std::cerr << "*** File Lock Acquired ***" << std::endl << std::endl;
