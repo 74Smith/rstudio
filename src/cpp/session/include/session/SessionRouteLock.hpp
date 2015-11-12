@@ -66,7 +66,7 @@ private:
    
    core::FileLock& sessionLock()
    {
-      static boost::shared_ptr<core::FileLock> instance = FileLock::createDefault();
+      static boost::shared_ptr<core::FileLock> instance = core::FileLock::createDefault();
       return *instance;
    }
    
