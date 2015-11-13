@@ -25,5 +25,13 @@
 
 #define kDistEvtTargetProject "project"
 
+namespace rstudio {
+namespace session {
+
+class DistributedEvent;
+
+} // namespace session
+} // namespace rstudio
+
 #endif // SESSION_DISTRIBUTED_EVENTS_HPP
 

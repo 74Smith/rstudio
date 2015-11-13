@@ -36,6 +36,7 @@
 #include <session/SessionOptions.hpp>
 #include <session/SessionClientEvent.hpp>
 #include <session/SessionSourceDatabase.hpp>
+#include <session/SessionDistributedEvents.hpp>
 
 namespace rstudio {
 namespace core {
@@ -316,6 +317,8 @@ struct Events : boost::noncopyable
    boost::signal<void ()>                    onQuit;
    boost::signal<void (const std::string&)>  onPackageLoaded;
    boost::signal<void ()>                    onPackageLibraryMutated;
+   boost::signal<void (const DistributedEvent&)>
+                                             onDistributedEvent;
 
    // signal for detecting extended type of documents
    boost::signal<std::string(boost::shared_ptr<source_database::SourceDocument>),

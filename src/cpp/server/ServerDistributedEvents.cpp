@@ -43,12 +43,14 @@ std::string s_sharedSecret;
 
 void handleResponse(const http::Response& response)
 {
-   // TODO
+   // TODO: this handles responses from sessions that have received distributed
+   // events
 }
 
 void handleError(const Error& error)
 {
-   // TODO
+   // TODO: this handles errors from sessions that have received distributed
+   // events
 }
 
 bool accumulateStreams(const core::FilePath& filePath,

@@ -34,6 +34,7 @@
 
 #include <time.h>
 
+#include "DistributedEvents.hpp"
 #include "ProjectUsers.hpp"
 
 #define kUserExt       ".user"
@@ -154,6 +155,13 @@ Error writeUserFile(const std::string& editFilePath)
          return error;
    }
 
+   // let other project sessions know our data's been updated
+   distributed_events::emitDistributedProjectEvent(
+            DistributedEvent(createdUserFile ?
+                                DistEvtUserJoined :
+                                DistEvtUserChanged,
+                             user));
+
    return Success();
 }
 
@@ -259,13 +267,19 @@ void enqueueUserLeftEvent(const FilePath& userFile)
    s_userData.erase(it);
 }
 
-void onFileMonitorRegistered(core::system::file_monitor::Handle,
-                             const tree<core::FileInfo>& files)
+void collectInitialUserFiles()
 {
    // collect all the files that may have user data
    std::vector<FilePath> userFiles;
-   for (tree<core::FileInfo>::iterator it = files.begin();
-        it != files.end();
+   Error error = projectUserDir().children(&userFiles);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   for (std::vector<FilePath>::iterator it = userFiles.begin();
+        it != userFiles.end();
         it++)
    {
       FilePath filePath(it->absolutePath());
@@ -283,47 +297,9 @@ void onFileMonitorRegistered(core::system::file_monitor::Handle,
    enqueueUserEvent(kUserReplaced, userData);
 
    // now that we've read all of the others, create our own
-   Error error = writeUserFile("");
+   error = writeUserFile("");
    if (error)
       LOG_ERROR(error);
-}
-
-void onUserFilesChanged(
-      const std::vector<core::system::FileChangeEvent>& changeEvents)
-{
-   std::vector<FilePath> usersJoining;
-   std::vector<FilePath> usersChanged;
-   for (unsigned i = 0; i < changeEvents.size(); i++)
-   {
-      FilePath path(changeEvents[i].fileInfo().absolutePath());
-      switch(changeEvents[i].type())
-      {
-         case core::system::FileChangeEvent::FileAdded:
-            usersJoining.push_back(path);
-            break;
-
-         case core::system::FileChangeEvent::FileRemoved:
-            enqueueUserLeftEvent(path);
-            break;
-
-         case core::system::FileChangeEvent::FileModified:
-            usersChanged.push_back(path);
-            break;
-
-         default:
-            // no action needed; this just makes the compiler happy
-            break;
-      };
-   }
-   json::Array joiningUsers;
-   userDataFromFiles(usersJoining, &joiningUsers);
-   if (!joiningUsers.empty())
-      enqueueUserEvent(kUserJoined, joiningUsers);
-
-   json::Array changedUsers;
-   userDataFromFiles(usersChanged, &changedUsers);
-   if (!changedUsers.empty())
-      enqueueUserEvent(kUserChanged, changedUsers);
 }
 
 bool userFilter(const core::FileInfo& fileInfo)
@@ -597,15 +573,7 @@ Error initialize()
    }
    else
    {
-      core::system::file_monitor::Callbacks cb;
-      cb.onRegistered = onFileMonitorRegistered;
-      cb.onRegistrationError =  boost::bind(core::log::logError, _1,
-                                            ERROR_LOCATION);
-      cb.onFilesChanged = onUserFilesChanged;
-      cb.onMonitoringError = boost::bind(core::log::logError, _1,
-                                         ERROR_LOCATION);
-      core::system::file_monitor::registerMonitor(projectUserDir(), true,
-                                                  userFilter, cb);
+      collectInitialUserFiles();
    }
 
    ExecBlock initBlock;

@@ -173,6 +173,7 @@ set (SESSION_SOURCE_FILES
 # pro source files
 set(SESSION_SOURCE_FILES ${SESSION_SOURCE_FILES}
    modules/presentation/TutorialInstaller.cpp
+   modules/overlay/DistributedEvents.cpp
    modules/overlay/SessionCollabEdit.cpp
    modules/overlay/FilebaseHost.cpp
    modules/overlay/MultiSession.cpp

@@ -58,7 +58,8 @@ Error invokeServerRpc(const std::string& endpoint, const json::Object& request,
    // parse the result
    if (!json::parse(resp.body(), pResult))
    {
-      LOG_WARNING_MESSAGE("Received unparseable result from rserver RPC: \n" +
+      LOG_WARNING_MESSAGE("Received unparseable result from rserver RPC:\n" +
+            endpoint + "\n" +
             resp.body());
       return Error(json::errc::ParseError, ERROR_LOCATION);
    }
