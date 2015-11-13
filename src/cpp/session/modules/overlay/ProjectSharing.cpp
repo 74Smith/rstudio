@@ -473,6 +473,13 @@ Error getSharedProjects(const json::JsonRpcRequest& request,
    options.recursive = false;
    tree<FileInfo> sharedProjectFiles;
 
+   // if the shared projects path doesn't exist, just return an emtpy list
+   if (!sharedProjectsPath().exists())
+   {
+      pResponse->setResult(json::Array());
+      return Success();
+   }
+
    // populate file information
    error = core::system::scanFiles(
             core::toFileInfo(sharedProjectsPath()),
