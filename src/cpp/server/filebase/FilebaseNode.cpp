@@ -178,10 +178,22 @@ core::Error FilebaseContainerNode::removeChild(const std::string& name)
    if (it != children_.end())
    {
       boost::shared_ptr<FilebaseNode> node = it->second;
+
+      // remove the child
       fireEvent(ChildRemoved, name, node->dataSnapshot());
+
+      // emit the new null value as the value of this subtree
+      fireEvent(ChildChanged, name, core::json::Value());
+
       children_.erase(it);
+
+      // update parent if applicable
+      if (parent())
+         parent()->fireEvent(ChildChanged, key(), dataSnapshot());
+
       return core::Success();
    }
+
    return invalidKeyError(name, ERROR_LOCATION);
 }
 
