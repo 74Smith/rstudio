@@ -143,6 +143,29 @@ Error getAvailableRVersions(const json::JsonRpcRequest& request,
    return Success();
 }
 
+Error getProjectRVersion(const json::JsonRpcRequest& request,
+                         json::JsonRpcResponse* pResponse)
+{
+   std::string projectDir;
+   Error error = json::readParams(request.params, &projectDir);
+   if (error)
+      return error;
+
+   std::string rVersion, rVersionHome;
+   RVersionSettings versionSettings(module_context::userScratchPath());
+   versionSettings.readProjectLastRVersion(projectDir,
+                                           &rVersion,
+                                           &rVersionHome);
+
+   json::Object versionJson;
+   versionJson["version"] = rVersion;
+   versionJson["r_home"] = rVersionHome;
+   pResponse->setResult(versionJson);
+
+   return Success();
+}
+
+
 } // anonymous namespace
 
 Error initialize()
@@ -157,6 +180,7 @@ Error initialize()
    core::ExecBlock execBlock;
    execBlock.addFunctions()
       (bind(registerRpcMethod, "get_available_r_versions", getAvailableRVersions))
+      (bind(registerRpcMethod, "get_project_r_version", getProjectRVersion))
    ;
 
    return execBlock.execute();
