@@ -13,22 +13,8 @@
  *
  */
 
-// TODO: Need to initialize New Project and New Session dialog with
-// the correct version of R for "new" (rather than existing)
 
-// We can know the user's "system" default R version by passing it in 
-// an environment variable to the session. 
-
-// This can be combined with any declared version preference to 
-// get the implied default version
-
-// New Project can use this "system" default R version as it's default
-// (whether or not the user is opening in a new window)
-
-// New Session can also use this "system" default R version however
-// if the user selects a project we should intelligently choose the
-// right version for that project
-
+// TODO: Go fetch the default version for a given project dir
 
 // TODO: UI for New Session dialog
 
@@ -37,6 +23,7 @@ package org.rstudio.studio.client.workbench;
 import org.rstudio.core.client.widget.ModalDialog;
 import org.rstudio.core.client.widget.OperationWithInput;
 import org.rstudio.studio.client.application.model.RVersionSpec;
+import org.rstudio.studio.client.application.model.RVersionsInfo;
 import org.rstudio.studio.client.application.ui.RVersionSelectWidget;
 
 import com.google.gwt.core.client.GWT;
@@ -91,6 +78,10 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
       grid.setWidget(2, 0, new Label("R version:"));
       grid.setWidget(2, 1, rVersionSelector_);
       
+      // decide on default R version
+      updateDefaultRVersion();
+      
+      
       return grid;
    }
 
@@ -114,6 +105,26 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
    private RVersionSpec getRVersion()
    {
       return rVersionSelector_.getRVersion();
+   }
+   
+   private void updateDefaultRVersion()
+   {
+      String rVersion, rVersionHome;
+      RVersionsInfo rVersions = workbenchContext_.getRVersionsInfo();
+      if (isProject() && rVersions.getRestoreProjectRVersion())
+      {
+         // use current R version
+         rVersion = rVersions.getRVersion();
+         rVersionHome = rVersions.getRVersionHome();  
+      }
+      else
+      {
+         // use default R version
+         rVersion = rVersions.getDefaultRVersion();
+         rVersionHome = rVersions.getDefaultRVersionHome();
+      }
+      RVersionSpec version = RVersionSpec.create(rVersion, rVersionHome);
+      rVersionSelector_.setRVersion(version);
    }
    
    private final WorkbenchContext workbenchContext_;

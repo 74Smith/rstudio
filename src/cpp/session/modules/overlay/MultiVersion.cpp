@@ -73,9 +73,32 @@ json::Value rVersionsAsJson()
 json::Object rVersionsInfo()
 {
    json::Object rVersionsInfoJson;
+
+   // current R version
    rVersionsInfoJson["r_version"] = module_context::rVersion();
    rVersionsInfoJson["r_home_dir"] = module_context::rHomeDir();
+
+   // default R version
+   session::Options& options = session::options();
+   RVersionSettings versionSettings(module_context::userScratchPath());
+   std::string defaultRVersion = options.defaultRVersion();
+   if (!versionSettings.defaultRVersion().empty())
+      defaultRVersion = versionSettings.defaultRVersion();
+   rVersionsInfoJson["default_r_version"] = defaultRVersion;
+
+   // default R version home
+   std::string defaultRVersionHome = options.defaultRVersionHome();
+   if (!versionSettings.defaultRVersionHome().empty())
+      defaultRVersionHome = versionSettings.defaultRVersionHome();
+   rVersionsInfoJson["default_r_version_home"] = defaultRVersionHome;
+
+   // preserve R version of projects
+   rVersionsInfoJson["restore_project_r_version"]
+                           = versionSettings.restoreProjectRVersion();
+
+   // available R versions
    rVersionsInfoJson["available_r_versions"] = rVersionsAsJson();
+
    return rVersionsInfoJson;
 }
 
@@ -102,10 +125,15 @@ void onSuspend(const r::session::RSuspendOptions&, Settings*)
 {
 }
 
-void onResume(const core::Settings&)
+void updateVersionsInfoOnClient()
 {
    ClientEvent event(client_events::kRVersionsChanged, rVersionsInfo());
    module_context::enqueClientEvent(event);
+}
+
+void onResume(const core::Settings&)
+{
+   updateVersionsInfoOnClient();
 }
 
 Error getAvailableRVersions(const json::JsonRpcRequest& request,
@@ -122,6 +150,7 @@ Error initialize()
    using namespace module_context;
    events().onDeferredInit.connect(onDeferredInit);
    events().onSessionInfo.connect(onSessionInfo);
+   events().onPreferencesSaved.connect(updateVersionsInfoOnClient);
    addSuspendHandler(SuspendHandler(onSuspend, onResume));
 
    using boost::bind;
