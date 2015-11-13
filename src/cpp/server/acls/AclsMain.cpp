@@ -206,8 +206,9 @@ Error fixParentAcls(const FilePath& projectPath)
       for (tree<FileInfo>::iterator it = subDirs.begin();
            it != subDirs.end(); it++)
       {
-         // skip home directory itself
-         if (it->absolutePath() == homeDir.absolutePath())
+         // skip home directory itself, and the directory we're walking
+         if (it->absolutePath() == homeDir.absolutePath() ||
+             it->absolutePath() == currentDir.absolutePath())
             continue;
 
          acl_t acl = { 0 };
@@ -217,6 +218,7 @@ Error fixParentAcls(const FilePath& projectPath)
             Error error = systemError(errno, ERROR_LOCATION);
             error.addProperty("description", "Could not get ACL from " +
                   it->absolutePath());
+            return error;
          }
 
          // walk the list of ACLs and add to the set of users who have ACL 
