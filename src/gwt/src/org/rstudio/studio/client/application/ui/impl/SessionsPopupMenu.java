@@ -389,9 +389,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    
    String getNewSessionTooltip(boolean isProject)
    {
-      return "Open a new R session " + 
-            (isProject ? "for this project" : 
-            "in this working directory");
+      return "Open a new R session";
    }
    
    void appendImageButton(SafeHtmlBuilder sb, 
