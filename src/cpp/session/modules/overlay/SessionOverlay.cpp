@@ -26,6 +26,7 @@
 #include "ConsoleAudit.hpp"
 #include "TutorialApi.hpp"
 #include "ServerRpc.hpp"
+#include "DistributedEvents.hpp"
 
 using namespace rstudio::core ;
 
@@ -52,7 +53,8 @@ Error initialize()
          (modules::project_sharing::initialize)
          (modules::audit::console::initialize)
          (modules::tutorial_api::initialize)
-         (modules::server_rpc::initialize);
+         (modules::server_rpc::initialize)
+         (modules::distributed_events::initialize);
 
    return initialize.execute();
 }

@@ -20,6 +20,7 @@
 #include <session/SessionScopes.hpp>
 #include <session/SessionDistributedEvents.hpp>
 #include <session/SessionOptions.hpp>
+#include <session/SessionModuleContext.hpp>
 #include <session/projects/SessionProjects.hpp>
 
 #include "ServerRpc.hpp"
@@ -33,11 +34,36 @@ namespace modules {
 namespace distributed_events {
 namespace {
 
+Error fireDistributedEvent(const json::JsonRpcRequest& request,
+                           json::JsonRpcResponse*)
+{
+   json::Object event;
+   Error error = json::readParams(request.params, &event);
+   if (error)
+      return error;
+
+   // extract event type (ignore if malformed)
+   json::Object::iterator it = event.find(kDistEvtEventType);
+   if (it == event.end() || it->second.type() != json::IntegerType)
+      return Success();
+   DistEvtType type = static_cast<DistEvtType>(it->second.type());
+
+   // extract payload (ignore if malformed)
+   it = event.find(kDistEvtEventData);
+   if (it == event.end() || it->second.type() != json::ObjectType)
+      return Success();
+
+   // fire to listeners
+   module_context::events().onDistributedEvent(
+            DistributedEvent(type, it->second.get_obj()));
+
+   return Success();
+}
 
 } // anonymous namespace
 
 
-core::Error emitDistributedProjectEvent(const DistributedEvent& distEvt)
+Error emitDistributedProjectEvent(const DistributedEvent& distEvt)
 {
    // function for converting our project path to an ID
    r_util::FilePathToProjectId filePathToProjectId =
@@ -57,6 +83,17 @@ core::Error emitDistributedProjectEvent(const DistributedEvent& distEvt)
             kDistributedEventsEndpoint, event, &result);
 }
 
+Error initialize()
+{
+   using namespace rstudio::core;
+   using namespace session::module_context;
+
+   ExecBlock initBlock;
+   initBlock.addFunctions()
+      (bind(registerRpcMethod, "fire_distributed_event", fireDistributedEvent));
+
+   return initBlock.execute();
+}
 
 } // namespace distributed_events
 } // namespace modules
