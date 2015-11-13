@@ -321,6 +321,21 @@ std::set<std::string> Config::ipAddresses() const
    return ipAddresses;
 }
 
+std::set<std::string> Config::hosts() const
+{
+   std::set<std::string> hosts;
+   LOCK_MUTEX(mutex_)
+   {
+      BOOST_FOREACH(const Node& node, nodes_)
+      {
+         hosts.insert(node.toString());
+      }
+   }
+   END_LOCK_MUTEX
+
+   return hosts;
+}
+
 Balancer Config::balancer() const
 {
    Balancer balancer = BalancerSessions;

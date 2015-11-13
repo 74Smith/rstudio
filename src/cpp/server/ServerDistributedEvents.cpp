@@ -29,6 +29,9 @@
 #include <session/SessionDistributedEvents.hpp>
 #include <session/SessionServerRpc.hpp>
 
+#include "load_balancer/Common.hpp"
+#include "load_balancer/NodeBroadcaster.hpp"
+
 #include "ServerSessionRpc.hpp"
 
 using namespace rstudio::core;
@@ -76,6 +79,8 @@ void proxySessionEventRequest(
    const http::Request& request = pConnection->request();
    http::Response* pResponse = &(pConnection->response());
 
+   // TODO: we need to validate the secure cookie here
+
    // parse the event definition
    json::Value reqVal;
    if (!json::parse(request.body(), &reqVal) ||
@@ -120,14 +125,29 @@ void proxySessionEventRequest(
    }
 }
 
+// this is the endpoint the session calls to distribute events to other sessions
 void eventRequestHandler(
           boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
    // alias request and response
-   // const http::Request& request = pConnection->request();
+   const http::Request& request = pConnection->request();
+
+   // TODO: handle responses
    // http::Response* pResponse = &(pConnection->response());
 
-   // TODO distribute event to other nodes
+   // TODO: add secure cookie to request
+
+   // TODO: if not load balanced, just distribute event locally
+
+   // broadcast to all nodes
+   http::Request req;
+   req.setMethod("POST");
+   req.setUri(kDistributedEventsEndpoint);
+   req.setHeader("Accept", "application/json");
+   req.setHeader("Connection", "close");
+   req.setBody(request.body());
+   load_balancer::broadcastRequest(pConnection->ioService(), request,
+                                   handleError);
 }
 
 

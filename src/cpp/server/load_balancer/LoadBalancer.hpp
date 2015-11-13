@@ -18,6 +18,9 @@
 
 #include <set>
 #include <string>
+#include <vector>
+
+#include "Node.hpp"
 
 namespace rstudio {
 namespace core {
@@ -30,6 +33,7 @@ namespace server {
 namespace load_balancer {
    
 std::set<std::string> ipAddresses();
+std::vector<Node> nodes();
 
 core::Error initialize();
 

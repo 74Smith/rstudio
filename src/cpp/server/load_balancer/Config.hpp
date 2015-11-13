@@ -75,6 +75,8 @@ public:
 
    std::set<std::string> ipAddresses() const;
 
+   std::set<std::string> hosts() const;
+
    Balancer balancer() const;
 
    core::FilePath balancerScript() const;

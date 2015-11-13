@@ -17,6 +17,7 @@
 #define SESSION_DISTRIBUTED_EVENTS_HPP
 
 #define kDistributedEventsEndpoint "/distributed_events"
+#define kDistEvtSecureCookie "event_secure_cookie"
 
 #define kDistEvtTargetType "target_type"
 #define kDistEvtTarget     "target"

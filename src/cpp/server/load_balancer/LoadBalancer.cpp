@@ -176,6 +176,11 @@ std::set<std::string> ipAddresses()
    return config().ipAddresses();
 }
 
+std::vector<Node> nodes()
+{
+   return config().nodes();
+}
+
 Error initialize()
 {
    // read the current load balancing configuration

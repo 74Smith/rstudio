@@ -34,13 +34,18 @@ namespace modules {
 namespace distributed_events {
 namespace {
 
-Error fireDistributedEvent(const json::JsonRpcRequest& request,
-                           json::JsonRpcResponse*)
+Error fireDistributedEvent(const http::Request& request,
+                           http::Response* pResponse)
 {
    json::Object event;
-   Error error = json::readParams(request.params, &event);
-   if (error)
-      return error;
+   json::Value eventVal;
+
+   // extract event value from the request
+   if (!json::parse(request.body(), &eventVal) ||
+       eventVal.type() != json::ObjectType)
+      return Error(json::errc::ParseError, ERROR_LOCATION);
+
+   pResponse->setStatusCode(http::status::Ok);
 
    // extract event type (ignore if malformed)
    json::Object::iterator it = event.find(kDistEvtEventType);
@@ -90,7 +95,8 @@ Error initialize()
 
    ExecBlock initBlock;
    initBlock.addFunctions()
-      (bind(registerRpcMethod, "fire_distributed_event", fireDistributedEvent));
+      (bind(registerUriHandler, kDistributedEventsEndpoint,
+            fireDistributedEvent));
 
    return initBlock.execute();
 }
