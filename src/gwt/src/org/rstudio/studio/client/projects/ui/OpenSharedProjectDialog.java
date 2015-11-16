@@ -42,6 +42,7 @@ public class OpenSharedProjectDialog extends ModalDialogBase
    public OpenSharedProjectDialog(FileSystemContext context, 
          ProjectsServerOperations server,
          int defaultType,
+         boolean newSessionOption,
          ProgressOperationWithInput<OpenProjectParams> onCompleted)
    {
       context_ = context;
@@ -62,7 +63,8 @@ public class OpenSharedProjectDialog extends ModalDialogBase
       addCancelButton();
       
       newSession_ = new CheckBox("Open project in new session");
-      if (RStudioGinjector.INSTANCE.getSession().getSessionInfo()
+      if (newSessionOption &&
+          RStudioGinjector.INSTANCE.getSession().getSessionInfo()
                                                 .getMultiSession())
       {
          addLeftWidget(newSession_);

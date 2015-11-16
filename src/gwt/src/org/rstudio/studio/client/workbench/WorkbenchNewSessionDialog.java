@@ -13,24 +13,35 @@
  *
  */
 
-
-// TODO: Go fetch the default version for a given project dir
-
-// TODO: UI for New Session dialog
-
 package org.rstudio.studio.client.workbench;
 
+import org.rstudio.core.client.StringUtil;
+import org.rstudio.core.client.files.FileSystemItem;
+import org.rstudio.core.client.widget.DirectoryChooserTextBox;
 import org.rstudio.core.client.widget.ModalDialog;
 import org.rstudio.core.client.widget.OperationWithInput;
+import org.rstudio.core.client.widget.ProgressIndicator;
+import org.rstudio.core.client.widget.ProgressOperationWithInput;
+import org.rstudio.core.client.widget.TextBoxWithButton;
+import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.model.RVersionSpec;
 import org.rstudio.studio.client.application.model.RVersionsInfo;
 import org.rstudio.studio.client.application.ui.RVersionSelectWidget;
+import org.rstudio.studio.client.common.SimpleRequestCallback;
+import org.rstudio.studio.client.projects.ProjectOpener;
+import org.rstudio.studio.client.projects.model.OpenProjectParams;
 
 import com.google.gwt.core.client.GWT;
+import com.google.gwt.event.dom.client.ClickEvent;
+import com.google.gwt.event.dom.client.ClickHandler;
+import com.google.gwt.event.logical.shared.ValueChangeEvent;
+import com.google.gwt.event.logical.shared.ValueChangeHandler;
 import com.google.gwt.resources.client.ClientBundle;
 import com.google.gwt.resources.client.CssResource;
 import com.google.gwt.user.client.ui.Grid;
+import com.google.gwt.user.client.ui.HorizontalPanel;
 import com.google.gwt.user.client.ui.Label;
+import com.google.gwt.user.client.ui.RadioButton;
 import com.google.gwt.user.client.ui.Widget;
 
 public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDialog.Result>
@@ -56,33 +67,94 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
    
    public WorkbenchNewSessionDialog(
             WorkbenchContext workbenchContext,
+            ProjectOpener projectOpener,
             OperationWithInput<Result> operation) 
    {
       super("New R Session", operation);
       workbenchContext_ = workbenchContext;
+      projectOpener_ = projectOpener;
    }
 
    @Override
    protected Widget createMainWidget() 
    {
       Styles styles = RESOURCES.styles();
-      Grid grid = new Grid(3, 2);
-      grid.setStylePrimaryName(styles.mainWidget());
+      grid_ = new Grid(3, 2);
+      grid_.setCellSpacing(10);
+      grid_.setStylePrimaryName(styles.mainWidget());
   
+      // start within
+      Label startWithinLabel = new Label("Start within:");
+      startWithinLabel.addStyleName(styles.paddedCaption());
+      grid_.setWidget(0, 0, startWithinLabel);
+      HorizontalPanel startWithinPanel = new HorizontalPanel();
+      final String kStartWithinGroup = new String("StartWithin");
+      projectRadioButton_ = new RadioButton(kStartWithinGroup, "Project"); 
+      workingDirRadioButton_ = new RadioButton(kStartWithinGroup, 
+                                               "Working Directory");
+    
+      if (workbenchContext_.isProjectActive())
+      {
+         projectRadioButton_.addStyleName(styles.firstRadioButton());
+         startWithinPanel.add(projectRadioButton_);
+         startWithinPanel.add(workingDirRadioButton_);
+         projectRadioButton_.setValue(true);
+      }
+      else
+      {
+         workingDirRadioButton_.addStyleName(styles.firstRadioButton());
+         startWithinPanel.add(workingDirRadioButton_);
+         startWithinPanel.add(projectRadioButton_);
+         workingDirRadioButton_.setValue(true);
+      }
       
+      startWithinPanel.addStyleName(styles.leftPaddedWidget());
+      grid_.setWidget(0, 1, startWithinPanel);
+      
+      // working dir ui
+      workingDirLabel_ = new Label("Directory:");
+      workingDirChooser_ = new DirectoryChooserTextBox(null, 
+            null,
+            RStudioGinjector.INSTANCE.getFileDialogs(), 
+            RStudioGinjector.INSTANCE.getRemoteFileSystemContext());
+      workingDirChooser_.addStyleName(styles.leftPaddedWidget());
+      workingDirChooser_.addStyleName(styles.selectWidget()); 
+      if (!workbenchContext_.isProjectActive())
+         workingDirChooser_.setText(workbenchContext_.getCurrentWorkingDir().getPath());
+      else
+         workingDirChooser_.setText("~");
+      
+      // project ui
+      projectLabel_ = new Label("Project:");
+      projectChooser_ = new ProjectChooserTextBox();
+      projectChooser_.addStyleName(styles.leftPaddedWidget());
+      projectChooser_.addStyleName(styles.selectWidget());
+      if (workbenchContext_.isProjectActive())
+         projectChooser_.setText(workbenchContext_.getActiveProjectDir().getPath());
+      else
+         projectChooser_.setText("");
+      
+      // update context ui
+      manageContextUI();
+      projectRadioButton_.addValueChangeHandler(contextChangedHandler_);
+      workingDirRadioButton_.addValueChangeHandler(contextChangedHandler_);
+      
+      // r version
       rVersionSelector_ = new RVersionSelectWidget(
             "", 
             workbenchContext_.getRVersionsInfo().getAvailableRVersions(),
             false,
+            false,
             false); 
-      grid.setWidget(2, 0, new Label("R version:"));
-      grid.setWidget(2, 1, rVersionSelector_);
+      rVersionSelector_.addStyleName(styles.versionSelectWidget());
+      grid_.setWidget(2, 0, new Label("R version:"));
+      grid_.setWidget(2, 1, rVersionSelector_);
       
-      // decide on default R version
-      updateDefaultRVersion();
+      // set default R version
+      updateDefaultRVersion(true);
       
-      
-      return grid;
+      // return component
+      return grid_;
    }
 
    @Override
@@ -91,15 +163,32 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
       return new Result(isProject(), getDirectory(), getRVersion());
    }
    
+   @Override
+   protected boolean validate(Result input) 
+   {
+      if (input.isProject() && StringUtil.isNullOrEmpty(input.getDirectory()))
+      {
+         RStudioGinjector.INSTANCE.getGlobalDisplay().showErrorMessage(
+               "No Project Selected", 
+               "You must specify a project to start the new session within.");
+         return false;
+      }
+      else
+      {
+         return true;
+      }
+   }
+   
+   
    private boolean isProject()
    {
-      return workbenchContext_.getActiveProjectFile() != null;
+      return projectRadioButton_.getValue();
    }
    
    private String getDirectory()
    {
-      return isProject() ? workbenchContext_.getActiveProjectDir().getPath():
-                           workbenchContext_.getCurrentWorkingDir().getPath();
+      return isProject() ? projectChooser_.getText() :
+                           workingDirChooser_.getText();
    }
    
    private RVersionSpec getRVersion()
@@ -107,32 +196,158 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
       return rVersionSelector_.getRVersion();
    }
    
-   private void updateDefaultRVersion()
+   private ValueChangeHandler<Boolean> contextChangedHandler_ = 
+         new ValueChangeHandler<Boolean>() {
+            @Override
+            public void onValueChange(ValueChangeEvent<Boolean> event) {
+               
+               // manage visibility of context UI
+               manageContextUI();
+               
+               // select project if none selected already
+               if (isProject() && (getDirectory().length() == 0))
+                  projectChooser_.click();
+               else
+                  updateDefaultRVersion(false);
+            }
+   };
+   
+   private void manageContextUI()
    {
-      String rVersion, rVersionHome;
-      RVersionsInfo rVersions = workbenchContext_.getRVersionsInfo();
-      if (isProject() && rVersions.getRestoreProjectRVersion())
+      if (isProject())
       {
-         // use current R version
-         rVersion = rVersions.getRVersion();
-         rVersionHome = rVersions.getRVersionHome();  
+         grid_.setWidget(1, 0, projectLabel_);
+         grid_.setWidget(1, 1, projectChooser_);
+      }
+      else
+      {
+         grid_.setWidget(1, 0, workingDirLabel_);
+         grid_.setWidget(1, 1, workingDirChooser_);
+      }
+   }
+   
+   private void updateDefaultRVersion(boolean initial)
+   {
+     final  RVersionsInfo rVersions = workbenchContext_.getRVersionsInfo();
+      if (isProject() && 
+          (getDirectory().length()) > 0 &&
+          rVersions.getRestoreProjectRVersion())
+      {
+         // short circuit for initial default R version
+         // (since we already know it for projects based
+         // on the current R version)
+         if (initial)
+         {
+            // use current R version
+            rVersionSelector_.setRVersion(
+                RVersionSpec.create(rVersions.getRVersion(),
+                                    rVersions.getRVersionHome())
+            );  
+         }
+         else
+         {
+            // lookup version for this project
+            RStudioGinjector.INSTANCE.getServer().getProjectRVersion(
+               getDirectory(), new SimpleRequestCallback<RVersionSpec>() {
+                  @Override
+                  public void onResponseReceived(RVersionSpec rVersion)
+                  {
+                     // use default if none found
+                     if (rVersion.getVersion().length() == 0)
+                     {
+                        rVersion = RVersionSpec.create(
+                              rVersions.getDefaultRVersion(),
+                              rVersions.getDefaultRVersionHome());
+                     }
+                     
+                     // set the version
+                     rVersionSelector_.setRVersion(rVersion);
+                  }
+               });
+         }
       }
       else
       {
          // use default R version
-         rVersion = rVersions.getDefaultRVersion();
-         rVersionHome = rVersions.getDefaultRVersionHome();
+         rVersionSelector_.setRVersion(
+               RVersionSpec.create(rVersions.getDefaultRVersion(),
+                                   rVersions.getDefaultRVersionHome())
+         );
       }
-      RVersionSpec version = RVersionSpec.create(rVersion, rVersionHome);
-      rVersionSelector_.setRVersion(version);
    }
    
    private final WorkbenchContext workbenchContext_;
+   private final ProjectOpener projectOpener_;
+   
+   
+   private Grid grid_;
    private RVersionSelectWidget rVersionSelector_;
+   private RadioButton projectRadioButton_;
+   private RadioButton workingDirRadioButton_;
+   private Label projectLabel_;
+   private ProjectChooserTextBox projectChooser_;
+   private Label workingDirLabel_;
+   private DirectoryChooserTextBox workingDirChooser_;
 
+   
+   private class ProjectChooserTextBox extends TextBoxWithButton 
+   {
+      public ProjectChooserTextBox()
+      {
+         super("", "", "Browse...", null);
+         
+         addClickHandler(
+         new ClickHandler() {
+
+            @Override
+            public void onClick(ClickEvent event) 
+            {
+               // determine default location
+               String defaultLocation = "~";
+               if (getText().length() > 0)
+               {
+                  defaultLocation = FileSystemItem.createDir(getText())
+                                                   .getParentPathString();
+               }
+               
+               projectOpener_.showOpenProjectDialog(
+                   RStudioGinjector.INSTANCE.getRemoteFileSystemContext(),
+                   RStudioGinjector.INSTANCE.getServer(),
+                   defaultLocation,
+                   ProjectOpener.PROJECT_TYPE_FILE, 
+                   false, 
+                   new ProgressOperationWithInput<OpenProjectParams>() {
+
+                     @Override
+                     public void execute(
+                           OpenProjectParams input,
+                           ProgressIndicator indicator) {
+                        
+                        indicator.onCompleted();
+                        if (input != null)
+                        {
+                           setText(input.getProjectFile().getParentPathString());
+                           updateDefaultRVersion(false);
+                        }
+                     }
+                      
+                   });
+               
+            }
+            
+         });
+      }
+      
+   }
+   
    static interface Styles extends CssResource
    {
       String mainWidget();
+      String paddedCaption();
+      String firstRadioButton();
+      String leftPaddedWidget();
+      String selectWidget();
+      String versionSelectWidget();
    }
   
    interface Resources extends ClientBundle
