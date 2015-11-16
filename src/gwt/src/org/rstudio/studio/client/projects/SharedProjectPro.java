@@ -14,6 +14,7 @@
  */
 package org.rstudio.studio.client.projects;
 
+import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.command.CommandBinder;
 import org.rstudio.core.client.command.Handler;
 import org.rstudio.core.client.files.FileSystemItem;
@@ -128,7 +129,8 @@ public class SharedProjectPro extends SharedProject
             // different than ours
             if (users.get(i).getClientId() == followingUser_.getClientId() &&
                 pSourceWindowManager_.get().getCurrentDocPath() != 
-                  users.get(i).getCurrentlyEditing())
+                  users.get(i).getCurrentlyEditing() &&
+                !StringUtil.isNullOrEmpty(users.get(i).getCurrentlyEditing()))
             {
                FileSystemItem file = FileSystemItem.createFile(
                      users.get(i).getCurrentlyEditing());
