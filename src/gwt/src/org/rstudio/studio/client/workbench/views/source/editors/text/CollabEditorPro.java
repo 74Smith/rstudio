@@ -89,6 +89,15 @@ public class CollabEditorPro extends CollabEditor
    }
    
    @Override
+   public boolean hasFollowingCollabSession(AceEditor editor)
+   {
+      if (editor_ != editor)
+         return false;
+      
+      return followUser_ != null;
+   }
+   
+   @Override
    public void endCollabSession(AceEditor editor)
    {
       if (editor_ == editor)
