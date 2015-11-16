@@ -78,6 +78,7 @@ public class ProjectUserContents extends Composite
          fileTypeIcon_.setResource(RStudioGinjector.INSTANCE
                .getFileTypeRegistry().getIconForFile(activeFile));
          fileLink_.setText(activeFile.getName());
+         fileLink_.setTitle(activeFile.getName());
          fileLink_.addClickHandler(goToFile);
          editingLabel_.setText("Editing (" + lastSeen + ")");
       }

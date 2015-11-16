@@ -97,6 +97,13 @@
    top: -2px;
 }
 
+.restrictFileWidth div
+{
+   max-width: 250px;
+   white-space: nowrap;
+   overflow: hidden;
+   text-overflow: ellipsis;
+}
 </ui:style>
 <g:HTMLPanel>
    <g:HTMLPanel styleName="{style.calloutBorder}">
@@ -113,7 +120,9 @@
           <g:HorizontalPanel ui:field="filePanel_">
              <g:Image styleName="{style.fileTypeIcon}" 
                       ui:field="fileTypeIcon_"></g:Image>
-             <rsc:HyperlinkLabel ui:field="fileLink_"></rsc:HyperlinkLabel>
+             <g:HTMLPanel styleName="{style.restrictFileWidth}">
+                <rsc:HyperlinkLabel ui:field="fileLink_"></rsc:HyperlinkLabel>
+             </g:HTMLPanel>
           </g:HorizontalPanel>
        </g:HTMLPanel>
        <g:CheckBox styleName="{style.followCheck}"
