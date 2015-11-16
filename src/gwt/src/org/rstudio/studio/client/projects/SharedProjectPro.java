@@ -167,7 +167,11 @@ public class SharedProjectPro extends SharedProject
    @Override
    public void onSaveFile(SaveFileEvent event)
    {
-      syncCurrentEditingPath(true);
+      // if there are collaborators, let them know we've updated the file
+      if (numCollaborators_ > 0)
+      {
+         syncCurrentEditingPath(true);
+      }
    }
 
    // Private methods ---------------------------------------------------------
