@@ -97,12 +97,18 @@ void proxySessionEventRequest(
    json::Object::iterator it =  req.find(kDistEvtTargetType);
    if (it == req.end() || it->second.type() != json::StringType ||
        it->second.get_str() != kDistEvtTargetProject)
+   {
+      LOG_WARNING_MESSAGE("Unrecognized distributed event target type.");
       return;
+   }
 
    std::string projectId;
    it = req.find(kDistEvtTarget);
    if (it == req.end() || it->second.type() != json::StringType)
+   {
+      LOG_WARNING_MESSAGE("No distributed event target found.");
       return;
+   }
    projectId = it->second.get_str();
 
    // enumerate all the local session streams
@@ -111,7 +117,10 @@ void proxySessionEventRequest(
    Error error = sessionsDir.childrenRecursive(
           boost::bind(accumulateStreams, _2, projectId, &streamPaths));
    if (error)
+   {
+      LOG_ERROR(error);
       return;
+   }
 
    // emit the request into the session
    BOOST_FOREACH(const FilePath& streamPath, streamPaths)

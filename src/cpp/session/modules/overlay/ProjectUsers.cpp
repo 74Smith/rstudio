@@ -270,22 +270,19 @@ void enqueueUserLeftEvent(const FilePath& userFile)
 void collectInitialUserFiles()
 {
    // collect all the files that may have user data
-   std::vector<FilePath> userFiles;
-   Error error = projectUserDir().children(&userFiles);
+   std::vector<FilePath> userFiles, userDirFiles;
+   Error error = projectUserDir().children(&userDirFiles);
    if (error)
    {
       LOG_ERROR(error);
       return;
    }
 
-   for (std::vector<FilePath>::iterator it = userFiles.begin();
-        it != userFiles.end();
-        it++)
+   BOOST_FOREACH(const FilePath& userFile, userDirFiles)
    {
-      FilePath filePath(it->absolutePath());
-      if (filePath.extensionLowerCase() == kUserExt)
+      if (userFile.extensionLowerCase() == kUserExt)
       {
-         userFiles.push_back(filePath);
+         userFiles.push_back(userFile);
       }
    }
 
@@ -306,6 +303,12 @@ bool userFilter(const core::FileInfo& fileInfo)
 {
    FilePath filePath(fileInfo.absolutePath());
    return filePath.extensionLowerCase() == kUserExt;
+}
+
+void onDistributedEvent(const DistributedEvent& event)
+{
+   std::cerr << "Received distributed event: " << std::endl;
+   json::writeFormatted(event.data(), std::cerr);
 }
 
 // when the client initializes, replay the list of connected users
@@ -563,6 +566,7 @@ Error initialize()
    module_context::events().onShutdown.connect(onShutdown);
    module_context::events().onQuit.connect(onQuit);
    module_context::events().onClientInit.connect(onClientInit);
+   module_context::events().onDistributedEvent.connect(onDistributedEvent);
 
    Error error = projectUserDir().ensureDirectory();
    if (error)

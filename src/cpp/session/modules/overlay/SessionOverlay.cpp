@@ -49,11 +49,11 @@ Error initialize()
          (modules::collab::initialize)
          (modules::multi_session::initialize)
          (modules::multi_version::initialize)
+         (modules::server_rpc::initialize)
          (modules::project_users::initialize)
          (modules::project_sharing::initialize)
          (modules::audit::console::initialize)
          (modules::tutorial_api::initialize)
-         (modules::server_rpc::initialize)
          (modules::distributed_events::initialize);
 
    return initialize.execute();

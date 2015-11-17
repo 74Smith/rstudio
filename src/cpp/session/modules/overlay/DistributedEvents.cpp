@@ -48,15 +48,22 @@ Error fireDistributedEvent(const http::Request& request,
    pResponse->setStatusCode(http::status::Ok);
 
    // extract event type (ignore if malformed)
+   event = eventVal.get_obj();
    json::Object::iterator it = event.find(kDistEvtEventType);
    if (it == event.end() || it->second.type() != json::IntegerType)
+   {
+      LOG_WARNING_MESSAGE("Unrecognized distributed event type.");
       return Success();
-   DistEvtType type = static_cast<DistEvtType>(it->second.type());
+   }
+   DistEvtType type = static_cast<DistEvtType>(it->second.get_int());
 
    // extract payload (ignore if malformed)
    it = event.find(kDistEvtEventData);
    if (it == event.end() || it->second.type() != json::ObjectType)
+   {
+      LOG_WARNING_MESSAGE("Distributed event payload has no data.");
       return Success();
+   }
 
    // fire to listeners
    module_context::events().onDistributedEvent(
@@ -68,6 +75,7 @@ Error fireDistributedEvent(const http::Request& request,
 } // anonymous namespace
 
 
+// emit (broadcast) a distributed event to other sessions
 Error emitDistributedProjectEvent(const DistributedEvent& distEvt)
 {
    // function for converting our project path to an ID
@@ -78,12 +86,14 @@ Error emitDistributedProjectEvent(const DistributedEvent& distEvt)
    json::Object event;
    event[kDistEvtTargetType] = kDistEvtTargetProject;
    event[kDistEvtTarget]     = filePathToProjectId(
-            projects::projectContext().directory().absolutePath()).asString();
+            module_context::createAliasedPath(
+               projects::projectContext().directory())).asString();
    event[kDistEvtEventType]  = distEvt.type();
    event[kDistEvtEventData]  = distEvt.data();
 
    // and broadcast it!
    json::Value result;
+
    return server_rpc::invokeServerRpc(
             kDistributedEventsEndpoint, event, &result);
 }
