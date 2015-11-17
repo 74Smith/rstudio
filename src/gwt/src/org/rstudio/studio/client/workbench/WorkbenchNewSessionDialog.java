@@ -73,6 +73,7 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
       super("New R Session", operation);
       workbenchContext_ = workbenchContext;
       projectOpener_ = projectOpener;
+      setOkButtonCaption("Start");
    }
 
    @Override
