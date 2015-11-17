@@ -25,8 +25,8 @@
 
 #include "Node.hpp"
 
-#define kStatusPath     "/load-balancer/status"
-#define kNodeStatusPath "/load-balancer/node-status"
+#define kStatusPath     kLoadBalancerPath "/status"
+#define kNodeStatusPath kLoadBalancerPath "/node-status"
 
 namespace rstudio {
 namespace core {

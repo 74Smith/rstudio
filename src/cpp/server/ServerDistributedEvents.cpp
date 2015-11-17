@@ -31,8 +31,11 @@
 
 #include "load_balancer/Common.hpp"
 #include "load_balancer/NodeBroadcaster.hpp"
+#include "load_balancer/LoadBalancer.hpp"
 
 #include "ServerSessionRpc.hpp"
+
+#define kDistributedEventsPath  kLoadBalancerPath kDistributedEventsEndpoint
 
 using namespace rstudio::core;
 
@@ -73,13 +76,11 @@ bool accumulateStreams(const core::FilePath& filePath,
 }
 
 void proxySessionEventRequest(
-      const std::string& username,
-      boost::shared_ptr<core::http::AsyncConnection> pConnection)
+      boost::shared_ptr<core::http::AsyncConnection> pConnection,
+      const core::http::Request& request)
 {
-   const http::Request& request = pConnection->request();
-   http::Response* pResponse = &(pConnection->response());
-
    // TODO: we need to validate the secure cookie here
+   core::http::Response* pResponse = &(pConnection->response());
 
    // parse the event definition
    json::Value reqVal;
@@ -90,7 +91,8 @@ void proxySessionEventRequest(
       return;
    }
 
-   // right now we only handle addressing specific project IDs
+   // right now we only handle addressing specific project IDs, so pass on
+   // other types of session addressing
    json::Object req = reqVal.get_obj();
    json::Object::iterator it =  req.find(kDistEvtTargetType);
    if (it == req.end() || it->second.type() != json::StringType ||
@@ -111,6 +113,7 @@ void proxySessionEventRequest(
    if (error)
       return;
 
+   // emit the request into the session
    BOOST_FOREACH(const FilePath& streamPath, streamPaths)
    {
       // create async client
@@ -125,6 +128,13 @@ void proxySessionEventRequest(
    }
 }
 
+void handleSessionEventRequest(
+      const std::string& username,
+      boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   proxySessionEventRequest(pConnection, pConnection->request());
+}
+
 // this is the endpoint the session calls to distribute events to other sessions
 void eventRequestHandler(
           boost::shared_ptr<core::http::AsyncConnection> pConnection)
@@ -137,17 +147,25 @@ void eventRequestHandler(
 
    // TODO: add secure cookie to request
 
-   // TODO: if not load balanced, just distribute event locally
-
-   // broadcast to all nodes
    http::Request req;
    req.setMethod("POST");
-   req.setUri(kDistributedEventsEndpoint);
+   req.setUri(kDistributedEventsPath);
    req.setHeader("Accept", "application/json");
    req.setHeader("Connection", "close");
    req.setBody(request.body());
-   load_balancer::broadcastRequest(pConnection->ioService(), request,
-                                   handleError);
+
+   if (load_balancer::isLoadBalanced())
+   {
+      // broadcast to all nodes
+      load_balancer::broadcastRequest(pConnection->ioService(), request,
+                                      handleError);
+   }
+   else
+   {
+      // just handle locally (TODO: do we need to read the username out of the
+      // domain socket here?)
+      proxySessionEventRequest(pConnection, req);
+   }
 }
 
 
@@ -156,10 +174,10 @@ void eventRequestHandler(
 
 Error initialize()
 {
-   // expose endpoint for other servers to call
+   // expose endpoint for other servers to call (from load balancer)
    uri_handlers::add(
-      kDistributedEventsEndpoint,
-      auth::secureAsyncHttpHandler(proxySessionEventRequest));
+      kDistributedEventsPath,
+      auth::secureAsyncHttpHandler(handleSessionEventRequest));
 
    // expose endpoint for session to call
    session_rpc::addHandler(kDistributedEventsEndpoint,

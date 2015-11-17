@@ -28,6 +28,8 @@
 
 #include "Node.hpp"
 
+#define kLoadBalancerConfig "/etc/rstudio/load-balancer"
+
 namespace rstudio {
 namespace core {
    class Error;

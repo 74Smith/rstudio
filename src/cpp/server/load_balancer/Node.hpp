@@ -24,6 +24,8 @@
 
 #include <core/system/PosixSystem.hpp>
 
+#define kLoadBalancerPath "/load-balancer"
+
 namespace rstudio {
 namespace server {
 namespace load_balancer {

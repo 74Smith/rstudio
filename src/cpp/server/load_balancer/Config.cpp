@@ -36,8 +36,6 @@
 
 #include "NodeResolver.hpp"
 
-#define kLoadBalancerConfig "/etc/rstudio/load-balancer"
-
 using namespace rstudio::core;
 
 namespace rstudio {

@@ -34,6 +34,7 @@ namespace load_balancer {
    
 std::set<std::string> ipAddresses();
 std::vector<Node> nodes();
+bool isLoadBalanced();
 
 core::Error initialize();
 

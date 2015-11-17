@@ -181,6 +181,11 @@ std::vector<Node> nodes()
    return config().nodes();
 }
 
+bool isLoadBalanced()
+{
+   return FilePath(kLoadBalancerConfig).exists();
+}
+
 Error initialize()
 {
    // read the current load balancing configuration
