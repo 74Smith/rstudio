@@ -100,14 +100,15 @@ public class SharedProjectList extends Composite
             {
                projectList_.setEmptyText("No projects are currently shared " +
                      "with you.");
-               return;
             }
-
-            for (int i = 0; i < projects.length(); i++)
+            else
             {
-               SharedProjectEntry entry = new SharedProjectEntry(
-                     projects.get(i));
-               projectList_.addItem(entry);
+               for (int i = 0; i < projects.length(); i++)
+               {
+                  SharedProjectEntry entry = new SharedProjectEntry(
+                        projects.get(i));
+                  projectList_.addItem(entry);
+               }
             }
             progress.dismiss();
          }

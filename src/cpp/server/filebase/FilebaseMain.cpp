@@ -81,7 +81,8 @@ enum LogLevel
 int s_logLevel = 0;
 
 // number of seconds to wait before shutting down
-int s_inactiveSeconds = 180;
+int s_joinSeconds = 180;
+int s_leaveSeconds = 1;
 
 // the number of active clients, and a timer that shuts us down when we've been
 // without active clients for too long
@@ -98,8 +99,7 @@ void onServerTimeout(boost::system::error_code ec)
 
    // we're done here; end the process
    if (s_logLevel >= Traffic)
-      std::cout << "Auto-shutdown: no clients for "
-                << s_inactiveSeconds << " seconds." << std::endl;
+      std::cout << "Auto-shutdown: no clients, timed out." << std::endl;
 
    // clean up any locks
    FileLock::cleanUp();
@@ -278,12 +278,12 @@ void onClose(server* s, websocketpp::connection_hdl hdl)
          std::cout << "Client disconnected; there are now " << s_activeClients
                    << " active client(s)." << std::endl;
 
-      // last client disconnected? start a timer and end the process if no new
+      // only one user left? start a timer and end the process if no new
       // clients connect
-      if (s_activeClients == 0)
+      if (s_activeClients == 1)
       {
          s_shutdownTimer.expires_from_now(
-                  boost::posix_time::seconds(s_inactiveSeconds));
+                  boost::posix_time::seconds(s_leaveSeconds));
          s_shutdownTimer.async_wait(onServerTimeout);
       }
 
@@ -483,10 +483,14 @@ int main(int argc, char** argv)
           boost::program_options::value<std::string>(&sentryUrl)
             ->default_value(""),
           "URL to write to sentry file (less port)")
-      ("timeout",
-          boost::program_options::value<int>(&s_inactiveSeconds)
+      ("join-timeout",
+          boost::program_options::value<int>(&s_joinSeconds)
             ->default_value(180),
-          "seconds to wait before shutting down due to inactivity")
+          "seconds to wait for first user to join")
+      ("leave-timeout",
+          boost::program_options::value<int>(&s_leaveSeconds)
+            ->default_value(1),
+          "seconds to wait to terminate after only one user remains")
       ("initial-data",
           boost::program_options::value<std::string>(&initialDataPath)
             ->default_value(""),
@@ -621,7 +625,7 @@ int main(int argc, char** argv)
 
       // shut down the server if no clients connect in time
       s_shutdownTimer.expires_from_now(
-               boost::posix_time::seconds(s_inactiveSeconds));
+               boost::posix_time::seconds(s_joinSeconds));
       s_shutdownTimer.async_wait(onServerTimeout);
       
       // initialize file locks

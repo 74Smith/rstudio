@@ -1,0 +1,25 @@
+
+
+.mainWidget {
+   margin-bottom: 15px;
+}
+
+.paddedCaption {
+   margin-right: 13px;
+}
+
+.firstRadioButton {
+   margin-right: 10px;
+}
+
+.leftPaddedWidget {
+   padding-left: 10px;
+}
+
+.selectWidget {
+   width: 330px;
+}
+
+.versionSelectWidget {
+   margin-top: 10px;
+}

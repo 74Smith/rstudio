@@ -13,6 +13,11 @@
  *
  */
 
+// boost requires that winsock2.h is included before windows.h
+#ifdef _WIN32
+# include <winsock2.h>
+#endif
+
 #include <core/FileLock.hpp>
 
 // #define RSTUDIO_ENABLE_DEBUG_MACROS
@@ -110,15 +115,12 @@ void FileLock::initialize(FilePath locksConfPath)
    if (locksConfPath.empty())
       locksConfPath = FilePath(kLocksConfPath);
    
-   if (!locksConfPath.exists())
-      return;
-   
    Settings settings;
-   Error error = settings.initialize(locksConfPath);
-   if (error)
+   if (locksConfPath.exists())
    {
-      LOG_ERROR(error);
-      return;
+      Error error = settings.initialize(locksConfPath);
+      if (error)
+         LOG_ERROR(error);
    }
    
    FileLock::initialize(settings);

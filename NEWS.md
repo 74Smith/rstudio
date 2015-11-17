@@ -56,6 +56,9 @@
 * Always use LF for line endings in Unix Makefiles in R packages
 * Return environment variables as completions within Sys.getenv(), Sys.setenv() calls
 * Add 'R Scripts' preset filter to Find in Files dialog
+* OS X: Support for executing commands via AppleScript via 'cmd' verb
+* OS X: Enable WebKit WebGL by default
+* OS X: Enable WebKit DeveloperExtras by default
 * OS X: Enable creation of directories in folder picker dialog
 * Added ability to zoom panes (e.g. Ctrl+Shift+1 to zoom source pane)
 * Add Console on Left/Right commands for quick relocation of Console
@@ -72,6 +75,7 @@
 * Add kill-session and kill-all admin commands
 * Use SHA256 for signing cookies (previously used SHA1)
 * Use more resiliant file locking mechnaism for compatibility with NFS volumes
+* Attempt to close application window when quitting
 * Server Pro: Shared Projects (including concurrent multi-user editing)
 * Server Pro: Support for multiple concurrent R sessions per-user
 * Server Pro: Support for running against multiple versions of R
@@ -107,6 +111,8 @@
 * Linux, Windows: ensure native printer used (don't default to PDF printing)
 * Prevent spurious navigation when user cancels from the file upload dialog
 * Don't include H3 (and higher) headers when creating presentation slide preview navigation menu
+* Don't allow long file paths to overflow in message dialogs
+
 
 
 

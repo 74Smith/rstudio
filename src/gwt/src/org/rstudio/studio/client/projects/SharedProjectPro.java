@@ -14,11 +14,13 @@
  */
 package org.rstudio.studio.client.projects;
 
+import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.command.CommandBinder;
 import org.rstudio.core.client.command.Handler;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.EventBus;
+import org.rstudio.studio.client.common.Value;
 import org.rstudio.studio.client.common.filetypes.events.OpenSourceFileEvent;
 import org.rstudio.studio.client.projects.events.FollowProjectUserEvent;
 import org.rstudio.studio.client.projects.events.ProjectUserChangedEvent;
@@ -32,6 +34,8 @@ import org.rstudio.studio.client.server.Void;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.views.source.SourceWindowManager;
 import org.rstudio.studio.client.workbench.views.source.editors.codebrowser.CodeBrowserEditingTarget;
+import org.rstudio.studio.client.workbench.views.source.events.SaveFileEvent;
+import org.rstudio.studio.client.workbench.views.source.events.SaveFileHandler;
 import org.rstudio.studio.client.workbench.views.source.model.DataItem;
 
 import com.google.gwt.core.client.JsArray;
@@ -44,7 +48,8 @@ import com.google.inject.Singleton;
 public class SharedProjectPro extends SharedProject
                           implements ProjectUserChangedEvent.Handler,
                                      FollowProjectUserEvent.Handler,
-                                     SyncProjectUserCursorEvent.Handler
+                                     SyncProjectUserCursorEvent.Handler,
+                                     SaveFileHandler
                                     
 {
    public interface Binder extends CommandBinder<Commands, SharedProjectPro> {}
@@ -69,6 +74,7 @@ public class SharedProjectPro extends SharedProject
       events.addHandler(ProjectUserChangedEvent.TYPE, this);
       events.addHandler(FollowProjectUserEvent.TYPE, this);
       events.addHandler(SyncProjectUserCursorEvent.TYPE, this);
+      events.addHandler(SaveFileEvent.TYPE, this);
    }
    
    @Handler
@@ -123,7 +129,8 @@ public class SharedProjectPro extends SharedProject
             // different than ours
             if (users.get(i).getClientId() == followingUser_.getClientId() &&
                 pSourceWindowManager_.get().getCurrentDocPath() != 
-                  users.get(i).getCurrentlyEditing())
+                  users.get(i).getCurrentlyEditing() &&
+                !StringUtil.isNullOrEmpty(users.get(i).getCurrentlyEditing()))
             {
                FileSystemItem file = FileSystemItem.createFile(
                      users.get(i).getCurrentlyEditing());
@@ -159,36 +166,50 @@ public class SharedProjectPro extends SharedProject
       syncCursorUser_ = event.getUser();
    }
 
-   // Private methods ---------------------------------------------------------
-   private void syncCurrentEditingPath()
+   @Override
+   public void onSaveFile(SaveFileEvent event)
    {
-      final String currentPath = 
-            pSourceWindowManager_.get().getCurrentDocPath();
+      // if there are collaborators, let them know we've updated the file
+      if (numCollaborators_ > 0)
+      {
+         syncCurrentEditingPath(true);
+      }
+   }
 
-      // make sure the path has changed
-      if (currentPath == null)
-         return;
-      if (currentPath == currentlyEditingPath_)
-         return;
+   // Private methods ---------------------------------------------------------
+   private void syncCurrentEditingPath(boolean updateWriteTime)
+   {
+      final Value<String> currentPath = new Value<String>(
+            pSourceWindowManager_.get().getCurrentDocPath());
+
+      // exclude empty paths, and paths to the code browser and data viewer
+      // (they don't support collab sessions)
+      if (currentPath.getValue() == null ||
+          currentPath.getValue().startsWith(CodeBrowserEditingTarget.PATH) ||
+          currentPath.getValue().startsWith(DataItem.URI_PREFIX)) 
+      {
+         currentPath.setValue("");
+      }
       
-      // exclude paths to the code browser and data viewer (they don't support
-      // collab sessions)
-      if (currentPath.startsWith(CodeBrowserEditingTarget.PATH) ||
-          currentPath.startsWith(DataItem.URI_PREFIX)) 
+      // don't report existing file unless we've been asked to 
+      if (currentPath.getValue() == currentlyEditingPath_ && 
+          !updateWriteTime)
+      {
          return;
+      }
       
       // don't stack RPCs
       if (savingCurrentPath_)
          return;
       
       savingCurrentPath_ = true;
-      pServer_.get().setCurrentlyEditing(currentPath, 
+      pServer_.get().setCurrentlyEditing(currentPath.getValue(), 
             new ServerRequestCallback<Void>()
       {
          @Override
          public void onResponseReceived(Void v)
          {
-            currentlyEditingPath_ = currentPath;
+            currentlyEditingPath_ = currentPath.getValue();
             savingCurrentPath_ = false;
          }
 
@@ -204,13 +225,13 @@ public class SharedProjectPro extends SharedProject
    
    private void monitorEditingPath()
    {
-      syncCurrentEditingPath();
+      syncCurrentEditingPath(false);
       Scheduler.get().scheduleFixedDelay(new Scheduler.RepeatingCommand()
       {
          @Override
          public boolean execute()
          {
-            syncCurrentEditingPath();
+            syncCurrentEditingPath(false);
             return numCollaborators_ > 0;
          }
       }, 500);

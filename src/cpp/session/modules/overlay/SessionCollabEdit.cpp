@@ -726,6 +726,11 @@ void onClientInit()
    }
 }
 
+void onBackgroundProcessing(bool)
+{
+   s_serverSupervisor.poll();
+}
+
 } // anonymous namespace
 
 Error initialize()
@@ -736,6 +741,8 @@ Error initialize()
    // listen for suspend/resume/shutdown
    module_context::events().onShutdown.connect(onShutdown);
    module_context::events().onClientInit.connect(onClientInit);
+   module_context::events().onBackgroundProcessing.connect(
+            onBackgroundProcessing);
 
    // listen for changes to the source database
    source_database::events().onDocUpdated.connect(bind(onUpdateDocument, _1));

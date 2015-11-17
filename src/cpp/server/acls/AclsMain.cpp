@@ -206,8 +206,9 @@ Error fixParentAcls(const FilePath& projectPath)
       for (tree<FileInfo>::iterator it = subDirs.begin();
            it != subDirs.end(); it++)
       {
-         // skip home directory itself
-         if (it->absolutePath() == homeDir.absolutePath())
+         // skip home directory itself, and the directory we're walking
+         if (it->absolutePath() == homeDir.absolutePath() ||
+             it->absolutePath() == currentDir.absolutePath())
             continue;
 
          acl_t acl = { 0 };
@@ -217,6 +218,7 @@ Error fixParentAcls(const FilePath& projectPath)
             Error error = systemError(errno, ERROR_LOCATION);
             error.addProperty("description", "Could not get ACL from " +
                   it->absolutePath());
+            return error;
          }
 
          // walk the list of ACLs and add to the set of users who have ACL 
@@ -335,12 +337,17 @@ Error applyAcl(uid_t requestUid,
 
    // get the mode of the file
    struct stat st;
-   if (::stat(filePath, &st) == -1)
+   if (::lstat(filePath, &st) == -1)
    {
       Error error = systemError(errno, ERROR_LOCATION);
       error.addProperty("path", filePath);
       return error;
    }
+   
+   // don't try to change objects that aren't regular files or directories
+   // (symlinks, sockets, etc.)
+   if (!(S_ISREG(st.st_mode) || S_ISDIR(st.st_mode)))
+      return Success();
 
    // we can modify this ACL if we own the file
    if (st.st_uid == requestUid)

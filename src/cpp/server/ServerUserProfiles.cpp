@@ -33,6 +33,8 @@
 #include <core/system/PosixUser.hpp>
 #include <core/r_util/RVersionsPosix.hpp>
 
+#include <session/SessionConstants.hpp>
+
 #include <server/ServerSessionManager.hpp>
 
 #include "ServerREnvironment.hpp"
@@ -269,6 +271,18 @@ public:
       return EnvironmentVars();
    }
 
+   core::r_util::RVersion rVersion(const std::string& rVersion)
+   {
+      LOCK_MUTEX(mutex_)
+      {
+         return rVersions_[rVersion];
+      }
+      END_LOCK_MUTEX
+
+      // keep compiler happy
+      return core::r_util::RVersion();
+   }
+
    std::vector<FilePath> rHomeDirs()
    {
       LOCK_MUTEX(mutex_)
@@ -429,6 +443,20 @@ void filterSessionLaunchProfile(core::r_util::SessionLaunchProfile* pProfile)
          core::system::setenv(&(pProfile->config.environment),
                               var.first,
                               var.second);
+      }
+
+      // mark this as the default R version (this will override
+      // any value previously set in ServerSessionManager)
+      core::r_util::RVersion rVersion
+                           = userProfiles().rVersion(mergedProfile.rVersion);
+      if (!rVersion.empty())
+      {
+         core::system::setenv(&(pProfile->config.environment),
+                              kRStudioDefaultRVersion,
+                              rVersion.number());
+         core::system::setenv(&(pProfile->config.environment),
+                              kRStudioDefaultRVersionHome,
+                              rVersion.homeDir().absolutePath());
       }
    }
 
