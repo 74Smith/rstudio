@@ -23,6 +23,7 @@
 #define kDistEvtTarget     "target"
 #define kDistEvtEventType  "event_type"
 #define kDistEvtEventData  "event_data"
+#define kDistEvtOrigin     "origin_session"
 
 #define kDistEvtTargetProject "project"
 

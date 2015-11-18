@@ -90,6 +90,7 @@ Error emitDistributedProjectEvent(const DistributedEvent& distEvt)
                projects::projectContext().directory())).asString();
    event[kDistEvtEventType]  = distEvt.type();
    event[kDistEvtEventData]  = distEvt.data();
+   event[kDistEvtOrigin]     = module_context::activeSession().id();
 
    // and broadcast it!
    json::Value result;

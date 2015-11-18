@@ -111,6 +111,16 @@ void proxySessionEventRequest(
    }
    projectId = it->second.get_str();
 
+   std::string originSessionId;
+   it = req.find(kDistEvtOrigin);
+   if (it == req.end() || it->second.type() != json::StringType)
+   {
+      LOG_WARNING_MESSAGE("No distributed event session origin found.");
+      return;
+   }
+   originSessionId = it->second.get_str();
+   std::cerr << "got event from " << originSessionId << std::endl;
+
    // enumerate all the local session streams
    FilePath sessionsDir(kSessionLocalStreamsDir);
    std::vector<FilePath> streamPaths;
@@ -125,6 +135,12 @@ void proxySessionEventRequest(
    // emit the request into the session
    BOOST_FOREACH(const FilePath& streamPath, streamPaths)
    {
+      // don't emit events to the originating session
+      if (streamPath.stem() == originSessionId)
+         continue;
+
+      std::cerr << "firing event to " << streamPath.stem() << std::endl;
+
       // create async client
       boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
        new http::LocalStreamAsyncClient(pConnection->ioService(), streamPath));
