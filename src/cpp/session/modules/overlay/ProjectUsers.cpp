@@ -65,31 +65,40 @@ FileLock& userFileLock()
 // a map indicating the user data present in each known user file
 std::map<FilePath, json::Value> s_userData;
 
+// the color representing this user session (cached)
+std::string s_userColor;
+
 FilePath projectUserDir()
 {
    return module_context::sharedScratchPath().complete("users");
 }
 
-Error writeUserFile(const std::string& editFilePath)
+json::Object createUserData(const std::string& editFilePath)
 {
-   std::string sessionId = options().sessionScope().id();
-   bool createdUserFile = false;
-
-   // create a JSON object reprsenting our own user information
    json::Object user;
    user["username"] = options().userIdentity();
-   user["session_id"] = sessionId;
+   user["session_id"] = options().sessionScope().id();
    user["client_id"] = persistentState().activeClientId();
    user["color"] = computeUserColor();
    user["currently_editing"] = editFilePath.empty() ? "" :
             module_context::resolveAliasedPath(editFilePath).absolutePath();
    user["last_seen"] = boost::numeric_cast<boost::uint64_t>(::time(0));
    user["time_since_last_seen"] = 0;
+   return user;
+}
+
+Error writeUserFile(const std::string& editFilePath)
+{
+   const std::string sessionId = options().sessionScope().id();
+   bool createdUserFile = false;
+
+   // create a JSON object reprsenting our own user information
+   json::Object user = createUserData(editFilePath);
 
    // if we have a suspended user file and no info about this session, we're
    // likely restoring a suspended session--copy relevant info from that file
    FilePath suspendedFile = projectUserDir().complete(
-            sessionId + kSuspendedExt);
+             sessionId + kSuspendedExt);
    if (editFilePath.empty() && suspendedFile.exists())
    {
       std::string userJson;
@@ -186,6 +195,11 @@ void onShutdown(bool)
       // our new sentry is the suspended file
       s_userFile = suspendedFile;
    }
+
+   // let other project sessions know we're departing
+   json::Object userData = createUserData("");
+   distributed_events::emitDistributedProjectEvent(
+            DistributedEvent(DistEvtUserLeft, userData));
 }
 
 void onQuit()
@@ -309,6 +323,21 @@ void onDistributedEvent(const DistributedEvent& event)
 {
    std::cerr << "Received distributed event: " << std::endl;
    json::writeFormatted(event.data(), std::cerr);
+
+   std::string eventType;
+   if (event.type() == DistEvtUserJoined)
+      eventType = kUserJoined;
+   else if (event.type() == DistEvtUserLeft)
+      eventType = kUserLeft;
+   else if (event.type() == DistEvtUserChanged)
+      eventType = kUserChanged;
+   else
+   {
+      // expected (not a distributed event we care about)
+      return;
+   }
+
+   enqueueUserEvent(eventType, event.data());
 }
 
 // when the client initializes, replay the list of connected users
@@ -426,10 +455,7 @@ std::string colorFromSessionId()
    return color_utils::rgb2html(color_utils::hsv2rgb(hsv));
 }
 
-} // anonymous namespace
-
-
-std::string computeUserColor()
+std::string assignUserColor()
 {
    // start by seeing which colors have already been used
    tree<FileInfo> projectUserFiles;
@@ -520,6 +546,17 @@ std::string computeUserColor()
 
    // couldn't find unassigned color; generate a random one
    return colorFromSessionId();
+}
+
+} // anonymous namespace
+
+
+std::string computeUserColor()
+{
+   // compute this user's color if we don't already know it
+   if (s_userColor.empty())
+      s_userColor = assignUserColor();
+   return s_userColor;
 }
 
 FilePath lockFileFromSentry(const FilePath& sentry)
