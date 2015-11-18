@@ -31,6 +31,7 @@
 
 #include <session/SessionScopes.hpp>
 #include <session/SessionOptions.hpp>
+#include <session/RVersionSettings.hpp>
 
 #include <session/SessionModuleContext.hpp>
 
@@ -135,6 +136,18 @@ Error getNewSessionUrl(const json::JsonRpcRequest& request,
          boost::shared_ptr<r_util::ActiveSession> pSession =
                                  module_context::activeSessions().get(id);
          pSession->setRVersion(version, rHome);
+
+         // if we had a project directory as well then
+         // set it's version (this is necessary because
+         // project versions override session versions)
+         if (isProject)
+         {
+            RVersionSettings verSettings(
+                                   options().userScratchPath());
+            verSettings.setProjectLastRVersion(directory,
+                                               version,
+                                               rHome);
+         }
       }
       else
       {
