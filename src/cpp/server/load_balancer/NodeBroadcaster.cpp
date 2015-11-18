@@ -50,6 +50,10 @@ void broadcastRequest(boost::asio::io_service &ioService,
    std::vector<Node> nodes = config().nodes();
    BOOST_FOREACH(const Node& node, nodes)
    {
+      // don't broadcast requests to our own node
+      if (node == config().localNode())
+         continue;
+
       // clone the caller's request and adjust the host to refer to this node
       http::Request nodeRequest;
       nodeRequest.assign(request);

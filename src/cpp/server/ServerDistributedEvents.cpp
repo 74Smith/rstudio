@@ -179,17 +179,14 @@ void eventRequestHandler(
    req.setHeader("Connection", "close");
    req.setBody(request.body());
 
+   // broadcast to other sessions on this node
+   proxySessionEventRequest(pConnection, req);
+
    if (load_balancer::isLoadBalanced())
    {
-      // broadcast to all nodes
-      load_balancer::broadcastRequest(pConnection->ioService(), request,
+      // if load balanced, broadcast to sessions on other nodes, too
+      load_balancer::broadcastRequest(pConnection->ioService(), req,
                                       handleError);
-   }
-   else
-   {
-      // just handle locally (TODO: do we need to read the username out of the
-      // domain socket here?)
-      proxySessionEventRequest(pConnection, req);
    }
 }
 
