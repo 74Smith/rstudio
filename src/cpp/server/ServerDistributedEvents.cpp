@@ -154,9 +154,9 @@ void proxySessionEventRequest(
 }
 
 void handleSessionEventRequest(
-      const std::string& username,
       boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
+   LOG_WARNING_MESSAGE("got session event request");
    proxySessionEventRequest(pConnection, pConnection->request());
 }
 
@@ -201,8 +201,7 @@ Error initialize()
 {
    // expose endpoint for other servers to call (from load balancer)
    uri_handlers::add(
-      kDistributedEventsPath,
-      auth::secureAsyncHttpHandler(handleSessionEventRequest));
+      kDistributedEventsPath, handleSessionEventRequest);
 
    // expose endpoint for session to call
    session_rpc::addHandler(kDistributedEventsEndpoint,

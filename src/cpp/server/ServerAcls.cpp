@@ -35,6 +35,9 @@ namespace acls {
 
 namespace {
 
+// supervisor for ACL helper process
+core::system::ProcessSupervisor s_supervisor;
+
 void assumeRootPriv()
 {
     if (core::system::realUserIsRoot())
@@ -63,8 +66,7 @@ void handleAclHelperResult(
 }
 
 void aclRequestHandler(
-          boost::shared_ptr<core::http::AsyncConnection> pConnection,
-          core::system::ProcessSupervisor* pSupervisor)
+          boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
    // alias request and response
    const http::Request& request = pConnection->request();
@@ -91,7 +93,7 @@ void aclRequestHandler(
    options.onAfterFork = assumeRootPriv;
    options.redirectStdErrToStdOut = false;
 
-   Error error = pSupervisor->runProgram(
+   Error error = s_supervisor.runProgram(
                      aclsHelperPath.absolutePath(),
                      args,
                      request.body(),
@@ -101,9 +103,9 @@ void aclRequestHandler(
       LOG_ERROR(error);
 }
 
-bool pollProcessSupervisor(core::system::ProcessSupervisor* pSupervisor)
+bool pollProcessSupervisor()
 {
-   pSupervisor->poll();
+   s_supervisor.poll();
    return true;
 }
 
@@ -112,14 +114,12 @@ bool pollProcessSupervisor(core::system::ProcessSupervisor* pSupervisor)
 
 Error initialize()
 {
-   core::system::ProcessSupervisor supervisor;
    boost::posix_time::milliseconds schedulerInterval(50);
    session_rpc::addPeriodicCommand(boost::shared_ptr<PeriodicCommand>(
       new PeriodicCommand(schedulerInterval,
-                          boost::bind(pollProcessSupervisor, &supervisor),
+                          pollProcessSupervisor,
                           false)));
-   session_rpc::addHandler(kAclEndpoint,
-                        boost::bind(aclRequestHandler,_1, &supervisor));
+   session_rpc::addHandler(kAclEndpoint, aclRequestHandler);
 
    return Success();
 }
