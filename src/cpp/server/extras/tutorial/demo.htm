@@ -93,7 +93,7 @@ http://localhost:8080/demo.htm
    // The RStudio constructor takes as parameters the iframe where 
    // the IDE is hosted as well as the origin from which it is server.
    window.onload = function() {
-      window.RStudio = new RStudio(document.getElementById("rstudio"), 
+      window.rstudio = new RStudio(document.getElementById("rstudio"), 
                                    "http://localhost:8787");
    };
    
@@ -112,7 +112,7 @@ http://localhost:8080/demo.htm
    function openFile() {
       var file = document.getElementById("openFile");
       var location = document.getElementById("openFileLocation");
-      RStudio.openFile(file.value, location.value);
+      rstudio.openFile(file.value, location.value);
    }
 
 </script>
@@ -125,14 +125,14 @@ http://localhost:8080/demo.htm
    
    <p>
    Console Input: <input type="text" 
-      onkeydown="execOnEnter(event,this,RStudio.consoleInput);"/>
+      onkeydown="execOnEnter(event,this,rstudio.consoleInput);"/>
    
-   <button onclick="RStudio.consoleClear();">Clear Console</button>  
+   <button onclick="rstudio.consoleClear();">Clear Console</button>  
    
-   <button onclick="RStudio.consoleMaximize();">Maximize Console</button>  
+   <button onclick="rstudio.consoleMaximize();">Maximize Console</button>  
    
    Execute R: <input type="text" 
-      onkeydown="execOnEnter(event,this,RStudio.executeR);"/>
+      onkeydown="execOnEnter(event,this,rstudio.executeR);"/>
    </p>
    
    <p>
@@ -142,10 +142,10 @@ http://localhost:8080/demo.htm
    @ <input id="openFileLocation" type="text"
       onkeydown="execOnEnter(event,this,openFile);"/>   
    Help Topic: <input type="text" 
-      onkeydown="execOnEnter(event,this,RStudio.helpTopic);"/>
+      onkeydown="execOnEnter(event,this,rstudio.helpTopic);"/>
       
    Help Doc: <input type="text" 
-      onkeydown="execOnEnter(event,this,RStudio.helpDoc);"/>
+      onkeydown="execOnEnter(event,this,rstudio.helpDoc);"/>
    </p>
    
 </div>
