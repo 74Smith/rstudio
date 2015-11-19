@@ -36,7 +36,11 @@ namespace acls {
 namespace {
 
 // supervisor for ACL helper process
-core::system::ProcessSupervisor s_supervisor;
+core::system::ProcessSupervisor& supervisor()
+{
+   static core::system::ProcessSupervisor supervisor;
+   return supervisor;
+}
 
 void assumeRootPriv()
 {
@@ -93,7 +97,7 @@ void aclRequestHandler(
    options.onAfterFork = assumeRootPriv;
    options.redirectStdErrToStdOut = false;
 
-   Error error = s_supervisor.runProgram(
+   Error error = supervisor().runProgram(
                      aclsHelperPath.absolutePath(),
                      args,
                      request.body(),
@@ -105,7 +109,7 @@ void aclRequestHandler(
 
 bool pollProcessSupervisor()
 {
-   s_supervisor.poll();
+   supervisor().poll();
    return true;
 }
 

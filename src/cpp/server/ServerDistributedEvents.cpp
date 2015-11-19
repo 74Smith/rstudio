@@ -189,8 +189,11 @@ void eventRequestHandler(
 Error initialize()
 {
    // expose endpoint for other servers to call (from load balancer)
-   uri_handlers::add(
-      kDistributedEventsPath, handleSessionEventRequest);
+   if (load_balancer::isLoadBalanced())
+   {
+      uri_handlers::add(
+         kDistributedEventsPath, handleSessionEventRequest);
+   }
 
    // expose endpoint for session to call
    session_rpc::addHandler(kDistributedEventsEndpoint,

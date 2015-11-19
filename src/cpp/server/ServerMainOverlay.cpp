@@ -88,6 +88,10 @@ Error startup()
 
    server::processMonitor().runProcesses();
 
+   Error error = server::session_rpc::startup();
+   if (error)
+      LOG_ERROR(error);
+
    return Success();
 }
 
