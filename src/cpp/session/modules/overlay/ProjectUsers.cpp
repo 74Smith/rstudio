@@ -321,9 +321,6 @@ bool userFilter(const core::FileInfo& fileInfo)
 
 void onDistributedEvent(const DistributedEvent& event)
 {
-   std::cerr << "Received distributed event: " << std::endl;
-   json::writeFormatted(event.data(), std::cerr);
-
    std::string eventType;
    if (event.type() == DistEvtUserJoined)
       eventType = kUserJoined;

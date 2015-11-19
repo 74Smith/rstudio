@@ -13,6 +13,7 @@
  *
  */
 
+#include <boost/lexical_cast.hpp>
 
 #include <core/Error.hpp>
 #include <core/json/Json.hpp>
@@ -55,8 +56,21 @@ Error invokeServerRpc(const std::string& endpoint, const json::Object& request,
    core::http::Response resp;
    core::http::sendRequest(FilePath(kServerRpcSocketPath), req, &resp);
 
-   // parse the result
-   if (!json::parse(resp.body(), pResult))
+   if (resp.statusCode() != core::http::status::Ok)
+   {
+      LOG_WARNING_MESSAGE("Server RPC failed: " + endpoint +
+                          boost::lexical_cast<std::string>(resp.statusCode()) +
+                          "\n" + resp.statusMessage());
+      return Error(json::errc::ExecutionError, ERROR_LOCATION);
+   }
+   else if (resp.body().empty())
+   {
+      // empty value from server doesn't imply failure, just that there's
+      // nothing for us to read
+      *pResult = json::Value();
+      return Success();
+   }
+   else if (!json::parse(resp.body(), pResult))
    {
       LOG_WARNING_MESSAGE("Received unparseable result from rserver RPC:\n" +
             endpoint + "\n" +

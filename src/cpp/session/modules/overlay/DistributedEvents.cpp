@@ -34,6 +34,8 @@ namespace modules {
 namespace distributed_events {
 namespace {
 
+// receives a distributed session event from the server and broadcasts it to
+// this session
 Error fireDistributedEvent(const http::Request& request,
                            http::Response* pResponse)
 {

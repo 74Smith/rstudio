@@ -1,5 +1,5 @@
 /*
- * ServerSessionEvents.hpp
+ * ServerDistributedEvents.hpp
  *
  * Copyright (C) 2009-15 by RStudio, Inc.
  *
@@ -79,7 +79,6 @@ void proxySessionEventRequest(
       boost::shared_ptr<core::http::AsyncConnection> pConnection,
       const core::http::Request& request)
 {
-   // TODO: we need to validate the secure cookie here
    core::http::Response* pResponse = &(pConnection->response());
 
    // parse the event definition
@@ -119,7 +118,6 @@ void proxySessionEventRequest(
       return;
    }
    originSessionId = it->second.get_str();
-   std::cerr << "got event from " << originSessionId << std::endl;
 
    // enumerate all the local session streams
    FilePath sessionsDir(kSessionLocalStreamsDir);
@@ -139,8 +137,6 @@ void proxySessionEventRequest(
       if (streamPath.stem() == originSessionId)
          continue;
 
-      std::cerr << "firing event to " << streamPath.stem() << std::endl;
-
       // create async client
       boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
        new http::LocalStreamAsyncClient(pConnection->ioService(), streamPath));
@@ -157,7 +153,7 @@ void proxySessionEventRequest(
 void handleSessionEventRequest(
       boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   LOG_WARNING_MESSAGE("got session event request");
+   // TODO: this request is coming from another node -- validate secure cookie
    proxySessionEventRequest(pConnection, pConnection->request());
 }
 
@@ -167,11 +163,6 @@ void eventRequestHandler(
 {
    // alias request and response
    const http::Request& request = pConnection->request();
-
-   // TODO: handle responses
-   // http::Response* pResponse = &(pConnection->response());
-
-   // TODO: add secure cookie to request
 
    http::Request req;
    req.setMethod("POST");
@@ -183,14 +174,14 @@ void eventRequestHandler(
    // broadcast to other sessions on this node
    proxySessionEventRequest(pConnection, req);
 
+   // if load balanced, broadcast to sessions on other nodes, too
    if (load_balancer::isLoadBalanced())
    {
-      // if load balanced, broadcast to sessions on other nodes, too
+      // TODO: add secure cookie to request before crossing node boundary
       load_balancer::broadcastRequest(pConnection->ioService(), req,
                                       handleError);
    }
 }
-
 
 } // anonymous namespace
 
