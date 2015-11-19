@@ -145,8 +145,9 @@ void proxySessionEventRequest(
       boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
        new http::LocalStreamAsyncClient(pConnection->ioService(), streamPath));
 
-      // assign request
+      // assign request (rewrite URI into session space)
       pClient->request().assign(pConnection->request());
+      pClient->request().setUri(kDistributedEventsEndpoint);
 
       // call request filter if we have one
       pClient->execute(handleResponse, handleError);
