@@ -42,35 +42,26 @@ Error fireDistributedEvent(const http::Request& request,
    json::Object event;
    json::Value eventVal;
 
-   // extract event value from the request
+   // parse event value object from the request
    if (!json::parse(request.body(), &eventVal) ||
        eventVal.type() != json::ObjectType)
       return Error(json::errc::ParseError, ERROR_LOCATION);
 
-   pResponse->setStatusCode(http::status::Ok);
-
-   // extract event type (ignore if malformed)
-   event = eventVal.get_obj();
-   json::Object::iterator it = event.find(kDistEvtEventType);
-   if (it == event.end() || it->second.type() != json::IntegerType)
-   {
-      LOG_WARNING_MESSAGE("Unrecognized distributed event type.");
-      return Success();
-   }
-   DistEvtType type = static_cast<DistEvtType>(it->second.get_int());
-
-   // extract payload (ignore if malformed)
-   it = event.find(kDistEvtEventData);
-   if (it == event.end() || it->second.type() != json::ObjectType)
-   {
-      LOG_WARNING_MESSAGE("Distributed event payload has no data.");
-      return Success();
-   }
+   // read the event from the object
+   int eventType;
+   json::Object eventData;
+   Error error = json::readObject(eventVal.get_obj(),
+                                  kDistEvtEventType, &eventType,
+                                  kDistEvtEventData, &eventData);
+   if (error)
+      return error;
 
    // fire to listeners
    module_context::events().onDistributedEvent(
-            DistributedEvent(type, it->second.get_obj()));
+            DistributedEvent(static_cast<DistEvtType>(eventType),
+                             eventData));
 
+   pResponse->setStatusCode(http::status::Ok);
    return Success();
 }
 
