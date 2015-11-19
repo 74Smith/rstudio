@@ -18,7 +18,8 @@
 #include <server/ServerUriHandlers.hpp>
 #include <server/ServerSessionProxy.hpp>
 #include <server/ServerOptionsOverlay.hpp>
-#include <server/auth/ServerSecureUriHandler.hpp>
+
+#include <server/auth/ServerSecureCookie.hpp>
 
 #include <server/ServerSessionManager.hpp>
 
@@ -36,6 +37,7 @@
 #include "ServerSessionRpc.hpp"
 
 #define kDistributedEventsPath  kLoadBalancerPath kDistributedEventsEndpoint
+#define kEventChecksumHeader    "X-RS-Distributed-Event-Checksum"
 
 using namespace rstudio::core;
 
@@ -49,14 +51,14 @@ std::string s_sharedSecret;
 
 void handleResponse(const http::Response& response)
 {
-   // TODO: this handles responses from sessions that have received distributed
+   // we don't currently take any action on responses from distributed session
    // events
 }
 
 void handleError(const Error& error)
 {
-   // TODO: this handles errors from sessions that have received distributed
-   // events
+   // log any errors received
+   LOG_ERROR(error);
 }
 
 bool accumulateStreams(const core::FilePath& filePath,
@@ -81,7 +83,7 @@ void proxySessionEventRequest(
 {
    core::http::Response* pResponse = &(pConnection->response());
 
-   // parse the event definition
+  // parse the event definition
    json::Value reqVal;
    if (!json::parse(request.body(), &reqVal) ||
        reqVal.type() != json::ObjectType)
@@ -153,7 +155,28 @@ void proxySessionEventRequest(
 void handleSessionEventRequest(
       boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   // TODO: this request is coming from another node -- validate secure cookie
+   const core::http::Request* pRequest = &(pConnection->request());
+
+   // compute the checksum we'd expect for this request
+   std::string expectedChecksum;
+   Error error = auth::secure_cookie::hashWithSecureKey(pRequest->body(),
+                                                        &expectedChecksum);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   // check against the actual checksum in the request
+   std::string eventChecksum = pRequest->headerValue(
+            kEventChecksumHeader);
+   if (eventChecksum != expectedChecksum)
+   {
+      LOG_WARNING_MESSAGE("Distributed event received with incorrect "
+                          "checksum.");
+      return;
+   }
+
    proxySessionEventRequest(pConnection, pConnection->request());
 }
 
@@ -177,9 +200,21 @@ void eventRequestHandler(
    // if load balanced, broadcast to sessions on other nodes, too
    if (load_balancer::isLoadBalanced())
    {
-      // TODO: add secure cookie to request before crossing node boundary
-      load_balancer::broadcastRequest(pConnection->ioService(), req,
-                                      handleError);
+      // create secure checksum for the request
+      std::string eventChecksum;
+      Error error = auth::secure_cookie::hashWithSecureKey(request.body(),
+                                                           &eventChecksum);
+      if (error)
+      {
+         LOG_ERROR(error);
+      }
+      else
+      {
+         // add secure checksum to request and distribute to all nodes
+         req.addHeader(kEventChecksumHeader, eventChecksum);
+         load_balancer::broadcastRequest(pConnection->ioService(), req,
+                                         handleError);
+      }
    }
 }
 
