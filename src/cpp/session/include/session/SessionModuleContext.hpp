@@ -65,6 +65,9 @@ namespace session {
 
 namespace rstudio {
 namespace session {   
+
+class DistributedEvent;
+
 namespace module_context {
 
 enum PackageCompatStatus

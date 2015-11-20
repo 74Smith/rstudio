@@ -308,4 +308,3 @@ Error initialize()
 } // namespace auth
 } // namespace server
 } // namespace rstudio
-
