@@ -10,12 +10,12 @@ There are several requirements for nodes within RStudio clusters:
 
 3. User accounts must be accessible from each node and usernames and user ids must be identical on all nodes.
 
-4. User home directories must be accessible via **shared storage** (e.g.
+4. The clocks on all nodes must be synchronized.
+
+5. User home directories must be accessible via **shared storage** (e.g.
    all nodes mounting the same NFS volume).
    
-5. The shared storage (e.g. NFS) must support file locking. If you are unsure about this see the [File Locking] section below for details on how to test your configuration for the required capabilities.
-
-6. To use the [Project Sharing] feature in a load balanced configuration an explicit server-wide shared storage path must be defined. This path needs to meet the same file locking requirements described above). See the [Shared Storage] section for additional details.
+6. To use the [Project Sharing] feature in a load balanced configuration an explicit server-wide shared storage path also must be defined. See the [Shared Storage] section for additional details.
 
 ### Defining Nodes
 
@@ -68,11 +68,7 @@ For convenience, this path will often be located on the same volume used for sha
 
 ### File Locking
 
-In order to synchronize the creation of sessions across multiple nodes RStudio Server uses the advisory file locking capabilities of the Posix [fctrl](http://pubs.opengroup.org/onlinepubs/009695399/functions/fcntl.html) function. It's therefore critical that the shared storage you use for user home directories support file locking (note that NFS file servers do support file locking via the [lockd](http://docstore.mik.ua/orelly/networking_2ndEd/nfs/ch07_05.htm) daemon).
-
-#### Testing Utility
-
-RStudio Server includes a `locktester` utility which you can use to verify that the requisite locking capabilities are available and working correctly. To use the `locktester` you should login (e.g. via SSH or telnet) to at least two nodes using the same user account and then invoke the utility from both sessions as follows:
+In order to synchronize the creation of sessions across multiple nodes RStudio Server uses a cross-node locking scheme. This scheme relies on the clocks on all nodes being synchronized. RStudio Server includes a `locktester` utility which you can use to verify that file locking is working correctly. To use the `locktester` you should login (e.g. via SSH or telnet) to at least two nodes using the same user account and then invoke the utility from both sessions as follows:
 
 ```bash
 $ /usr/lib/rstudio-server/bin/locktester
@@ -169,10 +165,7 @@ If NFS volumes containing shared storage are unmounted during an RStudio session
 
 #### File Locking Problems
 
-Shared user storage (e.g. NFS) must support file locking so that RStudio Server can synchronize access to sessions across the various nodes in the cluster. You can verify that file locking is working correctly by following the instructions in the [File Locking] section above.
-
-It's possible in some circumstances for NFS volumes to lose their file locking state (e.g. if one of them is unmounted during use). Fully unmounting and remounting NFS volumes from each node (as described in [NFS Volume Mounting Problems] above) should resolve these issues.
-
+Shared user storage (e.g. NFS) must support file locking so that RStudio Server can synchronize access to sessions across the various nodes in the cluster. File locking will not work correctly if the clocks on all nodes in the cluster are not synchronized. You can verify that file locking is working correctly by following the instructions in the [File Locking] section above.
 
 
 
