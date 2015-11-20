@@ -27,6 +27,7 @@ import org.rstudio.studio.client.server.ServerRequestCallback;
 import com.google.gwt.core.client.Scheduler;
 import com.google.gwt.core.shared.GWT;
 import com.google.gwt.dom.client.Document;
+import com.google.gwt.dom.client.Style.FontWeight;
 import com.google.gwt.dom.client.Style.Visibility;
 import com.google.gwt.event.dom.client.ClickEvent;
 import com.google.gwt.event.dom.client.ClickHandler;
@@ -187,12 +188,12 @@ public class ProjectUserWidget extends Composite
                   cleanPanel();
                }
             });
-      createPopupWithContents(panelContents);
+      createPopupWithContents(panelContents, true);
    }
    
-   private void createPopupWithContents(Widget contents)
+   private void createPopupWithContents(Widget contents, boolean userInitiated)
    {
-      panel_ = new SoftDismissPopupPanel(1000, this);
+      panel_ = new SoftDismissPopupPanel(1000, userInitiated, this);
       panel_.setWidget(contents);
       
       // we make the panel initially invisible so we can compute its position
@@ -253,9 +254,9 @@ public class ProjectUserWidget extends Composite
    
    public void showFollowedNotification(ProjectUser user, boolean following)
    {
-      createPopupWithContents(new Label(user.getUsername() +
-            (following ? " started" : " stopped ") +
-            " following your cursor."));
+      cleanPanel();
+      createPopupWithContents(new ProjectUserFollowNotification(
+            user, following), false);
    }
 
    private final String sessionId_;

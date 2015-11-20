@@ -29,11 +29,13 @@ import com.google.gwt.user.client.ui.Widget;
 
 public class SoftDismissPopupPanel extends PopupPanel
 {
-   public SoftDismissPopupPanel(int autoDismissMs, Widget parent)
+   public SoftDismissPopupPanel(int autoDismissMs, boolean userInitiated,
+         Widget parent)
    {
       super(true);
       autoDismissMs_ = autoDismissMs;
       parent_ = parent;
+      userInitiated_ = userInitiated;
    }
    
    @Override
@@ -78,6 +80,11 @@ public class SoftDismissPopupPanel extends PopupPanel
             hide();
          }
       };
+    
+      // if this wasn't a user initiated panel, auto dismiss without waiting
+      // for the mouse to leave
+      if (!userInitiated_)
+         timer_.schedule(autoDismissMs_);
    }
    
    @Override
@@ -115,6 +122,7 @@ public class SoftDismissPopupPanel extends PopupPanel
    
    private final int autoDismissMs_;
    private final Widget parent_;
+   private final boolean userInitiated_;
 
    private Timer timer_;
    private FadeOutAnimation animation_;
