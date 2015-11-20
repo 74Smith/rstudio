@@ -31,6 +31,7 @@ import org.rstudio.studio.client.projects.ui.prefs.ProjectPreferencesDialog;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
 import org.rstudio.studio.client.server.Void;
+import org.rstudio.studio.client.server.VoidServerRequestCallback;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.views.source.SourceWindowManager;
 import org.rstudio.studio.client.workbench.views.source.editors.codebrowser.CodeBrowserEditingTarget;
@@ -157,6 +158,12 @@ public class SharedProjectPro extends SharedProject
    public void onFollowProjectUser(FollowProjectUserEvent event)
    {
       followingUser_ = event.getUser();
+      
+      // null user indicates we stopped following a user without initiating a 
+      // follow of a different user
+      pServer_.get().setFollowingUser(event.getUser() == null ? 
+            "" : event.getUser().getSessionId(), 
+            new VoidServerRequestCallback());
    }
    
    @Override
