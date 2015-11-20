@@ -26,6 +26,7 @@
 #define kDistEvtOrigin     "origin_session"
 
 #define kDistEvtTargetProject "project"
+#define kDistEvtTargetSession "session"
 
 namespace rstudio {
 namespace session {

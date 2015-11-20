@@ -25,6 +25,7 @@
 
 #include <core/r_util/RSessionContext.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
+#include <core/json/JsonRpc.hpp>
 
 #include <session/SessionLocalStreams.hpp>
 #include <session/SessionDistributedEvents.hpp>
@@ -61,13 +62,23 @@ void handleError(const Error& error)
    LOG_ERROR(error);
 }
 
+bool isProjectPid(const core::FilePath& pidFile, const std::string& projectId)
+{
+   return pidFile.parent().filename() == projectId;
+}
+
+bool isSessionPid(const core::FilePath& pidFile, const std::string& sessionId)
+{
+   return pidFile.stem() == sessionId;
+}
+
 bool accumulateStreams(const core::FilePath& filePath,
-                       const std::string& projectId,
+                       boost::function<bool(const core::FilePath&)> validator,
                        std::vector<FilePath>* pStreamPaths)
 {
    if (!filePath.isDirectory() && filePath.extensionLowerCase() == ".pid")
    {
-      if (filePath.parent().filename() == projectId)
+      if (validator(filePath))
       {
          FilePath streamFile(filePath.parent().childPath(filePath.stem()));
          if (streamFile.exists())
@@ -92,40 +103,41 @@ void proxySessionEventRequest(
       return;
    }
 
-   // right now we only handle addressing specific project IDs, so pass on
-   // other types of session addressing
+   // extract event parameters from the session
    json::Object req = reqVal.get_obj();
-   json::Object::iterator it =  req.find(kDistEvtTargetType);
-   if (it == req.end() || it->second.type() != json::StringType ||
-       it->second.get_str() != kDistEvtTargetProject)
+   std::string target, targetType, originSessionId;
+   Error error = json::readObject(req,
+                                  kDistEvtTargetType, &targetType,
+                                  kDistEvtTarget, &target,
+                                  kDistEvtOrigin, &originSessionId);
+   if (error)
    {
-      LOG_WARNING_MESSAGE("Unrecognized distributed event target type.");
+      LOG_ERROR(error);
       return;
    }
 
-   std::string projectId;
-   it = req.find(kDistEvtTarget);
-   if (it == req.end() || it->second.type() != json::StringType)
+   // validate target type and create appropriate session stream filter
+   boost::function<bool(const core::FilePath&)> validator;
+   if (targetType == kDistEvtTargetProject)
    {
-      LOG_WARNING_MESSAGE("No distributed event target found.");
+      validator = boost::bind(isProjectPid, _1, target);
+   }
+   else if (targetType == kDistEvtTargetSession)
+   {
+      validator = boost::bind(isSessionPid, _1, target);
+   }
+   else
+   {
+      LOG_WARNING_MESSAGE("Invalid distributed event target '" + targetType +
+                          "'");
       return;
    }
-   projectId = it->second.get_str();
-
-   std::string originSessionId;
-   it = req.find(kDistEvtOrigin);
-   if (it == req.end() || it->second.type() != json::StringType)
-   {
-      LOG_WARNING_MESSAGE("No distributed event session origin found.");
-      return;
-   }
-   originSessionId = it->second.get_str();
 
    // enumerate all the local session streams
    FilePath sessionsDir(kSessionLocalStreamsDir);
    std::vector<FilePath> streamPaths;
-   Error error = sessionsDir.childrenRecursive(
-          boost::bind(accumulateStreams, _2, projectId, &streamPaths));
+   error = sessionsDir.childrenRecursive(boost::bind(
+                   accumulateStreams, _2, validator, &streamPaths));
    if (error)
    {
       LOG_ERROR(error);
@@ -212,6 +224,11 @@ void eventRequestHandler(
       {
          // add secure checksum to request and distribute to all nodes
          req.addHeader(kEventChecksumHeader, eventChecksum);
+
+         // consider: for some types of requests, we could do this more
+         // efficiently--e.g. when broadcasting a request to a session we could
+         // try the nodes in order and stop when we reach the right one instead
+         // of always sending it to every node
          load_balancer::broadcastRequest(pConnection->ioService(), req,
                                          handleError);
       }

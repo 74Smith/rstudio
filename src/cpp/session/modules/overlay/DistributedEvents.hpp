@@ -62,6 +62,8 @@ namespace modules {
 namespace distributed_events {
 
 core::Error emitDistributedProjectEvent(const DistributedEvent& evt);
+core::Error emitDistributedSessionEvent(const std::string& sessionId,
+                                        const DistributedEvent& evt);
 core::Error initialize();
 
 } // namespace distributed_events

@@ -65,22 +65,15 @@ Error fireDistributedEvent(const http::Request& request,
    return Success();
 }
 
-} // anonymous namespace
-
-
-// emit (broadcast) a distributed event to other sessions
-Error emitDistributedProjectEvent(const DistributedEvent& distEvt)
+// emit (broadcast) a distributed event
+Error emitDistributedEvent(const std::string& targetType,
+                           const std::string& target,
+                           const DistributedEvent& distEvt)
 {
-   // function for converting our project path to an ID
-   r_util::FilePathToProjectId filePathToProjectId =
-               session::filePathToProjectId(options().userScratchPath());
-
    // construct the event to broadcast
    json::Object event;
-   event[kDistEvtTargetType] = kDistEvtTargetProject;
-   event[kDistEvtTarget]     = filePathToProjectId(
-            module_context::createAliasedPath(
-               projects::projectContext().directory())).asString();
+   event[kDistEvtTargetType] = targetType;
+   event[kDistEvtTarget]     = target;
    event[kDistEvtEventType]  = distEvt.type();
    event[kDistEvtEventData]  = distEvt.data();
    event[kDistEvtOrigin]     = module_context::activeSession().id();
@@ -90,6 +83,28 @@ Error emitDistributedProjectEvent(const DistributedEvent& distEvt)
 
    return server_rpc::invokeServerRpc(
             kDistributedEventsEndpoint, event, &result);
+}
+
+} // anonymous namespace
+
+// emit a distributed event to all sessions associated with the current project
+Error emitDistributedProjectEvent(const DistributedEvent& distEvt)
+{
+   // function for converting our project path to an ID
+   r_util::FilePathToProjectId filePathToProjectId =
+               session::filePathToProjectId(options().userScratchPath());
+   std::string projectId = filePathToProjectId(
+            module_context::createAliasedPath(
+               projects::projectContext().directory())).asString();
+
+   return emitDistributedEvent(kDistEvtTargetProject, projectId, distEvt);
+}
+
+// emit a distributed event to a specific session ID
+Error emitDistributedSessionEvent(const std::string &sessionId,
+                                  const DistributedEvent &distEvt)
+{
+   return emitDistributedEvent(kDistEvtTargetSession, sessionId, distEvt);
 }
 
 Error initialize()
