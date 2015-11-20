@@ -31,7 +31,9 @@ enum DistEvtType
 {
    DistEvtUserJoined,
    DistEvtUserLeft,
-   DistEvtUserChanged
+   DistEvtUserChanged,
+   DistEvtFollowStarted,
+   DistEvtFollowEnded
 };
 
 class DistributedEvent

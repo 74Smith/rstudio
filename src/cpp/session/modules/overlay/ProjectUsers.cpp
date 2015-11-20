@@ -431,6 +431,23 @@ Error getProjectUser(const json::JsonRpcRequest& request,
    return Success();
 }
 
+Error setFollowingUser(const json::JsonRpcRequest& request,
+                       json::JsonRpcResponse*)
+{
+   // read the ID of the user session we're following
+   std::string sessionId;
+   Error error = json::readParams(request.params, &sessionId);
+   if (error)
+      return error;
+
+   // emit an event to their session to let them know we're following them
+   json::Object eventData = createUserData("");
+   distributed_events::emitDistributedSessionEvent(sessionId,
+            DistributedEvent(DistEvtFollowStarted, eventData));
+
+   return Success();
+}
+
 std::string colorFromSessionId()
 {
    // use the session ID string to generate a random hue
@@ -617,7 +634,8 @@ Error initialize()
    ExecBlock initBlock;
    initBlock.addFunctions()
       (bind(registerRpcMethod, "set_currently_editing", setCurrentlyEditing))
-      (bind(registerRpcMethod, "get_project_user", getProjectUser));
+      (bind(registerRpcMethod, "get_project_user", getProjectUser))
+      (bind(registerRpcMethod, "set_following_user", setFollowingUser));
 
    return initBlock.execute();
 }
