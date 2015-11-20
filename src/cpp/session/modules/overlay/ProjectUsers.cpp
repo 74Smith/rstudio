@@ -68,6 +68,9 @@ std::map<FilePath, json::Value> s_userData;
 // the color representing this user session (cached)
 std::string s_userColor;
 
+// the session ID we're currently following (if any)
+std::string s_followingSessionId;
+
 FilePath projectUserDir()
 {
    return module_context::sharedScratchPath().complete("users");
@@ -328,6 +331,17 @@ void onDistributedEvent(const DistributedEvent& event)
       eventType = kUserLeft;
    else if (event.type() == DistEvtUserChanged)
       eventType = kUserChanged;
+   else if (event.type() == DistEvtFollowStarted ||
+            event.type() == DistEvtFollowEnded)
+   {
+      // let client know when another user follows or unfollows them
+      ClientEvent followEvent(
+               event.type() == DistEvtFollowStarted ?
+                  client_events::kUserFollowStarted :
+                  client_events::kUserFollowEnded, event.data());
+      module_context::enqueClientEvent(followEvent);
+      return;
+   }
    else
    {
       // expected (not a distributed event we care about)
@@ -434,16 +448,35 @@ Error getProjectUser(const json::JsonRpcRequest& request,
 Error setFollowingUser(const json::JsonRpcRequest& request,
                        json::JsonRpcResponse*)
 {
-   // read the ID of the user session we're following
+   // read the ID of the user session we're following (will be an empty string
+   // when we stop following)
    std::string sessionId;
    Error error = json::readParams(request.params, &sessionId);
    if (error)
       return error;
 
-   // emit an event to their session to let them know we're following them
+   // if we already think we're following this user, do nothing
+   if (s_followingSessionId == sessionId)
+      return Success();
+
    json::Object eventData = createUserData("");
-   distributed_events::emitDistributedSessionEvent(sessionId,
-            DistributedEvent(DistEvtFollowStarted, eventData));
+
+   if (!s_followingSessionId.empty())
+   {
+      // if we were already following someone, let them know we're not
+      // following them any more
+      distributed_events::emitDistributedSessionEvent(s_followingSessionId,
+               DistributedEvent(DistEvtFollowEnded, eventData));
+   }
+
+   if (!sessionId.empty())
+   {
+      // if we're following someone now, let them know
+      distributed_events::emitDistributedSessionEvent(sessionId,
+               DistributedEvent(DistEvtFollowStarted, eventData));
+   }
+
+   s_followingSessionId = sessionId;
 
    return Success();
 }

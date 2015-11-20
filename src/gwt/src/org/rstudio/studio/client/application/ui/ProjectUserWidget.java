@@ -46,6 +46,7 @@ import com.google.gwt.user.client.ui.HTMLPanel;
 import com.google.gwt.user.client.ui.Image;
 import com.google.gwt.user.client.ui.Label;
 import com.google.gwt.user.client.ui.PopupPanel;
+import com.google.gwt.user.client.ui.Widget;
 
 public class ProjectUserWidget extends Composite
 {
@@ -146,7 +147,7 @@ public class ProjectUserWidget extends Composite
          @Override
          public void onResponseReceived(ProjectUser projectUser)
          {
-            createPopup(projectUser);
+            createUserPopup(projectUser);
          }
 
          @Override
@@ -174,9 +175,8 @@ public class ProjectUserWidget extends Composite
       });
    }
    
-   private void createPopup(final ProjectUser user)
+   private void createUserPopup(final ProjectUser user)
    {
-      panel_ = new SoftDismissPopupPanel(1000, this);
       ProjectUserContents panelContents = new ProjectUserContents(user, 
             followingDecorator_ != null,
             new Command()
@@ -187,7 +187,13 @@ public class ProjectUserWidget extends Composite
                   cleanPanel();
                }
             });
-      panel_.setWidget(panelContents);
+      createPopupWithContents(panelContents);
+   }
+   
+   private void createPopupWithContents(Widget contents)
+   {
+      panel_ = new SoftDismissPopupPanel(1000, this);
+      panel_.setWidget(contents);
       
       // we make the panel initially invisible so we can compute its position
       // without flickering
@@ -243,6 +249,13 @@ public class ProjectUserWidget extends Composite
          host_.remove(followingDecorator_);
          followingDecorator_ = null;
       }
+   }
+   
+   public void showFollowedNotification(ProjectUser user, boolean following)
+   {
+      createPopupWithContents(new Label(user.getUsername() +
+            (following ? " started" : " stopped ") +
+            " following your cursor."));
    }
 
    private final String sessionId_;

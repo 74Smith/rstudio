@@ -20,6 +20,7 @@ import org.rstudio.core.client.theme.res.ThemeStyles;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.projects.events.FollowProjectUserEvent;
+import org.rstudio.studio.client.projects.events.FollowUserEvent;
 import org.rstudio.studio.client.projects.events.ProjectUserChangedEvent;
 import org.rstudio.studio.client.projects.model.ProjectUser;
 import org.rstudio.studio.client.projects.model.ProjectsServerOperations;
@@ -114,6 +115,20 @@ public class ProjectUserList extends Composite
                userWidgets_.get(sessionId).setFollowing(
                      event.getUser() != null &&
                      event.getUser().getSessionId() == sessionId);
+            }
+         }
+      });
+      
+      events.addHandler(FollowUserEvent.TYPE, new FollowUserEvent.Handler()
+      {
+         @Override
+         public void onFollowUser(FollowUserEvent event)
+         {
+            String sessionId = event.getUser().getSessionId();
+            if (userWidgets_.containsKey(sessionId)) 
+            {
+               userWidgets_.get(sessionId).showFollowedNotification(
+                     event.getUser(), event.following());
             }
          }
       });
