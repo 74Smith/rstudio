@@ -38,7 +38,8 @@ void responseAccumulator(
   const rstudio::core::http::Response&,
   boost::weak_ptr<rstudio::core::http::Socket> pDownstreamSocket)
 {
-   // TODO
+   // there's currently no need to accumulate these (this stub is a
+   // placeholder)
 }
 
 } // anonymous namespace

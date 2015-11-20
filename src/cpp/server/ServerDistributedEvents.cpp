@@ -88,19 +88,15 @@ bool accumulateStreams(const core::FilePath& filePath,
    return true;
 }
 
-void proxySessionEventRequest(
-      boost::shared_ptr<core::http::AsyncConnection> pConnection,
-      const core::http::Request& request)
+Error proxySessionEventRequest(boost::asio::io_service& ioService,
+                               const core::http::Request& request)
 {
-   core::http::Response* pResponse = &(pConnection->response());
-
-  // parse the event definition
+   // parse the event definition
    json::Value reqVal;
    if (!json::parse(request.body(), &reqVal) ||
        reqVal.type() != json::ObjectType)
    {
-      pResponse->setStatusCode(http::status::BadRequest);
-      return;
+      return Error(json::errc::ParseError, ERROR_LOCATION);
    }
 
    // extract event parameters from the session
@@ -111,10 +107,7 @@ void proxySessionEventRequest(
                                   kDistEvtTarget, &target,
                                   kDistEvtOrigin, &originSessionId);
    if (error)
-   {
-      LOG_ERROR(error);
-      return;
-   }
+      return error;
 
    // validate target type and create appropriate session stream filter
    boost::function<bool(const core::FilePath&)> validator;
@@ -130,7 +123,7 @@ void proxySessionEventRequest(
    {
       LOG_WARNING_MESSAGE("Invalid distributed event target '" + targetType +
                           "'");
-      return;
+      return Error(json::errc::ParamInvalid, ERROR_LOCATION);
    }
 
    // enumerate all the local session streams
@@ -139,10 +132,7 @@ void proxySessionEventRequest(
    error = sessionsDir.childrenRecursive(boost::bind(
                    accumulateStreams, _2, validator, &streamPaths));
    if (error)
-   {
-      LOG_ERROR(error);
-      return;
-   }
+      return error;
 
    // emit the request into the session
    BOOST_FOREACH(const FilePath& streamPath, streamPaths)
@@ -153,15 +143,17 @@ void proxySessionEventRequest(
 
       // create async client
       boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
-       new http::LocalStreamAsyncClient(pConnection->ioService(), streamPath));
+       new http::LocalStreamAsyncClient(ioService, streamPath));
 
       // assign request (rewrite URI into session space)
-      pClient->request().assign(pConnection->request());
+      pClient->request().assign(request);
       pClient->request().setUri(kDistributedEventsEndpoint);
 
       // call request filter if we have one
       pClient->execute(handleResponse, handleError);
    }
+
+   return Success();
 }
 
 void handleSessionEventRequest(
@@ -175,7 +167,7 @@ void handleSessionEventRequest(
                                                         &expectedChecksum);
    if (error)
    {
-      LOG_ERROR(error);
+      pConnection->writeError(error);
       return;
    }
 
@@ -186,10 +178,23 @@ void handleSessionEventRequest(
    {
       LOG_WARNING_MESSAGE("Distributed event received with incorrect "
                           "checksum.");
+      pConnection->response().setStatusCode(http::status::BadRequest);
+      pConnection->writeResponse();
       return;
    }
 
-   proxySessionEventRequest(pConnection, pConnection->request());
+   // proxy to our local sessions and write the response
+   error = proxySessionEventRequest(pConnection->ioService(),
+                                    pConnection->request());
+   if (error)
+   {
+      pConnection->writeError(error);
+   }
+   else
+   {
+      pConnection->response().setStatusCode(http::status::Ok);
+      pConnection->writeResponse();
+   }
 }
 
 // this is the endpoint the session calls to distribute events to other sessions
@@ -207,7 +212,12 @@ void eventRequestHandler(
    req.setBody(request.body());
 
    // broadcast to other sessions on this node
-   proxySessionEventRequest(pConnection, req);
+   Error error = proxySessionEventRequest(pConnection->ioService(), req);
+   if (error)
+   {
+      pConnection->writeError(error);
+      return;
+   }
 
    // if load balanced, broadcast to sessions on other nodes, too
    if (load_balancer::isLoadBalanced())
@@ -233,6 +243,11 @@ void eventRequestHandler(
                                          handleError);
       }
    }
+
+   // emit empty response (currently there's no need for the session to get
+   // acknowledgement of which other sessions an event's been distributed to)
+   pConnection->response().setStatusCode(http::status::Ok);
+   pConnection->writeResponse();
 }
 
 } // anonymous namespace
