@@ -34,6 +34,7 @@
 
 #include <time.h>
 
+#include "DistributedEvents.hpp"
 #include "ProjectUsers.hpp"
 
 #define kUserExt       ".user"
@@ -64,31 +65,40 @@ FileLock& userFileLock()
 // a map indicating the user data present in each known user file
 std::map<FilePath, json::Value> s_userData;
 
+// the color representing this user session (cached)
+std::string s_userColor;
+
 FilePath projectUserDir()
 {
    return module_context::sharedScratchPath().complete("users");
 }
 
-Error writeUserFile(const std::string& editFilePath)
+json::Object createUserData(const std::string& editFilePath)
 {
-   std::string sessionId = options().sessionScope().id();
-   bool createdUserFile = false;
-
-   // create a JSON object reprsenting our own user information
    json::Object user;
    user["username"] = options().userIdentity();
-   user["session_id"] = sessionId;
+   user["session_id"] = options().sessionScope().id();
    user["client_id"] = persistentState().activeClientId();
    user["color"] = computeUserColor();
    user["currently_editing"] = editFilePath.empty() ? "" :
             module_context::resolveAliasedPath(editFilePath).absolutePath();
    user["last_seen"] = boost::numeric_cast<boost::uint64_t>(::time(0));
    user["time_since_last_seen"] = 0;
+   return user;
+}
+
+Error writeUserFile(const std::string& editFilePath)
+{
+   const std::string sessionId = options().sessionScope().id();
+   bool createdUserFile = false;
+
+   // create a JSON object reprsenting our own user information
+   json::Object user = createUserData(editFilePath);
 
    // if we have a suspended user file and no info about this session, we're
    // likely restoring a suspended session--copy relevant info from that file
    FilePath suspendedFile = projectUserDir().complete(
-            sessionId + kSuspendedExt);
+             sessionId + kSuspendedExt);
    if (editFilePath.empty() && suspendedFile.exists())
    {
       std::string userJson;
@@ -154,6 +164,13 @@ Error writeUserFile(const std::string& editFilePath)
          return error;
    }
 
+   // let other project sessions know our data's been updated
+   distributed_events::emitDistributedProjectEvent(
+            DistributedEvent(createdUserFile ?
+                                DistEvtUserJoined :
+                                DistEvtUserChanged,
+                             user));
+
    return Success();
 }
 
@@ -178,6 +195,11 @@ void onShutdown(bool)
       // our new sentry is the suspended file
       s_userFile = suspendedFile;
    }
+
+   // let other project sessions know we're departing
+   json::Object userData = createUserData("");
+   distributed_events::emitDistributedProjectEvent(
+            DistributedEvent(DistEvtUserLeft, userData));
 }
 
 void onQuit()
@@ -259,19 +281,22 @@ void enqueueUserLeftEvent(const FilePath& userFile)
    s_userData.erase(it);
 }
 
-void onFileMonitorRegistered(core::system::file_monitor::Handle,
-                             const tree<core::FileInfo>& files)
+void collectInitialUserFiles()
 {
    // collect all the files that may have user data
-   std::vector<FilePath> userFiles;
-   for (tree<core::FileInfo>::iterator it = files.begin();
-        it != files.end();
-        it++)
+   std::vector<FilePath> userFiles, userDirFiles;
+   Error error = projectUserDir().children(&userDirFiles);
+   if (error)
    {
-      FilePath filePath(it->absolutePath());
-      if (filePath.extensionLowerCase() == kUserExt)
+      LOG_ERROR(error);
+      return;
+   }
+
+   BOOST_FOREACH(const FilePath& userFile, userDirFiles)
+   {
+      if (userFile.extensionLowerCase() == kUserExt)
       {
-         userFiles.push_back(filePath);
+         userFiles.push_back(userFile);
       }
    }
 
@@ -283,53 +308,33 @@ void onFileMonitorRegistered(core::system::file_monitor::Handle,
    enqueueUserEvent(kUserReplaced, userData);
 
    // now that we've read all of the others, create our own
-   Error error = writeUserFile("");
+   error = writeUserFile("");
    if (error)
       LOG_ERROR(error);
-}
-
-void onUserFilesChanged(
-      const std::vector<core::system::FileChangeEvent>& changeEvents)
-{
-   std::vector<FilePath> usersJoining;
-   std::vector<FilePath> usersChanged;
-   for (unsigned i = 0; i < changeEvents.size(); i++)
-   {
-      FilePath path(changeEvents[i].fileInfo().absolutePath());
-      switch(changeEvents[i].type())
-      {
-         case core::system::FileChangeEvent::FileAdded:
-            usersJoining.push_back(path);
-            break;
-
-         case core::system::FileChangeEvent::FileRemoved:
-            enqueueUserLeftEvent(path);
-            break;
-
-         case core::system::FileChangeEvent::FileModified:
-            usersChanged.push_back(path);
-            break;
-
-         default:
-            // no action needed; this just makes the compiler happy
-            break;
-      };
-   }
-   json::Array joiningUsers;
-   userDataFromFiles(usersJoining, &joiningUsers);
-   if (!joiningUsers.empty())
-      enqueueUserEvent(kUserJoined, joiningUsers);
-
-   json::Array changedUsers;
-   userDataFromFiles(usersChanged, &changedUsers);
-   if (!changedUsers.empty())
-      enqueueUserEvent(kUserChanged, changedUsers);
 }
 
 bool userFilter(const core::FileInfo& fileInfo)
 {
    FilePath filePath(fileInfo.absolutePath());
    return filePath.extensionLowerCase() == kUserExt;
+}
+
+void onDistributedEvent(const DistributedEvent& event)
+{
+   std::string eventType;
+   if (event.type() == DistEvtUserJoined)
+      eventType = kUserJoined;
+   else if (event.type() == DistEvtUserLeft)
+      eventType = kUserLeft;
+   else if (event.type() == DistEvtUserChanged)
+      eventType = kUserChanged;
+   else
+   {
+      // expected (not a distributed event we care about)
+      return;
+   }
+
+   enqueueUserEvent(eventType, event.data());
 }
 
 // when the client initializes, replay the list of connected users
@@ -426,6 +431,23 @@ Error getProjectUser(const json::JsonRpcRequest& request,
    return Success();
 }
 
+Error setFollowingUser(const json::JsonRpcRequest& request,
+                       json::JsonRpcResponse*)
+{
+   // read the ID of the user session we're following
+   std::string sessionId;
+   Error error = json::readParams(request.params, &sessionId);
+   if (error)
+      return error;
+
+   // emit an event to their session to let them know we're following them
+   json::Object eventData = createUserData("");
+   distributed_events::emitDistributedSessionEvent(sessionId,
+            DistributedEvent(DistEvtFollowStarted, eventData));
+
+   return Success();
+}
+
 std::string colorFromSessionId()
 {
    // use the session ID string to generate a random hue
@@ -447,10 +469,7 @@ std::string colorFromSessionId()
    return color_utils::rgb2html(color_utils::hsv2rgb(hsv));
 }
 
-} // anonymous namespace
-
-
-std::string computeUserColor()
+std::string assignUserColor()
 {
    // start by seeing which colors have already been used
    tree<FileInfo> projectUserFiles;
@@ -543,6 +562,17 @@ std::string computeUserColor()
    return colorFromSessionId();
 }
 
+} // anonymous namespace
+
+
+std::string computeUserColor()
+{
+   // compute this user's color if we don't already know it
+   if (s_userColor.empty())
+      s_userColor = assignUserColor();
+   return s_userColor;
+}
+
 FilePath lockFileFromSentry(const FilePath& sentry)
 {
    return sentry.parent().complete(sentry.stem() + kLockExt);
@@ -587,6 +617,7 @@ Error initialize()
    module_context::events().onShutdown.connect(onShutdown);
    module_context::events().onQuit.connect(onQuit);
    module_context::events().onClientInit.connect(onClientInit);
+   module_context::events().onDistributedEvent.connect(onDistributedEvent);
 
    Error error = projectUserDir().ensureDirectory();
    if (error)
@@ -597,21 +628,14 @@ Error initialize()
    }
    else
    {
-      core::system::file_monitor::Callbacks cb;
-      cb.onRegistered = onFileMonitorRegistered;
-      cb.onRegistrationError =  boost::bind(core::log::logError, _1,
-                                            ERROR_LOCATION);
-      cb.onFilesChanged = onUserFilesChanged;
-      cb.onMonitoringError = boost::bind(core::log::logError, _1,
-                                         ERROR_LOCATION);
-      core::system::file_monitor::registerMonitor(projectUserDir(), true,
-                                                  userFilter, cb);
+      collectInitialUserFiles();
    }
 
    ExecBlock initBlock;
    initBlock.addFunctions()
       (bind(registerRpcMethod, "set_currently_editing", setCurrentlyEditing))
-      (bind(registerRpcMethod, "get_project_user", getProjectUser));
+      (bind(registerRpcMethod, "get_project_user", getProjectUser))
+      (bind(registerRpcMethod, "set_following_user", setFollowingUser));
 
    return initBlock.execute();
 }

@@ -33,6 +33,7 @@
 
 #include "admin/AdminConstants.hpp"
 #include "monitor/MonitorConstants.hpp"
+#include "load_balancer/LoadBalancer.hpp"
 
 using namespace rstudio::core ;
 
@@ -392,7 +393,7 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
 
    // ensure that options not supported with load balancing aren't specified
    // ensure that kAuthPamSessionsUsePassword isn't used w/ load balancing
-   if (FilePath::exists("/etc/rstudio/load-balancer"))
+   if (load_balancer::isLoadBalanced())
    {
       // not supported because the RSA public/private key is not shared state
       authEncryptPassword_ = false;

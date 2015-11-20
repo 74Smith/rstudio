@@ -17,7 +17,6 @@
 #define SERVER_ACLS_CONSTANTS_HPP
 
 #define kAclEndpoint "/acl"
-#define kAclSocketPath "/tmp/rstudio-rserver/rserver-acl.socket"
 
 // fields in ACL request objects; the ACL request has the following structure:
 // request_uid  int    -- requesting user
@@ -40,9 +39,6 @@
 #define kAclResultSucceeded   "succeeded"
 #define kAclResultErrorMsg    "error_message"
 #define kAclResultFailedPaths "failed_paths"
-
-#define kAclSharedSecretHeader "X-RS-ACL-Shared-Secret"
-#define kAclSharedSecretEnvVar "RS_ACL_SHARED_SECRET"
 
 #endif // SERVER_ACLS_CONSTANTS_HPP
 

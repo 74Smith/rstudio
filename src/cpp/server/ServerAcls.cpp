@@ -15,8 +15,6 @@
 
 #include <acls/AclsConstants.hpp>
 
-#include "ServerAcls.hpp"
-
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerSessionManager.hpp>
 
@@ -26,6 +24,9 @@
 #include <core/http/LocalStreamAsyncServer.hpp>
 #include <core/system/Process.hpp>
 
+#include "ServerAcls.hpp"
+#include "ServerSessionRpc.hpp"
+
 using namespace rstudio::core;
 
 namespace rstudio {
@@ -34,7 +35,12 @@ namespace acls {
 
 namespace {
 
-std::string s_aclSharedSecret;
+// supervisor for ACL helper process
+core::system::ProcessSupervisor& supervisor()
+{
+   static core::system::ProcessSupervisor supervisor;
+   return supervisor;
+}
 
 void assumeRootPriv()
 {
@@ -64,8 +70,7 @@ void handleAclHelperResult(
 }
 
 void aclRequestHandler(
-          boost::shared_ptr<core::http::AsyncConnection> pConnection,
-          core::system::ProcessSupervisor* pSupervisor)
+          boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
    // alias request and response
    const http::Request& request = pConnection->request();
@@ -82,17 +87,6 @@ void aclRequestHandler(
       return;
    }
 
-   // validate shared secret
-   std::string secret = request.headerValue(kAclSharedSecretHeader);
-   if (secret != s_aclSharedSecret)
-   {
-      LOG_WARNING_MESSAGE("Attempt to set ACLs with incorrect secret.");
-      pResponse->setStatusCode(core::http::status::Unauthorized);
-      pResponse->setBody("false");
-      pConnection->writeResponse();
-      return;
-   }
-   
    // let the ACL helper binary know which user is requesting the change
    std::vector<std::string> args;
    args.push_back(boost::lexical_cast<std::string>(request.remoteUid()));
@@ -103,7 +97,7 @@ void aclRequestHandler(
    options.onAfterFork = assumeRootPriv;
    options.redirectStdErrToStdOut = false;
 
-   Error error = pSupervisor->runProgram(
+   Error error = supervisor().runProgram(
                      aclsHelperPath.absolutePath(),
                      args,
                      request.body(),
@@ -113,85 +107,23 @@ void aclRequestHandler(
       LOG_ERROR(error);
 }
 
-bool pollProcessSupervisor(core::system::ProcessSupervisor* pSupervisor)
+bool pollProcessSupervisor()
 {
-   pSupervisor->poll();
+   supervisor().poll();
    return true;
 }
-
-void aclMain()
-{
-   // create the async server instance -- TODO: can we be more restrictive with
-   // permissions on the socket?
-   http::LocalStreamAsyncServer aclServer(
-            "ACL Management",
-            std::string(),
-            core::system::EveryoneReadWriteMode);
-
-   // initialize with path to our scoket
-   Error error = aclServer.init(FilePath(kAclSocketPath));
-   if (error)
-   {
-      LOG_ERROR(error);
-      return;
-   }
-
-   // create a process supervisor for async execution of helper binary
-   // (schedule polling for every 50ms)
-   core::system::ProcessSupervisor supervisor;
-   boost::posix_time::milliseconds schedulerInterval(50);
-   aclServer.setScheduledCommandInterval(schedulerInterval);
-   aclServer.addScheduledCommand(boost::shared_ptr<ScheduledCommand>(
-      new PeriodicCommand(schedulerInterval,
-                          boost::bind(pollProcessSupervisor, &supervisor),
-                          false)
-   ));
-
-   // add handler for setting ACLs
-   aclServer.addHandler(kAclEndpoint,
-                        boost::bind(aclRequestHandler,_1, &supervisor));
-
-   // start the server
-   error = aclServer.runSingleThreaded();
-   if (error)
-      LOG_ERROR(error);
-}
-
-void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
-{
-   pProfile->config.environment.push_back(
-         std::make_pair(kAclSharedSecretEnvVar, s_aclSharedSecret));
-}
-
-void disableSharingFilter(core::r_util::SessionLaunchProfile* pProfile)
-{
-   pProfile->config.environment.push_back(
-      std::make_pair<std::string>(kRStudioDisableProjectSharing, "1"));
-}
-
 
 } // anonymous namespace
 
 
 Error initialize()
 {
-   if (getServerBoolOption(kServerProjectSharing) &&
-       !getServerPathOption(kSharedStoragePath).empty())
-   {
-      // create the shared secret
-      s_aclSharedSecret = core::system::generateUuid();
-
-      // inject the shared secret into the session
-      sessionManager().addSessionLaunchProfileFilter(sessionProfileFilter);
-
-      // launch a thread to listen for ACL modification requests
-      thread::safeLaunchThread(aclMain);
-   }
-   else
-   {
-      // add filter to disable project sharing
-      sessionManager().addSessionLaunchProfileFilter(disableSharingFilter);
-   }
+   boost::posix_time::milliseconds schedulerInterval(kSessionRpcCmdPeriodMs);
+   session_rpc::addPeriodicCommand(boost::shared_ptr<PeriodicCommand>(
+      new PeriodicCommand(schedulerInterval,
+                          pollProcessSupervisor,
+                          false)));
+   session_rpc::addHandler(kAclEndpoint, aclRequestHandler);
 
    return Success();
 }

@@ -1,0 +1,75 @@
+/*
+ * NodeBroadcaster.cpp
+ *
+ * Copyright (C) 2009-12 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#include "NodeBroadcaster.hpp"
+
+#include <boost/foreach.hpp>
+#include <boost/shared_ptr.hpp>
+
+#include <core/Error.hpp>
+
+#include <core/http/Request.hpp>
+#include <core/http/Response.hpp>
+
+#include "Config.hpp"
+#include "Common.hpp"
+
+using namespace rstudio::core;
+
+namespace rstudio {
+namespace server {
+namespace load_balancer {
+
+namespace {
+
+void responseAccumulator(
+  const rstudio::core::http::Response&,
+  boost::weak_ptr<rstudio::core::http::Socket> pDownstreamSocket)
+{
+   // there's currently no need to accumulate these (this stub is a
+   // placeholder)
+}
+
+} // anonymous namespace
+
+void broadcastRequest(boost::asio::io_service &ioService,
+                      const http::Request &request,
+                      const http::ErrorHandler &errorHandler)
+{
+   std::vector<Node> nodes = config().nodes();
+   BOOST_FOREACH(const Node& node, nodes)
+   {
+      // don't broadcast requests to our own node
+      if (node == config().localNode())
+         continue;
+
+      // clone the caller's request and adjust the host to refer to this node
+      http::Request nodeRequest;
+      nodeRequest.assign(request);
+      nodeRequest.setHost(node.toString());
+
+      sendRequest(ioService,
+                  node,
+                  nodeRequest,
+                  core::http::Headers(),
+                  responseAccumulator,
+                  errorHandler);
+   }
+}
+
+
+} // namespace load_balancer
+} // namespace server
+} // namespace rstudio

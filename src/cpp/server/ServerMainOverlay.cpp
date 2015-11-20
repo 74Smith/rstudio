@@ -26,6 +26,7 @@
 
 #include "ServerActivation.hpp"
 #include "ServerAdmin.hpp"
+#include "ServerDistributedEvents.hpp"
 #include "ServerNginx.hpp"
 #include "ServerLauncher.hpp"
 #include "ServerMonitor.hpp"
@@ -37,6 +38,7 @@
 #include "ServerMultiSession.hpp"
 #include "ServerRVersions.hpp"
 #include "ServerAcls.hpp"
+#include "ServerSessionRpc.hpp"
 #include "load_balancer/LoadBalancer.hpp"
 #include "workspaces/Workspaces.hpp"
 
@@ -68,7 +70,9 @@ Error initialize()
       (server::shared_storage::initialize)
       (server::user_profiles::initialize)
       (server::r_versions::initialize)
-      (server::acls::initialize);
+      (server::session_rpc::initialize)
+      (server::acls::initialize)
+      (server::distributed_events::initialize);
    return exec.execute();
 }
 
@@ -83,6 +87,10 @@ Error startup()
    }
 
    server::processMonitor().runProcesses();
+
+   Error error = server::session_rpc::startup();
+   if (error)
+      LOG_ERROR(error);
 
    return Success();
 }

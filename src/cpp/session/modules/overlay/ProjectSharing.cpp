@@ -38,6 +38,7 @@
 #include <stdio.h>
 
 #include "ProjectSharing.hpp"
+#include "ServerRpc.hpp"
 
 #define SHARING_SETTINGS_FILE "project-user-list"
 
@@ -313,31 +314,9 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
    aclSpec[kAclUids]       = json::toJsonArray<int>(intUids);
    aclSpec[kAclObjects]    = objects;
 
-   // output request to string
-   std::ostringstream oss;
-   json::write(aclSpec, oss);
-
-   // form the request 
-   core::http::Request req;
-   req.setMethod("POST");
-   req.setUri(kAclEndpoint);
-   req.setHeader("Connection", "close");
-   req.setHeader(kAclSharedSecretHeader, s_aclSharedSecret);
-   req.setBody(oss.str());
-
-   // send the request to the ACL helper
-   core::http::Response resp;
-   core::http::sendRequest(FilePath(kAclSocketPath), req, &resp);
-
-   // parse the result
+   // invoke the RPC
    json::Value aclResult;
-   if (!json::parse(resp.body(), &aclResult) ||
-       aclResult.type() != json::ObjectType)
-   {
-      LOG_WARNING_MESSAGE("Received unparseable result from ACL helper: \n" +
-            resp.body());
-      return Error(json::errc::ParseError, ERROR_LOCATION);
-   }
+   error = server_rpc::invokeServerRpc(kAclEndpoint, aclSpec, &aclResult);
 
    // check to see if it succeeded
    json::Object aclResultObj = aclResult.get_obj();
@@ -568,10 +547,6 @@ Error getSharedProjects(const json::JsonRpcRequest& request,
 Error initialize()
 {
    using namespace session::module_context;
-
-   // extract shared secret 
-   s_aclSharedSecret = core::system::getenv(kAclSharedSecretEnvVar);
-   core::system::unsetenv(kAclSharedSecretEnvVar);
 
    ExecBlock initBlock;
    initBlock.addFunctions()

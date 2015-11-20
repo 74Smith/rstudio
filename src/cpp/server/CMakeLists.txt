@@ -51,6 +51,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerAcls.cpp
    ServerActivation.cpp
    ServerAdmin.cpp
+   ServerDistributedEvents.cpp
    ServerHealthCheck.cpp
    ServerMonitor.cpp
    ServerMultiSession.cpp
@@ -62,6 +63,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerLicense.cpp
    ServerRVersions.cpp
    ServerSessionExec.cpp
+   ServerSessionRpc.cpp
    ServerSharedStorage.cpp
    ServerUserProfiles.cpp
    google_auth/AccountsMapping.cpp
@@ -71,6 +73,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    load_balancer/Config.cpp
    load_balancer/LoadBalancer.cpp
    load_balancer/NodeResolver.cpp
+   load_balancer/NodeBroadcaster.cpp
    load_balancer/NodeSelector.cpp
    load_balancer/NodeStatus.cpp
    load_balancer/SessionProxy.cpp

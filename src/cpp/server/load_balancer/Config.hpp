@@ -28,6 +28,8 @@
 
 #include "Node.hpp"
 
+#define kLoadBalancerConfig "/etc/rstudio/load-balancer"
+
 namespace rstudio {
 namespace core {
    class Error;
@@ -74,6 +76,8 @@ public:
    std::vector<Node> nodes(const Node& priorityNode = Node()) const;
 
    std::set<std::string> ipAddresses() const;
+
+   std::set<std::string> hosts() const;
 
    Balancer balancer() const;
 
