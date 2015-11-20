@@ -118,7 +118,7 @@ bool pollProcessSupervisor()
 
 Error initialize()
 {
-   boost::posix_time::milliseconds schedulerInterval(50);
+   boost::posix_time::milliseconds schedulerInterval(kSessionRpcCmdPeriodMs);
    session_rpc::addPeriodicCommand(boost::shared_ptr<PeriodicCommand>(
       new PeriodicCommand(schedulerInterval,
                           pollProcessSupervisor,

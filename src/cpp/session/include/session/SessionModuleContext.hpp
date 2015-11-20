@@ -36,7 +36,6 @@
 #include <session/SessionOptions.hpp>
 #include <session/SessionClientEvent.hpp>
 #include <session/SessionSourceDatabase.hpp>
-#include <session/SessionDistributedEvents.hpp>
 
 namespace rstudio {
 namespace core {
