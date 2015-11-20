@@ -1,0 +1,52 @@
+<!DOCTYPE ui:UiBinder SYSTEM "http://dl.google.com/gwt/DTD/xhtml.ent">
+<ui:UiBinder xmlns:ui="urn:ui:com.google.gwt.uibinder"
+             xmlns:g="urn:import:com.google.gwt.user.client.ui"
+             xmlns:rsc="urn:import:org.rstudio.core.client.widget">
+<ui:style>
+.calloutBeak, .calloutBorder
+{
+   width: 0px;
+   height: 0px;
+   border-left: 6px solid transparent;
+   border-right: 6px solid transparent;
+}
+
+.calloutBeak
+{
+   border-bottom: 12px solid white;
+   position: relative;
+   top: 1px;
+   left: -6px;
+}
+
+.calloutBorder
+{
+   margin-left: auto;
+   margin-right: auto;
+   border-bottom: 12px solid #a0a0a0;
+}
+
+.calloutBeak
+{
+   margin-top: 1px;
+}
+
+.calloutBody
+{
+   background-color: white;
+   border-radius: 3px;
+   padding: 10px;
+   border: 1px solid #a0a0a0;
+   box-shadow: 0px 4px 14px -6px #2e2e2e;
+   min-width: 130px;
+}
+
+</ui:style>
+<g:HTMLPanel>
+   <g:HTMLPanel styleName="{style.calloutBorder}">
+      <g:HTMLPanel styleName="{style.calloutBeak}"></g:HTMLPanel>
+   </g:HTMLPanel>
+   <g:HTMLPanel styleName="{style.calloutBody}" ui:field="calloutBody_">
+   </g:HTMLPanel>
+</g:HTMLPanel>
+</ui:UiBinder> 
