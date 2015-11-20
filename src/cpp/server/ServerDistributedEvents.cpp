@@ -13,6 +13,8 @@
  *
  */
 
+#include <time.h>
+
 #include <boost/foreach.hpp>
 
 #include <server/ServerUriHandlers.hpp>
@@ -39,6 +41,7 @@
 
 #define kDistributedEventsPath  kLoadBalancerPath kDistributedEventsEndpoint
 #define kEventChecksumHeader    "X-RS-Distributed-Event-Checksum"
+#define kEventTimestampHeader   "X-RS-Distributed-Event-Timestamp"
 
 using namespace rstudio::core;
 
@@ -163,8 +166,9 @@ void handleSessionEventRequest(
 
    // compute the checksum we'd expect for this request
    std::string expectedChecksum;
-   Error error = auth::secure_cookie::hashWithSecureKey(pRequest->body(),
-                                                        &expectedChecksum);
+   std::string timestamp = pRequest->headerValue(kEventTimestampHeader);
+   Error error = auth::secure_cookie::hashWithSecureKey(
+           pRequest->body() + timestamp, &expectedChecksum);
    if (error)
    {
       pConnection->writeError(error);
@@ -178,6 +182,21 @@ void handleSessionEventRequest(
    {
       LOG_WARNING_MESSAGE("Distributed event received with incorrect "
                           "checksum.");
+      pConnection->response().setStatusCode(http::status::BadRequest);
+      pConnection->writeResponse();
+      return;
+   }
+
+   // make sure the timestamp isn't more than an hour old -- this prevents
+   // replay attacks with old events and ensures every event has a unique
+   // checksum
+   if (boost::posix_time::from_time_t(
+          safe_convert::stringTo<time_t>(timestamp, 0)) +
+       boost::posix_time::hours(1) <
+       boost::get_system_time())
+   {
+      LOG_WARNING_MESSAGE("Distributed event received with expired timestamp ("
+                          + timestamp + ")");
       pConnection->response().setStatusCode(http::status::BadRequest);
       pConnection->writeResponse();
       return;
@@ -222,10 +241,11 @@ void eventRequestHandler(
    // if load balanced, broadcast to sessions on other nodes, too
    if (load_balancer::isLoadBalanced())
    {
-      // create secure checksum for the request
+      // create timestamp and secure checksum for the request
       std::string eventChecksum;
-      Error error = auth::secure_cookie::hashWithSecureKey(request.body(),
-                                                           &eventChecksum);
+      std::string timestamp = safe_convert::numberToString(::time(NULL));
+      Error error = auth::secure_cookie::hashWithSecureKey(
+               request.body() + timestamp, &eventChecksum);
       if (error)
       {
          LOG_ERROR(error);
@@ -234,6 +254,7 @@ void eventRequestHandler(
       {
          // add secure checksum to request and distribute to all nodes
          req.addHeader(kEventChecksumHeader, eventChecksum);
+         req.addHeader(kEventTimestampHeader, timestamp);
 
          // consider: for some types of requests, we could do this more
          // efficiently--e.g. when broadcasting a request to a session we could

@@ -217,7 +217,7 @@ public:
       for (std::size_t i=0; i < threads_.size(); ++i)
          threads_[i]->join();
    }
-
+   
    virtual bool isRunning()
    {
       return running_;
