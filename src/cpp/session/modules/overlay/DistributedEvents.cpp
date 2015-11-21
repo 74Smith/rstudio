@@ -61,7 +61,15 @@ Error fireDistributedEvent(const http::Request& request,
             DistributedEvent(static_cast<DistEvtType>(eventType),
                              eventData));
 
+   // acknowledge the event
+   json::Object result;
+   result["suceeded"] = true;
+   std::ostringstream oss;
+   json::write(result, oss);
+
    pResponse->setStatusCode(http::status::Ok);
+   pResponse->setBody(oss.str());
+
    return Success();
 }
 
