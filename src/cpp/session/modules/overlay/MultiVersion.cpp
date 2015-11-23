@@ -19,6 +19,7 @@
 #include <boost/foreach.hpp>
 
 #include <core/Exec.hpp>
+#include <core/FilePath.hpp>
 
 #include <core/r_util/RVersionsPosix.hpp>
 
@@ -80,7 +81,9 @@ json::Object rVersionsInfo()
 
    // default R version
    session::Options& options = session::options();
-   RVersionSettings versionSettings(module_context::userScratchPath());
+   RVersionSettings versionSettings(module_context::userScratchPath(),
+                                    FilePath(options.getOverlayOption(
+                                                kSessionSharedStoragePath)));
    std::string defaultRVersion = options.defaultRVersion();
    if (!versionSettings.defaultRVersion().empty())
       defaultRVersion = versionSettings.defaultRVersion();
@@ -111,7 +114,9 @@ void onDeferredInit(bool newSession)
    {
       std::string projectDir = createAliasedPath(
                                  projects::projectContext().directory());
-      RVersionSettings verSettings(userScratchPath());
+      RVersionSettings verSettings(userScratchPath(),
+                                   FilePath(session::options().getOverlayOption(
+                                      kSessionSharedStoragePath)));
       verSettings.setProjectLastRVersion(projectDir, rVersion(), rHomeDir());
    }
 }
@@ -152,7 +157,9 @@ Error getProjectRVersion(const json::JsonRpcRequest& request,
       return error;
 
    std::string rVersion, rVersionHome;
-   RVersionSettings versionSettings(module_context::userScratchPath());
+   RVersionSettings versionSettings(module_context::userScratchPath(),
+         core::FilePath(session::options().getOverlayOption(
+                     kSessionSharedStoragePath)));
    versionSettings.readProjectLastRVersion(projectDir,
                                            &rVersion,
                                            &rVersionHome);

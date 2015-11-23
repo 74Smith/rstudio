@@ -116,7 +116,7 @@ inline void rVersionsProcessConfigFilter(
                                                 &(pConfig->environment));
 
    // get access to version settings
-   RVersionSettings verSettings(userScratchPath);
+   RVersionSettings verSettings(userScratchPath, FilePath(sharedStoragePath));
 
    // if we are restoring project R versions then try to do that
    if (verSettings.restoreProjectRVersion())

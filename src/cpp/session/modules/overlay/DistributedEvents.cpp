@@ -100,7 +100,9 @@ Error emitDistributedProjectEvent(const DistributedEvent& distEvt)
 {
    // function for converting our project path to an ID
    r_util::FilePathToProjectId filePathToProjectId =
-               session::filePathToProjectId(options().userScratchPath());
+               session::filePathToProjectId(options().userScratchPath(),
+                                      FilePath(options().getOverlayOption(
+                                                  kSessionSharedStoragePath)));
    std::string projectId = filePathToProjectId(
             module_context::createAliasedPath(
                projects::projectContext().directory())).asString();

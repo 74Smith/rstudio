@@ -55,7 +55,9 @@ SEXP rs_activeSessions()
 
    // function for converting to session id
    r_util::FilePathToProjectId filePathToProjectId =
-               session::filePathToProjectId(options().userScratchPath());
+               session::filePathToProjectId(options().userScratchPath(),
+                                            FilePath(options().getOverlayOption(
+                                                  kSessionSharedStoragePath)));
 
    using namespace core::r_util;
    ActiveSessions active(options().userScratchPath());
@@ -116,7 +118,9 @@ Error getNewSessionUrl(const json::JsonRpcRequest& request,
       scope = r_util::SessionScope::fromProject(
                     directory,
                     id,
-                    filePathToProjectId(module_context::userScratchPath()));
+                    filePathToProjectId(module_context::userScratchPath(),
+                                        FilePath(options().getOverlayOption(
+                                                 kSessionSharedStoragePath))));
    }
    else
    {
@@ -143,7 +147,9 @@ Error getNewSessionUrl(const json::JsonRpcRequest& request,
          if (isProject)
          {
             RVersionSettings verSettings(
-                                   options().userScratchPath());
+                                   options().userScratchPath(),
+                                   FilePath(options().getOverlayOption(
+                                               kSessionSharedStoragePath)));
             verSettings.setProjectLastRVersion(directory,
                                                version,
                                                rHome);
@@ -179,6 +185,8 @@ Error getActiveSessions(const json::JsonRpcRequest& request,
       // create a scope for this session (need for the url)
       ProjectId projectId = session::projectToProjectId(
                                          options().userScratchPath(),
+                                         FilePath(options().getOverlayOption(
+                                                  kSessionSharedStoragePath)),
                                          pSession->project());
       using namespace r_util;
       SessionScope scope = SessionScope::fromProjectId(projectId,

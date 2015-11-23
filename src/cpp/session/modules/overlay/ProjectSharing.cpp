@@ -221,6 +221,7 @@ Error getProjectEntryPath(FilePath* pEntryPath)
    // create the components of the file name (user id and project id)
    core::r_util::ProjectId projectId = session::projectToProjectId(
             options().userScratchPath(),
+            FilePath(options().getOverlayOption(kSessionSharedStoragePath)),
             module_context::activeSession().project());
 
    // figure out where we should put this entry

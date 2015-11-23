@@ -68,6 +68,7 @@ boost::shared_ptr<ActiveSession> activeSession(
    {
       ProjectId sessionProjectId = projectToProjectId(
                                          options().userScratchPath(),
+                                         options().sharedStoragePath(),
                                          pSession->project());
 
       if (sessionProjectId == projectId && pSession->id() == id)
@@ -85,6 +86,7 @@ boost::shared_ptr<ActiveSession> activeSessionForProjectId(
    {
       ProjectId sessionProjectId = projectToProjectId(
                                          options().userScratchPath(),
+                                         options().sharedStoragePath(),
                                          pSession->project());
       if (sessionProjectId == projectId)
          return pSession;
@@ -154,7 +156,8 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
       scope = r_util::SessionScope::fromProject(
                  pSession->project(),
                  pSession->id(),
-                 session::filePathToProjectId(options().userScratchPath()));
+                 session::filePathToProjectId(options().userScratchPath(),
+                                              options().sharedStoragePath()));
 
       // validate that the session open is going to work (otherwise we
       // could get into an infinite redirect loop trying to open the
@@ -262,7 +265,8 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
             scope = r_util::SessionScope::fromProject(
                   project,
                   id,
-                  session::filePathToProjectId(options().userScratchPath()));
+                  session::filePathToProjectId(options().userScratchPath(),
+                                               options().sharedStoragePath()));
          }
       }
    }
