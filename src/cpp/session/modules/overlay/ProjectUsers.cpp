@@ -239,7 +239,7 @@ void userDataFromFiles(const std::vector<FilePath>& userFiles,
    {
       // don't emit events for our own file, or files that don't exist
       if (userFile == s_userFile || !userFile.exists())
-         return;
+         continue;
 
       // ensure the user data is attached to a live session
       if (isSentryFileLive(userFile))
