@@ -223,7 +223,7 @@ public class SharedProjectPro extends SharedProject
          return;
       
       savingCurrentPath_ = true;
-      pServer_.get().setCurrentlyEditing(currentPath.getValue(), 
+      pServer_.get().setCurrentlyEditing(currentPath.getValue(), "",
             new ServerRequestCallback<Void>()
       {
          @Override
