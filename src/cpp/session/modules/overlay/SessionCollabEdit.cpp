@@ -313,6 +313,8 @@ void onCollabServerStarted(const std::string& id, const FilePath& sourceFile,
          *pStream << route.node;
       }
    }
+   pStream->flush();
+   pStream.reset();
 
    // connect to the server ourselves
    connectCollabServer(id, collabFile);
@@ -436,7 +438,7 @@ void startCollabServer(const std::string& id)
    }
 
    FilePath sourceFilePath = module_context::resolveAliasedPath(pDoc->path());
-   std::cerr << "starting collab server for " << sourceFilePath << std::endl;
+   std::cerr << "starting our own collab server for " << sourceFilePath << std::endl;
 
    // start a new server
    boost::shared_ptr<FilebaseHost> host = boost::make_shared<FilebaseHost>();
@@ -454,19 +456,6 @@ void startCollabServer(const std::string& id)
       return;
    }
    s_startedServers[id] = host;
-}
-
-void processSentryFile(const std::string& path)
-{
-   FilePath sentryPath(path);
-   std::string sentrySha1 = hashFromSentry(sentryPath);
-
-   // if we can't determine the hash from this sentry's filename, bail out
-   if (sentrySha1.empty())
-      return;
-
-   // TODO: validate sentry file; connect if collab server
-   // connectCollabServer(it->first, "", sentryPath);
 }
 
 void onDeferredInit(bool)
@@ -575,16 +564,15 @@ void onDistributedEvent(const DistributedEvent& event)
 
 void setCurrentlyEditing(const std::string& path, const std::string& id)
 {
+   // ignore emtpy IDs
+   if (id.empty())
+      return;
+
    // remember this path as our active file
    s_activeFile = module_context::resolveAliasedPath(path);
    s_activeFileId = id;
 
    std::cerr << "my active file is now " << path << " (" << id << ")" << std::endl;
-
-   // if we already have a collab session running for this doc, no further work
-   // is needed
-   if (s_activeServers.find(id) != s_activeServers.end())
-      return;
 
    // check to see whether there's an active session for this doc
    FilePath collabSentry;
@@ -597,17 +585,32 @@ void setCurrentlyEditing(const std::string& path, const std::string& id)
    }
 
    else if (collabSentry.exists() &&
+       s_activeServers.find(id) == s_activeServers.end() &&
        project_users::isSentryFileLive(collabSentry))
    {
-      // there's an active session for this doc; connect to it
+      // there's an active session for this doc and we don't know about it--
+      // connect to the session
       connectCollabServer(id, collabSentry);
    }
+   else if (!collabSentry.exists() &&
+       s_activeServers.find(id) != s_activeServers.end())
+   {
+      // there's no active session for this doc but we think there is -- clean
+      // up
+      s_activeServers.erase(s_activeServers.find(id));
+      enqueueCollabServerEndedEvent(s_activeFile);
 
-   // let other sessions in this project know which file we're editing
-   json::Object evt;
-   evt[kSourceFile] = s_activeFile.absolutePath();
-   distributed_events::emitDistributedProjectEvent(
-            DistributedEvent(DistEvtActiveFileChanged, evt));
+      // TODO: clean session info from source database
+   }
+   else
+   {
+      // in all other cases, let other sessions in this project know which file
+      // we're editing
+      json::Object evt;
+      evt[kSourceFile] = s_activeFile.absolutePath();
+      distributed_events::emitDistributedProjectEvent(
+      DistributedEvent(DistEvtActiveFileChanged, evt));
+   }
 }
 
 Error initialize()
