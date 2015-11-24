@@ -180,6 +180,7 @@ public class ProjectUserWidget extends Composite
    {
       ProjectUserContents panelContents = new ProjectUserContents(user, 
             followingDecorator_ != null,
+            following_,
             new Command()
             {
                @Override
@@ -193,7 +194,8 @@ public class ProjectUserWidget extends Composite
    
    private void createPopupWithContents(Widget contents, boolean userInitiated)
    {
-      panel_ = new SoftDismissPopupPanel(1000, userInitiated, this);
+      panel_ = new SoftDismissPopupPanel(userInitiated ? 
+            1000 : 2000, userInitiated, this);
       panel_.setWidget(contents);
       
       // we make the panel initially invisible so we can compute its position
@@ -255,6 +257,7 @@ public class ProjectUserWidget extends Composite
    public void showFollowedNotification(ProjectUser user, boolean following)
    {
       cleanPanel();
+      following_ = following;
       createPopupWithContents(new ProjectUserFollowNotification(
             user, following), false);
    }
@@ -273,4 +276,5 @@ public class ProjectUserWidget extends Composite
    private Label letter_;
    private PopupPanel panel_;
    private Image followingDecorator_;
+   private boolean following_ = false;
 }

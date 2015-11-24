@@ -8,12 +8,12 @@
 .userName
 {
    font-weight: bold;
-   margin-bottom: 15px;
 }
 
 .filePanel
 {
    margin-bottom: 15px;
+   margin-top: 15px;
 }
 
 .lastSeen, .currentlyEditing 
@@ -66,10 +66,27 @@
    overflow: hidden;
    text-overflow: ellipsis;
 }
+
+.followed
+{
+   text-transform: uppercase;
+   text-align: center;
+   color: white;
+   overflow: hidden;
+   width: 100%;
+   font-size: 9px;
+   border-radius: 3px;
+   margin-top: 5px;
+   box-sizing: border-box;
+   padding: 4px;
+   font-weight: bold;
+}
 </ui:style>
 <rsc:CalloutWithBeak>
    <g:Label styleName="{style.userName}"
             ui:field="userNameLabel_"></g:Label>
+   <g:Label styleName="{style.followed}" ui:field="followedLabel_"
+            visible="false" text="Following You"></g:Label>
    <g:HTMLPanel styleName="{style.filePanel}">
       <g:Label styleName="{style.currentlyEditing}" 
                ui:field="editingLabel_"

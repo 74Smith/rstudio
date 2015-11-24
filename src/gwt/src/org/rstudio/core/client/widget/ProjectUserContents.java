@@ -50,7 +50,7 @@ public class ProjectUserContents extends Composite
    }
 
    public ProjectUserContents(final ProjectUser user, boolean following, 
-         final Command onDismissed)
+         boolean followed, final Command onDismissed)
    {
       initWidget(uiBinder.createAndBindUi(this));
       userNameLabel_.setText(user.getUsername());
@@ -58,6 +58,13 @@ public class ProjectUserContents extends Composite
       final String lastSeen = StringUtil.formatElapsedTime(
             user.getTimeSinceLastSeen()) + " ago";
 
+      // show following UI if appropriate
+      if (followed) 
+      {
+         followedLabel_.getElement().getStyle().setBackgroundColor(
+               user.getColor());
+         followedLabel_.setVisible(true);
+      }
       // hint that the file name is clickable
       fileLink_.getElement().getStyle().setCursor(Cursor.POINTER);
 
@@ -126,6 +133,7 @@ public class ProjectUserContents extends Composite
    
    @UiField Label userNameLabel_;
    @UiField Label editingLabel_;
+   @UiField Label followedLabel_;
    @UiField HyperlinkLabel fileLink_;
    @UiField HorizontalPanel filePanel_;
    @UiField Image fileTypeIcon_;
