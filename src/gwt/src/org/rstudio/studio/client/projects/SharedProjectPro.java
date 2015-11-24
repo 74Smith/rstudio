@@ -37,10 +37,10 @@ import org.rstudio.studio.client.workbench.views.source.SourceWindowManager;
 import org.rstudio.studio.client.workbench.views.source.editors.codebrowser.CodeBrowserEditingTarget;
 import org.rstudio.studio.client.workbench.views.source.events.SaveFileEvent;
 import org.rstudio.studio.client.workbench.views.source.events.SaveFileHandler;
+import org.rstudio.studio.client.workbench.views.source.events.DocFocusedEvent;
 import org.rstudio.studio.client.workbench.views.source.model.DataItem;
 
 import com.google.gwt.core.client.JsArray;
-import com.google.gwt.core.client.Scheduler;
 import com.google.inject.Inject;
 import com.google.inject.Provider;
 import com.google.inject.Singleton;
@@ -50,8 +50,8 @@ public class SharedProjectPro extends SharedProject
                           implements ProjectUserChangedEvent.Handler,
                                      FollowProjectUserEvent.Handler,
                                      SyncProjectUserCursorEvent.Handler,
-                                     SaveFileHandler
-                                    
+                                     SaveFileHandler,
+                                     DocFocusedEvent.Handler
 {
    public interface Binder extends CommandBinder<Commands, SharedProjectPro> {}
 
@@ -76,6 +76,7 @@ public class SharedProjectPro extends SharedProject
       events.addHandler(FollowProjectUserEvent.TYPE, this);
       events.addHandler(SyncProjectUserCursorEvent.TYPE, this);
       events.addHandler(SaveFileEvent.TYPE, this);
+      events.addHandler(DocFocusedEvent.TYPE, this);
    }
    
    @Handler
@@ -142,13 +143,11 @@ public class SharedProjectPro extends SharedProject
          }
       }
       
-      // if we had no collaborators but now we have some, start broad-
-      // casting the current file
+      // if we had no collaborators but now we have some, start broadcasting 
+      // the current file
       if (numCollaborators_ == 0 && collaborators > 0)
       {
-         // the timer automatically stops firing once all collaborators
-         // have left
-         monitorEditingPath();
+         syncCurrentEditingPath(true);
       }
       
       numCollaborators_ = collaborators;
@@ -183,11 +182,25 @@ public class SharedProjectPro extends SharedProject
       }
    }
 
+   @Override
+   public void onDocFocused(DocFocusedEvent event)
+   {
+      if (numCollaborators_ > 0)
+      {
+         syncEditingPath(event.getPath(), false);
+      }
+   }
+
    // Private methods ---------------------------------------------------------
    private void syncCurrentEditingPath(boolean updateWriteTime)
    {
-      final Value<String> currentPath = new Value<String>(
-            pSourceWindowManager_.get().getCurrentDocPath());
+      syncEditingPath(pSourceWindowManager_.get().getCurrentDocPath(), 
+            updateWriteTime);
+   }
+
+   private void syncEditingPath(String path, boolean updateWriteTime)
+   {
+      final Value<String> currentPath = new Value<String>(path);
 
       // exclude empty paths, and paths to the code browser and data viewer
       // (they don't support collab sessions)
@@ -228,20 +241,6 @@ public class SharedProjectPro extends SharedProject
             savingCurrentPath_ = false;
          }
       });
-   }
-   
-   private void monitorEditingPath()
-   {
-      syncCurrentEditingPath(false);
-      Scheduler.get().scheduleFixedDelay(new Scheduler.RepeatingCommand()
-      {
-         @Override
-         public boolean execute()
-         {
-            syncCurrentEditingPath(false);
-            return numCollaborators_ > 0;
-         }
-      }, 500);
    }
    
    private final Provider<ProjectsServerOperations> pServer_;
