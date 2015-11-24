@@ -36,6 +36,7 @@
 
 #include "DistributedEvents.hpp"
 #include "ProjectUsers.hpp"
+#include "SessionCollabEdit.hpp"
 
 #define kUserExt       ".user"
 #define kSuspendedExt  ".suspended"
@@ -383,7 +384,12 @@ Error setCurrentlyEditing(const json::JsonRpcRequest& request,
    if (error)
       return error;
 
-   return writeUserFile(path);
+   error = writeUserFile(path);
+
+   // let other users know what file we're working on
+   collab::setCurrentlyEditing(path);
+
+   return error;
 }
 
 Error getProjectUser(const json::JsonRpcRequest& request,

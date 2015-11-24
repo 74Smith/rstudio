@@ -16,6 +16,8 @@
 #ifndef SESSION_COLLAB_EDIT_HPP
 #define SESSION_COLLAB_EDIT_HPP
 
+#include <string>
+
 namespace rstudio {
 namespace core {
    class Error;
@@ -28,6 +30,7 @@ namespace modules {
 namespace collab {
 
 core::Error initialize();
+void setCurrentlyEditing(const std::string& path);
 
 } // namespace collab
 } // namespace modules

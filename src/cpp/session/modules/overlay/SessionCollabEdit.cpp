@@ -37,10 +37,13 @@
 #include <core/Exec.hpp>
 
 #include "ProjectUsers.hpp"
+#include "DistributedEvents.hpp"
 
 #define kSentryExt ".sentry"
 #define kCollabExt ".collab"
 #define kSentrySeparator "-"
+
+#define kActiveFilePath "active_file_path"
 
 using namespace rstudio::core;
 
@@ -120,6 +123,9 @@ core::system::ProcessSupervisor s_serverSupervisor;
 
 // a map of source database IDs to their respective server info sentries
 std::map<std::string, FilePath> s_activeServers;
+
+// the file currently active in the client
+std::string s_activeFile;
 
 // the directory that hosts all the filesystem state we manage in this module
 FilePath collabDir()
@@ -731,7 +737,29 @@ void onBackgroundProcessing(bool)
    s_serverSupervisor.poll();
 }
 
+void onDistributedEvent(const DistributedEvent& event)
+{
+   if (event.type() != DistEvtActiveFileChanged)
+      return;
+
+   json::Object evtData = event.data();
+   std::cerr << "got active file " << evtData[kActiveFilePath].get_str() <<
+                " (mine is " << s_activeFile << ")" << std::endl;
+}
+
 } // anonymous namespace
+
+void setCurrentlyEditing(const std::string& path)
+{
+   // remember this path as our active file
+   s_activeFile = path;
+
+   // let other sessions in this project know which file we're editing
+   json::Object evt;
+   evt[kActiveFilePath] =  path;
+   distributed_events::emitDistributedProjectEvent(
+            DistributedEvent(DistEvtActiveFileChanged, evt));
+}
 
 Error initialize()
 {
@@ -743,6 +771,7 @@ Error initialize()
    module_context::events().onClientInit.connect(onClientInit);
    module_context::events().onBackgroundProcessing.connect(
             onBackgroundProcessing);
+   module_context::events().onDistributedEvent.connect(onDistributedEvent);
 
    // listen for changes to the source database
    source_database::events().onDocUpdated.connect(bind(onUpdateDocument, _1));
