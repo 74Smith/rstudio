@@ -187,7 +187,7 @@ public class SharedProjectPro extends SharedProject
    {
       if (numCollaborators_ > 0)
       {
-         syncEditingPath(event.getPath(), false);
+         syncEditingPath(event.getPath(), event.getId(), false);
       }
    }
 
@@ -195,10 +195,10 @@ public class SharedProjectPro extends SharedProject
    private void syncCurrentEditingPath(boolean updateWriteTime)
    {
       syncEditingPath(pSourceWindowManager_.get().getCurrentDocPath(), 
-            updateWriteTime);
+            "", updateWriteTime);
    }
 
-   private void syncEditingPath(String path, boolean updateWriteTime)
+   private void syncEditingPath(String path, String id, boolean updateWriteTime)
    {
       final Value<String> currentPath = new Value<String>(path);
 
@@ -223,7 +223,7 @@ public class SharedProjectPro extends SharedProject
          return;
       
       savingCurrentPath_ = true;
-      pServer_.get().setCurrentlyEditing(currentPath.getValue(), "",
+      pServer_.get().setCurrentlyEditing(currentPath.getValue(), id,
             new ServerRequestCallback<Void>()
       {
          @Override

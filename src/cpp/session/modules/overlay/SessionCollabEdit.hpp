@@ -30,7 +30,7 @@ namespace modules {
 namespace collab {
 
 core::Error initialize();
-void setCurrentlyEditing(const std::string& path);
+void setCurrentlyEditing(const std::string& path, const std::string& id);
 
 } // namespace collab
 } // namespace modules

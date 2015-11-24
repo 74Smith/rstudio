@@ -379,15 +379,15 @@ void onClientInit()
 Error setCurrentlyEditing(const json::JsonRpcRequest& request,
                           json::JsonRpcResponse* )
 {
-   std::string path;
-   Error error = json::readParams(request.params, &path);
+   std::string path, id;
+   Error error = json::readParams(request.params, &path, &id);
    if (error)
       return error;
 
    error = writeUserFile(path);
 
    // let other users know what file we're working on
-   collab::setCurrentlyEditing(path);
+   collab::setCurrentlyEditing(path, id);
 
    return error;
 }
