@@ -34,6 +34,7 @@
 #include <session/RVersionSettings.hpp>
 
 #include <session/SessionModuleContext.hpp>
+#include <session/SessionSourceDatabase.hpp>
 
 using namespace rstudio::core;
 
@@ -222,7 +223,7 @@ Error getActiveSessions(const json::JsonRpcRequest& request,
    return Success();
 }
 
-void onConsoleInput(boost::shared_ptr<bool> pHadInput)
+void onSessionActivity(boost::shared_ptr<bool> pHadInput)
 {
    *pHadInput = true;
 }
@@ -270,7 +271,8 @@ Error initialize()
 
    // schedule callback to update active session last used
    boost::shared_ptr<bool> pHadInput(new bool(true));
-   module_context::events().onConsoleInput.connect(boost::bind(onConsoleInput, pHadInput));
+   module_context::events().onConsoleInput.connect(boost::bind(onSessionActivity, pHadInput));
+   source_database::events().onDocUpdated.connect(boost::bind(onSessionActivity, pHadInput));
    module_context::schedulePeriodicWork(boost::posix_time::minutes(1),
                                         boost::bind(updateLastUsed, pHadInput),
                                         false, // allow execution during idle
