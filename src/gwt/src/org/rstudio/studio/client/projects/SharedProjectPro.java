@@ -195,7 +195,7 @@ public class SharedProjectPro extends SharedProject
    private void syncCurrentEditingPath(boolean updateWriteTime)
    {
       syncEditingPath(pSourceWindowManager_.get().getCurrentDocPath(), 
-            "", updateWriteTime);
+            pSourceWindowManager_.get().getCurrentDocId(), updateWriteTime);
    }
 
    private void syncEditingPath(String path, String id, boolean updateWriteTime)

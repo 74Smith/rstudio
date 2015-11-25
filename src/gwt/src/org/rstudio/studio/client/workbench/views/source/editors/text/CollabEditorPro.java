@@ -204,6 +204,15 @@ public class CollabEditorPro extends CollabEditor
          }
       });
       
+      filebase.onClosed(new Command() 
+      {
+         @Override
+         public void execute()
+         {
+            endCollabSession(editor_);
+         }
+      });
+      
       // if we're following a user, begin synching their cursor immediately
       if (pSharedProject_.get().getFollowingUser() != null)
       {

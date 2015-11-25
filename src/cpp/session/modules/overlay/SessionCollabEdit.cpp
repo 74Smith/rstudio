@@ -198,7 +198,7 @@ void enqueueCollabServerStartedEvent(const FilePath& path,
    details["cursor_color"] = project_users::computeUserColor();
    details["host_node"] = hostNode;
 
-   std::cerr << "asking client to connect to server @" << url << std::endl;
+   std::cerr << options().sessionScope().id() << "asking client to connect to server @" << url << std::endl;
 
    ClientEvent evt(client_events::kCollabEditStarted, details);
    module_context::enqueClientEvent(evt);
@@ -396,7 +396,23 @@ void startCollabServer(const std::string& id)
    std::map<std::string, FilePath>::iterator act = s_activeServers.find(id);
    if (act != s_activeServers.end())
    {
-      return;
+      FilePath collabSentry = act->second;
+      if (collabSentry.exists())
+      {
+         if (project_users::isSentryFileLive(collabSentry))
+         {
+            // active collab session; no action needed
+            return;
+         }
+         else
+         {
+            // attempt to clean up unlocked sentry (okay if this fails)
+            collabSentry.remove();
+         }
+      }
+
+      // this isn't a live collab session any more, so clean it up
+      s_activeServers.erase(act);
    }
 
    // ensure we're not trying to start a server for the same document twice
@@ -438,7 +454,7 @@ void startCollabServer(const std::string& id)
    }
 
    FilePath sourceFilePath = module_context::resolveAliasedPath(pDoc->path());
-   std::cerr << "starting our own collab server for " << sourceFilePath << std::endl;
+   std::cerr << options().sessionScope().id() << "starting our own collab server for " << sourceFilePath << std::endl;
 
    // start a new server
    boost::shared_ptr<FilebaseHost> host = boost::make_shared<FilebaseHost>();
@@ -537,7 +553,7 @@ void onDistributedEvent(const DistributedEvent& event)
       return;
    }
 
-   std::cerr << "got event for " << sourceFile << std::endl;
+   std::cerr << options().sessionScope().id() << "got event for " << sourceFile << std::endl;
 
    // ignore if it isn't related to the source file we have open
    if (sourceFile != s_activeFile.absolutePath())
@@ -572,7 +588,7 @@ void setCurrentlyEditing(const std::string& path, const std::string& id)
    s_activeFile = module_context::resolveAliasedPath(path);
    s_activeFileId = id;
 
-   std::cerr << "my active file is now " << path << " (" << id << ")" << std::endl;
+   std::cerr << options().sessionScope().id() << "my active file is now " << path << " (" << id << ")" << std::endl;
 
    // check to see whether there's an active session for this doc
    FilePath collabSentry;
