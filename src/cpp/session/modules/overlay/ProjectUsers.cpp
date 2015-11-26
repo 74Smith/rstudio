@@ -327,7 +327,33 @@ void onDistributedEvent(const DistributedEvent& event)
 {
    std::string eventType;
    if (event.type() == DistEvtUserJoined)
+   {
+      std::string sessionId;
+
+      // read the session ID from the new user and add to in-memory cache
+      Error error = json::readObject(event.data(), "session_id", &sessionId);
+      if (error)
+      {
+         LOG_ERROR(error);
+      }
+      else
+      {
+         FilePath userPath = projectUserDir().complete(
+                sessionId + kUserExt);
+         if (userPath.exists())
+         {
+            s_userData[userPath] = event.data();
+         }
+         else
+         {
+            LOG_WARNING_MESSAGE("Received join event for user with session " +
+                                sessionId + " but no corresponding file at " +
+                                userPath.absolutePath());
+         }
+      }
+
       eventType = kUserJoined;
+   }
    else if (event.type() == DistEvtUserLeft)
       eventType = kUserLeft;
    else if (event.type() == DistEvtUserChanged)
