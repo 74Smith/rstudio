@@ -14,6 +14,7 @@
  */
 package org.rstudio.studio.client.projects;
 
+import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.command.CommandBinder;
 import org.rstudio.core.client.command.Handler;
@@ -35,12 +36,14 @@ import org.rstudio.studio.client.server.VoidServerRequestCallback;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.views.source.SourceWindowManager;
 import org.rstudio.studio.client.workbench.views.source.editors.codebrowser.CodeBrowserEditingTarget;
+import org.rstudio.studio.client.workbench.views.source.events.DocTabActivatedEvent;
 import org.rstudio.studio.client.workbench.views.source.events.SaveFileEvent;
 import org.rstudio.studio.client.workbench.views.source.events.SaveFileHandler;
 import org.rstudio.studio.client.workbench.views.source.events.DocFocusedEvent;
 import org.rstudio.studio.client.workbench.views.source.model.DataItem;
 
 import com.google.gwt.core.client.JsArray;
+import com.google.gwt.user.client.Timer;
 import com.google.inject.Inject;
 import com.google.inject.Provider;
 import com.google.inject.Singleton;
@@ -51,7 +54,8 @@ public class SharedProjectPro extends SharedProject
                                      FollowProjectUserEvent.Handler,
                                      SyncProjectUserCursorEvent.Handler,
                                      SaveFileHandler,
-                                     DocFocusedEvent.Handler
+                                     DocFocusedEvent.Handler,
+                                     DocTabActivatedEvent.Handler
 {
    public interface Binder extends CommandBinder<Commands, SharedProjectPro> {}
 
@@ -77,6 +81,7 @@ public class SharedProjectPro extends SharedProject
       events.addHandler(SyncProjectUserCursorEvent.TYPE, this);
       events.addHandler(SaveFileEvent.TYPE, this);
       events.addHandler(DocFocusedEvent.TYPE, this);
+      events.addHandler(DocTabActivatedEvent.TYPE, this);
    }
    
    @Handler
@@ -185,9 +190,30 @@ public class SharedProjectPro extends SharedProject
    @Override
    public void onDocFocused(DocFocusedEvent event)
    {
+      // cancel the timer if it was running
+      if (clearActiveDocTimer_.isRunning())
+      {
+        clearActiveDocTimer_.cancel();
+        Debug.devlog("cancel timer");
+      }
+         
       if (numCollaborators_ > 0)
       {
+         Debug.devlog("sync path: " + event.getPath());
          syncEditingPath(event.getPath(), event.getId(), false);
+      }
+   }
+
+   @Override
+   public void onDocTabActivated(DocTabActivatedEvent event)
+   {
+      if (numCollaborators_ > 0)
+      {
+         // we expect a doc tab to be followed by a doc focus if this is a tab
+         // that has content eligible for collaborative editing; if no content
+         // becomes available, update the server
+         Debug.devlog("start timer");
+         clearActiveDocTimer_.schedule(250);
       }
    }
 
@@ -210,6 +236,7 @@ public class SharedProjectPro extends SharedProject
       {
          currentPath.setValue("");
       }
+      Debug.devlog("set path to " + currentPath.getValue() + ", was " + currentlyEditingPath_);
       
       // don't report existing file unless we've been asked to 
       if (currentPath.getValue() == currentlyEditingPath_ && 
@@ -242,6 +269,20 @@ public class SharedProjectPro extends SharedProject
          }
       });
    }
+   
+   private Timer clearActiveDocTimer_ = new Timer()
+   {
+      @Override
+      public void run()
+      {
+         if (numCollaborators_ > 0)
+         {
+            Debug.devlog("timer fired");
+            syncEditingPath("", pSourceWindowManager_.get().getCurrentDocId(), 
+                 false);
+         }
+      }
+   };
    
    private final Provider<ProjectsServerOperations> pServer_;
    private final Provider<Projects> pProjects_;
