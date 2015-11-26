@@ -272,13 +272,19 @@ Error getMetricAverage(const std::string& username,
    core::system::ProcessResult result;
    Error error = utils::rrdGraph().dump(opt, &result);
    if (error)
+   {
+      error.addProperty("rrd", rrdFilePath);
       return error;
+   }
 
    // parse the output
    std::vector<RRDDataSeries> data;
    error = parseDump(result.stdOut, &data);
    if (error)
+   {
+      error.addProperty("rrd", rrdFilePath);
       return error;
+   }
 
    // no series returned
    if (data.size() == 0)

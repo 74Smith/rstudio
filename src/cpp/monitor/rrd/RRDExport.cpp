@@ -384,6 +384,12 @@ void handleRrdDumpRequest(
 
    if (error)
    {
+      std::ostringstream ostr;
+      BOOST_FOREACH(const RRDGraphData& data, dumpOptions.data)
+      {
+         ostr << data.rrd << ":";
+      }
+      error.addProperty("rrd", ostr.str());
       LOG_ERROR(error);
       pConnection->writeError(error);
    }
