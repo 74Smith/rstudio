@@ -14,7 +14,6 @@
  */
 package org.rstudio.studio.client.projects;
 
-import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.command.CommandBinder;
 import org.rstudio.core.client.command.Handler;
@@ -194,12 +193,10 @@ public class SharedProjectPro extends SharedProject
       if (clearActiveDocTimer_.isRunning())
       {
         clearActiveDocTimer_.cancel();
-        Debug.devlog("cancel timer");
       }
          
       if (numCollaborators_ > 0)
       {
-         Debug.devlog("sync path: " + event.getPath());
          syncEditingPath(event.getPath(), event.getId(), false);
       }
    }
@@ -212,7 +209,6 @@ public class SharedProjectPro extends SharedProject
          // we expect a doc tab to be followed by a doc focus if this is a tab
          // that has content eligible for collaborative editing; if no content
          // becomes available, update the server
-         Debug.devlog("start timer");
          clearActiveDocTimer_.schedule(250);
       }
    }
@@ -236,7 +232,6 @@ public class SharedProjectPro extends SharedProject
       {
          currentPath.setValue("");
       }
-      Debug.devlog("set path to " + currentPath.getValue() + ", was " + currentlyEditingPath_);
       
       // don't report existing file unless we've been asked to 
       if (currentPath.getValue() == currentlyEditingPath_ && 
@@ -277,7 +272,6 @@ public class SharedProjectPro extends SharedProject
       {
          if (numCollaborators_ > 0)
          {
-            Debug.devlog("timer fired");
             syncEditingPath("", pSourceWindowManager_.get().getCurrentDocId(), 
                  false);
          }

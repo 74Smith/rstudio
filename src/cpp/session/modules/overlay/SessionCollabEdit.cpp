@@ -198,8 +198,6 @@ void enqueueCollabServerStartedEvent(const FilePath& path,
    details["cursor_color"] = project_users::computeUserColor();
    details["host_node"] = hostNode;
 
-   std::cerr << options().sessionScope().id() << "asking client to connect to server @" << url << std::endl;
-
    ClientEvent evt(client_events::kCollabEditStarted, details);
    module_context::enqueClientEvent(evt);
 }
@@ -454,7 +452,6 @@ void startCollabServer(const std::string& id)
    }
 
    FilePath sourceFilePath = module_context::resolveAliasedPath(pDoc->path());
-   std::cerr << options().sessionScope().id() << "starting our own collab server for " << sourceFilePath << std::endl;
 
    // start a new server
    boost::shared_ptr<FilebaseHost> host = boost::make_shared<FilebaseHost>();
@@ -553,8 +550,6 @@ void onDistributedEvent(const DistributedEvent& event)
       return;
    }
 
-   std::cerr << options().sessionScope().id() << "got event for " << sourceFile << std::endl;
-
    // ignore if it isn't related to the source file we have open
    if (sourceFile != s_activeFile.absolutePath())
       return;
@@ -578,6 +573,9 @@ void onDistributedEvent(const DistributedEvent& event)
 
 } // anonymous namespace
 
+// the client invokes this when a file becomes active in the editor; this is
+// the main switchboard for determining whether we need to start a collaborative
+// session and for notifying other sessions
 void setCurrentlyEditing(const std::string& path, const std::string& id)
 {
    // ignore emtpy IDs
@@ -588,8 +586,6 @@ void setCurrentlyEditing(const std::string& path, const std::string& id)
    s_activeFile = module_context::resolveAliasedPath(path);
    s_activeFileId = id;
 
-   std::cerr << options().sessionScope().id() << "my active file is now " << path << " (" << id << ")" << std::endl;
-
    // check to see whether there's an active session for this doc
    FilePath collabSentry;
    Error error = sentryFromDoc(s_activeFile.absolutePath(), false,
@@ -599,7 +595,6 @@ void setCurrentlyEditing(const std::string& path, const std::string& id)
       LOG_ERROR(error);
       return;
    }
-
    else if (collabSentry.exists() &&
        s_activeServers.find(id) == s_activeServers.end() &&
        project_users::isSentryFileLive(collabSentry))
@@ -611,12 +606,28 @@ void setCurrentlyEditing(const std::string& path, const std::string& id)
    else if (!collabSentry.exists() &&
        s_activeServers.find(id) != s_activeServers.end())
    {
-      // there's no active session for this doc but we think there is -- clean
-      // up
+      // there's no active session for this doc but we think there is -- let
+      // the client know if it doesn't already
       s_activeServers.erase(s_activeServers.find(id));
       enqueueCollabServerEndedEvent(s_activeFile);
 
-      // TODO: clean session info from source database
+      // clean up source database reference
+      boost::shared_ptr<source_database::SourceDocument> pDoc(
+               new source_database::SourceDocument());
+      Error error = source_database::get(id, pDoc);
+      if (error)
+      {
+         LOG_ERROR(error);
+      }
+      else
+      {
+         pDoc->setCollabServer("");
+         error = source_database::put(pDoc);
+         if (error)
+         {
+            LOG_ERROR(error);
+         }
+      }
    }
    else
    {
