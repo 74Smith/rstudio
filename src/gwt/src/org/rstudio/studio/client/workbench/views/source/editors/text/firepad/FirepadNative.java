@@ -26,10 +26,10 @@ public class FirepadNative extends JavaScriptObject
    }
 
    public static FirepadNative create(Firepad host, FilebaseNative filebase,
-         JavaScriptObject aceJSO, String serverUrl, String userColor)
+         JavaScriptObject aceJSO, String userColor)
    {
       Session session = RStudioGinjector.INSTANCE.getSession();
-      return create(host, filebase, aceJSO, serverUrl, 
+      return create(host, filebase, aceJSO,  
             session.getSessionInfo().getClientId(),
             userColor);
    }
@@ -39,7 +39,7 @@ public class FirepadNative extends JavaScriptObject
    }-*/;
 
    private final native static FirepadNative create(Firepad host, 
-         FilebaseNative filebase, JavaScriptObject aceJSO, String serverUrl, 
+         FilebaseNative filebase, JavaScriptObject aceJSO,
          String userId, String userColor) /*-{
 
       // initialize Firepad

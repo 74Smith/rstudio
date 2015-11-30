@@ -229,8 +229,7 @@ public class CollabEditorPro extends CollabEditor
 
       // create a new firepad (will populate the editor contents from the 
       // initialized filebase) 
-      firepad_ = new Firepad(editor, filebase, params.getUrl(), 
-            params.cursorColor(),
+      firepad_ = new Firepad(editor, filebase, params.cursorColor(),
             new Command()
       {
          @Override

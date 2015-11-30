@@ -20,13 +20,13 @@ import com.google.gwt.user.client.Command;
 
 public class Firepad
 {
-   public Firepad(AceEditor host, FilebaseNative filebase, String serverUrl, 
-         String userColor, Command onReady)
+   public Firepad(AceEditor host, FilebaseNative filebase, String userColor, 
+         Command onReady)
    {
       onReady_ = onReady;
       filebaseNative_ = filebase;
       firepadNative_ = FirepadNative.create(this, filebase, 
-            host.getWidget().getEditor(), serverUrl, userColor);
+            host.getWidget().getEditor(), userColor);
    }
    
    public FilebaseNative getFilebase()
