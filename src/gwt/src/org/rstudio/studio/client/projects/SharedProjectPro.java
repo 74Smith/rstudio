@@ -33,6 +33,8 @@ import org.rstudio.studio.client.server.ServerRequestCallback;
 import org.rstudio.studio.client.server.Void;
 import org.rstudio.studio.client.server.VoidServerRequestCallback;
 import org.rstudio.studio.client.workbench.commands.Commands;
+import org.rstudio.studio.client.workbench.events.SessionInitEvent;
+import org.rstudio.studio.client.workbench.events.SessionInitHandler;
 import org.rstudio.studio.client.workbench.views.source.SourceWindowManager;
 import org.rstudio.studio.client.workbench.views.source.editors.codebrowser.CodeBrowserEditingTarget;
 import org.rstudio.studio.client.workbench.views.source.events.DocTabActivatedEvent;
@@ -55,7 +57,8 @@ public class SharedProjectPro extends SharedProject
                                      SyncProjectUserCursorEvent.Handler,
                                      SaveFileHandler,
                                      DocFocusedEvent.Handler,
-                                     DocTabActivatedEvent.Handler
+                                     DocTabActivatedEvent.Handler,
+                                     SessionInitHandler
 {
    public interface Binder extends CommandBinder<Commands, SharedProjectPro> {}
 
@@ -82,6 +85,7 @@ public class SharedProjectPro extends SharedProject
       events.addHandler(SaveFileEvent.TYPE, this);
       events.addHandler(DocFocusedEvent.TYPE, this);
       events.addHandler(DocTabActivatedEvent.TYPE, this);
+      events.addHandler(SessionInitEvent.TYPE, this);
    }
    
    @Handler
@@ -149,17 +153,10 @@ public class SharedProjectPro extends SharedProject
       }
       
       // if we had no collaborators but now we have some, start broadcasting 
-      // the current file (defer for startup completion)
-      if (numCollaborators_ == 0 && collaborators > 0)
+      // the current file 
+      if (sessionInit_ && numCollaborators_ == 0 && collaborators > 0)
       {
-         Scheduler.get().scheduleDeferred(new Scheduler.ScheduledCommand()
-         {
-            @Override
-            public void execute()
-            {
-               syncCurrentEditingPath(true);
-            }
-         });
+         syncCurrentEditingPath(true);
       }
       
       numCollaborators_ = collaborators;
@@ -188,7 +185,7 @@ public class SharedProjectPro extends SharedProject
    public void onSaveFile(SaveFileEvent event)
    {
       // if there are collaborators, let them know we've updated the file
-      if (numCollaborators_ > 0)
+      if (shouldBroadcast())
       {
          syncCurrentEditingPath(true);
       }
@@ -203,7 +200,7 @@ public class SharedProjectPro extends SharedProject
         clearActiveDocTimer_.cancel();
       }
          
-      if (numCollaborators_ > 0)
+      if (shouldBroadcast())
       {
          syncEditingPath(event.getPath(), event.getId(), false);
       }
@@ -212,12 +209,29 @@ public class SharedProjectPro extends SharedProject
    @Override
    public void onDocTabActivated(DocTabActivatedEvent event)
    {
-      if (numCollaborators_ > 0)
+      if (shouldBroadcast())
       {
          // we expect a doc tab to be followed by a doc focus if this is a tab
          // that has content eligible for collaborative editing; if no content
          // becomes available, update the server
          clearActiveDocTimer_.schedule(250);
+      }
+   }
+
+   @Override
+   public void onSessionInit(SessionInitEvent sie)
+   {
+      sessionInit_ = true;
+      if (numCollaborators_ > 0)
+      {
+         Scheduler.get().scheduleDeferred(new Scheduler.ScheduledCommand()
+         {
+            @Override
+            public void execute()
+            {
+               syncCurrentEditingPath(true);
+            }
+         });
       }
    }
 
@@ -286,6 +300,11 @@ public class SharedProjectPro extends SharedProject
       }
    };
    
+   private boolean shouldBroadcast()
+   {
+      return sessionInit_ && numCollaborators_ > 0;
+   }
+   
    private final Provider<ProjectsServerOperations> pServer_;
    private final Provider<Projects> pProjects_;
    private final Provider<SourceWindowManager> pSourceWindowManager_;
@@ -297,4 +316,5 @@ public class SharedProjectPro extends SharedProject
    private ProjectUser followingUser_ = null;
    private String syncCursorPath_ = null;
    private ProjectUser syncCursorUser_ = null;
+   private boolean sessionInit_ = false;
 }
