@@ -320,10 +320,20 @@ json::Array dumpToJson(const std::vector<rrd::RRDDataSeries>& pData,
    return dumpJson;
 }
 
+std::string rrdFiles(const rrd::RRDDumpOptions& options)
+{
+   std::ostringstream ostr;
+   BOOST_FOREACH(const RRDGraphData& data, options.data)
+   {
+      ostr << data.rrd << ":";
+   }
+   return ostr.str();
+}
 
 void onRrdDumpCompleted(
          boost::shared_ptr<core::http::AsyncConnection> pConnection,
          const core::system::ProcessResult& result,
+         rrd::RRDDumpOptions dumpOptions,
          DataToJson dataToJson)
 {
    if (result.exitStatus != EXIT_SUCCESS)
@@ -339,6 +349,7 @@ void onRrdDumpCompleted(
    Error error = rrd::parseDump(result.stdOut, &data);
    if (error)
    {
+      error.addProperty("rrd", rrdFiles(dumpOptions));
       LOG_ERROR(error);
       pConnection->writeError(error);
    }
@@ -380,16 +391,11 @@ void handleRrdDumpRequest(
    Error error = pRRDGraph->dump(
                               dumpOptions,
                               boost::bind(onRrdDumpCompleted, pConnection, _1,
-                                          dataToJson));
+                                          dumpOptions, dataToJson));
 
    if (error)
    {
-      std::ostringstream ostr;
-      BOOST_FOREACH(const RRDGraphData& data, dumpOptions.data)
-      {
-         ostr << data.rrd << ":";
-      }
-      error.addProperty("rrd", ostr.str());
+      error.addProperty("rrd", rrdFiles(dumpOptions));
       LOG_ERROR(error);
       pConnection->writeError(error);
    }
