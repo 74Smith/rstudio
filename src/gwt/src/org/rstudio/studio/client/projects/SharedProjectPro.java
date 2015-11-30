@@ -42,6 +42,7 @@ import org.rstudio.studio.client.workbench.views.source.events.DocFocusedEvent;
 import org.rstudio.studio.client.workbench.views.source.model.DataItem;
 
 import com.google.gwt.core.client.JsArray;
+import com.google.gwt.core.client.Scheduler;
 import com.google.gwt.user.client.Timer;
 import com.google.inject.Inject;
 import com.google.inject.Provider;
@@ -148,10 +149,17 @@ public class SharedProjectPro extends SharedProject
       }
       
       // if we had no collaborators but now we have some, start broadcasting 
-      // the current file
+      // the current file (defer for startup completion)
       if (numCollaborators_ == 0 && collaborators > 0)
       {
-         syncCurrentEditingPath(true);
+         Scheduler.get().scheduleDeferred(new Scheduler.ScheduledCommand()
+         {
+            @Override
+            public void execute()
+            {
+               syncCurrentEditingPath(true);
+            }
+         });
       }
       
       numCollaborators_ = collaborators;
