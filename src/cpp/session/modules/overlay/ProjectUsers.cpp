@@ -36,6 +36,7 @@
 
 #include "DistributedEvents.hpp"
 #include "ProjectUsers.hpp"
+#include "SessionCollabEdit.hpp"
 
 #define kUserExt       ".user"
 #define kSuspendedExt  ".suspended"
@@ -326,7 +327,33 @@ void onDistributedEvent(const DistributedEvent& event)
 {
    std::string eventType;
    if (event.type() == DistEvtUserJoined)
+   {
+      std::string sessionId;
+
+      // read the session ID from the new user and add to in-memory cache
+      Error error = json::readObject(event.data(), "session_id", &sessionId);
+      if (error)
+      {
+         LOG_ERROR(error);
+      }
+      else
+      {
+         FilePath userPath = projectUserDir().complete(
+                sessionId + kUserExt);
+         if (userPath.exists())
+         {
+            s_userData[userPath] = event.data();
+         }
+         else
+         {
+            LOG_WARNING_MESSAGE("Received join event for user with session " +
+                                sessionId + " but no corresponding file at " +
+                                userPath.absolutePath());
+         }
+      }
+
       eventType = kUserJoined;
+   }
    else if (event.type() == DistEvtUserLeft)
       eventType = kUserLeft;
    else if (event.type() == DistEvtUserChanged)
@@ -378,12 +405,17 @@ void onClientInit()
 Error setCurrentlyEditing(const json::JsonRpcRequest& request,
                           json::JsonRpcResponse* )
 {
-   std::string path;
-   Error error = json::readParams(request.params, &path);
+   std::string path, id;
+   Error error = json::readParams(request.params, &path, &id);
    if (error)
       return error;
 
-   return writeUserFile(path);
+   error = writeUserFile(path);
+
+   // let other users know what file we're working on
+   collab::setCurrentlyEditing(path, id);
+
+   return error;
 }
 
 Error getProjectUser(const json::JsonRpcRequest& request,

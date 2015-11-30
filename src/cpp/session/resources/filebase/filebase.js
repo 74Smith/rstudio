@@ -57,6 +57,7 @@ function Filebase(url) {
   var onCompleted  = {};    // pending onCompleted callbacks
   var curTrans     = null;  // whether we're currently processing a transaction
   var lastTransId  = 1;     // identifier for last transaction
+  var onClosed     = [];    // functions to run when connection is closed
 
   client.onmessage = function(event) {
     var data = JSON.parse(event.data);
@@ -83,6 +84,17 @@ function Filebase(url) {
   client.onopen = function(event) {
     connected = true;
     processMessageQueue();
+  };
+
+  client.onclose = function(event) {
+    connected = false;
+
+    // play any onclosed actions
+    for (var i = 0; i < onClosed.length; i++)
+    {
+      if (typeof onClosed[i] === "function") 
+        onClosed[i]();
+    }
   };
 
   var processMessageQueue = function() {
@@ -407,6 +419,10 @@ function Filebase(url) {
     // close the connection if it's currently open
     if (client.readyState === 1) 
       client.close();
+  };
+
+  this.onClose = function(fun) {
+    onClosed.push(fun);
   };
 }
 

@@ -81,6 +81,12 @@ public class FilebaseNative extends JavaScriptObject
       return registration;
    }-*/;
    
+   public final native JavaScriptObject onClosed(Command onClose) /*-{
+      this.onClose($entry(function() {
+         onClose.@com.google.gwt.user.client.Command::execute()();
+      }));
+   }-*/;
+   
    public final static String CHILD_ADDED_EVENT = "child_added";
    public final static String CHILD_REMOVED_EVENT = "child_removed";
    public final static String VALUE_EVENT = "value";

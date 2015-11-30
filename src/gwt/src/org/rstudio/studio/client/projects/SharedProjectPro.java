@@ -33,14 +33,19 @@ import org.rstudio.studio.client.server.ServerRequestCallback;
 import org.rstudio.studio.client.server.Void;
 import org.rstudio.studio.client.server.VoidServerRequestCallback;
 import org.rstudio.studio.client.workbench.commands.Commands;
+import org.rstudio.studio.client.workbench.events.SessionInitEvent;
+import org.rstudio.studio.client.workbench.events.SessionInitHandler;
 import org.rstudio.studio.client.workbench.views.source.SourceWindowManager;
 import org.rstudio.studio.client.workbench.views.source.editors.codebrowser.CodeBrowserEditingTarget;
+import org.rstudio.studio.client.workbench.views.source.events.DocTabActivatedEvent;
 import org.rstudio.studio.client.workbench.views.source.events.SaveFileEvent;
 import org.rstudio.studio.client.workbench.views.source.events.SaveFileHandler;
+import org.rstudio.studio.client.workbench.views.source.events.DocFocusedEvent;
 import org.rstudio.studio.client.workbench.views.source.model.DataItem;
 
 import com.google.gwt.core.client.JsArray;
 import com.google.gwt.core.client.Scheduler;
+import com.google.gwt.user.client.Timer;
 import com.google.inject.Inject;
 import com.google.inject.Provider;
 import com.google.inject.Singleton;
@@ -50,8 +55,10 @@ public class SharedProjectPro extends SharedProject
                           implements ProjectUserChangedEvent.Handler,
                                      FollowProjectUserEvent.Handler,
                                      SyncProjectUserCursorEvent.Handler,
-                                     SaveFileHandler
-                                    
+                                     SaveFileHandler,
+                                     DocFocusedEvent.Handler,
+                                     DocTabActivatedEvent.Handler,
+                                     SessionInitHandler
 {
    public interface Binder extends CommandBinder<Commands, SharedProjectPro> {}
 
@@ -76,6 +83,9 @@ public class SharedProjectPro extends SharedProject
       events.addHandler(FollowProjectUserEvent.TYPE, this);
       events.addHandler(SyncProjectUserCursorEvent.TYPE, this);
       events.addHandler(SaveFileEvent.TYPE, this);
+      events.addHandler(DocFocusedEvent.TYPE, this);
+      events.addHandler(DocTabActivatedEvent.TYPE, this);
+      events.addHandler(SessionInitEvent.TYPE, this);
    }
    
    @Handler
@@ -142,13 +152,11 @@ public class SharedProjectPro extends SharedProject
          }
       }
       
-      // if we had no collaborators but now we have some, start broad-
-      // casting the current file
-      if (numCollaborators_ == 0 && collaborators > 0)
+      // if we had no collaborators but now we have some, start broadcasting 
+      // the current file 
+      if (sessionInit_ && numCollaborators_ == 0 && collaborators > 0)
       {
-         // the timer automatically stops firing once all collaborators
-         // have left
-         monitorEditingPath();
+         syncCurrentEditingPath(true);
       }
       
       numCollaborators_ = collaborators;
@@ -177,17 +185,70 @@ public class SharedProjectPro extends SharedProject
    public void onSaveFile(SaveFileEvent event)
    {
       // if there are collaborators, let them know we've updated the file
-      if (numCollaborators_ > 0)
+      if (shouldBroadcast())
       {
          syncCurrentEditingPath(true);
+      }
+   }
+
+   @Override
+   public void onDocFocused(DocFocusedEvent event)
+   {
+      // cancel the timer if it was running
+      if (clearActiveDocTimer_.isRunning())
+      {
+        clearActiveDocTimer_.cancel();
+      }
+         
+      if (shouldBroadcast())
+      {
+         syncEditingPath(event.getPath(), event.getId(), false);
+      }
+   }
+
+   @Override
+   public void onDocTabActivated(DocTabActivatedEvent event)
+   {
+      if (shouldBroadcast())
+      {
+         // we expect a doc tab to be followed by a doc focus if this is a tab
+         // that has content eligible for collaborative editing; if no content
+         // becomes available, update the server
+         clearActiveDocTimer_.schedule(250);
+      }
+   }
+
+   @Override
+   public void onSessionInit(SessionInitEvent sie)
+   {
+      sessionInit_ = true;
+      if (numCollaborators_ > 0)
+      {
+         Scheduler.get().scheduleDeferred(new Scheduler.ScheduledCommand()
+         {
+            @Override
+            public void execute()
+            {
+               syncCurrentEditingPath(true);
+            }
+         });
       }
    }
 
    // Private methods ---------------------------------------------------------
    private void syncCurrentEditingPath(boolean updateWriteTime)
    {
-      final Value<String> currentPath = new Value<String>(
-            pSourceWindowManager_.get().getCurrentDocPath());
+      syncEditingPath(pSourceWindowManager_.get().getCurrentDocPath(), 
+            pSourceWindowManager_.get().getCurrentDocId(), updateWriteTime);
+   }
+
+   private void syncEditingPath(String path, String id, boolean updateWriteTime)
+   {
+      final Value<String> currentPath = new Value<String>(path);
+      
+      // normalize ID values
+      if (id == null)
+         id = "";
 
       // exclude empty paths, and paths to the code browser and data viewer
       // (they don't support collab sessions)
@@ -210,7 +271,7 @@ public class SharedProjectPro extends SharedProject
          return;
       
       savingCurrentPath_ = true;
-      pServer_.get().setCurrentlyEditing(currentPath.getValue(), "",
+      pServer_.get().setCurrentlyEditing(currentPath.getValue(), id,
             new ServerRequestCallback<Void>()
       {
          @Override
@@ -230,18 +291,22 @@ public class SharedProjectPro extends SharedProject
       });
    }
    
-   private void monitorEditingPath()
+   private Timer clearActiveDocTimer_ = new Timer()
    {
-      syncCurrentEditingPath(false);
-      Scheduler.get().scheduleFixedDelay(new Scheduler.RepeatingCommand()
+      @Override
+      public void run()
       {
-         @Override
-         public boolean execute()
+         if (numCollaborators_ > 0)
          {
-            syncCurrentEditingPath(false);
-            return numCollaborators_ > 0;
+            syncEditingPath("", pSourceWindowManager_.get().getCurrentDocId(), 
+                 false);
          }
-      }, 500);
+      }
+   };
+   
+   private boolean shouldBroadcast()
+   {
+      return sessionInit_ && numCollaborators_ > 0;
    }
    
    private final Provider<ProjectsServerOperations> pServer_;
@@ -255,4 +320,5 @@ public class SharedProjectPro extends SharedProject
    private ProjectUser followingUser_ = null;
    private String syncCursorPath_ = null;
    private ProjectUser syncCursorUser_ = null;
+   private boolean sessionInit_ = false;
 }

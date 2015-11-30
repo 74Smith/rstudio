@@ -204,6 +204,15 @@ public class CollabEditorPro extends CollabEditor
          }
       });
       
+      filebase.onClosed(new Command() 
+      {
+         @Override
+         public void execute()
+         {
+            endCollabSession(editor_);
+         }
+      });
+      
       // if we're following a user, begin synching their cursor immediately
       if (pSharedProject_.get().getFollowingUser() != null)
       {
@@ -220,8 +229,7 @@ public class CollabEditorPro extends CollabEditor
 
       // create a new firepad (will populate the editor contents from the 
       // initialized filebase) 
-      firepad_ = new Firepad(editor, filebase, params.getUrl(), 
-            params.cursorColor(),
+      firepad_ = new Firepad(editor, filebase, params.cursorColor(),
             new Command()
       {
          @Override
