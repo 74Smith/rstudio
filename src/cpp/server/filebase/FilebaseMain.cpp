@@ -278,9 +278,9 @@ void onClose(server* s, websocketpp::connection_hdl hdl)
          std::cout << "Client disconnected; there are now " << s_activeClients
                    << " active client(s)." << std::endl;
 
-      // only one user left? start a timer and end the process if no new
-      // clients connect
-      if (s_activeClients == 1)
+      // did everyone leave (or is there only one person left)? start a timer
+      // and end the process if no new clients connect
+      if (s_activeClients < 2)
       {
          s_shutdownTimer.expires_from_now(
                   boost::posix_time::seconds(s_leaveSeconds));
