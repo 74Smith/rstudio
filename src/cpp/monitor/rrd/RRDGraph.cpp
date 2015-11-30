@@ -196,6 +196,7 @@ Error parseDumpXmlMeta(rapidxml::xml_document<>* pDoc,
 }
 
 Error parseDumpXmlData(rapidxml::xml_document<>* pDoc,
+                       unsigned long start, int step,
                        std::vector<RRDDataSeries>* pData)
 {
    using namespace rapidxml;
@@ -206,24 +207,27 @@ Error parseDumpXmlData(rapidxml::xml_document<>* pDoc,
       xml_node<>* pDataNode = pRootNode->first_node("data");
       if (pDataNode != NULL)
       {
+         // initialize time
+         unsigned long time = start;
+
          // iterate all rows
          for (xml_node<> *row = pDataNode->first_node();
               row; row = row->next_sibling())
          {
-
-            // Parse row timestamp
-            std::string t = node_value(row, "t");
             boost::posix_time::ptime timestamp;
             try
             {
                timestamp = core::date_time::timeFromSecondsSinceEpoch(
-                     boost::lexical_cast<double>(t));
+                     boost::numeric_cast<double>(time));
+
+               // increment time
+               time += step;
             }
-            catch(boost::bad_lexical_cast &)
+            catch(boost::numeric::bad_numeric_cast&)
             {
                Error error = systemError(boost::system::errc::invalid_argument,
                      "Bad cast parsing XML", ERROR_LOCATION);
-               error.addProperty("xml-node", t);
+               error.addProperty("time", safe_convert::numberToString(time));
                return error;
             }
 
@@ -499,7 +503,7 @@ Error parseDump(const std::string& dump, std::vector<RRDDataSeries>* pData)
    }
 
    // Parse RRD dump data
-   error = parseDumpXmlData(&doc, pData);
+   error = parseDumpXmlData(&doc, start, step, pData);
    if (error)
    {
       return error;
