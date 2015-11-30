@@ -245,6 +245,10 @@ public class SharedProjectPro extends SharedProject
    private void syncEditingPath(String path, String id, boolean updateWriteTime)
    {
       final Value<String> currentPath = new Value<String>(path);
+      
+      // normalize ID values
+      if (id == null)
+         id = "";
 
       // exclude empty paths, and paths to the code browser and data viewer
       // (they don't support collab sessions)
