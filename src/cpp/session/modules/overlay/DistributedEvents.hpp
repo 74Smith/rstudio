@@ -42,9 +42,17 @@ enum DistEvtType
 class DistributedEvent
 {
 public:
-   DistributedEvent(DistEvtType type, core::json::Object& data):
+   DistributedEvent(DistEvtType type, const core::json::Object& data):
       type_(type),
       data_(data)
+   {
+   }
+
+   DistributedEvent(DistEvtType type, const core::json::Object& data,
+                    const std::string& origin):
+      type_(type),
+      data_(data),
+      origin_(origin)
    {
    }
 
@@ -58,9 +66,15 @@ public:
       return data_;
    }
 
+   std::string origin() const
+   {
+      return origin_;
+   }
+
 private:
    DistEvtType type_;
    core::json::Object data_;
+   std::string origin_;
 };
 
 namespace modules {

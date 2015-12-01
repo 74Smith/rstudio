@@ -77,6 +77,38 @@ FilePath projectUserDir()
    return module_context::sharedScratchPath().complete("users");
 }
 
+FilePath lockFileFromSentry(const FilePath& sentry)
+{
+   return sentry.parent().complete(sentry.stem() + kLockExt);
+}
+
+bool isSentryFileLive(const FilePath& sentry)
+{
+   // check to see if the file is still locked by its owning process
+   if (userFileLock().isLocked(lockFileFromSentry(sentry)))
+      return true;
+
+   // it's not locked; attempt to remove it if we own it, and it's stale
+   if (std::difftime(std::time(NULL), sentry.lastWriteTime()) > 60*60*24)
+   {
+      struct stat st;
+      if (::stat(sentry.absolutePath().c_str(), &st) == 0 &&
+          st.st_uid == ::getuid())
+      {
+         // remove the sentry
+         Error error = sentry.remove();
+         if (error)
+            LOG_ERROR(error);
+
+         // remove the lockfile
+         error = lockFileFromSentry(sentry).removeIfExists();
+         if (error)
+            LOG_ERROR(error);
+      }
+   }
+   return false;
+}
+
 json::Object createUserData(const std::string& editFilePath)
 {
    json::Object user;
@@ -636,38 +668,6 @@ std::string computeUserColor()
    if (s_userColor.empty())
       s_userColor = assignUserColor();
    return s_userColor;
-}
-
-FilePath lockFileFromSentry(const FilePath& sentry)
-{
-   return sentry.parent().complete(sentry.stem() + kLockExt);
-}
-
-bool isSentryFileLive(const FilePath& sentry)
-{
-   // check to see if the file is still locked by its owning process
-   if (userFileLock().isLocked(lockFileFromSentry(sentry)))
-      return true;
-
-   // it's not locked; attempt to remove it if we own it, and it's stale
-   if (std::difftime(std::time(NULL), sentry.lastWriteTime()) > 60*60*24)
-   {
-      struct stat st;
-      if (::stat(sentry.absolutePath().c_str(), &st) == 0 &&
-          st.st_uid == ::getuid())
-      {
-         // remove the sentry
-         Error error = sentry.remove();
-         if (error)
-            LOG_ERROR(error);
-
-         // remove the lockfile
-         error = lockFileFromSentry(sentry).removeIfExists();
-         if (error)
-            LOG_ERROR(error);
-      }
-   }
-   return false;
 }
 
 Error initialize()

@@ -42,7 +42,8 @@
 #define kSentrySeparator "-"
 
 #define kSourceFile "source_file"
-#define kCollabFile "collab_file"
+#define kHostNode   "host_node"
+#define kHostPort   "host_port"
 
 using namespace rstudio::core;
 
@@ -73,21 +74,15 @@ using namespace rstudio::core;
 // 5. Alice's session starts a server, supplying the initial JSON data and
 //    letting the server know where to drop its sentry file.
 //
-// 6. When the server has started, it writes a sentry containing the information
-//    needed to connect to the collaborative editing server ("filebase"). It's
-//    called:
-//
-//    /usr/alice/proj/.Rproj.user/shared/collab/8r90w9jf009wy.collab
-//
-//    and its content is server's PID, and the URL to connect to:
-//
-//    22027,ws://alicehost:9402
-//
-// 7. Alice's session fires a distributed event notifying other users that the
+// 6. Alice's session fires a distributed event notifying other users that the
 //    collaborative session has started.
 //
-// 8. As new users join the session, they find the .collab file and connect to
-//    the server as well.
+// 7. Bob's session receives the event and fires a corresponding event to his
+//    client. Both Alice and Bob's clients connect to the session.
+//
+// 8. As new users join, they broadcast their current files (as in 3). Bob and
+//    Alice both receive these broadcasts and send connection information for
+//    the collab server.
 //
 // 9. When everyone's browsers have been disconnected from the session for a
 //    set period of time, the server automatically shuts down and removes its
@@ -99,6 +94,50 @@ namespace modules {
 namespace collab {
 namespace {
 
+// a class to represent connection information for a collaborative editing
+// server
+class CollabServer
+{
+public:
+   CollabServer()
+   {
+   }
+
+   CollabServer(const std::string& port,
+                const std::string& node,
+                const std::string& sourceFile) :
+      hostPort(port),
+      hostNode(node),
+      sourceFile(sourceFile)
+   {
+   }
+
+   static Error fromJson(const json::Object& obj, CollabServer* pServer)
+   {
+      std::string port, node, file;
+      Error error = json::readObject(obj, kHostPort,   &port,
+                                          kHostNode,   &node,
+                                          kSourceFile, &file);
+      if (error)
+         return error;
+      *pServer = CollabServer(port, node, file);
+      return Success();
+   }
+
+   json::Object toJson() const
+   {
+      json::Object obj;
+      obj[kHostPort]   = hostPort;
+      obj[kHostNode]   = hostNode;
+      obj[kSourceFile] = sourceFile;
+      return obj;
+   }
+
+   std::string hostPort;
+   std::string hostNode;
+   std::string sourceFile;
+};
+
 // a map of source database IDs to servers we've started
 std::map<std::string, boost::shared_ptr<FilebaseHost> > s_startedServers;
 
@@ -108,95 +147,26 @@ std::map<std::string, boost::shared_ptr<FilebaseHost> > s_startedServers;
 // the filebases to outlive the session that spawned them
 core::system::ProcessSupervisor s_serverSupervisor;
 
-// a map of source database IDs to their respective server info sentries
-std::map<std::string, FilePath> s_activeServers;
+// a map of source database IDs to their respective server info
+typedef std::map<std::string, CollabServer> ActiveServers;
+ActiveServers s_activeServers;
 
 // the file currently active in the client, and its source database ID
 core::FilePath s_activeFile;
 std::string s_activeFileId;
 
-// the directory that hosts all the filesystem state we manage in this module
-FilePath collabDir()
-{
-   return module_context::sharedScratchPath().complete("collab");
-}
-
-core::Error sha1FromPath(const std::string& path, std::string* pSha1)
-{
-   // we generate the name of the sentry file via a SHA2 hash of the
-   // document's location on the file system; this provides some privacy and
-   // prevents us from having to monitor deeply nested heirarchies for
-   // sentry files (the inotify-based file monitoring system doesn't appear to
-   // add watches for these reliably), while ensuring that two sessions will
-   // both generate the same hash key
-   std::string sha1;
-   unsigned char key[] = {
-      88 , 169, 250, 232, 188, 91 , 154, 97 ,
-      64 , 203, 23 , 239, 158, 205, 124 };
-   std::vector<unsigned char> keyv(key, key + 15);
-   std::vector<unsigned char> s;
-   core::Error error = core::system::crypto::HMAC_SHA2(
-         module_context::resolveAliasedPath(path).absolutePath(),
-         keyv, &s);
-   if (error)
-      return error;
-   error = core::system::crypto::base64Encode(&s[0], s.size(), &sha1);
-   if (error)
-      return error;
-
-   // the base64 encoding can produce '/' characters; replace them with _ so
-   // we don't generate a directory (we never need to reverse this hash)
-   boost::replace_all(sha1, "/", "_");
-   *pSha1 = sha1;
-   return Success();
-}
-
-// given a document path, return the location of its sentry file
-core::Error sentryFromDoc(const std::string& doc, bool includePid,
-                          const std::string& ext, FilePath* pSentry)
-{
-   std::string sha1;
-   Error error = sha1FromPath(doc, &sha1);
-   if (error)
-      return error;
-   *pSentry = collabDir().childPath(
-            sha1 +
-            (includePid ?
-                (kSentrySeparator +
-                 boost::lexical_cast<std::string>(
-                    core::system::currentProcessId())) :
-                "" ) +
-            ext);
-   return Success();
-}
-
-// given a path to a sentry file, return a string containing the portion of
-// the filename to treat as the hash
-// e.g. "/tmp/rstudio-server/collab/9232990fw90fawef-1234.sentry" =>
-//      "9232990fw90fawef"
-std::string hashFromSentry(const FilePath& sentryPath)
-{
-   std::string sentrySha1 = sentryPath.stem();
-   size_t sepPos = sentrySha1.find_first_of(kSentrySeparator);
-   // use the file stem if there's no separator
-   if (sepPos == std::string::npos)
-      return sentrySha1;
-   return sentrySha1.substr(0, sepPos);
-}
-
 void enqueueCollabServerStartedEvent(const FilePath& path,
                                      bool master,
                                      bool rejoining,
-                                     const std::string& url,
-                                     const std::string& hostNode)
+                                     CollabServer server)
 {
    core::json::Object details;
    details["path"] = module_context::createAliasedPath(path);
    details["master"] = master;
    details["rejoining"] = rejoining;
-   details["url"] = url;
+   details["url"] = server.hostPort;
    details["cursor_color"] = project_users::computeUserColor();
-   details["host_node"] = hostNode;
+   details["host_node"] = server.hostNode;
 
    ClientEvent evt(client_events::kCollabEditStarted, details);
    module_context::enqueClientEvent(evt);
@@ -210,45 +180,12 @@ void enqueueCollabServerEndedEvent(const FilePath& path)
    module_context::enqueClientEvent(evt);
 }
 
-void connectCollabServer(const std::string& id, const FilePath& collabFile)
+void connectCollabServer(const std::string& id, CollabServer server)
 {
-   // read the server process ID and connection URL from the file
-   std::string contents;
-   std::vector<std::string> pieces;
-
-   // ignore if this file doesn't exist
-   if (!collabFile.exists())
-      return;
-
-   core::Error error = core::readStringFromFile(collabFile, &contents);
-   if (error)
-   {
-      LOG_ERROR(error);
-      return;
-   }
-
-   // the .collab file is a CSV with three entries:
-   // 1. the process ID of the server
-   // 2. the server's connection URL
-   // 3. the node hosting the server (if any)
-   boost::algorithm::split(pieces, contents, boost::is_any_of(","));
-
-   // if the file's format didn't match our expectations, try to clean it up
-   if (pieces.size() < 3)
-   {
-      // it's okay if this fails
-      collabFile.remove();
-      return;
-   }
-
-   // test for a live server
-   if (!project_users::isSentryFileLive(collabFile))
-      return;
-
    // get the doc from the source database
    boost::shared_ptr<source_database::SourceDocument> pDoc(
             new source_database::SourceDocument());
-   error = source_database::get(id, pDoc);
+   Error error = source_database::get(id, pDoc);
    if (error)
    {
       LOG_ERROR(error);
@@ -264,20 +201,19 @@ void connectCollabServer(const std::string& id, const FilePath& collabFile)
          s_startedServers.find(id);
 
    // rememeber this server
-   s_activeServers[id] = collabFile;
+   s_activeServers[id] = server;
 
    // emit the client event
    enqueueCollabServerStartedEvent(FilePath(pDoc->path()),
                                    it != s_startedServers.end(),
                                    !pDoc->collabServer().empty(),
-                                   pieces[1],
-                                   pieces[2]);
+                                   server);
 
    // mark the server in the source database. on session resume, this will allow
    // us to distinguish between dirty local edits (which we need to keep) and
    // dirty edits from a collab session (which we can safely "fast-forward" to
    // the current collab view)
-   pDoc->setCollabServer(pieces[1]);
+   pDoc->setCollabServer(server.hostPort);
    error = source_database::put(pDoc);
    if (error)
    {
@@ -286,45 +222,29 @@ void connectCollabServer(const std::string& id, const FilePath& collabFile)
 }
 
 void onCollabServerStarted(const std::string& id, const FilePath& sourceFile,
-                           const FilePath& initialData,
-                           const FilePath& collabFile, int port)
+                           const FilePath& initialData, int port)
 {
    // clean up the initial data file when the server starts
-   initialData.remove();
-
-   // in a load-balanced config, we need to know which node to direct users to
-   // connect to; attempt to append this information to the file
-   boost::shared_ptr<std::ostream> pStream;
-   Error error = collabFile.open_w(&pStream, false);
-
+   Error error = initialData.remove();
    if (error)
-   {
       LOG_ERROR(error);
-   }
-   else
+
+   std::string hostPort = safe_convert::numberToString(port);
+   std::string hostNode;
+
+   if (module_context::isLoadBalanced())
    {
-      *pStream << ",";
-      if (module_context::isLoadBalanced())
-      {
-         SessionRoute route = session::routeFromString(
-                  core::system::getenv(kRStudioSessionRoute));
-         *pStream << route.node;
-      }
+      SessionRoute route = session::routeFromString(
+               core::system::getenv(kRStudioSessionRoute));
+      hostNode = route.node;
    }
-   pStream->flush();
-   pStream.reset();
 
    // connect to the server ourselves
-   connectCollabServer(id, collabFile);
+   CollabServer server(hostPort, hostNode, sourceFile.absolutePath());
+   connectCollabServer(id, server);
 
-   // broadcast an event to other sessions to let them know the server's been
-   // started
-   json::Object started;
-   started[kSourceFile] = sourceFile.absolutePath();
-   started[kCollabFile] = collabFile.absolutePath();
-
-   distributed_events::emitDistributedProjectEvent(DistributedEvent(
-                                             DistEvtCollabStarted, started));
+   distributed_events::emitDistributedProjectEvent(
+            DistributedEvent(DistEvtCollabStarted, server.toJson()));
 }
 
 void onCollabServerStartFailed(const std::string& id,
@@ -391,26 +311,10 @@ void startCollabServer(const std::string& id)
 {
    // ensure we're not trying to start a server for a document that already
    // has one active
-   std::map<std::string, FilePath>::iterator act = s_activeServers.find(id);
+   ActiveServers::iterator act = s_activeServers.find(id);
    if (act != s_activeServers.end())
    {
-      FilePath collabSentry = act->second;
-      if (collabSentry.exists())
-      {
-         if (project_users::isSentryFileLive(collabSentry))
-         {
-            // active collab session; no action needed
-            return;
-         }
-         else
-         {
-            // attempt to clean up unlocked sentry (okay if this fails)
-            collabSentry.remove();
-         }
-      }
-
-      // this isn't a live collab session any more, so clean it up
-      s_activeServers.erase(act);
+      return;
    }
 
    // ensure we're not trying to start a server for the same document twice
@@ -432,16 +336,6 @@ void startCollabServer(const std::string& id)
       return;
    }
 
-   // create the filename (but not the file) for the collaborative editing
-   // sentry
-   FilePath collabFilePath;
-   error = sentryFromDoc(pDoc->path(), false, kCollabExt, &collabFilePath);
-   if (error)
-   {
-      LOG_ERROR(error);
-      return;
-   }
-
    // write the initial content for the collaboration session
    FilePath initialDataPath;
    error = writeInitialJson(*pDoc, &initialDataPath);
@@ -456,11 +350,10 @@ void startCollabServer(const std::string& id)
    // start a new server
    boost::shared_ptr<FilebaseHost> host = boost::make_shared<FilebaseHost>();
    error = host->start(
-            collabFilePath.absolutePath(),
             initialDataPath.absolutePath(),
             s_serverSupervisor,
             boost::bind(onCollabServerStarted, id, sourceFilePath,
-                        initialDataPath, collabFilePath, _1),
+                        initialDataPath, _1),
             boost::bind(onCollabServerStartFailed, id, initialDataPath, _1),
             boost::bind(onCollabServerCompleted, id));
    if (error)
@@ -490,8 +383,7 @@ void onDeferredInit(bool)
       if (!pDoc->collabServer().empty())
       {
          // do we know if it's _actually_ connected?
-         std::map<std::string, FilePath>::iterator it = s_activeServers.find(
-                  pDoc->id());
+         ActiveServers::iterator it = s_activeServers.find(pDoc->id());
 
          // it's not connected, so have the doc forget the server
          if (it == s_activeServers.end())
@@ -503,25 +395,6 @@ void onDeferredInit(bool)
                LOG_ERROR(error);
             }
          }
-      }
-   }
-}
-
-void onClientInit()
-{
-   // when the client initializes, pump collab session init events for any
-   // of its documents that currently have sessions open
-   for (std::map<std::string, FilePath>::iterator it = s_activeServers.begin();
-        it != s_activeServers.end();
-        it++)
-   {
-      if (it->second.exists())
-      {
-         connectCollabServer(it->first, it->second);
-      }
-      else
-      {
-         s_activeServers.erase(it);
       }
    }
 }
@@ -550,32 +423,86 @@ void onDistributedEvent(const DistributedEvent& event)
       return;
    }
 
-   // ignore if it isn't related to the source file we have open
-   if (sourceFile != s_activeFile.absolutePath())
-      return;
-
    if (event.type() == DistEvtActiveFileChanged)
    {
-      startCollabServer(s_activeFileId);
+      // look for an active server with this source file and report it if so
+      BOOST_FOREACH(const ActiveServers::value_type& it, s_activeServers)
+      {
+         if (it.second.sourceFile == sourceFile)
+         {
+            // we found an active server--send an event to the originating
+            // session
+            distributed_events::emitDistributedSessionEvent(event.origin(),
+                  DistributedEvent(DistEvtCollabStarted, it.second.toJson()));
+
+            // no further work to do
+            return;
+         }
+      }
+      if (sourceFile == s_activeFile.absolutePath())
+      {
+         startCollabServer(s_activeFileId);
+      }
    }
-   else if (event.type() == DistEvtCollabStarted)
+   else if (event.type() == DistEvtCollabStarted &&
+            sourceFile == s_activeFile.absolutePath())
    {
-      std::string collabFile;
-      error = json::readObject(event.data(), kCollabFile, &collabFile);
+      // check to see whether we already know about a server for this source
+      // document (ignore if so)
+      if (s_activeServers.find(s_activeFileId) != s_activeServers.end())
+         return;
+
+      // extract the server connection details from JSON
+      CollabServer server;
+      error = CollabServer::fromJson(event.data(), &server);
       if (error)
       {
          LOG_ERROR(error);
-         return;
       }
-      connectCollabServer(s_activeFileId, FilePath(collabFile));
+      else
+      {
+         connectCollabServer(s_activeFileId, server);
+      }
    }
+}
+
+void removeServerForDoc(const std::string& id)
+{
+   // erase our knowledge of this server once it's disconnected
+   ActiveServers::iterator it = s_activeServers.find(id);
+   if (it != s_activeServers.end())
+      s_activeServers.erase(it);
+   return;
+}
+
+// invoked by the client when it loses the connection to the collaborative
+// session; happens when e.g. all other users exit the session
+Error reportCollabDisconnected(const json::JsonRpcRequest& request,
+                               json::JsonRpcResponse* )
+{
+   std::string path, id;
+   Error error = json::readParams(request.params, &path, &id);
+   if (error)
+      return error;
+
+   removeServerForDoc(id);
+   return Success();
+}
+
+void onSourceDocRemoved(const std::string& id)
+{
+   // when a document is removed from the source database, remove anything we
+   // know about the server it was connected to
+   removeServerForDoc(id);
+}
+
+void onSourceDocRemoveAll()
+{
+   s_activeServers.clear();
 }
 
 } // anonymous namespace
 
-// the client invokes this when a file becomes active in the editor; this is
-// the main switchboard for determining whether we need to start a collaborative
-// session and for notifying other sessions
 void setCurrentlyEditing(const std::string& path, const std::string& id)
 {
    // ignore emtpy IDs
@@ -586,58 +513,11 @@ void setCurrentlyEditing(const std::string& path, const std::string& id)
    s_activeFile = module_context::resolveAliasedPath(path);
    s_activeFileId = id;
 
-   // check to see whether there's an active session for this doc
-   FilePath collabSentry;
-   Error error = sentryFromDoc(s_activeFile.absolutePath(), false,
-                          kCollabExt, &collabSentry);
-   if (error)
-   {
-      LOG_ERROR(error);
-      return;
-   }
-   else if (collabSentry.exists() &&
-       s_activeServers.find(id) == s_activeServers.end() &&
-       project_users::isSentryFileLive(collabSentry))
-   {
-      // there's an active session for this doc and we don't know about it--
-      // connect to the session
-      connectCollabServer(id, collabSentry);
-   }
-   else if (!collabSentry.exists() &&
-       s_activeServers.find(id) != s_activeServers.end())
-   {
-      // there's no active session for this doc but we think there is -- let
-      // the client know if it doesn't already
-      s_activeServers.erase(s_activeServers.find(id));
-      enqueueCollabServerEndedEvent(s_activeFile);
-
-      // clean up source database reference
-      boost::shared_ptr<source_database::SourceDocument> pDoc(
-               new source_database::SourceDocument());
-      Error error = source_database::get(id, pDoc);
-      if (error)
-      {
-         LOG_ERROR(error);
-      }
-      else
-      {
-         pDoc->setCollabServer("");
-         error = source_database::put(pDoc);
-         if (error)
-         {
-            LOG_ERROR(error);
-         }
-      }
-   }
-   else
-   {
-      // in all other cases, let other sessions in this project know which file
-      // we're editing
-      json::Object evt;
-      evt[kSourceFile] = s_activeFile.absolutePath();
-      distributed_events::emitDistributedProjectEvent(
-      DistributedEvent(DistEvtActiveFileChanged, evt));
-   }
+   // let other sessions in this project know which file we're editing
+   json::Object evt;
+   evt[kSourceFile] = s_activeFile.absolutePath();
+   distributed_events::emitDistributedProjectEvent(
+   DistributedEvent(DistEvtActiveFileChanged, evt));
 }
 
 Error initialize()
@@ -645,23 +525,21 @@ Error initialize()
    using boost::bind;
    using namespace session::module_context;
 
+   source_database::events().onDocRemoved.connect(onSourceDocRemoved);
+   source_database::events().onRemoveAll.connect(onSourceDocRemoveAll);
+
    // listen for suspend/resume/shutdown
-   module_context::events().onClientInit.connect(onClientInit);
    module_context::events().onBackgroundProcessing.connect(
             onBackgroundProcessing);
    module_context::events().onDistributedEvent.connect(onDistributedEvent);
    module_context::events().onDeferredInit.connect(onDeferredInit);
 
-   // create the directory hosting collaborative edit sessions, if it doesn't
-   // yet exist
-   Error error = collabDir().ensureDirectory();
-   if (error)
-   {
-      LOG_ERROR(error);
-      LOG_ERROR_MESSAGE("Could not create "  + collabDir().absolutePath() +
-                        "; collaborative editing sessions will not be "
-                        "initiated.");
-   }
+   ExecBlock initBlock;
+   initBlock.addFunctions()
+      (bind(registerRpcMethod, "report_collab_disconnected",
+            reportCollabDisconnected));
+
+   return initBlock.execute();
    return Success();
 }
 

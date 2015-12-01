@@ -49,17 +49,19 @@ Error fireDistributedEvent(const http::Request& request,
 
    // read the event from the object
    int eventType;
+   std::string eventOrigin;
    json::Object eventData;
    Error error = json::readObject(eventVal.get_obj(),
                                   kDistEvtEventType, &eventType,
-                                  kDistEvtEventData, &eventData);
+                                  kDistEvtEventData, &eventData,
+                                  kDistEvtOrigin,    &eventOrigin);
    if (error)
       return error;
 
    // fire to listeners
    module_context::events().onDistributedEvent(
             DistributedEvent(static_cast<DistEvtType>(eventType),
-                             eventData));
+                             eventData, eventOrigin));
 
    // acknowledge the event
    json::Object result;

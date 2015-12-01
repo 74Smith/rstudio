@@ -36,7 +36,6 @@ FilebaseHost::FilebaseHost() :
 }
 
 core::Error FilebaseHost::start(
-                          const std::string& sentryPath,
                           const std::string& initialDataPath,
                           core::system::ProcessSupervisor& supervisor,
                           boost::function<void(int)> onStarted,
@@ -75,11 +74,8 @@ core::Error FilebaseHost::start(
                              FilebaseHost::shared_from_this(),
                              _1);
 
-   // define the sentry file and URL to be sent to the filebase--it will take
-   // care of creating the file and cleaning it up when the server exits
+   // send the initial contents to the process
    std::vector<std::string> params;
-   params.push_back("--sentry-file");
-   params.push_back(sentryPath);
    if (!initialDataPath.empty())
    {
       params.push_back("--initial-data");
