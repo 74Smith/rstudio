@@ -30,6 +30,7 @@
 #include <session/SessionOptionsOverlay.hpp>
 #include <session/projects/SessionProjects.hpp>
 #include <session/projects/SessionProjectSharing.hpp>
+#include <session/SessionClientEvent.hpp>
 
 #include <acls/AclsConstants.hpp>
 
@@ -577,11 +578,9 @@ void onDistributedEvent(const DistributedEvent& event)
             }
          }
 
-         // if we got here, we no longer have access to the project -- log
-         // a warning (TODO: in the very near future this will notify the
-         // client instead)
-         LOG_WARNING_MESSAGE("User no longer has access to the project " +
-                       projects::projectContext().directory().absolutePath());
+         // if we got here, we don't have access any more; let client know
+         module_context::enqueClientEvent(
+                  ClientEvent(client_events::kProjectAccessRevoked));
       }
    }
 }

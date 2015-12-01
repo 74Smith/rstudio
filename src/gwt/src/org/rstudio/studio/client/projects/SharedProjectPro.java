@@ -14,15 +14,21 @@
  */
 package org.rstudio.studio.client.projects;
 
+import java.util.ArrayList;
+
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.command.CommandBinder;
 import org.rstudio.core.client.command.Handler;
 import org.rstudio.core.client.files.FileSystemItem;
+import org.rstudio.core.client.widget.Operation;
 import org.rstudio.studio.client.RStudioGinjector;
+import org.rstudio.studio.client.application.ApplicationQuit;
 import org.rstudio.studio.client.application.events.EventBus;
+import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.common.Value;
 import org.rstudio.studio.client.common.filetypes.events.OpenSourceFileEvent;
 import org.rstudio.studio.client.projects.events.FollowProjectUserEvent;
+import org.rstudio.studio.client.projects.events.ProjectAccessRevokedEvent;
 import org.rstudio.studio.client.projects.events.ProjectUserChangedEvent;
 import org.rstudio.studio.client.projects.events.SyncProjectUserCursorEvent;
 import org.rstudio.studio.client.projects.model.ProjectUser;
@@ -58,7 +64,8 @@ public class SharedProjectPro extends SharedProject
                                      SaveFileHandler,
                                      DocFocusedEvent.Handler,
                                      DocTabActivatedEvent.Handler,
-                                     SessionInitHandler
+                                     SessionInitHandler,
+                                     ProjectAccessRevokedEvent.Handler
 {
    public interface Binder extends CommandBinder<Commands, SharedProjectPro> {}
 
@@ -68,11 +75,13 @@ public class SharedProjectPro extends SharedProject
                            EventBus events,
                            Provider<ProjectsServerOperations> pServer,
                            Provider<Projects> pProjects,
-                           Provider<SourceWindowManager> pSourceManager) {
+                           Provider<SourceWindowManager> pSourceManager,
+                           Provider<ApplicationQuit> appQuit) {
       binder.bind(commands, this);
       pProjects_ = pProjects;
       pServer_ = pServer;
       pSourceWindowManager_ = pSourceManager;
+      pAppQuit_ = appQuit;
       events_ = events;
       
       // don't do much if we're not the main source window
@@ -86,6 +95,7 @@ public class SharedProjectPro extends SharedProject
       events.addHandler(DocFocusedEvent.TYPE, this);
       events.addHandler(DocTabActivatedEvent.TYPE, this);
       events.addHandler(SessionInitEvent.TYPE, this);
+      events.addHandler(ProjectAccessRevokedEvent.TYPE, this);
    }
    
    @Handler
@@ -234,6 +244,27 @@ public class SharedProjectPro extends SharedProject
          });
       }
    }
+   
+   @Override
+   public void onProjectAccessRevoked(ProjectAccessRevokedEvent event)
+   {
+      ArrayList<String> buttons = new ArrayList<String>();
+      buttons.add("OK");
+      ArrayList<Operation> ops = new ArrayList<Operation>();
+      ops.add(new Operation()
+      {
+         @Override
+         public void execute()
+         {
+            pAppQuit_.get().performQuit(false);
+         }
+      });
+      RStudioGinjector.INSTANCE.getGlobalDisplay().showGenericDialog(
+            GlobalDisplay.MSG_WARNING, 
+            "Project Access Revoked", 
+            "Your access to this project has been revoked, and your R " +
+            "session will now be terminated.", buttons, ops, 0);
+   }
 
    // Private methods ---------------------------------------------------------
    private void syncCurrentEditingPath(boolean updateWriteTime)
@@ -312,6 +343,7 @@ public class SharedProjectPro extends SharedProject
    private final Provider<ProjectsServerOperations> pServer_;
    private final Provider<Projects> pProjects_;
    private final Provider<SourceWindowManager> pSourceWindowManager_;
+   private final Provider<ApplicationQuit> pAppQuit_;
    private final EventBus events_;
 
    private String currentlyEditingPath_;
