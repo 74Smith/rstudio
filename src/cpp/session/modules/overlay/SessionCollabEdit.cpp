@@ -543,7 +543,6 @@ Error initialize()
             reportCollabDisconnected));
 
    return initBlock.execute();
-   return Success();
 }
 
 } // namespace collab
