@@ -516,11 +516,20 @@ Error getSharedProjects(const json::JsonRpcRequest& request,
          continue;
       if (entryVal.type() != json::ObjectType)
          continue;
+      json::Object entry = entryVal.get_obj();
+
+      // ensure that the project's .Rproj entry is valid if present
+      json::Object::iterator fileIt = entry.find(kProjectEntryFile);
+      if (fileIt != entry.end() &&
+          fileIt->second.type() == json::StringType)
+      {
+         if (!FilePath(fileIt->second.get_str()).exists())
+            continue;
+      }
 
       // validate that we're on the list of users the project is shared with
       // (we should already be on the list since we were able to read the file,
       // so this validation is secondary)
-      json::Object entry = entryVal.get_obj();
       json::Object::iterator entryIt = entry.find(kProjectEntrySharedWith);
       if (entryIt == entry.end())
          continue;
