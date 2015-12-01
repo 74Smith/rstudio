@@ -30,6 +30,8 @@
 #include "WorkspacesOptions.hpp"
 #include "WorkspacesHome.hpp"
 
+#include "workspaces-config.h"
+
 using namespace rstudio::core ;
 
 namespace rstudio {
@@ -393,8 +395,13 @@ Server::Server()
 
    // scheduled command to check for timeout
    httpServer_.addScheduledCommand(boost::shared_ptr<ScheduledCommand>(
-                  new PeriodicCommand(boost::posix_time::minutes(1),
-                  boost::bind(&Server::checkForTimeout, this))));
+                  new PeriodicCommand(
+#ifdef RSTUDIO_DEVELOPMENT
+                      boost::posix_time::seconds(5),
+#else
+                      boost::posix_time::minutes(1),
+#endif
+                      boost::bind(&Server::checkForTimeout, this))));
    
    httpServer_.addScheduledCommand(boost::shared_ptr<ScheduledCommand>(
                   new PeriodicCommand(FileLock::getRefreshRate(),

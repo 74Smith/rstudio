@@ -107,7 +107,7 @@ ProgramStatus Options::read(int argc, char * const argv[])
 boost::posix_time::time_duration Options::timeout() const
 {
 #ifdef RSTUDIO_DEVELOPMENT
-   return boost::posix_time::minutes(1);
+   return boost::posix_time::seconds(5);
 #else
    return boost::posix_time::minutes(30);
 #endif
