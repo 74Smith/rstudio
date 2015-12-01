@@ -39,6 +39,7 @@
 
 #include "ProjectSharing.hpp"
 #include "ServerRpc.hpp"
+#include "DistributedEvents.hpp"
 
 #define SHARING_SETTINGS_FILE "project-user-list"
 
@@ -343,6 +344,13 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
       }
    }
 
+   // we updated the ACL; let other users know (this is primarily to help
+   // terminate sessions for users who no longer have access)
+   error = distributed_events::emitDistributedProjectEvent(DistributedEvent(
+                        DistEvtProjectACLChanged, aclSpec));
+   if (error)
+      LOG_ERROR(error);
+
    pResponse->setResult(aclResult);
    return Success();
 }
@@ -542,12 +550,50 @@ Error getSharedProjects(const json::JsonRpcRequest& request,
    return Success();
 }
 
+void onDistributedEvent(const DistributedEvent& event)
+{
+   if (event.type() == DistEvtProjectACLChanged)
+   {
+      // read the new list of users who have access to the project
+      json::Array uids;
+      Error error = json::readObject(event.data(),
+                                     kAclUids, &uids);
+      if (error)
+      {
+         LOG_ERROR(error);
+      }
+      else
+      {
+         // look for our own user ID in the list
+         std::vector<int> intUids;
+         json::fillVectorInt(uids, &intUids);
+         uid_t uid = ::getuid();
+         for (unsigned i = 0; i < intUids.size(); i++)
+         {
+            if (uid == static_cast<uid_t>(intUids[i]))
+            {
+               // no work to do, we still have access
+               return;
+            }
+         }
+
+         // if we got here, we no longer have access to the project -- log
+         // a warning (TODO: in the very near future this will notify the
+         // client instead)
+         LOG_WARNING_MESSAGE("User no longer has access to the project " +
+                       projects::projectContext().directory().absolutePath());
+      }
+   }
+}
+
 
 } // anonymous namespace
 
 Error initialize()
 {
    using namespace session::module_context;
+
+   events().onDistributedEvent.connect(onDistributedEvent);
 
    ExecBlock initBlock;
    initBlock.addFunctions()

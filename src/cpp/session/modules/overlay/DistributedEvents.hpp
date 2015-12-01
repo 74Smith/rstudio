@@ -35,7 +35,8 @@ enum DistEvtType
    DistEvtFollowStarted,
    DistEvtFollowEnded,
    DistEvtActiveFileChanged,
-   DistEvtCollabStarted
+   DistEvtCollabStarted,
+   DistEvtProjectACLChanged
 };
 
 class DistributedEvent
