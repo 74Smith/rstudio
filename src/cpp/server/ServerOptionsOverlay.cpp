@@ -154,6 +154,10 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kServerWorkspacesPath])
                                 ->default_value("bin/rworkspaces"),
        "path to rworkspaces binary")
+      (kWorkspacesWwwPath,
+       value<std::string>(&overlayOptions_[kWorkspacesWwwPath])
+                                 ->default_value("www-workspaces"),
+       "path for workspaces www files")
       (kServerMultiSession,
        value<std::string>(&overlayOptions_[kServerMultiSession])
                                                  ->default_value("1"),
@@ -166,6 +170,10 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kServerProjectSharing])
                                                   ->default_value("1"),
        "allow project sharing")
+      (kServerUserHomePage,
+       value<std::string>(&overlayOptions_[kServerUserHomePage])
+                                                  ->default_value("0"),
+       "show user home page")
       (kServerRVersionsScan,
        value<std::string>(&overlayOptions_[kServerRVersionsScan])
                                                    ->default_value("1"),
@@ -636,6 +644,8 @@ void Options::resolveOverlayOptions()
                &overlayOptions_[kServerBalancerPath]);
    resolvePath(installPath_,
                &overlayOptions_[kServerWorkspacesPath]);
+   resolvePath(installPath_,
+               &overlayOptions_[kWorkspacesWwwPath]);
    resolvePath(installPath_,
                &overlayOptions_[kAdminPath]);
    resolvePath(installPath_,

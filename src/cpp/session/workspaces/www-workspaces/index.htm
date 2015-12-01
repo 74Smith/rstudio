@@ -1,0 +1,33 @@
+
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">  
+  <title>RStudio Server - Home</title>
+  <script src="js/jquery-1.11.3.min.js"></script>
+  <link rel="stylesheet" type="text/css" href="css/styles.css">
+</head>
+
+<body>
+
+  Hello, World!
+
+  <script>
+  $(document).ready(function(){
+      $.ajax("api?method=initialize", {
+        success: function(data) {
+           console.log(data.message);
+        },
+        error: function() {
+           console.log("API error occurred!");
+        }
+     });
+  });
+  </script>
+
+</body>
+
+</html>
+

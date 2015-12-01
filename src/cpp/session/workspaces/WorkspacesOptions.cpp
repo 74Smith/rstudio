@@ -74,7 +74,13 @@ ProgramStatus Options::read(int argc, char * const argv[])
    workspaces.add_options()
          ("server-shared-storage-path", value<std::string>(&sharedStoragePath_)
                                  ->default_value(""),
-          "path to shared storage directory");
+          "path to shared storage directory")
+         ("server-user-home-page",
+          value<bool>(&showUserHomePage_)->default_value(false),
+          "show user home page")
+         ("workspaces-www-path",
+          value<std::string>(&wwwPath_)->default_value("www-workspaces"),
+          "path for workspaces www files");
 
    // define program options
    program_options::OptionsDescription optionsDesc("rworkspaces");
@@ -90,6 +96,8 @@ ProgramStatus Options::read(int argc, char * const argv[])
    if (status.exit())
       return status;
 
+
+   // resolve paths
 
    
    // return status

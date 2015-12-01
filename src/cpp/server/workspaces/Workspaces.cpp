@@ -44,6 +44,18 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
 
       // strip the command line
       pProfile->config.args.clear();
+
+      // forward the server-user-home-page option
+      pProfile->config.args.push_back(
+         std::make_pair("--" kServerUserHomePage,
+                        getServerStringOption(kServerUserHomePage))
+      );
+
+      // forward the www path argument
+      pProfile->config.args.push_back(
+         std::make_pair("--" kWorkspacesWwwPath,
+                 getServerPathOption(kWorkspacesWwwPath).absolutePath())
+      );
    }
 }
 

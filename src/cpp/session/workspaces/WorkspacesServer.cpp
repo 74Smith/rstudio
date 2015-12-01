@@ -28,6 +28,7 @@
 #include <session/projects/ProjectsSettings.hpp>
 
 #include "WorkspacesOptions.hpp"
+#include "WorkspacesHome.hpp"
 
 using namespace rstudio::core ;
 
@@ -407,9 +408,23 @@ Error Server::init()
    if (error)
       return error;
 
+   // register workspaces api entry points
    httpServer_.addHandler(kWorkspacesPath kWorkspacesRpc, handleRpcRequest);
    httpServer_.addHandler(kWorkspacesPath kWorkspacesDefaultSessionScope,
                           handleDefaultSessionScope);
+
+   // register api and file handlers if home page is enabled
+   if (options().showUserHomePage())
+   {
+      httpServer_.addBlockingHandler(kWorkspacesHomeApi,
+                                     home::apiRequestHandler);
+
+      httpServer_.addBlockingHandler(kWorkspacesPath,
+           boost::bind(http::util::fileRequestHandler,
+                          options().wwwPath().absolutePath(),
+                          kWorkspacesHome,
+                          _1, _2));
+   }
 
    return Success();
 }

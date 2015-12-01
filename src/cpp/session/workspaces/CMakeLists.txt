@@ -25,6 +25,7 @@ file(GLOB_RECURSE WORKSPACES_HEADER_FILES "*.h*")
 
 # source files
 set(WORKSPACES_SOURCE_FILES
+   WorkspacesHome.cpp
    WorkspacesMain.cpp
    WorkspacesOptions.cpp
    WorkspacesServer.cpp
@@ -57,6 +58,7 @@ target_link_libraries(rworkspaces
 
 # installation rules
 install(TARGETS rworkspaces DESTINATION ${RSTUDIO_INSTALL_BIN})
+install(DIRECTORY www-workspaces DESTINATION ${RSTUDIO_INSTALL_SUPPORTING})
 
 
 

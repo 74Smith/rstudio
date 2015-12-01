@@ -1,0 +1,66 @@
+/*
+ * WorkspacesHome.cpp
+ *
+ * Copyright (C) 2009-12 by RStudio, Inc.
+ *
+ */
+
+#include "WorkspacesHome.hpp"
+
+#include <core/Error.hpp>
+
+#include <core/http/Request.hpp>
+#include <core/http/Response.hpp>
+
+#include <core/json/Json.hpp>
+
+#include <session/SessionWorkspaces.hpp>
+
+using namespace rstudio::core ;
+
+namespace rstudio {
+namespace session {
+namespace workspaces {
+namespace home {
+
+namespace {
+
+void handleInitialize(core::http::Response* pResponse)
+{
+   // form response
+   json::Object responseJson;
+   responseJson["message"] = "Hello from the API!";
+
+   // write response to string and return it
+   std::stringstream str;
+   json::writeFormatted(responseJson, str);
+   pResponse->setBody(str);
+}
+
+} // anonymous namespace
+
+
+void apiRequestHandler(const core::http::Request& request,
+                       core::http::Response* pResponse)
+{
+   // common headers for all api responses
+   pResponse->setNoCacheHeaders();
+   pResponse->setContentType("application/json");
+
+   // dispatch method
+   std::string method = request.queryParamValue("method");
+   if (method == "initialize")
+   {
+      handleInitialize(pResponse);
+   }
+   else
+   {
+      pResponse->setError(http::status::BadRequest,"Method not found");
+   }
+}
+
+
+} // namespace home
+} // namespace workspaces
+} // namespace session
+} // namespace rstudio

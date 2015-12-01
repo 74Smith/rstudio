@@ -21,10 +21,13 @@
 #define kServerHealthCheckEnabled            "server-health-check-enabled"
 #define kServerLicenseManagerPath            "server-license-manager-path"
 #define kServerBalancerPath                  "server-balancer-path"
+
 #define kServerWorkspacesPath                "server-workspaces-path"
+#define kWorkspacesWwwPath                   "workspaces-www-path"
 
 #define kServerMultiSession                  "server-multiple-sessions"
 #define kServerProjectSharing                "server-project-sharing"
+#define kServerUserHomePage                  "server-user-home-page"
 
 #define kRSessionExecCommand                 "rsession-exec-command"
 

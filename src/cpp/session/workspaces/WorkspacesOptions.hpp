@@ -81,6 +81,17 @@ public:
       return core::FilePath(sharedStoragePath_.c_str());
    }
 
+   bool showUserHomePage() const
+   {
+      return showUserHomePage_;
+   }
+
+   core::FilePath wwwPath() const
+   {
+      return core::FilePath(wwwPath_.c_str());
+   }
+
+
 private:
    std::string programIdentity_;
    std::string monitorSharedSecret_;
@@ -88,6 +99,8 @@ private:
    std::string userHomePath_;
    std::string userScratchPath_;
    std::string sharedStoragePath_;
+   std::string wwwPath_;
+   bool showUserHomePage_;
 };
 
 } // namespace workspaces
