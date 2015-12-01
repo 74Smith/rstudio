@@ -156,12 +156,14 @@ core::FilePath s_activeFile;
 std::string s_activeFileId;
 
 void enqueueCollabServerStartedEvent(const FilePath& path,
+                                     std::string id,
                                      bool master,
                                      bool rejoining,
                                      CollabServer server)
 {
    core::json::Object details;
    details["path"] = module_context::createAliasedPath(path);
+   details["id"] = id;
    details["master"] = master;
    details["rejoining"] = rejoining;
    details["url"] = server.hostPort;
@@ -205,6 +207,7 @@ void connectCollabServer(const std::string& id, CollabServer server)
 
    // emit the client event
    enqueueCollabServerStartedEvent(FilePath(pDoc->path()),
+                                   id,
                                    it != s_startedServers.end(),
                                    !pDoc->collabServer().empty(),
                                    server);

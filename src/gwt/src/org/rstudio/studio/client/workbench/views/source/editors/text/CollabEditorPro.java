@@ -102,10 +102,19 @@ public class CollabEditorPro extends CollabEditor
    {
       if (editor_ == editor)
       {
+         // clean up local resources
          if (firepad_ != null)
             firepad_.dispose();
          firepad_ = null;
          editor_ = null;
+
+         // let server know this collab session has ended (the connection exists
+         // solely between the client browser and the collab session)
+         if (params_ != null)
+         {
+            pSharedProject_.get().reportCollabDisconnected(params_.getPath(), 
+                  params_.getId());
+         }
       }
    }
 

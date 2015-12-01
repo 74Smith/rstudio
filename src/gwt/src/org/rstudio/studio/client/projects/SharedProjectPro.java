@@ -125,6 +125,13 @@ public class SharedProjectPro extends SharedProject
       return null;
    }
    
+   @Override
+   public void reportCollabDisconnected(String path, String id)
+   {
+      pServer_.get().reportCollabDisconnected(path, id, 
+            new VoidServerRequestCallback());
+   }
+
    // Event handlers  ---------------------------------------------------------
    @Override
    public void onProjectUserChanged(ProjectUserChangedEvent event)
