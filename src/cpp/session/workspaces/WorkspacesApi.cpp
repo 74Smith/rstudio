@@ -54,6 +54,15 @@ Error createNewSession(const std::string& hostPageUrl,
    return Success();
 }
 
+Error getSharedProjects(int maxRecords,
+                        core::json::Array* pSharedProjects)
+{
+   return session::workspaces::getSharedProjects(
+            maxRecords,
+            options().sharedStoragePath(),
+            pSharedProjects);
+}
+
 
 } // namespace api
 } // namespace workspaces

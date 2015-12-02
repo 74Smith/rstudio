@@ -18,6 +18,9 @@
 
 #include <boost/foreach.hpp>
 
+#include <core/system/PosixUser.hpp>
+#include <core/system/FileScanner.hpp>
+
 #include <core/json/Json.hpp>
 
 #include <core/r_util/RActiveSessions.hpp>
@@ -42,6 +45,16 @@ namespace rstudio {
 namespace session {
 namespace workspaces {
 
+namespace {
+
+inline bool writeTimeDescending(const core::FileInfo &first,
+                                const core::FileInfo& second)
+{
+   return first.lastWriteTime() > second.lastWriteTime();
+}
+
+} // anonymous namespace
+
 inline core::r_util::SessionScope workspacesSessionScope()
 {
    return core::r_util::SessionScope::fromProjectId(
@@ -59,6 +72,11 @@ inline core::FilePath workspacesLocalStreamPath(const std::string& username)
    std::string streamFile = core::r_util::sessionContextFile(
                                           workspacesSessionContext(username));
    return local_streams::streamPath(streamFile);
+}
+
+inline core::FilePath getSharedProjectsPath(const core::FilePath& sharedStoragePath)
+{
+   return sharedStoragePath.childPath(kProjectSharedDir);
 }
 
 inline core::json::Array getActiveSessions(
@@ -108,6 +126,113 @@ inline core::json::Array getActiveSessions(
 
    return sessionsJson;
 }
+
+inline core::Error getSharedProjects(int maxRecords,
+                                     const core::FilePath& sharedStoragePath,
+                                     core::json::Array* pSharedProjects)
+{
+   using namespace core;
+   core::system::FileScannerOptions options;
+   options.recursive = false;
+   tree<FileInfo> sharedProjectFiles;
+
+   // if the shared projects path doesn't exist, just return an emtpy list
+   FilePath sharedProjectsPath = getSharedProjectsPath(sharedStoragePath);
+
+   if (!sharedProjectsPath.exists())
+      return Success();
+
+   // populate file information
+   Error error = core::system::scanFiles(
+            core::toFileInfo(sharedProjectsPath),
+            options, &sharedProjectFiles);
+   if (error)
+      return error;
+
+   // extract current user information
+   core::system::user::User currentUser;
+   error = userFromId(::getuid(), &currentUser);
+   if (error)
+      return error;
+
+   // extract all the project entry files
+   json::Array result;
+   std::vector<FileInfo> projectEntries;
+   for (tree<FileInfo>::iterator it = sharedProjectFiles.begin();
+        it != sharedProjectFiles.end(); it++)
+   {
+      FilePath filePath(it->absolutePath());
+      if (filePath.extensionLowerCase() != kProjectEntryExt)
+         continue;
+      projectEntries.push_back(*it);
+   }
+
+   // sort them by recency
+   std::sort(projectEntries.begin(), projectEntries.end(), writeTimeDescending);
+
+   // accumulate results until we run out of files or until we hit the user-
+   // defined maximum
+   for (std::vector<FileInfo>::iterator it = projectEntries.begin();
+        it != projectEntries.end(); it++)
+   {
+      // attempt to read the contents from the file--it's fully expected that
+      // this will fail for many files since we cannot read project entries that
+      // aren't shared with us
+      std::string contents;
+      error = core::readStringFromFile(FilePath(it->absolutePath()), &contents);
+      if (error || contents.empty())
+         continue;
+
+      // skip files that don't parse or don't parse to JSON objects
+      json::Value entryVal;
+      if (!json::parse(contents, &entryVal))
+         continue;
+      if (entryVal.type() != json::ObjectType)
+         continue;
+      json::Object entry = entryVal.get_obj();
+
+      // ensure that the project's .Rproj entry is valid if present
+      json::Object::iterator fileIt = entry.find(kProjectEntryFile);
+      if (fileIt != entry.end() &&
+          fileIt->second.type() == json::StringType)
+      {
+         if (!FilePath(fileIt->second.get_str()).exists())
+            continue;
+      }
+
+      // validate that we're on the list of users the project is shared with
+      // (we should already be on the list since we were able to read the file,
+      // so this validation is secondary)
+      json::Object::iterator entryIt = entry.find(kProjectEntrySharedWith);
+      if (entryIt == entry.end())
+         continue;
+
+      // extract the list of shared users
+      json::Value arrVal = entryIt->second;
+      if (arrVal.type() != json::ArrayType)
+         continue;
+      json::Array arr = arrVal.get_array();
+      for (json::Array::iterator arrIt = arr.begin();
+           arrIt != arr.end(); arrIt++)
+      {
+         if (arrIt->type() != json::StringType)
+            continue;
+         if (arrIt->get_str() == currentUser.username)
+         {
+            // we're on the list! save this entry and finish up if we hit a
+            // user-specified max
+            result.push_back(entry);
+            if (maxRecords > 0 &&
+                result.size() >= static_cast<unsigned>(maxRecords))
+               break;
+         }
+      }
+   }
+
+   *pSharedProjects = result;
+   return Success();
+}
+
 
 }  // namespace workspaces
 }  // namespace session

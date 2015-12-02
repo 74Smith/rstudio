@@ -28,6 +28,7 @@
 #include <session/SessionModuleContext.hpp>
 #include <session/SessionScopes.hpp>
 #include <session/SessionOptionsOverlay.hpp>
+#include <session/SessionWorkspaces.hpp>
 #include <session/projects/SessionProjects.hpp>
 #include <session/projects/SessionProjectSharing.hpp>
 #include <session/SessionClientEvent.hpp>
@@ -76,8 +77,8 @@ FilePath sharedUsersPath()
 
 FilePath sharedProjectsPath()
 {
-   return FilePath(options().getOverlayOption(kSharedStoragePath)).complete(
-         kProjectSharedDir);
+   return session::workspaces::getSharedProjectsPath(
+         FilePath(options().getOverlayOption(kSharedStoragePath)));
 }
 
 Error loadSharedUsers(std::vector<std::string> *pUsers)
@@ -444,11 +445,6 @@ Error validateSharingConfig(const json::JsonRpcRequest& ,
    return Success();
 }
 
-bool writeTimeDescending(const FileInfo &first, const FileInfo& second)
-{
-   return first.lastWriteTime() > second.lastWriteTime();
-}
-
 Error getSharedProjects(const json::JsonRpcRequest& request,
                      json::JsonRpcResponse* pResponse)
 {
@@ -458,103 +454,13 @@ Error getSharedProjects(const json::JsonRpcRequest& request,
    if (error)
       return error;
 
-   core::system::FileScannerOptions options;
-   options.recursive = false;
-   tree<FileInfo> sharedProjectFiles;
-
-   // if the shared projects path doesn't exist, just return an emtpy list
-   if (!sharedProjectsPath().exists())
-   {
-      pResponse->setResult(json::Array());
-      return Success();
-   }
-
-   // populate file information
-   error = core::system::scanFiles(
-            core::toFileInfo(sharedProjectsPath()),
-            options, &sharedProjectFiles);
-   if (error)
-      return error;
-
-   // extract current user information
-   core::system::user::User currentUser;
-   error = userFromId(::getuid(), &currentUser);
-   if (error)
-      return error;
-
-   // extract all the project entry files
    json::Array result;
-   std::vector<FileInfo> projectEntries;
-   for (tree<FileInfo>::iterator it = sharedProjectFiles.begin();
-        it != sharedProjectFiles.end(); it++)
-   {
-      FilePath filePath(it->absolutePath());
-      if (filePath.extensionLowerCase() != kProjectEntryExt)
-         continue;
-      projectEntries.push_back(*it);
-   }
-
-   // sort them by recency
-   std::sort(projectEntries.begin(), projectEntries.end(), writeTimeDescending);
-
-   // accumulate results until we run out of files or until we hit the user-
-   // defined maximum
-   for (std::vector<FileInfo>::iterator it = projectEntries.begin();
-        it != projectEntries.end(); it++)
-   {
-      // attempt to read the contents from the file--it's fully expected that
-      // this will fail for many files since we cannot read project entries that
-      // aren't shared with us
-      std::string contents;
-      error = core::readStringFromFile(FilePath(it->absolutePath()), &contents);
-      if (error || contents.empty())
-         continue;
-
-      // skip files that don't parse or don't parse to JSON objects
-      json::Value entryVal;
-      if (!json::parse(contents, &entryVal))
-         continue;
-      if (entryVal.type() != json::ObjectType)
-         continue;
-      json::Object entry = entryVal.get_obj();
-
-      // ensure that the project's .Rproj entry is valid if present
-      json::Object::iterator fileIt = entry.find(kProjectEntryFile);
-      if (fileIt != entry.end() &&
-          fileIt->second.type() == json::StringType)
-      {
-         if (!FilePath(fileIt->second.get_str()).exists())
-            continue;
-      }
-
-      // validate that we're on the list of users the project is shared with
-      // (we should already be on the list since we were able to read the file,
-      // so this validation is secondary)
-      json::Object::iterator entryIt = entry.find(kProjectEntrySharedWith);
-      if (entryIt == entry.end())
-         continue;
-
-      // extract the list of shared users
-      json::Value arrVal = entryIt->second;
-      if (arrVal.type() != json::ArrayType)
-         continue;
-      json::Array arr = arrVal.get_array();
-      for (json::Array::iterator arrIt = arr.begin();
-           arrIt != arr.end(); arrIt++)
-      {
-         if (arrIt->type() != json::StringType)
-            continue;
-         if (arrIt->get_str() == currentUser.username)
-         {
-            // we're on the list! save this entry and finish up if we hit a
-            // user-specified max
-            result.push_back(entry);
-            if (maxRecords > 0 &&
-                result.size() >= static_cast<unsigned>(maxRecords))
-               break;
-         }
-      }
-   }
+   error = session::workspaces::getSharedProjects(
+       maxRecords,
+       FilePath(session::options().getOverlayOption(kSharedStoragePath)),
+       &result);
+   if (error)
+      return error;
 
    pResponse->setResult(result);
    return Success();
