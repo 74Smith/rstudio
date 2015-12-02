@@ -48,7 +48,6 @@ import org.rstudio.core.client.command.CommandBinder;
 import org.rstudio.core.client.command.Handler;
 import org.rstudio.core.client.command.KeyboardHelper;
 import org.rstudio.core.client.command.KeyboardShortcut;
-import org.rstudio.core.client.command.UserCommandManager.UserCommandResult;
 import org.rstudio.core.client.events.EnsureHeightHandler;
 import org.rstudio.core.client.events.EnsureVisibleHandler;
 import org.rstudio.core.client.events.HasEnsureHeightHandlers;
@@ -105,7 +104,6 @@ import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
 import org.rstudio.studio.client.server.Void;
 import org.rstudio.studio.client.server.VoidServerRequestCallback;
-import org.rstudio.studio.client.server.remote.ExecuteUserCommandEvent;
 import org.rstudio.studio.client.shiny.events.LaunchShinyApplicationEvent;
 import org.rstudio.studio.client.shiny.events.ShinyApplicationStatusEvent;
 import org.rstudio.studio.client.shiny.model.ShinyApplicationParams;
@@ -933,51 +931,6 @@ public class TextEditingTarget implements
       {
          docDisplay_.gotoPageUp();
       }
-   }
-   
-   public void onExecuteUserCommand(final ExecuteUserCommandEvent event)
-   {
-      withSavedDoc(new Command()
-      {
-         @Override
-         public void execute()
-         {
-            Range range = docDisplay_.getSelectionRange();
-            String filePath = StringUtil.notNull(docUpdateSentinel_.getPath());
-            server_.executeUserCommand(
-                  event.getCommandName(),
-                  docDisplay_.getLines(),
-                  filePath,
-                  range.getStart().getRow(),
-                  range.getStart().getColumn(),
-                  range.getEnd().getRow(),
-                  range.getEnd().getColumn(),
-                  new ServerRequestCallback<JsArray<UserCommandResult>>()
-                  {
-                     @Override
-                     public void onResponseReceived(JsArray<UserCommandResult> results)
-                     {
-                        applyUserCommandResult(results);
-                     }
-
-                     @Override
-                     public void onError(ServerError error)
-                     {
-                        Debug.logError(error);
-                     }
-                  });
-         }
-      });
-   }
-   
-   private void applyUserCommandResult(JsArray<UserCommandResult> results)
-   {
-      for (int i = 0; i < results.length(); i++)
-      {
-         UserCommandResult result = results.get(i);
-         docDisplay_.replaceRange(result.getRange(), result.getText());
-      }
-
    }
    
    @Override
