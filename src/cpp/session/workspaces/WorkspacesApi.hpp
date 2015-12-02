@@ -21,6 +21,9 @@ namespace api {
 
 core::json::Array getActiveSessions(const std::string& hostPageUrl);
 
+core::Error createNewSession(const std::string& hostPageUrl,
+                             std::string* pNewSessionUrl);
+
 } // namespace api
 } // namespace workspaces
 } // namespace session

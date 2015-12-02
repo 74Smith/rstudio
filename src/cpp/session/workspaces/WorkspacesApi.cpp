@@ -35,6 +35,25 @@ json::Array getActiveSessions(const std::string& hostPageUrl)
             hostPageUrl);
 }
 
+Error createNewSession(const std::string& hostPageUrl,
+                       std::string* pNewSessionUrl)
+{
+   // allocate a new session
+   using namespace r_util;
+   std::string id;
+   ActiveSessions sessions(options().userScratchPath());
+   Error error = sessions.create(kProjectNone, "~", &id);
+   if (error)
+      return error;
+
+   // get the session scope
+   r_util::SessionScope scope = r_util::SessionScope::projectNone(id);
+
+   // return the url
+   *pNewSessionUrl = r_util::createSessionUrl(hostPageUrl, scope);
+   return Success();
+}
+
 
 } // namespace api
 } // namespace workspaces
