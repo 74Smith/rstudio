@@ -14,6 +14,8 @@ Instructions for enabling ACLs vary by Linux distribution and filesystem type (s
 
 Note that many Linux distributions now have ACLs enabled by default in which case no special configuration is required. You can use the `tune2fs` command to inspect the attributes with which your filesystem is mounted (`user_xattr` and `acl` are required for project sharing).
 
+If you plan to use Project Sharing with NFS-mounted volumes, we recommend using NFSv3 instead of NFSv4, since NFSv4 has its own ACL model which (despite being richer) doesn't interoperate well with POSIX ACLs. For more information, see [ACL Interoperability with NFS](http://wiki.linux-nfs.org/wiki/index.php/ACLs). 
+
 #### Shared Storage
 
 To use Project Sharing, a directory must be specified to which all users on the server can read and write. In a single-server installation, RStudio uses this location by default:
