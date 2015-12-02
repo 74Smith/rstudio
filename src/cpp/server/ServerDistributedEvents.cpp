@@ -61,8 +61,9 @@ void handleResponse(const http::Response& response)
 
 void handleError(const Error& error)
 {
-   // log any errors received
-   LOG_ERROR(error);
+   // log if this wasn't a connection terminated error
+   if (!http::isConnectionTerminatedError(error))
+      LOG_ERROR(error);
 }
 
 bool isProjectPid(const core::FilePath& pidFile, const std::string& projectId)
