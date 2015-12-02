@@ -25,6 +25,7 @@ file(GLOB_RECURSE WORKSPACES_HEADER_FILES "*.h*")
 
 # source files
 set(WORKSPACES_SOURCE_FILES
+   WorkspacesApi.cpp
    WorkspacesHome.cpp
    WorkspacesMain.cpp
    WorkspacesOptions.cpp

@@ -35,6 +35,7 @@
 
 #include <session/SessionModuleContext.hpp>
 #include <session/SessionSourceDatabase.hpp>
+#include <session/SessionWorkspaces.hpp>
 
 using namespace rstudio::core;
 
@@ -176,50 +177,13 @@ Error getActiveSessions(const json::JsonRpcRequest& request,
    if (error)
       return error;
 
-   // enumerate active sessions
-   using namespace r_util;
-   json::Array sessionsJson;
-   std::vector<boost::shared_ptr<ActiveSession> > sessions =
-      ActiveSessions(options().userScratchPath()).list(module_context::userHomePath());
-   BOOST_FOREACH(boost::shared_ptr<ActiveSession> pSession, sessions)
-   {
-      // create a scope for this session (need for the url)
-      ProjectId projectId = session::projectToProjectId(
-                                         options().userScratchPath(),
-                                         FilePath(options().getOverlayOption(
-                                                  kSessionSharedStoragePath)),
-                                         pSession->project());
-      using namespace r_util;
-      SessionScope scope = SessionScope::fromProjectId(projectId,
-                                                       pSession->id());
-
-      // create session json
-      json::Object sessionJson;
-      sessionJson["url"] = createSessionUrl(hostPageUrl, scope);
-
-      if (scope.isProjectNone())
-      {
-         sessionJson["project"] = json::Value();
-         sessionJson["display_name"] = pSession->workingDir();
-      }
-      else
-      {
-         sessionJson["project"] = scope.project();
-         sessionJson["display_name"] = pSession->project();
-      }
-
-      sessionJson["working_dir"] = pSession->workingDir();
-      sessionJson["running"] = pSession->running();
-      sessionJson["last_used"] = pSession->lastUsed();
-      sessionJson["r_version"] = pSession->rVersion();
-      sessionJson["r_version_home"] = pSession->rVersionHome();
-
-      // add to sessions
-      sessionsJson.push_back(sessionJson);
-   }
-
    // return sesssions
-   pResponse->setResult(sessionsJson);
+   pResponse->setResult(session::workspaces::getActiveSessions(
+                           module_context::userHomePath(),
+                           options().userScratchPath(),
+                           FilePath(options().getOverlayOption(
+                                    kSessionSharedStoragePath)),
+                           hostPageUrl));
    return Success();
 }
 

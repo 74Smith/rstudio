@@ -16,9 +16,16 @@
 #ifndef SESSION_WORKSPACES_HPP
 #define SESSION_WORKSPACES_HPP
 
+#include <boost/foreach.hpp>
+
+#include <core/json/Json.hpp>
+
+#include <core/r_util/RActiveSessions.hpp>
 #include <core/r_util/RSessionContext.hpp>
 
 #include <session/SessionLocalStreams.hpp>
+
+#include <session/SessionScopes.hpp>
 
 // This header is basically for code and constant sharing between the
 // rserver and rworkspaces processes (since both have the session/include
@@ -52,6 +59,54 @@ inline core::FilePath workspacesLocalStreamPath(const std::string& username)
    std::string streamFile = core::r_util::sessionContextFile(
                                           workspacesSessionContext(username));
    return local_streams::streamPath(streamFile);
+}
+
+inline core::json::Array getActiveSessions(
+                              const core::FilePath& userHomePath,
+                              const core::FilePath& userScratchPath,
+                              const core::FilePath& sharedStoragePath,
+                              const std::string& hostPageUrl)
+{
+   // enumerate active sessions
+   using namespace core::r_util;
+   core::json::Array sessionsJson;
+   std::vector<boost::shared_ptr<ActiveSession> > sessions =
+                     ActiveSessions(userScratchPath).list(userHomePath);
+   BOOST_FOREACH(boost::shared_ptr<ActiveSession> pSession, sessions)
+   {
+      // create a scope for this session (need for the url)
+      ProjectId projectId = session::projectToProjectId(userScratchPath,
+                                                        sharedStoragePath,
+                                                        pSession->project());
+      SessionScope scope = SessionScope::fromProjectId(projectId,
+                                                       pSession->id());
+
+      // create session json
+      core::json::Object sessionJson;
+      sessionJson["url"] = createSessionUrl(hostPageUrl, scope);
+
+      if (scope.isProjectNone())
+      {
+         sessionJson["project"] = core::json::Value();
+         sessionJson["display_name"] = pSession->workingDir();
+      }
+      else
+      {
+         sessionJson["project"] = scope.project();
+         sessionJson["display_name"] = pSession->project();
+      }
+
+      sessionJson["working_dir"] = pSession->workingDir();
+      sessionJson["running"] = pSession->running();
+      sessionJson["last_used"] = pSession->lastUsed();
+      sessionJson["r_version"] = pSession->rVersion();
+      sessionJson["r_version_home"] = pSession->rVersionHome();
+
+      // add to sessions
+      sessionsJson.push_back(sessionJson);
+   }
+
+   return sessionsJson;
 }
 
 }  // namespace workspaces
