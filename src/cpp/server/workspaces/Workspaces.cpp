@@ -56,6 +56,12 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
          std::make_pair("--" kWorkspacesWwwPath,
                  getServerPathOption(kWorkspacesWwwPath).absolutePath())
       );
+
+      // let the workspaces server know whether to resolve shared projects
+      pProfile->config.args.push_back(
+         std::make_pair("--" kServerProjectSharing,
+                 getServerStringOption(kServerProjectSharing))
+      );
    }
 }
 

@@ -104,6 +104,14 @@ boost::shared_ptr<ActiveSession> lastActiveSession(
    boost::shared_ptr<ActiveSession> pSelectedSession;
    BOOST_FOREACH(boost::shared_ptr<ActiveSession> pSession, sessions)
    {
+      // skip shared projects when project sharing is disabled (this allows us
+      // to recover when our most recently opened project was a shared project)
+      if (!options().allowProjectSharing() &&
+          r_util::isSharedPath(pSession->project(), options().userHomePath()))
+      {
+         continue;
+      }
+
       if (!pSelectedSession)
          pSelectedSession = pSession;
       else if (pSession->lastUsed() > pSelectedSession->lastUsed())
@@ -112,7 +120,6 @@ boost::shared_ptr<ActiveSession> lastActiveSession(
 
    return pSelectedSession;
 }
-
 
 } // anonymous namespace
 
@@ -178,6 +185,13 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
                                            userScratchPath,
                                            sharedStoragePath),
                                         &projectPath);
+
+      // validate that we aren't opening a shared project when sharing is
+      // disabled
+      if (!options().allowProjectSharing() &&
+          r_util::isSharedPath(projectPath, userHomePath))
+         scopeState = r_util::ScopeInvalidProject;
+
       if (scopeState != core::r_util::ScopeValid)
       {
          // invalid so reset scope to empty (so we hit the codepath below)
@@ -251,10 +265,14 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
       // if we have a project then validate and add a new session for it
       if (!project.empty() && (project != kProjectNone))
       {
-         // verify that it exists
          FilePath projPath = FilePath::resolveAliasedPath(project,
                                                           options().userHomePath());
-         if (projPath.exists())
+
+         // verify that it exists and isn't a disallowed shared project
+         if (projPath.exists() &&
+             (options().allowProjectSharing() ||
+              !r_util::isSharedPath(projPath.absolutePath(),
+                                    options().userHomePath())))
          {
             // allocate a session
             std::string id;

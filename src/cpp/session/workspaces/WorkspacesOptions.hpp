@@ -91,6 +91,10 @@ public:
       return core::FilePath(wwwPath_.c_str());
    }
 
+   bool allowProjectSharing() const
+   {
+      return allowProjectSharing_ == "1";
+   }
 
 private:
    std::string programIdentity_;
@@ -100,6 +104,7 @@ private:
    std::string userScratchPath_;
    std::string sharedStoragePath_;
    std::string wwwPath_;
+   std::string allowProjectSharing_;
    bool showUserHomePage_;
 };
 
