@@ -150,7 +150,7 @@
    invisible(NULL)
 })
 
-.rs.addApiFunction("replaceRanges", function(ranges, text, id = "") {
+.rs.addApiFunction("insertText", function(location, text, id = "") {
    
    invalidRangeMsg <- "'ranges' should be a list of 4-element integer vectors"
    invalidTextMsg <- "'text' should be a character vector"
@@ -162,32 +162,59 @@
    if (!is.character(id))
       stop("'id' must be NULL or a character vector of length one")
    
-   if (length(ranges) == 0)
+   # allow calls of the form:
+   #    
+   #    insertText("foo")
+   #    insertText(text = "foo")
+   #    
+   # in such cases, we replace the current selection. we pass an empty range
+   # and let upstream interpret this as a request to replace the current
+   # selection.
+   
+   if (missing(text) && is.character(location)) {
+      text <- location
+      location <- list()
+   } else if (missing(location) && is.character(text)) {
+      text <- text
+      location <- list()
+   } else if (length(location) == 0) {
       return()
+   }
    
    # allow a single range (then validate that it's a true range after)
-   if (!is.list(ranges))
-      ranges <- list(ranges)
+   if (!is.list(location) && !inherits(location, "document_range"))
+      location <- list(location)
    
-   ranges <- lapply(ranges, function(range) {
+   ranges <- lapply(location, function(el) {
+      
+      # detect proxy Inf object
+      if (identical(el, Inf))
+         el <- c(Inf, 0, Inf, 0)
       
       # detect positions (2-element vectors) and transform them to ranges
-      n <- length(range)
-      if (n == 2)
-         range <- c(range, range)
+      n <- length(el)
+      if (n == 2 && is.numeric(el))
+         el <- c(el, el)
+      
+      # detect document_ranges and transform
+      if (is.list(el) && all(c("start", "end") %in% el))
+         el <- c(el$start, el$end)
       
       # validate we have a range-like object
-      if (length(range) != 4 || !is.numeric(range) || any(is.na(range)))
+      if (length(el) != 4 || !is.numeric(el) || any(is.na(el)))
          stop(invalidRangeMsg, call. = FALSE)
       
       # transform out-of-bounds values appropriately
-      range[range < 1] <- 1
+      el[el < 1] <- 1
+      el[is.infinite(el)] <- NA
       
       # transform from 1-based to 0-based indexing for server
-      result <- suppressWarnings(as.integer(range)) - 1L
+      result <- as.integer(el) - 1L
       
       # treat NAs as end of row / column
       result[is.na(result)] <- as.integer(2 ^ 31 - 1)
+      
+      result
    })
    
    if (!is.character(text))
@@ -199,34 +226,16 @@
    # sort the ranges in decreasing order -- this way, we can
    # ensure the replacements occur correctly (except in the
    # case of overlaps)
-   idx <- order(unlist(lapply(ranges, `[[`, 1)))
-   
-   ranges <- ranges[idx]
-   if (length(text) != 1)
-     text <- text[idx]
+   if (length(ranges)) {
+      idx <- order(unlist(lapply(ranges, `[[`, 1)))
+      
+      ranges <- ranges[idx]
+      if (length(text) != 1)
+         text <- text[idx]
+   }
    
    data <- list(ranges = ranges, text = text, id = .rs.scalar(id))
    .rs.enqueClientEvent("replace_ranges", data)
-   invisible(data)
-})
-
-.rs.addApiFunction("replaceSelection", function(text, id = "") {
-   
-   if (is.null(id))
-      id <- ""
-   
-   if (!is.character(id))
-      stop("'id' must be NULL or a character vector of length one")
-   
-   # validate arguments
-   if (!is.character(text))
-      stop("text must be a character vector")
-   
-   data <- list(
-      text = .rs.scalar(paste(text, collapse = "\n")),
-      id = .rs.scalar(id)
-   )
-   .rs.enqueClientEvent("replace_selection", data)
    invisible(data)
 })
 
