@@ -30,6 +30,8 @@
 
 #include <session/SessionScopes.hpp>
 
+#include <session/SessionConstants.hpp>
+
 // This header is basically for code and constant sharing between the
 // rserver and rworkspaces processes (since both have the session/include
 // directory on their include path)
@@ -230,6 +232,33 @@ inline core::Error getSharedProjects(int maxRecords,
    }
 
    *pSharedProjects = result;
+   return Success();
+}
+
+inline core::Error getRecentProjects(const core::FilePath& userScratchPath,
+                                     core::json::Array* pRecentProjects)
+{
+   // get path to recent projects list (return success / empty list
+   // if it doesn't yet exist)
+   using namespace core;
+   FilePath monitoredPath = userScratchPath.childPath(kMonitoredPath);
+   if (!monitoredPath.exists())
+      return Success();
+   FilePath listsPath = monitoredPath.childPath(kListsPath);
+   if (!listsPath.exists())
+      return Success();
+   FilePath projectMruPath = listsPath.childPath(kProjectMruList);
+   if (!projectMruPath.exists())
+      return Success();
+
+   // read the mru
+   std::vector<std::string> projectMru;
+   Error error = core::readStringVectorFromFile(projectMruPath, &projectMru);
+   if (error)
+      return error;
+
+   // convert to json
+   *pRecentProjects = json::toJsonArray(projectMru);
    return Success();
 }
 

@@ -54,6 +54,13 @@ Error createNewSession(const std::string& hostPageUrl,
    return Success();
 }
 
+Error getRecentProjects(core::json::Array* pRecentProjects)
+{
+   return session::workspaces::getRecentProjects(
+            options().userScratchPath(),
+            pRecentProjects);
+}
+
 Error getSharedProjects(int maxRecords,
                         core::json::Array* pSharedProjects)
 {

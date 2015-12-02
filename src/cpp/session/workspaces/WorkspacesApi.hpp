@@ -24,6 +24,8 @@ core::json::Array getActiveSessions(const std::string& hostPageUrl);
 core::Error createNewSession(const std::string& hostPageUrl,
                              std::string* pNewSessionUrl);
 
+core::Error getRecentProjects(core::json::Array* pRecentProjects);
+
 core::Error getSharedProjects(int maxRecords,
                               core::json::Array* pSharedProjects);
 
