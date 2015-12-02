@@ -53,12 +53,13 @@ This is merely one example as there are many ways to route traffic to multiple s
 
 ### Using SSL
 
-If you are running an RStudio Server on a public facing network then using SSL encryption is strongly recommended. Without this all user session data (including passwords) is sent in the clear and can be intercepted by malicious parties.
+If you are running an RStudio Server on a public facing network then using SSL encryption is strongly recommended. Without this all user session data is sent in the clear and can be intercepted by malicious parties.
 
 The recommended SSL configuration depends on which access topology you've deployed:
 
 1. For a Single Master deployment, you would configure each node of the cluster to use SSL as described in the [Secure Sockets (SSL)] section. The nodes will then use SSL for both external and intra-machine communication.
 
-2. For a Multiple Masters deployment, you would configure SSL within the external routing layer (e.g. the Nginx server in the example above) and use standard unencrypted HTTP for the individual nodes.
+2. For a Multiple Masters deployment, you would configure SSL within the external routing layer (e.g. the Nginx server in the example above) and use standard unencrypted HTTP for the individual nodes. You can optionally configure the RStudio nodes to use SSL as well, but this is not strictly required if all communication with outside networks is done via the external routing layer.
+
 
 
