@@ -25,6 +25,7 @@ import org.rstudio.studio.client.projects.SharedProject;
 import org.rstudio.studio.client.projects.events.FollowProjectUserEvent;
 import org.rstudio.studio.client.projects.events.SyncProjectUserCursorEvent;
 import org.rstudio.studio.client.projects.model.ProjectUser;
+import org.rstudio.studio.client.server.VoidServerRequestCallback;
 import org.rstudio.studio.client.workbench.model.Session;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Position;
 import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.FilebaseNative;
@@ -34,6 +35,7 @@ import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.Fir
 import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.FirepadResources;
 import org.rstudio.studio.client.workbench.views.source.events.CollabEditStartParams;
 import org.rstudio.studio.client.workbench.views.source.model.DirtyState;
+import org.rstudio.studio.client.workbench.views.source.model.SourceServerOperations;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.JavaScriptObject;
@@ -51,10 +53,12 @@ public class CollabEditorPro extends CollabEditor
    @Inject
    public CollabEditorPro(EventBus events, 
                           Provider<SharedProject> pSharedProject,
+                          Provider<SourceServerOperations> pServer,
                           Provider<Session> pSession)
    {
       pSharedProject_ = pSharedProject;
       pSession_ = pSession;
+      pServer_ = pServer;
       events.addHandler(FollowProjectUserEvent.TYPE, this);
       events.addHandler(SyncProjectUserCursorEvent.TYPE, this);
    }
@@ -164,7 +168,7 @@ public class CollabEditorPro extends CollabEditor
    }
    
    private void beginLoadedSession(final AceEditor editor, 
-         CollabEditStartParams params, final DirtyState dirtyState,
+         final CollabEditStartParams params, final DirtyState dirtyState,
          final Command onComplete)
    {
       // make sure this editor isn't already running a collaborative session
@@ -207,9 +211,22 @@ public class CollabEditorPro extends CollabEditor
             if (updatingDirty_)
                return;
             if (arg.getBoolValue())
+            {
+               // no need to notify the server here since it will auto-sync
+               // the edits and trip the flag for us
                dirtyState.markDirty(false);
+            }
             else
+            {
+               // we need to notify the server so it doesn't continue to think
+               // the document's dirty when another user's saved it
+               if (dirtyState.getValue())
+               {
+                  pServer_.get().setSourceDocumentDirty(params.getId(), false,
+                        new VoidServerRequestCallback());
+               }
                dirtyState.markClean();
+            }
          }
       });
       
@@ -372,6 +389,7 @@ public class CollabEditorPro extends CollabEditor
    
    private final Provider<SharedProject> pSharedProject_;
    private final Provider<Session> pSession_;
+   private final Provider<SourceServerOperations> pServer_;
    
    private Firepad firepad_ = null;
    private AceEditor editor_ = null;
