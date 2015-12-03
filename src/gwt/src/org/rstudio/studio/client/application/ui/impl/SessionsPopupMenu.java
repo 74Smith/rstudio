@@ -20,9 +20,9 @@ import java.util.Comparator;
 import java.util.Date;
 
 import org.rstudio.core.client.SafeHtmlUtil;
-import org.rstudio.core.client.URIUtils;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.widget.ScrollableToolbarPopupMenu;
+import org.rstudio.studio.client.application.ApplicationAction;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.application.events.SessionCountChangedEvent;
 import org.rstudio.studio.client.application.model.ActiveSession;
@@ -207,9 +207,8 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
                }
                else
                {
-                  String url = URIUtils.addQueryParam(session.getUrl(), 
-                                                      "quit", 
-                                                      "1");
+                  String url = ApplicationAction.addAction(
+                                 session.getUrl(), ApplicationAction.QUIT);
                   globalDisplay_.openWindow(url);
                }
             }
