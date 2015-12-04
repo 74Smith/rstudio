@@ -29,6 +29,9 @@ core::Error getRecentProjects(core::json::Array* pRecentProjects);
 core::Error getSharedProjects(int maxRecords,
                               core::json::Array* pSharedProjects);
 
+core::Error getRecentlyPublished(int maxRecords,
+                                 core::json::Array* pRecentlyPublished);
+
 } // namespace api
 } // namespace workspaces
 } // namespace session

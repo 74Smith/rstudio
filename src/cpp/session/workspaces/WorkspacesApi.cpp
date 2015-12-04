@@ -8,6 +8,7 @@
 #include "WorkspacesApi.hpp"
 
 #include <core/Error.hpp>
+#include <core/system/Environment.hpp>
 
 #include <session/SessionWorkspaces.hpp>
 
@@ -68,6 +69,45 @@ Error getSharedProjects(int maxRecords,
             maxRecords,
             options().sharedStoragePath(),
             pSharedProjects);
+}
+
+Error getRecentlyPublished(int maxRecords,
+                           core::json::Array* pRecentlyPublished)
+{
+   // get the path to the rsconnect deployment history
+
+   // first the main config dir
+   FilePath configDir;
+   std::string xdgConfigHome = core::system::getenv("XDG_CONFIG_HOME");
+   if (!xdgConfigHome.empty())
+   {
+      configDir = FilePath::resolveAliasedPath(xdgConfigHome,
+                                               options().userHomePath());
+   }
+   else
+   {
+      configDir = options().userHomePath().childPath(".config");
+   }
+
+   // if it doesn't exist return nothing
+   if(!configDir.exists())
+      return Success();
+
+   // now the deployment history dcf file (return nothing if it doesn't exist)
+   FilePath historyPath = configDir.childPath("R/connect/deployments/history.dcf");
+   if (!historyPath.exists())
+      return Success();
+
+
+   //
+   // TODO: we now have a path to the history dcf file, parse it and return
+   // the specified number of records as json. See DcfParser here:
+   //
+   // https://github.com/rstudio/rstudio/blob/master/src/cpp/core/include/core/text/DcfParser.hpp
+   //
+
+
+   return Success();
 }
 
 
