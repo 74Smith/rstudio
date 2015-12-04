@@ -452,7 +452,8 @@ void onDistributedEvent(const DistributedEvent& event)
 {
    // filter for events we're concered with
    if (!(event.type() == DistEvtActiveFileChanged ||
-         event.type() == DistEvtCollabStarted))
+         event.type() == DistEvtCollabStarted ||
+         event.type() == DistEvtCollabStartRequested))
    {
       return;
    }
