@@ -23,6 +23,68 @@ namespace api {
 
 namespace {
 
+// return the path of the directory containing active session storage
+FilePath activeSessionsDir()
+{
+   return core::r_util::ActiveSessions(options().userScratchPath()).storagePath();
+}
+
+// return the directory where the recent projects MRU is stored
+// (returns an empty FilePath if the directory doesn't exist)
+FilePath recentProjectsDir()
+{
+   using namespace core;
+   FilePath monitoredPath = options().userScratchPath().childPath(kMonitoredPath);
+   if (!monitoredPath.exists())
+      return FilePath();
+   FilePath listsPath = monitoredPath.childPath(kListsPath);
+   if (!listsPath.exists())
+      return FilePath();
+
+   return listsPath;
+}
+
+// return the directory where shared projects are stored
+// (returns an empty FilePath if the directory doesen't exist)
+FilePath sharedProjectsDir()
+{
+   FilePath dir = workspaces::getSharedProjectsPath(options().sharedStoragePath());
+   if (!dir.exists())
+      return FilePath();
+   else
+      return dir;
+}
+
+// return the directory of the DCF file containing the publishing history
+// (returns an empty FilePath if the directory doesen't exist)
+FilePath recentlyPublishedDir()
+{
+   // first the main config dir
+   FilePath configDir;
+   std::string xdgConfigHome = core::system::getenv("XDG_CONFIG_HOME");
+   if (!xdgConfigHome.empty())
+   {
+      configDir = FilePath::resolveAliasedPath(xdgConfigHome,
+                                               options().userHomePath());
+   }
+   else
+   {
+      configDir = options().userHomePath().childPath(".config");
+   }
+
+   // if it doesn't exist return nothing
+   if(!configDir.exists())
+      return FilePath();
+
+   // now the deployments dir (return nothing if it doesn't exist)
+   FilePath publishedDir = configDir.childPath("R/connect/deployments");
+   if (!publishedDir.exists())
+      return FilePath();
+
+   // return the path
+   return publishedDir;
+}
+
 
 
 } // anonymous namespace
@@ -75,29 +137,15 @@ Error getRecentlyPublished(int maxRecords,
                            core::json::Array* pRecentlyPublished)
 {
    // get the path to the rsconnect deployment history
-
-   // first the main config dir
-   FilePath configDir;
-   std::string xdgConfigHome = core::system::getenv("XDG_CONFIG_HOME");
-   if (!xdgConfigHome.empty())
-   {
-      configDir = FilePath::resolveAliasedPath(xdgConfigHome,
-                                               options().userHomePath());
-   }
-   else
-   {
-      configDir = options().userHomePath().childPath(".config");
-   }
-
-   // if it doesn't exist return nothing
-   if(!configDir.exists())
+   // (return an empty list if there is no history path)
+   FilePath publishedDir = recentlyPublishedDir();
+   if (publishedDir.empty())
       return Success();
 
-   // now the deployment history dcf file (return nothing if it doesn't exist)
-   FilePath historyPath = configDir.childPath("R/connect/deployments/history.dcf");
-   if (!historyPath.exists())
+   // get the path to history.dcf
+   FilePath historyFile = publishedDir.childPath("history.dcf");
+   if (!historyFile.exists())
       return Success();
-
 
    //
    // TODO: we now have a path to the history dcf file, parse it and return
@@ -106,10 +154,61 @@ Error getRecentlyPublished(int maxRecords,
    // https://github.com/rstudio/rstudio/blob/master/src/cpp/core/include/core/text/DcfParser.hpp
    //
 
-
    return Success();
 }
 
+
+void checkForChanges()
+{
+   // The interface and mechanics of checkForChanges are TBD. Here are the requirements and
+   // some implementaiton pointers:
+   //
+   // We'll want the various lists dislplayed on the home page to be "live" such that
+   // new entires (i.e. things that were just shared with me) are automatically displayed
+   // when they come into existence. The client will therefore need to either poll or
+   // long-poll the server for changes.
+   //
+   // How will the server know there are changes? There are two mechanisms for this:
+   //
+   // (1) Use a file monitor on the various underlying directories; and/or
+   //
+   // (2) In the case where file monitoring doesn't work (e.g. load balanced
+   // configuration where the changes are made from another node) then we'd need
+   // to poll directory listings directly.
+   //
+   // We want to rely on file monitoring when possible because of it's zero-latency
+   // and use directly listings as a fallback that strikes a balance between liveness
+   // and pounding the filesystem.
+   //
+   // Our file monitoring interface is here:
+   //
+   // https://github.com/rstudio/rstudio/blob/master/src/cpp/core/include/core/system/FileMonitor.hpp
+   //
+   // The paths to the various places on the filesystem that will require monitoring can be
+   // obtain from the following helper functions within this translation unit. All of these
+   // directories can be non-recursively monitored and any change in them should result in
+   // a full re-read of their underlying data
+   //
+   // activeSessionsDir()
+   // recentProjectsDir()
+   // sharedProjectsDir()
+   // recentlyPublishedDir()
+   //
+   // An important design decision is where/how to initiate checking for changes. When
+   // using file monitoring the call to file_monitor::checkForChanges is *extremely*
+   // cheap so could happen quite frequently (sub-second). However, when we are not
+   // able to rely on file monitoring it's quite expensive (4 directory scans) so
+   // should be done far less frequently.
+   //
+   // Note that both forms of change detection should be used, and the call to
+   // checkForChanges may need a flag indicating which type to use. Note also that
+   // to get checkForChanges called you'll need to add a scheduled command to the
+   // web server (see existing examples of this in WorkspacesServer.cpp)
+   //
+   //
+
+
+}
 
 } // namespace api
 } // namespace workspaces

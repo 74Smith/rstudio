@@ -32,6 +32,8 @@ core::Error getSharedProjects(int maxRecords,
 core::Error getRecentlyPublished(int maxRecords,
                                  core::json::Array* pRecentlyPublished);
 
+void checkForChanges();
+
 } // namespace api
 } // namespace workspaces
 } // namespace session
