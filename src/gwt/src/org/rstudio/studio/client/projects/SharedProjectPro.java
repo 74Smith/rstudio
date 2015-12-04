@@ -282,23 +282,24 @@ public class SharedProjectPro extends SharedProject
 
    private void syncEditingPath(String path, String id, boolean updateWriteTime)
    {
-      final Value<String> currentPath = new Value<String>(path);
+      final Value<String> currentId = new Value<String>(id);
+      String currentPath = path;
       
       // normalize ID values
-      if (id == null)
-         id = "";
+      if (currentId.getValue() == null)
+         currentId.setValue("");
 
       // exclude empty paths, and paths to the code browser and data viewer
       // (they don't support collab sessions)
-      if (currentPath.getValue() == null ||
-          currentPath.getValue().startsWith(CodeBrowserEditingTarget.PATH) ||
-          currentPath.getValue().startsWith(DataItem.URI_PREFIX)) 
+      if (path == null ||
+          path.startsWith(CodeBrowserEditingTarget.PATH) ||
+          path.startsWith(DataItem.URI_PREFIX)) 
       {
-         currentPath.setValue("");
+         path = "";
       }
       
       // don't report existing file unless we've been asked to 
-      if (currentPath.getValue() == currentlyEditingPath_ && 
+      if (currentId.getValue() == currentlyEditingId_ && 
           !updateWriteTime)
       {
          return;
@@ -309,13 +310,13 @@ public class SharedProjectPro extends SharedProject
          return;
       
       savingCurrentPath_ = true;
-      pServer_.get().setCurrentlyEditing(currentPath.getValue(), id,
+      pServer_.get().setCurrentlyEditing(path, currentId.getValue(),
             new ServerRequestCallback<Void>()
       {
          @Override
          public void onResponseReceived(Void v)
          {
-            currentlyEditingPath_ = currentPath.getValue();
+            currentlyEditingId_ = currentId.getValue();
             savingCurrentPath_ = false;
          }
 
@@ -353,7 +354,7 @@ public class SharedProjectPro extends SharedProject
    private final Provider<ApplicationQuit> pAppQuit_;
    private final EventBus events_;
 
-   private String currentlyEditingPath_;
+   private String currentlyEditingId_;
    private boolean savingCurrentPath_ = false;
    private int numCollaborators_ = 0;
    private ProjectUser followingUser_ = null;
