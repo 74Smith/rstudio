@@ -35,6 +35,8 @@ enum DistEvtType
    DistEvtFollowStarted,
    DistEvtFollowEnded,
    DistEvtActiveFileChanged,
+   DistEvtActiveFileMatched,
+   DistEvtCollabStartRequested,
    DistEvtCollabStarted,
    DistEvtProjectACLChanged
 };
