@@ -6,6 +6,7 @@
  */
 
 #include "WorkspacesHome.hpp"
+#include "WorkspacesApi.hpp"
 
 #include <core/Error.hpp>
 
@@ -37,6 +38,39 @@ void handleInitialize(core::http::Response* pResponse)
    pResponse->setBody(str);
 }
 
+void handleCreateNewSession(const core::http::Request& request, core::http::Response* pResponse)
+{
+    std::string hostPageUrl = request.queryParamValue("hostPageUrl");
+    if (hostPageUrl.empty())
+    {
+        Error error = Error(json::errc::ParamInvalid, ERROR_LOCATION);
+        error.addProperty("parameter", "hostPageUrl");
+        pResponse->setError(error);
+    }
+
+    std::string newSessionURL;
+    core::Error error = session::workspaces::api::createNewSession(hostPageUrl, &newSessionURL);
+    if (error)
+    {
+        pResponse->setError(error);
+    }
+    else
+    {
+        std::stringstream str;
+        json::writeFormatted(json::Value(newSessionURL), str);
+        pResponse->setBody(str);
+    }
+}
+
+void handleGetActiveSessions(const core::http::Request& request, core::http::Response* pResponse)
+{
+    std::string hostPageUrl = request.queryParamValue("hostPageUrl");
+    json::Array activeSessions = session::workspaces::api::getActiveSessions(hostPageUrl);
+    std::stringstream str;
+    json::writeFormatted(activeSessions, str);
+    pResponse->setBody(str);
+}
+
 } // anonymous namespace
 
 
@@ -49,14 +83,22 @@ void apiRequestHandler(const core::http::Request& request,
 
    // dispatch method
    std::string method = request.queryParamValue("method");
-   if (method == "initialize")
-   {
-      handleInitialize(pResponse);
-   }
-   else
-   {
-      pResponse->setError(http::status::BadRequest,"Method not found");
-   }
+    if (method == "initialize")
+    {
+        handleInitialize(pResponse);
+    }
+    else if (method == "getActiveSessions")
+    {
+        handleGetActiveSessions(request, pResponse);
+    }
+    else if (method == "createNewSession")
+    {
+        handleCreateNewSession(request, pResponse);
+    }
+    else
+    {
+        pResponse->setError(http::status::BadRequest,"Method not found");
+    }
 }
 
 
