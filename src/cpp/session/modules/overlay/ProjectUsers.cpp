@@ -109,7 +109,8 @@ bool isSentryFileLive(const FilePath& sentry)
    return false;
 }
 
-json::Object createUserData(const std::string& editFilePath)
+json::Object createUserData(const std::string& editFilePath,
+                            const std::string& editFileId)
 {
    json::Object user;
    user["username"] = options().userIdentity();
@@ -118,18 +119,20 @@ json::Object createUserData(const std::string& editFilePath)
    user["color"] = computeUserColor();
    user["currently_editing"] = editFilePath.empty() ? "" :
             module_context::resolveAliasedPath(editFilePath).absolutePath();
+   user["current_edit_id"] = editFileId;
    user["last_seen"] = boost::numeric_cast<boost::uint64_t>(::time(0));
    user["time_since_last_seen"] = 0;
    return user;
 }
 
-Error writeUserFile(const std::string& editFilePath)
+Error writeUserFile(const std::string& editFilePath,
+                    const std::string& editFileId)
 {
    const std::string sessionId = options().sessionScope().id();
    bool createdUserFile = false;
 
    // create a JSON object reprsenting our own user information
-   json::Object user = createUserData(editFilePath);
+   json::Object user = createUserData(editFilePath, editFileId);
 
    // if we have a suspended user file and no info about this session, we're
    // likely restoring a suspended session--copy relevant info from that file
@@ -138,22 +141,25 @@ Error writeUserFile(const std::string& editFilePath)
    if (editFilePath.empty() && suspendedFile.exists())
    {
       std::string userJson;
-      Error error =  readStringFromFile(suspendedFile, &userJson);
+      Error error = readStringFromFile(suspendedFile, &userJson);
       if (!error)
       {
          json::Value userInfo;
          if (json::parse(userJson, &userInfo) &&
              userInfo.type() == json::ObjectType)
          {
-            json::Object userObj = userInfo.get_obj();
-            json::Object::iterator it = userObj.find("currently_editing");
-            if (it != userObj.end())
+            std::string path, id;
+            error = json::readObject(userInfo.get_obj(),
+                                     "currently_editing", &path,
+                                     "current_edit_id", &id);
+            if (!error)
             {
-               json::Value editingPath = it->second;
-               if (editingPath.type() == json::StringType)
-               {
-                  user["currently_editing"] = editingPath.get_str();
-               }
+               // augment existing user file information with active file info
+               user["currently_editing"] = path;
+               user["current_edit_id"] = id;
+
+               // let other sessions know which file we're editing
+               collab::setCurrentlyEditing(path, id);
             }
          }
       }
@@ -233,7 +239,7 @@ void onShutdown(bool)
    }
 
    // let other project sessions know we're departing
-   json::Object userData = createUserData("");
+   json::Object userData = createUserData("", "");
    distributed_events::emitDistributedProjectEvent(
             DistributedEvent(DistEvtUserLeft, userData));
 }
@@ -344,7 +350,7 @@ void collectInitialUserFiles()
    enqueueUserEvent(kUserReplaced, userData);
 
    // now that we've read all of the others, create our own
-   error = writeUserFile("");
+   error = writeUserFile("", "");
    if (error)
       LOG_ERROR(error);
 }
@@ -442,7 +448,7 @@ Error setCurrentlyEditing(const json::JsonRpcRequest& request,
    if (error)
       return error;
 
-   error = writeUserFile(path);
+   error = writeUserFile(path, id);
 
    // let other users know what file we're working on
    collab::setCurrentlyEditing(path, id);
@@ -523,7 +529,7 @@ Error setFollowingUser(const json::JsonRpcRequest& request,
    if (s_followingSessionId == sessionId)
       return Success();
 
-   json::Object eventData = createUserData("");
+   json::Object eventData = createUserData("", "");
 
    if (!s_followingSessionId.empty())
    {

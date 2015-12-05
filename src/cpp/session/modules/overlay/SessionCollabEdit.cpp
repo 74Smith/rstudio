@@ -41,9 +41,10 @@
 #define kCollabExt ".collab"
 #define kSentrySeparator "-"
 
-#define kSourceFile "source_file"
-#define kHostNode   "host_node"
-#define kHostPort   "host_port"
+#define kSourceFile    "source_file"
+#define kUpdateTime    "update_time"
+#define kHostNode      "host_node"
+#define kHostPort      "host_port"
 
 using namespace rstudio::core;
 
@@ -59,11 +60,13 @@ using namespace rstudio::core;
 //
 // 2. The second user (Bob) opens Alice's project 'proj', then the file.
 //    Bob's session broadcasts an event to all of the other active sessions
-//    letting them know he's opened a file.
+//    letting them know he's opened a file. This event includes the time that
+//    Bob last changed the file (even if that change is unsaved).
 //
-// 3. Alice's session receives the event. Sine this file is the same one she has
-//    open, her session will be responsible for starting a server to handle the
-//    collaborative editing session.
+// 3. Alice's session receives the event. In this case, Alice has a more recent
+//    change to the file, so her session will be used to populate the
+//    collaborative editing session. (If Bob's change were more recent, Alice's
+//    session would ask Bob's to start the server instead.)
 //
 // 4. Alice's session uses her source database to populate the initial content
 //    of the server; since she's had the file open for some time and Bob's
@@ -407,11 +410,50 @@ void onBackgroundProcessing(bool)
    s_serverSupervisor.poll();
 }
 
+void onSourceFileMatched(const DistributedEvent& event)
+{
+   // extract last modified time from event
+   const json::Object& eventData = event.data();
+   json::Object::const_iterator it = eventData.find(kUpdateTime);
+   if (it == event.data().end() || it->second.type() != json::IntegerType)
+      return;
+   std::time_t updateTime = it->second.get_int64();
+
+   // extract last modified time from our own source db
+   boost::shared_ptr<source_database::SourceDocument> pDoc(
+            new source_database::SourceDocument());
+   Error error = source_database::get(s_activeFileId, pDoc);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   // compare the values
+   if (static_cast<std::time_t>(updateTime) < pDoc->lastContentUpdate())
+   {
+      // we have a more recent change to the document; start the collab server
+      // ourselves
+      startCollabServer(s_activeFileId);
+   }
+   else
+   {
+      // the other session has a more recent change to the document; ask it to
+      // start the collab server
+      json::Object evt;
+      evt[kSourceFile] = s_activeFile.absolutePath();
+      evt[kUpdateTime] = static_cast<boost::int64_t>(pDoc->lastContentUpdate());
+      distributed_events::emitDistributedSessionEvent(event.origin(),
+               DistributedEvent(DistEvtCollabStartRequested, evt));
+   }
+}
+
 void onDistributedEvent(const DistributedEvent& event)
 {
    // filter for events we're concered with
    if (!(event.type() == DistEvtActiveFileChanged ||
-         event.type() == DistEvtCollabStarted))
+         event.type() == DistEvtCollabStarted ||
+         event.type() == DistEvtCollabStartRequested))
    {
       return;
    }
@@ -444,7 +486,7 @@ void onDistributedEvent(const DistributedEvent& event)
       }
       if (sourceFile == s_activeFile.absolutePath())
       {
-         startCollabServer(s_activeFileId);
+         onSourceFileMatched(event);
       }
    }
    else if (event.type() == DistEvtCollabStarted &&
@@ -466,6 +508,13 @@ void onDistributedEvent(const DistributedEvent& event)
       {
          connectCollabServer(s_activeFileId, server);
       }
+   }
+   else if (event.type() == DistEvtCollabStartRequested &&
+            sourceFile == s_activeFile.absolutePath())
+   {
+      // this event is emitted by another session when it wants us to start a
+      // collaborative session, so do so
+      startCollabServer(s_activeFileId);
    }
 }
 
@@ -516,9 +565,20 @@ void setCurrentlyEditing(const std::string& path, const std::string& id)
    s_activeFile = module_context::resolveAliasedPath(path);
    s_activeFileId = id;
 
+   // read the source database to find the last update time of the file
+   std::time_t lastUpdateTime = date_time::millisecondsSinceEpoch();
+   boost::shared_ptr<source_database::SourceDocument> pDoc(
+            new source_database::SourceDocument());
+   Error error = source_database::get(id, pDoc);
+   if (error)
+      LOG_ERROR(error);
+   else
+      lastUpdateTime = pDoc->lastContentUpdate();
+
    // let other sessions in this project know which file we're editing
    json::Object evt;
    evt[kSourceFile] = s_activeFile.absolutePath();
+   evt[kUpdateTime] = static_cast<boost::int64_t>(lastUpdateTime);
    distributed_events::emitDistributedProjectEvent(
    DistributedEvent(DistEvtActiveFileChanged, evt));
 }

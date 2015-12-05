@@ -15,7 +15,9 @@ There are several requirements for nodes within RStudio clusters:
 5. User home directories must be accessible via **shared storage** (e.g.
    all nodes mounting the same NFS volume).
    
-6. To use the [Project Sharing] feature in a load balanced configuration an explicit server-wide shared storage path also must be defined. See the [Shared Storage] section for additional details.
+6. To use the [Project Sharing] feature in a load balanced configuration an explicit server-wide shared storage path also must be defined. See the [Shared Storage] section for additional details. 
+
+7. To use the [Project Sharing] feature with an NFS volume, the NFS volume must be mounted using NFSv2 or NFSv3 with POSIX ACL support. NFSv4 is not recommended because it is not generally compatible with POSIX ACLs.
 
 ### Defining Nodes
 

@@ -95,6 +95,14 @@ public class ProjectUserList extends Composite
                      userWidgets_.remove(sessionId);
                   }
                }
+               
+               // if the session we were following is no longer in the list of
+               // sessions, clean it up
+               if (followingUser_ != null && 
+                   !userWidgets_.containsKey(followingUser_.getSessionId()))
+               {
+                  followingUser_ = null;
+               }
             }
             
             // redraw with new users
