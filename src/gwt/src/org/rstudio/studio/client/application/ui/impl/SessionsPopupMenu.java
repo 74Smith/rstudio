@@ -276,8 +276,14 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       sb.appendHtmlConstant("<br/>");
       sb.appendEscaped("Last used: " + formatSessionLastUsed(session));
       sb.appendHtmlConstant("<br/>");
-      sb.appendEscaped("Status: " + 
-                       (session.getRunning() ? "Running" : "Suspended"));
+      String status = null;
+      if (session.getExecuting())
+         status = "Busy";
+      else if (session.getRunning())
+         status = "Idle";
+      else
+         status = "Sleeping";
+      sb.appendEscaped("Status: " + status);
     
       // icon
       boolean isProject = session.getProject() != null;
