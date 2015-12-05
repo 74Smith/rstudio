@@ -38,6 +38,22 @@ void handleInitialize(core::http::Response* pResponse)
    pResponse->setBody(str);
 }
 
+void handleGetRecentProjects(core::http::Response* pResponse)
+{
+    json::Array recentProjectsArray;
+    core::Error error = session::workspaces::api::getRecentProjects(&recentProjectsArray);
+    if (error)
+    {
+        pResponse->setError(error);
+    }
+    else
+    {
+        std::stringstream str;
+        json::writeFormatted(json::Value(recentProjectsArray), str);
+        pResponse->setBody(str);
+    }
+}
+
 void handleCreateNewSession(const core::http::Request& request, core::http::Response* pResponse)
 {
     std::string hostPageUrl = request.queryParamValue("hostPageUrl");
@@ -94,6 +110,10 @@ void apiRequestHandler(const core::http::Request& request,
     else if (method == "createNewSession")
     {
         handleCreateNewSession(request, pResponse);
+    }
+    else if (method == "getRecentProjects")
+    {
+        handleGetRecentProjects(pResponse);
     }
     else
     {

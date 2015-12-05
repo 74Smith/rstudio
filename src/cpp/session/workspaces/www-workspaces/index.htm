@@ -24,7 +24,7 @@
                   console.log("API error occurred!");
                 });
 
-           $http.get(window.location.href + "/api?method=getActiveSessions=" + window.location.href)
+           $http.get(window.location.href + "/api?method=getActiveSessions&hostPageUrl=" + window.location.href)
                 .success(function (data)
                 {
                    model.sessions = data;
@@ -33,6 +33,17 @@
                        session.lastUsedAsDate = new Date(session.last_used);
                    });
                    //alert(JSON.stringify(model.sessions));
+                });
+
+            $http.get(window.location.href + "/api?method=getRecentProjects&hostPageUrl=" + window.location.href)
+                .success(function (data)
+                {
+                   model.recentProjects = data;
+                   //alert(JSON.stringify(data));
+                })
+                .error(function (status)
+                {
+                    alert("Failed to get recent projects." + status);
                 });
         });
 
@@ -61,7 +72,7 @@
 
             $scope.getActiveSessions = function()
             {
-                $http.get(window.location.href + "/api?method=getActiveSessions")
+                $http.get(window.location.href + "/api?method=getActiveSessions&hostPageUrl=" + window.location.href)
                     .success(function (data)
                     {
                        model.sessions = data;
@@ -72,6 +83,20 @@
                        //alert(JSON.stringify(model.sessions));
                     });
             };
+
+            $scope.getRecentProjects = function()
+            {
+                $http.get(window.location.href + "/api?method=getRecentProjects&hostPageUrl=" + window.location.href)
+                    .success(function (data)
+                    {
+                       //alert(JSON.stringify(data));
+                    })
+                    .error(function (status)
+                    {
+                        alert("Failed to get recent projects." + status);
+                    });
+            };
+
         });
     </script>
 </head>
