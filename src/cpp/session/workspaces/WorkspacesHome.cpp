@@ -38,7 +38,7 @@ void handleInitialize(core::http::Response* pResponse)
    pResponse->setBody(str);
 }
 
-void handleGetRecentProjects(core::http::Response* pResponse)
+void handleGetRecentProjects(const core::http::Request& request, core::http::Response* pResponse)
 {
     json::Array recentProjectsArray;
     core::Error error = session::workspaces::api::getRecentProjects(&recentProjectsArray);
@@ -50,6 +50,27 @@ void handleGetRecentProjects(core::http::Response* pResponse)
     {
         std::stringstream str;
         json::writeFormatted(json::Value(recentProjectsArray), str);
+        pResponse->setBody(str);
+    }
+}
+
+void handleGetSharedProjects(const core::http::Request& request, core::http::Response* pResponse)
+{
+    unsigned int maxRecords = 1024;
+    std::string maxRecordsString = request.queryParamValue("hostPageUrl");
+    if (!maxRecordsString.empty())
+    {
+    }
+    json::Array sharedProjectsArray;
+    core::Error error = session::workspaces::api::getSharedProjects(maxRecords, &sharedProjectsArray);
+    if (error)
+    {
+        pResponse->setError(error);
+    }
+    else
+    {
+        std::stringstream str;
+        json::writeFormatted(json::Value(sharedProjectsArray), str);
         pResponse->setBody(str);
     }
 }
@@ -113,7 +134,11 @@ void apiRequestHandler(const core::http::Request& request,
     }
     else if (method == "getRecentProjects")
     {
-        handleGetRecentProjects(pResponse);
+        handleGetRecentProjects(request, pResponse);
+    }
+    else if (method == "getSharedProjects")
+    {
+        handleGetSharedProjects(request, pResponse);
     }
     else
     {
