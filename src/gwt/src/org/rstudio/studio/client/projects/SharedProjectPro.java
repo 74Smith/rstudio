@@ -283,7 +283,6 @@ public class SharedProjectPro extends SharedProject
    private void syncEditingPath(String path, String id, boolean updateWriteTime)
    {
       final Value<String> currentId = new Value<String>(id);
-      String currentPath = path;
       
       // normalize ID values
       if (currentId.getValue() == null)
