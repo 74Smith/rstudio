@@ -118,6 +118,8 @@ inline core::json::Array getActiveSessions(
 
       sessionJson["working_dir"] = pSession->workingDir();
       sessionJson["running"] = pSession->running();
+      sessionJson["executing"] = pSession->executing();
+      sessionJson["save_required"] = pSession->saveRequired();
       sessionJson["last_used"] = pSession->lastUsed();
       sessionJson["r_version"] = pSession->rVersion();
       sessionJson["r_version_home"] = pSession->rVersionHome();
