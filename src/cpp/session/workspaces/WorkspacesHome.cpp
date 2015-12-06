@@ -57,9 +57,16 @@ void handleGetRecentProjects(const core::http::Request& request, core::http::Res
 void handleGetSharedProjects(const core::http::Request& request, core::http::Response* pResponse)
 {
     unsigned int maxRecords = 1024;
-    std::string maxRecordsString = request.queryParamValue("hostPageUrl");
+    std::string maxRecordsString = request.queryParamValue("maxRecords");
     if (!maxRecordsString.empty())
     {
+        errno = 0;
+        char *endPtr;
+        long val = strtol(maxRecordsString.c_str(), &endPtr, 10);
+        if (!(errno == ERANGE || errno != 0 || *endPtr != '\0'))
+        {
+            maxRecords = (int)val;
+        }
     }
     json::Array sharedProjectsArray;
     core::Error error = session::workspaces::api::getSharedProjects(maxRecords, &sharedProjectsArray);
@@ -71,6 +78,37 @@ void handleGetSharedProjects(const core::http::Request& request, core::http::Res
     {
         std::stringstream str;
         json::writeFormatted(json::Value(sharedProjectsArray), str);
+        pResponse->setBody(str);
+    }
+}
+
+void handleGetRecentlyPublished(const core::http::Request& request, core::http::Response* pResponse)
+{
+    unsigned int maxRecords = 1024;
+    std::string maxRecordsString = request.queryParamValue("maxRecords");
+    if (!maxRecordsString.empty())
+    {
+        if (!maxRecordsString.empty())
+        {
+            errno = 0;
+            char *endPtr;
+            long val = strtol(maxRecordsString.c_str(), &endPtr, 10);
+            if (!(errno == ERANGE || errno != 0 || *endPtr != '\0'))
+            {
+                maxRecords = (int)val;
+            }
+        }
+    }
+    json::Array recentlyPublishedArray;
+    core::Error error = session::workspaces::api::getRecentlyPublished(maxRecords, &recentlyPublishedArray);
+    if (error)
+    {
+        pResponse->setError(error);
+    }
+    else
+    {
+        std::stringstream str;
+        json::writeFormatted(json::Value(recentlyPublishedArray), str);
         pResponse->setBody(str);
     }
 }
@@ -139,6 +177,10 @@ void apiRequestHandler(const core::http::Request& request,
     else if (method == "getSharedProjects")
     {
         handleGetSharedProjects(request, pResponse);
+    }
+    else if (method == "getRecentlyPublished")
+    {
+        handleGetRecentlyPublished(request, pResponse);
     }
     else
     {

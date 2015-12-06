@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html ng-app="todoApp">
+<html ng-app="rStudioApp">
 <head>
     <title>RStudio</title>
     <link href="bootstrap-3.3.6-dist/css/bootstrap.css" rel="stylesheet" />
@@ -8,19 +8,21 @@
     <script>
         var model =
         {
-            user: "Tom Flaherty"
+            user: "Tom Flaherty",
+            lastRefreshed: "never"
         };
-        var todoApp = angular.module("todoApp", []);
+        var rStudioApp = angular.module("rStudioApp", []);
 
-        todoApp.run(function ($http)
+        rStudioApp.run(function ($http)
         {
         });
 
-        todoApp.controller("ToDoCtrl", function ($scope, $http)
+        rStudioApp.controller("rStudioCtrl", function ($scope, $http, $window)
         {
-            $scope.todo = model;
-            $scope.todo.sessions = [];
-            $scope.todo.projects = [];
+            $scope.rStudioModel = model;
+            $scope.rStudioModel.sessions = [];
+            $scope.rStudioModel.projects = [];
+            $scope.rStudioModel.recentlyPublished = [];
 
             $scope.initializeAPI = function()
             {
@@ -37,25 +39,25 @@
 
             $scope.createNewSession = function(reloadSessions)
             {
-                $http.get(window.location.href + "/api?method=createNewSession&hostPageUrl=" + window.location.href)
+                $http.get($window.location.href + "/api?method=createNewSession&hostPageUrl=" + $window.location.href)
                     .success(function (data)
                     {
-                       alert("Created new session at " + data);
+                       $window.alert("Created new session at " + data);
                        if (reloadSessions)
                        {
                            $scope.getActiveSessions($http);
                        }
-                       window.open(data);
+                       $window.open(data);
                     })
                     .error(function (status)
                     {
-                        alert("Failed to create new session." + status);
+                        $window.alert("Failed to create new session." + status);
                     });
             };
 
             $scope.getActiveSessions = function()
             {
-                $http.get(window.location.href + "/api?method=getActiveSessions&hostPageUrl=" + window.location.href)
+                $http.get($window.location.href + "/api?method=getActiveSessions&hostPageUrl=" + $window.location.href)
                     .success(function (data)
                     {
                        model.sessions = data;
@@ -63,63 +65,87 @@
                        {
                            session.lastUsedAsDate = new Date(session.last_used);
                        });
-                       //alert(JSON.stringify(model.sessions));
+                       //$window.alert(JSON.stringify(model.sessions));
                     });
             };
 
             $scope.getRecentProjects = function()
             {
-                $http.get(window.location.href + "/api?method=getRecentProjects&hostPageUrl=" + window.location.href)
+                $http.get($window.location.href + "/api?method=getRecentProjects&hostPageUrl=" + $window.location.href)
                     .success(function (data)
                     {
                        model.projects = data;
-                       alert(JSON.stringify(model.projects));
+                       angular.forEach(model.projects, function (project)
+                       {
+                           project.lastUsedAsDate = new Date(project.last_used);
+                       });
+                       //$window.alert(JSON.stringify(model.projects));
                     })
                     .error(function (status)
                     {
-                        alert("Failed to get recent projects." + status);
+                        $window.alert("Failed to get recent projects." + status);
                     });
             };
 
             $scope.getSharedProjects = function()
             {
-                $http.get(window.location.href + "/api?method=getSharedProjects&maxRecords=1024&hostPageUrl=" + window.location.href)
+                $http.get($window.location.href + "/api?method=getSharedProjects&maxRecords=1024&hostPageUrl=" + $window.location.href)
                     .success(function (data)
                     {
                         model.sharedProjects = data;
-                       //alert(JSON.stringify(data));
+                       //$window.alert(JSON.stringify(data));
                     })
                     .error(function (status)
                     {
-                        alert("Failed to get shared projects." + status);
+                        $window.alert("Failed to get shared projects." + status);
                     });
             };
 
+            $scope.getRecentlyPublished = function()
+            {
+                $http.get($window.location.href + "/api?method=getRecentlyPublished&maxRecords=1024&hostPageUrl=" + $window.location.href)
+                    .success(function (data)
+                    {
+                        model.recentlyPublished = data;
+                       //$window.alert(JSON.stringify(data));
+                    })
+                    .error(function (status)
+                    {
+                        $window.alert("Failed to get recently published." + status);
+                    });
+            };
+
+            $scope.refreshData = function()
+            {
+                $scope.getActiveSessions();
+                $scope.getRecentProjects();
+                $scope.getSharedProjects();
+                $scope.getRecentlyPublished();
+                model.lastRefreshed = new Date();
+            };
+
             $scope.initializeAPI();
-            $scope.getActiveSessions();
-            $scope.getRecentProjects();
-            $scope.getSharedProjects();
+            $scope.refreshData();
         });
     </script>
 </head>
-<body ng-controller="ToDoCtrl">
+<body ng-controller="rStudioCtrl">
     <div class="page-header">
         <h1>RStudio</h1>
+        <h5>Last Refreshed:  {{rStudioModel.lastRefreshed.toLocaleString()}}</h5>
     </div>
     <div class="panel">
         <div class="input-group">
-            <input class="form-control" ng-model="actionText" />
             <span class="input-group-btn">
-                <button class="btn btn-default" ng-click="createNewSession(true)">Add</button>
+                <button class="btn btn-default" ng-click="createNewSession(true)">Create New Session</button>
             </span>
         </div>
-        <table title="foo" class="table table-striped">
-            <caption>{{todo.user}}'s Sessions</caption>
+        <table class="table table-striped">
+            <caption>{{rStudioModel.user}}'s Sessions</caption>
             <thead>
             <tr>
                 <th>Session Name</th>
                 <th>Running</th>
-                <th>URL</th>
                 <th>Project</th>
                 <th>Last Used</th>
                 <th>Working Dir</th>
@@ -128,12 +154,11 @@
             </tr>
             </thead>
             <tbody>
-                <tr ng-repeat="session in todo.sessions | orderBy:'-lastUsedAsDate'">
-                    <td> <a href={{session.url}}>{{session.display_name}}</a> </td>
+                <tr ng-repeat="session in rStudioModel.sessions | orderBy:'-lastUsedAsDate'">
+                    <td> <a href={{session.url}} target="_blank">{{session.display_name}}</a> </td>
                     <td> {{session.running}} </td>
-                    <td> {{session.url}} </td>
                     <td> {{session.project}} </td>
-                    <td> {{session.last_used}} </td>
+                    <td> {{session.lastUsedAsDate.toUTCString()}} </td>
                     <td> {{session.working_dir}} </td>
                     <td> {{session.r_version}} </td>
                     <td> {{session.r_version_home}} </td>
@@ -141,7 +166,7 @@
             </tbody>
         </table>
         <table class="table table-striped">
-            <caption>{{todo.user}}'s Projects</caption>
+            <caption>{{rStudioModel.user}}'s Projects</caption>
             <thead>
             <tr>
                 <th>Project Name</th>
@@ -155,16 +180,29 @@
             </tr>
             </thead>
             <tbody>
-                <tr ng-repeat="project in todo.projects | orderBy:'-lastUsedAsDate'">
-                    <td> <a href={{project.url}}>{{project.display_name}}</a> </td>
+                <tr ng-repeat="project in rStudioModel.projects | orderBy:'-lastUsedAsDate'">
+                    <td> <a href={{project.url}} target="_blank">{{project.display_name}}</a> </td>
                     <td> {{project.recent}} </td>
                     <td> {{project.shared}} </td>
                     <td> {{project.url}} </td>
                     <td> {{project.project}} </td>
-                    <td> {{project.last_used}} </td>
+                    <td> {{project.lastUsedAsDate.toUTCString()}} </td>
                     <td> {{project.working_dir}} </td>
                     <td> {{project.r_version}} </td>
                     <td> {{project.r_version_home}} </td>
+                </tr>
+            </tbody>
+        </table>
+        <table class="table table-striped">
+            <caption>{{rStudioModel.user}}'s Recently Published</caption>
+            <thead>
+            <tr>
+                <th>Name</th>
+            </tr>
+            </thead>
+            <tbody>
+                <tr ng-repeat="published in rStudioModel.recentlyPublished | orderBy:'-lastUsedAsDate'">
+                    <td> {{published.display_name}} </td>
                 </tr>
             </tbody>
         </table>
