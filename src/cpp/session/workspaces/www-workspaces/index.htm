@@ -17,7 +17,7 @@
         {
         });
 
-        rStudioApp.controller("rStudioCtrl", function ($scope, $http, $window)
+        rStudioApp.controller("rStudioCtrl", function ($scope, $http, $window, $interval)
         {
             $scope.rStudioModel = model;
             $scope.rStudioModel.sessions = [];
@@ -126,6 +126,10 @@
 
             $scope.initializeAPI();
             $scope.refreshData();
+            $interval(function ()
+            {
+                $scope.refreshData();
+            }, 300000);
         });
     </script>
 </head>
@@ -172,7 +176,6 @@
                 <th>Project Name</th>
                 <th>Recent</th>
                 <th>Shared</th>
-                <th>URL</th>
                 <th>Last Used</th>
                 <th>Working Dir</th>
                 <th>RVersion</th>
@@ -184,7 +187,6 @@
                     <td> <a href={{project.url}} target="_blank">{{project.display_name}}</a> </td>
                     <td> {{project.recent}} </td>
                     <td> {{project.shared}} </td>
-                    <td> {{project.url}} </td>
                     <td> {{project.project}} </td>
                     <td> {{project.lastUsedAsDate.toUTCString()}} </td>
                     <td> {{project.working_dir}} </td>
