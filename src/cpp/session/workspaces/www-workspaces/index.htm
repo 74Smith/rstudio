@@ -74,12 +74,29 @@
                 $http.get($window.location.href + "/api?method=getRecentProjects&hostPageUrl=" + $window.location.href)
                     .success(function (data)
                     {
-                       model.projects = data;
-                       angular.forEach(model.projects, function (project)
+                       angular.forEach(data, function (recentProject)
                        {
-                           project.lastUsedAsDate = new Date(project.last_used);
+                           var foundProject = false;
+                           for (var i = 0; i < model.projects.length; i++)
+                           {
+                               if (model.projects[i].display_name == recentProject)
+                               {
+                                    foundProject = true;
+                                    model.projects[i].recent = true;
+                                    break;
+                               }
+                           };
+                           if (!foundProject)
+                           {
+                                var newProject = {};
+                                newProject.recent = true;
+                                newProject.display_name = recentProject;
+                                newProject.url = recentProject;
+                                model.projects.push(newProject);
+                           }
                        });
-                       //$window.alert(JSON.stringify(model.projects));
+
+                       //$window.alert(JSON.stringify(data));
                     })
                     .error(function (status)
                     {
@@ -92,8 +109,29 @@
                 $http.get($window.location.href + "/api?method=getSharedProjects&maxRecords=1024&hostPageUrl=" + $window.location.href)
                     .success(function (data)
                     {
-                        model.sharedProjects = data;
-                       //$window.alert(JSON.stringify(data));
+                        angular.forEach(data, function (recentProject)
+                        {
+                            var foundProject = false;
+                            for (var i = 0; i < model.projects.length; i++)
+                            {
+                                if (model.projects[i].display_name == recentProject)
+                                {
+                                     foundProject = true;
+                                     model.projects[i].shared = true;
+                                     break;
+                                }
+                            };
+                            if (!foundProject)
+                            {
+                                 var newProject = {};
+                                 newProject.shared = true;
+                                 newProject.display_name = recentProject;
+                                 newProject.url = recentProject;
+                                 model.projects.push(newProject);
+                            }
+                        });
+
+                        //$window.alert(JSON.stringify(data));
                     })
                     .error(function (status)
                     {
@@ -187,7 +225,6 @@
                     <td> <a href={{project.url}} target="_blank">{{project.display_name}}</a> </td>
                     <td> {{project.recent}} </td>
                     <td> {{project.shared}} </td>
-                    <td> {{project.project}} </td>
                     <td> {{project.lastUsedAsDate.toUTCString()}} </td>
                     <td> {{project.working_dir}} </td>
                     <td> {{project.r_version}} </td>
