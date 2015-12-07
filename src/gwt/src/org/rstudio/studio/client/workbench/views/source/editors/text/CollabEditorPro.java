@@ -106,10 +106,16 @@ public class CollabEditorPro extends CollabEditor
    {
       if (editor_ == editor)
       {
+         boolean hadFocus = editor_.isFocused();
+
          // clean up local resources
          if (firepad_ != null)
             firepad_.dispose();
          firepad_ = null;
+
+         if (hadFocus)
+            editor_.setFocus(true);
+
          editor_ = null;
 
          // let server know this collab session has ended (the connection exists
