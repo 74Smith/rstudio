@@ -84,11 +84,7 @@ int main(int argc, char * const argv[])
       // verify route
       error = routeLock.verifyRoute();
       if (error)
-      {
-         if (!error.expected())
-            LOG_ERROR(error);
-         return EXIT_FAILURE;
-      }
+         return core::system::exitFailure(error, ERROR_LOCATION);
 
       // initialize http server
       error = server().init();
