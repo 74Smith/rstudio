@@ -63,6 +63,14 @@ inline core::r_util::SessionScope workspacesSessionScope()
             core::r_util::ProjectId(kWorkspacesId), kWorkspacesId);
 }
 
+inline std::string workspacesHomeUrlPath()
+{
+   core::r_util::SessionScope scope = session::workspaces::workspacesSessionScope();
+   std::string path = core::r_util::urlPathForSessionScope(scope);
+   path += (kWorkspaces "/");
+   return path;
+}
+
 inline core::r_util::SessionContext workspacesSessionContext(
                                              const std::string& username)
 {

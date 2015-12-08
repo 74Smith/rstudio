@@ -162,11 +162,8 @@ void redirectToLastProjectOpened(boost::asio::io_service& ioService,
    else
    {
       using namespace boost;
-      r_util::SessionScope scope = session::workspaces::workspacesSessionScope();
-      std::string uri = r_util::urlPathForSessionScope(scope);
-      uri += kWorkspacesHome;
       shared_ptr<http::Response> pResponse = make_shared<http::Response>();
-      pResponse->setMovedTemporarily(request, uri);
+      pResponse->setMovedTemporarily(request, session::workspaces::workspacesHomeUrlPath());
       continuation(pResponse);
    }
 }
