@@ -378,10 +378,23 @@ public class CollabEditorPro extends CollabEditor
       Position pos = editor_.getSession().getDocument().indexToPosition(idx, 0);
       if (pos == null)
          return;
-      if (!editor_.isPositionVisible(pos)) 
+
+      // we only do row-based visibility checks right now, so check only on
+      // row entry/exit
+      if (lastRow_ != pos.getRow())
       {
-         // consider: do we need to do horizontal scrolling too? 
-         editor_.scrollToLine(pos.getRow(), center);
+         // ensure that the row isn't hidden behind a fold
+         editor_.unfold(pos.getRow());
+
+         // ensure that the row isn't offscreen
+         if (!editor_.isPositionVisible(pos)) 
+         {
+            // consider: do we need to do horizontal scrolling too? 
+            editor_.scrollToLine(pos.getRow(), center);
+         }
+
+         // cache last row considered
+         lastRow_  = pos.getRow();
       }
    }
    
@@ -402,6 +415,7 @@ public class CollabEditorPro extends CollabEditor
    private boolean updatingDirty_ = false;
    private boolean dirty_ = false;
    private CollabEditStartParams params_;
+   private int lastRow_ = 0;
 
    private JavaScriptObject followRegistration_;
    private ProjectUser followUser_;
