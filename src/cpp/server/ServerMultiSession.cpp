@@ -110,6 +110,17 @@ void redirectToLastProjectOpened(boost::asio::io_service& ioService,
    // go in through the front http door and allow the system to route to
    // (and if necessary create) the rworkspaces process
 
+   // create async client for the main server url
+   FilePath streamPath(kRStudioServerLocalStream);
+   boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
+    new http::LocalStreamAsyncClient(ioService, streamPath));
+
+   // build URI
+   r_util::SessionScope scope = session::workspaces::workspacesSessionScope();
+   std::string uri = r_util::urlPathForSessionScope(scope);
+   uri += (kWorkspaces kWorkspacesDefaultSessionScope);
+
+   // add last project and id to uri
    http::Fields params;
    std::string project = request.queryParamValue("project");
    if (!project.empty())
@@ -117,55 +128,33 @@ void redirectToLastProjectOpened(boost::asio::io_service& ioService,
    std::string id = request.queryParamValue("id");
    if (!id.empty())
       params.push_back(std::make_pair("id", id));
-
-   // call executable if we have params or if the user home page feature is disabled
-   if (!params.empty() || !getServerBoolOption(kServerUserHomePage))
+   if (!params.empty())
    {
-      // create async client for the main server url
-      FilePath streamPath(kRStudioServerLocalStream);
-      boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
-       new http::LocalStreamAsyncClient(ioService, streamPath));
-
-      // build URI
-      r_util::SessionScope scope = session::workspaces::workspacesSessionScope();
-      std::string uri = r_util::urlPathForSessionScope(scope);
-      uri += (kWorkspaces kWorkspacesDefaultSessionScope);
-
-      // add last project and id to URI
       std::string queryString;
       http::util::buildQueryString(params, &queryString);
       uri += "?" + queryString;
-
-      // build request
-      http::Request projRequest;
-      projRequest.setMethod("GET");
-      projRequest.setUri(uri);
-      bool sslEnabled = getServerBoolOption(kSslEnabled);
-      std::string wwwPort = options().wwwPort(sslEnabled);
-      projRequest.setHost("localhost:" + wwwPort);
-      projRequest.setHeader("Accept", "*/*");
-      projRequest.setHeader("Connection", "close");
-      projRequest.setHeader("Cookie", request.headerValue("cookie"));
-      std::string userHeader = getServerStringOption(kAuthProxyUserHeader);
-      std::string proxiedUser = request.headerValue(userHeader);
-      if (!proxiedUser.empty())
-         projRequest.setHeader(userHeader, proxiedUser);
-
-      // execute
-      pClient->request().assign(projRequest);
-      pClient->execute(
-          boost::bind(lastProjectResponseHandler, boost::ref(request), _1, continuation),
-          boost::bind(lastProjectErrorHandler, _1, continuation));
    }
 
-   // redirect to workspaces home page
-   else
-   {
-      using namespace boost;
-      shared_ptr<http::Response> pResponse = make_shared<http::Response>();
-      pResponse->setMovedTemporarily(request, session::workspaces::workspacesHomeUrlPath());
-      continuation(pResponse);
-   }
+   // build request
+   http::Request projRequest;
+   projRequest.setMethod("GET");
+   projRequest.setUri(uri);
+   bool sslEnabled = getServerBoolOption(kSslEnabled);
+   std::string wwwPort = options().wwwPort(sslEnabled);
+   projRequest.setHost("localhost:" + wwwPort);
+   projRequest.setHeader("Accept", "*/*");
+   projRequest.setHeader("Connection", "close");
+   projRequest.setHeader("Cookie", request.headerValue("cookie"));
+   std::string userHeader = getServerStringOption(kAuthProxyUserHeader);
+   std::string proxiedUser = request.headerValue(userHeader);
+   if (!proxiedUser.empty())
+      projRequest.setHeader(userHeader, proxiedUser);
+
+   // execute
+   pClient->request().assign(projRequest);
+   pClient->execute(
+       boost::bind(lastProjectResponseHandler, boost::ref(request), _1, continuation),
+       boost::bind(lastProjectErrorHandler, _1, continuation));
 }
 
 

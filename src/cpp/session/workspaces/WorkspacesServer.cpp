@@ -25,6 +25,7 @@
 
 #include <session/SessionWorkspaces.hpp>
 #include <session/SessionScopes.hpp>
+#include <session/SessionConstants.hpp>
 #include <session/projects/ProjectsSettings.hpp>
 
 #include "WorkspacesOptions.hpp"
@@ -132,11 +133,20 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
    using namespace r_util;
    using namespace session::projects;
    r_util::SessionScope scope;
+   std::string urlSuffix;
 
    // get all the active sessions
    ActiveSessions activeSessions(options().userScratchPath());
    std::vector<boost::shared_ptr<ActiveSession> > sessions =
                                activeSessions.list(options().userHomePath());
+
+   // determine whether we may be showing the server home page
+   std::string showServerHomeSetting = kServerHomeNever;
+   if (options().showUserHomePage())
+      showServerHomeSetting = workspaces::getShowServerHome(options().userScratchPath());
+   bool showServerHome =
+      (showServerHomeSetting == kServerHomeAlways) ||
+      (showServerHomeSetting == kServerHomeSessions && sessions.size() > 1);
 
    // see if this matches an active session exactly
    boost::shared_ptr<ActiveSession> pSession = activeSession(projectId,
@@ -152,9 +162,10 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
       // no match yet
       if (!pSession)
       {
-         // if the user isn't looking for a specific project then we
-         // can try to get the most recently active session
-         if (projectId.id().empty())
+         // if the user isn't looking for a specific project and
+         // we aren't showing the home page then we can try to get
+         // the most recently active session
+         if (projectId.id().empty() && !showServerHome)
             pSession = lastActiveSession(sessions);
       }
    }
@@ -198,7 +209,14 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
          scope = r_util::SessionScope();
       }
    }
-
+   // couldn't find a session and we are showing the home page
+   // so set the scope to workspaceSessionScope and path to
+   // the workspaces home page
+   else if (showServerHome)
+   {
+      scope = session::workspaces::workspacesSessionScope();
+      urlSuffix = (kWorkspaces "/");
+   }
 
    // if we don't have a scope yet then we need to allocate a new session
    if (scope.empty())
@@ -309,6 +327,7 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
 
    // return scope as url path
    *pUrl = r_util::urlPathForSessionScope(scope);
+   *pUrl += urlSuffix;
    return Success();
 }
 
