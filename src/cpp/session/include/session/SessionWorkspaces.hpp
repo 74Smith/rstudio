@@ -55,6 +55,34 @@ inline bool writeTimeDescending(const core::FileInfo &first,
    return first.lastWriteTime() > second.lastWriteTime();
 }
 
+inline bool initializeUserSettings(const core::FilePath& userScratchPath,
+                                   core::Settings* pSettings)
+{
+   // detemine path to user-settings file
+   using namespace core;
+   FilePath monitoredPath = userScratchPath.childPath(kMonitoredPath);
+   if (!monitoredPath.exists())
+      return false;
+   FilePath userSettingsPath = monitoredPath.childPath(kUserSettingsDir);
+   if (!userSettingsPath.exists())
+      return false;
+   FilePath userSettingsFile = userSettingsPath.childPath(kUserSettingsFile);
+   if (!userSettingsFile.exists())
+      return false;
+
+   // initialize settings for reading
+   Error error = pSettings->initialize(userSettingsFile);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return false;
+   }
+   else
+   {
+      return true;
+   }
+}
+
 } // anonymous namespace
 
 inline core::r_util::SessionScope workspacesSessionScope()
@@ -73,33 +101,22 @@ inline std::string workspacesHomeUrlPath()
 
 inline std::string getShowServerHome(const core::FilePath& userScratchPath)
 {
-   // establish default to return if we have no value on disk
-   std::string showServerHomeDefault = kServerHomeSessions;
-   using namespace core;
-
-   // detemine path to user-settings file
-   FilePath monitoredPath = userScratchPath.childPath(kMonitoredPath);
-   if (!monitoredPath.exists())
-      return showServerHomeDefault;
-   FilePath userSettingsPath = monitoredPath.childPath(kUserSettingsDir);
-   if (!userSettingsPath.exists())
-      return showServerHomeDefault;
-   FilePath userSettingsFile = userSettingsPath.childPath(kUserSettingsFile);
-   if (!userSettingsFile.exists())
-      return showServerHomeDefault;
-
-   // initialize settings for reading
    core::Settings userSettings;
-   Error error = userSettings.initialize(userSettingsFile);
-   if (error)
-   {
-      LOG_ERROR(error);
-      return showServerHomeDefault;
-   }
+   if (!initializeUserSettings(userScratchPath, &userSettings))
+      return kServerHomeSessions;
 
-   // read the showHomePage setting
-   return userSettings.get(kServerHomeSetting, showServerHomeDefault);
+   return userSettings.get(kServerHomeSetting, kServerHomeSessions);
 }
+
+inline bool getReuseSessionsForProjectLinks(const core::FilePath& userScratchPath)
+{
+   core::Settings userSettings;
+   if (!initializeUserSettings(userScratchPath, &userSettings))
+      return true;
+
+   return userSettings.getBool(kReuseSessionsForProjectLinksSettings, true);
+}
+
 
 inline core::r_util::SessionContext workspacesSessionContext(
                                              const std::string& username)
