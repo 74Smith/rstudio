@@ -82,7 +82,7 @@ int s_logLevel = 0;
 
 // number of seconds to wait before shutting down
 int s_joinSeconds = 180;
-int s_leaveSeconds = 1;
+int s_leaveSeconds = 10;
 
 // the number of active clients, and a timer that shuts us down when we've been
 // without active clients for too long
@@ -282,8 +282,16 @@ void onClose(server* s, websocketpp::connection_hdl hdl)
       // and end the process if no new clients connect
       if (s_activeClients < 2)
       {
+         // if there's just one person left, wait a few seconds before ending
+         // the session; if everyone's gone, end right away
+         // (this gives a second user time to rejoin if e.g. they briefly close
+         // and reopen the session)
+         int expireSeconds = s_leaveSeconds;
+         if (s_activeClients == 0)
+            s_leaveSeconds = 1;
+
          s_shutdownTimer.expires_from_now(
-                  boost::posix_time::seconds(s_leaveSeconds));
+                  boost::posix_time::seconds(expireSeconds));
          s_shutdownTimer.async_wait(onServerTimeout);
       }
 
@@ -301,7 +309,8 @@ void onClose(server* s, websocketpp::connection_hdl hdl)
          hdlDisconnect.erase(it);
       }
 
-      // when the connection closes, remove all event listeners associated with it
+      // when the connection closes, remove all event listeners associated with
+      // it
       std::map<websocketpp::connection_hdl, std::vector<hdlListener> >::iterator
             lt =  s_hdlListeners.find(hdl);
       if (lt != s_hdlListeners.end())
@@ -489,7 +498,7 @@ int main(int argc, char** argv)
           "seconds to wait for first user to join")
       ("leave-timeout",
           boost::program_options::value<int>(&s_leaveSeconds)
-            ->default_value(1),
+            ->default_value(10),
           "seconds to wait to terminate after only one user remains")
       ("initial-data",
           boost::program_options::value<std::string>(&initialDataPath)

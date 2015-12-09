@@ -63,6 +63,44 @@ inline core::r_util::SessionScope workspacesSessionScope()
             core::r_util::ProjectId(kWorkspacesId), kWorkspacesId);
 }
 
+inline std::string workspacesHomeUrlPath()
+{
+   core::r_util::SessionScope scope = session::workspaces::workspacesSessionScope();
+   std::string path = core::r_util::urlPathForSessionScope(scope);
+   path += (kWorkspaces "/");
+   return path;
+}
+
+inline std::string getShowServerHome(const core::FilePath& userScratchPath)
+{
+   // establish default to return if we have no value on disk
+   std::string showServerHomeDefault = kServerHomeSessions;
+   using namespace core;
+
+   // detemine path to user-settings file
+   FilePath monitoredPath = userScratchPath.childPath(kMonitoredPath);
+   if (!monitoredPath.exists())
+      return showServerHomeDefault;
+   FilePath userSettingsPath = monitoredPath.childPath(kUserSettingsDir);
+   if (!userSettingsPath.exists())
+      return showServerHomeDefault;
+   FilePath userSettingsFile = userSettingsPath.childPath(kUserSettingsFile);
+   if (!userSettingsFile.exists())
+      return showServerHomeDefault;
+
+   // initialize settings for reading
+   core::Settings userSettings;
+   Error error = userSettings.initialize(userSettingsFile);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return showServerHomeDefault;
+   }
+
+   // read the showHomePage setting
+   return userSettings.get(kServerHomeSetting, showServerHomeDefault);
+}
+
 inline core::r_util::SessionContext workspacesSessionContext(
                                              const std::string& username)
 {

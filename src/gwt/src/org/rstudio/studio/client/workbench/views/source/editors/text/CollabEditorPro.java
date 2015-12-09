@@ -27,12 +27,14 @@ import org.rstudio.studio.client.projects.events.SyncProjectUserCursorEvent;
 import org.rstudio.studio.client.projects.model.ProjectUser;
 import org.rstudio.studio.client.server.VoidServerRequestCallback;
 import org.rstudio.studio.client.workbench.model.Session;
+import org.rstudio.studio.client.workbench.views.source.SourceWindowManager;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Position;
 import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.FilebaseNative;
 import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.FilebaseSnapshot;
 import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.FilebaseValueCallback;
 import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.Firepad;
 import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.FirepadResources;
+import org.rstudio.studio.client.workbench.views.source.events.CollabEditEndedEvent;
 import org.rstudio.studio.client.workbench.views.source.events.CollabEditStartParams;
 import org.rstudio.studio.client.workbench.views.source.model.DirtyState;
 import org.rstudio.studio.client.workbench.views.source.model.SourceServerOperations;
@@ -54,11 +56,13 @@ public class CollabEditorPro extends CollabEditor
    public CollabEditorPro(EventBus events, 
                           Provider<SharedProject> pSharedProject,
                           Provider<SourceServerOperations> pServer,
-                          Provider<Session> pSession)
+                          Provider<Session> pSession,
+                          Provider<EventBus> pEvents)
    {
       pSharedProject_ = pSharedProject;
       pSession_ = pSession;
       pServer_ = pServer;
+      pEvents_ = pEvents;
       events.addHandler(FollowProjectUserEvent.TYPE, this);
       events.addHandler(SyncProjectUserCursorEvent.TYPE, this);
    }
@@ -106,10 +110,16 @@ public class CollabEditorPro extends CollabEditor
    {
       if (editor_ == editor)
       {
+         boolean hadFocus = editor_ == null ? false : editor_.isFocused();
+
          // clean up local resources
          if (firepad_ != null)
             firepad_.dispose();
          firepad_ = null;
+
+         if (hadFocus)
+            editor_.setFocus(true);
+
          editor_ = null;
 
          // let server know this collab session has ended (the connection exists
@@ -235,7 +245,18 @@ public class CollabEditorPro extends CollabEditor
          @Override
          public void execute()
          {
-            endCollabSession(editor_);
+            // create the event 
+            CollabEditEndedEvent evt = new CollabEditEndedEvent(
+               CollabEditEndedEvent.Data.create(params_.getPath()));
+
+            // broadcast event to this window
+            pEvents_.get().fireEvent(evt);
+
+            // broadcast to main window too (if applicable)
+            if (!SourceWindowManager.isMainSourceWindow())
+            {
+               pEvents_.get().fireEventToMainWindow(evt);
+            }
          }
       });
       
@@ -289,7 +310,9 @@ public class CollabEditorPro extends CollabEditor
             // focus the editor if it was previously focused (firepad's content
             // swapping can cause it to lose focus)
             if (hadFocus)
+            {
                editor.focus();
+            }
 
             // write our own cursor immediately (firepad waits until the cursor
             // is focused and moved, but we want to be able to bring it into
@@ -372,10 +395,23 @@ public class CollabEditorPro extends CollabEditor
       Position pos = editor_.getSession().getDocument().indexToPosition(idx, 0);
       if (pos == null)
          return;
-      if (!editor_.isPositionVisible(pos)) 
+
+      // we only do row-based visibility checks right now, so check only on
+      // row entry/exit
+      if (lastRow_ != pos.getRow())
       {
-         // consider: do we need to do horizontal scrolling too? 
-         editor_.scrollToLine(pos.getRow(), center);
+         // ensure that the row isn't hidden behind a fold
+         editor_.unfold(pos.getRow());
+
+         // ensure that the row isn't offscreen
+         if (!editor_.isPositionVisible(pos)) 
+         {
+            // consider: do we need to do horizontal scrolling too? 
+            editor_.scrollToLine(pos.getRow(), center);
+         }
+
+         // cache last row considered
+         lastRow_  = pos.getRow();
       }
    }
    
@@ -390,12 +426,14 @@ public class CollabEditorPro extends CollabEditor
    private final Provider<SharedProject> pSharedProject_;
    private final Provider<Session> pSession_;
    private final Provider<SourceServerOperations> pServer_;
+   private final Provider<EventBus> pEvents_;
    
    private Firepad firepad_ = null;
    private AceEditor editor_ = null;
    private boolean updatingDirty_ = false;
    private boolean dirty_ = false;
    private CollabEditStartParams params_;
+   private int lastRow_ = 0;
 
    private JavaScriptObject followRegistration_;
    private ProjectUser followUser_;

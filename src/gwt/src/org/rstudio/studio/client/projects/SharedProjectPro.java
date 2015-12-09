@@ -46,6 +46,7 @@ import org.rstudio.studio.client.workbench.views.source.editors.codebrowser.Code
 import org.rstudio.studio.client.workbench.views.source.events.DocTabActivatedEvent;
 import org.rstudio.studio.client.workbench.views.source.events.SaveFileEvent;
 import org.rstudio.studio.client.workbench.views.source.events.SaveFileHandler;
+import org.rstudio.studio.client.workbench.views.source.events.CollabEditEndedEvent;
 import org.rstudio.studio.client.workbench.views.source.events.DocFocusedEvent;
 import org.rstudio.studio.client.workbench.views.source.model.DataItem;
 
@@ -65,7 +66,8 @@ public class SharedProjectPro extends SharedProject
                                      DocFocusedEvent.Handler,
                                      DocTabActivatedEvent.Handler,
                                      SessionInitHandler,
-                                     ProjectAccessRevokedEvent.Handler
+                                     ProjectAccessRevokedEvent.Handler,
+                                     CollabEditEndedEvent.Handler
 {
    public interface Binder extends CommandBinder<Commands, SharedProjectPro> {}
 
@@ -96,6 +98,7 @@ public class SharedProjectPro extends SharedProject
       events.addHandler(DocTabActivatedEvent.TYPE, this);
       events.addHandler(SessionInitEvent.TYPE, this);
       events.addHandler(ProjectAccessRevokedEvent.TYPE, this);
+      events.addHandler(CollabEditEndedEvent.TYPE, this);
    }
    
    @Handler
@@ -273,6 +276,19 @@ public class SharedProjectPro extends SharedProject
             "session will now be terminated.", buttons, ops, 0);
    }
 
+
+   @Override
+   public void onCollabEditEnded(CollabEditEndedEvent event)
+   {
+      // when collaboration ends for a doc, clear the cache so we'll notify the
+      // server if the user edits it again
+      if (event.getPath() == currentlyEditingPath_)
+      {
+         currentlyEditingPath_ = "";
+         currentlyEditingId_ = "";
+      }
+   }
+
    // Private methods ---------------------------------------------------------
    private void syncCurrentEditingPath(boolean updateWriteTime)
    {
@@ -283,6 +299,7 @@ public class SharedProjectPro extends SharedProject
    private void syncEditingPath(String path, String id, boolean updateWriteTime)
    {
       final Value<String> currentId = new Value<String>(id);
+      final Value<String> currentPath = new Value<String>(path);
       
       // normalize ID values
       if (currentId.getValue() == null)
@@ -290,11 +307,11 @@ public class SharedProjectPro extends SharedProject
 
       // exclude empty paths, and paths to the code browser and data viewer
       // (they don't support collab sessions)
-      if (path == null ||
-          path.startsWith(CodeBrowserEditingTarget.PATH) ||
-          path.startsWith(DataItem.URI_PREFIX)) 
+      if (currentPath.getValue() == null ||
+          currentPath.getValue().startsWith(CodeBrowserEditingTarget.PATH) ||
+          currentPath.getValue().startsWith(DataItem.URI_PREFIX)) 
       {
-         path = "";
+         currentPath.setValue("");
       }
       
       // don't report existing file unless we've been asked to 
@@ -309,13 +326,15 @@ public class SharedProjectPro extends SharedProject
          return;
       
       savingCurrentPath_ = true;
-      pServer_.get().setCurrentlyEditing(path, currentId.getValue(),
+      pServer_.get().setCurrentlyEditing(currentPath.getValue(), 
+            currentId.getValue(),
             new ServerRequestCallback<Void>()
       {
          @Override
          public void onResponseReceived(Void v)
          {
             currentlyEditingId_ = currentId.getValue();
+            currentlyEditingPath_ = currentPath.getValue();
             savingCurrentPath_ = false;
          }
 
@@ -354,6 +373,7 @@ public class SharedProjectPro extends SharedProject
    private final EventBus events_;
 
    private String currentlyEditingId_;
+   private String currentlyEditingPath_;
    private boolean savingCurrentPath_ = false;
    private int numCollaborators_ = 0;
    private ProjectUser followingUser_ = null;

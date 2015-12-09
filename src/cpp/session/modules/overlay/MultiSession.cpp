@@ -219,6 +219,12 @@ void onSessionInfo(json::Object* pSessionInfo)
    r_util::ActiveSessions sessions(userScratchPath());
    size_t count = sessions.list(userHomePath()).size();
    (*pSessionInfo)["active_session_count"] =  numberTo<int>(count, 1);
+
+   if (session::options().showUserHomePage())
+   {
+      (*pSessionInfo)["user_home_page_url"]
+            = session::workspaces::workspacesHomeUrlPath();
+   }
 }
 
 

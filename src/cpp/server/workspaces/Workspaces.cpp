@@ -16,6 +16,7 @@
 #include "Workspaces.hpp"
 
 #include <core/Error.hpp>
+#include <core/system/Environment.hpp>
 
 #include <session/SessionWorkspaces.hpp>
 
@@ -45,12 +46,6 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
       // strip the command line
       pProfile->config.args.clear();
 
-      // forward the server-user-home-page option
-      pProfile->config.args.push_back(
-         std::make_pair("--" kServerUserHomePage,
-                        getServerStringOption(kServerUserHomePage))
-      );
-
       // forward the www path argument
       pProfile->config.args.push_back(
          std::make_pair("--" kWorkspacesWwwPath,
@@ -62,6 +57,14 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
          std::make_pair("--" kServerProjectSharing,
                  getServerStringOption(kServerProjectSharing))
       );
+   }
+
+   // for both rworkspaces and rsession set an environment variable indicating
+   // whether support for user home pages is enabled
+   if (getServerBoolOption(kServerUserHomePage))
+   {
+      core::system::setenv(&(pProfile->config.environment),
+                           kRStudioUserHomePage, "1");
    }
 }
 
@@ -75,7 +78,7 @@ Error initialize()
       // proxy /workspaces through to user owned rworkspaces executable
       uri_handlers::add(
          kWorkspacesPath,
-         auth::secureAsyncHttpHandler(session_proxy::proxyContentRequest));
+         auth::secureAsyncHttpHandler(session_proxy::proxyContentRequest, true));
 
       // session profile filter to change the target executable whenever
       // a request for workspacesSessionScope comes through
