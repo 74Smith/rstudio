@@ -48,7 +48,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
        value<bool>(&pamSessionsClose_),
        "close PAM session when R session exits")
       (kSharedStoragePath,
-       value<std::string>(&sharedStoragePath_)->default_value(""));
+       value<std::string>(&sharedStoragePath_)->default_value(""))
+      (kServerProjectSharing,
+       value<bool>(&projectSharingEnabled_),
+       "allow project sharing");
    
    // define program options (allow positional specification)
    program_options::OptionsDescription optionsDesc("rserver-launcher");

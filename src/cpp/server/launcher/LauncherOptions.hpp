@@ -67,6 +67,11 @@ public:
       return sharedStoragePath_;
    }
 
+   bool projectSharingEnabled() const
+   {
+      return projectSharingEnabled_;
+   }
+
 private:
    std::string serverUser_;
    std::string pamProfile_;
@@ -74,6 +79,7 @@ private:
    std::string monitorSharedSecret_;
    core::FilePath rVersionsPath_;
    std::string sharedStoragePath_;
+   bool projectSharingEnabled_;
 };
 
 } // namespace launcher

@@ -195,13 +195,8 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
                                         session::projectIdToFilePath(
                                            userScratchPath,
                                            sharedStoragePath),
+                                        options().allowProjectSharing(),
                                         &projectPath);
-
-      // validate that we aren't opening a shared project when sharing is
-      // disabled
-      if (!options().allowProjectSharing() &&
-          r_util::isSharedPath(projectPath, userHomePath))
-         scopeState = r_util::ScopeInvalidProject;
 
       if (scopeState != core::r_util::ScopeValid)
       {

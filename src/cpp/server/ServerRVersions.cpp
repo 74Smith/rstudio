@@ -160,6 +160,7 @@ Error initialize()
 
    // set a process config filter
    server::setProcessConfigFilter(session::processConfigFilter(versions,
+            getServerBoolOption(kServerProjectSharing),
             server::options().getOverlayOption(kSharedStoragePath)));
 
    // convert to json and write to file (for later reading by

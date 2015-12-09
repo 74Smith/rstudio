@@ -137,6 +137,8 @@ Error initialize()
       args.push_back(server::getServerStringOption(kAuthPamSessionsProfile));
       args.push_back("--pam-sessions-close");
       args.push_back(server::getServerStringOption(kAuthPamSessionsClose));
+      args.push_back("--" kServerProjectSharing);
+      args.push_back(server::getServerStringOption(kServerProjectSharing));
 
       // environment
       core::system::Options environment;
