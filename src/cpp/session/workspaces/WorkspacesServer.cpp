@@ -15,6 +15,8 @@
 
 #include "WorkspacesServer.hpp"
 
+#include <iostream>
+
 #include <core/Error.hpp>
 #include <core/PeriodicCommand.hpp>
 #include <core/FileLock.hpp>
@@ -125,6 +127,14 @@ boost::shared_ptr<ActiveSession> lastActiveSession(
 } // anonymous namespace
 
 
+//#define SESSION_SCOPE_TRACE 1
+
+#ifdef SESSION_SCOPE_TRACE
+#define TRACE(message) { std::cerr << message << std::endl;  }
+#else
+#define TRACE(message)
+#endif
+
 Error defaultSessionScopeUrl(const ProjectId& projectId,
                              const std::string& id,
                              std::string* pUrl)
@@ -135,10 +145,15 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
    r_util::SessionScope scope;
    std::string urlSuffix;
 
+   TRACE("ID: " + id);
+   TRACE("Project: " + projectId.asString());
+
    // get all the active sessions
    ActiveSessions activeSessions(options().userScratchPath());
    std::vector<boost::shared_ptr<ActiveSession> > sessions =
                                activeSessions.list(options().userHomePath());
+
+   TRACE("Sessions: " + safe_convert::numberToString(sessions.size()));
 
    // determine whether we may be showing the server home page
    std::string showServerHomeSetting = kServerHomeNever;
@@ -148,6 +163,8 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
       (showServerHomeSetting == kServerHomeAlways) ||
       (showServerHomeSetting == kServerHomeSessions && sessions.size() > 1);
 
+   TRACE(std::string("ShowServerHome: ") + (showServerHome ? "true" : "false"));
+
    // see if this matches an active session exactly
    boost::shared_ptr<ActiveSession> pSession = activeSession(projectId,
                                                              id,
@@ -156,17 +173,28 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
    // no match yet
    if (!pSession)
    {
+      TRACE("No exact session match, searching for another session with project");
+
       // perhaps we can find an existing session with this project?
       pSession = activeSessionForProjectId(projectId, sessions);
 
       // no match yet
       if (!pSession)
       {
+         TRACE("No session with project");
+
          // if the user isn't looking for a specific project and
          // we aren't showing the home page then we can try to get
          // the most recently active session
          if (projectId.id().empty() && !showServerHome)
+         {
+            TRACE("Using last active session");
             pSession = lastActiveSession(sessions);
+         }
+      }
+      else
+      {
+         TRACE("Found existing session with project");
       }
    }
 
@@ -200,15 +228,28 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
 
       if (scopeState != core::r_util::ScopeValid)
       {
+         TRACE("Unable to validate session scope");
+
          // invalid so reset scope to empty (so we hit the codepath below)
          scope = r_util::SessionScope();
+      }
+      else
+      {
+         TRACE("Validated session scope");
       }
    }
    // couldn't find a session and we are showing the home page
    // so set the scope to workspaceSessionScope and path to
    // the workspaces home page
+   //
+   // NOTE: this ends up pre-empting the creation of new sessions
+   // for project links (showing home instead). we could move this
+   // logic around so that pre-emption doesn't occur however we
+   // are about to introduce session hijacking at this level so
+   // we'll leave it alone until we've got that built
    else if (showServerHome)
    {
+      TRACE("Showing server home page");
       scope = session::workspaces::workspacesSessionScope();
       urlSuffix = (kWorkspaces "/");
    }
@@ -216,6 +257,8 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
    // if we don't have a scope yet then we need to allocate a new session
    if (scope.empty())
    {
+      TRACE("Allocating new session");
+
       // resolve which project to open in the absence of any sessions
       ProjectsSettings projSettings(options().userScratchPath());
       std::string nextSessionProject = projSettings.nextSessionProject();
@@ -227,20 +270,28 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
       {
          if (projectId.id() == kProjectNoneId)
          {
+            TRACE("Using project none");
             project = kProjectNone;
          }
          else
          {
+            TRACE("Binding to project");
             FilePath userScratchPath = options().userScratchPath();
             FilePath sharedStoragePath = options().sharedStoragePath();
             project = session::projectIdToFilePath(
                      userScratchPath, sharedStoragePath)(projectId);
+            if (!project.empty())
+            {
+               TRACE("Project: " + project);
+            }
          }
       }
 
       // if we still don't have a project then use global hints
       if (project.empty())
       {
+         TRACE("Determining project from global hints");
+
          std::string projectFile;
 
          // We use nextSessionProject to migrate from v0.99a (that ensures
@@ -287,6 +338,8 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
               !r_util::isSharedPath(projPath.absolutePath(),
                                     options().userHomePath())))
          {
+            TRACE("Allocating new session for project");
+
             // allocate a session
             std::string id;
             Error error = activeSessions.create(project,
@@ -302,12 +355,18 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
                   session::filePathToProjectId(options().userScratchPath(),
                                                options().sharedStoragePath()));
          }
+         else
+         {
+            TRACE("Project doesn't exist (missing)");
+         }
       }
    }
 
    // if we still don't have a scope then use project none
    if (scope.empty())
    {
+      TRACE("Allocating a new session with project none");
+
       // allocate a session
       std::string id;
       Error error = activeSessions.create(kProjectNone,
