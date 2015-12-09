@@ -98,8 +98,9 @@ inline core::r_util::SessionScope collectSessionScopeFromEnvironment(
 inline void rVersionsProcessConfigFilter(
                   const core::system::user::User& user,
                   const std::vector<core::r_util::RVersion>& versions,
-                  core::system::ProcessConfig* pConfig,
-                  const std::string& sharedStoragePath)
+                  bool projectSharingEnabled,
+                  const std::string& sharedStoragePath,
+                  core::system::ProcessConfig* pConfig)
 {
    using namespace rstudio::core;
    using namespace rstudio::core::system;
@@ -131,6 +132,7 @@ inline void rVersionsProcessConfigFilter(
             session::projectIdToFilePath(
                userScratchPath,
                FilePath(sharedStoragePath)),
+            projectSharingEnabled,
             &projectFile);
       }
 
@@ -232,10 +234,11 @@ inline void rVersionsProcessConfigFilter(
 
 inline core::system::ProcessConfigFilter processConfigFilter(
                   const std::vector<core::r_util::RVersion>& versions,
+                  bool projectSharingEnabled,
                   const std::string& sharedStoragePath)
 {
-   return boost::bind(rVersionsProcessConfigFilter, _1, versions, _2,
-                      sharedStoragePath);
+   return boost::bind(rVersionsProcessConfigFilter, _1, versions,
+                      projectSharingEnabled, sharedStoragePath, _2);
 }
 
 

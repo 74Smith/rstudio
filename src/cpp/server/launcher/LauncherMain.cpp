@@ -118,6 +118,7 @@ void handleStdInput(const std::string& input,
    // add process config filter if we aren't in development mode
    core::system::ProcessConfigFilter processConfigFilter;
    processConfigFilter = session::processConfigFilter(rVersions,
+                                                options().projectSharingEnabled(),
                                                 options().sharedStoragePath());
 
    // launch the process
