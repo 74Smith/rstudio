@@ -1,0 +1,283 @@
+<!doctype html>
+<html ng-app="rStudioApp">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simple Theme</title>
+<link href="css/multiColumnTemplate.css" rel="stylesheet" type="text/css">
+<link href="../bootstrap-3.3.6-dist/css/bootstrap.css" rel="stylesheet" />
+<link href="../bootstrap-3.3.6-dist/css/bootstrap-theme.css" rel="stylesheet" />
+<script src="../js/angular.min.js"></script>
+<!-- HTML5 shim and Respond.js for IE8 support of HTML5 elements and media queries -->
+<!-- WARNING: Respond.js doesn't work if you view the page via file:// -->
+<!--[if lt IE 9]>
+      <script src="https://oss.maxcdn.com/html5shiv/3.7.2/html5shiv.min.js"></script>
+      <script src="https://oss.maxcdn.com/respond/1.4.2/respond.min.js"></script>
+    <![endif]-->
+    <script>
+        var model =
+        {
+            user: "Tom Flaherty",
+            lastRefreshed: "never"
+        };
+        var rStudioApp = angular.module("rStudioApp", []);
+
+        rStudioApp.run(function ($http)
+        {
+        });
+
+        rStudioApp.controller("rStudioCtrl", function ($scope, $http, $window, $interval)
+        {
+            $scope.rStudioModel = model;
+            $scope.rStudioModel.sessions = [];
+            $scope.rStudioModel.projects = [];
+            $scope.rStudioModel.recentlyPublished = [];
+
+            $scope.initializeAPI = function()
+            {
+                $http.get("api?method=initialize")
+                     .success(function(data)
+                     {
+                       console.log(data.message);
+                     })
+                     .error(function()
+                     {
+                       console.log("API error occurred!");
+                     });
+                };
+
+            $scope.createNewSession = function(reloadSessions)
+            {
+                $http.get($window.location.href + "/api?method=createNewSession&hostPageUrl=" + $window.location.href)
+                    .success(function (data)
+                    {
+                       $window.alert("Created new session at " + data);
+                       if (reloadSessions)
+                       {
+                           $scope.getActiveSessions($http);
+                       }
+                       $window.open(data);
+                    })
+                    .error(function (status)
+                    {
+                        $window.alert("Failed to create new session." + status);
+                    });
+            };
+
+            $scope.getActiveSessions = function()
+            {
+                $http.get($window.location.href + "/api?method=getActiveSessions&hostPageUrl=" + $window.location.href)
+                    .success(function (data)
+                    {
+                       model.sessions = data;
+                       angular.forEach(model.sessions, function (session)
+                       {
+                           session.lastUsedAsDate = new Date(session.last_used);
+                       });
+                       $window.alert(JSON.stringify(model.sessions));
+                    })
+                    .error(function (status)
+                    {
+                        $window.alert("Failed to get active sessions." + status);
+                    });
+            };
+
+            $scope.getRecentProjects = function()
+            {
+                $http.get($window.location.href + "/api?method=getRecentProjects&hostPageUrl=" + $window.location.href)
+                    .success(function (data)
+                    {
+                       angular.forEach(data, function (recentProject)
+                       {
+                           var foundProject = false;
+                           for (var i = 0; i < model.projects.length; i++)
+                           {
+                               if (model.projects[i].display_name == recentProject)
+                               {
+                                    foundProject = true;
+                                    model.projects[i].recent = true;
+                                    break;
+                               }
+                           };
+                           if (!foundProject)
+                           {
+                                var newProject = {};
+                                newProject.recent = true;
+                                newProject.display_name = recentProject;
+                                newProject.url = recentProject;
+                                model.projects.push(newProject);
+                           }
+                       });
+
+                       //$window.alert(JSON.stringify(data));
+                    })
+                    .error(function (status)
+                    {
+                        $window.alert("Failed to get recent projects." + status);
+                    });
+            };
+
+            $scope.getSharedProjects = function()
+            {
+                $http.get($window.location.href + "/api?method=getSharedProjects&maxRecords=1024&hostPageUrl=" + $window.location.href)
+                    .success(function (data)
+                    {
+                        angular.forEach(data, function (recentProject)
+                        {
+                            var foundProject = false;
+                            for (var i = 0; i < model.projects.length; i++)
+                            {
+                                if (model.projects[i].display_name == recentProject)
+                                {
+                                     foundProject = true;
+                                     model.projects[i].shared = true;
+                                     break;
+                                }
+                            };
+                            if (!foundProject)
+                            {
+                                 var newProject = {};
+                                 newProject.shared = true;
+                                 newProject.display_name = recentProject;
+                                 newProject.url = recentProject;
+                                 model.projects.push(newProject);
+                            }
+                        });
+
+                        //$window.alert(JSON.stringify(data));
+                    })
+                    .error(function (status)
+                    {
+                        $window.alert("Failed to get shared projects." + status);
+                    });
+            };
+
+            $scope.getRecentlyPublished = function()
+            {
+                $http.get($window.location.href + "/api?method=getRecentlyPublished&maxRecords=1024&hostPageUrl=" + $window.location.href)
+                    .success(function (data)
+                    {
+                        model.recentlyPublished = data;
+                       //$window.alert(JSON.stringify(data));
+                    })
+                    .error(function (status)
+                    {
+                        $window.alert("Failed to get recently published." + status);
+                    });
+            };
+
+            $scope.refreshData = function()
+            {
+                $scope.getActiveSessions();
+                $scope.getRecentProjects();
+                $scope.getSharedProjects();
+                $scope.getRecentlyPublished();
+                model.lastRefreshed = new Date();
+            };
+
+            $scope.initializeAPI();
+            $scope.refreshData();
+            $interval(function ()
+            {
+                $scope.refreshData();
+            }, 300000);
+        });
+    </script>
+</head>
+<body ng-controller="rStudioCtrl">
+<div class="container">
+  <header>
+    <div class="primary_header">
+      <h1 class="title">RStudio Server Pro</h1>
+    </div>
+  </header>
+  <section>
+    <h2 class="noDisplay">Main Content</h2>
+</section>
+  <div class="row">
+    <h4> SESSIONS </h4>
+    <div class="columns" ng-repeat="session in rStudioModel.sessions | orderBy:'-lastUsedAsDate'">
+        <div class="session_column_title">
+          <a href={{session.url}} target="_blank"><img src="images/bkg_06.jpg" alt="" class="session_thumbnail"/>{{session.display_name}}</a>
+        </div>
+        <p>{{session.r_version}}</p>
+        <p>{{session.working_dir}}</p>
+        <p>Running</p>
+    </div>
+
+    <div class="columns">
+      <div class="session_column_title">
+      	<a href="www.rstudio.com"><img src="images/bkg_06.jpg" alt="" class="session_thumbnail"/>SessionOne</a>
+      </div>
+      <p>R 3.1.0 </p>
+      <p>~/FolderOne/Pdicristina/2015/SessionOne</p>
+      <p>Running</p>
+    </div>
+    <div class="columns">
+      <div class="session_column_title"> <a href="www.rstudio.com"><img src="images/bkg_06.jpg" alt="" class="session_thumbnail"/>SessionOne</a> </div>
+      <p>R 3.1.0 </p>
+      <p>~/FolderOne/Pdicristina/2015/SessionOne</p>
+      <p>Running</p>
+    </div>
+    <div class="columns">
+      <div class="session_column_title"> <a href="www.rstudio.com"><img src="images/bkg_06.jpg" alt="" class="session_thumbnail"/>SessionOne</a></div>
+      <p>R 3.1.0 </p>
+      <p>~/FolderOne/Pdicristina/2015/SessionOne</p>
+      <p>Running</p>
+    </div>
+    <div class="columns">
+      <div class="session_column_title"> <a href="www.rstudio.com"><img src="images/bkg_06.jpg" alt="" class="session_thumbnail"/>SessionOne</a></div>
+      <p>R 3.1.0 </p>
+      <p>~/FolderOne/Pdicristina/2015/SessionOne</p>
+      <p>Running</p>
+    </div>
+  </div>
+  <div class="row blockDisplay">
+    <div class="column_half left_half">
+      <div class="projects">
+        <div class="projects_table_container">
+        <div class="header_with_buttons">
+        	<h4>PROJECTS</h4>
+            <button>New Project</button>            
+            <button>Open Project</button>
+        </div>
+		<table class="projects_table">
+            <tr>
+                <th>Recent Projects</th>
+                <th>Directory</th>
+                <th>Last Used</th>
+                <th>Owner</th>
+            </tr>
+            <tr>
+                <td>MySharedProjectOne</td>
+                <td>sharedprojects/2015/marketing/</td>
+                <td>12/5/15 10:12 AM</td>
+                <td>JJ Allaire</td>
+            </tr>
+            <tr>
+                <td>MyProjectOne</td>
+                <td>~/projects/2015/marketing/</td>
+                <td>12/3/15 9:45 AM</td>
+                <td>Me</td>
+            </tr>
+            <tr>
+                <td>MyProjectTwo</td>
+                <td>~/projects/2015/research/</td>
+                <td>12/1/15 11:14 AM</td>
+                <td>Me</td>
+            </tr>
+        </table>
+        </div>
+      </div>
+    </div>
+    <div class="column_half right_half">
+      <h2 class="column_title">RIGHT COLUMN</h2>
+    </div>
+  </div>
+<footer class="secondary_header footer">
+    <div class="copyright">&copy;2015 - <strong>SIMPLE Theme</strong></div>
+  </footer>
+</div>
+</body>
+</html>
