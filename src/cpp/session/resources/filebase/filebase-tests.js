@@ -86,6 +86,25 @@ QUnit.test("start queries return only matching nodes", function(assert) {
   });
 });
 
+QUnit.test("one-time callbacks fire only once", function(assert) {
+  var done = assert.async();
+  var fired = false;
+  var self = this;
+  self.base.child("test").set("1");
+  self.base.child("test").once("value", function(data) {
+     // because this callback is only set to fire once, it should receive the
+     // initial value and not subsequent values
+     assert.equal(data.val(), "1");
+  });
+  self.base.child("test").set("2");
+  self.base.child("test").set("3", function(result) { 
+    self.base.child("test").once("value", function(data) {
+       assert.equal(data.val(), "3");
+       done();
+    });
+  });
+});
+
 // ---------------------------------------------------------------------------
 QUnit.module("Synchronization", {
   beforeEach: function() {

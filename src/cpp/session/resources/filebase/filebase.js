@@ -181,6 +181,7 @@ function Filebase(url) {
         callback:       callback,
         cancelCallback: cancelCallback, 
         context:        ctx,
+        once:           once,
         key:            key
       });
 
@@ -286,7 +287,7 @@ function Filebase(url) {
           sendMessage(msg);
           
           // remove the callback locally
-          listeners[type] = listeners[type].splice(idx, 1);
+          listeners[type].splice(idx, 1);
         }
       }
     };
@@ -389,6 +390,13 @@ function Filebase(url) {
             receivers[idx].callback.call(context, snapshot);
           else
             receivers[idx].callback(snapshot);
+
+          // if this callback only wanted to be invoked once, clean it up 
+          // immediately (and adjust index)
+          if (receivers[idx].once) {
+            receivers.splice(idx, 1);
+            idx--;
+          }
         }
       }
 
