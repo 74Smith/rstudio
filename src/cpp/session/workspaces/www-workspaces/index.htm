@@ -5,9 +5,9 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simple Theme</title>
-<link href="css/multiColumnTemplate.css" rel="stylesheet" type="text/css">
 <link href="bootstrap-3.3.6-dist/css/bootstrap.css" rel="stylesheet" />
 <link href="bootstrap-3.3.6-dist/css/bootstrap-theme.css" rel="stylesheet" />
+<link href="css/multiColumnTemplate.css" rel="stylesheet" type="text/css">
 <script src="js/angular.min.js"></script>
 <!-- HTML5 shim and Respond.js for IE8 support of HTML5 elements and media queries -->
 <!-- WARNING: Respond.js doesn't work if you view the page via file:// -->
@@ -178,12 +178,20 @@
                 model.lastRefreshed = new Date();
             };
 
+            $scope.newProject = function()
+            {
+            };
+
+            $scope.openProject = function()
+            {
+            };
+
             $scope.initializeAPI();
             $scope.refreshData();
             $interval(function ()
             {
                 $scope.refreshData();
-            }, 300000);
+            }, 300000);           
         });
     </script>
 </head>
@@ -191,17 +199,18 @@
 <div class="container">
   <header>
     <div class="primary_header">
-      <h1 class="title">RStudio Server Pro</h1>
+      <h1 class="title"><img src="images/rstudio-logo.png" alt=""/>RStudio Server Pro</h1>
     </div>
   </header>
   <section>
     <h2 class="noDisplay">Main Content</h2>
-</section>
+  </section>
   <div class="row">
-    <h4> SESSIONS </h4>
-    <div class="columns" ng-repeat="session in rStudioModel.sessions | orderBy:'-lastUsedAsDate'">
-        <div class="session_column_title">
-          <a href={{session.url}} target="_blank"><img src="images/bkg_06.jpg" alt="" class="session_thumbnail"/>{{session.display_name}}</a>
+    <h4> ACTIVE SESSIONS </h4>
+    <div class="columns" ng-repeat="session in rStudioModel.sessions  | orderBy:'-lastUsedAsDate'">
+        <div class="header_with_buttons">
+            <h4><a href={{session.url}} target="_blank"><img src="images/rstudio.png" alt=""/>{{session.display_name}}</a></h4>
+            <button><img src="images/quitSession.png" alt=""/></button>
         </div>
         <p>{{session.r_version ? session.r_version : "&nbsp;"}} </p>
         <p>{{session.working_dir}}</p>
@@ -210,50 +219,95 @@
   </div>
   <div class="row blockDisplay">
     <div class="column_half left_half">
-      <div class="projects">
-        <div class="projects_table_container">
-        <div class="header_with_buttons">
-                <h4>PROJECTS</h4>
-            <button>New Project</button>
-            <button>Open Project</button>
+        <div class="table_container">
+            <div class="header_with_buttons">
+                <h4><img src="images/rstudio-project-large.png" alt=""/>PROJECTS</h4>
+                <button ng-click="newProject()"><img src="images/newProject.png" alt=""/>New Project</button>
+                <button ng-click="openProject()"><img src="images/openProject.png" alt=""/>Open Project</button>
+            </div>
+            <table class="complex_table">
+                <tr>
+                    <th>Recent Projects</th>
+                    <th>Directory</th>
+                    <th>Last Used</th>
+                    <th>Owner</th>
+                </tr>
+                <tr ng-repeat="project in rStudioModel.projects  | orderBy:'-lastUsedAsDate'">
+                    <td> <a href={{project.url}} target="_blank">{{project.display_name}}</a> </td>
+                    <td>{{project.working_dir}}</td>
+                    <td>{{project.lastUsedAsDate.toUTCString()}}</td>
+                    <td>{{project.owner}}</td>
+                </tr>
+                <tr>
+                    <td>MySharedProjectOne</td>
+                    <td>sharedprojects/2015/marketing/</td>
+                    <td>12/5/15 10:12 AM</td>
+                    <td>JJ Allaire</td>
+                </tr>
+                <tr>
+                    <td>MyProjectOne</td>
+                    <td>~/projects/2015/marketing/</td>
+                    <td>12/3/15 9:45 AM</td>
+                    <td>Me</td>
+                </tr>
+                <tr>
+                    <td>MyProjectTwo</td>
+                    <td>~/projects/2015/research/</td>
+                    <td>12/1/15 11:14 AM</td>
+                    <td>Me</td>
+                </tr>
+            </table>
         </div>
-                <table class="projects_table">
-            <tr>
-                <th>Recent Projects</th>
-                <th>Directory</th>
-                <th>Last Used</th>
-                <th>Owner</th>
-            </tr>
-            <tr ng-repeat="project in rStudioModel.projects | orderBy:'-lastUsedAsDate'">
-                <td> <a href={{project.url}} target="_blank">{{project.display_name}}</a> </td>
-                <td>{{project.working_dir}}</td>
-                <td>{{project.lastUsedAsDate.toUTCString()}}</td>
-                <td>{{project.owner}}</td>
-            </tr>
-            <tr>
-                <td>MySharedProjectOne</td>
-                <td>sharedprojects/2015/marketing/</td>
-                <td>12/5/15 10:12 AM</td>
-                <td>JJ Allaire</td>
-            </tr>
-            <tr>
-                <td>MyProjectOne</td>
-                <td>~/projects/2015/marketing/</td>
-                <td>12/3/15 9:45 AM</td>
-                <td>Me</td>
-            </tr>
-            <tr>
-                <td>MyProjectTwo</td>
-                <td>~/projects/2015/research/</td>
-                <td>12/1/15 11:14 AM</td>
-                <td>Me</td>
-            </tr>
-        </table>
-        </div>
-      </div>
     </div>
     <div class="column_half right_half">
-      <h2 class="column_title">RIGHT COLUMN</h2>
+        <div class="table_container">
+            <div class="header_with_buttons">
+                <h4><img src="images/help-large.png" alt=""/>HELP & DOCUMENTATION</h4>
+            </div>
+            <table class="complex_table">
+                <tr>
+                    <th><img src="images/r-2x.png" alt="" width="25"/>Resources</th>
+                    <th><img src="images/rstudio-2x.png" alt="" width="25"/>RStudio<th>
+                </tr>
+                <tr>
+                    <td><a href="https://www.rstudio.com/resources/training/online-learning/" target="_blank">Learning R Online</a></td>
+                    <td><a href="https://support.rstudio.com/hc/en-us" target="_blank">RStudio IDE Support</a></td>
+                </tr>
+                <tr>
+                    <td><a href="https://cran.r-project.org/web/views/" target="_blank">CRAN Task Views</a></td>
+                    <td><a href="https://twitter.com/rstudiotips?lang=en" target="_blank">RStudio Tip of the Day</a></td>
+                </tr>
+                <tr>
+                    <td><a href="https://stackoverflow.com/tags/r/info" target="_blank">R on StackOverflow</a></td>
+                    <td><a href="https://www.rstudio.com/products/rpackages/" target="_blank">RStudio Packages</a></td>
+                </tr>
+                <tr>
+                    <td><a href="https://support.rstudio.com/hc/en-us/articles/200552336-Getting-Help-with-R" target="_blank">Getting Help with R</a></td>
+                    <td><a href="https://www.rstudio.com/products/" target="_blank">RStudio Products</a></td>
+                </tr>
+            </table>
+        </div>
+        <div class="table_container">
+            <div class="header_with_buttons">
+                <h4><img src="images/recently-published.png" alt=""/>RECENTLY PUBLISHED</h4>
+            </div>
+            <table class="complex_table">
+                <tr>
+                    <th>Apps</th>
+                </tr>
+                <tr>
+                    <td>MyAppOne</td>
+                    <td>~/apps/pdicristina/2015/</td>
+                </tr>
+                <tr>
+                    <td>MyAppTwo</td>
+                    <td>~/apps/pdicristina/2015/</td>
+                </tr>
+                <tr>
+                    <th>Reports</th>
+                </tr>
+            </table>
+        </div>
     </div>
   </div>
 </div>

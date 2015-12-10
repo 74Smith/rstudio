@@ -1,12 +1,14 @@
-@charset "UTF-8";
+
 .container {
 	width: 100%;
+        height: 100%;
 	padding-top: 0px;
 	padding-bottom: 0px;
+        background-color: #E5E6EA;
 }
 .row {
 	width: 100%;
-	margin-top: 10px;
+        margin-top: 10px;
 	margin-right: 10px;
 	margin-bottom: 10px;
 	margin-left: 10px;
@@ -20,27 +22,25 @@
 	display: block;
 }
 .column_half {
-	width: 48%;
 	float: left;
 	margin-top: 0px;
 	/* [disabled]margin-left: 10px; */
 	margin-right: 10px;
 }
 .columns {
-	width: 30%;
+        width: 30%;
 	float: left;
-        font-family: "Segoe UI";
 	font-size: 13px;
 	color: #000000;
 	background-color: #FFFFFF;
 	line-height: 16px;
-	padding-top: 10px;
-	padding-bottom: 10px;
+        padding-top: 0px;
+        padding-bottom: 0px;
 	text-align: justify;
 	margin-top: 5px;
 	margin-bottom: 5px;
-	padding-left: 10px;
-	padding-right: 10px;
+        padding-left: 0px;
+        padding-right: 0px;
 	margin-left: 0px;
 	margin-right: 10px;
 	border-radius: 12px;
@@ -60,12 +60,11 @@
 	color: #01B2D1;
 }
 .primary_header {
-	color: #5476C3;
+        color: #2B487C;
 	width: 100%;
 	background-color: #eff0f3;
 	padding-left: 20px;
 	clear: left;
-        font-family: "Segoe UI";
 	margin-top: 20px;
 	margin-bottom: 30px;
 	padding-right: 0px;
@@ -98,7 +97,6 @@
 	float: left;
 	margin-right: auto;
 	margin-top: 0px;
-        font-family: "Segoe UI";
 	font-weight: normal;
 	color: #FFFFFF;
 	letter-spacing: 1px;
@@ -115,7 +113,6 @@
 	background-color: #FFFFFF;
 	width: 60%;
 	float: left;
-        font-family: "Segoe UI";
 	color: #343434;
 	padding-bottom: 15px;
 }
@@ -155,7 +152,6 @@
 	padding-left: 0px;
 }
 .right_article ul li {
-        font-family: "Segoe UI";
 	list-style: none;
 	text-align: center;
 	background-color: #B3B3B3;
@@ -180,13 +176,9 @@
 	background-color: #717070;
 }
 .title {
-	font-weight: bold;
 	font-style: normal;
-        font-family: "Segoe UI";
 	font-size: 24px;
 	text-align: left;
-	color: #2b487c;
-	letter-spacing: 2px;
 }
 .placeholder {
 	/* [disabled]max-width: 400px;
@@ -201,19 +193,14 @@
 	height: 100%;
 }
 .left_half {
-
+    width: 64%;
 }
 .container .column_half.left_half h2 {
 	color: #FFFFFF;
-        font-family: "Segoe UI";
 	text-align: center;
 }
 .right_half {
-	background-color: #01B2D1;
-	color: #FFFFFF;
-        font-family: "Segoe UI";
-	text-align: center;
-	font-weight: bold;
+    width: 31%;
 }
 .column_title {
 	padding-top: 25px;
@@ -231,16 +218,22 @@
 	font-weight: lighter;
 	letter-spacing: 2px;
 	border-top-width: 2px;
-        font-family: "Segoe UI";
 }
-body {
+.body {
+        font-family: "Segoe UI";
 	margin-top: 0px;
 	margin-right: 0px;
 	margin-bottom: 0px;
 	margin-left: 0px;
-	background-color: #e5e6ea;
+        background-color: #E5E6EA;
+        height: 100%;
+        min-height: 100%;
 }
-
+.html {
+        background-color: #E5E6EA;
+        height: 100%;
+        min-height: 100%;
+}
 
 .thumbnail {
 	width: 100px;
@@ -258,48 +251,26 @@ body {
 	margin-left: auto;
 	vertical-align: middle;
 }
-.social {
-	text-align: center;
-	margin-right: 0px;
-	margin-bottom: 0px;
-	margin-left: 0px;
-	width: 100%;
-	background-color: #414141;
-	clear: both;
-	overflow: auto;
-}
-.social_icon {
-	width: 25%;
-	text-align: center;
-	float: left;
-	transition: all 0.3s linear;
-	line-height: 0px;
-	padding-top: 7px;
-}
-.container .social .social_icon:hover {
-	cursor: pointer;
-	opacity: 0.5;
-}
-.projects {
-}
-.projects_table {
+
+.complex_table {
 	width: 100%;
 	border-bottom-left-radius: 12px;
 	border-bottom-right-radius: 12px;	
 	padding-left: 10px;
 	padding-right: 10px;		
 }
-.projects_table th, td {
+.complex_table th, td {
 	border-bottom: 1px solid #ddd;		
 }
-.projects_table_container {
+.table_container {
 	background-color: #FFFFFF;
-	width: 90%;
-	border-bottom-left-radius: 12px;
-	border-bottom-right-radius: 12px;
-	border-radius: 12px;
+        width: 100%;
+        border-radius: 12px;
 	border: 1px solid;
-	border-color: #B2B2B2;	
+        border-color: #C6C7CA;
+        margin-top: 30px;
+        padding-left: 10px;
+        padding-right: 10px;
 }
 
 .header_with_buttons {
@@ -308,9 +279,19 @@ body {
 	border-top-right-radius: 12px;	
 }
 
+.table_container .header_with_buttons {
+        margin-left: -10px;
+        margin-right: -10px;
+}
+
 .header_with_buttons h4 {
-	display:inline;
-	margin-left: 10px;
+        display:inline;
+        margin-left: 10px;
+}
+
+.table_container .header_with_buttons h4 img {
+        position: relative;
+        top: -25px;
 }
 
 .header_with_buttons button {
