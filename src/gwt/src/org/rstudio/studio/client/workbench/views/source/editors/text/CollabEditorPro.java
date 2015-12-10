@@ -35,6 +35,7 @@ import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.Fil
 import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.Firepad;
 import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.FirepadResources;
 import org.rstudio.studio.client.workbench.views.source.events.CollabEditEndedEvent;
+import org.rstudio.studio.client.workbench.views.source.events.CollabEditSavedEvent;
 import org.rstudio.studio.client.workbench.views.source.events.CollabEditStartParams;
 import org.rstudio.studio.client.workbench.views.source.model.DirtyState;
 import org.rstudio.studio.client.workbench.views.source.model.SourceServerOperations;
@@ -50,7 +51,8 @@ import com.google.inject.Provider;
 
 public class CollabEditorPro extends CollabEditor
                              implements FollowProjectUserEvent.Handler,
-                                        SyncProjectUserCursorEvent.Handler
+                                        SyncProjectUserCursorEvent.Handler,
+                                        CollabEditSavedEvent.Handler
 {
    @Inject
    public CollabEditorPro(EventBus events, 
@@ -65,6 +67,7 @@ public class CollabEditorPro extends CollabEditor
       pEvents_ = pEvents;
       events.addHandler(FollowProjectUserEvent.TYPE, this);
       events.addHandler(SyncProjectUserCursorEvent.TYPE, this);
+      events.addHandler(CollabEditSavedEvent.TYPE, this);
    }
 
    @Override
@@ -155,6 +158,20 @@ public class CollabEditorPro extends CollabEditor
          pSharedProject_.get().popCursorSync(params_.getPath());
       }
    }
+
+   @Override
+   public void onCollabEditSaved(CollabEditSavedEvent event)
+   {
+      // ensure we have a firepad bound to document this event belongs to
+      if (firepad_ == null || params_ == null ||
+          event.getData().getId() != params_.getId())
+         return;
+      
+      // write the hash contents into the collaborative session
+      FilebaseNative filebase = firepad_.getFilebase();
+      filebase.setString("/crc32", event.getData().getCrc32(), null);
+   }
+
    // Private methods ---------------------------------------------------------
   
    private void followUser(ProjectUser user, FilebaseNative filebase)

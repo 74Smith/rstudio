@@ -303,6 +303,9 @@ core::Error writeInitialJson(const source_database::SourceDocument& doc,
    // use the dirty state from our own source database
    root["dirty"] = doc.dirty();
 
+   // also used by us to track user-initiated saves
+   root["crc32"] = doc.hash();
+
    Error error = FilePath::tempFilePath(pOutput);
    if (error)
       return error;
@@ -450,7 +453,7 @@ void onSourceFileMatched(const DistributedEvent& event)
 
 void onDistributedEvent(const DistributedEvent& event)
 {
-   // filter for events we're concered with
+   // filter for events we're concerned with
    if (!(event.type() == DistEvtActiveFileChanged ||
          event.type() == DistEvtCollabStarted ||
          event.type() == DistEvtCollabStartRequested))
@@ -553,6 +556,35 @@ void onSourceDocRemoveAll()
    s_activeServers.clear();
 }
 
+void onSourceEditorFileSaved(FilePath path)
+{
+   // ignore saves of files other than the current one
+   if (path != s_activeFile)
+      return;
+
+   // extract file details from source database
+   boost::shared_ptr<source_database::SourceDocument> pDoc(
+            new source_database::SourceDocument());
+   Error error = source_database::get(s_activeFileId, pDoc);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   // send details to client. these details are injected by the client into
+   // the collaborative editing session to allow us to distinguish between
+   // RStudio (collaborative) saves and external modifications.
+   json::Object save;
+   save["path"] = module_context::createAliasedPath(s_activeFile);
+   save["id"] = s_activeFileId;
+   save["crc32"] = pDoc->hash();
+   save["write_time"] = static_cast<boost::int64_t>(pDoc->lastKnownWriteTime());
+
+   ClientEvent evt(client_events::kCollabEditSaved, save);
+   module_context::enqueClientEvent(evt);
+}
+
 } // anonymous namespace
 
 void setCurrentlyEditing(const std::string& path, const std::string& id)
@@ -596,6 +628,8 @@ Error initialize()
             onBackgroundProcessing);
    module_context::events().onDistributedEvent.connect(onDistributedEvent);
    module_context::events().onDeferredInit.connect(onDeferredInit);
+   module_context::events().onSourceEditorFileSaved.connect(
+         onSourceEditorFileSaved);
 
    ExecBlock initBlock;
    initBlock.addFunctions()

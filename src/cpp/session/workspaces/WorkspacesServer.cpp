@@ -124,8 +124,23 @@ boost::shared_ptr<ActiveSession> lastActiveSession(
    return pSelectedSession;
 }
 
-} // anonymous namespace
+bool sessionNotExecuting(const boost::shared_ptr<ActiveSession> pSession)
+{
+   return !pSession->executing();
+}
 
+boost::shared_ptr<ActiveSession> idleSession(
+      const std::vector<boost::shared_ptr<ActiveSession> >& sessions)
+{
+   // reverse iterate and look for a session that isn't executing
+   std::vector<boost::shared_ptr<ActiveSession> >::const_reverse_iterator it =
+       std::find_if(sessions.rbegin(), sessions.rend(), sessionNotExecuting);
+
+   if (it != sessions.rend())
+      return *it;
+   else
+      return boost::shared_ptr<ActiveSession>();
+}
 
 //#define SESSION_SCOPE_TRACE 1
 
@@ -134,6 +149,51 @@ boost::shared_ptr<ActiveSession> lastActiveSession(
 #else
 #define TRACE(message)
 #endif
+
+void validatedScopeFromSession(boost::shared_ptr<ActiveSession> pSession,
+                      r_util::SessionScope* pScope)
+{
+   // create the scope
+   *pScope = r_util::SessionScope::fromProject(
+              pSession->project(),
+              pSession->id(),
+              session::filePathToProjectId(options().userScratchPath(),
+                                           options().sharedStoragePath()));
+
+   // validate that the session open is going to work (otherwise we
+   // could get into an infinite redirect loop trying to open the
+   // same project over and over again). this runs the exact same
+   // code as sessions options does at startup to validate
+   FilePath userHomePath = options().userHomePath();
+   FilePath userScratchPath = options().userScratchPath();
+   FilePath sharedStoragePath = options().sharedStoragePath();
+   std::string projectPath;
+   core::r_util::SessionScopeState scopeState =
+         r_util::validateSessionScope(*pScope,
+                                     userHomePath,
+                                     userScratchPath,
+                                     session::projectIdToFilePath(
+                                        userScratchPath,
+                                        sharedStoragePath),
+                                     options().allowProjectSharing(),
+                                     &projectPath);
+
+   if (scopeState != core::r_util::ScopeValid)
+   {
+      TRACE("Unable to validate session scope");
+
+      // invalid so reset scope to empty
+      *pScope = r_util::SessionScope();
+   }
+   else
+   {
+      TRACE("Validated session scope");
+   }
+}
+
+
+} // anonymous namespace
+
 
 Error defaultSessionScopeUrl(const ProjectId& projectId,
                              const std::string& id,
@@ -158,12 +218,20 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
    // determine whether we may be showing the server home page
    std::string showServerHomeSetting = kServerHomeNever;
    if (options().showUserHomePage())
-      showServerHomeSetting = workspaces::getShowServerHome(options().userScratchPath());
+   {
+      showServerHomeSetting = workspaces::getShowServerHome(
+                                       options().userScratchPath());
+   }
    bool showServerHome =
       (showServerHomeSetting == kServerHomeAlways) ||
       (showServerHomeSetting == kServerHomeSessions && sessions.size() > 1);
-
    TRACE(std::string("ShowServerHome: ") + (showServerHome ? "true" : "false"));
+
+   // determine whether we are re-using sessions
+   bool reuseIdleSessions = workspaces::getReuseSessionsForProjectLinks(
+                                       options().userScratchPath());
+   TRACE(std::string("ReuseIdleSessions: ") + (reuseIdleSessions ? "true" : "false"));
+
 
    // see if this matches an active session exactly
    boost::shared_ptr<ActiveSession> pSession = activeSession(projectId,
@@ -200,65 +268,11 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
 
    // if we have a session then create a scope for it and then validate it
    if (pSession)
-   {
-      // create the scope
-      scope = r_util::SessionScope::fromProject(
-                 pSession->project(),
-                 pSession->id(),
-                 session::filePathToProjectId(options().userScratchPath(),
-                                              options().sharedStoragePath()));
-
-      // validate that the session open is going to work (otherwise we
-      // could get into an infinite redirect loop trying to open the
-      // same project over and over again). this runs the exact same
-      // code as sessions options does at startup to validate
-      FilePath userHomePath = options().userHomePath();
-      FilePath userScratchPath = options().userScratchPath();
-      FilePath sharedStoragePath = options().sharedStoragePath();
-      std::string projectPath;
-      core::r_util::SessionScopeState scopeState =
-            r_util::validateSessionScope(scope,
-                                        userHomePath,
-                                        userScratchPath,
-                                        session::projectIdToFilePath(
-                                           userScratchPath,
-                                           sharedStoragePath),
-                                        options().allowProjectSharing(),
-                                        &projectPath);
-
-      if (scopeState != core::r_util::ScopeValid)
-      {
-         TRACE("Unable to validate session scope");
-
-         // invalid so reset scope to empty (so we hit the codepath below)
-         scope = r_util::SessionScope();
-      }
-      else
-      {
-         TRACE("Validated session scope");
-      }
-   }
-   // couldn't find a session and we are showing the home page
-   // so set the scope to workspaceSessionScope and path to
-   // the workspaces home page
-   //
-   // NOTE: this ends up pre-empting the creation of new sessions
-   // for project links (showing home instead). we could move this
-   // logic around so that pre-emption doesn't occur however we
-   // are about to introduce session hijacking at this level so
-   // we'll leave it alone until we've got that built
-   else if (showServerHome)
-   {
-      TRACE("Showing server home page");
-      scope = session::workspaces::workspacesSessionScope();
-      urlSuffix = (kWorkspaces "/");
-   }
+      validatedScopeFromSession(pSession, &scope);
 
    // if we don't have a scope yet then we need to allocate a new session
    if (scope.empty())
    {
-      TRACE("Allocating new session");
-
       // resolve which project to open in the absence of any sessions
       ProjectsSettings projSettings(options().userScratchPath());
       std::string nextSessionProject = projSettings.nextSessionProject();
@@ -287,8 +301,36 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
          }
       }
 
-      // if we still don't have a project then use global hints
-      if (project.empty())
+      // if we are linking to a project from a url then hijack
+      // an existing session if permitted and if possible
+      boost::shared_ptr<ActiveSession> pIdleSession = idleSession(sessions);
+      if (!project.empty() && (project != kProjectNone) &&
+          reuseIdleSessions && pIdleSession)
+      {
+         validatedScopeFromSession(pIdleSession, &scope);
+         if (!scope.empty())
+         {
+            TRACE("Reclaiming existing session for project");
+            urlSuffix += "?action=switch_project&id=" + projectId.asString();
+         }
+         else
+         {
+            TRACE("Failed to validate session scope, showing server home page");
+            scope = session::workspaces::workspacesSessionScope();
+            urlSuffix = (kWorkspaces "/");
+         }
+      }
+
+      // id we don't yet have a project and showHomePage is active
+      // then resolve the scope to the home page
+      else if (project.empty() && showServerHome)
+      {
+         TRACE("Showing server home page");
+         scope = session::workspaces::workspacesSessionScope();
+         urlSuffix = (kWorkspaces "/");
+      }
+      // use global hints to determine a default project to show
+      else if (project.empty())
       {
          TRACE("Determining project from global hints");
 
@@ -327,7 +369,7 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
       }
 
       // if we have a project then validate and add a new session for it
-      if (!project.empty() && (project != kProjectNone))
+      if (scope.empty() && !project.empty() && (project != kProjectNone))
       {
          FilePath projPath = FilePath::resolveAliasedPath(project,
                                                           options().userHomePath());
