@@ -19,6 +19,8 @@ namespace session {
 namespace workspaces {
 namespace api {
 
+bool reuseSessionsForProjectLinks();
+
 core::json::Array getActiveSessions(const std::string& hostPageUrl);
 
 core::Error createNewSession(const std::string& hostPageUrl,

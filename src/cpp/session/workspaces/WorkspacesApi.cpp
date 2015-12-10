@@ -89,6 +89,14 @@ FilePath recentlyPublishedDir()
 
 } // anonymous namespace
 
+
+bool reuseSessionsForProjectLinks()
+{
+   return workspaces::getReuseSessionsForProjectLinks(
+                              options().userScratchPath());
+}
+
+
 // Note that existing sessions can be "hijacked" to open another
 // project (or create a new project) by appending an appropriate
 // "action" parmameter to the session URL. For example:
