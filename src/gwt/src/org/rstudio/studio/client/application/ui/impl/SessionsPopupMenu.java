@@ -21,6 +21,7 @@ import java.util.Date;
 
 import org.rstudio.core.client.SafeHtmlUtil;
 import org.rstudio.core.client.files.FileSystemItem;
+import org.rstudio.core.client.theme.res.ThemeResources;
 import org.rstudio.core.client.widget.ScrollableToolbarPopupMenu;
 import org.rstudio.studio.client.application.ApplicationAction;
 import org.rstudio.studio.client.application.events.EventBus;
@@ -287,7 +288,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
     
       // icon
       boolean isProject = session.getProject() != null;
-      ImageResource image = isProject ? RES.iconRproject() : RES.iconFolder();
+      ImageResource image = ThemeResources.INSTANCE.rstudio();
             
       // determine if we need a session button
       SessionButton sessionButton = isCurrentSession(session) ?
