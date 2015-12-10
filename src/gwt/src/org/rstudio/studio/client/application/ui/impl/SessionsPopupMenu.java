@@ -137,9 +137,13 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
                return -1;
             else if (isCurrentSession(b))
                return 1;
-            else if (a.getRunning() && !b.getRunning())
+            else if (a.getExecuting())
                return -1;
-            else if (b.getRunning() && !a.getRunning())
+            else if (b.getExecuting())
+               return -1;
+            else if (a.getRunning())
+               return -1;
+            else if (b.getRunning())
                return 1;
             else
                return -Double.compare(a.getLastUsed(), b.getLastUsed());
