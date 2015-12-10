@@ -293,6 +293,7 @@ inline core::Error getSharedProjects(int maxRecords,
 }
 
 inline core::Error getRecentProjects(const core::FilePath& userScratchPath,
+                                     const core::FilePath& sharedStoragePath,
                                      core::json::Array* pRecentProjects)
 {
    // get path to recent projects list (return success / empty list
@@ -314,8 +315,20 @@ inline core::Error getRecentProjects(const core::FilePath& userScratchPath,
    if (error)
       return error;
 
-   // convert to json
-   *pRecentProjects = json::toJsonArray(projectMru);
+   // build return objects (lookup id for each project)
+   BOOST_FOREACH(const std::string& project, projectMru)
+   {
+      core::r_util::ProjectId projectId = projectToProjectId(
+                                                 userScratchPath,
+                                                 sharedStoragePath,
+                                                 project);
+      json::Object projectJson;
+      projectJson["path"] = project;
+      projectJson["id"] = projectId.asString();
+      pRecentProjects->push_back(projectJson);
+   }
+
+   // return success
    return Success();
 }
 

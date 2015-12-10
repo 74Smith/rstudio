@@ -89,6 +89,17 @@ FilePath recentlyPublishedDir()
 
 } // anonymous namespace
 
+// Note that existing sessions can be "hijacked" to open another
+// project (or create a new project) by appending an appropriate
+// "action" parmameter to the session URL. For example:
+//
+// http://localhost:8787/s/d5de84bcde2a7e15fb5bf/?action=new_project
+// http://localhost:8787/s/d5de84bcde2a7e15fb5bf/?action=open_project
+// http://localhost:8787/s/d5de84bcde2a7e15fb5bf/?action=switch_project&id=d5de8eb6aca17
+//
+// You receive a project id suitable for inclusion in a switch_project
+// URL when retreiving the list of recent / shared projects
+//
 json::Array getActiveSessions(const std::string& hostPageUrl)
 {
    return session::workspaces::getActiveSessions(
@@ -121,6 +132,7 @@ Error getRecentProjects(core::json::Array* pRecentProjects)
 {
    return session::workspaces::getRecentProjects(
             options().userScratchPath(),
+            options().sharedStoragePath(),
             pRecentProjects);
 }
 

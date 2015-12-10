@@ -93,7 +93,7 @@
                            var foundProject = false;
                            for (var i = 0; i < model.projects.length; i++)
                            {
-                               if (model.projects[i].display_name == recentProject)
+                               if (model.projects[i].display_name == recentProject.path)
                                {
                                     foundProject = true;
                                     model.projects[i].recent = true;
@@ -104,8 +104,9 @@
                            {
                                 var newProject = {};
                                 newProject.recent = true;
-                                newProject.display_name = recentProject;
-                                newProject.url = recentProject;
+                                newProject.display_name = recentProject.path;
+                                newProject.url = recentProject.path;
+                                newProject.id = recentProject.id;
                                 model.projects.push(newProject);
                            }
                        });
@@ -128,7 +129,7 @@
                             var foundProject = false;
                             for (var i = 0; i < model.projects.length; i++)
                             {
-                                if (model.projects[i].display_name == recentProject)
+                                if (model.projects[i].display_name == recentProject.path)
                                 {
                                      foundProject = true;
                                      model.projects[i].shared = true;
@@ -139,8 +140,9 @@
                             {
                                  var newProject = {};
                                  newProject.shared = true;
-                                 newProject.display_name = recentProject;
-                                 newProject.url = recentProject;
+                                 newProject.display_name = recentProject.path;
+                                 newProject.url = recentProject.path;
+                                 newProject.id = recentProject.id;
                                  model.projects.push(newProject);
                             }
                         });
