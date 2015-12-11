@@ -40,6 +40,7 @@ import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.Fil
 import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.FilebaseValueCallback;
 import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.Firepad;
 import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.FirepadResources;
+import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.FirepadSyncedCallback;
 import org.rstudio.studio.client.workbench.views.source.events.CollabEditEndedEvent;
 import org.rstudio.studio.client.workbench.views.source.events.CollabEditSavedEvent;
 import org.rstudio.studio.client.workbench.views.source.events.CollabEditStartParams;
@@ -62,7 +63,8 @@ public class CollabEditorPro extends CollabEditor
                              implements FollowProjectUserEvent.Handler,
                                         SyncProjectUserCursorEvent.Handler,
                                         CollabEditSavedEvent.Handler,
-                                        CollabExternalEditEvent.Handler
+                                        CollabExternalEditEvent.Handler,
+                                        FirepadSyncedCallback
 {
    @Inject
    public CollabEditorPro(EventBus events, 
@@ -230,6 +232,16 @@ public class CollabEditorPro extends CollabEditor
             });
          }
       });
+   }
+
+   @Override
+   public void onSynced(boolean isSynced)
+   {
+      if (isSynced && onSynced_ == null)
+      {
+         onSynced_.execute();
+         onSynced_ = null;
+      }
    }
 
    // Private methods ---------------------------------------------------------
@@ -493,6 +505,8 @@ public class CollabEditorPro extends CollabEditor
                pSession_.get().getSessionInfo().getClientId() + "/cursor",
                cursor, null);
             
+            firepad_.getFirepad().onSynced(CollabEditorPro.this);
+            
             onComplete.execute();
          }
       });
@@ -604,6 +618,7 @@ public class CollabEditorPro extends CollabEditor
    private DirtyState dirtyState_;
    private CollabEditStartParams params_;
    private int lastRow_ = 0;
+   private Command onSynced_ = null;
 
    private JavaScriptObject followRegistration_;
    private ProjectUser followUser_;

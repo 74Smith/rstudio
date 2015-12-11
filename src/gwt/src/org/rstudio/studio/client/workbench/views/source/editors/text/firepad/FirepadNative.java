@@ -24,7 +24,7 @@ public class FirepadNative extends JavaScriptObject
    protected FirepadNative() 
    {
    }
-
+   
    public static FirepadNative create(Firepad host, FilebaseNative filebase,
          JavaScriptObject aceJSO, String userColor)
    {
@@ -40,6 +40,12 @@ public class FirepadNative extends JavaScriptObject
    
    public final native void setText(String text) /*-{
       this.setText(text);
+   }-*/;
+   
+   public final native void onSynced(FirepadSyncedCallback callback) /*-{
+      this.on('synced', function(isSynced) {
+         callback.@org.rstudio.studio.client.workbench.views.source.editors.text.firepad.FirepadSyncedCallback::onSynced(Z)(isSynced);
+      });
    }-*/;
 
    private final native static FirepadNative create(Firepad host, 
