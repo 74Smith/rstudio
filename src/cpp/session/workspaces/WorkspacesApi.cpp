@@ -173,6 +173,11 @@ Error getRecentlyPublished(int maxRecords,
    //
    // https://github.com/rstudio/rstudio/blob/master/src/cpp/core/include/core/text/DcfParser.hpp
    //
+   // You will want to take a look at boost::function and boost::bind before implementing
+   // this. You can see them in action with DcfParser here:
+   //
+   // https://github.com/rstudio/rstudio/blob/master/src/cpp/core/text/DcfParser.cpp#L158-L183
+   //
    // Note that beyond just getting the publish records, you'll also want to discover
    // whether the published items are situated within an RStudio project (so you can
    // know to open the project when opening the files). To do this you should:
@@ -196,7 +201,20 @@ Error getRecentlyPublished(int maxRecords,
    // options().userScratchPath() and options().sharedStoragePath() -- you'll see them
    // used elsewhere in this file.
    //
+   // On the client side when you want to implement the "edit" gesture for recently
+   // published items (i.e. clicking the hyperlink). This is done by appending
+   // an edit_published url parameter to normal session URL (the value for
+   // edit_published would be the appPath from the deployment record). When doing
+   // this you'll need to establish which session to edit published items within:
    //
+   // 1) If the published item is from a project and we have an active session
+   //    associated with that project then use that one
+   //
+   // 2) If the published item is from a project and we can hijack an existing
+   //    session then open the project and and edit the items in that session.
+   //
+   // 3) If the published item is not from a project then open it within the
+   //    most recently used session (creating a new session if need be)
    //
 
    return Success();
