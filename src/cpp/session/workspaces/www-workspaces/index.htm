@@ -45,7 +45,7 @@
                      {
                        console.log("API error occurred!");
                      });
-                };
+            };
 
             $scope.createNewSession = function(reloadSessions)
             {
@@ -108,7 +108,7 @@
                            var foundProject = false;
                            for (var i = 0; i < model.projects.length; i++)
                            {
-                               if (model.projects[i].display_name == recentProject.path)
+                               if (model.projects[i].path == recentProject.path)
                                {
                                     foundProject = true;
                                     model.projects[i].recent = true;
@@ -147,7 +147,7 @@
                             var foundProject = false;
                             for (var i = 0; i < model.projects.length; i++)
                             {
-                                if (model.projects[i].display_name == sharedProject.path)
+                                if (model.projects[i].path == sharedProject.path)
                                 {
                                      foundProject = true;
                                      model.projects[i].shared = true;
@@ -210,6 +210,7 @@
             $scope.generateProjectURL = function(project)
             {
                 // first try to find a session that is already associated with this project
+                // do this in order that the sessions are given to us
                 for (var i = 0; i < model.sessions.length; i++)
                 {
                     if (model.sessions[i].working_dir == project.directory)
