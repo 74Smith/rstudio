@@ -47,7 +47,8 @@ public:
 
    core::Error init();
 
-   core::Error run();
+   core::Error run(
+       boost::function<void()> onBeforeStop = boost::function<void()>());
 
    boost::asio::io_service& ioService() { return httpServer_.ioService(); }
 
@@ -64,6 +65,7 @@ private:
    core::http::LocalStreamAsyncServer httpServer_;
    boost::asio::signal_set terminationSignalSet_;
    boost::posix_time::ptime lastRequestTime_;
+   boost::function<void()> onBeforeStop_;
 };
 
 

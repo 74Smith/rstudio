@@ -570,8 +570,9 @@ Error Server::init()
    return Success();
 }
 
-Error Server::run()
+Error Server::run(boost::function<void()> onBeforeStop)
 {
+   onBeforeStop_ = onBeforeStop;
    return httpServer_.runSingleThreaded();
 }
 
@@ -591,6 +592,9 @@ void Server::handleTerminationSignal(const boost::system::error_code& ec)
 {
    if (!ec)
    {
+      if (onBeforeStop_)
+         onBeforeStop_();
+
       httpServer_.stop();
    }
    else
