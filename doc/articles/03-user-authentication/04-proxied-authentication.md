@@ -47,6 +47,16 @@ X-RStudio-Username: rsuser24/jsmith
 
 Note that is highly recommended that you *do not use* the default `X-RStudio-Username` header name. The reasons for this are described in the section on security considerations immediately below.
 
+#### Rewriting Usernames
+
+It may be that the proxy system you are using sends the username in a format that doesn't match that of users on the system, however can be easily transformed to one that does (e.g. it has a standard prefix before the username). If this is the case you can specify the `auth-proxy-user-header-rewrite` option to provide a re-write rule for the inbound header. For example, the following rule strips the prefix "UID-" from a username header:
+
+```markdown
+auth-proxy-user-header-rewrite=^UID-([a-z]+)$ $1
+```
+
+The format of a re-write rule is a regular expression followed by a space and then a replacement string. The replacement string can reference captured parts of the regular expression using `$1`, `$2`, etc.
+
 ### Security Considerations
 
 #### Keeping the Header Name Secret
