@@ -211,7 +211,8 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
    // get all the active sessions
    ActiveSessions activeSessions(options().userScratchPath());
    std::vector<boost::shared_ptr<ActiveSession> > sessions =
-                               activeSessions.list(options().userHomePath());
+                               activeSessions.list(options().userHomePath(),
+                                                   options().allowProjectSharing());
 
    TRACE("Sessions: " + safe_convert::numberToString(sessions.size()));
 

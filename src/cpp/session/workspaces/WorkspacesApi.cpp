@@ -114,6 +114,7 @@ json::Array getActiveSessions(const std::string& hostPageUrl)
             options().userHomePath(),
             options().userScratchPath(),
             options().sharedStoragePath(),
+            options().allowProjectSharing(),
             hostPageUrl);
 }
 

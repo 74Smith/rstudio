@@ -140,13 +140,14 @@ inline core::json::Array getActiveSessions(
                               const core::FilePath& userHomePath,
                               const core::FilePath& userScratchPath,
                               const core::FilePath& sharedStoragePath,
+                              bool sharedProjectsEnabled,
                               const std::string& hostPageUrl)
 {
    // enumerate active sessions
    using namespace core::r_util;
    core::json::Array sessionsJson;
    std::vector<boost::shared_ptr<ActiveSession> > sessions =
-                     ActiveSessions(userScratchPath).list(userHomePath);
+       ActiveSessions(userScratchPath).list(userHomePath, sharedProjectsEnabled);
    BOOST_FOREACH(boost::shared_ptr<ActiveSession> pSession, sessions)
    {
       // create a scope for this session (need for the url)

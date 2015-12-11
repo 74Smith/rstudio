@@ -64,7 +64,7 @@ SEXP rs_activeSessions()
    using namespace core::r_util;
    ActiveSessions active(options().userScratchPath());
    std::vector<boost::shared_ptr<ActiveSession> > sessions = active.list(
-                                        module_context::userHomePath());
+            module_context::userHomePath(), options().projectSharingEnabled());
    BOOST_FOREACH(boost::shared_ptr<ActiveSession> pSession, sessions)
    {
       // project
@@ -183,6 +183,7 @@ Error getActiveSessions(const json::JsonRpcRequest& request,
                            options().userScratchPath(),
                            FilePath(options().getOverlayOption(
                                     kSessionSharedStoragePath)),
+                           options().projectSharingEnabled(),
                            hostPageUrl));
    return Success();
 }
@@ -217,7 +218,8 @@ void onSessionInfo(json::Object* pSessionInfo)
    using namespace module_context;
 
    r_util::ActiveSessions sessions(userScratchPath());
-   size_t count = sessions.list(userHomePath()).size();
+   size_t count = sessions.list(userHomePath(),
+                                options().projectSharingEnabled()).size();
    (*pSessionInfo)["active_session_count"] =  numberTo<int>(count, 1);
 
    if (session::options().showUserHomePage())
@@ -254,6 +256,7 @@ Error initialize()
    // track the active session count
    r_util::trackActiveSessionCount(module_context::userScratchPath(),
                                    module_context::userHomePath(),
+                                   options().projectSharingEnabled(),
                                    onSessionCountChanged);
 
    using boost::bind;

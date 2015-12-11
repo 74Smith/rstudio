@@ -200,7 +200,8 @@ inline void rVersionsProcessConfigFilter(
    {
       ActiveSessions sessions(userScratchPath);
       boost::shared_ptr<ActiveSession> pSession = sessions.get(scope.id());
-      if (!pSession->empty() && pSession->validate(userHomePath))
+      if (!pSession->empty() && pSession->validate(userHomePath,
+                                                   projectSharingEnabled))
       {
          std::string rVersion = pSession->rVersion();
          std::string rVersionHome = pSession->rVersionHome();
