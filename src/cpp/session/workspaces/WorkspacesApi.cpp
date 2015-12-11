@@ -173,6 +173,31 @@ Error getRecentlyPublished(int maxRecords,
    //
    // https://github.com/rstudio/rstudio/blob/master/src/cpp/core/include/core/text/DcfParser.hpp
    //
+   // Note that beyond just getting the publish records, you'll also want to discover
+   // whether the published items are situated within an RStudio project (so you can
+   // know to open the project when opening the files). To do this you should:
+   //
+   // 1. Constract a FilePath object from the appPath field of the of the deployment record
+   // 2. If it's a file rather than a directory, then convert it to the file's parent dir
+   // 3. Check whether that directory contains an RStudio project, if it does you are done
+   // 4. If it doesn't then look in the parent directory and do the same check. Continue
+   //    this all the way up to the case where there is no parent.
+   //
+   // You can use core::r_util::projectFromDirectory to interrogate whether a given
+   // directory contains a project (it returns either an empty FilePath if there is
+   // no project or a FilePath pointing to the project file if there is one). Once
+   // you have identified a directory than contains a project you can convert it to
+   // a project id (which you'll need on the client to form the switch_project URL)
+   // as we do here:
+   //
+   //   https://github.com/rstudio/rstudio-pro/blob/master/src/cpp/session/include/session/SessionWorkspaces.hpp#L321-L328
+   //
+   // Note that the userScratchPath and sharedStoragePath arguments are available from
+   // options().userScratchPath() and options().sharedStoragePath() -- you'll see them
+   // used elsewhere in this file.
+   //
+   //
+   //
 
    return Success();
 }
