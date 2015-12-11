@@ -293,7 +293,7 @@ public class SharedProjectPro extends SharedProject
       // cancel the timer if it was running
       if (clearActiveDocTimer_.isRunning())
       {
-        clearActiveDocTimer_.cancel();
+         clearActiveDocTimer_.cancel();
       }
          
       if (shouldBroadcast())
@@ -368,7 +368,7 @@ public class SharedProjectPro extends SharedProject
          if (numCollaborators_ > 0)
          {
             syncEditingPath("", pSourceWindowManager_.get().getCurrentDocId(), 
-                 false);
+                 true);
          }
       }
    };
