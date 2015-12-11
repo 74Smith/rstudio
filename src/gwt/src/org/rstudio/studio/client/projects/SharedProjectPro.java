@@ -44,6 +44,7 @@ import org.rstudio.studio.client.workbench.events.SessionInitHandler;
 import org.rstudio.studio.client.workbench.views.source.SourceWindowManager;
 import org.rstudio.studio.client.workbench.views.source.editors.codebrowser.CodeBrowserEditingTarget;
 import org.rstudio.studio.client.workbench.views.source.events.DocTabActivatedEvent;
+import org.rstudio.studio.client.workbench.views.source.events.DocTabClosedEvent;
 import org.rstudio.studio.client.workbench.views.source.events.SaveFileEvent;
 import org.rstudio.studio.client.workbench.views.source.events.SaveFileHandler;
 import org.rstudio.studio.client.workbench.views.source.events.CollabEditEndedEvent;
@@ -63,8 +64,9 @@ public class SharedProjectPro extends SharedProject
                                      FollowProjectUserEvent.Handler,
                                      SyncProjectUserCursorEvent.Handler,
                                      SaveFileHandler,
-                                     DocFocusedEvent.Handler,
                                      DocTabActivatedEvent.Handler,
+                                     DocFocusedEvent.Handler,
+                                     DocTabClosedEvent.Handler,
                                      SessionInitHandler,
                                      ProjectAccessRevokedEvent.Handler,
                                      CollabEditEndedEvent.Handler
@@ -94,8 +96,9 @@ public class SharedProjectPro extends SharedProject
       events.addHandler(FollowProjectUserEvent.TYPE, this);
       events.addHandler(SyncProjectUserCursorEvent.TYPE, this);
       events.addHandler(SaveFileEvent.TYPE, this);
-      events.addHandler(DocFocusedEvent.TYPE, this);
       events.addHandler(DocTabActivatedEvent.TYPE, this);
+      events.addHandler(DocFocusedEvent.TYPE, this);
+      events.addHandler(DocTabClosedEvent.TYPE, this);
       events.addHandler(SessionInitEvent.TYPE, this);
       events.addHandler(ProjectAccessRevokedEvent.TYPE, this);
       events.addHandler(CollabEditEndedEvent.TYPE, this);
@@ -214,28 +217,22 @@ public class SharedProjectPro extends SharedProject
    @Override
    public void onDocFocused(DocFocusedEvent event)
    {
-      // cancel the timer if it was running
-      if (clearActiveDocTimer_.isRunning())
-      {
-        clearActiveDocTimer_.cancel();
-      }
-         
-      if (shouldBroadcast())
-      {
-         syncEditingPath(event.getPath(), event.getId(), false);
-      }
+      syncCurrentEditingPath(event.getPath(), event.getId());
    }
 
    @Override
    public void onDocTabActivated(DocTabActivatedEvent event)
    {
-      if (shouldBroadcast())
-      {
-         // we expect a doc tab to be followed by a doc focus if this is a tab
-         // that has content eligible for collaborative editing; if no content
-         // becomes available, update the server
-         clearActiveDocTimer_.schedule(250);
-      }
+      syncCurrentEditingPath(event.getPath(), event.getId());
+   }
+
+   @Override
+   public void onDocTabClosed(DocTabClosedEvent event)
+   {
+      // when a tab is closed, it's likely that some other tab will be 
+      // activated shortly thereafter, so delay a few ms before clearing the
+      // active path
+      clearActiveDocTimer_.schedule(250);
    }
 
    @Override
@@ -290,6 +287,21 @@ public class SharedProjectPro extends SharedProject
    }
 
    // Private methods ---------------------------------------------------------
+   
+   private void syncCurrentEditingPath(String path, String id)
+   {
+      // cancel the timer if it was running
+      if (clearActiveDocTimer_.isRunning())
+      {
+        clearActiveDocTimer_.cancel();
+      }
+         
+      if (shouldBroadcast())
+      {
+         syncEditingPath(path, id, false);
+      }
+   }
+
    private void syncCurrentEditingPath(boolean updateWriteTime)
    {
       syncEditingPath(pSourceWindowManager_.get().getCurrentDocPath(), 
