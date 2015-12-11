@@ -269,13 +269,12 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       }
       else if (session.getRunning())
       {
-         sb.appendEscaped("Idle");
+         SafeHtmlUtil.appendSpan(sb, RES.styles().status(), "Idle");
       }
       else
       {
-         sb.appendEscaped("Suspended (");
-         sb.appendEscaped(formatSessionLastUsed(session));
-         sb.appendEscaped(")");
+         SafeHtmlUtil.appendSpan(sb, RES.styles().status(),
+            "Suspended (" + formatSessionLastUsed(session) + ")");
       }
      
       // icon
@@ -487,6 +486,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       String noImage();
       String executingIcon();
       String executingCaption();
+      String status();
    }
    
    private static final String QUIT_ID = "4b8986c4-dd00-406b-b1a0-4bfd4e7a27ba";
