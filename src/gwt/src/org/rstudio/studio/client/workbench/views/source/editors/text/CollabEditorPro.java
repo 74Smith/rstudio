@@ -19,14 +19,20 @@ import java.util.ArrayList;
 import org.rstudio.core.client.ExternalJavaScriptLoader;
 import org.rstudio.core.client.ExternalJavaScriptLoader.Callback;
 import org.rstudio.core.client.StringUtil;
+import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.js.JsObject;
+import org.rstudio.core.client.widget.Operation;
 import org.rstudio.studio.client.application.events.EventBus;
+import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.projects.SharedProject;
 import org.rstudio.studio.client.projects.events.FollowProjectUserEvent;
 import org.rstudio.studio.client.projects.events.SyncProjectUserCursorEvent;
 import org.rstudio.studio.client.projects.model.ProjectUser;
+import org.rstudio.studio.client.server.ServerError;
+import org.rstudio.studio.client.server.ServerRequestCallback;
 import org.rstudio.studio.client.server.VoidServerRequestCallback;
 import org.rstudio.studio.client.workbench.model.Session;
+import org.rstudio.studio.client.workbench.views.files.model.FilesServerOperations;
 import org.rstudio.studio.client.workbench.views.source.SourceWindowManager;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Position;
 import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.FilebaseNative;
@@ -37,11 +43,14 @@ import org.rstudio.studio.client.workbench.views.source.editors.text.firepad.Fir
 import org.rstudio.studio.client.workbench.views.source.events.CollabEditEndedEvent;
 import org.rstudio.studio.client.workbench.views.source.events.CollabEditSavedEvent;
 import org.rstudio.studio.client.workbench.views.source.events.CollabEditStartParams;
+import org.rstudio.studio.client.workbench.views.source.events.CollabExternalEditEvent;
 import org.rstudio.studio.client.workbench.views.source.model.DirtyState;
+import org.rstudio.studio.client.workbench.views.source.model.SourceDocument;
 import org.rstudio.studio.client.workbench.views.source.model.SourceServerOperations;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.JavaScriptObject;
+import com.google.gwt.core.client.JsArray;
 import com.google.gwt.event.logical.shared.ValueChangeEvent;
 import com.google.gwt.event.logical.shared.ValueChangeHandler;
 import com.google.gwt.user.client.Command;
@@ -52,22 +61,31 @@ import com.google.inject.Provider;
 public class CollabEditorPro extends CollabEditor
                              implements FollowProjectUserEvent.Handler,
                                         SyncProjectUserCursorEvent.Handler,
-                                        CollabEditSavedEvent.Handler
+                                        CollabEditSavedEvent.Handler,
+                                        CollabExternalEditEvent.Handler
 {
    @Inject
    public CollabEditorPro(EventBus events, 
                           Provider<SharedProject> pSharedProject,
                           Provider<SourceServerOperations> pServer,
+                          Provider<FilesServerOperations> pFilesServer,
                           Provider<Session> pSession,
-                          Provider<EventBus> pEvents)
+                          Provider<EventBus> pEvents,
+                          Provider<GlobalDisplay> pGlobalDisplay,
+                          Provider<SourceWindowManager> pSourceWinMgr)
    {
       pSharedProject_ = pSharedProject;
       pSession_ = pSession;
       pServer_ = pServer;
       pEvents_ = pEvents;
+      pGlobalDisplay_ = pGlobalDisplay;
+      pFilesServer_ = pFilesServer;
+      pSourceWinMgr_ = pSourceWinMgr;
+      
       events.addHandler(FollowProjectUserEvent.TYPE, this);
       events.addHandler(SyncProjectUserCursorEvent.TYPE, this);
       events.addHandler(CollabEditSavedEvent.TYPE, this);
+      events.addHandler(CollabExternalEditEvent.TYPE, this);
    }
 
    @Override
@@ -76,6 +94,7 @@ public class CollabEditorPro extends CollabEditor
                                   final DirtyState dirtyState,
                                   final Command onComplete)
    {
+      dirtyState_ = dirtyState;
       firepadLoader_.addCallback(new Callback() 
       {
          @Override
@@ -86,7 +105,7 @@ public class CollabEditorPro extends CollabEditor
                @Override
                public void onLoaded()
                {
-                  beginLoadedSession(editor, params, dirtyState, onComplete);
+                  beginLoadedSession(editor, params, onComplete);
                }
             });
          }
@@ -172,8 +191,138 @@ public class CollabEditorPro extends CollabEditor
       filebase.setString("/crc32", event.getData().getCrc32(), null);
    }
 
+   @Override
+   public void onCollabExternalEdit(CollabExternalEditEvent event)
+   {
+      if (firepad_ == null || params_ == null ||
+          event.getDocId() != params_.getId())
+         return;
+
+      // prevent re-entrancy
+      if (handlingExternalEdit_)
+         return;
+      
+      handlingExternalEdit_ = true;
+      
+      // extract the CRC32 from the filebase 
+      final FilebaseNative filebase = firepad_.getFilebase();
+      filebase.once("/crc32", FilebaseNative.VALUE_EVENT, 
+            new FilebaseValueCallback()
+      {
+         @Override
+         public void onValue(final FilebaseSnapshot val)
+         {
+            // if the hash is cleared then some other user is dealing with this
+            if (val.getStringValue() == "")
+            {
+               handlingExternalEdit_ = false;
+               return;
+            }
+            
+            // if not we need to--clear the hash and prompt the user
+            filebase.setString("/crc32", "", new Command()
+            {
+               @Override
+               public void execute()
+               {
+                  promptExternalEdit(val.getStringValue());
+               }
+            });
+         }
+      });
+   }
+
    // Private methods ---------------------------------------------------------
-  
+   
+   private void promptExternalEdit(final String crc32)
+   {
+      // if not dirty, we can just load the new contents without prompting
+      if (!dirtyState_.getValue())
+      {
+         revertDocument(crc32);
+         return;
+      }
+
+      // if dirty, we need to prompt to load new changes into the session
+      pGlobalDisplay_.get().showYesNoMessage(
+            GlobalDisplay.MSG_WARNING,
+            "File Changed",
+            "The file " + FileSystemItem.getNameFromPath(params_.getPath()) + 
+            " has changed on disk. Do you want to reload the file from " +
+            "disk? All unsaved changes made by you or other users editing " +
+            "this file will be discarded.",
+            false,
+            new Operation()
+            {
+               public void execute()
+               {
+                  revertDocument(crc32);
+               }
+            },
+            new Operation()
+            {
+               public void execute()
+               {
+                  // ignore this and make sure everyone else does too
+                  pServer_.get().ignoreExternalEdit(params_.getId(), 
+                        new VoidServerRequestCallback());
+                  firepad_.getFilebase().setString("/crc32", crc32, null);
+                  handlingExternalEdit_ = false;
+               }
+            },
+            null,
+            "Reload and Discard",
+            "Ignore",
+            true);
+   }
+   
+   private void revertDocument(final String crc32)
+   {
+      // read encoding from local knowledge of source documents
+      String encoding = "UTF-8";
+      JsArray<SourceDocument> docs = pSourceWinMgr_.get().getSourceDocs();
+      for (int i = 0; i < docs.length(); i++)
+      {
+         if (docs.get(i).getId() == params_.getId())
+         {
+            encoding = docs.get(i).getEncoding();
+         }
+      }
+
+      // get file contents from server 
+      pFilesServer_.get().getFileContents(params_.getPath(), encoding, 
+            new ServerRequestCallback<String>()
+            {
+               @Override
+               public void onResponseReceived(String response)
+               {
+                  // replace contents of firepad
+                  firepad_.getFirepad().setText(response);
+
+                  // clear dirty state and restore crc32
+                  if (dirtyState_.getValue())
+                  {
+                     pServer_.get().setSourceDocumentDirty(params_.getId(), 
+                           false, new VoidServerRequestCallback());
+                  }
+                  dirtyState_.markClean();
+                  handlingExternalEdit_ = false;
+                  firepad_.getFilebase().setString("/crc32", crc32, null);
+               }
+
+               @Override
+               public void onError(ServerError error)
+               {
+                  // 
+                  pGlobalDisplay_.get().showErrorMessage("Cannot Revert", 
+                        "The file " + params_.getPath() + " could not be " +
+                        "read.");
+                  handlingExternalEdit_ = false;
+                  firepad_.getFilebase().setString("/crc32", crc32, null);
+               }
+            });
+   }
+
    private void followUser(ProjectUser user, FilebaseNative filebase)
    {
       // remove any previous registration
@@ -195,8 +344,7 @@ public class CollabEditorPro extends CollabEditor
    }
    
    private void beginLoadedSession(final AceEditor editor, 
-         final CollabEditStartParams params, final DirtyState dirtyState,
-         final Command onComplete)
+         final CollabEditStartParams params, final Command onComplete)
    {
       // make sure this editor isn't already running a collaborative session
       if (editor_ != null)
@@ -241,18 +389,18 @@ public class CollabEditorPro extends CollabEditor
             {
                // no need to notify the server here since it will auto-sync
                // the edits and trip the flag for us
-               dirtyState.markDirty(false);
+               dirtyState_.markDirty(false);
             }
             else
             {
                // we need to notify the server so it doesn't continue to think
                // the document's dirty when another user's saved it
-               if (dirtyState.getValue())
+               if (dirtyState_.getValue())
                {
                   pServer_.get().setSourceDocumentDirty(params.getId(), false,
                         new VoidServerRequestCallback());
                }
-               dirtyState.markClean();
+               dirtyState_.markClean();
             }
          }
       });
@@ -301,13 +449,13 @@ public class CollabEditorPro extends CollabEditor
          {
             // apply dirty flag from server
             if (dirty_)
-               dirtyState.markDirty(false);
+               dirtyState_.markDirty(false);
             else
-               dirtyState.markClean();
+               dirtyState_.markClean();
 
             // when our dirty state changes from here out, write it to the
             // collab server
-            dirtyState.addValueChangeHandler(new ValueChangeHandler<Boolean>()
+            dirtyState_.addValueChangeHandler(new ValueChangeHandler<Boolean>()
             {
                @Override
                public void onValueChange(ValueChangeEvent<Boolean> event)
@@ -443,12 +591,17 @@ public class CollabEditorPro extends CollabEditor
    private final Provider<SharedProject> pSharedProject_;
    private final Provider<Session> pSession_;
    private final Provider<SourceServerOperations> pServer_;
+   private final Provider<FilesServerOperations> pFilesServer_;
    private final Provider<EventBus> pEvents_;
+   private final Provider<GlobalDisplay> pGlobalDisplay_;
+   private final Provider<SourceWindowManager> pSourceWinMgr_;
    
    private Firepad firepad_ = null;
    private AceEditor editor_ = null;
    private boolean updatingDirty_ = false;
    private boolean dirty_ = false;
+   private boolean handlingExternalEdit_ = false;
+   private DirtyState dirtyState_;
    private CollabEditStartParams params_;
    private int lastRow_ = 0;
 

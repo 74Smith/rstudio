@@ -37,6 +37,10 @@ public class FirepadNative extends JavaScriptObject
    public final native void dispose() /*-{ 
       this.dispose();
    }-*/;
+   
+   public final native void setText(String text) /*-{
+      this.setText(text);
+   }-*/;
 
    private final native static FirepadNative create(Firepad host, 
          FilebaseNative filebase, JavaScriptObject aceJSO,

@@ -33,6 +33,11 @@ public class Firepad
    {
       return filebaseNative_;
    }
+   
+   public FirepadNative getFirepad()
+   {
+      return firepadNative_;
+   }
 
    public void onReady()
    {
