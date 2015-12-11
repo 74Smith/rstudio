@@ -141,9 +141,10 @@ public class CollabEditorPro extends CollabEditor
             firepad_.dispose();
          firepad_ = null;
 
+         // firepad disposal can blur the editor, so restore focus now
          if (hadFocus)
             editor_.setFocus(true);
-
+         
          editor_ = null;
 
          // let server know this collab session has ended (the connection exists
@@ -492,6 +493,12 @@ public class CollabEditorPro extends CollabEditor
             {
                editor.focus();
             }
+            
+            // turn off drag support during the collaborative editing session 
+            // (note that we do not restore it afterwards because, even after
+            // disconnection, firepad manages to leave the editor in a state in
+            // which trying to drag text causes a hang; see case 5095)
+            editor.getWidget().getEditor().setDragEnabled(false);
 
             // write our own cursor immediately (firepad waits until the cursor
             // is focused and moved, but we want to be able to bring it into

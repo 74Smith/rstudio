@@ -45,7 +45,7 @@
                      {
                        console.log("API error occurred!");
                      });
-                };
+            };
 
             $scope.createNewSession = function(reloadSessions)
             {
@@ -74,6 +74,21 @@
                        angular.forEach(model.sessions, function (session)
                        {
                            session.lastUsedAsDate = new Date(session.last_used);
+                           if (session.running)
+                           {
+                                if (session.executing)
+                                {
+                                    session.state = "Running";
+                                }
+                                else
+                                {
+                                    session.state = "Idle";
+                                }
+                           }
+                           else
+                           {
+                                session.state = "Sleeping";
+                           }
                        });
                        //$window.alert(JSON.stringify(model.sessions));
                     })
@@ -93,20 +108,23 @@
                            var foundProject = false;
                            for (var i = 0; i < model.projects.length; i++)
                            {
-                               if (model.projects[i].display_name == recentProject.path)
+                               if (model.projects[i].path == recentProject.path)
                                {
                                     foundProject = true;
                                     model.projects[i].recent = true;
+                                    model.projects[i].owner = "Me";
                                     break;
                                }
                            };
                            if (!foundProject)
                            {
-                                var newProject = {};
+                                var newProject = recentProject;
                                 newProject.recent = true;
-                                newProject.display_name = recentProject.path;
-                                newProject.url = recentProject.path;
-                                newProject.id = recentProject.id;
+                                newProject.owner = recentProject.owner = "Me";
+                                // ToDo: put this code in a common place to that getSharedProjects() can use it too
+                                newProject.directory = recentProject.path.substring(0, recentProject.path.lastIndexOf("/"));
+                                newProject.file = recentProject.path.substring(recentProject.path.lastIndexOf("/") + 1);
+                                newProject.fileWithoutExtension = newProject.file.substring(0, newProject.file.lastIndexOf("."));
                                 model.projects.push(newProject);
                            }
                        });
@@ -124,25 +142,28 @@
                 $http.get($window.location.href + "/api?method=getSharedProjects&maxRecords=1024&hostPageUrl=" + $window.location.href)
                     .success(function (data)
                     {
-                        angular.forEach(data, function (recentProject)
+                        angular.forEach(data, function (sharedProject)
                         {
                             var foundProject = false;
                             for (var i = 0; i < model.projects.length; i++)
                             {
-                                if (model.projects[i].display_name == recentProject.path)
+                                if (model.projects[i].path == sharedProject.path)
                                 {
                                      foundProject = true;
                                      model.projects[i].shared = true;
+                                     model.projects[i].owner = sharedProject.owner;
                                      break;
                                 }
                             };
                             if (!foundProject)
                             {
-                                 var newProject = {};
+                                 var newProject = sharedProject;
                                  newProject.shared = true;
-                                 newProject.display_name = recentProject.path;
-                                 newProject.url = recentProject.path;
-                                 newProject.id = recentProject.id;
+
+                                 // ToDo: put this code in a common place to that getRecentProjects() can use it too
+                                 newProject.directory = recentProject.path.substring(0, recentProject.path.lastIndexOf("/"));
+                                 newProject.file = recentProject.path.substring(recentProject.path.lastIndexOf("/") + 1);
+                                 newProject.fileWithoutExtension = newProject.file.substring(0, newProject.file.lastIndexOf("."));
                                  model.projects.push(newProject);
                             }
                         });
@@ -169,8 +190,23 @@
                     });
             };
 
+            $scope.getConfig = function()
+            {
+                $http.get($window.location.href + "/api?method=getConfig")
+                    .success(function (data)
+                    {
+                        model.config = data;
+                       //$window.alert(JSON.stringify(data));
+                    })
+                    .error(function (status)
+                    {
+                        $window.alert("Failed to get config." + status);
+                    });
+            };
+
             $scope.refreshData = function()
             {
+                $scope.getConfig();
                 $scope.getActiveSessions();
                 $scope.getRecentProjects();
                 $scope.getSharedProjects();
@@ -184,6 +220,21 @@
 
             $scope.openProject = function()
             {
+            };
+
+            $scope.generateProjectURL = function(project)
+            {
+                // first try to find a session that is already associated with this project
+                // do this in order that the sessions are given to us
+                for (var i = 0; i < model.sessions.length; i++)
+                {
+                    if (model.sessions[i].working_dir == project.directory)
+                    {
+                        return model.sessions[i].url;
+                    }
+                };
+
+                return "";
             };
 
             $scope.initializeAPI();
@@ -206,15 +257,15 @@
     <h2 class="noDisplay">Main Content</h2>
   </section>
   <div class="row">
-    <h4> ACTIVE SESSIONS </h4>
-    <div class="columns" ng-repeat="session in rStudioModel.sessions  | orderBy:'-lastUsedAsDate'">
+    <h4> ACTIVE SESSIONS ({{rStudioModel.sessions.length}}) </h4>
+    <div class="columns" ng-repeat="session in rStudioModel.sessions">
         <div class="header_with_buttons">
-            <h4><a href={{session.url}} target="_blank"><img src="images/rstudio.png" alt=""/>{{session.display_name}}</a></h4>
+            <h4><a href={{session.url}}><img src="images/rstudio.png" alt=""/>{{session.display_name == "~" ? "(Home)" : session.display_name}}</a></h4>
             <button><img src="images/quitSession.png" alt=""/></button>
         </div>
         <p>{{session.r_version ? session.r_version : "&nbsp;"}} </p>
         <p>{{session.working_dir}}</p>
-        <p>{{session.running ? "Running" : "Not Running"}}</p>
+        <p><img ng-show="session.state == 'Running'" src="images/progress.gif" alt=""/>{{session.state + (session.state == "Running" ? "" : ("(" + session.lastUsedAsDate.toLocaleString() + ")"))}}</p>
     </div>
   </div>
   <div class="row blockDisplay">
@@ -233,8 +284,8 @@
                     <th>Owner</th>
                 </tr>
                 <tr ng-repeat="project in rStudioModel.projects  | orderBy:'-lastUsedAsDate'">
-                    <td> <a href={{project.url}} target="_blank">{{project.display_name}}</a> </td>
-                    <td>{{project.working_dir}}</td>
+                    <td> <a ng-href="{{generateProjectURL(project)}}">{{project.fileWithoutExtension}}</a> </td>
+                    <td>{{project.directory}}</td>
                     <td>{{project.lastUsedAsDate.toUTCString()}}</td>
                     <td>{{project.owner}}</td>
                 </tr>

@@ -38,6 +38,17 @@ void handleInitialize(core::http::Response* pResponse)
    pResponse->setBody(str);
 }
 
+void handleGetConfig(core::http::Response* pResponse)
+{
+    json::Object responseJson;
+    responseJson["reuseSessionsForProjectLinks"] = json::Value(session::workspaces::api::getReuseSessionsForProjectLinks());
+
+    std::stringstream str;
+    json::writeFormatted(json::Value(responseJson), str);
+    pResponse->setBody(str);
+
+}
+
 void handleGetRecentProjects(const core::http::Request& request, core::http::Response* pResponse)
 {
     json::Array recentProjectsArray;
@@ -181,6 +192,10 @@ void apiRequestHandler(const core::http::Request& request,
     else if (method == "getRecentlyPublished")
     {
         handleGetRecentlyPublished(request, pResponse);
+    }
+    else if (method == "getConfig")
+    {
+        handleGetConfig(pResponse);
     }
     else
     {

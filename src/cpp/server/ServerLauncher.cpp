@@ -23,6 +23,7 @@
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerPasswordManager.hpp>
 #include <server/ServerErrorCategory.hpp>
+#include <server/ServerOptionsOverlay.hpp>
 
 #include <server/ServerSessionManager.hpp>
 
@@ -139,6 +140,8 @@ Error initialize()
       args.push_back(server::getServerStringOption(kAuthPamSessionsClose));
       args.push_back("--" kServerProjectSharing);
       args.push_back(server::getServerStringOption(kServerProjectSharing));
+      args.push_back("--" kSharedStoragePath);
+      args.push_back(server::options().getOverlayOption(kSharedStoragePath));
 
       // environment
       core::system::Options environment;
