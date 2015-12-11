@@ -8,6 +8,10 @@
 #include "ServerProxyAuth.hpp"
 
 #include <boost/shared_ptr.hpp>
+#include <boost/algorithm/string/trim.hpp>
+#include <boost/algorithm/string/split.hpp>
+#include <boost/format.hpp>
+#include <boost/regex.hpp>
 
 #include <core/Error.hpp>
 #include <core/http/Request.hpp>
@@ -38,10 +42,56 @@ void redirectToSignInPage(const http::Request& request,
                      server::getServerStringOption(kAuthProxySignInUrl));
 }
 
+bool parseHeaderRewriteRule(std::string rule,
+                            boost::regex* pRuleRegex,
+                            std::string* pReplacement,
+                            std::string* pErrMsg)
+{
+   // trim before parsing
+   boost::algorithm::trim(rule);
+
+   // find last space
+   size_t pos = rule.find_last_of(' ');
+   if (pos == std::string::npos)
+   {
+      *pErrMsg = "User header rewrite rule doesn't include replacement string";
+      return false;
+   }
+
+   std::string regex = rule.substr(0, pos);
+   try
+   {
+      *pRuleRegex = boost::regex(regex);
+   }
+   catch(std::exception e)
+   {
+      *pErrMsg = std::string("Invalid regex in header rewrite rule: ") + e.what();
+      return false;
+   }
+
+   *pReplacement = rule.substr(pos + 1);
+
+   return true;
+}
+
 std::string getUserIdentifier(const core::http::Request& request)
 {
+   // get the header
    std::string header = server::options().getOverlayOption(kAuthProxyUserHeader);
    std::string usernameHeader = request.headerValue(header);
+
+   // apply re-write rule if we have one
+   std::string rewriteRule = server::options().getOverlayOption(kAuthProxyUserHeaderRewrite);
+   if (!rewriteRule.empty())
+   {
+      boost::regex re;
+      std::string replacement;
+      std::string errMsg;
+      if (parseHeaderRewriteRule(rewriteRule, &re, &replacement, &errMsg))
+         usernameHeader = boost::regex_replace(usernameHeader, re, replacement);
+   }
+
+   // take content prior to any slash
    std::size_t pos = usernameHeader.find_first_of('/');
    return usernameHeader.substr(0, pos);
 }
@@ -139,6 +189,22 @@ Error initialize()
            " server does not support SSO authentication. Falling back to"
            " standard authentication.");
          return Success();
+      }
+
+      // validate header rewrite rule if we have one
+      std::string rewriteRule = options().getOverlayOption(kAuthProxyUserHeaderRewrite);
+      if (!rewriteRule.empty())
+      {
+         boost::regex re;
+         std::string replacement;
+         std::string errMsg;
+         if (!parseHeaderRewriteRule(rewriteRule, &re, &replacement, &errMsg))
+         {
+            boost::format fmt("Invalid user rewrite rule \"%1%\". %2%. "
+                              "Rewrite rule will not be applied.");
+            std::string msg = boost::str(fmt % rewriteRule % errMsg);
+            LOG_ERROR_MESSAGE(msg);
+         }
       }
 
       // add proxy request filter to strip authentication header from
