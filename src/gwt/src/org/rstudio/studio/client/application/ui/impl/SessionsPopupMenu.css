@@ -1,8 +1,8 @@
 
 @external gwt-MenuItem, gwt-MenuItem-selected;
 
-@url RUNNING running;
-@url RUNNINGSELECTED runningSelected;
+@url EXECUTING executing;
+@url EXECUTINGSELECTED executingSelected;
 
 .icon {
    float: left;
@@ -11,20 +11,20 @@
    display: block;
 }
 
-.gwt-MenuItem .runningIcon {
+.gwt-MenuItem .executingIcon {
    float: left;
    width: 16px;
    height: 16px;
    margin-top: 2px;
    margin-right: 4px;
-   background-image: RUNNING;
+   background-image: EXECUTING;
 }
 
-.gwt-MenuItem-selected .runningIcon {
-   background-image: RUNNINGSELECTED;
+.gwt-MenuItem-selected .executingIcon {
+   background-image: EXECUTINGSELECTED;
 }
 
-.runningCaption {
+.executingCaption {
    float: left;
    margin-top: 3px;
 }

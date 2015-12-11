@@ -261,11 +261,11 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       if (session.getExecuting())
       {
          SafeHtmlUtil.appendSpan(sb, 
-                                 RES.styles().runningIcon(), 
+                                 RES.styles().executingIcon(), 
                                  "");
          SafeHtmlUtil.appendSpan(sb, 
-                                 RES.styles().runningCaption(), 
-                                 "Running");
+                                 RES.styles().executingCaption(), 
+                                 "Executing");
       }
       else if (session.getRunning())
       {
@@ -470,10 +470,10 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       ImageResource openAllSessions();
       ImageResource openInNewWindow();
       
-      @Source("running.gif")
-      DataResource running();
-      @Source("runningSelected.gif")
-      DataResource runningSelected();
+      @Source("executing.gif")
+      DataResource executing();
+      @Source("executingSelected.gif")
+      DataResource executingSelected();
    }
    
    interface Styles extends CssResource
@@ -485,8 +485,8 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       String imageButton();
       String progress();
       String noImage();
-      String runningIcon();
-      String runningCaption();
+      String executingIcon();
+      String executingCaption();
    }
    
    private static final String QUIT_ID = "4b8986c4-dd00-406b-b1a0-4bfd4e7a27ba";
