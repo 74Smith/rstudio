@@ -237,10 +237,19 @@ public class CollabEditorPro extends CollabEditor
    @Override
    public void onSynced(boolean isSynced)
    {
-      if (isSynced && onSynced_ == null)
+      if (isSynced && cleanAfterSync_ != null)
       {
-         onSynced_.execute();
-         onSynced_ = null;
+         // clear dirty state and restore crc32
+         if (dirtyState_.getValue())
+         {
+            pServer_.get().setSourceDocumentDirty(
+                  params_.getId(), 
+                  false, new VoidServerRequestCallback());
+         }
+         dirtyState_.markClean();
+         handlingExternalEdit_ = false;
+         firepad_.getFilebase().setString("/crc32", cleanAfterSync_, null);
+         cleanAfterSync_ = null;
       }
    }
 
@@ -310,16 +319,9 @@ public class CollabEditorPro extends CollabEditor
                {
                   // replace contents of firepad
                   firepad_.getFirepad().setText(response);
-
-                  // clear dirty state and restore crc32
-                  if (dirtyState_.getValue())
-                  {
-                     pServer_.get().setSourceDocumentDirty(params_.getId(), 
-                           false, new VoidServerRequestCallback());
-                  }
-                  dirtyState_.markClean();
-                  handlingExternalEdit_ = false;
-                  firepad_.getFilebase().setString("/crc32", crc32, null);
+                  
+                  // finish up when sync completes
+                  cleanAfterSync_ = crc32;
                }
 
                @Override
@@ -615,10 +617,10 @@ public class CollabEditorPro extends CollabEditor
    private boolean updatingDirty_ = false;
    private boolean dirty_ = false;
    private boolean handlingExternalEdit_ = false;
+   private String cleanAfterSync_ = null;
    private DirtyState dirtyState_;
    private CollabEditStartParams params_;
    private int lastRow_ = 0;
-   private Command onSynced_ = null;
 
    private JavaScriptObject followRegistration_;
    private ProjectUser followUser_;
