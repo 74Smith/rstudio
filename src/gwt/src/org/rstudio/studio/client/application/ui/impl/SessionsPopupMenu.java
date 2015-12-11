@@ -40,6 +40,7 @@ import com.google.gwt.event.logical.shared.SelectionHandler;
 import com.google.gwt.i18n.client.DateTimeFormat;
 import com.google.gwt.resources.client.ClientBundle;
 import com.google.gwt.resources.client.CssResource;
+import com.google.gwt.resources.client.DataResource;
 import com.google.gwt.resources.client.ImageResource;
 import com.google.gwt.safehtml.shared.SafeHtml;
 import com.google.gwt.safehtml.shared.SafeHtmlBuilder;
@@ -87,10 +88,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
         new SimpleRequestCallback<JsArray<ActiveSession>>() {
            @Override
            public void onResponseReceived(JsArray<ActiveSession> sessions)
-           { 
-              // do we need to disambiguate R versions?
-              boolean showRVersion = hasDistinctVersions(sessions);
-                
+           {       
               // clear progress menu
               clearItems();
               
@@ -99,7 +97,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
                                            getSessionsForDisplay(sessions);
               for (int i = 0; i<displaySessions.size(); i++)
               {
-                 addSessionMenu(displaySessions.get(i), showRVersion);
+                 addSessionMenu(displaySessions.get(i));
                  if (i < (displaySessions.size() - 1))
                     addSeparator();
               }
@@ -185,11 +183,10 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    }
    
    
-   private void addSessionMenu(final ActiveSession session,
-                               boolean showRVersion)
+   private void addSessionMenu(final ActiveSession session)
    {
       MenuItem menuItem = new MenuItem(
-            createSessionHtml(session, showRVersion), 
+            createSessionHtml(session), 
             true, 
             new Command()
       {
@@ -253,45 +250,35 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
      
    }
    
-   private static boolean hasDistinctVersions(JsArray<ActiveSession> sessions)
-   {
-      for (int i = 0; i<sessions.length(); i++)
-      {
-         for (int j = 0; j<sessions.length(); j++)
-         {
-            if (!sessions.get(i).getRVersion().equals(
-                 sessions.get(j).getRVersion())) 
-               return true;
-         }
-      }
-      
-      return false;
-   }
-   
-   String createSessionHtml(ActiveSession session, boolean showRVersion)
+   String createSessionHtml(ActiveSession session)
    {
       // build info html
       SafeHtmlBuilder sb = new SafeHtmlBuilder();
-      if (showRVersion)
-      {
-         sb.appendEscaped("R " + session.getRVersion());
-         sb.appendHtmlConstant("<br/>");
-      }
+      sb.appendEscaped("R " + session.getRVersion());
+      sb.appendHtmlConstant("<br/>");
       sb.appendEscaped(session.getWorkingDir());
       sb.appendHtmlConstant("<br/>");
-      sb.appendEscaped("Last used: " + formatSessionLastUsed(session));
-      sb.appendHtmlConstant("<br/>");
-      String status = null;
       if (session.getExecuting())
-         status = "Busy";
+      {
+         SafeHtmlUtil.appendSpan(sb, 
+                                 RES.styles().runningIcon(), 
+                                 "");
+         SafeHtmlUtil.appendSpan(sb, 
+                                 RES.styles().runningCaption(), 
+                                 "Running");
+      }
       else if (session.getRunning())
-         status = "Idle";
+      {
+         sb.appendEscaped("Idle");
+      }
       else
-         status = "Sleeping";
-      sb.appendEscaped("Status: " + status);
-    
+      {
+         sb.appendEscaped("Suspended (");
+         sb.appendEscaped(formatSessionLastUsed(session));
+         sb.appendEscaped(")");
+      }
+     
       // icon
-      boolean isProject = session.getProject() != null;
       ImageResource image = ThemeResources.INSTANCE.rstudio();
             
       // determine if we need a session button
@@ -304,7 +291,6 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
                                session.getDisplayName(),
                                sb.toSafeHtml(),
                                sessionButton,
-                               isProject,
                                true);
    }
    
@@ -316,7 +302,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    }
    
    private static final DateTimeFormat LAST_USED_FORMAT
-            = DateTimeFormat.getFormat("E MMM d, h:mm a");
+            = DateTimeFormat.getFormat("MMM d, h:mm a");
    
    String createSessionHtml(ImageResource icon, String name)
    {
@@ -324,7 +310,6 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
                                name, 
                                null, 
                                SessionButton.None, 
-                               false,
                                false);
    }
    
@@ -339,7 +324,6 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
                             String name,
                             SafeHtml infoHtml,
                             SessionButton sessionButton,
-                            boolean isProject,
                             boolean hasQuit)
    {
       SafeHtmlBuilder sb = new SafeHtmlBuilder();
@@ -355,11 +339,8 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       
       if (sessionButton == SessionButton.NewWindow)
          appendNewWindowImage(sb);
-      else if (sessionButton == SessionButton.NewSession)
-         appendNewSessionImage(sb, isProject);
       else
          appendEmptyImage(sb);
-      
       if (hasQuit)
          appendQuitImage(sb);
       else
@@ -486,10 +467,13 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       @Source("SessionsPopupMenu.css")
       Styles styles();
       
-      ImageResource iconRproject();
-      ImageResource iconFolder();
       ImageResource openAllSessions();
       ImageResource openInNewWindow();
+      
+      @Source("running.gif")
+      DataResource running();
+      @Source("runningSelected.gif")
+      DataResource runningSelected();
    }
    
    interface Styles extends CssResource
@@ -501,6 +485,8 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       String imageButton();
       String progress();
       String noImage();
+      String runningIcon();
+      String runningCaption();
    }
    
    private static final String QUIT_ID = "4b8986c4-dd00-406b-b1a0-4bfd4e7a27ba";

@@ -1,10 +1,32 @@
 
+@external gwt-MenuItem, gwt-MenuItem-selected;
+
+@url RUNNING running;
+@url RUNNINGSELECTED runningSelected;
 
 .icon {
    float: left;
    top: 2px;
    width: 16px;
    display: block;
+}
+
+.gwt-MenuItem .runningIcon {
+   float: left;
+   width: 16px;
+   height: 16px;
+   margin-top: 2px;
+   margin-right: 4px;
+   background-image: RUNNING;
+}
+
+.gwt-MenuItem-selected .runningIcon {
+   background-image: RUNNINGSELECTED;
+}
+
+.runningCaption {
+   float: left;
+   margin-top: 3px;
 }
 
 .name {
