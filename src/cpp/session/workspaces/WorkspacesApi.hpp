@@ -19,7 +19,7 @@ namespace session {
 namespace workspaces {
 namespace api {
 
-bool reuseSessionsForProjectLinks();
+bool getReuseSessionsForProjectLinks();
 
 core::json::Array getActiveSessions(const std::string& hostPageUrl);
 

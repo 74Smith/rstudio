@@ -190,8 +190,23 @@
                     });
             };
 
+            $scope.getConfig = function()
+            {
+                $http.get($window.location.href + "/api?method=getConfig")
+                    .success(function (data)
+                    {
+                        model.config = data;
+                       //$window.alert(JSON.stringify(data));
+                    })
+                    .error(function (status)
+                    {
+                        $window.alert("Failed to get config." + status);
+                    });
+            };
+
             $scope.refreshData = function()
             {
+                $scope.getConfig();
                 $scope.getActiveSessions();
                 $scope.getRecentProjects();
                 $scope.getSharedProjects();

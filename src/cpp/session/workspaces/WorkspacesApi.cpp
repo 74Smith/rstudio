@@ -90,7 +90,7 @@ FilePath recentlyPublishedDir()
 } // anonymous namespace
 
 
-bool reuseSessionsForProjectLinks()
+bool getReuseSessionsForProjectLinks()
 {
    return workspaces::getReuseSessionsForProjectLinks(
                               options().userScratchPath());
