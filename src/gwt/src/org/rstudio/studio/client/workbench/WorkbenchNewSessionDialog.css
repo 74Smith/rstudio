@@ -1,7 +1,7 @@
 
 
 .mainWidget {
-   margin-bottom: 15px;
+   margin-bottom: 20px;
 }
 
 .paddedCaption {
@@ -17,9 +17,15 @@
 }
 
 .selectWidget {
-   width: 330px;
+   width: 315px;
 }
 
 .versionSelectWidget {
    margin-top: 10px;
+}
+
+.image {
+   margin-left: 4px;
+   margin-top: 4px;
+   margin-right: 8px;
 }

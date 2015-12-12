@@ -38,8 +38,10 @@ import com.google.gwt.event.logical.shared.ValueChangeEvent;
 import com.google.gwt.event.logical.shared.ValueChangeHandler;
 import com.google.gwt.resources.client.ClientBundle;
 import com.google.gwt.resources.client.CssResource;
+import com.google.gwt.resources.client.ImageResource;
 import com.google.gwt.user.client.ui.Grid;
 import com.google.gwt.user.client.ui.HorizontalPanel;
+import com.google.gwt.user.client.ui.Image;
 import com.google.gwt.user.client.ui.Label;
 import com.google.gwt.user.client.ui.RadioButton;
 import com.google.gwt.user.client.ui.Widget;
@@ -79,9 +81,14 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
    @Override
    protected Widget createMainWidget() 
    {
+      HorizontalPanel container = new HorizontalPanel();
+      Image image = new Image(RESOURCES.workbenchNewSessionLogo());
+      image.addStyleName(RESOURCES.styles().image());
+      container.add(image);
+      
       Styles styles = RESOURCES.styles();
       grid_ = new Grid(3, 2);
-      grid_.setCellSpacing(10);
+      grid_.setCellSpacing(6);
       grid_.setStylePrimaryName(styles.mainWidget());
   
       // start within
@@ -154,8 +161,8 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
       // set default R version
       updateDefaultRVersion(true);
       
-      // return component
-      return grid_;
+      container.add(grid_);
+      return container;
    }
 
    @Override
@@ -349,12 +356,15 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
       String leftPaddedWidget();
       String selectWidget();
       String versionSelectWidget();
+      String image();
    }
   
    interface Resources extends ClientBundle
    {
       @Source("WorkbenchNewSessionDialog.css")
       Styles styles();
+      
+      ImageResource workbenchNewSessionLogo();
    }
    
    static Resources RESOURCES = (Resources)GWT.create(Resources.class) ;
