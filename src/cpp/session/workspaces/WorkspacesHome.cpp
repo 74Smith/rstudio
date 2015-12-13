@@ -41,7 +41,7 @@ void handleInitialize(core::http::Response* pResponse)
 void handleGetConfig(core::http::Response* pResponse)
 {
     json::Object responseJson;
-    responseJson["reuseSessionsForProjectLinks"] = json::Value(session::workspaces::api::getReuseSessionsForProjectLinks());
+    responseJson["reuseIdleSessionsForProjectLinks"] = json::Value(session::workspaces::api::getReuseSessionsForProjectLinks());
 
     std::stringstream str;
     json::writeFormatted(json::Value(responseJson), str);
