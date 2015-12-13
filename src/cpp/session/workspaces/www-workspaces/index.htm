@@ -223,12 +223,14 @@
                 // are given to us in the order of least hijackable to most hijackable.
                 // ToDo: Should we hijack sleeping/idle sessions not associated with a project
                 // before we hijack from sleeping/idle sessions that are associated with a project?
+                // ToDo: Break out the code that finds sessions to hijack into separate method so
+                // it can be used elsewhere.
                 for (var i = model.sessions.length - 1; i >= 0; i--)
                 {
-                    alert("Trying session " + model.sessions[i].url + model.sessions[i].display_name);
+                    //alert("Trying session " + model.sessions[i].url + model.sessions[i].display_name);
                     if (model.sessions[i].state == "Sleeping" || (model.sessions[i].state == "Idle" && model.config["reuseIdleSessionsForProjectLinks"]))
                     {
-                        alert("Selected session " + model.sessions[i].url + model.sessions[i].display_name);
+                        //alert("Selected session " + model.sessions[i].url + model.sessions[i].display_name);
                         $window.location.href = model.sessions[i].url + "?action=new_project";
                         return;
                     }
@@ -262,6 +264,19 @@
                     if (model.sessions[i].working_dir == project.directory)
                     {
                         return model.sessions[i].url;
+                    }
+                };
+
+                // okay, we couldn't find a session already associate with this project
+                // so we will try to hijack a session
+                // ToDo: Break out the code that finds sessions to hijack into separate method so
+                // it can be used elsewhere.
+                for (var i = model.sessions.length - 1; i >= 0; i--)
+                {
+                    //alert("Trying session " + model.sessions[i].url + model.sessions[i].display_name);
+                    if (model.sessions[i].state == "Sleeping" || (model.sessions[i].state == "Idle" && model.config["reuseIdleSessionsForProjectLinks"]))
+                    {
+                        return model.sessions[i].url + "?action=switch_project&id=" + project.id;
                     }
                 };
 
