@@ -57,11 +57,12 @@
                        {
                            $scope.getActiveSessions($http);
                        }
-                       $window.open(data);
+                       return data;
                     })
                     .error(function (status)
                     {
                         $window.alert("Failed to create new session." + status);
+                        return "";
                     });
             };
 
@@ -76,6 +77,7 @@
                            session.lastUsedAsDate = new Date(session.last_used);
                            if (session.running)
                            {
+                                // ToDo: make these strings be properies or constants
                                 if (session.executing)
                                 {
                                     session.state = "Running";
@@ -216,6 +218,35 @@
 
             $scope.newProject = function()
             {
+                // First see if there are any session to hijack to launch this new project.
+                // Start at the back of the list of sessions and work forward because they
+                // are given to us in the order of least hijackable to most hijackable.
+                // ToDo: Should we hijack sleeping/idle sessions not associated with a project
+                // before we hijack from sleeping/idle sessions that are associated with a project?
+                for (var i = model.sessions.length - 1; i >= 0; i--)
+                {
+                    alert("Trying session " + model.sessions[i].url + model.sessions[i].display_name);
+                    if (model.sessions[i].state == "Sleeping" || (model.sessions[i].state == "Idle" && model.config["reuseIdleSessionsForProjectLinks"]))
+                    {
+                        alert("Selected session " + model.sessions[i].url + model.sessions[i].display_name);
+                        $window.location.href = model.sessions[i].url + "?action=new_project";
+                        return;
+                    }
+                };
+
+                // We couldn't find any sessions to hijack so we have to create one, then use it to
+                // create a new project.
+                $http.get($window.location.href + "/api?method=createNewSession&hostPageUrl=" + $window.location.href)
+                    .success(function (data)
+                    {
+                       $window.alert("Created new session at " + data);
+                       $scope.refreshData();
+                       $window.open(data + "?action=new_project");
+                    })
+                    .error(function (status)
+                    {
+                        $window.alert("Failed to create new session (and therefore a project)." + status);
+                    });
             };
 
             $scope.openProject = function()
