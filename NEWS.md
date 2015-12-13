@@ -20,7 +20,7 @@
 * F2 now navigates into files (e.g. within calls to source)
 * Yank before/after (Ctrl+K, Ctrl+U) now use system clipboard on RStudio Desktop
 * Yank after cursor (Ctrl+K) no longer eats end of line character
-* Added option controlling 'surround on text insertion' behaviour
+* Added option controlling 'surround on text insertion' behavior
 
 ### R Markdown
 
@@ -36,6 +36,9 @@
 
 ### Miscellaneous
 
+* RStudio Addins
+    - Register R functions as addins that can interact with the IDE using the rstudioapi package.
+    - Accessible from the Addins menu and can be bound to custom keyboard shortcuts
 * Ctrl+A, Ctrl+E now move cursor to beginning, end of line in console on all platforms
 * New Session command (create new R session with same project or working directory)
 * Open project in a new window from the projects recently used menu
@@ -76,17 +79,18 @@
 * Suspend and resume running R sessions when server is restarted
 * Add kill-session and kill-all admin commands
 * Use SHA256 for signing cookies (previously used SHA1)
-* Use more resiliant file locking mechnaism for compatibility with NFS volumes
+* Use more resilient file locking mechanism for compatibility with NFS volumes
 * Attempt to close application window when quitting
 * Track installed client version using git commit hash rather than timestamp
 * Server Pro: Shared Projects (including concurrent multi-user editing)
 * Server Pro: Support for multiple concurrent R sessions per-user
 * Server Pro: Support for running against multiple versions of R
+* Server Pro: Ability to record user console history for audit purposes
 * Server Pro: Don't close PAM sessions by default (configurable via an option)
 * Server Pro: Remove Google OpenID auth (deprecated by Google in favor of OAuth)
 * Server Pro: Add option to specify client-id for Graphite metrics back end
-* Server Pro: Ability to record user console history for audit purposes
 * Server Pro: Supported SSL protocols is now configurable
+* Server Pro: Add option to rewrite user header in proxied authentication
 
 ### Bug Fixes
 
@@ -107,7 +111,7 @@
 * Fixed chunk highlighter issues that occurred when editing chunk label
 * Correctly handle call to edit() with no arguments
 * Fix inability to start up on OS X when multiple conflicting R versions are on the library search path
-* Prevent crash when cancelling out of q() prompt on Windows
+* Prevent crash when canceling out of q() prompt on Windows
 * OS X: Fix crash which could occur when focusing text boxes with placeholders
 * OS X: Viewer now correctly recognizes session temp dir even when prefixed by /private
 * Fix issue with rstudioapi previewRd function when path included spaces

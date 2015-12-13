@@ -239,6 +239,10 @@ void Options::addOverlayOptions(
           value<std::string>(&overlayOptions_[kAuthProxyUserHeader])
                               ->default_value("X-RStudio-Username"),
          "name of http header to read proxied identity from")
+         (kAuthProxyUserHeaderRewrite,
+           value<std::string>(&overlayOptions_[kAuthProxyUserHeaderRewrite])
+                               ->default_value(""),
+          "re-write rule for auth-proxy-user-header")
        (kAuthPamSessionsEnabled,
         value<std::string>(&overlayOptions_[kAuthPamSessionsEnabled])
                              ->default_value("1"),

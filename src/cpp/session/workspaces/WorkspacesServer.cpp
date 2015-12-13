@@ -211,7 +211,8 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
    // get all the active sessions
    ActiveSessions activeSessions(options().userScratchPath());
    std::vector<boost::shared_ptr<ActiveSession> > sessions =
-                               activeSessions.list(options().userHomePath());
+                               activeSessions.list(options().userHomePath(),
+                                                   options().allowProjectSharing());
 
    TRACE("Sessions: " + safe_convert::numberToString(sessions.size()));
 
@@ -569,8 +570,9 @@ Error Server::init()
    return Success();
 }
 
-Error Server::run()
+Error Server::run(boost::function<void()> onBeforeStop)
 {
+   onBeforeStop_ = onBeforeStop;
    return httpServer_.runSingleThreaded();
 }
 
@@ -590,6 +592,9 @@ void Server::handleTerminationSignal(const boost::system::error_code& ec)
 {
    if (!ec)
    {
+      if (onBeforeStop_)
+         onBeforeStop_();
+
       httpServer_.stop();
    }
    else

@@ -40,6 +40,19 @@ using namespace rstudio::core;
 using namespace session::workspaces ;
 
 
+namespace {
+
+void cleanupLocks(session::SessionRouteLock* pRouteLock)
+{
+   Error error = pRouteLock->removeRoute();
+   if (error)
+      LOG_ERROR(error);
+
+   FileLock::cleanUp();
+}
+
+} // anonymous namespace
+
 int main(int argc, char * const argv[]) 
 {
    try
@@ -62,14 +75,8 @@ int main(int argc, char * const argv[])
       if ( status.exit() )
          return status.exitCode();
 
-      // initialize and clean up locks
+      // initialize locks (cleaned up above)
       FileLock::initialize();
-      int dummy;
-      BOOST_SCOPE_EXIT( (dummy) )
-      {
-         FileLock::cleanUp();
-      }
-      BOOST_SCOPE_EXIT_END
             
       // acquire session lock
       session::SessionRouteLock routeLock(
@@ -109,13 +116,12 @@ int main(int argc, char * const argv[])
       // start the file monitor
       core::system::file_monitor::initialize();
 
-      // run the http server
-      error = server().run();
-      if (error)
-         return core::system::exitFailure(error, ERROR_LOCATION);
-
-      // remove the route file
-      error = routeLock.removeRoute();
+      // run the http server -- bind the removal of the route lock to
+      // right before the http server stops. this will eliminate race
+      // conditions where the stopping of the http server causes a new
+      // rworkspaces process to spark up, and it gets back into
+      // rworkspaces before we can remove our route file
+      error = server().run(boost::bind(cleanupLocks, &routeLock));
       if (error)
          return core::system::exitFailure(error, ERROR_LOCATION);
 
