@@ -158,6 +158,37 @@ ActiveServers s_activeServers;
 core::FilePath s_activeFile;
 std::string s_activeFileId;
 
+// safely retrieves the source document corresponding to current doc id; takes
+// care of recovery/logging and returns the doc in pDocOut if successful
+void safeGetCurrentSourceDoc(
+      boost::shared_ptr<source_database::SourceDocument> *pDocOut)
+{
+   // do nothing if no active document
+   if (s_activeFileId.empty())
+      return;
+
+   // attempt retrieve from source database
+   boost::shared_ptr<source_database::SourceDocument> pDoc(
+            new source_database::SourceDocument());
+   Error error = source_database::get(s_activeFileId, pDoc);
+   if (error && error.code() == boost::system::errc::no_such_file_or_directory)
+   {
+      // this is a recoverable sync state (we don't have the doc any more) 
+      s_activeFileId = "";
+      s_activeFile = FilePath();
+   }
+   else if (error)
+   {
+      // some other error -- log it and continue
+      LOG_ERROR(error);
+   }
+   else
+   {
+      // return doc
+      *pDocOut = pDoc;
+   }
+}
+
 void enqueueCollabServerStartedEvent(const FilePath& path,
                                      std::string id,
                                      bool master,
@@ -185,17 +216,15 @@ void enqueueCollabServerEndedEvent(const FilePath& path)
    module_context::enqueClientEvent(evt);
 }
 
-void connectCollabServer(const std::string& id, CollabServer server)
+void connectCollabServer(CollabServer server)
 {
    // get the doc from the source database
-   boost::shared_ptr<source_database::SourceDocument> pDoc(
-            new source_database::SourceDocument());
-   Error error = source_database::get(id, pDoc);
-   if (error)
-   {
-      LOG_ERROR(error);
+   boost::shared_ptr<source_database::SourceDocument> pDoc;
+   safeGetCurrentSourceDoc(&pDoc);
+   if (!pDoc) 
       return;
-   }
+
+   std::string id = s_activeFileId;
 
    // check to see whether this server is one our session started. if so, then
    // our session is a "master": while sessions are generally fully P2P,
@@ -220,14 +249,14 @@ void connectCollabServer(const std::string& id, CollabServer server)
    // dirty edits from a collab session (which we can safely "fast-forward" to
    // the current collab view)
    pDoc->setCollabServer(server.hostPort);
-   error = source_database::put(pDoc);
+   Error error = source_database::put(pDoc);
    if (error)
    {
       LOG_ERROR(error);
    }
 }
 
-void onCollabServerStarted(const std::string& id, const FilePath& sourceFile,
+void onCollabServerStarted(const FilePath& sourceFile,
                            const FilePath& initialData, int port)
 {
    // clean up the initial data file when the server starts
@@ -247,7 +276,7 @@ void onCollabServerStarted(const std::string& id, const FilePath& sourceFile,
 
    // connect to the server ourselves
    CollabServer server(hostPort, hostNode, sourceFile.absolutePath());
-   connectCollabServer(id, server);
+   connectCollabServer(server);
 
    distributed_events::emitDistributedProjectEvent(
             DistributedEvent(DistEvtCollabStarted, server.toJson()));
@@ -316,11 +345,13 @@ core::Error writeInitialJson(const source_database::SourceDocument& doc,
    return core::writeStringToFile(*pOutput, ss.str());
 }
 
-void startCollabServer(const std::string& id)
+void startCollabServer()
 {
+   const std::string& id = s_activeFileId;
+
    // ensure we're not trying to start a server for a document that already
    // has one active
-   ActiveServers::iterator act = s_activeServers.find(id);
+   ActiveServers::iterator act = s_activeServers.find(s_activeFileId);
    if (act != s_activeServers.end())
    {
       return;
@@ -329,25 +360,21 @@ void startCollabServer(const std::string& id)
    // ensure we're not trying to start a server for the same document twice
    // (during server startup, the server is in "started" but not yet "active")
    std::map<std::string, boost::shared_ptr<FilebaseHost> >::iterator it =
-         s_startedServers.find(id);
+         s_startedServers.find(s_activeFileId);
    if (it != s_startedServers.end())
    {
       return;
    }
 
    // look up the path of the document from the source database
-   boost::shared_ptr<source_database::SourceDocument> pDoc(
-            new source_database::SourceDocument());
-   Error error = source_database::get(id, pDoc);
-   if (error)
-   {
-      LOG_ERROR(error);
+   boost::shared_ptr<source_database::SourceDocument> pDoc;
+   safeGetCurrentSourceDoc(&pDoc);
+   if (!pDoc)
       return;
-   }
 
    // write the initial content for the collaboration session
    FilePath initialDataPath;
-   error = writeInitialJson(*pDoc, &initialDataPath);
+   Error error = writeInitialJson(*pDoc, &initialDataPath);
    if (error)
    {
       LOG_ERROR(error);
@@ -361,7 +388,7 @@ void startCollabServer(const std::string& id)
    error = host->start(
             initialDataPath.absolutePath(),
             s_serverSupervisor,
-            boost::bind(onCollabServerStarted, id, sourceFilePath,
+            boost::bind(onCollabServerStarted, sourceFilePath,
                         initialDataPath, _1),
             boost::bind(onCollabServerStartFailed, id, initialDataPath, _1),
             boost::bind(onCollabServerCompleted, id));
@@ -370,7 +397,7 @@ void startCollabServer(const std::string& id)
       LOG_ERROR(error);
       return;
    }
-   s_startedServers[id] = host;
+   s_startedServers[s_activeFileId] = host;
 }
 
 void onDeferredInit(bool)
@@ -423,21 +450,17 @@ void onSourceFileMatched(const DistributedEvent& event)
    std::time_t updateTime = it->second.get_int64();
 
    // extract last modified time from our own source db
-   boost::shared_ptr<source_database::SourceDocument> pDoc(
-            new source_database::SourceDocument());
-   Error error = source_database::get(s_activeFileId, pDoc);
-   if (error)
-   {
-      LOG_ERROR(error);
+   boost::shared_ptr<source_database::SourceDocument> pDoc;
+   safeGetCurrentSourceDoc(&pDoc);
+   if (!pDoc)
       return;
-   }
 
    // compare the values
    if (static_cast<std::time_t>(updateTime) < pDoc->lastContentUpdate())
    {
       // we have a more recent change to the document; start the collab server
       // ourselves
-      startCollabServer(s_activeFileId);
+      startCollabServer();
    }
    else
    {
@@ -509,7 +532,7 @@ void onDistributedEvent(const DistributedEvent& event)
       }
       else
       {
-         connectCollabServer(s_activeFileId, server);
+         connectCollabServer(server);
       }
    }
    else if (event.type() == DistEvtCollabStartRequested &&
@@ -517,7 +540,7 @@ void onDistributedEvent(const DistributedEvent& event)
    {
       // this event is emitted by another session when it wants us to start a
       // collaborative session, so do so
-      startCollabServer(s_activeFileId);
+      startCollabServer();
    }
 }
 
@@ -563,14 +586,10 @@ void onSourceEditorFileSaved(FilePath path)
       return;
 
    // extract file details from source database
-   boost::shared_ptr<source_database::SourceDocument> pDoc(
-            new source_database::SourceDocument());
-   Error error = source_database::get(s_activeFileId, pDoc);
-   if (error)
-   {
-      LOG_ERROR(error);
+   boost::shared_ptr<source_database::SourceDocument> pDoc;
+   safeGetCurrentSourceDoc(&pDoc); 
+   if (!pDoc)
       return;
-   }
 
    // send details to client. these details are injected by the client into
    // the collaborative editing session to allow us to distinguish between
@@ -599,12 +618,9 @@ void setCurrentlyEditing(const std::string& path, const std::string& id)
 
    // read the source database to find the last update time of the file
    std::time_t lastUpdateTime = date_time::millisecondsSinceEpoch();
-   boost::shared_ptr<source_database::SourceDocument> pDoc(
-            new source_database::SourceDocument());
-   Error error = source_database::get(id, pDoc);
-   if (error)
-      LOG_ERROR(error);
-   else
+   boost::shared_ptr<source_database::SourceDocument> pDoc;
+   safeGetCurrentSourceDoc(&pDoc);
+   if (pDoc)
       lastUpdateTime = pDoc->lastContentUpdate();
 
    // let other sessions in this project know which file we're editing
@@ -612,7 +628,7 @@ void setCurrentlyEditing(const std::string& path, const std::string& id)
    evt[kSourceFile] = s_activeFile.absolutePath();
    evt[kUpdateTime] = static_cast<boost::int64_t>(lastUpdateTime);
    distributed_events::emitDistributedProjectEvent(
-   DistributedEvent(DistEvtActiveFileChanged, evt));
+      DistributedEvent(DistEvtActiveFileChanged, evt));
 }
 
 Error initialize()
