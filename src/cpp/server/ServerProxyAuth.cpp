@@ -141,7 +141,8 @@ void signOut(const http::Request& request, http::Response* pResponse)
    redirectToSignInPage(request, pResponse);
 }
 
-std::string userIdentityDisplay(const std::string& username)
+std::string userIdentityDisplay(const std::string& username,
+                                const std::string& defaultDisplay)
 {
    std::size_t pos = username.find_first_of('/');
    if (pos != std::string::npos)
@@ -151,11 +152,14 @@ std::string userIdentityDisplay(const std::string& username)
          return displayName;
    }
 
-   return username;
+   return defaultDisplay;
 }
 
 void sessionProxyRequestFilter(core::http::Request* pRequest)
 {
+   // get the default user identifier
+   std::string defaultUserDisplay = getUserIdentifier(*pRequest);
+
    // get the auth proxy user header name
    std::string userHeader = options().getOverlayOption(kAuthProxyUserHeader);
 
@@ -165,8 +169,8 @@ void sessionProxyRequestFilter(core::http::Request* pRequest)
    // remove the header
    pRequest->removeHeader(userHeader);
 
-   // parse the user identity display out of the header
-   std::string userDisplay = userIdentityDisplay(user);
+   // parse optional user identity display out of the header
+   std::string userDisplay = userIdentityDisplay(user, defaultUserDisplay);
 
    // set the user display as a header to forward to rsession
    pRequest->setHeader(kRStudioUserIdentityDisplay, userDisplay);
