@@ -142,7 +142,7 @@ boost::shared_ptr<ActiveSession> idleSession(
       return boost::shared_ptr<ActiveSession>();
 }
 
-#define SESSION_SCOPE_TRACE 1
+//#define SESSION_SCOPE_TRACE 1
 
 #ifdef SESSION_SCOPE_TRACE
 #define TRACE(message) { std::cerr << message << std::endl;  }
