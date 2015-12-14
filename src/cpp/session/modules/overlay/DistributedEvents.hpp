@@ -38,7 +38,8 @@ enum DistEvtType
    DistEvtActiveFileMatched,
    DistEvtCollabStartRequested,
    DistEvtCollabStarted,
-   DistEvtProjectACLChanged
+   DistEvtProjectACLChanged,
+   DistEvtFileSaved
 };
 
 class DistributedEvent

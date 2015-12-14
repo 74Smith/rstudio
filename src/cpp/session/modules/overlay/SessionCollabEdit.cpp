@@ -479,7 +479,8 @@ void onDistributedEvent(const DistributedEvent& event)
    // filter for events we're concerned with
    if (!(event.type() == DistEvtActiveFileChanged ||
          event.type() == DistEvtCollabStarted ||
-         event.type() == DistEvtCollabStartRequested))
+         event.type() == DistEvtCollabStartRequested ||
+         event.type() == DistEvtFileSaved))
    {
       return;
    }
@@ -542,6 +543,13 @@ void onDistributedEvent(const DistributedEvent& event)
       // collaborative session, so do so
       startCollabServer();
    }
+   else if (event.type() == DistEvtFileSaved)
+   {
+      // let client know the file changed (for triggering VCS refresh, etc.)
+      module_context::enqueFileChangedEvent(core::system::FileChangeEvent(
+               core::system::FileChangeEvent::FileModified, 
+               FileInfo(FilePath(sourceFile))));
+   }
 }
 
 void removeServerForDoc(const std::string& id)
@@ -602,6 +610,18 @@ void onSourceEditorFileSaved(FilePath path)
 
    ClientEvent evt(client_events::kCollabEditSaved, save);
    module_context::enqueClientEvent(evt);
+
+   // if there are other collaborators active in this project, let them know
+   // that we changed this file (on e.g. NFS they won't otherwise be notified
+   // of the change)
+   if (project_users::numCollaborators() > 0) 
+   {
+      // use non-resolved path name for other sessions
+      json::Object distSave;
+      distSave[kSourceFile] = s_activeFile.absolutePath();
+      distributed_events::emitDistributedProjectEvent(
+            DistributedEvent(DistEvtFileSaved, distSave));
+   }
 }
 
 } // anonymous namespace
