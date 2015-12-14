@@ -27,7 +27,7 @@
         {
         });
 
-        rStudioApp.controller("rStudioCtrl", function ($scope, $http, $window, $interval)
+        rStudioApp.controller("rStudioCtrl", function ($scope, $http, $window, $interval, $document)
         {
             $scope.rStudioModel = model;
             $scope.rStudioModel.sessions = [];
@@ -91,6 +91,8 @@
                            {
                                 session.state = "Sleeping";
                            }
+
+                           session.associatedWithAProject = !(session.display_name == "~");
                        });
                        //$window.alert(JSON.stringify(model.sessions));
                     })
@@ -221,14 +223,22 @@
                 // First see if there are any session to hijack to launch this new project.
                 // Start at the back of the list of sessions and work forward because they
                 // are given to us in the order of least hijackable to most hijackable.
-                // ToDo: Should we hijack sleeping/idle sessions not associated with a project
-                // before we hijack from sleeping/idle sessions that are associated with a project?
                 // ToDo: Break out the code that finds sessions to hijack into separate method so
                 // it can be used elsewhere.
                 for (var i = model.sessions.length - 1; i >= 0; i--)
                 {
                     //alert("Trying session " + model.sessions[i].url + model.sessions[i].display_name);
-                    if (model.sessions[i].state == "Sleeping" || (model.sessions[i].state == "Idle" && model.config["reuseIdleSessionsForProjectLinks"]))
+                    if (!model.sessions[i].associatedWithAProject && (model.sessions[i].state == "Sleeping" || (model.sessions[i].state == "Idle" && model.config["reuseIdleSessionsForProjectLinks"])))
+                    {
+                        //alert("Selected session " + model.sessions[i].url + model.sessions[i].display_name);
+                        $window.location.href = model.sessions[i].url + "?action=new_project";
+                        return;
+                    }
+                };
+
+                for (var i = model.sessions.length - 1; i >= 0; i--)
+                {
+                    if (model.sessions[i].associatedWithAProject && (model.sessions[i].state == "Sleeping" || (model.sessions[i].state == "Idle" && model.config["reuseIdleSessionsForProjectLinks"])))
                     {
                         //alert("Selected session " + model.sessions[i].url + model.sessions[i].display_name);
                         $window.location.href = model.sessions[i].url + "?action=new_project";
@@ -267,19 +277,32 @@
                     }
                 };
 
-                // okay, we couldn't find a session already associate with this project
-                // so we will try to hijack a session
+                // okay, we couldn't find a session already associated with this project
+                // so we will try to hijack a session.  First try to hijack a session not
+                // already associated with a project
                 // ToDo: Break out the code that finds sessions to hijack into separate method so
                 // it can be used elsewhere.
                 for (var i = model.sessions.length - 1; i >= 0; i--)
                 {
-                    //alert("Trying session " + model.sessions[i].url + model.sessions[i].display_name);
-                    if (model.sessions[i].state == "Sleeping" || (model.sessions[i].state == "Idle" && model.config["reuseIdleSessionsForProjectLinks"]))
+                    if (!model.sessions[i].associatedWithAProject && (model.sessions[i].state == "Sleeping" || (model.sessions[i].state == "Idle" && model.config["reuseIdleSessionsForProjectLinks"])))
                     {
+                        //alert("Hijacking session " + model.sessions[i].url + model.sessions[i].display_name);
                         return model.sessions[i].url + "?action=switch_project&id=" + project.id;
                     }
                 };
 
+                // couldn't find a session to hijack that wasn't associated with a project
+                // so find one to hijack that is associated with a project;
+                for (var i = model.sessions.length - 1; i >= 0; i--)
+                {
+                    if (model.sessions[i].associatedWithAProject && (model.sessions[i].state == "Sleeping" || (model.sessions[i].state == "Idle" && model.config["reuseIdleSessionsForProjectLinks"])))
+                    {
+                        //alert("Hijacking session " + model.sessions[i].url + model.sessions[i].display_name);
+                        return model.sessions[i].url + "?action=switch_project&id=" + project.id;
+                    }
+                };
+
+                // ToDo: No sessions are available to hijack so we have to deal with that.
                 return "";
             };
 
@@ -289,6 +312,14 @@
             {
                 $scope.refreshData();
             }, 300000);           
+
+            $document[0].addEventListener("visibilitychange", function ()
+            {
+                if (!$document[0].hidden)
+                {
+                    $scope.refreshData();
+                }
+            });
         });
     </script>
 </head>
