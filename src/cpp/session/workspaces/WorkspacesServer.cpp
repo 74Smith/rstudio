@@ -142,7 +142,7 @@ boost::shared_ptr<ActiveSession> idleSession(
       return boost::shared_ptr<ActiveSession>();
 }
 
-//#define SESSION_SCOPE_TRACE 1
+#define SESSION_SCOPE_TRACE 1
 
 #ifdef SESSION_SCOPE_TRACE
 #define TRACE(message) { std::cerr << message << std::endl;  }
@@ -308,17 +308,32 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
       if (!project.empty() && (project != kProjectNone) &&
           reuseIdleSessions && pIdleSession)
       {
-         validatedScopeFromSession(pIdleSession, &scope);
-         if (!scope.empty())
+         // validate that the project we are targeting exists and can be accessed
+         FilePath projectFilePath = FilePath::resolveAliasedPath(
+                                 project,
+                                 options().userHomePath());
+         if (projectFilePath.exists() &&
+             !r_util::projectFromDirectory(projectFilePath).empty() &&
+             (options().allowProjectSharing() ||
+              !r_util::isSharedPath(projectFilePath.absolutePath(),
+                                    options().userHomePath())))
          {
-            TRACE("Reclaiming existing session for project");
-            urlSuffix += "?action=switch_project&id=" + projectId.asString();
+            validatedScopeFromSession(pIdleSession, &scope);
+            if (!scope.empty())
+            {
+               TRACE("Reclaiming existing session for project");
+               urlSuffix += "?action=switch_project&id=" + projectId.asString();
+            }
+            else
+            {
+               TRACE("Failed to validate session scope, showing server home page");
+               scope = session::workspaces::workspacesSessionScope();
+               urlSuffix = (kWorkspaces "/");
+            }
          }
          else
          {
-            TRACE("Failed to validate session scope, showing server home page");
-            scope = session::workspaces::workspacesSessionScope();
-            urlSuffix = (kWorkspaces "/");
+            TRACE("Linked to project doesn't exist: " + project);
          }
       }
 
@@ -392,11 +407,8 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
                return error;
 
             // create a scope from it
-            scope = r_util::SessionScope::fromProject(
-                  project,
-                  id,
-                  session::filePathToProjectId(options().userScratchPath(),
-                                               options().sharedStoragePath()));
+            boost::shared_ptr<ActiveSession> pNewSession = activeSessions.get(id);
+            validatedScopeFromSession(pNewSession, &scope);
          }
          else
          {
