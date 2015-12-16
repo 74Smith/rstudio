@@ -38,7 +38,7 @@ rsession-ld-library-path=/opt/someapp/lib:/opt/anotherapp/lib
 
 Note that this change will not take effect until the server is restarted.
 
-### Customzing Session Launches
+### Customizing Session Launches
 
 #### Profile Script Execution
 
