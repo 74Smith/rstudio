@@ -300,5 +300,9 @@
 	background-color: transparent;
 }
 
+.session_header h4 {
+        font-size: 14px;
+}
+
 #menu {
 }

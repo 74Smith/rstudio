@@ -434,7 +434,7 @@
   <div class="row">
     <h4> ACTIVE SESSIONS ({{rStudioModel.sessions.length}}) </h4>
     <div class="columns" ng-repeat="session in rStudioModel.sessions">
-        <div class="header_with_buttons">
+        <div class="header_with_buttons session_header">
             <h4><a href={{session.url}}><img src="images/rstudio.png" alt=""/>{{session.display_name == "~" ? "(Home)" : session.display_name}}</a></h4>
             <button ng-click="quitSession($event, session)"><img src="images/quitSession.png" alt=""/></button>
         </div>
