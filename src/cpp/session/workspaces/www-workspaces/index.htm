@@ -102,42 +102,32 @@
                     });
             };
 
-            $scope.getRecentProjects = function()
+            $scope.getRecentAndSharedProjects = function()
             {
                 $http.get($window.location.href + "/api?method=getRecentProjects&hostPageUrl=" + $window.location.href)
                     .success(function (data)
                     {
+                       model.projects.length = 0;
                        angular.forEach(data, function (recentProject)
                        {
-                           var foundProject = false;
-                           for (var i = 0; i < model.projects.length; i++)
-                           {
-                               if (model.projects[i].path == recentProject.path)
-                               {
-                                    foundProject = true;
-                                    model.projects[i].recent = true;
-                                    model.projects[i].owner = "Me";
-                                    break;
-                               }
-                           };
-                           if (!foundProject)
-                           {
-                                var newProject = recentProject;
-                                newProject.recent = true;
-                                newProject.owner = recentProject.owner = "Me";
-                                // ToDo: put this code in a common place to that getSharedProjects() can use it too
-                                newProject.directory = recentProject.path.substring(0, recentProject.path.lastIndexOf("/"));
-                                newProject.file = recentProject.path.substring(recentProject.path.lastIndexOf("/") + 1);
-                                newProject.fileWithoutExtension = newProject.file.substring(0, newProject.file.lastIndexOf("."));
-                                model.projects.push(newProject);
-                           }
+                            var newProject = recentProject;
+                            newProject.recent = true;
+                            newProject.shared = false;
+                            newProject.owner = "Me";
+                            // ToDo: put this code in a common place to that getSharedProjects() can use it too
+                            newProject.directory = recentProject.path.substring(0, recentProject.path.lastIndexOf("/"));
+                            newProject.file = recentProject.path.substring(recentProject.path.lastIndexOf("/") + 1);
+                            newProject.fileWithoutExtension = newProject.file.substring(0, newProject.file.lastIndexOf("."));
+                            model.projects.push(newProject);
                        });
 
+                       $scope.getSharedProjects();
                        //$window.alert(JSON.stringify(data));
                     })
                     .error(function (status)
                     {
-                        $window.alert("Failed to get recent projects." + status);
+                        // ToDo: Should I clear the projects array in this case?
+                        $window.alert("Failed to get projects." + status);
                     });
             };
 
@@ -163,6 +153,7 @@
                             {
                                  var newProject = sharedProject;
                                  newProject.shared = true;
+                                 newProject.recent = false;
 
                                  // ToDo: put this code in a common place to that getRecentProjects() can use it too
                                  newProject.directory = recentProject.path.substring(0, recentProject.path.lastIndexOf("/"));
@@ -177,7 +168,6 @@
                         newProject.shared = true;
                         newProject.fileWithoutExtension = "MySharedProjectOne";
                         newProject.owner = "JJ Allaire";
-                        newProject.lastUsedAsDate = new Date("12/5/15 10:12");
                         newProject.directory = "sharedprojects/2015/marketing/";
                         model.projects.push(newProject);
 
@@ -185,7 +175,6 @@
                         newProject.shared = true;
                         newProject.fileWithoutExtension = "MyProjectOne";
                         newProject.owner = "Me";
-                        newProject.lastUsedAsDate = new Date("12/3/15 9:45");
                         newProject.directory = "~/projects/2015/marketing/";
                         model.projects.push(newProject);
 
@@ -193,7 +182,6 @@
                         newProject.shared = true;
                         newProject.fileWithoutExtension = "MyProjectTwo";
                         newProject.owner = "Me";
-                        newProject.lastUsedAsDate = new Date("12/1/15 11:14");
                         newProject.directory = "~/projects/2015/research/";
                         model.projects.push(newProject);
 
@@ -212,6 +200,38 @@
                     .success(function (data)
                     {
                         model.recentlyPublished = data;
+
+                        // add 5 example ones until I can see a real shared project!
+                        var newPublished = {};
+                        newPublished.isApp = true;
+                        newPublished.fileWithoutExtension = "MyAppOne";
+                        newPublished.directory = "~/apps/pdicristina/2015/";
+                        model.recentlyPublished.push(newPublished);
+
+                        var newPublished = {};
+                        newPublished.isApp = true;
+                        newPublished.fileWithoutExtension = "MyAppTwo";
+                        newPublished.directory = "~/apps/pdicristina/2015/";
+                        model.recentlyPublished.push(newPublished);
+
+                        var newPublished = {};
+                        newPublished.isApp = false;
+                        newPublished.fileWithoutExtension = "MyReportOne";
+                        newPublished.directory = "~/reports/pdicristina/2015/";
+                        model.recentlyPublished.push(newPublished);
+
+                        var newPublished = {};
+                        newPublished.isApp = false;
+                        newPublished.fileWithoutExtension = "MyReportsTwo";
+                        newPublished.directory = "~/reports/pdicristina/2015/";
+                        model.recentlyPublished.push(newPublished);
+
+                        var newPublished = {};
+                        newPublished.isApp = false;
+                        newPublished.fileWithoutExtension = "MyReportsThree";
+                        newPublished.directory = "~/reports/pdicristina/2015/";
+                        model.recentlyPublished.push(newPublished);
+
                        //$window.alert(JSON.stringify(data));
                     })
                     .error(function (status)
@@ -238,8 +258,7 @@
             {
                 $scope.getConfig();
                 $scope.getActiveSessions();
-                $scope.getRecentProjects();
-                $scope.getSharedProjects();
+                $scope.getRecentAndSharedProjects();
                 $scope.getRecentlyPublished();
                 model.lastRefreshed = new Date();
             };
@@ -331,6 +350,19 @@
                 return "";
             };
 
+            $scope.quitSession = function($event, session)
+            {
+                if ($event.ctrlKey)
+                {
+                    var win = $window.open(session.url + "?action=quit");
+                    win.focus();
+                }
+                else
+                {
+                    $window.location.href = session.url + "?action=quit";
+                }
+            };
+
             $scope.projectOnClick = function($event, project)
             {
                 var projectURL = $scope.generateProjectURL(project);
@@ -404,7 +436,7 @@
     <div class="columns" ng-repeat="session in rStudioModel.sessions">
         <div class="header_with_buttons">
             <h4><a href={{session.url}}><img src="images/rstudio.png" alt=""/>{{session.display_name == "~" ? "(Home)" : session.display_name}}</a></h4>
-            <button><img src="images/quitSession.png" alt=""/></button>
+            <button ng-click="quitSession($event, session)"><img src="images/quitSession.png" alt=""/></button>
         </div>
         <p>{{session.r_version ? session.r_version : "&nbsp;"}} </p>
         <p>{{session.working_dir}}</p>
@@ -423,13 +455,11 @@
                 <tr>
                     <th>Recent Projects</th>
                     <th>Directory</th>
-                    <th>Last Used</th>
                     <th>Owner</th>
                 </tr>
-                <tr ng-repeat="project in rStudioModel.projects  | orderBy:'-lastUsedAsDate'">
-                    <td><a href="javascript:void(0);" ng-click="projectOnClick($event, project)">{{project.fileWithoutExtension}}</a> </td>
+                <tr ng-repeat="project in rStudioModel.projects">
+                    <td><img ng-src="{{project.shared && 'images/shareProject.png' || 'images/iconRproject.png'}}" alt=""/><a href="javascript:void(0);" ng-click="projectOnClick($event, project)">{{project.fileWithoutExtension}}</a> </td>
                     <td>{{project.directory}}</td>
-                    <td>{{project.lastUsedAsDate.toLocaleString()}}</td>
                     <td>{{project.owner}}</td>
                 </tr>
             </table>
@@ -471,16 +501,14 @@
                 <tr>
                     <th>Apps</th>
                 </tr>
-                <tr>
-                    <td>MyAppOne</td>
-                    <td>~/apps/pdicristina/2015/</td>
-                </tr>
-                <tr>
-                    <td>MyAppTwo</td>
-                    <td>~/apps/pdicristina/2015/</td>
+                <tr ng-repeat="app in rStudioModel.recentlyPublished | filter:{isApp: true}">
+                    <td><img src="images/published-app.png" alt=""/><a href="javascript:void(0);">{{app.fileWithoutExtension}}</td>
                 </tr>
                 <tr>
                     <th>Reports</th>
+                </tr>
+                <tr ng-repeat="app in rStudioModel.recentlyPublished | filter:{isApp: false}">
+                    <td><img src="images/published-report.png" alt=""/><a href="javascript:void(0);">{{app.fileWithoutExtension}}</td>
                 </tr>
             </table>
         </div>

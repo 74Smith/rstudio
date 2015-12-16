@@ -19,19 +19,19 @@
 	display: inline-block
 }
 .row.blockDisplay {
-	display: block;
+        display: block;
 }
 .column_half {
 	float: left;
 	margin-top: 0px;
 	/* [disabled]margin-left: 10px; */
-	margin-right: 10px;
+        margin-right: 10px;
 }
 .columns {
         width: 30%;
 	float: left;
 	font-size: 13px;
-	color: #000000;
+        color: #000000;
 	background-color: #FFFFFF;
 	line-height: 16px;
         padding-top: 0px;
