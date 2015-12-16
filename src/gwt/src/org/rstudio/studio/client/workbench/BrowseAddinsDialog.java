@@ -50,7 +50,7 @@ import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.common.HelpLink;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
-import org.rstudio.studio.client.server.VoidServerRequestCallback;
+import org.rstudio.studio.client.workbench.addins.Addins.AddinExecutor;
 import org.rstudio.studio.client.workbench.addins.Addins.RAddin;
 import org.rstudio.studio.client.workbench.addins.Addins.RAddins;
 import org.rstudio.studio.client.workbench.addins.AddinsServerOperations;
@@ -131,6 +131,7 @@ public class BrowseAddinsDialog extends ModalDialog<Command>
          @Override
          public void onResponseReceived(RAddins addins)
          {
+            addins_ = addins;
             List<RAddin> data = new ArrayList<RAddin>();
             for (String key : JsUtil.asIterable(addins.keys()))
                data.add(addins.get(key));
@@ -153,15 +154,11 @@ public class BrowseAddinsDialog extends ModalDialog<Command>
          
       };
      
-      // first call for cached addins then call for full reindex
-      server_.getRAddins(false, new AddinsServerRequestCallback(new Command() {
-         @Override
-         public void execute()
-         {
-            server_.getRAddins(true, new AddinsServerRequestCallback());
-         }
-      }));
-      
+      // get list of addins. note that we no longer call for a reindex
+      // here because we are reindexing whenever packages are installed
+      // or removed
+      server_.getRAddins(false, new AddinsServerRequestCallback());
+
       
       addLeftWidget(new ThemedButton("Keyboard Shortcuts...", new ClickHandler()
       {
@@ -194,11 +191,9 @@ public class BrowseAddinsDialog extends ModalDialog<Command>
    }
    
    @Inject
-   private void initialize(AddinsServerOperations server,
-                           AddinsMRUList mruList)
+   private void initialize(AddinsServerOperations server)
    {
       server_ = server;
-      mruList_ = mruList;
    }
    
    private void addColumns()
@@ -333,17 +328,27 @@ public class BrowseAddinsDialog extends ModalDialog<Command>
          };
       }
       
-      final String id = selection_.getId();
-      final String encoded = RAddin.encode(selection_);
-      return new Command()
+      return new ExecuteAddinCommand(
+            addins_.get(selection_.getId()),
+            new AddinExecutor());
+   }
+   
+   private static class ExecuteAddinCommand implements Command
+   {
+      public ExecuteAddinCommand(RAddin addin, AddinExecutor executor)
       {
-         @Override
-         public void execute()
-         {
-            mruList_.add(encoded);
-            server_.executeRAddin(id, new VoidServerRequestCallback());
-         }
-      };
+         addin_ = addin;
+         executor_ = executor;
+      }
+      
+      @Override
+      public void execute()
+      {
+         executor_.execute(addin_);
+      }
+      
+      private final RAddin addin_;
+      private final AddinExecutor executor_;
    }
 
    @Override
@@ -375,11 +380,11 @@ public class BrowseAddinsDialog extends ModalDialog<Command>
    private final SingleSelectionModel<RAddin> selectionModel_;
    
    private List<RAddin> originalData_;
+   private RAddins addins_;
    private RAddin selection_;
    
    // Injected ----
    private AddinsServerOperations server_;
-   private AddinsMRUList mruList_;
    
    // Resources, etc ----
    public interface Resources extends RStudioDataGridResources

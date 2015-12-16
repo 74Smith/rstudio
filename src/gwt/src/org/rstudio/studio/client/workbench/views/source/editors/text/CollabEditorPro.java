@@ -54,6 +54,7 @@ import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.core.client.JsArray;
 import com.google.gwt.event.logical.shared.ValueChangeEvent;
 import com.google.gwt.event.logical.shared.ValueChangeHandler;
+import com.google.gwt.event.shared.HandlerRegistration;
 import com.google.gwt.user.client.Command;
 import com.google.gwt.user.client.Timer;
 import com.google.inject.Inject;
@@ -146,6 +147,17 @@ public class CollabEditorPro extends CollabEditor
             editor_.setFocus(true);
          
          editor_ = null;
+
+         // clean up dirty state listener
+         if (dirtyState_ != null)
+         {
+            if (dirtyReg_ != null)
+            {
+               dirtyReg_.removeHandler();
+               dirtyReg_ = null;
+            }
+            dirtyState_ = null;
+         }
 
          // let server know this collab session has ended (the connection exists
          // solely between the client browser and the collab session)
@@ -328,7 +340,6 @@ public class CollabEditorPro extends CollabEditor
                @Override
                public void onError(ServerError error)
                {
-                  // 
                   pGlobalDisplay_.get().showErrorMessage("Cannot Revert", 
                         "The file " + params_.getPath() + " could not be " +
                         "read.");
@@ -398,12 +409,15 @@ public class CollabEditorPro extends CollabEditor
          public void onValue(FilebaseSnapshot arg)
          {
             dirty_ = arg.getBoolValue();
-            if (updatingDirty_)
+            if (updatingDirty_ || arg.getBoolValue() == dirtyState_.getValue())
                return;
+
+            // write the dirty flag locally (the server synchronizes it 
+            // automatically when it receives a save notification from another
+            // session)
+            updatingDirty_ = true;
             if (arg.getBoolValue())
             {
-               // no need to notify the server here since it will auto-sync
-               // the edits and trip the flag for us
                dirtyState_.markDirty(false);
             }
             else
@@ -417,6 +431,7 @@ public class CollabEditorPro extends CollabEditor
                }
                dirtyState_.markClean();
             }
+            updatingDirty_ = false;
          }
       });
       
@@ -470,11 +485,15 @@ public class CollabEditorPro extends CollabEditor
 
             // when our dirty state changes from here out, write it to the
             // collab server
-            dirtyState_.addValueChangeHandler(new ValueChangeHandler<Boolean>()
+            dirtyReg_ = dirtyState_.addValueChangeHandler(
+               new ValueChangeHandler<Boolean>()
             {
                @Override
                public void onValueChange(ValueChangeEvent<Boolean> event)
                {
+                  if (updatingDirty_)
+                     return;
+
                   updatingDirty_ = true;
                   filebase.setBool("/dirty", event.getValue(), new Command() 
                   {
@@ -628,6 +647,7 @@ public class CollabEditorPro extends CollabEditor
    private DirtyState dirtyState_;
    private CollabEditStartParams params_;
    private int lastRow_ = 0;
+   private HandlerRegistration dirtyReg_;
 
    private JavaScriptObject followRegistration_;
    private ProjectUser followUser_;

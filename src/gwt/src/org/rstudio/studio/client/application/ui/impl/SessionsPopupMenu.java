@@ -15,8 +15,6 @@
 package org.rstudio.studio.client.application.ui.impl;
 
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.Date;
 
 import org.rstudio.core.client.SafeHtmlUtil;
@@ -120,34 +118,34 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    private ArrayList<ActiveSession> getSessionsForDisplay(
                                   JsArray<ActiveSession> sessions)
    {
+      // array list to return
       ArrayList<ActiveSession> displaySessions = 
-                                 new ArrayList<ActiveSession>();
+            new ArrayList<ActiveSession>();
+      
+      // return immediately if empty
+      if (sessions.length() == 0)
+         return displaySessions;
+      
+      // find the index of the active session
+      int iActiveSession = 0;
       for (int i = 0; i<sessions.length(); i++)
-         displaySessions.add(sessions.get(i));
-      
-      
-      Collections.sort(displaySessions, new Comparator<ActiveSession>() {
-
-         @Override
-         public int compare(ActiveSession a, ActiveSession b)
+      {
+         if (isCurrentSession(sessions.get(i)))
          {
-            if (isCurrentSession(a))
-               return -1;
-            else if (isCurrentSession(b))
-               return 1;
-            else if (a.getExecuting())
-               return -1;
-            else if (b.getExecuting())
-               return -1;
-            else if (a.getRunning())
-               return -1;
-            else if (b.getRunning())
-               return 1;
-            else
-               return -Double.compare(a.getLastUsed(), b.getLastUsed());
+            iActiveSession = i;
+            break;
          }
-         
-      });
+      }
+      
+      // order the active session first
+      displaySessions.add(sessions.get(iActiveSession));
+      
+      // add the rest
+      for (int i = 0; i<sessions.length(); i++)
+      {
+         if (i != iActiveSession)
+            displaySessions.add(sessions.get(i));
+      }
       
       // display only the directory name
       ArrayList<String> paths = new ArrayList<String>();

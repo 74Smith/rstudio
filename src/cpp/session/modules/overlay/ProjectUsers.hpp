@@ -32,6 +32,8 @@ std::string computeUserColor();
 
 core::Error initialize();
 
+int numCollaborators();
+
 
 } // namespace project_users
 } // namespace modules

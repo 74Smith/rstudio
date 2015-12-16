@@ -588,6 +588,14 @@ Error Server::run(boost::function<void()> onBeforeStop)
    return httpServer_.runSingleThreaded();
 }
 
+void Server::stopServer()
+{
+   if (onBeforeStop_)
+      onBeforeStop_();
+
+   httpServer_.stop();
+}
+
 void Server::addTerminationSignal(int sig)
 {
    boost::system::error_code ec;
@@ -604,10 +612,7 @@ void Server::handleTerminationSignal(const boost::system::error_code& ec)
 {
    if (!ec)
    {
-      if (onBeforeStop_)
-         onBeforeStop_();
-
-      httpServer_.stop();
+      stopServer();
    }
    else
    {
@@ -619,7 +624,7 @@ bool Server::checkForTimeout()
 {
    if ((lastRequestTime_ + options().timeout()) < now())
    {
-      httpServer_.stop();
+      stopServer();
       return false;
    }
    else

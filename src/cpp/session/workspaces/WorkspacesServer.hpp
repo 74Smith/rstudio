@@ -54,6 +54,7 @@ public:
 
 private:
 
+   void stopServer();
    void addTerminationSignal(int sig);
    void handleTerminationSignal(const boost::system::error_code& ec);
 

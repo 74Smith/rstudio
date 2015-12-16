@@ -52,9 +52,11 @@ public:
                       const std::string& package,
                       const std::string& title,
                       const std::string& description,
+                      bool interactive,
                       const std::string& binding)
       : name_(name), package_(package), title_(title),
-        description_(description), binding_(binding)
+        description_(description), interactive_(interactive),
+        binding_(binding)
    {
    }
    
@@ -62,6 +64,7 @@ public:
    const std::string& getPackage() const { return package_; }
    const std::string& getTitle() const { return title_; }
    const std::string& getDescription() const { return description_; }
+   bool isInteractive() const { return interactive_; }
    const std::string& getBinding() const { return binding_; }
    
    json::Object toJson() const
@@ -72,6 +75,7 @@ public:
       object["package"] = package_;
       object["title"] = title_;
       object["description"] = description_;
+      object["interactive"] = interactive_;
       object["binding"] = binding_;
       
       return object;
@@ -82,6 +86,7 @@ private:
    std::string package_;
    std::string title_;
    std::string description_;
+   bool interactive_;
    std::string binding_;
 };
 
@@ -130,12 +135,14 @@ public:
             json::Value valueJson = addinsJson.at(key);
             if(json::isType<json::Object>(valueJson))
             {
+               bool interactive;
                std::string name, package, title, description, binding;
                Error error = json::readObject(valueJson.get_obj(),
                                               "name", &name,
                                               "package", &package,
                                               "title", &title,
                                               "description", &description,
+                                              "interactive", &interactive,
                                               "binding", &binding);
                if (error)
                {
@@ -147,6 +154,7 @@ public:
                                                  package,
                                                  title,
                                                  description,
+                                                 interactive,
                                                  binding);
             }
          }
@@ -163,11 +171,17 @@ public:
    void add(const std::string& pkgName,
             std::map<std::string, std::string>& fields)
    {
+      // if the 'interactive' field is not specified, default to 'true'
+      bool interactive = true;
+      if (fields.count("Interactive"))
+         interactive = isTruthy(fields["Interactive"]);
+      
       add(pkgName, AddinSpecification(
             fields["Name"],
             pkgName,
             fields["Title"],
             fields["Description"],
+            interactive,
             fields["Binding"]));
    }
 
@@ -237,6 +251,14 @@ private:
    {
       return package + "::" + name;
    }
+   
+   static bool isTruthy(const std::string& string)
+   {
+      std::string lower = string_utils::trimWhitespace(
+               boost::algorithm::to_lower_copy(string));
+      
+      return lower == "true";
+   }
 
    std::map<std::string, AddinSpecification> addins_;
 };
@@ -254,8 +276,14 @@ FilePath addinRegistryPath()
 
 void updateAddinRegistry(boost::shared_ptr<AddinRegistry> pRegistry)
 {
+   // update registry in memory + on disk
    s_pCurrentRegistry = pRegistry;
    s_pCurrentRegistry->saveToFile(addinRegistryPath());
+   
+   // notify client
+   json::Value data = s_pCurrentRegistry->toJson();
+   ClientEvent event(client_events::kAddinRegistryUpdated, data);
+   module_context::enqueClientEvent(event);
 }
 
 void loadAddinRegistry()
@@ -386,10 +414,12 @@ AddinIndexer& addinIndexer()
    return instance;
 }
 
-void indexLibraryPaths(
-   const std::vector<FilePath>& libPaths,
-   json::JsonRpcFunctionContinuation continuation = json::JsonRpcFunctionContinuation())
+void indexLibraryPathsWithContinuation(
+                        json::JsonRpcFunctionContinuation continuation)
 {
+   // get the libpaths
+   std::vector<FilePath> libPaths = module_context::getLibPaths();
+
    // start if we arent' already running
    if (!addinIndexer().running())
    {
@@ -415,13 +445,51 @@ void indexLibraryPaths(
    }
 }
 
-void onDeferredInit(bool newSession)
+void indexLibraryPaths()
 {
-   // load cached registry
-   loadAddinRegistry();
+   indexLibraryPathsWithContinuation(json::JsonRpcFunctionContinuation());
+}
 
+void onDeferredInit(bool)
+{
    // re-index
-   indexLibraryPaths(module_context::getLibPaths());
+   indexLibraryPaths();
+}
+
+// re-index on package library mutating commands (however don't do so
+// if the packages pane is disabled)
+void onConsoleInput(const std::string& input)
+{
+   // check for packages pane disabled
+   if (module_context::disablePackages())
+      return;
+
+   // initialize commands if necessary
+   static std::vector<std::string> commands;
+   if (commands.empty())
+   {
+      commands.push_back("install.packages");
+      commands.push_back("remove.packages");
+      commands.push_back("devtools::install_github");
+      commands.push_back("install_github");
+   }
+
+   // check for package library mutating command
+   std::string trimmedInput = boost::algorithm::trim_copy(input);
+   BOOST_FOREACH(const std::string& command, commands)
+   {
+      if (boost::algorithm::starts_with(trimmedInput, command))
+      {
+         // we need to give R a chance to actually process the package library
+         // mutating command before we update the index. schedule delayed work
+         // with idleOnly = true so that it waits until the user has returned
+         // to the R prompt
+         module_context::scheduleDelayedWork(boost::posix_time::seconds(1),
+                                             indexLibraryPaths,
+                                             true); // idle only
+         return;
+      }
+   }
 }
 
 void getRAddins(const json::JsonRpcRequest& request,
@@ -452,7 +520,7 @@ void getRAddins(const json::JsonRpcRequest& request,
    // re-indexing is completed
    else
    {
-      indexLibraryPaths(module_context::getLibPaths(), continuation);
+      indexLibraryPathsWithContinuation(continuation);
    }
 }
 
@@ -511,13 +579,22 @@ Error executeRAddin(const json::JsonRpcRequest& request,
 }
 
 } // end anonymous namespace
+
+core::json::Value addinRegistryAsJson()
+{
+   return addinRegistry().toJson();
+}
   
 Error initialize()
 {
    using boost::bind;
    using namespace module_context;
    
+   // load cached registry
+   loadAddinRegistry();
+
    events().onDeferredInit.connect(onDeferredInit);
+   events().onConsoleInput.connect(onConsoleInput);
    
    ExecBlock initBlock;
    initBlock.addFunctions()

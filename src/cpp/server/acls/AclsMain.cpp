@@ -125,11 +125,6 @@ Error createAcl(acl_perm_t userPerm, const std::vector<uid_t>& users,
    return Success();
 }
 
-bool excludeFilesFilter(const FileInfo& fileInfo)
-{
-   return !fileInfo.isDirectory();
-}
-
 // This routine ensures that users who are in a project's ACL list are able
 // to switch to its directory, by recomputing the ACLs on each of its parent
 // directories (up to the owner's home directory). For instance, suppose 

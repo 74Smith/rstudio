@@ -676,6 +676,11 @@ std::string computeUserColor()
    return s_userColor;
 }
 
+int numCollaborators()
+{
+   return s_userData.size();
+}
+
 Error initialize()
 {
    using namespace rstudio::core;
