@@ -42,6 +42,7 @@
 #define kSentrySeparator "-"
 
 #define kSourceFile    "source_file"
+#define kWriteTime     "write_time"
 #define kUpdateTime    "update_time"
 #define kHostNode      "host_node"
 #define kHostPort      "host_port"
@@ -545,6 +546,29 @@ void onDistributedEvent(const DistributedEvent& event)
    }
    else if (event.type() == DistEvtFileSaved)
    {
+      // when another user saves the file in a collab session, we need to mark
+      // it clean in our own source database, and update the write time so we
+      // don't treat the other user's save as an external edit
+      boost::shared_ptr<source_database::SourceDocument> pDoc;
+      safeGetCurrentSourceDoc(&pDoc); 
+      if (!pDoc)
+         return;
+
+      // because of NFS file attribute caching we may not be able to get the
+      // most recent update time, so pull it from the event and update the
+      // source doc if it doesn't already have the correct time
+      json::Object::const_iterator it = event.data().find(kWriteTime);
+      if (it != event.data().end() && 
+          it->second.type() == json::IntegerType &&
+          it->second.get_int64() != pDoc->lastKnownWriteTime())
+      {
+         pDoc->setLastKnownWriteTime(it->second.get_int64());
+         pDoc->setDirty(false);
+         error = source_database::put(pDoc);
+         if (error)
+            LOG_ERROR(error);
+      }
+
       // let client know the file changed (for triggering VCS refresh, etc.)
       module_context::enqueFileChangedEvent(core::system::FileChangeEvent(
                core::system::FileChangeEvent::FileModified, 
@@ -606,7 +630,7 @@ void onSourceEditorFileSaved(FilePath path)
    save["path"] = module_context::createAliasedPath(s_activeFile);
    save["id"] = s_activeFileId;
    save["crc32"] = pDoc->hash();
-   save["write_time"] = static_cast<boost::int64_t>(pDoc->lastKnownWriteTime());
+   save[kWriteTime] = static_cast<boost::int64_t>(pDoc->lastKnownWriteTime());
 
    ClientEvent evt(client_events::kCollabEditSaved, save);
    module_context::enqueClientEvent(evt);
@@ -619,6 +643,9 @@ void onSourceEditorFileSaved(FilePath path)
       // use non-resolved path name for other sessions
       json::Object distSave;
       distSave[kSourceFile] = s_activeFile.absolutePath();
+      distSave[kWriteTime] = 
+         static_cast<boost::int64_t>(pDoc->lastKnownWriteTime());
+
       distributed_events::emitDistributedProjectEvent(
             DistributedEvent(DistEvtFileSaved, distSave));
    }
