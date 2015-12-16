@@ -172,6 +172,32 @@
                             }
                         });
 
+                        // add 3 example ones until I can see a real shared project!
+                        var newProject = {};
+                        newProject.shared = true;
+                        newProject.fileWithoutExtension = "MySharedProjectOne";
+                        newProject.owner = "JJ Allaire";
+                        newProject.lastUsedAsDate = new Date("12/5/15 10:12");
+                        newProject.directory = "sharedprojects/2015/marketing/";
+                        model.projects.push(newProject);
+
+                        newProject = {};
+                        newProject.shared = true;
+                        newProject.fileWithoutExtension = "MyProjectOne";
+                        newProject.owner = "Me";
+                        newProject.lastUsedAsDate = new Date("12/3/15 9:45");
+                        newProject.directory = "~/projects/2015/marketing/";
+                        model.projects.push(newProject);
+
+                        newProject = {};
+                        newProject.shared = true;
+                        newProject.fileWithoutExtension = "MyProjectTwo";
+                        newProject.owner = "Me";
+                        newProject.lastUsedAsDate = new Date("12/1/15 11:14");
+                        newProject.directory = "~/projects/2015/research/";
+                        model.projects.push(newProject);
+
+
                         //$window.alert(JSON.stringify(data));
                     })
                     .error(function (status)
@@ -308,7 +334,7 @@
             $scope.projectOnClick = function($event, project)
             {
                 var projectURL = $scope.generateProjectURL(project);
-                if (projectURL == "foobar")
+                if (projectURL)
                 {
                     if ($event.ctrlKey)
                     {
@@ -401,28 +427,10 @@
                     <th>Owner</th>
                 </tr>
                 <tr ng-repeat="project in rStudioModel.projects  | orderBy:'-lastUsedAsDate'">
-                    <td><a href="" ng-click="projectOnClick($event, project)">{{project.fileWithoutExtension}}</a> </td>
+                    <td><a href="javascript:void(0);" ng-click="projectOnClick($event, project)">{{project.fileWithoutExtension}}</a> </td>
                     <td>{{project.directory}}</td>
-                    <td>{{project.lastUsedAsDate.toUTCString()}}</td>
+                    <td>{{project.lastUsedAsDate.toLocaleString()}}</td>
                     <td>{{project.owner}}</td>
-                </tr>
-                <tr>
-                    <td>MySharedProjectOne</td>
-                    <td>sharedprojects/2015/marketing/</td>
-                    <td>12/5/15 10:12 AM</td>
-                    <td>JJ Allaire</td>
-                </tr>
-                <tr>
-                    <td>MyProjectOne</td>
-                    <td>~/projects/2015/marketing/</td>
-                    <td>12/3/15 9:45 AM</td>
-                    <td>Me</td>
-                </tr>
-                <tr>
-                    <td>MyProjectTwo</td>
-                    <td>~/projects/2015/research/</td>
-                    <td>12/1/15 11:14 AM</td>
-                    <td>Me</td>
                 </tr>
             </table>
         </div>
