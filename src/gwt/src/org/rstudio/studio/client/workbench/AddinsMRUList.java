@@ -20,7 +20,9 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
 import org.rstudio.core.client.CommandWithArg;
+import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.command.AppCommand;
 import org.rstudio.core.client.command.CommandHandler;
 import org.rstudio.core.client.command.KeyMap;
@@ -35,6 +37,7 @@ import org.rstudio.studio.client.workbench.addins.Addins.AddinExecutor;
 import org.rstudio.studio.client.workbench.addins.Addins.RAddin;
 import org.rstudio.studio.client.workbench.addins.Addins.RAddins;
 import org.rstudio.studio.client.workbench.addins.AddinsCommandManager;
+import org.rstudio.studio.client.workbench.addins.AddinsKeyBindingsChangedEvent;
 import org.rstudio.studio.client.workbench.addins.events.AddinRegistryUpdatedEvent;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.events.ListChangedEvent;
@@ -49,7 +52,8 @@ import com.google.inject.Singleton;
 
 @Singleton
 public class AddinsMRUList implements SessionInitHandler,
-                                      AddinRegistryUpdatedEvent.Handler
+                                      AddinRegistryUpdatedEvent.Handler,
+                                      AddinsKeyBindingsChangedEvent.Handler
 {
    @Inject
    public AddinsMRUList(Provider<WorkbenchListManager> pListManager,
@@ -84,6 +88,7 @@ public class AddinsMRUList implements SessionInitHandler,
       
       events_.addHandler(SessionInitEvent.TYPE, this);
       events_.addHandler(AddinRegistryUpdatedEvent.TYPE, this);
+      events_.addHandler(AddinsKeyBindingsChangedEvent.TYPE, this);
       
       initCommandHandlers();
    }
@@ -122,6 +127,12 @@ public class AddinsMRUList implements SessionInitHandler,
    public void onAddinRegistryUpdated(AddinRegistryUpdatedEvent event)
    {
       update(event.getData());
+   }
+   
+   @Override
+   public void onAddinsKeyBindingsChanged(AddinsKeyBindingsChangedEvent event)
+   {
+      update(addinRegistry_);
    }
    
    private void update(RAddins addins)
@@ -252,7 +263,7 @@ public class AddinsMRUList implements SessionInitHandler,
       String description = addin.getDescription() + " [" + addin.getId() + "]";
       command.setDesc(description);
       
-      String name = addin.getName();
+      String name = StringUtil.truncate(addin.getName(), 25, "...");
       command.setLabel(name);
       
       List<KeySequence> keys = keyMap.getBindings(addin.getId());
