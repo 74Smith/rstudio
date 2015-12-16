@@ -298,12 +298,52 @@
                     if (model.sessions[i].associatedWithAProject && (model.sessions[i].state == "Sleeping" || (model.sessions[i].state == "Idle" && model.config["reuseIdleSessionsForProjectLinks"])))
                     {
                         //alert("Hijacking session " + model.sessions[i].url + model.sessions[i].display_name);
-                        return model.sessions[i].url + "?action=switch_project&id=" + project.id;
+                        return $window.open(model.sessions[i].url + "?action=switch_project&id=" + project.id);
                     }
                 };
 
-                // ToDo: No sessions are available to hijack so we have to deal with that.
                 return "";
+            };
+
+            $scope.projectOnClick = function($event, project)
+            {
+                var projectURL = $scope.generateProjectURL(project);
+                if (projectURL == "foobar")
+                {
+                    if ($event.ctrlKey)
+                    {
+                        var win = $window.open(projectURL);
+                        win.focus();
+                    }
+                    else
+                    {
+                        $window.location.href = projectURL;
+                    }
+                }
+                else
+                {
+                    // We couldn't find any sessions to hijack so we have to create one, then switch it to
+                    // the project.
+                    $http.get($window.location.href + "/api?method=createNewSession&hostPageUrl=" + $window.location.href)
+                        .success(function (data)
+                        {
+                           //$window.alert("Created new session at " + data);
+                           $scope.refreshData();
+                           if ($event.ctrlKey)
+                           {
+                                var win = $window.open(data + "?action=switch_project&id=" + project.id);
+                                win.focus();
+                           }
+                           else
+                           {
+                                $window.location.href = data + "?action=switch_project&id=" + project.id;
+                           }
+                        })
+                        .error(function (status)
+                        {
+                            $window.alert("Failed to create new session (and therefore a project)." + status);
+                        });
+                }
             };
 
             $scope.initializeAPI();
@@ -361,7 +401,7 @@
                     <th>Owner</th>
                 </tr>
                 <tr ng-repeat="project in rStudioModel.projects  | orderBy:'-lastUsedAsDate'">
-                    <td> <a ng-href="{{generateProjectURL(project)}}">{{project.fileWithoutExtension}}</a> </td>
+                    <td><a href="" ng-click="projectOnClick($event, project)">{{project.fileWithoutExtension}}</a> </td>
                     <td>{{project.directory}}</td>
                     <td>{{project.lastUsedAsDate.toUTCString()}}</td>
                     <td>{{project.owner}}</td>
