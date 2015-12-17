@@ -140,6 +140,7 @@ Error createNewSession(const std::string& hostPageUrl,
 Error getRecentProjects(core::json::Array* pRecentProjects)
 {
    return session::workspaces::getRecentProjects(
+            options().userHomePath(),
             options().userScratchPath(),
             options().sharedStoragePath(),
             pRecentProjects);

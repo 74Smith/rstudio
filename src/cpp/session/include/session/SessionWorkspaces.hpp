@@ -293,7 +293,8 @@ inline core::Error getSharedProjects(int maxRecords,
    return Success();
 }
 
-inline core::Error getRecentProjects(const core::FilePath& userScratchPath,
+inline core::Error getRecentProjects(const core::FilePath& userHomePath,
+                                     const core::FilePath& userScratchPath,
                                      const core::FilePath& sharedStoragePath,
                                      core::json::Array* pRecentProjects)
 {
@@ -317,8 +318,13 @@ inline core::Error getRecentProjects(const core::FilePath& userScratchPath,
       return error;
 
    // build return objects (lookup id for each project)
-   BOOST_FOREACH(const std::string& project, projectMru)
+   BOOST_FOREACH(std::string project, projectMru)
    {
+      // convert .Rproj to directory
+      FilePath projPath = FilePath::resolveAliasedPath(project, userHomePath);
+      if (!projPath.isDirectory())
+         project = FilePath::createAliasedPath(projPath.parent(), userHomePath);
+
       core::r_util::ProjectId projectId = projectToProjectId(
                                                  userScratchPath,
                                                  sharedStoragePath,

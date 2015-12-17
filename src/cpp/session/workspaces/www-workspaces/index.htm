@@ -115,9 +115,9 @@
                             newProject.shared = false;
                             newProject.owner = "Me";
                             // ToDo: put this code in a common place to that getSharedProjects() can use it too
-                            newProject.directory = recentProject.path.substring(0, recentProject.path.lastIndexOf("/"));
+                            newProject.directory = recentProject.path;
                             newProject.file = recentProject.path.substring(recentProject.path.lastIndexOf("/") + 1);
-                            newProject.fileWithoutExtension = newProject.file.substring(0, newProject.file.lastIndexOf("."));
+                            newProject.fileWithoutExtension = newProject.file;
                             model.projects.push(newProject);
                        });
 
@@ -156,9 +156,9 @@
                                  newProject.recent = false;
 
                                  // ToDo: put this code in a common place to that getRecentProjects() can use it too
-                                 newProject.directory = recentProject.path.substring(0, recentProject.path.lastIndexOf("/"));
-                                 newProject.file = recentProject.path.substring(recentProject.path.lastIndexOf("/") + 1);
-                                 newProject.fileWithoutExtension = newProject.file.substring(0, newProject.file.lastIndexOf("."));
+                                 newProject.directory = newProject.path;
+                                 newProject.file = newProject.path.substring(recentProject.path.lastIndexOf("/") + 1);
+                                 newProject.fileWithoutExtension = newProject.file;
                                  model.projects.push(newProject);
                             }
                         });
@@ -175,14 +175,14 @@
                         newProject.shared = true;
                         newProject.fileWithoutExtension = "MyProjectOne";
                         newProject.owner = "Me";
-                        newProject.directory = "~/projects/2015/marketing/";
+                        newProject.directory = "~/projects/2015/marketing";
                         model.projects.push(newProject);
 
                         newProject = {};
                         newProject.shared = true;
                         newProject.fileWithoutExtension = "MyProjectTwo";
                         newProject.owner = "Me";
-                        newProject.directory = "~/projects/2015/research/";
+                        newProject.directory = "~/projects/2015/research";
                         model.projects.push(newProject);
 
 
@@ -205,31 +205,31 @@
                         var newPublished = {};
                         newPublished.isApp = true;
                         newPublished.fileWithoutExtension = "MyAppOne";
-                        newPublished.directory = "~/apps/pdicristina/2015/";
+                        newPublished.directory = "~/apps/pdicristina/2015";
                         model.recentlyPublished.push(newPublished);
 
                         var newPublished = {};
                         newPublished.isApp = true;
                         newPublished.fileWithoutExtension = "MyAppTwo";
-                        newPublished.directory = "~/apps/pdicristina/2015/";
+                        newPublished.directory = "~/apps/pdicristina/2015";
                         model.recentlyPublished.push(newPublished);
 
                         var newPublished = {};
                         newPublished.isApp = false;
                         newPublished.fileWithoutExtension = "MyReportOne";
-                        newPublished.directory = "~/reports/pdicristina/2015/";
+                        newPublished.directory = "~/reports/pdicristina/2015";
                         model.recentlyPublished.push(newPublished);
 
                         var newPublished = {};
                         newPublished.isApp = false;
                         newPublished.fileWithoutExtension = "MyReportsTwo";
-                        newPublished.directory = "~/reports/pdicristina/2015/";
+                        newPublished.directory = "~/reports/pdicristina/2015";
                         model.recentlyPublished.push(newPublished);
 
                         var newPublished = {};
                         newPublished.isApp = false;
                         newPublished.fileWithoutExtension = "MyReportsThree";
-                        newPublished.directory = "~/reports/pdicristina/2015/";
+                        newPublished.directory = "~/reports/pdicristina/2015";
                         model.recentlyPublished.push(newPublished);
 
                        //$window.alert(JSON.stringify(data));
