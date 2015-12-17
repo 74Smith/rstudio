@@ -47,6 +47,28 @@
 	border: 1px solid;
 	border-color: #B2B2B2;
 }
+
+.columns_highlighted {
+        width: 30%;
+        float: left;
+        font-size: 13px;
+        color: #000000;
+        background-color: #FFFFFF;
+        line-height: 16px;
+        padding-top: 0px;
+        padding-bottom: 0px;
+        text-align: justify;
+        margin-top: 5px;
+        margin-bottom: 5px;
+        padding-left: 0px;
+        padding-right: 0px;
+        margin-left: 0px;
+        margin-right: 10px;
+        border-radius: 12px;
+        border: 1px solid;
+        border-color: blue;
+}
+
 .row .columns p {
 	padding-left: 10%;
 	padding-right: 10%;
@@ -55,10 +77,26 @@
 	margin-top: 0px;
         margin-bottom: 0px;
 }
+
+.row .columns_highlighted p {
+        padding-left: 10%;
+        padding-right: 10%;
+        padding-bottom: 0px;
+        padding-top: 0px;
+        margin-top: 0px;
+        margin-bottom: 0px;
+}
+
 .container .columns h4 {
 	text-align: center;
 	color: #01B2D1;
 }
+
+.container .columns_highlighted h4 {
+        text-align: center;
+        color: #01B2D1;
+}
+
 .primary_header {
         color: #2B487C;
 	width: 100%;
@@ -75,7 +113,7 @@
 	border-color: #B2B2B2;
 }
 .secondary_header {
-	width: 100%;
+        width: 100%;e
 	padding-top: 50px;
 	padding-bottom: 50px;
 	background-color: #B3B3B3;
@@ -276,7 +314,7 @@
 .header_with_buttons {
 	background-color: #eff0f3;
 	border-top-left-radius: 12px;
-	border-top-right-radius: 12px;	
+        border-top-right-radius: 12px;
 }
 
 .table_container .header_with_buttons {

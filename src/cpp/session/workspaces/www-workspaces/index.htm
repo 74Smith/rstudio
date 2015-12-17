@@ -92,6 +92,7 @@
                                 session.state = "Sleeping";
                            }
 
+                           session.isHighlighted = false;
                            session.associatedWithAProject = !(session.display_name == "~");
                        });
                        //$window.alert(JSON.stringify(model.sessions));
@@ -375,6 +376,46 @@
                 }
             };
 
+            $scope.getSessionThatWillBeHijacked = function(project)
+            {
+                // first try to find a session that is already associated with this project
+                // do this in order that the sessions are given to us
+                for (var i = 0; i < model.sessions.length; i++)
+                {
+                    if (model.sessions[i].working_dir == project.directory)
+                    {
+                        //alert("Hijacking session " + model.sessions[i].url);
+                        return {session: model.sessions[i], url: model.sessions[i].url, reason: "SessionAssociatedWithProject"};
+                    }
+                };
+
+                // okay, we couldn't find a session already associated with this project
+                // so we will try to hijack a session.  First try to hijack a session not
+                // already associated with a project
+                for (var i = model.sessions.length - 1; i >= 0; i--)
+                {
+                    if (!model.sessions[i].associatedWithAProject && (model.sessions[i].state == "Sleeping" || (model.sessions[i].state == "Idle" && model.config["reuseIdleSessionsForProjectLinks"])))
+                    {
+                        //alert("Hijacking session " + model.sessions[i].url + model.sessions[i].display_name);
+                        return {session: model.sessions[i], url: model.sessions[i].url + "?action=switch_project&id=" + project.id, reason: "SessionNotAssociatedWithAnyProject"};
+                    }
+                };
+
+                // couldn't find a session to hijack that wasn't associated with a project
+                // so find one to hijack that is associated with a project;
+                for (var i = model.sessions.length - 1; i >= 0; i--)
+                {
+                    if (model.sessions[i].associatedWithAProject && (model.sessions[i].state == "Sleeping" || (model.sessions[i].state == "Idle" && model.config["reuseIdleSessionsForProjectLinks"])))
+                    {
+                        //alert("Hijacking session " + model.sessions[i].url + model.sessions[i].display_name);
+                        return {session: model.sessions[i], url: model.sessions[i].url + "?action=switch_project&id=" + project.id, reason: "SessionAssociatedWithAnotherProject"};
+                    }
+                };
+
+                return {session: "", url: "", reason: "NoSessionAvailableToHijack"};
+
+            };
+
             $scope.generateProjectURL = function(project)
             {
                 // first try to find a session that is already associated with this project
@@ -422,6 +463,27 @@
                 // and the focus will come back to this landing page.
                 var win = $window.open(session.url + "?action=quit");
                 win.focus();
+            };
+
+            $scope.highlightHijackedSession = function(project, enable)
+            {
+                if (enable)
+                {
+                    var hijackInfo = $scope.getSessionThatWillBeHijacked(project);
+                    if (hijackInfo.session)
+                    {
+                        //alert("highlighting " + hijackInfo.session.url);
+                        hijackInfo.session.isHighlighted = true;
+                    }
+                }
+                else
+                {
+                    for (var i = 0; i < model.sessions.length; i++)
+                    {
+                        //alert("Unhighlighting " + model.sessions[i].url);
+                        model.sessions[i].isHighlighted = false;
+                    };
+                }
             };
 
             $scope.projectOnClick = function($event, project)
@@ -495,7 +557,7 @@
   </section>
   <div class="row">
     <h4> ACTIVE SESSIONS ({{rStudioModel.sessions.length}}) </h4>
-    <div class="columns" ng-repeat="session in rStudioModel.sessions">
+    <div ng-repeat="session in rStudioModel.sessions" ng-class="session.isHighlighted ? 'columns_highlighted' : 'columns'">
         <div class="header_with_buttons session_header">
             <h4><a href={{session.url}}><img src="images/rstudio.png" alt=""/>{{session.display_name == "~" ? "(Home)" : session.display_name}}</a></h4>
             <button ng-click="quitSession($event, session)"><img src="images/quitSession.png" alt=""/></button>
@@ -520,7 +582,7 @@
                     <th>Owner</th>
                 </tr>
                 <tr ng-repeat="project in rStudioModel.projects">
-                    <td><img ng-src="{{project.shared && 'images/shareProject.png' || 'images/iconRproject.png'}}" alt=""/><a href="#" ng-click="projectOnClick($event, project)">{{project.fileWithoutExtension}}</a> </td>
+                    <td><img ng-src="{{project.shared && 'images/shareProject.png' || 'images/iconRproject.png'}}" alt=""/><a ng-mouseenter="highlightHijackedSession(project, true)" ng-mouseleave="highlightHijackedSession(project, false)" href="#" ng-click="projectOnClick($event, project)">{{project.fileWithoutExtension}}</a> </td>
                     <td>{{project.directory}}</td>
                     <td>{{project.owner}}</td>
                 </tr>
