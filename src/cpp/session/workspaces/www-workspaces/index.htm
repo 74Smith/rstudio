@@ -306,8 +306,73 @@
                     });
             };
 
-            $scope.openProject = function()
+            $scope.openProject = function($event)
             {
+                var url = "";
+
+                // First try to hijack a session not already associated with a project
+                for (var i = model.sessions.length - 1; i >= 0; i--)
+                {
+                    if (!model.sessions[i].associatedWithAProject && (model.sessions[i].state == "Sleeping" || (model.sessions[i].state == "Idle" && model.config["reuseIdleSessionsForProjectLinks"])))
+                    {
+                        //alert("Hijacking session " + model.sessions[i].url + model.sessions[i].display_name);
+                        url = model.sessions[i].url + "?action=open_project";
+                        break;
+                    }
+                };
+
+                if (!url)
+                {
+                    // couldn't find a session to hijack that wasn't associated with a project
+                    // so find one to hijack that is associated with a project;
+                    for (var i = model.sessions.length - 1; i >= 0; i--)
+                    {
+                        if (model.sessions[i].associatedWithAProject && (model.sessions[i].state == "Sleeping" || (model.sessions[i].state == "Idle" && model.config["reuseIdleSessionsForProjectLinks"])))
+                        {
+                            //alert("Hijacking session " + model.sessions[i].url + model.sessions[i].display_name);
+                            url = model.sessions[i].url + "?action=open_project";
+                            break;
+                        }
+                    };
+                }
+
+                if (url)
+                {
+                    if ($event.ctrlKey)
+                    {
+                        var win = $window.open(url);
+                        win.focus();
+                    }
+                    else
+                    {
+                        $window.location.href = url;
+                    }
+                }
+                else
+                {
+                    // still couldn't find a session to hijack so we have to make a new one
+                    // We couldn't find any sessions to hijack so we have to create one, then switch it to
+                    // the project.
+                    $http.get($window.location.href + "/api?method=createNewSession&hostPageUrl=" + $window.location.href)
+                        .success(function (data)
+                        {
+                           //$window.alert("Created new session at " + data);
+                           $scope.refreshData();
+                           if ($event.ctrlKey)
+                           {
+                                var win = $window.open(data + "?action=open_project" + project.id);
+                                win.focus();
+                           }
+                           else
+                           {
+                                $window.location.href = data + "?action=open_project" + project.id;
+                           }
+                        })
+                        .error(function (status)
+                        {
+                            $window.alert("Failed to create new session (and therefore open a project)." + status);
+                        });
+                }
             };
 
             $scope.generateProjectURL = function(project)
@@ -446,7 +511,7 @@
             <div class="header_with_buttons">
                 <h4><img src="images/rstudio-project-large.png" alt=""/>PROJECTS</h4>
                 <button ng-click="newProject()"><img src="images/newProject.png" alt=""/>New Project</button>
-                <button ng-click="openProject()"><img src="images/openProject.png" alt=""/>Open Project</button>
+                <button ng-click="openProject($event)"><img src="images/openProject.png" alt=""/>Open Project</button>
             </div>
             <table class="complex_table">
                 <tr>
