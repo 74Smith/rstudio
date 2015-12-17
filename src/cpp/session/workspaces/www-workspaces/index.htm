@@ -16,6 +16,8 @@
       <script src="https://oss.maxcdn.com/respond/1.4.2/respond.min.js"></script>
     <![endif]-->
     <script>
+        // https://angular-ui.github.io/bootstrap/#/tooltip
+        // www.w3schools.com/bootstrap/bootstrap_tooltip.asp
         var model =
         {
             user: "Tom Flaherty",
@@ -264,81 +266,12 @@
                 model.lastRefreshed = new Date();
             };
 
-            $scope.newProject = function()
+            $scope.newProjectOnClick = function($event)
             {
-                // First see if there are any session to hijack to launch this new project.
-                // Start at the back of the list of sessions and work forward because they
-                // are given to us in the order of least hijackable to most hijackable.
-                // ToDo: Break out the code that finds sessions to hijack into separate method so
-                // it can be used elsewhere.
-                for (var i = model.sessions.length - 1; i >= 0; i--)
+                var hijackInfo = $scope.getSessionThatWillBeHijacked("");
+                if (hijackInfo.session && hijackInfo.session.url)
                 {
-                    //alert("Trying session " + model.sessions[i].url + model.sessions[i].display_name);
-                    if (!model.sessions[i].associatedWithAProject && (model.sessions[i].state == "Sleeping" || (model.sessions[i].state == "Idle" && model.config["reuseIdleSessionsForProjectLinks"])))
-                    {
-                        //alert("Selected session " + model.sessions[i].url + model.sessions[i].display_name);
-                        $window.location.href = model.sessions[i].url + "?action=new_project";
-                        return;
-                    }
-                };
-
-                for (var i = model.sessions.length - 1; i >= 0; i--)
-                {
-                    if (model.sessions[i].associatedWithAProject && (model.sessions[i].state == "Sleeping" || (model.sessions[i].state == "Idle" && model.config["reuseIdleSessionsForProjectLinks"])))
-                    {
-                        //alert("Selected session " + model.sessions[i].url + model.sessions[i].display_name);
-                        $window.location.href = model.sessions[i].url + "?action=new_project";
-                        return;
-                    }
-                };
-
-                // We couldn't find any sessions to hijack so we have to create one, then use it to
-                // create a new project.
-                $http.get($window.location.href + "/api?method=createNewSession&hostPageUrl=" + $window.location.href)
-                    .success(function (data)
-                    {
-                       $window.alert("Created new session at " + data);
-                       $scope.refreshData();
-                       $window.open(data + "?action=new_project");
-                    })
-                    .error(function (status)
-                    {
-                        $window.alert("Failed to create new session (and therefore a project)." + status);
-                    });
-            };
-
-            $scope.openProject = function($event)
-            {
-                var url = "";
-
-                // First try to hijack a session not already associated with a project
-                for (var i = model.sessions.length - 1; i >= 0; i--)
-                {
-                    if (!model.sessions[i].associatedWithAProject && (model.sessions[i].state == "Sleeping" || (model.sessions[i].state == "Idle" && model.config["reuseIdleSessionsForProjectLinks"])))
-                    {
-                        //alert("Hijacking session " + model.sessions[i].url + model.sessions[i].display_name);
-                        url = model.sessions[i].url + "?action=open_project";
-                        break;
-                    }
-                };
-
-                if (!url)
-                {
-                    // couldn't find a session to hijack that wasn't associated with a project
-                    // so find one to hijack that is associated with a project;
-                    for (var i = model.sessions.length - 1; i >= 0; i--)
-                    {
-                        if (model.sessions[i].associatedWithAProject && (model.sessions[i].state == "Sleeping" || (model.sessions[i].state == "Idle" && model.config["reuseIdleSessionsForProjectLinks"])))
-                        {
-                            //alert("Hijacking session " + model.sessions[i].url + model.sessions[i].display_name);
-                            url = model.sessions[i].url + "?action=open_project";
-                            break;
-                        }
-                    };
-                }
-
-                if (url)
-                {
+                    var url = hijackInfo.session.url + "?action=new_project";
                     if ($event.ctrlKey)
                     {
                         var win = $window.open(url);
@@ -351,27 +284,73 @@
                 }
                 else
                 {
-                    // still couldn't find a session to hijack so we have to make a new one
-                    // We couldn't find any sessions to hijack so we have to create one, then switch it to
-                    // the project.
+                    // We couldn't find any sessions to hijack so we have to create one, then use it to
+                    // create a new project.
                     $http.get($window.location.href + "/api?method=createNewSession&hostPageUrl=" + $window.location.href)
                         .success(function (data)
                         {
-                           //$window.alert("Created new session at " + data);
+                           $window.alert("Created new session at " + data);
                            $scope.refreshData();
+
+                           var url = data + "?action=new_project"
                            if ($event.ctrlKey)
                            {
-                                var win = $window.open(data + "?action=open_project" + project.id);
-                                win.focus();
+                               var win = $window.open(url);
+                               win.focus();
                            }
                            else
                            {
-                                $window.location.href = data + "?action=open_project" + project.id;
+                               $window.location.href = url;
+                           }
+
+                        })
+                        .error(function (status)
+                        {
+                            $window.alert("Failed to create new session (and therefore a project)." + status);
+                        });
+                }
+            };
+
+            $scope.openProjectOnClick = function($event)
+            {
+                var hijackInfo = $scope.getSessionThatWillBeHijacked("");
+                if (hijackInfo.session && hijackInfo.session.url)
+                {
+                    var url = hijackInfo.session.url + "?action=open_project";
+                    if ($event.ctrlKey)
+                    {
+                        var win = $window.open(url);
+                        win.focus();
+                    }
+                    else
+                    {
+                        $window.location.href = url;
+                    }
+                }
+                else
+                {
+                    // We couldn't find any sessions to hijack so we have to create one, then use it to
+                    // open a project.
+                    $http.get($window.location.href + "/api?method=createNewSession&hostPageUrl=" + $window.location.href)
+                        .success(function (data)
+                        {
+                           $window.alert("Created new session at " + data);
+                           $scope.refreshData();
+
+                           var url = data + "?action=open_project";
+                           if ($event.ctrlKey)
+                           {
+                               var win = $window.open(url);
+                               win.focus();
+                           }
+                           else
+                           {
+                               $window.location.href = url;
                            }
                         })
                         .error(function (status)
                         {
-                            $window.alert("Failed to create new session (and therefore open a project)." + status);
+                            $window.alert("Failed to create new session (and therefore a project)." + status);
                         });
                 }
             };
@@ -380,14 +359,17 @@
             {
                 // first try to find a session that is already associated with this project
                 // do this in order that the sessions are given to us
-                for (var i = 0; i < model.sessions.length; i++)
+                if (project)
                 {
-                    if (model.sessions[i].working_dir == project.directory)
+                    for (var i = 0; i < model.sessions.length; i++)
                     {
-                        //alert("Hijacking session " + model.sessions[i].url);
-                        return {session: model.sessions[i], url: model.sessions[i].url, reason: "SessionAssociatedWithProject"};
-                    }
-                };
+                        if (model.sessions[i].working_dir == project.directory)
+                        {
+                            //alert("Hijacking session " + model.sessions[i].url);
+                            return {session: model.sessions[i], reason: "SessionAssociatedWithProject"};
+                        }
+                    };
+                }
 
                 // okay, we couldn't find a session already associated with this project
                 // so we will try to hijack a session.  First try to hijack a session not
@@ -397,7 +379,7 @@
                     if (!model.sessions[i].associatedWithAProject && (model.sessions[i].state == "Sleeping" || (model.sessions[i].state == "Idle" && model.config["reuseIdleSessionsForProjectLinks"])))
                     {
                         //alert("Hijacking session " + model.sessions[i].url + model.sessions[i].display_name);
-                        return {session: model.sessions[i], url: model.sessions[i].url + "?action=switch_project&id=" + project.id, reason: "SessionNotAssociatedWithAnyProject"};
+                        return {session: model.sessions[i], reason: "SessionNotAssociatedWithAnyProject"};
                     }
                 };
 
@@ -408,55 +390,15 @@
                     if (model.sessions[i].associatedWithAProject && (model.sessions[i].state == "Sleeping" || (model.sessions[i].state == "Idle" && model.config["reuseIdleSessionsForProjectLinks"])))
                     {
                         //alert("Hijacking session " + model.sessions[i].url + model.sessions[i].display_name);
-                        return {session: model.sessions[i], url: model.sessions[i].url + "?action=switch_project&id=" + project.id, reason: "SessionAssociatedWithAnotherProject"};
+                        return {session: model.sessions[i], reason: "SessionAssociatedWithAnotherProject"};
                     }
                 };
 
-                return {session: "", url: "", reason: "NoSessionAvailableToHijack"};
+                return {session: "", reason: "NoSessionAvailableToHijack"};
 
             };
 
-            $scope.generateProjectURL = function(project)
-            {
-                // first try to find a session that is already associated with this project
-                // do this in order that the sessions are given to us
-                for (var i = 0; i < model.sessions.length; i++)
-                {
-                    if (model.sessions[i].working_dir == project.directory)
-                    {
-                        return model.sessions[i].url;
-                    }
-                };
-
-                // okay, we couldn't find a session already associated with this project
-                // so we will try to hijack a session.  First try to hijack a session not
-                // already associated with a project
-                // ToDo: Break out the code that finds sessions to hijack into separate method so
-                // it can be used elsewhere.
-                for (var i = model.sessions.length - 1; i >= 0; i--)
-                {
-                    if (!model.sessions[i].associatedWithAProject && (model.sessions[i].state == "Sleeping" || (model.sessions[i].state == "Idle" && model.config["reuseIdleSessionsForProjectLinks"])))
-                    {
-                        //alert("Hijacking session " + model.sessions[i].url + model.sessions[i].display_name);
-                        return model.sessions[i].url + "?action=switch_project&id=" + project.id;
-                    }
-                };
-
-                // couldn't find a session to hijack that wasn't associated with a project
-                // so find one to hijack that is associated with a project;
-                for (var i = model.sessions.length - 1; i >= 0; i--)
-                {
-                    if (model.sessions[i].associatedWithAProject && (model.sessions[i].state == "Sleeping" || (model.sessions[i].state == "Idle" && model.config["reuseIdleSessionsForProjectLinks"])))
-                    {
-                        //alert("Hijacking session " + model.sessions[i].url + model.sessions[i].display_name);
-                        return $window.open(model.sessions[i].url + "?action=switch_project&id=" + project.id);
-                    }
-                };
-
-                return "";
-            };
-
-            $scope.quitSession = function($event, session)
+            $scope.quitSessionOnClick = function($event, session)
             {
                 // We always want to open a new window when quitting a session
                 // because that new window will close itself after the session is quit
@@ -470,7 +412,7 @@
                 if (enable)
                 {
                     var hijackInfo = $scope.getSessionThatWillBeHijacked(project);
-                    if (hijackInfo.session)
+                    if (hijackInfo.session && hijackInfo.session.url)
                     {
                         //alert("highlighting " + hijackInfo.session.url);
                         hijackInfo.session.isHighlighted = true;
@@ -489,17 +431,23 @@
             $scope.projectOnClick = function($event, project)
             {
                 $event.preventDefault();
-                var projectURL = $scope.generateProjectURL(project);
-                if (projectURL)
+                var hijackInfo = $scope.getSessionThatWillBeHijacked(project);
+                if (hijackInfo.session && hijackInfo.session.url)
                 {
+                    var url = hijackInfo.session.url;
+                    if (hijackInfo.reason == "SessionNotAssociatedWithAnyProject" || hijackInfo.reason == "SessionAssociatedWithAnotherProject")
+                    {
+                        url = url + "?action=switch_project&id=" + project.id;
+                    }
+
                     if ($event.ctrlKey)
                     {
-                        var win = $window.open(projectURL);
+                        var win = $window.open(url);
                         win.focus();
                     }
                     else
                     {
-                        $window.location.href = projectURL;
+                        $window.location.href = url;
                     }
                 }
                 else
@@ -560,7 +508,7 @@
     <div ng-repeat="session in rStudioModel.sessions" ng-class="session.isHighlighted ? 'columns_highlighted' : 'columns'">
         <div class="header_with_buttons session_header">
             <h4><a href={{session.url}}><img src="images/rstudio.png" alt=""/>{{session.display_name == "~" ? "(Home)" : session.display_name}}</a></h4>
-            <button ng-click="quitSession($event, session)"><img src="images/quitSession.png" alt=""/></button>
+            <button ng-click="quitSessionOnClick($event, session)"><img src="images/quitSession.png" alt=""/></button>
         </div>
         <p>{{session.r_version ? session.r_version : "&nbsp;"}} </p>
         <p>{{session.working_dir}}</p>
@@ -572,8 +520,8 @@
         <div class="table_container">
             <div class="header_with_buttons">
                 <h4><img src="images/rstudio-project-large.png" alt=""/>PROJECTS</h4>
-                <button ng-click="newProject()"><img src="images/newProject.png" alt=""/>New Project</button>
-                <button ng-click="openProject($event)"><img src="images/openProject.png" alt=""/>Open Project</button>
+                <button ng-click="newProjectOnClick($event)" ng-mouseenter="highlightHijackedSession('', true)" ng-mouseleave="highlightHijackedSession('', false)"><img src="images/newProject.png" alt=""/>New Project</button>
+                <button ng-click="openProjectOnClick($event)"><img src="images/openProject.png" alt=""/>Open Project</button>
             </div>
             <table class="complex_table">
                 <tr>
