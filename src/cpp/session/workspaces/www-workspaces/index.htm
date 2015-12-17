@@ -352,19 +352,16 @@
 
             $scope.quitSession = function($event, session)
             {
-                if ($event.ctrlKey)
-                {
-                    var win = $window.open(session.url + "?action=quit");
-                    win.focus();
-                }
-                else
-                {
-                    $window.location.href = session.url + "?action=quit";
-                }
+                // We always want to open a new window when quitting a session
+                // because that new window will close itself after the session is quit
+                // and the focus will come back to this landing page.
+                var win = $window.open(session.url + "?action=quit");
+                win.focus();
             };
 
             $scope.projectOnClick = function($event, project)
             {
+                $event.preventDefault();
                 var projectURL = $scope.generateProjectURL(project);
                 if (projectURL)
                 {
@@ -458,7 +455,7 @@
                     <th>Owner</th>
                 </tr>
                 <tr ng-repeat="project in rStudioModel.projects">
-                    <td><img ng-src="{{project.shared && 'images/shareProject.png' || 'images/iconRproject.png'}}" alt=""/><a href="javascript:void(0);" ng-click="projectOnClick($event, project)">{{project.fileWithoutExtension}}</a> </td>
+                    <td><img ng-src="{{project.shared && 'images/shareProject.png' || 'images/iconRproject.png'}}" alt=""/><a href="#" ng-click="projectOnClick($event, project)">{{project.fileWithoutExtension}}</a> </td>
                     <td>{{project.directory}}</td>
                     <td>{{project.owner}}</td>
                 </tr>
