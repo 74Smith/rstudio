@@ -134,6 +134,8 @@
                     });
             };
 
+            // ToDo: Change server side code so it delivers JSON that looks the same as what it returns for recent projects!
+            // It may have additional properties too.
             $scope.getSharedProjects = function()
             {
                 $http.get($window.location.href + "/api?method=getSharedProjects&maxRecords=1024&hostPageUrl=" + $window.location.href)
@@ -141,6 +143,12 @@
                     {
                         angular.forEach(data, function (sharedProject)
                         {
+                            // ToDo: Remove these when the server returns the right stuf!
+                            sharedProject.path = sharedProject.project_dir;
+                            sharedProject.fileWithoutExtension = sharedProject.project_file;
+                            sharedProject.file = sharedProject.project_file;
+                            sharedProject.owner = sharedProject.project_owner;
+
                             var foundProject = false;
                             for (var i = 0; i < model.projects.length; i++)
                             {
@@ -165,29 +173,6 @@
                                  model.projects.push(newProject);
                             }
                         });
-
-                        // add 3 example ones until I can see a real shared project!
-                        var newProject = {};
-                        newProject.shared = true;
-                        newProject.fileWithoutExtension = "MySharedProjectOne";
-                        newProject.owner = "JJ Allaire";
-                        newProject.directory = "sharedprojects/2015/marketing/";
-                        model.projects.push(newProject);
-
-                        newProject = {};
-                        newProject.shared = true;
-                        newProject.fileWithoutExtension = "MyProjectOne";
-                        newProject.owner = "Me";
-                        newProject.directory = "~/projects/2015/marketing";
-                        model.projects.push(newProject);
-
-                        newProject = {};
-                        newProject.shared = true;
-                        newProject.fileWithoutExtension = "MyProjectTwo";
-                        newProject.owner = "Me";
-                        newProject.directory = "~/projects/2015/research";
-                        model.projects.push(newProject);
-
 
                         //$window.alert(JSON.stringify(data));
                     })
