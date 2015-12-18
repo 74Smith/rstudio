@@ -206,6 +206,11 @@ public class ProjectUserWidget extends Composite
          @Override
          public void execute()
          {
+            // ensure we still have a panel (could get yanked if user closes
+            // panel before event loop returns)
+            if (panel_ == null)
+               return;
+
             // center the panel on the letter
             panel_.setPopupPosition(
                   (DomUtils.leftRelativeTo(Document.get().getBody(), 
@@ -271,8 +276,9 @@ public class ProjectUserWidget extends Composite
       RESOURCES.style().ensureInjected();
    }
    
-   private HTMLPanel host_;
-   private Label letter_;
+   private final Label letter_;
+   private final HTMLPanel host_;
+
    private PopupPanel panel_;
    private Image followingDecorator_;
    private boolean following_ = false;
