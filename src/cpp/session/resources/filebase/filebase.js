@@ -48,7 +48,7 @@ function makeUniqueKey() {
 }
 
 // create and return a reference to the filebase at the given WebSocket URL
-function Filebase(url) {
+function Filebase(url, onOpened) {
   var client       = new WebSocket(url);
   var path         = "";
   var connected    = false;
@@ -83,6 +83,14 @@ function Filebase(url) {
 
   client.onopen = function(event) {
     connected = true;
+
+    // run supplied onopen handler if present
+    if (typeof onOpened === "function") {
+      onOpened();
+    }
+
+    // play any messages queued while we were waiting for the connection to
+    // open
     processMessageQueue();
   };
 

@@ -365,7 +365,14 @@ public class DocUpdateSentinel
       }
       
 
-      eventBus_.fireEvent(new SaveInitiatedEvent(getPath(), getId()));
+      try
+      {
+         eventBus_.fireEvent(new SaveInitiatedEvent(getPath(), getId()));
+      }
+      catch(Exception e)
+      {
+         Debug.logException(e);
+      }
 
       server_.saveDocumentDiff(
             sourceDoc_.getId(),

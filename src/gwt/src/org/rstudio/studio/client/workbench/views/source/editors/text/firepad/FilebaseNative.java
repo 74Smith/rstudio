@@ -23,8 +23,11 @@ public class FilebaseNative extends JavaScriptObject
    {
    }
    
-   public final static native FilebaseNative create(String serverUrl) /*-{
-      return new $wnd.Filebase(serverUrl);
+   public final static native FilebaseNative create(String serverUrl,
+                                                    Command onOpened) /*-{
+      return new $wnd.Filebase(serverUrl, $entry(function() {
+         onOpened.@com.google.gwt.user.client.Command::execute()();
+         }));
    }-*/;
    
    public final native void setJSO(String path, JavaScriptObject value, 
