@@ -46,7 +46,6 @@ import org.rstudio.studio.client.workbench.views.source.editors.codebrowser.Code
 import org.rstudio.studio.client.workbench.views.source.events.DocTabActivatedEvent;
 import org.rstudio.studio.client.workbench.views.source.events.DocTabClosedEvent;
 import org.rstudio.studio.client.workbench.views.source.events.SaveFileEvent;
-import org.rstudio.studio.client.workbench.views.source.events.SaveFileHandler;
 import org.rstudio.studio.client.workbench.views.source.events.CollabEditEndedEvent;
 import org.rstudio.studio.client.workbench.views.source.events.DocFocusedEvent;
 import org.rstudio.studio.client.workbench.views.source.model.DataItem;
@@ -63,7 +62,7 @@ public class SharedProjectPro extends SharedProject
                           implements ProjectUserChangedEvent.Handler,
                                      FollowProjectUserEvent.Handler,
                                      SyncProjectUserCursorEvent.Handler,
-                                     SaveFileHandler,
+                                     SaveFileEvent.Handler,
                                      DocTabActivatedEvent.Handler,
                                      DocFocusedEvent.Handler,
                                      DocTabClosedEvent.Handler,

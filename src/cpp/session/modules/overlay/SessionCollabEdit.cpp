@@ -327,11 +327,11 @@ core::Error writeInitialJson(const source_database::SourceDocument& doc,
    core::json::Object root;
    root["history"] = history;
 
-   // this bit isn't used by Firepad but by us to sync the file's dirty state
-   // across sessions (i.e. when one user saves it everyone's dirty flags
-   // should all drop instantly)--since we're the ones generating the content,
-   // use the dirty state from our own source database
-   root["dirty"] = doc.dirty();
+   // keeps track of the last revision that was committed to disk by any
+   // user--if the doc is not dirty, it's the current revision, otherwise, 
+   // use a placeholder so the doc appears dirty
+   root["saved_revision"] = doc.dirty() ? "" : "A0";
+   root["saving_revision"] = "";
 
    // also used by us to track user-initiated saves
    root["crc32"] = doc.hash();
