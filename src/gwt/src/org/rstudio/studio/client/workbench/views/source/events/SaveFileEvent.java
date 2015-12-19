@@ -1,7 +1,7 @@
 /*
  * SaveFileEvent.java
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-15 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -12,25 +12,50 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
+
 package org.rstudio.studio.client.workbench.views.source.events;
 
+import com.google.gwt.event.shared.EventHandler;
 import com.google.gwt.event.shared.GwtEvent;
 
-public class SaveFileEvent extends GwtEvent<SaveFileHandler>
-{
-   public static final GwtEvent.Type<SaveFileHandler> TYPE =
-      new GwtEvent.Type<SaveFileHandler>();
+public class SaveFileEvent extends GwtEvent<SaveFileEvent.Handler>
+{ 
+   public interface Handler extends EventHandler
+   {
+      void onSaveFile(SaveFileEvent event);
+   }
+
+   public static final GwtEvent.Type<SaveFileEvent.Handler> TYPE =
+      new GwtEvent.Type<SaveFileEvent.Handler>();
+   
+   public SaveFileEvent(String path, String id)
+   {
+      path_ = path;
+      id_ = id;
+   }
+   
+   public String getPath()
+   {
+      return path_;
+   }
+
+   public String getId()
+   {
+      return id_;
+   }
    
    @Override
-   protected void dispatch(SaveFileHandler handler)
+   protected void dispatch(SaveFileEvent.Handler handler)
    {
       handler.onSaveFile(this);
    }
 
    @Override
-   public GwtEvent.Type<SaveFileHandler> getAssociatedType()
+   public GwtEvent.Type<SaveFileEvent.Handler> getAssociatedType()
    {
       return TYPE;
    }
+   
+   private final String path_;
+   private final String id_;
 }
-
