@@ -42,7 +42,7 @@ public:
                   core::json::Value data);
 
 
-   virtual core::json::Value dataSnapshot() = 0;
+   virtual core::json::Value dataSnapshot(const std::string& startKey = "") = 0;
    virtual void addEventListener(
          const std::string& startKey,
          EventType type,
@@ -71,7 +71,7 @@ public:
                             boost::shared_ptr<FilebaseNode> node);
    core::Error removeChild(const std::string& name);
    boost::shared_ptr<FilebaseNode> getChild(const std::string& name);
-   core::json::Value dataSnapshot();
+   core::json::Value dataSnapshot(const std::string& startKey = "");
 private:
    std::map<std::string, boost::shared_ptr<FilebaseNode> > children_;
 };
@@ -83,7 +83,7 @@ public:
                      boost::shared_ptr<FilebaseNode> parent,
                      core::json::Value val);
    void setValue(core::json::Value val);
-   core::json::Value dataSnapshot();
+   core::json::Value dataSnapshot(const std::string& startKey = "");
 private:
    core::json::Value value_;
 };

@@ -86,6 +86,21 @@ QUnit.test("start queries return only matching nodes", function(assert) {
   });
 });
 
+QUnit.test("start value snapshots return all matching nodes", function(assert) {
+  var done = assert.async();
+  this.base.child("test/val1").set("1");
+  this.base.child("test/val2").set("2");
+  this.base.child("test/val3").set("3");
+  this.base.child("test").startAt(null, "val2")
+           .once("value", function(data) {
+    assert.deepEqual(data.val(), {
+      "val2": "2",
+      "val3": "3"
+    });
+    done();
+  });
+});
+
 QUnit.test("one-time callbacks fire only once", function(assert) {
   var done = assert.async();
   var fired = false;

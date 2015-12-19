@@ -104,6 +104,31 @@ context("data")
       // verify that the snapshot is represented correctly in json
       expect_true(ss.str() ==
                   "{\"v1\":\"1\",\"v2\":\"2\",\"v3\":{\"v4\":\"34\"}}");
+
+   }
+
+   test_that("value snapshots only include requested children")
+   {
+      Filebase base;
+
+      base.setValue("root/v1", "1");
+      base.setValue("root/v2", "2");
+      base.setValue("root/v3", "3");
+
+      testListener listener;
+      boost::function<void(const std::string&, core::json::Value&)> listenFn =
+            boost::bind(&testListener::onEvent, &listener, _1, _2);
+      base.addEventListener("root", "v2", Value,
+            boost::make_shared<FilebaseEventListener>(listenFn, "", false));
+
+      expect_true(listener.fired == 1);
+
+      core::json::Value data = listener.val;
+      std::ostringstream ss;
+      core::json::write(data, ss);
+
+      expect_true(ss.str() ==
+                  "{\"v2\":\"2\",\"v3\":\"3\"}");
    }
 
    test_that("child_added events are fired")
