@@ -56,9 +56,6 @@ if(RSTUDIO_SERVER)
      set(RSTUDIO_RPM_DEPENDS "${RSTUDIO_RPM_DEPENDS}libffi, ")
   endif()
 
-  # don't auto-resolve other dependencies
-  set(CPACK_RPM_PACKAGE_AUTOREQPROV " no")
-
 elseif(RSTUDIO_DESKTOP)
  
    # debian control files
@@ -188,6 +185,8 @@ set(CPACK_RPM_PACKAGE_DESCRIPTION "${PACKAGE_LONG_DESCRIPTION}")
 set(CPACK_RPM_PACKAGE_GROUP "Development/Tools")
 set(CPACK_RPM_PACKAGE_ARCHITECTURE "${PACKAGE_ARCHITECTURE}")
 set(CPACK_RPM_PACKAGE_REQUIRES "${RSTUDIO_RPM_DEPENDS}")
+set(CPACK_RPM_PACKAGE_AUTOREQPROV " no")
+
 
 # build package
 include(CPack)
