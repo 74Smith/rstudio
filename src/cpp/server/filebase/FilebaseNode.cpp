@@ -168,7 +168,11 @@ void FilebaseContainerNode::addChild(const std::string &name,
                                      boost::shared_ptr<FilebaseNode> node)
 {
    children_[name] = node;
-   fireEvent(ChildAdded, name, node->dataSnapshot());
+
+   // if there's non-null content, fire a child_added event
+   const core::json::Value& data = node->dataSnapshot();
+   if (data.type() != core::json::NullType)
+      fireEvent(ChildAdded, name, data);
 }
 
 core::Error FilebaseContainerNode::removeChild(const std::string& name)
