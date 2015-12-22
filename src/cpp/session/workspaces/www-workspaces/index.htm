@@ -352,7 +352,7 @@
                 {
                     for (var i = 0; i < model.sessions.length; i++)
                     {
-                        if (model.sessions[i].working_dir == project.directory)
+                        if (model.sessions[i].project == project.id)
                         {
                             //alert("Hijacking session " + model.sessions[i].url);
                             return {session: model.sessions[i], reason: "SessionAssociatedWithProject"};
@@ -465,6 +465,35 @@
                 }
             };
 
+            $scope.recentlyPublishedOnClick = function($event, pub)
+            {
+                $event.preventDefault();
+                if (pub.associatedWithAProject && pub.projectId)
+                {
+                    var project = {};
+                    project.id = pub.projectId;
+                    var hijackInfo = $scope.getSessionThatWillBeHijacked(project);
+                    if (hijackInfo.session && hijackInfo.session.url)
+                    {
+                        var url = hijackInfo.session.url + "?edit_published=" + pub.appPath;
+
+                        if ($event.ctrlKey)
+                        {
+                            var win = $window.open(url);
+                            win.focus();
+                        }
+                        else
+                        {
+                            $window.location.href = url;
+                        }
+                    }
+                }
+                else
+                {
+                }
+
+            };
+
             $scope.initializeAPI();
             $scope.refreshData();
             $interval(function ()
@@ -563,13 +592,13 @@
                     <th>Apps</th>
                 </tr>
                 <tr ng-repeat="app in rStudioModel.recentlyPublished | filter:{isApp: true}">
-                    <td><img src="images/published-app.png" alt=""/><a href="javascript:void(0);">{{app.fileWithoutExtension}}</td>
+                    <td><img src="images/published-app.png" alt=""/><a href="#" ng-click="recentlyPublishedOnClick($event, app)">{{app.fileWithoutExtension}}</td>
                 </tr>
                 <tr>
                     <th>Reports</th>
                 </tr>
-                <tr ng-repeat="app in rStudioModel.recentlyPublished | filter:{isApp: false}">
-                    <td><img src="images/published-report.png" alt=""/><a href="javascript:void(0);">{{app.fileWithoutExtension}}</td>
+                <tr ng-repeat="report in rStudioModel.recentlyPublished | filter:{isApp: false}">
+                    <td><img src="images/published-report.png" alt=""/><a href="#" ng-click="recentlyPublishedOnClick($event, report)">{{report.fileWithoutExtension}}</td>
                 </tr>
             </table>
         </div>
