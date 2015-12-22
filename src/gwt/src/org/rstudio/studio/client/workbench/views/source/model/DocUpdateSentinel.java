@@ -365,13 +365,16 @@ public class DocUpdateSentinel
       }
       
 
-      try
+      if (path != null) 
       {
-         eventBus_.fireEvent(new SaveInitiatedEvent(getPath(), getId()));
-      }
-      catch(Exception e)
-      {
-         Debug.logException(e);
+         try
+         {
+            eventBus_.fireEvent(new SaveInitiatedEvent(path, getId()));
+         }
+         catch(Exception e)
+         {
+            Debug.logException(e);
+         }
       }
 
       server_.saveDocumentDiff(
@@ -392,7 +395,17 @@ public class DocUpdateSentinel
                   Debug.logError(error);
                   if (progress != null)
                      progress.onError(error.getUserMessage());
-                  eventBus_.fireEvent(new SaveFailedEvent(getPath(), getId()));
+                  try
+                  {
+                     if (path != null)
+                     {
+                        eventBus_.fireEvent(new SaveFailedEvent(path, getId()));
+                     }
+                  }
+                  catch(Exception e)
+                  {
+                     Debug.logException(e);
+                  }
                   changesPending_ = false;
                }
 
