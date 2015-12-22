@@ -485,13 +485,6 @@ public class CollabEditorPro extends CollabEditor
          // listening for new history entries at the saved revision
          savedRevision_ = arg.getStringValue();
          
-         // if this has never been saved, it's dirty
-         if (StringUtil.isNullOrEmpty(savedRevision_))
-         {
-            Debug.devlog("dirty due to no revision");
-            dirtyState_.markDirty(false);
-         }
-
          Debug.devlog("checking history starting at " + arg.getStringValue());
          filebase_.getKeysSince("/history", arg.getStringValue(), 
                FilebaseNative.VALUE_EVENT, 
@@ -508,9 +501,10 @@ public class CollabEditorPro extends CollabEditor
                      Debug.devlog("setting current revision to " + 
                         currentRevision_);
                      
-                     // if more than one history entry exists past the 
-                     // save point, this document is dirty
-                     if (keys.length() > 1)
+                     // if more than one history entry exists past the  save
+                     // point (or no save point exists, this document is dirty
+                     if (keys.length() > 1 || 
+                         StringUtil.isNullOrEmpty(savedRevision_))
                         dirtyState_.markDirty(false);
                      else
                         dirtyState_.markClean();
