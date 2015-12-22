@@ -438,7 +438,7 @@ public class DocUpdateSentinel
                         progress.onCompleted();
                      
                      // let anyone interested know we just saved 
-                     eventBus_.fireEvent(new SaveFileEvent(getPath(), getId()));
+                     eventBus_.fireEvent(new SaveFileEvent());
                   }
                   else if (!hash.equals(sourceDoc_.getHash()))
                   {
