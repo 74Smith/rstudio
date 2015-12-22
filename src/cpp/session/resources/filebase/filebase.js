@@ -159,51 +159,68 @@ function Filebase(url, onOpened) {
     };
   }
 
+  // a query object; only implements a small subset of full node functionality
+  function FilebaseQuery(parent, startKey) {
+    var self = this;
+
+    self.on = function(evt, callback, cancelCallback, ctx, once) {
+      parent.onEvent(evt, callback, cancelCallback, ctx, startKey, false);
+    };
+
+    self.once = function(evt, callback, cancelCallback, ctx, once) {
+      parent.onEvent(evt, callback, cancelCallback, ctx, startKey, true);
+    };
+
+    self.off = function(evt, callback, ctx) {
+      parent.off(evt, callback, ctx);
+    }
+  }
+
   // the core data structure in the API: a reference to a particular point
   // in the server's data heirarchy. parameters:
   // parent:   this reference's parent (if any)
   // key:      this reference's name (e.g. for /foo/bar/baz, "baz")
   // path:     the full path to this reference
-  // startKey: if this reference is a query, its start key
-  function FilebaseRef(parent, key, path, startKey) {
-    var self      = this;
-    var listeners = {};
-    var children  = {};
-    var startKey  = startKey;
-    var queries   = [];
-    var nodeTrans = null;
+  function FilebaseRef(parent, key, path) {
+    var self       = this;
+    var listeners  = {};
+    var listenKeys = {}; 
+    var children   = {};
+    var queries    = [];
+    var nodeTrans  = null;
 
     // Private functions -----------------------------------------------------
 
-    var onEvent = function(evt, callback, cancelCallback, ctx, once) {
+    self.onEvent = function(evt, callback, cancelCallback, ctx, 
+                            startKey, once) {
       // ensure we have an array to queue listeners to
       if (typeof(listeners[evt]) === "undefined") {
         listeners[evt] = [];
       }
 
-      // create a unique id for the listener
-      var key = makeUniqueKey();
-
-      // add to local listener
+      // add to local listener set
       listeners[evt].push({
         callback:       callback,
         cancelCallback: cancelCallback, 
         context:        ctx,
-        once:           once,
-        key:            key
+        once:           once
       });
 
-      // listen on the server, too
-      var msg = {
-        op:        "on",
-        path:      path,
-        event:     evt,
-        once:      once,
-        key:       key,
-        start_key: startKey,
-        seq:       seq++
-      };
-      sendMessage(msg, null, nodeTrans);
+      // if we haven't established a listener on the server yet for this event,
+      // do so
+      if (typeof(listenKeys[evt]) === "undefined") {
+        listenKeys[evt] = makeUniqueKey();
+        var msg = {
+          op:        "on",
+          path:      path,
+          event:     evt,
+          once:      once,
+          key:       listenKeys[evt],
+          start_key: startKey,
+          seq:       seq++
+        };
+        sendMessage(msg, null, nodeTrans);
+      }
     };
 
     // Firebase node API implementation --------------------------------------
@@ -244,7 +261,7 @@ function Filebase(url, onOpened) {
           return child2;
 
         // no child with the given name was found; make a blank one
-        child2 = new FilebaseRef(self, name, path + "/" + name, startKey);
+        child2 = new FilebaseRef(self, name, path + "/" + name);
         children[name] = child2;
         return child2;
       }
@@ -252,12 +269,12 @@ function Filebase(url, onOpened) {
 
     // add a recurring event listener
     self.on = function(evt, callback, cancelCallback, ctx, once) {
-      onEvent(evt, callback, cancelCallback, ctx, false);
+      self.onEvent(evt, callback, cancelCallback, ctx, "", false);
     };
 
     // add a single-shot event listener
     self.once = function(evt, callback, cancelCallback, ctx, once) {
-      onEvent(evt, callback, cancelCallback, ctx, true);
+      self.onEvent(evt, callback, cancelCallback, ctx, "", true);
     };
 
     // remove an existing event listener (of any type). if a parameter is 
@@ -283,19 +300,23 @@ function Filebase(url, onOpened) {
           if (typeof(callback) !== "undefined" && 
               listener.callback !== callback) 
             continue;
+          
+          // remove the callback locally
+          listeners[type].splice(idx, 1);
+        }
 
-          // remove the callback from the server
+        // if it's the last listener, remove the callback from the server
+        if (listeners[type].length < 1)  {
           var msg = {
             op:     "off",
             path:   path,
             event:  type,
-            key:    listener.key,
+            key:    listenKeys[type],
             seq:    seq++
           };
           sendMessage(msg);
-          
-          // remove the callback locally
-          listeners[type].splice(idx, 1);
+
+          delete listenKeys[type];
         }
       }
     };
@@ -361,7 +382,7 @@ function Filebase(url, onOpened) {
     self.startAt = function(val, newStartKey) {
       // starting at values isn't supported; return a copy of this node with
       // the supplied start key
-      var query = new FilebaseRef(self.parent(), self.key(), path, newStartKey);
+      var query = new FilebaseQuery(self, newStartKey);
       queries.push(query);
       return query;
     };
@@ -405,20 +426,23 @@ function Filebase(url, onOpened) {
             receivers.splice(idx, 1);
             idx--;
           }
-        }
-      }
 
-      // if we have queries, fire events for them too (since we only support
-      // startAt with ordered keys, newly inserted data is going to always 
-      // match) 
-      for (var i = 0; i < queries.length; i++) {
-        queries[i].fireEvent(evt, dataKey, data);
+        }
+        // if there are no more listeners, remove our listener key
+        if (receivers.length < 1 &&
+            typeof(listenKeys[evt]) !== "undefined") {
+          delete listenKeys[evt];
+        }
       }
     };
 
     self.removeChild = function(name) {
       delete children[name];
     };
+
+    self.queries = function() {
+      return queries;
+    }
   }
 
   // treat the base object as a reference to the root node for most operations
