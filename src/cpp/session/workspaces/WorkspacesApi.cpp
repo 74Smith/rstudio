@@ -14,6 +14,8 @@
 
 #include "WorkspacesOptions.hpp"
 
+#include <core/text/DcfParser.hpp>
+
 using namespace rstudio::core ;
 
 namespace rstudio {
@@ -155,6 +157,49 @@ Error getSharedProjects(int maxRecords,
             pSharedProjects);
 }
 
+bool writeFieldsIntoMapVector(std::vector<std::vector<std::pair<std::string,std::string> > > * pVectorOfPairVectors,
+                              const std::pair<std::string,std::string>& field,
+                              std::vector<std::pair<std::string,std::string> >* pPairVector)
+{
+   if (field.first.empty())
+   {
+      if (!pPairVector->empty())
+      {
+         std::vector<std::pair<std::string,std::string> > newPairVector(*pPairVector);
+         pVectorOfPairVectors->push_back(newPairVector);
+         pPairVector->clear();
+      }
+      return true;
+   }
+
+   pPairVector->push_back(std::make_pair(field.first, field.second));
+   return true;
+}
+
+bool writeFieldsIntoJsonArray(core::json::Array* pJsonArray,
+                       const std::pair<std::string,std::string>& field,
+                       std::vector<std::pair<std::string,std::string> >* pPairVector)
+{
+   // When we find an empty record that means we've reached
+   // the end of a group of fields that will be associated with one JSON object.
+   // So when this happens we create a JSON object from the vector that holds
+   // all the property/value pairs and add that JSON objec to the JSON Array.
+   // We then clear the vector so it can be used to hold property/value pairs
+   // for the next object.
+   if (field.first.empty())
+   {
+      if (!pPairVector->empty())
+      {
+         pJsonArray->push_back(core::json::toJsonObject(*pPairVector));
+         pPairVector->clear();
+      }
+      return true;
+   }
+
+   pPairVector->push_back(std::make_pair(field.first, field.second));
+   return true;
+}
+
 Error getRecentlyPublished(int maxRecords,
                            core::json::Array* pRecentlyPublished)
 {
@@ -168,6 +213,78 @@ Error getRecentlyPublished(int maxRecords,
    FilePath historyFile = publishedDir.childPath("history.dcf");
    if (!historyFile.exists())
       return Success();
+
+   // read the dcf file
+   std::string dcfFileContents;
+   Error error = core::readStringFromFile(historyFile,
+                                          &dcfFileContents,
+                                          string_utils::LineEndingPosix);
+   if (error)
+   {
+      return error;
+   }
+
+   typedef std::vector<std::pair<std::string,std::string> > Fields;
+   Fields dcfFields;
+   std::string errMsg;
+
+#if UseJSON
+   error = text::parseDcfFile(dcfFileContents,
+                                    true,
+                                    boost::bind(writeFieldsIntoJsonArray,
+                                                 pRecentlyPublished, _1, &dcfFields),
+                                    &errMsg);
+   if (error)
+      return error;
+
+#else
+
+   std::vector<std::vector<std::pair<std::string, std::string> > > vectorOfPairVectors;
+   error = text::parseDcfFile(dcfFileContents,
+                              true,
+                              boost::bind(writeFieldsIntoMapVector,
+                                          &vectorOfPairVectors, _1, &dcfFields),
+                              &errMsg);
+
+   if (error)
+      return error;
+
+   for(std::vector<std::vector<std::pair<std::string, std::string> > >::const_iterator it = vectorOfPairVectors.begin();
+       it != vectorOfPairVectors.end();
+       ++it)
+   {
+      core::json::Object jsonObject = core::json::toJsonObject(*it);
+      jsonObject["associatedWithAProject"] = false;
+      json::Object::iterator seqIt = jsonObject.find("appPath");
+      if (seqIt != jsonObject.end() && seqIt->second.type() == core::json::StringType)
+      {
+         FilePath filePath = FilePath::resolveAliasedPath(seqIt->second.get_str(), options().userHomePath());
+         if (!filePath.isDirectory())
+         {
+             filePath = filePath.parent();
+         }
+         while (!filePath.empty())
+         {
+             FilePath fp = core::r_util::projectFromDirectory(filePath);
+             if (!fp.empty())
+             {
+                 jsonObject["associatedWithAProject"] = true;
+                 jsonObject["projectDirectory"] = fp.absolutePathNative();
+                 core::r_util::ProjectId projectId = projectToProjectId(options().userScratchPath(), options().sharedStoragePath(), fp.absolutePathNative());
+                 jsonObject["projectId"] = projectId.asString();
+                 break;
+             }
+             else
+             {
+                filePath = filePath.parent();
+             }
+         }
+      }
+      pRecentlyPublished->push_back(jsonObject);
+   }
+
+#endif
+
 
    //
    // TODO: we now have a path to the history dcf file, parse it and return

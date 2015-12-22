@@ -187,38 +187,42 @@
                 $http.get($window.location.href + "/api?method=getRecentlyPublished&maxRecords=1024&hostPageUrl=" + $window.location.href)
                     .success(function (data)
                     {
-                        model.recentlyPublished = data;
+                        model.recentlyPublished.length = 0;
+                        angular.forEach(data, function (recentlyPublished)
+                        {
+                            $window.alert(JSON.stringify(recentlyPublished));
 
-                        // add 5 example ones until I can see a real shared project!
-                        var newPublished = {};
-                        newPublished.isApp = true;
-                        newPublished.fileWithoutExtension = "MyAppOne";
-                        newPublished.directory = "~/apps/pdicristina/2015";
-                        model.recentlyPublished.push(newPublished);
+                             var newRecent = recentlyPublished;
+                             if (newRecent.name)
+                             {
+                                newRecent.fileWithoutExtension = newRecent.name;
+                             }
+                             else
+                             {
+                                newRecent.fileWithoutExtension = "";
+                             }
+                             if (newRecent.appPath)
+                             {
+                                 newRecent.directory = newRecent.appPath.substring(0, newRecent.appPath.lastIndexOf("/"));
+                                 newRecent.file = newRecent.appPath.substring(newRecent.appPath.lastIndexOf("/") + 1);
+                                 if (newRecent.file.substring(newRecent.file.length - '.RMD'.length, newRecent.file.length) === '.RMD')
+                                 {
+                                    newRecent.isApp = false;
+                                 }
+                                 else
+                                 {
+                                    newRecent.isApp = true;
+                                 }
+                             }
+                             else
+                             {
+                                newRecent.directory = "";
+                                newRecent.file = "";
+                                newRecent.isApp = false;
+                             }
+                             model.recentlyPublished.push(newRecent);
+                        });
 
-                        var newPublished = {};
-                        newPublished.isApp = true;
-                        newPublished.fileWithoutExtension = "MyAppTwo";
-                        newPublished.directory = "~/apps/pdicristina/2015";
-                        model.recentlyPublished.push(newPublished);
-
-                        var newPublished = {};
-                        newPublished.isApp = false;
-                        newPublished.fileWithoutExtension = "MyReportOne";
-                        newPublished.directory = "~/reports/pdicristina/2015";
-                        model.recentlyPublished.push(newPublished);
-
-                        var newPublished = {};
-                        newPublished.isApp = false;
-                        newPublished.fileWithoutExtension = "MyReportsTwo";
-                        newPublished.directory = "~/reports/pdicristina/2015";
-                        model.recentlyPublished.push(newPublished);
-
-                        var newPublished = {};
-                        newPublished.isApp = false;
-                        newPublished.fileWithoutExtension = "MyReportsThree";
-                        newPublished.directory = "~/reports/pdicristina/2015";
-                        model.recentlyPublished.push(newPublished);
 
                        //$window.alert(JSON.stringify(data));
                     })
