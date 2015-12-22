@@ -138,7 +138,12 @@ public class CollabEditorPro extends CollabEditor
    @Override
    public void endCollabSession(AceEditor editor)
    {
-      if (editor_ == editor)
+      if (editor_ != editor)
+      {
+         return;
+      }
+      
+      try
       {
          boolean hadFocus = editor_ == null ? false : editor_.isFocused();
 
@@ -162,6 +167,11 @@ public class CollabEditorPro extends CollabEditor
             pSharedProject_.get().reportCollabDisconnected(params_.getPath(), 
                   params_.getId());
          }
+      }
+      catch(Exception e)
+      {
+         // this runs in the tab close path, so eat exceptions (with logging)
+         Debug.logException(e);
       }
    }
 
@@ -710,8 +720,10 @@ public class CollabEditorPro extends CollabEditor
    
    private void startHistoryMonitor(String revision)
    {
-      filebase_.onKeysSince("/history", revision, 
-            FilebaseNative.CHILD_ADDED_EVENT, new FilebaseValueCallback()
+      // the firepad is already listening to history events, so piggyback on it
+      // rather than requesting a second copy of history events from the server
+      filebase_.on("/history", FilebaseNative.CHILD_ADDED_EVENT, 
+            new FilebaseValueCallback()
             {
                @Override
                public void onValue(FilebaseSnapshot val)
