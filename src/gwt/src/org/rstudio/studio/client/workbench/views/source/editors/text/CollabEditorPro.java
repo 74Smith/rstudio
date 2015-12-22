@@ -208,7 +208,6 @@ public class CollabEditorPro extends CollabEditor
    @Override
    public void onCollabEditSaved(CollabEditSavedEvent event)
    {
-      Debug.devlog("got collab edit saved (" + localSavedRevision_ + ")");
       // ensure we have a firepad bound to document this event belongs to
       if (firepad_ == null || params_ == null ||
           event.getData().getId() != params_.getId() ||
@@ -223,7 +222,6 @@ public class CollabEditorPro extends CollabEditor
       filebase_.setString("/saving_revision", "", null);
       
       // clear local saved revision
-      Debug.devlog("wrote local revision to filebase: " + localSavedRevision_);
       localSavedRevision_ = null;
    }
 
@@ -298,11 +296,8 @@ public class CollabEditorPro extends CollabEditor
       if (params_ == null || event.getDocId() != params_.getId())
          return;
 
-      Debug.devlog("detected save of doc " + event.getDocId() + " (" + params_.getId() + ")");
-      
       // remember the current revision (we're about to commit it)
       localSavedRevision_ = currentRevision_;
-      Debug.devlog("updating local saved revision to " + localSavedRevision_);
       filebase_.setString("/saving_revision", localSavedRevision_, 
             null);
    }
@@ -457,7 +452,6 @@ public class CollabEditorPro extends CollabEditor
                   @Override
                   public void execute()
                   {
-                     Debug.devlog("connected! ");
                      editor_ = editor;
                      params_ = params;
                      initializeFilebase(hadFocus, onComplete);
@@ -486,7 +480,6 @@ public class CollabEditorPro extends CollabEditor
          // listening for new history entries at the saved revision
          savedRevision_ = arg.getStringValue();
          
-         Debug.devlog("checking history starting at " + arg.getStringValue());
          filebase_.getKeysSince("/history", arg.getStringValue(), 
                FilebaseNative.VALUE_EVENT, 
                new FilebaseValueCallback()
@@ -499,8 +492,6 @@ public class CollabEditorPro extends CollabEditor
                      // current revision
                      JsArrayString keys = val.getJsObjValue().keys();
                      currentRevision_ = keys.get(keys.length() - 1);
-                     Debug.devlog("setting current revision to " + 
-                        currentRevision_);
                      
                      // if more than one history entry exists past the  save
                      // point (or no save point exists, this document is dirty
@@ -517,7 +508,6 @@ public class CollabEditorPro extends CollabEditor
       else
       {
          savedRevision_ = arg.getStringValue();
-         Debug.devlog("got saved revision " + arg.getStringValue() + " + (" + currentRevision_ + ")");
          if (savedRevision_ == currentRevision_)
          {
             // if the saved revision is the current one, mark ourselves
@@ -555,7 +545,6 @@ public class CollabEditorPro extends CollabEditor
           @Override
           public void onValue(FilebaseSnapshot val)
           {
-             Debug.devlog("got remote saving revision: " + val.getStringValue());
              remoteSavingRevision_ = val.getStringValue();
           }
       });
@@ -730,8 +719,6 @@ public class CollabEditorPro extends CollabEditor
                public void onValue(FilebaseSnapshot val)
                {
                   currentRevision_ = val.getKey();
-                  Debug.devlog("updating current revision to " + 
-                     currentRevision_);
                }
             });
    }
