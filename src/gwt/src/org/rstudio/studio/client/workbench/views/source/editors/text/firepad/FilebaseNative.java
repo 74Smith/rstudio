@@ -23,8 +23,11 @@ public class FilebaseNative extends JavaScriptObject
    {
    }
    
-   public final static native FilebaseNative create(String serverUrl) /*-{
-      return new $wnd.Filebase(serverUrl);
+   public final static native FilebaseNative create(String serverUrl,
+                                                    Command onOpened) /*-{
+      return new $wnd.Filebase(serverUrl, $entry(function() {
+         onOpened.@com.google.gwt.user.client.Command::execute()();
+         }));
    }-*/;
    
    public final native void setJSO(String path, JavaScriptObject value, 
@@ -78,6 +81,24 @@ public class FilebaseNative extends JavaScriptObject
          onValue.@org.rstudio.studio.client.workbench.views.source.editors.text.firepad.FilebaseValueCallback::onValue(Lorg/rstudio/studio/client/workbench/views/source/editors/text/firepad/FilebaseSnapshot;)(result);
       });
       this.child(path).once(event, registration);
+      return registration;
+   }-*/;
+   
+   public final native JavaScriptObject getKeysSince(String path, String key, 
+       String event, FilebaseValueCallback onValue) /*-{
+      var registration = $entry(function(result) {
+         onValue.@org.rstudio.studio.client.workbench.views.source.editors.text.firepad.FilebaseValueCallback::onValue(Lorg/rstudio/studio/client/workbench/views/source/editors/text/firepad/FilebaseSnapshot;)(result);
+      });
+      this.child(path).startAt(null,key).once(event, registration);
+      return registration;
+   }-*/;
+
+   public final native JavaScriptObject onKeysSince(String path, String key, 
+       String event, FilebaseValueCallback onValue) /*-{
+      var registration = $entry(function(result) {
+         onValue.@org.rstudio.studio.client.workbench.views.source.editors.text.firepad.FilebaseValueCallback::onValue(Lorg/rstudio/studio/client/workbench/views/source/editors/text/firepad/FilebaseSnapshot;)(result);
+      });
+      this.child(path).startAt(null,key).on(event, registration);
       return registration;
    }-*/;
    

@@ -48,7 +48,7 @@ function makeUniqueKey() {
 }
 
 // create and return a reference to the filebase at the given WebSocket URL
-function Filebase(url) {
+function Filebase(url, onOpened) {
   var client       = new WebSocket(url);
   var path         = "";
   var connected    = false;
@@ -63,7 +63,8 @@ function Filebase(url) {
     var data = JSON.parse(event.data);
     if (data.type === "event") {
       // fire the event on the given node
-      root.child(data.path).fireEvent(data.event, data.key, data.data);
+      root.child(data.path).fireEvent(data.event, data.key, data.listen_key,
+                                      data.data);
     } else if (data.seq && onCompleted[data.seq]) {
       // the 'seq' field is used to create an RPC-like layer over the 
       // websocket; when we send a message that requires a response, we
@@ -83,6 +84,14 @@ function Filebase(url) {
 
   client.onopen = function(event) {
     connected = true;
+
+    // run supplied onopen handler if present
+    if (typeof onOpened === "function") {
+      onOpened();
+    }
+
+    // play any messages queued while we were waiting for the connection to
+    // open
     processMessageQueue();
   };
 
@@ -151,51 +160,129 @@ function Filebase(url) {
     };
   }
 
+  // a query object; only implements a small subset of full node functionality
+  function FilebaseQuery(parent, startKey) {
+    var self = this;
+
+    self.on = function(evt, callback, cancelCallback, ctx, once) {
+      parent.onEvent(evt, callback, cancelCallback, ctx, startKey, false);
+    };
+
+    self.once = function(evt, callback, cancelCallback, ctx, once) {
+      parent.onEvent(evt, callback, cancelCallback, ctx, startKey, true);
+    };
+
+    self.off = function(evt, callback, ctx) {
+      parent.off(evt, callback, ctx);
+    }
+  }
+
   // the core data structure in the API: a reference to a particular point
   // in the server's data heirarchy. parameters:
   // parent:   this reference's parent (if any)
   // key:      this reference's name (e.g. for /foo/bar/baz, "baz")
   // path:     the full path to this reference
-  // startKey: if this reference is a query, its start key
-  function FilebaseRef(parent, key, path, startKey) {
-    var self      = this;
-    var listeners = {};
-    var children  = {};
-    var startKey  = startKey;
-    var queries   = [];
-    var nodeTrans = null;
+  function FilebaseRef(parent, key, path) {
+    var self       = this;
+    var listeners  = {};
+    var listenKeys = {}; 
+    var children   = {};
+    var queries    = [];
+    var nodeTrans  = null;
 
     // Private functions -----------------------------------------------------
+    
+    // retrieves the initial data when a listener is attached (by sending a
+    // one-time value request to the server)
+    self.getInitialData = function(evt, callback, cancelCallback, ctx, 
+                                   startKey) {
+      // create message requesting initial data
+      var msg = {
+        op:        "on",
+        path:      path,
+        event:     "value",
+        once:      true,
+        start_key: startKey,
+        key:       makeUniqueKey(),
+        seq:       seq++
+      };
 
-    var onEvent = function(evt, callback, cancelCallback, ctx, once) {
+      // create callback to be invoked when initial data is retrieved
+      var listenCallback = function(data) {
+        if (evt === "child_added") {
+          for (var childKey in data.val()) {
+            if (data.val().hasOwnProperty(childKey)) {
+              var snapshot = new DataSnapshot(childKey, data.val()[childKey]);
+              if (ctx)
+                callback.call(ctx, snapshot);
+              else
+                callback(snapshot);
+            }
+          }
+        } else {
+          callback(data);
+        }
+      }
+
+      // add to local listener set
+      if (typeof(listeners["value"]) === "undefined") {
+        listeners["value"] = [];
+      }
+      listeners["value"].push({
+        callback:       listenCallback,
+        cancelCallback: cancelCallback, 
+        context:        ctx,
+        key:            msg.key,
+        once:           true
+      });
+
+      // send request to server
+      sendMessage(msg, null, nodeTrans);
+    }
+
+    self.onEvent = function(evt, callback, cancelCallback, ctx, 
+                            startKey, once) {
       // ensure we have an array to queue listeners to
       if (typeof(listeners[evt]) === "undefined") {
         listeners[evt] = [];
       }
 
-      // create a unique id for the listener
-      var key = makeUniqueKey();
+      if (typeof(listenKeys[evt]) === "undefined") {
+        // if we haven't established a listener on the server yet for this
+        // event, do so
+        listenKeys[evt] = makeUniqueKey();
 
-      // add to local listener
+        // create the message to send to the server
+        var msg = {
+          op:        "on",
+          path:      path,
+          event:     evt,
+          once:      once,
+          start_key: startKey,
+          key:       listenKeys[evt],
+          seq:       seq++
+        };
+
+        sendMessage(msg, null, nodeTrans);
+      } else if (evt === "child_added" || evt === "value") {
+        // if we aren't registering a new callback, make a one-time request
+        // for the initial value
+        self.getInitialData(evt, callback, cancelCallback, ctx, startKey);
+        if (once) {
+          // if the data is only needed once, we don't need to register
+          // an ongoing callback
+          return;
+        }
+      }
+
+      // add to local listener set
       listeners[evt].push({
         callback:       callback,
         cancelCallback: cancelCallback, 
         context:        ctx,
-        once:           once,
-        key:            key
+        key:            listenKeys[evt],
+        once:           once
       });
-
-      // listen on the server, too
-      var msg = {
-        op:        "on",
-        path:      path,
-        event:     evt,
-        once:      once,
-        key:       key,
-        start_key: startKey,
-        seq:       seq++
-      };
-      sendMessage(msg, null, nodeTrans);
     };
 
     // Firebase node API implementation --------------------------------------
@@ -236,7 +323,7 @@ function Filebase(url) {
           return child2;
 
         // no child with the given name was found; make a blank one
-        child2 = new FilebaseRef(self, name, path + "/" + name, startKey);
+        child2 = new FilebaseRef(self, name, path + "/" + name);
         children[name] = child2;
         return child2;
       }
@@ -244,12 +331,12 @@ function Filebase(url) {
 
     // add a recurring event listener
     self.on = function(evt, callback, cancelCallback, ctx, once) {
-      onEvent(evt, callback, cancelCallback, ctx, false);
+      self.onEvent(evt, callback, cancelCallback, ctx, "", false);
     };
 
     // add a single-shot event listener
     self.once = function(evt, callback, cancelCallback, ctx, once) {
-      onEvent(evt, callback, cancelCallback, ctx, true);
+      self.onEvent(evt, callback, cancelCallback, ctx, "", true);
     };
 
     // remove an existing event listener (of any type). if a parameter is 
@@ -275,19 +362,23 @@ function Filebase(url) {
           if (typeof(callback) !== "undefined" && 
               listener.callback !== callback) 
             continue;
+          
+          // remove the callback locally
+          listeners[type].splice(idx, 1);
+        }
 
-          // remove the callback from the server
+        // if it's the last listener, remove the callback from the server
+        if (listeners[type].length < 1)  {
           var msg = {
             op:     "off",
             path:   path,
             event:  type,
-            key:    listener.key,
+            key:    listenKeys[type],
             seq:    seq++
           };
           sendMessage(msg);
-          
-          // remove the callback locally
-          listeners[type].splice(idx, 1);
+
+          delete listenKeys[type];
         }
       }
     };
@@ -353,7 +444,7 @@ function Filebase(url) {
     self.startAt = function(val, newStartKey) {
       // starting at values isn't supported; return a copy of this node with
       // the supplied start key
-      var query = new FilebaseRef(self.parent(), self.key(), path, newStartKey);
+      var query = new FilebaseQuery(self, newStartKey);
       queries.push(query);
       return query;
     };
@@ -380,12 +471,17 @@ function Filebase(url) {
     };
 
     // Internal state management ---------------------------------------------
-    self.fireEvent = function(evt, dataKey, data) {
+    self.fireEvent = function(evt, dataKey, listenKey, data) {
       // fire an event for all registered receivers of that event
       var receivers = listeners[evt];
       if (receivers) {
         var snapshot = new DataSnapshot(dataKey, data);
         for (var idx = 0; idx < receivers.length; idx++) {
+          // not intended for this listener
+          if (listenKey !== receivers[idx].key)
+            continue;
+
+          // invoke event listener
           if (receivers[idx].context)
             receivers[idx].callback.call(context, snapshot);
           else
@@ -397,20 +493,23 @@ function Filebase(url) {
             receivers.splice(idx, 1);
             idx--;
           }
-        }
-      }
 
-      // if we have queries, fire events for them too (since we only support
-      // startAt with ordered keys, newly inserted data is going to always 
-      // match) 
-      for (var i = 0; i < queries.length; i++) {
-        queries[i].fireEvent(evt, dataKey, data);
+        }
+        // if there are no more listeners, remove our listener key
+        if (receivers.length < 1 &&
+            typeof(listenKeys[evt]) !== "undefined") {
+          delete listenKeys[evt];
+        }
       }
     };
 
     self.removeChild = function(name) {
       delete children[name];
     };
+
+    self.queries = function() {
+      return queries;
+    }
   }
 
   // treat the base object as a reference to the root node for most operations

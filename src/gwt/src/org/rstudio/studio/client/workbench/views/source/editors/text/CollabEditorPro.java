@@ -16,6 +16,7 @@ package org.rstudio.studio.client.workbench.views.source.editors.text;
 
 import java.util.ArrayList;
 
+import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.ExternalJavaScriptLoader;
 import org.rstudio.core.client.ExternalJavaScriptLoader.Callback;
 import org.rstudio.core.client.StringUtil;
@@ -45,6 +46,8 @@ import org.rstudio.studio.client.workbench.views.source.events.CollabEditEndedEv
 import org.rstudio.studio.client.workbench.views.source.events.CollabEditSavedEvent;
 import org.rstudio.studio.client.workbench.views.source.events.CollabEditStartParams;
 import org.rstudio.studio.client.workbench.views.source.events.CollabExternalEditEvent;
+import org.rstudio.studio.client.workbench.views.source.events.SaveFailedEvent;
+import org.rstudio.studio.client.workbench.views.source.events.SaveInitiatedEvent;
 import org.rstudio.studio.client.workbench.views.source.model.DirtyState;
 import org.rstudio.studio.client.workbench.views.source.model.SourceDocument;
 import org.rstudio.studio.client.workbench.views.source.model.SourceServerOperations;
@@ -52,9 +55,7 @@ import org.rstudio.studio.client.workbench.views.source.model.SourceServerOperat
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.core.client.JsArray;
-import com.google.gwt.event.logical.shared.ValueChangeEvent;
-import com.google.gwt.event.logical.shared.ValueChangeHandler;
-import com.google.gwt.event.shared.HandlerRegistration;
+import com.google.gwt.core.client.JsArrayString;
 import com.google.gwt.user.client.Command;
 import com.google.gwt.user.client.Timer;
 import com.google.inject.Inject;
@@ -65,7 +66,9 @@ public class CollabEditorPro extends CollabEditor
                                         SyncProjectUserCursorEvent.Handler,
                                         CollabEditSavedEvent.Handler,
                                         CollabExternalEditEvent.Handler,
-                                        FirepadSyncedCallback
+                                        FirepadSyncedCallback,
+                                        SaveInitiatedEvent.Handler,
+                                        SaveFailedEvent.Handler
 {
    @Inject
    public CollabEditorPro(EventBus events, 
@@ -89,6 +92,8 @@ public class CollabEditorPro extends CollabEditor
       events.addHandler(SyncProjectUserCursorEvent.TYPE, this);
       events.addHandler(CollabEditSavedEvent.TYPE, this);
       events.addHandler(CollabExternalEditEvent.TYPE, this);
+      events.addHandler(SaveInitiatedEvent.TYPE, this);
+      events.addHandler(SaveFailedEvent.TYPE, this);
    }
 
    @Override
@@ -133,7 +138,12 @@ public class CollabEditorPro extends CollabEditor
    @Override
    public void endCollabSession(AceEditor editor)
    {
-      if (editor_ == editor)
+      if (editor_ != editor)
+      {
+         return;
+      }
+      
+      try
       {
          boolean hadFocus = editor_ == null ? false : editor_.isFocused();
 
@@ -148,16 +158,13 @@ public class CollabEditorPro extends CollabEditor
          
          editor_ = null;
 
-         // clean up dirty state listener
-         if (dirtyState_ != null)
-         {
-            if (dirtyReg_ != null)
-            {
-               dirtyReg_.removeHandler();
-               dirtyReg_ = null;
-            }
-            dirtyState_ = null;
-         }
+         dirtyState_ = null;
+
+         // forget all revisions from this session
+         savedRevision_ = null;
+         currentRevision_ = null;
+         localSavedRevision_ = null;
+         remoteSavingRevision_ = null;
 
          // let server know this collab session has ended (the connection exists
          // solely between the client browser and the collab session)
@@ -166,6 +173,11 @@ public class CollabEditorPro extends CollabEditor
             pSharedProject_.get().reportCollabDisconnected(params_.getPath(), 
                   params_.getId());
          }
+      }
+      catch(Exception e)
+      {
+         // this runs in the tab close path, so eat exceptions (with logging)
+         Debug.logException(e);
       }
    }
 
@@ -176,7 +188,7 @@ public class CollabEditorPro extends CollabEditor
    {
       if (firepad_ != null)
       {
-         followUser(event.getUser(), firepad_.getFilebase());
+         followUser(event.getUser(), filebase_);
       }
    }
    
@@ -186,7 +198,7 @@ public class CollabEditorPro extends CollabEditor
       if (firepad_ != null && params_ != null &&
           event.getPath() == params_.getPath())
       {
-         syncUserCursor(event.getUser(), firepad_.getFilebase(), false);
+         syncUserCursor(event.getUser(), filebase_, false);
          
          // pop this cursor from shared project state
          pSharedProject_.get().popCursorSync(params_.getPath());
@@ -198,12 +210,19 @@ public class CollabEditorPro extends CollabEditor
    {
       // ensure we have a firepad bound to document this event belongs to
       if (firepad_ == null || params_ == null ||
-          event.getData().getId() != params_.getId())
+          event.getData().getId() != params_.getId() ||
+          localSavedRevision_ == null)
          return;
       
       // write the hash contents into the collaborative session
-      FilebaseNative filebase = firepad_.getFilebase();
-      filebase.setString("/crc32", event.getData().getCrc32(), null);
+      filebase_.setString("/crc32", event.getData().getCrc32(), null);
+      
+      // move the local revision into the saved revision
+      filebase_.setString("/saved_revision", localSavedRevision_, null);
+      filebase_.setString("/saving_revision", "", null);
+      
+      // clear local saved revision
+      localSavedRevision_ = null;
    }
 
    @Override
@@ -219,9 +238,13 @@ public class CollabEditorPro extends CollabEditor
       
       handlingExternalEdit_ = true;
       
+      // if some other user has initiated a save but hasn't finished it, ignore
+      // this change
+      if (!StringUtil.isNullOrEmpty(remoteSavingRevision_))
+         return;
+      
       // extract the CRC32 from the filebase 
-      final FilebaseNative filebase = firepad_.getFilebase();
-      filebase.once("/crc32", FilebaseNative.VALUE_EVENT, 
+      filebase_.once("/crc32", FilebaseNative.VALUE_EVENT, 
             new FilebaseValueCallback()
       {
          @Override
@@ -235,7 +258,7 @@ public class CollabEditorPro extends CollabEditor
             }
             
             // if not we need to--clear the hash and prompt the user
-            filebase.setString("/crc32", "", new Command()
+            filebase_.setString("/crc32", "", new Command()
             {
                @Override
                public void execute()
@@ -261,9 +284,29 @@ public class CollabEditorPro extends CollabEditor
          }
          dirtyState_.markClean();
          handlingExternalEdit_ = false;
-         firepad_.getFilebase().setString("/crc32", cleanAfterSync_, null);
+         filebase_.setString("/saved_revision", currentRevision_, null);
+         filebase_.setString("/crc32", cleanAfterSync_, null);
          cleanAfterSync_ = null;
       }
+   }
+
+   @Override
+   public void onSaveInitiated(SaveInitiatedEvent event)
+   {
+      if (params_ == null || event.getDocId() != params_.getId())
+         return;
+
+      // remember the current revision (we're about to commit it)
+      localSavedRevision_ = currentRevision_;
+      filebase_.setString("/saving_revision", localSavedRevision_, 
+            null);
+   }
+
+   @Override
+   public void onSaveFailed(SaveFailedEvent event)
+   {
+      // if save fails, then we need to unmark the currently saving revision
+      filebase_.setString("/saving_revision", "", null);
    }
 
    // Private methods ---------------------------------------------------------
@@ -300,7 +343,7 @@ public class CollabEditorPro extends CollabEditor
                   // ignore this and make sure everyone else does too
                   pServer_.get().ignoreExternalEdit(params_.getId(), 
                         new VoidServerRequestCallback());
-                  firepad_.getFilebase().setString("/crc32", crc32, null);
+                  filebase_.setString("/crc32", crc32, null);
                   handlingExternalEdit_ = false;
                }
             },
@@ -344,7 +387,7 @@ public class CollabEditorPro extends CollabEditor
                         "The file " + params_.getPath() + " could not be " +
                         "read.");
                   handlingExternalEdit_ = false;
-                  firepad_.getFilebase().setString("/crc32", crc32, null);
+                  filebase_.setString("/crc32", crc32, null);
                }
             });
    }
@@ -399,43 +442,114 @@ public class CollabEditorPro extends CollabEditor
       if (!StringUtil.isNullOrEmpty(params.getHostNode()))
          url += "?host_node=" + params.getHostNode();
 
-      final FilebaseNative filebase = FilebaseNative.create(url);
-      
-      // when the server's dirty state changes, write it locally
-      filebase.on("/dirty", FilebaseNative.VALUE_EVENT, 
+      try
+      {
+         // attempt to connect to the websocket (this may throw an exception if
+         // we can't connect)
+         filebase_ = FilebaseNative.create(url, 
+               new Command()
+               {
+                  @Override
+                  public void execute()
+                  {
+                     editor_ = editor;
+                     params_ = params;
+                     initializeFilebase(hadFocus, onComplete);
+                  }
+               });
+      }
+      catch (Exception e)
+      {
+         Debug.logException(e);
+         pGlobalDisplay_.get().showWarningBar(false, 
+               "Another user is currently editing the file " + 
+               FileSystemItem.getNameFromPath(params_.getPath()) + ", but " +
+               "RStudio could not connect to their session. Use caution when " +
+               "saving.");
+         if (hadFocus)
+            editor.focus();
+         onComplete.execute();
+      }
+   }
+
+   private void onSavedRevision(FilebaseSnapshot arg)
+   {
+      if (savedRevision_ == null) 
+      {
+         // we don't have the saved revision; create it and begin 
+         // listening for new history entries at the saved revision
+         savedRevision_ = arg.getStringValue();
+         
+         filebase_.getKeysSince("/history", arg.getStringValue(), 
+               FilebaseNative.VALUE_EVENT, 
+               new FilebaseValueCallback()
+               {
+                  @Override
+                  public void onValue(FilebaseSnapshot val)
+                  {
+                     Debug.logObject(val.getJSOValue());
+                     // extract the last history entry and mark it as the
+                     // current revision
+                     JsArrayString keys = val.getJsObjValue().keys();
+                     currentRevision_ = keys.get(keys.length() - 1);
+                     
+                     // if more than one history entry exists past the  save
+                     // point (or no save point exists, this document is dirty
+                     if (keys.length() > 1 || 
+                         StringUtil.isNullOrEmpty(savedRevision_))
+                        dirtyState_.markDirty(false);
+                     else
+                        dirtyState_.markClean();
+                     
+                     startHistoryMonitor(currentRevision_);
+                  }
+               });
+      }
+      else
+      {
+         savedRevision_ = arg.getStringValue();
+         if (savedRevision_ == currentRevision_)
+         {
+            // if the saved revision is the current one, mark ourselves
+            // fully clean
+            dirtyState_.markClean();
+            pServer_.get().setSourceDocumentDirty(params_.getId(), false,
+                  new VoidServerRequestCallback());
+         }
+         else
+         {
+            // if the file was saved but we're already on a new revision,
+            // just ignore the save
+            pServer_.get().ignoreExternalEdit(params_.getId(), 
+                     new VoidServerRequestCallback());
+         }
+      }
+   }
+   
+   private void initializeFilebase(final boolean hadFocus,
+                                   final Command onComplete)
+   {
+      filebase_.on("/saved_revision", FilebaseNative.VALUE_EVENT, 
             new FilebaseValueCallback()
       {
          @Override
-         public void onValue(FilebaseSnapshot arg)
+         public void onValue(FilebaseSnapshot val)
          {
-            dirty_ = arg.getBoolValue();
-            if (updatingDirty_ || arg.getBoolValue() == dirtyState_.getValue())
-               return;
-
-            // write the dirty flag locally (the server synchronizes it 
-            // automatically when it receives a save notification from another
-            // session)
-            updatingDirty_ = true;
-            if (arg.getBoolValue())
-            {
-               dirtyState_.markDirty(false);
-            }
-            else
-            {
-               // we need to notify the server so it doesn't continue to think
-               // the document's dirty when another user's saved it
-               if (dirtyState_.getValue())
-               {
-                  pServer_.get().setSourceDocumentDirty(params.getId(), false,
-                        new VoidServerRequestCallback());
-               }
-               dirtyState_.markClean();
-            }
-            updatingDirty_ = false;
+            onSavedRevision(val);
          }
       });
+
+      filebase_.on("/saving_revision", FilebaseNative.VALUE_EVENT, 
+            new FilebaseValueCallback()
+      {
+          @Override
+          public void onValue(FilebaseSnapshot val)
+          {
+             remoteSavingRevision_ = val.getStringValue();
+          }
+      });
       
-      filebase.onClosed(new Command() 
+      filebase_.onClosed(new Command() 
       {
          @Override
          public void execute()
@@ -458,90 +572,62 @@ public class CollabEditorPro extends CollabEditor
       // if we're following a user, begin synching their cursor immediately
       if (pSharedProject_.get().getFollowingUser() != null)
       {
-         followUser(pSharedProject_.get().getFollowingUser(), filebase);
+         followUser(pSharedProject_.get().getFollowingUser(), filebase_);
       }
          
       // if we're doing a one-time cursor sync, queue it
       ProjectUser syncCursorUser = pSharedProject_.get().popCursorSync(
-            params.getPath());
+            params_.getPath());
       if (syncCursorUser != null)
       {
-         syncUserCursor(syncCursorUser, filebase, false);
+         syncUserCursor(syncCursorUser, filebase_, false);
       }
 
       // create a new firepad (will populate the editor contents from the 
       // initialized filebase) 
-      firepad_ = new Firepad(editor, filebase, params.cursorColor(),
+      firepad_ = new Firepad(editor_, filebase_, params_.cursorColor(),
             new Command()
       {
          @Override
          public void execute()
          {
-            // apply dirty flag from server
-            if (dirty_)
-               dirtyState_.markDirty(false);
-            else
-               dirtyState_.markClean();
-
-            // when our dirty state changes from here out, write it to the
-            // collab server
-            dirtyReg_ = dirtyState_.addValueChangeHandler(
-               new ValueChangeHandler<Boolean>()
-            {
-               @Override
-               public void onValueChange(ValueChangeEvent<Boolean> event)
-               {
-                  if (updatingDirty_)
-                     return;
-
-                  updatingDirty_ = true;
-                  filebase.setBool("/dirty", event.getValue(), new Command() 
-                  {
-                     @Override
-                     public void execute()
-                     {
-                        updatingDirty_ = false;
-                     }
-                  });
-               }
-            });
-            
-            // focus the editor if it was previously focused (firepad's content
-            // swapping can cause it to lose focus)
-            if (hadFocus)
-            {
-               editor.focus();
-            }
-            
-            // turn off drag support during the collaborative editing session 
-            // (note that we do not restore it afterwards because, even after
-            // disconnection, firepad manages to leave the editor in a state in
-            // which trying to drag text causes a hang; see case 5095)
-            editor.getWidget().getEditor().setDragEnabled(false);
-
-            // write our own cursor immediately (firepad waits until the cursor
-            // is focused and moved, but we want to be able to bring it into
-            // view at the beginning of the session)
-            JsObject cursor = JsObject.createJsObject();
-            int cursorStart = editor.getSession().getDocument().positionToIndex(
-                  editor.getSelectionStart(), 0);
-            int cursorEnd = editor.getSession().getDocument().positionToIndex(
-                  editor.getSelectionEnd(), 0);
-            cursor.setInteger("position", cursorStart);
-            cursor.setInteger("selectionEnd", cursorEnd);
-            filebase.setJSO("/users/" + 
-               pSession_.get().getSessionInfo().getClientId() + "/cursor",
-               cursor, null);
-            
-            firepad_.getFirepad().onSynced(CollabEditorPro.this);
-            
-            onComplete.execute();
+            initializeFirepad(hadFocus, onComplete);
          }
       });
+   }
+   
+   private void initializeFirepad(boolean hadFocus, Command onComplete)
+   {
+      // focus the editor if it was previously focused (firepad's content
+      // swapping can cause it to lose focus)
+      if (hadFocus)
+      {
+         editor_.focus();
+      }
       
-      // record bound editor and collab session params
-      editor_ = editor;
-      params_ = params;
+      // turn off drag support during the collaborative editing session 
+      // (note that we do not restore it afterwards because, even after
+      // disconnection, firepad manages to leave the editor in a state in
+      // which trying to drag text causes a hang; see case 5095)
+      editor_.getWidget().getEditor().setDragEnabled(false);
+
+      // write our own cursor immediately (firepad waits until the cursor
+      // is focused and moved, but we want to be able to bring it into
+      // view at the beginning of the session)
+      JsObject cursor = JsObject.createJsObject();
+      int cursorStart = editor_.getSession().getDocument().positionToIndex(
+            editor_.getSelectionStart(), 0);
+      int cursorEnd = editor_.getSession().getDocument().positionToIndex(
+            editor_.getSelectionEnd(), 0);
+      cursor.setInteger("position", cursorStart);
+      cursor.setInteger("selectionEnd", cursorEnd);
+      filebase_.setJSO("/users/" + 
+         pSession_.get().getSessionInfo().getClientId() + "/cursor",
+         cursor, null);
+      
+      firepad_.getFirepad().onSynced(CollabEditorPro.this);
+      
+      onComplete.execute();
    }
    
    private JavaScriptObject syncUserCursor(final ProjectUser user, 
@@ -622,6 +708,21 @@ public class CollabEditorPro extends CollabEditor
       }
    }
    
+   private void startHistoryMonitor(String revision)
+   {
+      // the firepad is already listening to history events, so piggyback on it
+      // rather than requesting a second copy of history events from the server
+      filebase_.on("/history", FilebaseNative.CHILD_ADDED_EVENT, 
+            new FilebaseValueCallback()
+            {
+               @Override
+               public void onValue(FilebaseSnapshot val)
+               {
+                  currentRevision_ = val.getKey();
+               }
+            });
+   }
+   
    
    private static final ExternalJavaScriptLoader firepadLoader_ =
          new ExternalJavaScriptLoader(FirepadResources.INSTANCE.firepadjs()
@@ -638,16 +739,26 @@ public class CollabEditorPro extends CollabEditor
    private final Provider<GlobalDisplay> pGlobalDisplay_;
    private final Provider<SourceWindowManager> pSourceWinMgr_;
    
+   private FilebaseNative filebase_;
    private Firepad firepad_ = null;
    private AceEditor editor_ = null;
-   private boolean updatingDirty_ = false;
-   private boolean dirty_ = false;
    private boolean handlingExternalEdit_ = false;
    private String cleanAfterSync_ = null;
    private DirtyState dirtyState_;
    private CollabEditStartParams params_;
    private int lastRow_ = 0;
-   private HandlerRegistration dirtyReg_;
+
+   // the revision that was last committed to disk (by any user)
+   private String savedRevision_ = null;
+   
+   // the current revision of the document
+   private String currentRevision_ = null;
+   
+   // a revision committed to disk by this user
+   private String localSavedRevision_ = null;
+   
+   // a revision being committed by any user
+   private String remoteSavingRevision_ = null;
 
    private JavaScriptObject followRegistration_;
    private ProjectUser followUser_;

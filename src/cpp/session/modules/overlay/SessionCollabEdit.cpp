@@ -327,11 +327,11 @@ core::Error writeInitialJson(const source_database::SourceDocument& doc,
    core::json::Object root;
    root["history"] = history;
 
-   // this bit isn't used by Firepad but by us to sync the file's dirty state
-   // across sessions (i.e. when one user saves it everyone's dirty flags
-   // should all drop instantly)--since we're the ones generating the content,
-   // use the dirty state from our own source database
-   root["dirty"] = doc.dirty();
+   // keeps track of the last revision that was committed to disk by any
+   // user--if the doc is not dirty, it's the current revision, otherwise, 
+   // use a placeholder so the doc appears dirty
+   root["saved_revision"] = doc.dirty() ? "" : "A0";
+   root["saving_revision"] = "";
 
    // also used by us to track user-initiated saves
    root["crc32"] = doc.hash();
@@ -623,6 +623,38 @@ void onSourceEditorFileSaved(FilePath path)
    if (!pDoc)
       return;
 
+   // extract the last known write time, so that if we fail to extract the
+   // write time below we have a sane default
+   std::time_t writeTime = pDoc->lastKnownWriteTime();
+
+   // clear the NFS attribute cache for the file. we do this in three steps:
+   // 1. stat() get the file's current owner
+   // 2. attempt to chown() to the same user
+   // 3. stat() the file again to get its true write time
+   struct stat st;
+   if (::stat(s_activeFile.absolutePath().c_str(), &st) == -1)
+   {
+      Error error = systemError(errno, ERROR_LOCATION);
+      error.addProperty("path", s_activeFile.absolutePath());
+      LOG_ERROR(error);
+   }
+   else if (::chown(s_activeFile.absolutePath().c_str(), st.st_uid, -1) == 0)
+   {
+      // if the chown call above succeeds (and it is not guaranteed to, 
+      // because permissions may prohibit it from doing so), then the NFS 
+      // attribute cache is cleared, and we can get the updated write time.
+      if (::stat(s_activeFile.absolutePath().c_str(), &st) == -1)
+      {
+         Error error = systemError(errno, ERROR_LOCATION);
+         error.addProperty("path", s_activeFile.absolutePath());
+         LOG_ERROR(error);
+      } 
+      else
+      {
+         writeTime = st.st_mtim.tv_sec;
+      }
+   }
+
    // send details to client. these details are injected by the client into
    // the collaborative editing session to allow us to distinguish between
    // RStudio (collaborative) saves and external modifications.
@@ -630,7 +662,7 @@ void onSourceEditorFileSaved(FilePath path)
    save["path"] = module_context::createAliasedPath(s_activeFile);
    save["id"] = s_activeFileId;
    save["crc32"] = pDoc->hash();
-   save[kWriteTime] = static_cast<boost::int64_t>(pDoc->lastKnownWriteTime());
+   save[kWriteTime] = static_cast<boost::int64_t>(writeTime);
 
    ClientEvent evt(client_events::kCollabEditSaved, save);
    module_context::enqueClientEvent(evt);
@@ -643,8 +675,7 @@ void onSourceEditorFileSaved(FilePath path)
       // use non-resolved path name for other sessions
       json::Object distSave;
       distSave[kSourceFile] = s_activeFile.absolutePath();
-      distSave[kWriteTime] = 
-         static_cast<boost::int64_t>(pDoc->lastKnownWriteTime());
+      distSave[kWriteTime] = static_cast<boost::int64_t>(writeTime);
 
       distributed_events::emitDistributedProjectEvent(
             DistributedEvent(DistEvtFileSaved, distSave));

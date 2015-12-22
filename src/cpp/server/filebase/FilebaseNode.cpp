@@ -69,7 +69,7 @@ void FilebaseNode::addEventListener(const std::string& startKey,
    // of the node
    if (type == Value)
    {
-      listener->fire(key_, dataSnapshot());
+      listener->fire(key_, dataSnapshot(startKey));
    }
 }
 
@@ -168,7 +168,11 @@ void FilebaseContainerNode::addChild(const std::string &name,
                                      boost::shared_ptr<FilebaseNode> node)
 {
    children_[name] = node;
-   fireEvent(ChildAdded, name, node->dataSnapshot());
+
+   // if there's non-null content, fire a child_added event
+   const core::json::Value& data = node->dataSnapshot();
+   if (data.type() != core::json::NullType)
+      fireEvent(ChildAdded, name, data);
 }
 
 core::Error FilebaseContainerNode::removeChild(const std::string& name)
@@ -249,14 +253,25 @@ boost::shared_ptr<FilebaseNode> FilebaseContainerNode::getChild(
    return boost::shared_ptr<FilebaseNode>();
 }
 
-core::json::Value FilebaseContainerNode::dataSnapshot()
+core::json::Value FilebaseContainerNode::dataSnapshot(
+      const std::string& startKey)
 {
    core::json::Object container;
+   bool started = startKey.empty();
    for (std::map<std::string, boost::shared_ptr<FilebaseNode> >::iterator it =
          children_.begin();
         it != children_.end();
         it++)
    {
+      // if we're only looking for values past a start key, don't start 
+      // returning values until we get there
+      if (!started)
+      {
+         if (startKey == it->first)
+            started = true;
+         else
+            continue;
+      }
       container[it->first] = it->second->dataSnapshot();
    }
    return container;
@@ -290,7 +305,7 @@ void FilebaseValueNode::setValue(core::json::Value val)
    fireEvent(Value, key(), value_);
 }
 
-core::json::Value FilebaseValueNode::dataSnapshot()
+core::json::Value FilebaseValueNode::dataSnapshot(const std::string&)
 {
    return value_;
 }
