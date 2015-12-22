@@ -286,6 +286,7 @@ public class CollabEditorPro extends CollabEditor
          }
          dirtyState_.markClean();
          handlingExternalEdit_ = false;
+         filebase_.setString("/saved_revision", currentRevision_, null);
          filebase_.setString("/crc32", cleanAfterSync_, null);
          cleanAfterSync_ = null;
       }
