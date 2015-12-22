@@ -365,16 +365,16 @@ public class DocUpdateSentinel
       }
       
 
-      if (path != null) 
+      try
       {
-         try
+         if (path != null)
          {
             eventBus_.fireEvent(new SaveInitiatedEvent(path, getId()));
          }
-         catch(Exception e)
-         {
-            Debug.logException(e);
-         }
+      }
+      catch(Exception e)
+      {
+         Debug.logException(e);
       }
 
       server_.saveDocumentDiff(
