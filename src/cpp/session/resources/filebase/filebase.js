@@ -63,7 +63,8 @@ function Filebase(url, onOpened) {
     var data = JSON.parse(event.data);
     if (data.type === "event") {
       // fire the event on the given node
-      root.child(data.path).fireEvent(data.event, data.key, data.data);
+      root.child(data.path).fireEvent(data.event, data.key, data.listen_key,
+                                      data.data);
     } else if (data.seq && onCompleted[data.seq]) {
       // the 'seq' field is used to create an RPC-like layer over the 
       // websocket; when we send a message that requires a response, we
@@ -190,6 +191,54 @@ function Filebase(url, onOpened) {
     var nodeTrans  = null;
 
     // Private functions -----------------------------------------------------
+    
+    // retrieves the initial data when a listener is attached (by sending a
+    // one-time value request to the server)
+    self.getInitialData = function(evt, callback, cancelCallback, ctx, 
+                                   startKey) {
+      // create message requesting initial data
+      var msg = {
+        op:        "on",
+        path:      path,
+        event:     "value",
+        once:      true,
+        start_key: startKey,
+        key:       makeUniqueKey(),
+        seq:       seq++
+      };
+
+      // create callback to be invoked when initial data is retrieved
+      var listenCallback = function(data) {
+        if (evt === "child_added") {
+          for (var childKey in data.val()) {
+            if (data.val().hasOwnProperty(childKey)) {
+              var snapshot = new DataSnapshot(childKey, data.val()[childKey]);
+              if (ctx)
+                callback.call(ctx, snapshot);
+              else
+                callback(snapshot);
+            }
+          }
+        } else {
+          callback(data);
+        }
+      }
+
+      // add to local listener set
+      if (typeof(listeners["value"]) === "undefined") {
+        listeners["value"] = [];
+      }
+      listeners["value"].push({
+        callback:       listenCallback,
+        cancelCallback: cancelCallback, 
+        context:        ctx,
+        key:            msg.key,
+        once:           true
+      });
+
+      // send request to server
+      sendMessage(msg, null, nodeTrans);
+    }
 
     self.onEvent = function(evt, callback, cancelCallback, ctx, 
                             startKey, once) {
@@ -198,29 +247,42 @@ function Filebase(url, onOpened) {
         listeners[evt] = [];
       }
 
-      // add to local listener set
-      listeners[evt].push({
-        callback:       callback,
-        cancelCallback: cancelCallback, 
-        context:        ctx,
-        once:           once
-      });
-
-      // if we haven't established a listener on the server yet for this event,
-      // do so
       if (typeof(listenKeys[evt]) === "undefined") {
+        // if we haven't established a listener on the server yet for this
+        // event, do so
         listenKeys[evt] = makeUniqueKey();
+
+        // create the message to send to the server
         var msg = {
           op:        "on",
           path:      path,
           event:     evt,
           once:      once,
-          key:       listenKeys[evt],
           start_key: startKey,
+          key:       listenKeys[evt],
           seq:       seq++
         };
+
         sendMessage(msg, null, nodeTrans);
+      } else if (evt === "child_added" || evt === "value") {
+        // if we aren't registering a new callback, make a one-time request
+        // for the initial value
+        self.getInitialData(evt, callback, cancelCallback, ctx, startKey);
+        if (once) {
+          // if the data is only needed once, we don't need to register
+          // an ongoing callback
+          return;
+        }
       }
+
+      // add to local listener set
+      listeners[evt].push({
+        callback:       callback,
+        cancelCallback: cancelCallback, 
+        context:        ctx,
+        key:            listenKeys[evt],
+        once:           once
+      });
     };
 
     // Firebase node API implementation --------------------------------------
@@ -409,12 +471,17 @@ function Filebase(url, onOpened) {
     };
 
     // Internal state management ---------------------------------------------
-    self.fireEvent = function(evt, dataKey, data) {
+    self.fireEvent = function(evt, dataKey, listenKey, data) {
       // fire an event for all registered receivers of that event
       var receivers = listeners[evt];
       if (receivers) {
         var snapshot = new DataSnapshot(dataKey, data);
         for (var idx = 0; idx < receivers.length; idx++) {
+          // not intended for this listener
+          if (listenKey !== receivers[idx].key)
+            continue;
+
+          // invoke event listener
           if (receivers[idx].context)
             receivers[idx].callback.call(context, snapshot);
           else

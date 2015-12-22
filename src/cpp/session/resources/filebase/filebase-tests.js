@@ -45,20 +45,21 @@ QUnit.test("value callbacks are performed", function(assert) {
   var done1 = assert.async();
   var done2 = assert.async();
   var fired = false;
-  this.base.child("test").set("1");
-  this.base.child("test").on("value", function(data) {
+  var self = this;
+  self.base.child("test").set("1");
+  self.base.child("test").on("value", function(data) {
     // we should get two callbacks, one for the initial data and one for 
     // subsequent values
     if (!fired) {
       assert.equal(data.val(), "1");
       done1();
       fired = true;
+      self.base.child("test").set("2");
     } else {
       assert.equal(data.val(), "2");
       done2();
     }
   });
-  this.base.child("test").set("2");
 });
 
 QUnit.test("server timestamps are issued", function(assert) {
@@ -129,27 +130,31 @@ QUnit.test("all callbacks fire when data is added", function(assert) {
   var fired2 = false;
   var self = this;
   self.base.child("test/val2").set("2");
+  // add first listener
   self.base.child("test").startAt(null, "val2").on("child_added", function(data) {
     if (!fired1) {
       assert.equal(data.val(), "2");
       done1_1();
       fired1 = true;
+      self.base.child("test/val3").set("3");
     } else {
       assert.equal(data.val(), "3");
       done1_2();
+      window.setTimeout(function() {
+        // when first listener is done firing, hook up second listener
+        self.base.child("test").on("child_added", function(data) {
+          if (!fired2) {
+            assert.equal(data.val(), "2");
+            done2_1();
+            fired2 = true;
+          } else {
+            assert.equal(data.val(), "3");
+            done2_2();
+          }
+        });
+      });
     }
   });
-  self.base.child("test").on("child_added", function(data) {
-    if (!fired2) {
-      assert.equal(data.val(), "2");
-      done2_1();
-      fired2 = true;
-    } else {
-      assert.equal(data.val(), "3");
-      done2_2();
-    }
-  });
-  self.base.child("test/val3").set("3");
 });
 
 // ---------------------------------------------------------------------------
