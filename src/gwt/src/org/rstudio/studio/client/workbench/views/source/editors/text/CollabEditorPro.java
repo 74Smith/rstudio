@@ -160,6 +160,12 @@ public class CollabEditorPro extends CollabEditor
 
          dirtyState_ = null;
 
+         // forget all revisions from this session
+         savedRevision_ = null;
+         currentRevision_ = null;
+         localSavedRevision_ = null;
+         remoteSavingRevision_ = null;
+
          // let server know this collab session has ended (the connection exists
          // solely between the client browser and the collab session)
          if (params_ != null)
