@@ -435,6 +435,17 @@ function Filebase(url, onOpened) {
             seq: seq++
           }, completed);
         },
+        set: function(value, completed) {
+          sendMessage({
+            op:  "on_disconnect", 
+            payload: {
+              op:    "set",
+              path:  path,
+              val:   value
+            },
+            seq: seq++
+          }, completed);
+        },
         cancel: function() {
           // NYI
         }

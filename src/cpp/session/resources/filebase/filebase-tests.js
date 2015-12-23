@@ -255,7 +255,7 @@ QUnit.test("pushes create new values", function(assert) {
   });
 });
 
-QUnit.test("disconnect events are fired", function(assert) {
+QUnit.test("disconnect removal events are fired", function(assert) {
   var doneA = assert.async();
   var doneB = assert.async();
   var self = this;
@@ -273,4 +273,31 @@ QUnit.test("disconnect events are fired", function(assert) {
     });
   });
 });
+
+
+QUnit.test("disconnect set events are fired", function(assert) {
+  var doneA = assert.async();
+  var doneB = assert.async();
+  var firedB = false;
+  var self = this;
+  self.baseA.child("test/val").set("val1", function(result) {
+    self.baseA.child("test/val").onDisconnect().set("val2", function(result) {
+      assert.equal(result, null);
+      doneA();
+      self.baseB.child("test/val").on("value", function(data) {
+        if (!firedB) {
+          // initial value
+          assert.equal(data.val(), "val1");
+          self.baseA.close();
+          firedB = true;
+        } else {
+          // value after connection to base A is closed
+          assert.equal(data.val(), "val2");
+          doneB();
+        }
+      });
+    });
+  });
+});
+
 
