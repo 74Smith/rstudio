@@ -268,6 +268,7 @@ Error getRecentlyPublished(int maxRecords,
              FilePath fp = core::r_util::projectFromDirectory(filePath);
              if (!fp.empty())
              {
+                 fp = fp.parent(); // convert .Rproj to project directory
                  jsonObject["associatedWithAProject"] = true;
                  jsonObject["projectDirectory"] = fp.absolutePathNative();
                  core::r_util::ProjectId projectId = projectToProjectId(options().userScratchPath(), options().sharedStoragePath(), fp.absolutePathNative());
