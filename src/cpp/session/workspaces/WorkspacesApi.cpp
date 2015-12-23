@@ -270,7 +270,7 @@ Error getRecentlyPublished(int maxRecords,
              {
                  fp = fp.parent(); // convert .Rproj to project directory
                  jsonObject["associatedWithAProject"] = true;
-                 jsonObject["projectDirectory"] = fp.absolutePathNative();
+                 jsonObject["projectDirectory"] = FilePath::createAliasedPath(fp, options().userHomePath());
                  core::r_util::ProjectId projectId = projectToProjectId(options().userScratchPath(), options().sharedStoragePath(), fp.absolutePathNative());
                  jsonObject["projectId"] = projectId.asString();
                  break;
