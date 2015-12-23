@@ -330,8 +330,14 @@ core::Error writeInitialJson(const source_database::SourceDocument& doc,
    // keeps track of the last revision that was committed to disk by any
    // user--if the doc is not dirty, it's the current revision, otherwise, 
    // use a placeholder so the doc appears dirty
-   root["saved_revision"] = doc.dirty() ? "" : "A0";
+   root["saved_revision"]  = doc.dirty() ? "" : "A0";
    root["saving_revision"] = "";
+
+   // keeps track of the last known save times
+   root["current_write_time"]  = static_cast<boost::int64_t>(
+         doc.lastKnownWriteTime());
+   root["previous_write_time"] = static_cast<boost::int64_t>(
+         doc.lastKnownWriteTime());
 
    // also used by us to track user-initiated saves
    root["crc32"] = doc.hash();

@@ -32,6 +32,10 @@ public class FilebaseSnapshot extends JavaScriptObject
       return this.val();
    }-*/;
    
+   public final native double getDoubleValue() /*-{
+      return this.val();
+   }-*/;
+   
    public final native JsObject getJsObjValue() /*-{
       return this.val();
    }-*/;

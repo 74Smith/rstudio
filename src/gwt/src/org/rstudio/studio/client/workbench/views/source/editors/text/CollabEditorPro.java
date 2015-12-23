@@ -221,6 +221,11 @@ public class CollabEditorPro extends CollabEditor
       filebase_.setString("/saved_revision", localSavedRevision_, null);
       filebase_.setString("/saving_revision", "", null);
       
+      // move the write times
+      filebase_.setDouble("/current_write_time", event.getData().getWriteTime(), 
+            null);
+      filebase_.setDouble("/previous_write_time", currentWriteTime_, null);
+      
       // cancel the disconnect guards now that we've successfully saved
       filebase_.cancelDisconnectOps("/saved_revision");
       filebase_.cancelDisconnectOps("/saving_revision");
@@ -241,6 +246,16 @@ public class CollabEditorPro extends CollabEditor
          return;
       
       handlingExternalEdit_ = true;
+      
+      // check to be sure this write time doesn't correspond to a known,
+      // recently saved revision (this can happen when the server detects stale
+      // write times due to NFS caching)
+      double lastWriteTime = Math.floor(event.getLastModified() / 1000);
+      if (lastWriteTime == currentWriteTime_ ||
+          lastWriteTime == previousWriteTime_)
+      {
+         return;
+      }
       
       // if some other user has initiated a save but hasn't finished it, ignore
       // this change
@@ -498,7 +513,6 @@ public class CollabEditorPro extends CollabEditor
                   @Override
                   public void onValue(FilebaseSnapshot val)
                   {
-                     Debug.logObject(val.getJSOValue());
                      // extract the last history entry and mark it as the
                      // current revision
                      JsArrayString keys = val.getJsObjValue().keys();
@@ -558,6 +572,26 @@ public class CollabEditorPro extends CollabEditor
           {
              remoteSavingRevision_ = val.getStringValue();
           }
+      });
+      
+      filebase_.on("/current_write_time", FilebaseNative.VALUE_EVENT, 
+            new FilebaseValueCallback()
+      {
+         @Override
+         public void onValue(FilebaseSnapshot val)
+         {
+            currentWriteTime_ = val.getDoubleValue();
+         }
+      });
+      
+      filebase_.on("/previous_write_time", FilebaseNative.VALUE_EVENT, 
+            new FilebaseValueCallback()
+      {
+         @Override
+         public void onValue(FilebaseSnapshot val)
+         {
+            previousWriteTime_ = val.getDoubleValue();
+         }
       });
       
       filebase_.onClosed(new Command() 
@@ -770,6 +804,9 @@ public class CollabEditorPro extends CollabEditor
    
    // a revision being committed by any user
    private String remoteSavingRevision_ = null;
+   
+   private double previousWriteTime_;
+   private double currentWriteTime_;
 
    private JavaScriptObject followRegistration_;
    private ProjectUser followUser_;
