@@ -157,46 +157,82 @@ Error getSharedProjects(int maxRecords,
             pSharedProjects);
 }
 
-bool writeFieldsIntoMapVector(std::vector<std::vector<std::pair<std::string,std::string> > > * pVectorOfPairVectors,
-                              const std::pair<std::string,std::string>& field,
-                              std::vector<std::pair<std::string,std::string> >* pPairVector)
+
+bool completeRecentlyPublishedRecord(json::Object* pRecord)
 {
-   if (field.first.empty())
+   // alias the record for easier insertion
+   json::Object& record = *pRecord;
+
+   // get the appPath value
+   std::string appPath;
+   Error error = json::readObject(record, "appPath", &appPath);
+   if (error)
    {
-      if (!pPairVector->empty())
-      {
-         std::vector<std::pair<std::string,std::string> > newPairVector(*pPairVector);
-         pVectorOfPairVectors->push_back(newPairVector);
-         pPairVector->clear();
-      }
-      return true;
+      LOG_ERROR(error);
+      return false;
    }
 
-   pPairVector->push_back(std::make_pair(field.first, field.second));
+   // convert to directory path
+   FilePath appDir = FilePath::resolveAliasedPath(
+                              appPath, options().userHomePath());
+   if (!appDir.isDirectory())
+      appDir = appDir.parent();
+
+
+   // see if it's associated with a project
+   while (!appDir.empty())
+   {
+      if (!r_util::projectFromDirectory(appDir).empty())
+      {
+         std::string projectDir = FilePath::createAliasedPath(
+                                       appDir, options().userHomePath());
+         record["projectDirectory"] = projectDir;
+         r_util::ProjectId projectId = projectToProjectId(
+                                         options().userScratchPath(),
+                                         options().sharedStoragePath(),
+                                         projectDir);
+         record["projectId"] = projectId.asString();
+         break;
+      }
+
+      // next up
+      appDir = appDir.parent();
+   }
+
    return true;
 }
 
-bool writeFieldsIntoJsonArray(core::json::Array* pJsonArray,
-                       const std::pair<std::string,std::string>& field,
-                       std::vector<std::pair<std::string,std::string> >* pPairVector)
+bool recordRecentlyPublishedField(
+   const std::pair<std::string,std::string>& field,
+   size_t maxRecords,
+   json::Object* pPendingRecord,
+   json::Array* pRecords)
 {
-   // When we find an empty record that means we've reached
-   // the end of a group of fields that will be associated with one JSON object.
-   // So when this happens we create a JSON object from the vector that holds
-   // all the property/value pairs and add that JSON objec to the JSON Array.
-   // We then clear the vector so it can be used to hold property/value pairs
-   // for the next object.
+   // empty field may mean a record delimiter
    if (field.first.empty())
    {
-      if (!pPairVector->empty())
+      // if we have a pending record then add it
+      if (!pPendingRecord->empty())
       {
-         pJsonArray->push_back(core::json::toJsonObject(*pPairVector));
-         pPairVector->clear();
+         // validate and complete record then add it
+         if(completeRecentlyPublishedRecord(pPendingRecord))
+            pRecords->push_back(*pPendingRecord);
+
+         // clear for next record
+         pPendingRecord->clear();
+
+         // terminate if we are at the max
+         if (pRecords->size() >= maxRecords)
+            return false;
       }
-      return true;
+   }
+   // otherwise this is a non-empty field, insert it into the pending record
+   else
+   {
+      pPendingRecord->insert(field);
    }
 
-   pPairVector->push_back(std::make_pair(field.first, field.second));
+   // continue parsing
    return true;
 }
 
@@ -216,128 +252,24 @@ Error getRecentlyPublished(int maxRecords,
 
    // read the dcf file
    std::string dcfFileContents;
-   Error error = core::readStringFromFile(historyFile,
-                                          &dcfFileContents,
-                                          string_utils::LineEndingPosix);
-   if (error)
-   {
-      return error;
-   }
-
-   typedef std::vector<std::pair<std::string,std::string> > Fields;
-   Fields dcfFields;
-   std::string errMsg;
-
-#if UseJSON
-   error = text::parseDcfFile(dcfFileContents,
-                                    true,
-                                    boost::bind(writeFieldsIntoJsonArray,
-                                                 pRecentlyPublished, _1, &dcfFields),
-                                    &errMsg);
+   Error error = core::readStringFromFile(historyFile, &dcfFileContents);
    if (error)
       return error;
 
-#else
-
-   std::vector<std::vector<std::pair<std::string, std::string> > > vectorOfPairVectors;
+   // parse the records from it
+   std::string userErrMsg;
+   json::Object pendingRecordJson;
    error = text::parseDcfFile(dcfFileContents,
                               true,
-                              boost::bind(writeFieldsIntoMapVector,
-                                          &vectorOfPairVectors, _1, &dcfFields),
-                              &errMsg);
-
+                              boost::bind(recordRecentlyPublishedField,
+                                _1,
+                                maxRecords,
+                                &pendingRecordJson,
+                                pRecentlyPublished),
+                              &userErrMsg);
    if (error)
-      return error;
-
-   for(std::vector<std::vector<std::pair<std::string, std::string> > >::const_iterator it = vectorOfPairVectors.begin();
-       it != vectorOfPairVectors.end();
-       ++it)
-   {
-      core::json::Object jsonObject = core::json::toJsonObject(*it);
-      jsonObject["associatedWithAProject"] = false;
-      json::Object::iterator seqIt = jsonObject.find("appPath");
-      if (seqIt != jsonObject.end() && seqIt->second.type() == core::json::StringType)
-      {
-         FilePath filePath = FilePath::resolveAliasedPath(seqIt->second.get_str(), options().userHomePath());
-         if (!filePath.isDirectory())
-         {
-             filePath = filePath.parent();
-         }
-         while (!filePath.empty())
-         {
-             FilePath fp = core::r_util::projectFromDirectory(filePath);
-             if (!fp.empty())
-             {
-                 fp = fp.parent(); // convert .Rproj to project directory
-                 jsonObject["associatedWithAProject"] = true;
-                 jsonObject["projectDirectory"] = FilePath::createAliasedPath(fp, options().userHomePath());
-                 core::r_util::ProjectId projectId = projectToProjectId(options().userScratchPath(), options().sharedStoragePath(), fp.absolutePathNative());
-                 jsonObject["projectId"] = projectId.asString();
-                 break;
-             }
-             else
-             {
-                filePath = filePath.parent();
-             }
-         }
-      }
-      pRecentlyPublished->push_back(jsonObject);
-   }
-
-#endif
-
-
-   //
-   // TODO: we now have a path to the history dcf file, parse it and return
-   // the specified number of records as json. See DcfParser here:
-   //
-   // https://github.com/rstudio/rstudio/blob/master/src/cpp/core/include/core/text/DcfParser.hpp
-   //
-   // You will want to take a look at boost::function and boost::bind before implementing
-   // this. You can see them in action with DcfParser here:
-   //
-   // https://github.com/rstudio/rstudio/blob/master/src/cpp/core/text/DcfParser.cpp#L158-L183
-   //
-   // Note that beyond just getting the publish records, you'll also want to discover
-   // whether the published items are situated within an RStudio project (so you can
-   // know to open the project when opening the files). To do this you should:
-   //
-   // 1. Constract a FilePath object from the appPath field of the of the deployment record
-   // 2. If it's a file rather than a directory, then convert it to the file's parent dir
-   // 3. Check whether that directory contains an RStudio project, if it does you are done
-   // 4. If it doesn't then look in the parent directory and do the same check. Continue
-   //    this all the way up to the case where there is no parent.
-   //
-   // You can use core::r_util::projectFromDirectory to interrogate whether a given
-   // directory contains a project (it returns either an empty FilePath if there is
-   // no project or a FilePath pointing to the project file if there is one). Once
-   // you have identified a directory than contains a project you can convert it to
-   // a project id (which you'll need on the client to form the switch_project URL)
-   // as we do here:
-   //
-   //   https://github.com/rstudio/rstudio-pro/blob/master/src/cpp/session/include/session/SessionWorkspaces.hpp#L321-L328
-   //
-   // Note that the userScratchPath and sharedStoragePath arguments are available from
-   // options().userScratchPath() and options().sharedStoragePath() -- you'll see them
-   // used elsewhere in this file.
-   //
-   // On the client side when you want to implement the "edit" gesture for recently
-   // published items (i.e. clicking the hyperlink). This is done by appending
-   // an edit_published url parameter to normal session URL (the value for
-   // edit_published would be the appPath from the deployment record). When doing
-   // this you'll need to establish which session to edit published items within:
-   //
-   // 1) If the published item is from a project and we have an active session
-   //    associated with that project then use that one
-   //
-   // 2) If the published item is from a project and we can hijack an existing
-   //    session then open the project and and edit the items in that session.
-   //
-   // 3) If the published item is not from a project then open it within the
-   //    most recently used session (creating a new session if need be)
-   //
-
-   return Success();
+      error.addProperty("message", userErrMsg);
+   return error;
 }
 
 

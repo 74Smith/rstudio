@@ -468,7 +468,7 @@
             $scope.recentlyPublishedOnClick = function($event, pub)
             {
                 $event.preventDefault();
-                if (pub.associatedWithAProject && pub.projectId)
+                if (pub.projectId)
                 {
                     var project = {};
                     project.id = pub.projectId;
