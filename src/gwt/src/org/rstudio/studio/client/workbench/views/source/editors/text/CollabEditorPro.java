@@ -221,6 +221,10 @@ public class CollabEditorPro extends CollabEditor
       filebase_.setString("/saved_revision", localSavedRevision_, null);
       filebase_.setString("/saving_revision", "", null);
       
+      // cancel the disconnect guards now that we've successfully saved
+      filebase_.cancelDisconnectOps("/saved_revision");
+      filebase_.cancelDisconnectOps("/saving_revision");
+      
       // clear local saved revision
       localSavedRevision_ = null;
    }
@@ -300,6 +304,10 @@ public class CollabEditorPro extends CollabEditor
       localSavedRevision_ = currentRevision_;
       filebase_.setString("/saving_revision", localSavedRevision_, 
             null);
+      
+      // if we get disconnected while saving, don't leave the state hanging
+      filebase_.setOnDisconnect("/saving_revision", "");
+      filebase_.setOnDisconnect("/saved_revision", localSavedRevision_);
    }
 
    @Override
@@ -307,6 +315,9 @@ public class CollabEditorPro extends CollabEditor
    {
       // if save fails, then we need to unmark the currently saving revision
       filebase_.setString("/saving_revision", "", null);
+      filebase_.cancelDisconnectOps("/saved_revision");
+      filebase_.cancelDisconnectOps("/saving_revision");
+      
    }
 
    // Private methods ---------------------------------------------------------
