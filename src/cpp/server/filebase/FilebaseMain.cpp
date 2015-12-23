@@ -30,6 +30,7 @@
 #include <core/system/System.hpp>
 #include <core/system/FileMode.hpp>
 #include <core/json/Json.hpp>
+#include <core/json/JsonRpc.hpp>
 #include <core/ProgramStatus.hpp>
 #include <core/ProgramOptions.hpp>
 #include <core/Thread.hpp>
@@ -252,6 +253,42 @@ core::Error performOperation(server* s, websocketpp::connection_hdl hdl,
 
          // add the given operation
          hdlDisconnect[hdl].push_back(data["payload"]);
+      }
+      else if (op == "cancel_disconnect") 
+      {
+         std::string path = data["path"].get_str();
+         std::map<websocketpp::connection_hdl, json::Array>::iterator it =
+               hdlDisconnect.find(hdl);
+         if (it != hdlDisconnect.end())
+         {
+            // allocate new array of operations
+            json::Array newOps;
+
+            // insert all those operations which have a path not beginning
+            // with the path given
+            for (json::Array::iterator opIt = it->second.begin();
+                 opIt != it->second.end(); 
+                 opIt++)
+            {
+               if (opIt->type() == json::ObjectType)
+               {
+                  std::string opPath;
+                  Error objError = json::readObject(opIt->get_obj(), 
+                        "path", &opPath);
+                  if (!objError && opPath.length() >= path.length() &&
+                      opPath.substr(0, path.length()) == path)
+                  {
+                     // this op has a path and it's beneath the one specified;
+                     // skip it
+                     continue;
+                  }
+               }
+               newOps.push_back(*opIt);
+            }
+
+            // replace array of operations
+            hdlDisconnect[hdl] = newOps;
+         }
       }
    }
    END_LOCK_MUTEX

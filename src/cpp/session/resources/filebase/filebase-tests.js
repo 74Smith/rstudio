@@ -300,4 +300,30 @@ QUnit.test("disconnect set events are fired", function(assert) {
   });
 });
 
+QUnit.test("disconnect cancel events clear pending operations", function(assert) {
+  var done = assert.async();
+  var self = this;
+  // set the initial value
+  self.baseA.child("test/val").set({val1: "1", val2: "2"}, function(result) {
+    // propose a value to set on disconnect
+    self.baseA.child("test/val/val1").onDisconnect().set("one");
+    self.baseA.child("test/val/val2").onDisconnect().set("two", function (result) {
+      // cancel set for the first value (but not the second)
+      self.baseA.child("test/val/val1").onDisconnect().cancel(function (result) {
+        // close the connection
+        self.baseA.close();
+
+        // wait for the event loop, then ensure that the value reflects that
+        // the second disconnect handler but not the first
+        window.setTimeout(function() {
+          self.baseB.child("test/val").on("value", function(data) {
+            assert.deepEqual(data.val(), {val1: "1", val2: "two"});
+            done();
+          });
+        });
+      });
+    });
+  });
+});
+
 

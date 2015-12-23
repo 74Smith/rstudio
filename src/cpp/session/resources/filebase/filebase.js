@@ -446,8 +446,12 @@ function Filebase(url, onOpened) {
             seq: seq++
           }, completed);
         },
-        cancel: function() {
-          // NYI
+        cancel: function(completed) {
+          sendMessage({
+            op:   "cancel_disconnect", 
+            path: path,
+            seq:  seq++
+          }, completed);
         }
       };
     };
