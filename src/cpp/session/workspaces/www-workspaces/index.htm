@@ -344,15 +344,15 @@
                 }
             };
 
-            $scope.getSessionThatWillBeHijacked = function(project)
+            $scope.getSessionThatWillBeHijacked = function(projectId)
             {
                 // first try to find a session that is already associated with this project
                 // do this in order that the sessions are given to us
-                if (project)
+                if (projectId)
                 {
                     for (var i = 0; i < model.sessions.length; i++)
                     {
-                        if (model.sessions[i].project == project.id)
+                        if (model.sessions[i].project == projectId)
                         {
                             //alert("Hijacking session " + model.sessions[i].url);
                             return {session: model.sessions[i], reason: "SessionAssociatedWithProject"};
@@ -396,11 +396,11 @@
                 win.focus();
             };
 
-            $scope.highlightHijackedSession = function(project, enable)
+            $scope.highlightHijackedSession = function(projectId, enable)
             {
                 if (enable)
                 {
-                    var hijackInfo = $scope.getSessionThatWillBeHijacked(project);
+                    var hijackInfo = $scope.getSessionThatWillBeHijacked(projectId);
                     if (hijackInfo.session && hijackInfo.session.url)
                     {
                         //alert("highlighting " + hijackInfo.session.url);
@@ -420,7 +420,7 @@
             $scope.projectOnClick = function($event, project)
             {
                 $event.preventDefault();
-                var hijackInfo = $scope.getSessionThatWillBeHijacked(project);
+                var hijackInfo = $scope.getSessionThatWillBeHijacked(project.id);
                 if (hijackInfo.session && hijackInfo.session.url)
                 {
                     var url = hijackInfo.session.url;
@@ -470,9 +470,7 @@
                 $event.preventDefault();
                 if (pub.projectId)
                 {
-                    var project = {};
-                    project.id = pub.projectId;
-                    var hijackInfo = $scope.getSessionThatWillBeHijacked(project);
+                    var hijackInfo = $scope.getSessionThatWillBeHijacked(pub.projectId);
                     if (hijackInfo.session && hijackInfo.session.url)
                     {
                         var url = hijackInfo.session.url + "?edit_published=" + pub.appPath;
@@ -530,7 +528,7 @@
         </div>
         <p>{{session.r_version ? session.r_version : "&nbsp;"}} </p>
         <p>{{session.working_dir}}</p>
-        <p><img ng-show="session.state == 'Running'" src="images/progress.gif" alt=""/>{{session.state + (session.state == "Running" ? "" : ("(" + session.lastUsedAsDate.toLocaleString() + ")"))}}</p>
+        <p><img ng-show="session.state == 'Running'" src="images/progress.gif" alt=""/><span class="session_state_text">{{session.state + (session.state == "Running" ? "" : ("(" + session.lastUsedAsDate.toLocaleString() + ")"))}}</span></p>
     </div>
   </div>
   <div class="row blockDisplay">
@@ -548,7 +546,7 @@
                     <th>Owner</th>
                 </tr>
                 <tr ng-repeat="project in rStudioModel.projects">
-                    <td><img ng-src="{{project.shared && 'images/shareProject.png' || 'images/iconRproject.png'}}" alt=""/><a ng-mouseenter="highlightHijackedSession(project, true)" ng-mouseleave="highlightHijackedSession(project, false)" href="#" ng-click="projectOnClick($event, project)">{{project.fileWithoutExtension}}</a> </td>
+                    <td><img ng-src="{{project.shared && 'images/shareProject.png' || 'images/iconRproject.png'}}" alt=""/><a ng-mouseenter="highlightHijackedSession(project.id, true)" ng-mouseleave="highlightHijackedSession(project.id, false)" href="#" ng-click="projectOnClick($event, project)">{{project.fileWithoutExtension}}</a> </td>
                     <td>{{project.directory}}</td>
                     <td>{{project.owner}}</td>
                 </tr>
@@ -592,13 +590,13 @@
                     <th>Apps</th>
                 </tr>
                 <tr ng-repeat="app in rStudioModel.recentlyPublished | filter:{isApp: true}">
-                    <td><img src="images/published-app.png" alt=""/><a href="#" ng-click="recentlyPublishedOnClick($event, app)">{{app.fileWithoutExtension}}</td>
+                    <td><img src="images/published-app.png" alt=""/><a ng-mouseenter="highlightHijackedSession(app.projectId, true)" ng-mouseleave="highlightHijackedSession(app.projectId, false)" href="#" ng-click="recentlyPublishedOnClick($event, app)">{{app.fileWithoutExtension}}</td>
                 </tr>
                 <tr>
                     <th>Reports</th>
                 </tr>
                 <tr ng-repeat="report in rStudioModel.recentlyPublished | filter:{isApp: false}">
-                    <td><img src="images/published-report.png" alt=""/><a href="#" ng-click="recentlyPublishedOnClick($event, report)">{{report.fileWithoutExtension}}</td>
+                    <td><img src="images/published-report.png" alt=""/><a ng-mouseenter="highlightHijackedSession(report.projectId, true)" ng-mouseleave="highlightHijackedSession(report.projectId, false)" href="#" ng-click="recentlyPublishedOnClick($event, report)">{{report.fileWithoutExtension}}</td>
                 </tr>
             </table>
         </div>

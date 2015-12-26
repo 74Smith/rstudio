@@ -69,23 +69,15 @@
         box-shadow: 0 0 1em -1px #78E8F0;
 }
 
-.row .columns p {
-	padding-left: 10%;
-	padding-right: 10%;
+.row p {
+        padding-left: 35px;
+        padding-right: 0%;
 	padding-bottom: 0px;
 	padding-top: 0px;
 	margin-top: 0px;
         margin-bottom: 0px;
 }
 
-.row .columns_highlighted p {
-        padding-left: 10%;
-        padding-right: 10%;
-        padding-bottom: 0px;
-        padding-top: 0px;
-        margin-top: 0px;
-        margin-bottom: 0px;
-}
 
 .container .columns h4 {
 	text-align: center;
@@ -245,6 +237,15 @@
 
 .session_header h4 {
         font-size: 14px;
+}
+
+.session_state_text {
+    padding-bottom: 5px;
+    display: inline-block;
+}
+
+.appOrReportRow {
+    padding: 15px;
 }
 
 #menu {
