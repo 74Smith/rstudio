@@ -544,12 +544,14 @@
     <h4 class="area_title"> ACTIVE SESSIONS ({{rStudioModel.sessions.length}}) </h4>
     <div ng-repeat="session in rStudioModel.sessions" ng-class="session.isHighlighted ? 'columns_highlighted' : 'columns'">
         <div class="header_with_buttons session_header">
-            <h4><a href={{session.url}}><img class="session_header_r_icon" src="images/rstudio.png" alt=""/>{{session.display_name == "~" ? "(Home)" : session.display_name}}</a></h4>
+            <h4 class="session_title"><a href={{session.url}}><img class="session_header_r_icon" src="images/rstudio.png" alt=""/>{{session.display_name == "~" ? "(Home)" : session.display_name}}</a></h4>
             <button class="session_header_quit_button" ng-click="quitSessionOnClick($event, session)"><img src="images/quitSession.png" alt=""/></button>
         </div>
-        <p>{{session.r_version ? session.r_version : "&nbsp;"}} </p>
-        <p>{{session.working_dir}}</p>
-        <p><img ng-show="session.state == 'Running'" src="images/progress.gif" alt=""/><span class="session_state_text">{{session.state + (session.state == "Running" ? "" : ("(" + session.lastUsedAsDate.toLocaleString() + ")"))}}</span></p>
+        <div class="session_content">
+            <p>R {{session.r_version ? session.r_version : "&nbsp;"}} </p>
+            <p>{{session.working_dir}}</p>
+            <p><img class="running_icon" ng-show="session.state == 'Running'" src="images/progress.gif" alt=""/><span class="session_state_text">{{session.state + (session.state == "Running" ? "" : ("(" + session.lastUsedAsDate.toLocaleString() + ")"))}}</span></p>
+        </div>
     </div>
   </div>
   <div class="row blockDisplay">

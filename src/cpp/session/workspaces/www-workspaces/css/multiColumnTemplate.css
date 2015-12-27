@@ -1,3 +1,6 @@
+body {
+    color: #2B2D2F
+}
 
 .container {
 	width: 100%;
@@ -31,10 +34,10 @@
 .columns {
         width: 30%;
 	float: left;
-	font-size: 13px;
-        color: #000000;
+        font-size: 9px;
+        color: #777777;
 	background-color: #FFFFFF;
-	line-height: 16px;
+        line-height: 15px;
         padding-top: 0px;
         padding-bottom: 0px;
 	text-align: justify;
@@ -52,10 +55,10 @@
 .columns_highlighted {
         width: 30%;
         float: left;
-        font-size: 13px;
-        color: #000000;
+        font-size: 9px;
+        color: #777777;
         background-color: #FFFFFF;
-        line-height: 16px;
+        line-height: 15px;
         padding-top: 0px;
         padding-bottom: 0px;
         text-align: justify;
@@ -121,6 +124,7 @@
 .area_title {
     font-size: 12px;
     margin-left: 7px;
+    color: #2B2D2F
 }
 
 .noDisplay {
@@ -143,14 +147,14 @@
 	height: 100%;
 }
 .left_half {
-    width: 64%;
+    width: 61%;
 }
 .container .column_half.left_half h2 {
 	color: #FFFFFF;
 	text-align: center;
 }
 .right_half {
-    width: 31%;
+    width: 37%;
 }
 .column_title {
 	padding-top: 25px;
@@ -173,7 +177,7 @@
 .thumbnail {
 	width: 100px;
 	border-radius: 200px;
-	height: 100px;
+        height: 100px;
 	margin-left: auto;
 }
 .thumbnail_align {
@@ -192,11 +196,30 @@
         border-bottom-left-radius: 8px;
         border-bottom-right-radius: 8px;
 	padding-left: 10px;
-	padding-right: 10px;		
+        padding-right: 10px;
 }
-.complex_table th, td {
-	border-bottom: 1px solid #ddd;		
+.complex_table td {
+        border-bottom: 1px solid #ddd;
+        color: #777777;
+        font-size: 9px;
+        padding-top: 9px;
+        padding-bottom: 9px;
 }
+
+.complex_table th {
+        border-bottom: 1px solid #ddd;
+        font-weight: normal;
+        color: #2B2D2F;
+        font-size: 10px;
+        padding-top: 7px;
+        padding-bottom: 7px;
+}
+
+.help_area .complex_table th, .help_area .complex_table td {
+    padding-top: 2px;
+    padding-bottom: 2px;
+}
+
 .table_container {
 	background-color: #FFFFFF;
         width: 100%;
@@ -239,10 +262,6 @@
         background-color: transparent;
 }
 
-.session_header h4 {
-        font-size: 14px;
-}
-
 .session_header_r_icon {
     margin-left: -4px;
     max-width:  15px;
@@ -256,12 +275,32 @@
 }
 
 .project_area .header_with_buttons button {
-    margin-top: 7px;
+    margin-top: 9px;
+    font-size: 11px;
 }
 
-.session_state_text {
-    padding-bottom: 5px;
-    display: inline-block;
+.project_area .header_with_buttons button img {
+    margin-right: 5px;
+}
+
+.open_project_button img {
+    position: relative;
+    top: -2px;
+}
+
+.running_icon {
+    position: relative;
+    top: -2px;
+    margin-bottom: -2px;
+}
+
+.session_title a {
+    font-size: 10px;
+}
+
+.session_content {
+    margin-top: 3px;
+    margin-bottom: 3px;
 }
 
 .appOrReportRow button {
@@ -271,6 +310,23 @@
 
 .help_links td {
     border: none;
+}
+
+.help_links tbody tr:nth-child(2) td {
+    padding-top: 7px;
+}
+
+.help_links tbody tr:last-child td {
+    padding-bottom: 7px;
+}
+
+.project_area .complex_table th:first-child {
+    font-size: 11px;
+    color: #2B2D2F
+}
+
+a {
+    font-weight: bold;
 }
 
 #menu {
