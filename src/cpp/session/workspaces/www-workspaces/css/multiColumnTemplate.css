@@ -5,6 +5,7 @@
 	padding-top: 0px;
 	padding-bottom: 0px;
         background-color: #E5E6EA;
+        font-family: Segoe UI,Frutiger,Frutiger Linotype,Dejavu Sans,Helvetica Neue,Arial,sans-serif;
 }
 .row {
 	width: 100%;
@@ -43,8 +44,8 @@
         padding-right: 0px;
 	margin-left: 0px;
 	margin-right: 10px;
-	border-radius: 12px;
-	border: 1px solid;
+        border-radius: 8px;
+        border: 1px solid;
 	border-color: #B2B2B2;
 }
 
@@ -64,7 +65,7 @@
         padding-right: 0px;
         margin-left: 0px;
         margin-right: 10px;
-        border-radius: 12px;
+        border-radius: 8px;
         border: 1px solid;
         box-shadow: 0 0 1em -1px #78E8F0;
 }
@@ -90,31 +91,40 @@
 }
 
 .primary_header {
+        font-style: normal;
+        font-size: 15px;
+        text-align: left;
         color: #2B487C;
 	width: 100%;
 	background-color: #eff0f3;
 	padding-left: 20px;
 	clear: left;
-	margin-top: 20px;
-	margin-bottom: 30px;
+        margin-top: 20px;
+        margin-bottom: 30px;
 	padding-right: 0px;
-	margin-left: 10px;
-	margin-right: 10px;
-	border-radius: 12px;
-	border: 1px solid;
+        margin-left: 10px;
+        margin-right: 10px;
+        border-radius: 8px;
+        border: 1px solid;
 	border-color: #B2B2B2;
 }
+
+.primary_header img {
+        position: relative;
+        top: -10px;
+        margin-top: -9px;
+        margin-bottom: -9px;
+        margin-left: -18px;
+        margin-right: 0px;
+}
+
 .noDisplay {
 	display: none;
 }
 .footer {
 	background-color: #717070;
 }
-.title {
-	font-style: normal;
-	font-size: 24px;
-	text-align: left;
-}
+
 .placeholder {
 	/* [disabled]max-width: 400px;
 */
@@ -154,21 +164,6 @@
 	letter-spacing: 2px;
 	border-top-width: 2px;
 }
-.body {
-        font-family: "Segoe UI";
-	margin-top: 0px;
-	margin-right: 0px;
-	margin-bottom: 0px;
-	margin-left: 0px;
-        background-color: #E5E6EA;
-        height: 100%;
-        min-height: 100%;
-}
-.html {
-        background-color: #E5E6EA;
-        height: 100%;
-        min-height: 100%;
-}
 
 .thumbnail {
 	width: 100px;
@@ -200,8 +195,8 @@
 .table_container {
 	background-color: #FFFFFF;
         width: 100%;
-        border-radius: 12px;
-	border: 1px solid;
+        border-radius: 8px;
+        border: 1px solid;
         border-color: #C6C7CA;
         margin-top: 30px;
         padding-left: 10px;
@@ -244,8 +239,13 @@
     display: inline-block;
 }
 
-.appOrReportRow {
-    padding: 15px;
+.appOrReportRow button {
+    border: none;
+    background-color: transparent;
+}
+
+.help_links td {
+    border: none;
 }
 
 #menu {

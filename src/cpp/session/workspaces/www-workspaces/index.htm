@@ -489,7 +489,28 @@
                 else
                 {
                 }
+            };
 
+            $scope.showPublishedDocumentOnClick = function($event, pub)
+            {
+                $event.preventDefault();
+                var hijackInfo = $scope.getSessionThatWillBeHijacked(pub.projectId);
+                if (hijackInfo.session && hijackInfo.session.url)
+                {
+                    var url = hijackInfo.session.url + "?edit_published=" + pub.appPath + "&view=rmarkdown";
+
+                    if ($event.ctrlKey)
+                    {
+                        var win = $window.open(url);
+                        win.focus();
+                    }
+                    else
+                    {
+                        $window.location.href = url;
+                    }
+                }
+
+                //alert("trying to go to" + pub.appPath + "&view=rmarkdown");
             };
 
             $scope.initializeAPI();
@@ -512,8 +533,8 @@
 <body ng-controller="rStudioCtrl">
 <div class="container">
   <header>
-    <div class="primary_header">
-      <h1 class="title"><img src="images/rstudio-logo.png" alt=""/>RStudio Server Pro</h1>
+    <div>
+      <h1 class="primary_header"><img src="images/rstudio-logo.png" alt=""/>RStudio Server Pro</h1>
     </div>
   </header>
   <section>
@@ -558,7 +579,7 @@
             <div class="header_with_buttons">
                 <h4><img src="images/help-large.png" alt=""/>HELP & DOCUMENTATION</h4>
             </div>
-            <table class="complex_table">
+            <table class="complex_table help_links">
                 <tr>
                     <th><img src="images/r-2x.png" alt="" width="25"/>Resources</th>
                     <th><img src="images/rstudio-2x.png" alt="" width="25"/>RStudio<th>
@@ -589,14 +610,16 @@
                 <tr>
                     <th>Apps</th>
                 </tr>
-                <tr ng-repeat="app in rStudioModel.recentlyPublished | filter:{isApp: true}">
-                    <td><img src="images/published-app.png" alt=""/><a ng-mouseenter="highlightHijackedSession(app.projectId, true)" ng-mouseleave="highlightHijackedSession(app.projectId, false)" href="#" ng-click="recentlyPublishedOnClick($event, app)">{{app.fileWithoutExtension}}</td>
+                <tr class="appOrReportRow" ng-repeat="app in rStudioModel.recentlyPublished | filter:{isApp: true}">
+                    <td><img src="images/published-app.png" alt=""/><a ng-mouseenter="highlightHijackedSession(app.projectId, true)" ng-mouseleave="highlightHijackedSession(app.projectId, false)" href="#" ng-click="recentlyPublishedOnClick($event, app)">{{app.fileWithoutExtension}}</a><div>{{app.directory}}</div></td>
+                    <td><button ng-click="showPublishedDocumentOnClick($event, app)"><img src="images/openInNewWindow.png" alt=""/></button></td>
                 </tr>
                 <tr>
                     <th>Reports</th>
                 </tr>
                 <tr ng-repeat="report in rStudioModel.recentlyPublished | filter:{isApp: false}">
                     <td><img src="images/published-report.png" alt=""/><a ng-mouseenter="highlightHijackedSession(report.projectId, true)" ng-mouseleave="highlightHijackedSession(report.projectId, false)" href="#" ng-click="recentlyPublishedOnClick($event, report)">{{report.fileWithoutExtension}}</td>
+                    <td><img src="images/openInNewWindow.png" alt=""/></td>
                 </tr>
             </table>
         </div>
