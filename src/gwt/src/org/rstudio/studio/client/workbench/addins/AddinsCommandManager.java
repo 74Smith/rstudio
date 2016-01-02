@@ -5,7 +5,6 @@ import com.google.inject.Inject;
 import com.google.inject.Singleton;
 
 import org.rstudio.core.client.CommandWithArg;
-import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.Pair;
 import org.rstudio.core.client.command.AddinCommandBinding;
 import org.rstudio.core.client.command.EditorCommandManager.EditorKeyBindings;
@@ -128,10 +127,7 @@ public class AddinsCommandManager
          List<KeySequence> keyList = bindings.get(id).getKeyBindings();
          RAddin addin = rAddins_.get(id);
          if (addin == null)
-         {
-            Debug.log("Failed to register addin with id '" + id + "'");
             continue;
-         }
          CommandBinding binding = new AddinCommandBinding(addin);
          commands.add(new Pair<List<KeySequence>, CommandBinding>(keyList, binding));
       }
