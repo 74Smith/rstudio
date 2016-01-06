@@ -29,10 +29,14 @@
 namespace rstudio {
 namespace filebase {
 
+// forward declare filebase
+class Filebase;
+
 class FilebaseNode
 {
 public:
-   FilebaseNode(const std::string& key, boost::shared_ptr<FilebaseNode> parent);
+   FilebaseNode(const std::string& key, boost::shared_ptr<FilebaseNode> parent,
+         Filebase* base);
    virtual ~FilebaseNode();
 
    boost::shared_ptr<FilebaseNode> parent();
@@ -43,17 +47,11 @@ public:
 
 
    virtual core::json::Value dataSnapshot(const std::string& startKey = "") = 0;
-   virtual void addEventListener(
-         const std::string& startKey,
-         EventType type,
-         boost::shared_ptr<FilebaseEventListener> listener);
    std::string key();
-   void copyListenersFrom(const FilebaseNode& other);
-protected:
-   std::vector<std::vector<boost::shared_ptr<FilebaseEventListener> > >
-      listeners_;
+   std::string path();
 private:
    boost::shared_ptr<FilebaseNode> parent_;
+   Filebase* base_;
    std::string key_;
 };
 
@@ -61,7 +59,8 @@ class FilebaseContainerNode: public FilebaseNode
 {
 public:
    FilebaseContainerNode(const std::string& key,
-                         boost::shared_ptr<FilebaseNode> parent);
+                         boost::shared_ptr<FilebaseNode> parent,
+                         Filebase* base);
    void addEventListener(
          const std::string& startKey,
          EventType type,
@@ -72,6 +71,7 @@ public:
    core::Error removeChild(const std::string& name);
    boost::shared_ptr<FilebaseNode> getChild(const std::string& name);
    core::json::Value dataSnapshot(const std::string& startKey = "");
+   std::vector<std::string> getChildKeys();
 private:
    std::map<std::string, boost::shared_ptr<FilebaseNode> > children_;
 };
@@ -81,6 +81,7 @@ class FilebaseValueNode: public FilebaseNode
 public: 
    FilebaseValueNode(const std::string& key,
                      boost::shared_ptr<FilebaseNode> parent,
+                     Filebase* base,
                      core::json::Value val);
    void setValue(core::json::Value val);
    core::json::Value dataSnapshot(const std::string& startKey = "");

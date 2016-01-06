@@ -20,6 +20,11 @@
 namespace rstudio {
 namespace filebase {
 
+// a map of paths to a list of registered event listeners at that path
+typedef std::map<std::string, 
+                 std::vector<boost::shared_ptr<FilebaseEventListener> > >
+        ListenerRegs;
+
 class Filebase
 {
 public: 
@@ -29,13 +34,12 @@ public:
    core::json::Value get(const std::string& path);
    core::Error addEventListener(
          const std::string& path,
-         const std::string& startKey,
-         EventType type,
          boost::shared_ptr<FilebaseEventListener> listener);
    core::Error removeEventListener(
          const std::string& path,
-         EventType type,
          const std::string& key);
+   void fireEvent(const std::string& path, EventType type, 
+                  const std::string& key, core::json::Value data);
 
 private:
    boost::shared_ptr<FilebaseNode> getRef(const std::string& path);
@@ -46,6 +50,7 @@ private:
          core::json::Value val);
 
    boost::shared_ptr<FilebaseContainerNode> root_;
+   ListenerRegs listeners_;
 };
 
 } // namespace filebase

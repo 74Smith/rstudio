@@ -210,10 +210,10 @@ core::Error performOperation(server* s, websocketpp::connection_hdl hdl,
          {
             std::string startKey = data["start_key"].get_str();
             bool once = data["once"].get_bool();
-            err = s_base.addEventListener(path, startKey, eventType(event),
+            err = s_base.addEventListener(path, 
                   boost::make_shared<FilebaseEventListener>(
                      boost::bind(emitEvent, s, hdl, path, event, key, _1, _2),
-                                     key, once));
+                                     key, startKey, eventType(event), once));
             // if we added the listener successfully...
             if (!err)
             {
@@ -238,7 +238,7 @@ core::Error performOperation(server* s, websocketpp::connection_hdl hdl,
          }
          else if (op == "off")
          {
-            err = s_base.removeEventListener(path, eventType(event), key);
+            err = s_base.removeEventListener(path, key);
          }
       }
       else if (op == "on_disconnect")
@@ -358,7 +358,7 @@ void onClose(server* s, websocketpp::connection_hdl hdl)
               l != lt->second.end();
               l++)
          {
-            s_base.removeEventListener(l->path, l->type, l->key);
+            s_base.removeEventListener(l->path, l->key);
          }
          s_hdlListeners.erase(lt);
       }

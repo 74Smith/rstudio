@@ -74,11 +74,17 @@ std::vector<std::string> splitPath(const std::string& path)
    return nodePath;
 }
 
+bool listenerKeyMatches(const std::string &key, 
+                        boost::shared_ptr<FilebaseEventListener> listener)
+{
+   return listener->key() == key;
+}
+
 } // anonymous namespace
 
 Filebase::Filebase() :
    root_(boost::make_shared<FilebaseContainerNode>(
-            "", boost::shared_ptr<FilebaseContainerNode>()))
+            "", boost::shared_ptr<FilebaseContainerNode>(), this))
 {
 
 }
@@ -201,7 +207,7 @@ void Filebase::createValue(const std::string& path, core::json::Value value)
          {
             boost::shared_ptr<FilebaseContainerNode> newContainer =
                   boost::make_shared<FilebaseContainerNode>(nodePath[i],
-                                                            container);
+                                                            container, this);
             container->addChild(nodePath[i], newContainer);
             current = newContainer;
          }
@@ -228,7 +234,7 @@ void Filebase::createValue(const std::string& path, core::json::Value value)
          }
          // replace the value node with a new container node
          container = boost::make_shared<FilebaseContainerNode>(
-                  nodePath[nodePath.size() - 2], parent);
+                  nodePath[nodePath.size() - 2], parent, this);
          container->addChild(nodeName, nodeFromValue(nodeName, current, value));
          parent->replaceChild(nodePath[nodePath.size() - 2],
                container);
@@ -255,7 +261,7 @@ boost::shared_ptr<FilebaseNode> Filebase::nodeFromValue(
    if (value.type() == core::json::ObjectType)
    {
       boost::shared_ptr<FilebaseContainerNode> node =
-            boost::make_shared<FilebaseContainerNode>(key, parent);
+            boost::make_shared<FilebaseContainerNode>(key, parent, this);
       core::json::Object& obj = value.get_obj();
       for (core::json::Object::iterator it = obj.begin();
            it != obj.end();
@@ -266,7 +272,7 @@ boost::shared_ptr<FilebaseNode> Filebase::nodeFromValue(
       return boost::static_pointer_cast<FilebaseNode>(node);
    }
 
-   return boost::make_shared<FilebaseValueNode>(key, parent, value);
+   return boost::make_shared<FilebaseValueNode>(key, parent, this, value);
 }
 
 
@@ -282,8 +288,6 @@ core::json::Value Filebase::get(const std::string& path)
 
 core::Error Filebase::addEventListener(
       const std::string& path,
-      const std::string& startKey,
-      EventType type,
       boost::shared_ptr<FilebaseEventListener> listener)
 {
    // if the caller is requesting a value listener on the special virtual path
@@ -295,6 +299,7 @@ core::Error Filebase::addEventListener(
 
    // find the path being requested
    boost::shared_ptr<FilebaseNode> ref = getRef(path);
+
    // if there's no node at the given path yet, create an empty one
    if (!ref)
    {
@@ -304,20 +309,84 @@ core::Error Filebase::addEventListener(
    if (!ref)
       return invalidPathError(path, ERROR_LOCATION);
 
-   ref->addEventListener(startKey, type, listener);
+   // ensure we have a vector of listeners for this path
+   ListenerRegs::iterator it = listeners_.find(ref->path());
+   if (it == listeners_.end()) 
+   {
+      listeners_[ref->path()] = 
+         std::vector<boost::shared_ptr<FilebaseEventListener> >();
+      it = listeners_.find(ref->path());
+   }
+
+
+   // add to listeners for this path
+   it->second.push_back(listener);
+
+   // fire value event right away
+   if (listener->type() == Value)
+   {
+      listener->fire(ref->key(), ref->dataSnapshot(listener->startKey()));
+   }
+
+   // fire child_added events right away
+   else if (listener->type() == ChildAdded)
+   {
+      boost::shared_ptr<FilebaseContainerNode> container =
+            boost::dynamic_pointer_cast<FilebaseContainerNode>(ref);
+      if (container)
+      {
+         std::vector<std::string> keys = container->getChildKeys(); 
+         bool found = listener->startKey().empty();
+         for (std::vector<std::string>::iterator key = keys.begin();
+              key != keys.end(); key++)
+         {
+            if (!found && *key == listener->startKey())
+               found = true;
+            if (found) 
+               listener->fire(*key, container->getChild(*key)->dataSnapshot());
+         }
+      }
+   }
+
    return core::Success();
 }
 
 core::Error Filebase::removeEventListener(const std::string& path,
-                                EventType type,
                                 const std::string& key)
 {
    boost::shared_ptr<FilebaseNode> ref = getRef(path);
-   if (ref)
+   if (!ref)
+      return core::Success();
+
+   ListenerRegs::iterator it = listeners_.find(ref->path());
+   if (it != listeners_.end()) 
    {
-      return ref->removeEventListener(type, key);
+      it->second.erase(
+            std::remove_if(it->second.begin(), it->second.end(), 
+                           boost::bind(listenerKeyMatches, key, _1)),
+            it->second.end());
    }
-   return invalidPathError(path, ERROR_LOCATION);
+   return core::Success();
+}
+
+
+void Filebase::fireEvent(const std::string& path, EventType type, 
+                         const std::string& key, core::json::Value data)
+{
+   ListenerRegs::iterator it = listeners_.find(path);
+   if (it != listeners_.end()) 
+   {
+      for (std::vector<boost::shared_ptr<FilebaseEventListener> >::iterator l =
+            it->second.begin(); 
+           l != it->second.end();
+           l++)
+      {
+         if ((*l)->type() == type) 
+         {
+            (*l)->fire(key, data);
+         }
+      }
+   }
 }
 
 } // namespace filebase

@@ -1,7 +1,7 @@
 /*
  * FilebaseNode.cpp
  *
- * Copyright (C) 2009-15 by RStudio, Inc.
+ * Copyright (C) 2009-16 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -19,6 +19,7 @@
 #include <sys/time.h>
 
 #include "FilebaseNode.hpp"
+#include "Filebase.hpp"
 
 namespace rstudio {
 namespace filebase {
@@ -42,67 +43,22 @@ bool expiredListener(boost::shared_ptr<FilebaseEventListener> listener)
 // Base node ------------------------------------------------------------------
 
 FilebaseNode::FilebaseNode(const std::string& key,
-                           boost::shared_ptr<FilebaseNode> parent):
-   listeners_(EventTypeMax),
+                           boost::shared_ptr<FilebaseNode> parent,
+                           Filebase* base):
    parent_(parent),
+   base_(base),
    key_(key)
 {
-}
-
-boost::shared_ptr<FilebaseNode> FilebaseNode::parent()
-{
-   return parent_;
 }
 
 FilebaseNode::~FilebaseNode()
 {
 }
 
-void FilebaseNode::addEventListener(const std::string& startKey,
-                                    EventType type,
-                                    boost::shared_ptr<FilebaseEventListener>
-                                       listener)
-{
-   listeners_[type].push_back(listener);
-
-   // if this is a value listener, invoke it immediately with the current value
-   // of the node
-   if (type == Value)
-   {
-      listener->fire(key_, dataSnapshot(startKey));
-   }
-}
-
-core::Error FilebaseNode::removeEventListener(EventType type,
-                                              const std::string& key)
-{
-   for (std::vector<boost::shared_ptr<FilebaseEventListener> >::iterator it =
-        listeners_[type].begin();
-        it != listeners_[type].end();
-        it++)
-   {
-      if ((*it)->key() == key)
-      {
-         listeners_[type].erase(it);
-         return core::Success();
-      }
-   }
-   return invalidKeyError(key, ERROR_LOCATION);
-}
-
 void FilebaseNode::fireEvent(EventType type, const std::string& key,
                              core::json::Value data)
 {
-   for (unsigned i = 0; i < listeners_[type].size(); i++)
-   {
-      listeners_[type][i]->fire(key, data);
-   }
-
-   // remove any single-shot listeners
-   listeners_[type].erase(std::remove_if(listeners_[type].begin(),
-                                         listeners_[type].end(),
-                                         expiredListener),
-                          listeners_[type].end());
+   base_->fireEvent(path(), type, key, data);
 }
 
 std::string FilebaseNode::key()
@@ -110,58 +66,40 @@ std::string FilebaseNode::key()
    return key_;
 }
 
-void FilebaseNode::copyListenersFrom(const FilebaseNode& other)
+std::string FilebaseNode::path()
 {
-   for (unsigned i = 0; i < std::min(listeners_.size(),
-                                     other.listeners_.size()); i++)
-   {
-      listeners_[i].insert(listeners_[i].end(),
-                           other.listeners_[i].begin(),
-                           other.listeners_[i].end());
-   }
+   if (parent_) 
+      return parent_->path() + "/" + key_;
+   return "";
+}
+
+
+boost::shared_ptr<FilebaseNode> FilebaseNode::parent()
+{
+   return parent_;
 }
 
 // Container node -------------------------------------------------------------
 
 FilebaseContainerNode::FilebaseContainerNode(
       const std::string& key,
-      boost::shared_ptr<FilebaseNode> parent):
-   FilebaseNode(key, parent)
+      boost::shared_ptr<FilebaseNode> parent,
+      Filebase* base):
+   FilebaseNode(key, parent, base)
 {
 }
 
-void FilebaseContainerNode::addEventListener(
-      const std::string& startKey,
-      EventType type,
-      boost::shared_ptr<FilebaseEventListener> listener)
+std::vector<std::string> FilebaseContainerNode::getChildKeys()
 {
-   FilebaseNode::addEventListener(startKey, type, listener);
-
-   // when a child_added event listener is added, fire it for all existing
-   // children (respecting start point if specified)
-   if (type == ChildAdded)
+   std::vector<std::string> keys;
+   for(std::map<std::string, boost::shared_ptr<FilebaseNode> >::iterator it =
+         children_.begin();
+       it != children_.end();
+       it++)
    {
-      // we've found the start point if one wasn't specified
-      bool foundStart = startKey.empty();
-
-      for(std::map<std::string, boost::shared_ptr<FilebaseNode> >::iterator it =
-            children_.begin();
-          it != children_.end();
-          it++)
-      {
-         // if we haven't found the start point for this query yet:
-         if (!foundStart)
-         {
-            // still haven't found it, continue
-            if (it->first != startKey)
-               continue;
-
-            // found the start point, return all children starting here
-            foundStart = true;
-         }
-         listener->fire(it->first, it->second->dataSnapshot());
-      }
+      keys.push_back(it->first);
    }
+   return keys;
 }
 
 void FilebaseContainerNode::addChild(const std::string &name,
@@ -221,10 +159,6 @@ core::Error FilebaseContainerNode::replaceChild(
       {
          fireEvent(ChildChanged, name, node->dataSnapshot());
       }
-      it->second->fireEvent(Value, name, node->dataSnapshot());
-
-      // copy any event listeners from the node we're about to discard
-      node->copyListenersFrom(*it->second);
 
       // replace the node
       children_[name] = node;
@@ -281,8 +215,9 @@ core::json::Value FilebaseContainerNode::dataSnapshot(
 
 FilebaseValueNode::FilebaseValueNode(const std::string& key,
                                      boost::shared_ptr<FilebaseNode> parent,
+                                     Filebase* base,
                                      core::json::Value val):
-   FilebaseNode(key, parent)
+   FilebaseNode(key, parent, base)
 {
    setValue(val);
 }

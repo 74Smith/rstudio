@@ -118,8 +118,8 @@ context("data")
       testListener listener;
       boost::function<void(const std::string&, core::json::Value&)> listenFn =
             boost::bind(&testListener::onEvent, &listener, _1, _2);
-      base.addEventListener("root", "v2", Value,
-            boost::make_shared<FilebaseEventListener>(listenFn, "", false));
+      base.addEventListener("root", boost::make_shared<FilebaseEventListener>(
+               listenFn, "", "v2", Value, false));
 
       expect_true(listener.fired == 1);
 
@@ -139,8 +139,8 @@ context("data")
 
       boost::function<void(const std::string&, core::json::Value&)> listenFn =
             boost::bind(&testListener::onEvent, &listener, _1, _2);
-      base.addEventListener("root", "", ChildAdded,
-            boost::make_shared<FilebaseEventListener>(listenFn, "", false));
+      base.addEventListener("root", boost::make_shared<FilebaseEventListener>(
+               listenFn, "", "", ChildAdded, false));
 
       // first fire for existing data
       expect_true(listener.fired == 1);
@@ -161,8 +161,8 @@ context("data")
 
       boost::function<void(const std::string&, core::json::Value&)> listenFn =
             boost::bind(&testListener::onEvent, &listener, _1, _2);
-      base.addEventListener("root", "", ChildRemoved,
-            boost::make_shared<FilebaseEventListener>(listenFn, "", false));
+      base.addEventListener("root", boost::make_shared<FilebaseEventListener>(
+               listenFn, "", "", ChildRemoved, false));
 
       expect_true(listener.fired == 0);
       base.remove("root/v2");
@@ -180,8 +180,8 @@ context("data")
 
       boost::function<void(const std::string&, core::json::Value&)> listenFn =
             boost::bind(&testListener::onEvent, &listener, _1, _2);
-      base.addEventListener("root", "", ChildRemoved,
-            boost::make_shared<FilebaseEventListener>(listenFn, "", true));
+      base.addEventListener("root", boost::make_shared<FilebaseEventListener>(
+               listenFn, "", "", ChildRemoved, true));
 
       expect_true(listener.fired == 0);
       base.remove("root/v2");
@@ -199,14 +199,14 @@ context("data")
 
       boost::function<void(const std::string&, core::json::Value&)> listenFn =
             boost::bind(&testListener::onEvent, &listener, _1, _2);
-      base.addEventListener("root", "", ChildRemoved,
-            boost::make_shared<FilebaseEventListener>(listenFn, "abc", false));
+      base.addEventListener("root", boost::make_shared<FilebaseEventListener>(
+               listenFn, "abc", "", ChildRemoved, false));
 
       expect_true(listener.fired == 0);
       base.remove("root/v2");
       expect_true(listener.fired == 1);
 
-      base.removeEventListener("root", ChildRemoved, "abc");
+      base.removeEventListener("root", "abc");
       base.remove("root/v3");
       expect_true(listener.fired == 1);
    }
@@ -222,8 +222,8 @@ context("data")
 
       boost::function<void(const std::string&, core::json::Value&)> listenFn =
             boost::bind(&testListener::onEvent, &listener, _1, _2);
-      base.addEventListener("root", "v3", ChildAdded,
-            boost::make_shared<FilebaseEventListener>(listenFn, "", false));
+      base.addEventListener("root", boost::make_shared<FilebaseEventListener>(
+               listenFn, "", "v3", ChildAdded, false));
 
       // should fire for nodes v3 and v4
       expect_true(listener.fired == 2);
@@ -242,8 +242,9 @@ context("data")
 
       boost::function<void(const std::string&, core::json::Value&)> listenFn =
             boost::bind(&testListener::onEvent, &listener, _1, _2);
-      base.addEventListener("root/foo", "", ChildChanged,
-            boost::make_shared<FilebaseEventListener>(listenFn, "", false));
+      base.addEventListener("root/foo", 
+            boost::make_shared<FilebaseEventListener>(
+               listenFn, "", "", ChildChanged, false));
 
       // should not initially fire
       expect_true(listener.fired == 0);
@@ -267,8 +268,8 @@ context("data")
 
       boost::function<void(const std::string&, core::json::Value&)> listenFn =
             boost::bind(&testListener::onEvent, &listener, _1, _2);
-      base.addEventListener("/bar", "", ChildAdded,
-            boost::make_shared<FilebaseEventListener>(listenFn, "", false));
+      base.addEventListener("/bar", boost::make_shared<FilebaseEventListener>(
+               listenFn, "", "", ChildAdded, false));
 
       core::json::Value data = base.get("/");
       std::ostringstream ss;
@@ -288,8 +289,9 @@ context("data")
 
       boost::function<void(const std::string&, core::json::Value&)> listenFn =
             boost::bind(&testListener::onEvent, &listener, _1, _2);
-      base.addEventListener("/valtest", "", Value,
-            boost::make_shared<FilebaseEventListener>(listenFn, "", false));
+      base.addEventListener("/valtest", 
+            boost::make_shared<FilebaseEventListener>(
+               listenFn, "txx", "", Value, false));
 
       // fire for initial value
       expect_true(listener.fired == 1);
@@ -306,6 +308,35 @@ context("data")
       expect_true(listener.fired == 3);
       expect_true(listener.key == "valtest");
       expect_true(listener.val.get_bool() == true);
+   }
+
+   test_that("event listeners are reattached after a node is recreated")
+   {
+      Filebase base;
+      testListener listener;
+
+      boost::function<void(const std::string&, core::json::Value&)> listenFn =
+            boost::bind(&testListener::onEvent, &listener, _1, _2);
+      base.addEventListener("/val/testval", 
+            boost::make_shared<FilebaseEventListener>(
+               listenFn, "", "", Value, false));
+
+      // fire for initial value
+      expect_true(listener.fired == 1);
+      expect_true(listener.key == "testval");
+
+      // set value and verify listener fires
+      base.setValue("/val/testval", true);
+      expect_true(listener.fired == 2);
+      expect_true(listener.key == "testval");
+
+      // remove tthe node
+      base.remove("/val");
+
+      // set value again and verify that it it's fired again
+      base.setValue("/val/testval", false);
+      expect_true(listener.fired == 3);
+      expect_true(listener.key == "testval");
    }
 }
 
