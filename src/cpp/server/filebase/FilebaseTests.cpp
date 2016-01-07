@@ -330,7 +330,7 @@ context("data")
       expect_true(listener.fired == 2);
       expect_true(listener.key == "testval");
 
-      // remove tthe node
+      // remove the node
       base.remove("/val");
 
       // set value again and verify that it it's fired again

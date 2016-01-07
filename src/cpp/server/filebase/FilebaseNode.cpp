@@ -160,6 +160,13 @@ core::Error FilebaseContainerNode::replaceChild(
          fireEvent(ChildChanged, name, node->dataSnapshot());
       }
 
+      // value nodes fire their events on construction, container nodes on
+      // attach
+      if (!valueNode)
+      {
+         node->fireEvent(Value, name, node->dataSnapshot());
+      }
+
       // replace the node
       children_[name] = node;
 

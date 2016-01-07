@@ -116,8 +116,14 @@ void emitJson(server* s, websocketpp::connection_hdl hdl,
    std::ostringstream ss;
    core::json::write(json, ss);
 
-   // send it over the wire
+   // make sure this handle still refers to a connection before we try to
+   // send data over it
    websocketpp::lib::error_code ec;
+   s->get_con_from_hdl(hdl, ec);
+   if (ec.value() > 0)
+      return;
+
+   // send it over the wire
    if (s_logLevel >= Traffic)
       std::cout << "SEND: " << ss.str() << std::endl;
    s->send(hdl, ss.str(), websocketpp::frame::opcode::text, ec);
