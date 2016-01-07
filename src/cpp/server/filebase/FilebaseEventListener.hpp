@@ -25,14 +25,21 @@ class FilebaseEventListener
 public:
    FilebaseEventListener(boost::function<void(const std::string&,
                                               core::json::Value)>,
-                         const std::string& key, bool once);
+                         const std::string& key, 
+                         const std::string& startKey, 
+                         EventType type, 
+                         bool once);
    void fire(const std::string& key, core::json::Value data);
-   std::string key();
-   bool isExpired();
+   std::string key() const;
+   EventType type() const;
+   std::string startKey() const;
+   bool isExpired() const;
 
 private:
    boost::function<void(const std::string&, core::json::Value)> callback_;
    std::string key_;
+   std::string startKey_;
+   EventType type_;
    bool once_;
    bool fired_;
 };

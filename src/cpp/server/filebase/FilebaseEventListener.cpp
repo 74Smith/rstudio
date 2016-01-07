@@ -13,6 +13,9 @@
  *
  */
 
+#include <string>
+
+#include "FilebaseEvents.hpp"
 #include "FilebaseEventListener.hpp"
 
 namespace rstudio {
@@ -20,9 +23,14 @@ namespace filebase {
 
 FilebaseEventListener::FilebaseEventListener(
       boost::function<void(const std::string&, core::json::Value)> callback,
-      const std::string& key, bool once):
+      const std::string& key, 
+      const std::string& startKey, 
+      EventType type, 
+      bool once):
    callback_(callback),
    key_(key),
+   startKey_(startKey),
+   type_(type),
    once_(once),
    fired_(false)
 {
@@ -38,14 +46,24 @@ void FilebaseEventListener::fire(const std::string& key,
    }
 }
 
-bool FilebaseEventListener::isExpired()
+bool FilebaseEventListener::isExpired() const
 {
    return once_ && fired_;
 }
 
-std::string FilebaseEventListener::key()
+std::string FilebaseEventListener::key() const
 {
    return key_;
+}
+
+std::string FilebaseEventListener::startKey() const
+{
+   return startKey_;
+}
+
+EventType FilebaseEventListener::type() const
+{
+   return type_;
 }
 
 } // namespace filebase
