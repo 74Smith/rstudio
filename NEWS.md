@@ -84,6 +84,7 @@
 * Use more resilient file locking mechanism for compatibility with NFS volumes
 * Attempt to close application window when quitting
 * Track installed client version using git commit hash rather than timestamp
+* Detect minimum user id from /etc/login.defs (can also be specified via option)
 * Server Pro: Shared Projects (including concurrent multi-user editing)
 * Server Pro: Support for multiple concurrent R sessions per-user
 * Server Pro: Support for running against multiple versions of R
@@ -117,6 +118,7 @@
 * Prevent crash when canceling out of q() prompt on Windows
 * OS X: Fix crash which could occur when focusing text boxes with placeholders
 * OS X: Viewer now correctly recognizes session temp dir even when prefixed by /private
+* OS X: Word document preview now correctly reloads for newer versions of Office
 * Fix issue with rstudioapi previewRd function when path included spaces
 * R 3.3: Don't call setInternet2 or use --internet2 flag for child R processes
 * Linux, Windows: ensure native printer used (don't default to PDF printing)
