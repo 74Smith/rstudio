@@ -1,4 +1,18 @@
-## Restricting Access by Group
+## Restricting Access to Specific Users
+
+### Minimum User Id
+
+By default RStudio Server only allows normal (as opposed to system) users to successfully authenticate. The minimum user id is determined by reading the `UID_MIN` value from the `/etc/login.defs` file. If the file doesn't exist or `UID_MIN` isn't defined within it then a default value of 1000 is used.
+
+You change the minimum user id by specifying the `auth-minimum-user-id` option. For example:
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+auth-minimum-user-id=100
+```
+
+### Restricting by Group
 
 You can specify that only users of certain groups are allowed to access RStudio Server. To do this you use the `auth-required-user-group` setting. For example:
 
@@ -18,7 +32,7 @@ auth-required-user-group=analysts,admins,rstudio-users
 
 Note that this change will not take effect until the server is restarted. 
 
-### Creating and Managing Group Membership
+#### Creating and Managing Group Membership
 
 To create a new group you use the `groupadd` command:
 

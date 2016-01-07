@@ -15,6 +15,8 @@
 
 #include <fstream>
 
+#include <boost/make_shared.hpp>
+
 #include <core/Error.hpp>
 #include <core/Exec.hpp>
 #include <core/FileSerializer.hpp>
@@ -37,6 +39,7 @@
 
 #include <sys/stat.h>
 #include <pwd.h>
+#include <grp.h>
 #include <stdio.h>
 
 #include "ProjectSharing.hpp"
@@ -357,58 +360,157 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
    return Success();
 }
 
+
+// Class which provides access to information on a posix group
+// when reading group information from the system we need to
+// provide a buffer where the data structure is copied into. This
+// noncopyable class manages both the group info structure
+// obtained from the system as well as the correponding buffer.
+class GroupInfo : boost::noncopyable
+{
+public:
+   static Error create(const std::string& groupName,
+                       boost::shared_ptr<GroupInfo>* ppGroupInfo)
+   {
+      // allocate group info shared_ptr
+      using namespace boost;
+      shared_ptr<GroupInfo> pGroupInfo = make_shared<GroupInfo>();
+
+      // declare pointers passed to the system
+      struct group* ptrGrp = &(pGroupInfo->grp_);
+      struct group* tempPtrGrp ;
+
+      // get the estimated size of the groups data
+      int buffSize = ::sysconf(_SC_GETGR_R_SIZE_MAX);
+      if (buffSize == -1)
+         buffSize = 4096; // some systems return -1, be conservative!
+
+      // call until we pass a buffer large enough for the data
+      int result = 0;
+      do
+      {
+         // double the size of the suggested/previous buffer
+         buffSize *= 2;
+         pGroupInfo->buffer_.reserve(buffSize);
+
+         // attempt the read
+         result = ::getgrnam_r(groupName.c_str(),
+                               ptrGrp,
+                               &(pGroupInfo->buffer_[0]),
+                               buffSize,
+                               &tempPtrGrp);
+
+      } while (result == ERANGE);
+
+      // check for no group data
+      if (tempPtrGrp == NULL)
+      {
+         if (result == 0) // will happen if group is simply not found
+            result = EACCES;
+         Error error = systemError(result, ERROR_LOCATION);
+         error.addProperty("group-name", groupName);
+         return error;
+      }
+      else
+      {
+         *ppGroupInfo = pGroupInfo;
+         return Success();
+      }
+   }
+
+   GroupInfo() {}
+
+   char* name() { return grp_.gr_name; }
+   char* pwd() { return grp_.gr_passwd; }
+   gid_t gid() { return grp_.gr_gid; }
+   char** mem() { return grp_.gr_mem; }
+
+private:
+   struct group grp_;
+   std::vector<char> buffer_;
+};
+
+
 Error getAllUsers(const json::JsonRpcRequest&, json::JsonRpcResponse* pResponse)
 {
    std::vector<std::string> users;
 
-   // We need to figure out which users are "real" users and which are
-   // system accounts. On some systems this information is supplied in
-   // /etc/login.defs, but not all; on systems in which it isn't supplied, guess
-   // the nearest multiple of 100 or 1000
-   long int minId = ::getuid() - (::getuid() % 100);
-   if (minId > 1000)
-      minId = minId - (minId % 1000);
-
-   // if /etc/login.defs exists, scan it and look for a UID_MIN setting
-   FilePath loginDefs("/etc/login.defs");
-   if (loginDefs.exists())
+   // get the group definitions for any groups which are required
+   using namespace boost ;
+   std::vector<shared_ptr<GroupInfo> > groups;
+   char_separator<char> comma(",");
+   tokenizer<char_separator<char> > groupNames(options().authRequiredUserGroup(),
+                                               comma);
+   BOOST_FOREACH(std::string groupName, groupNames)
    {
-      const char uidMin[] = "UID_MIN";
-      std::ifstream defStream(loginDefs.absolutePath().c_str());
-      std::string line;
-      while (std::getline(defStream, line))
+      boost::algorithm::trim(groupName);
+      boost::shared_ptr<GroupInfo> pGroupInfo;
+      Error error = GroupInfo::create(groupName, &pGroupInfo);
+      if (error)
       {
-         if (line.substr(0, sizeof(uidMin) - 1) == uidMin)
-         {
-            long uid = ::strtol(line.substr(sizeof(uidMin) + 1).c_str(),
-                               NULL, 10);
-            if (uid == 0 || uid == LONG_MAX || uid == LONG_MIN)
-            {
-               LOG_WARNING_MESSAGE("Could not read UID_MIN value from "
-                                   "/etc/login.defs: \n" + line);
-            }
-            else
-            {
-               minId = uid;
-            }
-            break;
-         }
+         LOG_ERROR(error);
+         continue;
       }
+      groups.push_back(pGroupInfo);
    }
 
    // enumerate the password file and return the list of users
+   // that pass our various filters
    ::setpwent();
    struct passwd* pPwent = NULL;
    while ((pPwent = ::getpwent()) != NULL)
    {
-      // return only users with IDs above UID_MIN, and don't return the current
-      // user
-      if (pPwent->pw_uid >= minId &&
-          pPwent->pw_uid != ::getuid())
+      // don't return the current user
+      if (pPwent->pw_uid == core::system::effectiveUserId())
+         continue;
+
+      // don't return users with id below the minimum
+      if (pPwent->pw_uid < options().authMinimumUserId())
+         continue;
+
+      // don't return the "nobody" user
+      std::string username(pPwent->pw_name);
+      if (username == "nobody")
+         continue;
+
+      // ensure that the user belongs to one of the required groups
+      bool meetsGroupRequirement = false;
+      if (!groups.empty())
+      {
+         BOOST_FOREACH(shared_ptr<GroupInfo> pGrp, groups)
+         {
+            // see if the group id matches the user's group id
+            if (pGrp->gid() == pPwent->pw_gid)
+            {
+               meetsGroupRequirement = true;
+               break;
+            }
+
+            // scan the list of member names for this user
+            char** pUsers = pGrp->mem();
+            while (*pUsers)
+            {
+               const char* pUser = *(pUsers++);
+               if (username.compare(pUser) == 0)
+               {
+                  meetsGroupRequirement = true;
+                  break;
+               }
+            }
+         }
+      }
+      else
+      {
+         meetsGroupRequirement = true;
+      }
+
+      // add if we met the group requirement
+      if (meetsGroupRequirement)
          users.push_back(pPwent->pw_name);
    }
    ::endpwent();
 
+   // return list of users
    pResponse->setResult(json::toJsonArray(users));
    return Success();
 }
