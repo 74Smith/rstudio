@@ -59,6 +59,7 @@ bool isAdminSuperuser(const std::string& username)
       std::string adminSuGroup = adminSuGroupOption();
       return !adminSuGroup.empty() && auth::validateUser(username,
                                                          adminSuGroup,
+                                                         server::options().authMinimumUserId(),
                                                          false);
    }
    else
@@ -84,7 +85,7 @@ void proxyAdminRequest(
    // validate that user belongs to an admin group
    std::string adminGroup = server::options().getOverlayOption(kAdminGroup);
    bool isAdminSu = isAdminSuperuser(username);
-   if (!isAdminSu && !auth::validateUser(username, adminGroup, true))
+   if (!isAdminSu && !auth::validateUser(username, adminGroup, server::options().authMinimumUserId(), true))
    {
       http::Response response;
       response.setError(http::status::Unauthorized, "Unauthorized");
