@@ -25,6 +25,47 @@ namespace session {
 namespace workspaces {
 namespace home {
 
+/*
+
+- setup file monitors on all of the directories
+
+- class ModelFileMonitor
+     bool initialized_
+     time lastUpdate_
+     vector<HttpConnection> pendingRequests_;
+     timer deferTimer_
+
+ if a request comes in and we aren't yet initialized then defer
+ if a request comes in with a timestamp >= lastUpdate_ then defer
+ if a request comes in with an earier update time then answer immediately
+
+ deferred request:
+
+    if no deferTimer then
+        create a deferTimer (30 seconds total, configurable)
+    else
+        join existing
+
+    on deferTimer:
+      if initialized
+         if defer period expired
+            fulfill
+         else if update time changed:
+            fulfill
+         else
+            reschedule timer (t + 100ms)
+      else
+         reschedule timer (t + 100ms)
+
+  note that we can be selective about what triggers update time
+    (i.e. only running status on sessions)
+
+ client side:
+   continuously poll for the model
+   successful request for model establishes last "timestamp"
+     passed to subsequent poll requests
+*/
+
 namespace {
 
 void handleGetModel(const core::http::Request& request, core::http::Response* pResponse)
@@ -62,6 +103,9 @@ void handleGetModel(const core::http::Request& request, core::http::Response* pR
    if (error)
       LOG_ERROR(error);
    modelJson["recently_published"] = recentlyPublishedJson;
+
+   // timestamp
+   modelJson["timestamp"] = date_time::millisecondsSinceEpoch();
 
    // return model
    std::stringstream str;
