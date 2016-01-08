@@ -18,6 +18,21 @@
 
   <script src="js/jquery-1.11.3.min.js"></script>
   <script src="bootstrap-3.3.6/js/bootstrap.min.js"></script>
+  
+  <script>
+  $(document).ready(function(){
+      $.ajax("api?method=getModel&hostPageUrl=" + window.location.href, {
+        success: function(model) {
+           console.log(model);
+        },
+        error: function() {
+           console.log("API error occurred!");
+
+        }
+     });
+  });
+  </script>
+  
 </body>
 
 </html>

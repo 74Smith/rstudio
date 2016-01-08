@@ -38,7 +38,7 @@ void handleGetModel(const core::http::Request& request, core::http::Response* pR
    // configuration
    using namespace session::workspaces;
    json::Object configJson;
-   configJson["config"] = api::getConfig();
+   modelJson["config"] = api::getConfig();
 
    // active sessions
    modelJson["sessions"] = api::getActiveSessions(hostPageUrl);
