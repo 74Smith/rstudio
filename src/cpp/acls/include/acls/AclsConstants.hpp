@@ -19,11 +19,16 @@
 #define kAclEndpoint "/acl"
 
 // fields in ACL request objects; the ACL request has the following structure:
+// operation           -- type of operation to perform
 // request_uid  int    -- requesting user
-// uids         int[]  -- UIDs to be given access
+// uids         int[]  -- UIDs to be given access (only for apply_acl)
 // objects      []     -- objects to give access to
 // + object_type       -- type of object (see object types)
 //   object_path       -- path of object
+
+#define kAclOperation   "operation"
+#define kAclOpResetMask "reset_mask"
+#define kAclOpApplyAcl  "apply_acl"
 
 #define kAclRequestUid "request_uid"
 #define kAclUids       "uids"

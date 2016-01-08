@@ -19,6 +19,7 @@
 #include <pwd.h>
 
 #include <boost/algorithm/string.hpp>
+#include <boost/foreach.hpp>
 
 #include <sys/acl.h>
 #include <sys/stat.h>
@@ -122,6 +123,23 @@ Error createAcl(acl_perm_t userPerm, const std::vector<uid_t>& users,
    if (::acl_calc_mask(pAcl) != 0)
       return systemError(errno, ERROR_LOCATION);
 
+   return Success();
+}
+
+// this routine resets the ACL mask on a file so that permissions changed by the
+// ACL are effective
+Error resetAclMask(const std::string& path) 
+{
+   acl_t acl = { 0 };
+
+   // read the ACL, recompute the mask, and set it back on the file
+   acl = ::acl_get_file(path.c_str(), ACL_TYPE_ACCESS);
+   if (acl == NULL)
+      return systemError(errno, ERROR_LOCATION);
+   if (::acl_calc_mask(&acl) != 0)
+      return systemError(errno, ERROR_LOCATION);
+   if (::acl_set_file(path.c_str(), ACL_TYPE_ACCESS, acl) != 0)
+      return systemError(errno, ERROR_LOCATION);
    return Success();
 }
 
@@ -395,7 +413,8 @@ Error applyAcl(uid_t requestUid,
 
    // add new ACL_USER entries for each user with permissions; exclude the 
    // owner of the file, unless this is a directory (in which case we want 
-   // all users to be explicitly ACL'ed)
+   // all users to be explicitly ACL'ed so that content created by other users
+   // inherits an ACL that makes it accessible to the owner)
    uid_t excludeUid = 0;
    if (!isDirectory) 
       excludeUid = st.st_uid;
@@ -469,35 +488,12 @@ Error applyRecursive(uid_t requestUid,
    return Success();
 }
 
-Error executeAclJob(uid_t requestUid, const std::string& specIn, 
-      std::vector<std::string> *pFailedPaths)
+Error extractSpecObjects(const json::Object& spec, 
+                         std::vector<std::string> *pProjectPaths, 
+                         std::vector<std::string> *pFilePaths)
 {
-   Error error, failedPathError;
-   json::Object::const_iterator it;
-   bool anySucceeded = false;
-
-   // parse the job spec
-   json::Value jobSpec;
-   if (!core::json::parse(specIn, &jobSpec) || 
-       jobSpec.type() != json::ObjectType) 
-   {
-      error = Error(json::errc::ParseError, ERROR_LOCATION);
-      error.addProperty("description", "Bad ACL job specification.");
-      return error;
-   }
-   json::Object spec = jobSpec.get_obj();
-
-   // extract the list of user IDs to apply
-   std::vector<int> intUids;
-   it = spec.find(kAclUids);
-   if (it != spec.end() && it->second.type() == json::ArrayType)
-      json::fillVectorInt(it->second.get_array(), &intUids);
-   else
-      return Error(json::errc::ParamMissing, ERROR_LOCATION);
-   std::vector<uid_t> uids(intUids.begin(), intUids.end());
-
-   // extract the list of objects to apply them to
-   it = spec.find(kAclObjects);
+   Error error;
+   json::Object::const_iterator it = spec.find(kAclObjects);
    if (it != spec.end() && it->second.type() == json::ArrayType)
    {
       json::Array objects = it->second.get_array();
@@ -519,32 +515,15 @@ Error executeAclJob(uid_t requestUid, const std::string& specIn,
              objPath->second.type() != json::StringType)
             continue;
 
-         if (objType->second.get_str() == kAclObjectTypeFile)
+         if (objType->second.get_str() == kAclObjectTypeFile &&
+             pFilePaths)
          {
-            // apply ACL to single file (typically used for project entry file)
-            error = applyAcl(requestUid, 
-                  objPath->second.get_str().c_str(), false, uids);
-            if (error)
-            {
-               failedPathError = error;
-               pFailedPaths->push_back(objPath->second.get_str());
-            }
-            else
-               anySucceeded = true;
+            pFilePaths->push_back(objPath->second.get_str());
          }
-         else if (objType->second.get_str() == kAclObjectTypeProject)
+         else if (objType->second.get_str() == kAclObjectTypeProject &&
+                  pProjectPaths)
          {
-            // apply ACL to entire project
-            FilePath projectPath(objPath->second.get_str());
-            error = applyRecursive(requestUid, uids, projectPath, pFailedPaths,
-                                   &anySucceeded);
-            if (error)
-               return error;
-
-            // apply to parent directories as necessary
-            error = fixParentAcls(projectPath);
-            if (error)
-               return error;
+            pProjectPaths->push_back(objPath->second.get_str());
          }
       }
    }
@@ -552,7 +531,62 @@ Error executeAclJob(uid_t requestUid, const std::string& specIn,
    {
       error = Error(json::errc::ParamMissing, ERROR_LOCATION);
       error.addProperty("description", "ACL job spec must include list of "
-            "user IDs to grant access to.");
+            "objects to apply job to.");
+      return error;
+   }
+   return Success();
+}
+
+
+Error executeApplyJob(uid_t requestUid, const json::Object& spec, 
+      std::vector<std::string> *pFailedPaths)
+{
+   Error error, failedPathError;
+   json::Object::const_iterator it;
+   bool anySucceeded = false;
+
+   // extract the list of user IDs to apply
+   std::vector<int> intUids;
+   it = spec.find(kAclUids);
+   if (it != spec.end() && it->second.type() == json::ArrayType)
+      json::fillVectorInt(it->second.get_array(), &intUids);
+   else
+      return Error(json::errc::ParamMissing, ERROR_LOCATION);
+   std::vector<uid_t> uids(intUids.begin(), intUids.end());
+
+   // extract the list of objects to apply them to
+   std::vector<std::string> projectPaths;
+   std::vector<std::string> filePaths;
+   error = extractSpecObjects(spec, &projectPaths, &filePaths);
+   if (error)
+      return error;
+
+   BOOST_FOREACH(const std::string& projectPath, projectPaths)
+   {
+      // apply ACL to a directory recursively
+      FilePath projPath(projectPath);
+      error = applyRecursive(requestUid, uids, projPath, pFailedPaths,
+                             &anySucceeded);
+      if (error)
+         return error;
+
+      // apply to parent directories as necessary
+      error = fixParentAcls(projPath);
+      if (error)
+         return error;
+   }
+
+   BOOST_FOREACH(const std::string& filePath, filePaths)
+   {
+      // apply ACL to single file (typically used for project entry file)
+      error = applyAcl(requestUid, filePath.c_str(), false, uids);
+      if (error)
+      {
+         failedPathError = error;
+         pFailedPaths->push_back(filePath);
+      }
+      else
+         anySucceeded = true;
    }
 
    // return an error if we couldn't set ACLs on any files (probably a systemic
@@ -567,6 +601,66 @@ Error executeAclJob(uid_t requestUid, const std::string& specIn,
       error.addProperty("description", "Could not change ACLs on any of the "
             "requested paths. Ensure that the file system supports access "
             "control lists.");
+      return error;
+   }
+   return Success();
+}
+
+Error executeResetJob(const json::Object& spec, 
+      std::vector<std::string> *pFailedPaths)
+{
+   // extract the list of files to reset
+   std::vector<std::string> filePaths;
+   Error error = extractSpecObjects(spec, NULL, &filePaths);
+   if (error)
+      return error;
+
+   BOOST_FOREACH(const std::string& filePath, filePaths)
+   {
+      error = resetAclMask(filePath);
+      if (error)
+         return error;
+   }
+
+   return Success();
+}
+
+Error executeAclJob(uid_t requestUid, const std::string& specIn, 
+      std::vector<std::string> *pFailedPaths)
+{
+   Error error;
+
+   // parse the job spec
+   json::Value jobSpec;
+   if (!core::json::parse(specIn, &jobSpec) || 
+       jobSpec.type() != json::ObjectType) 
+   {
+      error = Error(json::errc::ParseError, ERROR_LOCATION);
+      error.addProperty("description", "Bad ACL job specification.");
+      return error;
+   }
+   json::Object spec = jobSpec.get_obj();
+
+   std::string operation;
+   error = json::readObject(spec, kAclOperation, &operation);
+   if (error)
+   {
+      return error;
+   }
+
+   if (operation == kAclOpApplyAcl) 
+   {
+      return executeApplyJob(requestUid, spec, pFailedPaths);
+   }
+   else if (operation == kAclOpResetMask)
+   {
+      return executeResetJob(spec, pFailedPaths);
+   }
+   else
+   {
+      error = Error(json::errc::ParseError, ERROR_LOCATION);
+      error.addProperty("description", "Unknown ACL operation '" + 
+            operation + "'.");
       return error;
    }
 

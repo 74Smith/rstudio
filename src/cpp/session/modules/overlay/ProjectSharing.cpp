@@ -317,6 +317,7 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
    std::vector<int> intUids (userIds.begin(), userIds.end());
    intUids.push_back(static_cast<int>(ownerUid));
    json::Object aclSpec; 
+   aclSpec[kAclOperation]  = kAclOpApplyAcl;
    aclSpec[kAclRequestUid] = static_cast<int>(::getuid());
    aclSpec[kAclUids]       = json::toJsonArray<int>(intUids);
    aclSpec[kAclObjects]    = objects;
@@ -602,6 +603,48 @@ void onDistributedEvent(const DistributedEvent& event)
    }
 }
 
+// When file permission bits are changed, it has the side effect of wiping the
+// file's ACL mask, so that the ACL (while present) isn't applied; here, we
+// request that the ACL mask is recomputed.
+void onPermissionsChanged(const core::FilePath file)
+{
+   // create the ACL modification spec
+   json::Object entry;
+   entry[kAclObjectType] = kAclObjectTypeFile;
+   entry[kAclObjectPath] = file.absolutePath();
+   json::Array objects;
+   objects.push_back(entry);
+
+   json::Object aclSpec; 
+   aclSpec[kAclOperation]  = kAclOpResetMask;
+   aclSpec[kAclRequestUid] = static_cast<int>(::getuid());
+   aclSpec[kAclObjects]    = objects;
+
+   // invoke the RPC
+   json::Value aclResult;
+   Error error = server_rpc::invokeServerRpc(kAclEndpoint, aclSpec, 
+                                             &aclResult);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   // check to see whether it succeeded
+   bool succeeded = false;
+   error = json::readObject(aclResult.get_obj(), kAclResultSucceeded, 
+         &succeeded);
+   if (error)
+   {
+      LOG_ERROR(error);
+   }
+   else if (!succeeded) 
+   {
+      LOG_WARNING_MESSAGE("Failed to reset ACL permission mask on " + 
+            file.absolutePath());
+   }
+}
+
 
 } // anonymous namespace
 
@@ -610,6 +653,7 @@ Error initialize()
    using namespace session::module_context;
 
    events().onDistributedEvent.connect(onDistributedEvent);
+   events().onPermissionsChanged.connect(onPermissionsChanged);
 
    ExecBlock initBlock;
    initBlock.addFunctions()
