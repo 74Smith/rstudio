@@ -29,7 +29,7 @@ namespace home {
 
 - setup file monitors on all of the directories
 
-- class ModelFileMonitor
+- class ModelRequestManager
      bool initialized_
      time lastUpdate_
      vector<HttpConnection> pendingRequests_;
