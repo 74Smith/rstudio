@@ -37,7 +37,6 @@ void handleGetModel(const core::http::Request& request, core::http::Response* pR
 
    // configuration
    using namespace session::workspaces;
-   json::Object configJson;
    modelJson["config"] = api::getConfig();
 
    // active sessions
@@ -68,7 +67,6 @@ void handleGetModel(const core::http::Request& request, core::http::Response* pR
    std::stringstream str;
    json::writeFormatted(modelJson, str);
    pResponse->setBody(str);
-
 }
 
 void handleCreateNewSession(const core::http::Request& request, core::http::Response* pResponse)
