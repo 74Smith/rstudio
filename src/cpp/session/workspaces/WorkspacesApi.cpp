@@ -92,12 +92,14 @@ FilePath recentlyPublishedDir()
 } // anonymous namespace
 
 
-bool getReuseSessionsForProjectLinks()
+json::Object getConfig()
 {
-   return workspaces::getReuseSessionsForProjectLinks(
-                              options().userScratchPath());
+   json::Object configJson;
+   configJson["reuseSessionsForProjectLinks"] =
+         workspaces::getReuseSessionsForProjectLinks(
+                                       options().userScratchPath());
+   return configJson;
 }
-
 
 // Note that existing sessions can be "hijacked" to open another
 // project (or create a new project) by appending an appropriate
