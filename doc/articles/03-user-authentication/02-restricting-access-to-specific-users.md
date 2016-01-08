@@ -12,6 +12,8 @@ You change the minimum user id by specifying the `auth-minimum-user-id` option. 
 auth-minimum-user-id=100
 ```
 
+Note that it's possible that your PAM configuration is also applying a constraint on user-ids (see the [Default PAM Configuration] section above for an example). In this case you should ensure that the `auth-minimum-user-id` is consistent with the value specified in your PAM configuration.
+
 ### Restricting by Group
 
 You can specify that only users of certain groups are allowed to access RStudio Server. To do this you use the `auth-required-user-group` setting. For example:
