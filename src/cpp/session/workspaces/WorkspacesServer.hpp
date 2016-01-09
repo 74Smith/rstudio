@@ -47,6 +47,8 @@ public:
 
    core::Error init();
 
+   void addScheduledCommand(boost::shared_ptr<core::ScheduledCommand> pCmd);
+
    core::Error run(
        boost::function<void()> onBeforeStop = boost::function<void()>());
 

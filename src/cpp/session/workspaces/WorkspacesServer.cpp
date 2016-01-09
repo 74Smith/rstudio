@@ -539,6 +539,10 @@ Server::Server()
    httpServer_.setResponseFilter(boost::bind(&Server::recordLastRequestTime,
                                              this));
 
+   // scheduler should look for work every 100ms
+   boost::posix_time::milliseconds interval(100);
+   httpServer_.setScheduledCommandInterval(interval);
+
    // scheduled command to check for timeout
    httpServer_.addScheduledCommand(boost::shared_ptr<ScheduledCommand>(
                   new PeriodicCommand(
@@ -580,6 +584,12 @@ Error Server::init()
    }
 
    return Success();
+}
+
+void Server::addScheduledCommand
+      (boost::shared_ptr<core::ScheduledCommand> pCmd)
+{
+   httpServer_.addScheduledCommand(pCmd);
 }
 
 Error Server::run(boost::function<void()> onBeforeStop)

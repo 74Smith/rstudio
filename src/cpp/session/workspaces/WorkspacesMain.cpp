@@ -113,8 +113,12 @@ int main(int argc, char * const argv[])
          return core::system::exitFailure(error, ERROR_LOCATION);
       }
 
-      // start the file monitor
+      // start the file monitor and schedule a check for changes
       core::system::file_monitor::initialize();
+      server().addScheduledCommand(
+         core::system::file_monitor::checkForChangesCommand(
+                                 boost::posix_time::milliseconds(200))
+      );
 
       // run the http server -- bind the removal of the route lock to
       // right before the http server stops. this will eliminate race
