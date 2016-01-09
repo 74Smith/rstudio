@@ -9,6 +9,7 @@
 
 #include <core/Error.hpp>
 #include <core/system/Environment.hpp>
+#include <core/system/FileMonitor.hpp>
 
 #include <session/SessionWorkspaces.hpp>
 
@@ -274,58 +275,101 @@ Error getRecentlyPublished(int maxRecords,
    return error;
 }
 
+namespace {
 
-void checkForChanges()
+bool noFilter(const FileInfo&)
 {
-   // The interface and mechanics of checkForChanges are TBD. Here are the requirements and
-   // some implementaiton pointers:
-   //
-   // We'll want the various lists dislplayed on the home page to be "live" such that
-   // new entires (i.e. things that were just shared with me) are automatically displayed
-   // when they come into existence. The client will therefore need to either poll or
-   // long-poll the server for changes.
-   //
-   // How will the server know there are changes? There are two mechanisms for this:
-   //
-   // (1) Use a file monitor on the various underlying directories; and/or
-   //
-   // (2) In the case where file monitoring doesn't work (e.g. load balanced
-   // configuration where the changes are made from another node) then we'd need
-   // to poll directory listings directly.
-   //
-   // We want to rely on file monitoring when possible because of it's zero-latency
-   // and use directly listings as a fallback that strikes a balance between liveness
-   // and pounding the filesystem.
-   //
-   // Our file monitoring interface is here:
-   //
-   // https://github.com/rstudio/rstudio/blob/master/src/cpp/core/include/core/system/FileMonitor.hpp
-   //
-   // The paths to the various places on the filesystem that will require monitoring can be
-   // obtain from the following helper functions within this translation unit. All of these
-   // directories can be non-recursively monitored and any change in them should result in
-   // a full re-read of their underlying data
-   //
-   // activeSessionsDir()
-   // recentProjectsDir()
-   // sharedProjectsDir()
-   // recentlyPublishedDir()
-   //
-   // An important design decision is where/how to initiate checking for changes. When
-   // using file monitoring the call to file_monitor::checkForChanges is *extremely*
-   // cheap so could happen quite frequently (sub-second). However, when we are not
-   // able to rely on file monitoring it's quite expensive (4 directory scans) so
-   // should be done far less frequently.
-   //
-   // Note that both forms of change detection should be used, and the call to
-   // checkForChanges may need a flag indicating which type to use. Note also that
-   // to get checkForChanges called you'll need to add a scheduled command to the
-   // web server (see existing examples of this in WorkspacesServer.cpp)
-   //
-   //
-
-
+   return true;
 }
+
+class FileChangeHandler : boost::noncopyable
+{
+public:
+   FileChangeHandler()
+   {
+      activeSessionsDir_ = activeSessionsDir();
+      recentProjectsDir_ = recentProjectsDir();
+      sharedProjectsDir_ = sharedProjectsDir();
+      recentlyPublishedDir_ = recentlyPublishedDir();
+   }
+
+   void onFilesChanged(
+       const std::vector<core::system::FileChangeEvent>& changes,
+       boost::function<void(const std::vector<ChangeType>&)> onChanges)
+   {
+      std::vector<ChangeType> changeTypes;
+      BOOST_FOREACH(const core::system::FileChangeEvent& change, changes)
+      {
+         FilePath filePath(change.fileInfo().absolutePath());
+         if (filePath.isWithin(activeSessionsDir_))
+         {
+            if (filePath.parent() == activeSessionsDir_)
+            {
+               changeTypes.push_back(ChangeTypeSessions);
+            }
+            else if (filePath.filename() == "running" ||
+                     filePath.filename() == "executing")
+            {
+               changeTypes.push_back(ChangeTypeSessionStatus);
+            }
+         }
+         else if (filePath.isWithin(recentProjectsDir_))
+         {
+            changeTypes.push_back(ChangeTypeRecentProjects);
+         }
+         else if (filePath.isWithin(sharedProjectsDir_))
+         {
+            changeTypes.push_back(ChangeTypeSharedProjects);
+         }
+         else if (filePath.isWithin(recentlyPublishedDir_))
+         {
+            changeTypes.push_back(ChangeTypeRecentlyPublished);
+         }
+         else
+         {
+            LOG_WARNING_MESSAGE("Unexpected path for workspaces file monitor: "
+                                + filePath.absolutePath());
+         }
+      }
+      onChanges(changeTypes);
+   }
+
+private:
+   FilePath activeSessionsDir_;
+   FilePath recentProjectsDir_;
+   FilePath sharedProjectsDir_;
+   FilePath recentlyPublishedDir_;
+};
+
+FileChangeHandler& fileChangeHandler()
+{
+   static FileChangeHandler instance;
+   return instance;
+}
+
+} // anonymous namespace
+
+void monitorChanges(
+    boost::function<void(const std::vector<ChangeType>&)> onChanges)
+{
+   // setup file monitor callbacks
+   using namespace boost;
+   core::system::file_monitor::Callbacks cb;
+   cb.onRegistrationError = bind(core::log::logError, _1, ERROR_LOCATION);
+   cb.onMonitoringError = cb.onRegistrationError;
+   cb.onFilesChanged = bind(&FileChangeHandler::onFilesChanged,
+                            &(fileChangeHandler()),
+                            _1,
+                            onChanges);
+
+   // register monitoring
+   using namespace core::system::file_monitor;
+   registerMonitor(activeSessionsDir(), true, noFilter, cb);
+   registerMonitor(recentProjectsDir(), false, noFilter, cb);
+   registerMonitor(sharedProjectsDir(), false, noFilter, cb);
+   registerMonitor(recentlyPublishedDir(), false, noFilter, cb);
+}
+
 
 } // namespace api
 } // namespace workspaces

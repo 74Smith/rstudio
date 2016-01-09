@@ -9,6 +9,11 @@
 #define SESSION_WORKSPACES_API_HPP
 
 #include <string>
+#include <vector>
+
+#include <boost/function.hpp>
+
+#include <core/system/FileChangeEvent.hpp>
 
 #include <core/json/Json.hpp>
 
@@ -34,7 +39,17 @@ core::Error getSharedProjects(int maxRecords,
 core::Error getRecentlyPublished(int maxRecords,
                                  core::json::Array* pRecentlyPublished);
 
-void checkForChanges();
+enum ChangeType
+{
+   ChangeTypeSessions,
+   ChangeTypeSessionStatus,
+   ChangeTypeRecentProjects,
+   ChangeTypeSharedProjects,
+   ChangeTypeRecentlyPublished
+};
+
+void monitorChanges(
+    boost::function<void(const std::vector<ChangeType>&)> onChanges);
 
 } // namespace api
 } // namespace workspaces

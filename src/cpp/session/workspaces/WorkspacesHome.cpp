@@ -68,49 +68,87 @@ namespace home {
 
 namespace {
 
+class ModelRequestManager : boost::noncopyable
+{
+private:
+   friend ModelRequestManager& modelRequestManager();
+   ModelRequestManager()
+   {
+      api::monitorChanges(
+        boost::bind(&ModelRequestManager::onModelFilesChanged, this, _1));
+   }
+
+public:
+
+   void handleRequest(const core::http::Request& request,
+                      core::http::Response* pResponse)
+   {
+      std::string hostPageUrl = request.queryParamValue("hostPageUrl");
+
+      std::stringstream str;
+      json::writeFormatted(modelJson(hostPageUrl), str);
+      pResponse->setBody(str);
+   }
+
+private:
+
+   void onModelFilesChanged(const std::vector<api::ChangeType>&)
+   {
+
+   }
+
+   json::Object modelJson(const std::string& hostPageUrl)
+   {
+      // object to retrn
+      json::Object modelJson;
+
+      // configuration
+      using namespace session::workspaces;
+      modelJson["config"] = api::getConfig();
+
+      // active sessions
+      modelJson["sessions"] = api::getActiveSessions(hostPageUrl);
+
+      // recent projects
+      json::Array projectsJson;
+      Error error = api::getRecentProjects(&projectsJson);
+      if (error)
+         LOG_ERROR(error);
+      modelJson["projects"] = projectsJson;
+
+      // shared projects
+      json::Array sharedProjectsJson;
+      error = api::getSharedProjects(15, &sharedProjectsJson);
+      modelJson["shared_projects"] = sharedProjectsJson;
+      if (error)
+         LOG_ERROR(error);
+
+      // recently published
+      json::Array recentlyPublishedJson;
+      error = api::getRecentlyPublished(15, &recentlyPublishedJson);
+      if (error)
+         LOG_ERROR(error);
+      modelJson["recently_published"] = recentlyPublishedJson;
+
+      // timestamp
+      modelJson["timestamp"] = date_time::millisecondsSinceEpoch();
+
+      return modelJson;
+   }
+
+private:
+
+};
+
+ModelRequestManager& modelRequestManager()
+{
+   static ModelRequestManager instance;
+   return instance;
+}
+
 void handleGetModel(const core::http::Request& request, core::http::Response* pResponse)
 {
-   // get parameter
-   std::string hostPageUrl = request.queryParamValue("hostPageUrl");
-
-   // object to retrn
-   json::Object modelJson;
-
-   // configuration
-   using namespace session::workspaces;
-   modelJson["config"] = api::getConfig();
-
-   // active sessions
-   modelJson["sessions"] = api::getActiveSessions(hostPageUrl);
-
-   // recent projects
-   json::Array projectsJson;
-   Error error = api::getRecentProjects(&projectsJson);
-   if (error)
-      LOG_ERROR(error);
-   modelJson["projects"] = projectsJson;
-
-   // shared projects
-   json::Array sharedProjectsJson;
-   error = api::getSharedProjects(15, &sharedProjectsJson);
-   modelJson["shared_projects"] = sharedProjectsJson;
-   if (error)
-      LOG_ERROR(error);
-
-   // recently published
-   json::Array recentlyPublishedJson;
-   error = api::getRecentlyPublished(15, &recentlyPublishedJson);
-   if (error)
-      LOG_ERROR(error);
-   modelJson["recently_published"] = recentlyPublishedJson;
-
-   // timestamp
-   modelJson["timestamp"] = date_time::millisecondsSinceEpoch();
-
-   // return model
-   std::stringstream str;
-   json::writeFormatted(modelJson, str);
-   pResponse->setBody(str);
+   modelRequestManager().handleRequest(request, pResponse);
 }
 
 void handleCreateNewSession(const core::http::Request& request, core::http::Response* pResponse)
