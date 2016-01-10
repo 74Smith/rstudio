@@ -28,10 +28,8 @@ namespace workspaces {
 namespace home {
 
 // TODO: deal with the fact that hostPageUrl can be different. eliminate hostPageUrl???
-// TODO: verify that all of the file monitoring hooks work (did sessions already)
-// TODO: dump model data into home page
-// TODO: correct encoding of jquery parameters
 
+// TODO: verify that all of the file monitoring hooks work (did sessions already)
 
 namespace {
 

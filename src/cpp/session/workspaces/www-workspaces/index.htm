@@ -14,6 +14,8 @@
   <div class="container">
     <h3>RStudio Server Home</h3>
 
+    <pre id = "model"><code></code></pre>
+    
   </div>
 
   <script src="js/jquery-1.11.3.min.js"></script>
@@ -25,11 +27,12 @@
   
   function updateModel() {
      $.ajax("api?method=getModel" +
-                "&hostPageUrl=" + window.location.href + 
+                "&hostPageUrl=" + encodeURIComponent(window.location.href) + 
                 "&timestamp=" + timestamp, {
         success: function(model) {
            timestamp = model.timestamp;
            console.log(model);
+           $("#model").text(JSON.stringify(model, null, 2));
            updateModel();
         },
         error: function() {
