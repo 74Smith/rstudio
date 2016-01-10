@@ -28,7 +28,6 @@ namespace workspaces {
 namespace home {
 
 // TODO: create new session needs to redirect and accept query params
-// TODO: eliminate use of hostPageUrl (referrer)
 // TODO: analyze sessions and use results to build urls
 
 namespace {
@@ -126,9 +125,9 @@ private:
       if (!havePendingRequests())
          return;
 
-      // get hostPageUrl parameter
+      // get hostPageUrl
       std::string hostPageUrl = pendingRequests_[0]->request()
-                                     .queryParamValue("hostPageUrl");
+                                          .headerValue("referer");
 
       // establish the lastUpdate_ time
       lastUpdate_ = date_time::millisecondsSinceEpoch();
@@ -224,21 +223,8 @@ void modelRequestHandler(
 void newSessionRequestHandler(
          const http::Request& request, core::http::Response* pResponse)
 {
-   // get all of the query params (we'll forward them to the new session)
-   http::Fields queryParams = request.queryParams();
-
-   // extract the host page url (them remove it)
-   http::Fields::iterator it = std::find_if(
-         queryParams.begin(), queryParams.end(),
-         http::FieldPredicate("hostPageUrl"));
-   if (it == queryParams.end())
-   {
-      pResponse->setError(http::status::BadRequest,
-                          "Missing hostPageUrl parameter");
-      return;
-   }
-   std::string hostPageUrl = it->second;
-   queryParams.erase(it);
+   // get the host page url
+   std::string hostPageUrl = request.headerValue("Referer");
 
    // allocate the new session
    std::string newSessionURL;
@@ -246,15 +232,18 @@ void newSessionRequestHandler(
    if (error)
    {
       pResponse->setError(error);
+      return;
    }
-   else
+
+   // redrect to the new session (forwarding query paramters)
+   if (request.queryParams().size() > 0)
    {
-      // redrect to the new session (forwarding paramters)
       std::string queryString;
-      http::util::buildQueryString(queryParams, &queryString);
+      http::util::buildQueryString(request.queryParams(), &queryString);
       newSessionURL += "?" + queryString;
-      pResponse->setMovedTemporarily(request, newSessionURL);
    }
+   pResponse->setMovedTemporarily(request, newSessionURL);
+
 }
 
 

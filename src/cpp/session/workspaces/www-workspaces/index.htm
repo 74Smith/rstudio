@@ -12,8 +12,15 @@
 <body>
 
   <div class="container">
+
     <h3>RStudio Server Home</h3>
 
+    <ul>
+    <li><a href="new_session">New Session</a></li>
+    <li><a href="new_session?action=new_project">New Session (New Project)</a></li>
+    <li><a href="new_session?action=open_project">New Session (Open Project)</a></li>
+    </ul>
+    
     <pre id = "model"><code></code></pre>
     
   </div>
@@ -26,9 +33,7 @@
   var timestamp = 0;
   
   function updateModel() {
-     $.ajax("model" +
-                "?hostPageUrl=" + encodeURIComponent(window.location.href) + 
-                "&timestamp=" + timestamp, {
+     $.ajax("model?timestamp=" + timestamp, {
         success: function(model) {
            timestamp = model.timestamp;
            console.log(model);
