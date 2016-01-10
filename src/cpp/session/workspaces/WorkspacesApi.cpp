@@ -371,6 +371,33 @@ FileChangeHandler& fileChangeHandler()
 
 } // anonymous namespace
 
+std::ostream& operator<<(std::ostream& os, const ChangeType& type)
+{
+   switch (type)
+   {
+      case ChangeTypeSessions:
+         os << "ChangeTypeSessions";
+         break;
+      case ChangeTypeSessionStatus:
+         os << "ChangeTypeSessionStatus";
+         break;
+      case ChangeTypeRecentProjects:
+         os << "ChangeTypeRecentProjects";
+         break;
+      case ChangeTypeUserSettings:
+         os << "ChangeTypeUserSettings";
+         break;
+      case ChangeTypeSharedProjects:
+         os << "ChangeTypeSharedProjects";
+         break;
+      case ChangeTypeRecentlyPublished:
+         os << "ChangeTypeRecentlyPublished";
+         break;
+   }
+
+   return os;
+}
+
 void monitorChanges(
     boost::function<void(const std::vector<ChangeType>&)> onChanges)
 {

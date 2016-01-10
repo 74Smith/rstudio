@@ -49,6 +49,8 @@ enum ChangeType
    ChangeTypeRecentlyPublished
 };
 
+std::ostream& operator<<(std::ostream& os, const ChangeType& type);
+
 void monitorChanges(
     boost::function<void(const std::vector<ChangeType>&)> onChanges);
 
