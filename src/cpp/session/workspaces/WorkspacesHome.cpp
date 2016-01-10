@@ -80,14 +80,9 @@ private:
 
 public:
 
-   void handleRequest(const core::http::Request& request,
-                      core::http::Response* pResponse)
+   void handleRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
    {
-      std::string hostPageUrl = request.queryParamValue("hostPageUrl");
-
-      std::stringstream str;
-      json::writeFormatted(modelJson(hostPageUrl), str);
-      pResponse->setBody(str);
+      fulfillRequest(pConnection);
    }
 
 private:
@@ -95,6 +90,26 @@ private:
    void onModelFilesChanged(const std::vector<api::ChangeType>&)
    {
 
+   }
+
+   void fulfillRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
+   {
+      // get hostPageUrl parameter
+      std::string hostPageUrl = pConnection->request()
+                                     .queryParamValue("hostPageUrl");
+      if (hostPageUrl.empty())
+      {
+         pConnection->response().setError(http::status::BadRequest,
+                                          "Missing hostPageUrl parameter");
+         pConnection->writeResponse();
+         return;
+      }
+
+      // return model
+      std::stringstream str;
+      json::writeFormatted(modelJson(hostPageUrl), str);
+      pConnection->response().setBody(str);
+      pConnection->writeResponse();
    }
 
    json::Object modelJson(const std::string& hostPageUrl)
@@ -146,71 +161,63 @@ ModelRequestManager& modelRequestManager()
    return instance;
 }
 
-void handleGetModel(const core::http::Request& request, core::http::Response* pResponse)
+void handleGetModel(boost::shared_ptr<http::AsyncConnection> pConnection)
 {
-   modelRequestManager().handleRequest(request, pResponse);
+   modelRequestManager().handleRequest(pConnection);
 }
 
-void handleCreateNewSession(const core::http::Request& request, core::http::Response* pResponse)
+void handleCreateNewSession(
+            boost::shared_ptr<http::AsyncConnection> pConnection)
 {
-    std::string hostPageUrl = request.queryParamValue("hostPageUrl");
-    if (hostPageUrl.empty())
-    {
-        Error error = Error(json::errc::ParamInvalid, ERROR_LOCATION);
-        error.addProperty("parameter", "hostPageUrl");
-        pResponse->setError(error);
-    }
+   std::string hostPageUrl = pConnection->request()
+                                  .queryParamValue("hostPageUrl");
+   if (hostPageUrl.empty())
+   {
+      pConnection->response().setError(http::status::BadRequest,
+                                       "Missing hostPageUrl parameter");
+      pConnection->writeResponse();
+      return;
+   }
 
-    std::string newSessionURL;
-    core::Error error = session::workspaces::api::createNewSession(hostPageUrl, &newSessionURL);
-    if (error)
-    {
-        pResponse->setError(error);
-    }
-    else
-    {
-        std::stringstream str;
-        json::writeFormatted(json::Value(newSessionURL), str);
-        pResponse->setBody(str);
-    }
-}
-
-void handleGetActiveSessions(const core::http::Request& request, core::http::Response* pResponse)
-{
-    std::string hostPageUrl = request.queryParamValue("hostPageUrl");
-    json::Array activeSessions = session::workspaces::api::getActiveSessions(hostPageUrl);
-    std::stringstream str;
-    json::writeFormatted(activeSessions, str);
-    pResponse->setBody(str);
+   std::string newSessionURL;
+   core::Error error = api::createNewSession(hostPageUrl, &newSessionURL);
+   if (error)
+   {
+      pConnection->writeError(error);
+   }
+   else
+   {
+      std::stringstream str;
+      json::writeFormatted(json::Value(newSessionURL), str);
+      pConnection->response().setBody(str);
+      pConnection->writeResponse();
+   }
 }
 
 } // anonymous namespace
 
 
-void apiRequestHandler(const core::http::Request& request,
-                       core::http::Response* pResponse)
+void apiRequestHandler(boost::shared_ptr<http::AsyncConnection> pConnection)
 {
    // common headers for all api responses
-   pResponse->setNoCacheHeaders();
-   pResponse->setContentType("application/json");
+   pConnection->response().setNoCacheHeaders();
+   pConnection->response().setContentType("application/json");
 
    // dispatch method
-   std::string method = request.queryParamValue("method");
+   std::string method = pConnection->request().queryParamValue("method");
    if (method == "getModel")
    {
-      handleGetModel(request, pResponse);
-   }
-   else if (method == "getActiveSessions")
-   {
-      handleGetActiveSessions(request, pResponse);
+      handleGetModel(pConnection);
    }
    else if (method == "createNewSession")
    {
-      handleCreateNewSession(request, pResponse);
+      handleCreateNewSession(pConnection);
    }
    else
    {
-     pResponse->setError(http::status::BadRequest,"Method not found");
+     pConnection->response().setError(http::status::BadRequest,
+                                      "Method not found");
+     pConnection->writeResponse();
    }
 }
 

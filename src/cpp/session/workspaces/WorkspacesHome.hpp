@@ -10,21 +10,16 @@
 
 #include <string>
 
+#include <boost/shared_ptr.hpp>
+
+#include <core/http/AsyncConnection.hpp>
+
 namespace rstudio {
-
-namespace core {
-namespace http {
-   class Request;
-   class Response;
-}
-}
-
 namespace session {
 namespace workspaces {
 namespace home {
 
-void apiRequestHandler(const core::http::Request& request,
-                       core::http::Response* pResponse);
+void apiRequestHandler(boost::shared_ptr<core::http::AsyncConnection> pConn);
 
 } // namespace home
 } // namespace workspaces

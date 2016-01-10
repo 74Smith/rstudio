@@ -573,8 +573,7 @@ Error Server::init()
    // register api and file handlers if home page is enabled
    if (options().showUserHomePage())
    {
-      httpServer_.addBlockingHandler(kWorkspacesHomeApi,
-                                     home::apiRequestHandler);
+      httpServer_.addHandler(kWorkspacesHomeApi, home::apiRequestHandler);
 
       httpServer_.addBlockingHandler(kWorkspacesPath,
            boost::bind(http::util::fileRequestHandler,
