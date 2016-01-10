@@ -224,7 +224,7 @@ void newSessionRequestHandler(
          const http::Request& request, core::http::Response* pResponse)
 {
    // get the host page url
-   std::string hostPageUrl = request.headerValue("Referer");
+   std::string hostPageUrl = request.headerValue("referer");
 
    // allocate the new session
    std::string newSessionURL;
