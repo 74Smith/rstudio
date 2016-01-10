@@ -27,9 +27,8 @@ namespace session {
 namespace workspaces {
 namespace home {
 
-// TODO: deal with the fact that hostPageUrl can be different. eliminate hostPageUrl???
-
-// TODO: verify that all of the file monitoring hooks work (did sessions already)
+// TODO: create new session needs to redirect and accept query params
+// TODO: analyze sessions and use results to build urls
 
 namespace {
 
