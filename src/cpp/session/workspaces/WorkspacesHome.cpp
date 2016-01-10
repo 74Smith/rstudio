@@ -28,6 +28,7 @@ namespace workspaces {
 namespace home {
 
 // TODO: create new session needs to redirect and accept query params
+// TODO: eliminate use of hostPageUrl (referrer)
 // TODO: analyze sessions and use results to build urls
 
 namespace {
@@ -146,6 +147,8 @@ private:
    void fulfillRequest(const json::Object& modelJson,
                        boost::shared_ptr<http::AsyncConnection> pConnection)
    {
+      pConnection->response().setNoCacheHeaders();
+      pConnection->response().setContentType("application/json");
       std::stringstream str;
       json::writeFormatted(modelJson, str);
       pConnection->response().setBody(str);
@@ -208,65 +211,52 @@ ModelRequestManager& modelRequestManager()
    return instance;
 }
 
-void handleGetModel(boost::shared_ptr<http::AsyncConnection> pConnection)
-{
-   modelRequestManager().handleRequest(pConnection);
-}
-
-void handleCreateNewSession(
-            boost::shared_ptr<http::AsyncConnection> pConnection)
-{
-   std::string hostPageUrl = pConnection->request()
-                                  .queryParamValue("hostPageUrl");
-   if (hostPageUrl.empty())
-   {
-      pConnection->response().setError(http::status::BadRequest,
-                                       "Missing hostPageUrl parameter");
-      pConnection->writeResponse();
-      return;
-   }
-
-   std::string newSessionURL;
-   core::Error error = api::createNewSession(hostPageUrl, &newSessionURL);
-   if (error)
-   {
-      pConnection->writeError(error);
-   }
-   else
-   {
-      std::stringstream str;
-      json::writeFormatted(json::Value(newSessionURL), str);
-      pConnection->response().setBody(str);
-      pConnection->writeResponse();
-   }
-}
 
 } // anonymous namespace
 
 
-void apiRequestHandler(boost::shared_ptr<http::AsyncConnection> pConnection)
+void modelRequestHandler(
+         boost::shared_ptr<http::AsyncConnection> pConnection)
 {
-   // common headers for all api responses
-   pConnection->response().setNoCacheHeaders();
-   pConnection->response().setContentType("application/json");
+   modelRequestManager().handleRequest(pConnection);
+}
 
-   // dispatch method
-   std::string method = pConnection->request().queryParamValue("method");
-   if (method == "getModel")
+void newSessionRequestHandler(
+         const http::Request& request, core::http::Response* pResponse)
+{
+   // get all of the query params (we'll forward them to the new session)
+   http::Fields queryParams = request.queryParams();
+
+   // extract the host page url (them remove it)
+   http::Fields::iterator it = std::find_if(
+         queryParams.begin(), queryParams.end(),
+         http::FieldPredicate("hostPageUrl"));
+   if (it == queryParams.end())
    {
-      handleGetModel(pConnection);
+      pResponse->setError(http::status::BadRequest,
+                          "Missing hostPageUrl parameter");
+      return;
    }
-   else if (method == "createNewSession")
+   std::string hostPageUrl = it->second;
+   queryParams.erase(it);
+
+   // allocate the new session
+   std::string newSessionURL;
+   core::Error error = api::createNewSession(hostPageUrl, &newSessionURL);
+   if (error)
    {
-      handleCreateNewSession(pConnection);
+      pResponse->setError(error);
    }
    else
    {
-     pConnection->response().setError(http::status::BadRequest,
-                                      "Method not found");
-     pConnection->writeResponse();
+      // redrect to the new session (forwarding paramters)
+      std::string queryString;
+      http::util::buildQueryString(queryParams, &queryString);
+      newSessionURL += "?" + queryString;
+      pResponse->setMovedTemporarily(request, newSessionURL);
    }
 }
+
 
 void initialize()
 {

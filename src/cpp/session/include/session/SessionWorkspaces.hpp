@@ -39,7 +39,8 @@
 #define kWorkspaces                         "workspaces"
 #define kWorkspacesPath                     "/" kWorkspaces
 #define kWorkspacesHome                     kWorkspacesPath "/"
-#define kWorkspacesHomeApi                  kWorkspacesPath "/api"
+#define kWorkspacesHomeModel                kWorkspacesPath "/model"
+#define kWorkspacesHomeNewSession           kWorkspacesPath "/new_session"
 #define kWorkspacesRpc                      "/rpc"
 #define kWorkspacesDefaultSessionScope      "/default_session_scope"
 

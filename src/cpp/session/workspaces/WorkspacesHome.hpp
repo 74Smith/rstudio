@@ -15,11 +15,23 @@
 #include <core/http/AsyncConnection.hpp>
 
 namespace rstudio {
+
+namespace core {
+namespace http {
+   class Request;
+   class Response;
+}
+}
+
 namespace session {
 namespace workspaces {
 namespace home {
 
-void apiRequestHandler(boost::shared_ptr<core::http::AsyncConnection> pConn);
+void modelRequestHandler(
+         boost::shared_ptr<core::http::AsyncConnection> pConnection);
+
+void newSessionRequestHandler(
+         const core::http::Request& request, core::http::Response* pResponse);
 
 void initialize();
 

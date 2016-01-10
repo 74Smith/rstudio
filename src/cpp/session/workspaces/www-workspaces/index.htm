@@ -26,8 +26,8 @@
   var timestamp = 0;
   
   function updateModel() {
-     $.ajax("api?method=getModel" +
-                "&hostPageUrl=" + encodeURIComponent(window.location.href) + 
+     $.ajax("model" +
+                "?hostPageUrl=" + encodeURIComponent(window.location.href) + 
                 "&timestamp=" + timestamp, {
         success: function(model) {
            timestamp = model.timestamp;
