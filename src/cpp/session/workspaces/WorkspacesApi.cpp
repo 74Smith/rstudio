@@ -47,6 +47,21 @@ FilePath recentProjectsDir()
    return listsPath;
 }
 
+// return the directory where user settings are stored
+// (returns an empty FilePath if the directory doesn't exist)
+FilePath userSettingsDir()
+{
+   using namespace core;
+   FilePath monitoredPath = options().userScratchPath().childPath(kMonitoredPath);
+   if (!monitoredPath.exists())
+      return FilePath();
+   FilePath userSettingsPath = monitoredPath.childPath(kUserSettingsDir);
+   if (!userSettingsPath.exists())
+      return FilePath();
+
+   return userSettingsPath;
+}
+
 // return the directory where shared projects are stored
 // (returns an empty FilePath if the directory doesen't exist)
 FilePath sharedProjectsDir()
@@ -289,6 +304,7 @@ public:
    {
       activeSessionsDir_ = activeSessionsDir();
       recentProjectsDir_ = recentProjectsDir();
+      userSettingsDir_ = userSettingsDir();
       sharedProjectsDir_ = sharedProjectsDir();
       recentlyPublishedDir_ = recentlyPublishedDir();
    }
@@ -318,6 +334,10 @@ public:
          {
             changeTypes.push_back(ChangeTypeRecentProjects);
          }
+         else if (filePath.isWithin(userSettingsDir_))
+         {
+            changeTypes.push_back(ChangeTypeUserSettings);
+         }
          else if (filePath.isWithin(sharedProjectsDir_))
          {
             changeTypes.push_back(ChangeTypeSharedProjects);
@@ -338,6 +358,7 @@ public:
 private:
    FilePath activeSessionsDir_;
    FilePath recentProjectsDir_;
+   FilePath userSettingsDir_;
    FilePath sharedProjectsDir_;
    FilePath recentlyPublishedDir_;
 };
@@ -367,6 +388,7 @@ void monitorChanges(
    using namespace core::system::file_monitor;
    registerMonitor(activeSessionsDir(), true, noFilter, cb);
    registerMonitor(recentProjectsDir(), false, noFilter, cb);
+   registerMonitor(userSettingsDir(), false, noFilter, cb);
    registerMonitor(sharedProjectsDir(), false, noFilter, cb);
    registerMonitor(recentlyPublishedDir(), false, noFilter, cb);
 }

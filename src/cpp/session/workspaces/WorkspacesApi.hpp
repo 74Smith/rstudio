@@ -44,6 +44,7 @@ enum ChangeType
    ChangeTypeSessions,
    ChangeTypeSessionStatus,
    ChangeTypeRecentProjects,
+   ChangeTypeUserSettings,
    ChangeTypeSharedProjects,
    ChangeTypeRecentlyPublished
 };
