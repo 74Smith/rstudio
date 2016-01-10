@@ -307,8 +307,9 @@ public:
             {
                changeTypes.push_back(ChangeTypeSessions);
             }
-            else if (filePath.filename() == "running" ||
-                     filePath.filename() == "executing")
+            else if (filePath.filename() == "running"   ||
+                     filePath.filename() == "executing" ||
+                     filePath.filename() == "last-used")
             {
                changeTypes.push_back(ChangeTypeSessionStatus);
             }

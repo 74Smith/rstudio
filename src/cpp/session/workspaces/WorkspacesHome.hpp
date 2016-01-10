@@ -21,6 +21,8 @@ namespace home {
 
 void apiRequestHandler(boost::shared_ptr<core::http::AsyncConnection> pConn);
 
+void initialize();
+
 } // namespace home
 } // namespace workspaces
 } // namespace session

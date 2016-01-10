@@ -8,6 +8,7 @@
 #include "WorkspacesHome.hpp"
 
 #include <core/Error.hpp>
+#include <core/PeriodicCommand.hpp>
 
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
@@ -17,6 +18,7 @@
 #include <session/SessionWorkspaces.hpp>
 
 #include "WorkspacesApi.hpp"
+#include "WorkspacesServer.hpp"
 
 using namespace rstudio::core ;
 
@@ -25,46 +27,10 @@ namespace session {
 namespace workspaces {
 namespace home {
 
-/*
-
-- setup file monitors on all of the directories
-
-- class ModelRequestManager
-     bool initialized_
-     time lastUpdate_
-     vector<HttpConnection> pendingRequests_;
-     timer deferTimer_
-
- if a request comes in and we aren't yet initialized then defer
- if a request comes in with a timestamp >= lastUpdate_ then defer
- if a request comes in with an earier update time then answer immediately
-
- deferred request:
-
-    if no deferTimer then
-        create a deferTimer (30 seconds total, configurable)
-    else
-        join existing
-
-    on deferTimer:
-      if initialized
-         if defer period expired
-            fulfill
-         else if update time changed:
-            fulfill
-         else
-            reschedule timer (t + 100ms)
-      else
-         reschedule timer (t + 100ms)
-
-  note that we can be selective about what triggers update time
-    (i.e. only running status on sessions)
-
- client side:
-   continuously poll for the model
-   successful request for model establishes last "timestamp"
-     passed to subsequent poll requests
-*/
+// TODO: deal with the fact that hostPageUrl can be different. eliminate hostPageUrl???
+// TODO: dump model data into home page
+// TODO: add config directory to file monitor
+// TODO: correct encoding of jquery parameters
 
 namespace {
 
@@ -73,46 +39,122 @@ class ModelRequestManager : boost::noncopyable
 private:
    friend ModelRequestManager& modelRequestManager();
    ModelRequestManager()
+      : lastUpdate_(0), fulfillRequestsTime_(0)
    {
+      // monitor filesystem changes (any changes force fulfillment of all
+      // pending requests)
+      using namespace boost;
       api::monitorChanges(
-        boost::bind(&ModelRequestManager::onModelFilesChanged, this, _1));
+         bind(&ModelRequestManager::onModelFilesChanged, this, _1)
+      );
+
+      // schedule a timer to check whether it's time to fullfill any pendings
+      // requests (we always fulfill requests after 30 seconds even if
+      // there are no changes in the filesystem -- this is essentially our
+      // "long poll" time)
+      workspaces::server().addScheduledCommand(shared_ptr<ScheduledCommand>(
+         new PeriodicCommand(posix_time::milliseconds(500),
+                             bind(&ModelRequestManager::onTimer, this),
+                             false))
+      );
    }
 
 public:
 
    void handleRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
    {
-      fulfillRequest(pConnection);
+      // start by putting the request in the deferred pool (might get
+      // immediately fulfilled below depending on the timestamp)
+      pendingRequests_.push_back(pConnection);
+
+      // get the timestamp sent from the client
+      double timestamp = pConnection->request()
+                              .queryParamValue<double>("timestamp", 0);
+
+      // check for whether we need to fulfill this request right away
+      if (timestamp == 0           || // client's first request
+          lastUpdate_ == 0         || // server's first request
+          timestamp < lastUpdate_)    // client behind server
+      {
+         fulfillRequestsAfterSeconds(0);
+      }
+
+      // otherwise establish a time to fulfill requests if one isn't already
+      // established (fulfill requests in 30 seconds if no changes in the
+      // filesystem occur in the meantime -- this is our "long poll" time)
+      else if (fulfillRequestsTime_ == 0)
+      {
+         fulfillRequestsAfterSeconds(30);
+      }
    }
 
 private:
 
+   // if any of the underlying files change then fulfill all pending requests
    void onModelFilesChanged(const std::vector<api::ChangeType>&)
    {
-
+      fulfillRequestsAfterSeconds(0);
    }
 
-   void fulfillRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
+   // check whether we need to fulfill all pending requests (do we have
+   // client(s) with pending requests and is the current time after
+   // the time when we should be fulfilling those requests)
+   bool onTimer()
    {
-      // get hostPageUrl parameter
-      std::string hostPageUrl = pConnection->request()
-                                     .queryParamValue("hostPageUrl");
-      if (hostPageUrl.empty())
-      {
-         pConnection->response().setError(http::status::BadRequest,
-                                          "Missing hostPageUrl parameter");
-         pConnection->writeResponse();
-         return;
-      }
+      double now = date_time::millisecondsSinceEpoch();
 
-      // return model
+      if (havePendingRequests() && (now > fulfillRequestsTime_))
+         fulfillRequests();
+
+      return true;
+   }
+
+
+   // fulfill all requests after the specified number of seconds
+   void fulfillRequestsAfterSeconds(double seconds)
+   {
+      fulfillRequestsTime_ = date_time::millisecondsSinceEpoch() +
+                             (seconds * 1000);
+   }
+
+   void fulfillRequests()
+   {
+      // reset our fulfill all requests timer (will be reset the
+      // next time a client sends a request)
+      fulfillRequestsTime_ = 0;
+
+      // bail if there are no pending requests
+      if (!havePendingRequests())
+         return;
+
+      // get hostPageUrl parameter
+      std::string hostPageUrl = pendingRequests_[0]->request()
+                                     .queryParamValue("hostPageUrl");
+
+      // establish the lastUpdate_ time
+      lastUpdate_ = date_time::millisecondsSinceEpoch();
+
+      // get the model
+      json::Object modelJson = readModel(hostPageUrl, lastUpdate_);
+
+      // fulfill all pending requests then clear them
+      std::for_each(pendingRequests_.begin(),
+                    pendingRequests_.end(),
+                    boost::bind(&ModelRequestManager::fulfillRequest,
+                                this, modelJson, _1));
+      pendingRequests_.clear();
+   }
+
+   void fulfillRequest(const json::Object& modelJson,
+                       boost::shared_ptr<http::AsyncConnection> pConnection)
+   {
       std::stringstream str;
-      json::writeFormatted(modelJson(hostPageUrl), str);
+      json::writeFormatted(modelJson, str);
       pConnection->response().setBody(str);
       pConnection->writeResponse();
    }
 
-   json::Object modelJson(const std::string& hostPageUrl)
+   json::Object readModel(const std::string& hostPageUrl, double timestamp)
    {
       // object to retrn
       json::Object modelJson;
@@ -146,13 +188,20 @@ private:
       modelJson["recently_published"] = recentlyPublishedJson;
 
       // timestamp
-      modelJson["timestamp"] = date_time::millisecondsSinceEpoch();
+      modelJson["timestamp"] = timestamp;
 
       return modelJson;
    }
 
-private:
+   bool havePendingRequests()
+   {
+      return !pendingRequests_.empty();
+   }
 
+private:
+   double lastUpdate_;
+   double fulfillRequestsTime_;
+   std::vector<boost::shared_ptr<http::AsyncConnection> > pendingRequests_;
 };
 
 ModelRequestManager& modelRequestManager()
@@ -219,6 +268,12 @@ void apiRequestHandler(boost::shared_ptr<http::AsyncConnection> pConnection)
                                       "Method not found");
      pConnection->writeResponse();
    }
+}
+
+void initialize()
+{
+   // force creation of ModelRequestManager
+   modelRequestManager();
 }
 
 

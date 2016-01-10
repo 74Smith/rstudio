@@ -20,16 +20,26 @@
   <script src="bootstrap-3.3.6/js/bootstrap.min.js"></script>
   
   <script>
-  $(document).ready(function(){
-      $.ajax("api?method=getModel&hostPageUrl=" + window.location.href, {
+  
+  var timestamp = 0;
+  
+  function updateModel() {
+     $.ajax("api?method=getModel" +
+                "&hostPageUrl=" + window.location.href + 
+                "&timestamp=" + timestamp, {
         success: function(model) {
+           timestamp = model.timestamp;
            console.log(model);
+           updateModel();
         },
         error: function() {
            console.log("API error occurred!");
-
         }
      });
+  };
+  
+  $(document).ready(function(){
+      updateModel();
   });
   </script>
   

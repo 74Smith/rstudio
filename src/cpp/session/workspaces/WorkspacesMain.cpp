@@ -34,6 +34,7 @@
 
 #include "WorkspacesOptions.hpp"
 #include "WorkspacesServer.hpp"
+#include "WorkspacesHome.hpp"
 
 using namespace rstudio;
 using namespace rstudio::core;
@@ -119,6 +120,10 @@ int main(int argc, char * const argv[])
          core::system::file_monitor::checkForChangesCommand(
                                  boost::posix_time::milliseconds(200))
       );
+
+      // initialize workspaces home (allows it to schedule commands
+      // before the http server starts)
+      session::workspaces::home::initialize();
 
       // run the http server -- bind the removal of the route lock to
       // right before the http server stops. this will eliminate race
