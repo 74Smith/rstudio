@@ -21,6 +21,10 @@
 #include "WorkspacesServer.hpp"
 #include "WorkspacesOptions.hpp"
 
+// TODO: action=switch_project does not preserve the edit_published url (stripped)
+// TODO: blank workspaces page on fresh install (need to go "home" first)
+// TODO: crash stack trace (see email)
+
 using namespace rstudio::core ;
 
 namespace rstudio {
@@ -126,11 +130,11 @@ void ammendProjectWithUrl(const std::string& hostPageUrl,
    BOOST_FOREACH(json::Value& valueJson, *pObjects)
    {
       // get the object
-      json::Object& objectJson = valueJson.get_obj();
+      json::Object& projectJson = valueJson.get_obj();
 
-      // get project fields
+      // get project id
       std::string projectId;
-      json::readObject(objectJson, projectIdField, &projectId);
+      json::readObject(projectJson, projectIdField, &projectId);
       if (!projectId.empty())
       {
          // find a session for this project
@@ -147,20 +151,85 @@ void ammendProjectWithUrl(const std::string& hostPageUrl,
          }
 
          // set the url
-         objectJson["url"] = projectUrl;
+         projectJson["url"] = projectUrl;
       }
 
       // not associated with a project (unexpected)
       else
       {
          std::ostringstream ostr;
-         json::write(objectJson, ostr);
+         json::write(projectJson, ostr);
          LOG_WARNING_MESSAGE(
             "Encountered object without project context: " + ostr.str());
       }
    }
 }
 
+
+void ammendRecentlyPublishedWithUrl(const std::string& hostPageUrl,
+                                    const json::Array& sessionsJson,
+                                    json::Array* pObjects)
+{
+   BOOST_FOREACH(json::Value& valueJson, *pObjects)
+   {
+      // get the object
+      json::Object& publishedJson = valueJson.get_obj();
+
+      // determine edit url
+      std::string editUrl;
+
+      // see if there is a project associated with this published item
+      std::string projectId;
+      json::readObject(publishedJson, "projectId", &projectId);
+      if (!projectId.empty())
+      {
+         // find a session for this project
+         editUrl = findSessionUrl(
+             sessionsJson, boost::bind(isProjectSession, projectId, _1));
+
+         // no session found for this project, either hijack one
+         // or create a new one
+         if (editUrl.empty())
+         {
+            editUrl = sessionUrl("action=switch_project&id=" + projectId,
+                                        hostPageUrl,
+                                        sessionsJson);
+         }
+      }
+      // no project, open using the most recently used session (create
+      // a new session if necessary)
+      else
+      {
+         if (sessionsJson.size() > 0)
+         {
+            Error error = json::readObject(sessionsJson[0].get_obj(),
+                                           "url",
+                                           &editUrl);
+            if (error)
+               LOG_ERROR(error);
+         }
+         else
+         {
+            editUrl = newSessionUrl(hostPageUrl);
+         }
+      }
+
+
+      // we've got an edit session url, now pass "edit_published" to it
+      std::string appPath;
+      Error error = json::readObject(publishedJson, "appPath", &appPath);
+      if (error)
+         LOG_ERROR(error);
+      if (boost::algorithm::contains(editUrl, "?"))
+         editUrl += "&";
+      else
+         editUrl += "?";
+      editUrl += ("edit_published=" + http::util::urlEncode(appPath));
+
+      // assign the url
+      publishedJson["edit_url"] = editUrl;
+   }
+}
 
 class ModelRequestManager : boost::noncopyable
 {
@@ -329,6 +398,9 @@ private:
       error = api::getRecentlyPublished(15, &recentlyPublishedJson);
       if (error)
          LOG_ERROR(error);
+      ammendRecentlyPublishedWithUrl(hostPageUrl,
+                                     sessionsJson,
+                                     &recentlyPublishedJson);
       modelJson["recently_published"] = recentlyPublishedJson;
 
       // timestamp
