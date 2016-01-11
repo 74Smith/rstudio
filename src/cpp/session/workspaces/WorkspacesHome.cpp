@@ -19,6 +19,7 @@
 
 #include "WorkspacesApi.hpp"
 #include "WorkspacesServer.hpp"
+#include "WorkspacesOptions.hpp"
 
 using namespace rstudio::core ;
 
@@ -27,9 +28,146 @@ namespace session {
 namespace workspaces {
 namespace home {
 
-// TODO: analyze sessions and use results to build urls
-
 namespace {
+
+
+bool sessionNotExecuting(const json::Value& sessionJsonValue)
+{
+   const json::Object& sessionJson = sessionJsonValue.get_obj();
+   bool isExecuting = true;
+   Error error = json::readObject(sessionJson, "executing", &isExecuting);
+   if (error)
+      LOG_ERROR(error);
+   return !isExecuting;
+}
+
+bool isProjectSession(const std::string& projectId,
+                      const json::Value& sessionJsonValue)
+{
+   const json::Object& sessionJson = sessionJsonValue.get_obj();
+   json::Object::const_iterator it = sessionJson.find("project");
+
+   return it != sessionJson.end() &&
+          json::isType<std::string>(it->second) &&
+          (it->second.get_str() == projectId);
+}
+
+std::string findSessionUrl(const json::Array& sessionsJson,
+                           boost::function<bool(const json::Value&)> filter)
+{
+   // reverse iterate and look for a session that isn't executing
+   json::Array::const_reverse_iterator it = std::find_if(
+                                             sessionsJson.rbegin(),
+                                             sessionsJson.rend(),
+                                             filter);
+
+   if (it != sessionsJson.rend())
+   {
+      std::string url;
+      Error error = json::readObject(it->get_obj(), "url", &url);
+      if (error)
+         LOG_ERROR(error);
+      return url;
+   }
+   else
+   {
+      return std::string();
+   }
+}
+
+std::string idleSessionUrl(const json::Array& sessionsJson)
+{
+   return findSessionUrl(sessionsJson, sessionNotExecuting);
+}
+
+
+std::string newSessionUrl(const std::string& hostPageUrl)
+{
+   return hostPageUrl + "new_session";
+}
+
+bool reuseSessionsForProjectLinks()
+{
+   return getReuseSessionsForProjectLinks(options().userScratchPath());
+}
+
+
+std::string sessionUrl(const std::string& queryString,
+                       const std::string& hostPageUrl,
+                       const json::Array& sessionsJson)
+{
+   // default to new session
+   std::string sessionUrl = newSessionUrl(hostPageUrl);
+
+   // if allowed, hijack an idle session
+   if (reuseSessionsForProjectLinks())
+   {
+      std::string idleUrl = idleSessionUrl(sessionsJson);
+      if (!idleUrl.empty())
+         sessionUrl = idleUrl;
+   }
+
+   return sessionUrl + "?" + queryString;
+}
+
+
+std::string projectActionUrl(const std::string& action,
+                             const std::string& hostPageUrl,
+                             const json::Array& sessionsJson)
+{
+   return sessionUrl("action=" + action, hostPageUrl, sessionsJson);
+}
+
+void ammendProjectWithUrl(const std::string& hostPageUrl,
+                          const json::Array& sessionsJson,
+                          const std::string& projectIdField,
+                          json::Array* pObjects)
+{
+   BOOST_FOREACH(json::Value& valueJson, *pObjects)
+   {
+      // get the object
+      json::Object& objectJson = valueJson.get_obj();
+
+      // get project fields
+      std::string projectId;
+      json::readObject(objectJson, projectIdField, &projectId);
+      if (!projectId.empty())
+      {
+         // find a session for this project
+         std::string projectUrl = findSessionUrl(
+             sessionsJson, boost::bind(isProjectSession, projectId, _1));
+
+         // no session found for this project
+         if (projectUrl.empty())
+         {
+            // re-use an existing session?
+            std::string sessionUrl;
+            if (reuseSessionsForProjectLinks())
+               sessionUrl = idleSessionUrl(sessionsJson);
+
+            // if that didn't work then arrange to create a new session
+            if (sessionUrl.empty())
+               sessionUrl = newSessionUrl(hostPageUrl);
+
+            // add switch_project action to sessionUrl
+            projectUrl = sessionUrl + "?action=switch_project&id=" + projectId;
+         }
+
+         // set the url
+         objectJson["url"] = projectUrl;
+      }
+
+      // not associated with a project (unexpected)
+      else
+      {
+         std::ostringstream ostr;
+         json::write(objectJson, ostr);
+         LOG_WARNING_MESSAGE(
+            "Encountered object without project context: " + ostr.str());
+      }
+   }
+}
+
 
 class ModelRequestManager : boost::noncopyable
 {
@@ -158,26 +296,40 @@ private:
       // object to retrn
       json::Object modelJson;
 
-      // configuration
-      using namespace session::workspaces;
-      modelJson["config"] = api::getConfig();
-
       // active sessions
-      modelJson["sessions"] = api::getActiveSessions(hostPageUrl);
+      json::Array sessionsJson = api::getActiveSessions(hostPageUrl);
+      modelJson["sessions"] = sessionsJson;
+
+      // action urls
+      modelJson["new_session_url"] = newSessionUrl(hostPageUrl);
+      modelJson["new_project_url"] = projectActionUrl("new_project",
+                                                      hostPageUrl,
+                                                      sessionsJson);
+      modelJson["open_project_url"] = projectActionUrl("open_project",
+                                                       hostPageUrl,
+                                                       sessionsJson);
 
       // recent projects
       json::Array projectsJson;
       Error error = api::getRecentProjects(&projectsJson);
       if (error)
          LOG_ERROR(error);
+      ammendProjectWithUrl(hostPageUrl,
+                           sessionsJson,
+                           "id",
+                           &projectsJson);
       modelJson["projects"] = projectsJson;
 
       // shared projects
       json::Array sharedProjectsJson;
       error = api::getSharedProjects(15, &sharedProjectsJson);
-      modelJson["shared_projects"] = sharedProjectsJson;
       if (error)
          LOG_ERROR(error);
+      ammendProjectWithUrl(hostPageUrl,
+                           sessionsJson,
+                           "project_id",
+                            &sharedProjectsJson);
+      modelJson["shared_projects"] = sharedProjectsJson;
 
       // recently published
       json::Array recentlyPublishedJson;

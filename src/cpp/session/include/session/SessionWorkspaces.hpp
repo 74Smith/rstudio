@@ -189,6 +189,7 @@ inline core::json::Array getActiveSessions(
 }
 
 inline core::Error getSharedProjects(int maxRecords,
+                                     const core::FilePath& userScratchPath,
                                      const core::FilePath& sharedStoragePath,
                                      core::json::Array* pSharedProjects)
 {
@@ -270,6 +271,12 @@ inline core::Error getSharedProjects(int maxRecords,
 
       // get the last write time
       entry["shared_at"] = date_time::millisecondsSinceEpoch(it->lastWriteTime());
+
+      // get the project id
+      std::string projectDir = entry["project_dir"].get_str();
+      r_util::ProjectId projectId = session::projectToProjectId(
+           userScratchPath, sharedStoragePath, projectDir);
+      entry["project_id"] = projectId.asString();
 
       // extract the list of shared users
       json::Value arrVal = entryIt->second;

@@ -171,6 +171,7 @@ Error getSharedProjects(int maxRecords,
 {
    return session::workspaces::getSharedProjects(
             maxRecords,
+            options().userScratchPath(),
             options().sharedStoragePath(),
             pSharedProjects);
 }

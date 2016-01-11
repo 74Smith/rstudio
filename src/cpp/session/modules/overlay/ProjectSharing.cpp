@@ -560,6 +560,7 @@ Error getSharedProjects(const json::JsonRpcRequest& request,
    json::Array result;
    error = session::workspaces::getSharedProjects(
        maxRecords,
+       session::options().userScratchPath(),
        FilePath(session::options().getOverlayOption(kSharedStoragePath)),
        &result);
    if (error)
