@@ -33,6 +33,8 @@
 // TODO: when re-attaching to a project should we actually take the
 //       more recent project? (perhaps an edge case that's too complicated?)
 
+// TODO: client side data binding (jquery, backbone, mustache, angular2, react)
+
 using namespace rstudio::core ;
 
 namespace rstudio {
