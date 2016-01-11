@@ -57,19 +57,35 @@ Error dropCaps()
    // aggregate permissions when fixing execute bits)
    //
    cap_value_t needed[] = { CAP_FOWNER, CAP_DAC_READ_SEARCH };
+   const int numCaps = sizeof(needed) / sizeof(needed[0]);
    cap_t caps;
 
-   // get and then clear the initial set of capabilities
-   caps = cap_get_proc();
+   // get the initial set of capabilities
+   caps = ::cap_get_proc();
    if (caps == NULL) 
       return systemError(errno, ERROR_LOCATION);
+
+   // check to see that we are permitted to acquire each of these
+   // capabilities. if we aren't (e.g. server not running as root) don't try;
+   // some operations may fail, but most will succeed since most ACL
+   // manipulation occurs on a user's own files.
+   for (int i = 0; i < numCaps; i++) 
+   {
+      cap_flag_value_t val;
+      if (::cap_get_flag(caps, needed[i], CAP_PERMITTED, &val))
+         return systemError(errno, ERROR_LOCATION);
+      if (val != CAP_SET) 
+         return Success();
+   }
+   
+   // clear the capability set to remove all capabilities we don't need
    if (::cap_clear(caps))
       return systemError(errno, ERROR_LOCATION);
 
    // set up the capability we need
-   if (::cap_set_flag(caps, CAP_EFFECTIVE, 2, needed, CAP_SET))
+   if (::cap_set_flag(caps, CAP_EFFECTIVE, numCaps, needed, CAP_SET))
       return systemError(errno, ERROR_LOCATION);
-   if (::cap_set_flag(caps, CAP_PERMITTED, 2, needed, CAP_SET))
+   if (::cap_set_flag(caps, CAP_PERMITTED, numCaps, needed, CAP_SET))
       return systemError(errno, ERROR_LOCATION);
 
    // apply the new set of capabilities
