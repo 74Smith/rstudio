@@ -82,11 +82,15 @@ void aclRequestHandler(
       LOG_ERROR_MESSAGE("ACL helper binary does not exist at " +
                         aclsHelperPath.absolutePath());
 
-      // TODO: this actually needs to write a json::Object with
-      // kAclResultSucceeded and related fields rather than
-      // just "false" (because the callers assume a json object
-      // is returned)
-      pResponse->setBody("false");
+      // indicate that we didn't fulfill the request
+      json::Object result;
+      result[kAclResultSucceeded] = false;
+
+      // write result into the request
+      std::ostringstream oss;
+      json::write(result, oss);
+      pResponse->setBody(oss.str());
+
       pConnection->writeResponse();
       return;
    }

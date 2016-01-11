@@ -67,12 +67,6 @@ Error invokeServerRpc(const std::string& endpoint, const json::Object& request,
    {
       // empty value from server doesn't imply failure, just that there's
       // nothing for us to read
-
-      // TODO: callers (e.g. setSharedUsers and onPermissionsChanged within
-      // ProjectSharing.cpp) assume that an object is returned (and call
-      // get_obj unqualified) so we need to either return an object
-      // or we need to handle null on the other side)
-
       *pResult = json::Value();
       return Success();
    }

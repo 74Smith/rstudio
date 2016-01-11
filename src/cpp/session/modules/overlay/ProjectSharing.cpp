@@ -323,44 +323,44 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
    aclSpec[kAclObjects]    = objects;
 
    // invoke the RPC
-
-   // TODO: There are actually two ways that the aclResult returned might
-   // not be an object (and thus throw an exception when aclResult.get_obj
-   // is called):
-   //
-   //  - The aclRequestHandler returns a json boolean when it can't find
-   //    the ACL request helper binary
-   //  - invokeServerRpc returns a json NULL when there is no response
-   //    body returned from a call
-   //
-   // We need to either ensure more uniform return values or handle the
-   // null case within the calls
-   //
-
    json::Value aclResult;
    error = server_rpc::invokeServerRpc(kAclEndpoint, aclSpec, &aclResult);
-
-   // check to see if it succeeded
-   json::Object aclResultObj = aclResult.get_obj();
-   json::Object::iterator it = aclResultObj.find(kAclResultSucceeded);
-   if (it != aclResultObj.end() &&
-       it->second.type() == json::BooleanType &&
-       it->second.get_bool())
+   if (error)
    {
-      // the ACL change was successful -- update the project entry file and
-      // the shared user list
-      error = applyProjectEntry(projectEntryPath, userIds, users);
-      if (error)
+      LOG_ERROR(error);
+   }
+   else
+   {
+      // if an object was returned, continue processing (if the RPC fails
+      // or doesn't come back with a valid object we rely on other logging to
+      // produce a diagnostic message)
+      bool succeeded = false;
+      if (aclResult.type() == json::ObjectType)
       {
-         LOG_ERROR(error);
-         return error;
+         error = json::readObject(aclResult.get_obj(), kAclResultSucceeded,
+                                  &succeeded);
+         if (error)
+         {
+            LOG_ERROR(error);
+         }
       }
-
-      error = saveSharedUsers(users);
-      if (error)
+      if (succeeded)
       {
-         LOG_ERROR(error);
-         return error;
+         // the ACL change was successful -- update the project entry file and
+         // the shared user list
+         error = applyProjectEntry(projectEntryPath, userIds, users);
+         if (error)
+         {
+            LOG_ERROR(error);
+            return error;
+         }
+
+         error = saveSharedUsers(users);
+         if (error)
+         {
+            LOG_ERROR(error);
+            return error;
+         }
       }
    }
 
@@ -635,9 +635,6 @@ void onPermissionsChanged(const core::FilePath file)
    aclSpec[kAclRequestUid] = static_cast<int>(::getuid());
    aclSpec[kAclObjects]    = objects;
 
-   // TODO: see comment above on line 327 regarding the various types
-   // of return value possible in aclResult and apply the same fix here
-
    // invoke the RPC
    json::Value aclResult;
    Error error = server_rpc::invokeServerRpc(kAclEndpoint, aclSpec, 
@@ -650,13 +647,17 @@ void onPermissionsChanged(const core::FilePath file)
 
    // check to see whether it succeeded
    bool succeeded = false;
-   error = json::readObject(aclResult.get_obj(), kAclResultSucceeded, 
-         &succeeded);
-   if (error)
+   if (aclResult.type() == json::ObjectType)
    {
-      LOG_ERROR(error);
+      error = json::readObject(aclResult.get_obj(), kAclResultSucceeded,
+            &succeeded);
+      if (error)
+      {
+         LOG_ERROR(error);
+      }
    }
-   else if (!succeeded) 
+
+   if (!succeeded)
    {
       LOG_WARNING_MESSAGE("Failed to reset ACL permission mask on " + 
             file.absolutePath());
