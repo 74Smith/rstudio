@@ -23,7 +23,7 @@
 
 // TODO: action=switch_project does not preserve the edit_published url (stripped)
 // TODO: blank workspaces page on fresh install (need to go "home" first)
-// TODO: crash stack trace (see email)
+// TDDO: crash occuring on switch project
 
 using namespace rstudio::core ;
 
