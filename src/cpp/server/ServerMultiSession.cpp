@@ -208,6 +208,30 @@ void rewriteResponseLocationHeader(const std::string& headerName,
    // get the address
    std::string address = pResponse->headerValue(headerName);
 
+   //
+   // NOTE: this is probably the right way to avoid interfering
+   // with redirects when they are targeting another session (as
+   // the workspaces home page does). however, we are adding this
+   // *very* late in the v0.99-700 release cycle so we are going
+   // to make a very targeted fix based on inclusion of a header
+   //
+   /*
+   // if it has a session scope then bail if it's not the same
+   // one as our context (this is an attempt to redirect to
+   // a different session entirely)
+   r_util::SessionScope scope;
+   r_util::parseSessionUrl(address, &scope, NULL, NULL);
+   if (!scope.empty() && (scope != context.scope))
+      return;
+   */
+
+   //
+   // NOTE: slightly more hacky fix for end of v0.99-700 cycle
+   //
+   // bail if the NoTransformRedirect header is present
+   if (!pResponse->headerValue(kRStudioNoTransformRedirect).empty())
+      return;
+
    // relative address, just replace / with uriPrefix
    if (boost::algorithm::starts_with(address, "/"))
    {

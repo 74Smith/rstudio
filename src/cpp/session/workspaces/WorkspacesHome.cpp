@@ -27,7 +27,6 @@ namespace session {
 namespace workspaces {
 namespace home {
 
-// TODO: create new session needs to redirect and accept query params
 // TODO: analyze sessions and use results to build urls
 
 namespace {
@@ -242,8 +241,10 @@ void newSessionRequestHandler(
       http::util::buildQueryString(request.queryParams(), &queryString);
       newSessionURL += "?" + queryString;
    }
-   pResponse->setMovedTemporarily(request, newSessionURL);
 
+   pResponse->setHeader("Location", newSessionURL);
+   pResponse->setHeader(kRStudioNoTransformRedirect, "1");
+   pResponse->setError(http::status::MovedTemporarily, newSessionURL);
 }
 
 
