@@ -323,6 +323,20 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
    aclSpec[kAclObjects]    = objects;
 
    // invoke the RPC
+
+   // TODO: There are actually two ways that the aclResult returned might
+   // not be an object (and thus throw an exception when aclResult.get_obj
+   // is called):
+   //
+   //  - The aclRequestHandler returns a json boolean when it can't find
+   //    the ACL request helper binary
+   //  - invokeServerRpc returns a json NULL when there is no response
+   //    body returned from a call
+   //
+   // We need to either ensure more uniform return values or handle the
+   // null case within the calls
+   //
+
    json::Value aclResult;
    error = server_rpc::invokeServerRpc(kAclEndpoint, aclSpec, &aclResult);
 
@@ -620,6 +634,9 @@ void onPermissionsChanged(const core::FilePath file)
    aclSpec[kAclOperation]  = kAclOpResetMask;
    aclSpec[kAclRequestUid] = static_cast<int>(::getuid());
    aclSpec[kAclObjects]    = objects;
+
+   // TODO: see comment above on line 327 regarding the various types
+   // of return value possible in aclResult and apply the same fix here
 
    // invoke the RPC
    json::Value aclResult;

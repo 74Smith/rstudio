@@ -82,6 +82,10 @@ void aclRequestHandler(
       LOG_ERROR_MESSAGE("ACL helper binary does not exist at " +
                         aclsHelperPath.absolutePath());
 
+      // TODO: this actually needs to write a json::Object with
+      // kAclResultSucceeded and related fields rather than
+      // just "false" (because the callers assume a json object
+      // is returned)
       pResponse->setBody("false");
       pConnection->writeResponse();
       return;
