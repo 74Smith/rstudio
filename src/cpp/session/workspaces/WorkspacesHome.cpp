@@ -137,20 +137,13 @@ void ammendProjectWithUrl(const std::string& hostPageUrl,
          std::string projectUrl = findSessionUrl(
              sessionsJson, boost::bind(isProjectSession, projectId, _1));
 
-         // no session found for this project
+         // no session found for this project, either hijack one
+         // or create a new one
          if (projectUrl.empty())
          {
-            // re-use an existing session?
-            std::string sessionUrl;
-            if (reuseSessionsForProjectLinks())
-               sessionUrl = idleSessionUrl(sessionsJson);
-
-            // if that didn't work then arrange to create a new session
-            if (sessionUrl.empty())
-               sessionUrl = newSessionUrl(hostPageUrl);
-
-            // add switch_project action to sessionUrl
-            projectUrl = sessionUrl + "?action=switch_project&id=" + projectId;
+            projectUrl = sessionUrl("action=switch_project&id=" + projectId,
+                                    hostPageUrl,
+                                    sessionsJson);
          }
 
          // set the url
