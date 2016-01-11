@@ -268,6 +268,9 @@ inline core::Error getSharedProjects(int maxRecords,
       if (entryIt == entry.end())
          continue;
 
+      // get the last write time
+      entry["shared_at"] = date_time::millisecondsSinceEpoch(it->lastWriteTime());
+
       // extract the list of shared users
       json::Value arrVal = entryIt->second;
       if (arrVal.type() != json::ArrayType)
