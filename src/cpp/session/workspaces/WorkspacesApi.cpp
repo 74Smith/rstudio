@@ -370,6 +370,19 @@ FileChangeHandler& fileChangeHandler()
    return instance;
 }
 
+void registerFileMonitor(const FilePath& filePath,
+                         bool recursive,
+                         core::system::file_monitor::Callbacks cb)
+{
+   if (!filePath.exists())
+      return;
+
+   core::system::file_monitor::registerMonitor(filePath,
+                                               recursive,
+                                               noFilter,
+                                               cb);
+}
+
 } // anonymous namespace
 
 std::ostream& operator<<(std::ostream& os, const ChangeType& type)
@@ -413,12 +426,11 @@ void monitorChanges(
                             onChanges);
 
    // register monitoring
-   using namespace core::system::file_monitor;
-   registerMonitor(activeSessionsDir(), true, noFilter, cb);
-   registerMonitor(recentProjectsDir(), false, noFilter, cb);
-   registerMonitor(userSettingsDir(), false, noFilter, cb);
-   registerMonitor(sharedProjectsDir(), false, noFilter, cb);
-   registerMonitor(recentlyPublishedDir(), false, noFilter, cb);
+   registerFileMonitor(activeSessionsDir(), true, cb);
+   registerFileMonitor(recentProjectsDir(), false, cb);
+   registerFileMonitor(userSettingsDir(), false, cb);
+   registerFileMonitor(sharedProjectsDir(), false, cb);
+   registerFileMonitor(recentlyPublishedDir(), false, cb);
 }
 
 
