@@ -213,7 +213,7 @@ inline core::Error getSharedProjects(int maxRecords,
 
    // extract current user information
    core::system::user::User currentUser;
-   error = userFromId(::getuid(), &currentUser);
+   error = core::system::user::currentUser(&currentUser);
    if (error)
       return error;
 

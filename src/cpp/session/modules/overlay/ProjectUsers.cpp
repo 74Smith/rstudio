@@ -93,7 +93,7 @@ bool isSentryFileLive(const FilePath& sentry)
    {
       struct stat st;
       if (::stat(sentry.absolutePath().c_str(), &st) == 0 &&
-          st.st_uid == ::getuid())
+          st.st_uid == ::geteuid())
       {
          // remove the sentry
          Error error = sentry.remove();

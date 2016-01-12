@@ -138,7 +138,7 @@ Error getSharedUsers(const json::JsonRpcRequest& request,
 
    // if we aren't the owner, show the owner as one of the users with whom the
    // project is shared
-   if (ownerUid != ::getuid())
+   if (ownerUid != ::geteuid())
    {
       json::Object owner;
       core::system::user::User user;
@@ -185,7 +185,7 @@ Error applyProjectEntry(const FilePath& projectEntry,
       return error;
 
    core::system::user::User currentUser;
-   error = userFromId(::getuid(), &currentUser);
+   error = core::system::user::currentUser(&currentUser);
    if (error)
       return error;
 
@@ -318,7 +318,7 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
    intUids.push_back(static_cast<int>(ownerUid));
    json::Object aclSpec; 
    aclSpec[kAclOperation]  = kAclOpApplyAcl;
-   aclSpec[kAclRequestUid] = static_cast<int>(::getuid());
+   aclSpec[kAclRequestUid] = static_cast<int>(::geteuid());
    aclSpec[kAclUids]       = json::toJsonArray<int>(intUids);
    aclSpec[kAclObjects]    = objects;
 
@@ -601,7 +601,7 @@ void onDistributedEvent(const DistributedEvent& event)
          // look for our own user ID in the list
          std::vector<int> intUids;
          json::fillVectorInt(uids, &intUids);
-         uid_t uid = ::getuid();
+         uid_t uid = ::geteuid();
          for (unsigned i = 0; i < intUids.size(); i++)
          {
             if (uid == static_cast<uid_t>(intUids[i]))
@@ -632,7 +632,7 @@ void onPermissionsChanged(const core::FilePath file)
 
    json::Object aclSpec; 
    aclSpec[kAclOperation]  = kAclOpResetMask;
-   aclSpec[kAclRequestUid] = static_cast<int>(::getuid());
+   aclSpec[kAclRequestUid] = static_cast<int>(::geteuid());
    aclSpec[kAclObjects]    = objects;
 
    // invoke the RPC
