@@ -89,7 +89,7 @@ inline bool initializeUserSettings(const core::FilePath& userScratchPath,
 inline core::r_util::SessionScope workspacesSessionScope()
 {
    return core::r_util::SessionScope::fromProjectId(
-            core::r_util::ProjectId(kWorkspacesId), kWorkspacesId);
+            core::r_util::ProjectId(kWorkspacesId, 60001), kWorkspacesId);
 }
 
 inline std::string workspacesHomeUrlPath()

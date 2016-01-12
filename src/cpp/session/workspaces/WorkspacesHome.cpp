@@ -21,11 +21,6 @@
 #include "WorkspacesServer.hpp"
 #include "WorkspacesOptions.hpp"
 
-
-// TODO: blank workspaces page on fresh install (need to go "home" first)
-
-// TODO: client side data binding (jquery, backbone, mustache, angular2, react)
-
 using namespace rstudio::core ;
 
 namespace rstudio {
