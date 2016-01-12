@@ -17,9 +17,8 @@
 
     <h2>RStudio Server Home</h2>
 
-    <div id="sessions"></div>
-    
-    <script id="sessionsTmpl" type="text/template">
+    <div id="sessions">
+    <script type="text/template">
     
     <h3>Sessions</h3>
     <ul>{{#sessions}}
@@ -29,6 +28,9 @@
     <a href="{{new_session_url}}"><button>New Session</button></a>
     
     </script>
+    </div>
+    
+   
     
  
     
@@ -39,39 +41,8 @@
   <script src="js/jquery-1.11.3.min.js"></script>
   <script src="js/mustache.min.js"></script>
   <script src="bootstrap-3.3.6/js/bootstrap.min.js"></script>
-  
-  <script>
-  
-  // long poll for the model
-  var timestamp = 0;
-  function updateModel() {
-     $.ajax("model?timestamp=" + timestamp, {
-        success: function(model) {
-           
-           console.log(model);
-           
-           // update timestamp
-           timestamp = model.timestamp;
-           
-           // render mustache templates
-           var sessionsTmpl = $('#sessionsTmpl').html();
-           var html = Mustache.to_html(sessionsTmpl, model);
-           $('#sessions').html(html);
-           
-           // long poll for the model again
-           updateModel();
-        },
-        error: function() {
-           console.log("API error occurred!");
-        }
-     });
-  };
-  
-  $(document).ready(function(){
-      updateModel();
-  });
-  </script>
-  
+  <script src="js/controller.js"></script>
+ 
 </body>
 
 </html>
