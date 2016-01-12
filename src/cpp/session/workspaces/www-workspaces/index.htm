@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 
+<!-- https://github.com/janl/mustache.js -->
+
 <head>
   <meta charset="utf-8">
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
@@ -13,31 +15,50 @@
 
   <div class="container">
 
-    <h3>RStudio Server Home</h3>
+    <h2>RStudio Server Home</h2>
 
-    <ul>
-    <li><a href="new_session">New Session</a></li>
-    <li><a href="new_session?action=new_project">New Session (New Project)</a></li>
-    <li><a href="new_session?action=open_project">New Session (Open Project)</a></li>
-    </ul>
+    <div id="sessions"></div>
     
-    <pre id = "model"><code></code></pre>
+    <script id="sessionsTmpl" type="text/template">
+    
+    <h3>Sessions</h3>
+    <ul>{{#sessions}}
+    <li><a href="{{url}}">{{display_name}}</a></li>
+    {{/sessions}}</ul>
+    
+    <a href="{{new_session_url}}"><button>New Session</button></a>
+    
+    </script>
+    
+ 
+    
+    
     
   </div>
 
   <script src="js/jquery-1.11.3.min.js"></script>
+  <script src="js/mustache.min.js"></script>
   <script src="bootstrap-3.3.6/js/bootstrap.min.js"></script>
   
   <script>
   
+  // long poll for the model
   var timestamp = 0;
-  
   function updateModel() {
      $.ajax("model?timestamp=" + timestamp, {
         success: function(model) {
-           timestamp = model.timestamp;
+           
            console.log(model);
-           $("#model").text(JSON.stringify(model, null, 2));
+           
+           // update timestamp
+           timestamp = model.timestamp;
+           
+           // render mustache templates
+           var sessionsTmpl = $('#sessionsTmpl').html();
+           var html = Mustache.to_html(sessionsTmpl, model);
+           $('#sessions').html(html);
+           
+           // long poll for the model again
            updateModel();
         },
         error: function() {
