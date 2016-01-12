@@ -166,6 +166,12 @@ Error getRecentProjects(core::json::Array* pRecentProjects)
             pRecentProjects);
 }
 
+core::Error getSharedProjects(core::json::Array* pSharedProjects)
+{
+   return getSharedProjects(0, pSharedProjects);
+}
+
+
 Error getSharedProjects(int maxRecords,
                         core::json::Array* pSharedProjects)
 {

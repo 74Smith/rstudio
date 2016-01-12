@@ -33,6 +33,8 @@ core::Error createNewSession(const std::string& hostPageUrl,
 
 core::Error getRecentProjects(core::json::Array* pRecentProjects);
 
+core::Error getSharedProjects(core::json::Array* pSharedProjects);
+
 core::Error getSharedProjects(int maxRecords,
                               core::json::Array* pSharedProjects);
 

@@ -118,10 +118,54 @@ std::string projectActionUrl(const std::string& action,
    return sessionUrl("action=" + action, hostPageUrl, sessionsJson);
 }
 
-void ammendProjectWithUrl(const std::string& hostPageUrl,
-                          const json::Array& sessionsJson,
-                          const std::string& projectIdField,
-                          json::Array* pObjects)
+
+bool hasProjectId(const std::string& projectId,
+                  const json::Value& sharedProjectValueJson)
+{
+   const json::Object& sharedProjectJson = sharedProjectValueJson.get_obj();
+   json::Object::const_iterator it = sharedProjectJson.find("project_id");
+
+   return it != sharedProjectJson.end() &&
+          json::isType<std::string>(it->second) &&
+          (it->second.get_str() == projectId);
+}
+
+void ammendProjectsWithOwner(const json::Array& sharedProjectsJson,
+                             json::Array* pProjects)
+{
+   BOOST_FOREACH(json::Value& valueJson, *pProjects)
+   {
+      // get an alias to the project object
+      json::Object& projectJson = valueJson.get_obj();
+
+      // get the id
+      std::string id;
+      Error error = json::readObject(projectJson, "id", &id);
+      if (error)
+         LOG_ERROR(error);
+
+      // see if we can find a shared project with the same id
+      json::Array::const_iterator it = std::find_if(
+                                sharedProjectsJson.begin(),
+                                sharedProjectsJson.end(),
+                                boost::bind(hasProjectId, id, _1));
+
+      if (it != sharedProjectsJson.end())
+      {
+         std::string owner;
+         Error error = json::readObject(it->get_obj(), "project_owner", &owner);
+         if (error)
+            LOG_ERROR(error);
+         if (!owner.empty())
+            projectJson["owner"] = owner;
+      }
+   }
+}
+
+void ammendProjectsWithUrl(const std::string& hostPageUrl,
+                           const json::Array& sessionsJson,
+                           const std::string& projectIdField,
+                           json::Array* pObjects)
 {
    BOOST_FOREACH(json::Value& valueJson, *pObjects)
    {
@@ -164,9 +208,9 @@ void ammendProjectWithUrl(const std::string& hostPageUrl,
 
 void ammendRecentlyPublishedWithUrl(const std::string& hostPageUrl,
                                     const json::Array& sessionsJson,
-                                    json::Array* pObjects)
+                                    json::Array* pRecentlyPublished)
 {
-   BOOST_FOREACH(json::Value& valueJson, *pObjects)
+   BOOST_FOREACH(json::Value& valueJson, *pRecentlyPublished)
    {
       // get the object
       json::Object& publishedJson = valueJson.get_obj();
@@ -367,27 +411,29 @@ private:
                                                        hostPageUrl,
                                                        sessionsJson);
 
-      // recent projects
-      json::Array projectsJson;
-      Error error = api::getRecentProjects(&projectsJson);
-      if (error)
-         LOG_ERROR(error);
-      ammendProjectWithUrl(hostPageUrl,
-                           sessionsJson,
-                           "id",
-                           &projectsJson);
-      modelJson["projects"] = projectsJson;
-
       // shared projects
       json::Array sharedProjectsJson;
-      error = api::getSharedProjects(15, &sharedProjectsJson);
+      Error error = api::getSharedProjects(&sharedProjectsJson);
       if (error)
          LOG_ERROR(error);
-      ammendProjectWithUrl(hostPageUrl,
-                           sessionsJson,
-                           "project_id",
+      ammendProjectsWithUrl(hostPageUrl,
+                            sessionsJson,
+                            "project_id",
                             &sharedProjectsJson);
       modelJson["shared_projects"] = sharedProjectsJson;
+
+      // recent projects
+      json::Array projectsJson;
+      error = api::getRecentProjects(&projectsJson);
+      if (error)
+         LOG_ERROR(error);
+      ammendProjectsWithUrl(hostPageUrl,
+                            sessionsJson,
+                            "id",
+                            &projectsJson);
+      ammendProjectsWithOwner(sharedProjectsJson, &projectsJson);
+      modelJson["projects"] = projectsJson;
+
 
       // recently published
       json::Array recentlyPublishedJson;
