@@ -1,47 +1,34 @@
 <!DOCTYPE html>
 <html lang="en">
-
-<!-- https://github.com/janl/mustache.js -->
-
 <head>
-  <meta charset="utf-8">
-  <meta http-equiv="X-UA-Compatible" content="IE=edge">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>RStudio Server</title>
-  <link href="bootstrap-3.3.6/css/bootstrap.min.css" rel="stylesheet">
+   <meta charset="utf-8">
+   <meta http-equiv="X-UA-Compatible" content="IE=edge">
+   <meta name="viewport" content="width=device-width, initial-scale=1">
+   <title>RStudio Server</title>
+   <link href="bootstrap-3.3.6/css/bootstrap.min.css" rel="stylesheet">
 </head>
 
 <body>
 
-  <div class="container">
-
-    <h2>RStudio Server Home</h2>
-
-    <div id="sessions">
-    <script type="text/template">
-    
-    <h3>Sessions</h3>
-    <ul>{{#sessions}}
-    <li><a href="{{url}}">{{display_name}}</a></li>
-    {{/sessions}}</ul>
-    
-    <a href="{{new_session_url}}"><button>New Session</button></a>
-    
-    </script>
-    </div>
-    
+   <div id="view" class="container"></div>
    
-    
- 
-    
-    
-    
-  </div>
-
-  <script src="js/jquery-1.11.3.min.js"></script>
-  <script src="js/mustache.min.js"></script>
-  <script src="bootstrap-3.3.6/js/bootstrap.min.js"></script>
-  <script src="js/controller.js"></script>
+   <script id="viewTemplate" type="text/template">
+   
+   <h2>RStudio Server Home</h2>
+   
+   <h3>Sessions</h3>
+   <ul>{{#sessions}}
+   <li><a href="{{url}}">{{display_name}}</a></li>
+   {{/sessions}}</ul>
+   
+   <a href="{{new_session_url}}"><button>New Session</button></a>
+   
+   </script>
+   
+   <script src="js/jquery-1.11.3.min.js"></script>
+   <script src="js/mustache.min.js"></script>
+   <script src="bootstrap-3.3.6/js/bootstrap.min.js"></script>
+   <script src="js/controller.js"></script>
  
 </body>
 
