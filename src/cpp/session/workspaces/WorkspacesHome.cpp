@@ -21,17 +21,8 @@
 #include "WorkspacesServer.hpp"
 #include "WorkspacesOptions.hpp"
 
-// TODO: action=switch_project does not preserve the edit_published url
-//       (perhaps set a cookie if forwarding it too sticky)
 
 // TODO: blank workspaces page on fresh install (need to go "home" first)
-
-// TODO: invalidate/expire query params used to drive ide (action=,edit_published=)
-//       (we can make them *only* work when the referrer is the workspaces page,
-//        may be the right thing to redirect them away at a low level)
-
-// TODO: when re-attaching to a project should we actually take the
-//       more recent project? (perhaps an edge case that's too complicated?)
 
 // TODO: client side data binding (jquery, backbone, mustache, angular2, react)
 
