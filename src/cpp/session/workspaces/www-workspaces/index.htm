@@ -30,7 +30,7 @@
      {{#sessions}}
      <li>
        <img src="images/rstudio.png" class="session-icon" />
-       <a class="session-quit" href="{{url}}?quit=true"><img src="images/quitSession.png" /></a>
+       <a class="session-quit" href="{{url}}?action=quit"><img src="images/quitSession.png" /></a>
        <a class="session-header" href="{{url}}">{{display_name}}</a>
        <div class="session-info">
          R {{r_version}}<br />
@@ -74,9 +74,9 @@
        {{#projects}}
        <tr>
          <td><img src="images/iconRproject.png" /></td>
-         <td><a href="{{url}}">{{path}}</a></td>
+         <td><a href="{{url}}">{{name}}</a></td>
          <td>{{path}}</td>
-         <td>Me</td>
+         <td>{{owner}}</td>
        </tr>
        {{/projects}}
      </table>

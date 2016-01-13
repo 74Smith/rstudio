@@ -334,13 +334,15 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
       // convert .Rproj to directory
       FilePath projPath = FilePath::resolveAliasedPath(project, userHomePath);
       if (!projPath.isDirectory())
-         project = FilePath::createAliasedPath(projPath.parent(), userHomePath);
+         projPath = projPath.parent();
+      project = FilePath::createAliasedPath(projPath, userHomePath);
 
       core::r_util::ProjectId projectId = projectToProjectId(
                                                  userScratchPath,
                                                  sharedStoragePath,
                                                  project);
       json::Object projectJson;
+      projectJson["name"] = projPath.filename();
       projectJson["path"] = project;
       projectJson["id"] = projectId.asString();
       pRecentProjects->push_back(projectJson);

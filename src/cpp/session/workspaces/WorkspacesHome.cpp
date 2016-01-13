@@ -144,6 +144,9 @@ void ammendProjectsWithOwner(const json::Array& sharedProjectsJson,
       if (error)
          LOG_ERROR(error);
 
+      // default to "Me" as owner
+      projectJson["owner"] = "Me";
+
       // see if we can find a shared project with the same id
       json::Array::const_iterator it = std::find_if(
                                 sharedProjectsJson.begin(),
@@ -156,8 +159,7 @@ void ammendProjectsWithOwner(const json::Array& sharedProjectsJson,
          Error error = json::readObject(it->get_obj(), "project_owner", &owner);
          if (error)
             LOG_ERROR(error);
-         if (!owner.empty())
-            projectJson["owner"] = owner;
+         projectJson["owner"] = owner;
       }
    }
 }
