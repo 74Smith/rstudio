@@ -188,14 +188,21 @@ bool completeRecentlyPublishedRecord(json::Object* pRecord)
    // alias the record for easier insertion
    json::Object& record = *pRecord;
 
-   // get the appPath value
-   std::string appPath;
-   Error error = json::readObject(record, "appPath", &appPath);
+   // get the appPath and account values
+   std::string account, appPath;
+   Error error = json::readObject(record,
+                                  "account", &account,
+                                  "appPath", &appPath);
    if (error)
    {
       LOG_ERROR(error);
       return false;
    }
+
+   // if this is rpubs then ignore it (we don't currently have a
+   // means of getting the published url for RPubs)
+   if (account == "rpubs")
+      return false;
 
    // convert to directory path
    FilePath appDir = FilePath::resolveAliasedPath(
