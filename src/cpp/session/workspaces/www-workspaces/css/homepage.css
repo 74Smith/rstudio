@@ -144,6 +144,18 @@ a
  * Active session list
  */
 
+.active-session-header
+{
+    display: inline-block;
+    margin-bottom: 20px;
+}
+
+.new-session
+{
+    margin-left: 15px;
+    margin-top: -5px;
+}
+
 ul.session-list
 {
     padding-left: 0px;
