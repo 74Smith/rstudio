@@ -328,6 +328,13 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
    if (error)
       return error;
 
+   // get the context identifier (used to compute the scopedScratchPath
+   // for the project)
+   std::string contextIdentifier;
+   core::Settings userSettings;
+   if (initializeUserSettings(userScratchPath, &userSettings))
+      contextIdentifier = userSettings.get(kContextIdentifier);
+
    // build return objects (lookup id for each project)
    BOOST_FOREACH(std::string project, projectMru)
    {
@@ -345,6 +352,20 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
       projectJson["name"] = projPath.filename();
       projectJson["path"] = project;
       projectJson["id"] = projectId.asString();
+
+      // determine last_used time if possible
+      projectJson["last_used"] = json::Value();
+      if (!contextIdentifier.empty())
+      {
+         FilePath persistentStatePath = projPath.childPath(".Rproj.user/" +
+                                 contextIdentifier + "/persistent-state");
+         if (persistentStatePath.exists())
+         {
+            projectJson["last_used"] = date_time::millisecondsSinceEpoch(
+                                         persistentStatePath.lastWriteTime());
+         }
+      }
+
       pRecentProjects->push_back(projectJson);
    }
 

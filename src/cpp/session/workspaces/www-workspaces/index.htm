@@ -69,6 +69,7 @@
        <tr>
          <th colspan="2">Recent Projects</th>
          <th>Directory</th>
+         <th>Last Used</th>
          <th>Owner</th>
        </tr>
        {{#projects}}
@@ -76,6 +77,7 @@
          <td><img src="images/iconRproject.png" /></td>
          <td><a href="{{url}}">{{name}}</a></td>
          <td>{{path}}</td>
+         <td>{{last_used}}</td>
          <td>{{owner}}</td>
        </tr>
        {{/projects}}
