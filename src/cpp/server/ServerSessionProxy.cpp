@@ -492,6 +492,10 @@ void proxyRequest(
    // assign request
    pClient->request().assign(ptrConnection->request());
 
+   // add username
+   pClient->request().setHeader(kRStudioUserIdentityDisplay,
+                                context.username);
+
    // call request filter if we have one
    if (s_proxyRequestFilter)
       s_proxyRequestFilter(&(pClient->request()));
