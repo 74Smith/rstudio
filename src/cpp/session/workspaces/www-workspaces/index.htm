@@ -20,15 +20,34 @@
      <h2>RStudio Server Pro</h2>
    </div>
    
-   <h3>Sessions</h3>
+   <h3>Active Sessions</h3>
    
    <p>
    <a href="{{new_session_url}}"><button>New Session</button></a>
    </p>
    
-   <ul>{{#sessions}}
-   <li><a href="{{url}}">{{display_name}}</a></li>
-   {{/sessions}}</ul>
+   <ul class="session-list">
+     {{#sessions}}
+     <li>
+       <img src="images/rstudio.png" class="session-icon" />
+       <a class="session-quit" href="{{url}}?quit=true"><img src="images/quitSession.png" /></a>
+       <a class="session-header" href="{{url}}">{{display_name}}</a>
+       <div class="session-info">
+         R {{r_version}}<br />
+         {{working_dir}}<br />
+         {{#executing}}
+           <img src="images/progress.gif" />
+         {{/executing}}
+         {{#running}}
+           Running
+         {{/running}}
+         {{^running}}
+           Suspended
+         {{/running}}
+       </div>
+     </li>
+     {{/sessions}}
+   </ul>
    
    <div class="content-box">
      <img class="header-image" src="images/rstudio-project-large.png" />
@@ -46,9 +65,21 @@
      
      <h3>Projects</h3>
    
-     <ul>{{#projects}}
-     <li><a href="{{url}}">{{path}}</a></li>
-     {{/projects}}</ul>
+     <table>
+       <tr>
+         <th colspan="2">Recent Projects</th>
+         <th>Directory</th>
+         <th>Owner</th>
+       </tr>
+       {{#projects}}
+       <tr>
+         <td><img src="images/iconRproject.png" /></td>
+         <td><a href="{{url}}">{{path}}</a></td>
+         <td>{{path}}</td>
+         <td>Me</td>
+       </tr>
+       {{/projects}}
+     </table>
    <div>
    
    </script>
