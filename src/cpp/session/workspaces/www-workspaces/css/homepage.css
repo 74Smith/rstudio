@@ -1,0 +1,90 @@
+
+body
+{
+    background-color: #e5e6ea;
+    font-family: "Lucida Sans", "DejaVu Sans", "Lucida Grande", "Segoe UI", Verdana, Helvetica, sans-serif;
+}
+
+h2
+{
+    font-size: 20px;
+}
+
+h3
+{
+    font-size: 15px;
+    text-transform: uppercase;
+}
+
+.content-box
+{
+    border: 1px solid #dbdcdf;
+    border-radius: 10px;
+    margin-top: 30px;
+    background: linear-gradient(to bottom, #eff0f3 30px, #ffffff 0%);
+}
+
+.content-box h3
+{
+    margin-top: 7px;
+    margin-bottom: 7px;
+}
+
+.header-image
+{
+    float: left; 
+    margin-top: -25px;
+    margin-left: 5px;
+    margin-right: 5px;
+}
+
+.logo-image
+{
+    float: left; 
+    margin-top: -15px;
+    margin-left: 5px;
+    margin-right: 5px;
+}
+
+.header-box
+{
+    border: 1px solid #dbdcdf;
+    border-radius: 10px;
+    margin-top: 40px;
+    background-color: #eff0f3;
+}
+
+.header-box h2
+{
+    margin-top: 10px;
+    margin-bottom: 10px;
+    color: #6e7fa1;
+}
+
+.button-bar
+{
+    float: right;
+    overflow: hidden;
+    margin-right: 10px;
+    margin-top: 5px;
+    font-size: 13px;
+}
+
+.button-bar a
+{
+    margin-right: 5px;
+    margin-left: 5px;
+    margin-top: 5px;
+    color: #000000;
+}
+
+.button-bar .button-separator
+{
+    border-left: 1px solid #e0e1e3;
+    border-right: 1px solid white;
+    height: 10px;
+    width: 0px;
+}
+
+
+

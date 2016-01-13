@@ -6,6 +6,7 @@
    <meta name="viewport" content="width=device-width, initial-scale=1">
    <title>RStudio Server</title>
    <link href="bootstrap-3.3.6/css/bootstrap.min.css" rel="stylesheet">
+   <link rel="stylesheet" href="css/homepage.css">
 </head>
 
 <body>
@@ -14,7 +15,10 @@
    
    <script id="viewTemplate" type="text/template">
    
-   <h2>RStudio Server Home</h2>
+   <div class="header-box">
+     <img class="logo-image" src="images/rstudio-logo.png" />
+     <h2>RStudio Server Pro</h2>
+   </div>
    
    <h3>Sessions</h3>
    
@@ -26,16 +30,26 @@
    <li><a href="{{url}}">{{display_name}}</a></li>
    {{/sessions}}</ul>
    
-   <h3>Recent Projects</h3>
+   <div class="content-box">
+     <img class="header-image" src="images/rstudio-project-large.png" />
+     <div class="button-bar">
+       <a href="{{open_project_url}}">
+         <img src="images/openProject.png" />
+         <span>Open Project</span>
+       </a>
+       <span class="button-separator" />
+       <a href="{{new_project_url}}">
+         <img src="images/newProject.png" />
+         <span>New Project</span>
+       </a>
+     </div>
+     
+     <h3>Projects</h3>
    
-   <p>
-   <a href="{{new_project_url}}"><button>New Project</button></a>
-   <a href="{{open_project_url}}"><button>Open Project</button></a>
-   </p>
-   
-   <ul>{{#projects}}
-   <li><a href="{{url}}">{{path}}</a></li>
-   {{/projects}}</ul>
+     <ul>{{#projects}}
+     <li><a href="{{url}}">{{path}}</a></li>
+     {{/projects}}</ul>
+   <div>
    
    </script>
    
