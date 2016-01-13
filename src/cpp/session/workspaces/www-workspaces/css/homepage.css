@@ -198,3 +198,21 @@ ul.session-list li
 }
 
 
+/* 
+ * Help & Documentation
+ */
+
+.help-header 
+{
+    border-bottom: 1px solid #989898;
+    margin-top: 0px;
+    padding-bottom: 5px;
+    font-size: 15px;
+}
+
+.help-content
+{
+    font-size: 13px;
+    padding: 15px; 
+}
+

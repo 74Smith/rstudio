@@ -49,40 +49,71 @@
      {{/sessions}}
    </ul>
    
-   <div class="content-box">
-     <img class="header-image" src="images/rstudio-project-large.png" />
-     <div class="button-bar">
-       <a href="{{open_project_url}}">
-         <img src="images/openProject.png" />
-         <span>Open Project</span>
-       </a>
-       <span class="button-separator" />
-       <a href="{{new_project_url}}">
-         <img src="images/newProject.png" />
-         <span>New Project</span>
-       </a>
+   <div class="row">
+   <div class="col-md-8">
+     <div class="content-box">
+       <img class="header-image" src="images/rstudio-project-large.png" />
+       <div class="button-bar">
+         <a href="{{open_project_url}}">
+           <img src="images/openProject.png" />
+           <span>Open Project</span>
+         </a>
+         <span class="button-separator" />
+         <a href="{{new_project_url}}">
+           <img src="images/newProject.png" />
+           <span>New Project</span>
+         </a>
+       </div>
+       
+       <h3>Projects</h3>
+       <table>
+         <tr>
+           <th colspan="2">Recent Projects</th>
+           <th>Directory</th>
+           <th>Last Used</th>
+           <th>Owner</th>
+         </tr>
+         {{#projects}}
+         <tr>
+           <td><img src="images/iconRproject.png" /></td>
+           <td><a href="{{url}}">{{path}}</a></td>
+           <td>{{path}}</td>
+           <td>{{last_used}}</td>
+           <td>{{owner}}</td>
+         </tr>
+         {{/projects}}
+       </table>
      </div>
-     
-     <h3>Projects</h3>
-   
-     <table>
-       <tr>
-         <th colspan="2">Recent Projects</th>
-         <th>Directory</th>
-         <th>Last Used</th>
-         <th>Owner</th>
-       </tr>
-       {{#projects}}
-       <tr>
-         <td><img src="images/iconRproject.png" /></td>
-         <td><a href="{{url}}">{{name}}</a></td>
-         <td>{{path}}</td>
-         <td>{{last_used}}</td>
-         <td>{{owner}}</td>
-       </tr>
-       {{/projects}}
-     </table>
-   <div>
+   </div>
+
+   <div class="col-md-4">
+     <div class="content-box">
+       <img class="header-image" src="images/help-large.png" />
+       <h3>Help & Documentation</h3>
+       <div class="row help-content">
+         <div class="col-md-6">
+           <h4 class="help-header">R Resources</h4>
+           <ul class="list-unstyled">
+             <li><a href="https://www.rstudio.org/links/r-online-learning" target="_blank">Learning R Online</a></li>
+             <li><a href="https://cran.rstudio.com/web/views/" target="_blank">CRAN Task Views</a></li>
+             <li><a href="https://stackoverflow.com/questions/tagged/r" target="_blank">R on StackOverflow</a></li>
+             <li><a href="https://www.rstudio.org/links/help-with-r" target="_blank">Getting Help with R</a></li>
+           </ul>
+         </div>
+         <div class="col-md-6">
+           <h4 class="help-header">RStudio</h4>
+           <ul class="list-unstyled">
+             <li><a href="https://www.rstudio.org/links/rstudio-support" target="_blank">RStudio IDE Support</a></li>
+             <li><a href="https://www.rstudio.org/links/cheat_sheets" target="_blank">RStudio Cheat Sheets</a></li>
+             <li><a href="https://twitter.com/rstudiotips" target="_blank">RStudio Tip of the Day</a></li>
+             <li><a href="https://www.rstudio.org/links/rstudio-r-packages" target="_blank">RStudio Packages</a></li>
+             <li><a href="https://www.rstudio.org/links/rstudio-products" target="_blank">RStudio Products</a></li>
+           </ul>
+         </div>
+      </div>
+     </div>
+   </div>
+   </div>
    
    </script>
    
