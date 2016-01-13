@@ -366,15 +366,16 @@ private:
       if (!havePendingRequests())
          return;
 
-      // get hostPageUrl
-      std::string hostPageUrl = pendingRequests_[0]->request()
-                                          .headerValue("referer");
+      // get username and hostPageUrl
+      const http::Request& request = pendingRequests_[0]->request();
+      std::string username = request.headerValue(kRStudioUserIdentityDisplay);
+      std::string hostPageUrl = request.headerValue("referer");
 
       // establish the lastUpdate_ time
       lastUpdate_ = date_time::millisecondsSinceEpoch();
 
       // get the model
-      json::Object modelJson = readModel(hostPageUrl, lastUpdate_);
+      json::Object modelJson = readModel(username, hostPageUrl, lastUpdate_);
 
       // fulfill all pending requests then clear them
       std::for_each(pendingRequests_.begin(),
@@ -395,10 +396,16 @@ private:
       pConnection->writeResponse();
    }
 
-   json::Object readModel(const std::string& hostPageUrl, double timestamp)
+   json::Object readModel(const std::string& username,
+                          const std::string& hostPageUrl,
+                          double timestamp)
    {
       // object to retrn
       json::Object modelJson;
+
+      // username and sign-out link
+      modelJson["username"] = username;
+      modelJson["sign_out"] = "../../auth-sign-out";
 
       // active sessions
       json::Array sessionsJson = api::getActiveSessions(hostPageUrl);
