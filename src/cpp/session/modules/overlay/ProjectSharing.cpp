@@ -1,7 +1,7 @@
 /*
  * ProjectSharing.cpp
  *
- * Copyright (C) 2009-15 by RStudio, Inc.
+ * Copyright (C) 2009-16 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -43,6 +43,7 @@
 #include <stdio.h>
 
 #include "ProjectSharing.hpp"
+#include "ProjectEntry.hpp"
 #include "ServerRpc.hpp"
 #include "DistributedEvents.hpp"
 
@@ -164,78 +165,6 @@ Error getSharedUsers(const json::JsonRpcRequest& request,
    return Success();
 }
 
-Error applyProjectEntry(const FilePath& projectEntry,
-                        const std::vector<uid_t>& users,
-                        const std::vector<std::string>& userNames)
-{
-   Error error;
-
-   // if no users are present, we're done now; clean up the file
-   if (userNames.empty())
-   {
-      error = projectEntry.removeIfExists();
-      if (error)
-         return error;
-      return Success();
-   }
-
-   // write an empty file (we won't fill it until we have permissions set)
-   error = writeStringToFile(projectEntry, "");
-   if (error)
-      return error;
-
-   core::system::user::User currentUser;
-   error = core::system::user::currentUser(&currentUser);
-   if (error)
-      return error;
-
-   // create the data to write into the entryfile
-   json::Object entry;
-   entry[kProjectEntryDir] =
-         projects::projectContext().directory().absolutePath();
-   entry[kProjectEntryFile] =
-         projects::projectContext().file().absolutePath();
-   entry[kProjectEntryOwner] = currentUser.username;
-   entry[kProjectEntrySharedWith] = json::toJsonArray(userNames);
-
-   // write the data into the entry file
-   std::ofstream entryStream(projectEntry.absolutePath().c_str(),
-                             std::ios::out);
-   json::write(entry, entryStream);
-   entryStream.close();
-
-   return Success();
-}
-
-Error getProjectEntryPath(FilePath* pEntryPath)
-{
-   // ensure we have a place to put the entry file
-   FilePath projectEntryDir = sharedProjectsPath();
-   if (!projectEntryDir.exists())
-   {
-      Error error = projectEntryDir.ensureDirectory();
-      if (error)
-         return error;
-
-      // everyone needs to be able to read and write to this directory
-      error = core::system::changeFileMode(projectEntryDir,
-                          core::system::EveryoneReadWriteExecuteMode, true);
-      if (error)
-         return error;
-   }
-
-   // create the components of the file name (user id and project id)
-   core::r_util::ProjectId projectId = session::projectToProjectId(
-            options().userScratchPath(),
-            FilePath(options().getOverlayOption(kSessionSharedStoragePath)),
-            module_context::activeSession().project());
-
-   // figure out where we should put this entry
-   *pEntryPath = projectEntryDir.complete(
-            projectId.asString() + kProjectEntryExt);
-   return Success();
-}
-
 Error setSharedUsers(const json::JsonRpcRequest& request,
                      json::JsonRpcResponse* pResponse)
 {
@@ -249,6 +178,7 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
    // read the list of users from JSON
    std::vector<std::string> users;
    json::fillVectorString(sharedUsers, &users);
+   std::sort(users.begin(), users.end());
 
    // look up user ids for all the users we're about to share with
    std::vector<uid_t> userIds;
@@ -274,30 +204,17 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
       return error;
    }
 
+   // ensure we have a project entry file
    FilePath projectEntryPath;
-   error = getProjectEntryPath(&projectEntryPath);
+   error = ensureProjectEntryPath(&projectEntryPath);
    if (error)
    {
       LOG_ERROR(error);
       return error;
    }
 
-   // initialize the project entry object if necessary
-   if (!projectEntryPath.exists())
-   {
-      error = projectEntryPath.ensureFile();
-      if (error)
-         return error;
-      error = core::system::changeFileMode(projectEntryPath,
-                                   core::system::UserReadWriteMode, false);
-      if (error)
-         return error;
-   }
-
-
    // create the request (see header defining constants for an overview of the
    // request structure)
-
    json::Array objects;
 
    // request to apply ACL to whole project directory 

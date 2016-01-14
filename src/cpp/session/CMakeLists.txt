@@ -181,6 +181,7 @@ set(SESSION_SOURCE_FILES ${SESSION_SOURCE_FILES}
    modules/overlay/MultiVersion.cpp
    modules/overlay/ProjectUsers.cpp
    modules/overlay/ConsoleAudit.cpp
+   modules/overlay/ProjectEntry.cpp
    modules/overlay/ProjectSharing.cpp
    modules/overlay/TutorialApi.cpp
    modules/overlay/ServerRpc.cpp

@@ -27,6 +27,9 @@
 #define kProjectEntryFile       "project_file"
 #define kProjectEntryOwner      "project_owner"
 #define kProjectEntrySharedWith "shared_with"
+#define kProjectEntryShareTimes "share_times"
+#define kProjectEntryShareUser  "user"
+#define kProjectEntryShareTime  "time"
 
 namespace rstudio {
 namespace session {
