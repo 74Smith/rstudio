@@ -33,6 +33,7 @@
 #include <core/FileLock.hpp>
 #include <core/system/Process.hpp>
 #include <core/system/Crypto.hpp>
+#include <core/system/PosixNfs.hpp>
 #include <core/Exec.hpp>
 
 #include "ProjectUsers.hpp"
@@ -601,6 +602,49 @@ Error reportCollabDisconnected(const json::JsonRpcRequest& request,
    if (error)
       return error;
 
+   // sync the file's write time if we can--this is fully optional (thus does
+   // not fail the RPC) 
+   std::vector<boost::shared_ptr<source_database::SourceDocument> > docs;
+   error = source_database::list(&docs);
+   if (error)
+   {
+      LOG_ERROR(error);
+   }
+   else
+   {
+      BOOST_FOREACH(boost::shared_ptr<source_database::SourceDocument>& pDoc, 
+                    docs)
+      {
+         if (pDoc->path() != path) 
+            continue;
+
+         struct stat st; 
+         bool cleared = false;
+         error = core::system::nfs::statWithCacheClear(
+               module_context::resolveAliasedPath(path), &cleared, &st);
+         if (error)
+         {
+            LOG_ERROR(error);
+         }
+         else if (cleared) 
+         {
+            std::time_t writeTime = st.st_mtim.tv_sec;
+            if (pDoc->lastKnownWriteTime() != writeTime)
+            {
+               pDoc->setLastKnownWriteTime(writeTime);
+               Error error = source_database::put(pDoc);
+               if (error)
+               {
+                  LOG_ERROR(error);
+               }
+            }
+         }
+
+         // exit loop over source docs
+         break;
+      }
+   }
+
    removeServerForDoc(id);
    return Success();
 }
@@ -629,37 +673,10 @@ void onSourceEditorFileSaved(FilePath path)
    if (!pDoc)
       return;
 
-   // extract the last known write time, so that if we fail to extract the
-   // write time below we have a sane default
-   std::time_t writeTime = pDoc->lastKnownWriteTime();
-
-   // clear the NFS attribute cache for the file. we do this in three steps:
-   // 1. stat() get the file's current owner
-   // 2. attempt to chown() to the same user
-   // 3. stat() the file again to get its true write time
+   // extract up-to-date write time
    struct stat st;
-   if (::stat(s_activeFile.absolutePath().c_str(), &st) == -1)
-   {
-      Error error = systemError(errno, ERROR_LOCATION);
-      error.addProperty("path", s_activeFile.absolutePath());
-      LOG_ERROR(error);
-   }
-   else if (::chown(s_activeFile.absolutePath().c_str(), st.st_uid, -1) == 0)
-   {
-      // if the chown call above succeeds (and it is not guaranteed to, 
-      // because permissions may prohibit it from doing so), then the NFS 
-      // attribute cache is cleared, and we can get the updated write time.
-      if (::stat(s_activeFile.absolutePath().c_str(), &st) == -1)
-      {
-         Error error = systemError(errno, ERROR_LOCATION);
-         error.addProperty("path", s_activeFile.absolutePath());
-         LOG_ERROR(error);
-      } 
-      else
-      {
-         writeTime = st.st_mtim.tv_sec;
-      }
-   }
+   core::system::nfs::statWithCacheClear(path, NULL, &st);
+   std::time_t writeTime = st.st_mtim.tv_sec;
 
    // send details to client. these details are injected by the client into
    // the collaborative editing session to allow us to distinguish between
