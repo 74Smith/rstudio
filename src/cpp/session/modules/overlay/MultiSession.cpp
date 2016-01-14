@@ -46,48 +46,6 @@ namespace multi_session {
 
 namespace {
 
-// get active sessions
-SEXP rs_activeSessions()
-{
-   // sessions to return
-   std::vector<std::string> activeSessions;
-
-   // get referrer as the base url
-   std::string hostPageUrl = core::system::getenv("RSTUDIO_HTTP_REFERER");
-
-   // function for converting to session id
-   r_util::FilePathToProjectId filePathToProjectId =
-               session::filePathToProjectId(options().userScratchPath(),
-                                            FilePath(options().getOverlayOption(
-                                                  kSessionSharedStoragePath)));
-
-   using namespace core::r_util;
-   ActiveSessions active(options().userScratchPath());
-   std::vector<boost::shared_ptr<ActiveSession> > sessions = active.list(
-            module_context::userHomePath(), options().projectSharingEnabled());
-   BOOST_FOREACH(boost::shared_ptr<ActiveSession> pSession, sessions)
-   {
-      // project
-      std::string project = pSession->project();
-
-      // session scope from project
-      r_util::SessionScope scope = r_util::SessionScope::fromProject(
-                           project, pSession->id(), filePathToProjectId);
-
-      // create url
-      std::string url = r_util::createSessionUrl(hostPageUrl, scope);
-
-      // add to map
-      activeSessions.push_back(project + ": " + url);
-   }
-
-
-   // return the map
-   r::sexp::Protect rProtect;
-   return r::sexp::create(activeSessions, &rProtect);
-
-}
-
 
 Error getNewSessionUrl(const json::JsonRpcRequest& request,
                        json::JsonRpcResponse* pResponse)
@@ -233,14 +191,7 @@ void onSessionInfo(json::Object* pSessionInfo)
 } // anonymous namespace
 
 Error initialize()
-{
-   // regsiter rs_activeSessions
-   r::routines::registerCallMethod(
-            "rs_activeSessions",
-            (DL_FUNC) rs_activeSessions,
-            0);
-
-
+{ 
    // schedule callback to update active session last used
    boost::shared_ptr<bool> pHadInput(new bool(true));
    module_context::events().onConsoleInput.connect(boost::bind(onSessionActivity, pHadInput));
