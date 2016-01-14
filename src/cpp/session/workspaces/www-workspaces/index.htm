@@ -33,11 +33,11 @@
          R {{r_version}}<br />
          {{working_dir}}<br />
          {{#executing}}
-           <img src="images/progress.gif" />
+           <img src="images/progress.gif" /> Executing
          {{/executing}}
-         {{#running}}
-           Running
-         {{/running}}
+         {{#idle}}
+           Idle
+         {{/idle}}
          {{^running}}
            Suspended
          {{/running}}
