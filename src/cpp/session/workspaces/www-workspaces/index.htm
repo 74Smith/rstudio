@@ -120,7 +120,38 @@
          </div>
       </div>
      </div>
+
+     <div class="content-box">
+       <img class="header-image" src="images/recently-published.png" />
+       <h3>Recently Published</h3>
+       <div class="recently-published">
+       <h4>Apps</h4>
+         <table>
+         {{#published_apps}}
+           <tr>
+             <td><img src="images/published-app.png" /></td>
+             <td><a href="{{edit_url}}">{{name}}</a><br />
+                 {{appPath}}</td>
+             <td><a href="{{url}}" target="_blank"><img src="images/openInNewWindow.png"></a></td>
+           </tr>
+         {{/published_apps}}
+         </table>
+         <table>
+         <h4>Reports</h4>
+         {{#published_reports}}
+           <tr>
+             <td><img src="images/published-report.png" /></td>
+             <td><a href="{{edit_url}}">{{name}}</a><br />
+                 {{appPath}}</td>
+             <td><a href="{{url}}" target="_blank"><img src="images/openInNewWindow.png"></a></td>
+           </tr>
+         {{/published_reports}}
+         </table>
+       </div>
+     </div>
    </div>
+
+
    </div>
    
    </script>

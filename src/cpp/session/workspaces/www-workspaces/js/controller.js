@@ -72,6 +72,24 @@ function mutateModel(model) {
       }
    }
 
+   // sort published content into apps and reports
+   model.published_apps = [];
+   model.published_reports = [];
+   for (i = 0; i < model.recently_published.length; i++) {
+      var published = model.recently_published[i];
+
+      // heuristic for distinguishing apps from reports
+      var ext = published.appPath.substring(
+            published.appPath.lastIndexOf(".") + 1);
+      if (ext === "R" || ext === "r" || ext.length > 4) {
+         // single-file Shiny apps or directories
+         model.published_apps.push(published);
+      } else {
+         // other file extensions
+         model.published_reports.push(published);
+      }
+   }
+  
    return model;
 }
 

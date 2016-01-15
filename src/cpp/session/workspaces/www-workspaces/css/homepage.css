@@ -20,6 +20,14 @@ h3
     text-transform: uppercase;
 }
 
+h4
+{
+    border-bottom: 1px solid #989898;
+    margin-top: 0px;
+    padding-bottom: 5px;
+    font-size: 15px;
+}
+
 a
 {
     color: #055ece;
@@ -31,6 +39,7 @@ a
     border: 1px solid #c6c7ca;
     border-radius: 10px;
     margin-top: 20px;
+    margin-bottom: 50px;
     background: linear-gradient(to bottom, #eff0f3 30px, #ffffff 0%);
     clear: both;
 }
@@ -72,6 +81,7 @@ a
     width: 20px;
     padding-left: 0px;
     border-bottom: none;
+    vertical-align: top;
 }
 
 .content-box table td:nth-child(2)
@@ -255,14 +265,6 @@ a.session-header:hover
  * Help & Documentation
  */
 
-.help-header 
-{
-    border-bottom: 1px solid #989898;
-    margin-top: 0px;
-    padding-bottom: 5px;
-    font-size: 15px;
-}
-
 .help-header img
 {
     width: 25px;
@@ -284,3 +286,31 @@ a.session-header:hover
 {
     margin-left: 3px;
 }
+
+
+/* 
+ * Recently published apps/reports
+ */
+
+.recently-published
+{
+   padding: 15px;
+}
+
+.recently-published h4
+{
+   margin-bottom: 0px;
+}
+
+.recently-published table
+{
+   margin: 0px;
+   margin-bottom: 15px;
+   width: 100%;
+}
+
+.recently-published table tr:first-child td
+{
+    border-bottom: 0px;
+}
+
