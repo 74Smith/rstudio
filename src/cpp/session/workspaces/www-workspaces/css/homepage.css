@@ -169,6 +169,11 @@ a
     color: #000000;
 }
 
+.button-bar a:hover
+{
+    text-decoration: none;
+}
+
 .button-bar .button-separator
 {
     border-left: 1px solid #e0e1e3;

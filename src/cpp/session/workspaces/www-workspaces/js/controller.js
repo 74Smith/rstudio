@@ -12,7 +12,6 @@ function mutateModel(model) {
    }
 
    // merge shared projects with MRU projects
-   var numMruProjects = model.projects.length;
    for (i = 0; i < model.shared_projects.length; i++) {
       var project = model.shared_projects[i];
 
@@ -57,18 +56,22 @@ function mutateModel(model) {
       });
    }
 
-   // if we added a project, we need to re-sort the projects list for recency
-   if (model.projects.length !== numMruProjects) {
-      model.projects.sort(function(p1, p2) {
-         return p2.last_used - p1.last_used;
-      });
-   }
+   // sort the projects list for recency
+   model.projects.sort(function(p1, p2) {
+      return p2.last_used - p1.last_used;
+   });
 
    // format the last used dates
    for (i = 0; i < model.projects.length; i++) {
+      var now = new Date();
       if (model.projects[i].last_used) {
          var lastUsedDate = new Date(model.projects[i].last_used);
-         model.projects[i].last_used_formatted = lastUsedDate.toLocaleString();
+         if (lastUsedDate.toLocaleDateString() === now.toLocaleDateString())
+            model.projects[i].last_used_formatted = 
+               "Today, " + lastUsedDate.toLocaleTimeString();
+         else
+            model.projects[i].last_used_formatted = 
+               lastUsedDate.toLocaleDateString();
       }
    }
 
