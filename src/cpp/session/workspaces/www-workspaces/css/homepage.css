@@ -122,6 +122,10 @@ a
     margin-right: 5px;
 }
 
+/* 
+ * RStudio Server Pro banner
+ */
+
 .header-box
 {
     border: 1px solid #c6c7ca;
@@ -135,6 +139,13 @@ a
     margin-top: 10px;
     margin-bottom: 10px;
     color: #6e7fa1;
+}
+
+.username
+{
+    float: right;
+    font-size: 15px;
+    margin: 10px;
 }
 
 /* 
