@@ -55,19 +55,18 @@ Error createUserShareList(const FilePath& projectEntry,
    {
       std::string contents;
       json::Value entryObj;
-      Error error = readStringFromFile(projectEntry, &contents);
-      if (error)
-         return error;
-      if (!json::parse(contents, &entryObj) ||
-          entryObj.type() != json::ObjectType)
-         return Error(json::errc::ParseError, ERROR_LOCATION);
 
-      // ignore errors here--it's okay if there are no users or share times yet,
-      // this is actually expected if a new file or from a version that didn't
-      // write share times
-      json::readObject(entryObj.get_obj(),
-                       kProjectEntrySharedWith, &existingUsers,
-                       kProjectEntryShareTimes, &shareTimes);
+      // ignore errors here--it's okay if we can't read the file (or it's
+      // empty/malformed) since we will safely reset all the share times below
+      // if this happens
+      readStringFromFile(projectEntry, &contents);
+      if (!contents.empty() && json::parse(contents, &entryObj) &&
+          entryObj.type() == json::ObjectType)
+      {
+         json::readObject(entryObj.get_obj(),
+                          kProjectEntrySharedWith, &existingUsers,
+                          kProjectEntryShareTimes, &shareTimes);
+      }
    }
 
    // diff the user lists to discover new users
