@@ -2,6 +2,27 @@
 // timestamp to track what version of the model we've seen
 var modelTimestamp = 0;
 
+// formats time (in ms since epoch) to a friendly string
+function formatTime(ms, inSeconds) {
+   // convert fractional seconds to ms
+   var now = new Date();
+   var then = new Date(inSeconds ? ms * 1000 : ms);
+   if (then.toLocaleDateString() === now.toLocaleDateString())
+      return "Today, " + then.toLocaleTimeString();
+   else
+      return then.toLocaleDateString();
+}
+
+// formats a group of times
+function formatTimes(model, key, timeKey, inSeconds, formattedKey) {
+   for (var i = 0; i < model[key].length; i++) {
+      if (model[key][i][timeKey]) {
+         model[key][i][formattedKey] = formatTime(
+               model[key][i][timeKey], inSeconds);
+      }
+   }
+}
+
 // mutate the model for display in the view
 function mutateModel(model) {
 
@@ -61,19 +82,9 @@ function mutateModel(model) {
       return p2.last_used - p1.last_used;
    });
 
-   // format the last used dates
-   for (i = 0; i < model.projects.length; i++) {
-      var now = new Date();
-      if (model.projects[i].last_used) {
-         var lastUsedDate = new Date(model.projects[i].last_used);
-         if (lastUsedDate.toLocaleDateString() === now.toLocaleDateString())
-            model.projects[i].last_used_formatted = 
-               "Today, " + lastUsedDate.toLocaleTimeString();
-         else
-            model.projects[i].last_used_formatted = 
-               lastUsedDate.toLocaleDateString();
-      }
-   }
+   // format recent dates
+   formatTimes(model, "projects", "last_used", false, "last_used_formatted");
+   formatTimes(model, "recently_published", "when", true, "when_formatted");
 
    // sort published content into apps and reports
    model.published_apps = [];

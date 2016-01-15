@@ -17,12 +17,15 @@
    
    <div class="header-box">
      <img class="logo-image" src="images/rstudio-logo.png" />
-     <span class="username">{{username}}</span>
+     <span class="username">
+      {{username}}
+      <a href="../../../auth-sign-out/"><img src="images/signOut.png" /></a>
+     </span>
      <h2>RStudio Server Pro</h2>
    </div>
    
    <h3 class="active-session-header">Active Sessions</h3>
-   <a href="{{new_session_url}}"><img class="new-session" title="Create a new R session" src="images/newSession.png"/></a>
+   <a href="{{new_session_url}}"><img class="new-session" src="images/newSession.png"/></a>
    
    <ul class="session-list">
      {{#sessions}}
@@ -89,6 +92,41 @@
          {{/projects}}
        </table>
      </div>
+
+     <div class="content-box">
+       <img class="header-image" src="images/recently-published.png" />
+       <h3>Recently Published</h3>
+       <table class="recently-published">
+         <tr>
+           <th colspan="2">Apps</th>
+           <th>Directory</th>
+           <th colspan="2">Published</th>
+         </tr>
+         {{#published_apps}}
+           <tr>
+             <td><img src="images/published-app.png" /></td>
+             <td><a href="{{edit_url}}">{{name}}</a></td>
+             <td>{{appPath}}</td>
+             <td>{{when_formatted}}</td>
+             <td><a href="{{url}}" target="_blank"><img src="images/openInNewWindow.png"></a></td>
+           </tr>
+         {{/published_apps}}
+         <tr>
+           <th colspan="2">Reports</th>
+           <th>File</th>
+           <th colspan="2">Published</th>
+         </tr>
+         {{#published_reports}}
+           <tr>
+             <td><img src="images/published-report.png" /></td>
+             <td><a href="{{edit_url}}">{{name}}</a></td>
+             <td>{{appPath}}</td>
+             <td>{{when_formatted}}</td>
+             <td><a href="{{url}}" target="_blank"><img src="images/openInNewWindow.png"></a></td>
+           </tr>
+         {{/published_reports}}
+       </table>
+     </div>
    </div>
 
    <div class="col-md-4">
@@ -120,35 +158,6 @@
            </ul>
          </div>
       </div>
-     </div>
-
-     <div class="content-box">
-       <img class="header-image" src="images/recently-published.png" />
-       <h3>Recently Published</h3>
-       <div class="recently-published">
-       <h4>Apps</h4>
-         <table>
-         {{#published_apps}}
-           <tr>
-             <td><img src="images/published-app.png" /></td>
-             <td><a href="{{edit_url}}">{{name}}</a><br />
-                 {{appPath}}</td>
-             <td><a href="{{url}}" target="_blank"><img src="images/openInNewWindow.png"></a></td>
-           </tr>
-         {{/published_apps}}
-         </table>
-         <table>
-         <h4>Reports</h4>
-         {{#published_reports}}
-           <tr>
-             <td><img src="images/published-report.png" /></td>
-             <td><a href="{{edit_url}}">{{name}}</a><br />
-                 {{appPath}}</td>
-             <td><a href="{{url}}" target="_blank"><img src="images/openInNewWindow.png"></a></td>
-           </tr>
-         {{/published_reports}}
-         </table>
-       </div>
      </div>
    </div>
 
