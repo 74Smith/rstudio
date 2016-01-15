@@ -30,6 +30,9 @@ function mutateModel(model) {
    for (var i = 0; i < model.sessions.length; i++) {
       model.sessions[i].idle = model.sessions[i].running && 
                                !model.sessions[i].executing;
+      if (model.sessions[i].display_name === "~") {
+         model.sessions[i].display_name = "(Home)";
+      }
    }
 
    // merge shared projects with MRU projects
@@ -103,6 +106,13 @@ function mutateModel(model) {
          model.published_reports.push(published);
       }
    }
+   
+   // mark presence/absence
+   model.has_sessions  = model.sessions.length > 0;
+   model.has_projects  = model.projects.length > 0;
+   model.has_apps      = model.published_apps.length > 0;
+   model.has_reports   = model.published_reports.length > 0;
+   model.has_published = model.has_apps || model.has_reports;
   
    return model;
 }

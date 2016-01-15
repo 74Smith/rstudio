@@ -310,6 +310,25 @@ a.session-header:hover
 }
 
 
+.empty-projects
+{
+   font-size: 15px;
+   font-weight: bold;
+   margin-bottom: 5px;
+}
+
+.empty-projects,
+.empty-projects-help
+{
+   text-align: center;
+   color: #989898;
+}
+
+.empty-projects-help
+{
+   font-size: 12px;
+}
+
 /* 
  * Recently published apps/reports
  */

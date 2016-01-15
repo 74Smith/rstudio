@@ -65,7 +65,6 @@
            <span>New Project</span>
          </a>
        </div>
-       
        <h3>Projects</h3>
        <table>
          <tr>
@@ -91,17 +90,24 @@
          </tr>
          {{/projects}}
        </table>
+       {{^has_projects}}
+         <div class="empty-projects">No projects available.</div>
+         <div class="empty-projects-help">Learn more about <a href="https://www.rstudio.org/links/using_projects">using projects in RStudio.</a></div>
+       {{/has_projects}}
      </div>
 
+     {{#has_published}}
      <div class="content-box">
        <img class="header-image" src="images/recently-published.png" />
        <h3>Recently Published</h3>
        <table class="recently-published">
+         {{#has_apps}}
          <tr>
            <th colspan="2">Apps</th>
            <th>Directory</th>
            <th colspan="2">Published</th>
          </tr>
+         {{/has_apps}}
          {{#published_apps}}
            <tr>
              <td><img src="images/published-app.png" /></td>
@@ -111,11 +117,13 @@
              <td><a href="{{url}}" target="_blank"><img src="images/openInNewWindow.png"></a></td>
            </tr>
          {{/published_apps}}
+         {{#has_reports}}
          <tr>
            <th colspan="2">Reports</th>
            <th>File</th>
            <th colspan="2">Published</th>
          </tr>
+         {{/has_reports}}
          {{#published_reports}}
            <tr>
              <td><img src="images/published-report.png" /></td>
@@ -127,6 +135,8 @@
          {{/published_reports}}
        </table>
      </div>
+     {{/has_published}}
+
    </div>
 
    <div class="col-md-4">
