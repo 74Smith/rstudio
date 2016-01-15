@@ -125,7 +125,7 @@ function initBehavior() {
          href = href.substr(0, idx);
         
       // highlight matching elements
-      var matching = $("li[data-project-url='" + href + "']");
+      var matching = $("div[data-project-url='" + href + "']");
       if (highlight)
          matching.addClass("hijack");
       else
