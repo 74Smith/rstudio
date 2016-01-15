@@ -221,7 +221,8 @@ ul.session-list a:hover
     text-decoration: none;
 }
 
-ul.session-list li:hover
+ul.session-list li:hover,
+ul.session-list li.hijack
 {
     box-shadow: inset 0px 0px 2px 3px rgba(0,0,0,0.10); 
 }
@@ -318,6 +319,11 @@ a.session-header:hover
    margin: 0px;
    margin-bottom: 15px;
    width: 100%;
+}
+
+.recently-published table td:last-child
+{
+    vertical-align: top;
 }
 
 .recently-published table tr:first-child td

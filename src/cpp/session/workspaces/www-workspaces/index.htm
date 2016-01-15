@@ -26,7 +26,7 @@
    
    <ul class="session-list">
      {{#sessions}}
-     <li>
+     <li data-project-url="{{url}}">
        <img src="images/rstudio.png" class="session-icon" />
        <a class="session-quit" href="{{url}}?action=quit_to_home"><img src="images/quitSession.png" /></a>
        <a class="session-header" href="{{url}}">{{display_name}}</a>
@@ -81,7 +81,7 @@
                <img src="images/iconRproject.png" class="projectIcon" />
              {{/is_shared}}
            </td>
-           <td><a href="{{url}}">{{name}}</a></td>
+           <td><a href="{{url}}" class="project-link">{{name}}</a></td>
            <td>{{path}}</td>
            <td>{{last_used_formatted}}</td>
            <td>{{owner}}</td>

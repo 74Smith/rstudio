@@ -93,6 +93,30 @@ function mutateModel(model) {
    return model;
 }
 
+function initBehavior() {
+   function setSessionHighlight(href, highlight) {
+      // strip querystring from URL
+      var idx = href.lastIndexOf("?");
+      if (idx > 0)
+         href = href.substr(0, idx);
+        
+      // highlight matching elements
+      var matching = $("li[data-project-url='" + href + "']");
+      if (highlight)
+         matching.addClass("hijack");
+      else
+         matching.removeClass("hijack");
+   }
+
+   $(".project-link").mouseover(function(evt) {
+      setSessionHighlight(evt.target.href, true);
+   });
+
+   $(".project-link").mouseout(function(evt) {
+      setSessionHighlight(evt.target.href, false);
+   });
+}
+
 // update the model 
 function updateModel() {
    
@@ -107,6 +131,9 @@ function updateModel() {
          var template = $('#viewTemplate').html();
          var html = Mustache.to_html(template, mutateModel(model));
          $('#view').html(html);
+
+         // initialize behaviors on new elements
+         initBehavior();
            
          // long poll for the model again
          updateModel();
@@ -115,9 +142,9 @@ function updateModel() {
       error: function() {
          console.log("API error occurred!");
       }
-      
    });
 }
+
 
 // initialize by updating the model (updateModel will call 
 // itself back to long poll for model changes)
