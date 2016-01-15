@@ -188,6 +188,14 @@ bool completeRecentlyPublishedRecord(json::Object* pRecord)
       return false;
    }
 
+   // ensure that appPath is aliased
+   if (!boost::algorithm::starts_with(appPath, "~"))
+   {
+      appPath = FilePath::createAliasedPath(FilePath(appPath),
+                                            options().userHomePath());
+      record["appPath"] = appPath;
+   }
+
    // if this is rpubs then ignore it (we don't currently have a
    // means of getting the published url for RPubs)
    if (account == "rpubs")
