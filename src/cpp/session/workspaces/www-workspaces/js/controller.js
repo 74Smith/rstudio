@@ -19,9 +19,9 @@ function mutateModel(model) {
       // see if the project already exists--if it does, don't overwrite it, but
       // mark it as shared
       var inMru = false;
-      for (i = 0; i < model.projects.length; i++) {
-         if (model.projects[i].id === project.project_id) {
-            model.projects[i].is_shared = true;
+      for (var j = 0; j < model.projects.length; j++) {
+         if (model.projects[j].id === project.project_id) {
+            model.projects[j].is_shared = true;
             inMru = true;
             break;
          }
@@ -37,7 +37,7 @@ function mutateModel(model) {
       // this is the time the project was shared with us)
       var lastUsed = project.shared_at; 
       if (project.share_times) {
-         for (var j = 0; j < project.share_times.length; j++) {
+         for (j = 0; j < project.share_times.length; j++) {
             if (project.share_times[j].user === model.username) {
                lastUsed = project.share_times[j].time;
                break;
@@ -62,6 +62,14 @@ function mutateModel(model) {
       model.projects.sort(function(p1, p2) {
          return p2.last_used - p1.last_used;
       });
+   }
+
+   // format the last used dates
+   for (i = 0; i < model.projects.length; i++) {
+      if (model.projects[i].last_used) {
+         var lastUsedDate = new Date(model.projects[i].last_used);
+         model.projects[i].last_used_formatted = lastUsedDate.toLocaleString();
+      }
    }
 
    return model;
