@@ -4,10 +4,66 @@ var modelTimestamp = 0;
 
 // mutate the model for display in the view
 function mutateModel(model) {
+
+   // align with session status description in RStudio proper
    for (var i = 0; i < model.sessions.length; i++) {
       model.sessions[i].idle = model.sessions[i].running && 
                                !model.sessions[i].executing;
    }
+
+   // merge shared projects with MRU projects
+   var numMruProjects = model.projects.length;
+   for (i = 0; i < model.shared_projects.length; i++) {
+      var project = model.shared_projects[i];
+
+      // see if the project already exists--if it does, don't overwrite it, but
+      // mark it as shared
+      var inMru = false;
+      for (i = 0; i < model.projects.length; i++) {
+         if (model.projects[i].id === project.project_id) {
+            model.projects[i].is_shared = true;
+            inMru = true;
+            break;
+         }
+      }
+      if (inMru)
+         continue;
+
+      // extract project name from directory
+      var projectName = project.project_dir.substring(
+            project.project_dir.lastIndexOf("/") + 1);
+      
+      // ascertain the "last use" time for this project (for shared projects
+      // this is the time the project was shared with us)
+      var lastUsed = project.shared_at; 
+      if (project.share_times) {
+         for (var j = 0; j < project.share_times.length; j++) {
+            if (project.share_times[j].user === model.username) {
+               lastUsed = project.share_times[j].time;
+               break;
+            }
+         }
+      }
+
+      // add to the projects list
+      model.projects.push({
+         id:        project.project_id,
+         last_used: lastUsed,
+         name:      projectName,
+         owner:     project.project_owner,
+         path:      project.project_dir, 
+         url:       project.url,
+         is_shared: true
+      });
+   }
+
+   // if we added a project, we need to re-sort the projects list for recency
+   if (model.projects.length !== numMruProjects) {
+      model.projects.sort(function(p1, p2) {
+         return p2.last_used - p1.last_used;
+      });
+   }
+
    return model;
 }
 
