@@ -43,7 +43,7 @@ a
 
 .content-box table
 {
-    color: #989898;
+    color: #7a7a7a;
     width: 100%;
     box-sizing: border-box;
     margin: 15px;
@@ -177,7 +177,7 @@ ul.session-list li
     margin-bottom: 20px;
     padding-right: 10px;
     padding-left: 10px;
-    color: #989898;
+    color: #7a7a7a;
 }
 
 ul.session-list a:hover
@@ -227,13 +227,13 @@ a.session-header:hover
     font-size: 13px;
     padding-left: 20px;
     display: block;
-    color: #989898;
+    color: #7a7a7a;
 }
 
 
 .session-info:hover 
 {
-    color: #989898;
+    color: #7a7a7a;
 }
 
 /* 

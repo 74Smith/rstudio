@@ -175,7 +175,7 @@ Error ensureProjectEntryPath(FilePath* pEntryPath)
       return error;
 
    // initialize the project entry if necessary
-   if (pEntryPath->exists())
+   if (!pEntryPath->exists())
    {
       error = pEntryPath->ensureFile();
       if (error)
