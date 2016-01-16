@@ -297,6 +297,12 @@ a.session-header:hover
     padding: 15px; 
 }
 
+.help-content a
+{
+   display: block;
+   margin-bottom: 3px;
+}
+
 /* 
  * Projects tweaks
  */
