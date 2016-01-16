@@ -172,7 +172,7 @@ void Options::addOverlayOptions(
        "allow project sharing")
       (kServerUserHomePage,
        value<std::string>(&overlayOptions_[kServerUserHomePage])
-                                                  ->default_value("0"),
+                                                  ->default_value("1"),
        "show user home page")
       (kServerRVersionsScan,
        value<std::string>(&overlayOptions_[kServerRVersionsScan])
