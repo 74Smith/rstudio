@@ -2,6 +2,54 @@
 // timestamp to track what version of the model we've seen
 var modelTimestamp = 0;
 
+// canvas for measuring fonts
+var canvas = document.createElement("canvas");
+var ctx = canvas.getContext("2d");
+
+// formats a path rendered in a font so that its width doesn't exceed the given
+// upper bound. 
+function formatPath(path, font, width) {
+   // set the font to use while testing paths
+   ctx.font = font;
+ 
+   // measure initial size and split path into pieces (consider: we could make
+   // this smarter, but slower, by measuring each piece and biasing the removal
+   // of longer path segments first)
+   var measuredWidth = ctx.measureText(path).width;
+   var parts = path.split("/");
+ 
+   // remove pieces until the path is small enough
+   var ellipsis = 0;
+   while (measuredWidth > width) {
+      // position to insert ellipsis
+      if (parts.length > 4) {
+        // if there are more than four segments, remove from the middle (leaving
+        // leading segments and ending segments alone)
+        ellipsis = 2;
+      } else if (parts.length > 2) {
+        // if there are two or three segments, remove second-to-outer segments
+        ellipsis = 1;
+      } else if (parts.length === 2) {
+        // if there are only two segments, leave the last
+        ellipsis = 0;
+      } else {
+        // don't remove the last segment
+        break;
+      }
+ 
+      // replace the segment with a Unicode ellipsis and create the new path
+      parts.splice(ellipsis, 1, "\u2026");
+      path = parts.join("/");
+ 
+      // remove the ellipsis itself for next iteration
+      parts.splice(ellipsis, 1);
+ 
+      // remeasure newly shortened path
+      measuredWidth = ctx.measureText(path).width;
+   }
+   return path;
+}
+
 // formats time (in ms since epoch) to a friendly string
 function formatTime(ms, inSeconds) {
    // convert fractional seconds to ms
@@ -13,12 +61,12 @@ function formatTime(ms, inSeconds) {
       return then.toLocaleDateString();
 }
 
-// formats a group of times
-function formatTimes(model, key, timeKey, inSeconds, formattedKey) {
+// applies a formatting function over an array of objects
+function applyFormatter(model, key, inputKey, outputKey, fun, args) {
    for (var i = 0; i < model[key].length; i++) {
-      if (model[key][i][timeKey]) {
-         model[key][i][formattedKey] = formatTime(
-               model[key][i][timeKey], inSeconds);
+      if (model[key][i][inputKey]) {
+        model[key][i][outputKey] = fun.apply(this, 
+              [model[key][i][inputKey]].concat(args));
       }
    }
 }
@@ -86,9 +134,42 @@ function mutateModel(model) {
    });
 
    // format recent dates
-   formatTimes(model, "projects", "last_used", false, "last_used_formatted");
-   formatTimes(model, "recently_published", "when", true, "when_formatted");
+   applyFormatter(model, "projects", "last_used", "last_used_formatted",
+                  formatTime, [false]);
+   applyFormatter(model, "recently_published", "when", "when_formatted",
+                  formatTime, [true]);
 
+   
+   // table of max widths for path (the screen size thresholds are from
+   // Bootstrap's media queries
+   var widthThresholds = [
+     // screen size  session width  dir width
+     // -----------  -------------  ---------
+     [1200,          275,           275      ],
+     [ 992,          225,           225,     ],
+     [ 768,          275,           150      ]
+   ];
+    
+   // format all the displayed paths to fit their containers
+   var pathFont = "12px 'Lucida Sans', 'DejaVu Sans', 'Lucida Grande', " + 
+                  "'Segoe UI', Verdana, Helvetica, sans-serif";
+   for (i = 0; i < widthThresholds.length; i++) {
+      if (window.innerWidth >= widthThresholds[i][0]) {
+         // format displayed path names in session boxes
+         applyFormatter(model, "sessions", "working_dir", "working_dir_formatted", 
+                        formatPath, [pathFont, widthThresholds[i][1]]);
+         applyFormatter(model, "sessions", "display_name", "display_name_formatted", 
+                        formatPath, ["bold " + pathFont, widthThresholds[i][1]]);
+
+         // format displayed path names in tables
+         applyFormatter(model, "projects", "path", "path_formatted", 
+                        formatPath, [pathFont, widthThresholds[i][2]]);
+         applyFormatter(model, "recently_published", "appPath", "path_formatted", 
+                        formatPath, [pathFont, widthThresholds[i][2]]);
+         break; 
+      } 
+   }
+   
    // sort published content into apps and reports
    model.published_apps = [];
    model.published_reports = [];

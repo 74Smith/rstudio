@@ -19,23 +19,32 @@
      <img class="logo-image" src="images/rstudio-logo.png" />
      <span class="username">
       {{username}}
-      <a href="../../../auth-sign-out/"><img src="images/signOut.png" /></a>
+      <a href="../../../auth-sign-out/" title="Sign Out">
+       <img src="images/signOut.png" />
+     </a>
      </span>
      <h2>RStudio Server Pro</h2>
    </div>
    
    <h3 class="active-session-header">Active Sessions</h3>
-   <a href="{{new_session_url}}"><img class="new-session" src="images/newSession.png"/></a>
+   <a href="{{new_session_url}}" title="Create New Session">
+     <img class="new-session" src="images/newSession.png"/>
+   </a>
    <div class="row session-list">
      {{#sessions}}
      <div class="col-md-4 col-xs-6">
        <div class="session" data-project-url="{{url}}">
          <img src="images/rstudio.png" class="session-icon" />
-         <a class="session-quit" href="{{url}}?action=quit_to_home"><img src="images/quitSession.png" /></a>
-         <a class="session-header" href="{{url}}">{{display_name}}</a>
+         <a class="session-quit" href="{{url}}?action=quit_to_home" 
+            title="Quit Session">
+          <img src="images/quitSession.png" />
+         </a>
+         <a class="session-header" title="{{display_name}}" href="{{url}}">
+          {{display_name_formatted}}
+         </a>
          <a class="session-info" href="{{url}}">
            R {{r_version}}<br />
-           {{working_dir}}<br />
+           <span title="{{working_dir}}">{{working_dir_formatted}}</span><br />
            {{#executing}}
              <img src="images/progress.gif" /> Executing
            {{/executing}}
@@ -98,7 +107,7 @@
              {{/is_shared}}
            </td>
            <td><a href="{{url}}" class="project-link">{{name}}</a></td>
-           <td>{{path}}</td>
+           <td title="{{path}}">{{path_formatted}}</td>
            <td>{{last_used_formatted}}</td>
            <td>{{owner}}</td>
          </tr>
@@ -126,7 +135,7 @@
            <tr>
              <td><img src="images/published-app.png" /></td>
              <td><a href="{{edit_url}}">{{name}}</a></td>
-             <td>{{appPath}}</td>
+             <td title="{{appPath}}">{{appPath_formatted}}</td>
              <td>{{when_formatted}}</td>
              <td><a href="{{url}}" target="_blank"><img src="images/openInNewWindow.png"></a></td>
            </tr>
