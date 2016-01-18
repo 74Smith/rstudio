@@ -141,10 +141,46 @@ function initBehavior() {
    });
 }
 
+// track current request
+var modelXHR = null;
+
+// cancel any existing update
+function cancelActiveUpdate() {
+   if (modelXHR !== null) {
+      modelXHR.abort();
+      modelXHR = null;
+   }
+}
+
+// establish browser agnostic names for hidden and visibilityChange events
+var hidden, visibilityChange; 
+if (typeof document.hidden !== "undefined") {
+   hidden = "hidden";
+   visibilityChange = "visibilitychange";
+} else if (typeof document.mozHidden !== "undefined") {
+   hidden = "mozHidden";
+   visibilityChange = "mozvisibilitychange";
+} else if (typeof document.msHidden !== "undefined") {
+   hidden = "msHidden";
+   visibilityChange = "msvisibilitychange";
+} else if (typeof document.webkitHidden !== "undefined") {
+   hidden = "webkitHidden";
+   visibilityChange = "webkitvisibilitychange";
+}
+   
+function pageIsHidden() {
+   if (typeof document[hidden] !== "undefined")
+      return document[hidden];
+   else
+      return false;
+}
+
 // update the model 
 function updateModel() {
    
-   $.ajax("model?timestamp=" + modelTimestamp, {
+   cancelActiveUpdate();
+   
+   modelXHR = $.ajax("model?timestamp=" + modelTimestamp, {
       
       success: function(model) {
            
@@ -160,20 +196,55 @@ function updateModel() {
          initBehavior();
            
          // long poll for the model again
-         updateModel();
+         if (!pageIsHidden())
+            updateModel();
       },
         
-      error: function() {
-         console.log("API error occurred!");
+      error: function(jqXHR, exception) {
+         if (jqXHR.statusText !== "abort") {
+            console.log("Error updating model: ");
+            console.log(jqXHR);
+            console.log(exception);
+         }
       }
    });
 }
 
+// stop/restart on page visiblity changes
+function handlePageVisibilty() {
+   
+   // register for page visibility changes if we've got them
+   if (typeof document.addEventListener !== "undefined" && 
+       typeof document[hidden] !== "undefined") {
+     
+      // Handle page visibility change   
+      document.addEventListener(visibilityChange, 
+         function () {
+            if (pageIsHidden()) {
+               cancelActiveUpdate();
+            } else {
+               updateModel();
+            }
+         }, 
+         false
+      );
+   }
+}
 
-// initialize by updating the model (updateModel will call 
-// itself back to long poll for model changes)
+
+// initialization
 $(document).ready(function(){
+   
+   // update the model (updateModel will call itslef
+   // back to long poll for model changes)
    updateModel();
+   
+   // register for page visibilty changes to stop and 
+   // restart long polling
+   handlePageVisibilty();
 });
+
+
+
 
 
