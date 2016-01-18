@@ -7,16 +7,17 @@ body
 {
     background-color: #e5e6ea;
     font-family: "Lucida Sans", "DejaVu Sans", "Lucida Grande", "Segoe UI", Verdana, Helvetica, sans-serif;
+    font-size: 12px;
 }
 
 h2
 {
-    font-size: 20px;
+    font-size: 1.7em;
 }
 
 h3
 {
-    font-size: 15px;
+    font-size: 1.1em;
     text-transform: uppercase;
 }
 
@@ -25,7 +26,7 @@ h4
     border-bottom: 1px solid #989898;
     margin-top: 0px;
     padding-bottom: 5px;
-    font-size: 15px;
+    font-size: 1.1em;
 }
 
 a
@@ -59,7 +60,6 @@ body .container
 .content-box table
 {
     color: #7a7a7a;
-    font-size: 13px;
     width: 95%;
     margin: 15px;
 }
@@ -99,7 +99,7 @@ body .container
 .content-box table th:first-child
 {
     color: #000000;
-    font-size: 15px;
+    font-size: 1.1em;
     padding-left: 0px;
 }
 
@@ -151,13 +151,15 @@ body .container
 .username
 {
     float: right;
-    font-size: 15px;
+    font-size: 1.1em;
     margin: 10px;
+    margin-top: 13px;
 }
 
 .username img
 {
     vertical-align: top;
+    margin-top: -1px;
 }
 
 /* 
@@ -170,7 +172,6 @@ body .container
     overflow: hidden;
     margin-right: 10px;
     margin-top: 5px;
-    font-size: 13px;
 }
 
 .button-bar a
@@ -213,7 +214,7 @@ body .container
 .session-list
 {
     padding-left: 0px;
-    padding-bottom: 20px;
+    padding-bottom: 15px;
     overflow: hidden;
 }
 
@@ -246,7 +247,6 @@ a.session-header
     display: block;
     padding-bottom: 10px;
     font-weight: bold;
-    font-size: 13px;
 }
 
 a.session-header:hover
@@ -274,7 +274,6 @@ a.session-header:hover
 .session-info
 {
     clear: both;
-    font-size: 13px;
     padding-left: 20px;
     display: block;
     color: #7a7a7a;
@@ -299,7 +298,6 @@ a.session-header:hover
 
 .help-content
 {
-    font-size: 13px;
     padding: 15px; 
 }
 
@@ -321,7 +319,7 @@ a.session-header:hover
 
 .empty-projects
 {
-   font-size: 15px;
+   font-size: 1.1em;
    font-weight: bold;
    margin-bottom: 5px;
 }
@@ -335,7 +333,7 @@ a.session-header:hover
 
 .empty-projects-help
 {
-   font-size: 12px;
+   font-size: 0.9em;
 }
 
 /* 
