@@ -39,12 +39,15 @@
             title="Quit Session">
           <img src="images/quitSession.png" />
          </a>
-         <a class="session-header" title="{{display_name}}" href="{{url}}">
+         <a class="session-header session-path-display" 
+            title="{{display_name}}" href="{{url}}">
           {{display_name_formatted}}
          </a>
          <a class="session-info" href="{{url}}">
            R {{r_version}}<br />
-           <span title="{{working_dir}}">{{working_dir_formatted}}</span><br />
+           <div class="session-path-display" title="{{working_dir}}">
+             {{working_dir_formatted}}
+           </div>
            {{#executing}}
              <img src="images/progress.gif" /> Executing
            {{/executing}}
@@ -106,8 +109,14 @@
                <img src="images/iconRproject.png" class="projectIcon" />
              {{/is_shared}}
            </td>
-           <td><a href="{{url}}" class="project-link">{{name}}</a></td>
-           <td title="{{path}}">{{path_formatted}}</td>
+           <td title="{{name}}">
+             <div class="project-path-display">
+               <a href="{{url}}" class="project-link">{{name}}</a>
+             </div>
+           </td>
+           <td title="{{path}}">
+             <div class="project-path-display">{{path_formatted}}</div>
+           </td>
            <td>{{last_used_formatted}}</td>
            <td>{{owner}}</td>
          </tr>
@@ -134,8 +143,16 @@
          {{#published_apps}}
            <tr>
              <td><img src="images/published-app.png" /></td>
-             <td><a href="{{edit_url}}">{{name}}</a></td>
-             <td title="{{appPath}}">{{appPath_formatted}}</td>
+             <td title="{{name}}">
+               <div class="project-path-display">
+                 <a title="{{name}}" href="{{edit_url}}">{{name}}</a>
+               </div>
+             </td>
+             <td title="{{appPath}}">
+               <div class="project-path-display">
+                 {{appPath_formatted}}
+               </div>
+             </td>
              <td>{{when_formatted}}</td>
              <td><a href="{{url}}" target="_blank"><img src="images/openInNewWindow.png"></a></td>
            </tr>
@@ -150,8 +167,16 @@
          {{#published_reports}}
            <tr>
              <td><img src="images/published-report.png" /></td>
-             <td><a href="{{edit_url}}">{{name}}</a></td>
-             <td>{{appPath}}</td>
+             <td title="{{name}}">
+               <div class="project-path-display">
+                 <a title="{{name}}" href="{{edit_url}}">{{name}}</a>
+               </div>
+             </td>
+             <td title="{{appPath}}">
+               <div class="project-path-display">
+                 {{appPath_formatted}}
+               </div>
+             </td>
              <td>{{when_formatted}}</td>
              <td><a href="{{url}}" target="_blank"><img src="images/openInNewWindow.png"></a></td>
            </tr>

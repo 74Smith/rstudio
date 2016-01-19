@@ -47,6 +47,12 @@ function formatPath(path, font, width) {
       // remeasure newly shortened path
       measuredWidth = ctx.measureText(path).width;
    }
+
+   // if only have one segment and we're still over, just use that
+   if (measuredWidth > width && parts.length === 1) {
+     path = parts[0];
+   }
+
    return path;
 }
 
@@ -141,13 +147,14 @@ function mutateModel(model) {
 
    
    // table of max widths for path (the screen size thresholds are from
-   // Bootstrap's media queries
+   // Bootstrap's media queries); these values are duplicated in the
+   // accompanying CSS file to apply a hard limit
    var widthThresholds = [
      // screen size  session width  dir width
      // -----------  -------------  ---------
-     [1200,          275,           275      ],
-     [ 992,          225,           225,     ],
-     [ 768,          275,           150      ]
+     [1200,          275,           245      ],
+     [ 992,          225,           200,     ],
+     [ 768,          275,           125      ]
    ];
     
    // format all the displayed paths to fit their containers

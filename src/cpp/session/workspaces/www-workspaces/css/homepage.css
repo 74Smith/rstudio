@@ -361,3 +361,55 @@ table.recently-published tr th
    padding-top: 15px;
 }
 
+/* 
+ * Path/name display
+ */
+
+.session-path-display, 
+.project-path-display 
+{
+    overflow-x: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+@media (min-width: 1200px) 
+{
+   .session-path-display
+   {
+      max-width: 275px;
+   }
+
+   .project-path-display
+   {
+      max-width: 245px;
+   }
+}
+
+@media (min-width: 992px) and (max-width: 1199px) 
+{
+   .session-path-display
+   {
+      max-width: 225px;
+   }
+
+   .project-path-display
+   {
+      max-width: 200px;
+   }
+}
+
+@media (min-width: 768px) and (max-width: 991px) {
+   .session-path-display
+   {
+      max-width: 275px;
+   }
+
+   .project-path-display
+   {
+      max-width: 125px;
+   }
+}
+
+
+
