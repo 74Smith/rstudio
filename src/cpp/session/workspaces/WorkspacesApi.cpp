@@ -204,6 +204,11 @@ bool completeRecentlyPublishedRecord(json::Object* pRecord)
    // convert to directory path
    FilePath appDir = FilePath::resolveAliasedPath(
                               appPath, options().userHomePath());
+
+   // exclude if it doesn't exist
+   if (!appDir.exists())
+      return false;
+
    if (!appDir.isDirectory())
       appDir = appDir.parent();
 
