@@ -189,6 +189,7 @@ inline core::json::Array getActiveSessions(
 }
 
 inline core::Error getSharedProjects(int maxRecords,
+                                     const core::FilePath& userHomePath,
                                      const core::FilePath& userScratchPath,
                                      const core::FilePath& sharedStoragePath,
                                      core::json::Array* pSharedProjects)
@@ -278,6 +279,12 @@ inline core::Error getSharedProjects(int maxRecords,
            userScratchPath, sharedStoragePath, projectDir);
       entry["project_id"] = projectId.asString();
 
+      // exclude if the directory doesn't exist
+      FilePath projectPath = FilePath::resolveAliasedPath(projectDir,
+                                                          userHomePath);
+      if (!projectPath.exists())
+         continue;
+
       // extract the list of shared users
       json::Value arrVal = entryIt->second;
       if (arrVal.type() != json::ArrayType)
@@ -343,6 +350,10 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
       if (!projPath.isDirectory())
          projPath = projPath.parent();
       project = FilePath::createAliasedPath(projPath, userHomePath);
+
+      // skip if directory doesn't exist
+      if (!projPath.exists())
+         continue;
 
       core::r_util::ProjectId projectId = projectToProjectId(
                                                  userScratchPath,
