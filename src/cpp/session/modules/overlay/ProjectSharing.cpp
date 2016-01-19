@@ -206,11 +206,14 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
 
    // an attempt to share the project indicates that we should be using user-
    // specific .RData and .Rhistory files so create the .Ruserdata directory
-   FilePath projectDir = projects::projectContext().directory();
-   FilePath userdataDir = projectDir.childPath(".Ruserdata");
-   error = userdataDir.ensureDirectory();
-   if (error)
-      LOG_ERROR(error);
+   if (users.size() > 0) 
+   {
+      FilePath projectDir = projects::projectContext().directory();
+      FilePath userdataDir = projectDir.childPath(".Ruserdata");
+      error = userdataDir.ensureDirectory();
+      if (error)
+         LOG_ERROR(error);
+   }
 
    // ensure we have a project entry file
    FilePath projectEntryPath;
