@@ -139,6 +139,13 @@ function mutateModel(model) {
       return p2.last_used - p1.last_used;
    });
 
+   // don't allow list to grow unbounded--we get a max of 15 MRU projects from
+   // the server, but after mixing in shared projects we could be left with a
+   // longer list
+   if (model.projects.length > 15) {
+     model.projects = model.projects.slice(0, 15);
+   }
+   
    // format recent dates
    applyFormatter(model, "projects", "last_used", "last_used_formatted",
                   formatTime, [false]);
