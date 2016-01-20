@@ -168,7 +168,10 @@ function mutateModel(model) {
    var pathFont = "12px 'Lucida Sans', 'DejaVu Sans', 'Lucida Grande', " + 
                   "'Segoe UI', Verdana, Helvetica, sans-serif";
    for (i = 0; i < widthThresholds.length; i++) {
-      if (window.innerWidth >= widthThresholds[i][0]) {
+      // apply this set of widths if it matches the screen size, or if it's
+      // the lowest width for which we have sizes
+      if (window.innerWidth >= widthThresholds[i][0] ||
+          i === (widthThresholds.length - 1)) {
          // format displayed path names in session boxes
          applyFormatter(model, "sessions", "working_dir", "working_dir_formatted", 
                         formatPath, [pathFont, widthThresholds[i][1]]);

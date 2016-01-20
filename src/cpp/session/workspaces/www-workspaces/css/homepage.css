@@ -399,7 +399,8 @@ table.recently-published tr th
    }
 }
 
-@media (min-width: 768px) and (max-width: 991px) {
+@media (max-width: 991px)
+{
    .session-path-display
    {
       max-width: 275px;
