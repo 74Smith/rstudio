@@ -186,39 +186,6 @@ function mutateModel(model) {
          break; 
       } 
    }
-
-   // de-dupe published content: first, sort on name, then path, then
-   // descending by write time
-   model.recently_published.sort(function(p1, p2) {
-     var name = p1.name.localeCompare(p2.name);
-     if (name !== 0) 
-       return name;
-     var path = p1.appPath.localeCompare(p2.appPath);
-     if (path !== 0)
-       return path;
-     return p2.when - p1.when;
-   });
-
-   // next, copy only non-duplicate entries
-   var recentlyPublished = [];
-   for (i = 0; i < model.recently_published.length; i++) {
-     if (i > 0) { 
-       var prev = model.recently_published[i-1];
-       var next = model.recently_published[i];
-       if (prev.name === next.name &&
-           prev.appPath === next.appPath) {
-         // this is the same app as the previous entry
-         continue;
-       }
-     }
-     recentlyPublished.push(model.recently_published[i]);
-   }
-   model.recently_published = recentlyPublished;
-   
-   // re-sort published content by last used
-   model.recently_published.sort(function(p1, p2) {
-      return p2.when - p1.when;
-   });
    
    // sort published content into apps and reports
    model.published_apps = [];

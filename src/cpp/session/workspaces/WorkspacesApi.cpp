@@ -173,16 +173,19 @@ Error getSharedProjects(int maxRecords,
 }
 
 
-bool completeRecentlyPublishedRecord(json::Object* pRecord)
+bool completeRecentlyPublishedRecord(
+      std::set<std::pair<std::string,std::string> >* pObservedRecords,
+      json::Object* pRecord)
 {
    // alias the record for easier insertion
    json::Object& record = *pRecord;
 
    // get the appPath and account values
-   std::string account, appPath;
+   std::string account, appPath, name;
    Error error = json::readObject(record,
                                   "account", &account,
-                                  "appPath", &appPath);
+                                  "appPath", &appPath,
+                                  "name",    &name);
    if (error)
    {
       LOG_ERROR(error);
@@ -196,6 +199,11 @@ bool completeRecentlyPublishedRecord(json::Object* pRecord)
                                             options().userHomePath());
       record["appPath"] = appPath;
    }
+
+   // ignore if already observed
+   if (pObservedRecords->find(std::make_pair(name, appPath)) !=
+       pObservedRecords->end())
+      return false;
 
    // if this is rpubs then ignore it (we don't currently have a
    // means of getting the published url for RPubs)
@@ -234,12 +242,15 @@ bool completeRecentlyPublishedRecord(json::Object* pRecord)
       appDir = appDir.parent();
    }
 
+   // add to observed set
+   pObservedRecords->insert(std::make_pair(name, appPath));
    return true;
 }
 
 bool recordRecentlyPublishedField(
    const std::pair<std::string,std::string>& field,
    size_t maxRecords,
+   std::set<std::pair<std::string,std::string> >* pObservedRecords,
    json::Object* pPendingRecord,
    json::Array* pRecords)
 {
@@ -250,7 +261,7 @@ bool recordRecentlyPublishedField(
       if (!pPendingRecord->empty())
       {
          // validate and complete record then add it
-         if(completeRecentlyPublishedRecord(pPendingRecord))
+         if(completeRecentlyPublishedRecord(pObservedRecords, pPendingRecord))
             pRecords->push_back(*pPendingRecord);
 
          // clear for next record
@@ -294,11 +305,13 @@ Error getRecentlyPublished(int maxRecords,
    // parse the records from it
    std::string userErrMsg;
    json::Object pendingRecordJson;
+   std::set<std::pair<std::string, std::string> > observedRecords;
    error = text::parseDcfFile(dcfFileContents,
                               true,
                               boost::bind(recordRecentlyPublishedField,
                                 _1,
                                 maxRecords,
+                                &observedRecords,
                                 &pendingRecordJson,
                                 pRecentlyPublished),
                               &userErrMsg);
