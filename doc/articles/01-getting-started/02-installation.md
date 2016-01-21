@@ -1,5 +1,23 @@
 ## Installation
 
+### RedHat / CentOS (5+)
+
+**Installing R**
+
+You can install R for RedHat and CentOS using the instructions on CRAN: [https://cran.rstudio.com/bin/linux/redhat/README](https://cran.rstudio.com/bin/linux/redhat/README).
+
+**Installation Commands**
+
+After downloading the appropriate RedHat/CentOS package for RStudio Server Professional you should execute the following command to complete the installation:
+
+```bash
+sudo yum install --nogpgcheck <rstudio-server-package.rpm>
+```
+
+NOTE: If you are running on RedHat 5 you will need to enable the [EPEL repository](https://fedoraproject.org/wiki/EPEL) to satisfy RStudio's dependencies on the `libffi` and `rrdtool` packages (these packages are part of the base repository in RedHat 6 and 7 so EPEL is not required on those systems).
+
+
+
 ### Debian (8+) / Ubuntu (12.04+)
 
 **Installing R**
@@ -15,7 +33,7 @@ You can then install R using the following command:
 $ sudo apt-get install r-base
 ```
 
-NOTE: if you do not add the CRAN Debian or Ubuntu repository as described above this command will install the version of R corresponding to your current system version. Since this version of R may be a year or two old it is strongly recommended that you add the CRAN repositories so you can run the most up to date version of R.
+NOTE: If you do not add the CRAN Debian or Ubuntu repository as described above this command will install the version of R corresponding to your current system version. Since this version of R may be a year or two old it is strongly recommended that you add the CRAN repositories so you can run the most up to date version of R.
 
 **Installation Commands**
 
@@ -26,31 +44,12 @@ $ sudo apt-get install gdebi-core
 $ sudo gdebi <rstudio-server-package.deb>
 ```
 
-### RedHat / CentOS (5+)
-
-**Prerequisites**
-
-RStudio Server has some dependencies on packages (including R itself) found in the Extra Packages for Enterprise Linux (EPEL) repository. If you don't already have this repository available you should add it to your system using the instructions found here: [https://fedoraproject.org/wiki/EPEL](https://fedoraproject.org/wiki/EPEL)
-  
-After enabling EPEL you should then ensure that you have installed the version of R available from EPEL. You can do this using the following command:
-
-```bash
-$ sudo yum install R  
-```
-
-**Installation Commands**
-
-After downloading the appropriate RedHat/CentOS package for RStudio Server Professional you should execute the following command to complete the installation:
-
-```bash
-sudo yum install --nogpgcheck <rstudio-server-package.rpm>
-```
 
 ### openSUSE / SLES (11+)
 
 **Installing R**
 
-You can install R for openSUSE or SLES using the instructions on the CRAN SUSE download page: [https://cran.rstudio.com/bin/linux/suse/](https://cran.rstudio.com/bin/linux/suse/).
+You can install R for openSUSE or SLES using the instructions on CRAN: [https://cran.rstudio.com/bin/linux/suse/](https://cran.rstudio.com/bin/linux/suse/).
 
 Note that the binaries linked to from this page have one additional requirement that isn't satisfied using the default repositories. Before installing R you should install the `libgfortran43` package. This package is available from the [SUSE Linux Enterprise SDK](https://www.suse.com/partners/isv/suse_linux_sdk_9.html). If the SDK repository is available in your environment you can install `libgfortran43` as follows:
 
