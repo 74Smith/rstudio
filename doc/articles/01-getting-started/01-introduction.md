@@ -9,6 +9,10 @@ RStudio Server enables you to provide a browser based interface (the RStudio IDE
 
 This manual describes *RStudio Server Professional Edition*, which adds many enhancements to the open-source version of RStudio Server, including:
 
+- The ability to run multiple concurrent R sessions per-user.
+- Flexible use of multiple versions of R on the same server.
+- Project sharing for easy collaboration within workgroups.
+- Load balancing for increased capacity and higher availability.
 - An administrative dashboard that provides insight into active sessions, server health, and monitoring of system-wide and per-user performance and resource metrics;
 - Authentication using system accounts, ActiveDirectory, LDAP, or Google Accounts;
 - Full support for PAM (including PAM sessions for dynamically provisioning user resources);
