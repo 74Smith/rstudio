@@ -117,8 +117,16 @@
            <td title="{{path}}">
              <div class="project-path-display">{{path_formatted}}</div>
            </td>
-           <td>{{last_used_formatted}}</td>
-           <td>{{owner}}</td>
+           <td title="{{last_used_formatted}}">
+             <div class="last-used-display">
+               {{#last_used_today}}
+                 <span class="visible-lg-inline">Today, </span>
+               {{/last_used_today}}
+               {{last_used_formatted}}</div>
+           </td>
+           <td title="{{owner}}">
+             <div class="username-display">{{owner}}</div>
+           </td>
          </tr>
          {{/projects}}
        </table>

@@ -62,9 +62,19 @@ function formatTime(ms, inSeconds) {
    var now = new Date();
    var then = new Date(inSeconds ? ms * 1000 : ms);
    if (then.toLocaleDateString() === now.toLocaleDateString())
-      return "Today, " + then.toLocaleTimeString();
+      return then.toLocaleTimeString();
    else
       return then.toLocaleDateString();
+}
+
+// indicates whether the given time is in the current day
+function formatToday(ms) {
+   var now = new Date();
+   var then = new Date(ms);
+   if (then.toLocaleDateString() === now.toLocaleDateString())
+      return true;
+   else
+      return false;
 }
 
 // applies a formatting function over an array of objects
@@ -149,6 +159,8 @@ function mutateModel(model) {
    // format recent dates
    applyFormatter(model, "projects", "last_used", "last_used_formatted",
                   formatTime, [false]);
+   applyFormatter(model, "projects", "last_used", "last_used_today",
+                  formatToday, []);
    applyFormatter(model, "recently_published", "when", "when_formatted",
                   formatTime, [true]);
 
@@ -159,9 +171,9 @@ function mutateModel(model) {
    var widthThresholds = [
      // screen size  session width  dir width
      // -----------  -------------  ---------
-     [1200,          275,           245      ],
-     [ 992,          225,           200,     ],
-     [ 768,          275,           125      ]
+     [1200,          275,           200      ],
+     [ 992,          225,           155,     ],
+     [ 768,          275,           110      ]
    ];
     
    // format all the displayed paths to fit their containers
