@@ -174,7 +174,7 @@ function Filebase(url, onOpened) {
 
     self.off = function(evt, callback, ctx) {
       parent.off(evt, callback, ctx);
-    }
+    };
   }
 
   // the core data structure in the API: a reference to a particular point
@@ -198,13 +198,14 @@ function Filebase(url, onOpened) {
                                    startKey) {
       // create message requesting initial data
       var msg = {
-        op:        "on",
-        path:      path,
-        event:     "value",
-        once:      true,
-        start_key: startKey,
-        key:       makeUniqueKey(),
-        seq:       seq++
+        op:         "on",
+        path:       path,
+        event:      "value",
+        once:       true,
+        start_key:  startKey,
+        new_values: false,
+        key:        makeUniqueKey(),
+        seq:        seq++
       };
 
       // create callback to be invoked when initial data is retrieved
@@ -222,7 +223,7 @@ function Filebase(url, onOpened) {
         } else {
           callback(data);
         }
-      }
+      };
 
       // add to local listener set
       if (typeof(listeners["value"]) === "undefined") {
@@ -238,7 +239,7 @@ function Filebase(url, onOpened) {
 
       // send request to server
       sendMessage(msg, null, nodeTrans);
-    }
+    };
 
     self.onEvent = function(evt, callback, cancelCallback, ctx, 
                             startKey, once) {
@@ -246,25 +247,9 @@ function Filebase(url, onOpened) {
       if (typeof(listeners[evt]) === "undefined") {
         listeners[evt] = [];
       }
-
-      if (typeof(listenKeys[evt]) === "undefined") {
-        // if we haven't established a listener on the server yet for this
-        // event, do so
-        listenKeys[evt] = makeUniqueKey();
-
-        // create the message to send to the server
-        var msg = {
-          op:        "on",
-          path:      path,
-          event:     evt,
-          once:      once,
-          start_key: startKey,
-          key:       listenKeys[evt],
-          seq:       seq++
-        };
-
-        sendMessage(msg, null, nodeTrans);
-      } else if (evt === "child_added" || evt === "value") {
+      
+      // get initial data if appropriate for event type
+      if (evt === "child_added" || evt === "value") {
         // if we aren't registering a new callback, make a one-time request
         // for the initial value
         self.getInitialData(evt, callback, cancelCallback, ctx, startKey);
@@ -274,6 +259,26 @@ function Filebase(url, onOpened) {
           return;
         }
       }
+
+      if (typeof(listenKeys[evt]) === "undefined") {
+        // if we haven't established a listener on the server yet for this
+        // event, do so
+        listenKeys[evt] = makeUniqueKey();
+
+        // create the message to send to the server
+        var msg = {
+          op:         "on",
+          path:       path,
+          event:      evt,
+          once:       once,
+          start_key:  "",
+          new_values: true,
+          key:        listenKeys[evt],
+          seq:        seq++
+        };
+
+        sendMessage(msg, null, nodeTrans);
+      } 
 
       // add to local listener set
       listeners[evt].push({

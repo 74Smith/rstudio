@@ -102,6 +102,41 @@ QUnit.test("start value snapshots return all matching nodes", function(assert) {
   });
 });
 
+QUnit.test("multiple start queries receive only matching data", function(assert) {
+  var done1 = assert.async();
+  var done2 = assert.async();
+  var fired1 = 0;
+  var fired2 = 0;
+  var self = this;
+  self.base.child("test/val1").set("1");
+  self.base.child("test/val2").set("2");
+  self.base.child("test/val3").set("3", function(result) {
+    self.base.child("test").startAt(null, "val2")
+             .on("child_added", function(data) {
+               if (fired2 === 0)
+                 assert.equal(data.val(), "2");
+               else if (fired2 === 1)
+                 assert.equal(data.val(), "3");
+               else if (fired2 === 2)
+                 assert.equal(data.val(), "4");
+               fired2++;
+               if (fired2 === 3) 
+                 done2();
+             });
+    self.base.child("test").startAt(null, "val3")
+             .on("child_added", function(data) {
+               if (fired1 === 0)
+                 assert.equal(data.val(), "3");
+               else if (fired1 === 1)
+                 assert.equal(data.val(), "4");
+               fired1++;
+               if (fired1 === 2)
+                 done1();
+             });
+    self.base.child("test/val4").set("4");
+  });
+});
+
 QUnit.test("one-time callbacks fire only once", function(assert) {
   var done = assert.async();
   var fired = false;
@@ -325,5 +360,6 @@ QUnit.test("disconnect cancel events clear pending operations", function(assert)
     });
   });
 });
+
 
 

@@ -216,7 +216,9 @@ core::Error performOperation(server* s, websocketpp::connection_hdl hdl,
          {
             std::string startKey = data["start_key"].get_str();
             bool once = data["once"].get_bool();
+            bool newValues = data["new_values"].get_bool();
             err = s_base.addEventListener(path, 
+                  newValues,
                   boost::make_shared<FilebaseEventListener>(
                      boost::bind(emitEvent, s, hdl, path, event, key, _1, _2),
                                      key, startKey, eventType(event), once));
