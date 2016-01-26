@@ -118,7 +118,8 @@ context("data")
       testListener listener;
       boost::function<void(const std::string&, core::json::Value&)> listenFn =
             boost::bind(&testListener::onEvent, &listener, _1, _2);
-      base.addEventListener("root", boost::make_shared<FilebaseEventListener>(
+      base.addEventListener("root", false, 
+            boost::make_shared<FilebaseEventListener>(
                listenFn, "", "v2", Value, false));
 
       expect_true(listener.fired == 1);
@@ -139,7 +140,8 @@ context("data")
 
       boost::function<void(const std::string&, core::json::Value&)> listenFn =
             boost::bind(&testListener::onEvent, &listener, _1, _2);
-      base.addEventListener("root", boost::make_shared<FilebaseEventListener>(
+      base.addEventListener("root", false, 
+            boost::make_shared<FilebaseEventListener>(
                listenFn, "", "", ChildAdded, false));
 
       // first fire for existing data
@@ -161,7 +163,8 @@ context("data")
 
       boost::function<void(const std::string&, core::json::Value&)> listenFn =
             boost::bind(&testListener::onEvent, &listener, _1, _2);
-      base.addEventListener("root", boost::make_shared<FilebaseEventListener>(
+      base.addEventListener("root", false, 
+            boost::make_shared<FilebaseEventListener>(
                listenFn, "", "", ChildRemoved, false));
 
       expect_true(listener.fired == 0);
@@ -180,7 +183,8 @@ context("data")
 
       boost::function<void(const std::string&, core::json::Value&)> listenFn =
             boost::bind(&testListener::onEvent, &listener, _1, _2);
-      base.addEventListener("root", boost::make_shared<FilebaseEventListener>(
+      base.addEventListener("root", false,
+            boost::make_shared<FilebaseEventListener>(
                listenFn, "", "", ChildRemoved, true));
 
       expect_true(listener.fired == 0);
@@ -199,7 +203,8 @@ context("data")
 
       boost::function<void(const std::string&, core::json::Value&)> listenFn =
             boost::bind(&testListener::onEvent, &listener, _1, _2);
-      base.addEventListener("root", boost::make_shared<FilebaseEventListener>(
+      base.addEventListener("root", false, 
+            boost::make_shared<FilebaseEventListener>(
                listenFn, "abc", "", ChildRemoved, false));
 
       expect_true(listener.fired == 0);
@@ -222,7 +227,8 @@ context("data")
 
       boost::function<void(const std::string&, core::json::Value&)> listenFn =
             boost::bind(&testListener::onEvent, &listener, _1, _2);
-      base.addEventListener("root", boost::make_shared<FilebaseEventListener>(
+      base.addEventListener("root", false, 
+            boost::make_shared<FilebaseEventListener>(
                listenFn, "", "v3", ChildAdded, false));
 
       // should fire for nodes v3 and v4
@@ -242,7 +248,7 @@ context("data")
 
       boost::function<void(const std::string&, core::json::Value&)> listenFn =
             boost::bind(&testListener::onEvent, &listener, _1, _2);
-      base.addEventListener("root/foo", 
+      base.addEventListener("root/foo", false,
             boost::make_shared<FilebaseEventListener>(
                listenFn, "", "", ChildChanged, false));
 
@@ -268,7 +274,8 @@ context("data")
 
       boost::function<void(const std::string&, core::json::Value&)> listenFn =
             boost::bind(&testListener::onEvent, &listener, _1, _2);
-      base.addEventListener("/bar", boost::make_shared<FilebaseEventListener>(
+      base.addEventListener("/bar", false, 
+            boost::make_shared<FilebaseEventListener>(
                listenFn, "", "", ChildAdded, false));
 
       core::json::Value data = base.get("/");
@@ -289,7 +296,7 @@ context("data")
 
       boost::function<void(const std::string&, core::json::Value&)> listenFn =
             boost::bind(&testListener::onEvent, &listener, _1, _2);
-      base.addEventListener("/valtest", 
+      base.addEventListener("/valtest", false,
             boost::make_shared<FilebaseEventListener>(
                listenFn, "txx", "", Value, false));
 
@@ -317,7 +324,7 @@ context("data")
 
       boost::function<void(const std::string&, core::json::Value&)> listenFn =
             boost::bind(&testListener::onEvent, &listener, _1, _2);
-      base.addEventListener("/val/testval", 
+      base.addEventListener("/val/testval", false,
             boost::make_shared<FilebaseEventListener>(
                listenFn, "", "", Value, false));
 

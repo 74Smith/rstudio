@@ -288,6 +288,7 @@ core::json::Value Filebase::get(const std::string& path)
 
 core::Error Filebase::addEventListener(
       const std::string& path,
+      bool newValues,
       boost::shared_ptr<FilebaseEventListener> listener)
 {
    // if the caller is requesting a value listener on the special virtual path
@@ -321,6 +322,12 @@ core::Error Filebase::addEventListener(
 
    // add to listeners for this path
    it->second.push_back(listener);
+
+   // if only interested in new values, don't fire for existing values below
+   if (newValues)
+   {
+      return core::Success();
+   }
 
    // fire value event right away
    if (listener->type() == Value)

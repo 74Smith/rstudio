@@ -526,7 +526,7 @@ public class CollabEditorPro extends CollabEditor
                      else
                         dirtyState_.markClean();
                      
-                     startHistoryMonitor(currentRevision_);
+                     startHistoryMonitor();
                   }
                });
       }
@@ -753,19 +753,34 @@ public class CollabEditorPro extends CollabEditor
       }
    }
    
-   private void startHistoryMonitor(String revision)
+   private void startHistoryMonitor()
    {
-      // the firepad is already listening to history events, so piggyback on it
-      // rather than requesting a second copy of history events from the server
-      filebase_.on("/history", FilebaseNative.CHILD_ADDED_EVENT, 
-            new FilebaseValueCallback()
-            {
-               @Override
-               public void onValue(FilebaseSnapshot val)
-               {
-                  currentRevision_ = val.getKey();
-               }
-            });
+      // only monitor past the most recent checkpoint
+      filebase_.once("/checkpoint", FilebaseNative.VALUE_EVENT, 
+            new FilebaseValueCallback() 
+      {
+         public void onValue(FilebaseSnapshot val)
+         {
+            // presume we'll start at the first revision unless we have a 
+            // checkpoint that says otherwise
+            String startRev = "A0";
+            if (val.getJsObjValue() != null &&
+                !StringUtil.isNullOrEmpty(
+                  val.getJsObjValue().getAsString("id")))
+               startRev = val.getJsObjValue().getAsString("id");
+
+            filebase_.onKeysSince("/history", startRev,
+                  FilebaseNative.CHILD_ADDED_EVENT, 
+                  new FilebaseValueCallback()
+                  {
+                     @Override
+                     public void onValue(FilebaseSnapshot val)
+                     {
+                        currentRevision_ = val.getKey();
+                     }
+                  });
+          }
+      });
    }
    
    

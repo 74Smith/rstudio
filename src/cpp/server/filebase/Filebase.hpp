@@ -34,6 +34,7 @@ public:
    core::json::Value get(const std::string& path);
    core::Error addEventListener(
          const std::string& path,
+         bool newValues,
          boost::shared_ptr<FilebaseEventListener> listener);
    core::Error removeEventListener(
          const std::string& path,
