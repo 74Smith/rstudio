@@ -22,6 +22,7 @@ add_subdirectory(acls)
 if(RSTUDIO_CONFIG_MONITOR_ONLY)
    add_subdirectory(server/monitor)
    add_subdirectory(server/activation)
+   add_subdirectory(server/pam)
 endif()
 
 add_subdirectory(server/pam-session)
