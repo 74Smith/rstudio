@@ -36,4 +36,12 @@ public class DataImportPreviewResponse extends JavaScriptObject
          return this.columns = response.columns;
       }
    }-*/;
+   
+   public final native boolean supportsColumnOperations() /*-{
+      return this.supportsColumnOperations == true;
+   }-*/;
+   
+   public final native String[] getSupportedColumnTypes() /*-{
+      return this.options && this.options.columnTypes ? this.options.columnTypes : [];
+   }-*/;
 }

@@ -18,4 +18,13 @@ package org.rstudio.studio.client.workbench.views.environment.dataimport;
 public enum DataImportModes
 {
    Text,
+   SAV,
+   SAS,
+   Stata,
+   XLS,
+   XML,
+   JSON,
+   JDBC,
+   ODBC,
+   Mongo,
 }
