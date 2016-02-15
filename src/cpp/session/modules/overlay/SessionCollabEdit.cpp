@@ -649,7 +649,7 @@ Error reportCollabDisconnected(const json::JsonRpcRequest& request,
    return Success();
 }
 
-void onSourceDocRemoved(const std::string& id)
+void onSourceDocRemoved(const std::string& id, const std::string& )
 {
    // when a document is removed from the source database, remove anything we
    // know about the server it was connected to
