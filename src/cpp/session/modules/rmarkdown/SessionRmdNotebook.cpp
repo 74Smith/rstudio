@@ -94,6 +94,11 @@ bool s_consoleConnected = false;
 //   which several htmlwidget chunks depend)
 
 
+FilePath unsavedNotebookCache()
+{
+   return module_context::scopedScratchPath().childPath("unsaved-notebooks");
+}
+
 FilePath chunkCacheFolder(const std::string& docPath, const std::string& docId)
 {
    FilePath folder;
@@ -103,7 +108,7 @@ FilePath chunkCacheFolder(const std::string& docPath, const std::string& docId)
    {
       // the doc hasn't been saved, so keep its chunk output in the scratch
       // path
-      folder = module_context::userScratchPath().childPath("unsaved-notebooks");
+      folder = unsavedNotebookCache();
       stem = docId;
    }
    else
@@ -218,6 +223,9 @@ Error enqueueChunkOutput(
          LOG_ERROR(error);
       output[kChunkConsole] = consoleOutput;
    }
+   // note that if we find that this chunk has no output we can display, we
+   // should still send it to the client, which will clean it up correctly, and
+   // omit it in its next set of updated chunk definitions
    output[kChunkId] = chunkId;
    output[kChunkDocId] = docId;
    ClientEvent event(client_events::kChunkOutput, output);
@@ -483,12 +491,20 @@ Error handleChunkOutputRequest(const http::Request& request,
    for (int i = 0; i < 3; i++)
       parts.erase(parts.begin());
 
+   // attempt to get the path -- ignore failure (doc may be unsaved and
+   // therefore won't have a path)
    std::string path;
-   Error error = source_database::getPath(docId, &path);
-   if (error)
-      return error;
+   source_database::getPath(docId, &path);
+
    FilePath target = chunkCacheFolder(path, docId).complete(
          algorithm::join(parts, "/"));
+
+   // ensure the target exists 
+   if (!target.exists())
+   {
+      pResponse->setNotFoundError(request.uri());
+      return Success();
+   }
 
    if (parts[0] == kChunkLibDir)
    {
@@ -565,21 +581,30 @@ Error executeInlineChunk(const json::JsonRpcRequest& request,
       complete("in_header.html");
 
    // render the contents to the cached folder
-   std::string errorMsg;
+   r::sexp::Protect protect;
+   SEXP err;
    error = r::exec::RFunction(".rs.executeSingleChunk", chunkOptions, content,
          chunkLibDir.absolutePath(),
          headerHtml.absolutePath(),
-         chunkOutput.absolutePath()).call(&errorMsg);
+         chunkOutput.absolutePath()).call(&err, &protect);
    if (error)
       return error;
 
    // if an error message was returned, show a console error instead of the
    // output
-   if (!errorMsg.empty())
+   std::string errorMsg;
+   if (r::sexp::getNamedListElement(err, "message", &errorMsg) == Success() &&
+       !errorMsg.empty())
    {
       chunkOutput.removeIfExists();
       onConsoleText(docId, chunkId, kChunkConsoleError, errorMsg + "\n", 
             true);
+
+      // consider: the "text" member of the list element contains the contents
+      // of stderr, which may include message such as "Quitting from lines 2-4"
+      // which could be used to help the user pinpoint the source of the
+      // problem (although these messages currently just point at the current
+      // chunk so not helpful without some additional plumbing) 
    }
 
    error = enqueueChunkOutput(docPath, docId, chunkId);

@@ -26,6 +26,7 @@ import org.rstudio.studio.client.application.ApplicationInterrupt.InterruptHandl
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.shell.ShellWidget;
 import org.rstudio.studio.client.rmarkdown.model.RmdChunkOutput;
+import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.workbench.views.console.events.ConsolePromptEvent;
 import org.rstudio.studio.client.workbench.views.console.events.ConsolePromptHandler;
 import org.rstudio.studio.client.workbench.views.console.events.ConsoleWriteErrorEvent;
@@ -38,12 +39,11 @@ import org.rstudio.studio.client.workbench.views.console.events.ConsoleWriteInpu
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.JsArray;
 import com.google.gwt.core.client.JsArrayString;
+import com.google.gwt.dom.client.BodyElement;
 import com.google.gwt.dom.client.Element;
 import com.google.gwt.dom.client.Style;
 import com.google.gwt.dom.client.Style.Overflow;
 import com.google.gwt.dom.client.Style.Unit;
-import com.google.gwt.event.dom.client.ClickEvent;
-import com.google.gwt.event.dom.client.ClickHandler;
 import com.google.gwt.resources.client.CssResource;
 import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
@@ -236,6 +236,7 @@ public class ChunkOutputWidget extends Composite
             applyCachedEditorStyle();
             showReadyState();
             setOverflowStyle();
+            injectEmptyText(frame_.getDocument().getBody());
             Element doc = frame_.getDocument().getDocumentElement();
             int height = doc.getScrollHeight();
             if (doc.getScrollWidth() > doc.getOffsetWidth())
@@ -303,6 +304,16 @@ public class ChunkOutputWidget extends Composite
          destroyConsole();
       state_ = CHUNK_EXECUTING;
       showBusyState();
+   }
+   
+   public void showServerError(ServerError error)
+   {
+      // consider: less obtrusive error message 
+      RStudioGinjector.INSTANCE.getGlobalDisplay().showErrorMessage(
+            "Chunk Execution Error", error.getMessage());
+      
+      // treat as an interrupt (don't clear output)
+      completeInterrupt();
    }
    
    public void applyCachedEditorStyle()
@@ -465,6 +476,18 @@ public class ChunkOutputWidget extends Composite
          return;
       }
       showReadyState();
+   }
+   
+   private void injectEmptyText(BodyElement body)
+   {
+      // if the chunk has empty content, show something so the user doesn't
+      // just see a blank box
+      if (body.getInnerHTML().trim().isEmpty())
+      {
+         body.setInnerHTML("<div class=\"emptyText\">" +
+               "Chunk did not produce output." +
+               "</div>");
+      }
    }
    
    @UiField Image interrupt_;
