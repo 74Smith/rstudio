@@ -19,6 +19,7 @@
 #include <core/Exec.hpp>
 
 #include "SessionCollabEdit.hpp"
+#include "SessionCollabNotebook.hpp"
 #include "MultiSession.hpp"
 #include "MultiVersion.hpp"
 #include "ProjectUsers.hpp"
@@ -47,6 +48,7 @@ Error initialize()
    ExecBlock initialize;
    initialize.addFunctions()
          (modules::collab::initialize)
+         (modules::collab::notebook::initialize)
          (modules::multi_session::initialize)
          (modules::multi_version::initialize)
          (modules::server_rpc::initialize)
