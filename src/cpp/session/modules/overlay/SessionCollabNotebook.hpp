@@ -18,6 +18,8 @@
 
 #include <string>
 
+#include <core/json/json.hpp>
+
 namespace rstudio {
 namespace core {
    class Error;
@@ -31,6 +33,9 @@ namespace collab {
 namespace notebook {
 
 core::Error initialize();
+
+core::Error amendNotebookCollabProps(const std::string& docId,
+                                     core::json::Object* pObj);
 
 } // namespace notebook
 } // namespace collab

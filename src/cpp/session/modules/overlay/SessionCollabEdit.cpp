@@ -14,6 +14,7 @@
  */
 
 #include "SessionCollabEdit.hpp"
+#include "SessionCollabNotebook.hpp"
 #include "FilebaseHost.hpp"
 
 #include <boost/filesystem.hpp>
@@ -304,6 +305,8 @@ void onCollabServerCompleted(const std::string& id)
 core::Error writeInitialJson(const source_database::SourceDocument& doc,
                              FilePath* pOutput)
 {
+   Error error;
+
    // the structure used by Firepad to represent document history is:
    // history/
    //   (revision_id)/
@@ -343,7 +346,15 @@ core::Error writeInitialJson(const source_database::SourceDocument& doc,
    // also used by us to track user-initiated saves
    root["crc32"] = doc.hash();
 
-   Error error = FilePath::tempFilePath(pOutput);
+   // augment with notebook-specific properties
+   if (doc.isRMarkdownDocument())
+   {
+      error = notebook::amendNotebookCollabProps(doc.id(), &root);
+      if (error) 
+         LOG_ERROR(error);
+   }
+
+   error = FilePath::tempFilePath(pOutput);
    if (error)
       return error;
 

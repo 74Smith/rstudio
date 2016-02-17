@@ -18,7 +18,7 @@
 #include "DistributedEvents.hpp"
 #include "../rmarkdown/SessionRmdNotebook.hpp"
 
-
+#include <session/SessionModuleContext.hpp>
 #include <session/SessionSourceDatabase.hpp>
 #include <session/SessionUserSettings.hpp>
 
@@ -27,6 +27,7 @@
 #define kDocPath   "doc_path"
 #define kContextId "context_id"
 #define kChunkId   "chunk_id"
+#define kChunkDefs "chunk_defs"
 
 using namespace rstudio::core;
 
@@ -37,8 +38,13 @@ namespace collab {
 namespace notebook {
 namespace {
 
-void onChunkExecCompleted(const std::string& docId, const std::string& chunkId)
+void onChunkExecCompleted(const std::string& docId, const std::string& chunkId,
+      const std::string& contextId)
 {
+   // only broadcast our own executions
+   if (contextId != userSettings().contextId())
+      return;
+
    FilePath path;
    Error error = source_database::getPath(docId, &path);
    if (error)
@@ -49,19 +55,60 @@ void onChunkExecCompleted(const std::string& docId, const std::string& chunkId)
 
    json::Object evt; 
    evt[kDocPath]   = path.absolutePath();
-   evt[kContextId] = userSettings().contextId();
+   evt[kContextId] = contextId;
    evt[kChunkId]   = chunkId;
 
    distributed_events::emitDistributedProjectEvent(
       DistributedEvent(DistEvtNotebookChunkOutput, evt));
 }
 
+void onDistributedEvent(const DistributedEvent& event)
+{
+   Error error;
+   if (event.type() == DistEvtNotebookChunkOutput)
+   {
+      std::string docId, docPath, contextId, chunkId;
+      error = json::readObject(event.data(),
+                               kDocPath,   &docPath,
+                               kContextId, &contextId,
+                               kChunkId,   &chunkId);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return;
+      }
+      error = source_database::getId(FilePath(docPath), &docId);
+      if (!error)
+      {
+         rmarkdown::notebook::events().onChunkExecCompleted(
+               docId, chunkId, contextId);
+      }
+   }
+}
+
 } // anonymous namespace
+
+Error amendNotebookCollabProps(const std::string& docId, 
+                               core::json::Object *pObj)
+{
+   std::string docPath;
+   Error error = source_database::getPath(docId, &docPath);
+   if (error)
+      return error;
+   core::json::Value chunkDefs;
+   error = rmarkdown::notebook::getChunkDefs(docPath, docId, NULL, &chunkDefs);
+   if (error)
+      return error;
+   (*pObj)[kChunkDefs] = chunkDefs;
+   return Success();
+}
 
 Error initialize()
 {
    rmarkdown::notebook::events().onChunkExecCompleted.connect(
          onChunkExecCompleted);
+
+   module_context::events().onDistributedEvent.connect(onDistributedEvent);
 
    return Success();
 }
