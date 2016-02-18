@@ -18,7 +18,7 @@
 
 #include <string>
 
-#include <core/json/json.hpp>
+#include <core/json/Json.hpp>
 
 namespace rstudio {
 namespace core {
