@@ -42,7 +42,6 @@
 #define kChunkDocWriteTime "doc_write_time"
 #define kChunkDocId        "doc_id"
 #define kChunkId           "chunk_id"
-#define kChunkLibDir       "lib"
 #define kChunkOutputPath   "chunk_output"
 #define kChunkUrl          "url"
 #define kChunkConsole      "console"
@@ -459,6 +458,43 @@ void onDocRenamed(const std::string& oldPath,
    }
 }
 
+void onDocAdded(const std::string& id)
+{
+   std::string path;
+   Error error = source_database::getPath(id, &path);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   // ignore empty paths and non-R Markdown files
+   if (path.empty())
+      return;
+   FilePath docPath = module_context::resolveAliasedPath(path);
+   if (docPath.extensionLowerCase() != ".rmd")
+      return;
+
+   FilePath cachePath = chunkCacheFolder(path, id);
+   FilePath nbPath = docPath.parent().complete(docPath.stem() + ".Rnb");
+
+   if (!cachePath.exists() && nbPath.exists())
+   {
+      // we have a saved representation, but no cache -- populate the cache
+      // from the saved representation
+      error = parseRnb(nbPath, cachePath);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return;
+      }
+   }
+
+   // TODO: consider write times of document, cache, and .Rnb -- are there
+   // combinations which would suggest we should overwrite the cache with the
+   // contents of the notebook?
+}
+
 void disconnectConsole();
 
 void onConsolePrompt(const std::string& )
@@ -822,6 +858,32 @@ Error ensureCacheFolder(const FilePath& folder)
    return error;
 }
 
+Error extractScriptTags(const std::string& contents, 
+                        std::vector<std::string>* pScripts)
+{
+   std::string::const_iterator pos = contents.begin(); 
+
+   // Not robust to all formulations of <script> (e.g. doesn't allow for
+   // attributes between the tag and src, or single-quoted/unquoted
+   // attributes), but we only need to parse canonical Pandoc output
+   boost::regex re("<\\s*script\\s*src\\s*=\\s*\"([^\"]+)\"\\s*/?\\s*>",
+                   boost::regex::icase);
+
+   // Iterate over all matches 
+   boost::smatch match;
+   while (boost::regex_search(pos, contents.end(), match, re, 
+                              boost::match_default))
+   {
+      // record script src contents
+      pScripts->push_back(match.str(1));
+
+      // continue search from end of match
+      pos = match[0].second;
+   }
+
+   return Success();
+}
+
 Events& events()
 {
    static Events instance;
@@ -834,6 +896,7 @@ Error initialize()
 
    source_database::events().onDocRenamed.connect(onDocRenamed);
    source_database::events().onDocRemoved.connect(onDocRemoved);
+   source_database::events().onDocAdded.connect(onDocAdded);
 
    module_context::events().onActiveConsoleChanged.connect(
          onActiveConsoleChanged);
