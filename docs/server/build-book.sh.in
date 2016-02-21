@@ -18,7 +18,7 @@ bookdown::render_book('index.Rmd', 'bookdown::pdf_book')
 oldwd <- setwd('_book')
 on.exit(setwd(oldwd), add = TRUE)
 book_files <- list.files(recursive = TRUE)
-zip('../rstudio-server-pro-admin-guide.zip', book_files)
+zip('../rstudio-server-pro-${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}-admin-guide.zip', book_files)
 
 
 
