@@ -15,8 +15,10 @@ bookdown::render_book('index.Rmd', 'bookdown::gitbook')
 bookdown::render_book('index.Rmd', 'bookdown::pdf_book')
 
 # build zipfile for transfer
-book_files <- list.files('_book', recursive = TRUE, full.names = TRUE)
-zip('rstudio-server-pro-admin-guide.zip', book_files)
+oldwd <- setwd('_book')
+on.exit(setwd(oldwd), add = TRUE)
+book_files <- list.files(recursive = TRUE)
+zip('../rstudio-server-pro-admin-guide.zip', book_files)
 
 
 
