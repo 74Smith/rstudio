@@ -9,4 +9,5 @@ _bookdown.yml
 cover.tex
 cmake_install.cmake
 rstudio-server-pro-*-admin-guide.*
+_main.html
 *.zip
