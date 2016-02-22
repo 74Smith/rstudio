@@ -18,11 +18,24 @@ Note that many Linux distributions now have ACLs enabled by default in which cas
 
 If you plan to use Project Sharing with NFS-mounted volumes, there are several caveats you should be aware of.
 
-1. We recommend using NFSv3 instead of NFSv4, since NFSv4 has its own ACL model which (despite being richer) doesn't inter-operate well with POSIX ACLs. For more information, see [ACL Interoperability with NFS](http://wiki.linux-nfs.org/wiki/index.php/ACLs). 
+1. We recommend using NFSv3 instead of NFSv4, since NFSv4 has its own ACL model which (despite being richer) doesn't inter-operate well with POSIX ACLs. For more information, see [ACL Interoperability with NFS](http://wiki.linux-nfs.org/wiki/index.php/ACLs). You can typically use the `nfsvers=3` mount option to ensure your client connects with version 3 of the protocol.
 
 2. We recommend mounting NFS with the `noac` mount option. Without this option, NFS caches file attributes, so it may not be possible for users working simultaneously in a project to know whether they're seeing each others' latest changes. The `noac` option does reduce performance, however, so we recommend testing to choose the right trade off for your environment.
 
-3. Some features which automatically update when directory contents change will not update on NFS. For instance, users may need to manually refresh the Files pane to see new files added by collaborators.
+3. NFS must be mounted with the `acl` mount option. On most systems this is the default, so you need only ensure that `noacl` is not present. It's also necessary for the file system on the NFS server to itself be appropriately configured for ACL support; see the section above on Access Control Lists for guidance.
+
+4. Some features which automatically update when directory contents change will not update on NFS. For instance, users may need to manually refresh the Files pane to see new files added by collaborators.
+
+#### LDAP and sssd
+
+If you're using [sssd](https://fedorahosted.org/sssd/) with LDAP, you need to enable user enumeration. To do this, set the following in your *sssd.conf* file:
+
+```ini
+[domain/<domainname>]
+enumerate = true
+```
+
+Without this setting, it won't be possible for RStudio Server Pro to show you the list of users with whom you may share your project. You can read more about user enumeration in the [sssd FAQ](https://fedorahosted.org/sssd/wiki/FAQ#WhenshouldIenableenumerationinSSSDorWhyisenumerationdisabledbydefault).
 
 #### Shared Storage
 
