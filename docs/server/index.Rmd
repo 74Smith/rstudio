@@ -7,9 +7,6 @@ output:
   bookdown::gitbook: 
     split_by: "chapter"
     config:
-      edit:
-        link: https://github.com/rstudio/rstudio-pro/edit/master/docs/server/%s
-        text: "Edit"
       download: ["pdf"]
       toolbar:
         position: fixed
