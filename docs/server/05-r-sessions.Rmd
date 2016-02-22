@@ -185,6 +185,8 @@ The `max-processes` settings controls the maximum number of processes createable
 max-processes = 200
 ```
 
+Note that users need to be able to create a minimum number of processes in order to use RStudio Server so we don't recommend setting this value below 25.
+
 #### Number of Open Files
 
 In most Linux environments there is a maximum of 1024 open files per process. This is typically more than enough, but if you have a particular applications that requires more open files the `max-open-files` setting can be used to increase the limit. For example:
