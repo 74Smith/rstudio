@@ -4,12 +4,10 @@ subtitle: "Administation Guide"
 date: "`r Sys.Date()`"
 knit: bookdown::render_book
 output:
-  bookdown::gitbook:
-    config:
-      toc:
-        collapse: yes
+  bookdown::gitbook: default
   bookdown::pdf_book:
     includes:
+      in_header: preamble.tex
       before_body: cover.tex
     pandoc_args: [
       "--variable", "title="
@@ -20,7 +18,7 @@ geometry: margin=1in
 fontsize: 11pt
 ---
 
-# Getting Started
+# Overview
 
 RStudio Server enables you to provide a browser based interface (the RStudio IDE) to a version of R running on a remote Linux server. Deploying R and RStudio on a server has a number of benefits, including:
 

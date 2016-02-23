@@ -5,7 +5,7 @@ if (!require("devtools"))
   install.packages("devtools", repos = "https://cran.rstudio.com")
 
 # ensure that the latest bookdown and dependencies are installed
-devtools::install_github("rstudio/bookdown", ref = "e6d13d53a14821a7887debe6b8e7bf87b584bf71")
+devtools::install_github("rstudio/bookdown", ref = "9f7dc0897c96c22f20f6cb69b757538fb7a0cf46")
 
 # remove existing _book
 unlink('_book', recursive = TRUE)
