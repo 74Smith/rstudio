@@ -1,5 +1,9 @@
 ## v0.99c - Release Notes
 
+### Editor
+
+* Enabled auto-pairing of backticks (\`\`) in R documents
+
 ### Data Import
 
 * Import dataset from text via readr
@@ -25,6 +29,7 @@
 * Avoid over-eager re-rendering + tokenization of documents
 * Fix block commenting of Sweave chunks
 * Fix highlighting of escaped '$' in inline Mathjax expressions
+* Fix editor preview vanishing on zoom level change
 * Emacs mode: C-f now moves the cursor forward instead of opening Find dialog
 * Ensure that modal dialogs capture all input even in the presence of multiple modals
 * Filter out "00LOCK" directories from package name completions
@@ -41,5 +46,7 @@
 * Fix highlighting in R mode for numbers with only a trailing decimal (e.g. '1.')
 * Ensure that SparkR DataFrames appear as data in environment pane
 * Avoid firing active bindings in completion system
+* Avoid perturbing RNG state when invoking View()
+* Fix unlinked directories in Files pane when other users' folders are browseable
 
 
