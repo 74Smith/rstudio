@@ -2,6 +2,7 @@
 .Rhistory
 .RData
 .DS_Store
+kindlegen*
 _book
 CMake*
 Makefile
