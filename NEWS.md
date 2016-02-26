@@ -3,6 +3,8 @@
 ### Editor
 
 * Enabled auto-pairing of backticks (\`\`) in R documents
+* Added option for display of 'end' fold markers
+* Added option to display function signature tooltip on idle
 
 ### Data Import
 
@@ -15,9 +17,13 @@
 * Enable data import preview to be cancelled
 * Enable data import to cache web files
 
+### C / C++
+
+* Provide autocompletion of header paths
+* Update C++ unit testing library (catch) to v1.3.3 (fix gcc >=5 compilation errors)
+
 ### Miscellaneous
 
-* Update C++ unit testing library (catch) to v1.3.3 (fix gcc >=5 compilation errors)
 * Implement gt/gT bindings in Vim mode to switch to next/previous tab
 * Always provide file completions for top-level current directory
 * Prevent wrapping of text in Files pane display
@@ -26,7 +32,7 @@
 
 * Autocompletion: avoid errors when retrieving completions in debugger
 * Diagnostics: fix false positive errors with '{' following function calls
-* Avoid over-eager re-rendering + tokenization of documents
+* Improved performance of document tokenization (fix laggy typing)
 * Fix block commenting of Sweave chunks
 * Fix highlighting of escaped '$' in inline Mathjax expressions
 * Fix editor preview vanishing on zoom level change
