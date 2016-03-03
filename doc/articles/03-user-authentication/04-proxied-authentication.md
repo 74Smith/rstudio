@@ -76,12 +76,12 @@ When implementing the proxy it's important to remember that RStudio Server will 
 
 ### Troubleshooting with Access Logs
 
-If you want to see exactly which requests RStudio Server is receiving and whether they include the expected username information, you can temporarily enable server access logs using the `server-access-logs` setting as follows:
+If you want to see exactly which requests RStudio Server is receiving and whether they include the expected username information, you can temporarily enable server access logs using the `server-access-log` setting as follows:
 
 **/etc/rstudio/rserver.conf**
 
 ```ini
-server-access-logs=1
+server-access-log=1
 ```
 
 After restarting RStudio Server the following file will contain a record of each HTTP request made to the server along with it's HTTP response code:
@@ -100,7 +100,7 @@ AppleWebKit/537.36 (KHTML, like Gecko) Chrome/43.0.2357.125 Safari/537.36" "jsmi
 
 Note that the very last item in the log file entry is `"jsmith"`. This is the username that RStudio Server read from the header passed by the proxy server. If this shows up as blank (`"-"`) then your proxy server isn't forwarding the header or using the correct header name in forwarding.
 
-**Important Note**: Once you've concluded troubleshooting it's important that you remove the `server-access-logs=1` option from the `/etc/rstudio/rserver.conf` file (since this log file is not rotated it will eventually consume a large amount of disk space if you don't remove the option).
+**Important Note**: Once you've concluded troubleshooting it's important that you remove the `server-access-log=1` option from the `/etc/rstudio/rserver.conf` file (since this log file is not rotated it will eventually consume a large amount of disk space if you don't remove the option).
 
 
 
