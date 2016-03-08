@@ -244,10 +244,13 @@ Error fixParentAcls(const FilePath& projectPath)
          acl = ::acl_get_file(it->absolutePath().c_str(), ACL_TYPE_ACCESS);
          if (acl == NULL)
          {
-            Error error = systemError(errno, ERROR_LOCATION);
-            error.addProperty("description", "Could not get ACL from " +
-                  it->absolutePath());
-            return error;
+            // at one point we considered this a fatal error, but we now
+            // ignore it; in the wild it's possible for some subdirectories
+            // to not support ACLs (e.g. symlinks to non ACL'able objects)
+            // while others do. since we only care about aggregating the ACLs
+            // from those objects which support them, just skip the ones that
+            // don't.
+            continue;
          }
 
          // walk the list of ACLs and add to the set of users who have ACL 
