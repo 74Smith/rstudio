@@ -4,6 +4,7 @@
 .DS_Store
 kindlegen*
 _book
+rsconnect
 CMake*
 Makefile
 _bookdown.yml
