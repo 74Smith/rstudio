@@ -1209,8 +1209,8 @@ public class TextEditingTarget implements
       
       roxygenHelper_ = new RoxygenHelper(docDisplay_, view_);
       
-      notebook_ = new TextEditingTargetNotebook(this, rmarkdownHelper_,
-                              docDisplay_, docUpdateSentinel_, document);
+      notebook_ = new TextEditingTargetNotebook(this, docDisplay_, 
+            docUpdateSentinel_, document);
       
       // ensure that Makefile and Makevars always use tabs
       name_.addValueChangeHandler(new ValueChangeHandler<String>() {
@@ -1218,8 +1218,10 @@ public class TextEditingTarget implements
          public void onValueChange(ValueChangeEvent<String> event)
          {
             if ("Makefile".equals(event.getValue()) ||
+                "Makefile.in".equals(event.getValue()) ||
                 "Makefile.win".equals(event.getValue()) ||
                 "Makevars".equals(event.getValue()) ||
+                "Makevars.in".equals(event.getValue()) ||
                 "Makevars.win".equals(event.getValue()))
             {
                docDisplay_.setUseSoftTabs(false);
