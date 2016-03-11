@@ -317,11 +317,13 @@ public class SharedProjectPro extends SharedProject
       if (currentId.getValue() == null)
          currentId.setValue("");
 
-      // exclude empty paths, and paths to the code browser and data viewer
-      // (they don't support collab sessions)
+      // exclude empty paths, and paths to the code browser, data viewer
+      // and profiler (they don't support collab sessions)
       if (currentPath.getValue() == null ||
           currentPath.getValue().startsWith(CodeBrowserEditingTarget.PATH) ||
-          currentPath.getValue().startsWith(DataItem.URI_PREFIX)) 
+          currentPath.getValue().startsWith(DataItem.URI_PREFIX) ||
+          currentPath.getValue().endsWith(".Rprof") ||
+          currentPath.getValue().endsWith(".Rprofvis")) 
       {
          currentPath.setValue("");
       }
