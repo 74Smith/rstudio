@@ -1,5 +1,5 @@
 /*
- * NotebookChunkDefs.hpp
+ * NotebookPaths.hpp
  *
  * Copyright (C) 2009-16 by RStudio, Inc.
  *
@@ -13,8 +13,8 @@
  *
  */
 
-#ifndef SESSION_NOTEBOOK_CHUNK_DEFS_HPP
-#define SESSION_NOTEBOOK_CHUNK_DEFS_HPP
+
+#include <string>
 
 namespace rstudio {
 namespace core {
@@ -29,16 +29,12 @@ namespace modules {
 namespace rmarkdown {
 namespace notebook {
 
-core::Error getChunkDefs(const std::string& docPath, const std::string& docId, 
-      std::time_t *pDocTime, core::json::Value* pDefs);
-
-core::Error setChunkDefs(const std::string& docPath, const std::string& docId, 
-      std::time_t docTime, const core::json::Array& defs);
+core::Error notebookPathToId(const core::FilePath& path, 
+      const std::string& contextId, 
+      std::string* pId);
 
 } // namespace notebook
 } // namespace rmarkdown
 } // namespace modules
 } // namespace session
 } // namespace rstudio
-
-#endif
