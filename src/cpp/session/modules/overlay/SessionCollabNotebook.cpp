@@ -16,6 +16,7 @@
 #include "SessionCollabEdit.hpp"
 #include "SessionCollabNotebook.hpp"
 #include "DistributedEvents.hpp"
+#include "../rmarkdown/NotebookChunkDefs.hpp"
 #include "../rmarkdown/SessionRmdNotebook.hpp"
 
 #include <session/SessionModuleContext.hpp>
