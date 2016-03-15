@@ -38,6 +38,8 @@ namespace notebook {
 
 core::Error initialize();
 
+std::string notebookCtxId();
+
 struct Events : boost::noncopyable
 {
    // Document {0}, chunk {1} from context id {3} execution completed
@@ -51,7 +53,7 @@ struct Events : boost::noncopyable
                 onChunkConsoleOutput;
 
    boost::signal<void(const core::FilePath&)> onPlotOutput;
-   boost::signal<void(const core::FilePath&)> onHtmlOutput;
+   boost::signal<void(const core::FilePath&, const core::FilePath&)> onHtmlOutput;
 };
 
 Events& events();

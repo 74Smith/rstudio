@@ -1656,3 +1656,32 @@
    
    return(result)
 })
+
+.rs.addFunction("enumerate", function(list, f, ...)
+{
+   lapply(seq_along(list), function(i) {
+      f(names(list)[[i]], list[[i]], ...)
+   })
+})
+
+.rs.addFunction("cutpoints", function(data)
+{
+   which(diff(sign(diff(c(data, data[length(data)])))) != 0)
+})
+
+.rs.addFunction("recode", function(data, ..., envir = parent.frame())
+{
+   dots <- eval(substitute(alist(...)))
+   
+   for (expr in dots)
+   {
+      if (length(expr) != 3)
+         stop("malformed recoding in .rs.recode()", call. = FALSE)
+      
+      lhs <- eval(expr[[2]], envir = envir)
+      rhs <- eval(expr[[3]], envir = envir)
+      data[data == lhs] <- rhs
+   }
+   
+   data
+})

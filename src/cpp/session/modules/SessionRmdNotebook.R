@@ -16,7 +16,7 @@ assign(".rs.notebookVersion", envir = .rs.toolsEnv(), "1.0")
 
 .rs.addJsonRpcHandler("extract_rmd_from_notebook", function(input, output)
 {
-  if (Encoding(input) == "unknown") Encoding(input) <- "UTF-8"
+  if (Encoding(input) == "unknown")  Encoding(input) <- "UTF-8"
   if (Encoding(output) == "unknown") Encoding(output) <- "UTF-8"
 
    # if 'output' already exists, compare file write times to determine
@@ -180,7 +180,7 @@ assign(".rs.notebookVersion", envir = .rs.toolsEnv(), "1.0")
       stop("No cache directory at path '", cachePath, "'")
    
    rmdPath <- .rs.normalizePath(rmdPath, winslash = "/", mustWork = TRUE)
-   cachePath <- normalizePath(cachePath, winslash = "/", mustWork = TRUE)
+   cachePath <- .rs.normalizePath(cachePath, winslash = "/", mustWork = TRUE)
    rmdContents <- suppressWarnings(readLines(rmdPath))
    
    # Begin collecting the units that form the Rnb data structure
@@ -201,17 +201,17 @@ assign(".rs.notebookVersion", envir = .rs.toolsEnv(), "1.0")
    chunkInfo <- .rs.rnb.withChunkLocations(rmdContents, chunkInfo)
    rnbData[["chunk_info"]] <- chunkInfo
    
-   # Collect all of the HTML files, alongside their dependencies
-   htmlFiles <- list.files(cachePath, pattern = "html$", full.names = TRUE)
-   chunkData <- lapply(htmlFiles, function(file) {
-      dependenciesDir <- paste(tools::file_path_sans_ext(file), "files", sep = "_")
-      dependenciesFiles <- list.files(dependenciesDir, full.names = TRUE, recursive = TRUE)
-      list(
-         html = .rs.readFile(file),
-         deps = lapply(dependenciesFiles, .rs.readFile)
-      )
+   # Read the chunk data
+   chunkDirs <- file.path(cachePath, names(chunkInfo$chunk_definitions))
+   chunkData <- lapply(chunkDirs, function(dir) {
+      files <- list.files(dir, full.names = TRUE)
+      contents <- lapply(files, function(file) {
+         .rs.readFile(file, binary = .rs.endsWith(file, "png"))
+      })
+      names(contents) <- basename(files)
+      contents
    })
-   names(chunkData) <- tools::file_path_sans_ext(basename(htmlFiles))
+   names(chunkData) <- basename(chunkDirs)
    rnbData[["chunk_data"]] <- chunkData
    
    # Read in the 'libs' directory.
@@ -285,12 +285,14 @@ assign(".rs.notebookVersion", envir = .rs.toolsEnv(), "1.0")
 
 .rs.addFunction("rnb.fillChunks", function(html, rnbData)
 {
-   filled <- html
-   chunkIdx <- 1
-   for (i in seq_along(filled)) {
-      line <- filled[[i]]
-      if (!(.rs.startsWith(line, "<!-- rnb-chunk-id") && .rs.endsWith(line, "-->")))
-         next
+   indices <- which(
+      .rs.startsWith(html, "<!-- rnb-chunk-id") &
+      .rs.endsWith(html, "-->"))
+   
+   for (chunkIdx in seq_along(indices))
+   {
+      i <- indices[[chunkIdx]]
+      line <- html[i]
       
       chunkId <- sub('<!-- rnb-chunk-id\\s*(\\S+)\\s*-->', '\\1', line)
       chunkData <- rnbData$chunk_data[[chunkId]]
@@ -298,20 +300,31 @@ assign(".rs.notebookVersion", envir = .rs.toolsEnv(), "1.0")
       if (is.null(chunkData) || is.null(chunkDefn))
          stop("no chunk with id '", chunkId, "'")
       
-      # inject PNGs etc. as base64 data
-      injected <- .rs.rnb.injectBase64Data(chunkData$html, chunkId, rnbData)
+      # convert to HTML
+      htmlList <- .rs.enumerate(chunkData, function(name, value) {
+         if (.rs.endsWith(name, "csv")) {
+            parsed <- .rs.rnb.parseConsoleData(value)
+            .rs.rnb.consoleDataToHtml(parsed)
+         } else if (.rs.endsWith(name, "png")) {
+            encoded <- caTools::base64encode(value)
+            sprintf("<img src=data:image/png;base64,%s />", encoded)
+         } else {
+            # TODO
+         }
+      })
       
       # insert into document
       injection <- c(
          sprintf("<!-- rnb-chunk-start-%s %s -->", chunkIdx, chunkDefn$chunk_start),
-         paste(injected, collapse = "\n"),
+         paste(unlist(htmlList), collapse = "\n"),
          sprintf("<!-- rnb-chunk-end-%s %s -->", chunkIdx, chunkDefn$chunk_end)
       )
       
-      filled[[i]] <- paste(injection, sep = "\n", collapse = "\n")
+      html[[i]] <- paste(injection, sep = "\n", collapse = "\n")
       chunkIdx <- chunkIdx + 1
    }
-   filled
+   
+   html
 })
 
 .rs.addFunction("rnb.render", function(inputFile,
@@ -383,4 +396,65 @@ assign(".rs.notebookVersion", envir = .rs.toolsEnv(), "1.0")
    # write to file
    cat(html, file = outputFile, sep = "\n")
    outputFile
+})
+
+.rs.addFunction("rnb.cachePathFromNotebookPath", function(rmdPath)
+{
+  .Call(.rs.routines$rs_chunkCacheFolder, rmdPath)
+})
+
+.rs.addFunction("rnb.parseConsoleData", function(data)
+{
+   csvData <- read.csv(
+      text = data,
+      encoding = "UTF-8",
+      header = FALSE,
+      stringsAsFactors = FALSE
+   )
+   
+   names(csvData) <- c("type", "text")
+   csvData
+})
+
+.rs.addFunction("rnb.consoleDataToHtml", function(csvData)
+{
+   cutpoints <- .rs.cutpoints(csvData$type)
+   
+   ranges <- Map(
+      function(start, end) list(start = start, end = end),
+      c(1, cutpoints + 1),
+      c(cutpoints, nrow(csvData))
+   )
+   
+   splat <- lapply(ranges, function(range) {
+      
+      pasted <- paste(csvData$text[range$start:range$end], collapse = "")
+      result <- .rs.trimWhitespace(pasted)
+      if (!nzchar(result))
+         return(NULL)
+      
+      type <- csvData$type[[range$start]]
+      if (type == 1 || type == 2)
+         result <- paste("##", gsub("\n", "\n## ", result, fixed = TRUE))
+      
+      attr(result, ".class") <- if (type == 0) "r"
+      
+      result
+   })
+   
+   filtered <- Filter(Negate(is.null), splat)
+   html <- lapply(filtered, function(el) {
+      class <- attr(el, ".class")
+      result <- if (!is.null(class)) {
+         sprintf("<pre class=\"%s\"><code>%s</code></pre>",
+                 class,
+                 el)
+      } else {
+         sprintf("<pre><code>%s</code></pre>", el)
+      }
+      result
+   })
+   
+   paste(unlist(html), collapse = "\n")
+   
 })
