@@ -286,6 +286,11 @@ public class UIPrefsAccessor extends Prefs
       return bool("syntax_color_console", false);
    }
    
+   public PrefValue<Boolean> scrollPastEndOfDocument()
+   {
+      return bool("scroll_past_end_of_document", false);
+   }
+   
    public PrefValue<Boolean> highlightRFunctionCalls()
    {
       return bool("highlight_r_function_calls", false);
@@ -538,6 +543,11 @@ public class UIPrefsAccessor extends Prefs
    public PrefValue<Boolean> showDocumentOutlineRmd()
    {
       return bool("show_doc_outline_rmd", false);
+   }
+   
+   public PrefValue<Boolean> autoRunSetupChunk()
+   {
+      return bool("auto_run_setup_chunk", true);
    }
    
    public static final String DOC_OUTLINE_SHOW_SECTIONS_ONLY = "show_sections_only";

@@ -331,6 +331,13 @@ public class TextEditingTargetWidget
       toolbar.addRightWidget(chunksRunButton_ = commands_.executeCode().createToolbarButton(false));
       ToolbarPopupMenu chunksMenu = new ToolbarPopupMenu();
       chunksMenu.addItem(commands_.executeCode().createMenuItem(false));
+      if (uiPrefs_.showRmdChunkOutputInline().getValue())
+      {
+         chunksMenu.addSeparator();
+         chunksMenu.addItem(new UIPrefMenuItem<Boolean>(
+               uiPrefs_.autoRunSetupChunk(), true, "Run Setup Chunk Automatically", 
+               uiPrefs_));
+      }
       chunksMenu.addSeparator();
       chunksMenu.addItem(commands_.executeSetupChunk().createMenuItem(false));
       chunksMenu.addItem(commands_.executePreviousChunks().createMenuItem(false));
@@ -759,6 +766,7 @@ public class TextEditingTargetWidget
    
    @Override
    public void setFormatOptions(TextFileType fileType,
+                                boolean showRmdFormatMenu,
                                 boolean canEditFormatOptions,
                                 List<String> options, 
                                 List<String> values, 
@@ -770,8 +778,8 @@ public class TextEditingTargetWidget
          setFormatText("");
       }
       
-      setRmdFormatButtonVisible(true);
-      rmdFormatButton_.setEnabled(true);
+      setRmdFormatButtonVisible(showRmdFormatMenu);
+      rmdFormatButton_.setEnabled(showRmdFormatMenu);
       rmdFormatButton_.clearMenu();
       int parenPos = selectedOption.indexOf('(');
          if (parenPos != -1)

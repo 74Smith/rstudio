@@ -28,6 +28,7 @@
 * Show options menu and Knit w/ Params for custom formats
 * Use "Run Document" for custom formats with runtime: shiny
 * Add option to suppress Knit preview entirely
+* Add R Markdown pane to global options dialog
 
 ### C / C++
 
@@ -41,9 +42,11 @@
 * Always provide file completions for top-level current directory
 * Prevent wrapping of text in Files pane display
 * Indicate when object details in environment pane have been truncated
+* Improved keyboard navigation in browser file widgets
 
 ### Bug Fixes
 
+* R Markdown: hide chunk toolbar when chunk is hidden by folded Markdown section
 * SVN: avoid recursive revert when reverting changes to modified directory properties
 * Fix for 'httpdPort' detection error sometimes seen with R built from source
 * Autocompletion: avoid errors when retrieving completions in debugger

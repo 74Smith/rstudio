@@ -17,8 +17,10 @@ package org.rstudio.studio.client.workbench.views.source.editors.text.rmd;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.Queue;
+import java.util.Set;
 
 import org.rstudio.core.client.CommandWithArg;
 import org.rstudio.core.client.StringUtil;
@@ -39,6 +41,7 @@ import org.rstudio.studio.client.server.ServerRequestCallback;
 import org.rstudio.studio.client.server.VoidServerRequestCallback;
 import org.rstudio.studio.client.server.Void;
 import org.rstudio.studio.client.workbench.model.Session;
+import org.rstudio.studio.client.workbench.prefs.model.UIPrefs;
 import org.rstudio.studio.client.workbench.views.console.events.ConsolePromptEvent;
 import org.rstudio.studio.client.workbench.views.console.events.ConsolePromptHandler;
 import org.rstudio.studio.client.workbench.views.console.model.ConsoleServerOperations;
@@ -52,6 +55,7 @@ import org.rstudio.studio.client.workbench.views.source.editors.text.ace.LineWid
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Position;
 import org.rstudio.studio.client.workbench.views.source.editors.text.events.RenderFinishedEvent;
 import org.rstudio.studio.client.workbench.views.source.editors.text.events.EditorThemeStyleChangedEvent;
+import org.rstudio.studio.client.workbench.views.source.editors.text.events.FoldChangeEvent;
 import org.rstudio.studio.client.workbench.views.source.events.ChunkChangeEvent;
 import org.rstudio.studio.client.workbench.views.source.events.ChunkContextChangeEvent;
 import org.rstudio.studio.client.workbench.views.source.model.DocUpdateSentinel;
@@ -206,12 +210,14 @@ public class TextEditingTargetNotebook
          RMarkdownServerOperations server,
          ConsoleServerOperations console,
          Session session,
+         UIPrefs prefs,
          Provider<SourceWindowManager> pSourceWindowManager)
    {
       events_ = events;
       server_ = server;
       console_ = console;
       session_ = session;
+      prefs_ = prefs;
       pSourceWindowManager_ = pSourceWindowManager;
       
       events_.addHandler(RmdChunkOutputEvent.TYPE, this);
@@ -232,24 +238,28 @@ public class TextEditingTargetNotebook
       // get the row that ends the chunk
       int row = chunk.getEnd().getRow();
 
-      // find or create a matching chunk definition 
-      final ChunkDefinition chunkDef = getChunkDefAtRow(row);
-      if (chunkDef == null)
-         return;
-      
-      // ensure the setup chunk has been executed (unless of course this is the
-      // setup chunk itself)
+      String chunkId = "";
       String setupCrc32 = "";
       if (isSetupChunkScope(chunk))
+      {
          setupCrc32 = setupCrc32_;
+         chunkId = SETUP_CHUNK_ID;
+      }
       else
+      {
+         // find or create a matching chunk definition 
+         ChunkDefinition chunkDef = getChunkDefAtRow(row);
+         if (chunkDef == null)
+            return;
+         chunkId = chunkDef.getChunkId();
          ensureSetupChunkExecuted();
+      }
       
       // check to see if this chunk is already in the execution queue--if so
       // just update the code and leave it queued
       for (ChunkExecQueueUnit unit: chunkExecQueue_)
       {
-         if (unit.chunkId == chunkDef.getChunkId())
+         if (unit.chunkId == chunkId)
          {
             unit.code = code;
             unit.options = options;
@@ -259,7 +269,7 @@ public class TextEditingTargetNotebook
       }
 
       // put it in the queue 
-      chunkExecQueue_.add(new ChunkExecQueueUnit(chunkDef.getChunkId(), code,
+      chunkExecQueue_.add(new ChunkExecQueueUnit(chunkId, code,
             options, setupCrc32));
       
       // TODO: decorate chunk in some way so that it's clear the chunk is 
@@ -279,7 +289,8 @@ public class TextEditingTargetNotebook
       executingChunk_ = unit;
       
       // let the chunk widget know it's started executing
-      outputWidgets_.get(unit.chunkId).setCodeExecuting(true);
+      if (outputWidgets_.containsKey(unit.chunkId))
+         outputWidgets_.get(unit.chunkId).setCodeExecuting(true);
 
       server_.setChunkConsole(docUpdateSentinel_.getId(), 
             unit.chunkId, 
@@ -387,7 +398,8 @@ public class TextEditingTargetNotebook
          }
       });
       
-      outputWidgets_.get(chunkDef.getChunkId()).setCodeExecuting(false);
+      if (outputWidgets_.containsKey(chunkDef.getChunkId()))
+         outputWidgets_.get(chunkDef.getChunkId()).setCodeExecuting(false);
    }
    
    @Override
@@ -542,6 +554,20 @@ public class TextEditingTargetNotebook
       if (state_ != STATE_NONE)
          return;
       
+      // start listening for fold change events 
+      docDisplay_.addFoldChangeHandler(new FoldChangeEvent.Handler()
+      {
+         @Override
+         public void onFoldChange(FoldChangeEvent event)
+         {
+            // the Ace line widget manage emits a 'changeFold' event when a line
+            // widget is destroyed; this is our only signal that it's been
+            // removed, so when it happens, we need to synchronize the notebook
+            // state in this class with the state in the document.
+            syncLineWidgets();
+         }
+      });
+
       state_ = STATE_INITIALIZING;
       requestId_ = nextRequestId_++;
       server_.refreshChunkOutput(
@@ -708,8 +734,12 @@ public class TextEditingTargetNotebook
    
    private void ensureSetupChunkExecuted()
    {
+      // ignore if disabled
+      if (!prefs_.autoRunSetupChunk().getValue())
+         return;
+
       // no reason to do work if we don't need to re-validate the setup chunk
-      if (!validateSetupChunk_ && setupCrc32_.length() > 0)
+      if (!validateSetupChunk_ && !StringUtil.isNullOrEmpty(setupCrc32_))
          return;
       validateSetupChunk_ = false;
 
@@ -755,6 +785,40 @@ public class TextEditingTargetNotebook
       docUpdateSentinel_.setProperty(LAST_SETUP_CRC32, crc32);
    }
    
+   private void syncLineWidgets()
+   {
+      // no work to do if we don't have any output widgets
+      if (outputWidgets_.size() == 0)
+        return;
+      
+      JsArray<LineWidget> widgets = docDisplay_.getLineWidgets();
+      Set<String> newChunkIds = new HashSet<String>();
+      for (int i = 0; i < widgets.length(); i++)
+      {
+         // only handle our own line widget type
+         LineWidget widget = widgets.get(i);
+         if (!widget.getType().equals(ChunkDefinition.LINE_WIDGET_TYPE))
+            continue;
+         
+         ChunkDefinition def = widget.getData();
+         if (def != null && !StringUtil.isNullOrEmpty(def.getChunkId()))
+         {
+            newChunkIds.add(def.getChunkId());
+         }
+      }
+      
+      // remove all the chunk IDs that are actually in the document; any that
+      // are remaining are stale and need to be cleaned up
+      Set<String> oldChunkIds = new HashSet<String>();
+      oldChunkIds.addAll(outputWidgets_.keySet());
+      oldChunkIds.removeAll(newChunkIds);
+      for (String chunkId: oldChunkIds)
+      {
+         lineWidgets_.remove(chunkId);
+         outputWidgets_.remove(chunkId);
+      }
+   }
+   
    private JsArray<ChunkDefinition> initialChunkDefs_;
    private HashMap<String, ChunkOutputWidget> outputWidgets_;
    private HashMap<String, LineWidget> lineWidgets_;
@@ -766,6 +830,7 @@ public class TextEditingTargetNotebook
    private final TextEditingTarget editingTarget_;
    private Session session_;
    private Provider<SourceWindowManager> pSourceWindowManager_;
+   private UIPrefs prefs_;
 
    private RMarkdownServerOperations server_;
    private ConsoleServerOperations console_;
@@ -799,4 +864,5 @@ public class TextEditingTargetNotebook
    public final static String CHUNK_OUTPUT_CONSOLE = "console";
    
    private final static String LAST_SETUP_CRC32 = "last_setup_crc32";
+   private final static String SETUP_CHUNK_ID = "csetup_chunk";
 }
