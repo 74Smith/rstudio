@@ -21,8 +21,8 @@ import org.rstudio.core.client.dom.ImageElementEx;
 import org.rstudio.core.client.js.JsArrayEx;
 import org.rstudio.core.client.widget.PreWidget;
 import org.rstudio.studio.client.RStudioGinjector;
-import org.rstudio.studio.client.application.ApplicationInterrupt.InterruptHandler;
 import org.rstudio.studio.client.application.events.EventBus;
+import org.rstudio.studio.client.application.events.InterruptStatusEvent;
 import org.rstudio.studio.client.application.events.RestartStatusEvent;
 import org.rstudio.studio.client.rmarkdown.model.RmdChunkOutput;
 import org.rstudio.studio.client.rmarkdown.model.RmdChunkOutputUnit;
@@ -33,20 +33,26 @@ import org.rstudio.studio.client.workbench.views.console.events.ConsoleWriteErro
 import org.rstudio.studio.client.workbench.views.console.events.ConsoleWriteErrorHandler;
 import org.rstudio.studio.client.workbench.views.console.events.ConsoleWriteOutputEvent;
 import org.rstudio.studio.client.workbench.views.console.events.ConsoleWriteOutputHandler;
+import org.rstudio.studio.client.workbench.views.source.editors.text.rmd.TextEditingTargetNotebook;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.JsArray;
 import com.google.gwt.core.client.JsArrayString;
 import com.google.gwt.dom.client.Element;
 import com.google.gwt.dom.client.Style;
+import com.google.gwt.dom.client.Style.Display;
+import com.google.gwt.dom.client.Style.Overflow;
 import com.google.gwt.dom.client.Style.Unit;
+import com.google.gwt.resources.client.ClientBundle;
 import com.google.gwt.resources.client.CssResource;
+import com.google.gwt.resources.client.ImageResource;
 import com.google.gwt.uibinder.client.UiBinder;
 import com.google.gwt.uibinder.client.UiField;
 import com.google.gwt.user.client.Command;
 import com.google.gwt.user.client.DOM;
 import com.google.gwt.user.client.Event;
 import com.google.gwt.user.client.EventListener;
+import com.google.gwt.user.client.Timer;
 import com.google.gwt.user.client.ui.Composite;
 import com.google.gwt.user.client.ui.HTMLPanel;
 import com.google.gwt.user.client.ui.Image;
@@ -57,7 +63,8 @@ public class ChunkOutputWidget extends Composite
                                implements ConsoleWriteOutputHandler,
                                           ConsoleWriteErrorHandler,
                                           ConsolePromptHandler,
-                                          RestartStatusEvent.Handler
+                                          RestartStatusEvent.Handler,
+                                          InterruptStatusEvent.Handler
 {
 
    private static ChunkOutputWidgetUiBinder uiBinder = GWT
@@ -69,9 +76,22 @@ public class ChunkOutputWidget extends Composite
       
    }
    
+   public interface Resources extends ClientBundle
+   {
+      @Source("ExpandChunkIcon.png")
+      ImageResource expandChunkIcon();
+      
+      @Source("CollapseChunkIcon.png")
+      ImageResource collapseChunkIcon();
+
+      @Source("RemoveChunkIcon.png")
+      ImageResource removeChunkIcon();
+   }
+   
    public interface ChunkStyle extends CssResource
    {
       String overflowY();
+      String collapsed();
    }
 
    public ChunkOutputWidget(String chunkId,
@@ -83,29 +103,6 @@ public class ChunkOutputWidget extends Composite
       applyCachedEditorStyle();
       
       onRenderCompleted_ = onRenderCompleted;
-      
-      DOM.sinkEvents(interrupt_.getElement(), Event.ONCLICK);
-      DOM.setEventListener(interrupt_.getElement(), new EventListener()
-      {
-         @Override
-         public void onBrowserEvent(Event evt)
-         {
-            switch(DOM.eventGetType(evt))
-            {
-            case Event.ONCLICK:
-               RStudioGinjector.INSTANCE.getApplicationInterrupt().interruptR(
-                     new InterruptHandler()
-                     {
-                        @Override
-                        public void onInterruptFinished()
-                        {
-                           completeInterrupt();
-                        }
-                     });
-               break;
-            };
-         }
-      });
       
       DOM.sinkEvents(clear_.getElement(), Event.ONCLICK);
       DOM.setEventListener(clear_.getElement(), new EventListener()
@@ -123,33 +120,29 @@ public class ChunkOutputWidget extends Composite
          }
       });
       
-      DOM.sinkEvents(frame_.getElement(), Event.ONMOUSEOVER);
-      DOM.setEventListener(frame_.getElement(), new EventListener()
+      EventListener toggleExpansion = new EventListener()
       {
          @Override
          public void onBrowserEvent(Event evt)
          {
-            if (state_ == CHUNK_READY)
+            switch(DOM.eventGetType(evt))
             {
-               switch(DOM.eventGetType(evt))
-               {
-                  case Event.ONMOUSEOVER:
-                     if (Element.as(evt.getEventTarget()) == 
-                         clear_.getElement())
-                        clear_.getElement().getStyle().setOpacity(1);
-                     else 
-                        clear_.getElement().getStyle().setOpacity(0.5);
-                     break;
-               }
-            }
+            case Event.ONCLICK:
+               toggleExpansionState();
+               break;
+            };
          }
-      });
+      };
 
-      interrupt_.setResource(RStudioGinjector.INSTANCE.getCommands()
-            .interruptR().getImageResource());
+      DOM.sinkEvents(expander_.getElement(), Event.ONCLICK);
+      DOM.setEventListener(expander_.getElement(), toggleExpansion);
+      
+      DOM.sinkEvents(expand_.getElement(), Event.ONCLICK);
+      DOM.setEventListener(expand_.getElement(), toggleExpansion);
       
       EventBus events = RStudioGinjector.INSTANCE.getEventBus();
       events.addHandler(RestartStatusEvent.TYPE, this);
+      events.addHandler(InterruptStatusEvent.TYPE, this);
    }
    
    public void showChunkOutputUnit(RmdChunkOutputUnit unit)
@@ -190,12 +183,17 @@ public class ChunkOutputWidget extends Composite
    
    public void syncHeight(boolean scrollToBottom)
    {
+      // don't sync if we're collapsed
+      if (expansionState_ != EXPANDED)
+         return;
+      
       int height = root_.getElement().getScrollHeight();
       if (height == renderedHeight_)
          return;
       renderedHeight_ = height;
       if (scrollToBottom)
          root_.getElement().setScrollTop(height);
+      frame_.getElement().getStyle().setHeight(height, Unit.PX);
       onRenderCompleted_.execute(height);
    }
 
@@ -233,7 +231,12 @@ public class ChunkOutputWidget extends Composite
    private void showPlotOutput(String url)
    {
       final Image plot = new Image();
+
+      // set to auto height and hidden -- we need the image to load so we can 
+      // compute its natural width before showing it
       plot.getElement().getStyle().setProperty("height", "auto");
+      plot.getElement().getStyle().setDisplay(Display.NONE);
+
       root_.add(plot);
       
       DOM.sinkEvents(plot.getElement(), Event.ONLOAD);
@@ -251,6 +254,9 @@ public class ChunkOutputWidget extends Composite
             // natural width
             img.getStyle().setWidth(100, Unit.PCT);
             img.getStyle().setProperty("maxWidth", img.naturalWidth() + "px");
+
+            // show the image
+            plot.getElement().getStyle().setDisplay(Display.BLOCK);
 
             completeUnitRender();
          }
@@ -316,6 +322,15 @@ public class ChunkOutputWidget extends Composite
       {
          onOutputFinished();
       }
+   }
+
+   @Override
+   public void onInterruptStatus(InterruptStatusEvent event)
+   {
+      if (event.getStatus() != InterruptStatusEvent.INTERRUPT_COMPLETED)
+         return;
+      
+      completeInterrupt();
    }
 
    public void onOutputFinished()
@@ -390,7 +405,7 @@ public class ChunkOutputWidget extends Composite
    {
       if (!isEditorStyleCached())
          return;
-      Style frameStyle = getElement().getStyle();
+      Style frameStyle = frame_.getElement().getStyle();
       frameStyle.setBorderColor(s_outlineColor);
       emptyIndicator_.getElement().getStyle().setColor(s_color);
 
@@ -404,11 +419,15 @@ public class ChunkOutputWidget extends Composite
             bodyStyle.setColor(s_color);
          }
       }
-      getElement().getStyle().setBackgroundColor(s_backgroundColor);
+      frame_.getElement().getStyle().setBackgroundColor(s_backgroundColor);
    }
    
    public void setCodeExecuting(boolean entireChunk)
    {
+      // expand if currently collapsed
+      if (expansionState_ == COLLAPSED)
+         toggleExpansionState();
+
       // do nothing if code is already executing
       if (state_ == CHUNK_PRE_OUTPUT || 
           state_ == CHUNK_POST_OUTPUT)
@@ -426,12 +445,11 @@ public class ChunkOutputWidget extends Composite
    {
       s_backgroundColor = editorStyle.getBackgroundColor();
       s_color = editorStyle.getColor();
-      s_outlineColor = DomUtils.extractCssValue("ace_print-margin", 
-            "backgroundColor");
       JsArrayString classes = JsArrayString.createArray().cast();
       classes.push("ace_marker-layer");
       classes.push("ace_foreign_line");
       s_busyColor = DomUtils.extractCssValue(classes, "backgroundColor");
+      s_outlineColor = s_busyColor;
    }
    
    private void initConsole()
@@ -492,15 +510,12 @@ public class ChunkOutputWidget extends Composite
    {
       getElement().getStyle().setBackgroundColor(s_busyColor);
       clear_.setVisible(false);
-      interrupt_.setVisible(state_ == CHUNK_PRE_OUTPUT ||
-                            state_ == CHUNK_POST_OUTPUT);
    }
 
    private void showReadyState()
    {
       getElement().getStyle().setBackgroundColor(s_backgroundColor);
       clear_.setVisible(true);
-      interrupt_.setVisible(false);
    }
    
    private void setOverflowStyle()
@@ -532,27 +547,85 @@ public class ChunkOutputWidget extends Composite
       showReadyState();
    }
    
-   @UiField Image interrupt_;
+   private void toggleExpansionState()
+   {
+      // cancel any previously running expand/collapse timer
+      if (collapseTimer_ != null && collapseTimer_.isRunning())
+          collapseTimer_.cancel();
+
+      if (expansionState_ == EXPANDED)
+      {
+         getElement().addClassName(style.collapsed());
+
+         // remove scrollbars
+         root_.getElement().getStyle().setOverflow(Overflow.HIDDEN);
+         root_.getElement().getStyle().setOpacity(0);
+         frame_.getElement().getStyle().setProperty("transition", 
+               "height " + ANIMATION_DUR + "ms ease");
+         frame_.getElement().getStyle().setHeight(
+               TextEditingTargetNotebook.MIN_CHUNK_HEIGHT, Unit.PX);
+         collapseTimer_ = new Timer()
+         {
+            @Override
+            public void run()
+            {
+               renderedHeight_ = TextEditingTargetNotebook.MIN_CHUNK_HEIGHT;
+               onRenderCompleted_.execute(
+                     TextEditingTargetNotebook.MIN_CHUNK_HEIGHT);
+            }
+            
+         };
+         expansionState_ = COLLAPSED;
+      }
+      else
+      {
+         getElement().removeClassName(style.collapsed());
+
+         // restore scrollbars if necessary
+         root_.getElement().getStyle().clearOverflow();
+         root_.getElement().getStyle().clearOpacity();
+         expansionState_ = EXPANDED;
+         syncHeight(true);
+         collapseTimer_ = new Timer()
+         {
+            @Override
+            public void run()
+            {
+               frame_.getElement().getStyle().clearProperty("transition");
+            }
+         };
+      }
+      collapseTimer_.schedule(ANIMATION_DUR);
+   }
+   
    @UiField Image clear_;
+   @UiField Image expand_;
    @UiField Label emptyIndicator_;
    @UiField HTMLPanel root_;
    @UiField ChunkStyle style;
    @UiField HTMLPanel frame_;
+   @UiField HTMLPanel expander_;
    
    private PreWidget console_;
    private VirtualConsole vconsole_;
    
    private int state_ = CHUNK_EMPTY;
+   private int expansionState_ = EXPANDED;
    private int lastOutputType_ = RmdChunkOutputUnit.TYPE_NONE;
    private int renderedHeight_ = 0;
    
    private CommandWithArg<Integer> onRenderCompleted_;
+   private Timer collapseTimer_ = null;
    private final String chunkId_;
 
    private static String s_outlineColor    = null;
    private static String s_backgroundColor = null;
    private static String s_color           = null;
    private static String s_busyColor       = null;
+   
+   private final static int EXPANDED   = 0;
+   private final static int COLLAPSED  = 1;
+   private final static int ANIMATION_DUR = 400;
    
    public final static int CHUNK_EMPTY       = 1;
    public final static int CHUNK_READY       = 2;
