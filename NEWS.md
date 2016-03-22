@@ -10,6 +10,7 @@
 * Added option to display function signature tooltip on cursor idle
 * Autocompletion allows mismatch between '.', '\_' in token
 * Improvements to refactoring utility 'Rename in Scope'
+* Expand selection command learns how to expand to current statement
 
 ### Data Import
 
@@ -36,6 +37,14 @@
 * Provide autocompletion of header paths
 * Update C++ unit testing library (catch) to v1.3.3 (fix gcc >=5 compilation errors)
 * Syntax highlighting of raw, wide, unicode string literals (e.g R"hello")
+
+### Profiler
+
+* Add profiler menu and profiling indicators
+* Add start-profiling and stop-profiling commands
+* Add save-profile, load-profile for new rprofvis files
+* Add profile-this-code command to execute code in the profiler
+* Add go-to-sources, profiler-help and publish commands
 
 ### Miscellaneous
 
