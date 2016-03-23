@@ -14,12 +14,14 @@
  */
 package org.rstudio.studio.client.workbench.views.source.editors.text;
 
+import org.rstudio.core.client.ColorUtil;
 import org.rstudio.core.client.CommandWithArg;
 import org.rstudio.core.client.VirtualConsole;
 import org.rstudio.core.client.dom.DomUtils;
 import org.rstudio.core.client.dom.ImageElementEx;
 import org.rstudio.core.client.js.JsArrayEx;
 import org.rstudio.core.client.widget.PreWidget;
+import org.rstudio.core.client.widget.ProgressSpinner;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.application.events.InterruptStatusEvent;
@@ -92,6 +94,7 @@ public class ChunkOutputWidget extends Composite
    {
       String overflowY();
       String collapsed();
+      String spinner();
    }
 
    public ChunkOutputWidget(String chunkId,
@@ -101,6 +104,9 @@ public class ChunkOutputWidget extends Composite
       chunkId_ = chunkId;
       initWidget(uiBinder.createAndBindUi(this));
       applyCachedEditorStyle();
+      
+      frame_.getElement().getStyle().setHeight(
+            TextEditingTargetNotebook.MIN_CHUNK_HEIGHT, Unit.PX);
       
       onRenderCompleted_ = onRenderCompleted;
       
@@ -187,7 +193,8 @@ public class ChunkOutputWidget extends Composite
       if (expansionState_ != EXPANDED)
          return;
       
-      int height = root_.getElement().getScrollHeight();
+      int height = Math.max(TextEditingTargetNotebook.MIN_CHUNK_HEIGHT, 
+            root_.getElement().getScrollHeight());
       if (height == renderedHeight_)
          return;
       renderedHeight_ = height;
@@ -195,6 +202,11 @@ public class ChunkOutputWidget extends Composite
          root_.getElement().setScrollTop(height);
       frame_.getElement().getStyle().setHeight(height, Unit.PX);
       onRenderCompleted_.execute(height);
+   }
+
+   public int getExpansionState()
+   {
+      return expansionState_;
    }
 
    private String classOfOutput(int type)
@@ -448,8 +460,7 @@ public class ChunkOutputWidget extends Composite
       JsArrayString classes = JsArrayString.createArray().cast();
       classes.push("ace_marker-layer");
       classes.push("ace_foreign_line");
-      s_busyColor = DomUtils.extractCssValue(classes, "backgroundColor");
-      s_outlineColor = s_busyColor;
+      s_outlineColor = DomUtils.extractCssValue(classes, "backgroundColor");
    }
    
    private void initConsole()
@@ -508,14 +519,40 @@ public class ChunkOutputWidget extends Composite
    
    private void showBusyState()
    {
-      getElement().getStyle().setBackgroundColor(s_busyColor);
+      if (spinner_ != null)
+      {
+         spinner_.removeFromParent();
+         spinner_.detach();
+         spinner_ = null;
+      }
+      // create a black or white spinner as appropriate
+      ColorUtil.RGBColor bgColor = 
+            ColorUtil.RGBColor.fromCss(s_backgroundColor);
+      spinner_ = new ProgressSpinner(
+            bgColor.isDark() ? ProgressSpinner.COLOR_WHITE :
+                               ProgressSpinner.COLOR_BLACK);
+
+      spinner_.getElement().addClassName(style.spinner());
+      frame_.add(spinner_);
+      spinner_.getElement().getStyle().setOpacity(1);
+      root_.getElement().getStyle().setOpacity(0.2);
+
       clear_.setVisible(false);
+      expand_.setVisible(false);
    }
 
    private void showReadyState()
    {
       getElement().getStyle().setBackgroundColor(s_backgroundColor);
+      if (spinner_ != null)
+      {
+         spinner_.removeFromParent();
+         spinner_.detach();
+         spinner_ = null;
+      }
+      root_.getElement().getStyle().setOpacity(1);
       clear_.setVisible(true);
+      expand_.setVisible(true);
    }
    
    private void setOverflowStyle()
@@ -563,15 +600,15 @@ public class ChunkOutputWidget extends Composite
          frame_.getElement().getStyle().setProperty("transition", 
                "height " + ANIMATION_DUR + "ms ease");
          frame_.getElement().getStyle().setHeight(
-               TextEditingTargetNotebook.MIN_CHUNK_HEIGHT, Unit.PX);
+               TextEditingTargetNotebook.CHUNK_COLLAPSED_HEIGHT, Unit.PX);
          collapseTimer_ = new Timer()
          {
             @Override
             public void run()
             {
-               renderedHeight_ = TextEditingTargetNotebook.MIN_CHUNK_HEIGHT;
-               onRenderCompleted_.execute(
-                     TextEditingTargetNotebook.MIN_CHUNK_HEIGHT);
+               renderedHeight_ = 
+                     TextEditingTargetNotebook.CHUNK_COLLAPSED_HEIGHT;
+               onRenderCompleted_.execute(renderedHeight_);
             }
             
          };
@@ -608,6 +645,7 @@ public class ChunkOutputWidget extends Composite
    
    private PreWidget console_;
    private VirtualConsole vconsole_;
+   private ProgressSpinner spinner_;
    
    private int state_ = CHUNK_EMPTY;
    private int expansionState_ = EXPANDED;
@@ -621,10 +659,9 @@ public class ChunkOutputWidget extends Composite
    private static String s_outlineColor    = null;
    private static String s_backgroundColor = null;
    private static String s_color           = null;
-   private static String s_busyColor       = null;
    
-   private final static int EXPANDED   = 0;
-   private final static int COLLAPSED  = 1;
+   public final static int EXPANDED   = 0;
+   public final static int COLLAPSED  = 1;
    private final static int ANIMATION_DUR = 400;
    
    public final static int CHUNK_EMPTY       = 1;
