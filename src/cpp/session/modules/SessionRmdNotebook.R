@@ -324,7 +324,7 @@ assign(".rs.notebookVersion", envir = .rs.toolsEnv(), "1.0")
       .rs.endsWith(html, "-->"))
    
    # Record htmlwidget dependencies as we fill chunks
-   jsonDependencies <- list()
+   jsDependencies <- list()
    
    for (chunkIdx in seq_along(indices))
    {
@@ -338,21 +338,33 @@ assign(".rs.notebookVersion", envir = .rs.toolsEnv(), "1.0")
          stop("no chunk with id '", chunkId, "'")
       
       # convert to HTML
-      htmlList <- .rs.enumerate(chunkData, function(name, value) {
-         if (.rs.endsWith(name, "csv")) {
+      htmlList <- .rs.enumerate(chunkData, function(fileName, value) {
+         if (.rs.endsWith(fileName, "csv")) {
             parsed <- .rs.rnb.parseConsoleData(value)
-            .rs.rnb.consoleDataToHtml(parsed)
-         } else if (.rs.endsWith(name, "png")) {
+            .rs.rnb.consoleDataToHtml(parsed, chunkId, fileName)
+         } else if (.rs.endsWith(fileName, "png")) {
             encoded <- caTools::base64encode(value)
-            sprintf("<img src=data:image/png;base64,%s />", encoded)
-         } else if (.rs.endsWith(name, "html")) {
+            fmt <- "<img data-chunk-id=\"%s\" data-chunk-filename=\"%s\" src=data:image/png;base64,%s />"
+            sprintf(fmt, chunkId, fileName, encoded)
+         } else if (.rs.endsWith(fileName, "html")) {
             # parse and record JSON dependencies
-            jsonPath <- .rs.withChangedExtension(name, "json")
+            jsonPath <- .rs.withChangedExtension(fileName, "json")
             jsonString <- chunkData[[jsonPath]]
-            jsonDependencies <<- c(jsonDependencies, .rs.fromJSON(jsonString))
+            jsDependencies <<- c(jsDependencies, .rs.fromJSON(jsonString))
             
             # emit body of HTML content
-            .rs.extractHTMLBodyElement(value)
+            bodyEl <- .rs.extractHTMLBodyElement(value)
+            
+            # base64 encode original contents for easy extraction later
+            # (for re-hydrating the cache)
+            encoded <- caTools::base64encode(bodyEl)
+            fmt <- paste0("<div ",
+                          "data-chunk-id=\"%s\" ",
+                          "data-chunk-filename=\"%s\" ",
+                          "data-chunk-contents=\"%s\">",
+                          "%s",
+                          "</div>")
+            sprintf(fmt, chunkId, fileName, encoded, bodyEl)
          }
       })
       
@@ -369,13 +381,15 @@ assign(".rs.notebookVersion", envir = .rs.toolsEnv(), "1.0")
    
    # Inject JSON dependency information into document
    # TODO: Resolve duplicates
-   htmlDeps <- lapply(jsonDependencies, function(dep) {
+   htmlDeps <- lapply(jsDependencies, function(dep) {
       injection <- character()
       
       jsPath <- file.path(dep$src$file, dep$script)
       if (file.exists(jsPath))
       {
-         scriptHtml <- sprintf("<script src=\"%s\"></script>", jsPath)
+         contents <- .rs.readFile(jsPath, binary = TRUE)
+         encoded <- caTools::base64encode(contents)
+         scriptHtml <- sprintf("<script src=\"data:application/x-javascript;base64,%s\"></script>", encoded)
          injection <- c(injection, scriptHtml)
       }
       
@@ -397,10 +411,28 @@ assign(".rs.notebookVersion", envir = .rs.toolsEnv(), "1.0")
                                        rmdContents = .rs.readFile(inputFile),
                                        envir = .GlobalEnv)
 {
+   # TODO: Move to 'rmarkdown' package when appropriate
+   html_notebook <- function(toc = TRUE,
+                             toc_float = TRUE,
+                             code_folding = "show",
+                             theme = "cerulean",
+                             highlight = "textmate",
+                             ...)
+   {
+      rmarkdown::html_document(toc = toc,
+                               toc_float = toc_float,
+                               code_folding = code_folding,
+                               theme = theme,
+                               highlight = highlight,
+                               ...)
+   }
+   
+   outputFormat <- html_notebook()
    renderOutput <- tempfile("rnb-render-output-", fileext = ".html")
-   outputOptions <- list(self_contained = TRUE,
-                         keep_md = TRUE)
+   outputOptions <- list(self_contained = TRUE, keep_md = TRUE)
+   
    rmarkdown::render(input = inputFile,
+                     output_format = outputFormat,
                      output_file = renderOutput,
                      output_options = outputOptions,
                      encoding = "UTF-8",
@@ -492,7 +524,7 @@ assign(".rs.notebookVersion", envir = .rs.toolsEnv(), "1.0")
    csvData
 })
 
-.rs.addFunction("rnb.consoleDataToHtml", function(csvData)
+.rs.addFunction("rnb.consoleDataToHtml", function(csvData, chunkId, fileName)
 {
    cutpoints <- .rs.cutpoints(csvData$type)
    
@@ -515,6 +547,7 @@ assign(".rs.notebookVersion", envir = .rs.toolsEnv(), "1.0")
       if (type == 1 || type == 2)
          result <- paste("##", gsub("\n", "\n## ", result, fixed = TRUE))
       
+      attr(result, "type") <- type
       attr(result, ".class") <- if (type == 0) "r"
       
       result
@@ -522,13 +555,14 @@ assign(".rs.notebookVersion", envir = .rs.toolsEnv(), "1.0")
    
    filtered <- Filter(Negate(is.null), splat)
    html <- lapply(filtered, function(el) {
+      type  <- attr(el, "type")
       class <- attr(el, ".class")
-      result <- if (!is.null(class)) {
-         sprintf("<pre class=\"%s\"><code>%s</code></pre>",
-                 class,
-                 el)
+      result <- if (is.null(class)) {
+         fmt <- "<pre data-chunk-id=\"%s\" data-chunk-filename=\"%s\" data-chunk-type=\"%s\"><code>%s</code></pre>"
+         sprintf(fmt, chunkId, fileName, type, el)
       } else {
-         sprintf("<pre><code>%s</code></pre>", el)
+         fmt <- "<pre data-chunk-id=\"%s\" data-chunk-filename=\"%s\" data-chunk-type=\"%s\" class=\"%s\"><code>%s</code></pre>"
+         sprintf(fmt, chunkId, fileName, type, class, el)
       }
       result
    })

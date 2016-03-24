@@ -23,7 +23,9 @@ import java.util.Queue;
 import java.util.Set;
 
 import org.rstudio.core.client.CommandWithArg;
+import org.rstudio.core.client.Rectangle;
 import org.rstudio.core.client.StringUtil;
+import org.rstudio.core.client.dom.DomUtils;
 import org.rstudio.core.client.layout.FadeOutAnimation;
 import org.rstudio.core.client.theme.res.ThemeStyles;
 import org.rstudio.core.client.widget.Operation;
@@ -43,6 +45,7 @@ import org.rstudio.studio.client.server.Void;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.model.Session;
 import org.rstudio.studio.client.workbench.prefs.model.UIPrefs;
+import org.rstudio.studio.client.workbench.views.console.ConsoleResources;
 import org.rstudio.studio.client.workbench.views.console.events.ConsolePromptEvent;
 import org.rstudio.studio.client.workbench.views.console.events.ConsolePromptHandler;
 import org.rstudio.studio.client.workbench.views.console.events.ConsoleWriteInputEvent;
@@ -50,6 +53,7 @@ import org.rstudio.studio.client.workbench.views.console.events.ConsoleWriteInpu
 import org.rstudio.studio.client.workbench.views.console.model.ConsoleServerOperations;
 import org.rstudio.studio.client.workbench.views.source.SourceWindowManager;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ChunkOutputWidget;
+import org.rstudio.studio.client.workbench.views.source.editors.text.ChunkRowExecState;
 import org.rstudio.studio.client.workbench.views.source.editors.text.DocDisplay;
 import org.rstudio.studio.client.workbench.views.source.editors.text.Scope;
 import org.rstudio.studio.client.workbench.views.source.editors.text.TextEditingTarget;
@@ -103,12 +107,14 @@ public class TextEditingTargetNotebook
          code = codeIn;
          setupCrc32 = setupCrc32In;
          pos = 0;
+         linesExecuted = 0;
       }
       public String chunkId;
       public String options;
       public String code;
       public String setupCrc32;
       public int pos;
+      public int linesExecuted;
    };
 
    public TextEditingTargetNotebook(final TextEditingTarget editingTarget,
@@ -132,9 +138,9 @@ public class TextEditingTargetNotebook
       
       // initialize the display's default output mode based on 
       // global and per-document preferences
-      syncOutputMode();    
+      syncOutputMode();
       
-      docDisplay_.addEditorFocusHandler(new FocusHandler()
+      releaseOnDismiss.add(docDisplay_.addEditorFocusHandler(new FocusHandler()
       {
          @Override
          public void onFocus(FocusEvent arg0)
@@ -145,10 +151,11 @@ public class TextEditingTargetNotebook
                queuedResize_ = null;
             }
          }
-      });
+      }));
       
       // listen for future changes to the preference and sync accordingly
-      docUpdateSentinel_.addPropertyValueChangeHandler(CHUNK_OUTPUT_TYPE, 
+      releaseOnDismiss.add(
+         docUpdateSentinel_.addPropertyValueChangeHandler(CHUNK_OUTPUT_TYPE, 
             new ValueChangeHandler<String>()
       {
          @Override
@@ -156,21 +163,23 @@ public class TextEditingTargetNotebook
          {
             changeOutputMode(event.getValue());
          }
-      });
+      }));
       
-      docDisplay_.addValueChangeHandler(new ValueChangeHandler<Void>()
+      releaseOnDismiss.add(docDisplay_.addValueChangeHandler(
+            new ValueChangeHandler<Void>()
       {
          @Override
          public void onValueChange(ValueChangeEvent<Void> arg0)
          {
             validateSetupChunk_ = true;
          }
-      });
+      }));
       
       // single shot rendering of chunk output line widgets
       // (we wait until after the first render to ensure that
       // ace places the line widgets correctly)
-      docDisplay_.addRenderFinishedHandler(new RenderFinishedEvent.Handler()
+      releaseOnDismiss.add(docDisplay_.addRenderFinishedHandler(
+            new RenderFinishedEvent.Handler()
       { 
          @Override
          public void onRenderFinished(RenderFinishedEvent event)
@@ -200,7 +209,7 @@ public class TextEditingTargetNotebook
                                              TextEditingTargetNotebook.this);
             }
          }
-      });
+      }));
    }
    
    @Inject
@@ -269,7 +278,7 @@ public class TextEditingTargetNotebook
       
          // decorate the gutter to show the chunk is queued
          docDisplay_.setChunkLineExecState(chunk.getBodyStart().getRow() + 1,
-               chunk.getEnd().getRow(), ChunkOutputWidget.LINE_QUEUED);
+               chunk.getEnd().getRow(), ChunkRowExecState.LINE_QUEUED);
       }
       
       // check to see if this chunk is already in the execution queue--if so
@@ -322,10 +331,29 @@ public class TextEditingTargetNotebook
       // let the chunk widget know it's started executing
       if (outputWidgets_.containsKey(unit.chunkId))
          outputWidgets_.get(unit.chunkId).setCodeExecuting(true);
+      syncWidth(unit.chunkId);
+      
+      // check to see if the row beneath the chunk is visible -- if it's not, 
+      // scroll it into view
+      if (lineWidgets_.containsKey(unit.chunkId))
+      {
+         LineWidget w = lineWidgets_.get(unit.chunkId);
+         
+         if (docDisplay_.getLastVisibleRow() < (w.getRow() + 1))
+         {
+            Scope chunk = docDisplay_.getCurrentChunk(
+                  Position.create(w.getRow(), 1));
+            Rectangle bounds = docDisplay_.getPositionBounds(
+                  chunk.getPreamble());
+            docDisplay_.scrollToY(docDisplay_.getScrollTop() + 
+                  (bounds.getTop() - (docDisplay_.getBounds().getTop() + 60)));
+         }
+      }
       
       server_.setChunkConsole(docUpdateSentinel_.getId(), 
             unit.chunkId, 
             unit.options,
+            charWidth_,
             true,
             new ServerRequestCallback<Void>()
             {
@@ -410,8 +438,9 @@ public class TextEditingTargetNotebook
             event.getScope(), docDisplay_);
       
       // have the server start recording output from this chunk
+      syncWidth(chunkDef.getChunkId());
       server_.setChunkConsole(docUpdateSentinel_.getId(), 
-            chunkDef.getChunkId(), options, false, 
+            chunkDef.getChunkId(), options, charWidth_, false, 
             new ServerRequestCallback<Void>()
       {
          @Override
@@ -563,25 +592,23 @@ public class TextEditingTargetNotebook
          return;
       
       // if we found it, count the number of lines moved over
-      int previousLines = 0, newLines = 0;
-      for (int i = 0; i <= idx; i++)
+      int lines = 0;
+      int end = idx + event.getInput().length();
+      for (int i = executingChunk_.pos; i < end; i++)
       {
          if (code.charAt(i) == '\n')
-         {
-            if (i >= executingChunk_.pos)
-               newLines++;
-            previousLines++;
-         }
+            lines++;
       }
       
       // update display 
-      docDisplay_.setChunkLineExecState(
-            chunk.getBodyStart().getRow() + previousLines + 1, 
-            chunk.getBodyStart().getRow() + previousLines + newLines + 1,
-            ChunkOutputWidget.LINE_EXECUTED);
+      int start = chunk.getBodyStart().getRow() + 
+                  executingChunk_.linesExecuted;
+      docDisplay_.setChunkLineExecState(start + 1, start + lines,
+            ChunkRowExecState.LINE_EXECUTED);
       
       // advance internal input indicator past the text just emitted
       executingChunk_.pos = idx + event.getInput().length();
+      executingChunk_.linesExecuted += lines;
    }
 
    @Override
@@ -934,8 +961,25 @@ public class TextEditingTargetNotebook
          docDisplay_.setChunkLineExecState(
                chunk.getBodyStart().getRow(), 
                chunk.getEnd().getRow(), 
-               ChunkOutputWidget.LINE_RESTING);
+               ChunkRowExecState.LINE_RESTING);
       }
+   }
+   
+   private void syncWidth(String chunkId)
+   {
+      if (!outputWidgets_.containsKey(chunkId))
+         return;
+      
+      // check the width and see if it's already synced
+      Element ele = outputWidgets_.get(chunkId).getElement();
+      int width = ele.getOffsetWidth();
+      if (pixelWidth_ == width)
+         return;
+      
+      // it's not synced, so compute the new width
+      pixelWidth_ = width;
+      charWidth_ = DomUtils.getCharacterWidth(ele, 
+            ConsoleResources.INSTANCE.consoleStyles().console());
    }
    
    private JsArray<ChunkDefinition> initialChunkDefs_;
@@ -966,6 +1010,8 @@ public class TextEditingTargetNotebook
    private ResizeEvent queuedResize_ = null;
    private boolean validateSetupChunk_ = false;
    private String setupCrc32_ = "";
+   private int charWidth_ = 65;
+   private int pixelWidth_ = 0;
    
    private int state_ = STATE_NONE;
 
@@ -978,7 +1024,7 @@ public class TextEditingTargetNotebook
    // chunk state synchronized
    private final static int STATE_INITIALIZED = 0;
    
-   public final static int MIN_CHUNK_HEIGHT = 40;
+   public final static int MIN_CHUNK_HEIGHT = 25;
    public final static int CHUNK_COLLAPSED_HEIGHT = 10;
    public final static int MAX_CHUNK_HEIGHT = 650;
    
