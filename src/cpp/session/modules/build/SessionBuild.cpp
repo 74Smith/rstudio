@@ -1085,9 +1085,36 @@ private:
                             const core::system::ProcessOptions& options,
                             const core::system::ProcessCallbacks& cb)
    {
+      if (options_.previewWebsite)
+      {
+         successFunction_ = boost::bind(&Build::showWebsitePreview,
+                                        Build::shared_from_this(),
+                                        websitePath);
+      }
+
       std::string command = "rmarkdown::render_site()";
       enqueCommandString(command);
       rExecute(command, websitePath, options, cb);
+   }
+
+   void showWebsitePreview(const FilePath& websitePath)
+   {
+      // determine the output dir
+      r::exec::RFunction websiteOutputDir(".rs.websiteOutputDir",
+            string_utils::utf8ToSystem(websitePath.absolutePath()));
+      std::string outputDir;
+      Error error = websiteOutputDir.call(&outputDir);
+      if (error)
+      {
+         std::string msg = "Error attempting to determine website "
+                           "output directory: " + r::endUserErrorMessage(error);
+         terminateWithError(msg);
+      }
+      else
+      {
+         FilePath indexFile = FilePath(outputDir).childPath("index.html");
+         module_context::showFile(indexFile, "_website_preview");
+      }
    }
 
    void terminateWithErrorStatus(int exitStatus)

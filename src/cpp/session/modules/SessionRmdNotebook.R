@@ -59,7 +59,7 @@ assign(".rs.notebookVersion", envir = .rs.toolsEnv(), "1.0")
       
    reDocument <- paste('<!--', tag, '(\\S+) -->')
    rmdEncoded <- sub(reDocument, "\\1", contents[idx])
-   caTools::base64decode(rmdEncoded, character())
+   .rs.base64decode(rmdEncoded)
 })
 
 .rs.addFunction("reRmdChunkBegin", function()
@@ -340,13 +340,18 @@ assign(".rs.notebookVersion", envir = .rs.toolsEnv(), "1.0")
       # convert to HTML
       htmlList <- .rs.enumerate(chunkData, function(fileName, value) {
          if (.rs.endsWith(fileName, "csv")) {
-            parsed <- .rs.rnb.parseConsoleData(value)
-            .rs.rnb.consoleDataToHtml(parsed, chunkId, fileName)
+            .rs.rnb.consoleDataToHtml(value, chunkId, fileName)
          } else if (.rs.endsWith(fileName, "png")) {
-            encoded <- caTools::base64encode(value)
-            fmt <- "<img data-chunk-id=\"%s\" data-chunk-filename=\"%s\" src=data:image/png;base64,%s />"
-            sprintf(fmt, chunkId, fileName, encoded)
+            
+            tagAttributes <- list(
+               "data-chunk-id" = chunkId,
+               "data-chunk-filename" = fileName,
+               "src" = sprintf("data:image/png;base64,%s", .rs.base64encode(value))
+            )
+            
+            sprintf("<img %s />", .rs.listToHtmlAttributes(tagAttributes))
          } else if (.rs.endsWith(fileName, "html")) {
+            
             # parse and record JSON dependencies
             jsonPath <- .rs.withChangedExtension(fileName, "json")
             jsonString <- chunkData[[jsonPath]]
@@ -357,14 +362,17 @@ assign(".rs.notebookVersion", envir = .rs.toolsEnv(), "1.0")
             
             # base64 encode original contents for easy extraction later
             # (for re-hydrating the cache)
-            encoded <- caTools::base64encode(bodyEl)
+            htmlEncoded <- .rs.base64encode(value)
+            jsonEncoded <- .rs.base64encode(jsonString)
+            
             fmt <- paste0("<div ",
                           "data-chunk-id=\"%s\" ",
                           "data-chunk-filename=\"%s\" ",
-                          "data-chunk-contents=\"%s\">",
-                          "%s",
+                          "data-chunk-html=\"%s\" ",
+                          "data-chunk-json=\"%s\">",
+                          "\n%s\n",
                           "</div>")
-            sprintf(fmt, chunkId, fileName, encoded, bodyEl)
+            sprintf(fmt, chunkId, fileName, htmlEncoded, jsonEncoded, bodyEl)
          }
       })
       
@@ -388,7 +396,7 @@ assign(".rs.notebookVersion", envir = .rs.toolsEnv(), "1.0")
       if (file.exists(jsPath))
       {
          contents <- .rs.readFile(jsPath, binary = TRUE)
-         encoded <- caTools::base64encode(contents)
+         encoded <- .rs.base64encode(contents)
          scriptHtml <- sprintf("<script src=\"data:application/x-javascript;base64,%s\"></script>", encoded)
          injection <- c(injection, scriptHtml)
       }
@@ -444,7 +452,7 @@ assign(".rs.notebookVersion", envir = .rs.toolsEnv(), "1.0")
    rnbContents <- readLines(renderOutput, warn = FALSE)
    
    # generate base64-encoded versions of .Rmd source, .md sidecar
-   rmdEncoded <- caTools::base64encode(paste(rmdContents, collapse = "\n"))
+   rmdEncoded <- .rs.base64encode(paste(rmdContents, collapse = "\n"))
    
    # inject document contents into rendered file
    # (i heard you like documents, so i put a document in your document)
@@ -498,7 +506,7 @@ assign(".rs.notebookVersion", envir = .rs.toolsEnv(), "1.0")
    if (is.null(outputPath))
       outputPath <- .rs.withChangedExtension(rmdPath, "Rnb")
    
-   cachePath <- .rs.rnb.cachePathFromNotebookPath(rmdPath)
+   cachePath <- .rs.rnb.cachePathFromRmdPath(rmdPath)
    if (!file.exists(cachePath))
       stop("no cache data associated with '", rmdPath, "'")
    
@@ -506,7 +514,7 @@ assign(".rs.notebookVersion", envir = .rs.toolsEnv(), "1.0")
    .rs.createNotebookFromCacheData(rnbData, outputPath)
 })
 
-.rs.addFunction("rnb.cachePathFromNotebookPath", function(rmdPath)
+.rs.addFunction("rnb.cachePathFromRmdPath", function(rmdPath)
 {
   .Call(.rs.routines$rs_chunkCacheFolder, rmdPath)
 })
@@ -524,14 +532,15 @@ assign(".rs.notebookVersion", envir = .rs.toolsEnv(), "1.0")
    csvData
 })
 
-.rs.addFunction("rnb.consoleDataToHtml", function(csvData, chunkId, fileName)
+.rs.addFunction("rnb.consoleDataToHtml", function(data, chunkId, fileName)
 {
+   csvData <- .rs.rnb.parseConsoleData(data)
    cutpoints <- .rs.cutpoints(csvData$type)
    
    ranges <- Map(
       function(start, end) list(start = start, end = end),
-      c(1, cutpoints + 1),
-      c(cutpoints, nrow(csvData))
+      c(1, cutpoints),
+      c(cutpoints - 1, nrow(csvData))
    )
    
    splat <- lapply(ranges, function(range) {
@@ -555,18 +564,79 @@ assign(".rs.notebookVersion", envir = .rs.toolsEnv(), "1.0")
    
    filtered <- Filter(Negate(is.null), splat)
    html <- lapply(filtered, function(el) {
-      type  <- attr(el, "type")
+      
       class <- attr(el, ".class")
-      result <- if (is.null(class)) {
-         fmt <- "<pre data-chunk-id=\"%s\" data-chunk-filename=\"%s\" data-chunk-type=\"%s\"><code>%s</code></pre>"
-         sprintf(fmt, chunkId, fileName, type, el)
-      } else {
-         fmt <- "<pre data-chunk-id=\"%s\" data-chunk-filename=\"%s\" data-chunk-type=\"%s\" class=\"%s\"><code>%s</code></pre>"
-         sprintf(fmt, chunkId, fileName, type, class, el)
-      }
+      type  <- attr(el, "type")
+      
+      tagAttributes <- list(
+         "data-chunk-id"       = chunkId,
+         "data-chunk-filename" = fileName,
+         "data-chunk-type"     = type,
+         "data-chunk-data"     = .rs.base64encode(data)
+      )
+      
+      if (!is.null(class))
+         tagAttributes["class"] <- class
+      
+      result <- sprintf(
+         "<pre %s><code>%s</code></pre>",
+         .rs.listToHtmlAttributes(tagAttributes),
+         el
+      )
+      
       result
    })
    
    paste(unlist(html), collapse = "\n")
+   
+})
+
+.rs.addFunction("base64encode", function(data)
+{
+   caTools::base64encode(data)
+})
+
+.rs.addFunction("base64decode", function(data, type = character())
+{
+   caTools::base64decode(data, type)
+})
+
+.rs.addFunction("scrapeHtmlDataAttributes", function(line)
+{
+   reData <- '(data-[^=]+="[^"]+")'
+   reMatches <- gregexpr(reData, line, perl = TRUE)[[1]]
+   
+   starts <- attr(reMatches, "capture.start")
+   ends   <- starts + attr(reMatches, "capture.length") - 1
+   stripped <- substring(line, starts, ends)
+   parsed <- .rs.transposeList(strsplit(stripped, "=", fixed = TRUE))
+   
+   data <- sub('"([^"]*)"', "\\1", parsed[[2]])
+   names(data) <- parsed[[1]]
+   data
+})
+
+.rs.addFunction("listToHtmlAttributes", function(list)
+{
+   paste(
+      names(list),
+      .rs.surround(unlist(list), with = "\""),
+      sep = "=",
+      collapse = " "
+   )
+})
+
+.rs.addFunction("hydrateCacheFromNotebook", function(rnbPath, cachePath)
+{
+   rnbContents <- readLines(rnbPath)
+   
+   for (i in seq_along(rnbContents))
+   {
+      line <- rnbContents[[i]]
+      if (!grepl("data-chunk-id", line))
+         next
+      
+      dataAttributes <- .rs.scrapeHtmlDataAttributes(line)
+   }
    
 })
