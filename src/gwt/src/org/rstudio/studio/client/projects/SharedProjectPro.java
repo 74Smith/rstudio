@@ -322,8 +322,8 @@ public class SharedProjectPro extends SharedProject
       if (currentPath.getValue() == null ||
           currentPath.getValue().startsWith(CodeBrowserEditingTarget.PATH) ||
           currentPath.getValue().startsWith(DataItem.URI_PREFIX) ||
-          currentPath.getValue().endsWith(".Rprof") ||
-          currentPath.getValue().endsWith(".Rprofvis")) 
+          currentPath.getValue().toLowerCase().endsWith(".rprof") ||
+          currentPath.getValue().toLowerCase().endsWith(".rprofvis")) 
       {
          currentPath.setValue("");
       }
