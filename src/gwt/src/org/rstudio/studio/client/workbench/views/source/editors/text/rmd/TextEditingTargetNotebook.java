@@ -240,10 +240,20 @@ public class TextEditingTargetNotebook
             }));
    }
    
+   public void onActivate()
+   {
+      executedSinceActivate_ = false;
+   }
+   
    public void executeChunk(Scope chunk, String code, String options)
    {
-      // maximize the source window if it's paired with the console
-      pSourceWindowManager_.get().maximizeSourcePaneIfNecessary();
+      // maximize the source window if it's paired with the console and this
+      // is the first chunk we've executed since we were activated
+      if (!executedSinceActivate_)
+      {
+         pSourceWindowManager_.get().maximizeSourcePaneIfNecessary();
+         executedSinceActivate_ = true;
+      }
       
       // get the row that ends the chunk
       int row = chunk.getEnd().getRow();
@@ -263,12 +273,12 @@ public class TextEditingTargetNotebook
             return;
          chunkId = chunkDef.getChunkId();
          ensureSetupChunkExecuted();
-      
-         // decorate the gutter to show the chunk is queued
-         docDisplay_.setChunkLineExecState(chunk.getBodyStart().getRow() + 1,
-               chunk.getEnd().getRow(), ChunkRowExecState.LINE_QUEUED);
       }
       
+      // decorate the gutter to show the chunk is queued
+      docDisplay_.setChunkLineExecState(chunk.getBodyStart().getRow() + 1,
+            chunk.getEnd().getRow(), ChunkRowExecState.LINE_QUEUED);
+
       // check to see if this chunk is already in the execution queue--if so
       // just update the code and leave it queued
       for (ChunkExecQueueUnit unit: chunkExecQueue_)
@@ -513,7 +523,7 @@ public class TextEditingTargetNotebook
       {
          case ChunkChangeEvent.CHANGE_CREATE:
             createChunkOutput(ChunkDefinition.create(event.getRow(), 
-                  1, true, event.getChunkId()));
+                  1, true, ChunkOutputWidget.EXPANDED, event.getChunkId()));
             break;
          case ChunkChangeEvent.CHANGE_REMOVE:
             removeChunk(event.getChunkId());
@@ -556,10 +566,10 @@ public class TextEditingTargetNotebook
    {
       if (executingChunk_ == null)
          return;
-      // get the code for the executing chunk
-      if (!outputs_.containsKey(executingChunk_.chunkId))
+      Scope chunk = getChunkScope(executingChunk_.chunkId);
+      if (chunk == null)
          return;
-      Scope chunk = outputs_.get(executingChunk_.chunkId).getScope();
+
       String code = docDisplay_.getCode(chunk.getBodyStart(), chunk.getEnd());
       
       // find the line just emitted (start looking from the current position)
@@ -672,6 +682,7 @@ public class TextEditingTargetNotebook
       else
       {
          chunkDef = ChunkDefinition.create(row, 1, true, 
+               ChunkOutputWidget.EXPANDED,
                "c" + StringUtil.makeRandomId(12));
          
          events_.fireEvent(new ChunkChangeEvent(
@@ -883,9 +894,7 @@ public class TextEditingTargetNotebook
    
    private void cleanChunkExecState(String chunkId)
    {
-      if (!outputs_.containsKey(chunkId))
-         return;
-      Scope chunk = outputs_.get(chunkId).getScope();
+      Scope chunk = getChunkScope(chunkId);
       if (chunk != null)
       {
          docDisplay_.setChunkLineExecState(
@@ -910,6 +919,24 @@ public class TextEditingTargetNotebook
       pixelWidth_ = width;
       charWidth_ = DomUtils.getCharacterWidth(ele, 
             ConsoleResources.INSTANCE.consoleStyles().console());
+   }
+   
+   private Scope getChunkScope(String chunkId)
+   {
+      if (chunkId == SETUP_CHUNK_ID)
+      {
+         JsArray<Scope> scopes = docDisplay_.getScopeTree();
+         for (int i = 0; i < scopes.length(); i++)
+         {
+            if (isSetupChunkScope(scopes.get(i)))
+               return scopes.get(i);
+         }
+      }
+      else if (outputs_.containsKey(chunkId))
+      {
+         return outputs_.get(chunkId).getScope();
+      }
+      return null;
    }
    
    private JsArray<ChunkDefinition> initialChunkDefs_;
@@ -941,6 +968,7 @@ public class TextEditingTargetNotebook
    private String setupCrc32_ = "";
    private int charWidth_ = 65;
    private int pixelWidth_ = 0;
+   private boolean executedSinceActivate_ = false;
    
    private int state_ = STATE_NONE;
 
@@ -951,7 +979,7 @@ public class TextEditingTargetNotebook
    private final static int STATE_INITIALIZING = 0;
    
    // chunk state synchronized
-   private final static int STATE_INITIALIZED = 0;
+   private final static int STATE_INITIALIZED = 1;
    
    public final static String CHUNK_OUTPUT_TYPE    = "chunk_output_type";
    public final static String CHUNK_OUTPUT_INLINE  = "inline";
