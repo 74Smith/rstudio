@@ -4941,19 +4941,6 @@ public class TextEditingTarget implements
    }
    
    @Handler
-   void onNotebookCollapseAllOutput()
-   {
-      globalDisplay_.showNotYetImplemented();
-   }
-   
-   @Handler
-   void onNotebookExpandAllOutput()
-   {
-      globalDisplay_.showNotYetImplemented();
-   }
-   
-
-   @Handler
    void onSynctexSearch()
    {
       doSynctexSearch(true);
@@ -4988,7 +4975,12 @@ public class TextEditingTarget implements
       int column = selPos.getColumn() + 1;
       return SourceLocation.create(file, line, column, fromClick);
    }
-
+   
+   @Handler
+   void onQuickAddNext()
+   {
+      docDisplay_.quickAddNext();
+   }
    @Handler
    void onFindReplace()
    {

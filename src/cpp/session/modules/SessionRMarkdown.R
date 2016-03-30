@@ -72,8 +72,15 @@
         ""
      })
   }
-  else
-    ""
+  else {
+    # return render_site if we are in a website
+    siteGenerator <- tryCatch(rmarkdown::site_generator(file),
+                              error = function(e) NULL)
+    if (!is.null(siteGenerator))
+      "rmarkdown::render_site"
+    else
+      ""
+  }
 })
 
 # given an input file, return the associated output file, and attempt to deduce
