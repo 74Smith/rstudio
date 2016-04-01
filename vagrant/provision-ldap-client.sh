@@ -10,7 +10,7 @@ ldap-auth-config ldap-auth-config/binddn string cn=proxyuser,dc=nodomain
 ldap-auth-config ldap-auth-config/ldapns/ldap_version select 3
 ldap-auth-config ldap-auth-config/dbrootlogin boolean true
 ldap-auth-config ldap-auth-config/rootbinddn string cn=admin,dc=nodomain
-ldap-auth-config ldap-auth-config/ldapns/ldap-server string ldapi:///192.168.55.104
+ldap-auth-config ldap-auth-config/ldapns/ldap-server string ldap://192.168.55.104
 ldap-auth-config ldap-auth-config/pam_password select md5
 ldap-auth-config ldap-auth-config/move-to-debconf boolean true
 ldap-auth-config ldap-auth-config/dblogin boolean false
@@ -21,6 +21,8 @@ ldap-auth-config ldap-auth-config/override boolean true
 # install requisite packages
 apt-get install -y libnss-ldap
 apt-get install -y ldap-utils
+apt-get install -y nscd
+apt-get install -y nslcd
 
 # finish up config
 auth-client-config -t nss -p lac_ldap
