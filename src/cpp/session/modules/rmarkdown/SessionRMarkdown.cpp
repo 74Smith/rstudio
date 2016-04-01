@@ -58,6 +58,41 @@ using namespace rstudio::core;
 
 namespace rstudio {
 namespace session {
+
+namespace {
+
+std::string projectBuildDir()
+{
+   return string_utils::utf8ToSystem(
+       projects::projectContext().buildTargetPath().absolutePath());
+}
+
+std::string s_websiteOutputDir;
+
+void initWebsiteOutputDir()
+{
+   if (!module_context::isWebsiteProject())
+      return;
+
+   r::exec::RFunction websiteOutputDir(".rs.websiteOutputDir",
+                                       projectBuildDir());
+   std::string outputDirFullPath;
+   Error error = websiteOutputDir.call(&outputDirFullPath);
+   if (error)
+   {
+      LOG_ERROR(error);
+   }
+   else
+   {
+      if (outputDirFullPath != projectBuildDir())
+         s_websiteOutputDir = FilePath(outputDirFullPath).filename();
+      else
+         s_websiteOutputDir = "";
+   }
+}
+
+} // anonymous namespace
+
 namespace modules {
 namespace rmarkdown {
 
@@ -90,13 +125,14 @@ public:
                                               const std::string& paramsFile,
                                               bool sourceNavigation,
                                               bool asTempfile,
-                                              bool asShiny)
+                                              bool asShiny,
+                                              std::string existingOutputFile)
    {
       boost::shared_ptr<RenderRmd> pRender(new RenderRmd(targetFile,
                                                          sourceLine,
                                                          sourceNavigation,
                                                          asShiny));
-      pRender->start(format, encoding, paramsFile, asTempfile);
+      pRender->start(format, encoding, paramsFile, asTempfile, existingOutputFile);
       return pRender;
    }
 
@@ -144,7 +180,8 @@ private:
    void start(const std::string& format,
               const std::string& encoding,
               const std::string& paramsFile,
-              bool asTempfile)
+              bool asTempfile,
+              std::string existingOutputFile)
    {
       Error error;
       json::Object dataJson;
@@ -280,10 +317,18 @@ private:
       else
          LOG_ERROR(error);
 
-      // start the async R process with the render command
+      // render unless we were handed an existing output file
       allOutput_.clear();
-      async_r::AsyncRProcess::start(cmd.c_str(), environment, targetFile_.parent(),
-                                    async_r::R_PROCESS_NO_RDATA);
+      if (existingOutputFile.empty())
+      {
+         async_r::AsyncRProcess::start(cmd.c_str(), environment, targetFile_.parent(),
+                                       async_r::R_PROCESS_NO_RDATA);
+      }
+      else
+      {
+         outputFile_ = module_context::resolveAliasedPath(existingOutputFile);
+         terminate(true);
+      }
    }
 
    void onStdout(const std::string& output)
@@ -813,6 +858,7 @@ void doRenderRmd(const std::string& file,
                  bool sourceNavigation,
                  bool asTempfile,
                  bool asShiny,
+                 std::string existingOutputFile,
                  json::JsonRpcResponse* pResponse)
 {
    if (s_pCurrentRender_ &&
@@ -830,7 +876,8 @@ void doRenderRmd(const std::string& file,
                paramsFile,
                sourceNavigation,
                asTempfile,
-               asShiny);
+               asShiny,
+               existingOutputFile);
       pResponse->setResult(true);
    }
 }
@@ -839,7 +886,7 @@ Error renderRmd(const json::JsonRpcRequest& request,
                 json::JsonRpcResponse* pResponse)
 {
    int line = -1;
-   std::string file, format, encoding, paramsFile;
+   std::string file, format, encoding, paramsFile, existingOutputFile;
    bool asTempfile, asShiny = false;
    Error error = json::readParams(request.params,
                                   &file,
@@ -848,12 +895,13 @@ Error renderRmd(const json::JsonRpcRequest& request,
                                   &encoding,
                                   &paramsFile,
                                   &asTempfile,
-                                  &asShiny);
+                                  &asShiny,
+                                  &existingOutputFile);
    if (error)
       return error;
 
    doRenderRmd(file, line, format, encoding, paramsFile,
-               true, asTempfile, asShiny, pResponse);
+               true, asTempfile, asShiny, existingOutputFile, pResponse);
 
    return Success();
 }
@@ -873,7 +921,7 @@ Error renderRmdSource(const json::JsonRpcRequest& request,
       return error;
 
    doRenderRmd(rmdTempFile.absolutePath(), -1, "", "UTF-8", "",
-               false, false, false, pResponse);
+               false, false, false, "", pResponse);
 
    return Success();
 }
@@ -1125,25 +1173,6 @@ bool knitParamsAvailable()
           module_context::isPackageVersionInstalled("knitr", "1.10.18");
 }
 
-bool isBookdownWebsite()
-{
-   if (!rmarkdownPackageAvailable())
-      return false;
-
-   if (projects::projectContext().config().buildType !=
-       r_util::kBuildTypeWebsite)
-      return false;
-
-   bool isBookdown = false;
-   std::string buildDir = string_utils::systemToUtf8(
-            projects::projectContext().buildTargetPath().absolutePath());
-   std::string encoding = projects::projectContext().defaultEncoding();
-   Error error = r::exec::RFunction(".rs.isBookdownWebsite", buildDir, encoding)
-                                                       .call(&isBookdown);
-   if (error)
-      LOG_ERROR(error);
-   return isBookdown;
-}
 
 bool rmarkdownPackageAvailable()
 {
@@ -1170,6 +1199,8 @@ Error initialize()
 
    initEnvironment();
 
+   module_context::events().onDeferredInit.connect(
+                                 boost::bind(initWebsiteOutputDir));
    module_context::events().onDetectSourceExtendedType
                                         .connect(onDetectRmdSourceType);
    module_context::events().onClientInit.connect(onClientInit);
@@ -1192,6 +1223,39 @@ Error initialize()
 
 } // namespace rmarkdown
 } // namespace modules
+
+namespace module_context {
+
+bool isWebsiteProject()
+{
+   if (!modules::rmarkdown::rmarkdownPackageAvailable())
+      return false;
+
+   return (projects::projectContext().config().buildType ==
+           r_util::kBuildTypeWebsite);
+}
+
+bool isBookdownWebsite()
+{
+   if (!isWebsiteProject())
+      return false;
+
+   bool isBookdown = false;
+   std::string encoding = projects::projectContext().defaultEncoding();
+   Error error = r::exec::RFunction(".rs.isBookdownWebsite",
+                              projectBuildDir(), encoding).call(&isBookdown);
+   if (error)
+      LOG_ERROR(error);
+   return isBookdown;
+}
+
+std::string websiteOutputDir()
+{
+   return s_websiteOutputDir;
+}
+
+} // namespace module_context
+
 } // namespace session
 } // namespace rstudio
 

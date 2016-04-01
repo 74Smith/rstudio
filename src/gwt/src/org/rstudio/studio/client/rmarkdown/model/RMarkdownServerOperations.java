@@ -27,6 +27,7 @@ public interface RMarkdownServerOperations extends CryptoServerOperations
        
    void renderRmd(String file, int line, String format, String encoding,
                   String paramsFile, boolean asTempfile, boolean asShiny,
+                  String existingOutputFile,
                   ServerRequestCallback<Boolean> requestCallback);
    
    void renderRmdSource(String source,
@@ -68,6 +69,6 @@ public interface RMarkdownServerOperations extends CryptoServerOperations
                            ServerRequestCallback<Void> requestCallback);
    
    void setChunkConsole(String docId, String chunkId, String options, 
-                        int width, boolean replace,
+                        int pixelWidth, int characterWidth, boolean replace,
                         ServerRequestCallback<Void> requestCallback);
 }
