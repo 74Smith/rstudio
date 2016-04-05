@@ -40,7 +40,6 @@ import org.rstudio.studio.client.workbench.views.source.editors.text.rmd.ChunkOu
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.JsArray;
-import com.google.gwt.core.client.JsArrayString;
 import com.google.gwt.dom.client.Element;
 import com.google.gwt.dom.client.Style;
 import com.google.gwt.dom.client.Style.Display;
@@ -232,15 +231,23 @@ public class ChunkOutputWidget extends Composite
             Math.max(ChunkOutputUi.MIN_CHUNK_HEIGHT, 
                      root_.getElement().getScrollHeight()), 
             ChunkOutputUi.MAX_CHUNK_HEIGHT);
+
+      // if we have plots pending, don't shrink until they're loaded 
+      if (pendingPlots_ > 0 && height < renderedHeight_)
+         return;
+      
+      // don't report height if it hasn't changed
       if (height == renderedHeight_)
          return;
+
+      // cache last reported render size
       renderedHeight_ = height;
       if (scrollToBottom)
          root_.getElement().setScrollTop(root_.getElement().getScrollHeight());
       frame_.getElement().getStyle().setHeight(height, Unit.PX);
+      setVisible(true);
       onRenderCompleted_.execute(height + FRAME_HEIGHT_PAD);
    }
-
    
    public static boolean isEditorStyleCached()
    {
@@ -290,10 +297,17 @@ public class ChunkOutputWidget extends Composite
    {
       s_backgroundColor = editorStyle.getBackgroundColor();
       s_color = editorStyle.getColor();
-      JsArrayString classes = JsArrayString.createArray().cast();
-      classes.push("ace_marker-layer");
-      classes.push("ace_foreign_line");
-      s_outlineColor = DomUtils.extractCssValue(classes, "backgroundColor");
+      
+      // use a muted version of the text color for the outline
+      ColorUtil.RGBColor text = ColorUtil.RGBColor.fromCss(
+            DomUtils.extractCssValue("ace_editor", "color"));
+      
+      // dark themes require a slightly more pronounced color
+      ColorUtil.RGBColor outline = new ColorUtil.RGBColor(
+            text.red(), text.green(), text.blue(),
+            text.isDark() ? 0.12: 0.18);
+
+      s_outlineColor = outline.asRgb();
    }
    
    public void showServerError(ServerError error)
@@ -324,6 +338,7 @@ public class ChunkOutputWidget extends Composite
             bodyStyle.setColor(s_color);
          }
       }
+      getElement().getStyle().setBackgroundColor(s_backgroundColor);
       frame_.getElement().getStyle().setBackgroundColor(s_backgroundColor);
    }
    
@@ -419,6 +434,7 @@ public class ChunkOutputWidget extends Composite
       plot.getElement().getStyle().setDisplay(Display.NONE);
 
       root_.add(plot);
+      pendingPlots_++;
       
       DOM.sinkEvents(plot.getElement(), Event.ONLOAD);
       DOM.setEventListener(plot.getElement(), new EventListener()
@@ -439,6 +455,7 @@ public class ChunkOutputWidget extends Composite
             // show the image
             plot.getElement().getStyle().setDisplay(Display.BLOCK);
 
+            pendingPlots_--;
             completeUnitRender();
          }
       });
@@ -449,7 +466,7 @@ public class ChunkOutputWidget extends Composite
    private void showHtmlOutput(String url)
    {
       final ChunkOutputFrame frame = new ChunkOutputFrame();
-      frame.getElement().getStyle().setHeight(500, Unit.PX);
+      frame.getElement().getStyle().setHeight(200, Unit.PX);
       frame.getElement().getStyle().setWidth(100, Unit.PCT);
       root_.add(frame);
 
@@ -458,7 +475,15 @@ public class ChunkOutputWidget extends Composite
          @Override
          public void execute()
          {
-            Style bodyStyle = frame.getDocument().getBody().getStyle();
+            Element body = frame.getDocument().getBody();
+            Style bodyStyle = body.getStyle();
+
+            // sync html widget height to outer frame
+            frame.getElement().getStyle().setHeight(
+                  body.getOffsetHeight() + 20, Unit.PX);
+            frame.getElement().getStyle().setWidth(
+                  body.getOffsetWidth() + 20, Unit.PX);
+
             bodyStyle.setPadding(0, Unit.PX);
             bodyStyle.setMargin(0, Unit.PX);
             bodyStyle.setColor(s_color);
@@ -697,6 +722,7 @@ public class ChunkOutputWidget extends Composite
    private int state_ = CHUNK_EMPTY;
    private int lastOutputType_ = RmdChunkOutputUnit.TYPE_NONE;
    private int renderedHeight_ = 0;
+   private int pendingPlots_ = 0;
    
    private CommandWithArg<Integer> onRenderCompleted_;
    private Timer collapseTimer_ = null;

@@ -32,6 +32,7 @@ import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.application.events.InterruptStatusEvent;
 import org.rstudio.studio.client.application.events.RestartStatusEvent;
+import org.rstudio.studio.client.common.FilePathUtils;
 import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.rmarkdown.events.RmdChunkOutputEvent;
 import org.rstudio.studio.client.rmarkdown.events.RmdChunkOutputFinishedEvent;
@@ -65,11 +66,13 @@ import org.rstudio.studio.client.workbench.views.source.editors.text.events.Rend
 import org.rstudio.studio.client.workbench.views.source.editors.text.events.EditorThemeStyleChangedEvent;
 import org.rstudio.studio.client.workbench.views.source.events.ChunkChangeEvent;
 import org.rstudio.studio.client.workbench.views.source.events.ChunkContextChangeEvent;
+import org.rstudio.studio.client.workbench.views.source.events.SaveFileEvent;
+import org.rstudio.studio.client.workbench.views.source.events.SaveFileHandler;
+import org.rstudio.studio.client.workbench.views.source.model.DirtyState;
 import org.rstudio.studio.client.workbench.views.source.model.DocUpdateSentinel;
 import org.rstudio.studio.client.workbench.views.source.model.SourceDocument;
 
 import com.google.gwt.core.client.JsArray;
-import com.google.gwt.dom.client.Element;
 import com.google.gwt.dom.client.Style;
 import com.google.gwt.event.dom.client.FocusEvent;
 import com.google.gwt.event.dom.client.FocusHandler;
@@ -124,12 +127,14 @@ public class TextEditingTargetNotebook
                                     TextEditingTargetChunks chunks,
                                     TextEditingTarget.Display editingDisplay,
                                     DocDisplay docDisplay,
+                                    DirtyState dirtyState,
                                     DocUpdateSentinel docUpdateSentinel,
                                     SourceDocument document,
                                     ArrayList<HandlerRegistration> releaseOnDismiss)
    {
       docDisplay_ = docDisplay;
       docUpdateSentinel_ = docUpdateSentinel;  
+      dirtyState_ = dirtyState;
       releaseOnDismiss_ = releaseOnDismiss;
       initialChunkDefs_ = JsArrayUtil.deepCopy(document.getChunkDefs());
       outputs_ = new HashMap<String, ChunkOutputUi>();
@@ -204,6 +209,29 @@ public class TextEditingTargetNotebook
                editingTarget.addEditorThemeStyleChangedHandler(
                                              TextEditingTargetNotebook.this);
             }
+         }
+      }));
+      
+      releaseOnDismiss.add(docDisplay_.addSaveCompletedHandler(new SaveFileHandler()
+      {
+         @Override
+         public void onSaveFile(SaveFileEvent event)
+         {
+            // bail if not an .Rmd
+            if (!docDisplay_.getFileType().isRmd())
+               return;
+            
+            // bail if we don't render chunks inline
+            if (!prefs_.showRmdChunkOutputInline().getGlobalValue())
+               return;
+            
+            String rmdPath = docUpdateSentinel_.getPath();
+            String outputPath = FilePathUtils.filePathSansExtension(rmdPath) + ".nb.html";
+            
+            server_.createNotebookFromCache(
+                  rmdPath,
+                  outputPath,
+                  new VoidServerRequestCallback());
          }
       }));
    }
@@ -391,7 +419,7 @@ public class TextEditingTargetNotebook
             event.getScope(), docDisplay_);
       
       // have the server start recording output from this chunk
-      syncWidth(chunkDef.getChunkId());
+      syncWidth();
       server_.setChunkConsole(docUpdateSentinel_.getId(), 
             chunkDef.getChunkId(), options, pixelWidth_, charWidth_, false, 
             new ServerRequestCallback<Void>()
@@ -470,6 +498,10 @@ public class TextEditingTargetNotebook
          {
             outputs_.get(data.getChunkId()).getOutputWidget()
                                            .onOutputFinished();
+
+            // mark the document dirty since it now contains cache changes that
+            // haven't been committed to the notebook 
+            dirtyState_.markDirty(false);
          }
       }
    }
@@ -635,11 +667,24 @@ public class TextEditingTargetNotebook
       if (outputs_.containsKey(unit.chunkId))
       {
          ChunkOutputUi output = outputs_.get(unit.chunkId);
+         boolean visible = output.getOutputWidget().isVisible();
 
          output.getOutputWidget().setCodeExecuting(true);
-         syncWidth(unit.chunkId);
+         syncWidth();
+         
+         // we want to be sure the user can see the row beneath the output 
+         // (this is just a convenient way to determine whether the entire 
+         // output is visible)
+         int targetRow = output.getCurrentRow() + 1;
+         
+         // if the output is not visible, we have to guess at how big it will
+         // become -- guess ~10 rows of text
+         if (!visible)
+         {
+            targetRow = Math.min(docDisplay_.getRowCount(), targetRow + 10);
+         }
       
-         if (docDisplay_.getLastVisibleRow() < (output.getCurrentRow() + 1))
+         if (docDisplay_.getLastVisibleRow() < targetRow)
          {
             Scope chunk = output.getScope();
             Rectangle bounds = docDisplay_.getPositionBounds(
@@ -934,20 +979,16 @@ public class TextEditingTargetNotebook
       }
    }
    
-   private void syncWidth(String chunkId)
+   private void syncWidth()
    {
-      if (!outputs_.containsKey(chunkId))
-         return;
-      
       // check the width and see if it's already synced
-      Element ele = outputs_.get(chunkId).getOutputWidget().getElement();
-      int width = ele.getOffsetWidth();
+      int width = docDisplay_.getPixelWidth();
       if (pixelWidth_ == width)
          return;
       
       // it's not synced, so compute the new width
       pixelWidth_ = width;
-      charWidth_ = DomUtils.getCharacterWidth(ele, 
+      charWidth_ = DomUtils.getCharacterWidth(pixelWidth_, pixelWidth_,
             ConsoleResources.INSTANCE.consoleStyles().console());
    }
    
@@ -1005,10 +1046,12 @@ public class TextEditingTargetNotebook
    
    private final DocDisplay docDisplay_;
    private final DocUpdateSentinel docUpdateSentinel_;
-   ArrayList<HandlerRegistration> releaseOnDismiss_;
    private final TextEditingTarget editingTarget_;
    private final TextEditingTarget.Display editingDisplay_;
    private final TextEditingTargetChunks chunks_;
+   private final DirtyState dirtyState_;
+   
+   ArrayList<HandlerRegistration> releaseOnDismiss_;
    private Session session_;
    private Provider<SourceWindowManager> pSourceWindowManager_;
    private UIPrefs prefs_;

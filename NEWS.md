@@ -8,8 +8,6 @@
 * Preview data while importing datasets
 * Explicitly set column types while importing datasets
 * Preview and copy code while importing datasets
-* Enable data import preview to be cancelled
-* Enable data import to cache web files
 
 ### Profiler
 
@@ -39,8 +37,8 @@
 * Use "Run Document" for custom formats with runtime: shiny
 * Add option to suppress Knit preview entirely
 * Add R Markdown pane to global options dialog
-* Enhance R Markdown preview to work well with bookdown
-* Fixed highlighting with multiple Markdown links on one line
+* Build tab and preview support for R Markdown websites
+* Various enhancements for authoring with the bookdown package
 
 ### C/C++
 
@@ -60,6 +58,7 @@
 ### Bug Fixes
 
 * R Markdown: hide chunk toolbar when chunk is hidden by folded Markdown section
+* R Markdown: fixed highlighting with multiple Markdown links on one line
 * SVN: avoid recursive revert when reverting changes to modified directory properties
 * Fix hang caused by large, heavily-nested S4 objects
 * Fix for 'httpdPort' detection error sometimes seen with R built from source
@@ -91,6 +90,7 @@
 * Fix unlinked directories in Files pane when other users' folders are browseable
 * Prevent lines terminated by \r\n from entering editor (cause of many subtle problems)
 * Fix error message when invoking View() on an object with no columns
+* Fix blank screen on log-in when PAM username capitalization doesn't match system
 
 
 
