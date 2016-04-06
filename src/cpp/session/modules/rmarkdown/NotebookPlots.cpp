@@ -19,6 +19,7 @@
 
 #include <boost/format.hpp>
 #include <boost/foreach.hpp>
+#include <boost/signals/connection.hpp>
 
 #include <core/system/FileMonitor.hpp>
 #include <core/StringUtils.hpp>
@@ -45,10 +46,13 @@ class PlotState
 public:
    PlotState():
       hasPlots(false)
-   { }
+   {
+   }
 
    bool hasPlots;
    r::sexp::PreservedSEXP sexpMargins;
+   boost::signals::connection onConsolePrompt;
+   boost::signals::connection onNewPlot;
 };
 
 bool isPlotPath(const FilePath& path)
@@ -57,7 +61,8 @@ bool isPlotPath(const FilePath& path)
           string_utils::isPrefixOf(path.stem(), kPlotPrefix);
 }
 
-void processPlots(const FilePath& plotFolder, bool fireEvents)
+void processPlots(const FilePath& plotFolder, 
+                  boost::shared_ptr<PlotState> pPlotState)
 {
    // ensure plot folder exists
    if (!plotFolder.exists())
@@ -73,7 +78,18 @@ void processPlots(const FilePath& plotFolder, bool fireEvents)
    {
       if (isPlotPath(path))
       {
-         if (fireEvents)
+
+#ifndef _WIN32
+   // on Windows, turning off the PNG device writes an empty PNG file if no 
+   // plot output occurs; we avoid treating that empty file as an actual plot
+   // by only emitting an event if a plot occurred.
+   //
+   // TODO: not all plot libraries cause the new plot hooks to invoke, so this
+   // heuristic may cause us to miss a plot on Windows; we may need some
+   // mechanism by which we can determine whether the device or its output is
+   // empty.
+         if (pPlotState->hasPlots)
+#endif
             events().onPlotOutput(path);
 
          // clean up the plot so it isn't emitted twice
@@ -99,26 +115,14 @@ void removeGraphicsDevice(const FilePath& plotFolder,
    if (error)
       LOG_ERROR(error);
 
-#ifdef _WIN32
-   // on Windows, turning off the PNG device writes an empty PNG file if no 
-   // plot output occurs; we avoid treating that empty file as an actual plot
-   // by only emitting an event if a plot occurred.
-   //
-   // TODO: not all plot libraries cause the new plot hooks to invoke, so this
-   // heuristic may cause us to miss a plot on Windows; we may need some
-   // mechanism by which we can determine whether the device or its output is
-   // empty.
-   processPlots(plotFolder, hasPlots);
-#else
-   processPlots(plotFolder, true);
-#endif
+   processPlots(plotFolder, pPlotState);
 }
 
 void onNewPlot(const FilePath& plotFolder,
                boost::shared_ptr<PlotState> pPlotState)
 {
    pPlotState->hasPlots = true;
-   processPlots(plotFolder, true);
+   processPlots(plotFolder, pPlotState);
 }
 
 void onConsolePrompt(const FilePath& plotFolder,
@@ -126,12 +130,8 @@ void onConsolePrompt(const FilePath& plotFolder,
                      const std::string& )
 {
    removeGraphicsDevice(plotFolder, pPlotState);
-
-   module_context::events().onConsolePrompt.disconnect(
-         boost::bind(onConsolePrompt, plotFolder, pPlotState, _1));
-
-   plots::events().onNewPlot.disconnect(
-         boost::bind(onNewPlot, pPlotState, _1));
+   pPlotState->onConsolePrompt.disconnect();
+   pPlotState->onNewPlot.disconnect();
 }
 
 } // anonymous namespace
@@ -197,10 +197,10 @@ core::Error beginPlotCapture(const FilePath& plotFolder)
       LOG_ERROR(error);
    
    // complete the capture on the next console prompt
-   module_context::events().onConsolePrompt.connect(
+   pPlotState->onConsolePrompt = module_context::events().onConsolePrompt.connect(
          boost::bind(onConsolePrompt, plotFolder, pPlotState, _1));
 
-   plots::events().onNewPlot.connect(
+   pPlotState->onNewPlot = plots::events().onNewPlot.connect(
          boost::bind(onNewPlot, plotFolder, pPlotState));
 
    return Success();
