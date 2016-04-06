@@ -217,16 +217,26 @@ public class TextEditingTargetNotebook
          @Override
          public void onSaveFile(SaveFileEvent event)
          {
+            // bail if this was an autosave
+            if (event.isAutosave())
+               return;
+            
             // bail if not an .Rmd
             if (!docDisplay_.getFileType().isRmd())
                return;
             
             // bail if we don't render chunks inline
-            if (!prefs_.showRmdChunkOutputInline().getGlobalValue())
+            if (!docDisplay_.showChunkOutputInline())
                return;
             
             String rmdPath = docUpdateSentinel_.getPath();
-            String outputPath = FilePathUtils.filePathSansExtension(rmdPath) + ".nb.html";
+            
+            // bail if unsaved doc (no point in generating notebooks for those)
+            if (StringUtil.isNullOrEmpty(rmdPath))
+               return;
+            
+            String outputPath = FilePathUtils.filePathSansExtension(rmdPath) + 
+                                ".nb.html";
             
             server_.createNotebookFromCache(
                   rmdPath,
@@ -690,7 +700,8 @@ public class TextEditingTargetNotebook
             Rectangle bounds = docDisplay_.getPositionBounds(
                   chunk.getPreamble());
             docDisplay_.scrollToY(docDisplay_.getScrollTop() + 
-                  (bounds.getTop() - (docDisplay_.getBounds().getTop() + 60)));
+                  (bounds.getTop() - (docDisplay_.getBounds().getTop() + 60)),
+                  400);
          }
       }
       

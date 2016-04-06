@@ -38,9 +38,9 @@
       
       cat(.rs.toJSON(dependencies, unbox = TRUE), file = depfile, sep = "\n")
 
-      # leave some breathing room, then clamp width to [350, 700] and set the
+      # leave some breathing room, then clamp width to [200, 550] and set the
       # height accordingly (use golden ratio)
-      x$width <- min(max(pixelWidth - 20, 350), 700)
+      x$width <- min(max(pixelWidth - 20, 200), 550)
       x$height <- x$width / 1.618
       
       # save the widget to HTML 
@@ -50,7 +50,7 @@
          selfcontained = FALSE, 
          libdir = libraryFolder
       )
-      .Call(.rs.routines$rs_recordHtmlWidget, htmlfile, depfile)
+      .Call("rs_recordHtmlWidget", htmlfile, depfile)
       
    }, envir = as.environment("tools:rstudio"))
 })

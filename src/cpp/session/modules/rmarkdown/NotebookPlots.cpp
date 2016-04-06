@@ -26,6 +26,7 @@
 #include <session/SessionModuleContext.hpp>
 
 #include <r/RExec.hpp>
+#include <r/RSexp.hpp>
 #include <r/session/RGraphics.hpp>
 
 #define kPlotPrefix "_rs_chunk_plot_"
@@ -43,13 +44,11 @@ class PlotState
 {
 public:
    PlotState():
-      hasPlots(false),
-      sexpMargins(R_NilValue)
+      hasPlots(false)
    { }
 
    bool hasPlots;
-   SEXP sexpMargins;
-   r::sexp::Protect protect;
+   r::sexp::PreservedSEXP sexpMargins;
 };
 
 bool isPlotPath(const FilePath& path)
@@ -88,16 +87,15 @@ void processPlots(const FilePath& plotFolder, bool fireEvents)
 void removeGraphicsDevice(const FilePath& plotFolder, 
                           boost::shared_ptr<PlotState> pPlotState)
 {
-   // turn off the graphics device -- this has the side effect of writing the
-   // device's remaining output to files
-   Error error = r::exec::RFunction("dev.off").call();
+
+   // restore the figure margins
+   Error error = r::exec::RFunction("par", pPlotState->sexpMargins).call();
    if (error)
       LOG_ERROR(error);
 
-   // restore the figure margins
-   r::exec::RFunction par("par");
-   par.addParam("mar", pPlotState->sexpMargins);
-   error = par.call();
+   // turn off the graphics device -- this has the side effect of writing the
+   // device's remaining output to files
+   error = r::exec::RFunction("dev.off").call();
    if (error)
       LOG_ERROR(error);
 
@@ -180,11 +178,17 @@ core::Error beginPlotCapture(const FilePath& plotFolder)
    if (error)
       return error;
 
-   // save old figure margins
-   error = r::exec::RFunction("par", "mar").call(&pPlotState->sexpMargins, 
-         &pPlotState->protect);
+   // save old plot state
+   r::exec::RFunction par("par");
+   par.addParam("no.readonly", true);
+   r::sexp::Protect protect;
+   SEXP sexpMargins;
+   error = par.call(&sexpMargins, &protect);
    if (error)
       LOG_ERROR(error);
+
+   // preserve until chunk is finished executing
+   pPlotState->sexpMargins.set(sexpMargins);
 
    // set notebook-friendly figure margins
    //                                          bot  left top  right
