@@ -36,6 +36,8 @@
 #include <session/projects/SessionProjects.hpp>
 #include <session/projects/SessionProjectSharing.hpp>
 
+#include <sys/stat.h>
+
 using namespace rstudio::core;
 
 namespace rstudio {
@@ -142,18 +144,34 @@ Error applyProjectEntry(const FilePath& projectEntry,
    if (error)
       return error;
 
+   // get the current user (for writing the updated by field)
    core::system::user::User currentUser;
    error = core::system::user::currentUser(&currentUser);
    if (error)
       return error;
 
+   // get the username of the project owner
+   FilePath projectPath = projects::projectContext().directory();
+   core::system::user::User owner;
+   struct stat st;
+   if (::stat(projectPath.absolutePath().c_str(), &st) == -1)
+   {
+      error = systemError(errno, ERROR_LOCATION);
+      error.addProperty("path", projectPath);
+      return error;
+   }
+   error = core::system::user::userFromId(st.st_uid, &owner);
+   if (error)
+      return error;
+
+
    // create the data to write into the entryfile
    json::Object entry;
-   entry[kProjectEntryDir] =
-         projects::projectContext().directory().absolutePath();
+   entry[kProjectEntryDir] = projectPath.absolutePath();
    entry[kProjectEntryFile] =
          projects::projectContext().file().absolutePath();
-   entry[kProjectEntryOwner] = currentUser.username;
+   entry[kProjectEntryOwner] = owner.username;
+   entry[kProjectEntryUpdatedBy] = currentUser.username;
    entry[kProjectEntrySharedWith] = json::toJsonArray(userNames);
    entry[kProjectEntryShareTimes] = shareTimes;
 
