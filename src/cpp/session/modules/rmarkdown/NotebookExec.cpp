@@ -19,6 +19,7 @@
 #include "NotebookPlots.hpp"
 #include "NotebookHtmlWidgets.hpp"
 #include "NotebookCache.hpp"
+#include "NotebookErrors.hpp"
 
 #include <boost/foreach.hpp>
 
@@ -145,6 +146,13 @@ void ChunkExecContext::connect()
       }
    }
 
+   // begin capturing errors
+   connections_.push_back(events().onErrorOutput.connect(
+         boost::bind(&ChunkExecContext::onError, this, _1)));
+   error = beginErrorCapture();
+   if (error)
+      LOG_ERROR(error);
+
    // begin capturing console text
    connections_.push_back(module_context::events().onConsolePrompt.connect(
          boost::bind(&ChunkExecContext::onConsolePrompt, this, _1)));
@@ -160,6 +168,11 @@ void ChunkExecContext::onConsolePrompt(const std::string& )
 {
    if (connected_)
       disconnect();
+}
+
+void ChunkExecContext::onError(const json::Object& err)
+{
+   json::writeFormatted(err, std::cerr);
 }
 
 void ChunkExecContext::onFileOutput(const FilePath& file, 
