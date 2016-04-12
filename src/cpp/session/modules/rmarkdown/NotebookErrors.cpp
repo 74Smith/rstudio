@@ -18,8 +18,8 @@
 
 #include <r/RExec.hpp>
 #include <r/RRoutines.hpp>
-#include <r/RJson.hpp>
 #include <r/ROptions.hpp>
+#include <r/RJson.hpp>
 
 #include <core/Exec.hpp>
 
@@ -49,9 +49,14 @@ public:
 
    void connect()
    {
-      // set new error handler / store old handler
-      sexpErrHandler_.set(r::options::setErrorOption(
-               r::sexp::findFunction(".rs.handleNotebookError")));
+      // store old handler
+      sexpErrHandler_.set(r::options::getOption("error"));
+
+      // set new handler
+      Error error = r::exec::RFunction(".rs.registerNotebookErrHandler")
+                                     .callUnsafe();
+      if (error)
+         LOG_ERROR(error);
 
       // mark as connected
       connected_ = true;
@@ -92,15 +97,16 @@ SEXP rs_recordNotebookError(SEXP errData)
    return R_NilValue;
 }
 
-
 void onConsolePrompt(const std::string&)
 {
-   // disconnect error state if connected
+   // if we're still listening for errors, disconnect
    if (s_pErrorState)
+   {
       s_pErrorState->disconnect();
-   s_pErrorState.reset();
+      s_pErrorState.reset();
+   }
 
-   // disconnect ourselves
+   // clean up listener
    module_context::events().onConsolePrompt.disconnect(onConsolePrompt);
 }
 
@@ -108,14 +114,15 @@ void onConsolePrompt(const std::string&)
 
 core::Error beginErrorCapture()
 {
-   // ensure error states don't overlap
+   // disconnect old error state if present
    if (s_pErrorState)
       s_pErrorState->disconnect();
 
-   // begin capturing errors
+   // create and connect new error state
    s_pErrorState.reset(new ErrorState());
    s_pErrorState->connect();
 
+   // diconnect when statement finishes
    module_context::events().onConsolePrompt.connect(onConsolePrompt);
 
    return Success();

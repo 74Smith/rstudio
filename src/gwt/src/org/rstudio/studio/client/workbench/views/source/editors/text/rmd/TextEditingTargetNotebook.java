@@ -38,6 +38,8 @@ import org.rstudio.studio.client.rmarkdown.events.RmdChunkOutputEvent;
 import org.rstudio.studio.client.rmarkdown.events.RmdChunkOutputFinishedEvent;
 import org.rstudio.studio.client.rmarkdown.events.SendToChunkConsoleEvent;
 import org.rstudio.studio.client.rmarkdown.model.RMarkdownServerOperations;
+import org.rstudio.studio.client.rmarkdown.model.RmdChunkOutput;
+import org.rstudio.studio.client.rmarkdown.model.RmdChunkOutputUnit;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
 import org.rstudio.studio.client.server.VoidServerRequestCallback;
@@ -46,8 +48,6 @@ import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.model.Session;
 import org.rstudio.studio.client.workbench.prefs.model.UIPrefs;
 import org.rstudio.studio.client.workbench.views.console.ConsoleResources;
-import org.rstudio.studio.client.workbench.views.console.events.ConsolePromptEvent;
-import org.rstudio.studio.client.workbench.views.console.events.ConsolePromptHandler;
 import org.rstudio.studio.client.workbench.views.console.events.ConsoleWriteInputEvent;
 import org.rstudio.studio.client.workbench.views.console.events.ConsoleWriteInputHandler;
 import org.rstudio.studio.client.workbench.views.console.model.ConsoleServerOperations;
@@ -82,6 +82,7 @@ import com.google.gwt.event.logical.shared.ValueChangeEvent;
 import com.google.gwt.event.logical.shared.ValueChangeHandler;
 import com.google.gwt.event.shared.HandlerRegistration;
 import com.google.gwt.user.client.Command;
+import com.google.gwt.user.client.Timer;
 import com.google.gwt.user.client.ui.Widget;
 import com.google.inject.Inject;
 import com.google.inject.Provider;
@@ -93,7 +94,6 @@ public class TextEditingTargetNotebook
                           SendToChunkConsoleEvent.Handler, 
                           ChunkChangeEvent.Handler,
                           ChunkContextChangeEvent.Handler,
-                          ConsolePromptHandler,
                           ConsoleWriteInputHandler,
                           ResizeHandler,
                           InterruptStatusEvent.Handler,
@@ -115,6 +115,8 @@ public class TextEditingTargetNotebook
          setupCrc32 = setupCrc32In;
          pos = 0;
          linesExecuted = 0;
+         executingRowStart = 0;
+         executingRowEnd = 0;
       }
       public String chunkId;
       public String options;
@@ -123,6 +125,8 @@ public class TextEditingTargetNotebook
       public int pos;
       public int row;
       public int linesExecuted;
+      public int executingRowStart;
+      public int executingRowEnd;
    };
 
    public TextEditingTargetNotebook(final TextEditingTarget editingTarget,
@@ -182,7 +186,13 @@ public class TextEditingTargetNotebook
          @Override
          public void onValueChange(ValueChangeEvent<Void> arg0)
          {
+            // check the setup chunk's CRC32 next time we run a chunk
             validateSetupChunk_ = true;
+            
+            // if the change happened in one of our scopes, clean up gutter
+            // indicators for that scope (debounce this so it doesn't fire on
+            // every keystroke)
+            cleanErrorGutter_.schedule(250);
          }
       }));
       
@@ -272,7 +282,6 @@ public class TextEditingTargetNotebook
       events_.addHandler(SendToChunkConsoleEvent.TYPE, this);
       events_.addHandler(ChunkChangeEvent.TYPE, this);
       events_.addHandler(ChunkContextChangeEvent.TYPE, this);
-      events_.addHandler(ConsolePromptEvent.TYPE, this);
       events_.addHandler(ConsoleWriteInputEvent.TYPE, this);
       events_.addHandler(InterruptStatusEvent.TYPE, this);
       events_.addHandler(RestartStatusEvent.TYPE, this);
@@ -317,14 +326,15 @@ public class TextEditingTargetNotebook
       }
       else
       {
-         // find or create a matching chunk definition 
-         ChunkDefinition chunkDef = getChunkDefAtRow(row);
-         if (chunkDef == null)
-            return;
-         chunkId = chunkDef.getChunkId();
          ensureSetupChunkExecuted();
       }
-      
+
+      // find or create a matching chunk definition 
+      ChunkDefinition chunkDef = getChunkDefAtRow(row, chunkId);
+      if (chunkDef == null)
+         return;
+      chunkId = chunkDef.getChunkId();
+
       // check to see if this chunk is already in the execution queue--if so
       // just update the code and leave it queued
       for (ChunkExecQueueUnit unit: chunkExecQueue_)
@@ -430,6 +440,8 @@ public class TextEditingTargetNotebook
       commands_.notebookCollapseAllOutput().setVisible(inlineOutput);
       commands_.notebookExpandAllOutput().setEnabled(inlineOutput);
       commands_.notebookExpandAllOutput().setVisible(inlineOutput); 
+      commands_.notebookClearAllOutput().setEnabled(inlineOutput); 
+      commands_.notebookClearAllOutput().setVisible(inlineOutput); 
       editingDisplay_.setNotebookUIVisible(inlineOutput);
    }
    
@@ -469,6 +481,11 @@ public class TextEditingTargetNotebook
       setAllExpansionStates(ChunkOutputWidget.EXPANDED);
    }
    
+   @Handler
+   public void onNotebookClearAllOutput()
+   {
+      removeAllChunks();
+   }
    // Event handlers ----------------------------------------------------------
    
    @Override
@@ -493,7 +510,7 @@ public class TextEditingTargetNotebook
          return;
       
       // create or update the chunk at the given row
-      final ChunkDefinition chunkDef = getChunkDefAtRow(event.getRow());
+      final ChunkDefinition chunkDef = getChunkDefAtRow(event.getRow(), null);
       String options = TextEditingTargetRMarkdownHelper.getRmdChunkOptionText(
             event.getScope(), docDisplay_);
       
@@ -531,14 +548,6 @@ public class TextEditingTargetNotebook
       if (event.getOutput().getDocId() != docUpdateSentinel_.getId())
          return;
       
-      // mark chunk execution as finished
-      if (executingChunk_ != null &&
-          event.getOutput().getChunkId() == executingChunk_.chunkId)
-      {
-         cleanChunkExecState(executingChunk_.chunkId);
-         executingChunk_ = null;
-      }
-      
       // if nothing at all was returned, this means the chunk doesn't exist on
       // the server, so clean it up here.
       if (event.getOutput().isEmpty())
@@ -548,6 +557,23 @@ public class TextEditingTargetNotebook
                ChunkChangeEvent.CHANGE_REMOVE));
          return;
       }
+      
+      // if this is the currently executing chunk and it has an error...
+      if (executingChunk_ != null &&
+          executingChunk_.chunkId == event.getOutput().getChunkId() &&
+          event.getOutput().getType() == RmdChunkOutput.TYPE_SINGLE_UNIT &&
+          event.getOutput().getUnit().getType() == 
+             RmdChunkOutputUnit.TYPE_ERROR)
+      {
+         // draw the error 
+         docDisplay_.setChunkLineExecState(
+               executingChunk_.executingRowStart,
+               executingChunk_.executingRowEnd,
+               ChunkRowExecState.LINE_ERROR);
+         
+         // don't execute any more chunks
+         clearChunkExecQueue();
+      }
 
       // show output in matching chunk
       String chunkId = event.getOutput().getChunkId();
@@ -556,14 +582,37 @@ public class TextEditingTargetNotebook
          outputs_.get(chunkId).getOutputWidget()
                               .showChunkOutput(event.getOutput());
       }
-      
-      // process next chunk in execution queue
-      processChunkExecQueue();
    }
 
    @Override
    public void onRmdChunkOutputFinished(RmdChunkOutputFinishedEvent event)
    {
+      // ignore if not targeted at this document
+      if (event.getData().getDocId() != docUpdateSentinel_.getId())
+         return;
+      
+      // mark chunk execution as finished
+      if (executingChunk_ != null &&
+          event.getData().getChunkId() == executingChunk_.chunkId)
+      {
+         cleanChunkExecState(executingChunk_.chunkId);
+
+         // if this was the setup chunk, and no errors were encountered while
+         // executing it, mark it clean
+         if (!StringUtil.isNullOrEmpty(executingChunk_.setupCrc32) &&
+              outputs_.containsKey(executingChunk_.chunkId))
+         {
+            if (!outputs_.get(executingChunk_.chunkId).hasErrors())
+               writeSetupCrc32(executingChunk_.setupCrc32);
+            else
+            {
+               validateSetupChunk_ = true;
+            }
+         }
+      
+         executingChunk_ = null;
+      }
+
       RmdChunkOutputFinishedEvent.Data data = event.getData();
       if (data.getType() == RmdChunkOutputFinishedEvent.TYPE_REPLAY &&
           data.getRequestId() == Integer.toHexString(requestId_)) 
@@ -582,6 +631,9 @@ public class TextEditingTargetNotebook
             // haven't been committed to the notebook 
             dirtyState_.markDirty(false);
          }
+
+         // process next chunk in execution queue
+         processChunkExecQueue();
       }
    }
 
@@ -621,19 +673,6 @@ public class TextEditingTargetNotebook
    }
    
    @Override
-   public void onConsolePrompt(ConsolePromptEvent event)
-   {
-      // mark chunk execution as finished
-      if (executingChunk_ != null)
-      {
-         cleanChunkExecState(executingChunk_.chunkId);
-         executingChunk_ = null;
-      }
-      
-      processChunkExecQueue();
-   }
-
-   @Override
    public void onConsoleWriteInput(ConsoleWriteInputEvent event)
    {
       if (executingChunk_ == null)
@@ -661,7 +700,11 @@ public class TextEditingTargetNotebook
       // update display 
       int start = chunk.getBodyStart().getRow() + 
                   executingChunk_.linesExecuted;
-      docDisplay_.setChunkLineExecState(start + 1, start + lines,
+      executingChunk_.executingRowStart = start + 1;
+      executingChunk_.executingRowEnd = start + lines;
+      docDisplay_.setChunkLineExecState(
+            executingChunk_.executingRowStart, 
+            executingChunk_.executingRowEnd,
             ChunkRowExecState.LINE_EXECUTED);
       
       // advance internal input indicator past the text just emitted
@@ -694,11 +737,7 @@ public class TextEditingTargetNotebook
          return;
       
       // when the user interrupts R, clear any pending chunk executions
-      for (ChunkExecQueueUnit unit: chunkExecQueue_)
-      {
-         cleanChunkExecState(unit.chunkId);
-      }
-      chunkExecQueue_.clear();
+      clearChunkExecQueue();
       
       // clear currently executing chunk
       executingChunk_ = null;
@@ -782,10 +821,6 @@ public class TextEditingTargetNotebook
                {
                   console_.consoleInput(unit.code, unit.chunkId, 
                         new VoidServerRequestCallback());
-
-                  // if this was the setup chunk, mark it
-                  if (!StringUtil.isNullOrEmpty(unit.setupCrc32))
-                     writeSetupCrc32(unit.setupCrc32);
                }
 
                @Override
@@ -845,7 +880,7 @@ public class TextEditingTargetNotebook
             new VoidServerRequestCallback());
    }
    
-   private ChunkDefinition getChunkDefAtRow(int row)
+   private ChunkDefinition getChunkDefAtRow(int row, String newId)
    {
       ChunkDefinition chunkDef;
       
@@ -859,14 +894,14 @@ public class TextEditingTargetNotebook
       // otherwise create a new one
       else
       {
+         if (StringUtil.isNullOrEmpty(newId))
+            newId = "c" + StringUtil.makeRandomId(12);
          chunkDef = ChunkDefinition.create(row, 1, true, 
-               ChunkOutputWidget.EXPANDED,
-               "c" + StringUtil.makeRandomId(12));
+               ChunkOutputWidget.EXPANDED, newId);
          
          events_.fireEvent(new ChunkChangeEvent(
                docUpdateSentinel_.getId(), chunkDef.getChunkId(), row, 
                ChunkChangeEvent.CHANGE_CREATE));
-         
       }
       return chunkDef;
    }
@@ -880,6 +915,9 @@ public class TextEditingTargetNotebook
       if (output == null)
          return;
       
+      // remove any errors in the gutter associated with this chunk
+      cleanScopeErrorState(output.getScope());
+
       ArrayList<Widget> widgets = new ArrayList<Widget>();
       widgets.add(output.getOutputWidget());
       FadeOutAnimation anim = new FadeOutAnimation(widgets, new Command()
@@ -1016,7 +1054,6 @@ public class TextEditingTargetNotebook
             // setup chunk
             if (crc32 != setupCrc32_)
             {
-               setupCrc32_ = crc32;
                executeChunk(scopes.get(i), getChunkCode(scopes.get(i)), "");
             }
          }
@@ -1131,6 +1168,45 @@ public class TextEditingTargetNotebook
       }
    }
    
+   private void clearChunkExecQueue()
+   {
+      for (ChunkExecQueueUnit unit: chunkExecQueue_)
+      {
+         cleanChunkExecState(unit.chunkId);
+      }
+      chunkExecQueue_.clear();
+   }
+   
+   private Timer cleanErrorGutter_ = new Timer()
+   {
+      @Override
+      public void run()
+      {
+         // get the doc's current scope and see if it matches any of our 
+         // known chunk outputs
+         Scope current = docDisplay_.getCurrentChunk();
+         if (current == null)
+            return;
+         
+         for (ChunkOutputUi output: outputs_.values())
+         {
+            if (output.getScope().getPreamble() == current.getPreamble())
+            {
+               cleanScopeErrorState(current);
+               return;
+            }
+         }
+      }
+   };
+   
+   private void cleanScopeErrorState(Scope scope)
+   {
+      docDisplay_.setChunkLineExecState(
+            scope.getBodyStart().getRow(), 
+            scope.getEnd().getRow(), 
+            ChunkRowExecState.LINE_NONE);
+   }
+   
    private JsArray<ChunkDefinition> initialChunkDefs_;
    private HashMap<String, ChunkOutputUi> outputs_;
    private LinkedList<ChunkExecQueueUnit> chunkExecQueue_;
@@ -1181,6 +1257,6 @@ public class TextEditingTargetNotebook
    public final static String CHUNK_OUTPUT_INLINE  = "inline";
    public final static String CHUNK_OUTPUT_CONSOLE = "console";
    
-   private final static String LAST_SETUP_CRC32 = "last_setup_crc32";
-   private final static String SETUP_CHUNK_ID = "csetup_chunk";
+   public final static String LAST_SETUP_CRC32 = "last_setup_crc32";
+   public final static String SETUP_CHUNK_ID = "csetup_chunk";
 }

@@ -26,6 +26,8 @@ import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.application.events.InterruptStatusEvent;
 import org.rstudio.studio.client.application.events.RestartStatusEvent;
 import org.rstudio.studio.client.common.Value;
+import org.rstudio.studio.client.common.debugging.model.UnhandledError;
+import org.rstudio.studio.client.common.debugging.ui.ConsoleError;
 import org.rstudio.studio.client.rmarkdown.model.RmdChunkOutput;
 import org.rstudio.studio.client.rmarkdown.model.RmdChunkOutputUnit;
 import org.rstudio.studio.client.server.ServerError;
@@ -37,6 +39,7 @@ import org.rstudio.studio.client.workbench.views.console.events.ConsoleWriteOutp
 import org.rstudio.studio.client.workbench.views.console.events.ConsoleWriteOutputHandler;
 import org.rstudio.studio.client.workbench.views.source.editors.text.rmd.ChunkOutputHost;
 import org.rstudio.studio.client.workbench.views.source.editors.text.rmd.ChunkOutputUi;
+import org.rstudio.studio.client.workbench.views.source.editors.text.rmd.TextEditingTargetNotebook;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.JsArray;
@@ -68,7 +71,8 @@ public class ChunkOutputWidget extends Composite
                                           ConsoleWriteErrorHandler,
                                           ConsolePromptHandler,
                                           RestartStatusEvent.Handler,
-                                          InterruptStatusEvent.Handler
+                                          InterruptStatusEvent.Handler,
+                                          ConsoleError.Observer
 {
 
    private static ChunkOutputWidgetUiBinder uiBinder = GWT
@@ -104,6 +108,7 @@ public class ChunkOutputWidget extends Composite
    {
       chunkId_ = chunkId;
       host_ = host;
+      queuedError_ = "";
       initWidget(uiBinder.createAndBindUi(this));
       expansionState_ = new Value<Integer>(expansionState);
       applyCachedEditorStyle();
@@ -173,6 +178,9 @@ public class ChunkOutputWidget extends Composite
       case RmdChunkOutputUnit.TYPE_PLOT:
          showPlotOutput(unit.getString(), ensureVisible);
          break;
+      case RmdChunkOutputUnit.TYPE_ERROR:
+         showErrorOutput(unit.getUnhandledError(), ensureVisible);
+         break;
       }
    }
    
@@ -228,6 +236,10 @@ public class ChunkOutputWidget extends Composite
       if (expansionState_.getValue() != EXPANDED)
          return;
       
+      // don't sync if we're the setup chunk and we don't have any errors
+      if (chunkId_ == TextEditingTargetNotebook.SETUP_CHUNK_ID && !hasErrors_)
+         return;
+      
       // clamp chunk height to min/max
       int height = Math.min(
             Math.max(ChunkOutputUi.MIN_CHUNK_HEIGHT, 
@@ -247,6 +259,7 @@ public class ChunkOutputWidget extends Composite
       if (scrollToBottom)
          root_.getElement().setScrollTop(root_.getElement().getScrollHeight());
       frame_.getElement().getStyle().setHeight(height, Unit.PX);
+      
       setVisible(true);
       host_.onOutputHeightChanged(height + FRAME_HEIGHT_PAD,
             ensureVisible);
@@ -269,6 +282,7 @@ public class ChunkOutputWidget extends Composite
          if (vconsole_ != null)
             vconsole_.clear();
          root_.clear();
+         hasErrors_ = false;
       }
       syncHeight(true, ensureVisible);
       state_ = CHUNK_READY;
@@ -345,6 +359,11 @@ public class ChunkOutputWidget extends Composite
       frame_.getElement().getStyle().setBackgroundColor(s_backgroundColor);
    }
    
+   public boolean hasErrors()
+   {
+      return hasErrors_;
+   }
+   
    // Event handlers ----------------------------------------------------------
 
    @Override
@@ -352,6 +371,10 @@ public class ChunkOutputWidget extends Composite
    {
       if (event.getConsole() != chunkId_)
          return;
+
+      // flush any queued errors
+      flushQueuedErrors();
+
       renderConsoleOutput(event.getOutput(), classOfOutput(CONSOLE_OUTPUT),
             true);
    }
@@ -361,8 +384,10 @@ public class ChunkOutputWidget extends Composite
    {
       if (event.getConsole() != chunkId_)
          return;
-      renderConsoleOutput(event.getError(), classOfOutput(CONSOLE_ERROR), 
-            true);
+      
+      // queue the error -- we don't emit errors right away since a more 
+      // detailed error event may be forthcoming
+      queuedError_ += event.getError();
    }
    
    @Override
@@ -394,6 +419,18 @@ public class ChunkOutputWidget extends Composite
          return;
       
       completeInterrupt();
+   }
+
+   @Override
+   public void onErrorBoxResize()
+   {
+      syncHeight(true, true);
+   }
+
+   @Override
+   public void runCommandWithDebug(String command)
+   {
+      // Not implemented
    }
 
    // Private methods ---------------------------------------------------------
@@ -429,10 +466,48 @@ public class ChunkOutputWidget extends Composite
       syncHeight(true, ensureVisible);
    }
    
+   private void showErrorOutput(UnhandledError err, final boolean ensureVisible)
+   {
+      hasErrors_ = true;
+      
+      // if there's only one error frame, it's not worth showing dedicated 
+      // error UX
+      if (err.getErrorFrames() != null &&
+          err.getErrorFrames().length() < 2)
+      {
+         flushQueuedErrors();
+         return;
+      }
+
+      if (queuedError_.startsWith(err.getErrorMessage()))
+      {
+         // if this error was queued for output, remove it
+         queuedError_ = queuedError_.substring(err.getErrorMessage().length());
+      }
+      else
+      {
+         // flush any irrelevant messages from the stream
+         flushQueuedErrors();
+      }
+      
+      ConsoleError error = new ConsoleError(err, 
+            RStudioGinjector.INSTANCE.getUIPrefs().getThemeErrorClass(), this, 
+            null);
+      error.setTracebackVisible(true);
+
+      root_.add(error);
+      flushQueuedErrors();
+      completeUnitRender(ensureVisible);
+
+   }
+   
    private void showPlotOutput(String url, final boolean ensureVisible)
    {
-      final Image plot = new Image();
+      // flush any queued errors
+      flushQueuedErrors();
 
+      final Image plot = new Image();
+      
       // set to auto height and hidden -- we need the image to load so we can 
       // compute its natural width before showing it
       plot.getElement().getStyle().setProperty("height", "auto");
@@ -496,6 +571,9 @@ public class ChunkOutputWidget extends Composite
    
    private void showHtmlOutput(String url, final boolean ensureVisible)
    {
+      // flush any queued errors
+      flushQueuedErrors();
+
       final ChunkOutputFrame frame = new ChunkOutputFrame();
       frame.getElement().getStyle().setHeight(200, Unit.PX);
       frame.getElement().getStyle().setWidth(100, Unit.PCT);
@@ -544,6 +622,7 @@ public class ChunkOutputWidget extends Composite
          if (vconsole_ != null)
             vconsole_.clear();
          root_.clear();
+         hasErrors_ = false;
          emptyIndicator_.setVisible(false);
          lastOutputType_ = RmdChunkOutputUnit.TYPE_NONE;
          state_ = CHUNK_POST_OUTPUT;
@@ -743,6 +822,16 @@ public class ChunkOutputWidget extends Composite
       root_.getElement().getStyle().clearOpacity();
    }
    
+   private void flushQueuedErrors()
+   {
+      if (!queuedError_.isEmpty())
+      {
+         renderConsoleOutput(queuedError_, classOfOutput(CONSOLE_ERROR), 
+               true);
+         queuedError_ = "";
+      }
+   }
+   
    @UiField Image clear_;
    @UiField Image expand_;
    @UiField Label emptyIndicator_;
@@ -754,11 +843,13 @@ public class ChunkOutputWidget extends Composite
    private PreWidget console_;
    private VirtualConsole vconsole_;
    private ProgressSpinner spinner_;
+   private String queuedError_;
    
    private int state_ = CHUNK_EMPTY;
    private int lastOutputType_ = RmdChunkOutputUnit.TYPE_NONE;
    private int renderedHeight_ = 0;
    private int pendingRenders_ = 0;
+   private boolean hasErrors_ = false;
    
    private Timer collapseTimer_ = null;
    private final String chunkId_;
