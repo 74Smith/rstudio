@@ -18,6 +18,8 @@
 
 #include <r/RExec.hpp>
 #include <r/RRoutines.hpp>
+#include <r/RJson.hpp>
+#include <r/ROptions.hpp>
 
 #include <core/Exec.hpp>
 
@@ -32,15 +34,90 @@ namespace rmarkdown {
 namespace notebook {
 namespace {
 
+class ErrorState
+{
+public:
+   ErrorState():
+      connected_(false)
+   { }
+
+   ~ErrorState()
+   {
+      if (connected_)
+         disconnect();
+   }
+
+   void connect()
+   {
+      // set new error handler / store old handler
+      sexpErrHandler_.set(r::options::setErrorOption(
+               r::sexp::findFunction(".rs.handleNotebookError")));
+
+      // mark as connected
+      connected_ = true;
+   }
+
+   void onError(SEXP sexpErr)
+   {
+      json::Value jsonErr; 
+      Error error = r::json::jsonValueFromList(sexpErr, &jsonErr);
+      if (error)
+         LOG_ERROR(error);
+      if (jsonErr.type() != json::ObjectType)
+         return;
+      events().onErrorOutput(jsonErr.get_obj());
+   }
+
+   void disconnect()
+   {
+      if (connected_)
+      {
+         r::options::setErrorOption(sexpErrHandler_.get());
+         connected_ = false;
+      }
+   }
+
+private:
+   bool connected_;
+   r::sexp::PreservedSEXP sexpErrHandler_;
+};
+
+boost::shared_ptr<ErrorState> s_pErrorState;
+
 SEXP rs_recordNotebookError(SEXP errData)
 {
+   if (s_pErrorState)
+      s_pErrorState->onError(errData);
+
    return R_NilValue;
+}
+
+
+void onConsolePrompt(const std::string&)
+{
+   // disconnect error state if connected
+   if (s_pErrorState)
+      s_pErrorState->disconnect();
+   s_pErrorState.reset();
+
+   // disconnect ourselves
+   module_context::events().onConsolePrompt.disconnect(onConsolePrompt);
 }
 
 } // anonymous namespace
 
 core::Error beginErrorCapture()
 {
+   // ensure error states don't overlap
+   if (s_pErrorState)
+      s_pErrorState->disconnect();
+
+   // begin capturing errors
+   s_pErrorState.reset(new ErrorState());
+   s_pErrorState->connect();
+
+   module_context::events().onConsolePrompt.connect(onConsolePrompt);
+
    return Success();
 }
 
