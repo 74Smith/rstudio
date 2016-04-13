@@ -179,11 +179,6 @@ void ChunkExecContext::onConsolePrompt(const std::string& )
       disconnect();
 }
 
-void ChunkExecContext::onError(const json::Object& err)
-{
-   json::writeFormatted(err, std::cerr);
-}
-
 void ChunkExecContext::onFileOutput(const FilePath& file, 
       const FilePath& metadata, int outputType)
 {
