@@ -845,6 +845,12 @@ public class TextEditingTargetNotebook
                   }
                   else 
                   {
+                     if (outputs_.containsKey(unit.chunkId) &&
+                         unit.chunkId != SETUP_CHUNK_ID)
+                     {
+                        outputs_.get(unit.chunkId).getOutputWidget()
+                                .setInclude(options.include());
+                     }
                      console_.consoleInput(unit.code, unit.chunkId, 
                            new VoidServerRequestCallback());
                   }
@@ -1031,8 +1037,8 @@ public class TextEditingTargetNotebook
    private void createChunkOutput(ChunkDefinition def)
    {
       outputs_.put(def.getChunkId(), 
-                   new ChunkOutputUi(docUpdateSentinel_.getId(), docDisplay_,
-                                     def, this));
+             new ChunkOutputUi(docUpdateSentinel_.getId(), docDisplay_,
+                               def, def.getChunkId() != SETUP_CHUNK_ID, this));
    }
    
    private void ensureSetupChunkExecuted()
@@ -1277,10 +1283,10 @@ public class TextEditingTargetNotebook
    // chunk state synchronized
    private final static int STATE_INITIALIZED = 1;
    
+   private final static String LAST_SETUP_CRC32 = "last_setup_crc32";
+   private final static String SETUP_CHUNK_ID = "csetup_chunk";
+   
    public final static String CHUNK_OUTPUT_TYPE    = "chunk_output_type";
    public final static String CHUNK_OUTPUT_INLINE  = "inline";
    public final static String CHUNK_OUTPUT_CONSOLE = "console";
-   
-   public final static String LAST_SETUP_CRC32 = "last_setup_crc32";
-   public final static String SETUP_CHUNK_ID = "csetup_chunk";
 }
