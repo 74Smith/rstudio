@@ -170,9 +170,9 @@ This is described in more detail in the [Recommended Installation Directories] s
 /opt/R-devel-3.3
 ```
 
-
-
 In addition, any version of R referenced in an `r-version` directive within [User and Group Profiles] is also recognized.
+
+In order to be usable, the R home path must be readable by the RStudio server account (usually `rstudio-server`; see [Access and Security] for details).
 
 #### Excluding Versions
 
