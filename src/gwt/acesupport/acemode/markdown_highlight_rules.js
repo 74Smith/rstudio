@@ -130,10 +130,10 @@ var MarkdownHighlightRules = function() {
             next: "fieldblock"
         }, { // h1
             token: "markup.heading.1",
-            regex: "^=+(?=\\s*$)"
+            regex: "^={3,}(?=\\s*$)"
         }, { // h2
             token: "markup.heading.2",
-            regex: "^\\-+(?=\\s*$)"
+            regex: "^\\-{3,}(?=\\s*$)"
         }, {
             token : function(value) {
                 return "markup.heading." + value.length;
@@ -227,7 +227,7 @@ var MarkdownHighlightRules = function() {
         }, { // list
             token : "text",
             regex : "^\\s{0,3}(?:[*+-]|\\d+\\.)\\s+",
-            next  : "listblock-start"
+            next  : "listblock"
         }, { // html comment
             token : "comment",
             regex : "<\\!--",
@@ -264,12 +264,6 @@ var MarkdownHighlightRules = function() {
             defaultToken : "heading"
         }],
 
-        "listblock-start" : [{
-            token : "text",
-            regex : /(?:\[[ x]\])?/,
-            next  : "listblock"
-        }],
-
         "listblock" : [ { // Lists only escape on completely blank lines.
             token : "empty_line",
             regex : "^\\s*$",
@@ -277,7 +271,7 @@ var MarkdownHighlightRules = function() {
         }, { // list
             token : "text",
             regex : "^\\s{0,3}(?:[*+-]|\\d+\\.)\\s+",
-            next  : "listblock-start"
+            next  : "listblock"
         }, {
             include : "basic", noEscape: true
         }, { // Github style block

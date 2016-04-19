@@ -168,6 +168,12 @@ public class ChunkOutputWidget extends Composite
    public void showChunkOutputUnit(RmdChunkOutputUnit unit, 
          boolean ensureVisible)
    {
+      // no-op for empty console objects (avoid initializing output when we have
+      // nothing to show)
+      if (unit.getType() == RmdChunkOutputUnit.TYPE_TEXT && 
+          unit.getArray().length() < 1)
+         return;
+      
       initializeOutput(unit.getType());
       switch(unit.getType())
       {
@@ -213,11 +219,6 @@ public class ChunkOutputWidget extends Composite
          syncHeight(false, false);
    }
    
-   public RmdChunkOptions getOptions()
-   {
-      return options_;
-   }
-
    public HandlerRegistration addExpansionStateChangeHandler(
          ValueChangeHandler<Integer> handler)
    {
