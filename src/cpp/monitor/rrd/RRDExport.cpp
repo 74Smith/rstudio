@@ -270,6 +270,13 @@ json::Value dataToFlotJson(const rrd::RRDData& data)
    return dataJson;
 }
 
+json::Value dataToFlotJsonNan(const rrd::RRDData& data)
+{
+   json::Array dataJson;
+   dataJson.push_back(date_time::millisecondsSinceEpoch(data.first));
+   dataJson.push_back(data.second);
+   return dataJson;
+}
 
 struct DataToJson
 {
@@ -385,6 +392,12 @@ void handleRrdDumpRequest(
       pResponse->setError(http::status::BadRequest, parseError);
       pConnection->writeResponse();
       return;
+   }
+
+   // If we want to preserve Nan values, switch transformers
+   if (dumpOptions.preserveNan)
+   {
+      dataToJson.transformer = dataToFlotJsonNan;
    }
 
    // dump RDDGraph and capture output
