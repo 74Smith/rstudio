@@ -88,6 +88,7 @@ import org.rstudio.studio.client.notebook.CompileNotebookOptions;
 import org.rstudio.studio.client.notebook.CompileNotebookOptionsDialog;
 import org.rstudio.studio.client.notebook.CompileNotebookPrefs;
 import org.rstudio.studio.client.notebook.CompileNotebookResult;
+import org.rstudio.studio.client.rmarkdown.RmdOutput;
 import org.rstudio.studio.client.rmarkdown.events.ConvertToShinyDocEvent;
 import org.rstudio.studio.client.rmarkdown.events.RmdOutputFormatChangedEvent;
 import org.rstudio.studio.client.rmarkdown.events.RmdRenderPendingEvent;
@@ -214,6 +215,7 @@ public class TextEditingTarget implements
       void debug_importDump();
       
       void setIsShinyFormat(boolean showOutputOptions, boolean isPresentation);
+      void setIsNotebookFormat();
       void setFormatOptions(TextFileType fileType,
                             boolean showRmdFormatMenu,
                             boolean canEditFormatOptions,
@@ -3576,9 +3578,7 @@ public class TextEditingTarget implements
             }
          }
          
-         boolean isNotebook = selTemplate != null &&
-                              selTemplate.template.getName() == 
-                                 RmdTemplateData.NOTEBOOK_TEMPLATE;
+         boolean isNotebook = isRmdNotebook();
 
          view_.setFormatOptions(fileType_, 
                                 !isNotebook && getCustomKnit().length() == 0,
@@ -3588,6 +3588,10 @@ public class TextEditingTarget implements
                                 valueList, 
                                 extensionList,
                                 formatUiName);
+
+         // update notebook-specific options
+         if (isNotebook)
+            view_.setIsNotebookFormat();
       }
    }
    
@@ -4580,7 +4584,9 @@ public class TextEditingTarget implements
                                                          fileType_);
       
       if (extendedType == SourceDocument.XT_RMARKDOWN)
+      {
          renderRmd();
+      }
       else if (fileType_.isRd())
          previewRd();
       else if (fileType_.isRpres())
@@ -4662,6 +4668,10 @@ public class TextEditingTarget implements
    { 
       events_.fireEvent(new RmdRenderPendingEvent());
       
+      final int type = isShinyDoc() ? RmdOutput.TYPE_SHINY:
+                                      isRmdNotebook() ? RmdOutput.TYPE_NOTEBOOK:
+                                                        RmdOutput.TYPE_STATIC;
+      
       saveThenExecute(null, new Command() {
          @Override
          public void execute()
@@ -4675,12 +4685,21 @@ public class TextEditingTarget implements
                docUpdateSentinel_.getEncoding(),
                paramsFile,
                asTempfile,
-               isShinyDoc(),
+               type,
                false);
          }
       });  
    }
    
+   
+   private boolean isRmdNotebook()
+   {
+       RmdSelectedTemplate selTemplate = getSelectedTemplate();
+       return selTemplate != null &&
+              selTemplate.template.getName() == 
+                                 RmdTemplateData.NOTEBOOK_TEMPLATE;
+   }
+
    private boolean isShinyDoc()
    {
       try
