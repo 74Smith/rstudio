@@ -275,7 +275,10 @@ json::Value dataToFlotJsonNan(const rrd::RRDData& data)
 {
    json::Array dataJson;
    dataJson.push_back(date_time::millisecondsSinceEpoch(data.first));
-   dataJson.push_back(data.second);
+   if (std::isnan(data.second))
+      dataJson.push_back("NaN");
+   else
+      dataJson.push_back(data.second);
    return dataJson;
 }
 
