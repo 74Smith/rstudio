@@ -177,6 +177,7 @@ bool parseRrdDumpQueryArgs(const http::Request& request,
    pDumpOptions->start = request.queryParamValue<std::string>("start","-5min");
    pDumpOptions->end = request.queryParamValue<std::string>("end","now");
    pDumpOptions->json = request.queryParamValue<bool>("json", false);
+   pDumpOptions->preserveNan = request.queryParamValue<bool>("preserveNan", false);
 
    BOOST_FOREACH(const http::Field& f, request.queryParams())
    {
