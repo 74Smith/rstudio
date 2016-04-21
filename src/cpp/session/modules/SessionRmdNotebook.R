@@ -111,25 +111,10 @@ assign(".rs.notebookVersion", envir = .rs.toolsEnv(), "1.0")
                                            outputFile = NULL,
                                            envir = .GlobalEnv)
 {
-   # Render to HTML
+   if (is.null(outputFile))
+      outputFile <- .rs.withChangedExtension(inputFile, ext = ".nb.html")
+   
    .rs.rnb.render(inputFile, outputFile, envir = envir)
-   
-   # Retrieve metadata from recorder
-   recorder <- .rs.getVar("rnbRecorder")
-   data <- recorder$data()
-   str(as.list(data))
-   recorder$clear()
-   
-   # Collect into more structured format
-   chunkOutput <- list()
-   for (i in as.character(seq_len(length(data)))) {
-      element <- data[[i]]
-      chunkOutput[[element$label]] <- c(chunkOutput[[element$label]], element)
-   }
-   
-   
-   browser()
-   
 })
 
 .rs.addFunction("rnb.withChunkLocations", function(rmdContents, chunkInfo)
@@ -378,73 +363,100 @@ assign(".rs.notebookVersion", envir = .rs.toolsEnv(), "1.0")
    html
 })
 
-.rs.setVar("rnbRecorder", (function() {
-   
-   .env   <- new.env(parent = emptyenv())
-   .count <- 0
-   
-   add <- function(...) {
-      .count <<- .count + 1
-      .env[[as.character(.count)]] <<- list(...)
-   }
-   
-   data <- function() {
-      .env
-   }
-   
-   clear <- function() {
-      .env   <<- new.env(parent = emptyenv())
-      .count <<- 0
-   }
-   
-   list(add = add, data = data, clear = clear)
-   
-})())
-
-.rs.addFunction("rnb.getRecoreder", function()
+.rs.addFunction("rnb.augmentKnitrHooks", function(hooks)
 {
-   .rs.getVar("rnbRecorder")
+   knitHooks <- list()
+   optsChunk <- list()
+   
+   # NOTE: we must install our hooks lazily as the rmarkdown
+   # package will install (and override) hooks set here, as
+   # hooks set by 'render_markdown()' take precedence.
+   tracer <- function(...) {
+      
+      # save hooks
+      knitHooks <<- knitr::knit_hooks$get()
+      optsChunk <<- knitr::opts_chunk$get()
+      
+      # generic hooks for knitr output
+      hookNames <- c("source", "chunk", "plot", "text", "output",
+                     "warning", "error", "message", "error")
+      
+      newKnitHooks <- lapply(hookNames, function(hookName) {
+         .rs.rnb.annotatedKnitrHook(hookName, knitHooks[[hookName]])
+      })
+      names(newKnitHooks) <- hookNames
+      
+      knitr::knit_hooks$set(newKnitHooks)
+      
+      # hook into 'render' for htmlwidgets
+      knitr::opts_chunk$set(
+         
+         render = function(x, ...) {
+            output <- knitr::knit_print(x, ...)
+            if (inherits(x, "htmlwidget"))
+               return(.rs.rnb.renderHtmlWidget(output))
+            output
+         }
+      )
+   }
+   
+   exit <- function(...) {
+      # restore hooks
+      knitr::knit_hooks$restore(knitHooks)
+      knitr::opts_chunk$restore(optsChunk)
+   }
+   
+   suppressMessages(trace(
+      knitr::knit,
+      tracer = substitute(tracer),
+      exit = substitute(exit),
+      print = FALSE
+   ))
+   
+   hooks
 })
 
-.rs.addFunction("rnb.knitrHooks", function(recorder = .rs.getVar("rnbRecorder"))
+.rs.addFunction("rnb.htmlAnnotatedOutput", function(output, label)
 {
-   knit_hooks <- list(
-      
-      plot = function(x, options) {
-         output <- paste(x, collapse = ".")
-         recorder$add(
-            input  = x,
-            output = output,
-            label = options$label,
-            hook  = "knit_hooks$plot"
-         )
-         output
-      }
-      
-   )
-   
-   opts_chunk <- list(
-      render = function(x, ...) {
-         output <- knitr::knit_print(x, ...)
-         recorder$add(
-            input  = x,
-            output = output,
-            label  = list(...)$options$label,
-            hook   = "opts_chunk$render"
-         )
-         output
-      }
-   )
-   
-   list(knit_hooks = knit_hooks, opts_chunk = opts_chunk)
+   before <- sprintf("\n<!-- rnb-%s-begin -->\n", label)
+   after  <- sprintf("\n<!-- rnb-%s-end -->\n", label)
+   paste(before, output, after, sep = "\n")
 })
 
-.rs.addFunction("rnb.htmlNotebook", function(..., hooks = .rs.rnb.knitrHooks())
+.rs.addFunction("rnb.annotatedKnitrHook", function(label, hook) {
+   force(label)
+   force(hook)
+   function(x, ...) {
+      output <- hook(x, ...)
+      .rs.rnb.htmlAnnotatedOutput(output, label)
+   }
+})
+
+.rs.addFunction("rnb.renderHtmlWidget", function(output)
+{
+   unpreserved <- substring(
+      output,
+      .rs.nBytes("<!--html_preserve-->") + 1,
+      .rs.nBytes(output) - .rs.nBytes("<!--/html_preserve-->")
+   )
+   
+   annotated <- htmltools::htmlPreserve(paste(
+      "\n<!-- rnb-htmlwidget-begin -->\n",
+      unpreserved,
+      "\n<!-- rnb-htmlwidget-end -->\n",
+      sep = "\n"
+   ))
+   
+   attributes(annotated) <- attributes(output)
+   return(annotated)
+})
+
+.rs.addFunction("rnb.htmlNotebook", function(...)
 {
    if ("rmarkdown" %in% loadedNamespaces() &&
        exists("html_notebook", envir = asNamespace("rmarkdown")))
    {
-      return(rmarkdown::html_notebook)
+      return(rmarkdown::html_notebook(...))
    }
    
    format <- rmarkdown::html_document(code_folding = "show",
@@ -452,20 +464,7 @@ assign(".rs.notebookVersion", envir = .rs.toolsEnv(), "1.0")
                                       highlight = "textmate",
                                       ...)
    
-   knitrHooks <- format$knitr
-   .rs.enumerate(hooks, function(hookName, hookObject) {
-      .rs.enumerate(hookObject, function(optionName, optionValue) {
-         
-         newHooks <- knitrHooks[[hookName]]
-         if (is.null(newHooks))
-            newHooks <- list()
-         
-         newHooks[[optionName]] <- optionValue
-         knitrHooks[[hookName]] <<- newHooks
-      })
-   })
-   
-   format$knitr <- knitrHooks
+   format$knitr <- .rs.rnb.augmentKnitrHooks(format$knitr)
    format
 })
 
@@ -544,8 +543,19 @@ assign(".rs.notebookVersion", envir = .rs.toolsEnv(), "1.0")
       outputPath <- .rs.withChangedExtension(rmdPath, "Rnb")
    
    cachePath <- .rs.rnb.cachePathFromRmdPath(rmdPath)
-   if (!file.exists(cachePath))
-      return(FALSE)
+   if (!file.exists(cachePath)) {
+      
+      # render our notebook, but don't evaluate any R code
+      eval <- knitr::opts_chunk$get("eval")
+      knitr::opts_chunk$set(eval = FALSE)
+      on.exit(knitr::opts_chunk$set(eval = eval), add = TRUE)
+      
+      # render our notebook
+      .rs.rnb.render(inputFile = rmdPath,
+                     outputFile = outputPath)
+      
+      return(TRUE)
+   }
    
    rnbData <- .rs.readRnbCache(rmdPath, cachePath)
    html <- .rs.createNotebookFromCacheData(rnbData, outputPath)
