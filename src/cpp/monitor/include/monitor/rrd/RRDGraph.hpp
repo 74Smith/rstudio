@@ -114,12 +114,13 @@ struct RRDBaseOptions
 struct RRDDumpOptions : public RRDBaseOptions
 {
    RRDDumpOptions()
-      : maxrows(400), json(false)
+      : maxrows(400), json(false), preserveNan(false)
    {
    }
 
    int maxrows;
    bool json;
+   bool preserveNan;
 
    std::vector<RRDGraphXport> xports;
 };
