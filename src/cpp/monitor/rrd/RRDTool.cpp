@@ -84,10 +84,18 @@ std::string dsArg(const std::string& name,
                   const std::string& metricType,
                   int heartbeat)
 {
-   boost::format fmt("DS:%1%:%2%:%3%:U:U");
+   std::string type = rrdType(metricType);
+
+   // Set the maximum for COUNTER metrics to a quadrillion (10^15, "peta").
+   // This allows us to reset the counter and not have it register as an
+   // integer overflow. http://oss.oetiker.ch/rrdtool/doc/rrdcreate.en.html
+   std::string max = type == std::string("COUNTER") ? "1000000000000000" : "U";
+
+   boost::format fmt("DS:%1%:%2%:%3%:U:%4%");
    std::string arg = boost::str(fmt % name
-                                    % rrdType(metricType)
-                                    % heartbeat);
+                                    % type
+                                    % heartbeat
+                                    % max);
    return arg;
 }
 
