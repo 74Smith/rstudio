@@ -18,6 +18,8 @@
 #include "NotebookCache.hpp"
 #include "NotebookChunkDefs.hpp"
 #include "NotebookPaths.hpp"
+#include "NotebookOutput.hpp"
+#include "NotebookHtmlWidgets.hpp"
 
 #include <boost/foreach.hpp>
 
@@ -169,28 +171,10 @@ Error removeStaleSavedChunks(FilePath& docPath, FilePath& cachePath)
 
 void onDocRemoved(const std::string& docId, const std::string& docPath)
 {
-   Error error;
-
-   FilePath cacheFolder = chunkCacheFolder(docPath, docId);
-   FilePath defFile = chunkDefinitionsPath(docPath, docId, 
-         notebookCtxId());
-   if (!docPath.empty() && defFile.exists())
-   {
-      // for saved documents, we want to keep the cache folder around even when
-      // the document is closed, but only if the chunk definitions aren't out
-      // of sync.
-      FilePath docFile = module_context::resolveAliasedPath(docPath);
-      std::time_t writeTime;
-      error = getChunkDefs(docPath, docId, &writeTime, NULL);
-
-      if (writeTime <= docFile.lastWriteTime())
-      {
-         // the doc has been saved since the last time the chunks defs were
-         // updated, so no work to do here
-         return;
-      }
-   }
-   error = cacheFolder.removeIfExists();
+   // always remove the uncommitted cache when the doc is closed; if it's 
+   // opened again, the committed cache will be used to supply its outputs
+   FilePath cacheFolder = chunkCacheFolder(docPath, docId, notebookCtxId());
+   Error error = cacheFolder.removeIfExists();
    if (error)
       LOG_ERROR(error);
 }
@@ -326,10 +310,21 @@ void onDocSaved(FilePath &path)
       }
       else if (source.isDirectory())
       {
-         // the chunk output folders should be moved; destroy the old copy
-         error = target.removeIfExists();
-         if (!error)
-            error = source.move(target);
+         // library folders should be merged and then removed, so we don't
+         // lose library contents 
+         if (source.filename() == kChunkLibDir)
+         {
+            error = mergeLib(source, target);
+            if (!error)
+               error = source.remove();
+         }
+         else
+         {
+            // the chunk output folders should be moved; destroy the old copy
+            error = target.removeIfExists();
+            if (!error)
+               error = source.move(target);
+         }
       }
       else
       {
