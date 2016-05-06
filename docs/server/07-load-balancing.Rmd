@@ -121,6 +121,22 @@ If either of the following occurs then there is an issue with file locking capab
 
 If either of the above conditions hold then RStudio won't be able to correctly synchronize the creation of R sessions throughout the cluster (potentially resulting in duplicate sessions and lost data due to sessions overwriting each others state).
 
+#### Lock Configuration
+
+RStudio's file locking scheme can be configured using a file at `/etc/rstudio/file-locks`. Valid entries are:
+
+- `lock-type=[linkbased|advisory]`
+- `refresh-rate=[seconds]`
+- `timeout-interval=[seconds]`
+- `enable-logging=[0|1]`
+
+The default locking scheme, `linkbased`, uses a file locking scheme whereby locks are considered acquired when the process successfully hardlinks a dummy file to a location within the folder RStudio uses for client state (typically `~/.rstudio`). This scheme is generally more robust with older network file systems, and the locks should survive temporary filesystem mounts / unmounts.
+
+The `timeout-interval` and `refresh-rate` options can be used to configure how often the locks generated in the `linkbased` locking scheme are refreshed and reaped. By default, a process refreshes any locks it owns every 20 seconds, and scans for stale locks every 30 seconds. If an `rsession` process crashes, it can leave behind stale lockfilse; those lockfiles will be cleaned up after they expire by any newly-launched `rsession` processes.
+
+`advisory` can be selected to use advisory file locks (using e.g. `fcntl()` or `flock()`). These locks are robust, but are not supported by all network file systems.
+
+If you are having isseus with file locking, you can set `enable-logging=1`; RStudio will log information on the locks it obtains (or fails to obtain) in the system logs; e.g. `/var/lib/messages` or `/var/lib/syslog`.
 
 
 ### Managing Nodes
