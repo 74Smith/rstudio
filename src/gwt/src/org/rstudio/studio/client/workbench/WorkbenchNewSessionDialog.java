@@ -130,7 +130,7 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
       if (!workbenchContext_.isProjectActive())
          workingDirChooser_.setText(workbenchContext_.getCurrentWorkingDir().getPath());
       else
-         workingDirChooser_.setText("~");
+         workingDirChooser_.setText(workbenchContext_.getDefaultWorkingDir().getPath());
       
       // project ui
       projectLabel_ = new Label("Project:");
