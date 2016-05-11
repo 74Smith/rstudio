@@ -185,6 +185,9 @@ public class TextEditingTarget implements
    private static final String NOTEBOOK_TITLE = "notebook_title";
    private static final String NOTEBOOK_AUTHOR = "notebook_author";
    private static final String NOTEBOOK_TYPE = "notebook_type";
+   
+   public final static String DOC_OUTLINE_SIZE    = "docOutlineSize";
+   public final static String DOC_OUTLINE_VISIBLE = "docOutlineVisible";
 
    private static final MyCommandBinder commandBinder =
          GWT.create(MyCommandBinder.class);
@@ -3868,9 +3871,10 @@ public class TextEditingTarget implements
       
       if (executeChunks)
       {
-         executePreviousChunks(Position.create(
+         executeChunks(Position.create(
                docDisplay_.getDocumentEnd().getRow() + 1,
-               0));
+               0),
+               TextEditingTargetScopeHelper.PREVIOUS_CHUNKS);
       }
       else
       {
@@ -4117,20 +4121,20 @@ public class TextEditingTarget implements
    @Handler
    void onExecutePreviousChunks()
    {
-      executePreviousChunks(null);
+      executeChunks(null, TextEditingTargetScopeHelper.PREVIOUS_CHUNKS);
    }
    
    @Handler
    void onExecuteSubsequentChunks()
    {
-      globalDisplay_.showNotYetImplemented();
+      executeChunks(null, TextEditingTargetScopeHelper.FOLLOWING_CHUNKS);
    }
    
-   public void executePreviousChunks(final Position position)
+   public void executeChunks(final Position position, int which)
    {
       if (docDisplay_.showChunkOutputInline())
       {
-         executePreviousChunksNotebookMode(position);
+         executeChunksNotebookMode(position, which);
          return;
       }
       
@@ -4139,8 +4143,9 @@ public class TextEditingTarget implements
       // a Scope with an end.
       docDisplay_.getScopeTree();
       
-      // execute the previous chunks
-      Scope[] previousScopes = scopeHelper_.getPreviousSweaveChunks(position);
+      // execute the chunks
+      Scope[] previousScopes = scopeHelper_.getSweaveChunks(position,
+            which);
       
       StringBuilder builder = new StringBuilder();
       for (Scope scope : previousScopes)
@@ -4181,7 +4186,7 @@ public class TextEditingTarget implements
       }
    }
    
-   public void executePreviousChunksNotebookMode(Position position)
+   public void executeChunksNotebookMode(Position position, int which)
    {
       // HACK: This is just to force the entire function tree to be built.
       // It's the easiest way to make sure getCurrentScope() returns
@@ -4189,7 +4194,7 @@ public class TextEditingTarget implements
       docDisplay_.getScopeTree();
       
       // execute the previous chunks
-      Scope[] previousScopes = scopeHelper_.getPreviousSweaveChunks(position);
+      Scope[] previousScopes = scopeHelper_.getSweaveChunks(position, which);
 
       // prepare the status bar
       if (previousScopes.length > 0)
@@ -4197,8 +4202,10 @@ public class TextEditingTarget implements
          if (position != null &&
              position.getRow() > docDisplay_.getDocumentEnd().getRow())
             statusBar_.showNotebookProgress("Run All");
-         else
+         else if (which == TextEditingTargetScopeHelper.PREVIOUS_CHUNKS)
             statusBar_.showNotebookProgress("Run Previous");
+         else if (which == TextEditingTargetScopeHelper.FOLLOWING_CHUNKS)
+            statusBar_.showNotebookProgress("Run After");
       }
 
       for (Scope scope : previousScopes)
@@ -5953,12 +5960,12 @@ public class TextEditingTarget implements
    {
       prefs_.preferredDocumentOutlineWidth().setGlobalValue((int) size);
       prefs_.writeUIPrefs();
-      docUpdateSentinel_.setProperty("docOutlineSize", size + "");
+      docUpdateSentinel_.setProperty(DOC_OUTLINE_SIZE, size + "");
    }
    
    public double getPreferredOutlineWidgetSize()
    {
-      String property = docUpdateSentinel_.getProperty("docOutlineSize");
+      String property = docUpdateSentinel_.getProperty(DOC_OUTLINE_SIZE);
       if (StringUtil.isNullOrEmpty(property))
          return prefs_.preferredDocumentOutlineWidth().getGlobalValue();
       
@@ -5983,12 +5990,12 @@ public class TextEditingTarget implements
    
    public void setPreferredOutlineWidgetVisibility(boolean visible)
    {
-      docUpdateSentinel_.setProperty("docOutlineVisible", visible ? "1" : "0");
+      docUpdateSentinel_.setProperty(DOC_OUTLINE_VISIBLE, visible ? "1" : "0");
    }
    
    public boolean getPreferredOutlineWidgetVisibility()
    {
-      String property = docUpdateSentinel_.getProperty("docOutlineVisible");
+      String property = docUpdateSentinel_.getProperty(DOC_OUTLINE_VISIBLE);
       return StringUtil.isNullOrEmpty(property)
             ? (getTextFileType().isRmd() && prefs_.showDocumentOutlineRmd().getGlobalValue())
             : Integer.parseInt(property) > 0;
