@@ -70,6 +70,7 @@ import org.rstudio.studio.client.workbench.views.source.editors.text.TextEditing
 import org.rstudio.studio.client.workbench.views.source.editors.text.TextEditingTargetRMarkdownHelper;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.LineWidget;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Position;
+import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Range;
 import org.rstudio.studio.client.workbench.views.source.editors.text.events.RenderFinishedEvent;
 import org.rstudio.studio.client.workbench.views.source.editors.text.events.ScopeTreeReadyEvent;
 import org.rstudio.studio.client.workbench.views.source.editors.text.events.EditorThemeStyleChangedEvent;
@@ -566,7 +567,38 @@ public class TextEditingTargetNotebook
    @Handler
    public void onNotebookClearAllOutput()
    {
-      removeAllChunks();
+      if (executingChunk_ == null && chunkExecQueue_.isEmpty())
+      {
+         // no chunks running, just clean everything up
+         removeAllChunks();
+         return;
+      }
+      else
+      {
+         RStudioGinjector.INSTANCE.getGlobalDisplay().showYesNoMessage(
+               GlobalDisplay.MSG_INFO,
+               "Chunks Currently Running",
+               "Output can't be cleared because there are still chunks " +
+               "running. Do you want to interrupt them?",
+               false,
+               new Operation()
+               {
+                  @Override
+                  public void execute()
+                  {
+                     if (commands_.interruptR().isEnabled())
+                         commands_.interruptR().execute();
+                     
+                     clearChunkExecQueue();
+                     removeAllChunks();
+                  }
+               },
+               null,
+               null,
+               "Interrupt and Clear Output",
+               "Cancel",
+               false);
+      }
    }
    // Event handlers ----------------------------------------------------------
    
@@ -1104,7 +1136,7 @@ public class TextEditingTargetNotebook
       // if the queue is empty, just make sure we've hidden the progress UI
       if (chunkExecQueue_.isEmpty())
       {
-         editingTarget_.getStatusBar().hideNotebookProgress();
+         editingTarget_.getStatusBar().hideNotebookProgress(false);
          return;
       }
       
@@ -1118,11 +1150,19 @@ public class TextEditingTargetNotebook
       
       if (unit.mode == MODE_BATCH)
          updateProgress();
-
+      
       // let the chunk widget know it's started executing
       if (outputs_.containsKey(unit.chunkId))
       {
          ChunkOutputUi output = outputs_.get(unit.chunkId);
+
+         // expand the chunk if it's in a fold
+         Scope scope = output.getScope();
+         if (scope != null)
+         {
+            docDisplay_.unfold(Range.fromPoints(scope.getPreamble(),
+                                                scope.getEnd()));
+         }
 
          output.getOutputWidget().setCodeExecuting(true, executingChunk_.mode);
          syncWidth();
@@ -1416,6 +1456,10 @@ public class TextEditingTargetNotebook
                TextEditingTargetRMarkdownHelper.getRmdChunkOptionText(
                   setupScope, docDisplay_);
             
+            // if there are no chunks in the queue yet, show progress 
+            if (chunkExecQueue_.isEmpty())
+               editingTarget_.getStatusBar().showNotebookProgress("Run Chunks");
+            
             // push it into the execution queue
             executeChunk(setupScope, getChunkCode(setupScope), options, 
                          MODE_BATCH);
@@ -1547,7 +1591,7 @@ public class TextEditingTargetNotebook
       }
       chunkExecQueue_.clear();
 
-      editingTarget_.getStatusBar().hideNotebookProgress();
+      editingTarget_.getStatusBar().hideNotebookProgress(true);
    }
    
    private Timer cleanErrorGutter_ = new Timer()
