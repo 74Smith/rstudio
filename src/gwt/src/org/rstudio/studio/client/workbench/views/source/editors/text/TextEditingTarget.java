@@ -2036,6 +2036,10 @@ public class TextEditingTarget implements
          }
       });
       
+      // notify notebook of activation if necessary
+      if (notebook_ != null)
+         notebook_.onActivate();
+      
       view_.onActivate();
    }
 
@@ -3120,6 +3124,41 @@ public class TextEditingTarget implements
       }
    }
 
+   @Handler
+   public void onNotebookCollapseAllOutput()
+   {
+      if (notebook_ != null)
+         notebook_.onNotebookCollapseAllOutput();
+   }
+
+   @Handler
+   public void onNotebookExpandAllOutput()
+   {
+      if (notebook_ != null)
+         notebook_.onNotebookExpandAllOutput();
+   }
+   
+   @Handler
+   public void onNotebookClearAllOutput()
+   {
+      if (notebook_ != null)
+         notebook_.onNotebookClearAllOutput();
+   }
+   
+   @Handler
+   public void onRestartRRunAllChunks()
+   {
+      if (notebook_ != null)
+         notebook_.onRestartRRunAllChunks();
+   }
+
+   @Handler
+   public void onRestartRClearOutput()
+   {
+      if (notebook_ != null)
+         notebook_.onRestartRClearOutput();
+   }
+   
    @SuppressWarnings("deprecation") // GWT emulation only provides isSpace
    private void doCommentUncomment(String commentStart,
                                    String commentEnd)
@@ -4464,6 +4503,13 @@ public class TextEditingTarget implements
          return;
       }
       
+      // if the document is an R Markdown notebook, run all its chunks instead
+      if (fileType_.isRmd() && isRmdNotebook()) 
+      {
+         onExecuteAllCode();
+         return;
+      }
+      
       // If the document being sourced is a script then use that codepath
       if (fileType_.isScript())
       {
@@ -5046,18 +5092,6 @@ public class TextEditingTarget implements
              });
          }
       });  
-   }
-   
-   @Handler
-   void onRestartRClearOutput()
-   {
-      globalDisplay_.showNotYetImplemented();
-   }
-   
-   @Handler
-   void onRestartRRunAllChunks()
-   {
-      globalDisplay_.showNotYetImplemented();
    }
    
    @Handler

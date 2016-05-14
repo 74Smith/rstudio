@@ -23,8 +23,7 @@ import org.rstudio.core.client.CommandWithArg;
 import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.JsArrayUtil;
 import org.rstudio.core.client.StringUtil;
-import org.rstudio.core.client.command.CommandBinder;
-import org.rstudio.core.client.command.Handler;
+import org.rstudio.core.client.command.AppCommand;
 import org.rstudio.core.client.dom.DomUtils;
 import org.rstudio.core.client.layout.FadeOutAnimation;
 import org.rstudio.core.client.widget.Operation;
@@ -53,6 +52,7 @@ import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.model.Session;
 import org.rstudio.studio.client.workbench.prefs.model.UIPrefs;
 import org.rstudio.studio.client.workbench.views.console.ConsoleResources;
+import org.rstudio.studio.client.workbench.views.console.events.ConsoleHistoryAddedEvent;
 import org.rstudio.studio.client.workbench.views.console.events.ConsoleWriteInputEvent;
 import org.rstudio.studio.client.workbench.views.console.events.ConsoleWriteInputHandler;
 import org.rstudio.studio.client.workbench.views.console.model.ConsoleServerOperations;
@@ -120,9 +120,6 @@ public class TextEditingTargetNotebook
                           SourceDocAddedEvent.Handler,
                           RenderFinishedEvent.Handler
 {
-   public interface Binder
-   extends CommandBinder<Commands, TextEditingTargetNotebook> {}
-
    private class ChunkExecQueueUnit
    {
       public ChunkExecQueueUnit(String chunkIdIn, String labelIn, int modeIn, 
@@ -316,7 +313,6 @@ public class TextEditingTargetNotebook
          Session session,
          UIPrefs prefs,
          Commands commands,
-         Binder binder,
          Provider<SourceWindowManager> pSourceWindowManager,
          DependencyManager dependencyManager)
    {
@@ -327,7 +323,6 @@ public class TextEditingTargetNotebook
       session_ = session;
       prefs_ = prefs;
       commands_ = commands;
-      binder.bind(commands, this);
       pSourceWindowManager_ = pSourceWindowManager;
       dependencyManager_ = dependencyManager;
       
@@ -367,6 +362,12 @@ public class TextEditingTargetNotebook
             }));
    }
    
+   public void onActivate()
+   {
+      // remember that we haven't maximized the pane in this session
+      maximizedPane_ = false;
+   }
+   
    public void executeChunk(Scope chunk, String code, String options,
          int mode)
    {
@@ -374,7 +375,8 @@ public class TextEditingTargetNotebook
       int row = chunk.getEnd().getRow();
       
       // maximize the source pane if we haven't yet this session
-      if (!maximizedPane_)
+      if (!maximizedPane_ && 
+          prefs_.hideConsoleOnChunkExecute().getValue())
       {
          pSourceWindowManager_.get().maximizeSourcePaneIfNecessary();
          maximizedPane_ = true;
@@ -551,20 +553,21 @@ public class TextEditingTargetNotebook
    }
    
    // Command handlers --------------------------------------------------------
+   //
+   // Notebook-specific commands are received on the parent text editing target
+   // and then dispatched here (the logic to bind commands to the active editor
+   // exists only in the text editing target)
    
-   @Handler
    public void onNotebookCollapseAllOutput()
    {
       setAllExpansionStates(ChunkOutputWidget.COLLAPSED);
    }
 
-   @Handler
    public void onNotebookExpandAllOutput()
    {
       setAllExpansionStates(ChunkOutputWidget.EXPANDED);
    }
    
-   @Handler
    public void onNotebookClearAllOutput()
    {
       if (executingChunk_ == null && chunkExecQueue_.isEmpty())
@@ -600,6 +603,17 @@ public class TextEditingTargetNotebook
                false);
       }
    }
+   
+   public void onRestartRRunAllChunks()
+   {
+      restartThenExecute(commands_.executeAllCode());
+   }
+
+   public void onRestartRClearOutput()
+   {
+      restartThenExecute(commands_.notebookClearAllOutput());
+   }
+   
    // Event handlers ----------------------------------------------------------
    
    @Override
@@ -639,8 +653,7 @@ public class TextEditingTargetNotebook
          public void onResponseReceived(RmdChunkOptions options)
          {
             // execute the input
-            console_.consoleInput(event.getCode(), chunkDef.getChunkId(), 
-                  new VoidServerRequestCallback());
+            executeCodeChunk(event.getCode(), chunkDef.getChunkId());
          }
          @Override
          public void onError(ServerError error)
@@ -987,9 +1000,17 @@ public class TextEditingTargetNotebook
          // clean execution state
          clearChunkExecQueue();
          cleanCurrentExecChunk();
+         
+         // run any queued command
+         if (postRestartCommand_ != null)
+         {
+            if (postRestartCommand_.isEnabled())
+               postRestartCommand_.execute();
+            postRestartCommand_ = null;
+            return;
+         }
       }
    }
-   
 
    @Override
    public void onLineWidgetRemoved(LineWidget widget)
@@ -1118,6 +1139,15 @@ public class TextEditingTargetNotebook
 
    // Private methods --------------------------------------------------------
    
+   private void restartThenExecute(AppCommand command)
+   {
+      if (commands_.restartR().isEnabled())
+      {
+         postRestartCommand_ = command;
+         commands_.restartR().execute();
+      }
+   }
+   
    private void cleanCurrentExecChunk()
    {
       if (executingChunk_ == null)
@@ -1211,8 +1241,7 @@ public class TextEditingTargetNotebook
                      {
                         outputs_.get(unit.chunkId).setOptions(options);
                      }
-                     console_.consoleInput(unit.code, unit.chunkId, 
-                           new VoidServerRequestCallback());
+                     executeCodeChunk(unit.code, unit.chunkId);
                   }
                }
 
@@ -1794,6 +1823,27 @@ public class TextEditingTargetNotebook
       }
    };
    
+   private void executeCodeChunk(final String code, final String chunkId)
+   {
+      console_.consoleInput(code, chunkId, 
+            new ServerRequestCallback<Void>()
+            {
+               @Override
+               public void onResponseReceived(Void v)
+               {
+                  // add the code into the history once it's been successfully
+                  // sent to the server
+                  events_.fireEvent(new ConsoleHistoryAddedEvent(code));
+               }
+
+               @Override
+               public void onError(ServerError error)
+               {
+                  Debug.logError(error);
+               }
+            });
+   }
+   
    private JsArray<ChunkDefinition> initialChunkDefs_;
    private HashMap<String, ChunkOutputUi> outputs_;
    private LinkedList<ChunkExecQueueUnit> chunkExecQueue_;
@@ -1801,9 +1851,9 @@ public class TextEditingTargetNotebook
    private HandlerRegistration progressClickReg_;
    private HandlerRegistration scopeTreeReg_;
    private HandlerRegistration progressCancelReg_;
-   private HandlerRegistration renderFinishedReg_;
    private Position lastStart_;
    private Position lastEnd_;
+   private AppCommand postRestartCommand_;
    
    private final DocDisplay docDisplay_;
    private final DocUpdateSentinel docUpdateSentinel_;
