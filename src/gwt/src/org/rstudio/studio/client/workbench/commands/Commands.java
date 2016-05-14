@@ -413,6 +413,12 @@ public abstract class
    public abstract AppCommand activateBuild();
    public abstract AppCommand layoutZoomBuild();
    
+   // Connections
+   public abstract AppCommand newConnection();
+   public abstract AppCommand removeConnection();
+   public abstract AppCommand connectConnection();
+   public abstract AppCommand disconnectConnection();
+   
    // Clipboard placeholders
    public abstract AppCommand undoDummy();
    public abstract AppCommand redoDummy();
