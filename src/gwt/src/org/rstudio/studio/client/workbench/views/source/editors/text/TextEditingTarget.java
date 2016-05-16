@@ -4780,23 +4780,35 @@ public class TextEditingTarget implements
                                       isRmdNotebook() ? RmdOutput.TYPE_NOTEBOOK:
                                                         RmdOutput.TYPE_STATIC;
       
-      saveThenExecute(null, new Command() {
+      final Command command = new Command()
+      {
          @Override
          public void execute()
          {
-            boolean asTempfile = isPackageDocumentationFile();
-            
-            rmarkdownHelper_.renderRMarkdown(
-               docUpdateSentinel_.getPath(),
-               docDisplay_.getCursorPosition().getRow() + 1,
-               null,
-               docUpdateSentinel_.getEncoding(),
-               paramsFile,
-               asTempfile,
-               type,
-               false);
+            saveThenExecute(null, new Command() {
+               @Override
+               public void execute()
+               {
+                  boolean asTempfile = isPackageDocumentationFile();
+
+                  rmarkdownHelper_.renderRMarkdown(
+                        docUpdateSentinel_.getPath(),
+                        docDisplay_.getCursorPosition().getRow() + 1,
+                        null,
+                        docUpdateSentinel_.getEncoding(),
+                        paramsFile,
+                        asTempfile,
+                        type,
+                        false);
+               }
+            });  
          }
-      });  
+      };
+      
+      if (isRmdNotebook())
+         dependencyManager_.withRMarkdown("Creating R Notebooks", command);
+      else
+         command.execute();
    }
    
    
@@ -4973,7 +4985,7 @@ public class TextEditingTarget implements
                   else
                   {
                      globalDisplay_.showErrorMessage(
-                                       "Unable to Compile Notebook", 
+                                       "Unable to Compile Report", 
                                        response.getFailureMessage());
                   }
                }
@@ -5019,7 +5031,7 @@ public class TextEditingTarget implements
       }
       else
       {
-         if (!rmarkdownHelper_.verifyPrerequisites("Compile Notebook",
+         if (!rmarkdownHelper_.verifyPrerequisites("Compile Report",
                view_,
                FileTypeRegistry.RMARKDOWN))
          {

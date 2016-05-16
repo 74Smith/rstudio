@@ -15,6 +15,9 @@ package org.rstudio.studio.client.workbench.views.connections;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.google.gwt.event.dom.client.ClickEvent;
+import com.google.gwt.event.dom.client.ClickHandler;
+import com.google.gwt.event.dom.client.HasClickHandlers;
 import com.google.gwt.event.logical.shared.ValueChangeEvent;
 import com.google.gwt.event.logical.shared.ValueChangeHandler;
 import com.google.gwt.event.shared.HandlerRegistration;
@@ -25,11 +28,13 @@ import org.rstudio.core.client.ListUtil;
 import org.rstudio.core.client.ListUtil.FilterPredicate;
 import org.rstudio.core.client.command.CommandBinder;
 import org.rstudio.core.client.command.Handler;
+import org.rstudio.core.client.events.EnsureHeightEvent;
 import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.workbench.WorkbenchListManager;
 import org.rstudio.studio.client.workbench.WorkbenchView;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.views.BasePresenter;
+import org.rstudio.studio.client.workbench.views.connections.events.ExploreConnectionEvent;
 import org.rstudio.studio.client.workbench.views.connections.model.Connection;
 import org.rstudio.studio.client.workbench.views.connections.model.ConnectionList;
 import org.rstudio.studio.client.workbench.views.connections.model.ConnectionsServerOperations;
@@ -41,14 +46,22 @@ public class ConnectionsPresenter extends BasePresenter
       void setConnections(List<Connection> connections);
       
       Connection getSelectedConnection();
-      
-      
-      
+          
       HandlerRegistration addSelectedConnectionChangeHandler(
                                  SelectionChangeEvent.Handler handler);
       
       HandlerRegistration addSearchFilterChangeHandler(
                                        ValueChangeHandler<String> handler);
+      
+      HandlerRegistration addExploreConnectionHandler(
+                                       ExploreConnectionEvent.Handler handler);
+      
+      void showConnectionExplorer(Connection connection);
+      
+      
+      HasClickHandlers backToConnectionsButton();
+      
+      void showConnectionsList();
    }
    
    public interface Binder extends CommandBinder<Commands, ConnectionsPresenter> {}
@@ -111,6 +124,27 @@ public class ConnectionsPresenter extends BasePresenter
             });
             display_.setConnections(connections);
          }
+      });
+      
+      display_.addExploreConnectionHandler(new ExploreConnectionEvent.Handler()
+      {   
+         @Override
+         public void onExploreConnection(ExploreConnectionEvent event)
+         {
+            display_.showConnectionExplorer(event.getConnection());
+            display_.ensureHeight(EnsureHeightEvent.MAXIMIZED);
+         }
+      });
+      
+      display_.backToConnectionsButton().addClickHandler(new ClickHandler() {
+
+         @Override
+         public void onClick(ClickEvent event)
+         {
+            display_.showConnectionsList();
+            display_.ensureHeight(EnsureHeightEvent.NORMAL);
+         }
+         
       });
       
       // fake connection data for now
