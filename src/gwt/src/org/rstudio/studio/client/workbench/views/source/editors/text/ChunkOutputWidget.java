@@ -354,7 +354,7 @@ public class ChunkOutputWidget extends Composite
          host_.onOutputHeightChanged(0, ensureVisible);
       }
 
-      state_ = CHUNK_READY;
+      state_ = root_.getWidgetCount() == 0 ? CHUNK_EMPTY : CHUNK_READY;
       lastOutputType_ = RmdChunkOutputUnit.TYPE_NONE;
       setOverflowStyle();
       showReadyState();
@@ -486,6 +486,11 @@ public class ChunkOutputWidget extends Composite
             plot.setUrl(plotUrl + "?resize=" + resizeCounter_++);
          }
       }
+   }
+   
+   public void setHost(ChunkOutputHost host)
+   {
+      host_ = host;
    }
    
    // Event handlers ----------------------------------------------------------
@@ -991,16 +996,13 @@ public class ChunkOutputWidget extends Composite
             if (DOM.eventGetType(event) != Event.ONLOAD)
                return;
             
-            // if the image is of fixed size, just clamp its width while
-            // preserving its aspect ratio
+            // if the image is of fixed size, just clamp its width to the editor
+            // surface while preserving its aspect ratio
             if (isFixedSizePlotUrl(plot.getUrl()))
             {
                ImageElementEx img = plot.getElement().cast();
                img.getStyle().setProperty("height", "auto");
-               img.getStyle().setProperty("width", "100%");
-               img.getStyle().setProperty("maxWidth", 
-                     Math.min(ChunkOutputUi.MAX_PLOT_WIDTH, 
-                              img.naturalWidth()) + "px");
+               img.getStyle().setProperty("maxWidth", "100%");
             }
                
             plot.setVisible(true);
@@ -1028,6 +1030,7 @@ public class ChunkOutputWidget extends Composite
    private ProgressSpinner spinner_;
    private String queuedError_;
    private RmdChunkOptions options_;
+   private ChunkOutputHost host_;
    
    private int state_ = CHUNK_EMPTY;
    private int execMode_ = TextEditingTargetNotebook.MODE_SINGLE;
@@ -1041,7 +1044,6 @@ public class ChunkOutputWidget extends Composite
    private Timer collapseTimer_ = null;
    private final String chunkId_;
    private final Value<Integer> expansionState_;
-   private final ChunkOutputHost host_;
 
    private static String s_outlineColor    = null;
    private static String s_backgroundColor = null;

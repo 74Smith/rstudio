@@ -470,11 +470,6 @@ public class UIPrefsAccessor extends Prefs
       return bool("packages_pane_enabled", true);
    }
    
-   public PrefValue<Boolean> connectionsPaneEnabled()
-   {
-      return bool("connections_pane_enabled", false);
-   }
-   
    public PrefValue<Boolean> useRcppTemplate()
    {
       return bool("use_rcpp_template", true);
@@ -538,6 +533,11 @@ public class UIPrefsAccessor extends Prefs
    public PrefValue<RSConnectAccount> preferredPublishAccount()
    {
       return object("preferred_publish_account");
+   }
+   
+   public PrefValue<Boolean> enableRNotebooks()
+   {
+      return bool("enable_r_notebooks", false);
    }
    
    public PrefValue<Boolean> showRmdChunkOutputInline()
