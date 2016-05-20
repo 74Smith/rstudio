@@ -23,25 +23,23 @@ public class Connection extends JavaScriptObject
    {
    }
    
-   public static native final Connection create(String type, 
-                                                String name,
-                                                boolean connected) /*-{ 
-      return {
-         type: type,
-         name: name,
-         connected: connected
-      }; 
-    }-*/;
-   
-   public final native String getType() /*-{
-      return this.type;
+   public final native ConnectionId getId() /*-{
+      return this.id;
    }-*/;
    
    public final native String getName() /*-{
-      return this.name;
+      return this.name || this.id.host;
    }-*/;
    
-   public final native boolean isConnected() /*-{
-      return this.connected;
+   public final native String getFinder() /*-{
+      return this.finder;
+   }-*/;
+   
+   public final native String getConnectCode() /*-{
+      return this.connect_code;
+   }-*/;
+   
+   public final native String getDisconnectCode() /*-{
+      return this.disconnect_code;
    }-*/;
 }

@@ -10,7 +10,7 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
-package org.rstudio.studio.client.workbench.views.connections;
+package org.rstudio.studio.client.workbench.views.connections.ui;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -51,6 +51,7 @@ import org.rstudio.core.client.widget.ToolbarButton;
 import org.rstudio.core.client.widget.ToolbarLabel;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.ui.WorkbenchPane;
+import org.rstudio.studio.client.workbench.views.connections.ConnectionsPresenter;
 import org.rstudio.studio.client.workbench.views.connections.events.ExploreConnectionEvent;
 import org.rstudio.studio.client.workbench.views.connections.model.Connection;
 
@@ -84,7 +85,7 @@ public class ConnectionsPane extends WorkbenchPane implements ConnectionsPresent
          @Override
          public String getValue(Connection connection)
          {
-            return connection.getType();
+            return connection.getId().getType();
          }
       };
       connectionsDataGrid_.addColumn(typeColumn_, new TextHeader("Type"));
@@ -107,10 +108,7 @@ public class ConnectionsPane extends WorkbenchPane implements ConnectionsPresent
          @Override
          public String getValue(Connection connection)
          {
-            if (connection.isConnected())
-               return "Connected";
-            else
-               return "Disconnected";
+            return "";
          }
       };
       connectionsDataGrid_.addColumn(statusColumn_, new TextHeader("Status"));
@@ -132,7 +130,7 @@ public class ConnectionsPane extends WorkbenchPane implements ConnectionsPresent
          @Override
          protected boolean showButton(Connection connection)
          {
-            return connection.isConnected();
+            return true;
          }
       };
       connectionsDataGrid_.addColumn(exploreColumn, new TextHeader(""));
@@ -327,7 +325,7 @@ public class ConnectionsPane extends WorkbenchPane implements ConnectionsPresent
       toolbar_.addLeftWidget(connectionName_);
       
       connectionName_.setText(
-            connection.getType() + ": " + connection.getName());
+            connection.getId().getType() + ": " + connection.getName());
       
    }
    
