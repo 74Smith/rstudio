@@ -16,6 +16,7 @@
 #ifndef SESSION_CONNECTIONS_HPP
 #define SESSION_CONNECTIONS_HPP
 
+#include <core/json/Json.hpp>
 
 namespace rstudio {
 namespace core {
@@ -28,7 +29,15 @@ namespace session {
 namespace modules { 
 namespace connections {
    
+// should connections be enabled?
 bool connectionsEnabled();
+
+// are we enabling them for the first time this session
+bool activateConnections();
+
+core::json::Array connectionsAsJson();
+
+core::json::Array activeConnectionsAsJson();
 
 core::Error initialize();
                        
