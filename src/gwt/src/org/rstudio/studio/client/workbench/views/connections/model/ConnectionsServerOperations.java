@@ -20,8 +20,10 @@ import org.rstudio.studio.client.server.Void;
 public interface ConnectionsServerOperations
 {
    void removeConnection(ConnectionId id, ServerRequestCallback<Void> callback);
-  
-   
+ 
    void getDisconnectCode(Connection connection, 
                           ServerRequestCallback<String> callback);
+   
+   void getNewSparkConnectionContext(
+            ServerRequestCallback<NewSparkConnectionContext> callback);
 }
