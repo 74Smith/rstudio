@@ -1,6 +1,7 @@
 @CHARSET "UTF-8";
 
 @external gwt-Label;
+@external gwt-Image;
 
 
 .grid {
@@ -8,7 +9,7 @@
 }
 
 .versionGrid {
-  margin-top: 15px;
+  margin-top: 10px;
 }
 
 
@@ -25,13 +26,39 @@
 }
 
 .spanningInput {
-  width: 250px;
+  width: 300px;
+}
+
+.infoPanel {
+  width: 450px;
+  margin-top: 8px;
+  margin-bottom: 6px;
+  color: #4d4d4d;
+}
+
+.infoPanel .gwt-Image {
+  margin-right: 4px;
 }
 
 .helpLink {
   margin-top: 6px;
 }
 
-.installCheckBox {
-
+.codeGrid {
+  margin-top: 9px;
+  margin-bottom: 10px;
 }
+
+.leftLabel {
+  margin-right: 4px;
+}
+
+.codeViewer {
+  border: 1px solid #BBB !important;
+  background-color: #FFF;
+  width: 450px !important;
+  height: 55px !important;
+  font-size: 8pt;
+}
+
+
