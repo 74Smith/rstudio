@@ -56,7 +56,7 @@ options(connectionViewer = list(
 
 .rs.addJsonRpcHandler("get_new_spark_connection_context", function() {
 
-   context <- list()
+  context <- list()
 
   # all previously connected to remote servers
   context$remote_servers <- .Call("rs_availableRemoteServers")
@@ -65,28 +65,21 @@ options(connectionViewer = list(
   context$cores <- parallel::detectCores()
   if (is.na(context$cores))
     context$cores <- 1
+  context$cores <- .rs.scalar(context$cores)
 
-  # available spark versions and related hadoop versions
-  context$spark_versions <- list()
-  for (versionNumber in rspark:::spark_versions()) {
-    version <- list()
-    version$number <- .rs.scalar(versionNumber)
-    version$hadoop_versions <- rspark:::spark_versions_hadoop(versionNumber)
-    for (hadoopVersion in names(version$hadoop_versions)) {
-      label <- version$hadoop_versions[[hadoopVersion]]$name
-      version$hadoop_versions[[hadoopVersion]] <- list()
-      version$hadoop_versions[[hadoopVersion]]$id <- .rs.scalar(hadoopVersion)
-      version$hadoop_versions[[hadoopVersion]]$label <- .rs.scalar(label)
-      version$hadoop_versions[[hadoopVersion]]$installed <- .rs.scalar(
-         rspark:::spark_install_info(versionNumber, hadoopVersion)$installed)
-    }
-    names(version$hadoop_versions) <- NULL
-    context$spark_versions[[length(context$spark_versions) + 1]] <- version
-  }
+  # can we install new versions
+  context$can_install_spark_versions <- .rs.scalar(rspark:::spark_can_install())
 
-  # default spark version
-  context$default_spark_version <- .rs.scalar(
-                           formals(rspark::spark_install)$version)
+  # available spark versions (filter by installed if we can't install
+  # new versions of spark)
+  spark_versions <- rspark:::spark_versions()
+  if (!context$can_install_spark_versions)
+    spark_versions <- subset(spark_versions, spark_versions$installed)
+  context$spark_versions <- spark_versions
+
+  # is java installed?
+  context$java_installed <- .rs.scalar(rspark:::is_java_available())
+  context$java_install_url <- .rs.scalar(rspark:::java_install_url())
 
   context
 })

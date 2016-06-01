@@ -58,13 +58,15 @@ import org.rstudio.studio.client.workbench.views.connections.events.ExploreConne
 import org.rstudio.studio.client.workbench.views.connections.model.Connection;
 import org.rstudio.studio.client.workbench.views.connections.model.ConnectionId;
 import org.rstudio.studio.client.workbench.views.connections.model.ConnectionsServerOperations;
-import org.rstudio.studio.client.workbench.views.connections.model.HadoopVersion;
 import org.rstudio.studio.client.workbench.views.connections.model.NewSparkConnectionContext;
 import org.rstudio.studio.client.workbench.views.connections.model.SparkVersion;
 import org.rstudio.studio.client.workbench.views.connections.ui.InstallInfoPanel;
+import org.rstudio.studio.client.workbench.views.connections.ui.ComponentsNotInstalledDialogs;
 import org.rstudio.studio.client.workbench.views.connections.ui.NewSparkConnectionDialog;
 import org.rstudio.studio.client.workbench.views.connections.ui.NewSparkConnectionDialog.Result;
 import org.rstudio.studio.client.workbench.views.console.events.SendToConsoleEvent;
+import org.rstudio.studio.client.workbench.views.source.events.NewDocumentWithCodeEvent;
+import org.rstudio.studio.client.workbench.views.source.model.SourcePosition;
 import org.rstudio.studio.client.workbench.views.vcs.common.ConsoleProgressDialog;
 
 public class ConnectionsPresenter extends BasePresenter 
@@ -243,49 +245,62 @@ public class ConnectionsPresenter extends BasePresenter
             @Override
             protected void onSuccess(NewSparkConnectionContext context)
             {
-               // show dialog
-               new NewSparkConnectionDialog(
-                context,
-                new OperationWithInput<NewSparkConnectionDialog.Result>() {
-                  @Override
-                  public void execute(final Result result)
-                  {
-                     withRequiredSparkInstallation(
-                           result.getSparkVersion(),
-                           result.getHadoopVersion(),
-                           result.getRemote(),
-                           new Command() {
-                              @Override
-                              public void execute()
-                              {
-                                 performConnection(result);
-                              }
-                              
-                           });
-                  }
-               }).showModal();;
+               // prompt for no java installed
+               if (!context.isJavaInstalled())
+               {
+                  ComponentsNotInstalledDialogs.showJavaNotInstalled(context.getJavaInstallUrl());
+               }
+               
+               // prompt for no spark installed
+               else if (context.getSparkVersions().length() == 0)
+               {
+                  ComponentsNotInstalledDialogs.showSparkNotInstalled();
+               }
+               
+               // otherwise proceed with connecting
+               else
+               {
+                  // show dialog
+                  new NewSparkConnectionDialog(
+                   context,
+                   new OperationWithInput<NewSparkConnectionDialog.Result>() {
+                     @Override
+                     public void execute(final Result result)
+                     {
+                        withRequiredSparkInstallation(
+                              result.getSparkVersion(),
+                              result.getRemote(),
+                              new Command() {
+                                 @Override
+                                 public void execute()
+                                 {
+                                    performConnection(result);
+                                 }
+                                 
+                              });
+                     }
+                  }).showModal();
+               }
             }
          });      
    }
    
    
    private void withRequiredSparkInstallation(final SparkVersion sparkVersion,
-                                              final HadoopVersion hadoopVersion,
                                               boolean remote,
                                               final Command command)
    {
-      if (!hadoopVersion.isInstalled())
+      if (!sparkVersion.isInstalled())
       {
          globalDisplay_.showYesNoMessage(
             MessageDialog.QUESTION, 
             "Install Spark Components",
-            InstallInfoPanel.getInfoText(sparkVersion, hadoopVersion, 
-                                         remote, true),
+            InstallInfoPanel.getInfoText(sparkVersion, remote, true),
             false,
             new Operation() {  public void execute() {
                server_.installSpark(
-                 sparkVersion.getNumber(),
-                 hadoopVersion.getId(), 
+                 sparkVersion.getSparkVersionNumber(),
+                 sparkVersion.getHadoopVersionNumber(),
                  new SimpleRequestCallback<ConsoleProcess>(){
 
                     @Override
@@ -328,15 +343,48 @@ public class ConnectionsPresenter extends BasePresenter
    
    private void performConnection(NewSparkConnectionDialog.Result result)
    {
-      if (result.getConnectVia().equals(
+      String connectVia = result.getConnectVia();
+      if (connectVia.equals(
             Result.CONNECT_COPY_TO_CLIPBOARD))
       {
          DomUtils.copyCodeToClipboard(result.getConnectCode());
       }
-      else
+      else if (connectVia.equals(Result.CONNECT_R_CONSOLE))
       {
          eventBus_.fireEvent(
                new SendToConsoleEvent(result.getConnectCode(), true));
+      }
+      else if (connectVia.equals(Result.CONNECT_NEW_R_SCRIPT) ||
+               connectVia.equals(Result.CONNECT_NEW_R_NOTEBOOK))
+      {
+         String type;
+         String code = result.getConnectCode();
+         SourcePosition cursorPosition = null;
+         if (connectVia.equals(Result.CONNECT_NEW_R_SCRIPT))
+         {
+            type = NewDocumentWithCodeEvent.R_SCRIPT;
+            code = code + "\n\n";
+         }
+         else
+         {
+            type = NewDocumentWithCodeEvent.R_NOTEBOOK; 
+            code = "---\n" +
+                   "title: \"R Notebook\"\n" +
+                   "output: html_notebook\n" +
+                   "---\n" +
+                   "\n" +
+                   "```{r connect}\n" +
+                   code + "\n" +
+                   "```\n" +
+                   "\n" +
+                   "```{r}\n" +
+                   "\n" +
+                   "```\n";
+            cursorPosition = SourcePosition.create(11, 0);      
+         }
+        
+         eventBus_.fireEvent(
+            new NewDocumentWithCodeEvent(type, code, cursorPosition, true));
       }
    }
    
