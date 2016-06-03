@@ -15,6 +15,8 @@
 
 package org.rstudio.studio.client.workbench.views.connections.ui;
 
+import java.util.HashSet;
+
 import org.rstudio.core.client.js.JsObject;
 import org.rstudio.core.client.widget.FocusHelper;
 import org.rstudio.core.client.widget.ModalDialog;
@@ -64,7 +66,7 @@ public class NewSparkConnectionDialog extends ModalDialog<NewSparkConnectionDial
       
       public static final Result create()
       {
-         return create(null, false, false, null, null, null, null);
+         return create(null, false, false, null, null, null, null, null);
       }
       
       public static final native Result create(String master,
@@ -72,6 +74,7 @@ public class NewSparkConnectionDialog extends ModalDialog<NewSparkConnectionDial
                                                boolean reconnect,
                                                String cores,
                                                SparkVersion sparkVersion,
+                                               String dbConnection,
                                                String connectCode,
                                                String connectVia)
       /*-{
@@ -81,6 +84,7 @@ public class NewSparkConnectionDialog extends ModalDialog<NewSparkConnectionDial
             "reconnect": reconnect,
             "cores": cores,
             "spark_version": sparkVersion,
+            "db_connection": dbConnection,
             "connect_code": connectCode,
             "connect_via": connectVia
          };
@@ -91,6 +95,7 @@ public class NewSparkConnectionDialog extends ModalDialog<NewSparkConnectionDial
       public final native boolean getReconnect() /*-{ return this.reconnect; }-*/;
       public final native String getCores() /*-{ return this.cores; }-*/;
       public final native SparkVersion getSparkVersion() /*-{ return this.spark_version; }-*/;
+      public final native String getDBConnection() /*-{ return this.db_connection; }-*/;
       public final native String getConnectCode() /*-{ return this.connect_code; }-*/;
       public final native String getConnectVia() /*-{ return this.connect_via; }-*/;
       
@@ -98,6 +103,10 @@ public class NewSparkConnectionDialog extends ModalDialog<NewSparkConnectionDial
       public static String CONNECT_NEW_R_SCRIPT = "connect-new-r-script";
       public static String CONNECT_NEW_R_NOTEBOOK = "connect-new-r-notebook";
       public static String CONNECT_COPY_TO_CLIPBOARD = "connect-copy-to-clipboard";
+      
+      public static String DB_CONNECTION_NONE = "none";
+      public static String DB_CONNECTION_DPLYR = "dplyr";
+      public static String DB_CONNECTION_DBI = "dbi";
       
       public static String MASTER_LOCAL = "local";
    }
@@ -199,7 +208,7 @@ public class NewSparkConnectionDialog extends ModalDialog<NewSparkConnectionDial
                            commandSelectionChangeHandler(manageMasterUI));
       
       // versions
-      Grid versionGrid = new Grid(1, 2);
+      Grid versionGrid = new Grid(3, 2);
       versionGrid.addStyleName(RES.styles().grid());
       versionGrid.addStyleName(RES.styles().versionGrid());
       Label sparkLabel = new Label("Spark version:");
@@ -207,25 +216,95 @@ public class NewSparkConnectionDialog extends ModalDialog<NewSparkConnectionDial
       versionGrid.setWidget(0, 0, sparkLabel);
       sparkVersion_ = new ListBox();
       sparkVersion_.addStyleName(RES.styles().spanningInput());
-      final JsArray<SparkVersion> sparkVersions = context_.getSparkVersions();
-      int defaultIndex = -1;
+      final JsArray<SparkVersion> sparkVersions = getAvailableSparkVersions();
+      String defaultVersionNumber = null;
+      HashSet<String> numbers =  new HashSet<String>();
       for (int i = 0; i<sparkVersions.length(); i++)
       {
          SparkVersion sparkVersion = sparkVersions.get(i);
-         String label = "Spark " + sparkVersion.getSparkVersionNumber() + 
-                        " for " + sparkVersion.getHadoopVersionLabel();
-         sparkVersion_.addItem(label, sparkVersion.getId());
+         String number = sparkVersion.getSparkVersionNumber();
+         if (!numbers.contains(number))
+         {
+            numbers.add(number);
+            sparkVersion_.addItem("Spark " + number, number);
+         }
          if (sparkVersion.isDefault())
-            defaultIndex = i;
+            defaultVersionNumber = number;
       }
       // set default (from last result if possible)
-      if (lastResult_.getSparkVersion() != null)
-         setValue(sparkVersion_, lastResult_.getSparkVersion().getId());
-      else if (defaultIndex != -1)
-         sparkVersion_.setSelectedIndex(defaultIndex);
-      versionGrid.setWidget(0, 1, sparkVersion_);  
+      SparkVersion defaultSparkVersion = getDefaultSparkVersion();
+      if (defaultSparkVersion != null)
+      {
+         if (!setValue(sparkVersion_, defaultSparkVersion.getSparkVersionNumber()))
+         {
+            // failsafe
+            setValue(sparkVersion_, defaultVersionNumber);
+         }
+      }
+      else
+      {
+         setValue(sparkVersion_, defaultVersionNumber);
+      }
+      versionGrid.setWidget(0, 1, sparkVersion_); 
+      
+      versionGrid.setWidget(1, 0, new Label("Hadoop version:"));
+      hadoopVersion_ = new ListBox();
+      hadoopVersion_.addStyleName(RES.styles().spanningInput());
+      final Command updateHadoopVersionsCommand = new Command() {
+         @Override
+         public void execute()
+         {
+            boolean firstExecution = hadoopVersion_.getItemCount() == 0;
+            int defaultIndex = 0;
+            hadoopVersion_.clear();
+            String sparkVersionNumber = sparkVersion_.getSelectedValue();
+            for (int i = 0; i<sparkVersions.length(); i++)
+            {
+               SparkVersion sparkVersion = sparkVersions.get(i);
+               if (sparkVersion.getSparkVersionNumber().equals(sparkVersionNumber))
+               {
+                  hadoopVersion_.addItem(sparkVersion.getHadoopVersionLabel(),
+                                         sparkVersion.getId());
+                  if (sparkVersion.isHadoopDefault())
+                     defaultIndex = hadoopVersion_.getItemCount() - 1;
+               }
+            }
+            
+            // if this is the first execution and we have lastResult_ 
+            // then set the index to that, otherwise use defaultIndex
+            SparkVersion defaultSparkVersion = getDefaultSparkVersion();
+            if (firstExecution && (defaultSparkVersion != null))
+            {
+               if (!setValue(hadoopVersion_, defaultSparkVersion.getId()))
+               {
+                  // failsafe
+                  hadoopVersion_.setSelectedIndex(defaultIndex);
+               }
+            }
+            else
+            {
+               hadoopVersion_.setSelectedIndex(defaultIndex);
+            }
+         }
+      };
+      updateHadoopVersionsCommand.execute();
+      versionGrid.setWidget(1, 1, hadoopVersion_); 
+      sparkVersion_.addChangeHandler(
+            commandChangeHandler(updateHadoopVersionsCommand));
+      
+      // db connection
+      Label dbLabel = new Label("DB Connection:");
+      dbLabel.addStyleName(RES.styles().label());
+      versionGrid.setWidget(2, 0, dbLabel);
+      dbConnection_ = new ListBox();
+      dbConnection_.addStyleName(RES.styles().spanningInput());
+      dbConnection_.addItem("dplyr", Result.DB_CONNECTION_DPLYR);
+      dbConnection_.addItem("DBI", Result.DB_CONNECTION_DBI);
+      dbConnection_.addItem("(None)", Result.DB_CONNECTION_NONE);
+      setValue(dbConnection_, lastResult_.getDBConnection());
+      versionGrid.setWidget(2, 1, dbConnection_);
       container.add(versionGrid);
-        
+      
       // info regarding installation
       final InstallInfoPanel infoPanel = new InstallInfoPanel();
       container.add(infoPanel);
@@ -234,10 +313,8 @@ public class NewSparkConnectionDialog extends ModalDialog<NewSparkConnectionDial
       Command updateInfoPanel = new Command() {
          @Override
          public void execute()
-         {
-            SparkVersion sparkVersion = 
-              context_.getSparkVersions()
-                             .get(sparkVersion_.getSelectedIndex());
+         {   
+            SparkVersion sparkVersion = getSelectedSparkVersion();
             
             boolean remote = !master_.isLocalMaster(master_.getSelection());
             
@@ -249,6 +326,8 @@ public class NewSparkConnectionDialog extends ModalDialog<NewSparkConnectionDial
       updateInfoPanel.execute();
       master_.addSelectionChangeHandler(commandSelectionChangeHandler(updateInfoPanel));
       sparkVersion_.addChangeHandler(commandChangeHandler(updateInfoPanel));
+      hadoopVersion_.addChangeHandler(commandChangeHandler(updateInfoPanel));
+      
       
       // add the code viewer
       Grid codeGrid = new Grid(2, 1);
@@ -330,19 +409,20 @@ public class NewSparkConnectionDialog extends ModalDialog<NewSparkConnectionDial
             
             // connect to master
             builder.append("library(rspark)\n");
+            String dbConnection = dbConnection_.getSelectedValue();
+            if (dbConnection.equals(Result.DB_CONNECTION_DPLYR))
+               builder.append("library(dplyr)\n");
+               
             builder.append("sc <- spark_connect(\"");
             builder.append(master_.getSelection());
            
             // spark version
-            SparkVersion sparkVersion = 
-                  context_.getSparkVersions()
-                                 .get(sparkVersion_.getSelectedIndex());
+            SparkVersion sparkVersion = getSelectedSparkVersion();
             builder.append("\", version = \"");
             builder.append(sparkVersion.getSparkVersionNumber());
             builder.append("\"");
             
             // hadoop version if not default
-            
             if (!sparkVersion.isHadoopDefault())
             {
                builder.append(", hadoop_version = \"");
@@ -368,6 +448,19 @@ public class NewSparkConnectionDialog extends ModalDialog<NewSparkConnectionDial
             }
             
             builder.append(")");
+            
+            // db connection if specified
+            if (dbConnection.equals(Result.DB_CONNECTION_DPLYR))
+            {
+               builder.append("\n");
+               builder.append("db <- src_spark(sc)");
+            }
+            else if (dbConnection.equals(Result.DB_CONNECTION_DBI))
+            {
+               builder.append("\n");
+               builder.append("db <- dbConnect(DBISpark(sc))\n");
+            }
+            
             codeViewer_.setCode(builder.toString());
          }
       };
@@ -382,6 +475,8 @@ public class NewSparkConnectionDialog extends ModalDialog<NewSparkConnectionDial
       });
       cores_.addChangeHandler(commandChangeHandler(updateCodeCommand));
       sparkVersion_.addChangeHandler(commandChangeHandler(updateCodeCommand));
+      hadoopVersion_.addChangeHandler(commandChangeHandler(updateCodeCommand));
+      dbConnection_.addChangeHandler(commandChangeHandler(updateCodeCommand));
       codeGrid.setWidget(1, 0, codeViewer_);
       container.add(codeGrid);
      
@@ -392,18 +487,14 @@ public class NewSparkConnectionDialog extends ModalDialog<NewSparkConnectionDial
    @Override
    protected Result collectInput()
    {     
-      // spark and hadoop versions
-      SparkVersion sparkVersion = 
-            context_.getSparkVersions()
-                           .get(sparkVersion_.getSelectedIndex());
-     
       // collect the result
       Result result = Result.create(
             master_.getSelection(),
             !master_.isLocalMaster(master_.getSelection()),
             autoReconnect_.getValue(),
             cores_.getSelectedValue(),
-            sparkVersion,
+            getSelectedSparkVersion(),
+            dbConnection_.getSelectedValue(),
             codeViewer_.getEditor().getSession().getValue(),
             connectVia_.getSelectedValue());
       
@@ -427,7 +518,8 @@ public class NewSparkConnectionDialog extends ModalDialog<NewSparkConnectionDial
          @Override
          public void onChange(ChangeEvent event)
          {
-            command.execute();
+            if (getSelectedSparkVersion() != null)
+               command.execute();
          }   
       };
    }
@@ -440,7 +532,8 @@ public class NewSparkConnectionDialog extends ModalDialog<NewSparkConnectionDial
          @Override
          public void onSelectionChange(SelectionChangeEvent event)
          {
-            command.execute();;
+            if (getSelectedSparkVersion() != null)
+               command.execute();;
          }
       };
    }
@@ -454,6 +547,57 @@ public class NewSparkConnectionDialog extends ModalDialog<NewSparkConnectionDial
             return true;
          }
       return false;
+   }
+   
+   private JsArray<SparkVersion> getAvailableSparkVersions()
+   {
+      return context_.getSparkVersions();
+   }
+   
+   private SparkVersion getDefaultSparkVersion()
+   {
+      JsArray<SparkVersion> sparkVersions = getAvailableSparkVersions();
+      
+      // use the last result
+      if (lastResult_.getSparkVersion() != null)
+      {
+         String versionId = lastResult_.getSparkVersion().getId();
+         for (int i=0; i<sparkVersions.length(); i++)
+         {
+            SparkVersion sparkVersion = sparkVersions.get(i);
+            if (sparkVersion.getId().equals(versionId))
+               return sparkVersion;
+         }
+      }
+      
+      // if we didn't get a match then scan for default within the data
+      for (int i=0; i<sparkVersions.length(); i++)
+      {
+         SparkVersion sparkVersion = sparkVersions.get(i);
+         if (sparkVersion.isDefault())
+            return sparkVersion;
+      }
+      
+      // failsafe is just to return the first version
+      return sparkVersions.get(0);
+   }
+   
+   private SparkVersion getSelectedSparkVersion()
+   {
+      if (hadoopVersion_.getItemCount() > 0 &&
+          hadoopVersion_.getSelectedIndex() != -1)
+      {
+         String id = hadoopVersion_.getValue(hadoopVersion_.getSelectedIndex());
+         JsArray<SparkVersion> sparkVersions = getAvailableSparkVersions();
+         for (int i = 0; i < sparkVersions.length(); i++) 
+         {
+            SparkVersion sparkVersion = sparkVersions.get(i);
+            if (sparkVersion.getId().equals(id))
+               return sparkVersion;
+         }
+      }
+     
+      return null;
    }
    
    private class NewSparkConnectionClientState extends JSObjectStateValue
@@ -527,7 +671,9 @@ public class NewSparkConnectionDialog extends ModalDialog<NewSparkConnectionDial
    private CheckBox autoReconnect_;
    private ListBox cores_;
    private ListBox sparkVersion_;
+   private ListBox hadoopVersion_;
    private ListBox connectVia_;
+   private ListBox dbConnection_;
    private AceEditorWidget codeViewer_;
       
    private Session session_;
