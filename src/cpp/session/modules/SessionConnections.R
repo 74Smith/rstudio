@@ -38,20 +38,39 @@ options(connectionViewer = list(
       .rs.validateCharacterParams(list(type = type, host = host))
       invisible(.Call("rs_connectionClosed", type, host))
    },
-   connectionUpdated = function(type, host, ...) {
-      .rs.validateCharacterParams(list(type = type, host = host))
-      invisible(.Call("rs_connectionUpdated", type, host))
+   connectionUpdated = function(type, host, hint, ...) {
+      .rs.validateCharacterParams(list(type = type, host = host, hint = hint))
+      invisible(.Call("rs_connectionUpdated", type, host, hint))
    }
 ))
 
 
-.rs.addFunction("getDisconnectCode", function(finder, host, template) {
+.rs.addFunction("getConnectionObjectName", function(finder, host) {
    finderFunc <- eval(parse(text = finder))
-   name <- finderFunc(globalenv(), host)
+   finderFunc(globalenv(), host)
+})
+
+.rs.addFunction("getConnectionObject", function(finder, host) {
+   name <- .rs.getConnectionObjectName(finder, host)
+   get(name, envir = globalenv())
+})
+
+.rs.addFunction("getDisconnectCode", function(finder, host, template) {
+   name <- .rs.getConnectionObjectName(finder, host)
    if (!is.null(name))
       sprintf(template, name)
    else
       ""
+})
+
+.rs.addFunction("getSparkWebUrl", function(finder, host) {
+   sc <- .rs.getConnectionObject(finder, host)
+   rspark::spark_web(sc)
+})
+
+.rs.addFunction("getSparkLogFile", function(finder, host) {
+   sc <- .rs.getConnectionObject(finder, host)
+   rspark::spark_log_file(sc)
 })
 
 .rs.addJsonRpcHandler("get_new_spark_connection_context", function() {

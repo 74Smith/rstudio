@@ -88,14 +88,18 @@ SEXP rs_connectionClosed(SEXP typeSEXP, SEXP hostSEXP)
    return R_NilValue;
 }
 
-SEXP rs_connectionUpdated(SEXP typeSEXP, SEXP hostSEXP)
+SEXP rs_connectionUpdated(SEXP typeSEXP, SEXP hostSEXP, SEXP hintSEXP)
 {
    std::string type = r::sexp::safeAsString(typeSEXP);
    std::string host = r::sexp::safeAsString(hostSEXP);
+   std::string hint = r::sexp::safeAsString(hintSEXP);
    ConnectionId id(type, host);
 
-   ClientEvent event(client_events::kConnectionUpdated,
-                     connectionIdJson(id));
+   json::Object updatedJson;
+   updatedJson["id"] = connectionIdJson(id);
+   updatedJson["hint"] = hint;
+
+   ClientEvent event(client_events::kConnectionUpdated, updatedJson);
    module_context::enqueClientEvent(event);
 
    return R_NilValue;
@@ -193,6 +197,69 @@ Error getDisconnectCode(const json::JsonRpcRequest& request,
    return Success();
 }
 
+Error readFinderAndHostParams(const json::JsonRpcRequest& request,
+                              std::string* pFinder,
+                              std::string* pHost)
+{
+   // read params
+   json::Object idJson;
+   Error error = json::readObjectParam(request.params, 0,
+                                       "id", &idJson,
+                                       "finder", pFinder);
+   if (error)
+      return error;
+
+   return json::readObject(idJson, "host", pHost);
+}
+
+
+Error showSparkLog(const json::JsonRpcRequest& request,
+                   json::JsonRpcResponse* pResponse)
+{
+   // get params
+   std::string finder, host;
+   Error error = readFinderAndHostParams(request, &finder, &host);
+   if (error)
+      return error;
+
+   // get the log file
+   std::string log;
+   error = r::exec::RFunction(".rs.getSparkLogFile", finder, host).call(&log);
+   if (error)
+      return error;
+
+   // show the file
+   module_context::showFile(FilePath(log));
+
+   return Success();
+}
+
+Error showSparkUI(const json::JsonRpcRequest& request,
+                  json::JsonRpcResponse* pResponse)
+{
+   // get params
+   std::string finder, host;
+   Error error = readFinderAndHostParams(request, &finder, &host);
+   if (error)
+      return error;
+
+   // get the url
+   std::string url;
+   error = r::exec::RFunction(".rs.getSparkWebUrl", finder, host).call(&url);
+   if (error)
+      return error;
+
+   // portmap if necessary
+   url = module_context::mapUrlPorts(url);
+
+   // show the ui
+   ClientEvent event = browseUrlEvent(url);
+   module_context::enqueClientEvent(event);
+
+   return Success();
+}
+
+
 Error installSpark(const json::JsonRpcRequest& request,
                    json::JsonRpcResponse* pResponse)
 {
@@ -272,12 +339,20 @@ void onInstalledPackagesChanged()
    }
 }
 
+void onDeferredInit(bool newSession)
+{
+   if (!newSession && connectionsEnabled())
+   {
+      activeConnections().broadcastToClient();
+   }
+}
+
 } // anonymous namespace
 
 
 bool connectionsEnabled()
 {
-   return module_context::isPackageVersionInstalled("rspark", "0.1.7");
+   return module_context::isPackageVersionInstalled("rspark", "0.1.10");
 }
 
 bool activateConnections()
@@ -305,13 +380,16 @@ Error initialize()
    // register methods
    RS_REGISTER_CALL_METHOD(rs_connectionOpened, 5);
    RS_REGISTER_CALL_METHOD(rs_connectionClosed, 2);
-   RS_REGISTER_CALL_METHOD(rs_connectionUpdated, 2);
+   RS_REGISTER_CALL_METHOD(rs_connectionUpdated, 3);
    RS_REGISTER_CALL_METHOD(rs_availableRemoteServers, 0);
 
    // initialize connection history
    Error error = connectionHistory().initialize();
    if (error)
       return error;
+
+   // deferrred init for updating active connections
+   module_context::events().onDeferredInit.connect(onDeferredInit);
 
    // connect to events to track whether we should enable connections
    s_connectionsInitiallyEnabled = connectionsEnabled();
@@ -324,6 +402,8 @@ Error initialize()
    initBlock.addFunctions()
       (bind(registerRpcMethod, "remove_connection", removeConnection))
       (bind(registerRpcMethod, "get_disconnect_code", getDisconnectCode))
+      (bind(registerRpcMethod, "show_spark_log", showSparkLog))
+      (bind(registerRpcMethod, "show_spark_ui", showSparkUI))
       (bind(registerRpcMethod, "install_spark", installSpark))
       (bind(sourceModuleRFile, "SessionConnections.R"));
 
