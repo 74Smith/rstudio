@@ -237,6 +237,13 @@ public class ConnectionsPane extends WorkbenchPane implements ConnectionsPresent
    }
    
    @Override
+   public void updateExploredConnection(Connection connection)
+   {
+      connectionExplorer_.setConnection(connection, 
+                                        connectionExplorer_.getConnectVia());
+   }
+   
+   @Override
    public void showConnectionsList()
    {
       animate(connectionExplorer_,
@@ -263,6 +270,11 @@ public class ConnectionsPane extends WorkbenchPane implements ConnectionsPresent
       return connectionExplorer_.getConnectVia();
    }
    
+   @Override
+   public String getConnectCode()
+   {
+      return connectionExplorer_.getConnectCode();
+   }
    
    @Override
    public void addToConnectionExplorer(String item)
@@ -346,11 +358,14 @@ public class ConnectionsPane extends WorkbenchPane implements ConnectionsPresent
             0, Unit.PX,
             width, Unit.PX);
 
+      to.setVisible(true);
+      from.setVisible(true);
       mainPanel_.animate(300, new AnimationCallback()
       {
          public void onAnimationComplete()
          {
             mainPanel_.setWidgetLeftRight(to, 0, Unit.PX, 0, Unit.PX);
+            from.setVisible(false);
             mainPanel_.forceLayout();
             onComplete.execute();
          }
