@@ -76,8 +76,6 @@ public class ConnectionsPresenter extends BasePresenter
       
       void setConnections(List<Connection> connections);
       void setActiveConnections(List<ConnectionId> connections);
-      
-      boolean isConnected(ConnectionId id);
            
       String getSearchFilter();
       
@@ -94,8 +92,6 @@ public class ConnectionsPresenter extends BasePresenter
       
       String getConnectVia();
       String getConnectCode();
-      
-      void addToConnectionExplorer(String item);
    }
    
    public interface Binder extends CommandBinder<Commands, ConnectionsPresenter> {}
@@ -136,7 +132,6 @@ public class ConnectionsPresenter extends BasePresenter
          public void onExploreConnection(ExploreConnectionEvent event)
          {
             exploreConnection(event.getConnection());
-            //display_.ensureHeight(EnsureHeightEvent.MAXIMIZED);
          }
       });
       
@@ -174,6 +169,7 @@ public class ConnectionsPresenter extends BasePresenter
             lastExploredConnection_ = exploredConnection_;
             
             // if there is an an explored connection then explore it
+            // (but delay to allow for the panel to be laid out)
             if (exploredConnection_ != null)
                exploreConnection(exploredConnection_);
          }
@@ -210,7 +206,7 @@ public class ConnectionsPresenter extends BasePresenter
    
    public void onConnectionUpdated(ConnectionUpdatedEvent event)
    {     
-      display_.addToConnectionExplorer(event.getHint());
+      
    }
    
    public void onConnectionListChanged(ConnectionListChangedEvent event)
@@ -380,79 +376,76 @@ public class ConnectionsPresenter extends BasePresenter
    @Handler
    public void onRemoveConnection()
    {
-      if (exploredConnection_ != null)
-      {
-         globalDisplay_.showYesNoMessage(
-            MessageDialog.QUESTION,
-            "Remove Connection",
-            "Are you sure you want to remove the selected connection?",
-            new Operation() {
-   
-               @Override
-               public void execute()
-               {
-                  server_.removeConnection(
-                    exploredConnection_.getId(), new VoidServerRequestCallback());   
-                  showAllConnections();
-               }
-            },
-            true);
-      }
-      else
-      {
-         globalDisplay_.showErrorMessage(
-           "Remove Connection", "No connection currently selected.");
-      }
+      if (exploredConnection_ == null)
+         return;
+      
+      globalDisplay_.showYesNoMessage(
+         MessageDialog.QUESTION,
+         "Remove Connection",
+         "Are you sure you want to remove this connection from the connection history?",
+         new Operation() {
+
+            @Override
+            public void execute()
+            {
+               server_.removeConnection(
+                 exploredConnection_.getId(), new VoidServerRequestCallback());   
+               showAllConnections();
+            }
+         },
+         true);
+     
    }
   
    @Handler
    public void onConnectConnection()
    {
-      if (exploredConnection_ != null)
-      {
-         String connectVia = display_.getConnectVia();
-         String connectCode = display_.getConnectCode();
-         performConnection(connectVia, connectCode);
-         
-         uiPrefs_.connectionsConnectVia().setGlobalValue(connectVia);
-         uiPrefs_.writeUIPrefs();
-      }
+      if (exploredConnection_ == null)
+         return;
+
+      String connectVia = display_.getConnectVia();
+      performConnection(connectVia, exploredConnection_.getConnectCode());
+      
+      uiPrefs_.connectionsConnectVia().setGlobalValue(connectVia);
+      uiPrefs_.writeUIPrefs();
    }
    
    @Handler
    public void onDisconnectConnection()
    {
-      if (exploredConnection_ != null)
-      {
-         server_.getDisconnectCode(exploredConnection_, 
-                                   new SimpleRequestCallback<String>() {
-            @Override
-            public void onResponseReceived(String disconnectCode)
-            {
-               eventBus_.fireEvent(new SendToConsoleEvent(disconnectCode, true));
-            }
-         });
-      }
+      if (exploredConnection_ == null)
+         return;
+      
+      server_.getDisconnectCode(exploredConnection_, 
+                                new SimpleRequestCallback<String>() {
+         @Override
+         public void onResponseReceived(String disconnectCode)
+         {
+            eventBus_.fireEvent(new SendToConsoleEvent(disconnectCode, true));
+         }
+      });
    }
    
    @Handler
    public void onSparkLog()
    {
-      if (exploredConnection_ != null)
-      {
-         server_.showSparkLog(exploredConnection_, 
-                              new VoidServerRequestCallback());
-      }
+      if (exploredConnection_ == null)
+         return;
+      
+      server_.showSparkLog(exploredConnection_, 
+                           new VoidServerRequestCallback());
+      
    }
    
    @Handler
    public void onSparkUI()
    {
-      if (exploredConnection_ != null)
-      {
-         server_.showSparkUI(exploredConnection_, 
-                             new VoidServerRequestCallback());
-      }
+      if (exploredConnection_ == null)
+         return;
+      
+      server_.showSparkUI(exploredConnection_, 
+                          new VoidServerRequestCallback());
+      
    }
    
    
@@ -460,7 +453,6 @@ public class ConnectionsPresenter extends BasePresenter
    {
       exploredConnection_ = null;
       display_.showConnectionsList();
-      //display_.ensureHeight(EnsureHeightEvent.NORMAL);
    }
    
    private void updateConnections(JsArray<Connection> connections)
@@ -494,21 +486,21 @@ public class ConnectionsPresenter extends BasePresenter
       for (int i = 0; i<connections.length(); i++)
          activeConnections_.add(connections.get(i));  
       display_.setActiveConnections(activeConnections_);
-      manageCommands();
+      manageUI();
    }
    
    private void exploreConnection(Connection connection)
    {
       exploredConnection_ = connection;
       display_.showConnectionExplorer(connection, uiPrefs_.connectionsConnectVia().getValue());
-      manageCommands();
+      manageUI();
    }
    
-   private void manageCommands()
+   private void manageUI()
    {
       if (exploredConnection_ != null)
       {
-         boolean connected = display_.isConnected(exploredConnection_.getId());
+         boolean connected = isConnected(exploredConnection_.getId());
          commands_.connectConnection().setVisible(!connected);
          commands_.disconnectConnection().setVisible(connected);
          commands_.sparkLog().setVisible(connected);
@@ -521,6 +513,14 @@ public class ConnectionsPresenter extends BasePresenter
          commands_.sparkLog().setVisible(false);
          commands_.sparkUI().setVisible(false);
       }
+   }
+   
+   private boolean isConnected(ConnectionId id)
+   {
+      for (int i=0; i<activeConnections_.size(); i++)
+         if (activeConnections_.get(i).equalTo(id))
+            return true;
+      return false;
    }
    
    private List<Connection> filteredConnections()

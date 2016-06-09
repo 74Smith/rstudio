@@ -38,11 +38,11 @@ import com.google.gwt.user.client.ui.SuggestOracle;
 import com.google.gwt.user.client.ui.Widget;
 import com.google.gwt.view.client.ListDataProvider;
 import com.google.gwt.view.client.ProvidesKey;
+import com.google.gwt.view.client.SelectionChangeEvent;
+import com.google.gwt.view.client.SingleSelectionModel;
 import com.google.inject.Inject;
 
 import org.rstudio.core.client.cellview.ImageButtonColumn;
-import org.rstudio.core.client.command.AppCommand;
-import org.rstudio.core.client.command.VisibleChangedHandler;
 import org.rstudio.core.client.theme.RStudioDataGridResources;
 import org.rstudio.core.client.theme.RStudioDataGridStyle;
 import org.rstudio.core.client.widget.OperationWithInput;
@@ -50,8 +50,6 @@ import org.rstudio.core.client.widget.SearchWidget;
 import org.rstudio.core.client.widget.Toolbar;
 import org.rstudio.core.client.widget.ToolbarButton;
 import org.rstudio.core.client.widget.ToolbarLabel;
-import org.rstudio.core.client.widget.ToolbarPopupMenu;
-import org.rstudio.studio.client.common.icons.StandardIcons;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.ui.WorkbenchPane;
 import org.rstudio.studio.client.workbench.views.connections.ConnectionsPresenter;
@@ -79,8 +77,21 @@ public class ConnectionsPane extends WorkbenchPane implements ConnectionsPresent
             return connection.hashCode();
          }
       };
-      connectionsDataGrid_ = new DataGrid<Connection>(1000, RES, keyProvider_);
       
+      selectionModel_ = new SingleSelectionModel<Connection>();
+      connectionsDataGrid_ = new DataGrid<Connection>(1000, RES, keyProvider_);
+      connectionsDataGrid_.setSelectionModel(selectionModel_);
+      selectionModel_.addSelectionChangeHandler(new SelectionChangeEvent.Handler()
+      {
+         @Override
+         public void onSelectionChange(SelectionChangeEvent event)
+         {
+            Connection selectedConnection = selectionModel_.getSelectedObject();
+            if (selectedConnection != null)
+               fireEvent(new ExploreConnectionEvent(selectedConnection));  
+         }
+      });
+       
       // add type column
       typeColumn_ = new Column<Connection, ImageResource>(new ImageResourceCell()) {
          @Override
@@ -155,16 +166,6 @@ public class ConnectionsPane extends WorkbenchPane implements ConnectionsPresent
       // create connection explorer, add it, and hide it
       connectionExplorer_ = new ConnectionExplorer();
       connectionExplorer_.setSize("100%", "100%");
-      connectionExplorer_.setConnected(commands_.disconnectConnection().isVisible());
-      commands_.disconnectConnection().addVisibleChangedHandler(
-            new VisibleChangedHandler() {
-
-         @Override
-         public void onVisibleChanged(AppCommand command)
-         {
-            connectionExplorer_.setConnected(command.isVisible());
-         }   
-      });
       
       mainPanel_.add(connectionExplorer_);
       mainPanel_.setWidgetTopBottom(connectionExplorer_, 0, Unit.PX, 0, Unit.PX);
@@ -184,13 +185,19 @@ public class ConnectionsPane extends WorkbenchPane implements ConnectionsPresent
    @Override
    public void setActiveConnections(List<ConnectionId> connections)
    {
+      // update active connection
       activeConnections_ = connections;
       sortConnections();
-      connectionsDataGrid_.redraw();
+      
+      // redraw the data grid
+      connectionsDataGrid_.redraw();  
+      
+      // update explored connection
+      connectionExplorer_.setConnected(exploredConnection_ != null &&
+                                       isConnected(exploredConnection_.getId()));
    }
   
-   @Override
-   public boolean isConnected(ConnectionId id)
+   private boolean isConnected(ConnectionId id)
    {
       for (int i=0; i<activeConnections_.size(); i++)
          if (activeConnections_.get(i).equalTo(id))
@@ -222,7 +229,9 @@ public class ConnectionsPane extends WorkbenchPane implements ConnectionsPresent
    public void showConnectionExplorer(final Connection connection, 
                                       String connectVia)
    {
-      connectionExplorer_.setConnection(connection, connectVia);
+      selectionModel_.clear();
+      
+      setConnection(connection, connectVia);
       
       animate(connectionsDataGrid_,
               connectionExplorer_,
@@ -232,6 +241,7 @@ public class ConnectionsPane extends WorkbenchPane implements ConnectionsPresent
                public void execute()
                {
                   installConnectionExplorerToolbar(connection);
+                  connectionExplorer_.onResize();
                }
       });
    }
@@ -239,13 +249,25 @@ public class ConnectionsPane extends WorkbenchPane implements ConnectionsPresent
    @Override
    public void updateExploredConnection(Connection connection)
    {
-      connectionExplorer_.setConnection(connection, 
-                                        connectionExplorer_.getConnectVia());
+      setConnection(connection, connectionExplorer_.getConnectVia());
+   }
+   
+   private void setConnection(Connection connection, String connectVia)
+   {
+      exploredConnection_ = connection;
+      
+      if (exploredConnection_ != null) 
+      {
+         connectionExplorer_.setConnection(connection, connectVia);
+         connectionExplorer_.setConnected(isConnected(connection.getId()));
+      }
    }
    
    @Override
    public void showConnectionsList()
    {
+      exploredConnection_ = null;
+      
       animate(connectionExplorer_,
               connectionsDataGrid_,
               false,
@@ -257,6 +279,7 @@ public class ConnectionsPane extends WorkbenchPane implements ConnectionsPresent
                 }
              });
    }
+   
    
    @Override
    public HasClickHandlers backToConnectionsButton()
@@ -276,10 +299,11 @@ public class ConnectionsPane extends WorkbenchPane implements ConnectionsPresent
       return connectionExplorer_.getConnectCode();
    }
    
+   
    @Override
-   public void addToConnectionExplorer(String item)
+   public void onResize()
    {
-      connectionExplorer_.addItem(item);
+      connectionExplorer_.onResize();
    }
    
    
@@ -287,18 +311,6 @@ public class ConnectionsPane extends WorkbenchPane implements ConnectionsPresent
    protected Toolbar createMainToolbar()
    {
       toolbar_ = new Toolbar();
-      
-      ToolbarPopupMenu actionsMenu = new ToolbarPopupMenu();
-      actionsMenu.addItem(commands_.sparkLog().createMenuItem(false));
-      actionsMenu.addItem(commands_.sparkUI().createMenuItem(false));
-      actionsMenu.addSeparator();
-      actionsMenu.addItem(commands_.removeConnection().createMenuItem(false));
-      
-      actionsMenuButton_ = new ToolbarButton(
-            "",
-            StandardIcons.INSTANCE.more_actions(),
-            actionsMenu);
-
    
       searchWidget_ = new SearchWidget(new SuggestOracle() {
          @Override
@@ -395,10 +407,11 @@ public class ConnectionsPane extends WorkbenchPane implements ConnectionsPresent
       toolbar_.addLeftWidget(connectionName_);
       toolbar_.addLeftSeparator();
       toolbar_.addLeftWidget(commands_.connectConnection().createToolbarButton());
-      toolbar_.addLeftWidget(commands_.disconnectConnection().createToolbarButton());
       toolbar_.addLeftSeparator();
-      toolbar_.addLeftWidget(actionsMenuButton_);
-     
+      toolbar_.addLeftWidget(commands_.sparkLog().createToolbarButton());
+      toolbar_.addLeftWidget(commands_.sparkUI().createToolbarButton());
+      
+      toolbar_.addRightWidget(commands_.removeConnection().createToolbarButton());
       
       connectionName_.setText(connection.getHost());
       
@@ -430,7 +443,10 @@ public class ConnectionsPane extends WorkbenchPane implements ConnectionsPresent
    private Toolbar toolbar_;
    private final LayoutPanel mainPanel_;
    private final DataGrid<Connection> connectionsDataGrid_; 
+   private final SingleSelectionModel<Connection> selectionModel_;
    private final ConnectionExplorer connectionExplorer_;
+   
+   private Connection exploredConnection_ = null;
    
    private final Column<Connection, ImageResource> typeColumn_;
    private final TextColumn<Connection> hostColumn_;
@@ -443,7 +459,6 @@ public class ConnectionsPane extends WorkbenchPane implements ConnectionsPresent
    private SearchWidget searchWidget_;
    private ToolbarButton backToConnectionsButton_;
    private ToolbarLabel connectionName_;
-   private ToolbarButton actionsMenuButton_;
    
    private final Commands commands_;
    
@@ -451,7 +466,7 @@ public class ConnectionsPane extends WorkbenchPane implements ConnectionsPresent
    public interface Resources extends RStudioDataGridResources
    {
       @Source({RStudioDataGridStyle.RSTUDIO_DEFAULT_CSS, "ConnectionsListDataGridStyle.css"})
-      Styles dataGridStyle();
+      RStudioDataGridStyle dataGridStyle();
         
       ImageResource connectionExploreButton();
       

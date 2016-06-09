@@ -35,10 +35,11 @@ import com.google.gwt.user.client.ui.HasVerticalAlignment;
 import com.google.gwt.user.client.ui.HorizontalPanel;
 import com.google.gwt.user.client.ui.Label;
 import com.google.gwt.user.client.ui.ListBox;
+import com.google.gwt.user.client.ui.RequiresResize;
 import com.google.gwt.user.client.ui.VerticalPanel;
 import com.google.inject.Inject;
 
-public class ConnectionCodePanel extends Composite
+public class ConnectionCodePanel extends Composite implements RequiresResize
 {
    public ConnectionCodePanel()
    {
@@ -104,7 +105,7 @@ public class ConnectionCodePanel extends Composite
             EditorLanguage.LANG_R.getParserName(), false);
       codeViewer_.getEditor().getSession().setUseWrapMode(true);
       codeViewer_.getEditor().getRenderer().setShowGutter(false);
-      codeViewer_.getEditor().setReadOnly(false);
+      codeViewer_.getEditor().setReadOnly(true);
       codeViewer_.addCursorChangedHandler(new CursorChangedHandler() {
          @Override
          public void onCursorChanged(CursorChangedEvent event)
@@ -160,9 +161,16 @@ public class ConnectionCodePanel extends Composite
          setConnectVia(connectVia);
          updateConnectViaUI_.execute();
       }
-      codeViewer_.forceResize();
-      codeViewer_.forceCursorChange();
+      onResize();
       settingCode_ = false;
+   }
+   
+   @Override
+   public void onResize()
+   {
+      codeViewer_.forceResize();
+      codeViewer_.getEditor().resize();
+      codeViewer_.forceCursorChange();
    }
    
    public String getCode()
