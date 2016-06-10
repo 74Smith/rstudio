@@ -52,6 +52,7 @@ import org.rstudio.studio.client.workbench.prefs.model.UIPrefs;
 import org.rstudio.studio.client.workbench.views.BasePresenter;
 import org.rstudio.studio.client.workbench.views.connections.events.ActiveConnectionsChangedEvent;
 import org.rstudio.studio.client.workbench.views.connections.events.ConnectionListChangedEvent;
+import org.rstudio.studio.client.workbench.views.connections.events.ConnectionOpenedEvent;
 import org.rstudio.studio.client.workbench.views.connections.events.ConnectionUpdatedEvent;
 import org.rstudio.studio.client.workbench.views.connections.events.ExploreConnectionEvent;
 import org.rstudio.studio.client.workbench.views.connections.model.Connection;
@@ -86,12 +87,16 @@ public class ConnectionsPresenter extends BasePresenter
                                        ExploreConnectionEvent.Handler handler); 
       
       void showConnectionExplorer(Connection connection, String connectVia);
-      void updateExploredConnection(Connection connection);
+      void setExploredConnection(Connection connection);
+      
+      void updateExploredConnection(String hint);
       
       HasClickHandlers backToConnectionsButton();
       
       String getConnectVia();
       String getConnectCode();
+      
+      void showConnectionProgress();
    }
    
    public interface Binder extends CommandBinder<Commands, ConnectionsPresenter> {}
@@ -204,9 +209,24 @@ public class ConnectionsPresenter extends BasePresenter
       display_.bringToFront();
    }
    
+   public void onConnectionOpened(ConnectionOpenedEvent event)
+   {
+      if (exploredConnection_ == null || 
+          !exploredConnection_.getId().equalTo(event.getConnection().getId()))
+      {
+         exploreConnection(event.getConnection());
+      }
+   }
+   
    public void onConnectionUpdated(ConnectionUpdatedEvent event)
-   {     
+   {  
+      if (exploredConnection_ == null)
+         return;
       
+      if (!exploredConnection_.getId().equalTo(event.getConnectionId()))
+         return;
+      
+      display_.updateExploredConnection(event.getHint());
    }
    
    public void onConnectionListChanged(ConnectionListChangedEvent event)
@@ -337,6 +357,8 @@ public class ConnectionsPresenter extends BasePresenter
       {
          eventBus_.fireEvent(
                new SendToConsoleEvent(connectCode, true));
+         
+         display_.showConnectionProgress();
       }
       else if (connectVia.equals(ConnectionOptions.CONNECT_NEW_R_SCRIPT) ||
                connectVia.equals(ConnectionOptions.CONNECT_NEW_R_NOTEBOOK))
@@ -370,6 +392,8 @@ public class ConnectionsPresenter extends BasePresenter
         
          eventBus_.fireEvent(
             new NewDocumentWithCodeEvent(type, code, cursorPosition, true));
+         
+         display_.showConnectionProgress();
       }
    }
    
@@ -416,14 +440,30 @@ public class ConnectionsPresenter extends BasePresenter
       if (exploredConnection_ == null)
          return;
       
-      server_.getDisconnectCode(exploredConnection_, 
-                                new SimpleRequestCallback<String>() {
-         @Override
-         public void onResponseReceived(String disconnectCode)
-         {
-            eventBus_.fireEvent(new SendToConsoleEvent(disconnectCode, true));
-         }
-      });
+      StringBuilder builder = new StringBuilder();
+      builder.append("Are you sure you want to disconnect from Spark?");
+      
+      globalDisplay_.showYesNoMessage(
+            MessageDialog.QUESTION,
+            "Disconnect",
+            builder.toString(),
+            new Operation() {
+
+               @Override
+               public void execute()
+               {
+                  server_.getDisconnectCode(exploredConnection_, 
+                        new SimpleRequestCallback<String>() {
+                     @Override
+                     public void onResponseReceived(String disconnectCode)
+                     {
+                        eventBus_.fireEvent(new SendToConsoleEvent(disconnectCode, true));
+                        showAllConnections();
+                     }
+                });
+               }
+            },
+            true);  
    }
    
    @Handler
@@ -473,7 +513,7 @@ public class ConnectionsPresenter extends BasePresenter
             if (connections.get(i).getId().equals(exploredConnection_.getId()))
             {
                exploredConnection_ = connections.get(i);
-               display_.updateExploredConnection(exploredConnection_);
+               display_.setExploredConnection(exploredConnection_);
                break;
             }
          }

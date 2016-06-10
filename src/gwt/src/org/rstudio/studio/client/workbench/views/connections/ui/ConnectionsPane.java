@@ -247,7 +247,7 @@ public class ConnectionsPane extends WorkbenchPane implements ConnectionsPresent
    }
    
    @Override
-   public void updateExploredConnection(Connection connection)
+   public void setExploredConnection(Connection connection)
    {
       setConnection(connection, connectionExplorer_.getConnectVia());
    }
@@ -261,6 +261,12 @@ public class ConnectionsPane extends WorkbenchPane implements ConnectionsPresent
          connectionExplorer_.setConnection(connection, connectVia);
          connectionExplorer_.setConnected(isConnected(connection.getId()));
       }
+   }
+   
+   @Override
+   public void updateExploredConnection(String hint)
+   {
+      connectionExplorer_.updateTableBrowser(hint);
    }
    
    @Override
@@ -299,6 +305,11 @@ public class ConnectionsPane extends WorkbenchPane implements ConnectionsPresent
       return connectionExplorer_.getConnectCode();
    }
    
+   @Override
+   public void showConnectionProgress()
+   {
+      connectionExplorer_.showConnectionProgress();
+   }
    
    @Override
    public void onResize()
@@ -325,6 +336,7 @@ public class ConnectionsPane extends WorkbenchPane implements ConnectionsPresent
       
       backToConnectionsButton_ = new ToolbarButton(
             commands_.helpBack().getImageResource(), (ClickHandler)null);
+      backToConnectionsButton_.setTitle("View all connections");
       connectionName_ = new ToolbarLabel();
       connectionName_.getElement().getStyle().setMarginRight(8, Unit.PX);
           
@@ -410,6 +422,8 @@ public class ConnectionsPane extends WorkbenchPane implements ConnectionsPresent
       toolbar_.addLeftSeparator();
       toolbar_.addLeftWidget(commands_.sparkLog().createToolbarButton());
       toolbar_.addLeftWidget(commands_.sparkUI().createToolbarButton());
+      toolbar_.addLeftSeparator();
+      toolbar_.addLeftWidget(commands_.disconnectConnection().createToolbarButton());
       
       toolbar_.addRightWidget(commands_.removeConnection().createToolbarButton());
       
