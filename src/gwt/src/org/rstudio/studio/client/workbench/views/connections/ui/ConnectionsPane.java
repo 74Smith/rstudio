@@ -19,6 +19,7 @@ import java.util.List;
 
 import com.google.gwt.cell.client.ImageResourceCell;
 import com.google.gwt.core.client.GWT;
+import com.google.gwt.core.client.Scheduler;
 import com.google.gwt.dom.client.Style.Unit;
 import com.google.gwt.event.dom.client.ClickHandler;
 import com.google.gwt.event.dom.client.HasClickHandlers;
@@ -34,6 +35,7 @@ import com.google.gwt.user.cellview.client.TextHeader;
 import com.google.gwt.user.client.Command;
 import com.google.gwt.user.client.ui.AbstractImagePrototype;
 import com.google.gwt.user.client.ui.LayoutPanel;
+import com.google.gwt.user.client.ui.MenuItem;
 import com.google.gwt.user.client.ui.SuggestOracle;
 import com.google.gwt.user.client.ui.Widget;
 import com.google.gwt.view.client.ListDataProvider;
@@ -43,28 +45,38 @@ import com.google.gwt.view.client.SingleSelectionModel;
 import com.google.inject.Inject;
 
 import org.rstudio.core.client.cellview.ImageButtonColumn;
+import org.rstudio.core.client.command.AppCommand;
+import org.rstudio.core.client.command.VisibleChangedHandler;
 import org.rstudio.core.client.theme.RStudioDataGridResources;
 import org.rstudio.core.client.theme.RStudioDataGridStyle;
 import org.rstudio.core.client.widget.OperationWithInput;
 import org.rstudio.core.client.widget.SearchWidget;
+import org.rstudio.core.client.widget.SecondaryToolbar;
 import org.rstudio.core.client.widget.Toolbar;
 import org.rstudio.core.client.widget.ToolbarButton;
 import org.rstudio.core.client.widget.ToolbarLabel;
+import org.rstudio.core.client.widget.ToolbarPopupMenu;
+import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.workbench.commands.Commands;
+import org.rstudio.studio.client.workbench.prefs.model.UIPrefs;
 import org.rstudio.studio.client.workbench.ui.WorkbenchPane;
 import org.rstudio.studio.client.workbench.views.connections.ConnectionsPresenter;
 import org.rstudio.studio.client.workbench.views.connections.events.ExploreConnectionEvent;
+import org.rstudio.studio.client.workbench.views.connections.events.PerformConnectionEvent;
 import org.rstudio.studio.client.workbench.views.connections.model.Connection;
 import org.rstudio.studio.client.workbench.views.connections.model.ConnectionId;
+import org.rstudio.studio.client.workbench.views.connections.model.ConnectionOptions;
 
 public class ConnectionsPane extends WorkbenchPane implements ConnectionsPresenter.Display
 {
    @Inject
-   public ConnectionsPane(Commands commands)
+   public ConnectionsPane(Commands commands, EventBus eventBus, UIPrefs uiPrefs)
    {
       // initialize
       super("Connections");
       commands_ = commands;
+      eventBus_ = eventBus;
+      uiPrefs_ = uiPrefs;
       
       // create main panel
       mainPanel_ = new LayoutPanel();
@@ -127,6 +139,7 @@ public class ConnectionsPane extends WorkbenchPane implements ConnectionsPresent
                return "";
          }
       };
+      statusColumn_.setCellStyleNames(RES.dataGridStyle().statusColumn());
       connectionsDataGrid_.addColumn(statusColumn_, new TextHeader("Status"));
       connectionsDataGrid_.setColumnWidth(statusColumn_, 75, Unit.PX);
       
@@ -173,6 +186,8 @@ public class ConnectionsPane extends WorkbenchPane implements ConnectionsPresent
   
       // create widget
       ensureWidget();
+      
+      setSecondaryToolbarVisible(false);
    }
    
    @Override
@@ -233,6 +248,8 @@ public class ConnectionsPane extends WorkbenchPane implements ConnectionsPresent
       
       setConnection(connection, connectVia);
       
+      installConnectionExplorerToolbar(connection);
+      
       animate(connectionsDataGrid_,
               connectionExplorer_,
               true,
@@ -240,7 +257,6 @@ public class ConnectionsPane extends WorkbenchPane implements ConnectionsPresent
                @Override
                public void execute()
                {
-                  installConnectionExplorerToolbar(connection);
                   connectionExplorer_.onResize();
                }
       });
@@ -273,6 +289,8 @@ public class ConnectionsPane extends WorkbenchPane implements ConnectionsPresent
    public void showConnectionsList()
    {
       exploredConnection_ = null;
+ 
+      installConnectionsToolbar();
       
       animate(connectionExplorer_,
               connectionsDataGrid_,
@@ -281,7 +299,8 @@ public class ConnectionsPane extends WorkbenchPane implements ConnectionsPresent
                 @Override
                 public void execute()
                 {
-                   installConnectionsToolbar();
+                   
+                  
                 }
              });
    }
@@ -317,7 +336,6 @@ public class ConnectionsPane extends WorkbenchPane implements ConnectionsPresent
       connectionExplorer_.onResize();
    }
    
-   
    @Override
    protected Toolbar createMainToolbar()
    {
@@ -337,12 +355,57 @@ public class ConnectionsPane extends WorkbenchPane implements ConnectionsPresent
       backToConnectionsButton_ = new ToolbarButton(
             commands_.helpBack().getImageResource(), (ClickHandler)null);
       backToConnectionsButton_.setTitle("View all connections");
-      connectionName_ = new ToolbarLabel();
-      connectionName_.getElement().getStyle().setMarginRight(8, Unit.PX);
+       
+      // connect meuu
+      ToolbarPopupMenu connectMenu = new ToolbarPopupMenu();
+      connectMenu.addItem(connectMenuItem(
+            commands_.historySendToConsole().getImageResource(),
+            "R Console",
+            ConnectionOptions.CONNECT_R_CONSOLE));
+      connectMenu.addSeparator();
+      connectMenu.addItem(connectMenuItem(
+            commands_.newSourceDoc().getImageResource(),
+            "New R Script",
+            ConnectionOptions.CONNECT_NEW_R_SCRIPT));
+      if (uiPrefs_.enableRNotebooks().getValue())
+         connectMenu.addItem(connectMenuItem(
+            commands_.newRNotebook().getImageResource(),
+            "New R Notebook",
+            ConnectionOptions.CONNECT_NEW_R_NOTEBOOK));
+      connectMenu.addSeparator();
+      connectMenu.addItem(connectMenuItem(
+            commands_.copyPlotToClipboard().getImageResource(),
+            "Copy to Clipboard",
+            ConnectionOptions.CONNECT_COPY_TO_CLIPBOARD));
+      connectMenuButton_ = new ToolbarButton(
+            "Connect", 
+            commands_.newConnection().getImageResource(), 
+            connectMenu);
+      
+      // manage connect menu visibility
+      connectMenuButton_.setVisible(!commands_.disconnectConnection().isVisible());
+      commands_.disconnectConnection().addVisibleChangedHandler(
+                                       new VisibleChangedHandler() {
+         @Override
+         public void onVisibleChanged(AppCommand command)
+         {
+            connectMenuButton_.setVisible(
+                  !commands_.disconnectConnection().isVisible());
+         }  
+      });
           
       installConnectionsToolbar();
       
       return toolbar_;
+   }
+   
+   @Override
+   protected SecondaryToolbar createSecondaryToolbar()
+   {
+      secondaryToolbar_ = new SecondaryToolbar();
+      secondaryToolbar_.addLeftWidget(connectionName_ = new ToolbarLabel());
+      
+      return secondaryToolbar_;
    }
    
    @Override 
@@ -357,6 +420,27 @@ public class ConnectionsPane extends WorkbenchPane implements ConnectionsPresent
       super.onBeforeSelected();
       connectionsDataGrid_.redraw();
    }
+   
+   private MenuItem connectMenuItem(ImageResource icon, 
+         String text, 
+         final String connectVia)
+   {
+      return new MenuItem(
+            AppCommand.formatMenuLabel(icon, text, null),
+            true,
+            new Scheduler.ScheduledCommand() {
+
+               @Override
+               public void execute()
+               {
+                  eventBus_.fireEvent(
+                        new PerformConnectionEvent(
+                              connectVia, 
+                              connectionExplorer_.getConnectCode()));    
+               }
+            });
+   }
+
    
    private void animate(final Widget from,
                         final Widget to,
@@ -407,28 +491,32 @@ public class ConnectionsPane extends WorkbenchPane implements ConnectionsPresent
       toolbar_.addLeftWidget(commands_.newConnection().createToolbarButton());
         
       toolbar_.addRightWidget(searchWidget_);
+      
+      setSecondaryToolbarVisible(false);
    }
    
    private void installConnectionExplorerToolbar(Connection connection)
    {
       toolbar_.removeAllWidgets();
-      
      
       toolbar_.addLeftWidget(backToConnectionsButton_);
       toolbar_.addLeftSeparator();
-      toolbar_.addLeftWidget(connectionName_);
+
+      toolbar_.addLeftWidget(connectMenuButton_);
+      
       toolbar_.addLeftSeparator();
-      toolbar_.addLeftWidget(commands_.connectConnection().createToolbarButton());
-      toolbar_.addLeftSeparator();
+      
       toolbar_.addLeftWidget(commands_.sparkLog().createToolbarButton());
+      toolbar_.addLeftSeparator();
       toolbar_.addLeftWidget(commands_.sparkUI().createToolbarButton());
       toolbar_.addLeftSeparator();
       toolbar_.addLeftWidget(commands_.disconnectConnection().createToolbarButton());
       
       toolbar_.addRightWidget(commands_.removeConnection().createToolbarButton());
+      toolbar_.addRightWidget(commands_.refreshConnection().createToolbarButton());
       
       connectionName_.setText(connection.getHost());
-      
+      setSecondaryToolbarVisible(true);
    }
    
    private void sortConnections()
@@ -448,7 +536,7 @@ public class ConnectionsPane extends WorkbenchPane implements ConnectionsPresent
           else if (conn2Connected && !conn1Connected)
              return 1;
           else
-             return Double.compare(conn1.getLastUsed(), conn2.getLastUsed());
+             return -1 * Double.compare(conn1.getLastUsed(), conn2.getLastUsed());
        }       
     });
    }
@@ -472,15 +560,20 @@ public class ConnectionsPane extends WorkbenchPane implements ConnectionsPresent
    
    private SearchWidget searchWidget_;
    private ToolbarButton backToConnectionsButton_;
+   private ToolbarButton connectMenuButton_;
+   
+   private SecondaryToolbar secondaryToolbar_;
    private ToolbarLabel connectionName_;
    
    private final Commands commands_;
+   private final EventBus eventBus_;
+   private final UIPrefs uiPrefs_;
    
    // Resources, etc ----
    public interface Resources extends RStudioDataGridResources
    {
       @Source({RStudioDataGridStyle.RSTUDIO_DEFAULT_CSS, "ConnectionsListDataGridStyle.css"})
-      RStudioDataGridStyle dataGridStyle();
+      Styles dataGridStyle();
         
       ImageResource connectionExploreButton();
       
@@ -489,6 +582,7 @@ public class ConnectionsPane extends WorkbenchPane implements ConnectionsPresent
    
    public interface Styles extends RStudioDataGridStyle
    {
+      String statusColumn();
    }
    
    private static final Resources RES = GWT.create(Resources.class);

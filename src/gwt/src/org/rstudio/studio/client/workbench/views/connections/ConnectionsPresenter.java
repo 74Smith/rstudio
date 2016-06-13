@@ -55,6 +55,7 @@ import org.rstudio.studio.client.workbench.views.connections.events.ConnectionLi
 import org.rstudio.studio.client.workbench.views.connections.events.ConnectionOpenedEvent;
 import org.rstudio.studio.client.workbench.views.connections.events.ConnectionUpdatedEvent;
 import org.rstudio.studio.client.workbench.views.connections.events.ExploreConnectionEvent;
+import org.rstudio.studio.client.workbench.views.connections.events.PerformConnectionEvent;
 import org.rstudio.studio.client.workbench.views.connections.model.Connection;
 import org.rstudio.studio.client.workbench.views.connections.model.ConnectionId;
 import org.rstudio.studio.client.workbench.views.connections.model.ConnectionOptions;
@@ -69,7 +70,8 @@ import org.rstudio.studio.client.workbench.views.source.events.NewDocumentWithCo
 import org.rstudio.studio.client.workbench.views.source.model.SourcePosition;
 import org.rstudio.studio.client.workbench.views.vcs.common.ConsoleProgressDialog;
 
-public class ConnectionsPresenter extends BasePresenter 
+public class ConnectionsPresenter extends BasePresenter  
+                                  implements PerformConnectionEvent.Handler
 {
    public interface Display extends WorkbenchView
    {
@@ -149,6 +151,9 @@ public class ConnectionsPresenter extends BasePresenter
          }
          
       });
+      
+      // perform connection event
+      eventBus_.addHandler(PerformConnectionEvent.TYPE, this);
       
       // set connections      
       final SessionInfo sessionInfo = session.getSessionInfo();
@@ -278,8 +283,9 @@ public class ConnectionsPresenter extends BasePresenter
                                  @Override
                                  public void execute()
                                  {
-                                    performConnection(result.getConnectVia(),
-                                                      result.getConnectCode());
+                                    eventBus_.fireEvent(new PerformConnectionEvent(
+                                          result.getConnectVia(),
+                                          result.getConnectCode()));
                                  }
                                  
                               });
@@ -344,10 +350,12 @@ public class ConnectionsPresenter extends BasePresenter
       }
    }
    
-  
-   
-   private void performConnection(String connectVia, String connectCode)
+   @Override
+   public void onPerformConnection(PerformConnectionEvent event)
    {
+      String connectVia = event.getConnectVia();
+      String connectCode = event.getConnectCode();
+     
       if (connectVia.equals(
             ConnectionOptions.CONNECT_COPY_TO_CLIPBOARD))
       {
@@ -413,58 +421,69 @@ public class ConnectionsPresenter extends BasePresenter
             public void execute()
             {
                server_.removeConnection(
-                 exploredConnection_.getId(), new VoidServerRequestCallback());   
-               showAllConnections();
+                 exploredConnection_.getId(), new VoidServerRequestCallback()); 
+               disconnectConnection(false);
             }
          },
          true);
      
    }
-  
-   @Handler
-   public void onConnectConnection()
-   {
-      if (exploredConnection_ == null)
-         return;
-
-      String connectVia = display_.getConnectVia();
-      performConnection(connectVia, exploredConnection_.getConnectCode());
-      
-      uiPrefs_.connectionsConnectVia().setGlobalValue(connectVia);
-      uiPrefs_.writeUIPrefs();
-   }
    
    @Handler
    public void onDisconnectConnection()
    {
+      disconnectConnection(true);
+   }
+  
+   private void disconnectConnection(boolean prompt)
+   {
       if (exploredConnection_ == null)
          return;
       
-      StringBuilder builder = new StringBuilder();
-      builder.append("Are you sure you want to disconnect from Spark?");
-      
-      globalDisplay_.showYesNoMessage(
-            MessageDialog.QUESTION,
-            "Disconnect",
-            builder.toString(),
-            new Operation() {
-
+      // define connect operation
+      final Operation connectOperation = new Operation() {
+         @Override
+         public void execute()
+         {
+            server_.getDisconnectCode(exploredConnection_, 
+                  new SimpleRequestCallback<String>() {
                @Override
-               public void execute()
+               public void onResponseReceived(String disconnectCode)
                {
-                  server_.getDisconnectCode(exploredConnection_, 
-                        new SimpleRequestCallback<String>() {
-                     @Override
-                     public void onResponseReceived(String disconnectCode)
-                     {
-                        eventBus_.fireEvent(new SendToConsoleEvent(disconnectCode, true));
-                        showAllConnections();
-                     }
-                });
+                  eventBus_.fireEvent(new SendToConsoleEvent(disconnectCode, true));
+                  showAllConnections();
                }
-            },
-            true);  
+          });  
+         }  
+      };
+      
+      if (prompt)
+      {
+         StringBuilder builder = new StringBuilder();
+         builder.append("Are you sure you want to disconnect from Spark?");
+         globalDisplay_.showYesNoMessage(
+               MessageDialog.QUESTION,
+               "Disconnect",
+               builder.toString(),
+               connectOperation,
+               true);  
+      }
+      else
+      {
+         connectOperation.execute();
+      }
    }
+   
+   
+   @Handler
+   public void onRefreshConnection()
+   {
+      if (exploredConnection_ == null)
+         return;
+      
+      display_.updateExploredConnection("");
+   }
+   
    
    @Handler
    public void onSparkLog()
@@ -541,17 +560,19 @@ public class ConnectionsPresenter extends BasePresenter
       if (exploredConnection_ != null)
       {
          boolean connected = isConnected(exploredConnection_.getId());
-         commands_.connectConnection().setVisible(!connected);
+         commands_.removeConnection().setVisible(!connected);
          commands_.disconnectConnection().setVisible(connected);
          commands_.sparkLog().setVisible(connected);
          commands_.sparkUI().setVisible(connected);
+         commands_.refreshConnection().setVisible(connected);
       }
       else
       {
+         commands_.removeConnection().setVisible(false);
          commands_.disconnectConnection().setVisible(false);
-         commands_.connectConnection().setVisible(false);
          commands_.sparkLog().setVisible(false);
          commands_.sparkUI().setVisible(false);
+         commands_.refreshConnection().setVisible(false);
       }
    }
    
