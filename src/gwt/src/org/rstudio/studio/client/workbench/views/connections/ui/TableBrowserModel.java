@@ -17,20 +17,27 @@ package org.rstudio.studio.client.workbench.views.connections.ui;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Set;
 
+import org.rstudio.core.client.SafeHtmlUtil;
 import org.rstudio.studio.client.RStudioGinjector;
+import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.SimpleRequestCallback;
 import org.rstudio.studio.client.server.ServerError;
+import org.rstudio.studio.client.workbench.views.connections.events.ViewConnectionDatasetEvent;
 import org.rstudio.studio.client.workbench.views.connections.model.Connection;
 import org.rstudio.studio.client.workbench.views.connections.model.ConnectionsServerOperations;
 import org.rstudio.studio.client.workbench.views.connections.model.Field;
 
 import com.google.gwt.cell.client.AbstractCell;
-import com.google.gwt.cell.client.TextCell;
 import com.google.gwt.cell.client.Cell;
+import com.google.gwt.cell.client.ValueUpdater;
 import com.google.gwt.core.client.JsArray;
 import com.google.gwt.core.client.JsArrayString;
+import com.google.gwt.dom.client.Element;
+import com.google.gwt.dom.client.NativeEvent;
 import com.google.gwt.safehtml.shared.SafeHtmlBuilder;
+import com.google.gwt.user.client.Command;
 import com.google.gwt.view.client.AsyncDataProvider;
 import com.google.gwt.view.client.HasData;
 import com.google.gwt.view.client.NoSelectionModel;
@@ -42,19 +49,26 @@ public class TableBrowserModel implements TreeViewModel
    public TableBrowserModel()
    {
       RStudioGinjector.INSTANCE.injectMembers(this);
-    
    }
    
    @Inject
-   public void initialize(ConnectionsServerOperations server)
+   public void initialize(ConnectionsServerOperations server,
+                          EventBus eventBus)
    {
       server_ = server;
+      eventBus_ = eventBus;
    }
   
    
-   public void setConnection(Connection connection)
+   public void update(Connection connection,
+                      Set<String> expandedNodes,
+                      Command onTableUpdateCompleted,
+                      Command onNodeExpansionCompleted)
    {
       connection_ = connection;
+      expandedNodeRefreshQueue_ = expandedNodes;
+      onTableUpdateCompleted_ = onTableUpdateCompleted;
+      onNodeExpansionCompleted_ = onNodeExpansionCompleted;
       refresh();
    }
    
@@ -67,7 +81,7 @@ public class TableBrowserModel implements TreeViewModel
          tableProvider_ = new TableProvider();
          fieldProviders_.clear();
          return new DefaultNodeInfo<String>(tableProvider_, 
-                                    new TextCell(),
+                                    new TableCell(),
                                     noTableSelectionModel_,
                                     null);
       }
@@ -106,7 +120,7 @@ public class TableBrowserModel implements TreeViewModel
    private class TableProvider extends AsyncDataProvider<String>
    {
       public void refresh()
-      {
+      {  
          fieldProviders_.clear();
          for (HasData<String> display : getDataDisplays())  
            display.setVisibleRangeAndClearData(display.getVisibleRange(), true);
@@ -132,6 +146,7 @@ public class TableBrowserModel implements TreeViewModel
                     for (int i=0; i<tables.length(); i++)
                        data.add(tables.get(i));
                     updateRowData(0, data);
+                    fireUpdateCompleted();
                  }    
                  
                  @Override
@@ -148,6 +163,29 @@ public class TableBrowserModel implements TreeViewModel
       {
          updateRowCount(0, true);
          updateRowData(0, new ArrayList<String>());
+         fireUpdateCompleted();
+      }
+      
+      private void fireUpdateCompleted()
+      {
+         if (onTableUpdateCompleted_ != null)
+         {
+            // execute update completed
+            onTableUpdateCompleted_.execute();
+            onTableUpdateCompleted_ = null;
+            
+            // if there is no node refresh queue execute node expansion complete
+            if (expandedNodeRefreshQueue_ == null || 
+                expandedNodeRefreshQueue_.size() == 0)
+            {
+               expandedNodeRefreshQueue_ = null;
+               if (onNodeExpansionCompleted_ != null)
+               {
+                  onNodeExpansionCompleted_.execute();
+                  onNodeExpansionCompleted_ = null;
+               }
+            }
+         }
       }
    }
    
@@ -166,13 +204,10 @@ public class TableBrowserModel implements TreeViewModel
       
       @Override
       protected void onRangeChanged(final HasData<Field> display)
-      {
-         ArrayList<Field> fields = new ArrayList<Field>();
-         
+      {  
          if (connection_ == null)
          {
-            updateRowCount(0, true);
-            updateRowData(0, fields);
+            clearData();
             return;
          }
 
@@ -191,22 +226,90 @@ public class TableBrowserModel implements TreeViewModel
                      }
                      updateRowCount(data.size(), true);
                      updateRowData(0, data);
-                  }    
+                     dequeNodeExpansion();
+                  }
+                  
+                  @Override
+                  public void onError(ServerError error)
+                  {
+                     super.onError(error);
+                     clearData();
+                  } 
                });
       }
       
+      private void clearData()
+      {
+         updateRowCount(0, true);
+         updateRowData(0, new ArrayList<Field>());
+         dequeNodeExpansion();
+      }
+      
+      private void dequeNodeExpansion()
+      {
+         if (expandedNodeRefreshQueue_ != null)
+         {
+            expandedNodeRefreshQueue_.remove(table_);
+            if (expandedNodeRefreshQueue_.size() == 0)
+            {
+               expandedNodeRefreshQueue_ = null;
+               if (onNodeExpansionCompleted_ != null)
+               {
+                  onNodeExpansionCompleted_.execute();
+                  onNodeExpansionCompleted_ = null;
+               }
+            }
+         }
+      }
       
       private String table_;
    }
    
-   private static class FieldCell extends AbstractCell<Field> {
-
+   private class TableCell extends AbstractCell<String> 
+   {
+      public TableCell()
+      {
+         super("click");
+      }
+      
+      @Override
+      public void render(Cell.Context context, String table, SafeHtmlBuilder sb)
+      {
+         SafeHtmlUtil.appendSpan(sb, "", table);
+         
+         sb.append(SafeHtmlUtil.createOpenTag("span", 
+               "class", RES.cellTreeStyle().tableViewDataset(),
+               "title", "View table (up to 1,000 records"));
+         sb.appendHtmlConstant("</span>");   
+      }
+      
+      @Override
+      public void onBrowserEvent(Cell.Context context,
+              Element parent, String value, NativeEvent event,
+              ValueUpdater<String> valueUpdater) {
+          if ("click".equals(event.getType()))
+          {
+             Element eventTarget = event.getEventTarget().cast();
+             if (eventTarget.getAttribute("class").equals(
+                               RES.cellTreeStyle().tableViewDataset()))
+             {
+                eventBus_.fireEvent(new ViewConnectionDatasetEvent(value));
+             }
+          }
+      }
+   }
+   
+   private static class FieldCell extends AbstractCell<Field> 
+   {
       @Override
       public void render(Cell.Context context, Field value, SafeHtmlBuilder sb)
       {
-         sb.appendEscaped(value.getName() + ": " + value.getType());
+         SafeHtmlUtil.appendSpan(sb, 
+                                 RES.cellTreeStyle().fieldName(), 
+                                 value.getName());
+         sb.appendEscaped(value.getType());
       }
-    }
+   }
    
    private TableProvider tableProvider_;
    private HashMap<String,FieldProvider> fieldProviders_ 
@@ -214,12 +317,18 @@ public class TableBrowserModel implements TreeViewModel
    
    private Connection connection_;
    
+   private Set<String> expandedNodeRefreshQueue_ = null;
+   private Command onTableUpdateCompleted_ = null;
+   private Command onNodeExpansionCompleted_ = null;
+   
    private ConnectionsServerOperations server_;
+   private EventBus eventBus_;
    
    private static NoSelectionModel<String> noTableSelectionModel_ = 
          new NoSelectionModel<String>();
    private static NoSelectionModel<Field> noFieldSelectionModel_ =
          new NoSelectionModel<Field>();
    
+   static final TableBrowser.Resources RES = TableBrowser.RES;
   
 }
