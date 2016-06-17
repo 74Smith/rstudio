@@ -24,6 +24,7 @@ import org.rstudio.studio.client.workbench.views.source.editors.text.PinnedLineW
 import org.rstudio.studio.client.workbench.views.source.editors.text.Scope;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.LineWidget;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Position;
+import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Range;
 import org.rstudio.studio.client.workbench.views.source.editors.text.events.RenderFinishedEvent;
 import org.rstudio.studio.client.workbench.views.source.events.ChunkChangeEvent;
 
@@ -153,13 +154,13 @@ public class ChunkOutputUi
       // we want to be sure the user can see the row beneath the output 
       // (this is just a convenient way to determine whether the entire 
       // output is visible)
-      int targetRow = getCurrentRow() + 1;
+      int targetRow = Math.min(display_.getRowCount() - 1, getCurrentRow() + 1);
       
       // if the chunk has no visible output yet, just make sure it's not too
       // close to the bottom of the screen
       if (!outputWidget_.isVisible())
       {
-         targetRow = Math.min(display_.getRowCount(), targetRow + 1);
+         targetRow = Math.min(display_.getRowCount() - 1, targetRow + 1);
       }
       
       // if the chunk and output are already taking up the whole viewport, don't
@@ -188,6 +189,17 @@ public class ChunkOutputUi
    @Override
    public void onOutputHeightChanged(int outputHeight, boolean ensureVisible)
    {
+      // if ensuring visible, also ensure that the associated code is unfolded
+      if (ensureVisible)
+      {
+         Scope scope = getScope();
+         if (scope != null)
+         {
+            display_.unfold(Range.fromPoints(scope.getPreamble(), 
+                                             scope.getEnd()));
+         }
+      }
+
       int height = 
             outputWidget_.getExpansionState() == ChunkOutputWidget.COLLAPSED ?
                CHUNK_COLLAPSED_HEIGHT :
