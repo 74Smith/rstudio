@@ -133,6 +133,9 @@ options(connectionViewer = list(
   # all previously connected to remote servers
   context$remote_servers <- .Call("rs_availableRemoteServers")
 
+  # is there a spark home option
+  context$spark_home <- sparklyr:::spark_home()
+
   # can we install new versions
   canInstall <- sparklyr:::spark_can_install()
   context$can_install_spark_versions <- .rs.scalar(canInstall)
@@ -143,6 +146,11 @@ options(connectionViewer = list(
   if (!context$can_install_spark_versions)
     spark_versions <- subset(spark_versions, spark_versions$installed)
   context$spark_versions <- spark_versions
+
+  # default spark and hadoop version
+  defaultVersion <- sparklyr:::spark_default_version()
+  context$spark_default <- .rs.scalar(defaultVersion$spark);
+  context$hadoop_default <- .rs.scalar(defaultVersion$hadoop);
 
   # is java installed?
   context$java_installed <- .rs.scalar(sparklyr:::is_java_available())
