@@ -15,6 +15,8 @@
 
 package org.rstudio.studio.client.workbench.views.connections.ui;
 
+import java.util.List;
+
 import org.rstudio.core.client.MessageDisplay.PromptWithOptionResult;
 import org.rstudio.core.client.widget.CanFocus;
 import org.rstudio.core.client.widget.Operation;
@@ -25,7 +27,6 @@ import org.rstudio.studio.client.application.Desktop;
 import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.workbench.views.connections.model.NewSparkConnectionContext;
 
-import com.google.gwt.core.client.JsArrayString;
 import com.google.gwt.event.dom.client.ChangeEvent;
 import com.google.gwt.event.dom.client.ChangeHandler;
 import com.google.gwt.event.shared.HandlerRegistration;
@@ -59,17 +60,24 @@ public class SparkMasterChooser extends Composite
          // add remote servers if cluster connections are supported
          if (context.getClusterConnectionsSupported())
          {
-            JsArrayString remoteServers = context.getRemoteServers();
-            for (int i = 0; i<remoteServers.length(); i++)
-               listBox_.addItem(remoteServers.get(i));
+            List<String> clusterServers = context.getClusterServers();
+            for (int i = 0; i<clusterServers.size(); i++)
+               listBox_.addItem(clusterServers.get(i));
             
-            // if list box is empty then add the default cluster URL
-            if (listBox_.getItemCount() == 0)
-               listBox_.addItem(DEFAULT_SPARK_MASTER);
+            if (context.getClusterConnectionsEnabled())
+            {
+               // if list box is empty then add the default cluster URL
+               if (listBox_.getItemCount() == 0)
+                  listBox_.addItem(DEFAULT_SPARK_MASTER);
+            }
          }
-         
-         listBox_.addItem(CLUSTER);
       }   
+      
+      // add cluster options if cluster connections are enabled
+      // (will message for states where we can't connect, e.g. 
+      // on the desktop or when there is no SPARK_HOME
+      if (context.getClusterConnectionsEnabled())
+         listBox_.addItem(CLUSTER);
          
       // track last selected
       lastListBoxSelectedIndex_ = listBox_.getSelectedIndex();
@@ -82,7 +90,12 @@ public class SparkMasterChooser extends Composite
          {
             if (listBox_.getSelectedValue().equals(CLUSTER))
             {
-               if (context.getClusterConnectionsSupported())
+               if (Desktop.isDesktop())
+               {
+                  ComponentsNotInstalledDialogs.showServerRequiredForCluster();
+                  listBox_.setSelectedIndex(lastListBoxSelectedIndex_);
+               }
+               else if (context.getClusterConnectionsSupported())
                {
                   globalDisplay_.promptForTextWithOption(
                    "Connect to Cluster", 
