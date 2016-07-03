@@ -7,10 +7,26 @@
 
 var RStudio = (function () {
 
-   var RStudio = function(iframe, origin) {
+   var RStudio = function(iframe, origin, onReady) {
       _iframe = iframe;
       _origin = origin;
+      _ready = false;
+      window.addEventListener("message", function(event) {
+         var origin = event.origin || event.originalEvent.origin;
+         if (origin !== _origin)
+            return;
+         if (event.data !== "TutorialApiReady")
+            return;
+         _ready = true;
+         if (onReady !== undefined)
+            onReady();
+      }, 
+      false);
    };
+
+   function isReady() {
+      return _ready;
+   }
    
    function consoleInput(code) {
       _invoke("consoleInput", [code]);
@@ -52,6 +68,7 @@ var RStudio = (function () {
   
    var _iframe = null;
    var _origin = null;
+   var _ready = false;
    
    RStudio.prototype = {
       constructor: RStudio,

@@ -138,6 +138,9 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
          }),
          true);
    
+      // post a message to the parent indicating the API is ready
+      $wnd.parent.postMessage('TutorialApiReady', clientOrigin); 
+   
    }-*/;
    
    private void onMessage(JavaScriptObject e)

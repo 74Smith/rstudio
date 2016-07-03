@@ -55,6 +55,11 @@ http://localhost:8080/demo.htm
       bottom: 100px;
    }
    
+   #status {
+      color: blue;
+      margin-right: 10px;
+   }
+   
    #header input, #header button {
       margin-right: 10px;
    }
@@ -86,36 +91,6 @@ http://localhost:8080/demo.htm
 <!-- Include the RStudio API -->
 <script src="rstudio.js"></script>
 
-<!-- Create the RStudio API object and define some helpers -->
-<script type="text/javascript">
-
-   // Create an instance of the RStudio API when the document loads.
-   // The RStudio constructor takes as parameters the iframe where 
-   // the IDE is hosted as well as the origin from which it is server.
-   window.onload = function() {
-      window.rstudio = new RStudio(document.getElementById("rstudio"), 
-                                   "http://localhost:8787");
-   };
-   
-   // Convenince onkeydown handler for text inputs that will 
-   // pass their value to function when enter is pressed. We
-   // use this with the text inputs below to exercise various
-   // functions within the RStudio API
-   function execOnEnter(event, element, func) {
-      if (event.keyCode == 13) {
-         func(element.value);
-      }
-   }
-   
-   // Utility function to open a file (collects both the file
-   // and an optional location field)
-   function openFile() {
-      var file = document.getElementById("openFile");
-      var location = document.getElementById("openFileLocation");
-      rstudio.openFile(file.value, location.value);
-   }
-
-</script>
 
 </head>
 
@@ -124,6 +99,11 @@ http://localhost:8080/demo.htm
 <div id="header">
    
    <p>
+      
+   <span id="status">
+      Not Ready
+   </span>
+      
    Console Input: <input type="text" 
       onkeydown="execOnEnter(event,this,rstudio.consoleInput);"/>
    
@@ -153,6 +133,44 @@ http://localhost:8080/demo.htm
 <div id="content">
    <iframe id="rstudio" src="http://localhost:8787"></iframe>
 </div>
+
+<!-- Create the RStudio API object and define some helpers -->
+<script type="text/javascript">
+
+// Create an instance of the RStudio API.
+// The RStudio constructor takes as parameters the iframe where 
+// the IDE is hosted as well as the origin from which it is server.
+// You can also pass an optional onReady callback which will be 
+// called once the IDE is loaded and the API is available. Note
+// that this object should be created *before* the RStudio iframe
+// is loaded so that don't miss the callback. As an alternative
+// to this you can just poll the isReady function of the API
+window.rstudio = new RStudio(document.getElementById("rstudio"), 
+                             "http://localhost:8787",
+                             function() {
+                                var status = document.getElementById("status");
+                                status.innerHTML = "Ready";
+                             });
+
+// Convenince onkeydown handler for text inputs that will 
+// pass their value to function when enter is pressed. We
+// use this with the text inputs below to exercise various
+// functions within the RStudio API
+function execOnEnter(event, element, func) {
+   if (event.keyCode == 13) {
+      func(element.value);
+   }
+}
+
+// Utility function to open a file (collects both the file
+// and an optional location field)
+function openFile() {
+   var file = document.getElementById("openFile");
+   var location = document.getElementById("openFileLocation");
+   rstudio.openFile(file.value, location.value);
+}
+
+</script>
 
 </body>
 

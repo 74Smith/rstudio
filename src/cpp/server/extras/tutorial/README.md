@@ -35,10 +35,17 @@ Then you would instantiate an RStudio object as follows:
 
 ```js
 var RStudio = new RStudio(document.getElementById("rstudio"), 
-                          "http://localhost:8787");
+                          "http://localhost:8787",
+                          function() {
+                             console.log("API is ready!")
+                          });
 ```
 
-Note that you should be sure to do this only after the host page has loaded (so that you can obtain a valid reference to the iframe hosting the RStudio IDE).
+The third argument is a callback that will be invoked once the RStudio API is ready to be called (i.e. once the IDE has loaded). Note that you should be sure to instantiate this object before the iframe containing the IDE is fully loaded (if you don't then you might miss the onReady callback). The best way to do this is to either:
+
+1. Create the object immediately after defining the iframe within the host page; or
+
+2. More conservatively, create the iframe, then create the object, then provide the src to the iframe (this is however almost certainly not necessary and #1 should suffice). 
 
 ### Methods
 
@@ -46,6 +53,7 @@ The **RStudio** object supports the following methods:
 
 | Method | Description |
 |---|---|
+| `isReady()` | Is the RStudio API available yet? (has the IDE loaded) |
 | `consoleInput(code)` | Type input in the R console and execute it. |
 | `consoleClear()`| Clear all previous input and output from the console. |
 | `consoleMaximize()` | Maximize the console so it occupies the full height of the IDE. |
