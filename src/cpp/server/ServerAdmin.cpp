@@ -196,7 +196,7 @@ void handleLoginAsUser(const std::string& username,
    if (!pid.empty())
    {
       // determine the context for this pid
-      r_util::SessionContext context = session::sessionContextForPid(username,
+      r_util::SessionContext context = session::sessionContextForPid(loginAsUsername,
                                                                      pid);
 
       // determine the url path for the context's scope
