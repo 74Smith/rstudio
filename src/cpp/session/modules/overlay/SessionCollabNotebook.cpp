@@ -28,7 +28,6 @@
 #define kDocPath   "doc_path"
 #define kContextId "context_id"
 #define kChunkId   "chunk_id"
-#define kChunkDefs "chunk_defs"
 
 using namespace rstudio::core;
 
@@ -96,8 +95,8 @@ Error amendNotebookCollabProps(const std::string& docId,
    Error error = source_database::getPath(docId, &docPath);
    if (error)
       return error;
-   core::json::Value chunkDefs;
-   error = rmarkdown::notebook::getChunkDefs(docPath, docId, NULL, &chunkDefs);
+   core::json::Object chunkDefs;
+   error = rmarkdown::notebook::getChunkValues(docPath, docId, &chunkDefs);
    if (error)
       return error;
    (*pObj)[kChunkDefs] = chunkDefs;
