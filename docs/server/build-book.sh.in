@@ -5,7 +5,7 @@ if (!require("devtools"))
   install.packages("devtools", repos = "https://cran.rstudio.com")
 
 # ensure that the latest bookdown and dependencies are installed
-devtools::install_github("rstudio/bookdown", ref = "8634411863cda5f9640f17aa70dc587a4201f922")
+devtools::install_github("rstudio/bookdown", ref = "b318ddd096e468b8ff0962fbb87c4037b0019309")
 
 # install kindlegen if necessary
 kgenVersion <- "2_9"
@@ -25,15 +25,15 @@ if (!file.exists(kgen)) {
     file.rename("kindlegen", kgen)
     file.remove(kgenTargz)
   }
-  Sys.chmod(kgen, mode = "0755")
 }
+Sys.chmod(kgen, mode = "0755")
 
 # remove existing _book
 unlink('_book', recursive = TRUE)
 
 # render various versions
 bookdown::render_book('index.Rmd', 'bookdown::epub_book')
-bookdown::kindlegen(exec = kgen)
+bookdown::kindlegen(exec = "./kindlegen2_9")
 bookdown::render_book('index.Rmd', 'bookdown::pdf_book')
 bookdown::render_book('index.Rmd', 'bookdown::gitbook')
 
