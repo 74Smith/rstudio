@@ -34,6 +34,7 @@
 #include <core/r_util/RVersionsPosix.hpp>
 
 #include <session/SessionConstants.hpp>
+#include <session/SessionWorkspaces.hpp>
 
 #include <server/ServerSessionManager.hpp>
 
@@ -66,6 +67,9 @@ void mergeProfile(const UserProfile& from, UserProfile* pTo)
 
    if (from.rVersionsMultiple != boost::none)
       pTo->rVersionsMultiple = from.rVersionsMultiple.get();
+
+   if (from.sessionTimeoutMinutes != boost::none)
+      pTo->sessionTimeoutMinutes = from.sessionTimeoutMinutes.get();
 
    if (!core::system::isCpuAffinityEmpty(from.limits.cpuAffinity))
       pTo->limits.cpuAffinity = from.limits.cpuAffinity;
@@ -363,6 +367,10 @@ private:
                bool multiVersion = boost::algorithm::trim_copy(value) == "1";
                userProfile.rVersionsMultiple = multiVersion;
             }
+            else if (child.first == kTimeoutSessionOption)
+            {
+               userProfile.sessionTimeoutMinutes = child.second.get_value<int>();
+            }
             else if (child.first == "cpu-affinity")
             {
                l.cpuAffinity = parseCpuAffinity(child.second.data());
@@ -458,6 +466,32 @@ void filterSessionLaunchProfile(core::r_util::SessionLaunchProfile* pProfile)
                               kRStudioDefaultRVersionHome,
                               rVersion.homeDir().absolutePath());
       }
+   }
+
+   // override session-timeout-minutes if specified and we
+   // aren't targeting the workspaces executable
+   using namespace rstudio::session::workspaces;
+   if (pProfile->context.scope != workspacesSessionScope() &&
+       mergedProfile.sessionTimeoutMinutes != boost::none)
+   {
+      std::string arg("--" kTimeoutSessionOption);
+      std::string value = safe_convert::numberToString(
+                        mergedProfile.sessionTimeoutMinutes.get());
+
+      bool appliedOption = false;
+      for (size_t i = 0; i<pProfile->config.args.size(); i++)
+      {
+         core::system::Option* pOption = &(pProfile->config.args[i]);
+         if (pOption->first == arg)
+         {
+            pOption->second = value;
+            appliedOption = true;
+            break;
+         }
+      }
+
+      if (!appliedOption)
+         pProfile->config.args.push_back(std::make_pair(arg, value));
    }
 
    // set limits

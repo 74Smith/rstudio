@@ -40,9 +40,15 @@ std::vector<core::FilePath> rHomeDirs();
 
 struct UserProfile
 {
-   UserProfile() : rVersionsMultiple(boost::none) {}
+   UserProfile()
+      : rVersionsMultiple(boost::none),
+        sessionTimeoutMinutes(boost::none)
+   {
+   }
+
    std::string rVersion;
    boost::optional<bool> rVersionsMultiple;
+   boost::optional<int> sessionTimeoutMinutes;
    core::system::ProcessLimits limits;
 };
 
