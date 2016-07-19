@@ -189,10 +189,6 @@ Error initialize()
    if (sslEnabled)
    {
       std::string ssl = "ssl";
-
-      bool spdyEnabled = getServerBoolOption(kSpdyEnabled);
-      if (spdyEnabled)
-         ssl += " spdy";
       vars["ssl"] = ssl;
 
       if (getServerBoolOption(kSslRedirectHttp) && (wwwPort=="443"))
@@ -213,17 +209,6 @@ Error initialize()
            << indent << "ssl_certificate_key "
            << getServerPathOption(kSslCertificateKey)
            << ";" << std::endl;
-      if (spdyEnabled)
-      {
-         boost::format fmt("spdy_headers_comp %1%;");
-         boost::format csFmt("spdy_chunk_size %1%;");
-         ostr << indent
-              << boost::str(fmt % getServerIntOption(kSpdyHeadersComp, 0))
-              << std::endl
-              << indent
-              << boost::str(csFmt % getServerIntOption(kSpdyChunkSizeKb, 8))
-              << std::endl;
-      }
 
       vars["ssl-directives"] = ostr.str();
       vars["ssl-headers"] = "proxy_set_header X-Forwarded-Proto https;";

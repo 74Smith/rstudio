@@ -379,28 +379,9 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
 
    if (getServerBoolOption(kSpdyEnabled))
    {
-      if (!sslEnabled)
-      {
-         *pErrMsg = "The " + std::string(kSpdyEnabled) + " option requires " +
-                    "that " + std::string(kSslEnabled) + " also be true";
-         return false;
-      }
-   }
-
-   int spdyHeadersComp = getServerIntOption(kSpdyHeadersComp, 0);
-   if (spdyHeadersComp < 0 || spdyHeadersComp > 9)
-   {
-      *pErrMsg = "Invalid value for " + std::string(kSpdyHeadersComp) +
-                 " (must be between 0 and 9)";
-      return false;
-   }
-
-   int spdyChunkSize = getServerIntOption(kSpdyChunkSizeKb, 8);
-   if (spdyChunkSize <= 0)
-   {
-      *pErrMsg = "Invalid value for " + std::string(kSpdyChunkSizeKb) +
-                 " (must be a positive integer)";
-      return false;
+      osWarnings <<
+        "The " << std::string(kSpdyEnabled) << " option is no longer supported "
+        "(the SPDY protocol has been deprecated in most browsers)." << std::endl;
    }
 
    // ensure that options not supported with load balancing aren't specified

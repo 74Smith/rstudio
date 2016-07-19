@@ -50,7 +50,7 @@ set(OS_NGINX_CONFIG "--with-pcre=${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/pcre
 # external project module
 include(ExternalProject)
 
-set(NGINX_RELEASE nginx-1.8.0)
+set(NGINX_RELEASE nginx-1.10.1)
 if(NOT APPLE)
    set(NGINX_CC_OPT "-Wformat -Wformat-security -Wp,-D_FORTIFY_SOURCE=2 -fstack-protector --param ssp-buffer-size=4 -pie -fPIE")
    set(NGINX_LD_OPT "-Wl,-z,relro,-z,now")
@@ -75,7 +75,6 @@ ExternalProject_Add(
                          --http-client-body-temp-path=${NGINX_BODY_TEMP_DIR}
                          --http-proxy-temp-path=${NGINX_PROXY_TEMP_DIR}
                          --with-http_ssl_module
-                         --with-http_spdy_module
                          ${OS_NGINX_CONFIG}
                          --without-http_ssi_module
                          --without-http_auth_basic_module
