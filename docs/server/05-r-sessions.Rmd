@@ -96,6 +96,7 @@ User and Group Profiles enable you to tailor the behavior of R sessions on a per
 2) CPU affinity (i.e. which set of cores the session should be bound to)
 3) Scheduling priority (i.e. nice value)
 4) Resource limits (maximum memory, processes, open files, etc.)
+5) R session timeouts (amount of idle time which triggers session suspend)
 
 ### Creating Profiles
 
@@ -116,6 +117,7 @@ Here's an example profiles file that illustrates each of these types:
 cpu-affinity = 1-4
 max-processes = 100
 max-memory-mb = 2048
+session-timeout-minutes=60
 
 [@powerusers]
 cpu-affinity = 5-16
@@ -124,12 +126,33 @@ max-memory-mb = 4096
 
 [jsmith]
 r-version = /opt/R/3.1.0
+session-timeout-minutes=360
 ```
 
 This configuration specifies that by default users will run on cores 1 to 4 with a limit of 100 processes and 2GB of virtual memory. It also specifies that members of the `powerusers` group will run on cores 5 to 16 with an elevated nice priority and a limit of 4GB of memory. Finally, the user `jsmith` is configured to use a different version of R from the system default. 
 
 Note that the `/etc/rstudio/profiles` file is processed from top to bottom (i.e. settings matching the current user that occur later in the file always override ones that appeared prior). The settings available within `/etc/rstudio/profiles` are described in more depth below.
 
+### Session Timeout
+
+To configure the amount of idle time to wait before suspending sessions you can use the `session-timeout-minutes` option. For example:
+
+```ini
+session-timeout-minutes=360
+```
+
+The default value if none is explicitly specified is 120 minutes.
+
+There are some conditions where an R session will not be suspended, these include:
+
+1) When a top-level R computation is running
+2) When the R prompt is not in it's default state (e.g. during a debugging session)
+
+You can also specify that R sessions should never be suspended by setting the `session-timeout-minutes` to zero. For example:
+
+```ini
+session-timeout-minutes=0
+```
 
 ### CPU Affinity and Scheduling Priority
 
@@ -209,6 +232,7 @@ r-version = /opt/R/3.2.0
 Note that `r-version` specifies the full path to the directory where R is installed.
 
 See the [R Versions] chapter for additional details on running multiple versions of R on a single server.
+
 
 ## Multiple R Sessions
 
@@ -483,8 +507,10 @@ To configure the amount of idle time to wait before suspending sessions you can 
 */etc/rstudio/rsession.conf*
 
 ```ini
-session-timeout-minutes=30
+session-timeout-minutes=360
 ```
+
+The default value if none is explicitly specified is 120 minutes.
 
 *Important note*: this setting and a few others discussed in this section are specified in the `/etc/rstudio/rsession.conf` file (rather than the `rserver.conf` file previously referenced).
 
@@ -501,7 +527,7 @@ You can also specify that R sessions should never be suspended by setting the `s
 session-timeout-minutes=0
 ```
 
-Note that session timeout settings take effect the next time a user launches an R session (rather than requiring a full restart of the server).
+You can also set session timeouts on a per-user or per-group basis, see the [User and Group Profiles] section for details.
 
 #### Forcing Suspends
 
