@@ -56,6 +56,7 @@
 * Added session-default-working-dir and session-default-new-project-dir options 
 * Added sudo, lsb-release, and libssl1.0.0 packages to Debian dependencies
 * Server Pro: Ability to configure per-user and per-group session timeouts
+* Server Pro: Update to Nginx 1.10.1
 
 ### Miscellaneous
 
@@ -79,6 +80,7 @@
 * Data Viewer: fixed a crash that could occur when calling 'View()' on matrix
 * R Markdown: hide chunk toolbar when chunk is hidden by folded Markdown section
 * R Markdown: fixed highlighting with multiple Markdown links on one line
+* R Markdown: improved highlighting for '\*', '\_' text
 * R Markdown: fixed issue where sections did not display in document outline when following empty bulleted list
 * Reformat code: fixed an issue where '\*\*' was not recognized as a single token
 * SVN: avoid recursive revert when reverting changes to modified directory properties
@@ -123,6 +125,7 @@
 * Fix error message when invoking View() on an object with no columns
 * Fix blank screen on log-in when PAM username capitalization doesn't match system
 * Prompt to save untitled (never saved) documents when closing source windows
+* Don't depend on number of call frames when detecting install.packages call
 
 
 
