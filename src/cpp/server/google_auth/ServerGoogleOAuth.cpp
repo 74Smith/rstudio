@@ -14,6 +14,7 @@
 #include <core/Error.hpp>
 #include <core/FilePath.hpp>
 #include <core/Settings.hpp>
+#include <core/FileSerializer.hpp>
 
 #include <core/text/TemplateFilter.hpp>
 
@@ -48,6 +49,7 @@ const char * const kErrorParam = "error";
 const char * const kErrorDisplay = "errorDisplay";
 const char * const kErrorMessage = "errorMessage";
 const char * const kAppUri = "appUri";
+const char * const kLoginPageHtml = "loginPageHtml";
 
 const char * const kUserIdentifier = "RSUserID_Google";
 
@@ -343,7 +345,7 @@ void handleGoogleUserEmailResponse(
          using namespace monitor;
          client().logEvent(Event(kAuthScope,
                                  kAuthLoginEvent,
-                                 email,
+                                 "",
                                  localUsername));
 
          // set login cookie
@@ -363,7 +365,7 @@ void handleGoogleUserEmailResponse(
          using namespace monitor;
          client().logEvent(Event(kAuthScope,
                                  kAuthLoginFailedEvent,
-                                 email,
+                                 "",
                                  localUsername));
 
          writeError(pConn, authState, "Unauthorized user: " + email);
@@ -536,6 +538,17 @@ void signIn(const core::http::Request& request,
    // get the application uri the user was on the way to (default to
    // root location if it isn't specified)
    variables[kAppUri] = request.queryParamValue(kAppUri);
+
+   // include custom login page html
+   std::string loginPageHtml;
+   FilePath loginPageHtmlPath(server::options().authLoginPageHtml());
+   if (loginPageHtmlPath.exists())
+   {
+      Error error = core::readStringFromFile(loginPageHtmlPath, &loginPageHtml);
+      if (error)
+         LOG_ERROR(error);
+   }
+   variables[kLoginPageHtml] = loginPageHtml;
 
    // return login (processing template)
    pResponse->setNoCacheHeaders();
