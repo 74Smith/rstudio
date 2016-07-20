@@ -228,6 +228,19 @@ sally.jones@gmail.com=sjones
 
 Note that changes to the `google-accounts` configuration file take effect immediately and do not require a server restart.
 
+## Customizing the Sign In Page
+
+You can customize the content and appearance of the RStudio Server sign-in page by including custom HTML within the page. This is accomplished by specifying the `auth-login-page-html` option within the `rserver.conf` config file. For example, the following specifies that the file located at `/etc/rstudio/login.html` should be included within the login page:
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+auth-login-page-html=/etc/rstudio/login.html
+```
+
+The contents of the specified HTML file will be included after the standard login header and login username/password form.
+
+
 ## Proxied Authentication
 
 You can configure RStudio Server to participate in an existing web-based single-sign-on authentication scheme using proxied authentication. In this configuration all traffic to RStudio Server is handled by a proxy server which also handles user authentication. 
