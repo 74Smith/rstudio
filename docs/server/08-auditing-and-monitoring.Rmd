@@ -26,7 +26,7 @@ audit-r-console=all
 
 Note that if you choose to record both input and output you'll need considerably more storage available than if you record input only. See the [Storage Options] section below for additional discussion of storage requirements and configuration.
 
-### Data Format
+#### Data Format
 
 The R console activity for each user is written into individual files within the `r-console` data directory (by default `/var/lib/rstudio-server/audit/r-console`). The following fields are included:
 
@@ -50,7 +50,7 @@ audit-r-console-format=json
 
 Note that when using the JSON format the entire file is not a valid JSON object but rather each individual line is one. This follows the Newline Delimited JSON specification supported by several libraries including the R **jsonlite** package.
 
-### Storage Options
+#### Storage Options
 
 You can customize both the location where audit data is written as well as the maximum amount of data to log per-user (by default this is 50 MB). To specify the root directory for audit data you use the `audit-data-path` setting. For example:
 
@@ -59,6 +59,8 @@ You can customize both the location where audit data is written as well as the m
 ```ini
 audit-data-path=/audit-data
 ```
+
+Note that this path affects the location of both R console auditing and R session auditing data.
 
 To specify the maximum amount of data to write to an individual user's R console log file you use the `audit-r-console-user-limit-mb` setting. For example:
 
@@ -77,6 +79,83 @@ audit-r-console-user-limit-mb=0
 ```
 
 Note that there is no automatic rotation of the audit log files as they get larger. Depending on the number of users and their activity level this means that you should either create a scheduled (e.g. cron) job to periodically move the files off the server onto auxiliary storage and/or ensure that the volume they are stored on has sufficient capacity. 
+
+### R Session Auditing
+
+RStudio Server can be optionally configured to write an audit log of session related events (e.g. login/logout, session start/suspend/exit) to a central location (the `/var/lib/rstudio-server/audit/r-sessions` directory by default). This feature can be enabled using the `audit-r-sessions` setting. For example:
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+audit-r-sessions=1
+```
+
+#### Data Format
+
+The R session event log is written by default to the file at `/var/lib/rstudio-server/audit/r-sessions/r-sessions.csv`. The following fields are included:
+
+|       |      | 
+|:--------------------|:--------------------------------------------------|
+| pid    |  Unix process ID the event is associated with (for auth events this will be the main `rserver` process, for session events the `rsession` process).  |
+| username    | Unix user that the event is associated with. |
+| timestamp   | Timestamp of event in milliseconds since the epoch.  |
+| type    | Event type (see documentation on event types below).    |
+| data    | Administrative user that initiated event (only applies to admin events and `auth_login` for login-as-user by admin).  |
+
+The following values are valid for the event `type` field:
+
+|       |      | 
+|:--------------------|:--------------------------------------------------|
+| auth_login    | User logged in to RStudio Server |
+| auth_logout    | User logged out of RStudio Server |
+| auth\_login\_failed | User login attempt failed  |   |
+| session_start    |  R session started   |
+| session_suicide    | R session exiting due to suicide (internal error)    |
+| session_suspend    |  R session exiting due to suspend   |
+| session_quit    |  R session exiting due to user quit  |
+| session_exit    |  R session exited    |
+| session\_admin\_suspend    | Administrator attempt to suspend R session     |
+| session\_admin\_terminate    |  Administrator attempt to terminate R session   |
+
+The default format for the log file is CSV (Comma Separated Values). It's also possible to write the data to [Newline Delimited JSON](http://ndjson.org/) by using the `audit-r-sessions-format` option. For example:
+
+```ini
+audit-r-sessions-format=json
+```
+
+Note that when using the JSON format the entire file is not a valid JSON object but rather each individual line is one. This follows the Newline Delimited JSON specification supported by several libraries including the R **jsonlite** package.
+
+#### Storage Options
+
+You can customize both the location where audit data is written as well as the maximum amount of R session event data to log (by default this is 1 GB). To specify the root directory for audit data you use the `audit-data-path` setting. For example:
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+audit-data-path=/audit-data
+```
+
+Note that this path affects the location of both R console auditing and R session auditing data.
+
+To specify the maximum amount of R session event data to log you use the `audit-r-sessions-limit-mb` setting. For example:
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+audit-r-sessions-limit-mb=2048
+```
+
+The default maximum R session event log file size is 1 GB (1024 MB). To configure no limit to the size of files which can be written you set the value to `0`, for example:
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+audit-r-sessions-limit-mb=0
+```
+
+Note that there is no automatic rotation of the R session event log file as it gets larger. This means that you should either create a scheduled (e.g. cron) job to periodically move the file off the server onto auxiliary storage and/or ensure that the volume that it is stored on has sufficient capacity. 
+
+In any case, the amount of data written to the R session event log file is not large (less than 1 KB per session) so a large number of session events can be stored within the default 1 GB maximum log file size.
 
 ## Monitoring Configuration
 
@@ -124,7 +203,7 @@ monitor-graphite-enabled=1
 monitor-graphite-host=134.47.22.6
 ```
 
-If you are using a service like hostedgraphite.com that requires that you provide an API key as part of reporting metrics you can use the `monitor-graphite-client-id` setting. For example:
+If you are using a service like hosted graphite.com that requires that you provide an API key as part of reporting metrics you can use the `monitor-graphite-client-id` setting. For example:
 
 */etc/rstudio/rserver.conf*
 
