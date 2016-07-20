@@ -25,7 +25,7 @@
 #include <session/SessionPidToContext.hpp>
 
 #include "monitor/MonitorConstants.hpp"
-#include "admin/AdminConstants.hpp"
+#include "admin/include/admin/AdminConstants.hpp"
 
 using namespace rstudio::core;
 

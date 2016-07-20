@@ -23,7 +23,7 @@
 
 #include <admin/AdminOptions.hpp>
 
-#include "AdminConstants.hpp"
+#include <admin/AdminConstants.hpp>
 
 using namespace rstudio::core;
 

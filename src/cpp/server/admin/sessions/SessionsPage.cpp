@@ -28,6 +28,10 @@
 #include <session/SessionLocalStreams.hpp>
 #include <session/SessionPidToContext.hpp>
 
+#include <monitor/MonitorClient.hpp>
+
+#include <admin/AdminConstants.hpp>
+
 #include <admin/AdminRouter.hpp>
 #include <admin/AdminUtils.hpp>
 #include <admin/AdminOptions.hpp>
@@ -290,9 +294,27 @@ void sendMethodToSession(
                     boost::bind(handleSessionRpcError, pConnection, _1));
 }
 
+void logSessionEvent(int eventId, const http::Request& request)
+{
+   std::string adminUsername = request.headerValue(kAdminUsernameHeader);
+   std::string sessionUsername = request.queryParamValue("username");
+   PidType pid = request.queryParamValue<PidType>("pid", 0);
+
+   monitor::Event event(monitor::kSessionScope,
+                        eventId,
+                        adminUsername,
+                        sessionUsername,
+                        pid);
+
+   monitor::client().logEvent(event);
+}
+
 void suspendSessionHandler(
          boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
+   // log with monitor
+   logSessionEvent(kSessionAdminSuspend, pConnection->request());
+
    json::Array paramsJson;
    paramsJson.push_back(true);
    sendMethodToSession(pConnection,
@@ -305,6 +327,9 @@ void suspendSessionHandler(
 void terminateSessionHandler(
          boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
+   // log with monitor
+   logSessionEvent(kSessionAdminTerminate, pConnection->request());
+
    // no next-project param
    json::Array params;
    params.push_back("");

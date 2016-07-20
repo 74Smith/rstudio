@@ -13,7 +13,7 @@
 
 #include <server/ServerOptionsOverlay.hpp>
 
-#include "AdminConstants.hpp"
+#include <admin/AdminConstants.hpp>
 
 using namespace rstudio::core ;
 

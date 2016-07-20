@@ -31,7 +31,7 @@
 
 #include <monitor/audit/AuditConstants.hpp>
 
-#include "admin/AdminConstants.hpp"
+#include "admin/include/admin/AdminConstants.hpp"
 #include "monitor/MonitorConstants.hpp"
 #include "load_balancer/LoadBalancer.hpp"
 

@@ -39,7 +39,7 @@
 #include <admin/users/UserPage.hpp>
 #include <admin/users/UsersPage.hpp>
 
-#include "AdminConstants.hpp"
+#include <admin/AdminConstants.hpp>
 
 #define kAdmin          "/admin"
 #define kAdminUri       kAdmin "/"
