@@ -93,6 +93,7 @@ void ensureMonitorDataDirectories()
    FilePath auditDataPath = getServerPathOption(kAuditDataPath);
    ensureMonitorDataDirectory(auditDataPath);
    ensureMonitorDataDirectory(auditDataPath.childPath(kAuditRConsoleDir));
+   ensureMonitorDataDirectory(auditDataPath.childPath(kAuditRSessionsDir));
 
    // convert ownership of rdd files
    FilePath rrdPath = dataPath.childPath(kMonitorRrdDir);
@@ -165,6 +166,9 @@ void registerMonitorProcess()
    forwardOption(kAuditRConsoleUserLimitMb, &args);
    forwardOption(kAuditRConsoleCompress, &args);
    forwardOption(kAuditRConsoleFormat, &args);
+   forwardOption(kAuditRSessions, &args);
+   forwardOption(kAuditRSessionsLimitMb, &args);
+   forwardOption(kAuditRSessionsFormat, &args);
 
    // pass back-end dependent args
    if (server::getServerBoolOption(kMonitorRrdEnabled))

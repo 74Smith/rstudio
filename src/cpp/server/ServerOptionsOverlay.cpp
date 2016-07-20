@@ -355,8 +355,23 @@ void Options::addOverlayOptions(
           "compress console audit log using gzip (gz) compression")
          (kAuditRConsoleFormat,
           value<std::string>(&overlayOptions_[kAuditRConsoleFormat])
-                                      ->default_value(kAuditRConsoleFormatCsv),
+                                      ->default_value(kAuditFormatCsv),
           "format for console audit log (csv or json)")
+
+         (kAuditRSessions,
+          value<std::string>(&overlayOptions_[kAuditRSessions])
+                                  ->default_value("0"),
+          "audit r session activity")
+         (kAuditRSessionsLimitMb,
+          value<std::string>(&overlayOptions_[kAuditRSessionsLimitMb])
+            ->default_value(
+               safe_convert::numberToString(kAuditRSessionsLimitMbDefault)),
+          "mb limit on session actions to retain in the audit log")
+         (kAuditRSessionsFormat,
+          value<std::string>(&overlayOptions_[kAuditRSessionsFormat])
+                                      ->default_value(kAuditFormatCsv),
+          "format for session audit log (csv or json)")
+
          (kSharedStoragePath,
           value<std::string>(&overlayOptions_[kSharedStoragePath])
                              ->default_value(""),
@@ -543,15 +558,36 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       return false;
    }
 
+   // validate that integers were provided for audit options
+   int sessionsLimitMb = getServerIntOption(kAuditRSessionsLimitMb,
+                                            kAuditRSessionsLimitMbDefault);
+   if (sessionsLimitMb < 0)
+   {
+      *pErrMsg = "Invalid value for " + std::string(kAuditRSessionsLimitMb) +
+                 " (specify 0 for no limit or a positive integer to enforce a limit)";
+      return false;
+   }
+
    // verify the audit R console format
    std::string auditRConsoleFormat = getServerStringOption(kAuditRConsoleFormat);
-   if (auditRConsoleFormat != kAuditRConsoleFormatCsv &&
-       auditRConsoleFormat != kAuditRConsoleFormatJson)
+   if (auditRConsoleFormat != kAuditFormatCsv &&
+       auditRConsoleFormat != kAuditFormatJson)
    {
       boost::format fmt("Invalid value for %1% (must be either %2% or %3%)");
       *pErrMsg = boost::str(fmt % kAuditRConsoleFormat
-                                % kAuditRConsoleFormatCsv
-                                % kAuditRConsoleFormatJson);
+                                % kAuditFormatCsv
+                                % kAuditFormatJson);
+      return false;
+   }
+
+   std::string auditRSessionsFormat = getServerStringOption(kAuditRSessionsFormat);
+   if (auditRSessionsFormat != kAuditFormatCsv &&
+       auditRSessionsFormat != kAuditFormatJson)
+   {
+      boost::format fmt("Invalid value for %1% (must be either %2% or %3%)");
+      *pErrMsg = boost::str(fmt % auditRSessionsFormat
+                                % kAuditFormatCsv
+                                % kAuditFormatJson);
       return false;
    }
 

@@ -39,7 +39,7 @@ ProgramStatus Options::read(int argc, char * const argv[])
    core::system::unsetenv(kMonitorSharedSecretEnvVar);
 
    // monitor options
-   std::string auditRConsoleFormat;
+   std::string auditRConsoleFormat, auditRSessionsFormat;
    int graphitePort;
    options_description monitor("monitor");
    monitor.add_options()
@@ -97,8 +97,18 @@ ProgramStatus Options::read(int argc, char * const argv[])
      value<bool>(&auditRConsoleCompress_)->default_value(true),
      "compress console audit log using gzip (gz) compression")
      (kAuditRConsoleFormat,
-     value<std::string>(&auditRConsoleFormat)->default_value(kAuditRConsoleFormatCsv),
-     "format for console audit log (csv or json)");
+     value<std::string>(&auditRConsoleFormat)->default_value(kAuditFormatCsv),
+     "format for console audit log (csv or json)")
+     (kAuditRSessions,
+     value<bool>(&auditRSessions_)->default_value(false),
+     "enable auditing of session actions")
+     (kAuditRSessionsLimitMb,
+     value<int>(&auditRSessionsLimitMb_)
+                  ->default_value(kAuditRSessionsLimitMbDefault),
+     "mb limit on session actions to retain in the audit log")
+     (kAuditRSessionsFormat,
+     value<std::string>(&auditRSessionsFormat)->default_value(kAuditFormatCsv),
+     "format for session audit log (csv or json)");
 
    // define options
    program_options::OptionsDescription optionsDesc("rserver-monitor");
@@ -114,14 +124,21 @@ ProgramStatus Options::read(int argc, char * const argv[])
    graphitePort_ = safe_convert::numberToString(graphitePort,
                                                 kMonitorDefaultGraphitePort);
 
-   // convert console audit format to enum
-   if (auditRConsoleFormat == kAuditRConsoleFormatCsv)
+   // convert audit formats to enum
+   if (auditRConsoleFormat == kAuditFormatCsv)
       auditRConsoleRecordFormat_ = AuditRecordCsv;
-   else if (auditRConsoleFormat == kAuditRConsoleFormatJson)
+   else if (auditRConsoleFormat == kAuditFormatJson)
       auditRConsoleRecordFormat_ = AuditRecordJson;
    else
       auditRConsoleRecordFormat_ = AuditRecordCsv;
-   
+
+   if (auditRSessionsFormat == kAuditFormatCsv)
+      auditRSessionsRecordFormat_ = AuditRecordCsv;
+   else if (auditRSessionsFormat == kAuditFormatJson)
+      auditRSessionsRecordFormat_ = AuditRecordJson;
+   else
+      auditRSessionsRecordFormat_ = AuditRecordCsv;
+
    // return status
    return ProgramStatus::run();
 }

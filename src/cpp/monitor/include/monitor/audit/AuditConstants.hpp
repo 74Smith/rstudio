@@ -25,12 +25,19 @@
 #define kAuditRConsoleInput                "input"
 #define kAuditRConsoleAll                  "all"
 
+#define kAuditRSessionsDir                 "r-sessions"
+#define kAuditRSessions                    "audit-r-sessions"
+#define kAuditRSessionsFormat              "audit-r-sessions-format"
+#define kAuditRSessionsLimitMb             "audit-r-sessions-limit-mb"
+#define kAuditRSessionsLimitMbDefault      1024
+
 #define kAuditRConsoleUserLimitMb          "audit-r-console-user-limit-mb"
 #define kAuditRConsoleUserLimitMbDefault   50
 #define kAuditRConsoleCompress             "audit-r-console-compress"
 #define kAuditRConsoleFormat               "audit-r-console-format"
-#define kAuditRConsoleFormatCsv            "csv"
-#define kAuditRConsoleFormatJson           "json"
+
+#define kAuditFormatCsv                    "csv"
+#define kAuditFormatJson                   "json"
 
 #endif // AUDIT_CONSTANTS_HPP
 
