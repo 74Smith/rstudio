@@ -343,7 +343,7 @@ void handleGoogleUserEmailResponse(
          using namespace monitor;
          client().logEvent(Event(kAuthScope,
                                  kAuthLoginEvent,
-                                 email,
+                                 "",
                                  localUsername));
 
          // set login cookie
@@ -363,7 +363,7 @@ void handleGoogleUserEmailResponse(
          using namespace monitor;
          client().logEvent(Event(kAuthScope,
                                  kAuthLoginFailedEvent,
-                                 email,
+                                 "",
                                  localUsername));
 
          writeError(pConn, authState, "Unauthorized user: " + email);
