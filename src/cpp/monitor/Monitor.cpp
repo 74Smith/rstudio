@@ -60,21 +60,19 @@ void logMultiMetricToStream(const metrics::MultiMetric& metric,
 }
 
 
-bool isConsoleLogFileAtLimit(const core::FilePath& logFilePath,
-                             const AuditOptions& options)
+bool isLogFileAtLimit(const core::FilePath& logFilePath, int limit)
 {
    // convert int to uintmax_t
    using namespace boost;
    boost::uintmax_t limitMb;
    try
    {
-      limitMb = numeric_cast<boost::uintmax_t>(
-               options.auditRConsoleUserLimitMb);
+      limitMb = numeric_cast<boost::uintmax_t>(limit);
    }
    catch(numeric::bad_numeric_cast e)
    {
       format fmt("Bad console log file limit: %1% (%2%)");
-      std::string msg = str(fmt % options.auditRConsoleUserLimitMb % e.what());
+      std::string msg = str(fmt % limit % e.what());
       LOG_ERROR_MESSAGE(msg);
       return true;
    }
@@ -116,7 +114,36 @@ std::string consoleActionToCsv(const audit::ConsoleAction& action)
    return boost::algorithm::join(fields, ", ");
 }
 
-void appendToLogFile(const std::string& logFilePath, const std::string& data, bool compress)
+
+
+std::string eventToCsv(const monitor::Event& event)
+{
+   std::vector<std::string> fields;
+   fields.push_back(doubleStringNoDecimals(event.pid()));
+   fields.push_back(csvString(event.username()));
+   fields.push_back(doubleStringNoDecimals(
+               date_time::millisecondsSinceEpoch(event.timestamp())));
+   fields.push_back(monitor::eventScopeAndIdAsString(event));
+   fields.push_back(csvString(event.data()));
+   return boost::algorithm::join(fields, ", ");
+}
+
+json::Object eventToJsonLogEntry(const monitor::Event& event)
+{
+   json::Object entryJson;
+   entryJson["pid"] = static_cast<boost::int64_t>(event.pid());
+   entryJson["username"] = event.username();
+   entryJson["timestamp"] = static_cast<boost::int64_t>(
+         date_time::millisecondsSinceEpoch(event.timestamp()));
+   entryJson["type"] = monitor::eventScopeAndIdAsString(event);
+   entryJson["data"] = event.data();
+   return entryJson;
+}
+
+
+void appendToLogFile(const std::string& logFilePath,
+                     const std::string& data,
+                     bool compress)
 {
     // compress if requested
     if (compress)
@@ -189,14 +216,14 @@ void logConsoleAction(const audit::ConsoleAction& action,
    // append function (the gzlog library will automatically add a .gz
    // extension to the base path). also record the logFilePath that
    // will actually be written to disk for existence/size checking
-   bool isCsv = options.format == AuditRecordCsv;
+   bool isCsv = options.auditRConsoleFormat == AuditRecordCsv;
    std::string ext = isCsv ? ".csv" : ".jsonl";
    std::string logFile = action.username + ext;
    std::string logFileBasePath = options.rConsolePath.childPath(logFile).absolutePath();
-   FilePath logFilePath(options.compress ? logFileBasePath + ".gz" : logFileBasePath);
+   FilePath logFilePath(options.auditRConsoleCompress ? logFileBasePath + ".gz" : logFileBasePath);
 
    // bail if it's at the limit
-   if (isConsoleLogFileAtLimit(logFilePath, options))
+   if (isLogFileAtLimit(logFilePath, options.auditRConsoleUserLimitMb))
    {
       return;
    }
@@ -206,7 +233,7 @@ void logConsoleAction(const audit::ConsoleAction& action,
    {
        std::string header = "session_id, project, pid, username, "
                             "timestamp, type, data\n";
-       appendToLogFile(logFileBasePath, header, options.compress);
+       appendToLogFile(logFileBasePath, header, options.auditRConsoleCompress);
    }
 
    // get data to append
@@ -218,10 +245,10 @@ void logConsoleAction(const audit::ConsoleAction& action,
    data += "\n";
 
    // append the data
-   appendToLogFile(logFileBasePath, data, options.compress);
+   appendToLogFile(logFileBasePath, data, options.auditRConsoleCompress);
 
    // check for the limit and log a warning if we've reached it
-   if (isConsoleLogFileAtLimit(logFilePath, options))
+   if (isLogFileAtLimit(logFilePath, options.auditRConsoleUserLimitMb))
    {
       boost::format fmt("R Console log file %1% has reached size limit of "
                         "%2% mb so no further console actions will be logged "
@@ -232,6 +259,64 @@ void logConsoleAction(const audit::ConsoleAction& action,
       LOG_WARNING_MESSAGE(msg);
    }
 
+}
+
+void logSessionEvent(const Event& event, const AuditOptions& options)
+{
+   // bail if auditing is disabled
+   if (!options.auditRSessions)
+      return;
+
+   // determine log file path
+   bool isCsv = options.auditRSessionsFormat == AuditRecordCsv;
+   std::string ext = isCsv ? ".csv" : ".jsonl";
+   std::string logFile = "r-sessions" + ext;
+   FilePath logFilePath = options.rSessionsPath.childPath(logFile);
+
+   // bail if it's at the limit
+   if (isLogFileAtLimit(logFilePath, options.auditRSessionsLimitMb))
+   {
+      return;
+   }
+
+   // if it's a csv then ensure it exists and has a header
+   if (isCsv && !logFilePath.exists())
+   {
+       std::string header = "pid, username, timestamp, type, data\n";
+       appendToLogFile(logFilePath.absolutePath(), header, false);
+   }
+
+   // get data to append
+   std::string data;
+   if (isCsv)
+      data = eventToCsv(event);
+   else
+      data = json::write(eventToJsonLogEntry(event));
+
+   data += "\n";
+
+   // append the data
+   appendToLogFile(logFilePath.absolutePath(), data, false);
+
+   // check for the limit and log a warning if we've reached it
+   if (isLogFileAtLimit(logFilePath, options.auditRSessionsLimitMb))
+   {
+      boost::format fmt("R sessions log file %1% has reached size limit of "
+                        "%2% mb so no further session actions will be logged "
+                        "until the log file is removed/rotated.");
+      std::string msg = boost::str(fmt % logFilePath.absolutePath()
+                                       % options.auditRSessionsLimitMb);
+      LOG_WARNING_MESSAGE(msg);
+   }
+}
+
+void handleEvent(const Event& event,
+                 const AuditOptions& auditOptions,
+                 EventDatabase* pEventDatabase)
+{
+   pEventDatabase->insert(event);
+
+   logSessionEvent(event, auditOptions);
 }
 
 } // anonymous namespace
@@ -252,7 +337,7 @@ Error run(const std::string& socketPath,
           const std::vector<MetricBackend>& backends,
           const core::FilePath& logDirectory,
           const core::FilePath& eventsDirectory,
-           const AuditOptions& auditOptions,
+          const AuditOptions& auditOptions,
           const core::FilePath& rrdtoolPath,
           const core::FilePath& rrdDataPath)
 {
@@ -263,10 +348,11 @@ Error run(const std::string& socketPath,
    MultiMetricHandler recordMultiMetric = bind(&MetricStream::insertMulti,
                                                &metricStream, _1);
 
-   // create an event database and a convenience alias
+   // create an event database and hookup the event handler (for both the
+   // event database and for session auditing if that's enabled)
    EventDatabase eventDatabase(eventsDirectory);
    boost::function<void(const Event&)> eventHandler =
-                           bind(&EventDatabase::insert, &eventDatabase, _1);
+                           bind(handleEvent, _1, auditOptions, &eventDatabase);
 
 
    // create a console handler

@@ -138,9 +138,13 @@ int main(int argc, char * const argv[])
       auditOptions.auditRConsole = monitor::options().auditRConsole();
       auditOptions.auditRConsoleUserLimitMb =
                            monitor::options().auditRConsoleUserLimitMb();
-      auditOptions.compress = monitor::options().auditRConsoleCompress();
-      auditOptions.format = monitor::options().auditRConsoleRecordFormat();
+      auditOptions.auditRConsoleCompress = monitor::options().auditRConsoleCompress();
+      auditOptions.auditRConsoleFormat = monitor::options().auditRConsoleRecordFormat();
       auditOptions.rConsolePath = monitor::options().rConsolePath();
+      auditOptions.auditRSessions = monitor::options().auditRSessions();
+      auditOptions.auditRSessionsLimitMb = monitor::options().auditRSessionsLimitMb();
+      auditOptions.auditRSessionsFormat = monitor::options().auditRSessionsRecordFormat();
+      auditOptions.rSessionsPath = monitor::options().rSessionsPath();
 
       // run the monitor
       error = monitor::run(options.domainSocket(),

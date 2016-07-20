@@ -80,6 +80,11 @@ public:
       return auditDataPath().childPath(kAuditRConsoleDir);
    }
 
+   core::FilePath rSessionsPath() const
+   {
+      return auditDataPath().childPath(kAuditRSessionsDir);
+   }
+
    int auditRConsoleUserLimitMb() const
    {
       return auditRConsoleUserLimitMb_;
@@ -93,6 +98,16 @@ public:
    AuditRecordFormat auditRConsoleRecordFormat() const
    {
       return auditRConsoleRecordFormat_;
+   }
+
+   int auditRSessionsLimitMb() const
+   {
+      return auditRSessionsLimitMb_;
+   }
+
+   AuditRecordFormat auditRSessionsRecordFormat() const
+   {
+      return auditRSessionsRecordFormat_;
    }
 
    bool createDataDirs() const
@@ -113,6 +128,7 @@ public:
    std::string graphiteClientId() const { return graphiteClientId_; }
 
    std::string auditRConsole() const { return auditRConsole_; }
+   bool auditRSessions() const { return auditRSessions_; }
 
    int intervalSeconds() const { return intervalSeconds_; }
 
@@ -135,6 +151,9 @@ private:
    int auditRConsoleUserLimitMb_;
    bool auditRConsoleCompress_;
    AuditRecordFormat auditRConsoleRecordFormat_;
+   bool auditRSessions_;
+   int auditRSessionsLimitMb_;
+   AuditRecordFormat auditRSessionsRecordFormat_;
    int intervalSeconds_;
    std::string sharedSecret_;
 };

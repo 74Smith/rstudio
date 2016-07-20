@@ -53,9 +53,15 @@ struct AuditOptions
 {
    std::string auditRConsole;
    int auditRConsoleUserLimitMb;
-   bool compress;
-   AuditRecordFormat format;
+   bool auditRConsoleCompress;
+   AuditRecordFormat auditRConsoleFormat;
    core::FilePath rConsolePath;
+
+   bool auditRSessions;
+   int auditRSessionsLimitMb;
+   AuditRecordFormat auditRSessionsFormat;
+   core::FilePath rSessionsPath;
+
 };
 
 core::Error run(const std::string& socketPath,
