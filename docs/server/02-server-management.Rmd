@@ -21,6 +21,7 @@ RStudio Server uses several configuration files all located within the `/etc/rst
 | health-check         | Template for content to return for server health checks |
 | google-accounts      | Mappings from Google accounts to local accounts |
 | file-locks           | Configuration for file locking
+| login.html           | Custom HTML for login page
 
 
 The `rserver.conf` and `rsession.conf` files are created by default during installation however the other config files are optional so need to be created explicitly.
