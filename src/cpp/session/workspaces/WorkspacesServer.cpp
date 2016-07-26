@@ -422,10 +422,13 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
    {
       TRACE("Allocating a new session with project none");
 
-      // allocate a session
+      // allocate a session. pass initial = true so that
+      // rsession can bind to the correct initial default
+      // working dir (rather than the passed "~")
       std::string id;
       Error error = activeSessions.create(kProjectNone,
                                           "~",
+                                          true,
                                           &id);
       if (error)
          return error;
