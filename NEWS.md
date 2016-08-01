@@ -42,7 +42,7 @@
 * Add R Markdown pane to global options dialog
 * Build tab and preview support for R Markdown websites
 * Various enhancements for authoring with the bookdown package
-* Update pandoc to 1.17.0.3
+* Update pandoc to 1.17.2
 * Update MathJax to 2.6.1
 
 ### C/C++
@@ -128,6 +128,7 @@
 * Fix blank screen on log-in when PAM username capitalization doesn't match system
 * Prompt to save untitled (never saved) documents when closing source windows
 * Don't depend on number of call frames when detecting install.packages call
+* Fix failure to install packages with long install.packages commands after restart
 
 
 
