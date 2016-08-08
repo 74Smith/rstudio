@@ -24,7 +24,8 @@
     save(
       x, 
       file = output)
-    .Call("rs_recordData", output);
+
+    invisible(.Call("rs_recordData", output));
   }, envir = as.environment("tools:rstudio"))
 })
 
@@ -67,7 +68,7 @@
   data <- as.data.frame(
     lapply(
       data,
-      function (y) as.character(y)),
+      function (y) format(y)),
     stringsAsFactors = FALSE)
 
   list(
