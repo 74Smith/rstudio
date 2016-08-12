@@ -14,32 +14,24 @@
  */
 package org.rstudio.studio.client.workbench.views.source.editors.text;
 
-import java.util.ArrayList;
+import java.util.List;
 
 import org.rstudio.core.client.ColorUtil;
-import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.StringUtil;
-import org.rstudio.core.client.VirtualConsole;
 import org.rstudio.core.client.dom.DomUtils;
-import org.rstudio.core.client.dom.ImageElementEx;
-import org.rstudio.core.client.js.JsArrayEx;
-import org.rstudio.core.client.widget.FixedRatioWidget;
-import org.rstudio.core.client.widget.PreWidget;
 import org.rstudio.core.client.widget.ProgressSpinner;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.application.events.InterruptStatusEvent;
 import org.rstudio.studio.client.application.events.RestartStatusEvent;
-import org.rstudio.studio.client.common.FilePathUtils;
 import org.rstudio.studio.client.common.Value;
-import org.rstudio.studio.client.common.debugging.model.UnhandledError;
-import org.rstudio.studio.client.common.debugging.ui.ConsoleError;
+import org.rstudio.studio.client.rmarkdown.model.NotebookFrameMetadata;
+import org.rstudio.studio.client.rmarkdown.model.NotebookHtmlMetadata;
 import org.rstudio.studio.client.rmarkdown.model.NotebookQueueUnit;
 import org.rstudio.studio.client.rmarkdown.model.RmdChunkOptions;
 import org.rstudio.studio.client.rmarkdown.model.RmdChunkOutput;
 import org.rstudio.studio.client.rmarkdown.model.RmdChunkOutputUnit;
 import org.rstudio.studio.client.server.ServerError;
-import org.rstudio.studio.client.workbench.prefs.model.UIPrefs;
 import org.rstudio.studio.client.workbench.views.console.events.ConsoleWriteErrorEvent;
 import org.rstudio.studio.client.workbench.views.console.events.ConsoleWriteErrorHandler;
 import org.rstudio.studio.client.workbench.views.console.events.ConsoleWriteOutputEvent;
@@ -48,12 +40,10 @@ import org.rstudio.studio.client.workbench.views.source.editors.text.rmd.ChunkOu
 import org.rstudio.studio.client.workbench.views.source.editors.text.rmd.ChunkOutputUi;
 
 import com.google.gwt.core.client.GWT;
-import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.core.client.JsArray;
-import com.google.gwt.core.client.ScriptInjector;
+import com.google.gwt.core.client.JsArrayString;
 import com.google.gwt.dom.client.Element;
 import com.google.gwt.dom.client.Style;
-import com.google.gwt.dom.client.Style.Display;
 import com.google.gwt.dom.client.Style.Overflow;
 import com.google.gwt.dom.client.Style.Unit;
 import com.google.gwt.event.logical.shared.ValueChangeHandler;
@@ -69,10 +59,9 @@ import com.google.gwt.user.client.Event;
 import com.google.gwt.user.client.EventListener;
 import com.google.gwt.user.client.Timer;
 import com.google.gwt.user.client.ui.Composite;
-import com.google.gwt.user.client.ui.FlowPanel;
-import com.google.gwt.user.client.ui.HTML;
 import com.google.gwt.user.client.ui.HTMLPanel;
 import com.google.gwt.user.client.ui.Image;
+import com.google.gwt.user.client.ui.SimplePanel;
 import com.google.gwt.user.client.ui.Widget;
 
 public class ChunkOutputWidget extends Composite
@@ -80,7 +69,7 @@ public class ChunkOutputWidget extends Composite
                                           ConsoleWriteErrorHandler,
                                           RestartStatusEvent.Handler,
                                           InterruptStatusEvent.Handler,
-                                          ConsoleError.Observer
+                                          ChunkOutputPresenter.Host
 {
 
    private static ChunkOutputWidgetUiBinder uiBinder = GWT
@@ -117,7 +106,6 @@ public class ChunkOutputWidget extends Composite
    {
       chunkId_ = chunkId;
       host_ = host;
-      queuedError_ = "";
       options_ = options;
       initWidget(uiBinder.createAndBindUi(this));
       expansionState_ = new Value<Integer>(expansionState);
@@ -125,12 +113,15 @@ public class ChunkOutputWidget extends Composite
       if (expansionState_.getValue() == COLLAPSED)
          setCollapsedStyles();
 
-      injectPagedTableResources();
+      ChunkDataWidget.injectPagedTableResources();
       
       frame_.getElement().getStyle().setHeight(
             expansionState_.getValue() == COLLAPSED ? 
                   ChunkOutputUi.CHUNK_COLLAPSED_HEIGHT :
                   ChunkOutputUi.MIN_CHUNK_HEIGHT, Unit.PX);
+
+      // create the initial output stream and attach it to the frame
+      attachPresenter(new ChunkOutputStream(this));
       
       DOM.sinkEvents(clear_.getElement(), Event.ONCLICK);
       DOM.setEventListener(clear_.getElement(), new EventListener()
@@ -141,7 +132,6 @@ public class ChunkOutputWidget extends Composite
             switch(DOM.eventGetType(evt))
             {
             case Event.ONCLICK:
-               destroyConsole();
                host_.onOutputRemoved();
                break;
             };
@@ -175,24 +165,6 @@ public class ChunkOutputWidget extends Composite
    
    // Public methods ----------------------------------------------------------
    
-   private void injectPagedTableResources()
-   {
-      injectStyleELement("rmd_data/pagedtable.css", "pagedtable-css");
-      ScriptInjector.fromUrl("rmd_data/pagedtable.js").inject();
-   }
-   
-   private native void injectStyleELement(String url, String id) /*-{
-      var linkElement = $doc.getElementById(id);
-      if (linkElement === null) {
-         linkElement = $doc.createElement("link");
-         linkElement.setAttribute("id", id);
-         linkElement.setAttribute("href", url);
-         linkElement.setAttribute("rel", "stylesheet");
-         
-         $doc.getElementsByTagName("head")[0].appendChild(linkElement);
-      }
-   }-*/;
-
    public int getExpansionState()
    {
       return expansionState_.getValue();
@@ -263,6 +235,12 @@ public class ChunkOutputWidget extends Composite
                ensureVisible);
       }
    }
+
+   @Override
+   public void notifyHeightChanged()
+   {
+      syncHeight(true, false);
+   }
    
    public void syncHeight(final boolean scrollToBottom, 
                           final boolean ensureVisible)
@@ -295,8 +273,7 @@ public class ChunkOutputWidget extends Composite
 
       setVisible(true);
       
-      if (root_.getElement().getScrollHeight() == 0 && 
-          root_.getElement().getFirstChildElement() != null)
+      if (root_.getElement().getScrollHeight() == 0 && presenter_.hasOutput())
       {
          // if we have no height but we do have content, mark ourselves as 
          // requiring a sync
@@ -338,16 +315,17 @@ public class ChunkOutputWidget extends Composite
    
    public static boolean isEditorStyleCached()
    {
-      return s_backgroundColor != null &&
-             s_color != null &&
-             s_outlineColor != null &&
-             s_highlightColor != null;
+      return s_colors != null;
+   }
+   
+   public static EditorThemeListener.Colors getEditorColors()
+   {
+      return s_colors;
    }
    
    public void onOutputFinished(boolean ensureVisible, int execScope)
    {
-      // flush any remaining queued errors
-      flushQueuedErrors(ensureVisible);
+      presenter_.completeOutput();
       
       if (state_ != CHUNK_PRE_OUTPUT)
       {
@@ -359,16 +337,13 @@ public class ChunkOutputWidget extends Composite
       {
          // if executing the whole chunk but no output was received, clean up
          // any prior output and hide the output
-         root_.clear();
-         if (vconsole_ != null)
-            vconsole_.clear();
+         presenter_.clearOutput();
          renderedHeight_ = 0;
          setVisible(false);
          host_.onOutputHeightChanged(0, ensureVisible);
       }
 
-      state_ = root_.getWidgetCount() == 0 ? CHUNK_EMPTY : CHUNK_READY;
-      lastOutputType_ = RmdChunkOutputUnit.TYPE_NONE;
+      state_ = presenter_.hasOutput() ? CHUNK_EMPTY : CHUNK_READY;
       setOverflowStyle();
       showReadyState();
       unregisterConsoleEvents();
@@ -392,7 +367,6 @@ public class ChunkOutputWidget extends Composite
 
       registerConsoleEvents();
       state_ = CHUNK_PRE_OUTPUT;
-      execMode_ = mode;
       execScope_ = scope;
       showBusyState();
    }
@@ -400,8 +374,8 @@ public class ChunkOutputWidget extends Composite
    public static void cacheEditorStyle(Element editorContainer, 
          Style editorStyle)
    {
-      s_backgroundColor = editorStyle.getBackgroundColor();
-      s_color = editorStyle.getColor();
+      String background = editorStyle.getBackgroundColor();
+      String foreground = editorStyle.getColor();
       
       // use a muted version of the text color for the outline
       ColorUtil.RGBColor text = ColorUtil.RGBColor.fromCss(
@@ -412,12 +386,24 @@ public class ChunkOutputWidget extends Composite
             text.red(), text.green(), text.blue(),
             text.isDark() ? 0.12: 0.18);
 
+      String border = outline.asRgb();
+      
       // highlight color used in data chunks
       ColorUtil.RGBColor highlight = new ColorUtil.RGBColor(
             text.red(), text.green(), text.blue(), 0.02);
-
-      s_outlineColor = outline.asRgb();
-      s_highlightColor = highlight.asRgb();
+      
+      // synthesize a surface color by blending the keyword color with the 
+      // background
+      JsArrayString classes = JsArrayString.createArray().cast();
+      classes.push("ace_editor");
+      classes.push("ace_keyword");
+      ColorUtil.RGBColor surface = ColorUtil.RGBColor.fromCss(
+            DomUtils.extractCssValue(classes, "color"));
+      surface = surface.mixedWith(
+            ColorUtil.RGBColor.fromCss(background), 0.02, 1);
+      
+      s_colors = new EditorThemeListener.Colors(foreground, background, border,
+            highlight.asRgb(), surface.asRgb());
    }
    
    public void showServerError(ServerError error)
@@ -435,23 +421,13 @@ public class ChunkOutputWidget extends Composite
       if (!isEditorStyleCached())
          return;
       Style frameStyle = frame_.getElement().getStyle();
-      frameStyle.setBorderColor(s_outlineColor);
+      frameStyle.setBorderColor(s_colors.border);
 
-      // apply the style to any frames in the output
-      for (Widget w: root_)
-      {
-         if (w instanceof ChunkOutputFrame)
-         {
-            ChunkOutputFrame frame = (ChunkOutputFrame)w;
-            Style bodyStyle = frame.getDocument().getBody().getStyle();
-            bodyStyle.setColor(s_color);
-         }
-      }
-      getElement().getStyle().setBackgroundColor(s_backgroundColor);
-      frame_.getElement().getStyle().setBackgroundColor(s_backgroundColor);
+      getElement().getStyle().setBackgroundColor(s_colors.background);
+      frame_.getElement().getStyle().setBackgroundColor(s_colors.background);
 
-      // apply style changes to data chunks
-      applyDataOutputStyle();
+      if (presenter_ != null)
+         presenter_.onEditorThemeChanged(s_colors);
    }
    
    public boolean hasErrors()
@@ -461,70 +437,17 @@ public class ChunkOutputWidget extends Composite
    
    public boolean hasPlots()
    {
-      for (Widget w: root_)
-      {
-         if (w instanceof FixedRatioWidget && 
-             ((FixedRatioWidget)w).getWidget() instanceof Image)
-         {
-            return true;
-         }
-      }
-      return false;
+      return presenter_.hasPlots();
+   }
+   
+   public void updatePlot(String url)
+   {
+      presenter_.updatePlot(url, style.pendingResize());
    }
 
    public void setPlotPending(boolean pending)
    {
-      for (Widget w: root_)
-      {
-         if (w instanceof FixedRatioWidget && 
-             ((FixedRatioWidget)w).getWidget() instanceof Image)
-         {
-            if (pending)
-               w.addStyleName(style.pendingResize());
-            else
-               w.removeStyleName(style.pendingResize());
-         }
-      }
-   }
-   
-   public void updatePlot(String plotUrl)
-   {
-      String plotFile = FilePathUtils.friendlyFileName(plotUrl);
-      
-      for (Widget w: root_)
-      {
-         if (w instanceof FixedRatioWidget)
-         {
-            // extract the wrapped plot
-            FixedRatioWidget fixedFrame = (FixedRatioWidget)w;
-            if (!(fixedFrame.getWidget() instanceof Image))
-               continue;
-            Image plot = (Image)fixedFrame.getWidget();
-            
-            // get the existing URL and strip off the query string 
-            String url = plot.getUrl();
-            int idx = url.lastIndexOf('?');
-            if (idx > 0)
-               url = url.substring(0, idx);
-            
-            // verify that the plot being refreshed is the same one this widget
-            // contains
-            if (FilePathUtils.friendlyFileName(url) != plotFile)
-               continue;
-            
-            w.removeStyleName(style.pendingResize());
-            
-            // sync height (etc) when render is complete, but don't scroll to 
-            // this point
-            DOM.setEventListener(plot.getElement(), createPlotListener(plot, 
-                  false));
-
-            // the only purpose of this resize counter is to ensure that the
-            // plot URL changes when its geometry does (it's not consumed by
-            // the server)
-            plot.setUrl(plotUrl + "?resize=" + resizeCounter_++);
-         }
-      }
+      presenter_.setPlotPending(pending, style.pendingResize());
    }
    
    public void setHost(ChunkOutputHost host)
@@ -534,10 +457,7 @@ public class ChunkOutputWidget extends Composite
 
    public void onResize()
    {
-      for(JavaScriptObject pagedTable : pagedTables_)
-      {
-         resizeDataOutputStyleNative(pagedTable);
-      }
+      presenter_.onResize();
    }
    
    // Event handlers ----------------------------------------------------------
@@ -548,11 +468,8 @@ public class ChunkOutputWidget extends Composite
       if (event.getConsole() != chunkId_)
          return;
 
-      // flush any queued errors 
-      flushQueuedErrors(false);
-
-      renderConsoleOutput(event.getOutput(), classOfOutput(CONSOLE_OUTPUT),
-            execMode_ == NotebookQueueUnit.EXEC_MODE_SINGLE);
+      initializeOutput(RmdChunkOutputUnit.TYPE_TEXT);
+      presenter_.showConsoleText(event.getOutput());
    }
    
    @Override
@@ -561,9 +478,8 @@ public class ChunkOutputWidget extends Composite
       if (event.getConsole() != chunkId_)
          return;
       
-      // queue the error -- we don't emit errors right away since a more 
-      // detailed error event may be forthcoming
-      queuedError_ += event.getError();
+      initializeOutput(RmdChunkOutputUnit.TYPE_TEXT);
+      presenter_.showConsoleError(event.getError());
    }
    
    @Override
@@ -589,18 +505,6 @@ public class ChunkOutputWidget extends Composite
       completeInterrupt();
    }
 
-   @Override
-   public void onErrorBoxResize()
-   {
-      syncHeight(true, true);
-   }
-
-   @Override
-   public void runCommandWithDebug(String command)
-   {
-      // Not implemented
-   }
-
    // Private methods ---------------------------------------------------------
 
    private void showChunkOutputUnit(RmdChunkOutputUnit unit, int mode,
@@ -612,205 +516,58 @@ public class ChunkOutputWidget extends Composite
           unit.getArray().length() < 1)
          return;
       
-      initializeOutput(unit.getType());
+      // prepare for rendering this output type (except for ordinals, which
+      // are not visible)
+      if (unit.getType() != RmdChunkOutputUnit.TYPE_ORDINAL)
+         initializeOutput(unit.getType());
+
       switch(unit.getType())
       {
       case RmdChunkOutputUnit.TYPE_TEXT:
-         showConsoleOutput(unit.getArray());
+         presenter_.showConsoleOutput(unit.getArray());
          break;
       case RmdChunkOutputUnit.TYPE_HTML:
-         showHtmlOutput(unit.getString(), unit.getOrdinal(), ensureVisible);
+         final RenderTimer widgetTimer = new RenderTimer();
+         presenter_.showHtmlOutput(unit.getString(), 
+               (NotebookHtmlMetadata)unit.getMetadata().cast(), 
+               unit.getOrdinal(),
+               new Command() {
+                  @Override
+                  public void execute()
+                  {
+                     widgetTimer.cancel();
+                  }
+               });
          break;
       case RmdChunkOutputUnit.TYPE_PLOT:
-         showPlotOutput(unit.getString(), unit.getOrdinal(), ensureVisible);
+         final RenderTimer plotTimer = new RenderTimer();
+         presenter_.showPlotOutput(unit.getString(), unit.getOrdinal(), 
+               new Command() {
+                  @Override
+                  public void execute()
+                  {
+                     plotTimer.cancel();
+                  }
+               });
          break;
       case RmdChunkOutputUnit.TYPE_ERROR:
          // override visibility flag when there's an error in batch mode
          if (!replay && !options_.error() && 
              mode == NotebookQueueUnit.EXEC_MODE_BATCH)
             ensureVisible = true;
-         showErrorOutput(unit.getUnhandledError(), ensureVisible);
+         hasErrors_ = true;
+         presenter_.showErrorOutput(unit.getUnhandledError());
          break;
       case RmdChunkOutputUnit.TYPE_ORDINAL:
          // used to reserve a plot placeholder 
-         showOrdinalOutput(unit.getOrdinal());
+         presenter_.showOrdinalOutput(unit.getOrdinal());
          break;
       case RmdChunkOutputUnit.TYPE_DATA:
-         showDataOutput(unit.getOuputObject());
+         presenter_.showDataOutput(unit.getOuputObject(), 
+               (NotebookFrameMetadata)unit.getMetadata().cast(),
+               unit.getOrdinal());
          break;
       }
-   }
-   
-   private String classOfOutput(int type)
-   {
-      if (type == CONSOLE_ERROR)
-        return RStudioGinjector.INSTANCE.getUIPrefs().getThemeErrorClass();
-      else if (type == CONSOLE_INPUT)
-        return "ace_keyword";
-      return null;
-   }
-   
-   private void showConsoleOutput(JsArray<JsArrayEx> output)
-   {
-      for (int i = 0; i < output.length(); i++)
-      {
-         // the first element is the output, and the second is the text; if we
-         // don't have at least 2 elements, it's not a valid entry
-         if (output.get(i).length() < 2)
-            continue;
-
-         int outputType = output.get(i).getInt(0);
-         String outputText = output.get(i).getString(1);
-         
-         // we don't currently render input as output
-         if (outputType == CONSOLE_INPUT)
-            continue;
-         
-         if (outputType == CONSOLE_ERROR)
-         {
-            queuedError_ += outputText;
-         }
-         else
-         {
-            // release any queued errors
-            if (!queuedError_.isEmpty())
-            {
-               vconsole_.submit(queuedError_, classOfOutput(CONSOLE_ERROR));
-               queuedError_ = "";
-            }
-
-            vconsole_.submit(outputText, classOfOutput(outputType));
-         }
-      }
-      vconsole_.redraw(console_.getElement());
-      setOverflowStyle();
-   }
-   
-   private void completeUnitRender(boolean ensureVisible)
-   {
-      syncHeight(true, ensureVisible);
-   }
-   
-   private void showErrorOutput(UnhandledError err, final boolean ensureVisible)
-   {
-      hasErrors_ = true;
-      
-      // if there's only one error frame, it's not worth showing dedicated 
-      // error UX
-      if (err.getErrorFrames() != null &&
-          err.getErrorFrames().length() < 2)
-      {
-         flushQueuedErrors(ensureVisible);
-         return;
-      }
-
-      int idx = queuedError_.indexOf(err.getErrorMessage());
-      if (idx >= 0)
-      {
-         // emit any messages queued prior to the error
-         if (idx > 0)
-         {
-            renderConsoleOutput(queuedError_.substring(0, idx), 
-                  classOfOutput(CONSOLE_ERROR),
-                  ensureVisible);
-            initializeOutput(RmdChunkOutputUnit.TYPE_ERROR);
-         }
-         // leave messages following the error in the queue
-         queuedError_ = queuedError_.substring(
-               idx + err.getErrorMessage().length());
-      }
-      else
-      {
-         // flush any irrelevant messages from the stream
-         flushQueuedErrors(ensureVisible);
-      }
-      
-      UIPrefs prefs =  RStudioGinjector.INSTANCE.getUIPrefs();
-      ConsoleError error = new ConsoleError(err, prefs.getThemeErrorClass(), 
-            this, null);
-      error.setTracebackVisible(prefs.autoExpandErrorTracebacks().getValue());
-
-      root_.add(error);
-      flushQueuedErrors(ensureVisible);
-      completeUnitRender(ensureVisible);
-   }
-   
-   private void showOrdinalOutput(int ordinal)
-   {
-      // ordinals are placeholder elements which can be replaced with content
-      // later
-      HTML ord = new HTML("");
-      ord.getElement().getStyle().setDisplay(Display.NONE);
-      addWithOrdinal(ord, ordinal);
-   }
-
-   private void showPlotOutput(String url, int ordinal, 
-         final boolean ensureVisible)
-   {
-      // flush any queued errors
-      flushQueuedErrors(ensureVisible);
-
-      final Image plot = new Image();
-      Widget plotWidget = null;
-      
-      if (isFixedSizePlotUrl(url))
-      {
-         // if the plot is of fixed size, emit it directly, but make it
-         // initially invisible until we get sizing information (as we may 
-         // have to downsample)
-         plot.setVisible(false);
-         plotWidget = plot;
-      }
-      else
-      {
-         // if we can scale the plot, scale it
-         FixedRatioWidget fixedFrame = new FixedRatioWidget(plot, 
-                     ChunkOutputUi.OUTPUT_ASPECT, 
-                     ChunkOutputUi.MAX_PLOT_WIDTH);
-         plotWidget = fixedFrame;
-      }
-
-      // check to see if the given ordinal matches one of the existing
-      // placeholder elements
-      boolean placed = false;
-      for (int i = 0; i < root_.getWidgetCount(); i++) 
-      {
-         Widget w = root_.getWidget(i);
-         String ord = w.getElement().getAttribute(ORDINAL_ATTRIBUTE);
-         if (!StringUtil.isNullOrEmpty(ord))
-         {
-            try
-            {
-               int ordAttr = Integer.parseInt(ord);
-               if (ordAttr == ordinal)
-               {
-                  // insert the plot widget after the ordinal 
-                  plotWidget.getElement().setAttribute(
-                        ORDINAL_ATTRIBUTE, "" + ordinal);
-                  if (i < root_.getWidgetCount() - 1)
-                     root_.insert(plotWidget, i + 1);
-                  else
-                     root_.add(plotWidget);
-                  placed = true;
-                  break;
-               }
-            }
-            catch(Exception e)
-            {
-               Debug.logException(e);
-            }
-         }
-      }
-
-      // if we haven't placed the plot yet, add it at the end of the output
-      if (!placed)
-         addWithOrdinal(plotWidget, ordinal);
-      
-      DOM.sinkEvents(plot.getElement(), Event.ONLOAD);
-      DOM.setEventListener(plot.getElement(), createPlotListener(plot, 
-            ensureVisible));
-
-      plot.setUrl(url);
    }
    
    private class RenderTimer extends Timer
@@ -839,191 +596,6 @@ public class ChunkOutputWidget extends Composite
       }
    };
    
-   private void showHtmlOutput(String url, int ordinal, 
-         final boolean ensureVisible)
-   {
-      // flush any queued errors
-      flushQueuedErrors(ensureVisible);
-      
-      // amend the URL to cause any contained widget to use the RStudio viewer
-      // sizing policy
-      if (url.indexOf('?') > 0)
-         url += "&";
-      else
-         url += "?";
-      url += "viewer_pane=1";
-
-      final ChunkOutputFrame frame = new ChunkOutputFrame();
-      final FixedRatioWidget fixedFrame = new FixedRatioWidget(frame, 
-                  ChunkOutputUi.OUTPUT_ASPECT, 
-                  ChunkOutputUi.MAX_HTMLWIDGET_WIDTH);
-
-      addWithOrdinal(fixedFrame, ordinal);
-
-      final Timer renderTimeout = new RenderTimer();
-
-      frame.loadUrl(url, new Command() 
-      {
-         @Override
-         public void execute()
-         {
-            Element body = frame.getDocument().getBody();
-            Style bodyStyle = body.getStyle();
-            
-            bodyStyle.setPadding(0, Unit.PX);
-            bodyStyle.setMargin(0, Unit.PX);
-            bodyStyle.setColor(s_color);
-            
-            renderTimeout.cancel();
-            completeUnitRender(ensureVisible);
-         };
-      });
-   }
-
-   private final native JavaScriptObject showDataOutputNative(Element parent, JavaScriptObject data) /*-{
-      var pagedTable = $doc.createElement("div");
-      pagedTable.setAttribute("data-pagedtable", "");
-      parent.appendChild(pagedTable);
-
-      var pagedTableSource = $doc.createElement("script");
-      pagedTableSource.setAttribute("data-pagedtable-source", "");
-      pagedTableSource.setAttribute("type", "application/json");
-      pagedTableSource.appendChild($doc.createTextNode(JSON.stringify(data)))
-      pagedTable.appendChild(pagedTableSource);
-
-      var pagedTableInstance = new PagedTable(pagedTable);
-
-      var chunkWidget = this;
-      pagedTableInstance.onChange(function() {
-         chunkWidget.@org.rstudio.studio.client.workbench.views.source.editors.text.ChunkOutputWidget::onDataOutputChange()();
-      });
-
-      pagedTableInstance.render();
-
-      return pagedTableInstance;
-   }-*/;
-
-   private final native void applyDataOutputStyleNative(
-      Element parent,
-      String highlightColor,
-      String lowlightColor) /*-{
-      
-      var allHighlights = parent.querySelectorAll(
-         ".pagedtable tr.even," +
-         "a.pagedtable-index-current"); 
-      for (var idx = 0; idx < allHighlights.length; idx++) {
-         allHighlights[idx].style.backgroundColor = highlightColor;
-      }
-      
-      var allBotomBorders = parent.querySelectorAll(".pagedtable th,.pagedtable td");
-      for (var idx = 0; idx < allBotomBorders.length; idx++) {
-         allBotomBorders[idx].style.borderBottomColor = lowlightColor;
-      }
-      
-      var allTopBorders = parent.querySelectorAll(".pagedtable-not-empty .pagedtable-footer");
-      for (var idx = 0; idx < allTopBorders.length; idx++) {
-         allTopBorders[idx].style.borderTopColor = lowlightColor;
-      }
-      
-      var allDisabledText = parent.querySelectorAll(".pagedtable-index-nav-disabled");
-      for (var idx = 0; idx < allDisabledText.length; idx++) {
-         allDisabledText[idx].style.color = lowlightColor;
-      }
-   }-*/;
-
-   private final native void resizeDataOutputStyleNative(JavaScriptObject pagedTable) /*-{
-      pagedTable.fitColumns(false);
-   }-*/;
-
-   public void onDataOutputChange()
-   {
-      applyDataOutputStyle();
-   }
-
-   private void showDataOutput(JavaScriptObject data)
-   {
-      pagedTables_.add(showDataOutputNative(root_.getElement(), data));
-
-      applyDataOutputStyle();
-   }
-
-   private void applyDataOutputStyle()
-   {
-      applyDataOutputStyleNative(root_.getElement(), s_highlightColor, s_outlineColor);
-   }
-   
-   private void renderConsoleOutput(String text, String clazz, 
-         boolean ensureVisible)
-   {
-      initializeOutput(RmdChunkOutputUnit.TYPE_TEXT);
-      vconsole_.submitAndRender(text, clazz,
-            console_.getElement());
-      syncHeight(true, ensureVisible);
-   }
-   
-   private void initializeOutput(int outputType)
-   {
-      if (state_ == CHUNK_PRE_OUTPUT)
-      {
-         // if no output has been emitted yet, clean up all existing output
-         if (vconsole_ != null)
-            vconsole_.clear();
-         root_.clear();
-         hasErrors_ = false;
-         lastOutputType_ = RmdChunkOutputUnit.TYPE_NONE;
-         state_ = CHUNK_POST_OUTPUT;
-      }
-      if (state_ == CHUNK_POST_OUTPUT)
-      {
-         if (lastOutputType_ == outputType)
-            return;
-         if (outputType == RmdChunkOutputUnit.TYPE_TEXT)
-         {
-            // if switching to textual output, allocate a new virtual console
-            initConsole();
-         }
-         else if (lastOutputType_ == RmdChunkOutputUnit.TYPE_TEXT)
-         {
-            // if switching from textual input, clear the text accumulator
-            if (vconsole_ != null)
-               vconsole_.clear();
-            console_ = null;
-         }
-      }
-      lastOutputType_ = outputType;
-   }
-
-   private void initConsole()
-   {
-      if (vconsole_ == null)
-         vconsole_ = new VirtualConsole();
-      else
-         vconsole_.clear();
-      if (console_ == null)
-      {
-         console_ = new PreWidget();
-         console_.getElement().removeAttribute("tabIndex");
-         console_.getElement().getStyle().setMarginTop(0, Unit.PX);
-         console_.getElement().getStyle().setProperty("whiteSpace", "pre-wrap");
-      }
-      else
-      {
-         console_.getElement().setInnerHTML("");
-      }
-
-      // attach the console
-      root_.add(console_);
-   }
-   
-   private void destroyConsole()
-   {
-      if (vconsole_ != null)
-         vconsole_.clear();
-      if (console_ != null)
-         console_.removeFromParent();
-      console_ = null;
-   }
-   
    private void registerConsoleEvents()
    {
       EventBus events = RStudioGinjector.INSTANCE.getEventBus();
@@ -1048,7 +620,7 @@ public class ChunkOutputWidget extends Composite
       }
       // create a black or white spinner as appropriate
       ColorUtil.RGBColor bgColor = 
-            ColorUtil.RGBColor.fromCss(s_backgroundColor);
+            ColorUtil.RGBColor.fromCss(s_colors.background);
       spinner_ = new ProgressSpinner(
             bgColor.isDark() ? ProgressSpinner.COLOR_WHITE :
                                ProgressSpinner.COLOR_BLACK);
@@ -1064,7 +636,7 @@ public class ChunkOutputWidget extends Composite
 
    private void showReadyState()
    {
-      getElement().getStyle().setBackgroundColor(s_backgroundColor);
+      getElement().getStyle().setBackgroundColor(s_colors.background);
       if (spinner_ != null)
       {
          spinner_.removeFromParent();
@@ -1167,93 +739,83 @@ public class ChunkOutputWidget extends Composite
       root_.getElement().getStyle().clearOpacity();
    }
    
-   private void flushQueuedErrors(boolean ensureVisible)
+   private void attachPresenter(ChunkOutputPresenter presenter)
    {
-      if (!queuedError_.isEmpty())
+      if (root_.getWidget() != null)
+         root_.remove(root_.getWidget());
+      presenter_ = presenter;
+      root_.add(presenter.asWidget());
+   }
+   
+   private void initializeOutput(int type)
+   {
+      if (state_ == CHUNK_PRE_OUTPUT)
       {
-         initializeOutput(RmdChunkOutputUnit.TYPE_TEXT);
-         renderConsoleOutput(queuedError_, classOfOutput(CONSOLE_ERROR), 
-               ensureVisible);
-         queuedError_ = "";
+         // if no output has been emitted yet, clean up all existing output
+         presenter_.clearOutput();
+
+         // start with the stream presenter (we'll switch to gallery later if
+         // circumstances demand)
+         attachPresenter(new ChunkOutputStream(this));
+
+         hasErrors_ = false;
+         state_ = CHUNK_POST_OUTPUT;
       }
-   }
-   
-   private EventListener createPlotListener(final Image plot, 
-         final boolean ensureVisible)
-   {
-      final Timer renderTimeout = new RenderTimer();
-      return new EventListener()
+      else if (state_ == CHUNK_POST_OUTPUT &&
+               presenter_ instanceof ChunkOutputStream &&
+               (type == RmdChunkOutputUnit.TYPE_HTML || 
+                type == RmdChunkOutputUnit.TYPE_PLOT ||
+                type == RmdChunkOutputUnit.TYPE_DATA))
       {
-         @Override
-         public void onBrowserEvent(Event event)
+         // if we're adding a block widget into an existing chunk, we 
+         // need to switch to gallery mode 
+         final ChunkOutputStream stream = (ChunkOutputStream)presenter_;
+         final ChunkOutputGallery gallery = new ChunkOutputGallery(this);
+         
+         // extract all the pages from the stream and populate the gallery
+         List<ChunkOutputPage> pages = stream.extractPages();
+         if (stream.hasContent())
          {
-            if (DOM.eventGetType(event) != Event.ONLOAD)
-               return;
-            
-            // if the image is of fixed size, just clamp its width to the editor
-            // surface while preserving its aspect ratio
-            if (isFixedSizePlotUrl(plot.getUrl()))
-            {
-               ImageElementEx img = plot.getElement().cast();
-               img.getStyle().setProperty("height", "auto");
-               img.getStyle().setProperty("maxWidth", "100%");
-            }
-               
-            plot.setVisible(true);
-            
-            renderTimeout.cancel();
-            completeUnitRender(ensureVisible);
+            // add the stream itself if there's still anything left in it
+            gallery.addPage(new ChunkConsolePage(stream));
          }
-      };
-   }
-   
-   private boolean isFixedSizePlotUrl(String url)
-   {
-      return url.contains("fixed_size=1");
-   }
-   
-   private void addWithOrdinal(Widget w, int ordinal)
-   {
-      w.getElement().setAttribute(ORDINAL_ATTRIBUTE, "" + ordinal);
-      root_.add(w);
+         for (ChunkOutputPage page: pages)
+         {
+            gallery.addPage(page);
+         }
+         
+         // replace the stream with the gallery (the stream will live on inside
+         // the gallery's console page)
+         attachPresenter(gallery);
+         syncHeight(false, false);
+      }
    }
    
    @UiField Image clear_;
    @UiField Image expand_;
-   @UiField FlowPanel root_;
+   @UiField SimplePanel root_;
    @UiField ChunkStyle style;
    @UiField HTMLPanel frame_;
    @UiField HTMLPanel expander_;
-   
-   private PreWidget console_;
-   private VirtualConsole vconsole_;
+
    private ProgressSpinner spinner_;
-   private String queuedError_;
    private RmdChunkOptions options_;
    private ChunkOutputHost host_;
+   private ChunkOutputPresenter presenter_;
    
    private int state_ = CHUNK_EMPTY;
-   private int execMode_ = NotebookQueueUnit.EXEC_MODE_SINGLE;
    private int execScope_ = NotebookQueueUnit.EXEC_SCOPE_CHUNK;
-   private int lastOutputType_ = RmdChunkOutputUnit.TYPE_NONE;
    private int renderedHeight_ = 0;
    private int pendingRenders_ = 0;
    private boolean hasErrors_ = false;
-   private int resizeCounter_ = 0;
    private boolean needsHeightSync_ = false;
-   private ArrayList<JavaScriptObject> pagedTables_ = new ArrayList<JavaScriptObject>();
    
    private Timer collapseTimer_ = null;
    private final String chunkId_;
    private final Value<Integer> expansionState_;
 
-   private static String s_outlineColor    = null;
-   private static String s_highlightColor    = null;
-   private static String s_backgroundColor = null;
-   private static String s_color           = null;
+   private static EditorThemeListener.Colors s_colors;
 
-   private final static String ORDINAL_ATTRIBUTE = "data-ordinal";
-   
    public final static int EXPANDED   = 0;
    public final static int COLLAPSED  = 1;
 
@@ -1263,8 +825,4 @@ public class ChunkOutputWidget extends Composite
    public final static int CHUNK_READY       = 2;
    public final static int CHUNK_PRE_OUTPUT  = 3;
    public final static int CHUNK_POST_OUTPUT = 4;
-   
-   public final static int CONSOLE_INPUT  = 0;
-   public final static int CONSOLE_OUTPUT = 1;
-   public final static int CONSOLE_ERROR  = 2;
 }

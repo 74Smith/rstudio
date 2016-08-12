@@ -78,10 +78,13 @@ struct Events : boost::noncopyable
                 onChunkConsoleOutput;
 
    boost::signal<void(const core::FilePath&, const core::FilePath&, 
-                      unsigned ordinal)> onPlotOutput;
-   boost::signal<void(const core::FilePath&, const core::FilePath&)> onHtmlOutput;
+                      const core::json::Value& metadata, unsigned ordinal)> 
+                         onPlotOutput;
+   boost::signal<void(const core::FilePath&, const core::FilePath&,
+                      const core::json::Value& metadata)> onHtmlOutput;
    boost::signal<void(const core::json::Object&)> onErrorOutput;
-   boost::signal<void(const core::FilePath&, const core::FilePath&)> onDataOutput;
+   boost::signal<void(const core::FilePath&, const core::FilePath&,
+                      const core::json::Value& metadata)> onDataOutput;
 };
 
 Events& events();
