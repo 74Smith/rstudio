@@ -26,6 +26,8 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+
+  min-width: 27px;
 }
 
 .pagedtable-empty th {
@@ -38,7 +40,6 @@
 
 .pagedtable td {
   padding: 2px 6px 2px 6px;
-  border-bottom: solid 1px #F3F3F3;
 
   white-space: nowrap;
   overflow: hidden;
@@ -46,7 +47,6 @@
 }
 
 .pagedtable tr.even {
-  background-color: #fcfcfc;
 }
 
 .pagedtable tr:first-child td {
