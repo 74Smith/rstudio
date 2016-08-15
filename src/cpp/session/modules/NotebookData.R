@@ -16,33 +16,57 @@
 .rs.addFunction("dataCaptureOverrides", function(outputFolder, libraryFolder)
 {
   c(
-    "print.data.frame",
-    "print.tbl_df"
+    "print.data.frame" = function(x, options) list(x = x, options = options, className = class(x), nRow = .rs.scalar(nrow(x)), nCol = .rs.scalar(ncol(x))),
+    "print.tbl_df" = function(x, options)     list(x = x, options = options, className = class(x), nRow = .rs.scalar(nrow(x)), nCol = .rs.scalar(ncol(x))),
+    "print.grouped_df" = function(x, options) list(x = x, options = options, className = class(x), nRow = .rs.scalar(nrow(x)), nCol = .rs.scalar(ncol(x))),
+    "print.data.table" = function(x, options) list(x = x, options = options, className = class(x), nRow = .rs.scalar(nrow(x)), nCol = .rs.scalar(ncol(x))),
+    "print.tbl_lazy" = function(x, options) {
+      tblLazyData <- lapply(dplyr::tbl_vars(x), function(e) character(0))
+      names(tblLazyData) <- dplyr::tbl_vars(x)
+      lazyFrame <- do.call("data.frame", tblLazyData)
+
+      list(
+        x = lazyFrame,
+        options = options,
+        className = class(x),
+        nRow = "?",
+        nCol = "?"
+      )
+    }
+
   )
 })
 
 .rs.addFunction("initDataCapture", function(outputFolder, options)
 {
-  overridePrint <- function(x, ...) {
+  overridePrint <- function(x, options, className, nRow, nCol) {
     output <- tempfile(pattern = "_rs_rdf_", tmpdir = outputFolder, 
                        fileext = ".rdf")
 
-    x <- head(x, getOption("max.print", 1000))
+    max.print <- if (is.null(options$max.print)) getOption("max.print", 1000) else options$max.print
+
+    x <- head(x, max.print)
 
     save(
-      x, 
+      x,
+      options,
       file = output)
 
-    .Call("rs_recordData", output, list(classes = class(x),
-                                        nrow = .rs.scalar(nrow(x)), 
-                                        ncol = .rs.scalar(ncol(x))))
+    .Call("rs_recordData", output, list(classes = className,
+                                        nrow = nRow, 
+                                        ncol = nCol))
     invisible(x)
   }
 
-  lapply(.rs.dataCaptureOverrides(), function(override) {
+  overrides <- .rs.dataCaptureOverrides()
+  lapply(names(overrides), function(overrideName) {
+    overrideMap <- overrides[[overrideName]]
     assign(
-      override,
-      overridePrint,
+      overrideName,
+      function(x, ...) {
+        o <- overrideMap(x, options)
+        overridePrint(o$x, o$options, o$className, o$nRow, o$nCol)
+      },
       envir = as.environment("tools:rstudio")
     )
   })
@@ -82,7 +106,7 @@
     )
   )
 
-  overrides <- .rs.dataCaptureOverrides()
+  overrides <- names(.rs.dataCaptureOverrides())
   rm(
     list = overrides,
     envir = as.environment("tools:rstudio")
@@ -96,6 +120,7 @@
 
   data <- head(e$x, getOption("max.print", 1000))
   data <- if (is.null(data)) as.data.frame(list()) else data
+  options <- e$options
 
   columnNames <- names(data)
   columnSequence <- seq_len(ncol(data))
@@ -116,7 +141,7 @@
     }
   )
 
-  names(data) <- columnSequence
+  names(data) <- as.character(columnSequence)
 
   # add the names column
   columns <- unname(
@@ -124,7 +149,7 @@
       list(
         list(
           label = "",
-          name = "__rownames__",
+          name = "_rn_",
           type = "",
           align = "left"
         )
@@ -133,7 +158,7 @@
     )
   )
 
-  data$`__rownames__` <- rownames(data)
+  data$`_rn_` <- rownames(data)
 
   is_list <- vapply(data, is.list, logical(1))
   data[is_list] <- lapply(data[is_list], function(x) {
@@ -154,9 +179,19 @@
     stringsAsFactors = FALSE,
     optional = TRUE)
 
+  pagedTableOptions <- list(
+    columns = list(
+      min = options[["cols.min.print"]],
+      max = options[["cols.print"]]
+    ),
+    rows = options[["rows.print"]],
+    pages = options[["pages.print"]]
+  )
+
   list(
     columns = columns,
-    data = if (length(data) == 0) list() else data
+    data = if (length(data) == 0) list() else data,
+    options = pagedTableOptions
   )
 })
 
