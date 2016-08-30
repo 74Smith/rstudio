@@ -21,6 +21,7 @@ import com.google.gwt.core.client.JsArrayString;
 import com.google.gwt.core.client.Scheduler;
 import com.google.gwt.core.client.Scheduler.RepeatingCommand;
 import com.google.gwt.core.client.Scheduler.ScheduledCommand;
+import com.google.gwt.dom.client.Element;
 import com.google.gwt.dom.client.NativeEvent;
 import com.google.gwt.dom.client.Style.FontWeight;
 import com.google.gwt.event.dom.client.*;
@@ -554,6 +555,21 @@ public class TextEditingTarget implements
          @Override
          public void onCommandClick(CommandClickEvent event)
          {
+            // bail if the target is a link marker (implies already handled)
+            NativeEvent nativeEvent = event.getNativeEvent();
+            Element target = nativeEvent.getEventTarget().cast();
+            if (target != null && target.hasClassName("ace_marker"))
+            {
+               nativeEvent.stopPropagation();
+               nativeEvent.preventDefault();
+               return;
+            }
+            
+            // force cursor position
+            Position position = event.getEvent().getDocumentPosition();
+            docDisplay_.setCursorPosition(position);
+            
+            // delegate to handlers
             if (fileType_.canCompilePDF() && 
                 commands_.synctexSearch().isEnabled())
             {
@@ -4884,7 +4900,7 @@ public class TextEditingTarget implements
    
    void renderRmd(final String paramsFile)
    { 
-      events_.fireEvent(new RmdRenderPendingEvent());
+      events_.fireEvent(new RmdRenderPendingEvent(docUpdateSentinel_.getId()));
       
       final int type = isShinyDoc() ? RmdOutput.TYPE_SHINY:
                                       isRmdNotebook() ? RmdOutput.TYPE_NOTEBOOK:
@@ -5225,6 +5241,52 @@ public class TextEditingTarget implements
          }
       });  
    }
+   
+   @Handler
+   void onClearKnitrCache()
+   {
+      withSavedDoc(new Command() {
+         @Override
+         public void execute()
+         {
+            // determine the cache path (use relative path if possible)
+            String path = docUpdateSentinel_.getPath();
+            FileSystemItem fsi = FileSystemItem.createFile(path);
+            path = fsi.getParentPath().completePath(fsi.getStem() + "_cache");
+            String relativePath = FileSystemItem.createFile(path).getPathRelativeTo(
+                workbenchContext_.getCurrentWorkingDir());
+            if (relativePath != null)
+               path = relativePath;
+            final String docPath = path;
+            
+            globalDisplay_.showYesNoMessage(
+               MessageDialog.QUESTION, 
+               "Clear Knitr Cache", 
+               "Clearing the Knitr cache will delete the cache " +
+               "directory for this document (\"" + docPath + "\"). " +
+               "\n\nAre you sure you want to clear the cache now?",
+               false,
+               new Operation() {
+                  @Override
+                  public void execute()
+                  {
+                     String code = "unlink(" + 
+                                   ConsoleDispatcher.escapedPath(docPath) + 
+                                   ", recursive = TRUE)";
+                     events_.fireEvent(new SendToConsoleEvent(code, true));
+                  }
+               },
+               null,
+               true);  
+            
+         }
+         
+      });
+      
+     
+   }
+   
+   
    
    @Handler
    void onSynctexSearch()
