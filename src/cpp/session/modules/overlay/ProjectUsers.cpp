@@ -690,6 +690,10 @@ Error initialize()
    if (!projects::projectContext().hasProject())
       return Success();
 
+   // nor is it useful if project sharing is disabled
+   if (!options().projectSharingEnabled())
+      return Success();
+
    module_context::events().onShutdown.connect(onShutdown);
    module_context::events().onQuit.connect(onQuit);
    module_context::events().onClientInit.connect(onClientInit);
