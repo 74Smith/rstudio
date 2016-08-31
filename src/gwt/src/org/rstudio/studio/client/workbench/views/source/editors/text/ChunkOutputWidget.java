@@ -205,8 +205,6 @@ public class ChunkOutputWidget extends Composite
       EventBus events = RStudioGinjector.INSTANCE.getEventBus();
       events.addHandler(RestartStatusEvent.TYPE, this);
       events.addHandler(InterruptStatusEvent.TYPE, this);
-      events.addHandler(ConsoleWriteOutputEvent.TYPE, this);
-      events.addHandler(ConsoleWriteErrorEvent.TYPE, this);
 
       chunkWindowManager_ = RStudioGinjector.INSTANCE.getChunkWindowManager();
    }
@@ -556,6 +554,12 @@ public class ChunkOutputWidget extends Composite
       root_.setWidget(widget);
    }
 
+   public void hideSatellitePopup()
+   {
+      popout_.setVisible(false);
+      hideSatellitePopup_ = true;
+   }
+
    // Private methods ---------------------------------------------------------
 
    private void showChunkOutputUnit(RmdChunkOutputUnit unit, int mode,
@@ -701,7 +705,7 @@ public class ChunkOutputWidget extends Composite
       if (expansionState_.getValue() == EXPANDED)
          root_.getElement().getStyle().setOpacity(1);
 
-      if (chunkOutputSize_ != ChunkOutputSize.Full)
+      if (chunkOutputSize_ != ChunkOutputSize.Full && !hideSatellitePopup_)
       {
          clear_.setVisible(true);
          expand_.setVisible(true);
@@ -885,6 +889,7 @@ public class ChunkOutputWidget extends Composite
    private int pendingRenders_ = 0;
    private boolean hasErrors_ = false;
    private boolean needsHeightSync_ = false;
+   private boolean hideSatellitePopup_ = false;
    
    private Timer collapseTimer_ = null;
    private final String documentId_;
