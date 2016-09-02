@@ -16,6 +16,7 @@ find_package(PAM REQUIRED)
 set(LAUNCHER_SOURCE_FILES
    LauncherMain.cpp
    LauncherOptions.cpp
+   LauncherServer.cpp
 )
 
 # generate config file

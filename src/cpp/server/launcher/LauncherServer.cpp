@@ -1,0 +1,133 @@
+/*
+ * LauncherServer.cpp
+ *
+ * Copyright (C) 2009-16 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#include "LauncherServer.hpp"
+
+#include <core/json/Json.hpp>
+#include <core/json/JsonRpc.hpp>
+#include <core/system/FileMode.hpp>
+#include <server/launcher/Launcher.hpp>
+
+using namespace rstudio::core;
+
+namespace rstudio {
+namespace launcher {
+namespace {
+
+bool validateConnection(
+      boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   /** TODO
+   if (options().limitRpcClientUid() != -1)
+   {
+      if (pConnection->request().remoteUid() != options().limitRpcClientUid())
+      {
+         http::Response& response = pConnection->response();
+         response.setError(http::status::Unauthorized, "Unauthorized");
+         pConnection->writeResponse();
+         return false;
+      }
+   }
+   */
+
+   return true;
+}
+
+} // anonymous namespace
+
+Server::Server(
+      boost::function<void(r_util::SessionLaunchProfile&)> onLaunch,
+      boost::function<void()> onSIGCHILD) :
+        httpServer_("RStudio Launcher", std::string(), 
+                    core::system::EveryoneReadWriteMode), // TODO
+        signalSet_(httpServer_.ioService(), SIGCHLD),
+        onLaunch_(onLaunch),
+        onSIGCHILD_(onSIGCHILD)
+{
+   Error error = init();
+   if (error)
+      LOG_ERROR(error);
+
+   waitForSigChild();
+}
+
+void Server::handleSigChild(const boost::system::error_code& error)
+{
+   if (!error)
+   {
+      onSIGCHILD_();
+   }
+   else
+   {
+      LOG_ERROR(core::Error(error, ERROR_LOCATION));
+   }
+
+   waitForSigChild();
+}
+
+void Server::waitForSigChild()
+{
+   signalSet_.async_wait(
+        boost::bind(&Server::handleSigChild, this,
+                                    boost::asio::placeholders::error));
+}
+
+void Server::handleSessionLaunch(
+               boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
+{
+   // validate connection
+   if (!validateConnection(ptrConnection))
+      return;
+
+   // parse request
+   json::Value jsonProfile;
+   if (!json::parse(ptrConnection->request().body(), &jsonProfile) ||
+       jsonProfile.type() != json::ObjectType)
+   {
+      json::setJsonRpcError(Error(json::errc::ParseError, ERROR_LOCATION),
+            &(ptrConnection->response()));
+      return;
+   }
+
+   // convert json to launch profile
+   r_util::SessionLaunchProfile profile = r_util::sessionLaunchProfileFromJson(
+      jsonProfile.get_obj());
+   onLaunch_(profile);
+}
+
+Error Server::init()
+{
+   Error error = httpServer_.init(FilePath(std::string(kLauncherSocketPath)));
+   if (error)
+      return error;
+
+   httpServer_.addHandler(kLaunchEndpoint, boost::bind(
+            &Server::handleSessionLaunch, this, _1));
+   return Success();
+}
+
+Error Server::run()
+{
+   return httpServer_.runSingleThreaded();
+}
+
+boost::asio::io_service& Server::ioService() 
+{ 
+   return httpServer_.ioService();
+}
+
+} // namespace rstudio
+} // namespace launcher
+
