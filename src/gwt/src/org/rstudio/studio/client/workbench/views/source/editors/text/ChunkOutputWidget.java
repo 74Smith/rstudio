@@ -787,6 +787,7 @@ public class ChunkOutputWidget extends Composite
             @Override
             public void run()
             {
+               syncHeight(true, ensureVisible);
                frame_.getElement().getStyle().clearProperty("transition");
             }
          };
