@@ -52,11 +52,13 @@ import com.google.gwt.core.client.Scheduler.ScheduledCommand;
 import com.google.gwt.dom.client.Element;
 import com.google.gwt.dom.client.Style;
 import com.google.gwt.dom.client.Style.Unit;
+import com.google.gwt.dom.client.Style.Visibility;
 import com.google.gwt.event.dom.client.BlurEvent;
 import com.google.gwt.event.dom.client.BlurHandler;
 import com.google.gwt.event.logical.shared.AttachEvent;
 import com.google.gwt.event.shared.HandlerRegistration;
 import com.google.gwt.user.client.Command;
+import com.google.gwt.user.client.Timer;
 import com.google.gwt.user.client.ui.FlowPanel;
 import com.google.inject.Inject;
 
@@ -73,7 +75,6 @@ public class MathJax
       
       docDisplay_ = docDisplay;
       popup_ = new MathJaxPopupPanel(this);
-      bgRenderer_ = new MathJaxBackgroundRenderer(this, popup_, docDisplay_);
       renderQueue_ = new MathJaxRenderQueue(this);
       handlers_ = new ArrayList<HandlerRegistration>();
       cowToPlwMap_ = new SafeMap<ChunkOutputWidget, PinnedLineWidget>();
@@ -114,9 +115,34 @@ public class MathJax
       
       handlers_.add(docDisplay_.addDocumentChangedHandler(new DocumentChangedEvent.Handler()
       {
+         Timer bgRenderTimer_ = new Timer()
+         {
+            @Override
+            public void run()
+            {
+               // re-render latex in a visible mathjax popup
+               if (popup_.isShowing() && anchor_ != null)
+               {
+                  renderLatex(anchor_.getRange(), true);
+                  return;
+               }
+               
+               // re-render latex in a line widget
+               Token token = docDisplay_.getTokenAt(docDisplay_.getCursorPosition());
+               if (token != null && token.hasType("latex"))
+               {
+                  Range range = MathJaxUtil.getLatexRange(docDisplay_);
+                  if (range != null)
+                     renderLatex(range, true);
+               }
+            }
+         };
+         
          @Override
          public void onDocumentChanged(DocumentChangedEvent event)
          {
+            bgRenderTimer_.schedule(200);
+            
             Scheduler.get().scheduleDeferred(new ScheduledCommand()
             {
                @Override
@@ -362,6 +388,8 @@ public class MathJax
       
       ChunkOutputHost host = new ChunkOutputHost()
       {
+         private int lastHeight_ = Integer.MAX_VALUE;
+         
          @Override
          public void onOutputRemoved(final ChunkOutputWidget widget)
          {
@@ -377,6 +405,14 @@ public class MathJax
             if (plw == null)
                return;
             
+            // munge the size of the frame, to avoid issues where the
+            // frame's size changes following a collapse + expand
+            boolean isExpansion = lastHeight_ <= height;
+            if (isExpansion)
+               widget.getFrame().setHeight((height + 4) + "px");
+            lastHeight_ = height;
+            
+            // update the height and report to doc display
             LineWidget lineWidget = plw.getLineWidget();
             lineWidget.setPixelHeight(height);
             docDisplay_.onLineWidgetChanged(lineWidget);
@@ -419,6 +455,7 @@ public class MathJax
          cursorChangedHandler_ = null;
       }
       
+      range_ = null;
       lastRenderedText_ = "";
    }
    
@@ -475,18 +512,35 @@ public class MathJax
       popup_.hide();
    }
    
-   private void onMathJaxTypesetCompleted(String text,
+   private void onMathJaxTypesetCompleted(Object mathjaxElObject,
+                                          String text,
                                           boolean error,
                                           Object commandObject)
    {
+      // execute callback
       if (commandObject != null && commandObject instanceof MathJaxTypesetCallback)
       {
          MathJaxTypesetCallback callback = (MathJaxTypesetCallback) commandObject;
          callback.onMathJaxTypesetComplete(error);
       }
       
-      if (error) return;
-      lastRenderedText_ = text;
+      // if mathjax displayed an error, try re-rendering once more
+      Element mathjaxEl = (Element) mathjaxElObject;
+      Element[] errorEls = DomUtils.getElementsByClassName(mathjaxEl, "MathJax_Error");
+      if (errorEls != null && errorEls.length > 0)
+      {
+         mathjaxEl.getStyle().setVisibility(Visibility.HIDDEN);
+      }
+      else
+      {
+         mathjaxEl.getStyle().setVisibility(Visibility.VISIBLE);
+      }
+      
+      
+      if (!error)
+      {
+         lastRenderedText_ = text;
+      }
    }
    
    private final void mathjaxTypeset(Element el, String currentText)
@@ -518,7 +572,7 @@ public class MathJax
                jax.Text(lastRenderedText);
 
             // callback to GWT
-            self.@org.rstudio.studio.client.common.mathjax.MathJax::onMathJaxTypesetCompleted(Ljava/lang/String;ZLjava/lang/Object;)(currentText, error, command);
+            self.@org.rstudio.studio.client.common.mathjax.MathJax::onMathJaxTypesetCompleted(Ljava/lang/Object;Ljava/lang/String;ZLjava/lang/Object;)(el, currentText, error, command);
          }));
       }));
    }-*/;
@@ -573,7 +627,6 @@ public class MathJax
    
    private final DocDisplay docDisplay_;
    private final MathJaxPopupPanel popup_;
-   private final MathJaxBackgroundRenderer bgRenderer_;
    private final MathJaxRenderQueue renderQueue_;
    private final List<HandlerRegistration> handlers_;
    private final SafeMap<ChunkOutputWidget, PinnedLineWidget> cowToPlwMap_;
