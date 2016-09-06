@@ -14,10 +14,12 @@
  */
 
 #include "LauncherServer.hpp"
+#include "LauncherOptions.hpp"
 
 #include <core/json/Json.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/system/FileMode.hpp>
+#include <core/system/PosixUser.hpp>
 #include <server/launcher/Launcher.hpp>
 
 using namespace rstudio::core;
@@ -27,20 +29,17 @@ namespace launcher {
 namespace {
 
 bool validateConnection(
+      UidType uid,
       boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   /** TODO
-   if (options().limitRpcClientUid() != -1)
+   int remoteUid = pConnection->request().remoteUid();
+   if (remoteUid < 0 || static_cast<UidType>(remoteUid) != uid)
    {
-      if (pConnection->request().remoteUid() != options().limitRpcClientUid())
-      {
-         http::Response& response = pConnection->response();
-         response.setError(http::status::Unauthorized, "Unauthorized");
-         pConnection->writeResponse();
-         return false;
-      }
+      http::Response& response = pConnection->response();
+      response.setError(http::status::Unauthorized, "Unauthorized");
+      pConnection->writeResponse();
+      return false;
    }
-   */
 
    return true;
 }
@@ -51,7 +50,7 @@ Server::Server(
       boost::function<void(r_util::SessionLaunchProfile&)> onLaunch,
       boost::function<void()> onSIGCHILD) :
         httpServer_("RStudio Launcher", std::string(), 
-                    core::system::EveryoneReadWriteMode), // TODO
+                    core::system::UserReadWriteMode), 
         signalSet_(httpServer_.ioService(), SIGCHLD),
         onLaunch_(onLaunch),
         onSIGCHILD_(onSIGCHILD)
@@ -85,10 +84,11 @@ void Server::waitForSigChild()
 }
 
 void Server::handleSessionLaunch(
+               UidType uid, 
                boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
 {
    // validate connection
-   if (!validateConnection(ptrConnection))
+   if (!validateConnection(uid, ptrConnection))
       return;
 
    // parse request
@@ -113,8 +113,15 @@ Error Server::init()
    if (error)
       return error;
 
+   // find user id to validate against
+   core::system::user::User serverUser;
+   error = core::system::user::userFromUsername(
+         options().serverUser(), &serverUser);
+   if (error)
+      LOG_ERROR(error);
+
    httpServer_.addHandler(kLaunchEndpoint, boost::bind(
-            &Server::handleSessionLaunch, this, _1));
+            &Server::handleSessionLaunch, this, serverUser.userId, _1));
    return Success();
 }
 

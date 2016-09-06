@@ -49,11 +49,14 @@ namespace {
 
 void handleLaunchResponse(const http::Response& response)
 {
+   // no action necessary here (this just lets us know that the session
+   // launched successfully)
 }
 
 void handleLaunchError(const Error& error)
 {
-   LOG_ERROR(error);
+   if (!http::isConnectionTerminatedError(error))
+      LOG_ERROR(error);
 }
 
 Error addCredentials(r_util::SessionLaunchProfile* pProfile)
@@ -94,14 +97,15 @@ Error enqueueSessionLaunch(boost::asio::io_service* ioService,
    json::write(profileJson, ostr);
 
    // emit launch request
-   http::LocalStreamAsyncClient client(*ioService,
-         FilePath(std::string(kLauncherSocketPath)));
-   http::Request& req = client.request();
+   boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
+    new http::LocalStreamAsyncClient(*ioService, 
+         FilePath(std::string(kLauncherSocketPath))));
+   http::Request& req = pClient->request();
    req.setMethod("POST");
    req.setUri(kLaunchEndpoint);
    req.setBody(ostr.str());
    std::cerr << req << std::endl;
-   client.execute(handleLaunchResponse, handleLaunchError);
+   pClient->execute(handleLaunchResponse, handleLaunchError);
 
    return Success();
 }
