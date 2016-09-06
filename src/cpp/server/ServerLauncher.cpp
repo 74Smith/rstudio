@@ -16,6 +16,8 @@
 #include <core/r_util/RVersionsPosix.hpp>
 #include <core/r_util/RSessionLaunchProfile.hpp>
 
+#include <core/http/LocalStreamAsyncClient.hpp>
+
 #include <monitor/MonitorConstants.hpp>
 
 #include <server/ServerLicense.hpp>
@@ -24,6 +26,8 @@
 #include <server/ServerPasswordManager.hpp>
 #include <server/ServerErrorCategory.hpp>
 #include <server/ServerOptionsOverlay.hpp>
+
+#include <server/launcher/Launcher.hpp>
 
 #include <server/ServerSessionManager.hpp>
 
@@ -40,7 +44,13 @@ namespace {
 class LaunchQueue : boost::noncopyable
 {
 private:
-   LaunchQueue() {}
+   LaunchQueue():
+      service_(),
+      client_(service_, FilePath(std::string(kLauncherSocketPath)))
+   {
+      service_.run();
+   }
+
    friend LaunchQueue& launchQueue();
 
 public:
@@ -74,12 +84,31 @@ public:
    {
       std::string launchRequest;
       while (launchQueue_.deque(&launchRequest))
-         process.writeToStdin(launchRequest + "\n", false);
+      {
+         http::Request& req = client_.request();
+         req.setMethod("POST");
+         req.setUri(kLaunchEndpoint);
+         req.setBody(launchRequest);
+         std::cerr << req << std::endl;
+         LOG_WARNING_MESSAGE("launch session @ " kLaunchEndpoint);
+         client_.execute(
+               boost::bind(&LaunchQueue::handleLaunchResponse, this, _1),
+               boost::bind(&LaunchQueue::handleLaunchError, this, _1));
+      }
 
       return true;
    }
 
 private:
+   void handleLaunchResponse(const http::Response& response)
+   {
+   }
+
+   void handleLaunchError(const Error& error)
+   {
+      LOG_ERROR(error);
+   }
+
    Error addCredentials(r_util::SessionLaunchProfile* pProfile)
    {
       if (passwordManager().isActive())
@@ -101,6 +130,8 @@ private:
    }
 
 private:
+   boost::asio::io_service service_;
+   http::LocalStreamAsyncClient client_;
    core::thread::ThreadsafeQueue<std::string> launchQueue_;
 };
 
@@ -124,6 +155,10 @@ Error initialize()
    bool pamSessionsEnabled = usePamSessions();
    if (pamSessionsEnabled)
    {
+      // initialize the socket for communicating with the launcher
+      // process
+      http::initializeStreamDir(FilePath(std::string(kLauncherSocketPath)));
+
       // install a custom handler for process launching. this simply enques
       // the launch in the LaunchQueue for subsequent transmission to the
       // launcher process
