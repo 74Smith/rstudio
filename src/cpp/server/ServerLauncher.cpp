@@ -1,5 +1,5 @@
 /*
- * ServerLauncher.hpp
+ * ServerLauncher.cpp
  *
  * Copyright (C) 2009-16 by RStudio, Inc.
  *
