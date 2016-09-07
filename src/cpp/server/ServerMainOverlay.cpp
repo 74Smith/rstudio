@@ -78,8 +78,9 @@ Error initialize()
 
 Error startup()
 {
-   // restrict core dumps if we have a password cache
-   if (passwordManager().isActive())
+   // restrict core dumps when using PAM sessions (guard shared secrets 
+   // and passwords in memory)
+   if (getServerBoolOption(kAuthPamSessionsEnabled))
    {
       Error error = core::system::restrictCoreDumps();
       if (error)
