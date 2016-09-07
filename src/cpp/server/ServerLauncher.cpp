@@ -18,6 +18,7 @@
 #include <queue>
 
 #include <core/Thread.hpp>
+#include <core/SecureDictionary.hpp>
 
 #include <core/r_util/RVersionsPosix.hpp>
 #include <core/r_util/RSessionLaunchProfile.hpp>
@@ -79,7 +80,8 @@ Error addCredentials(r_util::SessionLaunchProfile* pProfile)
    return Success();
 }
 
-Error enqueueSessionLaunch(const std::string& sharedSecret,
+Error enqueueSessionLaunch(
+      boost::shared_ptr<secure_dictionary::SecureDictionary> ptrSecrets,
       boost::asio::io_service& ioService,
       const r_util::SessionLaunchProfile& profile)
 {
@@ -105,8 +107,8 @@ Error enqueueSessionLaunch(const std::string& sharedSecret,
    req.setMethod("POST"); 
    req.setUri(kLaunchEndpoint);
    req.setBody(ostr.str());
-   req.addHeader(http::Header(kLauncherSharedSecretHeader, sharedSecret));
-   std::cerr << req << std::endl;
+   req.addHeader(http::Header(kLauncherSharedSecretHeader, 
+            ptrSecrets->get(kLauncherSharedSecretEnvVar)));
    pClient->execute(handleLaunchResponse, handleLaunchError);
 
    return Success();
@@ -127,11 +129,15 @@ Error initialize()
    if (pamSessionsEnabled)
    {
       // generate a unique secret for the launcher 
-      std::string launcherSecret = core::system::generateUuid();
+      boost::shared_ptr<secure_dictionary::SecureDictionary> ptrSecrets = 
+         boost::make_shared<secure_dictionary::SecureDictionary>();
+      ptrSecrets->allocate();
+      ptrSecrets->set(kLauncherSharedSecretEnvVar, 
+                      core::system::generateUuid());
 
       // install a custom handler for session launching
       sessionManager().setSessionLaunchFunction(
-            boost::bind(enqueueSessionLaunch, launcherSecret, _1, _2));
+            boost::bind(enqueueSessionLaunch, ptrSecrets, _1, _2));
 
       // pass server-user
       std::vector<std::string> args;
@@ -151,6 +157,9 @@ Error initialize()
       environment.push_back(std::make_pair(
                                  kMonitorSharedSecretEnvVar,
                                  server::options().monitorSharedSecret()));
+      environment.push_back(std::make_pair(
+                                 kLauncherSharedSecretEnvVar,
+                                 ptrSecrets->get(kLauncherSharedSecretEnvVar)));
       if (getServerBoolOption(kServerRVersionsMultiple))
       {
          environment.push_back(std::make_pair(

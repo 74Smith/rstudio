@@ -120,7 +120,7 @@ void Server::handleSessionLaunch(
 
    // complete connection
    ptrConnection->response().setStatusCode(core::http::status::Ok);
-   ptrConnection->writeResponse(true);
+   ptrConnection->writeResponse();
 }
 
 Error Server::init()
