@@ -57,6 +57,11 @@ public:
       return std::string(monitorSharedSecret_.c_str());
    }
 
+   std::string sharedSecret() const
+   {
+      return std::string(sharedSecret_.c_str());
+   }
+
    core::FilePath rVersionsPath() const
    {
       return rVersionsPath_;
@@ -77,6 +82,7 @@ private:
    std::string pamProfile_;
    bool pamSessionsClose_;
    std::string monitorSharedSecret_;
+   std::string sharedSecret_;
    core::FilePath rVersionsPath_;
    std::string sharedStoragePath_;
    bool projectSharingEnabled_;

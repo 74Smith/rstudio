@@ -45,7 +45,7 @@ private:
    void waitForSigChild();
    void handleSigChild(const boost::system::error_code& error);
    void handleSessionLaunch(
-               UidType uid,
+               UidType serverUserUid,
                boost::shared_ptr<core::http::AsyncConnection> ptrConnection);
 
    core::http::LocalStreamAsyncServer httpServer_;

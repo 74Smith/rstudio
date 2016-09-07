@@ -33,7 +33,7 @@
 #include <server/ServerErrorCategory.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 
-#include <server/launcher/Launcher.hpp>
+#include <server/launcher/LauncherConstants.hpp>
 
 #include <server/ServerSessionManager.hpp>
 
@@ -79,7 +79,8 @@ Error addCredentials(r_util::SessionLaunchProfile* pProfile)
    return Success();
 }
 
-Error enqueueSessionLaunch(boost::asio::io_service* ioService,
+Error enqueueSessionLaunch(const std::string& sharedSecret,
+      boost::asio::io_service* ioService,
       const r_util::SessionLaunchProfile& profile)
 {
    // make a copy of the profile so we can modify it
@@ -104,6 +105,7 @@ Error enqueueSessionLaunch(boost::asio::io_service* ioService,
    req.setMethod("POST");
    req.setUri(kLaunchEndpoint);
    req.setBody(ostr.str());
+   req.addHeader(http::Header(kLauncherSharedSecretHeader, sharedSecret));
    std::cerr << req << std::endl;
    pClient->execute(handleLaunchResponse, handleLaunchError);
 
@@ -124,8 +126,12 @@ Error initialize()
    bool pamSessionsEnabled = usePamSessions();
    if (pamSessionsEnabled)
    {
-      // install a custom handler for process launching. 
-      sessionManager().setSessionLaunchFunction(enqueueSessionLaunch);
+      // generate a unique secret for the launcher 
+      std::string launcherSecret = core::system::generateUuid();
+
+      // install a custom handler for session launching
+      sessionManager().setSessionLaunchFunction(
+            boost::bind(enqueueSessionLaunch, launcherSecret, _1, _2));
 
       // pass server-user
       std::vector<std::string> args;

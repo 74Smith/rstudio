@@ -13,13 +13,8 @@
  *
  */
 
-#define kLauncherSocketPath     "/tmp/rstudio-rserver/rserver-launcher.socket"
-#define kLaunchEndpoint         "/launch-session"
-
-namespace rstudio {
-namespace launcher {
-
-
-}  // namespace launcher
-}  // namespace rstudio
+#define kLauncherSocketPath         "/tmp/rstudio-rserver/rserver-launcher.socket"
+#define kLauncherSharedSecretEnvVar "RS_LAUNCHER_SHARED_SECRET"
+#define kLauncherSharedSecretHeader "X-RS-Launcher-Secret"
+#define kLaunchEndpoint             "/launch-session"
 

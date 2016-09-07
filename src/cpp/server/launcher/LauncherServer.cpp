@@ -20,7 +20,7 @@
 #include <core/json/JsonRpc.hpp>
 #include <core/system/FileMode.hpp>
 #include <core/system/PosixUser.hpp>
-#include <server/launcher/Launcher.hpp>
+#include <server/launcher/LauncherConstants.hpp>
 
 using namespace rstudio::core;
 
@@ -32,12 +32,19 @@ bool validateConnection(
       UidType uid,
       boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
+   // validate that the user ID on the other end of the socket matches
+   // what we expect
    int remoteUid = pConnection->request().remoteUid();
    if (remoteUid < 0 || static_cast<UidType>(remoteUid) != uid)
    {
-      http::Response& response = pConnection->response();
-      response.setError(http::status::Unauthorized, "Unauthorized");
-      pConnection->writeResponse();
+      return false;
+   }
+
+   // validate that the shared secret header matches the one we expect
+   std::string secret = pConnection->request().headerValue(
+         kLauncherSharedSecretHeader);
+   if (secret != options().sharedSecret())
+   {
       return false;
    }
 
@@ -84,12 +91,17 @@ void Server::waitForSigChild()
 }
 
 void Server::handleSessionLaunch(
-               UidType uid, 
+               UidType serverUserUid, 
                boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
 {
    // validate connection
-   if (!validateConnection(uid, ptrConnection))
+   if (!validateConnection(serverUserUid, ptrConnection))
+   {
+      http::Response& response = ptrConnection->response();
+      response.setError(http::status::Unauthorized, "Unauthorized");
+      ptrConnection->writeResponse();
       return;
+   }
 
    // parse request
    json::Value jsonProfile;
@@ -105,6 +117,10 @@ void Server::handleSessionLaunch(
    r_util::SessionLaunchProfile profile = r_util::sessionLaunchProfileFromJson(
       jsonProfile.get_obj());
    onLaunch_(profile);
+
+   // complete connection
+   ptrConnection->response().setStatusCode(core::http::status::Ok);
+   ptrConnection->writeResponse(true);
 }
 
 Error Server::init()
