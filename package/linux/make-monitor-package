@@ -1,0 +1,40 @@
+#!/bin/bash
+
+# save current directory
+CURRENT_DIR=`pwd`
+
+# create build folder if it doesn't already exist
+mkdir -p build-monitor-$1
+cd build-monitor-$1
+rm -f CMakeCache.txt
+
+# compile the monitor
+cmake ../../.. -DCMAKE_BUILD_TYPE=Release -DRSTUDIO_CONFIG_MONITOR_ONLY=1
+make
+
+# determine platform
+if [ "$2" == "DEB" ]
+then
+  PLATFORM=debian
+else
+  PLATFORM=redhat
+fi
+
+OUTPUT_FOLDER=rsp-monitor-$1-${PLATFORM}-${RSTUDIO_VERSION_MAJOR}.${RSTUDIO_VERSION_MINOR}.${RSTUDIO_VERSION_PATCH}
+
+mkdir -p ${OUTPUT_FOLDER}
+cp src/cpp/server/monitor/rserver-monitor ${OUTPUT_FOLDER}
+cp src/cpp/server/pam-session/pam-session ${OUTPUT_FOLDER}
+cp src/cpp/server/pam/rserver-pam ${OUTPUT_FOLDER}
+cp src/cpp/server/sandbox/rsandbox ${OUTPUT_FOLDER}
+
+mkdir -p ${OUTPUT_FOLDER}/activation
+cp src/cpp/server/activation/license-manager ${OUTPUT_FOLDER}/activation
+cp src/cpp/server/activation/librserver.so ${OUTPUT_FOLDER}/activation
+cp src/cpp/server/activation/license-manager.conf ${OUTPUT_FOLDER}/activation
+
+# compose tarball
+tar czvf ${OUTPUT_FOLDER}.tar.gz ${OUTPUT_FOLDER} 
+
+# back to current dir
+cd $CURRENT_DIR
