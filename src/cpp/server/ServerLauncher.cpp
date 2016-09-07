@@ -80,7 +80,7 @@ Error addCredentials(r_util::SessionLaunchProfile* pProfile)
 }
 
 Error enqueueSessionLaunch(const std::string& sharedSecret,
-      boost::asio::io_service* ioService,
+      boost::asio::io_service& ioService,
       const r_util::SessionLaunchProfile& profile)
 {
    // make a copy of the profile so we can modify it
@@ -99,10 +99,10 @@ Error enqueueSessionLaunch(const std::string& sharedSecret,
 
    // emit launch request
    boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
-    new http::LocalStreamAsyncClient(*ioService, 
+    new http::LocalStreamAsyncClient(ioService, 
          FilePath(std::string(kLauncherSocketPath))));
    http::Request& req = pClient->request();
-   req.setMethod("POST");
+   req.setMethod("POST"); 
    req.setUri(kLaunchEndpoint);
    req.setBody(ostr.str());
    req.addHeader(http::Header(kLauncherSharedSecretHeader, sharedSecret));

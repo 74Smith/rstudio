@@ -213,7 +213,7 @@ Error SessionManager::launchSession(boost::asio::io_service& ioService,
    }
 
    // launch the session
-   Error error = sessionLaunchFunction_(&ioService, profile);
+   Error error = sessionLaunchFunction_(ioService, profile);
    if (error)
    {
       removePendingLaunch(context);
@@ -238,7 +238,7 @@ void setProcessConfigFilter(const core::system::ProcessConfigFilter& filter)
 // default session launcher -- does the launch then tracks the pid
 // for later reaping
 Error SessionManager::launchAndTrackSession(
-                           boost::asio::io_service*,
+                           boost::asio::io_service&,
                            const core::r_util::SessionLaunchProfile& profile)
 {
    // if we are root then assume the identity of the user
