@@ -82,6 +82,7 @@ Error addCredentials(r_util::SessionLaunchProfile* pProfile)
 
 Error enqueueSessionLaunch(
       boost::shared_ptr<secure_dictionary::SecureDictionary> ptrSecrets,
+      UidType serverUserUid,
       boost::asio::io_service& ioService,
       const r_util::SessionLaunchProfile& profile)
 {
@@ -102,7 +103,9 @@ Error enqueueSessionLaunch(
    // emit launch request
    boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
     new http::LocalStreamAsyncClient(ioService, 
-         FilePath(std::string(kLauncherSocketPath))));
+         FilePath(std::string(kLauncherSocketPath)),
+         false, // log to stderr
+         serverUserUid));
    http::Request& req = pClient->request();
    req.setMethod("POST"); 
    req.setUri(kLaunchEndpoint);
@@ -135,9 +138,18 @@ Error initialize()
       ptrSecrets->set(kLauncherSharedSecretEnvVar, 
                       core::system::generateUuid());
 
+      // look up the user ID for the server user (we expect the socket to be
+      // owned by this user)
+      core::system::user::User serverUser;
+      Error error = core::system::user::userFromUsername(
+            options().serverUser(), &serverUser);
+      if (error)
+         return error;
+
       // install a custom handler for session launching
       sessionManager().setSessionLaunchFunction(
-            boost::bind(enqueueSessionLaunch, ptrSecrets, _1, _2));
+            boost::bind(enqueueSessionLaunch, ptrSecrets, serverUser.userId, 
+                        _1, _2));
 
       // pass server-user
       std::vector<std::string> args;
