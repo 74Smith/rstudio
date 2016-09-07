@@ -28,7 +28,7 @@ PasswordManager::PasswordManager()
 
 bool PasswordManager::isActive() const
 {
-   return getServerBoolOption(kAuthPamSessionsUsePassword);
+   return getServerBoolOption(kAuthPamSessionsEnabled);
 }
 
 core::Error PasswordManager::initialize()

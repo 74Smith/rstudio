@@ -167,6 +167,11 @@ int main(int argc, char * const argv[])
          return EXIT_FAILURE;
       }
 
+      // restrict core dumps (shared secret in memory)
+      error = core::system::restrictCoreDumps();
+      if (error)
+         LOG_ERROR(error);
+
       // read options
       Options& options = launcher::options();
       ProgramStatus status = options.read(argc, argv);
