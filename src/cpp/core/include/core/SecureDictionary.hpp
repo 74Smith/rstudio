@@ -36,7 +36,7 @@ public:
    Error allocate(std::size_t initialSize = 0);
    void deallocate();
 
-   const char* get(const std::string& key);
+   const char* get(const std::string& key) const;
 
    Error set(const std::string& key, const std::string& value);
 

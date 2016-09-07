@@ -1,5 +1,5 @@
 /*
- * LauncherOptions.hpp
+ * LauncherOptions.cpp
  *
  * Copyright (C) 2009-16 by RStudio, Inc.
  *
@@ -41,11 +41,13 @@ ProgramStatus Options::read(int argc, char * const argv[])
 {
    using namespace boost::program_options ;
    
-   // get the shared secrets
-   monitorSharedSecret_ = core::system::getenv(kMonitorSharedSecretEnvVar);
+   // put the shared secrets into a secure dictionary 
+   secrets_.allocate();
+   secrets_.set(kMonitorSharedSecretEnvVar,
+                core::system::getenv(kMonitorSharedSecretEnvVar));
    core::system::unsetenv(kMonitorSharedSecretEnvVar);
-
-   sharedSecret_ = core::system::getenv(kLauncherSharedSecretEnvVar);
+   secrets_.set(kLauncherSharedSecretEnvVar,
+                core::system::getenv(kLauncherSharedSecretEnvVar));
    core::system::unsetenv(kLauncherSharedSecretEnvVar);
 
    // launcher options

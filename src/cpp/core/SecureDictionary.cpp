@@ -296,7 +296,7 @@ void SecureDictionary::deallocate()
    return pImpl_->deallocate();
 }
 
-const char* SecureDictionary::get(const std::string& key)
+const char* SecureDictionary::get(const std::string& key) const
 {
    return pImpl_->get(key);
 }
