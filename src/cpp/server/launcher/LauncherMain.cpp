@@ -1,9 +1,18 @@
 /*
- * LauncherMain.cpp
+ * LauncherMain.hpp
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-16 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
+
 
 
 #include <iostream>
@@ -26,7 +35,7 @@
 
 #include <session/SessionProcessConfigFilter.hpp>
 
-#include "EventService.hpp"
+#include "LauncherServer.hpp"
 #include "LauncherOptions.hpp"
 
 #include "launcher-config.h"
@@ -70,29 +79,26 @@ void onSessionExit(int exitStatus,
    }
 }
 
-void handleStdInput(const std::string& input,
-                    const std::vector<core::r_util::RVersion>& rVersions,
-                    rstudio::core::system::ChildProcessTracker* pChildTracker)
+std::vector<core::r_util::RVersion> readRVersions()
 {
-   // parse to json object
-   json::Value inputJsonValue;
-   if (!json::parse(input, &inputJsonValue))
+   std::vector<r_util::RVersion> versions;
+
+   FilePath versionsPath = options().rVersionsPath();
+   if (!versionsPath.empty())
    {
-      LOG_ERROR_MESSAGE("Unable to parse input: " + input);
-      return;
-   }
-   if (inputJsonValue.type() != json::ObjectType)
-   {
-      LOG_ERROR_MESSAGE("Input json was not a json object: " + input);
-      return;
+      Error error = r_util::validatedReadRVersionsFromFile(versionsPath,
+                                                           &versions);
+      if (error)
+         LOG_ERROR(error);
    }
 
-   // convert json to launch profile
-   json::Object inputJson = inputJsonValue.get_obj();
-   r_util::SessionLaunchProfile profile =
-                     r_util::sessionLaunchProfileFromJson(inputJson);
+   return versions;
+}
 
-
+void launchSession(r_util::SessionLaunchProfile& profile,
+      const std::vector<core::r_util::RVersion>& rVersions,
+      rstudio::core::system::ChildProcessTracker* pChildTracker)
+{
    // initiate a PAM session -- create as shared_ptr so that we
    // can bind it into the child process exit handler
    boost::shared_ptr<PAMSession> pPAM =
@@ -139,35 +145,6 @@ void handleStdInput(const std::string& input,
    pChildTracker->addProcess(pid, boost::bind(onSessionExit, _2, pPAM));
 }
 
-void handleStdInputClosed()
-{
-    // log this condition (as we expect it to never occur AND it could prove
-    // fatal to the ability to launch sessions)
-    LOG_WARNING_MESSAGE( "EOF reading from standard input. Process exiting.");
-
-    // sleep to provide time for the write to syslogd to clear
-    boost::this_thread::sleep(boost::posix_time::milliseconds(10));
-
-    // abort so we can be restarted if necessary
-    ::exit(EXIT_FAILURE);
-}
-
-std::vector<core::r_util::RVersion> readRVersions()
-{
-   std::vector<r_util::RVersion> versions;
-
-   FilePath versionsPath = options().rVersionsPath();
-   if (!versionsPath.empty())
-   {
-      Error error = r_util::validatedReadRVersionsFromFile(versionsPath,
-                                                           &versions);
-      if (error)
-         LOG_ERROR(error);
-   }
-
-   return versions;
-}
-
 } // anonymous namespace
 
 
@@ -206,20 +183,19 @@ int main(int argc, char * const argv[])
       ChildProcessTracker childTracker;
 
       // setup event service
-      launcher::EventService eventService(
-          boost::bind(handleStdInput, _1, readRVersions(), &childTracker),
-          boost::bind(handleStdInputClosed),
+      launcher::Server server(
+          boost::bind(launchSession, _1, readRVersions(), &childTracker),
           boost::bind(&ChildProcessTracker::notifySIGCHILD, &childTracker));
 
       // register async log handler
       monitor::initializeMonitorClient(kMonitorSocketPath,
                                        options.monitorSharedSecret(),
-                                       eventService.ioService());
+                                       server.ioService());
       core::system::addLogWriter(monitor::client().createLogWriter(
                                                             kProgramIdentity));
 
-      // run event service
-      error = eventService.run();
+      // run single threaded HTTP server
+      error = server.run();
       if (error)
          return core::system::exitFailure(error, ERROR_LOCATION);
 

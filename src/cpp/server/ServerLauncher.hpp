@@ -1,14 +1,22 @@
 /*
  * ServerLauncher.hpp
- * 
- * Created by J.J. Allaire.
- * 
- * Copyright 2009 RStudio Inc. All rights reserved.
- * 
+ *
+ * Copyright (C) 2009-16 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
  */
 
 #ifndef SERVER_LAUNCHER_HPP
 #define SERVER_LAUNCHER_HPP
+
+#include <boost/asio/local/stream_protocol.hpp>
 
 namespace rstudio {
 namespace core {
