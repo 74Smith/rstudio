@@ -109,11 +109,7 @@ Error launchSessionRecovery(
 }
 
 http::ConnectionRetryProfile sessionRetryProfile(
-<<<<<<< HEAD
       boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
-=======
-      boost::shared_ptr<core::http::AsyncConnection> ptrConnection, 
->>>>>>> feature/http-session-launcher
       const r_util::SessionContext& context)
 {
    http::ConnectionRetryProfile retryProfile;
