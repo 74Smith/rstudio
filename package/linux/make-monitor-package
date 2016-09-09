@@ -4,12 +4,23 @@
 CURRENT_DIR=`pwd`
 
 # create build folder if it doesn't already exist
-mkdir -p build-monitor-$1
-cd build-monitor-$1
+BUILD_FOLDER=build-Monitor-$1-$2
+mkdir -p ${BUILD_FOLDER}/src/cpp
+# enter the build folder
+cd ${BUILD_FOLDER}
 rm -f CMakeCache.txt
 
-# compile the monitor
+# perform pre-compilation steps
 cmake ../../.. -DCMAKE_BUILD_TYPE=Release -DRSTUDIO_CONFIG_MONITOR_ONLY=1
+
+# if we've already built the core libraries, copy them to save build time
+if [ -d ../build-Server-$2/src/cpp/core ]
+then
+  rm -rf src/cpp/core
+  cp -r ../build-Server-$2/src/cpp/core src/cpp
+fi
+
+# perform the compilation
 make
 
 # determine platform
