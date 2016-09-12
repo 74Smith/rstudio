@@ -96,6 +96,9 @@ public class AceEditorIdleMonitor
    {
       IdleState state = new IdleState(type, mouseX_, mouseY_, modifiers_);
       Map<HandlerRegistration, IdleCommand> commandMap = COMMAND_MAP.get(editor);
+      if (commandMap == null)
+         return;
+      
       for (Map.Entry<HandlerRegistration, IdleCommand> entry : commandMap.entrySet())
       {
          IdleCommand command = entry.getValue();
@@ -155,11 +158,13 @@ public class AceEditorIdleMonitor
       endMonitoring();
       COMMAND_MAP.remove(editor_);
       commands_.clear();
+      timer_.cancel();
    }
    
    private void refreshCommands()
    {
       commands_.clear();
+      timer_.cancel();
       
       // attach commands based on file type
       TextFileType fileType = editor_.getFileType();
