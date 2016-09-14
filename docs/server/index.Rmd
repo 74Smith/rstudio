@@ -47,6 +47,12 @@ This manual describes *RStudio Server Professional Edition*, which adds many enh
 
 ## Installation
 
+### Prerequisites
+
+RStudio Server requires a previous installation of R version 2.11.1 or higher; see below for instructions on installing R on your specific Linux distribution.
+
+RStudio Server interacts frequently with user home directories. If you mount home directories with NFS, we recommend using the `async` mount option along with a modern, high-throughput network connection that can support many simultaneous clients. If you'd like your users to be able to share their projects with each other, see the section on [Project Sharing] for additional NFS requirements.
+
 ### RedHat / CentOS (5+)
 
 **Installing R**
@@ -69,7 +75,7 @@ NOTE: If you are running on RedHat 5 you will need to enable the [EPEL repositor
 
 **Installing R**
 
-RStudio requires a previous installation of R version 2.11.1 or higher. To install the latest version of R you should first add the CRAN repository to your system as described here:
+To install the latest version of R you should first add the CRAN repository to your system as described here:
 
 - Debian: [https://cran.rstudio.com/bin/linux/debian/README.html](https://cran.rstudio.com/bin/linux/debian/README.html)
 - Ubuntu: [https://cran.rstudio.com/bin/linux/ubuntu/README.html](https://cran.rstudio.com/bin/linux/ubuntu/README.html)
