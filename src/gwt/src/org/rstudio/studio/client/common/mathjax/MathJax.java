@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.rstudio.core.client.BrowseCap;
+import org.rstudio.core.client.CommandWithArg;
 import org.rstudio.core.client.MapUtil;
 import org.rstudio.core.client.MapUtil.ForEachCommand;
 import org.rstudio.core.client.StringUtil;
@@ -142,7 +143,6 @@ public class MathJax
          public void onDocumentChanged(DocumentChangedEvent event)
          {
             bgRenderTimer_.schedule(200);
-            
             Scheduler.get().scheduleDeferred(new ScheduledCommand()
             {
                @Override
@@ -153,17 +153,36 @@ public class MathJax
                      @Override
                      public void execute(ChunkOutputWidget cow, PinnedLineWidget plw)
                      {
-                        // dismiss the mathjax line widget if the associated chunk text has
-                        // been mutated such that it is no longer a mathjax chunk
-                        Pattern reMathJax = Pattern.create("^\\s*\\$\\$\\s*$");
-                        if (!reMathJax.test(docDisplay_.getLine(plw.getRow())))
-                           removeChunkOutputWidget(cow);
+                        // for single-line chunks, e.g. with '$$ ... $$', detect
+                        // if the boundaries have been mutated
+                        int row = plw.getRow();
+                        String line = docDisplay_.getLine(row);
+                        Pattern reDoubleDollarStart = Pattern.create("^\\s*\\$\\$");
+                        Pattern reDoubleDollarEnd   = Pattern.create("\\$\\$\\s*$");
                         
-                        // detect whether start of associated chunk has been destroyed
-                        TokenIterator it = docDisplay_.createTokenIterator();
-                        Token token = it.moveToPosition(plw.getRow() - 1, 0);
-                        if (token != null && !token.hasType("latex"))
+                        boolean isMathJax =
+                              reDoubleDollarStart.test(line) &&
+                              reDoubleDollarEnd.test(line);
+                        
+                        if (!isMathJax)
+                        {
                            removeChunkOutputWidget(cow);
+                           return;
+                        }
+                        
+                        // for mathjax 'chunks', detect whether the start of the
+                        // chunk has been mutated / destroyed
+                        Pattern reDoubleDollar = Pattern.create("^\\s*\\$\\$\\s*$");
+                        if (reDoubleDollar.test(line))
+                        {
+                           TokenIterator it = docDisplay_.createTokenIterator();
+                           Token token = it.moveToPosition(row - 1, 0);
+                           if (token != null && !token.hasType("latex"))
+                           {
+                              removeChunkOutputWidget(cow);
+                              return;
+                           }
+                        }
                      }
                   });
                }
@@ -312,9 +331,30 @@ public class MathJax
       int row = range.getEnd().getRow();
       LineWidget widget = docDisplay_.getLineWidgetForRow(row);
       
-      boolean hasWidget = widget != null;
-      if (!hasWidget)
-         widget = createMathJaxLineWidget(row);
+      if (widget == null)
+      {
+         // if we don't have a widget, create one and render the LaTeX once
+         // the widget is attached to the editor
+         createMathJaxLineWidget(row, new CommandWithArg<LineWidget>()
+         {
+            @Override
+            public void execute(LineWidget w)
+            {
+               renderLatexLineWidget(w, range, text, callback);
+            }
+         });
+      }
+      else
+      {
+         renderLatexLineWidget(widget, range, text, callback);
+      }
+   }
+
+   private void renderLatexLineWidget(LineWidget widget,
+                                     final Range range,
+                                     final String text,
+                                     final MathJaxTypesetCallback callback)
+   {
       
       final Element el = DomUtils.getFirstElementWithClassName(
             widget.getElement(),
@@ -380,7 +420,8 @@ public class MathJax
       return panel;
    }
    
-   private LineWidget createMathJaxLineWidget(int row)
+   private void createMathJaxLineWidget(int row, 
+         final CommandWithArg<LineWidget> onAttached)
    {
       final FlowPanel panel = createMathJaxContainerWidget();
       
@@ -417,7 +458,7 @@ public class MathJax
          }
       };
       
-      ChunkOutputWidget outputWidget = new ChunkOutputWidget(
+      final ChunkOutputWidget outputWidget = new ChunkOutputWidget(
             StringUtil.makeRandomId(8),
             StringUtil.makeRandomId(8),
             RmdChunkOptions.create(),
@@ -433,10 +474,23 @@ public class MathJax
             outputWidget,
             row,
             null,
-            null);
+            new PinnedLineWidget.Host()
+            {
+               @Override
+               public void onLineWidgetRemoved(LineWidget widget)
+               {
+                  // no action necessary here; this is taken care of by the
+                  // hosting chunk (see onOutputRemoved)
+               }
+               
+               @Override
+               public void onLineWidgetAdded(LineWidget widget)
+               {
+                  onAttached.execute(widget);
+               }
+            });
 
       cowToPlwMap_.put(outputWidget, plWidget);
-      return plWidget.getLineWidget();
    }
    
    private void resetRenderState()
@@ -507,30 +561,47 @@ public class MathJax
       popup_.hide();
    }
    
-   private void onMathJaxTypesetCompleted(Object mathjaxElObject,
-                                          String text,
-                                          boolean error,
-                                          Object commandObject)
+   private void onMathJaxTypesetCompleted(final Object mathjaxElObject,
+                                          final String text,
+                                          final boolean error,
+                                          final Object commandObject,
+                                          final int attempt)
    {
+      final Element mathjaxEl = (Element) mathjaxElObject;
+
+      if (attempt < MAX_RENDER_ATTEMPTS)
+      {
+         // if mathjax displayed an error, try re-rendering once more
+         Element[] errorEls = DomUtils.getElementsByClassName(mathjaxEl, 
+               "MathJax_Error");
+         if (errorEls != null && errorEls.length > 0 &&
+             attempt < MAX_RENDER_ATTEMPTS)
+         {
+            // hide the error and retry in 25ms (experimentally this seems to
+            // produce a better shot at rendering successfully than an immediate
+            // or deferred retry)
+            mathjaxEl.getStyle().setVisibility(Visibility.HIDDEN);
+            new Timer()
+            {
+               @Override
+               public void run()
+               {
+                  mathjaxTypeset(mathjaxEl, text, commandObject, attempt + 1);
+               }
+            }.schedule(25);
+            return;
+         }
+      }
+      
+      // show whatever we've got (could be an error if we ran out of retries)
+      mathjaxEl.getStyle().setVisibility(Visibility.VISIBLE);
+      
       // execute callback
       if (commandObject != null && commandObject instanceof MathJaxTypesetCallback)
       {
          MathJaxTypesetCallback callback = (MathJaxTypesetCallback) commandObject;
          callback.onMathJaxTypesetComplete(error);
       }
-      
-      // if mathjax displayed an error, try re-rendering once more
-      Element mathjaxEl = (Element) mathjaxElObject;
-      Element[] errorEls = DomUtils.getElementsByClassName(mathjaxEl, "MathJax_Error");
-      if (errorEls != null && errorEls.length > 0)
-      {
-         mathjaxEl.getStyle().setVisibility(Visibility.HIDDEN);
-      }
-      else
-      {
-         mathjaxEl.getStyle().setVisibility(Visibility.VISIBLE);
-      }
-      
       
       if (!error)
       {
@@ -542,10 +613,17 @@ public class MathJax
    {
       mathjaxTypeset(el, currentText, null);
    }
+
+   private final void mathjaxTypeset(Element el, String currentText, 
+         Object command)
+   {
+      mathjaxTypeset(el, currentText, command, 0);
+   }
    
    private final native void mathjaxTypeset(Element el,
                                             String currentText,
-                                            Object command)
+                                            Object command,
+                                            int attempt)
    /*-{
       var MathJax = $wnd.MathJax;
       
@@ -567,7 +645,7 @@ public class MathJax
                jax.Text(lastRenderedText);
 
             // callback to GWT
-            self.@org.rstudio.studio.client.common.mathjax.MathJax::onMathJaxTypesetCompleted(Ljava/lang/Object;Ljava/lang/String;ZLjava/lang/Object;)(el, currentText, error, command);
+            self.@org.rstudio.studio.client.common.mathjax.MathJax::onMathJaxTypesetCompleted(Ljava/lang/Object;Ljava/lang/String;ZLjava/lang/Object;I)(el, currentText, error, command, attempt);
          }));
       }));
    }-*/;
@@ -639,6 +717,11 @@ public class MathJax
    
    // Injected ----
    private UIPrefs uiPrefs_;
+   
+   // sometimes MathJax fails to render initially but succeeds if asked to do so
+   // again; this is the maximum number of times we'll try to re-render the same
+   // text automatically before giving up
+   private static final int MAX_RENDER_ATTEMPTS = 2;
    
    public static final String MATHJAX_ROOT_CLASSNAME = "rstudio-mathjax-root";
 }
