@@ -26,11 +26,8 @@ import org.rstudio.core.client.container.SafeMap;
 import org.rstudio.core.client.dom.DomUtils;
 import org.rstudio.core.client.layout.FadeOutAnimation;
 import org.rstudio.core.client.regex.Pattern;
-import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.common.mathjax.display.MathJaxPopupPanel;
 import org.rstudio.studio.client.rmarkdown.model.RmdChunkOptions;
-import org.rstudio.studio.client.workbench.prefs.model.UIPrefs;
-import org.rstudio.studio.client.workbench.prefs.model.UIPrefsAccessor;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ChunkOutputSize;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ChunkOutputWidget;
 import org.rstudio.studio.client.workbench.views.source.editors.text.DocDisplay;
@@ -44,7 +41,6 @@ import org.rstudio.studio.client.workbench.views.source.editors.text.ace.TokenIt
 import org.rstudio.studio.client.workbench.views.source.editors.text.events.CursorChangedEvent;
 import org.rstudio.studio.client.workbench.views.source.editors.text.events.CursorChangedHandler;
 import org.rstudio.studio.client.workbench.views.source.editors.text.events.DocumentChangedEvent;
-import org.rstudio.studio.client.workbench.views.source.editors.text.events.ScopeTreeReadyEvent;
 import org.rstudio.studio.client.workbench.views.source.editors.text.rmd.ChunkOutputHost;
 
 import com.google.gwt.core.client.GWT;
@@ -62,7 +58,6 @@ import com.google.gwt.resources.client.CssResource;
 import com.google.gwt.user.client.Command;
 import com.google.gwt.user.client.Timer;
 import com.google.gwt.user.client.ui.FlowPanel;
-import com.google.inject.Inject;
 
 public class MathJax
 {
@@ -73,14 +68,12 @@ public class MathJax
    
    public MathJax(DocDisplay docDisplay)
    {
-      RStudioGinjector.INSTANCE.injectMembers(this);
-      
       docDisplay_ = docDisplay;
       popup_ = new MathJaxPopupPanel(this);
       renderQueue_ = new MathJaxRenderQueue(this);
       handlers_ = new ArrayList<HandlerRegistration>();
       cowToPlwMap_ = new SafeMap<ChunkOutputWidget, PinnedLineWidget>();
-      
+
       handlers_.add(popup_.addAttachHandler(new AttachEvent.Handler()
       {
          @Override
@@ -125,7 +118,7 @@ public class MathJax
                // re-render latex in a visible mathjax popup
                if (popup_.isShowing() && anchor_ != null)
                {
-                  renderLatex(anchor_.getRange(), true);
+                  renderLatex(anchor_.getRange(), false);
                   return;
                }
                
@@ -135,7 +128,7 @@ public class MathJax
                {
                   Range range = MathJaxUtil.getLatexRange(docDisplay_);
                   if (range != null)
-                     renderLatex(range, true);
+                     renderLatex(range, false);
                }
             }
          };
@@ -191,35 +184,6 @@ public class MathJax
          }
       }));
       
-      // one-shot command for rendering of latex on startup; we hide it
-      // in an anonymous Command object just to avoid leaking state into
-      // the MathJax class and wait for scope tree to ensure document
-      // has been tokenized + rendered
-      new Command()
-      {
-         private HandlerRegistration handler_;
-         
-         @Override
-         public void execute()
-         {
-            handler_ = docDisplay_.addScopeTreeReadyHandler(new ScopeTreeReadyEvent.Handler()
-            {
-               @Override
-               public void onScopeTreeReady(ScopeTreeReadyEvent event)
-               {
-                  handler_.removeHandler();
-                  MathJaxLoader.withMathJaxLoaded(new MathJaxLoader.Callback()
-                  {
-                     @Override
-                     public void onLoaded(boolean alreadyLoaded)
-                     {
-                        renderLatex();
-                     }
-                  });
-               }
-            });
-         }
-      }.execute();
    }
    
    public void renderLatex()
@@ -228,18 +192,19 @@ public class MathJax
       renderQueue_.enqueueAndRender(ranges);
    }
    
-   public void renderLatex(Range range)
+   public void renderLatex(Range range, boolean forcePopup)
    {
-      renderLatex(range, false);
+      renderLatex(range, false, forcePopup);
    }
    
-   public void renderLatex(Range range, boolean background)
+   public void renderLatex(Range range, boolean background, boolean forcePopup)
    {
-      renderLatex(range, background, null);
+      renderLatex(range, background, forcePopup, null);
    }
    
    public void renderLatex(final Range range,
                            final boolean background,
+                           final boolean forcePopup,
                            final MathJaxTypesetCallback callback)
    {
       MathJaxLoader.withMathJaxLoaded(new MathJaxLoader.Callback()
@@ -247,7 +212,7 @@ public class MathJax
          @Override
          public void onLoaded(boolean alreadyLoaded)
          {
-            renderLatexImpl(range, background, callback);
+            renderLatexImpl(range, background, forcePopup, callback);
          }
       });
    }
@@ -262,49 +227,26 @@ public class MathJax
    
    // Private Methods ----
    
-   @Inject
-   private void initialize(UIPrefs uiPrefs)
-   {
-      uiPrefs_ = uiPrefs;
-   }
-   
    private void renderLatexImpl(final Range range,
                                 final boolean background,
+                                final boolean forcePopup,
                                 final MathJaxTypesetCallback callback)
    {
       String text = docDisplay_.getTextForRange(range);
-      String pref = uiPrefs_.showLatexPreviewOnCursorIdle().getGlobalValue();
-      
-      // never render background popups if user opted out
-      if (background && pref.equals(UIPrefsAccessor.LATEX_PREVIEW_SHOW_NEVER))
-         return;
       
       // render latex chunks as line widgets
-      boolean isLatexChunk = text.startsWith("$$") && text.endsWith("$$");
-      if (isLatexChunk)
+      if (!forcePopup)
       {
-         // don't render if chunk contents empty
-         if (isEmptyLatexChunk(text))
-            return;
-
-         // don't create new line widget on background render
-         if (background)
+         boolean isLatexChunk = text.startsWith("$$") && text.endsWith("$$");
+         if (isLatexChunk)
          {
-            int row = range.getEnd().getRow();
-            LineWidget widget = docDisplay_.getLineWidgetForRow(row);
-            if (widget == null)
-            {
-               // respect preference for rendering popups
-               if (pref.equals(UIPrefsAccessor.LATEX_PREVIEW_SHOW_NEVER) ||
-                   pref.equals(UIPrefsAccessor.LATEX_PREVIEW_SHOW_INLINE_ONLY))
-               {
-                  return;
-               }
-            }
-         }
+            // don't render if chunk contents empty
+            if (isEmptyLatexChunk(text))
+               return;
 
-         renderLatexLineWidget(range, text, callback);
-         return;
+            renderLatexLineWidget(range, text, callback);
+            return;
+         }
       }
       
       // if the popup is already showing, just re-render within that popup
@@ -474,7 +416,7 @@ public class MathJax
       outputWidget.hideSatellitePopup();
 
       PinnedLineWidget plWidget = new PinnedLineWidget(
-            "mathjax",
+            LINE_WIDGET_TYPE,
             docDisplay_,
             outputWidget,
             row,
@@ -720,13 +662,11 @@ public class MathJax
    private HandlerRegistration cursorChangedHandler_;
    private String lastRenderedText_ = "";
    
-   // Injected ----
-   private UIPrefs uiPrefs_;
-   
    // sometimes MathJax fails to render initially but succeeds if asked to do so
    // again; this is the maximum number of times we'll try to re-render the same
    // text automatically before giving up
    private static final int MAX_RENDER_ATTEMPTS = 2;
    
+   public static final String LINE_WIDGET_TYPE = "mathjax-preview";
    public static final String MATHJAX_ROOT_CLASSNAME = "rstudio-mathjax-root";
 }

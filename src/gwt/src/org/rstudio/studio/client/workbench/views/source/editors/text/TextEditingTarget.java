@@ -1528,9 +1528,9 @@ public class TextEditingTarget implements
          bgIdleMonitor_ = new TextEditingTargetIdleMonitor(docDisplay_,
                docUpdateSentinel_);
 
-         // auto preview images
-         if (extendedType_.equals(SourceDocument.XT_RMARKDOWN))
-            new ImagePreviewer(docDisplay_, docUpdateSentinel_);
+         // auto preview images and equations
+         new ImagePreviewer(docDisplay_, docUpdateSentinel_, prefs_);
+         new MathJaxPreviewer(docDisplay_, docUpdateSentinel_, prefs_);
       }
       
       view_.addRmdFormatChangedHandler(new RmdOutputFormatChangedEvent.Handler()

@@ -26,6 +26,8 @@ import org.rstudio.core.client.layout.FadeOutAnimation;
 import org.rstudio.core.client.regex.Pattern;
 import org.rstudio.studio.client.common.FilePathUtils;
 import org.rstudio.studio.client.rmarkdown.model.RmdChunkOptions;
+import org.rstudio.studio.client.workbench.prefs.model.UIPrefs;
+import org.rstudio.studio.client.workbench.prefs.model.UIPrefsAccessor;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.LineWidget;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Position;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Range;
@@ -35,6 +37,7 @@ import org.rstudio.studio.client.workbench.views.source.editors.text.events.Docu
 import org.rstudio.studio.client.workbench.views.source.editors.text.events.RenderFinishedEvent;
 import org.rstudio.studio.client.workbench.views.source.editors.text.events.ScopeTreeReadyEvent;
 import org.rstudio.studio.client.workbench.views.source.editors.text.rmd.ChunkOutputHost;
+import org.rstudio.studio.client.workbench.views.source.editors.text.rmd.TextEditingTargetNotebook;
 import org.rstudio.studio.client.workbench.views.source.model.DocUpdateSentinel;
 
 import com.google.gwt.core.client.JsArray;
@@ -44,6 +47,8 @@ import com.google.gwt.dom.client.Document;
 import com.google.gwt.dom.client.Element;
 import com.google.gwt.dom.client.Style;
 import com.google.gwt.dom.client.Style.Unit;
+import com.google.gwt.event.logical.shared.ValueChangeEvent;
+import com.google.gwt.event.logical.shared.ValueChangeHandler;
 import com.google.gwt.event.shared.HandlerRegistration;
 import com.google.gwt.user.client.Command;
 import com.google.gwt.user.client.DOM;
@@ -55,13 +60,28 @@ import com.google.gwt.user.client.ui.Label;
 import com.google.gwt.user.client.ui.SimplePanel;
 
 public class ImagePreviewer
-             implements ScopeTreeReadyEvent.Handler
+             implements ScopeTreeReadyEvent.Handler,
+                        ValueChangeHandler<String>
 {
-   public ImagePreviewer(DocDisplay display, DocUpdateSentinel sentinel)
+   public ImagePreviewer(DocDisplay display, DocUpdateSentinel sentinel, 
+         UIPrefs prefs)
    {
       display_ = display;
       sentinel_ = sentinel;
-      reg_ = display.addScopeTreeReadyHandler(this);
+      prefs_ = prefs;
+      String pref = prefs.showLatexPreviewOnCursorIdle().getValue();
+      
+      sentinel.addPropertyValueChangeHandler(
+            TextEditingTargetNotebook.CONTENT_PREVIEW_ENABLED, this);
+      sentinel.addPropertyValueChangeHandler(
+            TextEditingTargetNotebook.CONTENT_PREVIEW_INLINE, this);
+      
+      if (sentinel.getBoolProperty(
+                TextEditingTargetNotebook.CONTENT_PREVIEW_ENABLED,
+                pref == UIPrefsAccessor.LATEX_PREVIEW_SHOW_ALWAYS))
+      { 
+         reg_ = display.addScopeTreeReadyHandler(this);
+      }
    }
 
    @Override
@@ -70,19 +90,52 @@ public class ImagePreviewer
       // remove single-shot handler
       reg_.removeHandler();
       
+      previewAllLinks();
+   }
+   
+   @Override
+   public void onValueChange(ValueChangeEvent<String> val)
+   {
+      if (sentinel_.getBoolProperty(
+            TextEditingTargetNotebook.CONTENT_PREVIEW_ENABLED, true) &&
+          sentinel_.getBoolProperty(
+            TextEditingTargetNotebook.CONTENT_PREVIEW_INLINE, true))
+      {
+         previewAllLinks();
+      }
+      else
+      {
+         removeAllPreviews();
+      }
+   }
+   
+   private void previewAllLinks()
+   {
       // find the list of images
       List<Range> imageRanges = findImages();
       
       // preview each
       for (Range r: imageRanges)
       {
-         onPreviewLink(display_, sentinel_, Position.create(r.getEnd().getRow(), 
-               r.getEnd().getColumn() - 1));
+         onPreviewLink(display_, sentinel_, prefs_, 
+               Position.create(r.getEnd().getRow(), 
+                               r.getEnd().getColumn() - 1));
+      }
+   }
+   
+   private void removeAllPreviews()
+   {
+      JsArray<LineWidget> widgets = display_.getLineWidgets();
+      for (int i = 0; i < widgets.length(); i++)
+      {
+         LineWidget widget = widgets.get(i);
+         if (widget.getType() == LINE_WIDGET_TYPE)
+            display_.removeLineWidget(widget);
       }
    }
 
    public static void onPreviewLink(DocDisplay display, 
-         DocUpdateSentinel sentinel, Position position)
+         DocUpdateSentinel sentinel, UIPrefs prefs, Position position)
    {
       Token token = display.getTokenAt(position);
       if (token == null)
@@ -98,7 +151,7 @@ public class ImagePreviewer
             
       String href = token.getValue();
       if (ImagePreviewer.isImageHref(href))
-         onPreviewImage(display, sentinel, href, position, tokenRange);
+         onPreviewImage(display, sentinel, prefs, href, position, tokenRange);
    }
    
    private static void onPreviewImageLineWidget(final DocDisplay display,
@@ -374,7 +427,7 @@ public class ImagePreviewer
       outputWidget.hideSatellitePopup();
       outputWidget.getElement().getStyle().setMarginTop(4, Unit.PX);
 
-      plw.set(new PinnedLineWidget("image", display, outputWidget, 
+      plw.set(new PinnedLineWidget(LINE_WIDGET_TYPE, display, outputWidget, 
             position.getRow(), null, null));
    }
    
@@ -430,6 +483,7 @@ public class ImagePreviewer
    
    private static void onPreviewImage(DocDisplay display, 
                                       DocUpdateSentinel sentinel,
+                                      UIPrefs prefs,
                                       String href,
                                       Position position,
                                       Range tokenRange)
@@ -441,9 +495,21 @@ public class ImagePreviewer
       if (el != null)
          return;
       
-      // display stand-alone links as line widgets
+      String pref = prefs.showLatexPreviewOnCursorIdle().getValue();
+      
+      // skip if disabled entirely
+      if (!sentinel.getBoolProperty(
+            TextEditingTargetNotebook.CONTENT_PREVIEW_ENABLED, 
+            pref != UIPrefsAccessor.LATEX_PREVIEW_SHOW_NEVER))
+         return;
+      
+      // display stand-alone links as line widgets (if enabled)
       String line = display.getLine(position.getRow());
-      if (isStandaloneMarkdownLink(line))
+      if (isStandaloneMarkdownLink(line) && 
+          sentinel.getBoolProperty(
+            TextEditingTargetNotebook.CONTENT_PREVIEW_INLINE, 
+            prefs.showLatexPreviewOnCursorIdle().getValue() == 
+                UIPrefsAccessor.LATEX_PREVIEW_SHOW_ALWAYS))
       {
          onPreviewImageLineWidget(display, sentinel,
                href, position, tokenRange);
@@ -460,11 +526,12 @@ public class ImagePreviewer
       panel.setPopupPosition(coordinates.getPageX(), coordinates.getPageY() + 20);
       panel.show();
    }
-   
-   
+
    private final DocDisplay display_;
    private final DocUpdateSentinel sentinel_;
-   private final HandlerRegistration reg_;
-   
+   private final UIPrefs prefs_;
+   private HandlerRegistration reg_;
+
+   private static final String LINE_WIDGET_TYPE = "image-preview" ;
    private static int IMAGE_ID = 0;
 }

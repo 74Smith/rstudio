@@ -64,6 +64,7 @@ import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.model.Session;
 import org.rstudio.studio.client.workbench.model.SessionUtils;
 import org.rstudio.studio.client.workbench.prefs.model.UIPrefs;
+import org.rstudio.studio.client.workbench.prefs.model.UIPrefsAccessor;
 import org.rstudio.studio.client.workbench.views.edit.ui.EditDialog;
 import org.rstudio.studio.client.workbench.views.source.DocumentOutlineWidget;
 import org.rstudio.studio.client.workbench.views.source.PanelWithToolbars;
@@ -1110,6 +1111,25 @@ public class TextEditingTargetWidget
          menu.addSeparator();
       }
       
+      menu.addSeparator();
+
+      String pref = uiPrefs_.showLatexPreviewOnCursorIdle().getValue();
+      menu.addItem(new DocPropMenuItem(
+            "Preview Images and Equations", docUpdateSentinel_, 
+            docUpdateSentinel_.getBoolProperty(
+               TextEditingTargetNotebook.CONTENT_PREVIEW_ENABLED, 
+               pref != UIPrefsAccessor.LATEX_PREVIEW_SHOW_NEVER),
+            TextEditingTargetNotebook.CONTENT_PREVIEW_ENABLED, 
+            DocUpdateSentinel.PROPERTY_TRUE));
+      menu.addItem(new DocPropMenuItem(
+            "Show Previews Inline", docUpdateSentinel_, 
+            docUpdateSentinel_.getBoolProperty(
+               TextEditingTargetNotebook.CONTENT_PREVIEW_INLINE, 
+                 pref == UIPrefsAccessor.LATEX_PREVIEW_SHOW_ALWAYS),
+            TextEditingTargetNotebook.CONTENT_PREVIEW_INLINE, 
+            DocUpdateSentinel.PROPERTY_TRUE));
+      menu.addSeparator();
+      
       if (uiPrefs_.showRmdChunkOutputInline().getValue() &&
           type != RmdOutput.TYPE_SHINY)
       {
@@ -1128,6 +1148,8 @@ public class TextEditingTargetWidget
             menu.addSeparator();
          }
          
+         menu.addSeparator();
+
          menu.addItem(commands_.notebookExpandAllOutput().createMenuItem(false));
          menu.addItem(commands_.notebookCollapseAllOutput().createMenuItem(false));
          menu.addSeparator();
@@ -1135,6 +1157,8 @@ public class TextEditingTargetWidget
          menu.addItem(commands_.notebookClearAllOutput().createMenuItem(false));
          menu.addSeparator();
       }
+      
+      menu.addSeparator();
            
       if (showOutputOptions)
          menu.addItem(commands_.editRmdFormatOptions().createMenuItem(false));
