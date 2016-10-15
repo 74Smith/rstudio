@@ -569,7 +569,7 @@ std::string colorFromSessionId()
    hsv.h = hue;
 
    // convert to RGB and return as HTML
-   return color_utils::rgb2html(color_utils::hsv2rgb(hsv));
+   return color_utils::rgbToHTML(color_utils::hsvToRGB(hsv));
 }
 
 std::string assignUserColor()
