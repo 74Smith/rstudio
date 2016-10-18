@@ -152,7 +152,7 @@ public class DependencyManager implements InstallShinyEvent.Handler,
       if (requiresRmarkdown)
          deps.addAll(rmarkdownDependencies());
       deps.add(Dependency.cranPackage("packrat", "0.4.8-1", true));
-      deps.add(Dependency.cranPackage("rsconnect", "0.5", true));
+      deps.add(Dependency.embeddedPackage("rsconnect"));
       
       withDependencies(
         "Publishing",
@@ -218,7 +218,7 @@ public class DependencyManager implements InstallShinyEvent.Handler,
       deps.add(Dependency.cranPackage("jsonlite", "0.9.19"));
       deps.add(Dependency.cranPackage("base64enc", "0.1-3"));
       deps.add(Dependency.cranPackage("tibble", "1.1"));
-      deps.add(Dependency.cranPackage("rmarkdown", "1.1", true));
+      deps.add(Dependency.embeddedPackage("rmarkdown"));
       return deps;
    }
    
@@ -738,7 +738,9 @@ public class DependencyManager implements InstallShinyEvent.Handler,
             if (!unsatisfiedVersions.isEmpty())
             {
                // error if we can't satisfy requirements
-               globalDisplay_.showErrorMessage(req.userAction, 
+               globalDisplay_.showErrorMessage(
+                     StringUtil.isNullOrEmpty(req.userAction) ?
+                           "Packages Not Found" : req.userAction, 
                      "Required package versions could not be found:\n\n" +
                      unsatisfiedVersions + "\n" +
                      "Check that getOption(\"repos\") refers to a CRAN " + 

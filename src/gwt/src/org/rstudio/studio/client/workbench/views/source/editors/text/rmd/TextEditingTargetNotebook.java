@@ -146,10 +146,6 @@ public class TextEditingTargetNotebook
       dependencyManager_ = dependencyManager;
       RStudioGinjector.INSTANCE.injectMembers(this);
       
-      // initialize the display's default output mode based on 
-      // global and per-document preferences
-      syncOutputMode();
-      
       releaseOnDismiss.add(docDisplay_.addEditorFocusHandler(new FocusHandler()
       {
          @Override
@@ -1230,7 +1226,8 @@ public class TextEditingTargetNotebook
       // space outside the element (here, 2 * (10px margin + 1px border)); since
       // we stretch the plot to fit the space it will scale in unpredictable
       // ways if it doesn't fit exactly
-      return Math.min(docDisplay_.getPixelWidth() - 22,
+      return Math.min(Math.max(docDisplay_.getPixelWidth() - 22, 
+                               ChunkOutputUi.MIN_PLOT_WIDTH),
                       ChunkOutputUi.MAX_PLOT_WIDTH);
    }
    
@@ -1251,6 +1248,38 @@ public class TextEditingTargetNotebook
    public void onDismiss()
    {
       closeAllSatelliteChunks();
+   }
+   
+   // set the output mode based on the global pref (or our local 
+   // override of it, if any)
+   public void syncOutputMode()
+   {
+      String outputType = docUpdateSentinel_.getProperty(CHUNK_OUTPUT_TYPE);
+      if (!StringUtil.isNullOrEmpty(outputType) && outputType != "undefined")
+      {
+         // if the document property is set, apply it directly
+         docDisplay_.setShowChunkOutputInline(
+               outputType == CHUNK_OUTPUT_INLINE);
+      }
+      else
+      {
+         // otherwise, use the global preference to set the value
+         docDisplay_.setShowChunkOutputInline(
+            docDisplay_.getModeId() == "mode/rmarkdown" &&
+            RStudioGinjector.INSTANCE.getUIPrefs()
+                                     .showRmdChunkOutputInline().getValue());
+      }
+
+      // watch for scope tree changes if showing output inline
+      if (docDisplay_.showChunkOutputInline() && scopeTreeReg_ == null)
+      {
+         scopeTreeReg_ = docDisplay_.addScopeTreeReadyHandler(this);
+      }
+      else if (!docDisplay_.showChunkOutputInline() && scopeTreeReg_ != null)
+      {
+         scopeTreeReg_.removeHandler();
+         scopeTreeReg_ = null;
+      }
    }
    
    // Private methods --------------------------------------------------------
@@ -1433,38 +1462,6 @@ public class TextEditingTargetNotebook
             "Remove Output", 
             "Keep Output", 
             false);
-   }
-   
-   // set the output mode based on the global pref (or our local 
-   // override of it, if any)
-   private void syncOutputMode()
-   {
-      String outputType = docUpdateSentinel_.getProperty(CHUNK_OUTPUT_TYPE);
-      if (!StringUtil.isNullOrEmpty(outputType) && outputType != "undefined")
-      {
-         // if the document property is set, apply it directly
-         docDisplay_.setShowChunkOutputInline(
-               outputType == CHUNK_OUTPUT_INLINE);
-      }
-      else
-      {
-         // otherwise, use the global preference to set the value
-         docDisplay_.setShowChunkOutputInline(
-            docDisplay_.getModeId() == "mode/rmarkdown" &&
-            RStudioGinjector.INSTANCE.getUIPrefs()
-                                     .showRmdChunkOutputInline().getValue());
-      }
-
-      // watch for scope tree changes if showing output inline
-      if (docDisplay_.showChunkOutputInline() && scopeTreeReg_ == null)
-      {
-         scopeTreeReg_ = docDisplay_.addScopeTreeReadyHandler(this);
-      }
-      else if (!docDisplay_.showChunkOutputInline() && scopeTreeReg_ != null)
-      {
-         scopeTreeReg_.removeHandler();
-         scopeTreeReg_ = null;
-      }
    }
    
    private void populateChunkDefs(JsArray<ChunkDefinition> defs)
