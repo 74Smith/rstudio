@@ -5,13 +5,22 @@
 <ui:style>
 .projectName
 {
-   font-weight: bold;
+   width: 100%;
+   text-overflow: ellipsis;
+   overflow: hidden;
+   white-space: nowrap;
+}
+
+.projectPanel
+{
+   table-layout: fixed;
+   width: 100%;
 }
 </ui:style>
 <g:HTMLPanel>
-   <g:HorizontalPanel width="100%">
+   <g:HorizontalPanel styleName="{style.projectPanel}">
       <g:cell width="40%">
-         <g:Label styleName="projectName" ui:field="projectName_"></g:Label>
+         <g:Label styleName="{style.projectName}" ui:field="projectName_"></g:Label>
       </g:cell>
       <g:cell width="60%">
          <pui:ProjectUserWidget ui:field="projectOwner_">

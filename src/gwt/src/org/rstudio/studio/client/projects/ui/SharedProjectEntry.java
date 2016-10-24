@@ -42,6 +42,10 @@ public class SharedProjectEntry extends Composite
       FileSystemItem projectDir = 
             FileSystemItem.createDir(details.getProjectDir());
       projectName_.setText(projectDir.getName());
+      
+      // set directory name as tooltip (in case name is truncated due to space)
+      projectName_.setTitle(projectDir.getName());
+
       projectOwner_.setUsername(details.getProjectOwner());
    }
    
