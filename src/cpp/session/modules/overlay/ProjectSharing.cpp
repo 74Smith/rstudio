@@ -24,6 +24,7 @@
 
 #include <core/system/FileScanner.hpp>
 #include <core/system/PosixUser.hpp>
+#include <core/system/PosixGroup.hpp>
 
 #include <core/http/LocalStreamBlockingClient.hpp>
 
@@ -303,155 +304,76 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
    return Success();
 }
 
-
-// Class which provides access to information on a posix group
-// when reading group information from the system we need to
-// provide a buffer where the data structure is copied into. This
-// noncopyable class manages both the group info structure
-// obtained from the system as well as the correponding buffer.
-class GroupInfo : boost::noncopyable
-{
-public:
-   static Error create(const std::string& groupName,
-                       boost::shared_ptr<GroupInfo>* ppGroupInfo)
-   {
-      // allocate group info shared_ptr
-      using namespace boost;
-      shared_ptr<GroupInfo> pGroupInfo = make_shared<GroupInfo>();
-
-      // declare pointers passed to the system
-      struct group* ptrGrp = &(pGroupInfo->grp_);
-      struct group* tempPtrGrp ;
-
-      // get the estimated size of the groups data
-      int buffSize = ::sysconf(_SC_GETGR_R_SIZE_MAX);
-      if (buffSize == -1)
-         buffSize = 4096; // some systems return -1, be conservative!
-
-      // call until we pass a buffer large enough for the data
-      int result = 0;
-      do
-      {
-         // double the size of the suggested/previous buffer
-         buffSize *= 2;
-         pGroupInfo->buffer_.reserve(buffSize);
-
-         // attempt the read
-         result = ::getgrnam_r(groupName.c_str(),
-                               ptrGrp,
-                               &(pGroupInfo->buffer_[0]),
-                               buffSize,
-                               &tempPtrGrp);
-
-      } while (result == ERANGE);
-
-      // check for no group data
-      if (tempPtrGrp == NULL)
-      {
-         if (result == 0) // will happen if group is simply not found
-            result = EACCES;
-         Error error = systemError(result, ERROR_LOCATION);
-         error.addProperty("group-name", groupName);
-         return error;
-      }
-      else
-      {
-         *ppGroupInfo = pGroupInfo;
-         return Success();
-      }
-   }
-
-   GroupInfo() {}
-
-   char* name() { return grp_.gr_name; }
-   char* pwd() { return grp_.gr_passwd; }
-   gid_t gid() { return grp_.gr_gid; }
-   char** mem() { return grp_.gr_mem; }
-
-private:
-   struct group grp_;
-   std::vector<char> buffer_;
-};
-
-
 Error getAllUsers(const json::JsonRpcRequest&, json::JsonRpcResponse* pResponse)
 {
+   using namespace boost;
    std::vector<std::string> users;
 
-   // get the group definitions for any groups which are required
-   using namespace boost ;
-   std::vector<shared_ptr<GroupInfo> > groups;
-   char_separator<char> comma(",");
-   tokenizer<char_separator<char> > groupNames(options().authRequiredUserGroup(),
-                                               comma);
-   BOOST_FOREACH(std::string groupName, groupNames)
+   // extract current user
+   core::system::user::User self;
+   Error error = core::system::user::currentUser(&self);
+   if (error)
+      return error;
+
+   if (!options().authRequiredUserGroup().empty())
    {
-      boost::algorithm::trim(groupName);
-      boost::shared_ptr<GroupInfo> pGroupInfo;
-      Error error = GroupInfo::create(groupName, &pGroupInfo);
-      if (error)
+      // if required user groups are present, build the list of users by
+      // enumerating those groups specifically rather than the entire list of
+      // users. in addition to being more efficient, this allows customers to
+      // use LDAP providers with user enumeration disabled (some providers such
+      // as sssd disable enumeration of the full user list by default)
+      char_separator<char> comma(",");
+      tokenizer<char_separator<char> > groupNames(options().authRequiredUserGroup(),
+                                                  comma);
+      BOOST_FOREACH(std::string groupName, groupNames)
       {
-         LOG_ERROR(error);
-         continue;
-      }
-      groups.push_back(pGroupInfo);
-   }
-
-   // enumerate the password file and return the list of users
-   // that pass our various filters
-   ::setpwent();
-   struct passwd* pPwent = NULL;
-   while ((pPwent = ::getpwent()) != NULL)
-   {
-      // don't return the current user
-      if (pPwent->pw_uid == core::system::effectiveUserId())
-         continue;
-
-      // don't return users with id below the minimum
-      if (pPwent->pw_uid < options().authMinimumUserId())
-         continue;
-
-      // don't return the "nobody" user
-      std::string username(pPwent->pw_name);
-      if (username == "nobody")
-         continue;
-
-      // ensure that the user belongs to one of the required groups
-      bool meetsGroupRequirement = false;
-      if (!groups.empty())
-      {
-         BOOST_FOREACH(shared_ptr<GroupInfo> pGrp, groups)
+         boost::algorithm::trim(groupName);
+         core::system::group::Group group;
+         error = core::system::group::groupFromName(groupName, &group);
+         if (error)
          {
-            // see if the group id matches the user's group id
-            if (pGrp->gid() == pPwent->pw_gid)
-            {
-               meetsGroupRequirement = true;
-               break;
-            }
+            LOG_ERROR(error);
+            continue;
+         }
+         BOOST_FOREACH(std::string userName, group.members)
+         {
+            // skip if we already have this user
+            if (std::find(users.begin(), users.end(), userName) != users.end())
+               continue;
 
-            // scan the list of member names for this user
-            char** pUsers = pGrp->mem();
-            while (*pUsers)
-            {
-               const char* pUser = *(pUsers++);
-               if (username.compare(pUser) == 0)
-               {
-                  meetsGroupRequirement = true;
-                  break;
-               }
-            }
+            // skip if this is the user themselves
+            if (userName == self.username)
+               continue;
+
+            users.push_back(userName);
          }
       }
-      else
-      {
-         meetsGroupRequirement = true;
-      }
-
-      // add if we met the group requirement
-      if (meetsGroupRequirement)
-         users.push_back(pPwent->pw_name);
    }
-   ::endpwent();
+   else
+   {
+      // there aren't any required groups, so we just need to return the entire
+      // user list, minus system users and ourselves
+      ::setpwent();
+      struct passwd* pPwent = NULL;
+      while ((pPwent = ::getpwent()) != NULL)
+      {
+         // don't return the current user
+         if (pPwent->pw_uid == core::system::effectiveUserId())
+            continue;
+
+         // don't return users with id below the minimum
+         if (pPwent->pw_uid < options().authMinimumUserId())
+            continue;
+
+         // don't return the "nobody" user
+         std::string username(pPwent->pw_name);
+         if (username == "nobody")
+            continue;
+
+         users.push_back(pPwent->pw_name);
+      }
+      ::endpwent();
+   }
 
    // return list of users
    pResponse->setResult(json::toJsonArray(users));
