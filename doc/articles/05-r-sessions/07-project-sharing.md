@@ -28,14 +28,16 @@ If you plan to use Project Sharing with NFS-mounted volumes, there are several c
 
 #### LDAP and sssd
 
-If you're using [sssd](https://fedorahosted.org/sssd/) with LDAP, you need to enable user enumeration. To do this, set the following in your *sssd.conf* file:
+If you're using [sssd](https://fedorahosted.org/sssd/) with LDAP, you may need to enable user enumeration so that RStudio Server Pro can search the directory to create a list of users you can share a project with. To do this, set the following in your *sssd.conf* file:
 
 ```ini
 [domain/<domainname>]
 enumerate = true
 ```
 
-Without this setting, it won't be possible for RStudio Server Pro to show you the list of users with whom you may share your project. You can read more about user enumeration in the [sssd FAQ](https://fedorahosted.org/sssd/wiki/FAQ#WhenshouldIenableenumerationinSSSDorWhyisenumerationdisabledbydefault).
+Alternatively, the `auth-required-user-group` setting can be used. This setting allows RStudio Server Pro to enumerate only the members of the named groups rather than the entire user directory. Therefore, if you cannot enable user enumeration on your LDAP provider, you can instead create a group containing all RStudio users and supply it as the `auth-required-user-group`.
+
+You can read more about user enumeration in the [sssd FAQ](https://fedorahosted.org/sssd/wiki/FAQ#WhenshouldIenableenumerationinSSSDorWhyisenumerationdisabledbydefault).
 
 #### Shared Storage
 
