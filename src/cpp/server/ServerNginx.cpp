@@ -24,6 +24,8 @@
 #include <core/text/TemplateFilter.hpp>
 
 #include <core/system/PosixSystem.hpp>
+#include <core/system/PosixUser.hpp>
+#include <core/system/PosixGroup.hpp>
 #include <core/system/Environment.hpp>
 
 #include <server/ServerLicense.hpp>
@@ -217,8 +219,33 @@ Error initialize()
    vars["rserver-socket"] = "http://unix:/tmp/rstudio-rserver/rserver.socket:/";
    if (!options.serverUser().empty())
    {
-      boost::format fmt("user %1% %1%;");
-      vars["user-directive"] = boost::str(fmt % options.serverUser());
+      // default group name to username
+      std::string groupName = options.serverUser();
+      core::system::user::User user;
+      error = core::system::user::userFromUsername(options.serverUser(), &
+            user);
+      if (error)
+      {
+         LOG_ERROR(error);
+      }
+      else
+      {
+         // attempt to find the user's primary group
+         core::system::group::Group group;
+         error = core::system::group::groupFromId(user.groupId, &group);
+         if (error)
+         {
+            LOG_ERROR(error);
+         }
+         else
+         {
+            // found primary group, use its name
+            groupName = group.name;
+         }
+      }
+      boost::format fmt("user %1% %2%;");
+      vars["user-directive"] = boost::str(fmt % options.serverUser() 
+                                              % groupName);
    }
    else
    {
