@@ -5,7 +5,10 @@ CURRENT_DIR=`pwd`
 
 # create build folder if it doesn't already exist
 BUILD_FOLDER=build-Monitor-$1-$2
+rm -rf ${BUILD_FOLDER}
+
 mkdir -p ${BUILD_FOLDER}/src/cpp
+
 # enter the build folder
 cd ${BUILD_FOLDER}
 rm -f CMakeCache.txt
