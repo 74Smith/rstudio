@@ -401,8 +401,7 @@ void reportActivatedStatus()
    maybePrintLicenseField("Custom2");
    maybePrintLicenseField("Custom3");
    maybePrintLicenseField("Users");
-   maybePrintLicenseField("Anonymous-Shiny-Users");
-   maybePrintLicenseField("Power-Users");
+   maybePrintLicenseField("Shiny-Users");
    printField("Expiration", getLicenseField("expiration"));
    std::cout << std::endl;
 }
@@ -444,8 +443,7 @@ json::Object buildActivatedStatus()
    maybeAddLicenseField("custom2", &statusJson);
    maybeAddLicenseField("custom3", &statusJson);
    maybeAddLicenseField("users", &statusJson);
-   maybeAddLicenseField("anonymous-shiny-users", &statusJson);
-   maybeAddLicenseField("power-users", &statusJson);
+   maybeAddLicenseField("shiny-users", &statusJson);
    statusJson["expiration"] = expirationTime();
    return statusJson;
 }
