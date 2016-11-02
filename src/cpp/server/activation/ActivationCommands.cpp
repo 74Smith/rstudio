@@ -477,7 +477,7 @@ void printInternetWarning(std::ostream& os)
    os << " Please ensure that you can make a connection to the activation "
       << "server and then re-activate the product." << std::endl << std::endl;
 
-   os << " If internet connections are permantently unavailable on this system "
+   os << " If internet connections are permanently unavailable on this system "
       << "you should re-activate using an offline activation (see the "
       << "License Management chapter of the server Admin Guide for details "
       << "on offline activation)."
