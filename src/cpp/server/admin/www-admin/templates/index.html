@@ -20,25 +20,33 @@
    <script src="external/datatables-1.9.4/js/dataTables.fnStandingRedraw.js"></script>
    <script src="external/jquery-cookie-1.3.1/jquery.cookie.js"></script>  
    <script src="js/admin.js"></script>
+   <script type="text/javascript">
+      $().ready(function(){
+         $('#csrf-token').val($.cookie('csrf-token'));
+      });
+   </script>
 </head>
 
 <body>
    <!-- Top navigation bar -->
    <div class="navbar navbar-fixed-top">
    <div class="navbar-inner">
-   <div class="container">
-      <a class="brand pull-left" target="_self" href="dashboard">&nbsp;RStudio Server</a>
-      <ul id="main-nav" class="nav">
-         <li><a target="_self" href="dashboard"><i class="icon-fixed-width icon-dashboard"></i>Dashboard</a></li>
-         <li><a target="_self" href="sessions"><i class="icon-fixed-width icon-cogs"></i>Sessions</a></li>
-         <li><a target="_self" href="users"><i class="icon-fixed-width icon-user"></i>Users</a></li>
-         <li><a target="_self" href="stats"><i class="icon-fixed-width icon-bar-chart"></i>Stats</a></li>
-         <li><a target="_self" href="logs"><i class="icon-fixed-width icon-file-text-alt"></i>Logs</a></li>
-      </ul>
-      <span class="navbar-text pull-right">
-          #username# | <a target="_self" href="../../auth-sign-out">Sign out</a>
-      </span>
-   </div>
+      <form id="sign-out" method="post" action="../../auth-sign-out" target="_self">
+      <input type="hidden" id="csrf-token" name="csrf-token" />
+      <div class="container">
+         <a class="brand pull-left" target="_self" href="dashboard">&nbsp;RStudio Server</a>
+         <ul id="main-nav" class="nav">
+            <li><a target="_self" href="dashboard"><i class="icon-fixed-width icon-dashboard"></i>Dashboard</a></li>
+            <li><a target="_self" href="sessions"><i class="icon-fixed-width icon-cogs"></i>Sessions</a></li>
+            <li><a target="_self" href="users"><i class="icon-fixed-width icon-user"></i>Users</a></li>
+            <li><a target="_self" href="stats"><i class="icon-fixed-width icon-bar-chart"></i>Stats</a></li>
+            <li><a target="_self" href="logs"><i class="icon-fixed-width icon-file-text-alt"></i>Logs</a></li>
+         </ul>
+         <span class="navbar-text pull-right">
+             #username# | <a href="#" target="_self" onclick="document.forms['sign-out'].submit();">Sign out</a>
+         </span>
+      </div>
+   </form>
    </div>
    </div>
 
