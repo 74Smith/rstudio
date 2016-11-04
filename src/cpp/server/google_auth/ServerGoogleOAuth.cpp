@@ -30,6 +30,7 @@
 #include <server/auth/ServerSecureCookie.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/ServerValidateUser.hpp>
+#include <server/auth/ServerCSRFToken.hpp>
 
 #include "AccountsMapping.hpp"
 
@@ -198,6 +199,10 @@ void refreshCredentialsThenContinue(
 void signOut(const core::http::Request& request,
              core::http::Response* pResponse)
 {
+   // validate sign-out request
+   if (!auth::csrf::validateCSRFForm(request, pResponse))
+      return;
+
    // register logout with monitor if we have the username
    std::string userIdentifier = getUserIdentifier(request);
    if (!userIdentifier.empty())
@@ -326,6 +331,9 @@ void setUserIdentifier(const std::string& userIdentifier,
                             expiry,
                             "/",
                             pResponse);
+
+   // add cross site request forgery detection cookie
+   auth::csrf::setCSRFTokenCookie(request, pResponse);
 }
 
 void handleGoogleUserEmailResponse(
