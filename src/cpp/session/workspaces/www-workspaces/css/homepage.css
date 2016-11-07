@@ -156,7 +156,7 @@ body .container
     margin-top: 13px;
 }
 
-.username img
+.username input
 {
     vertical-align: top;
     margin-top: -1px;

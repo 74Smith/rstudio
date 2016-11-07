@@ -15,16 +15,17 @@
    
    <script id="viewTemplate" type="text/template">
    
-   <div class="header-box">
-     <img class="logo-image" src="images/rstudio-logo.png" />
-     <span class="username">
-      {{username}}
-      <a href="../../../auth-sign-out/" title="Sign Out">
-       <img src="images/signOut.png" />
-     </a>
-     </span>
-     <h2>RStudio Server Pro</h2>
-   </div>
+   <form method="post" action="../../../auth-sign-out">
+     <input type="hidden" name="csrf-token" id="csrf-token"/>
+     <div class="header-box">
+       <img class="logo-image" src="images/rstudio-logo.png" />
+       <span class="username">
+        {{username}}
+        <input type="image" alt="Sign Out" src="images/signOut.png" />
+       </span>
+       <h2>RStudio Server Pro</h2>
+     </div>
+   </form>
    
    <h3 class="active-session-header">Active Sessions</h3>
    <a href="{{new_session_url}}" title="Create New Session">
@@ -229,14 +230,16 @@
 
 
    </div>
-   
+   <script type="text/javascript">
+      document.getElementById('csrf-token').value = 
+         document.cookie.match(RegExp('(?:^|;\\s*)csrf-token=([^;]*)'))[1];
+   </script>
    </script>
    
    <script src="js/jquery-1.11.3.min.js"></script>
    <script src="js/mustache.min.js"></script>
    <script src="bootstrap-3.3.6/js/bootstrap.min.js"></script>
    <script src="js/controller.js"></script>
- 
 </body>
 
 </html>

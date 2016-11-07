@@ -405,7 +405,6 @@ private:
 
       // username and sign-out link
       modelJson["username"] = username;
-      modelJson["sign_out"] = "../../auth-sign-out";
 
       // active sessions
       json::Array sessionsJson = api::getActiveSessions(hostPageUrl);
