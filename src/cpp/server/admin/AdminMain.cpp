@@ -88,6 +88,10 @@ void pageRequestHandler(const rstudio::admin::PageHandlerFunction& handler,
    vars["page_contents"] = ostr.str();
    std::ostringstream pageStream;
    rstudio::admin::utils::renderTemplate("index.html", vars, pageStream);
+
+   // prevent framing this page
+   pResponse->setFrameOptionHeaders(http::frame_options::SameOrigin);
+
    pResponse->setCacheWithRevalidationHeaders();
    pResponse->setContentType("text/html");
    pResponse->setCacheableBody(pageStream.str(), request);

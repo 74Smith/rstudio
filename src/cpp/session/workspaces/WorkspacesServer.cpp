@@ -192,6 +192,21 @@ void validatedScopeFromSession(boost::shared_ptr<ActiveSession> pSession,
 }
 
 
+void handleFileRequest(const http::Request& request, http::Response* pResponse)
+{
+   // fulfill the request
+   http::util::fileRequestHandler(
+                  options().wwwPath().absolutePath(),
+                  kWorkspacesHome,
+                  request, pResponse);
+
+   if (pResponse->contentType() == "text/html")
+   {
+      // add additional headers for HTML files (defend against clickjacking)
+      pResponse->setFrameOptionHeaders(http::frame_options::SameOrigin);
+   }
+}
+
 } // anonymous namespace
 
 
@@ -577,11 +592,7 @@ Error Server::init()
       httpServer_.addBlockingHandler(kWorkspacesHomeNewSession,
                                      home::newSessionRequestHandler);
 
-      httpServer_.addBlockingHandler(kWorkspacesPath,
-           boost::bind(http::util::fileRequestHandler,
-                          options().wwwPath().absolutePath(),
-                          kWorkspacesHome,
-                          _1, _2));
+      httpServer_.addBlockingHandler(kWorkspacesPath, handleFileRequest);
    }
 
    return Success();
