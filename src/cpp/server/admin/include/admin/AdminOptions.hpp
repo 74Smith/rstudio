@@ -89,12 +89,18 @@ public:
    {
       return upstreamVersion_.c_str();
    }
+
+   const std::string& wwwFrameOrigin() const 
+   {
+      return wwwFrameOrigin_;
+   }
    
 private:
    std::string monitorDataPath_;
    std::string monitorSharedSecret_;
    std::string wwwPath_;
    std::string metricsPath_;
+   std::string wwwFrameOrigin_;
    int monitorMinuteArchiveDays_;
    std::string rrdRrdtoolBinary_;
    std::string upstreamVersion_;

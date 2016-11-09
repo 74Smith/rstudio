@@ -24,6 +24,7 @@
 
 #define kServerWorkspacesPath                "server-workspaces-path"
 #define kWorkspacesWwwPath                   "workspaces-www-path"
+#define kWwwFrameOrigin                      "www-frame-origin"
 
 #define kServerMultiSession                  "server-multiple-sessions"
 #define kServerProjectSharing                "server-project-sharing"

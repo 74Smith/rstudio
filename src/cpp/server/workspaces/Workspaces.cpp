@@ -1,7 +1,7 @@
 /*
  * Workspaces.cpp
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-16 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -23,6 +23,7 @@
 #include <server/ServerUriHandlers.hpp>
 #include <server/ServerSessionProxy.hpp>
 #include <server/ServerSessionManager.hpp>
+#include <server/ServerOptions.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/auth/ServerSecureUriHandler.hpp>
 
@@ -50,6 +51,12 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
       pProfile->config.args.push_back(
          std::make_pair("--" kWorkspacesWwwPath,
                  getServerPathOption(kWorkspacesWwwPath).absolutePath())
+      );
+
+      // forward the frame origin
+      pProfile->config.args.push_back(
+         std::make_pair("--" kWwwFrameOrigin,
+                 options().wwwFrameOrigin())
       );
 
       // let the workspaces server know whether to resolve shared projects

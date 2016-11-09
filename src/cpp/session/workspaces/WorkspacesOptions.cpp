@@ -1,7 +1,7 @@
 /*
  * WorkspacesOptions.cpp
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-16 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -78,6 +78,9 @@ ProgramStatus Options::read(int argc, char * const argv[])
          ("workspaces-www-path",
           value<std::string>(&wwwPath_)->default_value("www-workspaces"),
           "path for workspaces www files")
+         ("www-frame-origin", 
+          value<std::string>(&wwwFrameOrigin_)->default_value("none"),
+          "allowed origin for hosting frame")
          ("server-project-sharing",
           value<std::string>(&allowProjectSharing_)->default_value("1"),
           "allow project sharing");

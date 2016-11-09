@@ -250,6 +250,8 @@ Error initialize()
       args.push_back(getServerPathOption(kAdminWwwPath).absolutePath());
       args.push_back("--" kAdminUpstreamVersion);
       args.push_back(upstreamVersion());
+      args.push_back("--" kAdminWwwFrameOrigin);
+      args.push_back(options().wwwFrameOrigin());
 
       // environment
       core::system::Options environment;
