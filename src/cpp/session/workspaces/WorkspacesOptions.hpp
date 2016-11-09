@@ -96,6 +96,11 @@ public:
       return allowProjectSharing_ == "1";
    }
 
+   const std::string& wwwFrameOrigin() const
+   {
+      return wwwFrameOrigin_;
+   }
+
 private:
    std::string programIdentity_;
    std::string monitorSharedSecret_;
@@ -104,6 +109,7 @@ private:
    std::string userScratchPath_;
    std::string sharedStoragePath_;
    std::string wwwPath_;
+   std::string wwwFrameOrigin_;
    std::string allowProjectSharing_;
    bool showUserHomePage_;
 };

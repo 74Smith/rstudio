@@ -203,7 +203,7 @@ void handleFileRequest(const http::Request& request, http::Response* pResponse)
    if (pResponse->contentType() == "text/html")
    {
       // add additional headers for HTML files (defend against clickjacking)
-      pResponse->setFrameOptionHeaders(http::frame_options::SameOrigin);
+      pResponse->setFrameOptionHeaders(options().wwwFrameOrigin());
    }
 }
 
