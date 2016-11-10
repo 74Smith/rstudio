@@ -30,7 +30,7 @@ To install additional versions of open-source R side-by-side with a version obta
 
 #### Installing Dependencies
 
-Installing additional versions of R side-by-side with the system version requires building R from source but is very straightforward. First, ensure that you have the build dependencies required for R. On RedHat/CentOS you'd use this command:
+Installing additional versions of R side-by-side with the system version requires building R from source but is very straightforward. First, ensure that you have the build dependencies required for R, and that you've downloaded the R source code (available [here](https://cran.rstudio.com/)). On RedHat/CentOS you'd use this command:
 
 ```bash
 $ sudo yum-builddep R
