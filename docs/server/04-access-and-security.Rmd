@@ -292,7 +292,11 @@ Once you have enabled `mod_proxy` and `mod_proxy_wstunnel` in your Apache instal
     Allow from localhost
   </Proxy>
 
-  ProxyPassMatch ^/p/([0-9]+)/(websocket|.*/websocket)/$ ws://localhost:8787/p/$1/$2/
+  RewriteEngine on
+  RewriteCond %{HTTP:Upgrade} =websocket
+  RewriteRule /(.*)     ws://localhost:8787/$1  [P,L]
+  RewriteCond %{HTTP:Upgrade} !=websocket
+  RewriteRule /(.*)     http://localhost:8787/$1 [P,L]
   ProxyPass / http://localhost:8787/
   ProxyPassReverse / http://localhost:8787/
   ProxyRequests Off
@@ -300,10 +304,14 @@ Once you have enabled `mod_proxy` and `mod_proxy_wstunnel` in your Apache instal
 </VirtualHost>
 ```
 
-Note that if you want to serve RStudio from a custom path (e.g. /rstudio) you would replace the ProxyPass directives described above to:
+Note that if you want to serve RStudio from a custom path (e.g. /rstudio) you would replace the directives described above to:
 
 ```apache
-ProxyPassMatch ^/rstudio/p/([0-9]+)/(websocket|.*/websocket)/$ ws://localhost:8787/p/$1/$2/
+RewriteEngine on
+RewriteCond %{HTTP:Upgrade} =websocket
+RewriteRule /rstudio/(.*)     ws://localhost:8787/$1  [P,L]
+RewriteCond %{HTTP:Upgrade} !=websocket
+RewriteRule /rstudio/(.*)     http://localhost:8787/$1 [P,L]
 ProxyPass /rstudio/ http://localhost:8787/
 ProxyPassReverse /rstudio/ http://localhost:8787/
 ProxyRequests Off
