@@ -307,14 +307,14 @@ Once you have enabled `mod_proxy` and `mod_proxy_wstunnel` in your Apache instal
 Note that if you want to serve RStudio from a custom path (e.g. /rstudio) you would replace the directives described above to:
 
 ```apache
-  RewriteEngine on
-  RewriteCond %{HTTP:Upgrade} =websocket
-  RewriteRule /rstudio/(.*)     ws://localhost:8787/$1  [P,L]
-  RewriteCond %{HTTP:Upgrade} !=websocket
-  RewriteRule /rstudio/(.*)     http://localhost:8787/$1 [P,L]
-  ProxyPass /rstudio/ http://localhost:8787/
-  ProxyPassReverse /rstudio/ http://localhost:8787/
-  ProxyRequests Off
+RewriteEngine on
+RewriteCond %{HTTP:Upgrade} =websocket
+RewriteRule /rstudio/(.*)     ws://localhost:8787/$1  [P,L]
+RewriteCond %{HTTP:Upgrade} !=websocket
+RewriteRule /rstudio/(.*)     http://localhost:8787/$1 [P,L]
+ProxyPass /rstudio/ http://localhost:8787/
+ProxyPassReverse /rstudio/ http://localhost:8787/
+ProxyRequests Off
 ```
 
 Finally, after you've completed all of the above steps you'll then need to restart Apache so that the proxy settings take effect:
