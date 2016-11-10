@@ -611,6 +611,10 @@ server-shared-storage-path=/shared/rstudio-server/shared-storage
 
 The `server-shared-storage-path` option (described above) configures the path used for shared project storage. Note that this storage contains only *links* to shared projects, not the projects themselves, so requires a very small amount of physical storage. 
 
+#### Proxy Settings
+
+If you are running RStudio Server with a proxy, you'll need to make sure that your proxy is correctly configured to pass websocket connections through in order for all Project Sharing features to work. See the [Running with a Proxy] section for more on this.
+
 ### Disabling Project Sharing
 
 Project Sharing is enabled by default however you can disable it using the `server-project-sharing` option, for example:
