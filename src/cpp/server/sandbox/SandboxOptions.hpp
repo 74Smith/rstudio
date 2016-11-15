@@ -64,6 +64,8 @@ public:
 
    std::string username() const { return username_; }
 
+   std::string pamProfile() const { return pamProfile_; }
+
    const std::vector<Mount>& mounts() const { return mounts_; }
 
    bool hasMountTo(const rstudio::core::FilePath& toPath) const;
@@ -81,6 +83,7 @@ public:
 
 private:
    std::string username_;
+   std::string pamProfile_;
    std::vector<Mount> mounts_;
    std::string command_;
    std::vector<std::string> commandArgs_;

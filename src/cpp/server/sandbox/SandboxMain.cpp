@@ -32,7 +32,9 @@
 #include <linux/fs.h>
 
 #include <iostream>
+#include <stdio.h>
 
+#include <boost/bind.hpp>
 #include <boost/foreach.hpp>
 
 #include <core/Log.hpp>
@@ -42,14 +44,81 @@
 
 #include <core/system/ProcessArgs.hpp>
 #include <core/system/PosixSystem.hpp>
-#include <core/system/Environment.hpp>
+#include <core/system/Process.hpp>
+#include <core/system/PAMSession.hpp>
+
+#include <core/r_util/RSessionLaunchProfile.hpp>
 
 // imports
 using namespace rstudio::core;
 using namespace boost::system::errc;
 
+using rstudio::core::system::PAMSession;
+
 // forward declarations
 Error bindMount(const rstudio::sandbox::Mount& mount);
+
+namespace { // anonymous namespace
+
+   // Special exit code indicating failure to establish the PAM session.
+   const int kAuthFailure = 70;
+
+   // Permanently drops privileges to a named user.
+   //
+   // Question: Is this wrapper needed? Can we permanently drop priv without
+   // first becoming priv? Do we need the wrapper just for the LOG_ERROR?
+   void permanentlyDropPriv(std::string username)
+   {
+      Error error = rstudio::core::system::restorePriv();
+      if (error) {
+         LOG_ERROR(error);
+      }
+
+      error = rstudio::core::system::permanentlyDropPriv(username);
+      if (error) {
+         LOG_ERROR(error);
+      }
+   }
+
+   // Execute a privileged operation before returning to a specified user.
+   void executePrivileged(std::string username, boost::function<void()> func)
+   {
+      Error error = rstudio::core::system::restorePriv();
+      if (error) {
+         LOG_ERROR(error);
+      }
+  
+      func();
+
+      error = rstudio::core::system::temporarilyDropPriv(username);
+      if (error) {
+         LOG_ERROR(error);
+      }
+   }
+
+   void onStarted(rstudio::core::system::ProcessOperations& process,
+                  const std::string& stdInput)
+   {
+      process.writeToStdin(stdInput, true);
+   }
+
+   void onStdout(const std::string& output)
+   {
+      std::cout << output;
+      std::cout.flush();
+   }
+
+   void onStderr(const std::string& output)
+   {
+      std::cerr << output;
+      std::cerr.flush();
+   }
+
+   void onExit(int status, int* pStatus)
+   {
+      *pStatus = status;
+   }
+} // anonymous name space
 
 int main(int argc, char * const argv[]) 
 {
@@ -61,7 +130,7 @@ int main(int argc, char * const argv[])
       // read options
       rstudio::sandbox::Options& options = rstudio::sandbox::options();
       ProgramStatus status = options.read(argc, argv);
-      if (status.exit() )
+      if (status.exit())
          return status.exitCode();
 
       // must have priv to run
@@ -131,22 +200,103 @@ int main(int argc, char * const argv[])
       //  rstudio::core::system::setProcessLimits
       //
 
-      // drop privillege
-      error = rstudio::core::system::permanentlyDropPriv(options.username());
+      // drop privilege
+      error = rstudio::core::system::temporarilyDropPriv(options.username());
       if (error)
          return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
 
-      // execue the command with it's arguments
-      rstudio::core::system::ProcessArgs processArgs(options.commandArgs());
-      res = ::execvp(options.command().c_str(), processArgs.args());
-      if (res == -1)
+      // read standard input
+      std::string input;
+      char ch;
+      while((ch = ::fgetc(stdin)) != EOF)
+         input.push_back(ch);
+
+      // parse input to json object
+      json::Value inputJsonValue;
+      if (!json::parse(input, &inputJsonValue))
       {
-         Error error = systemError(errno, ERROR_LOCATION);
-         return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
+         LOG_ERROR_MESSAGE("Unable to parse input: " + input);
+         return EXIT_FAILURE;
+      }
+      if (inputJsonValue.type() != json::ObjectType)
+      {
+         LOG_ERROR_MESSAGE("Input json was not a json object: " + input);
+         return EXIT_FAILURE;
       }
 
-      return EXIT_SUCCESS;
+      // convert json to launch profile
+      json::Object inputJson = inputJsonValue.get_obj();
+      r_util::SessionLaunchProfile profile =
+         r_util::sessionLaunchProfileFromJson(inputJson);
 
+      // Username is specified both in the launch profile and on the
+      // command-line. Maybe a little confusing.
+
+      // initiate a PAM session
+      PAMSession pamSession(options.pamProfile(), false);
+      if (!options.pamProfile().empty()) {
+         // login (assume priv first)
+         executePrivileged(options.username(),
+                           boost::bind(&PAMSession::login, &pamSession,
+                                       profile.context.username, profile.password));
+         if (pamSession.status() != PAM_SUCCESS) {
+            return kAuthFailure;
+         }
+
+         // append PAM environment to config
+         const rstudio::core::system::Options& pamEnv = pamSession.environment();
+         for (rstudio::core::system::Options::const_iterator
+                 it = pamEnv.begin();
+              it != pamEnv.end();
+              ++it) {
+            rstudio::core::system::setenv(&profile.config.environment,
+                                          it->first,
+                                          it->second);
+         }
+      }
+
+      // We obtain our embedded command from the remainder of our command-line
+      // and ignore what might be specified in the launch profile.
+      //
+      // The launch profile does not preserve positional arguments.
+      //
+      // Standard input for this process comes from the launch profile.
+
+      // setup process options
+      rstudio::core::system::ProcessOptions opts;
+      opts.environment = profile.config.environment;
+      opts.onAfterFork = boost::bind(&permanentlyDropPriv, options.username());
+      
+      // setup process supervisor and callbacks
+      rstudio::core::system::ProcessSupervisor supervisor;
+      int exitStatus = EXIT_FAILURE;
+      rstudio::core::system::ProcessCallbacks cb;
+      cb.onStarted = boost::bind(onStarted, _1, profile.config.stdInput);
+      cb.onStdout = boost::bind(onStdout, _2);
+      cb.onStderr = boost::bind(onStderr, _2);
+      cb.onExit = boost::bind(onExit, _1, &exitStatus);
+
+      // execute the process and wait for it to terminate
+      error = supervisor.runProgram(options.command(),
+                                    options.commandArgs(),
+                                    opts,
+                                    cb);
+      supervisor.wait();
+
+      // close the PAM session
+      if (!options.pamProfile().empty()) {
+         executePrivileged(options.username(),
+                           boost::bind(&PAMSession::close, &pamSession));
+      }
+
+      // return exit status if there was no error
+      // otherwise log the error and return failure
+      if (!error) {
+         return exitStatus;
+      } else {
+         LOG_ERROR(error);
+         return EXIT_FAILURE;
+      }
    }
    CATCH_UNEXPECTED_EXCEPTION
    
