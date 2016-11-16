@@ -230,7 +230,7 @@ int main(int argc, char * const argv[])
       // command-line. Maybe a little confusing.
 
       // initiate a PAM session
-      PAMSession pamSession(options.pamProfile(), false);
+      PAMSession pamSession(options.pamProfile(), false, false);
       if (!options.pamProfile().empty()) {
          // login (assume priv first)
          executePrivileged(options.username(),
