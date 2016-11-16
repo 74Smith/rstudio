@@ -64,9 +64,6 @@ namespace { // anonymous namespace
    const int kAuthFailure = 70;
 
    // Permanently drops privileges to a named user.
-   //
-   // Question: Is this wrapper needed? Can we permanently drop priv without
-   // first becoming priv? Do we need the wrapper just for the LOG_ERROR?
    void permanentlyDropPriv(std::string username)
    {
       Error error = rstudio::core::system::restorePriv();
