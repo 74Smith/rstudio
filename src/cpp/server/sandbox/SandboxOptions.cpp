@@ -36,6 +36,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
          ("username,U",
           value<std::string>(&username_),
           "switch to username in sandbox")
+         ("pam-profile,P",
+          value<std::string>(&pamProfile_)
+                     ->default_value(""),
+          "name of PAM profile (optional)")
          ("mount,M",
           value<std::vector<std::string> >(&mounts)
                      ->default_value(std::vector<std::string>(), "")
@@ -52,7 +56,7 @@ ProgramStatus Options::read(int argc, char * const argv[])
    program_options::OptionsDescription optionsDesc("rsandbox");
    optionsDesc.commandLine.add(sandbox);
    optionsDesc.positionalOptions.add("command", -1);
-
+   
    // read options
    ProgramStatus status = rstudio::core::program_options::read(optionsDesc,
                                                       argc,
@@ -125,8 +129,9 @@ ProgramStatus Options::read(int argc, char * const argv[])
       return ProgramStatus::exitFailure();
    }
 
-   // extract command
+   // extract command and remove from its argument list
    command_ = *commandArgs_.begin();
+   commandArgs_.erase(commandArgs_.begin());
 
    // return success
    return ProgramStatus::run();
