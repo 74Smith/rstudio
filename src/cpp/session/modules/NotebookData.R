@@ -80,6 +80,11 @@
 
     max.print <- if (is.null(options$max.print)) getOption("max.print", 1000) else options$max.print
 
+    cols.max.print <- if (is.null(options$cols.max.print)) getOption("cols.max.print", 1000) else options$cols.max.print
+    if (NCOL(x) > cols.max.print) {
+      x <- x[,c(1:cols.max.print)]
+    }
+
     x <- as.data.frame(head(x, max.print))
 
     save(
@@ -301,7 +306,7 @@
           y[y == "NA"] <- "__NA__"
         }
 
-        y <- encodeString(format(y, digits = getOption("digits")))
+        y <- encodeString(format(y))
 
         # trim spaces
         gsub("^\\s+|\\s+$", "", y)
