@@ -123,7 +123,8 @@ void handleRequest(const std::string& healthCheckTemplate,
    using namespace core::safe_convert;
    std::map<std::string,std::string> vars;
    vars["active-sessions"] = numberToString(util.activeSessions);
-   vars["idle-seconds"] = numberToString(s_idleSeconds);
+   vars["idle-seconds"] = numberToString(util.activeSessions == 0 ?
+         s_idleSeconds : 0);
    vars["cpu-percent"] = formatStat(util.cpuPercent);
    vars["memory-percent"] = formatStat(util.memoryPercent);
    vars["swap-percent"] = formatStat(util.swapPercent);
