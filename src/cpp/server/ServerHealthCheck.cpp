@@ -48,7 +48,7 @@ namespace health_check {
 
 namespace {
 
-int s_idleSeconds = 0;
+std::time_t s_idleTime = 0;
 
 std::string formatStat(double value)
 {
@@ -119,12 +119,18 @@ void handleRequest(const std::string& healthCheckTemplate,
    using namespace monitor::metrics;
    SystemUtilization util = getSystemUtilization();
 
+   // if no active sessions and idle timer is running, compute number of
+   // idle seconds
+   std::time_t idleSeconds = 0;
+   if (s_idleTime > 0 && util.activeSessions == 0) {
+      idleSeconds = std::time(NULL) - s_idleTime;
+   }
+
    // create vars
    using namespace core::safe_convert;
    std::map<std::string,std::string> vars;
    vars["active-sessions"] = numberToString(util.activeSessions);
-   vars["idle-seconds"] = numberToString(util.activeSessions == 0 ?
-         s_idleSeconds : 0);
+   vars["idle-seconds"] = numberToString(idleSeconds);
    vars["cpu-percent"] = formatStat(util.cpuPercent);
    vars["memory-percent"] = formatStat(util.memoryPercent);
    vars["swap-percent"] = formatStat(util.swapPercent);
@@ -148,10 +154,13 @@ bool pollIdleSessions()
    // count the number of active rsession processes -- this is relatively 
    // inexpensive as it only reads /proc
    int sessions = monitor::metrics::getProcesses("rsession").size();
-   if (sessions > 0)
-      s_idleSeconds = 0;
-   else
-      s_idleSeconds++;
+   if (sessions == 0 && s_idleTime == 0) {
+      // no sessions, start idle timer
+      s_idleTime = std::time(NULL);
+   } else if (sessions > 0) {
+      // active sessions, reset idle timer
+      s_idleTime = 0;
+   }
 
    return true;
 }
@@ -172,7 +181,7 @@ Error initialize()
       // periodically update idle time
       scheduler::addCommand(
          boost::shared_ptr<ScheduledCommand>(new PeriodicCommand(
-            boost::posix_time::seconds(1), pollIdleSessions, false)));
+            boost::posix_time::seconds(10), pollIdleSessions, false)));
    }
 
    return Success();
