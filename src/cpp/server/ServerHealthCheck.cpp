@@ -147,8 +147,8 @@ void handleRequest(const std::string& healthCheckTemplate,
    pResponse->setBody(healthCheckTemplate, text::TemplateFilter(vars));
 }
 
-// invoked once a second; count the number of sessions and increment tick
-// counter when 0
+// invoked every 10s; count the number of sessions and record the time at which
+// it hits zero
 bool pollIdleSessions()
 {
    // count the number of active rsession processes -- this is relatively 
