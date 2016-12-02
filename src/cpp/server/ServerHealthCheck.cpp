@@ -1,7 +1,7 @@
 /*
  * ServerHealthCheck.cpp
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-16 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -22,6 +22,7 @@
 
 #include <core/SafeConvert.hpp>
 #include <core/FileSerializer.hpp>
+#include <core/PeriodicCommand.hpp>
 
 #include <core/text/TemplateFilter.hpp>
 
@@ -31,9 +32,11 @@
 #include <core/http/Response.hpp>
 
 #include <monitor/metrics/Utilization.hpp>
+#include <monitor/metrics/ProcessInfo.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerUriHandlers.hpp>
+#include <server/ServerScheduler.hpp>
 
 #include "monitor/MonitorConstants.hpp"
 
@@ -44,6 +47,8 @@ namespace server {
 namespace health_check {
 
 namespace {
+
+std::time_t s_idleTime = 0;
 
 std::string formatStat(double value)
 {
@@ -56,6 +61,7 @@ struct HealthCheck
    HealthCheck()
       : path("/health-check"),
         contents("active-sessions: #active-sessions#\n"
+                 "idle-seconds: #idle-seconds#\n"
                  "cpu-percent: #cpu-percent#\n"
                  "memory-percent: #memory-percent#\n"
                  "swap-percent: #swap-percent#\n"
@@ -113,10 +119,18 @@ void handleRequest(const std::string& healthCheckTemplate,
    using namespace monitor::metrics;
    SystemUtilization util = getSystemUtilization();
 
+   // if no active sessions and idle timer is running, compute number of
+   // idle seconds
+   std::time_t idleSeconds = 0;
+   if (s_idleTime > 0 && util.activeSessions == 0) {
+      idleSeconds = std::time(NULL) - s_idleTime;
+   }
+
    // create vars
    using namespace core::safe_convert;
    std::map<std::string,std::string> vars;
    vars["active-sessions"] = numberToString(util.activeSessions);
+   vars["idle-seconds"] = numberToString(idleSeconds);
    vars["cpu-percent"] = formatStat(util.cpuPercent);
    vars["memory-percent"] = formatStat(util.memoryPercent);
    vars["swap-percent"] = formatStat(util.swapPercent);
@@ -133,6 +147,24 @@ void handleRequest(const std::string& healthCheckTemplate,
    pResponse->setBody(healthCheckTemplate, text::TemplateFilter(vars));
 }
 
+// invoked every 10s; count the number of sessions and record the time at which
+// it hits zero
+bool pollIdleSessions()
+{
+   // count the number of active rsession processes -- this is relatively 
+   // inexpensive as it only reads /proc
+   int sessions = monitor::metrics::getProcesses("rsession").size();
+   if (sessions == 0 && s_idleTime == 0) {
+      // no sessions, start idle timer
+      s_idleTime = std::time(NULL);
+   } else if (sessions > 0) {
+      // active sessions, reset idle timer
+      s_idleTime = 0;
+   }
+
+   return true;
+}
+
 } // anonymous namespace
 
 Error initialize()
@@ -145,6 +177,11 @@ Error initialize()
       uri_handlers::addBlocking(
                healthCheck.path,
                boost::bind(handleRequest, healthCheck.contents, _1, _2));
+
+      // periodically update idle time
+      scheduler::addCommand(
+         boost::shared_ptr<ScheduledCommand>(new PeriodicCommand(
+            boost::posix_time::seconds(10), pollIdleSessions, false)));
    }
 
    return Success();

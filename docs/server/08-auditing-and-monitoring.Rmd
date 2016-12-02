@@ -237,6 +237,7 @@ By default, the output of the health check will appear as follows:
 
 ```coldfusion
 active-sessions: 1
+idle-seconds: 0
 cpu-percent: 0.0
 memory-percent: 64.2
 swap-percent: 0.0
@@ -251,6 +252,7 @@ The response to the health check is determined by processing a template that inc
 
 ```coldfusion
 active-sessions: #active-sessions#
+idle-seconds: #idle-seconds#
 cpu-percent: #cpu-percent#
 memory-percent: #memory-percent#
 swap-percent: #swap-percent#
@@ -265,6 +267,7 @@ You can customize this template to return an alternate format (e.g. XML or JSON)
 <?xml version="1.0" encoding="UTF-8"?>
 <health-check>
   <active-sessions>#active-sessions#</active-sessions>
+  <idle-seconds>#idle-seconds#</idle-seconds>
   <cpu-percent>#cpu-percent#</cpu-percent>
   <memory-percent>#memory-percent#</memory-percent>
   <swap-percent>#swap-percent#</swap-percent>
