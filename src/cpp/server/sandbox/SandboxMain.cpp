@@ -28,7 +28,9 @@
 #include "SandboxOptions.hpp"
 
 #include <sched.h>
+#include <signal.h>
 #include <sys/mount.h>
+#include <sys/prctl.h>
 #include <linux/fs.h>
 
 #include <iostream>
@@ -63,20 +65,6 @@ namespace { // anonymous namespace
    // Special exit code indicating failure to establish the PAM session.
    const int kAuthFailure = 70;
 
-   // Permanently drops privileges to a named user.
-   void permanentlyDropPriv(std::string username)
-   {
-      Error error = rstudio::core::system::restorePriv();
-      if (error) {
-         LOG_ERROR(error);
-      }
-
-      error = rstudio::core::system::permanentlyDropPriv(username);
-      if (error) {
-         LOG_ERROR(error);
-      }
-   }
-
    // Execute a privileged operation before returning to a specified user.
    void executePrivileged(std::string username, boost::function<void()> func)
    {
@@ -93,6 +81,28 @@ namespace { // anonymous namespace
       }
    }
 
+   // Permanently drops privileges to a named user and marks that the child
+   // should die when the parent dies.
+   void onAfterFork(std::string username) {
+      Error error = rstudio::core::system::restorePriv();
+      if (error) {
+         LOG_ERROR(error);
+      }
+
+      error = rstudio::core::system::permanentlyDropPriv(username);
+      if (error) {
+         LOG_ERROR(error);
+      }
+
+      // Set a bit indicating we want to die when our parent dies.
+      //
+      // SIGTERM is a softer option, but SIGKILL ensures that user code won't
+      // trap & prevent death.
+      int res = ::prctl(PR_SET_PDEATHSIG, SIGKILL);
+      if (res == -1)
+         LOG_ERROR(systemError(errno, ERROR_LOCATION));
+   }
+   
    void onStarted(rstudio::core::system::ProcessOperations& process,
                   const std::string& stdInput)
    {
@@ -262,7 +272,7 @@ int main(int argc, char * const argv[])
       // setup process options
       rstudio::core::system::ProcessOptions opts;
       opts.environment = profile.config.environment;
-      opts.onAfterFork = boost::bind(&permanentlyDropPriv, options.username());
+      opts.onAfterFork = boost::bind(onAfterFork, options.username());
       
       // setup process supervisor and callbacks
       rstudio::core::system::ProcessSupervisor supervisor;
