@@ -1,7 +1,0 @@
-*.pdf
-CMake*
-Makefile
-pandoc-pdf
-tex/cover.tex
-cmake_install.cmake
-
