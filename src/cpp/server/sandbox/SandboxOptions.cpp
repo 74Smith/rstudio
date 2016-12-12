@@ -129,9 +129,8 @@ ProgramStatus Options::read(int argc, char * const argv[])
       return ProgramStatus::exitFailure();
    }
 
-   // extract command and remove from its argument list
+   // extract command
    command_ = *commandArgs_.begin();
-   commandArgs_.erase(commandArgs_.begin());
 
    // return success
    return ProgramStatus::run();
