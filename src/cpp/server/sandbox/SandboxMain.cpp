@@ -48,6 +48,7 @@
 #include <core/system/PosixSystem.hpp>
 #include <core/system/Process.hpp>
 #include <core/system/PAMSession.hpp>
+#include <core/system/System.hpp>
 
 #include <core/r_util/RSessionLaunchProfile.hpp>
 
@@ -59,6 +60,10 @@ using rstudio::core::system::PAMSession;
 
 // forward declarations
 Error bindMount(const rstudio::sandbox::Mount& mount);
+
+// pipe handle indexes
+const int READ = 0;
+const int WRITE = 1;
 
 namespace { // anonymous namespace
 
@@ -101,29 +106,6 @@ namespace { // anonymous namespace
       int res = ::prctl(PR_SET_PDEATHSIG, SIGKILL);
       if (res == -1)
          LOG_ERROR(systemError(errno, ERROR_LOCATION));
-   }
-   
-   void onStarted(rstudio::core::system::ProcessOperations& process,
-                  const std::string& stdInput)
-   {
-      process.writeToStdin(stdInput, true);
-   }
-
-   void onStdout(const std::string& output)
-   {
-      std::cout << output;
-      std::cout.flush();
-   }
-
-   void onStderr(const std::string& output)
-   {
-      std::cerr << output;
-      std::cerr.flush();
-   }
-
-   void onExit(int status, int* pStatus)
-   {
-      *pStatus = status;
    }
 } // anonymous name space
 
@@ -239,7 +221,7 @@ int main(int argc, char * const argv[])
       // Username is specified both in the launch profile and on the
       // command-line. Maybe a little confusing.
 
-      // initiate a PAM session
+      // initiate a PAM session. intentionally not closed on destruct.
       PAMSession pamSession(options.pamProfile(), false, false);
       if (!options.pamProfile().empty()) {
          // login (assume priv first)
@@ -262,48 +244,72 @@ int main(int argc, char * const argv[])
          }
       }
 
-      // We obtain our embedded command from the remainder of our command-line
-      // and ignore what might be specified in the launch profile.
+      // A bit of process dancing so THIS process ends up being the one
+      // running our sandboxed command and still receiving the STDIN contained
+      // in the profile that we _just_ received on STDIN.
       //
-      // The launch profile does not preserve positional arguments.
+      // We first create a pipe that this nested STDIN passes over. A new
+      // child process WRITES to that STDIN pipe while we READ from that STDIN
+      // pipe (and this is the STDIN used by the sandboxed process after
+      // exec).
       //
-      // Standard input for this process comes from the launch profile.
+      // Since we execvp, we consume this process as our own.
 
-      // setup process options
-      rstudio::core::system::ProcessOptions opts;
-      opts.environment = profile.config.environment;
-      opts.onAfterFork = boost::bind(onAfterFork, options.username());
+      pid_t pid = 0;
+      int fdInput[2] = {0,0};
+      error = rstudio::core::system::posixCall<int>(boost::bind(::pipe, fdInput), ERROR_LOCATION);
+      if (error) {
+         return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
+      }
       
-      // setup process supervisor and callbacks
-      rstudio::core::system::ProcessSupervisor supervisor;
-      int exitStatus = EXIT_FAILURE;
-      rstudio::core::system::ProcessCallbacks cb;
-      cb.onStarted = boost::bind(onStarted, _1, profile.config.stdInput);
-      cb.onStdout = boost::bind(onStdout, _2);
-      cb.onStderr = boost::bind(onStderr, _2);
-      cb.onExit = boost::bind(onExit, _1, &exitStatus);
-
-      // execute the process and wait for it to terminate
-      error = supervisor.runProgram(options.command(),
-                                    options.commandArgs(),
-                                    opts,
-                                    cb);
-      supervisor.wait();
-
-      // close the PAM session
-      if (!options.pamProfile().empty()) {
-         executePrivileged(options.username(),
-                           boost::bind(&PAMSession::close, &pamSession));
+      error = rstudio::core::system::posixCall<pid_t>(::fork, ERROR_LOCATION, &pid);
+      if (error) {
+         return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
       }
 
-      // return exit status if there was no error
-      // otherwise log the error and return failure
-      if (!error) {
-         return exitStatus;
+      // After forking, both processes permanently drop privs and configure their death.
+      onAfterFork(options.username());
+      
+      if (pid==0) {
+         // Child. Write STDIN for our parent to STDOUT.
+
+         rstudio::core::system::safePosixCall<int>(boost::bind(::close, fdInput[READ]), ERROR_LOCATION);
+         rstudio::core::system::safePosixCall<int>(boost::bind(::dup2, fdInput[WRITE], STDOUT_FILENO),
+                            ERROR_LOCATION);
+         std::cout << profile.config.stdInput;
+         std::cout.flush();
+         
       } else {
-         LOG_ERROR(error);
-         return EXIT_FAILURE;
+         // Parent.
+         
+         // STDIN comes from the STDOUT of our child.
+         rstudio::core::system::safePosixCall<int>(boost::bind(::close, fdInput[WRITE]), ERROR_LOCATION);
+         rstudio::core::system::safePosixCall<int>(boost::bind(::dup2, fdInput[READ], STDIN_FILENO),
+                            ERROR_LOCATION);
+
+         // We obtain our embedded command from the remainder of our command-line
+         // and ignore what might be specified in the launch profile.
+         //
+         // The launch profile does not preserve positional arguments.
+         //
+         // Standard input for this process comes from the launch profile.
+
+         // NOTE: additional resource related restrictions can be placed
+         // on the process by calling:
+         //
+         //  rstudio::core::system::setProcessLimits
+         //
+         // NOTE: Inherit environment from session.
+
+         rstudio::core::system::ProcessArgs processArgs(options.commandArgs());
+         res = ::execvp(options.command().c_str(), processArgs.args());
+         if (res == -1) {
+            Error error = systemError(errno, ERROR_LOCATION);
+            return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
+         }
       }
+      
+      return EXIT_SUCCESS;
    }
    CATCH_UNEXPECTED_EXCEPTION
    
