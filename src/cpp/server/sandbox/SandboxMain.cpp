@@ -61,11 +61,11 @@ using rstudio::core::system::PAMSession;
 // forward declarations
 Error bindMount(const rstudio::sandbox::Mount& mount);
 
-// pipe handle indexes
-const int READ = 0;
-const int WRITE = 1;
-
 namespace { // anonymous namespace
+
+// pipe handle indexes
+   const int kPipeRead = 0;
+   const int kPipeWrite = 1;
 
    // Special exit code indicating failure to establish the PAM session.
    const int kAuthFailure = 70;
@@ -273,8 +273,8 @@ int main(int argc, char * const argv[])
       if (pid==0) {
          // Child. Write STDIN for our parent to STDOUT.
 
-         rstudio::core::system::safePosixCall<int>(boost::bind(::close, fdInput[READ]), ERROR_LOCATION);
-         rstudio::core::system::safePosixCall<int>(boost::bind(::dup2, fdInput[WRITE], STDOUT_FILENO),
+         rstudio::core::system::safePosixCall<int>(boost::bind(::close, fdInput[kPipeRead]), ERROR_LOCATION);
+         rstudio::core::system::safePosixCall<int>(boost::bind(::dup2, fdInput[kPipeWrite], STDOUT_FILENO),
                             ERROR_LOCATION);
          std::cout << profile.config.stdInput;
          std::cout.flush();
@@ -283,8 +283,8 @@ int main(int argc, char * const argv[])
          // Parent.
          
          // STDIN comes from the STDOUT of our child.
-         rstudio::core::system::safePosixCall<int>(boost::bind(::close, fdInput[WRITE]), ERROR_LOCATION);
-         rstudio::core::system::safePosixCall<int>(boost::bind(::dup2, fdInput[READ], STDIN_FILENO),
+         rstudio::core::system::safePosixCall<int>(boost::bind(::close, fdInput[kPipeWrite]), ERROR_LOCATION);
+         rstudio::core::system::safePosixCall<int>(boost::bind(::dup2, fdInput[kPipeRead], STDIN_FILENO),
                             ERROR_LOCATION);
 
          // We obtain our embedded command from the remainder of our command-line
