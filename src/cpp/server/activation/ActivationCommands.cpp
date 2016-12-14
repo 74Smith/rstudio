@@ -1,7 +1,15 @@
 /*
  * ActivationCommands.cpp
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-16 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
 
@@ -64,10 +72,6 @@ std::string errorMessage(HRESULT status)
       case TA_E_REVOKED:
          return "The product key has been revoked.";
 
-      case TA_E_GUID:
-         return "The version GUID doesn't match that of the product "
-                "details file.";
-
       case TA_E_PDETS:
          return "The product details file \"TurboActivate.dat\" "
                 "failed to load.";
@@ -79,14 +83,10 @@ std::string errorMessage(HRESULT status)
       case TA_E_TRIAL_EUSED:
          return "The trial extension has already been used.";
 
-      case TA_E_EXPIRED:
+      case TA_E_EXPIRED: // same as TA_E_TRIAL_EEXP
          return "The activation has expired or the system time has been "
                 "tampered with. Ensure your time, timezone, and date "
                 "settings are correct.";
-
-      case TA_E_REACTIVATE:
-         return "The product key needs to be reactivated because your "
-                "hardware has changed or the features data has changed.";
 
       case TA_E_COM:
          return "The hardware id couldn't be generated due to an error "
@@ -108,6 +108,12 @@ std::string errorMessage(HRESULT status)
                 "is running inside a virtual machine. "
                 "Please contact RStudio customer support to arrange for "
                 "activation on this virtual machine.";
+
+      case TA_E_IN_SANDBOX:
+         return "The function failed because this instance of your program "
+                "is running inside a Sandbox (e.g. Sandboxie, Docker, etc.) "
+                "and you've prevented the function from running inside a "
+                "Sandbox";
 
       case TA_E_EDATA_LONG:
          return "The \"extra data\" was too long. You're limited to 255 "
@@ -138,6 +144,46 @@ std::string errorMessage(HRESULT status)
       case TA_E_ACCOUNT_CANCELED:
          return "Can't activate because the LimeLM account is cancelled.";
 
+      case TA_E_ALREADY_ACTIVATED:
+         return "You can't use a product key because your app is already "
+                "activated with a product key. To use a new product key, first "
+                "deactivate using either the TA_Deactivate() or "
+                "TA_DeactivationRequestToFile().";
+
+      case TA_E_INVALID_HANDLE:
+         return "The handle is not valid. To get a handle use TA_GetHandle().";
+
+      case TA_E_ENABLE_NETWORK_ADAPTERS:
+         return "There are network adapters on the system that are disabled "
+                "and TurboActivate couldn't read their hardware properties "
+                "(even after trying and failing to enable the adapters "
+                "automatically). Enable the network adapters, re-run the "
+                "function, and TurboActivate will be able to remember the "
+                "adapters even if the adapters are disabled in the future.";
+
+      case TA_E_ALREADY_VERIFIED_TRIAL:
+         return "The trial is already a verified trial. You need to use the "
+                "TA_VERIFIED_TRIAL flag. Can't downgrade a verified trial to "
+                "an unverified trial.";
+
+      case TA_E_TRIAL_EXPIRED:
+         return "The verified trial has expired. You must request a trial "
+                "extension from RStudio customer support.";
+
+      case TA_E_MUST_SPECIFY_TRIAL_TYPE: 
+         return "You must specify the trial type (TA_UNVERIFIED_TRIAL or "
+                "TA_VERIFIED_TRIAL).  And you can't use both flags. Choose one "
+                "or the other. We recommend TA_VERIFIED_TRIAL.";
+
+      case TA_E_MUST_USE_TRIAL:
+         return "You must call TA_UseTrial() before you can get the number of "
+                "trial days remaining.";
+
+      case TA_E_NO_MORE_TRIALS_ALLOWED:
+         return "In the LimeLM account either the trial days is set to 0, OR "
+                "the account is set to not auto-upgrade and thus no more "
+                "verified trials can be made.";
+
       default:
          return "Unknown error occurred.";
    }
@@ -158,14 +204,29 @@ int reportError(const std::string& action, HRESULT hr)
    return EXIT_FAILURE;
 }
 
+uint32_t taHandle()
+{
+   static uint32_t handle = 0;
+   if (handle == 0)
+   {
+      // we haven't obtained the handle yet; attempt to do so
+      handle = ::TA_GetHandle(LIMELM_VERSION_GUID);
+   }
+   if (handle == 0)
+   {
+      // if we still don't have a handle, emit an error
+      reportError("obtain handle", TA_E_INVALID_HANDLE);
+   }
+   return handle;
+}
 
 // read the current product key (returns <unknown> if it can't be ascertained)
 std::string getProductKey()
 {
    std::string key;
-   int pkeySize = ::GetPKey(NULL, 0);
+   int pkeySize = ::TA_GetPKey(taHandle(), NULL, 0);
    std::vector<char> pkeyBuffer(pkeySize);
-   HRESULT hr = ::GetPKey(&(pkeyBuffer[0]), pkeyBuffer.size());
+   HRESULT hr = ::TA_GetPKey(taHandle(), &(pkeyBuffer[0]), pkeyBuffer.size());
    if (hr == TA_OK)
    {
       std::copy(pkeyBuffer.begin(),
@@ -188,7 +249,7 @@ bool isActivated(HRESULT* pHR = NULL)
    if (pHR == NULL)
       pHR = &hr;
 
-   *pHR = ::IsActivated(LIMELM_VERSION_GUID);
+   *pHR = ::TA_IsActivated(taHandle());
    return *pHR == TA_OK;
 }
 
@@ -198,16 +259,17 @@ bool isGenuine(HRESULT* pHR = NULL)
    if (pHR == NULL)
       pHR = &hr;
 
-   *pHR = ::IsGenuine(LIMELM_VERSION_GUID);
+   *pHR = ::TA_IsGenuine(taHandle());
    return (*pHR == TA_OK || *pHR == TA_E_FEATURES_CHANGED);
 }
 
 std::string getLicenseField(const std::string& name,
                             const std::string& defaultValue = std::string())
 {
-   int bufferSize = ::GetFeatureValue(name.c_str(), NULL, 0);
+   int bufferSize = ::TA_GetFeatureValue(taHandle(), name.c_str(), NULL, 0);
    std::vector<char> buffer(bufferSize);
-   HRESULT hr = ::GetFeatureValue(name.c_str(), &(buffer[0]), buffer.size());
+   HRESULT hr = ::TA_GetFeatureValue(taHandle(), name.c_str(), 
+         &(buffer[0]), buffer.size());
    if (hr == TA_OK)
    {
       return std::string(buffer.begin(), buffer.end());
@@ -298,7 +360,8 @@ bool prepareForActivation(const std::string& key,
    }
 
    // verify and store key
-   HRESULT hr = ::CheckAndSavePKey(key.c_str(), activationContext());
+   HRESULT hr = ::TA_CheckAndSavePKey(taHandle(), key.c_str(), 
+                                      activationContext());
    if (hr != TA_OK)
    {
       *pExitStatus = reportError("validating product key", hr);
@@ -314,7 +377,8 @@ bool prepareForActivation(const std::string& key,
 uint32_t trialDaysRemaining()
 {
    uint32_t daysRemaining = 0;
-   HRESULT hr = ::TrialDaysRemaining(LIMELM_VERSION_GUID, &daysRemaining);
+   HRESULT hr = ::TA_TrialDaysRemaining(taHandle(), TA_UNVERIFIED_TRIAL, 
+         &daysRemaining);
    if (hr != TA_OK)
    {
       std::cerr << "Error checking trial days remaining ("
@@ -488,7 +552,7 @@ void printInternetWarning(std::ostream& os)
 bool loadData(const core::FilePath& dataDir)
 {
    std::string path = dataDir.childPath("license-manager.conf").absolutePath();
-   HRESULT hr = ::PDetsFromPath(path.c_str());
+   HRESULT hr = ::TA_PDetsFromPath(path.c_str());
    if (hr != TA_OK)
    {
       reportError("loading data", hr);
@@ -502,7 +566,7 @@ bool loadData(const core::FilePath& dataDir)
 
 void setProxy(const std::string& proxy)
 {
-   HRESULT hr = ::SetCustomProxy(proxy.c_str());
+   HRESULT hr = ::TA_SetCustomProxy(proxy.c_str());
    if (hr != TA_OK)
    {
       std::cerr << "Error setting proxy to " << proxy
@@ -530,10 +594,12 @@ int initialize()
    // initialize the activation context (so subsequent calls
    // don't require root). This will be an error but will still
    // initialize the context correctly
-   ::CheckAndSavePKey(NULL, context);
+   ::TA_CheckAndSavePKey(taHandle(), NULL, context);
 
    // initialize trial context
-   HRESULT hr = ::UseTrial(context);
+   HRESULT hr = ::TA_UseTrial(taHandle(), 
+                              activationContext() | TA_UNVERIFIED_TRIAL,
+                              NULL);
    if (hr != TA_OK)
       return reportError("initializing license manager", hr);
    else
@@ -553,7 +619,7 @@ int verify()
    options.flags = TA_SKIP_OFFLINE;
    options.nDaysBetweenChecks = 90;
    options.nGraceDaysOnInetErr = 14;
-   HRESULT hr = ::IsGenuineEx(LIMELM_VERSION_GUID, &options);
+   HRESULT hr = ::TA_IsGenuineEx(taHandle(), &options);
 
    // build json status to return
    json::Object statusJson;
@@ -624,7 +690,7 @@ int status()
    options.flags = TA_SKIP_OFFLINE;
    options.nDaysBetweenChecks = 90;
    options.nGraceDaysOnInetErr = 14;
-   HRESULT hr = ::IsGenuineEx(LIMELM_VERSION_GUID, &options);
+   HRESULT hr = ::TA_IsGenuineEx(taHandle(), &options);
 
    // report as necessary
    if (hr == TA_OK || hr == TA_E_FEATURES_CHANGED ||
@@ -684,7 +750,7 @@ int extendEvaluation(const std::string& key, bool offline)
    }
 
    // extend evaluation
-   HRESULT hr = ::ExtendTrial(key.c_str());
+   HRESULT hr = ::TA_ExtendTrial(taHandle(), TA_UNVERIFIED_TRIAL, key.c_str());
    if (hr == TA_OK)
    {
       return status();
@@ -703,7 +769,7 @@ int activate(const std::string& key)
       return exitStatus;
 
    // perform the activation
-   HRESULT hr = ::Activate();
+   HRESULT hr = ::TA_Activate(taHandle(), NULL);
    if (hr != TA_OK)
       return reportError("activating product key", hr);
 
@@ -716,7 +782,9 @@ int activateOfflineRequest(const std::string& key)
    if (!prepareForActivation(key, offlineAlreadyActivated, &exitStatus))
       return exitStatus;
 
-   return generateOfflineRequest("activation", ::ActivationRequestToFile);
+   return generateOfflineRequest("activation", boost::bind(
+				::TA_ActivationRequestToFile, taHandle(), _1, 
+            static_cast<PACTIVATE_OPTIONS>(NULL)));
 }
 
 int activateOffline(const std::string& file)
@@ -728,7 +796,7 @@ int activateOffline(const std::string& file)
       return EXIT_FAILURE;
    }
 
-   HRESULT hr = ::ActivateFromFile(file.c_str());
+   HRESULT hr = ::TA_ActivateFromFile(taHandle(), file.c_str());
    if (hr != TA_OK)
       return reportError("performing offline activation", hr);
 
@@ -740,7 +808,7 @@ int deactivate()
    if (!isActivated())
       return status();
 
-   HRESULT hr = ::Deactivate(1);
+   HRESULT hr = ::TA_Deactivate(taHandle(), 1);
    if (hr != TA_OK)
       return reportError("deactivating product key", hr);
 
@@ -750,7 +818,8 @@ int deactivate()
 int deactivateOffline()
 {
    return generateOfflineRequest("deactivation",
-                                 boost::bind(DeactivationRequestToFile, _1, 1));
+                                 boost::bind(::TA_DeactivationRequestToFile, 
+															taHandle(), _1, 1));
 }
 
 
