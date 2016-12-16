@@ -204,6 +204,7 @@ int reportError(const std::string& action, HRESULT hr)
    return EXIT_FAILURE;
 }
 
+// return the handle identifying the product to TurboActivate 
 uint32_t taHandle()
 {
    static uint32_t handle = 0;
@@ -215,9 +216,18 @@ uint32_t taHandle()
    if (handle == 0)
    {
       // if we still don't have a handle, emit an error
-      reportError("obtain handle", TA_E_INVALID_HANDLE);
+      reportError("obtaining handle", TA_E_INVALID_HANDLE);
    }
    return handle;
+}
+
+// set or return the trial flags
+uint32_t trialFlags(uint32_t newFlags = 0)
+{
+   static uint32_t flags = TA_VERIFIED_TRIAL;
+   if (newFlags != 0)
+      flags = newFlags;
+   return flags;
 }
 
 // read the current product key (returns <unknown> if it can't be ascertained)
@@ -377,7 +387,7 @@ bool prepareForActivation(const std::string& key,
 uint32_t trialDaysRemaining()
 {
    uint32_t daysRemaining = 0;
-   HRESULT hr = ::TA_TrialDaysRemaining(taHandle(), TA_UNVERIFIED_TRIAL, 
+   HRESULT hr = ::TA_TrialDaysRemaining(taHandle(), trialFlags(), 
          &daysRemaining);
    if (hr != TA_OK)
    {
@@ -590,16 +600,26 @@ int initialize()
    // determine activation context
    uint32_t context = activationContext();
 
-   // call check and save product key with an invalid key to
-   // initialize the activation context (so subsequent calls
-   // don't require root). This will be an error but will still
-   // initialize the context correctly
+   // call check and save product key with an invalid key to initialize the
+   // activation context (so subsequent calls don't require root). This will be
+   // an error but will still initialize the context correctly
    ::TA_CheckAndSavePKey(taHandle(), NULL, context);
 
-   // initialize trial context
+   // initialize trial context; try for a verified trial
    HRESULT hr = ::TA_UseTrial(taHandle(), 
-                              activationContext() | TA_UNVERIFIED_TRIAL,
+                              activationContext() | trialFlags(), 
                               NULL);
+
+   // if we failed due to network connectivity, fall back to an unverified 
+   // trial (note that this will fail if we a verified trial was established
+   // at some point in the past)
+   if (hr == TA_E_INET) 
+   {
+      hr = ::TA_UseTrial(taHandle(),
+                         activationContext() | trialFlags(TA_UNVERIFIED_TRIAL), 
+                         NULL);
+   }
+
    if (hr != TA_OK)
       return reportError("initializing license manager", hr);
    else
@@ -750,7 +770,7 @@ int extendEvaluation(const std::string& key, bool offline)
    }
 
    // extend evaluation
-   HRESULT hr = ::TA_ExtendTrial(taHandle(), TA_UNVERIFIED_TRIAL, key.c_str());
+   HRESULT hr = ::TA_ExtendTrial(taHandle(), trialFlags(), key.c_str());
    if (hr == TA_OK)
    {
       return status();
