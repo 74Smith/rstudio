@@ -35,6 +35,7 @@
 #include <core/json/Json.hpp>
 
 #include <limelm/TurboActivate.h>
+#include <limelm/TurboFloat.h>
 
 #include "ActivationOptions.hpp"
 #include "ActivationMessage.hpp"

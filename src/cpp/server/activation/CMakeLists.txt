@@ -14,14 +14,19 @@ target_architecture(TARGET_ARCHITECTURE)
 if(NOT APPLE)
    set(TARGET_PLATFORM "linux/${TARGET_ARCHITECTURE}")
    set(TURBO_ACTIVATE_LIB "${CMAKE_CURRENT_BINARY_DIR}/librserver${CMAKE_SHARED_LIBRARY_SUFFIX}")
+   set(TURBO_FLOAT_LIB "${CMAKE_CURRENT_BINARY_DIR}/librclient${CMAKE_SHARED_LIBRARY_SUFFIX}")
 else()
    set(TARGET_PLATFORM "osx")
    set(TURBO_ACTIVATE_LIB "${CMAKE_CURRENT_BINARY_DIR}/librserver.dylib")
+   set(TURBO_FLOAT_LIB "${CMAKE_CURRENT_BINARY_DIR}/librclient.dylib")
 endif()
 
-# copy library and activation dat file into binary directory
+# copy libraries and activation dat file into binary directory
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/limelm/${TARGET_PLATFORM}/libTurboActivate${CMAKE_SHARED_LIBRARY_SUFFIX}
                ${TURBO_ACTIVATE_LIB}
+               COPYONLY)
+configure_file(${CMAKE_CURRENT_SOURCE_DIR}/limelm/${TARGET_PLATFORM}/libTurboFloat${CMAKE_SHARED_LIBRARY_SUFFIX}
+               ${TURBO_FLOAT_LIB}
                COPYONLY)
 set(TURBO_ACTIVATE_DAT "${CMAKE_CURRENT_BINARY_DIR}/license-manager.conf")
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/limelm/TurboActivate.dat
@@ -48,10 +53,11 @@ configure_file(${CMAKE_CURRENT_SOURCE_DIR}/limelm-config.h.in
                ${CMAKE_CURRENT_BINARY_DIR}/limelm-config.h)
 
 
-# find turbo activate library
+# find TurboActivate and TurboFloat libraries
 find_library(LIB_TURBO_ACTIVATE REQUIRED NAMES rserver
              HINTS ${CMAKE_CURRENT_BINARY_DIR})
-
+find_library(LIB_TURBO_FLOAT REQUIRED NAMES rclient
+             HINTS ${CMAKE_CURRENT_BINARY_DIR})
 
 # include files
 file(GLOB_RECURSE RSERVER_ACTIVATION_HEADER_FILES "*.h*")
@@ -88,12 +94,15 @@ endif()
 target_link_libraries(license-manager
    rstudio-core
    ${LIB_TURBO_ACTIVATE}
+   ${LIB_TURBO_FLOAT}
    ${LINK_FLAGS}
 )
 
 # installation rules
 install(TARGETS license-manager DESTINATION ${LICENSE_MANAGER_INSTALL_BIN})
 install(PROGRAMS ${TURBO_ACTIVATE_LIB}
+        DESTINATION ${LICENSE_MANAGER_INSTALL_BIN})
+install(PROGRAMS ${TURBO_ACTIVATE_FLOAT}
         DESTINATION ${LICENSE_MANAGER_INSTALL_BIN})
 install(FILES ${TURBO_ACTIVATE_DAT}
         DESTINATION ${LICENSE_MANAGER_INSTALL_BIN})
