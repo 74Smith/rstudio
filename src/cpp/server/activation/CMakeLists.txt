@@ -1,7 +1,7 @@
 #
 # CMakeLists.txt
 #
-# Copyright (C) 2009-12 by RStudio, Inc.
+# Copyright (C) 2009-16 by RStudio, Inc.
 #
 
 project (RSERVER_ACTIVATION)
@@ -65,9 +65,11 @@ file(GLOB_RECURSE RSERVER_ACTIVATION_HEADER_FILES "*.h*")
 # source files
 set(RSERVER_ACTIVATION_SOURCE_FILES
    ActivationMain.cpp
-   ActivationCommands.cpp
+   ActivationContext.cpp
+   ActivationContextLocal.cpp
    ActivationOptions.cpp
    ActivationVerifyConfig.cpp
+   ActivationContext.cpp
 )
 
 # set include directories

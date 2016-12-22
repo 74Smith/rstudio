@@ -27,7 +27,7 @@
 #include <core/ProgramStatus.hpp>
 
 #include "ActivationOptions.hpp"
-#include "ActivationCommands.hpp"
+#include "ActivationContextLocal.hpp"
 #include "ActivationVerifyConfig.hpp"
 
 #include "limelm-config.h"
@@ -94,18 +94,24 @@ int main(int argc, char * const argv[])
       if ( status.exit() )
          return status.exitCode() ;
 
-      // load data
-      if (!activation::loadData(exePath.parent()))
+      // create the activation context
+      ActivationContextLocal ctx;
+
+      // validate that we got a handle to the 
+      if (!ctx.loadData(exePath.parent()))
+      {
+         std::cerr << "Could not obtain product handle" << std::endl;
          return EXIT_FAILURE;
+      }
 
       // set proxy if requested
       if (!options.proxy().empty())
-         activation::setProxy(options.proxy());
+         ctx.setProxy(options.proxy());
 
       // verify command can be executed without priv
       if (options.command() == "verify")
       {
-         return activation::verify();
+         return ctx.verify();
       }
 
       // other commands require priv unless we are in user-only mode
@@ -122,15 +128,15 @@ int main(int argc, char * const argv[])
 
       if (options.command() == "initialize")
       {
-         return activation::initialize();
+         return ctx.initialize();
       }
       else if (options.command() == "status")
       {
-         return activation::status();
+         return ctx.status();
       }
       else if (options.command() == "status-offline")
       {
-         return activation::status();
+         return ctx.status();
       }
       else if (options.command() == "extend-evaluation" ||
                options.command() == "extend-evaluation-offline")
@@ -140,8 +146,7 @@ int main(int argc, char * const argv[])
 
          if (verifyArgumentProvided("key"))
          {
-            int status = activation::extendEvaluation(options.argument(),
-                                                      offline);
+            int status = ctx.extendEvaluation(options.argument(), offline);
 
             // update verify config for eval extension
             if (status == EXIT_SUCCESS)
@@ -158,7 +163,7 @@ int main(int argc, char * const argv[])
       {
          if (verifyArgumentProvided("key"))
          {
-            int status = activation::activate(options.argument());
+            int status = ctx.activate(options.argument());
 
             // update verify config for successful online activation
             if (status == EXIT_SUCCESS)
@@ -174,7 +179,7 @@ int main(int argc, char * const argv[])
       else if (options.command() == "activate-offline-request")
       {
          if (verifyArgumentProvided("key"))
-            return activation::activateOfflineRequest(options.argument());
+            return ctx.activateOfflineRequest(options.argument());
          else
             return EXIT_FAILURE;
       }
@@ -182,7 +187,7 @@ int main(int argc, char * const argv[])
       {
          if (verifyArgumentProvided("file"))
          {
-            int status = activation::activateOffline(options.argument());
+            int status = ctx.activateOffline(options.argument());
 
             // update verify config for successful offline activation
             if (status == EXIT_SUCCESS)
@@ -197,7 +202,7 @@ int main(int argc, char * const argv[])
       }
       else if (options.command() == "deactivate")
       {
-         int status = activation::deactivate();
+         int status = ctx.deactivate();
 
          // update verify config for successful online deactivation
          if (status == EXIT_SUCCESS)
@@ -207,7 +212,7 @@ int main(int argc, char * const argv[])
       }
       else if (options.command() == "deactivate-offline")
       {
-         int status = activation::deactivateOffline();
+         int status = ctx.deactivateOffline();
 
          // update verify config for successful offline deactivation
          if (status == EXIT_SUCCESS)

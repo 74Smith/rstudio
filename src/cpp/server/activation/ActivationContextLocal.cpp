@@ -1,5 +1,5 @@
 /*
- * ActivationCommands.cpp
+ * ActivationContextLocal.cpp
  *
  * Copyright (C) 2009-16 by RStudio, Inc.
  *
@@ -13,7 +13,7 @@
  *
  */
 
-#include "ActivationCommands.hpp"
+#include "ActivationContextLocal.hpp"
 
 #include <cstdio>
 
@@ -35,7 +35,6 @@
 #include <core/json/Json.hpp>
 
 #include <limelm/TurboActivate.h>
-#include <limelm/TurboFloat.h>
 
 #include "ActivationOptions.hpp"
 #include "ActivationMessage.hpp"
@@ -43,14 +42,21 @@
 
 #include "limelm-config.h"
 
-using namespace rstudio::core ;
+using namespace rstudio::core;
 
 namespace rstudio {
 namespace activation {
 
-namespace {
+ActivationContextLocal::ActivationContextLocal():
+      trialFlags_(TA_VERIFIED_TRIAL)
+{
+}
 
-std::string errorMessage(HRESULT status)
+ActivationContextLocal::~ActivationContextLocal()
+{
+}
+
+std::string ActivationContextLocal::errorMessage(HRESULT status)
 {
    switch(status)
    {
@@ -190,54 +196,35 @@ std::string errorMessage(HRESULT status)
    }
 }
 
-int reportError(const std::string& action, HRESULT hr)
+HRESULT ActivationContextLocal::pdetsFromPath(const char* path)
 {
-   boost::format fmt ("Error %1%: (%2%): %3%");
-   std::string msg = boost::str(fmt % action % hr % errorMessage(hr));
-   if (core::system::stderrIsTerminal())
-   {
-      std::cerr << msg << std::endl;
-   }
-   else
-   {
-      LOG_ERROR_MESSAGE(msg);
-   }
-   return EXIT_FAILURE;
+   return ::TA_PDetsFromPath(path);
 }
 
-// return the handle identifying the product to TurboActivate 
-uint32_t taHandle()
+uint32_t ActivationContextLocal::obtainHandle()
 {
-   static uint32_t handle = 0;
+   uint32_t handle = ::TA_GetHandle(LIMELM_VERSION_GUID);
    if (handle == 0)
    {
-      // we haven't obtained the handle yet; attempt to do so
-      handle = ::TA_GetHandle(LIMELM_VERSION_GUID);
-   }
-   if (handle == 0)
-   {
-      // if we still don't have a handle, emit an error
+      // if we still don't have a handle, emit an error for attribution in
+      // downstream failures
       reportError("obtaining handle", TA_E_INVALID_HANDLE);
    }
    return handle;
 }
 
-// set or return the trial flags
-uint32_t trialFlags(uint32_t newFlags = 0)
+uint32_t ActivationContextLocal::activationFlags()
 {
-   static uint32_t flags = TA_VERIFIED_TRIAL;
-   if (newFlags != 0)
-      flags = newFlags;
-   return flags;
+   return TA_SYSTEM;
 }
 
 // read the current product key (returns <unknown> if it can't be ascertained)
-std::string getProductKey()
+std::string ActivationContextLocal::getProductKey()
 {
    std::string key;
-   int pkeySize = ::TA_GetPKey(taHandle(), NULL, 0);
+   int pkeySize = ::TA_GetPKey(handle(), NULL, 0);
    std::vector<char> pkeyBuffer(pkeySize);
-   HRESULT hr = ::TA_GetPKey(taHandle(), &(pkeyBuffer[0]), pkeyBuffer.size());
+   HRESULT hr = ::TA_GetPKey(handle(), &(pkeyBuffer[0]), pkeyBuffer.size());
    if (hr == TA_OK)
    {
       std::copy(pkeyBuffer.begin(),
@@ -253,50 +240,13 @@ std::string getProductKey()
    return key;
 }
 
-// quick offline check for activation status
-bool isActivated(HRESULT* pHR = NULL)
+HRESULT ActivationContextLocal::getFeatureValue(const char* name, 
+      char* buffer, int bufSize)
 {
-   HRESULT hr;
-   if (pHR == NULL)
-      pHR = &hr;
-
-   *pHR = ::TA_IsActivated(taHandle());
-   return *pHR == TA_OK;
+   return ::TA_GetFeatureValue(handle(), name, buffer, bufSize);
 }
 
-bool isGenuine(HRESULT* pHR = NULL)
-{
-   HRESULT hr;
-   if (pHR == NULL)
-      pHR = &hr;
-
-   *pHR = ::TA_IsGenuine(taHandle());
-   return (*pHR == TA_OK || *pHR == TA_E_FEATURES_CHANGED);
-}
-
-std::string getLicenseField(const std::string& name,
-                            const std::string& defaultValue = std::string())
-{
-   int bufferSize = ::TA_GetFeatureValue(taHandle(), name.c_str(), NULL, 0);
-   std::vector<char> buffer(bufferSize);
-   HRESULT hr = ::TA_GetFeatureValue(taHandle(), name.c_str(), 
-         &(buffer[0]), buffer.size());
-   if (hr == TA_OK)
-   {
-      return std::string(buffer.begin(), buffer.end());
-   }
-   else if (hr == TA_FAIL)
-   {
-      return defaultValue;
-   }
-   else
-   {
-      reportError("reading license field '" + name + "'", hr);
-      return defaultValue;
-   }
-}
-
-int generateOfflineRequest(const std::string& type,
+int ActivationContextLocal::generateOfflineRequest(const std::string& type,
                            boost::function<HRESULT(STRCTYPE)> generator)
 {
    // create a temporary file for the request
@@ -341,14 +291,10 @@ int generateOfflineRequest(const std::string& type,
    return EXIT_SUCCESS;
 }
 
-uint32_t activationContext()
-{
-   return TA_SYSTEM;
-}
-
-bool prepareForActivation(const std::string& key,
-                          boost::function<int()> alreadyActivatedFunction,
-                          int* pExitStatus)
+bool ActivationContextLocal::prepareForActivation(
+      const std::string& key,
+      boost::function<int()> alreadyActivatedFunction,
+      int* pExitStatus)
 {
    // check if we are already activated
    if (isActivated())
@@ -371,8 +317,8 @@ bool prepareForActivation(const std::string& key,
    }
 
    // verify and store key
-   HRESULT hr = ::TA_CheckAndSavePKey(taHandle(), key.c_str(), 
-                                      activationContext());
+   HRESULT hr = ::TA_CheckAndSavePKey(handle(), key.c_str(), 
+                                      activationFlags());
    if (hr != TA_OK)
    {
       *pExitStatus = reportError("validating product key", hr);
@@ -385,11 +331,10 @@ bool prepareForActivation(const std::string& key,
    }
 }
 
-uint32_t trialDaysRemaining()
+uint32_t ActivationContextLocal::trialDaysRemaining()
 {
    uint32_t daysRemaining = 0;
-   HRESULT hr = ::TA_TrialDaysRemaining(taHandle(), trialFlags(), 
-         &daysRemaining);
+   HRESULT hr = ::TA_TrialDaysRemaining(handle(), trialFlags_, &daysRemaining);
    if (hr != TA_OK)
    {
       std::cerr << "Error checking trial days remaining ("
@@ -398,96 +343,34 @@ uint32_t trialDaysRemaining()
    return daysRemaining;
 }
 
-double expirationTime()
+// quick offline check for activation status
+bool ActivationContextLocal::isActivated(HRESULT* pHR)
 {
-   std::string expiration = getLicenseField("expiration");
-   if (!expiration.empty())
-   {
-      using namespace boost::posix_time;
-      time_input_facet dateFacet(1);
-      dateFacet.format("%Y-%m-%d %H:%M:%S");
-      std::stringstream dateStream;
-      dateStream.str(expiration);
-      dateStream.imbue(std::locale(dateStream.getloc(), &dateFacet));
-      ptime expirationDateTime(not_a_date_time);
-      dateStream >> expirationDateTime ;
+   HRESULT hr;
+   if (pHR == NULL)
+      pHR = &hr;
 
-      if (expirationDateTime.is_not_a_date_time())
-         return 0;
-      else
-         return date_time::millisecondsSinceEpoch(expirationDateTime);
-   }
-   else
-   {
-      return 0;
-   }
+   *pHR = ::TA_IsActivated(handle());
+   return *pHR == TA_OK;
 }
 
-template <typename T>
-void printField(const std::string& name, const T& value)
+bool ActivationContextLocal::isGenuine(HRESULT* pHR)
 {
-   std::cout << name << ": " << value << std::endl;
+   HRESULT hr;
+   if (pHR == NULL)
+      pHR = &hr;
+
+   *pHR = ::TA_IsGenuine(handle());
+   return (*pHR == TA_OK || *pHR == TA_E_FEATURES_CHANGED);
 }
 
-void maybePrintLicenseField(const std::string& name)
-{
-   std::string value = getLicenseField(string_utils::toLower(name));
-   if (!value.empty())
-      printField(name, value);
-}
-
-void maybeAddLicenseField(const std::string& name, json::Object* pStatusJson)
-{
-   std::string value = getLicenseField(string_utils::toLower(name));
-   if (!value.empty())
-      (*pStatusJson)[name] = value;
-}
-
-// determine whether "activated" is actually expired based on
-// the current expiration date
-std::string computeActivatedStatus(bool toLower = false)
-{
-   std::string status;
-
-   if (expirationTime() < date_time::millisecondsSinceEpoch())
-      status = "Expired";
-   else
-      status = "Activated";
-
-   if (toLower)
-      status = string_utils::toLower(status);
-
-   return status;
-}
-
-
-void reportActivatedStatus()
-{
-   if (options().quiet())
-      return;
-
-   std::cout << std::endl;
-   printField("Status", computeActivatedStatus());
-   printField("Product-Key", getProductKey());
-   maybePrintLicenseField("Edition");
-   maybePrintLicenseField("Cores");
-   maybePrintLicenseField("Connections");
-   maybePrintLicenseField("Custom1");
-   maybePrintLicenseField("Custom2");
-   maybePrintLicenseField("Custom3");
-   maybePrintLicenseField("Users");
-   maybePrintLicenseField("Shiny-Users");
-   printField("Expiration", getLicenseField("expiration"));
-   std::cout << std::endl;
-}
-
-int offlineAlreadyActivated()
+int ActivationContextLocal::offlineAlreadyActivated()
 {
    reportActivatedStatus();
    return EXIT_SUCCESS;
 }
 
-void reportEvaluationStatus()
+void ActivationContextLocal::reportEvaluationStatus()
 {
    if (options().quiet())
       return;
@@ -507,23 +390,7 @@ void reportEvaluationStatus()
    std::cout << std::endl;
 }
 
-json::Object buildActivatedStatus()
-{
-   json::Object statusJson;
-   statusJson["status"] = computeActivatedStatus(true);
-   maybeAddLicenseField("edition", &statusJson);
-   maybeAddLicenseField("cores", &statusJson);
-   maybeAddLicenseField("connections", &statusJson);
-   maybeAddLicenseField("custom1", &statusJson);
-   maybeAddLicenseField("custom2", &statusJson);
-   maybeAddLicenseField("custom3", &statusJson);
-   maybeAddLicenseField("users", &statusJson);
-   maybeAddLicenseField("shiny-users", &statusJson);
-   statusJson["expiration"] = expirationTime();
-   return statusJson;
-}
-
-json::Object buildEvaluationStatus()
+json::Object ActivationContextLocal::buildEvaluationStatus()
 {
    json::Object statusJson;
    uint32_t daysRemaining = trialDaysRemaining();
@@ -541,7 +408,7 @@ json::Object buildEvaluationStatus()
    return statusJson;
 }
 
-void printInternetWarning(std::ostream& os)
+void ActivationContextLocal::printInternetWarning(std::ostream& os)
 {
    os << "The product is activated however the license manager "
       << "is currently unable to connect to the license server "
@@ -557,25 +424,7 @@ void printInternetWarning(std::ostream& os)
       << std::endl << std::endl;
 }
 
-} // anonymous namespace
-
-
-bool loadData(const core::FilePath& dataDir)
-{
-   std::string path = dataDir.childPath("license-manager.conf").absolutePath();
-   HRESULT hr = ::TA_PDetsFromPath(path.c_str());
-   if (hr != TA_OK)
-   {
-      reportError("loading data", hr);
-      return false;
-   }
-   else
-   {
-      return true;
-   }
-}
-
-void setProxy(const std::string& proxy)
+void ActivationContextLocal::setProxy(const std::string& proxy)
 {
    HRESULT hr = ::TA_SetCustomProxy(proxy.c_str());
    if (hr != TA_OK)
@@ -596,29 +445,26 @@ void setProxy(const std::string& proxy)
    }
 }
 
-int initialize()
+int ActivationContextLocal::initialize()
 {
    // determine activation context
-   uint32_t context = activationContext();
+   uint32_t flags = activationFlags();
 
    // call check and save product key with an invalid key to initialize the
    // activation context (so subsequent calls don't require root). This will be
    // an error but will still initialize the context correctly
-   ::TA_CheckAndSavePKey(taHandle(), NULL, context);
+   ::TA_CheckAndSavePKey(handle(), NULL, flags);
 
    // initialize trial context; try for a verified trial
-   HRESULT hr = ::TA_UseTrial(taHandle(), 
-                              activationContext() | trialFlags(), 
-                              NULL);
+   HRESULT hr = ::TA_UseTrial(handle(), flags | trialFlags_, NULL);
 
    // if we failed due to network connectivity, fall back to an unverified 
    // trial (note that this will fail if we a verified trial was established
    // at some point in the past)
    if (hr == TA_E_INET) 
    {
-      hr = ::TA_UseTrial(taHandle(),
-                         activationContext() | trialFlags(TA_UNVERIFIED_TRIAL), 
-                         NULL);
+      trialFlags_ = TA_UNVERIFIED_TRIAL;
+      hr = ::TA_UseTrial(handle(), flags | trialFlags_, NULL);
    }
 
    if (hr != TA_OK)
@@ -627,12 +473,12 @@ int initialize()
       return EXIT_SUCCESS;
 }
 
-int verify()
+int ActivationContextLocal::verify()
 {
    // set proxy if necessary
    std::string proxy = verifyConfig().proxy();
    if (!proxy.empty())
-      activation::setProxy(proxy);
+      setProxy(proxy);
 
    // do verification (skip inet errors if offline)
    GENUINE_OPTIONS options;
@@ -640,7 +486,7 @@ int verify()
    options.flags = TA_SKIP_OFFLINE;
    options.nDaysBetweenChecks = 90;
    options.nGraceDaysOnInetErr = 14;
-   HRESULT hr = ::TA_IsGenuineEx(taHandle(), &options);
+   HRESULT hr = ::TA_IsGenuineEx(handle(), &options);
 
    // build json status to return
    json::Object statusJson;
@@ -703,7 +549,7 @@ int verify()
    return EXIT_SUCCESS;
 }
 
-int status()
+int ActivationContextLocal::status()
 { 
    // check status (skip inet errors if offline)
    GENUINE_OPTIONS options;
@@ -711,7 +557,7 @@ int status()
    options.flags = TA_SKIP_OFFLINE;
    options.nDaysBetweenChecks = 90;
    options.nGraceDaysOnInetErr = 14;
-   HRESULT hr = ::TA_IsGenuineEx(taHandle(), &options);
+   HRESULT hr = ::TA_IsGenuineEx(handle(), &options);
 
    // report as necessary
    if (hr == TA_OK || hr == TA_E_FEATURES_CHANGED ||
@@ -753,8 +599,8 @@ int status()
    return EXIT_SUCCESS;
 }
 
-
-int extendEvaluation(const std::string& key, bool offline)
+int ActivationContextLocal::extendEvaluation(
+      const std::string& key, bool offline)
 {
    // validate key size
    if (offline && (key.length() < 35))
@@ -771,7 +617,7 @@ int extendEvaluation(const std::string& key, bool offline)
    }
 
    // extend evaluation
-   HRESULT hr = ::TA_ExtendTrial(taHandle(), trialFlags(), key.c_str());
+   HRESULT hr = ::TA_ExtendTrial(handle(), trialFlags_, key.c_str());
    if (hr == TA_OK)
    {
       return status();
@@ -783,32 +629,36 @@ int extendEvaluation(const std::string& key, bool offline)
    }
 }
 
-int activate(const std::string& key)
+int ActivationContextLocal::activate(const std::string& key)
 { 
    int exitStatus;
-   if (!prepareForActivation(key, boost::bind(status), &exitStatus))
+   if (!prepareForActivation(key, boost::bind(
+               &ActivationContextLocal::status, this), &exitStatus))
       return exitStatus;
 
    // perform the activation
-   HRESULT hr = ::TA_Activate(taHandle(), NULL);
+   HRESULT hr = ::TA_Activate(handle(), NULL);
    if (hr != TA_OK)
       return reportError("activating product key", hr);
 
    return status();
 }
 
-int activateOfflineRequest(const std::string& key)
+int ActivationContextLocal::activateOfflineRequest(const std::string& key)
 {
    int exitStatus;
-   if (!prepareForActivation(key, offlineAlreadyActivated, &exitStatus))
+   if (!prepareForActivation(key, boost::bind(
+               &ActivationContextLocal::offlineAlreadyActivated, this), 
+               &exitStatus))
       return exitStatus;
 
    return generateOfflineRequest("activation", boost::bind(
-				::TA_ActivationRequestToFile, taHandle(), _1, 
+				::TA_ActivationRequestToFile, handle(), _1, 
             static_cast<PACTIVATE_OPTIONS>(NULL)));
 }
 
-int activateOffline(const std::string& file)
+
+int ActivationContextLocal::activateOffline(const std::string& file)
 {
    if (!FilePath(file).exists())
    {
@@ -817,32 +667,31 @@ int activateOffline(const std::string& file)
       return EXIT_FAILURE;
    }
 
-   HRESULT hr = ::TA_ActivateFromFile(taHandle(), file.c_str());
+   HRESULT hr = ::TA_ActivateFromFile(handle(), file.c_str());
    if (hr != TA_OK)
       return reportError("performing offline activation", hr);
 
    return status();
 }
 
-int deactivate()
+int ActivationContextLocal::deactivate()
 {
    if (!isActivated())
       return status();
 
-   HRESULT hr = ::TA_Deactivate(taHandle(), 1);
+   HRESULT hr = ::TA_Deactivate(handle(), 1);
    if (hr != TA_OK)
       return reportError("deactivating product key", hr);
 
    return status();
 }
 
-int deactivateOffline()
+int ActivationContextLocal::deactivateOffline()
 {
    return generateOfflineRequest("deactivation",
                                  boost::bind(::TA_DeactivationRequestToFile, 
-															taHandle(), _1, 1));
+															handle(), _1, 1));
 }
 
-
-} // namespace activation
 } // namespace rstudio
+} // namespace activation
