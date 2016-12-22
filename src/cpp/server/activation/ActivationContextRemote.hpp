@@ -1,0 +1,47 @@
+/*
+ * ActivationContextRemote.hpp
+ *
+ * Copyright (C) 2009-16 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#ifndef RSTUDIO_ACTIVATION_CONTEXT_REMOTE_HPP
+#define RSTUDIO_ACTIVATION_CONTEXT_REMOTE_HPP
+
+#include "ActivationContext.hpp"
+
+#include <boost/function.hpp>
+#include <iostream>
+
+namespace rstudio {
+namespace activation {
+
+class ActivationContextRemote : public ActivationContext
+{
+public:
+   ActivationContextRemote();
+   ~ActivationContextRemote();
+   
+private:
+
+   // implement required methods from ActivationContext 
+   uint32_t obtainHandle();
+   HRESULT pdetsFromPath(const char* path);
+   std::string errorMessage(HRESULT status);
+   int getFeatureValue(const char* name, char* buffer, int bufSize);
+   std::string getProductKey();
+};
+
+} // namespace rstudio
+} // namespace activation
+
+#endif
+
