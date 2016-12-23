@@ -49,7 +49,132 @@ HRESULT ActivationContextRemote::pdetsFromPath(const char* path)
 
 std::string ActivationContextRemote::errorMessage(HRESULT status)
 {
-   return "";
+   switch(status)
+   {
+      case TF_FAIL:
+         return "Licensing operation failed.";
+
+      case TF_E_SERVER:
+         return "There's no server specified. You must call TF_SaveServer() at "
+                "least once to save the server.";
+
+      case TF_E_NO_CALLBACK:
+         return "You didn't specify a callback. Do so using the "
+                "TF_SetLeaseCallback() or TF_SetLeaseCallbackEx() "
+                "function.";
+
+      case TF_E_INET:
+         return "Connection to the RStudio License Server failed.";
+
+      case TF_E_NO_FREE_LEASES:
+         return "There are no more free leases available from the RStudio "
+                "License Server. Either increase the number of allowed "
+                "floating licenses for the server or wait for one of the "
+                "other leases to expire.";
+
+      case TF_E_LEASE_EXISTS:
+         return "The lease has already been acquired. The lease is "
+                "automatically renewed when it needs to be based on the "
+                "information the RStudio License Server provides.";
+
+      case TF_E_WRONG_TIME:
+         return "This computer's system time is more than 5 minutes "
+                "(before/after) different from the RStudio License Server's "
+                "system time. Make sure the server's Date, Time, and "
+                "Timezone are set correctly and make sure this computer's "
+                "Date, Time, and Timezone are set correctly. \n\n"
+
+                "Note that this product and the RStudio License Server work "
+                "even if the timezones of the computer/server are different. "
+                "In other words, your RStudio License Server could be hosted "
+                "in France and have a client computer running in New York "
+                "(a 6 hour time difference) and everything will work fine "
+                "provided both server and computer have their date, time, "
+                "and timzones correctly configured.";
+
+      case TF_E_PDETS:
+         return "The product details file 'license-manager.conf' failed to "
+                "load.";
+
+      case TF_E_INVALID_HANDLE:
+         return "The handle is not valid. To get a handle use TF_GetHandle().";
+
+      case TF_E_NO_LEASE:
+         return "There's no lease. Your must first have a lease before you can "
+                "drop it or get information on it.";
+
+      case TF_E_COM:
+         return "The hardware id couldn't be generated due to an error in "
+                "the COM setup.  Re-enable Windows Management "
+                "Instrumentation (WMI) in your group policy editor or reset "
+                "the local group policy to the default values. Contact your "
+                "system admin for more information. \n\n"
+
+                "This error can also be caused by the user (or another "
+                "program) disabling the Windows Management Instrumentation "
+                "service. Make sure the Startup type is set to Automatic "
+                "and then start the service. \n\n"
+
+                "To further debug WMI problems open the 'Computer "
+                "Management' (compmgmt.msc), expand the 'Services and "
+                "Applications', right click 'WMI Control' click 'Properties' "
+                "and view the status of the WMI.";
+
+      case TF_E_INSUFFICIENT_BUFFER:
+         return "The the buffer size was too small. Create a larger buffer "
+                "and try again.";
+
+      case TF_E_PERMISSION:
+         return "Insufficient system permission. Either start your process "
+                "as an admin / elevated user or call the function again with "
+                "the TF_USER flag instead of the TF_SYSTEM flag.";
+
+      case TF_E_INVALID_FLAGS:
+         return "The flags you passed to SaveServer(...) were invalid or "
+                "missing.  Flags like TF_SYSTEM and TF_USER are mutually "
+                "exclusive -- you can only use one or the other.";
+
+      case TF_E_WRONG_SERVER_PRODUCT:
+         return "The RStudio License Server you're trying to contact can't "
+                "give license leases for this product version.";
+
+      case TF_E_INET_TIMEOUT:
+         return "The connection to the server timed out because a long "
+                "period of time elapsed since the last data was sent or "
+                "recieved.";
+
+      case TF_E_UPGRADE_LIBRARY:
+         return "The RStudio product you're currently using cannot be "
+                "used to communicate with the RStudio License Server "
+                "instance. Make sure you're running matching product and "
+                "license server versions.";
+
+      case TF_E_USERNAME_NOT_ALLOWED:
+         return " " "The current user cannot request a license lease from the "
+                "server because their username has not been added to the "
+                "whitelist of approved usernames.";
+
+      case TF_E_ENABLE_NETWORK_ADAPTERS:
+         return "There are network adapters on the system that are disabled "
+                "and their properties could not be read.  (even after trying "
+                "and failing to enable the adapters automatically). Enable "
+                "the network adapters, re-run the function, and we will be "
+                "able to remember the adapters even if the adapters are "
+                "disabled in the future. \n\n"
+
+                "The network adapters do not need an active Internet "
+                "connections. They just need to not be disabled. Whether "
+                "they are or are not connected to the internet/intranet is "
+                "not important and does not affect this error code at all. \n\n"
+
+                "On Linux you'll get this error if you don't have any real "
+                "network adapters attached.  For example if you have no "
+                "eth[x], wlan[x], en[x], wl[x], ww[x], or sl[x] "
+                "network interface devices.";
+
+      default:
+         return "Unknown error occurred.";
+   }
 }
 
 int ActivationContextRemote::getFeatureValue(
