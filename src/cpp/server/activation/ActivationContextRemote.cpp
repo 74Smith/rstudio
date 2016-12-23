@@ -17,10 +17,20 @@
 
 #include <limelm/TurboFloat.h>
 
+#include <core/Algorithm.hpp>
+#include <core/SafeConvert.hpp>
+
 #include "limelm-config.h"
+
+using namespace rstudio::core;
 
 namespace rstudio {
 namespace activation {
+
+const char* ActivationContextRemote::s_supportedCommands[] = {
+      "license-server",
+      NULL
+};
 
 ActivationContextRemote::ActivationContextRemote()
 {
@@ -47,6 +57,13 @@ HRESULT ActivationContextRemote::pdetsFromPath(const char* path)
    return ::TF_PDetsFromPath(path);
 }
 
+void ActivationContextRemote::setProxy(const std::string& proxy)
+{
+   // currently it's not possible to specify a proxy for connecting to a
+   // TurboFloat server as it's presumed that the server will run inside the
+   // customer's network
+}
+
 std::string ActivationContextRemote::errorMessage(HRESULT status)
 {
    switch(status)
@@ -55,8 +72,9 @@ std::string ActivationContextRemote::errorMessage(HRESULT status)
          return "Licensing operation failed.";
 
       case TF_E_SERVER:
-         return "There's no server specified. You must call TF_SaveServer() at "
-                "least once to save the server.";
+         return "There's no server specified. You must use the "
+                "license-server command at least once to set the "
+                "RStudio License Server from which to obtain licenses.";
 
       case TF_E_NO_CALLBACK:
          return "You didn't specify a callback. Do so using the "
@@ -177,15 +195,64 @@ std::string ActivationContextRemote::errorMessage(HRESULT status)
    }
 }
 
+void ActivationContextRemote::leaseCallback(uint32_t status)
+{
+    switch (status)
+    {
+       case TF_CB_FEATURES_CHANGED:
+       case TF_CB_EXPIRED:
+       case TF_CB_EXPIRED_INET:
+       default:
+          std::cerr << "lease callback status: " << status << std::endl;
+    }
+}
 int ActivationContextRemote::getFeatureValue(
       const char* name, char* buffer, int bufSize)
 {
-   return 0;
+   return ::TF_GetFeatureValue(handle(), name, buffer, bufSize);
 }
 
 std::string ActivationContextRemote::getProductKey()
 {
-   return "";
+   return "<floating>";
+}
+
+int ActivationContextRemote::saveServer(const std::string& server)
+{
+   std::vector<std::string> host = core::algorithm::split(server, ":");
+   short port = 8989;
+   if (host.size() > 1)
+      port = static_cast<short>(safe_convert::stringTo<short>(host[1], port));
+   HRESULT hr = ::TF_SaveServer(handle(), host[0].c_str(), port, TF_SYSTEM);
+   if (hr != TF_OK)
+   {
+      reportError("saving licensing server", hr);
+      return EXIT_FAILURE;
+   }
+   return EXIT_SUCCESS;
+}
+
+int ActivationContextRemote::dispatchCommand(const std::string& command,
+      const std::string& argument)
+{
+   // dispatch command
+   if (command == "license-server")
+   {
+      if (verifyArgumentProvided("server", command, argument))
+      {
+         return saveServer(argument);
+      }
+      else
+      {
+         return EXIT_FAILURE;
+      }
+   }
+
+   // invalid command (should never happen as we test for valid commands 
+   // prior to dispatching)
+   std::cerr << "Unknown command '" << command << "'." << std::endl;
+
+   return EXIT_FAILURE;
 }
 
 } // namespace rstudio

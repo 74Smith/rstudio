@@ -27,8 +27,9 @@
 #include <core/ProgramStatus.hpp>
 
 #include "ActivationOptions.hpp"
+#include "ActivationContext.hpp"
 #include "ActivationContextLocal.hpp"
-#include "ActivationVerifyConfig.hpp"
+#include "ActivationContextRemote.hpp"
 
 #include "limelm-config.h"
 
@@ -38,32 +39,11 @@ using namespace rstudio::activation;
 
 namespace {
 
-bool verifyArgumentProvided(const std::string& name)
+void fillCommands(const char** in, std::vector<std::string> *pOut)
 {
-   if (activation::options().argument().empty())
+   for (unsigned i = 0; in[i] != NULL; i++) 
    {
-      std::cerr << "'" << name << "' argument required for "
-                << activation::options().command() << " command"
-                << std::endl;
-      return false;
-   }
-   else
-   {
-      return true;
-   }
-}
-
-void updateVerifyConfig(bool offline)
-{
-   // only do this when we have root (since it requires writing to
-   // /etc/rstudio/verify)
-   using namespace activation;
-   if (core::system::effectiveUserIsRoot())
-   {
-      if (offline)
-         verifyConfig().update("", true);
-      else
-         verifyConfig().update(options().proxy(), false);
+      pOut->push_back(in[i]);
    }
 }
 
@@ -94,143 +74,62 @@ int main(int argc, char * const argv[])
       if ( status.exit() )
          return status.exitCode() ;
 
-      // create the activation context
-      ActivationContextLocal ctx;
-
-      // validate that we got a handle to the 
-      if (!ctx.loadData(exePath.parent()))
-      {
-         std::cerr << "Could not obtain product handle" << std::endl;
-         return EXIT_FAILURE;
-      }
-
-      // set proxy if requested
-      if (!options.proxy().empty())
-         ctx.setProxy(options.proxy());
-
-      // verify command can be executed without priv
-      if (options.command() == "verify")
-      {
-         return ctx.verify();
-      }
-
-      // other commands require priv unless we are in user-only mode
-      // (they don't technically require priv, however we enforce this
-      // so that end users on the server can't call activation functions)
-      if (!core::system::effectiveUserIsRoot())
+      // commands other than verify require priv unless we are in user-only mode
+      // (they don't technically require priv, however we enforce this so that
+      // end users on the server can't call activation functions)
+      if (options.command() != "verify" &&
+          !core::system::effectiveUserIsRoot())
       {
          std::cerr << "root privilege is required to execute the "
                    << options.command() << " command" << std::endl;
          return EXIT_FAILURE;
       }
 
-      // ...on with dispatching commands
+      // create the activation context corresponding to this command
+      boost::shared_ptr<ActivationContext> pctx = 
+         ActivationContext::createContext(options.command());
 
-      if (options.command() == "initialize")
+      if (!pctx)
       {
-         return ctx.initialize();
-      }
-      else if (options.command() == "status")
-      {
-         return ctx.status();
-      }
-      else if (options.command() == "status-offline")
-      {
-         return ctx.status();
-      }
-      else if (options.command() == "extend-evaluation" ||
-               options.command() == "extend-evaluation-offline")
-      {
-         // determine offline status
-         bool offline = options.command() == "extend-evaluation-offline";
+         // form an alphabetized list of all commands
+         std::vector<std::string> commands;
+         fillCommands(ActivationContextLocal::s_supportedCommands, &commands);
+         fillCommands(ActivationContextRemote::s_supportedCommands, &commands);
+         std::sort(commands.begin(), commands.end());
 
-         if (verifyArgumentProvided("key"))
+         // if we were unable to determine the activation context based on
+         // the command, then it isn't a command we recognize.
+         std::cerr << "Unrecognized command '" << options.command() << "' ("
+                   << "valid commands are ";
+
+         // output each command
+         for (unsigned i = 0; i < commands.size(); i++) 
          {
-            int status = ctx.extendEvaluation(options.argument(), offline);
-
-            // update verify config for eval extension
-            if (status == EXIT_SUCCESS)
-               updateVerifyConfig(offline);
-
-            return status;
+            std::cerr << commands[i];
+            if (i < commands.size() - 1) 
+               std::cerr << ", ";
+            if (i == commands.size() - 2) 
+               std::cerr << "and ";
          }
-         else
-         {
-            return EXIT_FAILURE;
-         }
-      }
-      else if (options.command() == "activate")
-      {
-         if (verifyArgumentProvided("key"))
-         {
-            int status = ctx.activate(options.argument());
-
-            // update verify config for successful online activation
-            if (status == EXIT_SUCCESS)
-               updateVerifyConfig(false);
-
-            return status;
-         }
-         else
-         {
-            return EXIT_FAILURE;
-         }
-      }
-      else if (options.command() == "activate-offline-request")
-      {
-         if (verifyArgumentProvided("key"))
-            return ctx.activateOfflineRequest(options.argument());
-         else
-            return EXIT_FAILURE;
-      }
-      else if (options.command() == "activate-offline")
-      {
-         if (verifyArgumentProvided("file"))
-         {
-            int status = ctx.activateOffline(options.argument());
-
-            // update verify config for successful offline activation
-            if (status == EXIT_SUCCESS)
-               updateVerifyConfig(true);
-
-            return status;
-         }
-         else
-         {
-            return EXIT_FAILURE;
-         }
-      }
-      else if (options.command() == "deactivate")
-      {
-         int status = ctx.deactivate();
-
-         // update verify config for successful online deactivation
-         if (status == EXIT_SUCCESS)
-            updateVerifyConfig(false);
-
-         return status;
-      }
-      else if (options.command() == "deactivate-offline")
-      {
-         int status = ctx.deactivateOffline();
-
-         // update verify config for successful offline deactivation
-         if (status == EXIT_SUCCESS)
-            updateVerifyConfig(true);
-
-         return status;
-      }
-      else
-      {
-         std::cerr
-               << "Unrecognized command '" << options.command() << "' ("
-               << "valid commands are initialize, status, "
-               << "activate, deactivate, extend-evaluation, status-offline, "
-               << "activate-offline-request, activate-offline, "
-               << "deactivate-offline, and extend-evaluation-offline)"
-               << std::endl;
+               
+         std::cerr << ")" << std::endl;
          return EXIT_FAILURE;
       }
+
+      // load the licensing data into the activation context
+      if (!pctx->loadData(exePath.parent()))
+      {
+         std::cerr << "Failed to load licensing data from " << exePath.parent() 
+                   << std::endl;
+         return EXIT_FAILURE;
+      }
+
+      // set proxy if requested
+      if (!options.proxy().empty())
+         pctx->setProxy(options.proxy());
+
+      // tell the activaction context to process the command 
+      return pctx->dispatchCommand(options.command(), options.argument());
    }
    CATCH_UNEXPECTED_EXCEPTION
    

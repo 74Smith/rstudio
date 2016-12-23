@@ -39,6 +39,9 @@ public:
    int deactivate();
    int deactivateOffline();
    int status();
+   int dispatchCommand(const std::string& command, const std::string& argument);
+
+   static const char* s_supportedCommands[];
    
 private:
    bool isActivated(HRESULT* pHR = NULL);

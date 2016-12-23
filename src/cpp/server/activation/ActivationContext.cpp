@@ -14,6 +14,8 @@
  */
 
 #include "ActivationContext.hpp"
+#include "ActivationContextLocal.hpp"
+#include "ActivationContextRemote.hpp"
 
 #include <boost/format.hpp>
 
@@ -24,6 +26,7 @@
 #include <core/system/PosixSystem.hpp>
 
 #include "ActivationOptions.hpp"
+#include "ActivationVerifyConfig.hpp"
 
 // These values correspond to TA_OK/TA_FAIL and TF_OK/TF_FAIL
 #define LIC_OK   ((HRESULT)0L)
@@ -33,6 +36,19 @@ using namespace rstudio::core;
 
 namespace rstudio {
 namespace activation {
+namespace {
+
+bool hasCommand(const char **commands, const std::string& command)
+{
+   for (unsigned i = 0; commands[i] != NULL; i++) 
+   {
+      if (command == commands[i])
+         return true;
+   }
+   return false;
+}
+
+} // anonymous namespace
 
 ActivationContext::~ActivationContext()
 {
@@ -188,6 +204,45 @@ json::Object ActivationContext::buildActivatedStatus()
    maybeAddLicenseField("shiny-users", &statusJson);
    statusJson["expiration"] = expirationTime();
    return statusJson;
+}
+
+bool ActivationContext::verifyArgumentProvided(const std::string& name, 
+         const std::string& command, const std::string& argument)
+{
+   if (argument.empty())
+   {
+      std::cerr << "'" << name << "' argument required for " << command 
+                << " command" << std::endl;
+      return false;
+   }
+   else
+   {
+      return true;
+   }
+}
+
+void ActivationContext::updateVerifyConfig(bool offline)
+{
+   // only do this when we have root (since it requires writing to
+   // /etc/rstudio/verify)
+   using namespace activation;
+   if (core::system::effectiveUserIsRoot())
+   {
+      if (offline)
+         verifyConfig().update("", true);
+      else
+         verifyConfig().update(options().proxy(), false);
+   }
+}
+
+boost::shared_ptr<ActivationContext> ActivationContext::createContext(
+      const std::string& command)
+{
+   if (hasCommand(ActivationContextLocal::s_supportedCommands, command))
+      return boost::shared_ptr<ActivationContext>(new ActivationContextLocal());
+   else if (hasCommand(ActivationContextRemote::s_supportedCommands, command))
+      return boost::shared_ptr<ActivationContext>(new ActivationContextRemote());
+   return boost::shared_ptr<ActivationContext>();
 }
 
 } // namespace rstudio

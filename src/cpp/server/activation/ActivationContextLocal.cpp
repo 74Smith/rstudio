@@ -47,6 +47,21 @@ using namespace rstudio::core;
 namespace rstudio {
 namespace activation {
 
+const char* ActivationContextLocal::s_supportedCommands[] = {
+      "initialize",
+      "status",
+      "status-offline",
+      "verify",
+      "activate",
+      "activate-offline",
+      "activate-offline-request",
+      "deactivate",
+      "deactivate-offline",
+      "extend-evaluation",
+      "extend-evaluation-offline",
+      NULL
+};
+   
 ActivationContextLocal::ActivationContextLocal():
       trialFlags_(TA_VERIFIED_TRIAL)
 {
@@ -691,6 +706,112 @@ int ActivationContextLocal::deactivateOffline()
    return generateOfflineRequest("deactivation",
                                  boost::bind(::TA_DeactivationRequestToFile, 
 															handle(), _1, 1));
+}
+
+int ActivationContextLocal::dispatchCommand(const std::string& command,
+      const std::string& argument)
+{
+   // dispatch command
+   if (command == "initialize")
+   {
+      return initialize();
+   }
+   else if (command == "status")
+   {
+      return status();
+   }
+   else if (command == "status-offline")
+   {
+      return status();
+   }
+   else if (command == "extend-evaluation" ||
+            command == "extend-evaluation-offline")
+   {
+      // determine offline status
+      bool offline = command == "extend-evaluation-offline";
+
+      if (verifyArgumentProvided("key", command, argument))
+      {
+         int status = extendEvaluation(argument, offline);
+
+         // update verify config for eval extension
+         if (status == EXIT_SUCCESS)
+            updateVerifyConfig(offline);
+
+         return status;
+      }
+      else
+      {
+         return EXIT_FAILURE;
+      }
+   }
+   else if (command == "activate")
+   {
+      if (verifyArgumentProvided("key", command, argument))
+      {
+         int status = activate(argument);
+
+         // update verify config for successful online activation
+         if (status == EXIT_SUCCESS)
+            updateVerifyConfig(false);
+
+         return status;
+      }
+      else
+      {
+         return EXIT_FAILURE;
+      }
+   }
+   else if (command == "activate-offline-request")
+   {
+      if (verifyArgumentProvided("key", command, argument))
+         return activateOfflineRequest(argument);
+      else
+         return EXIT_FAILURE;
+   }
+   else if (command == "activate-offline")
+   {
+      if (verifyArgumentProvided("file", command, argument))
+      {
+         int status = activateOffline(argument);
+
+         // update verify config for successful offline activation
+         if (status == EXIT_SUCCESS)
+            updateVerifyConfig(true);
+
+         return status;
+      }
+      else
+      {
+         return EXIT_FAILURE;
+      }
+   }
+   else if (command == "deactivate")
+   {
+      int status = deactivate();
+
+      // update verify config for successful online deactivation
+      if (status == EXIT_SUCCESS)
+         updateVerifyConfig(false);
+
+      return status;
+   }
+   else if (command == "deactivate-offline")
+   {
+      int status = deactivateOffline();
+
+      // update verify config for successful offline deactivation
+      if (status == EXIT_SUCCESS)
+         updateVerifyConfig(true);
+
+      return status;
+   }
+
+   // invalid command (should never happen as we test for valid commands 
+   // prior to dispatching)
+   std::cerr << "Unknown command '" << command << "'." << std::endl;
+
+   return EXIT_FAILURE;
 }
 
 } // namespace rstudio

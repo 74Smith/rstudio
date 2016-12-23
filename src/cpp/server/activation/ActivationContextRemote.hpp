@@ -29,8 +29,15 @@ class ActivationContextRemote : public ActivationContext
 public:
    ActivationContextRemote();
    ~ActivationContextRemote();
+   int saveServer(const std::string& address);
+   void setProxy(const std::string& proxy);
+   int dispatchCommand(const std::string& command, const std::string& argument);
+
+   static const char* s_supportedCommands[];
    
 private:
+   // lease callbacks
+   void leaseCallback(uint32_t status);
 
    // implement required methods from ActivationContext 
    uint32_t obtainHandle();

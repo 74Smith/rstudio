@@ -28,8 +28,18 @@ namespace activation {
 class ActivationContext : public boost::noncopyable 
 {
 public:
-   bool loadData(const core::FilePath& dataDir);
    virtual ~ActivationContext();
+
+   bool loadData(const core::FilePath& dataDir);
+
+   // factory method: create context appropriate to license management command
+   static boost::shared_ptr<ActivationContext> createContext(
+         const std::string& command);
+
+   // pure virtual methods ----------------------------------------------------
+   virtual void setProxy(const std::string& proxy) = 0;
+   virtual int dispatchCommand(const std::string& command, 
+         const std::string& argument) = 0;
 
 protected: 
    uint32_t handle();
@@ -40,6 +50,9 @@ protected:
    std::string computeActivatedStatus(bool toLower = false);
    void reportActivatedStatus();
    core::json::Object buildActivatedStatus();
+   bool verifyArgumentProvided(const std::string& name, 
+         const std::string& command, const std::string& arg);
+   void updateVerifyConfig(bool offline);
 
    template <typename T>
    void printField(const std::string& name, const T& value)
@@ -51,6 +64,7 @@ protected:
    void maybeAddLicenseField(const std::string& name, 
          core::json::Object* pStatusJson);
 
+   // pure virtual methods ----------------------------------------------------
    virtual uint32_t obtainHandle() = 0;
    virtual HRESULT pdetsFromPath(const char* path) = 0;
    virtual int getFeatureValue(const char* name, char* buffer, int bufSize) = 0;
