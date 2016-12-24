@@ -24,6 +24,11 @@
 namespace rstudio {
 namespace activation {
 
+// ActivationContextRemote
+// -----------------------
+// Implementation of ActivationContext using TurboFloat to activate the
+// product using a floating license obtained via a lease from a licensing
+// server.
 class ActivationContextRemote : public ActivationContext
 {
 public:
@@ -31,6 +36,7 @@ public:
    ~ActivationContextRemote();
    int saveServer(const std::string& address);
    void setProxy(const std::string& proxy);
+   int acquireLease();
    int dispatchCommand(const std::string& command, const std::string& argument);
 
    static const char* s_supportedCommands[];

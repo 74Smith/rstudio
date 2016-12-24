@@ -25,11 +25,18 @@ typedef unsigned int uint32_t;
 namespace rstudio {
 namespace activation {
 
+// ActivationContext 
+// -----------------
+// Abstract class representing a product activation system; implemented by
+// a local activator (using TurboActivate) and a remote activator (using
+// TurboFloat). Should not reference TA_* or TF_* APIs or constants. 
 class ActivationContext : public boost::noncopyable 
 {
 public:
    virtual ~ActivationContext();
 
+   // load licensing data from a PDets file (this process is largely identical
+   // on TurboActivate and TurboFloat)
    bool loadData(const core::FilePath& dataDir);
 
    // factory method: create context appropriate to license management command
@@ -42,7 +49,9 @@ public:
          const std::string& argument) = 0;
 
 protected: 
+   // return handle used to refer to product 
    uint32_t handle();
+
    int reportError(const std::string& action, HRESULT hr);
    std::string getLicenseField(const std::string& name,
                                const std::string& defaultValue = std::string());
@@ -50,16 +59,17 @@ protected:
    std::string computeActivatedStatus(bool toLower = false);
    void reportActivatedStatus();
    core::json::Object buildActivatedStatus();
+   bool emitSignedJson(const core::json::Object& json);
    bool verifyArgumentProvided(const std::string& name, 
          const std::string& command, const std::string& arg);
    void updateVerifyConfig(bool offline);
 
+   // manipulate custom licensing fields 
    template <typename T>
    void printField(const std::string& name, const T& value)
    {
       std::cout << name << ": " << value << std::endl;
    }
-
    void maybePrintLicenseField(const std::string& name);
    void maybeAddLicenseField(const std::string& name, 
          core::json::Object* pStatusJson);

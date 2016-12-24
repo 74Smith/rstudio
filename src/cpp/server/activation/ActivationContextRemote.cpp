@@ -232,6 +232,37 @@ int ActivationContextRemote::saveServer(const std::string& server)
    return EXIT_SUCCESS;
 }
 
+int ActivationContextRemote::acquireLease()
+{
+   HRESULT hr = ::TF_SetLeaseCallback(handle(), 
+         boost::bind(&ActivationContextRemote::leaseCallback, this));
+   if (hr != TF_OK)
+   {
+      reportError("setting lease callback", hr);
+      return EXIT_FAILURE;
+   }
+   hr = ::TF_RequestLease(handle());
+   if (hr != TF_OK)
+   {
+      reportError("acquiring license lease", hr);
+      return EXIT_FAILURE;
+   }
+
+   // report to client that we've activated
+   emitSignedJson(buildActivatedStatus());
+
+   // hang on to lease while we're active
+   ::pause();
+
+   hr = ::TF_DropLease(handle());
+   if (hr != TF_OK)
+   {
+      reportError("releasing license lease", hr);
+      return EXIT_FAILURE;
+   }
+   return EXIT_SUCCESS;
+}
+
 int ActivationContextRemote::dispatchCommand(const std::string& command,
       const std::string& argument)
 {
@@ -246,6 +277,10 @@ int ActivationContextRemote::dispatchCommand(const std::string& command,
       {
          return EXIT_FAILURE;
       }
+   }
+   else if (command == "acquire-lease") 
+   {
+      return acquireLease();
    }
 
    // invalid command (should never happen as we test for valid commands 

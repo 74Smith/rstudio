@@ -37,7 +37,6 @@
 #include <limelm/TurboActivate.h>
 
 #include "ActivationOptions.hpp"
-#include "ActivationMessage.hpp"
 #include "ActivationVerifyConfig.hpp"
 
 #include "limelm-config.h"
@@ -545,23 +544,7 @@ int ActivationContextLocal::verify()
    statusJson["ts"] = date_time::millisecondsSinceEpoch();
 
    // serialize the json into a message
-   std::ostringstream ostr;
-   json::write(statusJson, ostr);
-   std::string message = ostr.str();
-
-   // get the message signature
-   std::string signature;
-   Error error = activation::sig(message, &signature);
-   if (error)
-   {
-      std::cerr << "Licensing error: " + error.summary() << std::endl;
-      return EXIT_FAILURE;
-   }
-
-   // write the message signature and message
-   std::cout << signature << std::endl;
-   std::cout << message << std::endl;
-   return EXIT_SUCCESS;
+   return emitSignedJson(statusJson) ? EXIT_SUCCESS : EXIT_FAILURE;
 }
 
 int ActivationContextLocal::status()

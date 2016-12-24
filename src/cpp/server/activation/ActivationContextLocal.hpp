@@ -24,6 +24,11 @@
 namespace rstudio {
 namespace activation {
 
+// ActivationContextLocal
+// ----------------------
+// Implementation of ActivationContext using TurboActivate to activate the
+// product locally; supports verified and unverified trials as well as both
+// online and offline activation.
 class ActivationContextLocal : public ActivationContext
 {
 public:

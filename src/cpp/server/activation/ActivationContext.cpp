@@ -27,6 +27,7 @@
 
 #include "ActivationOptions.hpp"
 #include "ActivationVerifyConfig.hpp"
+#include "ActivationMessage.hpp"
 
 // These values correspond to TA_OK/TA_FAIL and TF_OK/TF_FAIL
 #define LIC_OK   ((HRESULT)0L)
@@ -233,6 +234,28 @@ void ActivationContext::updateVerifyConfig(bool offline)
       else
          verifyConfig().update(options().proxy(), false);
    }
+}
+
+bool ActivationContext::emitSignedJson(const core::json::Object& json)
+{
+   // serialize the json into a message
+   std::ostringstream ostr;
+   json::write(json, ostr);
+   std::string message = ostr.str();
+
+   // get the message signature
+   std::string signature;
+   Error error = sig(message, &signature);
+   if (error)
+   {
+      std::cerr << "Licensing error: " + error.summary() << std::endl;
+      return false;
+   }
+
+   // write the message signature and message
+   std::cout << signature << std::endl;
+   std::cout << message << std::endl;
+   return true;
 }
 
 boost::shared_ptr<ActivationContext> ActivationContext::createContext(
