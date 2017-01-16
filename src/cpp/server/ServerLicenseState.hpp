@@ -1,0 +1,77 @@
+/*
+ * ServerLicenseState.hpp
+ *
+ * Copyright (C) 2009-17 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#ifndef SERVER_LICENSE_STATE_HPP
+#define SERVER_LICENSE_STATE_HPP
+
+#include <ctime>
+#include <boost/date_time/posix_time/posix_time.hpp>
+
+namespace rstudio {
+namespace server {
+namespace activation {
+
+struct LicenseState
+{
+   // default state is unactivated
+   LicenseState()
+      : status(LicenseExpired), daysLeft(0)
+   {
+   }
+
+   // some creation helpers
+
+   static LicenseState evaluation(int daysLeft)
+   {
+      LicenseState state;
+      state.status = LicenseEvaluation;
+      state.daysLeft = daysLeft;
+      return state;
+   }
+
+   static LicenseState activated(boost::posix_time::ptime expiration)
+   {
+      LicenseState state;
+      state.status = LicenseActivated;
+      state.expiration = expiration;
+      return state;
+   }
+
+   static LicenseState expired(boost::posix_time::ptime expiration =
+                                                boost::posix_time::ptime())
+   {
+      LicenseState state;
+      state.status = LicenseExpired;
+      state.expiration = expiration;
+      return state;
+   }
+
+   // activated, evaluation, or expired
+   LicenseStatus status;
+
+   // for LicenseEvaluation there will also be daysLeft
+   int daysLeft;
+
+   // for LicenseActivated there is always an expiration time
+   // for LicenseExpired there might be an expiration time (which we can
+   // use to provide a grace period)
+   boost::posix_time::ptime expiration;
+};
+
+} // namespace activation
+} // namespace server
+} // namespace rstudio
+
+#endif
