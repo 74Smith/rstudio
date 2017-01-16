@@ -46,16 +46,21 @@ namespace {
    const size_t OUTPUT_BUFFER_SIZE = 8192;
    typedef std::map<std::string, boost::shared_ptr<ConsoleProcess> > ProcTable;
    ProcTable s_procs;
+   FilePath s_consoleProcPath;
+   FilePath s_consoleProcIndexPath;
 } // anonymous namespace
 
 const int kDefaultMaxOutputLines = 500;
 const int kNoTerminal = 0; // terminal sequence number for a non-terminal
+void saveConsoleProcesses(bool terminatedNormally = true);
+#define kConsoleIndex "INDEX"
 
 ConsoleProcess::ConsoleProcess()
    : dialog_(false), showOnOutput_(false), interactionMode_(InteractionNever),
      maxOutputLines_(kDefaultMaxOutputLines), started_(true),
      interrupt_(false), newCols_(-1), newRows_(-1), terminalSequence_(0),
-     allowRestart_(false), outputBuffer_(OUTPUT_BUFFER_SIZE)
+     allowRestart_(false), childProcs_(true), childProcsSent_(false),
+     outputBuffer_(OUTPUT_BUFFER_SIZE)
 {
    regexInit();
 
@@ -78,7 +83,7 @@ ConsoleProcess::ConsoleProcess(const std::string& command,
      interactionMode_(interactionMode), maxOutputLines_(maxOutputLines),
      started_(false), interrupt_(false), newCols_(-1), newRows_(-1),
      terminalSequence_(terminalSequence), allowRestart_(allowRestart),
-     outputBuffer_(OUTPUT_BUFFER_SIZE)
+     childProcs_(true), childProcsSent_(false), outputBuffer_(OUTPUT_BUFFER_SIZE)
 {
    commonInit();
 }
@@ -99,7 +104,7 @@ ConsoleProcess::ConsoleProcess(const std::string& program,
      interactionMode_(interactionMode), maxOutputLines_(maxOutputLines),
      started_(false),  interrupt_(false), newCols_(-1), newRows_(-1),
      terminalSequence_(terminalSequence), allowRestart_(allowRestart),
-     outputBuffer_(OUTPUT_BUFFER_SIZE)
+     childProcs_(true), childProcsSent_(false), outputBuffer_(OUTPUT_BUFFER_SIZE)
 {
    commonInit();
 }
@@ -119,7 +124,7 @@ ConsoleProcess::ConsoleProcess(const std::string& command,
      interactionMode_(interactionMode), maxOutputLines_(maxOutputLines),
      handle_(handle), started_(false), interrupt_(false), newCols_(-1), newRows_(-1),
      terminalSequence_(terminalSequence), allowRestart_(allowRestart),
-     outputBuffer_(OUTPUT_BUFFER_SIZE)
+     childProcs_(true), childProcsSent_(false), outputBuffer_(OUTPUT_BUFFER_SIZE)
 {
    commonInit();
 }
@@ -162,9 +167,13 @@ void ConsoleProcess::commonInit()
          args_ = args;
       }
       // if this is a runCommand then prepend consoleio.exe to the command
-      else
+      else if (!command_.empty())
       {
          command_ = shell_utils::escape(consoleIoPath) + " " + command_;
+      }
+      else // terminal
+      {
+         options_.consoleIoPath = shell_utils::escape(consoleIoPath);
       }
 #else
       // request a pseudoterminal if this is an interactive console process
@@ -181,7 +190,8 @@ void ConsoleProcess::commonInit()
       }
       
       core::system::setenv(&(options_.environment.get()), "TERM",
-                           options_.smartTerminal ? "xterm" : "dumb");
+                           options_.smartTerminal ? core::system::kSmartTerm :
+                                                    core::system::kDumbTerm);
 #endif
    }
 
@@ -221,10 +231,15 @@ Error ConsoleProcess::start()
       error = module_context::processSupervisor().runCommand(
                                  command_, options_, createProcessCallbacks());
    }
-   else
+   else if (!program_.empty())
    {
       error = module_context::processSupervisor().runProgram(
                           program_, args_, options_, createProcessCallbacks());
+   }
+   else
+   {
+      error = module_context::processSupervisor().runTerminal(
+                          options_, createProcessCallbacks());
    }
    if (!error)
       started_ = true;
@@ -282,10 +297,13 @@ bool ConsoleProcess::onContinue(core::system::ProcessOperations& ops)
          if (error)
             LOG_ERROR(error);
 
-         if (input.echoInput)
-            appendToOutputBuffer(inputText);
-         else
-            appendToOutputBuffer("\n");
+         if (!options_.smartTerminal) // smart terminal does echo via pty
+         {
+            if (input.echoInput)
+               appendToOutputBuffer(inputText);
+            else
+               appendToOutputBuffer("\n");
+         }
       }
    }
 
@@ -300,14 +318,84 @@ bool ConsoleProcess::onContinue(core::system::ProcessOperations& ops)
    return true;
 }
 
+Error ConsoleProcess::getLogFilePath(FilePath* pFile) const
+{
+   Error error = s_consoleProcPath.ensureDirectory();
+   if (error)
+   {
+      return error;
+   }
+
+   *pFile = s_consoleProcPath.complete(handle_);
+   return Success();
+}
+
+void ConsoleProcess::deleteLogFile() const
+{
+   FilePath log;
+   Error error = getLogFilePath(&log);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+   error = log.removeIfExists();
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+}
+
+std::string ConsoleProcess::getSavedBuffer() const
+{
+   std::string content;
+   FilePath log;
+   Error error = getLogFilePath(&log);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return content;
+   }
+
+   if (!log.exists())
+   {
+      return "";
+   }
+
+   error = core::readStringFromFile(log, &content);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return content;
+   }
+   return content;
+}
+
 void ConsoleProcess::appendToOutputBuffer(const std::string &str)
 {
-   // TODO (gary) for terminals we won't store output history
-   // in the SessionInfo; this will be stored separately, keyed by
-   // Terminal Handle; as a prelude to that stop storing the old way
-   // if we have the terminal handle
+   // For modal console procs, store terminal output directly in the
+   // ConsoleProcInfo INDEX
    if (terminalSequence_ == kNoTerminal)
+   {
       std::copy(str.begin(), str.end(), std::back_inserter(outputBuffer_));
+      return;
+   }
+
+   // For terminal tabs, store in a separate file.
+   FilePath log;
+   Error error = getLogFilePath(&log);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   error = rstudio::core::appendToFile(log, str);
+   if (error)
+   {
+      LOG_ERROR(error);
+   }
 }
 
 void ConsoleProcess::enqueOutputEvent(const std::string &output, bool error)
@@ -334,8 +422,6 @@ void ConsoleProcess::onStdout(core::system::ProcessOperations& ops,
 {
    if (options_.smartTerminal)
    {
-      // TODO: consider extracting out behaviors that vary between smart
-      // and dumb terminal handlers
       enqueOutputEvent(output, false);
       return;
    }
@@ -438,6 +524,21 @@ void ConsoleProcess::onExit(int exitCode)
    onExit_(exitCode);
 }
 
+void ConsoleProcess::onHasSubprocs(bool hasSubprocs)
+{
+   if (hasSubprocs != childProcs_ || !childProcsSent_)
+   {
+      childProcs_ = hasSubprocs;
+
+      json::Object subProcs;
+      subProcs["handle"]   = handle_;
+      subProcs["subprocs"] = childProcs_;
+      module_context::enqueClientEvent(
+            ClientEvent(client_events::kTerminalSubprocs, subProcs));
+      childProcsSent_ = true;
+   }
+}
+
 core::json::Object ConsoleProcess::toJson() const
 {
    json::Object result;
@@ -458,6 +559,8 @@ core::json::Object ConsoleProcess::toJson() const
    result["allow_restart"] = allowRestart_;
    result["started"] = started_;
    result["title"] = title_;
+   result["childProcs"] = childProcs_;
+
    return result;
 }
 
@@ -504,7 +607,6 @@ boost::shared_ptr<ConsoleProcess> ConsoleProcess::fromJson(
    {
       // Possibly unarchiving a pre 1.1 session; ensure defaults are set
       // and continue
-      LOG_ERROR(error);
       pProc->terminalSequence_ = kNoTerminal;
       return pProc;
    }
@@ -523,7 +625,6 @@ boost::shared_ptr<ConsoleProcess> ConsoleProcess::fromJson(
          pProc->allowRestart_ = true;
          pProc->started_ = false;
       }
-      LOG_ERROR(error);
       return pProc;
    }
    
@@ -533,9 +634,15 @@ boost::shared_ptr<ConsoleProcess> ConsoleProcess::fromJson(
    if (error)
    {
       pProc->title_.clear();
-      LOG_ERROR(error);
    }
-   
+
+   // Yet-more work-in-progress on 1.1
+   error = json::readObject(obj, "childProcs", &pProc->childProcs_);
+   if (error)
+   {
+      pProc->childProcs_ = true;
+   }
+
    return pProc;
 }
 
@@ -545,6 +652,10 @@ core::system::ProcessCallbacks ConsoleProcess::createProcessCallbacks()
    cb.onContinue = boost::bind(&ConsoleProcess::onContinue, ConsoleProcess::shared_from_this(), _1);
    cb.onStdout = boost::bind(&ConsoleProcess::onStdout, ConsoleProcess::shared_from_this(), _1, _2);
    cb.onExit = boost::bind(&ConsoleProcess::onExit, ConsoleProcess::shared_from_this(), _1);
+   if (options_.reportHasSubprocs)
+   {
+      cb.onHasSubprocs = boost::bind(&ConsoleProcess::onHasSubprocs, ConsoleProcess::shared_from_this(), _1);
+   }
    return cb;
 }
 
@@ -595,15 +706,19 @@ Error procReap(const json::JsonRpcRequest& request,
    if (error)
       return error;
 
-   if (!s_procs.erase(handle))
+   ProcTable::const_iterator pos = s_procs.find(handle);
+   if (pos != s_procs.end())
    {
-      return systemError(boost::system::errc::invalid_argument,
-                         ERROR_LOCATION);
+      pos->second->deleteLogFile();
+      if (s_procs.erase(handle))
+      {
+         saveConsoleProcesses();
+         return Success();
+      }
    }
-   else
-   {
-      return Success();
-   }
+   
+   return systemError(boost::system::errc::invalid_argument,
+                      ERROR_LOCATION);
 }
 
 Error procWriteStdin(const json::JsonRpcRequest& request,
@@ -694,6 +809,7 @@ Error procSetCaption(const json::JsonRpcRequest& request,
    }
    
    pos->second->setCaption(caption);
+   saveConsoleProcesses();
    return Success();
 }
 
@@ -716,6 +832,50 @@ Error procSetTitle(const json::JsonRpcRequest& request,
    }
    
    pos->second->setTitle(title);
+   return Success();
+}
+
+Error procEraseBuffer(const json::JsonRpcRequest& request,
+                      json::JsonRpcResponse* pResponse)
+{
+   std::string handle;
+
+   Error error = json::readParams(request.params,
+                                  &handle);
+   if (error)
+      return error;
+
+   ProcTable::const_iterator pos = s_procs.find(handle);
+   if (pos == s_procs.end())
+   {
+      return systemError(boost::system::errc::invalid_argument, ERROR_LOCATION);
+   }
+
+   pos->second->deleteLogFile();
+   return Success();
+}
+
+Error procGetBuffer(const json::JsonRpcRequest& request,
+                    json::JsonRpcResponse* pResponse)
+{
+   std::string handle;
+
+   Error error = json::readParams(request.params,
+                                  &handle);
+   if (error)
+      return error;
+
+   ProcTable::const_iterator pos = s_procs.find(handle);
+   if (pos == s_procs.end())
+   {
+      return systemError(boost::system::errc::invalid_argument, ERROR_LOCATION);
+   }
+
+   // TODO (gary) throttle (or chunk) output to avoid overwhelming the
+   // client; e.g. we might return a flag/handle to allow client to know to make
+   // more of these calls until buffer has been completely fetched
+   pResponse->setResult(pos->second->getSavedBuffer());
+
    return Success();
 }
 
@@ -742,6 +902,7 @@ boost::shared_ptr<ConsoleProcess> ConsoleProcess::create(
                             interactionMode,
                             maxOutputLines));
    s_procs[ptrProc->handle()] = ptrProc;
+   saveConsoleProcesses();
    return ptrProc;
 }
 
@@ -770,13 +931,13 @@ boost::shared_ptr<ConsoleProcess> ConsoleProcess::create(
                             interactionMode,
                             maxOutputLines));
    s_procs[ptrProc->handle()] = ptrProc;
+   saveConsoleProcesses();
    return ptrProc;
 }
 
 // supports reattaching to a running process, or creating a new process with
 // previously used handle
-boost::shared_ptr<ConsoleProcess> ConsoleProcess::create(
-      const std::string& command,
+boost::shared_ptr<ConsoleProcess> ConsoleProcess::createTerminalProcess(
       core::system::ProcessOptions options,
       const std::string& caption,
       const std::string& title,
@@ -787,6 +948,7 @@ boost::shared_ptr<ConsoleProcess> ConsoleProcess::create(
       InteractionMode interactionMode,
       int maxOutputLines)
 {
+   std::string command;
    if (allowRestart && !terminalHandle.empty())
    {
       // return existing ConsoleProcess if it is still running
@@ -808,6 +970,7 @@ boost::shared_ptr<ConsoleProcess> ConsoleProcess::create(
                                allowRestart, terminalHandle, dialog,
                                interactionMode, maxOutputLines));
       s_procs[ptrProc->handle()] = ptrProc;
+      saveConsoleProcesses();
       return ptrProc;
    }
    
@@ -944,7 +1107,7 @@ core::json::Array processesAsJson()
    return procInfos;
 }
 
-void onSuspend(core::Settings* pSettings)
+std::string serializeConsoleProcs()
 {
    json::Array array;
    for (ProcTable::const_iterator it = s_procs.begin();
@@ -957,18 +1120,19 @@ void onSuspend(core::Settings* pSettings)
 
    std::ostringstream ostr;
    json::write(array, ostr);
-   pSettings->set("console_procs", ostr.str());
+   return ostr.str();
 }
 
-void onResume(const core::Settings& settings)
+void deserializeConsoleProcs(const std::string& jsonStr)
 {
-   std::string strVal = settings.get("console_procs");
-   if (strVal.empty())
+   if (jsonStr.empty())
       return;
-
    json::Value value;
-   if (!json::parse(strVal, &value))
+   if (!json::parse(jsonStr, &value))
+   {
+      LOG_WARNING_MESSAGE("invalid console process json: " + jsonStr);
       return;
+   }
 
    json::Array procs = value.get_array();
    for (json::Array::iterator it = procs.begin();
@@ -981,13 +1145,69 @@ void onResume(const core::Settings& settings)
    }
 }
 
+void loadConsoleProcesses()
+{
+   if (!s_consoleProcIndexPath.exists())
+      return;
+
+   std::string contents;
+   Error error = rstudio::core::readStringFromFile(s_consoleProcIndexPath, &contents);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   deserializeConsoleProcs(contents);
+
+   // Delete orphaned buffer files
+   std::vector<FilePath> children;
+   error = s_consoleProcPath.children(&children);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+   BOOST_FOREACH(const FilePath& child, children)
+   {
+      // Don't erase the INDEX or any subfolders
+      if (!child.filename().compare(kConsoleIndex) || child.isDirectory())
+         continue;
+
+      ProcTable::const_iterator pos = s_procs.find(child.filename());
+      if (pos == s_procs.end())
+      {
+         error = child.remove();
+         if (error)
+            LOG_ERROR(error);
+      }
+   }
+}
+
+void saveConsoleProcesses(bool terminatedNormally)
+{
+   if (!terminatedNormally)
+      return;
+   Error error = rstudio::core::writeStringToFile(s_consoleProcIndexPath,
+                                                  serializeConsoleProcs());
+   if (error)
+      LOG_ERROR(error);
+}
+
 Error initialize()
 {
    using boost::bind;
    using namespace module_context;
 
-   // add suspend/resume handler
-   addSuspendHandler(SuspendHandler(boost::bind(onSuspend, _2), onResume));
+   // storage for session-scoped console/terminal metadata
+   s_consoleProcPath = module_context::scopedScratchPath().complete("console");
+   Error error = s_consoleProcPath.ensureDirectory();
+   if (error)
+      return error;
+   s_consoleProcIndexPath = s_consoleProcPath.complete(kConsoleIndex);
+
+   events().onShutdown.connect(saveConsoleProcesses);
+   loadConsoleProcesses();
 
    // install rpc methods
    ExecBlock initBlock ;
@@ -998,7 +1218,9 @@ Error initialize()
       (bind(registerRpcMethod, "process_write_stdin", procWriteStdin))
       (bind(registerRpcMethod, "process_set_size", procSetSize))
       (bind(registerRpcMethod, "process_set_caption", procSetCaption))
-      (bind(registerRpcMethod, "process_set_title", procSetTitle));
+      (bind(registerRpcMethod, "process_set_title", procSetTitle))
+      (bind(registerRpcMethod, "process_erase_buffer", procEraseBuffer))
+      (bind(registerRpcMethod, "process_get_buffer", procGetBuffer));
 
    return initBlock.execute();
 }

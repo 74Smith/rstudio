@@ -20,8 +20,8 @@ import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.ExternalJavaScriptLoader;
 import org.rstudio.core.client.ExternalJavaScriptLoader.Callback;
 import org.rstudio.core.client.resources.StaticDataResource;
+import org.rstudio.core.client.theme.res.ThemeStyles;
 import org.rstudio.studio.client.common.SuperDevMode;
-import org.rstudio.studio.client.workbench.views.terminal.AnsiCode;
 import org.rstudio.studio.client.workbench.views.terminal.events.ResizeTerminalEvent;
 import org.rstudio.studio.client.workbench.views.terminal.events.TerminalDataInputEvent;
 import org.rstudio.studio.client.workbench.views.terminal.events.XTermTitleEvent;
@@ -60,6 +60,7 @@ public class XTermWidget extends Widget implements RequiresResize,
       getElement().getStyle().setMargin(0, Unit.PX);
       getElement().getStyle().setBackgroundColor("#111");
       getElement().getStyle().setColor("#fafafa");
+      getElement().addClassName(ThemeStyles.INSTANCE.selectableText());
       
       // Create and attach the native terminal object to this Widget
       attachTheme(XTermThemeResources.INSTANCE.xtermcss());
@@ -87,33 +88,17 @@ public class XTermWidget extends Widget implements RequiresResize,
    /**
     * Perform actions when the terminal is ready.
     */
-   private void terminalReady()
+   protected void terminalReady()
    {
-      if (newTerminal_)
-      {
-         writeln("Welcome to " + AnsiCode.ForeColor.LIGHTBLUE + "RStudio" +
-                 AnsiCode.DEFAULTCOLORS + " terminal.");
-      }
-      else
-      {
-         terminal_.reset();
-         Scheduler.get().scheduleDeferred(new ScheduledCommand()
-         {
-            @Override
-            public void execute()
-            {
-               onResize();
-            }
-         });
-       }
    }
-  
+
    /**
     * One one line of text to the terminal.
     * @param str Text to write (CRLF will be appended)
     */
    public void writeln(String str)
    {
+      terminal_.scrollToBottom();
       terminal_.writeln(str);
    }
    
@@ -123,9 +108,19 @@ public class XTermWidget extends Widget implements RequiresResize,
     */
    public void write(String str)
    {
+      terminal_.scrollToBottom();
       terminal_.write(str);
    }
-   
+
+   /**
+    * Clear terminal buffer.
+    */
+   public void clear()
+   {
+      terminal_.clear();
+      setFocus(true);
+   }
+
    /**
     * Inject the xterm.js styles into the page.
     * @param cssResource
@@ -176,7 +171,6 @@ public class XTermWidget extends Widget implements RequiresResize,
             public void execute()
             {
                terminal_.blur();
-               terminal_.destroy();
             }
          });
       }
@@ -312,25 +306,7 @@ public class XTermWidget extends Widget implements RequiresResize,
          }
      });
    }
-   
-   /**
-    * Set if connecting to a new terminal session.
-    * @param isNew true if a new connection, false if a reconnect
-    */
-   public void setNewTerminal(boolean isNew)
-   {
-      newTerminal_ = isNew;
-   }
 
-   /**
-    * Indicates if connecting to a new terminal session.
-    * @return true if a new connection, false if a reconnect
-    */
-   public boolean newTerminal()
-   {
-      return newTerminal_;
-   }
-   
    private static final ExternalJavaScriptLoader xtermLoader_ =
          getLoader(XTermResources.INSTANCE.xtermjs(), 
                    XTermResources.INSTANCE.xtermjsUncompressed());
@@ -342,7 +318,6 @@ public class XTermWidget extends Widget implements RequiresResize,
    private XTermNative terminal_;
    private LinkElement currentStyleEl_;
    private boolean initialized_ = false;
-   private boolean newTerminal_ = true;
 
    private int previousRows_ = -1;
    private int previousCols_ = -1;

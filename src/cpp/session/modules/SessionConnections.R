@@ -161,9 +161,29 @@ options(connectionObserver = list(
 })
 
 .rs.addJsonRpcHandler("get_new_connection_context", function() {
-  context <- list()
+   rawConnections <- .rs.fromJSON(.Call("rs_availableConnections"))
 
-  context
+   connectionList <- lapply(rawConnections, function(con) {
+      ns <- asNamespace(con$package)
+      if (nchar(con$shinyapp) == 0 || !exists(con$shinyapp, envir = ns, mode="function")) {
+         warning(
+            "The function \"", con$shinyapp, "\" does not exist. ",
+            "Check the ShinyApp DCF field in the ", con$package, " package.")
+      }
+
+      list(
+         package = .rs.scalar(con$package),
+         name = .rs.scalar(con$name),
+         type = .rs.scalar("Shiny"),
+         newConnection = paste(con$package, "::", .rs.scalar(con$shinyapp), "()", sep = "")
+      )
+   })
+
+   context <- list(
+      connectionsList = unname(connectionList)
+   )
+
+   context
 })
 
 .rs.addFunction("embeddedViewer", function(url)
@@ -173,26 +193,35 @@ options(connectionObserver = list(
    ))
 })
 
-.rs.addJsonRpcHandler("launch_embedded_shiny_connection_ui", function(package)
+.rs.addJsonRpcHandler("launch_embedded_shiny_connection_ui", function(package, name)
 {
-   if (package == "sparklyr" & packageVersion("sparklyr") < "0.5") {
+   if (package == "sparklyr" & packageVersion("sparklyr") <= "0.5.1") {
       return(.rs.error(
          "sparklyr ", packageVersion("sparklyr"), " does not support this functionality. ",
-         "Please upgrade to sparklyr 0.5.1 or newer."
+         "Please upgrade to sparklyr 0.5.2 or newer."
       ))
    }
 
-   consoleCommand <- quote(
-      shiny::runGadget(sparklyr::connection_spark_shinyapp(), viewer = .rs.embeddedViewer)
+   connectionContext <- .rs.rpc.get_new_connection_context()$connectionsList
+   connectionInfo <- Filter(function(e) e$package == package & e$name == name, connectionContext)
+
+   if (length(connectionInfo) != 1) {
+      return(.rs.error(
+         "Connection for package ", package, " and name ", name, " is not registered"
+      ))
+   }
+
+   connectionInfo <- connectionInfo[[1]]
+
+   consoleCommand <- paste(
+      "shiny::runGadget(",
+      connectionInfo$newConnection,
+      ", viewer = .rs.embeddedViewer)",
+      sep = ""
    )
 
    .rs.enqueClientEvent("send_to_console", list(
-      "code" = .rs.scalar(
-         paste(
-            deparse(consoleCommand),
-            collapse = " "
-         )
-      ),
+      "code" = .rs.scalar(consoleCommand),
       "execute" = .rs.scalar(TRUE),
       "focus" = .rs.scalar(FALSE),
       "animate" = .rs.scalar(FALSE)

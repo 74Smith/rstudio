@@ -46,6 +46,7 @@ import org.rstudio.studio.client.common.debugging.model.ErrorHandlerType;
 import org.rstudio.studio.client.common.debugging.model.UnhandledError;
 import org.rstudio.studio.client.common.dependencies.events.InstallShinyEvent;
 import org.rstudio.studio.client.common.rpubs.events.RPubsUploadStatusEvent;
+import org.rstudio.studio.client.common.rstudioapi.events.RStudioAPIShowDialogEvent;
 import org.rstudio.studio.client.common.sourcemarkers.SourceMarker;
 import org.rstudio.studio.client.common.synctex.events.SynctexEditFileEvent;
 import org.rstudio.studio.client.common.synctex.model.SourceLocation;
@@ -57,9 +58,12 @@ import org.rstudio.studio.client.htmlpreview.events.HTMLPreviewStartedEvent;
 import org.rstudio.studio.client.htmlpreview.model.HTMLPreviewResult;
 import org.rstudio.studio.client.projects.events.FollowUserEvent;
 import org.rstudio.studio.client.projects.events.OpenProjectErrorEvent;
+import org.rstudio.studio.client.projects.events.PackageExtensionIndexingCompletedEvent;
 import org.rstudio.studio.client.projects.events.ProjectAccessRevokedEvent;
+import org.rstudio.studio.client.projects.events.ProjectTemplateRegistryUpdatedEvent;
 import org.rstudio.studio.client.projects.events.ProjectUserChangedEvent;
 import org.rstudio.studio.client.projects.model.OpenProjectError;
+import org.rstudio.studio.client.projects.model.ProjectTemplateRegistry;
 import org.rstudio.studio.client.projects.model.ProjectUser;
 import org.rstudio.studio.client.rmarkdown.events.ChunkExecStateChangedEvent;
 import org.rstudio.studio.client.rmarkdown.events.ChunkPlotRefreshFinishedEvent;
@@ -159,7 +163,7 @@ import org.rstudio.studio.client.workbench.views.source.events.ShowDataEvent;
 import org.rstudio.studio.client.workbench.views.source.events.SourceExtendedTypeDetectedEvent;
 import org.rstudio.studio.client.workbench.views.source.model.ContentItem;
 import org.rstudio.studio.client.workbench.views.source.model.DataItem;
-import org.rstudio.studio.client.workbench.views.terminal.events.TerminalBusyEvent;
+import org.rstudio.studio.client.workbench.views.terminal.events.TerminalSubprocEvent;
 import org.rstudio.studio.client.workbench.views.vcs.common.events.AskPassEvent;
 import org.rstudio.studio.client.workbench.views.vcs.common.events.VcsRefreshEvent;
 import org.rstudio.studio.client.workbench.views.vcs.common.events.VcsRefreshEvent.Reason;
@@ -859,10 +863,25 @@ public class ClientEventDispatcher
             NewConnectionDialogUpdatedEvent.Data data = event.getData();
             eventBus_.fireEvent(new NewConnectionDialogUpdatedEvent(data));
          }
-         else if (type.equals(ClientEvent.TerminalBusy))
+         else if (type.equals(ClientEvent.ProjectTemplateRegistryUpdated))
          {
-            TerminalBusyEvent.Data data = event.getData();
-            eventBus_.fireEvent(new TerminalBusyEvent(data));
+            ProjectTemplateRegistry data = event.getData();
+            eventBus_.fireEvent(new ProjectTemplateRegistryUpdatedEvent(data));
+         }
+         else if (type.equals(ClientEvent.TerminalSubProcs))
+         {
+            TerminalSubprocEvent.Data data = event.getData();
+            eventBus_.fireEvent(new TerminalSubprocEvent(data));
+         }
+         else if (type.equals(ClientEvent.PackageExtensionIndexingCompleted))
+         {
+            PackageExtensionIndexingCompletedEvent.Data data = event.getData();
+            eventBus_.fireEvent(new PackageExtensionIndexingCompletedEvent(data));
+         }
+         else if (type.equals(ClientEvent.RStudioAPIShowDialog))
+         {
+            RStudioAPIShowDialogEvent.Data data = event.getData();
+            eventBus_.fireEvent(new RStudioAPIShowDialogEvent(data));
          }
          else
          {

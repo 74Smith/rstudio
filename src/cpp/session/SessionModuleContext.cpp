@@ -152,6 +152,11 @@ SEXP rs_enqueClientEvent(SEXP nameSEXP, SEXP dataSEXP)
          type = session::client_events::kNavigateShinyFrame;
       else if (name == "update_new_connection_dialog")
          type = session::client_events::kUpdateNewConnectionDialog;
+      else if (name == "terminal_subprocs")
+         type = session::client_events::kTerminalSubprocs;
+      else if (name == "rstudioapi_show_dialog") {
+         type = session::client_events::kRStudioAPIShowDialog;
+      }
 
       if (type != -1)
       {
@@ -697,6 +702,24 @@ bool isPackagePosixMakefile(const FilePath& srcPath)
            filename == "Makefile.in");
 }
 
+void performIdleOnlyAsyncRpcMethod(
+      const core::json::JsonRpcRequest& request,
+      const core::json::JsonRpcFunctionContinuation& continuation,
+      const core::json::JsonRpcAsyncFunction& function)
+{
+   if (request.isBackgroundConnection)
+   {
+      module_context::scheduleDelayedWork(
+          boost::posix_time::milliseconds(100),
+          boost::bind(function, request, continuation),
+          true);
+   }
+   else
+   {
+      function(request, continuation);
+   }
+}
+
 } // anonymous namespeace
 
 void scheduleDelayedWork(const boost::posix_time::time_duration& period,
@@ -727,6 +750,16 @@ void onBackgroundProcessing(bool isIdle)
    executeScheduledCommands(&s_scheduledCommands);
    if (isIdle)
       executeScheduledCommands(&s_idleScheduledCommands);
+}
+
+
+Error registerIdleOnlyAsyncRpcMethod(
+                             const std::string& name,
+                             const core::json::JsonRpcAsyncFunction& function)
+{
+   return registerAsyncRpcMethod(name,
+                                 boost::bind(performIdleOnlyAsyncRpcMethod,
+                                                _1, _2, function));
 }
 
 core::string_utils::LineEnding lineEndings(const core::FilePath& srcFile)

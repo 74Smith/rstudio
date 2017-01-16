@@ -14,66 +14,28 @@
  */
 package org.rstudio.studio.client.workbench.views.terminal.events;
 
-import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.event.shared.EventHandler;
 import com.google.gwt.event.shared.GwtEvent;
 
 /**
- * Sent to indicate change in state of a terminal's child processes.
+ * Sent when overall state of terminal busy-ness changes. That is, if any
+ * terminal is busy, this event signals busy.
  */
 public class TerminalBusyEvent extends GwtEvent<TerminalBusyEvent.Handler>
 {
-   public static class Data extends JavaScriptObject
-   {
-      protected Data()
-      {
-      }
-
-      /**
-       * @return Terminal handle
-       */
-      public final native String getHandle() /*-{
-         return this.handle;
-      }-*/;
-
-      /**
-       * @return true if terminal shell has a child process
-       */
-      public final native boolean getHasChildren() /*-{
-         return this.children;
-      }-*/;
-
-      /**
-       * @return true if a full screen (ncurses-style) process is running
-       */
-      public final native boolean getHasFullScreen() /*-{
-         return this.fullscreen;
-      }-*/;
-   }
-
    public interface Handler extends EventHandler
    {
       void onTerminalBusy(TerminalBusyEvent event);
    }
 
-   public TerminalBusyEvent(Data data)
+   public TerminalBusyEvent(boolean busy)
    {
-      data_ = data;
-   }
-   
-   public String getHandle()
-   {
-      return data_.getHandle();
+      busy_ = busy;
    }
 
-   public boolean getHasChildren()
+   public boolean isBusy()
    {
-      return data_.getHasChildren();
-   }
-
-   public boolean getFullScreen()
-   {
-      return getFullScreen();
+      return busy_;
    }
 
    @Override
@@ -88,7 +50,7 @@ public class TerminalBusyEvent extends GwtEvent<TerminalBusyEvent.Handler>
       return TYPE;
    }
 
-   private final Data data_;
+   private final boolean busy_;
 
    public static final Type<Handler> TYPE = new Type<Handler>();
 }

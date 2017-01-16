@@ -39,6 +39,7 @@ import org.rstudio.studio.client.workbench.views.terminal.events.ResizeTerminalE
 import org.rstudio.studio.client.workbench.views.terminal.events.TerminalDataInputEvent;
 import org.rstudio.studio.client.workbench.views.terminal.events.TerminalSessionStartedEvent;
 import org.rstudio.studio.client.workbench.views.terminal.events.TerminalSessionStoppedEvent;
+import org.rstudio.studio.client.workbench.views.terminal.events.TerminalSubprocEvent;
 import org.rstudio.studio.client.workbench.views.terminal.events.TerminalTitleEvent;
 import org.rstudio.studio.client.workbench.views.terminal.events.XTermTitleEvent;
 import org.rstudio.studio.client.workbench.views.terminal.xterm.XTermWidget;
@@ -57,7 +58,8 @@ public class TerminalSession extends XTermWidget
                                         ResizeTerminalEvent.Handler,
                                         TerminalDataInputEvent.Handler,
                                         XTermTitleEvent.Handler,
-                                        SessionSerializationHandler
+                                        SessionSerializationHandler,
+                                        TerminalSubprocEvent.Handler
 {
    /**
     * 
@@ -71,12 +73,14 @@ public class TerminalSession extends XTermWidget
                           int sequence,
                           String handle,
                           String caption,
-                          String title)
+                          String title,
+                          boolean hasChildProcs)
    {
       RStudioGinjector.INSTANCE.injectMembers(this);
       secureInput_ = secureInput;
       sequence_ = sequence;
       terminalHandle_ = handle;
+      hasChildProcs_ = hasChildProcs;
       setTitle(title);
 
       if (StringUtil.isNullOrEmpty(caption))
@@ -132,6 +136,7 @@ public class TerminalSession extends XTermWidget
             addHandlerRegistration(addResizeTerminalHandler(TerminalSession.this));
             addHandlerRegistration(addXTermTitleHandler(TerminalSession.this));
             addHandlerRegistration(eventBus_.addHandler(SessionSerializationEvent.TYPE, TerminalSession.this));
+            addHandlerRegistration(eventBus_.addHandler(TerminalSubprocEvent.TYPE, TerminalSession.this));
 
             // We keep this handler connected after a terminal disconnect so
             // user input can wake up a suspended session
@@ -145,7 +150,7 @@ public class TerminalSession extends XTermWidget
                {
                   connected_ = true;
                   connecting_ = false;
-                  flushQueuedInput();
+                  sendUserInput();
                   eventBus_.fireEvent(new TerminalSessionStartedEvent(TerminalSession.this));
                }
 
@@ -173,7 +178,7 @@ public class TerminalSession extends XTermWidget
     */
    private void disconnect()
    {
-      inputQueue_ = null;
+      inputQueue_.setLength(0);
       registrations_.removeHandler();
       consoleProcess_ = null;
       connected_ = false;
@@ -216,40 +221,46 @@ public class TerminalSession extends XTermWidget
    @Override
    public void onTerminalDataInput(TerminalDataInputEvent event)
    {
+      if (event.getData() != null)
+      {
+         inputQueue_.append(event.getData());
+      }
+
       if (!connected_)
       {
-         if (inputQueue_ == null)
-         {
-            inputQueue_ = new StringBuilder();
-         }
-
          // accumulate user input until we are connected, then play it back
-         inputQueue_.append(event.getData());
          connect();
          return;
       }
 
-      String userInput;
-      if (inputQueue_ != null)
-      {
-         inputQueue_.append(event.getData());
-         userInput = inputQueue_.toString();
-         inputQueue_ = null;
-      }
-      else
-      {
-         userInput = event.getData();
-      }
-
-      sendUserInput(userInput);
+      sendUserInput();
    }
 
    /**
-    * Send user input to the server.
+    * Send user input to the server, breaking down into chunks small
+    * enough for the encryption.
     * @param userInput string to send
     */
-   private void sendUserInput(String userInput)
+   private void sendUserInput()
    {
+      final int MAXENCRYPT = 117;
+      String userInput;
+
+      if (inputQueue_.length() == 0)
+      {
+         return;
+      }
+      if (inputQueue_.length() > MAXENCRYPT)
+      {
+         userInput = inputQueue_.substring(0, MAXENCRYPT);
+         inputQueue_.delete(0,  MAXENCRYPT);
+      }
+      else
+      {
+         userInput = inputQueue_.toString();
+         inputQueue_.setLength(0);
+      }
+
       secureInput_.secureString(userInput, new CommandWithArg<String>() 
       {
          @Override
@@ -258,6 +269,13 @@ public class TerminalSession extends XTermWidget
             consoleProcess_.writeStandardInput(
                   ShellInput.create(arg,  true /* echo input*/), 
                   new VoidServerRequestCallback() {
+
+                     @Override
+                     public void onResponseReceived(Void response)
+                     {
+                        sendUserInput();
+                     }
+
                      @Override
                      public void onError(ServerError error)
                      {
@@ -274,19 +292,6 @@ public class TerminalSession extends XTermWidget
             writeln(errorMessage); 
          }
       });
-   }
-   
-   /**
-    * Send queued user input to the server.
-    */
-   private void flushQueuedInput()
-   {
-      if (inputQueue_ != null)
-      {
-         String userInput = inputQueue_.toString();
-         inputQueue_ = null;
-         sendUserInput(userInput);
-      }
    }
 
    @Override
@@ -329,6 +334,18 @@ public class TerminalSession extends XTermWidget
 
       caption_ = caption;
    }
+   
+   /**
+    * Erase the scrollback buffer on the client and server.
+    */
+   public void clearBuffer()
+   {
+      clear();
+      if (consoleProcess_ != null)
+      {
+         consoleProcess_.eraseTerminalBuffer(new SimpleRequestCallback<Void>());
+      }
+   }
 
    private int getInteractionMode()
    {
@@ -359,9 +376,17 @@ public class TerminalSession extends XTermWidget
    }
 
    @Override
+   protected void onLoad()
+   {
+      super.onLoad();
+      connect();
+   }
+
+   @Override
    protected void onDetach()
    {
       super.onDetach();
+      disconnect();
       unregisterHandlers();
    }
 
@@ -371,6 +396,8 @@ public class TerminalSession extends XTermWidget
       super.setVisible(isVisible);
       if (isVisible)
       {
+         connect();
+
          // Inform the terminal that there may have been a resize. This could 
          // happen on first display, or if the terminal was hidden behind other
          // terminal sessions and there was a resize.
@@ -401,6 +428,15 @@ public class TerminalSession extends XTermWidget
       }
       terminalHandle_ = consoleProcess_.getProcessInfo().getHandle();
       return terminalHandle_;
+   }
+
+   /**
+    * Does this terminal's shell program (i.e. bash) have any child processes?
+    * @return true if it has child processes, or it hasn't been determined yet
+    */
+   public boolean getHasChildProcs()
+   {
+      return hasChildProcs_;
    }
 
    /**
@@ -442,12 +478,69 @@ public class TerminalSession extends XTermWidget
       }
    }
 
+   @Override
+   public void onTerminalSubprocs(TerminalSubprocEvent event)
+   {
+      hasChildProcs_ = event.hasSubprocs();
+   }
+
    /**
     * @return true if terminal is connected to server, false if not
     */
    public boolean isConnected()
    {
       return connected_;
+   }
+
+   /**
+    * Perform actions when the terminal is ready.
+    */
+   @Override
+   protected void terminalReady()
+   {
+      if (newTerminal_)
+      {
+         writeln("Welcome to " + AnsiCode.ForeColor.LIGHTBLUE + "RStudio" +
+                 AnsiCode.DEFAULTCOLORS + " terminal.");
+         setNewTerminal(false);
+      }
+      else
+      {
+         Scheduler.get().scheduleDeferred(new ScheduledCommand()
+         {
+            @Override
+            public void execute()
+            {
+               onResize();
+               if (consoleProcess_ != null)
+               {
+                  consoleProcess_.getTerminalBuffer(new ServerRequestCallback<String>()
+                  {
+                     @Override
+                     public void onResponseReceived(String buffer)
+                     {
+                        write(buffer);
+                     }
+
+                     @Override
+                     public void onError(ServerError error)
+                     {
+                        writeError(error.getUserMessage());
+                     }
+                   });
+               }
+            }
+         });
+       }
+   }
+
+   /**
+    * Set if connecting to a new terminal session.
+    * @param isNew true if a new connection, false if a reconnect
+    */
+   private void setNewTerminal(boolean isNew)
+   {
+      newTerminal_ = isNew;
    }
 
    private final ShellSecureInput secureInput_;
@@ -458,9 +551,11 @@ public class TerminalSession extends XTermWidget
    private String title_;
    private final int sequence_;
    private String terminalHandle_;
+   private boolean hasChildProcs_;
    private boolean connected_;
    private boolean connecting_;
-   private StringBuilder inputQueue_;
+   private StringBuilder inputQueue_ = new StringBuilder();
+   private boolean newTerminal_ = true;
 
    // Injected ---- 
    private WorkbenchServerOperations server_; 
