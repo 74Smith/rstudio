@@ -15,11 +15,13 @@
 
 #include "ServerActivationRemote.hpp"
 
+using namespace rstudio::core;
+
 namespace rstudio {
 namespace server {
 namespace activation {
 
-void acquireLicense()
+void acquireLicense(thread::ThreadsafeValue<LicenseState>* pLicenseState)
 {
    
 }

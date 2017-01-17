@@ -23,6 +23,13 @@ namespace rstudio {
 namespace server {
 namespace activation {
 
+enum LicenseStatus
+{
+   LicenseActivated,
+   LicenseEvaluation,
+   LicenseExpired
+};
+
 struct LicenseState
 {
    // default state is unactivated

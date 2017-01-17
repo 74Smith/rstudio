@@ -16,11 +16,15 @@
 #ifndef SERVER_ACTIVATION_REMOTE_HPP
 #define SERVER_ACTIVATION_REMOTE_HPP
 
+#include "ServerLicenseState.hpp"
+
+#include <core/Thread.hpp>
+
 namespace rstudio {
 namespace server {
 namespace activation {
 
-void acquireLicense();
+void acquireLicense(core::thread::ThreadsafeValue<LicenseState>* pLicenseState);
 
 } // namespace activation
 } // namespace server

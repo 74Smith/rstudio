@@ -16,11 +16,15 @@
 #ifndef SERVER_ACTIVATION_LOCAL_HPP
 #define SERVER_ACTIVATION_LOCAL_HPP
 
+#include "ServerLicenseState.hpp"
+
+#include <core/Thread.hpp>
+
 namespace rstudio {
 namespace server {
 namespace activation {
 
-bool updateLicenseState();
+bool updateLicenseState(core::thread::ThreadsafeValue<LicenseState>* pLicenseState);
 
 } // namespace activation
 } // namespace server

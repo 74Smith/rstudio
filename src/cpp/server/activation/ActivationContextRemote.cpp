@@ -1,7 +1,7 @@
 /*
  * ActivationContextRemote.cpp
  *
- * Copyright (C) 2009-16 by RStudio, Inc.
+ * Copyright (C) 2009-17 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -14,6 +14,8 @@
  */
 
 #include "ActivationContextRemote.hpp"
+
+#include <boost/bind.hpp>
 
 #include <limelm/TurboFloat.h>
 

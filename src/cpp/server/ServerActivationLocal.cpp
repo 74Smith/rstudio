@@ -18,14 +18,18 @@
 
 #include <boost/algorithm/string/trim.hpp>
 
+#include <core/system/Process.hpp>
+
 #include <server/ServerOptionsOverlay.hpp>
+
+using namespace rstudio::core;
 
 namespace rstudio {
 namespace server {
 namespace activation {
 
 // update the license state
-bool updateLicenseState()
+bool updateLicenseState(thread::ThreadsafeValue<LicenseState>* pLicenseState)
 {
    // build command
    FilePath licenseManagerPath = getServerPathOption(kServerLicenseManagerPath);
@@ -33,7 +37,7 @@ bool updateLicenseState()
    // if the license manager doesn't exist then we are unlicensed
    if (!licenseManagerPath.exists())
    {
-      s_licenseState.set(LicenseState::expired());
+      pLicenseState->set(LicenseState::expired());
       return true; // keep running this command periodically
    }
 
@@ -51,12 +55,12 @@ bool updateLicenseState()
    if (error)
    {
       LOG_ERROR(error);
-      s_licenseState.set(LicenseState::expired());
+      pLicenseState->set(LicenseState::expired());
    }
    else if (result.exitStatus != EXIT_SUCCESS)
    {
       LOG_ERROR_MESSAGE("Error running license manager: " + result.stdErr);
-      s_licenseState.set(LicenseState::expired());
+      pLicenseState->set(LicenseState::expired());
    }
    else
    {
@@ -64,7 +68,7 @@ bool updateLicenseState()
       if (!stdErr.empty())
          LOG_WARNING_MESSAGE(stdErr);
 
-      s_licenseState.set(parseLicenseState(result.stdOut));
+      pLicenseState->set(parseLicenseState(result.stdOut));
    }
 
    // for scheduler to indicate that we want to get called again

@@ -19,6 +19,7 @@
 #include "ServerActivationLocal.hpp"
 
 #include <boost/format.hpp>
+#include <boost/bind.hpp>
 
 #include <core/Error.hpp>
 #include <core/Thread.hpp>
@@ -30,7 +31,6 @@
 
 #include <core/json/JsonRpc.hpp>
 
-#include <core/system/Process.hpp>
 #include <core/system/ShellUtils.hpp>
 
 #include <server/ServerScheduler.hpp>
@@ -51,15 +51,47 @@ namespace {
 const int kWarningWindowDays = 15;
 const int kGracePeriodDays = 30;
 
-enum LicenseStatus
-{
-   LicenseActivated,
-   LicenseEvaluation,
-   LicenseExpired
-};
-
 // current license state
 thread::ThreadsafeValue<LicenseState> s_licenseState;
+
+bool isWithinGracePeriod(boost::posix_time::ptime expiration)
+{
+   using namespace boost::posix_time;
+   ptime now = microsec_clock::universal_time();
+   if ((now - expiration) < hours(kGracePeriodDays * 24))
+      return true;
+   else
+      return false;
+}
+
+bool isNearToExpiration(boost::posix_time::ptime expiration, int* pDaysLeft)
+{
+   using namespace boost::posix_time;
+   ptime now = microsec_clock::universal_time();
+   boost::posix_time::time_duration timeUntilExpires = expiration - now;
+   if (timeUntilExpires < hours(kWarningWindowDays * 24))
+   {
+      // ensure fractional days below 1 are reported as 1
+      *pDaysLeft = std::max(timeUntilExpires.hours() / 24, 1);
+      return true;
+   }
+   else
+   {
+      return false;
+   }
+
+}
+
+
+std::string formatDays(int days)
+{
+   if (days == 1)
+      return "1 day";
+   else
+      return safe_convert::numberToString(days) + " days";
+}
+
+} // anonymous namespace
 
 LicenseState parseLicenseState(const std::string& output)
 {
@@ -168,45 +200,6 @@ LicenseState parseLicenseState(const std::string& output)
    }
 }
 
-bool isWithinGracePeriod(boost::posix_time::ptime expiration)
-{
-   using namespace boost::posix_time;
-   ptime now = microsec_clock::universal_time();
-   if ((now - expiration) < hours(kGracePeriodDays * 24))
-      return true;
-   else
-      return false;
-}
-
-bool isNearToExpiration(boost::posix_time::ptime expiration, int* pDaysLeft)
-{
-   using namespace boost::posix_time;
-   ptime now = microsec_clock::universal_time();
-   boost::posix_time::time_duration timeUntilExpires = expiration - now;
-   if (timeUntilExpires < hours(kWarningWindowDays * 24))
-   {
-      // ensure fractional days below 1 are reported as 1
-      *pDaysLeft = std::max(timeUntilExpires.hours() / 24, 1);
-      return true;
-   }
-   else
-   {
-      return false;
-   }
-
-}
-
-
-std::string formatDays(int days)
-{
-   if (days == 1)
-      return "1 day";
-   else
-      return safe_convert::numberToString(days) + " days";
-}
-
-} // anonymous namespace
-
 bool allowProductUsage()
 {
    // get current license state
@@ -289,24 +282,24 @@ Error initialize()
    if (licenseType.empty() || licenseType == kLicenseTypeLocal)
    {
       // update license state
-      updateLicenseState();
+      updateLicenseState(&s_licenseState);
 
       // schedule periodic additional updates
       scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(
          new PeriodicCommand(boost::posix_time::hours(12),
-                             updateLicenseState,
+                             boost::bind(updateLicenseState, &s_licenseState),
                              false)));
    }
    else if (licenseType == kLicenseTypeRemote)
    {
-      acquireLicense();
+      acquireLicense(&s_licenseState);
    }
    else 
    {
       s_licenseState.set(LicenseState::expired());
       LOG_ERROR_MESSAGE("Unrecognized license type '" + licenseType + "'; "
             "product license cannot not be loaded.");
-      return Error(boost::system::errc::invalid_argument, ERROR_LOCATION);
+      return systemError(boost::system::errc::invalid_argument, ERROR_LOCATION);
    }
    return Success();
 }
