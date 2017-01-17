@@ -1,6 +1,6 @@
 --- 
 title: "RStudio Server Professional Edition"
-subtitle: "Administation Guide"
+subtitle: "Administration Guide"
 date: "`r Sys.Date()`"
 site: bookdown::bookdown_site
 output:
