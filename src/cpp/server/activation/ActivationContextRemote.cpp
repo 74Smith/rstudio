@@ -28,6 +28,21 @@ using namespace rstudio::core;
 
 namespace rstudio {
 namespace activation {
+namespace {
+
+void leaseCallbackEx(uint32_t status, void* pCtx) 
+   {
+   // cast context pointer to activation context
+   if (pCtx == NULL)
+      return;
+   ActivationContextRemote* pActCtx =
+      static_cast<ActivationContextRemote*>(pCtx);
+
+   // pass along status
+   pActCtx->leaseCallback(status);
+}
+
+} // anonymous namespace
 
 const char* ActivationContextRemote::s_supportedCommands[] = {
       "license-server",
@@ -236,8 +251,8 @@ int ActivationContextRemote::saveServer(const std::string& server)
 
 int ActivationContextRemote::acquireLease()
 {
-   HRESULT hr = ::TF_SetLeaseCallback(handle(), 
-         boost::bind(&ActivationContextRemote::leaseCallback, this));
+   HRESULT hr = ::TF_SetLeaseCallbackEx(handle(), leaseCallbackEx, 
+         static_cast<void*>(this));
    if (hr != TF_OK)
    {
       reportError("setting lease callback", hr);

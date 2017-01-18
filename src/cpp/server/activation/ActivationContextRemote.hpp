@@ -41,9 +41,10 @@ public:
 
    static const char* s_supportedCommands[];
    
-private:
    // lease callbacks
    void leaseCallback(uint32_t status);
+
+private:
 
    // implement required methods from ActivationContext 
    uint32_t obtainHandle();
