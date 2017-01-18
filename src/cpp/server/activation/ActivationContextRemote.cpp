@@ -58,6 +58,7 @@ void leaseCallbackStatic(uint32_t status)
 
 const char* ActivationContextRemote::s_supportedCommands[] = {
       "license-server",
+      "acquire-lease",
       NULL
 };
 
