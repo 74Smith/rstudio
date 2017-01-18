@@ -42,18 +42,6 @@ void leaseCallbackEx(uint32_t status, void* pCtx)
    pActCtx->leaseCallback(status);
 }
 
-void leaseCallbackStatic(uint32_t status) 
-{
-    switch (status)
-    {
-       case TF_CB_FEATURES_CHANGED:
-       case TF_CB_EXPIRED:
-       case TF_CB_EXPIRED_INET:
-       default:
-          std::cerr << "lease callback status: " << status << std::endl;
-    }
-}
-
 } // anonymous namespace
 
 const char* ActivationContextRemote::s_supportedCommands[] = {
@@ -264,12 +252,8 @@ int ActivationContextRemote::saveServer(const std::string& server)
 
 int ActivationContextRemote::acquireLease()
 {
-   /*
-   TODO: this is the correct function but seems to be missing from the library
    HRESULT hr = ::TF_SetLeaseCallbackEx(handle(), leaseCallbackEx, 
          static_cast<void*>(this));
-   */
-   HRESULT hr = ::TF_SetLeaseCallback(handle(), leaseCallbackStatic);
    if (hr != TF_OK)
    {
       reportError("setting lease callback", hr);
