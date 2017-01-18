@@ -18,13 +18,15 @@
 
 #include "ServerLicenseState.hpp"
 
+#include <core/system/Process.hpp>
 #include <core/Thread.hpp>
 
 namespace rstudio {
 namespace server {
 namespace activation {
 
-void acquireLicense(core::thread::ThreadsafeValue<LicenseState>* pLicenseState);
+void acquireLicense(core::system::ProcessSupervisor& supervisor, 
+                    core::thread::ThreadsafeValue<LicenseState>* pLicenseState);
 
 } // namespace activation
 } // namespace server

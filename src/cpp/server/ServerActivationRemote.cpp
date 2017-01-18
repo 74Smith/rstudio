@@ -15,15 +15,38 @@
 
 #include "ServerActivationRemote.hpp"
 
+#include <core/system/Process.hpp>
+
+#include <server/ServerOptionsOverlay.hpp>
+
 using namespace rstudio::core;
 
 namespace rstudio {
 namespace server {
 namespace activation {
 
-void acquireLicense(thread::ThreadsafeValue<LicenseState>* pLicenseState)
+void acquireLicense(core::system::ProcessSupervisor& supervisor, 
+                    thread::ThreadsafeValue<LicenseState>* pLicenseState)
 {
-   
+   // acquire path to license manager binary
+   FilePath licenseManagerPath = getServerPathOption(kServerLicenseManagerPath);
+   if (!licenseManagerPath.exists())
+      pLicenseState->set(LicenseState::expired());
+
+   core::system::ProcessOptions options;
+   options.workingDir = licenseManagerPath.parent();
+   options.detachSession = true;
+
+   core::system::ProcessCallbacks cb;
+   // set up callbacks (TODO)
+   // cb.onStdout = boost::bind(onStdOut, pLicenseState, _1);
+   // cb.onExit =  boost::bind(onExit, pLicenseState, _1);
+
+   // instruct the license manager to acquire a lease on a floating license 
+   std::vector<std::string> params;
+   params.push_back("acquire-lease");
+
+   supervisor.runProgram(licenseManagerPath.stem(), params, options, cb);
 }
 
 } // namespace activation
