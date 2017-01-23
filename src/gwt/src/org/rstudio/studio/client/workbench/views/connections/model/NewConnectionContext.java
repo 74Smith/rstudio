@@ -41,7 +41,11 @@ public class NewConnectionContext extends JavaScriptObject
       }-*/;
 
       public final native String getType() /*-{
-      	 return this["type"];
+         return this["type"];
+      }-*/;
+
+      public final native String getHelp() /*-{
+         return this["help"];
       }-*/;
    }
 
@@ -53,16 +57,6 @@ public class NewConnectionContext extends JavaScriptObject
       return this.connectionsList[index];
    }-*/;
 
-   /*
-   public void setCurrentInfo(NewConnectionInfo currentInfo) {
-      currentInfo_ = currentInfo;
-   }
-
-   public NewConnectionInfo setCurrentInfo() {
-      return currentInfo;
-   }
-   */
-
    public final ArrayList<NewConnectionInfo> getConnectionsList()
    {
       ArrayList<NewConnectionInfo> result = new ArrayList<NewConnectionInfo>(getConnectionsLength());
@@ -71,6 +65,4 @@ public class NewConnectionContext extends JavaScriptObject
 
       return result;
    }
-
-   // private NewConnectionInfo currentInfo_;
 }
