@@ -76,7 +76,13 @@ ssl-certificate=/var/certs/your_domain_name.crt
 ssl-certificate-key=/var/certs/your_domain_name.key  
 ```
 
-It's important when installing the certificate (.crt) file that you concatenate together any intermediate certificates (i.e. the generic one from your certificate authority) with the certificate associated with your domain name. For example you could use a shell command of this form to concatenate the CA intermediate certificate to your domain name's certificate:
+The `.crt` file should be encoded in the PEM format; that is, the first line should read `-----BEGIN CERTIFICATE-----`, and the contents should be base64-encoded data. If your certificate is in another format, such as DER or PKCS, use the `openssl` command-line tool to convert it to PEM. For example:
+
+```
+openssl x509 -inform DER -outform PEM -text -in your_domain_name.der -out your_domain_name.crt
+```
+
+It's important when installing the certificate `.crt` file that you concatenate together any intermediate certificates (i.e. the generic one from your certificate authority) with the certificate associated with your domain name. For example you could use a shell command of this form to concatenate the CA intermediate certificate to your domain name's certificate:
 
 ```bash
 $ cat certificate-authority.crt >> your_domain_name.crt
