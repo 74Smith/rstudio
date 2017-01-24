@@ -57,7 +57,7 @@ void acquireLicense(core::system::ProcessSupervisor& supervisor,
 
    core::system::ProcessOptions options;
    options.workingDir = licenseManagerPath.parent();
-   options.detachSession = true;
+   options.detachSession = false;
 
    core::system::ProcessCallbacks cb;
 

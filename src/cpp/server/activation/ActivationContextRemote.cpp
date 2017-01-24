@@ -16,12 +16,15 @@
 #include "ActivationContextRemote.hpp"
 
 #include <boost/bind.hpp>
+#include <boost/asio/signal_set.hpp>
 
 #include <limelm/TurboFloat.h>
 
 #include <core/Algorithm.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/DateTime.hpp>
+
+#include <sys/prctl.h>
 
 #include "limelm-config.h"
 
@@ -236,6 +239,24 @@ std::string ActivationContextRemote::getProductKey()
    return "<floating>";
 }
 
+void ActivationContextRemote::signalHandler(
+      const boost::system::error_code error, int signal) 
+{
+   if (error) 
+   {
+      LOG_ERROR(Error(error, ERROR_LOCATION));
+      return;
+   }
+
+   // all the signals associated with this handler indicate that we should drop
+   // the lease immediately
+   HRESULT hr = ::TF_DropLease(handle());
+   if (hr != TF_OK)
+   {
+      reportError("releasing license lease", hr);
+   }
+}
+
 int ActivationContextRemote::saveServer(const std::string& server)
 {
    std::vector<std::string> host = core::algorithm::split(server, ":");
@@ -272,15 +293,27 @@ int ActivationContextRemote::acquireLease()
    statusJson["ts"] = date_time::millisecondsSinceEpoch();
    emitSignedJson(statusJson);
 
-   // hang on to lease while we're active
-   ::pause();
+   // ask the OS to notify us via SIGHUP when the main server process dies;
+   // this lets us know to release the lease
+   ::prctl(PR_SET_PDEATHSIG, SIGHUP);
 
-   hr = ::TF_DropLease(handle());
+   // establish handler for signals
+   boost::asio::io_service service;
+   boost::asio::signal_set signals(service, SIGINT, SIGTERM, SIGHUP);
+
+   // begin listening for signals
+   signals.async_wait(boost::bind(&ActivationContextRemote::signalHandler, 
+            this, _1, _2));
+   
+   // let the ioservice's event loop run 
+   service.run();
+
+   hr = ::TF_Cleanup();
    if (hr != TF_OK)
    {
-      reportError("releasing license lease", hr);
-      return EXIT_FAILURE;
+      reportError("cleaning up licensing memory", hr);
    }
+
    return EXIT_SUCCESS;
 }
 

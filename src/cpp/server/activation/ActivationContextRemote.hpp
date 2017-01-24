@@ -45,6 +45,8 @@ public:
    void leaseCallback(uint32_t status);
 
 private:
+   void signalHandler(const boost::system::error_code error, int signal);
+
 
    // implement required methods from ActivationContext 
    uint32_t obtainHandle();
