@@ -85,3 +85,67 @@ You can also perform an offline check of your current license status using the f
 ```bash
 $ sudo rstudio-server license-manager status-offline
 ```
+
+
+## Floating Licensing
+
+If you stop and start RStudio Server instances frequently, for instance because you're running them inside virtual machines or containers, you may wish to use floating licensing instead of traditional licensing.
+
+To use floating licensing, you need to run a small, lightweight server, which holds the licenses and distributes leases. When an RStudio Server instance starts, it will connect to the server and obtain a temporary lease on a license, releasing it when the instance is stopped. Using this method, you can have more RStudio Server instances than licenses, so long as you do not run more instances at once than you have licenses.
+
+### The RStudio Server Pro License Server
+
+To get started with floating licensing, you first need to download and install the RStudio Server Pro Licensing Server on a machine in your network. You then activate the license server with your license key, using a command like the following:
+
+```bash
+$ sudo service rsp-license-server activate <product-key>
+$ sudo service rsp-license-server start
+```
+
+A license key which distributes floating licenses is not the same as a traditional license key. If you have purchased traditional license keys and wish to exchange them for floating license keys, or vice versa, please get in touch with RStudio customer support.
+
+The file `/etc/rsp-license-server.conf` contains configuration settings for the RStudio Server Pro License server, including the network port to listen on and any proxy settings required for connecting to the Internet.
+
+### Using Floating Licensing
+
+Once your license server is up and running, you need to tell RStudio Server to use floating licensing instead of traditional licensing.
+
+*/etc/rstudio/rserver.conf*
+
+```
+server-license-type=remote
+```
+
+The value `remote` indicates that RStudio Server should connect to a remote licensing server to obtain a license; the value `local` can be used to explicitly specify traditional (local) activation.
+
+Then, tell RStudio Server which licensing server to connect to:
+
+```bash
+$ sudo rstudio-server license-manager license-server <server-hostname-or-ip>
+$ sudo rstudio-server restart
+```
+
+You only need to run the `license-server` command once; RStudio Server saves the server name and will use it on each subsequent startup.
+
+By default, the RStudio Server Pro License Server listens on port 8989. If you wish to use a different port, you will need to specify the port in `/etc/rsp-license-server.conf`, and specify `license-server` to RStudio Server as `<server-hostname-or-ip:port>`.
+
+### Troubleshooting Floating Licensing
+
+If you're having trouble with floating licensing, you can tell the RStudio Server Pro Licensing Server to emit more detailed logs. Change the log level to `notification`:
+
+*/etc/rsp-license-server.conf*
+
+```
+<log file="/var/log/rstudio-licensing.log" level="notification"/>
+```
+
+Then, restart the license server, tail the licensing log, and start your RStudio Server instances.
+
+```bash
+$ sudo service rsp-license-server restart
+$ tail -f /var/log/rstudio-licensing.log
+```
+
+At the `notification` level, the licensing log will tell you the total number of licenses associated with your key, and how many are currently in use. It will also notify you when RStudio Server instances acquire leases, and when those leases are released, renewed, or expired.  No rotation is done for this log, so it's recommended to use the `warning` level in production.
+
+
