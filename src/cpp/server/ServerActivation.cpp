@@ -307,7 +307,7 @@ Error initialize()
       scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(
          new PeriodicCommand(boost::posix_time::seconds(1),
                     boost::bind(pollProcessSupervisor),
-                    false // don't poll immediately
+                    true // poll immediately
                     )));
    }
    else 

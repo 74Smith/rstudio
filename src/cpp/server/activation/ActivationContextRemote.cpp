@@ -21,6 +21,7 @@
 
 #include <core/Algorithm.hpp>
 #include <core/SafeConvert.hpp>
+#include <core/DateTime.hpp>
 
 #include "limelm-config.h"
 
@@ -267,7 +268,9 @@ int ActivationContextRemote::acquireLease()
    }
 
    // report to client that we've activated
-   emitSignedJson(buildActivatedStatus());
+   json::Object statusJson = buildActivatedStatus();
+   statusJson["ts"] = date_time::millisecondsSinceEpoch();
+   emitSignedJson(statusJson);
 
    // hang on to lease while we're active
    ::pause();

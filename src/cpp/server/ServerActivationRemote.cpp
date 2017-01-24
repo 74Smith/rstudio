@@ -13,6 +13,7 @@
  *
  */
 
+#include "ServerActivation.hpp"
 #include "ServerActivationRemote.hpp"
 
 #include <core/system/Process.hpp>
@@ -24,6 +25,27 @@ using namespace rstudio::core;
 namespace rstudio {
 namespace server {
 namespace activation {
+namespace {
+void onStderr(const std::string& err)
+{
+   LOG_ERROR_MESSAGE("License manager error: " + err);
+}
+
+void onStdout(const std::string& output, 
+              thread::ThreadsafeValue<LicenseState>* pLicenseState)
+{
+   pLicenseState->set(parseLicenseState(output));
+}
+
+void onExit(int exitStatus, 
+            thread::ThreadsafeValue<LicenseState>* pLicenseState)
+{
+   // the license manager stays running to keep the license lease alive; when
+   // it terminates, we always treat the license as expired
+   pLicenseState->set(LicenseState::expired());
+}
+
+} // anonymous namespace
 
 void acquireLicense(core::system::ProcessSupervisor& supervisor, 
                     thread::ThreadsafeValue<LicenseState>* pLicenseState)
@@ -38,9 +60,11 @@ void acquireLicense(core::system::ProcessSupervisor& supervisor,
    options.detachSession = true;
 
    core::system::ProcessCallbacks cb;
-   // set up callbacks (TODO)
-   // cb.onStdout = boost::bind(onStdOut, pLicenseState, _1);
-   // cb.onExit =  boost::bind(onExit, pLicenseState, _1);
+
+   // set up callbacks 
+   cb.onStdout = boost::bind(onStdout, _2, pLicenseState);
+   cb.onStderr = boost::bind(onStderr, _2);
+   cb.onExit = boost::bind(onExit, _1, pLicenseState);
 
    // instruct the license manager to acquire a lease on a floating license 
    std::vector<std::string> params;
