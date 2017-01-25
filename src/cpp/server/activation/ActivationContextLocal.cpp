@@ -695,6 +695,10 @@ int ActivationContextLocal::dispatchCommand(const std::string& command,
       const std::string& argument)
 {
    // dispatch command
+   if (command == "verify")
+   {
+      return verify();
+   }
    if (command == "initialize")
    {
       return initialize();
