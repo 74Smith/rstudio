@@ -217,17 +217,33 @@ std::string ActivationContextRemote::errorMessage(HRESULT status)
    }
 }
 
+void ActivationContextRemote::notifyExpired()
+{
+    json::Object statusJson;
+    statusJson["status"] = "expired";
+    statusJson["ts"] = date_time::millisecondsSinceEpoch();
+    emitSignedJson(statusJson);
+}
+
 void ActivationContextRemote::leaseCallback(uint32_t status)
 {
     switch (status)
     {
-       case TF_CB_FEATURES_CHANGED:
        case TF_CB_EXPIRED:
        case TF_CB_EXPIRED_INET:
+          // let the client know that the license has expired
+          notifyExpired();
+          break;
+
+       case TF_CB_FEATURES_CHANGED:
        default:
-          std::cerr << "lease callback status: " << status << std::endl;
+          // we don't currently support swapping features on the fly, so warn
+          // if we get this or any other message
+          LOG_WARNING_MESSAGE("Unhandled lease callback status: " + 
+                safe_convert::numberToString(status));
     }
 }
+
 int ActivationContextRemote::getFeatureValue(
       const char* name, char* buffer, int bufSize)
 {
@@ -308,6 +324,7 @@ int ActivationContextRemote::acquireLease()
    // let the ioservice's event loop run 
    service.run();
 
+   // clean up memory used by turbofloat
    hr = ::TF_Cleanup();
    if (hr != TF_OK)
    {

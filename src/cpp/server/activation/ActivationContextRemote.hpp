@@ -46,7 +46,7 @@ public:
 
 private:
    void signalHandler(const boost::system::error_code error, int signal);
-
+   void notifyExpired();
 
    // implement required methods from ActivationContext 
    uint32_t obtainHandle();
