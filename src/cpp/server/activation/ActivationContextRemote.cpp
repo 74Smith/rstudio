@@ -219,10 +219,15 @@ std::string ActivationContextRemote::errorMessage(HRESULT status)
 
 void ActivationContextRemote::notifyExpired()
 {
-    json::Object statusJson;
-    statusJson["status"] = "expired";
-    statusJson["ts"] = date_time::millisecondsSinceEpoch();
-    emitSignedJson(statusJson);
+   // emit warning to logs (this generally shouldn't happen)
+   LOG_WARNING_MESSAGE("Unable to renew license lease; treating license as "
+         "expired.");
+
+   // emit notification to server
+   json::Object statusJson;
+   statusJson["status"] = "expired";
+   statusJson["ts"] = date_time::millisecondsSinceEpoch();
+   emitSignedJson(statusJson);
 }
 
 void ActivationContextRemote::leaseCallback(uint32_t status)
