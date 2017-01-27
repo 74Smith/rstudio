@@ -142,7 +142,7 @@ If you're having trouble with floating licensing, you can tell the RStudio Serve
 Then, restart the license server, tail the licensing log, and start your RStudio Server instances.
 
 ```bash
-$ sudo service rsp-license-server restart
+$ sudo initctl restart rsp-license-server
 $ tail -f /var/log/rstudio-licensing.log
 ```
 
