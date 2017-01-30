@@ -47,17 +47,19 @@ namespace rstudio {
 namespace activation {
 
 const char* ActivationContextLocal::s_supportedCommands[] = {
-      "initialize",
-      "status",
-      "status-offline",
-      "verify",
       "activate",
       "activate-offline",
       "activate-offline-request",
+      "begin-evaluation-offline",
+      "begin-evaluation-request",
       "deactivate",
       "deactivate-offline",
       "extend-evaluation",
       "extend-evaluation-offline",
+      "initialize",
+      "status",
+      "status-offline",
+      "verify",
       NULL
 };
    
@@ -657,6 +659,30 @@ int ActivationContextLocal::activateOfflineRequest(const std::string& key)
             static_cast<PACTIVATE_OPTIONS>(NULL)));
 }
 
+int ActivationContextLocal::beginEvaluationRequest()
+{
+   return generateOfflineRequest("evaluation", boost::bind(
+				::TA_UseTrialVerifiedRequest, handle(), _1, 
+            static_cast<STRCTYPE>(NULL)));
+}
+
+int ActivationContextLocal::beginEvaluationOffline(const std::string& file)
+{
+   if (!FilePath(file).exists())
+   {
+      std::cerr << "Error: The specified offline evaluation file (" << file
+                << ") does not exist." << std::endl;
+      return EXIT_FAILURE;
+   }
+
+   // this operation is only relevant for verified trials
+   HRESULT hr = ::TA_UseTrialVerifiedFromFile(handle(), file.c_str(), 
+         TA_VERIFIED_TRIAL | activationFlags());
+   if (hr != TA_OK)
+      return reportError("beginning evaluation", hr);
+
+   return status();
+}
 
 int ActivationContextLocal::activateOffline(const std::string& file)
 {
@@ -732,6 +758,17 @@ int ActivationContextLocal::dispatchCommand(const std::string& command,
       else
       {
          return EXIT_FAILURE;
+      }
+   }
+   else if (command == "begin-evaluation-request") 
+   {
+      return beginEvaluationRequest();
+   }
+   else if (command == "begin-evaluation-offline")
+   {
+      if (verifyArgumentProvided("file", command, argument))
+      {
+         return beginEvaluationOffline(argument);
       }
    }
    else if (command == "activate")

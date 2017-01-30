@@ -38,6 +38,8 @@ public:
    int initialize();
    int verify();
    int extendEvaluation(const std::string& key, bool offline);
+   int beginEvaluationRequest();
+   int beginEvaluationOffline(const std::string& file);
    int activate(const std::string& key);
    int activateOfflineRequest(const std::string& key);
    int activateOffline(const std::string& file);
