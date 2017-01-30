@@ -98,8 +98,8 @@ To use floating licensing, you need to run a small, lightweight server, which ho
 To get started with floating licensing, you first need to download and install the RStudio Server Pro Licensing Server on a machine in your network. You then activate the license server with your license key, using a command like the following:
 
 ```bash
-$ sudo service rsp-license-server activate <product-key>
-$ sudo service rsp-license-server start
+$ sudo rsp-license-server activate <product-key>
+$ sudo initctl rsp-license-server start
 ```
 
 A license key which distributes floating licenses is not the same as a traditional license key. If you have purchased traditional license keys and wish to exchange them for floating license keys, or vice versa, please get in touch with RStudio customer support.
