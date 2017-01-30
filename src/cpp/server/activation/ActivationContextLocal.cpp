@@ -478,7 +478,9 @@ int ActivationContextLocal::initialize()
    if (hr == TA_E_INET) 
    {
       trialFlags_ = TA_UNVERIFIED_TRIAL;
-      hr = ::TA_UseTrial(handle(), flags | trialFlags_, NULL);
+      hr = ::TA_UseTrial(handle(), 
+            flags | trialFlags_ | TA_DISALLOW_VM | TA_DISALLOW_SANDBOX, 
+            NULL);
    }
 
    if (hr != TA_OK)
