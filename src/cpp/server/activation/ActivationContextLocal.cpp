@@ -127,16 +127,15 @@ std::string ActivationContextLocal::errorMessage(HRESULT status)
          return "Flags passed to a licensing function were invalid or missing.";
 
       case TA_E_IN_VM:
-         return "Licensing failed because this program "
-                "is running inside a virtual machine. "
-                "Please contact RStudio customer support to arrange for "
-                "activation on this virtual machine.";
+         return "Licensing failed because this program is running inside a "
+                "virtual machine. Please contact RStudio customer support to "
+                "arrange for evaluation or activation on this virtual machine.";
 
       case TA_E_IN_SANDBOX:
          return "The function failed because this instance of your program "
-                "is running inside a Sandbox (e.g. Sandboxie, Docker, etc.) "
-                "and you've prevented the function from running inside a "
-                "Sandbox";
+                "is running inside a Sandbox (e.g. Sandboxie, Docker, etc.). "
+                "Please contact RStudio customer support to arrange for "
+                "evaluation or activation in this sandbox.";
 
       case TA_E_EDATA_LONG:
          return "The \"extra data\" was too long. You're limited to 255 "
