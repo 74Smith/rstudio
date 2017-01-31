@@ -123,7 +123,7 @@ $ sudo rstudio-server restart
 
 If you stop and start RStudio Server instances frequently, for instance because you're running them inside virtual machines or containers, you may wish to use floating licensing instead of traditional licensing. 
 
-To use floating licensing, you to run a small, lightweight server, which holds the licenses and distributes leases. When an RStudio Server instance starts, it will connect to the server and obtain a temporary lease on a license, releasing it when the instance is stopped. Using this method, you can have more RStudio Server instances than licenses, so long as you do not run more instances at once than you have licenses.
+To use floating licensing, you run a small, lightweight server, which holds the licenses and distributes leases. When an RStudio Server instance starts, it will connect to the server and obtain a temporary lease on a license, releasing it when the instance is stopped. Using this method, you can have more RStudio Server instances than licenses, so long as you do not run more instances at once than you have licenses.
 
 ### The RStudio Server Pro License Server
 
@@ -134,7 +134,7 @@ $ sudo rsp-license-server activate <product-key>
 $ sudo initctl rsp-license-server start
 ```
 
-A license key which distributes floating licenses is not the same as a traditional license key. If you have purchased traditional license keys and wish to exchange them for floating license keys, or vice versa, please get in touch with RStudio customer support.
+A license key which distributes floating licenses is not the same as a traditional license key, and the two cannot be used interchangeably. If you have purchased traditional license keys and wish to exchange them for a floating license key, or vice versa, please get in touch with RStudio customer support.
 
 The file `/etc/rsp-license-server.conf` contains configuration settings for the RStudio Server Pro License server, including the network port to listen on and any proxy settings required for connecting to the Internet.
 
