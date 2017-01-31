@@ -770,6 +770,10 @@ int ActivationContextLocal::dispatchCommand(const std::string& command,
       {
          return beginEvaluationOffline(argument);
       }
+      else
+      {
+         return EXIT_FAILURE;
+      }
    }
    else if (command == "activate")
    {
