@@ -37,7 +37,11 @@
 #include <core/system/Crypto.hpp>
 #endif
 
-#define kConsoleIndex "INDEX"
+// Change this if you need to rev the persisted ConsoleProcessInfo object in
+// an incompatible way. History of previously opened tabs will be lost, so
+// mainly a mechanism during pre-release, but could implement an auto-upgrade
+// if it becomes necessary after release.
+#define kConsoleIndex "INDEX001"
 
 using namespace rstudio::core;
 
@@ -52,11 +56,11 @@ namespace {
    FilePath s_consoleProcIndexPath;
 } // anonymous namespace
 
-void saveConsoleProcesses(bool terminatedNormally = true);
+void saveConsoleProcesses();
 
 ConsoleProcess::ConsoleProcess(boost::shared_ptr<ConsoleProcessInfo> procInfo)
    : procInfo_(procInfo), interrupt_(false), newCols_(-1), newRows_(-1),
-     childProcsSent_(false)
+     childProcsSent_(false), started_(false)
 {
    regexInit();
 
@@ -69,7 +73,8 @@ ConsoleProcess::ConsoleProcess(const std::string& command,
                                const core::system::ProcessOptions& options,
                                boost::shared_ptr<ConsoleProcessInfo> procInfo)
    : command_(command), options_(options), procInfo_(procInfo),
-     interrupt_(false), newCols_(-1), newRows_(-1), childProcsSent_(false)
+     interrupt_(false), newCols_(-1), newRows_(-1), childProcsSent_(false),
+     started_(false)
 {
    commonInit();
 }
@@ -79,7 +84,8 @@ ConsoleProcess::ConsoleProcess(const std::string& program,
                                const core::system::ProcessOptions& options,
                                boost::shared_ptr<ConsoleProcessInfo> procInfo)
    : program_(program), args_(args), options_(options), procInfo_(procInfo),
-     interrupt_(false), newCols_(-1), newRows_(-1), childProcsSent_(false)
+     interrupt_(false), newCols_(-1), newRows_(-1), childProcsSent_(false),
+     started_(false)
 {
    commonInit();
 }
@@ -170,7 +176,7 @@ void ConsoleProcess::setPromptHandler(
 
 Error ConsoleProcess::start()
 {
-   if (procInfo_->isStarted())
+   if (started_)
       return Success();
 
    Error error;
@@ -190,7 +196,7 @@ Error ConsoleProcess::start()
                           options_, createProcessCallbacks());
    }
    if (!error)
-      procInfo_->setIsStarted(true);
+      started_ = true;
    return error;
 }
 
@@ -451,11 +457,6 @@ void ConsoleProcess::handleConsolePrompt(core::system::ProcessOperations& ops,
    data["prompt"] = prompt;
    module_context::enqueClientEvent(
          ClientEvent(client_events::kConsoleProcessPrompt, data));
-}
-
-void ConsoleProcess::onSuspend()
-{
-   procInfo_->onSuspend();
 }
 
 void ConsoleProcess::onExit(int exitCode)
@@ -921,17 +922,13 @@ core::json::Array processesAsJson()
    return procInfos;
 }
 
-std::string serializeConsoleProcs(bool suspend = false)
+std::string serializeConsoleProcs()
 {
    json::Array array;
    for (ProcTable::const_iterator it = s_procs.begin();
         it != s_procs.end();
         it++)
    {
-      if (suspend)
-      {
-         it->second->onSuspend();
-      }
       array.push_back(it->second->toJson());
    }
 
@@ -939,7 +936,7 @@ std::string serializeConsoleProcs(bool suspend = false)
    json::write(array, ostr);
    return ostr.str();
 }
-
+   
 void deserializeConsoleProcs(const std::string& jsonStr)
 {
    if (jsonStr.empty())
@@ -987,7 +984,7 @@ void loadConsoleProcesses()
    }
    BOOST_FOREACH(const FilePath& child, children)
    {
-      // Don't erase the INDEX or any subfolders
+      // Don't erase the INDEXnnn or any subfolders
       if (!child.filename().compare(kConsoleIndex) || child.isDirectory())
          continue;
 
@@ -1001,19 +998,24 @@ void loadConsoleProcesses()
    }
 }
 
-void saveConsoleProcesses(bool terminatedNormally)
+void saveConsoleProcessesAtShutdown(bool terminatedNormally)
 {
    if (!terminatedNormally)
       return;
+   saveConsoleProcesses();
+}
+
+void saveConsoleProcesses()
+{
    Error error = rstudio::core::writeStringToFile(s_consoleProcIndexPath,
                                                   serializeConsoleProcs());
    if (error)
       LOG_ERROR(error);
 }
-
-void onSuspend(core::Settings* pSettings)
+   
+void onSuspend(core::Settings* /*pSettings*/)
 {
-   serializeConsoleProcs(true /*suspend*/);
+   serializeConsoleProcs();
 }
 
 void onResume(const core::Settings& /*settings*/)
@@ -1032,7 +1034,7 @@ Error initialize()
       return error;
    s_consoleProcIndexPath = s_consoleProcPath.complete(kConsoleIndex);
 
-   events().onShutdown.connect(saveConsoleProcesses);
+   events().onShutdown.connect(saveConsoleProcessesAtShutdown);
    addSuspendHandler(SuspendHandler(boost::bind(onSuspend, _2), onResume));
 
    loadConsoleProcesses();

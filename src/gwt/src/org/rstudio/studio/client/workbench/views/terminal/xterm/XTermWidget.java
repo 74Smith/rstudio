@@ -16,11 +16,11 @@
 package org.rstudio.studio.client.workbench.views.terminal.xterm;
 
 import org.rstudio.core.client.CommandWithArg;
-import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.ExternalJavaScriptLoader;
 import org.rstudio.core.client.ExternalJavaScriptLoader.Callback;
 import org.rstudio.core.client.resources.StaticDataResource;
 import org.rstudio.core.client.theme.res.ThemeStyles;
+import org.rstudio.core.client.widget.FontSizer;
 import org.rstudio.studio.client.common.SuperDevMode;
 import org.rstudio.studio.client.workbench.views.terminal.events.ResizeTerminalEvent;
 import org.rstudio.studio.client.workbench.views.terminal.events.TerminalDataInputEvent;
@@ -59,14 +59,15 @@ public class XTermWidget extends Widget implements RequiresResize,
       setElement(Document.get().createDivElement());
       getElement().setTabIndex(0);
       getElement().getStyle().setMargin(0, Unit.PX);
-      getElement().getStyle().setBackgroundColor("#111");
-      getElement().getStyle().setColor("#fafafa");
       getElement().addClassName(ThemeStyles.INSTANCE.selectableText());
       getElement().addClassName(XTERM_CLASS);
+      addStyleName("ace_editor");
 
       // Create and attach the native terminal object to this Widget
       attachTheme(XTermThemeResources.INSTANCE.xtermcss());
       terminal_ = XTermNative.createTerminal(getElement(), true);
+      terminal_.addClass("ace_editor");
+      terminal_.addClass(FontSizer.getNormalFontSizeClass());
 
       // Handle keystrokes from the xterm and dispatch them
       addDataEventHandler(new CommandWithArg<String>()
@@ -156,8 +157,6 @@ public class XTermWidget extends Widget implements RequiresResize,
                terminalReady();
             }
          });
-
-         ElementIds.assignElementId(this.getElement(), ElementIds.XTERM_WIDGET);
       }
    }
    

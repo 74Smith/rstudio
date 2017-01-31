@@ -61,7 +61,6 @@ public class ConsoleProcess implements ConsoleOutputEvent.HasHandlers,
                                    final SatelliteManager satelliteManager)
       {
          server_ = server;
-         cryptoServer_ = cryptoServer;
          eventBus_ = eventBus;
 
          eventBus_.addHandler(SessionInitEvent.TYPE, new SessionInitHandler()
@@ -90,7 +89,6 @@ public class ConsoleProcess implements ConsoleOutputEvent.HasHandlers,
                            public void onResponseReceived(
                                  final ConsoleProcess cproc)
                            {
-                              assert(proc.isDialog());
                               // first determine whether to create and/or
                               // show the dialog immediately
                               boolean createDialog = false;
@@ -264,7 +262,6 @@ public class ConsoleProcess implements ConsoleOutputEvent.HasHandlers,
       }
       
       private final ConsoleServerOperations server_;
-      private final CryptoServerOperations cryptoServer_;
       private final EventBus eventBus_;
    }
 

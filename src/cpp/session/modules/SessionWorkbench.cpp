@@ -1,7 +1,7 @@
 /*
  * SessionWorkbench.cpp
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-17 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -867,9 +867,6 @@ Error startShellDialog(const json::JsonRpcRequest& request,
    // initial size of the pseudo-terminal
    int cols, rows;
    
-   // is terminal hosted in a modal dialog? (false means modeless, e.g. a tab)
-   bool isModalDialog;
-   
    // terminal handle (empty string if starting a new terminal)
    std::string termHandle;
    
@@ -892,7 +889,6 @@ Error startShellDialog(const json::JsonRpcRequest& request,
                                   &term,
                                   &cols,
                                   &rows,
-                                  &isModalDialog,
                                   &termHandle,
                                   &termCaption,
                                   &termTitle,
@@ -917,11 +913,13 @@ Error startShellDialog(const json::JsonRpcRequest& request,
    core::system::setenv(&shellEnv, "TERM", smartTerm ? core::system::kSmartTerm :
                                                        core::system::kDumbTerm);
 
-   // set prompt
-   std::string path = module_context::createAliasedPath(
-                                 module_context::safeCurrentPath());
-   std::string prompt = (path.length() > 30) ? "\\W$ " : "\\w$ ";
-   core::system::setenv(&shellEnv, "PS1", prompt);
+   if (!smartTerm)
+   {
+      std::string path = module_context::createAliasedPath(
+               module_context::safeCurrentPath());
+      std::string prompt = (path.length() > 30) ? "\\W$ " : "\\w$ ";
+      core::system::setenv(&shellEnv, "PS1", prompt);
+   }
 
    // set xterm title to show current working directory after each command
    if (smartTerm)
@@ -967,8 +965,7 @@ Error startShellDialog(const json::JsonRpcRequest& request,
    boost::shared_ptr<ConsoleProcessInfo> ptrProcInfo =
          boost::make_shared<ConsoleProcessInfo>(
             termCaption, termTitle, termHandle, termSequence, allowRestart,
-            isModalDialog, InteractionAlways,
-            console_process::kDefaultTerminalMaxOutputLines);
+            InteractionAlways, console_process::kDefaultTerminalMaxOutputLines);
 
    // run process
    boost::shared_ptr<ConsoleProcess> ptrProc =
@@ -1107,8 +1104,8 @@ Error initialize()
 }
 
 
-} // namepsace workbench
+} // namespace workbench
 } // namespace modules
-} // namesapce session
+} // namespace session
 } // namespace rstudio
 
