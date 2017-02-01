@@ -51,17 +51,8 @@ namespace {
 const int kWarningWindowDays = 15;
 const int kGracePeriodDays = 30;
 
-// license manager process supervisor (only used for floating licensing)
-core::system::ProcessSupervisor s_processSupervisor;
-
 // current license state
 thread::ThreadsafeValue<LicenseState> s_licenseState;
-
-bool pollProcessSupervisor() 
-{
-   s_processSupervisor.poll();
-   return true;
-}
 
 bool isWithinGracePeriod(boost::posix_time::ptime expiration)
 {
@@ -301,14 +292,7 @@ Error initialize()
    else if (licenseType == kLicenseTypeRemote)
    {
       // acquire our initial lease on the floating license
-      acquireLicense(s_processSupervisor, &s_licenseState);
-
-      // poll the license manager every second for status changes
-      scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(
-         new PeriodicCommand(boost::posix_time::seconds(1),
-                    boost::bind(pollProcessSupervisor),
-                    true // poll immediately
-                    )));
+      acquireLicense(&s_licenseState);
    }
    else 
    {

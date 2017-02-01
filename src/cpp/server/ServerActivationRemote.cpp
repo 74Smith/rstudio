@@ -19,6 +19,7 @@
 #include <core/system/Process.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>
+#include <server/ServerProcessSupervisor.hpp>
 
 using namespace rstudio::core;
 
@@ -47,8 +48,7 @@ void onExit(int exitStatus,
 
 } // anonymous namespace
 
-void acquireLicense(core::system::ProcessSupervisor& supervisor, 
-                    thread::ThreadsafeValue<LicenseState>* pLicenseState)
+void acquireLicense(thread::ThreadsafeValue<LicenseState>* pLicenseState)
 {
    // acquire path to license manager binary
    FilePath licenseManagerPath = getServerPathOption(kServerLicenseManagerPath);
@@ -70,7 +70,8 @@ void acquireLicense(core::system::ProcessSupervisor& supervisor,
    std::vector<std::string> params;
    params.push_back("acquire-lease");
 
-   supervisor.runProgram(licenseManagerPath.stem(), params, options, cb);
+   process_supervisor::runProgram(
+         licenseManagerPath.stem(), params, options, cb);
 }
 
 } // namespace activation
