@@ -1,0 +1,92 @@
+/*
+ * ActivationContext.hpp
+ *
+ * Copyright (C) 2009-17 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#ifndef RSTUDIO_ACTIVATION_CONTEXT_HPP
+#define RSTUDIO_ACTIVATION_CONTEXT_HPP
+
+#include <string>
+#include <core/json/Json.hpp>
+
+typedef int32_t HRESULT;
+typedef unsigned int uint32_t;
+
+namespace rstudio {
+namespace activation {
+
+// ActivationContext 
+// -----------------
+// Abstract class representing a product activation system; implemented by
+// a local activator (using TurboActivate) and a remote activator (using
+// TurboFloat). Should not reference TA_* or TF_* APIs or constants. 
+class ActivationContext : public boost::noncopyable 
+{
+public:
+   virtual ~ActivationContext();
+
+   // load licensing data from a PDets file (this process is largely identical
+   // on TurboActivate and TurboFloat)
+   bool loadData(const core::FilePath& dataDir);
+
+   // factory method: create context appropriate to license management command
+   static boost::shared_ptr<ActivationContext> createContext(
+         const std::string& command);
+
+   // pure virtual methods ----------------------------------------------------
+   virtual void setProxy(const std::string& proxy) = 0;
+   virtual int dispatchCommand(const std::string& command, 
+         const std::string& argument) = 0;
+
+protected: 
+   // return handle used to refer to product 
+   uint32_t handle();
+
+   int reportError(const std::string& action, HRESULT hr);
+   std::string getLicenseField(const std::string& name,
+                               const std::string& defaultValue = std::string());
+   double expirationTime();
+   std::string computeActivatedStatus(bool toLower = false);
+   void reportActivatedStatus();
+   core::json::Object buildActivatedStatus();
+   bool emitSignedJson(const core::json::Object& json);
+   bool verifyArgumentProvided(const std::string& name, 
+         const std::string& command, const std::string& arg);
+   void updateVerifyConfig(bool offline);
+
+   // manipulate custom licensing fields 
+   template <typename T>
+   void printField(const std::string& name, const T& value)
+   {
+      std::cout << name << ": " << value << std::endl;
+   }
+   void maybePrintLicenseField(const std::string& name);
+   void maybeAddLicenseField(const std::string& name, 
+         core::json::Object* pStatusJson);
+
+   // pure virtual methods ----------------------------------------------------
+   virtual uint32_t obtainHandle() = 0;
+   virtual HRESULT pdetsFromPath(const char* path) = 0;
+   virtual int getFeatureValue(const char* name, char* buffer, int bufSize) = 0;
+   virtual std::string errorMessage(HRESULT status) = 0;
+   virtual std::string getProductKey() = 0;
+
+private:
+   uint32_t handle_;
+};
+
+} // namespace rstudio
+} // namespace activation
+
+#endif
+

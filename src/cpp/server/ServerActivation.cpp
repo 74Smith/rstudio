@@ -1,14 +1,25 @@
 /*
  * ServerActivation.cpp
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-17 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
 
+
 #include "ServerActivation.hpp"
+#include "ServerActivationRemote.hpp"
+#include "ServerActivationLocal.hpp"
 
 #include <boost/format.hpp>
-#include <boost/algorithm/string/trim.hpp>
+#include <boost/bind.hpp>
 
 #include <core/Error.hpp>
 #include <core/Thread.hpp>
@@ -20,7 +31,6 @@
 
 #include <core/json/JsonRpc.hpp>
 
-#include <core/system/Process.hpp>
 #include <core/system/ShellUtils.hpp>
 
 #include <server/ServerScheduler.hpp>
@@ -41,63 +51,46 @@ namespace {
 const int kWarningWindowDays = 15;
 const int kGracePeriodDays = 30;
 
-enum LicenseStatus
-{
-   LicenseActivated,
-   LicenseEvaluation,
-   LicenseExpired
-};
-
-struct LicenseState
-{
-   // default state is unactivated
-   LicenseState()
-      : status(LicenseExpired), daysLeft(0)
-   {
-   }
-
-   // some creation helpers
-
-   static LicenseState evaluation(int daysLeft)
-   {
-      LicenseState state;
-      state.status = LicenseEvaluation;
-      state.daysLeft = daysLeft;
-      return state;
-   }
-
-   static LicenseState activated(boost::posix_time::ptime expiration)
-   {
-      LicenseState state;
-      state.status = LicenseActivated;
-      state.expiration = expiration;
-      return state;
-   }
-
-   static LicenseState expired(boost::posix_time::ptime expiration =
-                                                boost::posix_time::ptime())
-   {
-      LicenseState state;
-      state.status = LicenseExpired;
-      state.expiration = expiration;
-      return state;
-   }
-
-
-   // activated, evaluation, or expired
-   LicenseStatus status;
-
-   // for LicenseEvaluation there will also be daysLeft
-   int daysLeft;
-
-   // for LicenseActivated there is always an expiration time
-   // for LicenseExpired there might be an expiration time (which we can
-   // use to provide a grace period)
-   boost::posix_time::ptime expiration;
-};
-
 // current license state
 thread::ThreadsafeValue<LicenseState> s_licenseState;
+
+bool isWithinGracePeriod(boost::posix_time::ptime expiration)
+{
+   using namespace boost::posix_time;
+   ptime now = microsec_clock::universal_time();
+   if ((now - expiration) < hours(kGracePeriodDays * 24))
+      return true;
+   else
+      return false;
+}
+
+bool isNearToExpiration(boost::posix_time::ptime expiration, int* pDaysLeft)
+{
+   using namespace boost::posix_time;
+   ptime now = microsec_clock::universal_time();
+   boost::posix_time::time_duration timeUntilExpires = expiration - now;
+   if (timeUntilExpires < hours(kWarningWindowDays * 24))
+   {
+      // ensure fractional days below 1 are reported as 1
+      *pDaysLeft = std::max(timeUntilExpires.hours() / 24, 1);
+      return true;
+   }
+   else
+   {
+      return false;
+   }
+}
+
+
+std::string formatDays(int days)
+{
+   if (days == 1)
+      return "1 day";
+   else
+      return safe_convert::numberToString(days) + " days";
+}
+
+} // anonymous namespace
 
 LicenseState parseLicenseState(const std::string& output)
 {
@@ -189,7 +182,7 @@ LicenseState parseLicenseState(const std::string& output)
       // enforce expiration field
       if (expiration.is_not_a_date_time())
       {
-         LOG_ERROR_MESSAGE("Activated status did not inlcude expiration");
+         LOG_ERROR_MESSAGE("Activated status did not include expiration");
          return LicenseState::expired();
       }
 
@@ -205,93 +198,6 @@ LicenseState parseLicenseState(const std::string& output)
       return LicenseState::expired();
    }
 }
-
-
-// update the license state
-bool updateLicenseState()
-{
-   // build command
-   FilePath licenseManagerPath = getServerPathOption(kServerLicenseManagerPath);
-
-   // if the license manager doesn't exist then we are unlicensed
-   if (!licenseManagerPath.exists())
-   {
-      s_licenseState.set(LicenseState::expired());
-      return true; // keep running this command periodically
-   }
-
-   // add args
-   std::vector<std::string> args;
-   args.push_back("verify");
-
-   // execute command
-   core::system::ProcessResult result;
-   Error error = core::system::runProgram(licenseManagerPath.absolutePath(),
-                                          args,
-                                          "",
-                                          core::system::ProcessOptions(),
-                                          &result);
-   if (error)
-   {
-      LOG_ERROR(error);
-      s_licenseState.set(LicenseState::expired());
-   }
-   else if (result.exitStatus != EXIT_SUCCESS)
-   {
-      LOG_ERROR_MESSAGE("Error running license manager: " + result.stdErr);
-      s_licenseState.set(LicenseState::expired());
-   }
-   else
-   {
-      std::string stdErr = boost::algorithm::trim_copy(result.stdErr);
-      if (!stdErr.empty())
-         LOG_WARNING_MESSAGE(stdErr);
-
-      s_licenseState.set(parseLicenseState(result.stdOut));
-   }
-
-   // for scheduler to indicate that we want to get called again
-   return true;
-}
-
-bool isWithinGracePeriod(boost::posix_time::ptime expiration)
-{
-   using namespace boost::posix_time;
-   ptime now = microsec_clock::universal_time();
-   if ((now - expiration) < hours(kGracePeriodDays * 24))
-      return true;
-   else
-      return false;
-}
-
-bool isNearToExpiration(boost::posix_time::ptime expiration, int* pDaysLeft)
-{
-   using namespace boost::posix_time;
-   ptime now = microsec_clock::universal_time();
-   boost::posix_time::time_duration timeUntilExpires = expiration - now;
-   if (timeUntilExpires < hours(kWarningWindowDays * 24))
-   {
-      // ensure fractional days below 1 are reported as 1
-      *pDaysLeft = std::max(timeUntilExpires.hours() / 24, 1);
-      return true;
-   }
-   else
-   {
-      return false;
-   }
-
-}
-
-
-std::string formatDays(int days)
-{
-   if (days == 1)
-      return "1 day";
-   else
-      return safe_convert::numberToString(days) + " days";
-}
-
-} // anonymous namespace
 
 bool allowProductUsage()
 {
@@ -371,15 +277,30 @@ void handleInitMessagesRequest(const json::JsonRpcRequest& request,
 
 Error initialize()
 {
-   // update license state
-   updateLicenseState();
+   std::string licenseType(options().getOverlayOption(kServerLicenseType));
+   if (licenseType.empty() || licenseType == kLicenseTypeLocal)
+   {
+      // update license state
+      updateLicenseState(&s_licenseState);
 
-   // schedule periodic additional updates
-   scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(
-      new PeriodicCommand(boost::posix_time::hours(12),
-                          updateLicenseState,
-                          false)));
-
+      // schedule periodic additional updates
+      scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(
+         new PeriodicCommand(boost::posix_time::hours(12),
+                             boost::bind(updateLicenseState, &s_licenseState),
+                             false)));
+   }
+   else if (licenseType == kLicenseTypeRemote)
+   {
+      // acquire our initial lease on the floating license
+      acquireLicense(&s_licenseState);
+   }
+   else 
+   {
+      s_licenseState.set(LicenseState::expired());
+      LOG_ERROR_MESSAGE("Unrecognized license type '" + licenseType + "'; "
+            "product license cannot not be loaded.");
+      return systemError(boost::system::errc::invalid_argument, ERROR_LOCATION);
+   }
    return Success();
 }
 

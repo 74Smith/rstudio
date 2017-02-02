@@ -52,6 +52,8 @@ set(SERVER_SOURCE_FILES
 set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerAcls.cpp
    ServerActivation.cpp
+   ServerActivationLocal.cpp
+   ServerActivationRemote.cpp
    ServerAdmin.cpp
    ServerDistributedEvents.cpp
    ServerHealthCheck.cpp

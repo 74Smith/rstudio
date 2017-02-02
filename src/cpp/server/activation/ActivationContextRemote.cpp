@@ -1,0 +1,371 @@
+/*
+ * ActivationContextRemote.cpp
+ *
+ * Copyright (C) 2009-17 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#include "ActivationContextRemote.hpp"
+
+#include <boost/bind.hpp>
+#include <boost/asio/signal_set.hpp>
+
+#include <limelm/TurboFloat.h>
+
+#include <core/Algorithm.hpp>
+#include <core/SafeConvert.hpp>
+#include <core/DateTime.hpp>
+
+#include <sys/prctl.h>
+
+#include "limelm-config.h"
+
+using namespace rstudio::core;
+
+namespace rstudio {
+namespace activation {
+namespace {
+
+void leaseCallbackEx(uint32_t status, void* pCtx) 
+{
+   // cast context pointer to activation context
+   if (pCtx == NULL)
+      return;
+   ActivationContextRemote* pActCtx =
+      static_cast<ActivationContextRemote*>(pCtx);
+
+   // pass along status
+   pActCtx->leaseCallback(status);
+}
+
+} // anonymous namespace
+
+const char* ActivationContextRemote::s_supportedCommands[] = {
+      "license-server",
+      "acquire-lease",
+      NULL
+};
+
+ActivationContextRemote::ActivationContextRemote()
+{
+}
+
+ActivationContextRemote::~ActivationContextRemote()
+{
+}
+
+uint32_t ActivationContextRemote::obtainHandle()
+{
+   uint32_t handle = ::TF_GetHandle(LIMELM_VERSION_GUID);
+   if (handle == 0)
+   {
+      // if we still don't have a handle, emit an error for attribution in
+      // downstream failures
+      reportError("obtaining handle", TF_E_INVALID_HANDLE);
+   }
+   return handle;
+}
+
+HRESULT ActivationContextRemote::pdetsFromPath(const char* path)
+{
+   return ::TF_PDetsFromPath(path);
+}
+
+void ActivationContextRemote::setProxy(const std::string& proxy)
+{
+   // currently it's not possible to specify a proxy for connecting to a
+   // TurboFloat server as it's presumed that the server will run inside the
+   // customer's network
+}
+
+std::string ActivationContextRemote::errorMessage(HRESULT status)
+{
+   switch(status)
+   {
+      case TF_FAIL:
+         return "Licensing operation failed.";
+
+      case TF_E_SERVER:
+         return "There's no server specified. You must use the "
+                "license-server command at least once to set the "
+                "RStudio License Server from which to obtain licenses.";
+
+      case TF_E_NO_CALLBACK:
+         return "You didn't specify a callback. Do so using the "
+                "TF_SetLeaseCallback() or TF_SetLeaseCallbackEx() "
+                "function.";
+
+      case TF_E_INET:
+         return "Connection to the RStudio License Server failed.";
+
+      case TF_E_NO_FREE_LEASES:
+         return "There are no more free leases available from the RStudio "
+                "License Server. Either increase the number of allowed "
+                "floating licenses for the server or wait for one of the "
+                "other leases to expire.";
+
+      case TF_E_LEASE_EXISTS:
+         return "The lease has already been acquired. The lease is "
+                "automatically renewed when it needs to be based on the "
+                "information the RStudio License Server provides.";
+
+      case TF_E_WRONG_TIME:
+         return "This computer's system time is more than 5 minutes "
+                "(before/after) different from the RStudio License Server's "
+                "system time. Make sure the server's Date, Time, and "
+                "Timezone are set correctly and make sure this computer's "
+                "Date, Time, and Timezone are set correctly. \n\n"
+
+                "Note that this product and the RStudio License Server work "
+                "even if the timezones of the computer/server are different. "
+                "In other words, your RStudio License Server could be hosted "
+                "in France and have a client computer running in New York "
+                "(a 6 hour time difference) and everything will work fine "
+                "provided both server and computer have their date, time, "
+                "and timzones correctly configured.";
+
+      case TF_E_PDETS:
+         return "The product details file 'license-manager.conf' failed to "
+                "load.";
+
+      case TF_E_INVALID_HANDLE:
+         return "The handle is not valid. To get a handle use TF_GetHandle().";
+
+      case TF_E_NO_LEASE:
+         return "There's no lease. Your must first have a lease before you can "
+                "drop it or get information on it.";
+
+      case TF_E_COM:
+         return "The hardware id couldn't be generated due to an error in "
+                "the COM setup.  Re-enable Windows Management "
+                "Instrumentation (WMI) in your group policy editor or reset "
+                "the local group policy to the default values. Contact your "
+                "system admin for more information. \n\n"
+
+                "This error can also be caused by the user (or another "
+                "program) disabling the Windows Management Instrumentation "
+                "service. Make sure the Startup type is set to Automatic "
+                "and then start the service. \n\n"
+
+                "To further debug WMI problems open the 'Computer "
+                "Management' (compmgmt.msc), expand the 'Services and "
+                "Applications', right click 'WMI Control' click 'Properties' "
+                "and view the status of the WMI.";
+
+      case TF_E_INSUFFICIENT_BUFFER:
+         return "The the buffer size was too small. Create a larger buffer "
+                "and try again.";
+
+      case TF_E_PERMISSION:
+         return "Insufficient system permission. Either start your process "
+                "as an admin / elevated user or call the function again with "
+                "the TF_USER flag instead of the TF_SYSTEM flag.";
+
+      case TF_E_INVALID_FLAGS:
+         return "The flags you passed to SaveServer(...) were invalid or "
+                "missing.  Flags like TF_SYSTEM and TF_USER are mutually "
+                "exclusive -- you can only use one or the other.";
+
+      case TF_E_WRONG_SERVER_PRODUCT:
+         return "The RStudio License Server you're trying to contact can't "
+                "give license leases for this product version.";
+
+      case TF_E_INET_TIMEOUT:
+         return "The connection to the server timed out because a long "
+                "period of time elapsed since the last data was sent or "
+                "recieved.";
+
+      case TF_E_UPGRADE_LIBRARY:
+         return "The RStudio product you're currently using cannot be "
+                "used to communicate with the RStudio License Server "
+                "instance. Make sure you're running matching product and "
+                "license server versions.";
+
+      case TF_E_USERNAME_NOT_ALLOWED:
+         return " " "The current user cannot request a license lease from the "
+                "server because their username has not been added to the "
+                "whitelist of approved usernames.";
+
+      case TF_E_ENABLE_NETWORK_ADAPTERS:
+         return "There are network adapters on the system that are disabled "
+                "and their properties could not be read.  (even after trying "
+                "and failing to enable the adapters automatically). Enable "
+                "the network adapters, re-run the function, and we will be "
+                "able to remember the adapters even if the adapters are "
+                "disabled in the future. \n\n"
+
+                "The network adapters do not need an active Internet "
+                "connections. They just need to not be disabled. Whether "
+                "they are or are not connected to the internet/intranet is "
+                "not important and does not affect this error code at all. \n\n"
+
+                "On Linux you'll get this error if you don't have any real "
+                "network adapters attached.  For example if you have no "
+                "eth[x], wlan[x], en[x], wl[x], ww[x], or sl[x] "
+                "network interface devices.";
+
+      default:
+         return "Unknown error occurred.";
+   }
+}
+
+void ActivationContextRemote::notifyExpired()
+{
+   // emit warning to logs (this generally shouldn't happen)
+   LOG_WARNING_MESSAGE("Unable to renew license lease; treating license as "
+         "expired.");
+
+   // emit notification to server
+   json::Object statusJson;
+   statusJson["status"] = "expired";
+   statusJson["ts"] = date_time::millisecondsSinceEpoch();
+   emitSignedJson(statusJson);
+}
+
+void ActivationContextRemote::leaseCallback(uint32_t status)
+{
+    switch (status)
+    {
+       case TF_CB_EXPIRED:
+       case TF_CB_EXPIRED_INET:
+          // let the client know that the license has expired
+          notifyExpired();
+          break;
+
+       case TF_CB_FEATURES_CHANGED:
+       default:
+          // we don't currently support swapping features on the fly, so warn
+          // if we get this or any other message
+          LOG_WARNING_MESSAGE("Unhandled lease callback status: " + 
+                safe_convert::numberToString(status));
+    }
+}
+
+int ActivationContextRemote::getFeatureValue(
+      const char* name, char* buffer, int bufSize)
+{
+   return ::TF_GetFeatureValue(handle(), name, buffer, bufSize);
+}
+
+std::string ActivationContextRemote::getProductKey()
+{
+   return "<floating>";
+}
+
+void ActivationContextRemote::signalHandler(
+      const boost::system::error_code error, int signal) 
+{
+   if (error) 
+   {
+      LOG_ERROR(Error(error, ERROR_LOCATION));
+      return;
+   }
+
+   // all the signals associated with this handler indicate that we should drop
+   // the lease immediately
+   HRESULT hr = ::TF_DropLease(handle());
+   if (hr != TF_OK)
+   {
+      reportError("releasing license lease", hr);
+   }
+}
+
+int ActivationContextRemote::saveServer(const std::string& server)
+{
+   std::vector<std::string> host = core::algorithm::split(server, ":");
+   short port = 8989;
+   if (host.size() > 1)
+      port = static_cast<short>(safe_convert::stringTo<short>(host[1], port));
+   HRESULT hr = ::TF_SaveServer(handle(), host[0].c_str(), port, TF_SYSTEM);
+   if (hr != TF_OK)
+   {
+      reportError("saving licensing server", hr);
+      return EXIT_FAILURE;
+   }
+   return EXIT_SUCCESS;
+}
+
+int ActivationContextRemote::acquireLease()
+{
+   HRESULT hr = ::TF_SetLeaseCallbackEx(handle(), leaseCallbackEx, 
+         static_cast<void*>(this));
+   if (hr != TF_OK)
+   {
+      reportError("setting lease callback", hr);
+      return EXIT_FAILURE;
+   }
+   hr = ::TF_RequestLease(handle());
+   if (hr != TF_OK)
+   {
+      reportError("acquiring license lease", hr);
+      return EXIT_FAILURE;
+   }
+
+   // report to client that we've activated
+   json::Object statusJson = buildActivatedStatus();
+   statusJson["ts"] = date_time::millisecondsSinceEpoch();
+   emitSignedJson(statusJson);
+
+   // ask the OS to notify us via SIGHUP when the main server process dies;
+   // this lets us know to release the lease
+   ::prctl(PR_SET_PDEATHSIG, SIGHUP);
+
+   // establish handler for signals
+   boost::asio::io_service service;
+   boost::asio::signal_set signals(service, SIGINT, SIGTERM, SIGHUP);
+
+   // begin listening for signals
+   signals.async_wait(boost::bind(&ActivationContextRemote::signalHandler, 
+            this, _1, _2));
+   
+   // let the ioservice's event loop run 
+   service.run();
+
+   // clean up memory used by turbofloat
+   hr = ::TF_Cleanup();
+   if (hr != TF_OK)
+   {
+      reportError("cleaning up licensing memory", hr);
+   }
+
+   return EXIT_SUCCESS;
+}
+
+int ActivationContextRemote::dispatchCommand(const std::string& command,
+      const std::string& argument)
+{
+   // dispatch command
+   if (command == "license-server")
+   {
+      if (verifyArgumentProvided("server", command, argument))
+      {
+         return saveServer(argument);
+      }
+      else
+      {
+         return EXIT_FAILURE;
+      }
+   }
+   else if (command == "acquire-lease") 
+   {
+      return acquireLease();
+   }
+
+   // invalid command (should never happen as we test for valid commands 
+   // prior to dispatching)
+   std::cerr << "Unknown command '" << command << "'." << std::endl;
+
+   return EXIT_FAILURE;
+}
+
+} // namespace rstudio
+} // namespace activation
+

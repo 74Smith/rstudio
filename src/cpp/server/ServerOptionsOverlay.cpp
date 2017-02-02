@@ -146,6 +146,10 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kServerLicenseManagerPath])
                                 ->default_value("bin/license-manager"),
        "path to license manager binary")
+      (kServerLicenseType,
+       value<std::string>(&overlayOptions_[kServerLicenseType])
+                                ->default_value(kLicenseTypeLocal),
+       "whether to use remote (floating) or local (activation) licensing")
       (kServerBalancerPath,
        value<std::string>(&overlayOptions_[kServerBalancerPath])
                                 ->default_value("bin/rserver-balancer"),

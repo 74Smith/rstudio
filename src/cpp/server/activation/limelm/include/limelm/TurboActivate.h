@@ -1,12 +1,15 @@
 #ifndef TURBOACTIVATE_H_INCLUDED
 #define TURBOACTIVATE_H_INCLUDED
 
+/* For size_t definition */
+#include <stddef.h>
 
 /* Define "uint32_t" for old versions of MS C++ (VS 2008 and below) */
 #if !defined(_WIN32) || _MSC_VER >= 1600
     #include <stdint.h>
 #else
     typedef unsigned int uint32_t;
+    typedef unsigned char uint8_t;
 #endif
 
 #ifdef _WIN32
@@ -96,14 +99,14 @@ typedef struct _ACTIVATE_OPTIONS {
 } ACTIVATE_OPTIONS, *PACTIVATE_OPTIONS;
 
 
-/* Flags for the IsGeninueEx() function. */
+/* Flags for the TA_IsGeninueEx() function. */
 
 /* If the user activated using offline activation
-   (ActivateRequestToFile(), ActivateFromFile() ), then with this
-   flag IsGenuineEx() will still try to validate with the LimeLM
+   (TA_ActivateRequestToFile(), TA_ActivateFromFile() ), then with this
+   flag TA_IsGenuineEx() will still try to validate with the LimeLM
    servers, however instead of returning TA_E_INET (when within the
    grace period) or TA_FAIL (when past the grace period) it will
-   instead only return TA_OK (if IsActivated()).
+   instead only return TA_OK (if machine has a valid activation).
 
    If you still want to get the TA_E_INET error code, without
    deactivating after the grace period has expired, then use
@@ -115,7 +118,7 @@ typedef struct _ACTIVATE_OPTIONS {
 #define TA_SKIP_OFFLINE ((uint32_t)1)
 
 /* If the user activated using offline activation, and you're
-   using this flag in tandem with TA_SKIP_OFFLINE, then IsGenuineEx()
+   using this flag in tandem with TA_SKIP_OFFLINE, then TA_IsGenuineEx()
    will return TA_E_INET on internet failure instead of TA_OK.
 
    If the user activated using online activation then this flag
@@ -128,7 +131,7 @@ typedef struct _GENUINE_OPTIONS {
     the size of the GENUINE_OPTIONS structure. */
     uint32_t nLength;
 
-    /* Flags to pass to IsGenuineEx() to control its behavior. */
+    /* Flags to pass to TA_IsGenuineEx() to control its behavior. */
     uint32_t flags;
 
     /* How often to contact the LimeLM servers for validation. 90 days recommended. */
@@ -143,98 +146,120 @@ typedef struct _GENUINE_OPTIONS {
 } GENUINE_OPTIONS, *PGENUINE_OPTIONS;
 
 
-/* Flags for the UseTrial() and CheckAndSavePKey() functions. */
+/* Flags for the TA_UseTrial() and TA_CheckAndSavePKey() functions. */
 #define TA_SYSTEM ((uint32_t)1)
 #define TA_USER ((uint32_t)2)
 
-// Use the TA_DISALLOW_VM in UseTrial() to disallow trials in virtual machines.
-// If you use this flag in UseTrial() and the customer's machine is a Virtual
-// Machine, then UseTrial() will return TA_E_IN_VM.
-#define TA_DISALLOW_VM ((uint32_t)4)
-
 /*
-TurboActivate 2.x Compatability Notes
-======================================
-
-With TurboActivate 3+ we've broken backwards compatability
-with TurboActivate 2.x by adding a "flags" argument to a
-number of functions. To be compatible with TurboActivate 2.x versions of the
-calls, then simply use the "TA_USER" flag.
-
-For instance, "CheckAndSavePKey(productKey, TA_USER);" is equivalent to
-the "CheckAndSavePKey(productKey);" in 2.x. "UseTrial(TA_USER);"
-is equivalent to the "UseTrial(YOUR_VERSION_GUID);" in 2.x.
-
-
-
 When to use TA_USER or TA_SYSTEM
 =======================================
 
-If your app is running as a regular user then we recommend always using
-TA_USER for all the functions. However, if you're running a system service
-(i.e. a Windows Service, etc.) then you should use TA_SYSTEM.
+TA_USER saves the activation or trial data in the current user's profile if
+(and only if) calling the function with TA_SYSTEM had not previously occurred.
 
+TA_SYSTEM saves the activation or trial data in a place accessible by all user
+profiles on the system.
+
+
+In both cases the product key is activated and "locked" to the machine. The
+only difference between TA_SYSTEM and TA_USER is where the files are stored.
+In other words if one users activates your app on a machine using TA_USER,
+another user can activate your app on the same machine, using the same product
+key.
+
+If you want to license your software per-user on machines, then use TurboFloat:
+
+https://wyday.com/limelm/help/using-turbofloat/
+
+
+
+For almost all cases we recommend using TA_SYSTEM.
 */
+
+
+/* TA_UseTrial() specific flags:
+   =============================
+*/
+
+/*
+   Use the TA_DISALLOW_VM flag to disallow trials in virtual machines.
+   If you use this flag in TA_UseTrial() and the customer's machine is a Virtual
+   Machine, then TA_UseTrial() will return TA_E_IN_VM.
+*/
+#define TA_DISALLOW_VM ((uint32_t)4)
+
+/*
+   Use the TA_DISALLOW_SANDBOX flag to explicitly forbid sandbox type applications
+   (e.g. Sandboxie, Docker, etc.) that are used to get around trials or extend them
+   forever.
+*/
+#define TA_DISALLOW_SANDBOX ((uint32_t)8)
+
+/*
+   Use this flag in TA_UseTrial() to tell TurboActivate to use client-side
+   unverified trials. For more information about verified vs. unverified trials,
+   see here: https://wyday.com/limelm/help/trials/
+   Note: unverified trials are unsecured and can be reset by malicious customers.
+*/
+#define TA_UNVERIFIED_TRIAL ((uint32_t)16)
+
+/*
+   Use the TA_VERIFIED_TRIAL flag to use verified trials instead
+   of unverified trials. This means the trial is locked to a particular computer.
+   The customer can't reset the trial.
+*/
+#define TA_VERIFIED_TRIAL ((uint32_t)32)
 
 
 
 /*
-   Activates the product on this computer. You must call CheckAndSavePKey()
-   with a valid product key or have used the TurboActivate wizard sometime
+   Gets the handle that will be used for the TurboActivate functions.
+   
+   
+   Returns: 0 on failure. All other return codes are successful.
+   
+   If you're getting a "0" return code then it's most likely a result
+   of TurboActivate being unable to load your TurboActivate.dat file. In
+   that case use TA_PDetsFromPath to load the file first before calling
+   TA_GetHandle.
+*/
+TURBOACTIVATE_API uint32_t TA_CC TA_GetHandle(STRCTYPE versionGUID);
+
+
+/*
+   Activates the product on this computer. You must call TA_CheckAndSavePKey()
+   with a valid product key or have used the TurboActivate Wizard sometime
    before calling this function.
+
+   If you don't want to pass in extra data you can set "options" to null.
 
 
    Returns: TA_OK on success. Handle all other return codes as failures.
 
    Possible return codes: TA_OK, TA_FAIL, TA_E_PKEY, TA_E_INET, TA_E_INUSE,
-                          TA_E_REVOKED, TA_E_PDETS, TA_E_COM, TA_E_EXPIRED,
-                          TA_E_IN_VM, TA_E_KEY_FOR_TURBOFLOAT, TA_E_ANDROID_NOT_INIT
-*/
-TURBOACTIVATE_API HRESULT TA_CC Activate();
-
-
-/*
-   Activates the product on this computer. You must call CheckAndSavePKey()
-   with a valid product key or have used the TurboActivate wizard sometime
-   before calling this function.
-
-
-   Returns: TA_OK on success. Handle all other return codes as failures.
-
-   Possible return codes: TA_OK, TA_FAIL, TA_E_PKEY, TA_E_INET, TA_E_INUSE,
-                          TA_E_REVOKED, TA_E_PDETS, TA_E_COM, TA_E_EXPIRED,
+                          TA_E_REVOKED, TA_E_INVALID_HANDLE, TA_E_COM, TA_E_EXPIRED,
                           TA_E_EDATA_LONG, TA_E_INVALID_ARGS, TA_E_IN_VM,
-                          TA_E_KEY_FOR_TURBOFLOAT, TA_E_ANDROID_NOT_INIT
+                          TA_E_KEY_FOR_TURBOFLOAT, TA_E_ANDROID_NOT_INIT,
+                          TA_E_ACCOUNT_CANCELED, TA_E_ENABLE_NETWORK_ADAPTERS
 */
-TURBOACTIVATE_API HRESULT TA_CC ActivateEx(PACTIVATE_OPTIONS options);
+TURBOACTIVATE_API HRESULT TA_CC TA_Activate(uint32_t handle, PACTIVATE_OPTIONS options);
 
 
 /*
-   Get the "activation request" file for offline activation. You must call CheckAndSavePKey()
-   with a valid product key or have used the TurboActivate wizard sometime
+   Get the "activation request" file for offline activation. You must call TA_CheckAndSavePKey()
+   with a valid product key or have used the TurboActivate Wizard sometime
    before calling this function.
+
+   If you don't want to pass in extra data you can set "options" to null.
 
 
    Returns: TA_OK on success. Handle all other return codes as failures.
 
-   Possible return codes: TA_OK, TA_FAIL, TA_E_PKEY, TA_E_PDETS, TA_E_COM,
-                          TA_E_ANDROID_NOT_INIT
+   Possible return codes: TA_OK, TA_FAIL, TA_E_PKEY, TA_E_INVALID_HANDLE, TA_E_COM,
+                          TA_E_EDATA_LONG, TA_E_INVALID_ARGS, TA_E_ANDROID_NOT_INIT,
+                          TA_E_ENABLE_NETWORK_ADAPTERS
 */
-TURBOACTIVATE_API HRESULT TA_CC ActivationRequestToFile(STRCTYPE filename);
-
-
-/*
-   Get the "activation request" file for offline activation. You must call CheckAndSavePKey()
-   with a valid product key or have used the TurboActivate wizard sometime
-   before calling this function.
-
-
-   Returns: TA_OK on success. Handle all other return codes as failures.
-
-   Possible return codes: TA_OK, TA_FAIL, TA_E_PKEY, TA_E_PDETS, TA_E_COM,
-                          TA_E_EDATA_LONG, TA_E_INVALID_ARGS, TA_E_ANDROID_NOT_INIT
-*/
-TURBOACTIVATE_API HRESULT TA_CC ActivationRequestToFileEx(STRCTYPE filename, PACTIVATE_OPTIONS options);
+TURBOACTIVATE_API HRESULT TA_CC TA_ActivationRequestToFile(uint32_t handle, STRCTYPE filename, PACTIVATE_OPTIONS options);
 
 
 /*
@@ -243,22 +268,11 @@ TURBOACTIVATE_API HRESULT TA_CC ActivationRequestToFileEx(STRCTYPE filename, PAC
 
    Returns: TA_OK on success. Handle all other return codes as failures.
 
-   Possible return codes: TA_OK, TA_FAIL, TA_E_PKEY, TA_E_PDETS, TA_E_COM,
-                          TA_E_EXPIRED, TA_E_IN_VM, TA_E_ANDROID_NOT_INIT
+   Possible return codes: TA_OK, TA_FAIL, TA_E_PKEY, TA_E_INVALID_HANDLE, TA_E_COM,
+                          TA_E_EXPIRED, TA_E_IN_VM, TA_E_ANDROID_NOT_INIT,
+                          TA_E_ENABLE_NETWORK_ADAPTERS, TA_E_INVALID_ARGS
 */
-TURBOACTIVATE_API HRESULT TA_CC ActivateFromFile(STRCTYPE filename);
-
-
-/*
-   Blacklists keys so they are no longer valid. Use "BlackListKeys" only if
-   you're using the "Serial-only plan" in LimeLM. Otherwise revoke keys.
-
-
-   Returns: TA_OK on success. Handle all other return codes as failures.
-
-   Possible return codes: TA_OK, TA_FAIL
-*/
-TURBOACTIVATE_API HRESULT TA_CC BlackListKeys(STRCTYPE * keys, uint32_t numKeys);
+TURBOACTIVATE_API HRESULT TA_CC TA_ActivateFromFile(uint32_t handle, STRCTYPE filename);
 
 
 /*
@@ -276,34 +290,42 @@ TURBOACTIVATE_API HRESULT TA_CC BlackListKeys(STRCTYPE * keys, uint32_t numKeys)
    (e.g. an installer) but the user hasn't entered a product key then you can
    call this function with a null string:
 
-            CheckAndSavePKey(0, TA_SYSTEM);
+            TA_CheckAndSavePKey(yourHandle, 0, TA_SYSTEM);
 
    This will set everything up so that subsequent calls with the TA_SYSTEM flag will
    succeed even if from non-admin processes.
 
+   Note: Calling TA_CheckAndSavePKey(yourHandle, 0, TA_SYSTEM) will return TA_FAIL
+         if the system files were correctly setup. It will return TA_E_PERMISSION if
+         the system files were not setup due to lack of permissions. The reason it
+		 returns TA_FAIL instead of TA_OK is because passing in a "NULL" product key
+		 is not valid.
+
 
    Returns: TA_OK on success. Handle all other return codes as failures.
 
-   Possible return codes: TA_OK, TA_FAIL, TA_E_PDETS, TA_E_PERMISSION,
-                          TA_E_INVALID_FLAGS
+   Possible return codes: TA_OK, TA_FAIL, TA_E_PERMISSION, TA_E_INVALID_FLAGS
+                          TA_E_ALREADY_ACTIVATED
 */
-TURBOACTIVATE_API HRESULT TA_CC CheckAndSavePKey(STRCTYPE productKey, uint32_t flags);
+TURBOACTIVATE_API HRESULT TA_CC TA_CheckAndSavePKey(uint32_t handle, STRCTYPE productKey, uint32_t flags);
 
 
 /*
    Deactivates the product on this computer. Set erasePkey to 1 to erase the stored
    product key, 0 to keep the product key around. If you're using deactivate to let
    a user move between computers it's almost always best to *not* erase the product
-   key. This way you can just use Activate() when the user wants to reactivate
+   key. This way you can just use TA_Activate() when the user wants to reactivate
    instead of forcing the user to re-enter their product key over-and-over again.
 
 
    Returns: TA_OK on success. Handle all other return codes as failures.
 
-   Possible return codes: TA_OK, TA_FAIL, TA_E_PKEY, TA_E_INET, TA_E_PDETS,
-                          TA_E_COM, TA_E_ANDROID_NOT_INIT, TA_E_NO_MORE_DEACTIVATIONS
+   Possible return codes: TA_OK, TA_FAIL, TA_E_PKEY, TA_E_ACTIVATE, TA_E_INET,
+                          TA_E_INVALID_HANDLE, TA_E_COM, TA_E_ANDROID_NOT_INIT,
+                          TA_E_NO_MORE_DEACTIVATIONS, TA_E_INVALID_ARGS,
+                          TA_E_ENABLE_NETWORK_ADAPTERS
 */
-TURBOACTIVATE_API HRESULT TA_CC Deactivate(char erasePkey);
+TURBOACTIVATE_API HRESULT TA_CC TA_Deactivate(uint32_t handle, char erasePkey);
 
 
 /*
@@ -312,14 +334,15 @@ TURBOACTIVATE_API HRESULT TA_CC Deactivate(char erasePkey);
 
    Returns: TA_OK on success. Handle all other return codes as failures.
 
-   Possible return codes: TA_OK, TA_FAIL, TA_E_PKEY, TA_E_PDETS, TA_E_COM,
-                          TA_E_ANDROID_NOT_INIT
+   Possible return codes: TA_OK, TA_FAIL, TA_E_PKEY, TA_E_ACTIVATE, TA_E_INVALID_HANDLE,
+                          TA_E_COM, TA_E_ANDROID_NOT_INIT, TA_E_INVALID_ARGS,
+                          TA_E_ENABLE_NETWORK_ADAPTERS
 */
-TURBOACTIVATE_API HRESULT TA_CC DeactivationRequestToFile(STRCTYPE filename, char erasePkey);
+TURBOACTIVATE_API HRESULT TA_CC TA_DeactivationRequestToFile(uint32_t handle, STRCTYPE filename, char erasePkey);
 
 
 /*
-   Gets the extra data you passed in using ActivateEx().
+   Gets the extra data you passed in using TA_Activate().
 
 
    lpValueStr
@@ -335,13 +358,15 @@ TURBOACTIVATE_API HRESULT TA_CC DeactivationRequestToFile(STRCTYPE filename, cha
 
    Returns: TA_OK on success. Handle all other return codes as failures.
 
-   Possible return codes: TA_OK, TA_FAIL, TA_E_PDETS
+   Possible return codes: TA_OK, TA_FAIL, TA_E_INVALID_HANDLE, TA_E_INSUFFICIENT_BUFFER
 */
-TURBOACTIVATE_API HRESULT TA_CC GetExtraData(STRTYPE lpValueStr, int cchValue);
+TURBOACTIVATE_API HRESULT TA_CC TA_GetExtraData(uint32_t handle, STRTYPE lpValueStr, int cchValue);
 
 
 /*
-   Gets the value of a feature.
+   Gets the value of a custom license field.
+
+   More information on custom license fields: https://wyday.com/limelm/help/license-features/
 
 
    lpValueStr
@@ -357,14 +382,14 @@ TURBOACTIVATE_API HRESULT TA_CC GetExtraData(STRTYPE lpValueStr, int cchValue);
 
    Returns: TA_OK on success. Handle all other return codes as failures.
 
-   Possible return codes: TA_OK, TA_FAIL, TA_E_PDETS, TA_E_INSUFFICIENT_BUFFER
+   Possible return codes: TA_OK, TA_FAIL, TA_E_INVALID_HANDLE, TA_E_INSUFFICIENT_BUFFER
 */
-TURBOACTIVATE_API HRESULT TA_CC GetFeatureValue(STRCTYPE featureName, STRTYPE lpValueStr, int cchValue);
+TURBOACTIVATE_API HRESULT TA_CC TA_GetFeatureValue(uint32_t handle, STRCTYPE featureName, STRTYPE lpValueStr, int cchValue);
 
 
 /*
    Gets the stored product key. NOTE: if you want to check if a product key is valid
-   simply call IsProductKeyValid().
+   simply call TA_IsProductKeyValid().
 
 
    lpValueStr
@@ -380,62 +405,66 @@ TURBOACTIVATE_API HRESULT TA_CC GetFeatureValue(STRCTYPE featureName, STRTYPE lp
 
    Returns: TA_OK on success. Handle all other return codes as failures.
 
-   Possible return codes: TA_OK, TA_FAIL, TA_E_PKEY, TA_E_PDETS
+   Possible return codes: TA_OK, TA_FAIL, TA_E_PKEY, TA_E_INVALID_HANDLE,
+                          TA_E_INSUFFICIENT_BUFFER
 */
-TURBOACTIVATE_API HRESULT TA_CC GetPKey(STRTYPE lpValueStr, int cchValue);
+TURBOACTIVATE_API HRESULT TA_CC TA_GetPKey(uint32_t handle, STRTYPE lpValueStr, int cchValue);
 
 
 /*
-   Checks whether the computer has been activated.
+   Checks whether the computer is activated. This does not re-verify with the activation
+   servers. It just checks the cryptographically-signed activation data stored on the computer
+   and verify the current hardware-fingerprint "fuzzy matches" the signed activation data.
 
 
    Returns: TA_OK on success. Handle all other return codes as failures.
 
-   Possible return codes: TA_OK, TA_FAIL, TA_E_GUID, TA_E_PDETS, TA_E_COM,
-                          TA_E_IN_VM, TA_E_ANDROID_NOT_INIT
+   Possible return codes: TA_OK, TA_FAIL, TA_E_INVALID_HANDLE, TA_E_COM,
+                          TA_E_IN_VM, TA_E_ANDROID_NOT_INIT, TA_E_ENABLE_NETWORK_ADAPTERS
 */
-TURBOACTIVATE_API HRESULT TA_CC IsActivated(STRCTYPE versionGUID);
+TURBOACTIVATE_API HRESULT TA_CC TA_IsActivated(uint32_t handle);
 
 
 /*
-   Checks whether the computer is genuinely activated by verifying with the LimeLM servers.
+   Checks whether the computer is genuinely activated by verifying with the LimeLM servers immediately.
    If reactivation is needed then it will do this as well.
+
+   For almost all use-cases you should use TA_IsGenuineEx(), not this function.
 
 
    Returns: TA_OK or TA_E_FEATURES_CHANGED on success. Handle all other return codes as failures.
 
-   Possible return codes: TA_OK, TA_FAIL, TA_E_ACTIVATE, TA_E_INET, TA_E_GUID
-                          TA_E_PDETS, TA_E_COM, TA_E_EXPIRED
-                          TA_E_REVOKED, TA_E_IN_VM, TA_E_FEATURES_CHANGED,
-                          TA_E_ANDROID_NOT_INIT
+   Possible return codes: TA_OK, TA_FAIL, TA_E_ACTIVATE, TA_E_INET, TA_E_INVALID_HANDLE,
+                          TA_E_COM, TA_E_EXPIRED, TA_E_REVOKED, TA_E_IN_VM,
+                          TA_E_FEATURES_CHANGED, TA_E_ANDROID_NOT_INIT, TA_E_ENABLE_NETWORK_ADAPTERS
 */
-TURBOACTIVATE_API HRESULT TA_CC IsGenuine(STRCTYPE versionGUID);
+TURBOACTIVATE_API HRESULT TA_CC TA_IsGenuine(uint32_t handle);
 
 
 /*
    Checks whether the computer is genuinely activated by verifying with the LimeLM servers
    after a certain number of days you specify.
 
-   This is meant as a replacement of both IsActivated() and IsGenuine(). Call this at the
-   top of your program and let IsGenuineEx() handle all the details.
+   This is meant as a replacement of both TA_IsActivated() and TA_IsGenuine(). Call this at the
+   top of your program and let TA_IsGenuineEx() handle all the details.
 
-   This differs with IsGenuine() in 3 major ways:
+   This differs with TA_IsGenuine() in 3 major ways:
 
         1. You can specify how often to verify with the LimeLM servers and it handles
            all the date tracking behind the scenes.
 
 
-        2. IsGenuineEx() prevents your app from hammering the end-user's network after
+        2. TA_IsGenuineEx() prevents your app from hammering the end-user's network after
            and TA_E_INET error return code by not checking with the LimeLM servers until
-           at least 5 hours has passed. If you call IsGenuineEx() after a TA_E_INET return
+           at least 5 hours has passed. If you call TA_IsGenuineEx() after a TA_E_INET return
            and before 5 hours has elapsed then this function will return TA_E_INET_DELAYED.
 
            (If you give the user the option to recheck with LimeLM, e.g. via a button
-           like "Retry now" then call IsGenuine() to immediately retry without waiting 5 hours).
+           like "Retry now" then call TA_IsGenuine() to immediately retry without waiting 5 hours).
 
 
         3. If a TA_E_INET error is being returned, and the grace period has expired,
-           then IsGenuineEx() will return TA_FAIL. IsGenuineEx() will continue to try
+           then TA_IsGenuineEx() will return TA_FAIL. TA_IsGenuineEx() will continue to try
            contacting the LimeLM servers on subsequent calls (5 hours apart), but you
            should treat the TA_FAIL as a hard failure.
 
@@ -445,25 +474,51 @@ TURBOACTIVATE_API HRESULT TA_CC IsGenuine(STRCTYPE versionGUID);
 
             Handle all other return codes as failures.
 
-   Possible return codes: TA_OK, TA_FAIL, TA_E_ACTIVATE, TA_E_INET, TA_E_GUID
-                          TA_E_PDETS, TA_E_COM, TA_E_EXPIRED, TA_E_REVOKED,
-                          TA_E_INVALID_ARGS, TA_E_INVALID_FLAGS, TA_E_IN_VM,
-                          TA_E_INET_DELAYED, TA_E_FEATURES_CHANGED,
-                          TA_E_ANDROID_NOT_INIT
+   Possible return codes: TA_OK, TA_FAIL, TA_E_ACTIVATE, TA_E_INET, TA_E_INVALID_HANDLE,
+                          TA_E_COM, TA_E_EXPIRED, TA_E_REVOKED, TA_E_INVALID_ARGS,
+                          TA_E_INVALID_FLAGS, TA_E_IN_VM, TA_E_INET_DELAYED,
+                          TA_E_FEATURES_CHANGED, TA_E_ANDROID_NOT_INIT,
+                          TA_E_ENABLE_NETWORK_ADAPTERS
 */
-TURBOACTIVATE_API HRESULT TA_CC IsGenuineEx(STRCTYPE versionGUID, PGENUINE_OPTIONS options);
+TURBOACTIVATE_API HRESULT TA_CC TA_IsGenuineEx(uint32_t handle, PGENUINE_OPTIONS options);
 
 
 /*
-   Checks if the product key installed for this product is valid. This does NOT check if
-   the product key is activated or genuine. Use IsActivated() and IsGenuine() instead.
+   Get the number of days until the next time that the TA_IsGenuineEx() function contacts
+   the LimeLM activation servers to reverify the activation.
+
+   You must use the same "nDaysBetweenChecks" and "nGraceDaysOnInetErr" parameters you passed
+   to TA_IsGenuineEx() using the GENUINE_OPTIONS structure.
+
+   The number of days remaining until the next reverification with the servers will be put
+   in the "DaysRemaining" variable. And if the customer is already in the grace period, then
+   the "DaysRemaining" remaining will reflect the number of days left in the grace period and 
+   "inGracePeriod" will be 1.
+
+   If both nDaysBetweenChecks and the nGraceDaysOnInetErr have passed, then "DaysRemaining"
+   will be 0.
+
+   Also, if TurboActivate determines that system date, time, or timezone are fraudulent then
+   "DaysRemaining" will be 0.
 
 
    Returns: TA_OK on success. Handle all other return codes as failures.
 
-   Possible return codes: TA_OK, TA_FAIL, TA_E_GUID, TA_E_PDETS
+   Possible return codes: TA_OK, TA_FAIL, TA_E_ACTIVATE, TA_E_INVALID_HANDLE
 */
-TURBOACTIVATE_API HRESULT TA_CC IsProductKeyValid(STRCTYPE versionGUID);
+TURBOACTIVATE_API HRESULT TA_CC TA_GenuineDays(uint32_t handle, uint32_t nDaysBetweenChecks, uint32_t nGraceDaysOnInetErr, uint32_t * DaysRemaining, char * inGracePeriod);
+
+
+/*
+   Checks if the product key installed for this product is valid. This does NOT check if
+   the product key is activated or genuine. Use TA_IsActivated() and TA_IsGenuine() instead.
+
+
+   Returns: TA_OK on success. Handle all other return codes as failures.
+
+   Possible return codes: TA_OK, TA_FAIL, TA_E_INVALID_HANDLE
+*/
+TURBOACTIVATE_API HRESULT TA_CC TA_IsProductKeyValid(uint32_t handle);
 
 
 /*
@@ -483,7 +538,7 @@ TURBOACTIVATE_API HRESULT TA_CC IsProductKeyValid(STRCTYPE versionGUID);
 
    Possible return codes: TA_OK, TA_FAIL
 */
-TURBOACTIVATE_API HRESULT TA_CC SetCustomProxy(STRCTYPE proxy);
+TURBOACTIVATE_API HRESULT TA_CC TA_SetCustomProxy(STRCTYPE proxy);
 
 
 /*
@@ -491,19 +546,23 @@ TURBOACTIVATE_API HRESULT TA_CC SetCustomProxy(STRCTYPE proxy);
    0 days if the trial has expired or has been tampered with
    (1 day means *at most* 1 day, that is it could be 30 seconds)
 
-   You must call UseTrial() at least once in the past before calling this function.
+   You must call TA_UseTrial() at least once in the past before calling this function.
+   And you must call this function with the same flags you used with TA_UseTrial().
 
 
    Returns: TA_OK on success. Handle all other return codes as failures.
 
-   Possible return codes: TA_OK, TA_FAIL, TA_E_GUID, TA_E_PDETS
+   Possible return codes: TA_OK, TA_FAIL, TA_E_INVALID_HANDLE, TA_E_ALREADY_VERIFIED_TRIAL,
+                          TA_E_MUST_USE_TRIAL, TA_E_MUST_SPECIFY_TRIAL_TYPE
 */
-TURBOACTIVATE_API HRESULT TA_CC TrialDaysRemaining(STRCTYPE versionGUID, uint32_t * DaysRemaining);
+TURBOACTIVATE_API HRESULT TA_CC TA_TrialDaysRemaining(uint32_t handle, uint32_t useTrialFlags, uint32_t * DaysRemaining);
 
 
 /*
    Begins the trial the first time it's called. Calling it again will validate the trial
    data hasn't been tampered with.
+
+   It is recommended that you use the following flag combination: TA_VERIFIED_TRIAL | TA_SYSTEM
 
 
    Note: If you pass in the TA_SYSTEM flag and you don't have "admin" or "elevated"
@@ -516,22 +575,76 @@ TURBOACTIVATE_API HRESULT TA_CC TrialDaysRemaining(STRCTYPE versionGUID, uint32_
 
    Returns: TA_OK on success. Handle all other return codes as failures.
 
-   Possible return codes: TA_OK, TA_FAIL, TA_E_PDETS, TA_E_PERMISSION, TA_E_COM
-                          TA_E_INVALID_FLAGS, TA_E_IN_VM, TA_E_ANDROID_NOT_INIT
+   Possible return codes: TA_OK, TA_FAIL, TA_E_INVALID_HANDLE, TA_E_INET, TA_E_PERMISSION, TA_E_COM
+                          TA_E_INVALID_FLAGS, TA_E_IN_VM, TA_E_IN_SANDBOX,
+                          TA_E_ANDROID_NOT_INIT, TA_E_ACCOUNT_CANCELED,
+                          TA_E_ENABLE_NETWORK_ADAPTERS, TA_E_ALREADY_VERIFIED_TRIAL,
+                          TA_E_EXPIRED, TA_E_TRIAL_EXPIRED, TA_E_MUST_SPECIFY_TRIAL_TYPE,
+                          TA_E_EDATA_LONG, TA_E_NO_MORE_TRIALS_ALLOWED
 */
-TURBOACTIVATE_API HRESULT TA_CC UseTrial(uint32_t flags);
+TURBOACTIVATE_API HRESULT TA_CC TA_UseTrial(uint32_t handle, uint32_t flags, STRCTYPE extra_data);
+
+
+/*
+   Generate a "verified trial" offline request file. This file will then need to be submitted to LimeLM.
+   You will then need to use the TA_UseTrialVerifiedFromFile() function with the response file from LimeLM
+   to actually start the trial.
+
+
+   The easier solution is to use verified trials online. Simply use the TA_UseTrial() function with
+   the TA_VERIFIED_TRIAL | TA_SYSTEM flags.
+
+
+
+   Returns: TA_OK on success. Handle all other return codes as failures.
+
+   Possible return codes: TA_OK, TA_FAIL, TA_E_INVALID_HANDLE, TA_E_PERMISSION, TA_E_COM
+                          TA_E_ANDROID_NOT_INIT, TA_E_ENABLE_NETWORK_ADAPTERS,
+                          TA_E_EDATA_LONG, TA_E_INVALID_ARGS
+*/
+TURBOACTIVATE_API HRESULT TA_CC TA_UseTrialVerifiedRequest(uint32_t handle, STRCTYPE filename, STRCTYPE extra_data);
+
+
+/*
+   Use the "verified trial response" from LimeLM to start the verified trial.
+
+
+
+   To use verified trials online, simply use the TA_UseTrial() function with the TA_VERIFIED_TRIAL | TA_SYSTEM
+   flags.
+
+
+   Note: If you pass in the TA_SYSTEM flag and you don't have "admin" or "elevated"
+   permission then the call will fail.
+
+   If you call this function once in the past with the flag TA_SYSTEM and the calling
+   process was an admin process then subsequent calls with the TA_SYSTEM flag will
+   succeed even if the calling process is *not* admin/elevated.
+
+
+   Returns: TA_OK on success. Handle all other return codes as failures.
+
+   Possible return codes: TA_OK, TA_FAIL, TA_E_INVALID_HANDLE, TA_E_PERMISSION, TA_E_COM
+                          TA_E_INVALID_FLAGS, TA_E_IN_VM, TA_E_IN_SANDBOX,
+                          TA_E_ANDROID_NOT_INIT, TA_E_ENABLE_NETWORK_ADAPTERS,
+                          TA_E_MUST_SPECIFY_TRIAL_TYPE, TA_E_INVALID_ARGS
+*/
+TURBOACTIVATE_API HRESULT TA_CC TA_UseTrialVerifiedFromFile(uint32_t handle, STRCTYPE filename, uint32_t flags);
 
 
 /*
    Extends the trial using a trial extension created in LimeLM.
 
+   You must call TA_UseTrial() at least once in the past before calling this function.
+   And you must call this function with the same flags you used with TA_UseTrial().
+
 
    Returns: TA_OK on success. Handle all other return codes as failures.
 
-   Possible return codes: TA_OK, TA_FAIL, TA_E_INET, TA_E_PDETS, TA_E_TRIAL_EUSED
-                          TA_E_TRIAL_EEXP
+   Possible return codes: TA_OK, TA_FAIL, TA_E_INET, TA_E_INVALID_HANDLE, TA_E_TRIAL_EUSED
+                          TA_E_TRIAL_EEXP, TA_E_MUST_USE_TRIAL, TA_E_MUST_SPECIFY_TRIAL_TYPE
 */
-TURBOACTIVATE_API HRESULT TA_CC ExtendTrial(STRCTYPE trialExtension);
+TURBOACTIVATE_API HRESULT TA_CC TA_ExtendTrial(uint32_t handle, uint32_t useTrialFlags, STRCTYPE trialExtension);
 
 
 /*
@@ -541,7 +654,7 @@ TURBOACTIVATE_API HRESULT TA_CC ExtendTrial(STRCTYPE trialExtension);
 
    You can load multiple *.dat files for licensing multiple products within
    one process. You can switch between the products by using the
-   SetCurrentProduct() with the VersionGUID of the product you want to use
+   TA_GetHandle() with the VersionGUID of the product you want to use
    licensing for.
 
 
@@ -553,45 +666,29 @@ TURBOACTIVATE_API HRESULT TA_CC ExtendTrial(STRCTYPE trialExtension);
    Note: Once the product details file has loaded, all subsequent calls to "PDetsFromPath"
    will return TA_FAIL
 */
-TURBOACTIVATE_API HRESULT TA_CC PDetsFromPath(STRCTYPE filename);
+TURBOACTIVATE_API HRESULT TA_CC TA_PDetsFromPath(STRCTYPE filename);
 
 
 /*
-   This functions allows you to use licensing for multiple products within
-   the same running process. First load all the TurboActivate.dat files
-   for all your products using the PDetsFromPath() function. Then, to use
-   any of the licensing functions for a product you need to for any
-   particular product, you must first call SetCurrentProduct() to "switch"
-   to the product.
+   Loads the "TurboActivate.dat" file from a byte array rather than loading it
+   from the same dir as TurboActivate.dll on Windows or the app that
+   uses libTurboActivate.dylib / libTurboActivate.so on Mac / Linux.
+
+   You can load multiple *.dat files for licensing multiple products within
+   one process. You can switch between the products by using the
+   TA_GetHandle() with the VersionGUID of the product you want to use
+   licensing for.
 
 
    Returns: TA_OK on success. Handle all other return codes as failures.
 
-   Possible return codes: TA_OK, TA_FAIL
+   Possible return codes: TA_OK, TA_FAIL, TA_E_PDETS
+
+
+   Note: Once the product details file has loaded, all subsequent calls to "PDetsFromPath"
+   will return TA_FAIL
 */
-TURBOACTIVATE_API HRESULT TA_CC SetCurrentProduct(STRCTYPE versionGUID);
-
-
-/*
-   Gets the "current product" previously set by SetCurrentProduct().
-
-
-   lpValueStr
-   [out] Pointer to a buffer that receives the value of the string.
-
-   cchValue
-   [in] Size (in wide characters on Windows or characters in Unix) of the buffer
-        pointed to by the lpValueStr parameter.
-
-   If 'cchValue' is zero, the function returns the required buffer size (in wide characters
-   on Windows, characters on Unix) and makes no use of the lpValueStr buffer.
-
-
-   Returns: TA_OK on success. Handle all other return codes as failures.
-
-   Possible return codes: TA_OK, TA_FAIL, TA_E_INSUFFICIENT_BUFFER
-*/
-TURBOACTIVATE_API HRESULT TA_CC GetCurrentProduct(STRTYPE lpValueStr, int cchValue);
+TURBOACTIVATE_API HRESULT TA_CC TA_PDetsFromByteArray(uint8_t * byteArr, size_t byteArrLen);
 
 
 /*
@@ -613,16 +710,16 @@ TURBOACTIVATE_API HRESULT TA_CC GetCurrentProduct(STRTYPE lpValueStr, int cchVal
 
    Returns: TA_OK on success. Handle all other return codes as failures.
 
-   Possible return codes: TA_OK, TA_FAIL, TA_E_PDETS
+   Possible return codes: TA_OK, TA_FAIL, TA_E_INVALID_HANDLE
 */
-TURBOACTIVATE_API HRESULT TA_CC SetCustomActDataPath(STRCTYPE directory);
+TURBOACTIVATE_API HRESULT TA_CC TA_SetCustomActDataPath(uint32_t handle, STRCTYPE directory);
 
 
 
-/* Flags for the IsDateValid() function. */
+/* Flags for the TA_IsDateValid() function. */
 
-/* With this flag, IsDateValid() will return TA_OK if the date has not
-   expired and the system dates have not been tampered with. Otherwise, 
+/* With this flag, TA_IsDateValid() will return TA_OK if the passed in "date_time"
+   has not expired and the system dates have not been tampered with. Otherwise, 
    TA_FAIL will be returned.
 */ 
 #define TA_HAS_NOT_EXPIRED ((uint32_t)1)
@@ -635,9 +732,9 @@ TURBOACTIVATE_API HRESULT TA_CC SetCustomActDataPath(STRCTYPE directory);
 
    Returns: TA_OK on success. Handle all other return codes as failures.
 
-   Possible return codes: TA_OK, TA_FAIL, TA_E_PDETS, TA_E_INVALID_FLAGS
+   Possible return codes: TA_OK, TA_FAIL, TA_E_INVALID_FLAGS, TA_E_INVALID_HANDLE
 */
-TURBOACTIVATE_API HRESULT TA_CC IsDateValid(STRCTYPE date_time, uint32_t flags);
+TURBOACTIVATE_API HRESULT TA_CC TA_IsDateValid(uint32_t handle, STRCTYPE date_time, uint32_t flags);
 
 
 #ifdef __ANDROID__
@@ -653,15 +750,6 @@ TURBOACTIVATE_API HRESULT TA_CC IsDateValid(STRCTYPE date_time, uint32_t flags);
 TURBOACTIVATE_API HRESULT TA_CC TA_InitAndroid(JNIEnv* env);
 #endif
 
-/*
-   Get the number of days left in the activation grace period.
-   Returns: TA_OK on success. Handle all other return codes as failures.
-   Possible return codes: TA_OK, TA_FAIL, TA_E_GUID, TA_E_PDETS
-
-   This function is obsolete and will be removed in TurboActivate 4.0; use the UseTrial(),
-   TrialDaysRemaining(), and ExtendTrial() functions instead.
-*/
-TA_DEPRECATED(TURBOACTIVATE_API HRESULT TA_CC GracePeriodDaysRemaining(STRCTYPE versionGUID, uint32_t * DaysRemaining));
 
 
 
@@ -674,6 +762,8 @@ TA_DEPRECATED(TURBOACTIVATE_API HRESULT TA_CC GracePeriodDaysRemaining(STRCTYPE 
 
 /*
  MessageId: TA_E_PKEY
+ Message code (in Hex): 0x2
+ Message code (in Decimal): 2
 
  MessageText:
 
@@ -684,6 +774,8 @@ TA_DEPRECATED(TURBOACTIVATE_API HRESULT TA_CC GracePeriodDaysRemaining(STRCTYPE 
 
 /*
  MessageId: TA_E_ACTIVATE
+ Message code (in Hex): 0x3
+ Message code (in Decimal): 3
 
  MessageText:
 
@@ -694,6 +786,8 @@ TA_DEPRECATED(TURBOACTIVATE_API HRESULT TA_CC GracePeriodDaysRemaining(STRCTYPE 
 
 /*
  MessageId: TA_E_INET
+ Message code (in Hex): 0x4
+ Message code (in Decimal): 4
 
  MessageText:
 
@@ -704,6 +798,8 @@ TA_DEPRECATED(TURBOACTIVATE_API HRESULT TA_CC GracePeriodDaysRemaining(STRCTYPE 
 
 /*
  MessageId: TA_E_INUSE
+ Message code (in Hex): 0x5
+ Message code (in Decimal): 5
 
  MessageText:
 
@@ -714,6 +810,8 @@ TA_DEPRECATED(TURBOACTIVATE_API HRESULT TA_CC GracePeriodDaysRemaining(STRCTYPE 
 
 /*
  MessageId: TA_E_REVOKED
+ Message code (in Hex): 0x6
+ Message code (in Decimal): 6
 
  MessageText:
 
@@ -723,27 +821,46 @@ TA_DEPRECATED(TURBOACTIVATE_API HRESULT TA_CC GracePeriodDaysRemaining(STRCTYPE 
 
 
 /*
- MessageId: TA_E_GUID
-
- MessageText:
-
- The version GUID doesn't match that of the product details file.
-*/
-#define TA_E_GUID                 ((HRESULT)0x00000007L)
-
-
-/*
  MessageId: TA_E_PDETS
+ Message code (in Hex): 0x8
+ Message code (in Decimal): 8
 
  MessageText:
 
  The product details file "TurboActivate.dat" failed to load.
+
+ On Windows the TurboActivate.dat must be in the same folder as the TurboActivate.dll file.
+ On Unix (Linux / Mac OS X / etc.) the TurboActivate.dat file must be in the same
+ folder as the executable calling the TurboActivate functions. Also, on Windows,
+ if you're using static linking with the TurboActivate library then the TurboActivate.dat
+ must be in the same folder as the executable (or DLL) using the TurboActivate library
+ functions.
+
+ On Mac OS X this can be confusing because a ".app" file isn't really a file
+ at all, it's just a folder (or "bundle") that contains assets, and a few levels
+ of directories like this:
+
+ MyApp.app/
+     Contents/
+         Info.plist
+         MacOS/
+         Resources/
+
+ In a Mac OS X application bundle the "actual executable" is inside the "MacOS"
+ folder. That's where your should put TurboActivate.dat.
+
+
+ If you can't or don't want to include TurboActivate.dat alongside TurboActivate.dll
+ on Windows or alongside your app on Unix, or you just want to rename TurboActivate.dat
+ to something else, then your only option is to call TA_PDetsFromPath().
 */
 #define TA_E_PDETS                ((HRESULT)0x00000008L)
 
 
 /*
  MessageId: TA_E_TRIAL
+ Message code (in Hex): 0x9
+ Message code (in Decimal): 9
 
  MessageText:
 
@@ -754,6 +871,8 @@ TA_DEPRECATED(TURBOACTIVATE_API HRESULT TA_CC GracePeriodDaysRemaining(STRCTYPE 
 
 /*
  MessageId: TA_E_TRIAL_EUSED
+ Message code (in Hex): 0xC
+ Message code (in Decimal): 12
 
  MessageText:
 
@@ -763,7 +882,33 @@ TA_DEPRECATED(TURBOACTIVATE_API HRESULT TA_CC GracePeriodDaysRemaining(STRCTYPE 
 
 
 /*
+ MessageId: TA_E_EXPIRED
+ Message code (in Hex): 0xD
+ Message code (in Decimal): 13
+
+ MessageText:
+
+ The activation has expired or the system time has been tampered
+ with. Ensure your time, timezone, and date settings are correct.
+
+ If you know for sure the offline activation (or offline verified trial)
+ has not expired, then the problem is fraudulent date/time/timezone.
+ To fix the problem do the following in order, don't skip a step:
+
+ 1. Fix the timezone on the device.
+ 2. Fix the date on the device.
+ 3. Fix the time on the device.
+ 4. Restart the device.
+
+ Step 1 is critical. As is step 4.
+*/
+#define TA_E_EXPIRED              ((HRESULT)0x0000000DL)
+
+
+/*
  MessageId: TA_E_TRIAL_EEXP
+ Message code (in Hex): 0xD
+ Message code (in Decimal): 13
 
  MessageText:
 
@@ -773,32 +918,9 @@ TA_DEPRECATED(TURBOACTIVATE_API HRESULT TA_CC GracePeriodDaysRemaining(STRCTYPE 
 
 
 /*
- MessageId: TA_E_EXPIRED
-
- MessageText:
-
- The activation has expired or the system time has been tampered
- with. Ensure your time, timezone, and date settings are correct.
-*/
-#define TA_E_EXPIRED              ((HRESULT)0x0000000DL)
-
-
-/*
- MessageId: TA_E_REACTIVATE
-
- MessageText:
-
- The product key needs to be reactivated because your hardware
- has changed or the features data has changed. To reactivate simply
- call the "Activate()" function.
-
- Note: As of TurboActivate 3.3 this is no longer used.
-*/
-#define TA_E_REACTIVATE           ((HRESULT)0x0000000AL)
-
-
-/*
  MessageId: TA_E_COM
+ Message code (in Hex): 0xB
+ Message code (in Decimal): 11
 
  MessageText:
 
@@ -823,6 +945,8 @@ TA_DEPRECATED(TURBOACTIVATE_API HRESULT TA_CC GracePeriodDaysRemaining(STRCTYPE 
 
 /*
  MessageId: TA_E_INSUFFICIENT_BUFFER
+ Message code (in Hex): 0xE
+ Message code (in Decimal): 14
 
  MessageText:
 
@@ -833,22 +957,33 @@ TA_DEPRECATED(TURBOACTIVATE_API HRESULT TA_CC GracePeriodDaysRemaining(STRCTYPE 
 
 /*
  MessageId: TA_E_PERMISSION
+ Message code (in Hex): 0xF
+ Message code (in Decimal): 15
 
  MessageText:
 
  Insufficient system permission. Either start your process as an
  admin / elevated user or call the function again with the
  TA_USER flag instead of the TA_SYSTEM flag.
+
+ If you get this TA_E_PERMISSION error from a function that doesn't
+ accept flags (or doesn't accept TA_USER / TA_SYSTEM flags) then
+ the problem is that something on the system messed with the permissions
+ of the files and TurboActivate failed to fix the problem. Run your app,
+ and thus the function, from an admin/elevated instance to let TurboActivate
+ fix the problem for the customer.
 */
 #define TA_E_PERMISSION           ((HRESULT)0x0000000FL)
 
 
 /*
  MessageId: TA_E_INVALID_FLAGS
+ Message code (in Hex): 0x10
+ Message code (in Decimal): 16
 
  MessageText:
 
- The flags you passed to CheckAndSavePKey(...) or UseTrial(...)
+ The flags you passed to TA_CheckAndSavePKey(...) or TA_UseTrial(...)
  were invalid (or missing). Flags like "TA_SYSTEM" and "TA_USER"
  are mutually exclusive -- you can only use one or the other.
 */
@@ -857,6 +992,8 @@ TA_DEPRECATED(TURBOACTIVATE_API HRESULT TA_CC GracePeriodDaysRemaining(STRCTYPE 
 
 /*
  MessageId: TA_E_IN_VM
+ Message code (in Hex): 0x11
+ Message code (in Decimal): 17
 
  MessageText:
 
@@ -868,7 +1005,23 @@ TA_DEPRECATED(TURBOACTIVATE_API HRESULT TA_CC GracePeriodDaysRemaining(STRCTYPE 
 
 
 /*
+ MessageId: TA_E_IN_SANDBOX
+ Message code (in Hex): 0x22
+ Message code (in Decimal): 34
+ 
+ MessageText:
+
+ The function failed because this instance of your program
+ if running inside a Sandbox (e.g. Sandboxie, Docker, etc.) and
+ you've prevented the function from running inside a Sandbox.
+*/
+#define TA_E_IN_SANDBOX                ((HRESULT)0x00000022L)
+
+
+/*
  MessageId: TA_E_EDATA_LONG
+ Message code (in Hex): 0x12
+ Message code (in Decimal): 18
 
  MessageText:
 
@@ -881,6 +1034,8 @@ TA_DEPRECATED(TURBOACTIVATE_API HRESULT TA_CC GracePeriodDaysRemaining(STRCTYPE 
 
 /*
  MessageId: TA_E_INVALID_ARGS
+ Message code (in Hex): 0x13
+ Message code (in Decimal): 19
 
  MessageText:
 
@@ -891,6 +1046,8 @@ TA_DEPRECATED(TURBOACTIVATE_API HRESULT TA_CC GracePeriodDaysRemaining(STRCTYPE 
 
 /*
  MessageId: TA_E_KEY_FOR_TURBOFLOAT
+ Message code (in Hex): 0x14
+ Message code (in Decimal): 20
 
  MessageText:
 
@@ -901,11 +1058,13 @@ TA_DEPRECATED(TURBOACTIVATE_API HRESULT TA_CC GracePeriodDaysRemaining(STRCTYPE 
 
 /*
  MessageId: TA_E_INET_DELAYED
+ Message code (in Hex): 0x15
+ Message code (in Decimal): 21
 
  MessageText:
 
- IsGenuineEx() previously had a TA_E_INET error, and instead
- of hammering the end-user's network, IsGenuineEx() is waiting
+ TA_IsGenuineEx() previously had a TA_E_INET error, and instead
+ of hammering the end-user's network, TA_IsGenuineEx() is waiting
  5 hours before rechecking on the network.
 */
 #define TA_E_INET_DELAYED         ((HRESULT)0x00000015L)
@@ -913,18 +1072,22 @@ TA_DEPRECATED(TURBOACTIVATE_API HRESULT TA_CC GracePeriodDaysRemaining(STRCTYPE 
 
 /*
  MessageId: TA_E_FEATURES_CHANGED
+ Message code (in Hex): 0x16
+ Message code (in Decimal): 22
 
  MessageText:
 
- If IsGenuine() or IsGenuineEx() reactivated and the features
- have changed, then this will be the return code. Treat this
- as a success.
+ If TA_IsGenuine() or TA_IsGenuineEx() reactivated and the custom
+ license fields have changed, then this will be the return
+ code. Treat this as a success.
 */
 #define TA_E_FEATURES_CHANGED     ((HRESULT)0x00000016L)
 
 
 /*
  MessageId: TA_E_ANDROID_NOT_INIT
+ Message code (in Hex): 0x17
+ Message code (in Decimal): 23
 
  MessageText:
 
@@ -937,25 +1100,145 @@ TA_DEPRECATED(TURBOACTIVATE_API HRESULT TA_CC GracePeriodDaysRemaining(STRCTYPE 
 
 
 /*
-MessageId: TA_E_NO_MORE_DEACTIVATIONS
+ MessageId: TA_E_NO_MORE_DEACTIVATIONS
+ Message code (in Hex): 0x18
+ Message code (in Decimal): 24
 
-MessageText:
+ MessageText:
 
-This product key had a limited number of allowed deactivations.
-No more deactivations are allowed for the product key. This product
-is still activated on this computer.
+ This product key had a limited number of allowed deactivations.
+ No more deactivations are allowed for the product key. This product
+ is still activated on this computer.
 */
 #define TA_E_NO_MORE_DEACTIVATIONS    ((HRESULT)0x00000018L)
 
 
 /*
-MessageId: TA_E_ACCOUNT_CANCELED
+ MessageId: TA_E_ACCOUNT_CANCELED
+ Message code (in Hex): 0x19
+ Message code (in Decimal): 25
 
-MessageText:
+ MessageText:
 
-Can't activate because the LimeLM account is cancelled.
+ Can't activate or start a verified trial because the LimeLM
+ account is cancelled.
 */
 #define TA_E_ACCOUNT_CANCELED    ((HRESULT)0x00000019L)
 
+
+/*
+ MessageId: TA_E_ALREADY_ACTIVATED
+ Message code (in Hex): 0x1A
+ Message code (in Decimal): 26
+ 
+ MessageText:
+
+ You can't use a product key because your app is already activated
+ with a product key. To use a new product key, then first deactivate using
+ either the TA_Deactivate() or TA_DeactivationRequestToFile().
+*/
+#define TA_E_ALREADY_ACTIVATED    ((HRESULT)0x0000001AL)
+
+
+/*
+ MessageId: TA_E_INVALID_HANDLE
+ Message code (in Hex): 0x1B
+ Message code (in Decimal): 27
+
+ MessageText:
+
+ The handle is not valid. To get a handle use TA_GetHandle().
+*/
+#define TA_E_INVALID_HANDLE         ((HRESULT)0x0000001BL)
+
+
+/*
+ MessageId: TA_E_ENABLE_NETWORK_ADAPTERS
+ Message code (in Hex): 0x1C
+ Message code (in Decimal): 28
+
+ MessageText:
+
+ There are network adapters on the system that are disabled and
+ TurboActivate couldn't read their hardware properties (even after trying
+ and failing to enable the adapters automatically). Enable the network adapters,
+ re-run the function, and TurboActivate will be able to "remember" the adapters
+ even if the adapters are disabled in the future.
+
+ Note: The network adapters do not need an active Internet connections. They just
+       need to not be disabled. Whether they are or are not connected to the
+       internet/intranet is not important and does not affect this error code at all.
+
+
+ On Linux you'll get this error if you don't have any real network adapters attached.
+ For example if you have no "eth[x]", "wlan[x]", "en[x]", "wl[x]", "ww[x]", or "sl[x]"
+ network interface devices.
+
+ See: https://wyday.com/limelm/help/faq/#disabled-adapters
+*/
+#define TA_E_ENABLE_NETWORK_ADAPTERS         ((HRESULT)0x0000001CL)
+
+
+/*
+ MessageId: TA_E_ALREADY_VERIFIED_TRIAL
+ Message code (in Hex): 0x1D
+ Message code (in Decimal): 29
+
+ MessageText:
+
+ The trial is already a verified trial. You need to use the "TA_VERIFIED_TRIAL"
+ flag. Can't "downgrade" a verified trial to an unverified trial.
+*/
+#define TA_E_ALREADY_VERIFIED_TRIAL         ((HRESULT)0x0000001DL)
+
+
+/*
+ MessageId: TA_E_TRIAL_EXPIRED
+ Message code (in Hex): 0x1E
+ Message code (in Decimal): 30
+
+ MessageText:
+
+ The verified trial has expired. You must request a trial extension from the company.
+*/
+#define TA_E_TRIAL_EXPIRED              ((HRESULT)0x0000001EL)
+
+
+/*
+ MessageId: TA_E_MUST_SPECIFY_TRIAL_TYPE
+ Message code (in Hex): 0x1F
+ Message code (in Decimal): 31
+
+ MessageText:
+
+ You must specify the trial type (TA_UNVERIFIED_TRIAL or TA_VERIFIED_TRIAL).
+ And you can't use both flags. Choose one or the other. We recommend TA_VERIFIED_TRIAL.
+*/
+#define TA_E_MUST_SPECIFY_TRIAL_TYPE              ((HRESULT)0x0000001FL)
+
+
+/*
+ MessageId: TA_E_MUST_USE_TRIAL
+ Message code (in Hex): 0x20
+ Message code (in Decimal): 32
+
+ MessageText:
+
+ You must call TA_UseTrial() before you can get the number of trial days remaining.
+*/
+#define TA_E_MUST_USE_TRIAL              ((HRESULT)0x00000020L)
+
+
+/*
+ MessageId: TA_E_NO_MORE_TRIALS_ALLOWED
+ Message code (in Hex): 0x21
+ Message code (in Decimal): 33
+
+ MessageText:
+
+ In the LimeLM account either the trial days is set to 0, OR the account is set
+ to not auto-upgrade and thus no more verified trials can be made.
+*/
+#define TA_E_NO_MORE_TRIALS_ALLOWED              ((HRESULT)0x00000021L)
 
 #endif /* TURBOACTIVATE_H_INCLUDED */
