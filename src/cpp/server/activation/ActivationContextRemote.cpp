@@ -54,7 +54,9 @@ const char* ActivationContextRemote::s_supportedCommands[] = {
       NULL
 };
 
-ActivationContextRemote::ActivationContextRemote()
+ActivationContextRemote::ActivationContextRemote():
+   service_(),
+   timer_(service_)
 {
 }
 
@@ -190,7 +192,7 @@ std::string ActivationContextRemote::errorMessage(HRESULT status)
                 "license server versions.";
 
       case TF_E_USERNAME_NOT_ALLOWED:
-         return " " "The current user cannot request a license lease from the "
+         return "The current user cannot request a license lease from the "
                 "server because their username has not been added to the "
                 "whitelist of approved usernames.";
 
@@ -220,7 +222,7 @@ std::string ActivationContextRemote::errorMessage(HRESULT status)
 void ActivationContextRemote::notifyExpired()
 {
    // emit warning to logs (this generally shouldn't happen)
-   LOG_WARNING_MESSAGE("Unable to renew license lease; treating license as "
+   LOG_WARNING_MESSAGE("Unable to acquire license lease; treating license as "
          "expired.");
 
    // emit notification to server
@@ -228,6 +230,43 @@ void ActivationContextRemote::notifyExpired()
    statusJson["status"] = "expired";
    statusJson["ts"] = date_time::millisecondsSinceEpoch();
    emitSignedJson(statusJson);
+}
+
+void ActivationContextRemote::notifyActivated()
+{
+   json::Object statusJson = buildActivatedStatus();
+   statusJson["ts"] = date_time::millisecondsSinceEpoch();
+   emitSignedJson(statusJson);
+}
+
+void ActivationContextRemote::setRetryTimer() 
+{
+   timer_.expires_from_now(boost::posix_time::seconds(5));
+   timer_.async_wait(boost::bind(
+            &ActivationContextRemote::retryLeaseAcquistion, this, _1));
+}
+
+void ActivationContextRemote::retryLeaseAcquistion(
+      const boost::system::error_code& error)
+{
+   if (error)
+   {
+      LOG_ERROR(Error(error, ERROR_LOCATION));
+      return;
+   }
+
+   // attempt to re-establish the lease
+   HRESULT hr = ::TF_RequestLease(handle());
+   if (hr != TF_OK)
+   {
+      // failed, try again. 
+      setRetryTimer();
+   }
+   else
+   {
+      // let the client know the lease has been successfully established
+      notifyActivated();
+   }
 }
 
 void ActivationContextRemote::leaseCallback(uint32_t status)
@@ -238,6 +277,9 @@ void ActivationContextRemote::leaseCallback(uint32_t status)
        case TF_CB_EXPIRED_INET:
           // let the client know that the license has expired
           notifyExpired();
+
+          // begin attempting to re-acquire the lease
+          setRetryTimer();
           break;
 
        case TF_CB_FEATURES_CHANGED:
@@ -302,32 +344,48 @@ int ActivationContextRemote::acquireLease()
       reportError("setting lease callback", hr);
       return EXIT_FAILURE;
    }
+
+   // Attempt to acquire a lease for the first time. This can fail for a variety
+   // of reasons; if the reasons appear to be transient, we will keep
+   // retrying.
    hr = ::TF_RequestLease(handle());
-   if (hr != TF_OK)
+   if (hr == TF_E_INET           || // couldn't connect to license server
+       hr == TF_E_INET_TIMEOUT   || // timeout connecting to license server
+       hr == TF_E_NO_FREE_LEASES)   // no license leases available from server
+   {
+      // report the error one time; we won't keep re-reporting as we retry
+      reportError("acquiring initial lease on license", hr);
+
+      // tell client that license is expired and begin retrying
+      notifyExpired();
+      setRetryTimer();
+   }
+   else if (hr != TF_OK)
    {
       reportError("acquiring license lease", hr);
       return EXIT_FAILURE;
    }
-
-   // report to client that we've activated
-   json::Object statusJson = buildActivatedStatus();
-   statusJson["ts"] = date_time::millisecondsSinceEpoch();
-   emitSignedJson(statusJson);
+   else 
+   {
+      // report to client that we've activated
+      json::Object statusJson = buildActivatedStatus();
+      statusJson["ts"] = date_time::millisecondsSinceEpoch();
+      emitSignedJson(statusJson);
+   }
 
    // ask the OS to notify us via SIGHUP when the main server process dies;
    // this lets us know to release the lease
    ::prctl(PR_SET_PDEATHSIG, SIGHUP);
 
    // establish handler for signals
-   boost::asio::io_service service;
-   boost::asio::signal_set signals(service, SIGINT, SIGTERM, SIGHUP);
+   boost::asio::signal_set signals(service_, SIGINT, SIGTERM, SIGHUP);
 
    // begin listening for signals
    signals.async_wait(boost::bind(&ActivationContextRemote::signalHandler, 
             this, _1, _2));
    
    // let the ioservice's event loop run 
-   service.run();
+   service_.run();
 
    // clean up memory used by turbofloat
    hr = ::TF_Cleanup();

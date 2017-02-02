@@ -19,6 +19,8 @@
 #include "ActivationContext.hpp"
 
 #include <boost/function.hpp>
+#include <boost/asio/signal_set.hpp>
+#include <boost/asio/deadline_timer.hpp>
 #include <iostream>
 
 namespace rstudio {
@@ -47,6 +49,9 @@ public:
 private:
    void signalHandler(const boost::system::error_code error, int signal);
    void notifyExpired();
+   void notifyActivated();
+   void retryLeaseAcquistion(const boost::system::error_code& error);
+   void setRetryTimer();
 
    // implement required methods from ActivationContext 
    uint32_t obtainHandle();
@@ -54,6 +59,10 @@ private:
    std::string errorMessage(HRESULT status);
    int getFeatureValue(const char* name, char* buffer, int bufSize);
    std::string getProductKey();
+
+   // members
+   boost::asio::io_service service_;
+   boost::asio::deadline_timer timer_;
 };
 
 } // namespace rstudio
