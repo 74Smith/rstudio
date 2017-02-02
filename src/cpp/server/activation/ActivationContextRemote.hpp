@@ -51,7 +51,7 @@ private:
    void notifyExpired();
    void notifyActivated();
    void retryLeaseAcquistion(const boost::system::error_code& error);
-   void setRetryTimer();
+   void setRetryTimer(bool reset);
 
    // implement required methods from ActivationContext 
    uint32_t obtainHandle();
@@ -61,6 +61,8 @@ private:
    std::string getProductKey();
 
    // members
+   unsigned retrySeconds_;
+   unsigned retries_;
    boost::asio::io_service service_;
    boost::asio::deadline_timer timer_;
 };
