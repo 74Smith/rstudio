@@ -327,6 +327,9 @@ void ActivationContextRemote::signalHandler(
       return;
    }
 
+   // cancel any pending lease retries
+   timer_.cancel();
+
    // all the signals associated with this handler indicate that we should drop
    // the lease immediately
    HRESULT hr = ::TF_DropLease(handle());
