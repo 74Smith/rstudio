@@ -48,7 +48,8 @@ void onExit(int exitStatus,
 
 } // anonymous namespace
 
-void acquireLicense(thread::ThreadsafeValue<LicenseState>* pLicenseState)
+void acquireLicense(const std::string& retrySeconds, 
+      thread::ThreadsafeValue<LicenseState>* pLicenseState)
 {
    // acquire path to license manager binary
    FilePath licenseManagerPath = getServerPathOption(kServerLicenseManagerPath);
@@ -69,6 +70,8 @@ void acquireLicense(thread::ThreadsafeValue<LicenseState>* pLicenseState)
    // instruct the license manager to acquire a lease on a floating license 
    std::vector<std::string> params;
    params.push_back("acquire-lease");
+   if (!retrySeconds.empty())
+      params.push_back(retrySeconds);
 
    process_supervisor::runProgram(
          licenseManagerPath.stem(), params, options, cb);

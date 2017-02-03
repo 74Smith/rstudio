@@ -150,6 +150,10 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kServerLicenseType])
                                 ->default_value(kLicenseTypeLocal),
        "whether to use remote (floating) or local (activation) licensing")
+      (kServerLicenseRetrySeconds, 
+       value<std::string>(&overlayOptions_[kServerLicenseRetrySeconds])
+                                ->default_value(""),
+        "the number of seconds to wait between floating license retries")
       (kServerBalancerPath,
        value<std::string>(&overlayOptions_[kServerBalancerPath])
                                 ->default_value("bin/rserver-balancer"),

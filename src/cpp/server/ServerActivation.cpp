@@ -292,7 +292,8 @@ Error initialize()
    else if (licenseType == kLicenseTypeRemote)
    {
       // acquire our initial lease on the floating license
-      acquireLicense(&s_licenseState);
+      acquireLicense(options().getOverlayOption(kServerLicenseRetrySeconds),
+            &s_licenseState);
    }
    else 
    {

@@ -80,6 +80,7 @@
 #define kSharedStoragePath                   "server-shared-storage-path"
 
 #define kServerLicenseType                   "server-license-type"
+#define kServerLicenseRetrySeconds           "license-retry-seconds"
 #define kLicenseTypeLocal                    "local"
 #define kLicenseTypeRemote                   "remote"
 

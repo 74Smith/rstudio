@@ -25,7 +25,8 @@ namespace rstudio {
 namespace server {
 namespace activation {
 
-void acquireLicense(core::thread::ThreadsafeValue<LicenseState>* pLicenseState);
+void acquireLicense(const std::string& retrySeconds,
+      core::thread::ThreadsafeValue<LicenseState>* pLicenseState);
 
 } // namespace activation
 } // namespace server
