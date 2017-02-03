@@ -138,6 +138,21 @@ A license key which distributes floating licenses is not the same as a tradition
 
 The file `/etc/rsp-license-server.conf` contains configuration settings for the RStudio Server Pro License server, including the network port to listen on and any proxy settings required for connecting to the Internet.
 
+### License Server Offline Activation
+
+The `rsp-license-server activate` command requires an internet connection. If your license server has no connection to the internet it's also possible to perform an offline activation. The process for doing this on the license server is identical to the process used to activate RStudio Server offline. Generate an offline activation request as follows:
+
+```bash
+$ sudo rsp-license-server activate-offline-request <product-key>
+```
+
+Executing this command will print an offline activation request to the terminal which you should copy and paste and then send to RStudio customer support ([support@rstudio.com](support@rstudio.com)). You will receive a reply with a file attachment that can be used to activate offline as follows:
+
+```bash
+$ sudo rsp-license-server activate-offline <activation-file>
+$ sudo rsp-license-server restart
+```
+
 ### Using Floating Licensing
 
 Once your license server is up and running, you need to tell RStudio Server to use floating licensing instead of traditional licensing.
