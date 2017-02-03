@@ -55,6 +55,7 @@ const char* ActivationContextRemote::s_supportedCommands[] = {
 };
 
 ActivationContextRemote::ActivationContextRemote():
+   haveLease_(false),
    retrySeconds_(10),
    retries_(0),
    service_(),
@@ -223,6 +224,10 @@ std::string ActivationContextRemote::errorMessage(HRESULT status)
 
 void ActivationContextRemote::notifyExpired()
 {
+   // remember that we lost the lease
+   haveLease_ = false;
+
+   // send notification to licensing client
    json::Object statusJson;
    statusJson["status"] = "expired";
    statusJson["ts"] = date_time::millisecondsSinceEpoch();
@@ -231,6 +236,10 @@ void ActivationContextRemote::notifyExpired()
 
 void ActivationContextRemote::notifyActivated()
 {
+   // remember that we have the lease
+   haveLease_ = true;
+
+   // send notification to licensing client
    json::Object statusJson = buildActivatedStatus();
    statusJson["ts"] = date_time::millisecondsSinceEpoch();
    emitSignedJson(statusJson);
@@ -244,6 +253,10 @@ void ActivationContextRemote::setRetryTimer(bool reset)
    else
       retries_++;
 
+   // if caller has asked not to retry, then don't
+   if (retrySeconds_ == 0)
+      return;
+
    // start the timer
    timer_.expires_from_now(boost::posix_time::seconds(retrySeconds_));
    timer_.async_wait(boost::bind(
@@ -255,7 +268,10 @@ void ActivationContextRemote::retryLeaseAcquistion(
 {
    if (error)
    {
-      LOG_ERROR(Error(error, ERROR_LOCATION));
+      // log all errors except cancel, which is expected since we are likely
+      // to cancel the timer if still retrying after shutdown
+      if (error != boost::system::errc::operation_canceled)
+         LOG_ERROR(Error(error, ERROR_LOCATION));
       return;
    }
 
@@ -285,16 +301,23 @@ void ActivationContextRemote::leaseCallback(uint32_t status)
     {
        case TF_CB_EXPIRED:
        case TF_CB_EXPIRED_INET:
-          // emit a warning so user has a record of the license being lost
+          // emit a warning so user has a record of the license being lost; 
+          // also indicate the approximate cause of loss and whether we are
+          // going to attempt to re-acquire
           LOG_WARNING_MESSAGE(std::string("Failed to renew license lease") +
-             (status == TF_CB_EXPIRED_INET ? " (network connectivity)." : "")  +
-             "Retrying every " + safe_convert::numberToString(retrySeconds_) +
-             " seconds.");
+             (status == TF_CB_EXPIRED_INET ? 
+                 " (network connectivity)." : "")  +
+             (retrySeconds_ > 0 ?  
+                 " Retrying every " + 
+                 safe_convert::numberToString(retrySeconds_) +
+                  " seconds." :
+                 " Not retrying."));
 
           // let the client know that the license has expired
           notifyExpired();
 
-          // begin attempting to re-acquire the lease
+          // begin attempting to re-acquire the lease (no-op if retries are
+          // disabled)
           setRetryTimer(true /* reset retry counter */);
           break;
 
@@ -331,11 +354,14 @@ void ActivationContextRemote::signalHandler(
    timer_.cancel();
 
    // all the signals associated with this handler indicate that we should drop
-   // the lease immediately
-   HRESULT hr = ::TF_DropLease(handle());
-   if (hr != TF_OK)
+   // the lease immediately, so do so if we acquired it successfully
+   if (haveLease_) 
    {
-      reportError("releasing license lease", hr);
+      HRESULT hr = ::TF_DropLease(handle());
+      if (hr != TF_OK)
+      {
+         reportError("releasing license lease", hr);
+      }
    }
 }
 
@@ -354,7 +380,7 @@ int ActivationContextRemote::saveServer(const std::string& server)
    return EXIT_SUCCESS;
 }
 
-int ActivationContextRemote::acquireLease()
+int ActivationContextRemote::acquireLease(unsigned retrySeconds)
 {
    HRESULT hr = ::TF_SetLeaseCallbackEx(handle(), leaseCallbackEx, 
          static_cast<void*>(this));
@@ -363,6 +389,9 @@ int ActivationContextRemote::acquireLease()
       reportError("setting lease callback", hr);
       return EXIT_FAILURE;
    }
+
+   // remember the number of seconds to wait before retrying
+   retrySeconds_ = retrySeconds;
 
    // Attempt to acquire a lease for the first time. This can fail for a variety
    // of reasons; if the reasons appear to be transient, we will keep
@@ -375,7 +404,7 @@ int ActivationContextRemote::acquireLease()
       // report the error one time; we won't keep re-reporting as we retry
       reportError("acquiring initial lease on license", hr);
 
-      // tell client that license is expired and begin retrying
+      // tell client that license is expired and begin retrying if specified
       notifyExpired();
       setRetryTimer(true /* reset retry counter */);
    }
@@ -387,9 +416,7 @@ int ActivationContextRemote::acquireLease()
    else 
    {
       // report to client that we've activated
-      json::Object statusJson = buildActivatedStatus();
-      statusJson["ts"] = date_time::millisecondsSinceEpoch();
-      emitSignedJson(statusJson);
+      notifyActivated();
    }
 
    // ask the OS to notify us via SIGHUP when the main server process dies;
@@ -433,7 +460,18 @@ int ActivationContextRemote::dispatchCommand(const std::string& command,
    }
    else if (command == "acquire-lease") 
    {
-      return acquireLease();
+      // default behavior is to attempt to acquire the lease every 10 seconds
+      // if we don't have it
+      unsigned retrySeconds = 10;
+
+      // see if user specified a different behavior -- any number of seconds
+      // can be specified, or 0 to disable retry altogether
+      if (!argument.empty())
+      {
+         retrySeconds = safe_convert::stringTo<unsigned>(
+               argument, retrySeconds);
+      }
+      return acquireLease(retrySeconds);
    }
 
    // invalid command (should never happen as we test for valid commands 
