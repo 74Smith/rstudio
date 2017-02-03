@@ -127,7 +127,7 @@ To use floating licensing, you run a small, lightweight server, which holds the 
 
 ### The RStudio Server Pro License Server
 
-To get started with floating licensing, you first need to download and install the RStudio Server Pro Licensing Server on a machine in your network. You then activate the license server with your license key, using a command like the following:
+To get started with floating licensing, you first need to download and install the RStudio Server Pro License Server on a machine in your network. You then activate the license server with your license key, using a command like the following:
 
 ```bash
 $ sudo rsp-license-server activate <product-key>
@@ -176,9 +176,41 @@ You only need to run the `license-server` command once; RStudio Server saves the
 
 By default, the RStudio Server Pro License Server listens on port 8989. If you wish to use a different port, you will need to specify the port in `/etc/rsp-license-server.conf`, and specify `license-server` to RStudio Server as `<server-hostname-or-ip:port>`.
 
+### Configuring License Leases
+
+When using floating licenses, you can optionally determine how long the license leases last by setting the `lease length` value on the licensing server. This value is in seconds, so for instance to make license leases last 30 minutes you would use the following syntax:
+
+*/etc/rsp-license-server.conf*
+
+```
+<lease length="1800"/>
+```
+
+The lease length controls how frequently the RStudio Server instances need to contact the licensing server to renew their license leases in order for the lease to remain valid. 
+
+A **shorter** lease length will increase tolerance to failures on RStudio Servers by make leases available for reuse more quickly. RStudio Server will release its lease immediately if shut down normally, but if abnormally terminated, the lease will not be released until it expires. 
+
+A **longer** lease length will increase tolerance to transient failures on the network and the RStudio License Server. Any such issues that can be resolved before the lease is due for renewal won't interrupt use of the RStudio Server.
+
+We generally recommend using a longer lease length. Use a short lease length only if your environment routinely encounters abnormal terminations of the server or the container/instance on which it runs.
+
+### Lease Expiration and Renewal
+
+Under normal conditions RStudio Server will automatically renew its license lease in a configurable interval as described above. However, there are situations in which it will be unable to do so, such as a network problem, or an issue on the host running the license server. 
+
+When RStudio Server cannot obtain a license lease, either because there are no leases currently available or because it can't reach the licensing server, it will begin automatically attempting to acquire a lease every 10 seconds. This interval is configurable; for instance, to retry every 30 seconds instead you would set the following value:
+
+*/etc/rstudio/rserver.conf*
+
+```
+license-retry-seconds=30
+```
+
+If you don't want RStudio Server to attempt to reestablish a license lease automatically, set the value to `0` to disable retries. In this case you will need to manually restart RStudio Server in order to reestablish the lease. This can be useful if you often run more instances than you have keys for, and wish to have more control over which RStudio Server instances receive license leases from the limited pool on the server.
+
 ### Troubleshooting Floating Licensing
 
-If you're having trouble with floating licensing, you can tell the RStudio Server Pro Licensing Server to emit more detailed logs. Change the log level to `notification`:
+If you're having trouble with floating licensing, you can tell the RStudio Server Pro License Server to emit more detailed logs. Change the log level to `notification`:
 
 */etc/rsp-license-server.conf*
 
