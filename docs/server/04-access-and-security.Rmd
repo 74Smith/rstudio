@@ -181,6 +181,15 @@ server-app-armor-enabled=0
 
 Note that there aren't known scenarios where the RStudio Server AppArmor profile causes problems so it's unlikely that you'll ever need to modify this setting. Note also that this setting will not take effect until the server is restarted.
 
+### umask 
+
+By default, RStudio Server sets its umask to `022` on startup. If you don't want this behavior, for instance because you'd prefer the server process to use the default umask set in init, it can be disabled as follows:
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+server-set-umask=0
+```
 
 ## Running with a Proxy
 
