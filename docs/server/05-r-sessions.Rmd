@@ -726,6 +726,10 @@ Besides the limits on package installation and CRAN repository editing described
 
 :    Allow downloading files using the Export command in the Files Pane.
 
+`allow-file-uploads`
+
+:    Allow uploading files using the Upload command in the Files pane.
+
 `allow-external-publish`
 
 :    Allow content to be published to external (cloud) services. This includes publishing HTML documents created with R Markdown or R Presentations to RPubs (http://rpubs.com), and publishing Shiny applications and documents to ShinyApps.io (http://shinyapps.io).  Note that this just removes the relevant user interface elements in the IDE, and that it may still be possible for users to publish content using the R console.
