@@ -68,14 +68,21 @@ define("mode/r_highlight_rules", ["require", "exports", "module"], function(requ
             next  : "start"
          },
          {
+            // Begin Roxygen with todo
+            token : ["comment", "comment.keyword.operator"],
+            regex : "(#+'\\s*)(TODO|FIXME)\\b",
+            next  : "rd-start"
+         },
+         {
             // Roxygen
             token : "comment",
             regex : "#+'",
             next  : "rd-start"
          },
          {
+            // todo in plain comment
             token : ["comment", "comment.keyword.operator", "comment"],
-            regex : "(#+'?\\s*)(TODO|FIXME)\\b(.*)$",
+            regex : "(#+\\s*)(TODO|FIXME)\\b(.*)$",
             next  : "start"
          },
          {
@@ -336,12 +343,12 @@ define("mode/r_highlight_rules", ["require", "exports", "module"], function(requ
             regex : "@@"
          },
          {
-            token : ["keyword", "comment"],
+            token : ["keyword.virtual-comment", "comment"],
             regex : "(@(?:export|inheritParams|name|param|rdname|slot|template|useDynLib))(\\s+)(?=[a-zA-Z0-9._-])",
             next  : "rd-highlight"
          },
          {
-            token : "keyword",
+            token : "keyword.virtual-comment",
             regex : "@(?!@)[^ ]*"
          },
          {
@@ -364,7 +371,7 @@ define("mode/r_highlight_rules", ["require", "exports", "module"], function(requ
       // highlight terms after certain roxygen tags
       this.$rules["rd-highlight"] = [
          {
-            token : "identifier.support.function",
+            token : "identifier.support.function.virtual-comment",
             regex : "[a-zA-Z0-9._-]+"
          },
          {
