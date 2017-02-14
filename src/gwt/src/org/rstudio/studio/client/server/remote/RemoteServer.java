@@ -27,6 +27,9 @@ import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.js.JsArrayEx;
 import org.rstudio.core.client.js.JsObject;
 import org.rstudio.core.client.js.JsUtil;
+import org.rstudio.core.client.jsonrpc.RequestLog;
+import org.rstudio.core.client.jsonrpc.RequestLogEntry;
+import org.rstudio.core.client.jsonrpc.RequestLogEntry.ResponseType;
 import org.rstudio.core.client.jsonrpc.RpcError;
 import org.rstudio.core.client.jsonrpc.RpcObjectList;
 import org.rstudio.core.client.jsonrpc.RpcRequest;
@@ -103,6 +106,7 @@ import org.rstudio.studio.client.rmarkdown.model.NotebookQueueUnit;
 import org.rstudio.studio.client.rmarkdown.model.RMarkdownContext;
 import org.rstudio.studio.client.rmarkdown.model.RmdChunkOptions;
 import org.rstudio.studio.client.rmarkdown.model.RmdCreatedTemplate;
+import org.rstudio.studio.client.rmarkdown.model.RmdDocumentTemplate;
 import org.rstudio.studio.client.rmarkdown.model.RmdExecutionState;
 import org.rstudio.studio.client.rmarkdown.model.RmdOutputInfo;
 import org.rstudio.studio.client.rmarkdown.model.RmdTemplateContent;
@@ -3027,6 +3031,15 @@ public class RemoteServer implements Server
                                boolean redactLog,
                                final ServerRequestCallback<T> requestCallback)
    {
+      JSONObject request = new JSONObject();
+      request.put("method", new JSONString(method));
+      if (params != null)
+         request.put("params", params);  
+      
+      final RequestLogEntry requestLogEntry = RequestLog.log(
+         Integer.toString(Random.nextInt()),
+         redactLog ? "[REDACTED]": request.toString());
+
       sendRequestViaMainWorkbench(
             scope, 
             method, 
@@ -3036,6 +3049,10 @@ public class RemoteServer implements Server
                @Override
                public void onResponseReceived(RpcResponse response)
                {
+                  String responseText = response.toString();
+                  requestLogEntry.logResponse(ResponseType.Normal,
+                                              responseText);
+
                   if (response.getError() != null)
                   {
                      RpcError error = response.getError();
@@ -4307,14 +4324,13 @@ public class RemoteServer implements Server
    }
 
    @Override
-   public void discoverRmdTemplates(
-         ServerRequestCallback<Boolean> requestCallback)
+   public void getRmdTemplates(
+         ServerRequestCallback<JsArray<RmdDocumentTemplate>> requestCallback)
    {
       sendRequest(RPC_SCOPE,
-            DISCOVER_RMD_TEMPLATES,
+            GET_RMD_TEMPLATES,
             requestCallback);
    }
-
 
    @Override
    public void createRmdFromTemplate(String filePath, String templatePath,
@@ -5305,9 +5321,9 @@ public class RemoteServer implements Server
    private static final String TERMINATE_RENDER_RMD = "terminate_render_rmd";
    private static final String CONVERT_TO_YAML = "convert_to_yaml";
    private static final String CONVERT_FROM_YAML = "convert_from_yaml";
-   private static final String DISCOVER_RMD_TEMPLATES = "discover_rmd_templates";
    private static final String CREATE_RMD_FROM_TEMPLATE = "create_rmd_from_template";
    private static final String GET_RMD_TEMPLATE = "get_rmd_template";
+   private static final String GET_RMD_TEMPLATES = "get_rmd_templates";
    private static final String GET_RMD_OUTPUT_INFO = "get_rmd_output_info";
    
    private static final String GET_PACKRAT_PREREQUISITES = "get_packrat_prerequisites";

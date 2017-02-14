@@ -1,7 +1,7 @@
 /*
  * Source.java
  *
- * Copyright (C) 2009-16 by RStudio, Inc.
+ * Copyright (C) 2009-17 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -86,7 +86,6 @@ import org.rstudio.studio.client.events.GetEditorContextEvent.DocumentSelection;
 import org.rstudio.studio.client.events.ReplaceRangesEvent;
 import org.rstudio.studio.client.events.ReplaceRangesEvent.ReplacementData;
 import org.rstudio.studio.client.events.SetSelectionRangesEvent;
-import org.rstudio.studio.client.rmarkdown.model.RMarkdownContext;
 import org.rstudio.studio.client.rmarkdown.model.RmdChosenTemplate;
 import org.rstudio.studio.client.rmarkdown.model.RmdFrontMatter;
 import org.rstudio.studio.client.rmarkdown.model.RmdOutputFormat;
@@ -450,6 +449,30 @@ public class Source implements InsertSourceHandler,
          public void onSourceFileSaved(SourceFileSavedEvent event)
          {
             pMruList_.get().add(event.getPath());
+         }
+      });
+      
+      events.addHandler(SourcePathChangedEvent.TYPE, 
+            new SourcePathChangedEvent.Handler()
+      {
+         
+         @Override
+         public void onSourcePathChanged(final SourcePathChangedEvent event)
+         {
+            
+            inEditorForPath(event.getFrom(), 
+                            new OperationWithInput<EditingTarget>()
+            {
+               @Override
+               public void execute(EditingTarget input)
+               {
+                  FileSystemItem toPath = 
+                        FileSystemItem.createFile(event.getTo());
+                  input.getName().setValue(toPath.getName(), true);
+                  events_.fireEvent(new SourceFileSavedEvent(
+                        input.getId(), event.getTo()));
+               }
+            });
          }
       });
             
@@ -1444,45 +1467,30 @@ public class Source implements InsertSourceHandler,
    
    private void newRMarkdownV2Doc()
    {
-      rmarkdown_.withRMarkdownPackage(
-         "Creating R Markdown documents",
-         false,
-         new CommandWithArg<RMarkdownContext>(){
-
+      rmarkdown_.showNewRMarkdownDialog(
+         new OperationWithInput<NewRMarkdownDialog.Result>()
+         {
             @Override
-            public void execute(RMarkdownContext context)
+            public void execute(final NewRMarkdownDialog.Result result)
             {
-               new NewRMarkdownDialog(
-                  context,
-                  workbenchContext_,
-                  uiPrefs_.documentAuthor().getGlobalValue(),
-                  new OperationWithInput<NewRMarkdownDialog.Result>()
+               if (result.isNewDocument())
+               {
+                  NewRMarkdownDialog.RmdNewDocument doc = 
+                        result.getNewDocument();
+                  String author = doc.getAuthor();
+                  if (author.length() > 0)
                   {
-                     @Override
-                     public void execute(final NewRMarkdownDialog.Result result)
-                     {
-                        if (result.isNewDocument())
-                        {
-                           NewRMarkdownDialog.RmdNewDocument doc = 
-                                 result.getNewDocument();
-                           String author = doc.getAuthor();
-                           if (author.length() > 0)
-                           {
-                              uiPrefs_.documentAuthor().setGlobalValue(author);
-                              uiPrefs_.writeUIPrefs();
-                           }
-                           newRMarkdownV2Doc(doc);
-                        }
-                        else
-                        {
-                           newDocFromRmdTemplate(result);
-                        }
-                     }
+                     uiPrefs_.documentAuthor().setGlobalValue(author);
+                     uiPrefs_.writeUIPrefs();
                   }
-               ).showModal();
+                  newRMarkdownV2Doc(doc);
+               }
+               else
+               {
+                  newDocFromRmdTemplate(result);
+               }
             }
-         }
-      );
+         });
    }
    
    private void newDocFromRmdTemplate(final NewRMarkdownDialog.Result result)
