@@ -21,6 +21,7 @@ import org.rstudio.core.client.SafeHtmlUtil;
 import org.rstudio.core.client.command.AppCommand;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.theme.res.ThemeResources;
+import org.rstudio.core.client.widget.OperationWithInput;
 import org.rstudio.core.client.widget.ScrollableToolbarPopupMenu;
 import org.rstudio.studio.client.application.ApplicationAction;
 import org.rstudio.studio.client.application.events.EventBus;
@@ -30,6 +31,7 @@ import org.rstudio.studio.client.application.model.ApplicationServerOperations;
 import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.common.SimpleRequestCallback;
 import org.rstudio.studio.client.workbench.commands.Commands;
+import org.rstudio.studio.client.server.Void;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.JsArray;
@@ -446,10 +448,24 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       return menuBar;
    }
    
+   private void applySessionLabel(String label)
+   {
+      server_.setSessionLabel(label, 
+            new SimpleRequestCallback<Void>("Error Applying Label"));
+   }
+   
    private void labelActiveSession()
    {
-      // TODO: prompt for label and apply
-      // globalDisplay_.promptForText(title, label, initialValue, operation);
+      globalDisplay_.promptForText("Set Session Label", 
+            "Label", "", new OperationWithInput<String>()
+            {
+               
+               @Override
+               public void execute(String label)
+               {
+                  applySessionLabel(label);
+               }
+            });
    }
    
    private class SessionsPopupMenuBar extends ScrollableToolbarMenuBar
