@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.Date;
 
 import org.rstudio.core.client.SafeHtmlUtil;
+import org.rstudio.core.client.command.AppCommand;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.theme.res.ThemeResources;
 import org.rstudio.core.client.widget.ScrollableToolbarPopupMenu;
@@ -32,6 +33,7 @@ import org.rstudio.studio.client.workbench.commands.Commands;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.JsArray;
+import com.google.gwt.core.client.Scheduler;
 import com.google.gwt.dom.client.Element;
 import com.google.gwt.event.logical.shared.SelectionEvent;
 import com.google.gwt.event.logical.shared.SelectionHandler;
@@ -107,6 +109,19 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
                  addSeparator();
                  addOpenAllSessionsMenu(sessions);
               }
+              
+              addSeparator();
+              addItem(new MenuItem(
+                    AppCommand.formatMenuLabel(null, "Label Session...", null),
+                    true, // as HTML
+                    new Scheduler.ScheduledCommand()
+                    {
+                       @Override
+                       public void execute()
+                       {
+                          labelActiveSession();
+                       }
+                    }));
               
               // fire the session count changed event
               eventBus_.fireEvent(
@@ -429,6 +444,12 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
          }
       });
       return menuBar;
+   }
+   
+   private void labelActiveSession()
+   {
+      // TODO: prompt for label and apply
+      // globalDisplay_.promptForText(title, label, initialValue, operation);
    }
    
    private class SessionsPopupMenuBar extends ScrollableToolbarMenuBar
