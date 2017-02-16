@@ -146,6 +146,20 @@ Error getActiveSessions(const json::JsonRpcRequest& request,
    return Success();
 }
 
+Error setSessionLabel(const json::JsonRpcRequest& request,
+                      json::JsonRpcResponse* pResponse)
+{
+
+   std::string label;
+   Error error = json::readParams(request.params, &label);
+   if (error)
+      return error;
+
+   module_context::activeSession().setLabel(label);
+
+   return Success();
+}
+
 void onSessionActivity(boost::shared_ptr<bool> pHadInput)
 {
    *pHadInput = true;
@@ -216,6 +230,7 @@ Error initialize()
    initBlock.addFunctions()
       (bind(registerRpcMethod, "get_new_session_url", getNewSessionUrl))
       (bind(registerRpcMethod, "get_active_sessions", getActiveSessions))
+      (bind(registerRpcMethod, "set_session_label", setSessionLabel))
    ;
    return initBlock.execute();
 }

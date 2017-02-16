@@ -228,6 +228,20 @@ public:
       }
    }
 
+   std::string label()
+   {
+      if (!empty())
+         return readProperty("label");
+      else
+         return std::string();
+   }
+
+   void setLabel(const std::string& label)
+   {
+      if (!empty())
+         writeProperty("label", label);
+   }
+
    void beginSession(const std::string& rVersion,
                      const std::string& rVersionHome)
    {

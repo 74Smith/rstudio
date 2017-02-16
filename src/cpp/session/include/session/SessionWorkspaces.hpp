@@ -180,6 +180,7 @@ inline core::json::Array getActiveSessions(
       sessionJson["last_used"] = pSession->lastUsed();
       sessionJson["r_version"] = pSession->rVersion();
       sessionJson["r_version_home"] = pSession->rVersionHome();
+      sessionJson["label"] = pSession->label();
 
       // add to sessions
       sessionsJson.push_back(sessionJson);
