@@ -98,4 +98,7 @@ public interface ApplicationServerOperations extends PrefsServerOperations
    void getProjectFilePath(
          String projectId,
          ServerRequestCallback<String> callback);
+   
+   void setSessionLabel(String label,
+         ServerRequestCallback<Void> requestCallback);
 }
