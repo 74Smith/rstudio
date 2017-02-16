@@ -8,12 +8,15 @@
 ### R Markdown
 
 * Added option to specify the working directory when executing R Markdown chunks
+* Added option to set preview mode (in viewer, window, etc.) in YAML header
+* Added option to skip knitting before publishing in YAML header
 
 ### R Notebooks
 
 * Python chunks now respect virtualenv if present
 * 'Rename in Scope' now works within R chunks
 * Fixed an issue where non-R chunk output could become duplicated
+* Added option to set notebook mode in the document's YAML header
 
 ### Terminal
 
@@ -36,6 +39,7 @@
 * F2 in source editor opens data frame under cursor in a new tab
 * Highlight markdown inside ROxygen comments
 * Improve performance of autocompletion for installed packages
+* Add Clear Console button to top of Console pane
 * Server Pro: Add option to disable file uploads
 * Server Pro: Upgrade to TurboActivate 4.0; improves licensing
 * Server Pro: Add support for floating (lease-based) licenses
@@ -53,4 +57,5 @@
 * Fixed an issue that could cause the data viewer cache to contain orphaned entries
 * Fixed highlighting of Markdown text within Markdown blockquote
 * Invoke R without --vanilla when building R Markdown websites
+* Fixed an issue in which R Markdown documents could get stuck in notebook mode
 
