@@ -42,6 +42,10 @@
    text-overflow: ellipsis;
 }
 
+.label {
+   opacity: 0.5;
+}
+
 .info {
    width: 250px;
    float: left;

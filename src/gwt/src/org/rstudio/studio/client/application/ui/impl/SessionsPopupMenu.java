@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.Date;
 
 import org.rstudio.core.client.SafeHtmlUtil;
+import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.command.AppCommand;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.theme.res.ThemeResources;
@@ -114,7 +115,8 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
               
               addSeparator();
               addItem(new MenuItem(
-                    AppCommand.formatMenuLabel(null, "Label Session...", null),
+                    AppCommand.formatMenuLabel(
+                       null, "Label Current Session...", null),
                     true, // as HTML
                     new Scheduler.ScheduledCommand()
                     {
@@ -303,6 +305,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       // create html
       return createSessionHtml(image, 
                                session.getDisplayName(),
+                               session.getLabel(),
                                sb.toSafeHtml(),
                                sessionButton,
                                true);
@@ -322,6 +325,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    {
       return createSessionHtml(icon, 
                                name, 
+                               null,
                                null, 
                                SessionButton.None, 
                                false);
@@ -336,6 +340,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    
    String createSessionHtml(ImageResource icon, 
                             String name,
+                            String label,
                             SafeHtml infoHtml,
                             SessionButton sessionButton,
                             boolean hasQuit)
@@ -344,8 +349,17 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       SafeHtmlUtil.appendImage(sb, RES.styles().icon(), icon);
       
       // info sub-builder
-      SafeHtmlBuilder sib = new SafeHtmlBuilder();  
-      SafeHtmlUtil.appendDiv(sib, RES.styles().name(), name);
+      SafeHtmlBuilder sib = new SafeHtmlBuilder();
+      sib.appendHtmlConstant("<div class=\"" + RES.styles().name() + "\">");
+      sib.appendEscaped(name);
+      if (!StringUtil.isNullOrEmpty(label))
+      {
+         sib.appendHtmlConstant(
+               "<span class=\"RES.styles().label()\"> &ndash; ");
+         sib.appendEscaped(label);
+         sib.appendHtmlConstant("</span>");
+      }
+      sib.appendHtmlConstant("</div>");
       if (infoHtml != null)
          SafeHtmlUtil.appendDiv(sib, RES.styles().info(), infoHtml);
     
@@ -459,7 +473,6 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       globalDisplay_.promptForText("Set Session Label", 
             "Label", "", new OperationWithInput<String>()
             {
-               
                @Override
                public void execute(String label)
                {
@@ -514,6 +527,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    {
       String icon();
       String name();
+      String label();
       String info();
       String center();
       String imageButton();
