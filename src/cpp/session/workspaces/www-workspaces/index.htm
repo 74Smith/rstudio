@@ -45,6 +45,9 @@
           {{display_name_formatted}}
          </a>
          <a class="session-info" href="{{url}}">
+           {{#label}}
+             <strong>{{label}}</strong><br />
+           {{/label}}
            R {{r_version}}<br />
            <div class="session-path-display" title="{{working_dir}}">
              {{working_dir_formatted}}

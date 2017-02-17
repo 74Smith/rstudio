@@ -257,6 +257,15 @@ public:
       setExecuting(false);
    }
 
+   uintmax_t suspendSize()
+   {
+      FilePath suspendPath = scratchPath_.complete("suspended-session-data");
+      if (!suspendPath.exists())
+         return 0;
+
+      return suspendPath.sizeRecursive();
+   }
+
    core::Error destroy()
    {
       if (!empty())
