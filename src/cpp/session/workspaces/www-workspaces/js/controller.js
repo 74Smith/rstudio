@@ -79,10 +79,10 @@ function formatToday(ms) {
 
 function formatSize(bytes) {
    var labels = [ "B", "KB", "MB", "GB", "TB", "PB" ];
-   var i = 0, divisor = 0;
+   var i = 0, divisor = 1;
    for (; (bytes / divisor) > 1024 && i < labels.length; i++)
       divisor *= 1024;
-   return Math.round(size / divisor) + " " + labels[i]; 
+   return Math.round(bytes / divisor) + " " + labels[i]; 
 }
 
 // applies a formatting function over an array of objects

@@ -71,6 +71,6 @@ public class ActiveSession extends JavaScriptObject
    }-*/;
    
    public native final int getSuspendedSize() /*-{
-      return this.suspended_size || 0;
+      return this.suspend_size || 0;
    }-*/;
 }

@@ -44,11 +44,13 @@
             title="{{display_name}}" href="{{url}}">
           {{display_name_formatted}}
          </a>
-         <a class="session-info" href="{{url}}">
-           {{#label}}
-             <strong>{{label}}</strong><br />
-           {{/label}}
-           R {{r_version}}<br />
+         {{#label}}
+           <a class="session-label" href="{{url}}">{{label}}</a>
+         {{/label}}
+         <a class="session-info {{^label}}no-label{{/label}}" href="{{url}}">
+           <div class="r-version">
+             R {{r_version}}
+           </div>
            <div class="session-path-display" title="{{working_dir}}">
              {{working_dir_formatted}}
            </div>
@@ -59,7 +61,7 @@
              Idle
            {{/idle}}
            {{^running}}
-             Suspended
+             Suspended ({{last_used_formatted}}{{#suspend_size_formatted}}; {{suspend_size_formatted}}{{/suspend_size_formatted}})
            {{/running}}
          </a>
        </div>

@@ -251,7 +251,6 @@ a.session-header
 {
     padding-top: 5px;
     display: block;
-    padding-bottom: 10px;
     font-weight: bold;
 }
 
@@ -283,12 +282,28 @@ a.session-header:hover
     padding-left: 20px;
     display: block;
     color: #7a7a7a;
+    padding-top: 10px;
 }
 
 
 .session-info:hover 
 {
     color: #7a7a7a;
+}
+
+.session-label {
+    display: block;
+    border-bottom: 1px solid #909090;
+    color: #7a7a7a;
+}
+
+.session-info.no-label {
+    padding-top: 20px;
+}
+
+.r-version
+{
+    float: right;
 }
 
 /* 

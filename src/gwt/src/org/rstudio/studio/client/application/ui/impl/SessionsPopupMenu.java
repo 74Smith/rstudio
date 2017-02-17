@@ -1,7 +1,7 @@
 /*
  * SessionsPopupMenu.java
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-17 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -361,7 +361,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       if (!StringUtil.isNullOrEmpty(label))
       {
          sib.appendHtmlConstant(
-               "<span class=\"RES.styles().label()\"> &ndash; ");
+               "<span class=\"" + RES.styles().label()  + ")\"> &ndash; ");
          sib.appendEscaped(label);
          sib.appendHtmlConstant("</span>");
       }
