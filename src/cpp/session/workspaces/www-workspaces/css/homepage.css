@@ -282,7 +282,7 @@ a.session-header:hover
     padding-left: 20px;
     display: block;
     color: #7a7a7a;
-    padding-top: 10px;
+    padding-top: 5px;
 }
 
 
@@ -293,12 +293,19 @@ a.session-header:hover
 
 .session-label {
     display: block;
-    border-bottom: 1px solid #909090;
+    border-bottom: 1px solid #e0e0e0;
     color: #7a7a7a;
+    margin-left: -10px;
+    margin-right: -10px;
+    padding-left: 30px;
+    padding-right: 2px;
+    padding-top: 5px;
+    color: #202020;
 }
 
 .session-info.no-label {
     padding-top: 20px;
+    padding-bottom: 15px;
 }
 
 .r-version
@@ -383,7 +390,8 @@ table.recently-published tr th
 .session-path-display, 
 .project-path-display,
 .username-display,
-.last-used-display
+.last-used-display,
+.session-label
 {
     overflow-x: hidden;
     white-space: nowrap;

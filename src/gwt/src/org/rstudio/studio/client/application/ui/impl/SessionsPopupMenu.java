@@ -476,8 +476,21 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    
    private void labelActiveSession()
    {
+      // get the session's existing label if we can
+      String label = "";
+      for (int i = 0; i < sessions.length(); i++)
+      {
+         if (isCurrentSession(sessions.get(i)))
+         {
+            String sessionLabel = sessions.get(i).getLabel();
+            if (!StringUtil.isNullOrEmpty(sessionLabel))
+                label = sessionLabel;
+            break;
+         }
+      }
+
       globalDisplay_.promptForText("Set Session Label", 
-            "Label", "", new OperationWithInput<String>()
+            "New Session Label", label, new OperationWithInput<String>()
             {
                @Override
                public void execute(String label)
