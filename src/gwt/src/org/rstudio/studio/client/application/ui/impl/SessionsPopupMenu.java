@@ -290,8 +290,14 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       }
       else
       {
+         String suspendedInfo = formatSessionLastUsed(session);
+         if (session.getSuspendedSize() != 0)
+         {
+            suspendedInfo += "; " + StringUtil.formatFileSize(
+                  session.getSuspendedSize());
+         }
          SafeHtmlUtil.appendSpan(sb, RES.styles().status(),
-            "Suspended (" + formatSessionLastUsed(session) + ")");
+            "Suspended (" + suspendedInfo + ")");
       }
      
       // icon

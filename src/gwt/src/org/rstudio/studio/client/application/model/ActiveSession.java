@@ -69,4 +69,8 @@ public class ActiveSession extends JavaScriptObject
    public native final String getLabel() /*-{
       return this.label;
    }-*/;
+   
+   public native final int getSuspendedSize() /*-{
+      return this.suspended_size || 0;
+   }-*/;
 }
