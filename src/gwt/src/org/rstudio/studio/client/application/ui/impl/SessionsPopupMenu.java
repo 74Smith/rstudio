@@ -95,7 +95,8 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
               // clear progress menu
               clearItems();
               
-              // add a menu for each session
+              // add a menu for each session; record current session label
+              String label = "";
               ArrayList<ActiveSession> displaySessions = 
                                            getSessionsForDisplay(sessions);
               for (int i = 0; i<displaySessions.size(); i++)
@@ -103,6 +104,12 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
                  addSessionMenu(displaySessions.get(i));
                  if (i < (displaySessions.size() - 1))
                     addSeparator();
+                 if (isCurrentSession(displaySessions.get(i)))
+                 {
+                    String sessionLabel = sessions.get(i).getLabel();
+                    if (!StringUtil.isNullOrEmpty(sessionLabel))
+                        label = sessionLabel;
+                 }
               }
               
               // if there is more than one session then
@@ -114,6 +121,8 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
               }
               
               addSeparator();
+
+              final String sessionLabel = label;
               addItem(new MenuItem(
                     AppCommand.formatMenuLabel(
                        null, "Label Current Session...", null),
@@ -123,7 +132,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
                        @Override
                        public void execute()
                        {
-                          labelActiveSession();
+                          labelActiveSession(sessionLabel);
                        }
                     }));
               
@@ -474,23 +483,10 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
             new SimpleRequestCallback<Void>("Error Applying Label"));
    }
    
-   private void labelActiveSession()
+   private void labelActiveSession(String existingLabel)
    {
-      // get the session's existing label if we can
-      String label = "";
-      for (int i = 0; i < sessions.length(); i++)
-      {
-         if (isCurrentSession(sessions.get(i)))
-         {
-            String sessionLabel = sessions.get(i).getLabel();
-            if (!StringUtil.isNullOrEmpty(sessionLabel))
-                label = sessionLabel;
-            break;
-         }
-      }
-
       globalDisplay_.promptForText("Set Session Label", 
-            "New Session Label", label, new OperationWithInput<String>()
+            "New Session Label", existingLabel, new OperationWithInput<String>()
             {
                @Override
                public void execute(String label)
