@@ -522,6 +522,14 @@ Error initialize()
 {
    using namespace session::module_context;
 
+   // this module is not useful outside a project
+   if (!projects::projectContext().hasProject())
+      return Success();
+
+   // nor is it useful if project sharing is disabled
+   if (!options().projectSharingEnabled())
+      return Success();
+
    events().onDistributedEvent.connect(onDistributedEvent);
    events().onPermissionsChanged.connect(onPermissionsChanged);
 
