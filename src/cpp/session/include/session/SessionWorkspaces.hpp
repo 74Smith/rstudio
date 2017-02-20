@@ -180,6 +180,9 @@ inline core::json::Array getActiveSessions(
       sessionJson["last_used"] = pSession->lastUsed();
       sessionJson["r_version"] = pSession->rVersion();
       sessionJson["r_version_home"] = pSession->rVersionHome();
+      sessionJson["label"] = pSession->label();
+      sessionJson["suspend_size"] = static_cast<boost::int64_t>(
+            pSession->running() ? 0 : pSession->suspendSize());
 
       // add to sessions
       sessionsJson.push_back(sessionJson);

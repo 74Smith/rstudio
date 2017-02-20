@@ -77,6 +77,14 @@ function formatToday(ms) {
       return false;
 }
 
+function formatSize(bytes) {
+   var labels = [ "B", "KB", "MB", "GB", "TB", "PB" ];
+   var i = 0, divisor = 1;
+   for (; (bytes / divisor) > 1024 && i < labels.length; i++)
+      divisor *= 1024;
+   return Math.round(bytes / divisor) + " " + labels[i]; 
+}
+
 // applies a formatting function over an array of objects
 function applyFormatter(model, key, inputKey, outputKey, fun, args) {
    for (var i = 0; i < model[key].length; i++) {
@@ -163,7 +171,12 @@ function mutateModel(model) {
                   formatToday, []);
    applyFormatter(model, "recently_published", "when", "when_formatted",
                   formatTime, [true]);
+   applyFormatter(model, "sessions", "last_used", "last_used_formatted",
+                  formatTime, [false]);
 
+   // format session sizes
+   applyFormatter(model, "sessions", "suspend_size", "suspend_size_formatted",
+                  formatSize, []);
    
    // table of max widths for path (the screen size thresholds are from
    // Bootstrap's media queries); these values are duplicated in the

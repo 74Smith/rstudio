@@ -1,7 +1,7 @@
 /*
  * SessionsPopupMenu.java
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-17 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -18,8 +18,11 @@ import java.util.ArrayList;
 import java.util.Date;
 
 import org.rstudio.core.client.SafeHtmlUtil;
+import org.rstudio.core.client.StringUtil;
+import org.rstudio.core.client.command.AppCommand;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.theme.res.ThemeResources;
+import org.rstudio.core.client.widget.OperationWithInput;
 import org.rstudio.core.client.widget.ScrollableToolbarPopupMenu;
 import org.rstudio.studio.client.application.ApplicationAction;
 import org.rstudio.studio.client.application.events.EventBus;
@@ -29,9 +32,11 @@ import org.rstudio.studio.client.application.model.ApplicationServerOperations;
 import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.common.SimpleRequestCallback;
 import org.rstudio.studio.client.workbench.commands.Commands;
+import org.rstudio.studio.client.server.Void;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.JsArray;
+import com.google.gwt.core.client.Scheduler;
 import com.google.gwt.dom.client.Element;
 import com.google.gwt.event.logical.shared.SelectionEvent;
 import com.google.gwt.event.logical.shared.SelectionHandler;
@@ -90,7 +95,8 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
               // clear progress menu
               clearItems();
               
-              // add a menu for each session
+              // add a menu for each session; record current session label
+              String label = "";
               ArrayList<ActiveSession> displaySessions = 
                                            getSessionsForDisplay(sessions);
               for (int i = 0; i<displaySessions.size(); i++)
@@ -98,6 +104,12 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
                  addSessionMenu(displaySessions.get(i));
                  if (i < (displaySessions.size() - 1))
                     addSeparator();
+                 if (isCurrentSession(displaySessions.get(i)))
+                 {
+                    String sessionLabel = sessions.get(i).getLabel();
+                    if (!StringUtil.isNullOrEmpty(sessionLabel))
+                        label = sessionLabel;
+                 }
               }
               
               // if there is more than one session then
@@ -107,6 +119,22 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
                  addSeparator();
                  addOpenAllSessionsMenu(sessions);
               }
+              
+              addSeparator();
+
+              final String sessionLabel = label;
+              addItem(new MenuItem(
+                    AppCommand.formatMenuLabel(
+                       null, "Label Current Session...", null),
+                    true, // as HTML
+                    new Scheduler.ScheduledCommand()
+                    {
+                       @Override
+                       public void execute()
+                       {
+                          labelActiveSession(sessionLabel);
+                       }
+                    }));
               
               // fire the session count changed event
               eventBus_.fireEvent(
@@ -271,8 +299,14 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       }
       else
       {
+         String suspendedInfo = formatSessionLastUsed(session);
+         if (session.getSuspendedSize() != 0)
+         {
+            suspendedInfo += "; " + StringUtil.formatFileSize(
+                  session.getSuspendedSize());
+         }
          SafeHtmlUtil.appendSpan(sb, RES.styles().status(),
-            "Suspended (" + formatSessionLastUsed(session) + ")");
+            "Suspended (" + suspendedInfo + ")");
       }
      
       // icon
@@ -286,6 +320,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       // create html
       return createSessionHtml(image, 
                                session.getDisplayName(),
+                               session.getLabel(),
                                sb.toSafeHtml(),
                                sessionButton,
                                true);
@@ -305,6 +340,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    {
       return createSessionHtml(icon, 
                                name, 
+                               null,
                                null, 
                                SessionButton.None, 
                                false);
@@ -319,6 +355,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    
    String createSessionHtml(ImageResource icon, 
                             String name,
+                            String label,
                             SafeHtml infoHtml,
                             SessionButton sessionButton,
                             boolean hasQuit)
@@ -327,8 +364,17 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       SafeHtmlUtil.appendImage(sb, RES.styles().icon(), icon);
       
       // info sub-builder
-      SafeHtmlBuilder sib = new SafeHtmlBuilder();  
-      SafeHtmlUtil.appendDiv(sib, RES.styles().name(), name);
+      SafeHtmlBuilder sib = new SafeHtmlBuilder();
+      sib.appendHtmlConstant("<div class=\"" + RES.styles().name() + "\">");
+      sib.appendEscaped(name);
+      if (!StringUtil.isNullOrEmpty(label))
+      {
+         sib.appendHtmlConstant(
+               "<span class=\"" + RES.styles().label()  + ")\"> &ndash; ");
+         sib.appendEscaped(label);
+         sib.appendHtmlConstant("</span>");
+      }
+      sib.appendHtmlConstant("</div>");
       if (infoHtml != null)
          SafeHtmlUtil.appendDiv(sib, RES.styles().info(), infoHtml);
     
@@ -431,6 +477,25 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       return menuBar;
    }
    
+   private void applySessionLabel(String label)
+   {
+      server_.setSessionLabel(label, 
+            new SimpleRequestCallback<Void>("Error Applying Label"));
+   }
+   
+   private void labelActiveSession(String existingLabel)
+   {
+      globalDisplay_.promptForText("Set Session Label", 
+            "New Session Label", existingLabel, new OperationWithInput<String>()
+            {
+               @Override
+               public void execute(String label)
+               {
+                  applySessionLabel(label);
+               }
+            });
+   }
+   
    private class SessionsPopupMenuBar extends ScrollableToolbarMenuBar
    {
       public SessionsPopupMenuBar()
@@ -477,6 +542,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    {
       String icon();
       String name();
+      String label();
       String info();
       String center();
       String imageButton();

@@ -251,7 +251,6 @@ a.session-header
 {
     padding-top: 5px;
     display: block;
-    padding-bottom: 10px;
     font-weight: bold;
 }
 
@@ -283,12 +282,35 @@ a.session-header:hover
     padding-left: 20px;
     display: block;
     color: #7a7a7a;
+    padding-top: 5px;
 }
 
 
 .session-info:hover 
 {
     color: #7a7a7a;
+}
+
+.session-label {
+    display: block;
+    border-bottom: 1px solid #e0e0e0;
+    color: #7a7a7a;
+    margin-left: -10px;
+    margin-right: -10px;
+    padding-left: 30px;
+    padding-right: 2px;
+    padding-top: 5px;
+    color: #202020;
+}
+
+.session-info.no-label {
+    padding-top: 20px;
+    padding-bottom: 15px;
+}
+
+.r-version
+{
+    float: right;
 }
 
 /* 
@@ -368,7 +390,8 @@ table.recently-published tr th
 .session-path-display, 
 .project-path-display,
 .username-display,
-.last-used-display
+.last-used-display,
+.session-label
 {
     overflow-x: hidden;
     white-space: nowrap;
