@@ -31,6 +31,7 @@ namespace collab {
 
 core::Error initialize();
 void setCurrentlyEditing(const std::string& path, const std::string& id);
+bool isSuspendable();
 
 } // namespace collab
 } // namespace modules

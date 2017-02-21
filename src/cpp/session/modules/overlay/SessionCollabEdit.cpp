@@ -743,6 +743,15 @@ void setCurrentlyEditing(const std::string& path, const std::string& id)
       DistributedEvent(DistEvtActiveFileChanged, evt));
 }
 
+bool isSuspendable()
+{
+   // only allow suspend if we don't own any collaborative editing sessions;
+   // if we do own a session then we're responsible for letting every other
+   // session know when the session is over (even if we're no longer connected
+   // to it ourselves)
+   return s_startedServers.empty();
+}
+
 Error initialize()
 {
    using boost::bind;

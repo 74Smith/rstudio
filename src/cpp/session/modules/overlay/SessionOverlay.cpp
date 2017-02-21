@@ -63,7 +63,7 @@ Error initialize()
 
 bool isSuspendable()
 {
-   return true;
+   return modules::collab::isSuspendable();
 }
 
 } // namespace overlay
