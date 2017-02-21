@@ -468,6 +468,22 @@ public class CollabEditorPro extends CollabEditor
       if (!StringUtil.isNullOrEmpty(params.getHostNode()))
          url += "?host_node=" + params.getHostNode();
 
+      Command onConnectFailed = new Command()
+      {
+         @Override
+         public void execute()
+         {
+            onComplete.execute();
+            pGlobalDisplay_.get().showWarningBar(false, 
+                  "Another user is currently editing the file " + 
+                  FileSystemItem.getNameFromPath(params.getPath()) + ", but " +
+                  "RStudio could not connect to their session. Use caution when " +
+                  "saving.");
+            if (hadFocus)
+               editor.focus();
+         }
+      };
+
       try
       {
          // attempt to connect to the websocket (this may throw an exception if
@@ -482,19 +498,13 @@ public class CollabEditorPro extends CollabEditor
                      params_ = params;
                      initializeFilebase(hadFocus, onComplete);
                   }
-               });
+               },
+               onConnectFailed);
       }
       catch (Exception e)
       {
          Debug.logException(e);
-         pGlobalDisplay_.get().showWarningBar(false, 
-               "Another user is currently editing the file " + 
-               FileSystemItem.getNameFromPath(params_.getPath()) + ", but " +
-               "RStudio could not connect to their session. Use caution when " +
-               "saving.");
-         if (hadFocus)
-            editor.focus();
-         onComplete.execute();
+         onConnectFailed.execute();
       }
    }
 

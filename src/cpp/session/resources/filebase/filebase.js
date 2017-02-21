@@ -48,7 +48,7 @@ function makeUniqueKey() {
 }
 
 // create and return a reference to the filebase at the given WebSocket URL
-function Filebase(url, onOpened) {
+function Filebase(url, onOpened, onError) {
   var client       = new WebSocket(url);
   var path         = "";
   var connected    = false;
@@ -103,6 +103,12 @@ function Filebase(url, onOpened) {
     {
       if (typeof onClosed[i] === "function") 
         onClosed[i]();
+    }
+  };
+
+  client.onerror = function(event) {
+    if (typeof onError === "function") {
+      onError();
     }
   };
 
