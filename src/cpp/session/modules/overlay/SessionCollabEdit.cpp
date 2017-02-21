@@ -1,7 +1,7 @@
 /*
  * SessionCollabEdit.cpp
  *
- * Copyright (C) 2009-15 by RStudio, Inc.
+ * Copyright (C) 2009-17 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -29,6 +29,7 @@
 #include <session/SessionModuleContext.hpp>
 #include <session/SessionRoute.hpp>
 #include <session/projects/SessionProjects.hpp>
+#include <session/SessionSourceDatabase.hpp>
 
 #include <core/FileSerializer.hpp>
 #include <core/FileLock.hpp>
@@ -298,6 +299,18 @@ void onCollabServerStartFailed(const std::string& id,
 void onCollabServerCompleted(const std::string& id)
 {
    s_startedServers.erase(id);
+
+   // if we know the path for this file, let other sessions know that the collab
+   // session for this file is over
+   core::FilePath path;
+   Error error = source_database::getPath(id, &path);
+   if (!error)
+   {
+      json::Object evt;
+      evt[kSourceFile] = path.absolutePath();
+      distributed_events::emitDistributedProjectEvent(
+              DistributedEvent(DistEvtCollabEnded, evt));
+   }
 }
 
 // write the initial contents of a source document to JSON in the format
@@ -499,6 +512,7 @@ void onDistributedEvent(const DistributedEvent& event)
    if (!(event.type() == DistEvtActiveFileChanged ||
          event.type() == DistEvtCollabStarted ||
          event.type() == DistEvtCollabStartRequested ||
+         event.type() == DistEvtCollabEnded ||
          event.type() == DistEvtFileSaved))
    {
       return;
@@ -586,12 +600,26 @@ void onDistributedEvent(const DistributedEvent& event)
          if (error)
             LOG_ERROR(error);
       }
-
       // let client know the file changed (for triggering VCS refresh, etc.)
       module_context::enqueFileChangedEvent(core::system::FileChangeEvent(
                core::system::FileChangeEvent::FileModified, 
                FileInfo(FilePath(sourceFile))));
    }
+   else if (event.type() == DistEvtCollabEnded)
+   {
+      // if the server was for one of our own docs, mark it as such
+      for (ActiveServers::iterator it = s_activeServers.begin();
+           it != s_activeServers.end(); 
+           it++) 
+      {
+         if (it->second.sourceFile == sourceFile)
+         {
+            s_activeServers.erase(it);
+            break;
+         }
+      }
+   }
+
 }
 
 void removeServerForDoc(const std::string& id)

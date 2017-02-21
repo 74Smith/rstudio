@@ -38,6 +38,7 @@ enum DistEvtType
    DistEvtActiveFileMatched,
    DistEvtCollabStartRequested,
    DistEvtCollabStarted,
+   DistEvtCollabEnded,
    DistEvtProjectACLChanged,
    DistEvtFileSaved, 
    DistEvtNotebookChunkOutput,
