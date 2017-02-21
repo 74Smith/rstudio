@@ -12,26 +12,27 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
-package org.rstudio.studio.client.projects.events;
+package org.rstudio.studio.client.packages.events;
 
-import org.rstudio.studio.client.projects.model.PackageProvidedExtensions;
+import org.rstudio.studio.client.workbench.views.packages.model.PackageProvidedExtensions;
+
 import com.google.gwt.event.shared.EventHandler;
 import com.google.gwt.event.shared.GwtEvent;
 
 public class PackageExtensionIndexingCompletedEvent
       extends GwtEvent<PackageExtensionIndexingCompletedEvent.Handler>
 {
-   public PackageExtensionIndexingCompletedEvent(PackageProvidedExtensions data)
+   public PackageExtensionIndexingCompletedEvent(PackageProvidedExtensions.Data data)
    {
       data_ = data;
    }
    
-   public PackageProvidedExtensions getExtensions()
+   public PackageProvidedExtensions.Data getData()
    {
       return data_;
    }
    
-   private final PackageProvidedExtensions data_;
+   private final PackageProvidedExtensions.Data data_;
    
    // Boilerplate ----
    

@@ -61,6 +61,11 @@ Error initialize()
    return initialize.execute();
 }
 
+bool isSuspendable()
+{
+   return true;
+}
+
 } // namespace overlay
 } // namespace modules
 } // namespace session
