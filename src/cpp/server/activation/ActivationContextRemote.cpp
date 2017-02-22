@@ -79,6 +79,38 @@ uint32_t ActivationContextRemote::obtainHandle()
    return handle;
 }
 
+std::string ActivationContextRemote::getSavedServer()
+{
+   // size conservatively (max length of a FQDN is 255)
+   std::string server(512, 0);
+   unsigned short port = 0;
+
+   // try to look up the saved server
+   HRESULT hr = ::TF_GetServer(handle(), &server[0], 512, &port);
+
+   // an empty result is expected if there's no server configured
+   if (hr == TF_E_SERVER)
+      return "";
+
+   // all other errors should be reported
+   if (hr != TF_OK)
+   {
+      reportError("looking up saved licensing server", hr);
+      return "";
+   }
+
+   // add port if specified
+   if (port != 0)
+      server += ":" + safe_convert::numberToString(port);
+
+   return server;
+}
+
+bool ActivationContextRemote::hasSavedServer()
+{
+   return !getSavedServer().empty();
+}
+
 HRESULT ActivationContextRemote::pdetsFromPath(const char* path)
 {
    return ::TF_PDetsFromPath(path);
@@ -443,6 +475,20 @@ int ActivationContextRemote::acquireLease(unsigned retrySeconds)
    return EXIT_SUCCESS;
 }
 
+int ActivationContextRemote::status()
+{
+   // check to see if we have a lease
+   HRESULT hr = ::TF_HasLease(handle());
+
+   // this field is redundant to Lease but we include it for symmetry with
+   // local status
+   printField("Status", hr == TF_OK ? "Activated" : "Expired");
+   printField("License-Server", getSavedServer());
+   printField("Lease", hr == TF_OK ? "Active" : "Inactive");
+   printLicenseFields();
+   return EXIT_SUCCESS;
+}
+
 int ActivationContextRemote::dispatchCommand(const std::string& command,
       const std::string& argument)
 {
@@ -472,6 +518,10 @@ int ActivationContextRemote::dispatchCommand(const std::string& command,
                argument, retrySeconds);
       }
       return acquireLease(retrySeconds);
+   }
+   else if (command == "status")
+   {
+      return status();
    }
 
    // invalid command (should never happen as we test for valid commands 

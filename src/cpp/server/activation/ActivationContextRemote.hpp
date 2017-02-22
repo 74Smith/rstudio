@@ -40,6 +40,7 @@ public:
    void setProxy(const std::string& proxy);
    int acquireLease(unsigned retrySeconds);
    int dispatchCommand(const std::string& command, const std::string& argument);
+   bool hasSavedServer();
 
    static const char* s_supportedCommands[];
    
@@ -52,6 +53,8 @@ private:
    void notifyActivated();
    void retryLeaseAcquistion(const boost::system::error_code& error);
    void setRetryTimer(bool reset);
+   std::string getSavedServer();
+   int status();
 
    // implement required methods from ActivationContext 
    uint32_t obtainHandle();

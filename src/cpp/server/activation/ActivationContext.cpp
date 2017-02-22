@@ -179,6 +179,13 @@ void ActivationContext::reportActivatedStatus()
    std::cout << std::endl;
    printField("Status", computeActivatedStatus());
    printField("Product-Key", getProductKey());
+   printLicenseFields();
+   printField("Expiration", getLicenseField("expiration"));
+   std::cout << std::endl;
+}
+
+void ActivationContext::printLicenseFields()
+{
    maybePrintLicenseField("Edition");
    maybePrintLicenseField("Cores");
    maybePrintLicenseField("Connections");
@@ -188,8 +195,6 @@ void ActivationContext::reportActivatedStatus()
    maybePrintLicenseField("Users");
    maybePrintLicenseField("User-Activity-Days");
    maybePrintLicenseField("Shiny-Users");
-   printField("Expiration", getLicenseField("expiration"));
-   std::cout << std::endl;
 }
 
 json::Object ActivationContext::buildActivatedStatus()
@@ -263,6 +268,26 @@ bool ActivationContext::emitSignedJson(const core::json::Object& json)
 boost::shared_ptr<ActivationContext> ActivationContext::createContext(
       const std::string& command)
 {
+   // the "status" command is special because it can apply both to local and
+   // remote licenses; we need to guess which one it is.
+   if (command == "status")
+   {
+      // check to see if we're configured to connect to a licensing server
+      boost::shared_ptr<ActivationContext> pRemoteCtx(
+            new ActivationContextRemote());
+      if (boost::static_pointer_cast<ActivationContextRemote>
+            (pRemoteCtx)->hasSavedServer())
+      {
+         // we have a saved server, get floating license status
+         return pRemoteCtx;
+      }
+      else
+      {
+         // no saved server, use local licensing status
+         return boost::shared_ptr<ActivationContext>(
+               new ActivationContextLocal());
+      }
+   }
    if (hasCommand(ActivationContextLocal::s_supportedCommands, command))
       return boost::shared_ptr<ActivationContext>(new ActivationContextLocal());
    else if (hasCommand(ActivationContextRemote::s_supportedCommands, command))
