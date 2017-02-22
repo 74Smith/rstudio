@@ -34,6 +34,7 @@ namespace rstudio {
 namespace activation {
 namespace {
 
+// callback used during normal acquire-and-hold lease operations
 void leaseCallbackEx(uint32_t status, void* pCtx) 
 {
    // cast context pointer to activation context
@@ -44,6 +45,12 @@ void leaseCallbackEx(uint32_t status, void* pCtx)
 
    // pass along status
    pActCtx->leaseCallback(status);
+}
+
+// callback used to get the lease status
+void leaseStatusCallbackEx(uint32_t status, void* pCtx)
+{
+   // no action necessary (status leases are not held)
 }
 
 } // anonymous namespace
@@ -477,15 +484,45 @@ int ActivationContextRemote::acquireLease(unsigned retrySeconds)
 
 int ActivationContextRemote::status()
 {
-   // check to see if we have a lease
-   HRESULT hr = ::TF_HasLease(handle());
+   HRESULT hr = ::TF_SetLeaseCallbackEx(handle(), leaseCallbackEx, 
+         static_cast<void*>(this));
+   if (hr != TF_OK)
+   {
+      reportError("setting lease callback", hr);
+      return EXIT_FAILURE;
+   }
+   hr = ::TF_RequestLease(handle());
+   if (hr != TF_OK)
+   {
+      reportError("obtaining lease", hr);
+   }
+
 
    // this field is redundant to Lease but we include it for symmetry with
    // local status
    printField("Status", hr == TF_OK ? "Activated" : "Expired");
    printField("License-Server", getSavedServer());
    printField("Lease", hr == TF_OK ? "Active" : "Inactive");
-   printLicenseFields();
+   if (hr == TF_OK)
+   {
+      printLicenseFields();
+   }
+   std::cout << std::endl;
+
+   // drop the temporary lease
+   hr = ::TF_DropLease(handle());
+   if (hr != TF_OK)
+   {
+      reportError("releasing license lease", hr);
+   }
+
+   // clean up memory used by turbofloat
+   hr = ::TF_Cleanup();
+   if (hr != TF_OK)
+   {
+      reportError("cleaning up licensing memory", hr);
+   }
+
    return EXIT_SUCCESS;
 }
 

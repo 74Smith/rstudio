@@ -85,13 +85,41 @@ int main(int argc, char * const argv[])
          return EXIT_FAILURE;
       }
 
-      // create the activation context corresponding to this command
-      boost::shared_ptr<ActivationContext> pctx = 
-         ActivationContext::createContext(options.command());
+      // the activation context to work with 
+      boost::shared_ptr<ActivationContext> pctx;
+
+      // the status command is special because it could apply either to remote
+      // or local licensing contexts
+      if (options.command() == "status")
+      {
+         // check to see if we're configured to connect to a licensing server
+         pctx = boost::shared_ptr<ActivationContext>(
+               new ActivationContextRemote());
+
+         if (pctx->loadData(exePath.parent()) &&
+             boost::static_pointer_cast<ActivationContextRemote>
+               (pctx)->hasSavedServer())
+         {
+            return pctx->dispatchCommand(options.command(), options.argument());
+         }
+         else
+         {
+            // no saved server, use local licensing status
+            pctx = boost::shared_ptr<ActivationContext>(
+                  new ActivationContextLocal());
+         }
+      }
 
       if (!pctx)
       {
-         // form an alphabetized list of all commands
+         // create the activation context corresponding to this command, if we
+         // haven't already
+         pctx = ActivationContext::createContext(options.command());
+      }
+
+      if (!pctx)
+      {
+         // still no context -- form an alphabetized list of all commands
          std::vector<std::string> commands;
          fillCommands(ActivationContextLocal::s_supportedCommands, &commands);
          fillCommands(ActivationContextRemote::s_supportedCommands, &commands);
