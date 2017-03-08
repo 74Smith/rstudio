@@ -15,6 +15,7 @@
 package org.rstudio.studio.client.application.ui.impl;
 
 
+import org.rstudio.core.client.resources.ImageResource2x;
 import org.rstudio.core.client.SafeHtmlUtil;
 import org.rstudio.core.client.command.AppCommand;
 import org.rstudio.core.client.theme.res.ThemeResources;
@@ -114,7 +115,7 @@ public class VersionsPopupMenu extends ToolbarPopupMenu
             
             ImageResource image = null;
             if (version.getRHome().equals(versionsInfo.getRVersionHome()))
-               image = ThemeResources.INSTANCE.menuCheck();
+               image = new ImageResource2x(ThemeResources.INSTANCE.menuCheck2x());
             
             String html = AppCommand.formatMenuLabel(
                   image, sb.toSafeHtml().asString(), true, null);
