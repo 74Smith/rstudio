@@ -57,6 +57,7 @@ void leaseStatusCallbackEx(uint32_t status, void* pCtx)
 
 const char* ActivationContextRemote::s_supportedCommands[] = {
       "license-server",
+      "clear-license-server",
       "acquire-lease",
       NULL
 };
@@ -541,6 +542,10 @@ int ActivationContextRemote::dispatchCommand(const std::string& command,
          return EXIT_FAILURE;
       }
    }
+   else if (command == "clear-license-server")
+   {
+      return saveServer("");
+   }
    else if (command == "acquire-lease") 
    {
       // default behavior is to attempt to acquire the lease every 10 seconds
@@ -559,6 +564,14 @@ int ActivationContextRemote::dispatchCommand(const std::string& command,
    else if (command == "status")
    {
       return status();
+   }
+   else if (command == "deactivate")
+   {
+      std::cerr << "The 'deactivate' command cannot be used in combination "
+                   "with a floating license server. If you wish to deactivate "
+                   "a traditional license, use the clear-license-server "
+                   "command first." << std::endl;
+      return EXIT_SUCCESS;
    }
 
    // invalid command (should never happen as we test for valid commands 

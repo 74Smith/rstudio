@@ -88,9 +88,10 @@ int main(int argc, char * const argv[])
       // the activation context to work with 
       boost::shared_ptr<ActivationContext> pctx;
 
-      // the status command is special because it could apply either to remote
-      // or local licensing contexts
-      if (options.command() == "status")
+      // some commands are special because they could apply either to remote or
+      // local licensing contexts
+      if (options.command() == "status" ||
+          options.command() == "deactivate")
       {
          // check to see if we're configured to connect to a licensing server
          pctx = boost::shared_ptr<ActivationContext>(
