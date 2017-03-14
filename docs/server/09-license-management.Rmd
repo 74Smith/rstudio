@@ -131,7 +131,7 @@ To get started with floating licensing, you first need to download and install t
 
 ```bash
 $ sudo rsp-license-server activate <product-key>
-$ sudo initctl rsp-license-server start
+$ sudo rsp-license-server start
 ```
 
 A license key which distributes floating licenses is not the same as a traditional license key, and the two cannot be used interchangeably. If you have purchased traditional license keys and wish to exchange them for a floating license key, or vice versa, please get in touch with RStudio customer support.
@@ -210,7 +210,13 @@ If you don't want RStudio Server to attempt to reestablish a license lease autom
 
 ### Troubleshooting Floating Licensing
 
-If you're having trouble with floating licensing, you can tell the RStudio Server Pro License Server to emit more detailed logs. Change the log level to `notification`:
+To validate that the license server has been successfully activated, run the `activation-status` command. This will report the version of the server as well as the license key and the number of available slots. 
+
+```bash
+$ sudo rsp-license-server activation-status
+```
+
+If your server is activated but you're still having trouble with floating licensing, you can tell the RStudio Server Pro License Server to emit more detailed logs. Change the log level to `notification`:
 
 */etc/rsp-license-server.conf*
 
@@ -221,7 +227,7 @@ If you're having trouble with floating licensing, you can tell the RStudio Serve
 Then, restart the license server, tail the licensing log, and start your RStudio Server instances.
 
 ```bash
-$ sudo initctl restart rsp-license-server
+$ sudo rsp-license-server restart
 $ tail -f /var/log/rsp-license-server.log
 ```
 
