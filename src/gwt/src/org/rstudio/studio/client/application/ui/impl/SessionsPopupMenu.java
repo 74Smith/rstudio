@@ -17,6 +17,7 @@ package org.rstudio.studio.client.application.ui.impl;
 import java.util.ArrayList;
 import java.util.Date;
 
+import org.rstudio.core.client.resources.ImageResource2x;
 import org.rstudio.core.client.SafeHtmlUtil;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.command.AppCommand;
@@ -310,7 +311,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       }
      
       // icon
-      ImageResource image = ThemeResources.INSTANCE.rstudio();
+      ImageResource image = new ImageResource2x(ThemeResources.INSTANCE.rstudio2x());
             
       // determine if we need a session button
       SessionButton sessionButton = isCurrentSession(session) ?
