@@ -21,6 +21,7 @@ file(GLOB_RECURSE FILEBASE_HEADER_FILES "*.h*")
 # set include directories
 include_directories(
    ${CORE_SOURCE_DIR}/include
+   ${EXT_SOURCE_DIR}
    ${TESTS_INCLUDE_DIR}
    ${CMAKE_CURRENT_BINARY_DIR}
    include
