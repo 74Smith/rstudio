@@ -129,6 +129,7 @@ RStudio's file locking scheme can be configured using a file at `/etc/rstudio/fi
 - `refresh-rate=[seconds]`
 - `timeout-interval=[seconds]`
 - `enable-logging=[0|1]`
+- `log-file=[path]`
 
 The default locking scheme, `linkbased`, uses a file locking scheme whereby locks are considered acquired when the process successfully hardlinks a dummy file to a location within the folder RStudio uses for client state (typically `~/.rstudio`). This scheme is generally more robust with older network file systems, and the locks should survive temporary filesystem mounts / unmounts.
 
@@ -136,8 +137,7 @@ The `timeout-interval` and `refresh-rate` options can be used to configure how o
 
 `advisory` can be selected to use advisory file locks (using e.g. `fcntl()` or `flock()`). These locks are robust, but are not supported by all network file systems.
 
-If you are having issues with file locking, you can set `enable-logging=1`; RStudio will log information on the locks it obtains (or fails to obtain) in the system logs; e.g. `/var/lib/messages` or `/var/lib/syslog`.
-
+If you are having issues with file locking, you can set `enable-logging=1`, and set the `log-file` option to a path where output should be written. When logging is enabled, RStudio will report its attempts to acquire and release locks to the log file specified by `log-file`.
 
 ### Managing Nodes
 
