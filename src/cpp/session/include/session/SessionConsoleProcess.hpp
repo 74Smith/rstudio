@@ -125,7 +125,6 @@ public:
    core::Error start();
    void enqueInput(const Input& input);
    Input dequeInput();
-   void enqueOutput(const std::string& output, bool error);
    void enquePrompt(const std::string& prompt);
    void interrupt();
    void resize(int cols, int rows);
@@ -134,6 +133,7 @@ public:
    void setCaption(std::string& caption) { procInfo_->setCaption(caption); }
    void setTitle(std::string& title) { procInfo_->setTitle(title); }
    void deleteLogFile() const;
+   void setNotBusy() { procInfo_->setHasChildProcs(false); }
 
    // Get the given (0-based) chunk of the saved buffer; if more is available
    // after the requested chunk, *pMoreAvailable will be set to true
@@ -153,7 +153,7 @@ private:
    void onHasSubprocs(bool hasSubProcs);
 
    std::string bufferedOutput() const;
-   void enqueOutputEvent(const std::string& output, bool error);
+   void enqueOutputEvent(const std::string& output);
    void enquePromptEvent(const std::string& prompt);
    void handleConsolePrompt(core::system::ProcessOperations& ops,
                             const std::string& prompt);
