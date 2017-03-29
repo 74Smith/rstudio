@@ -35,7 +35,14 @@ void onStderr(const std::string& err)
 void onStdout(const std::string& output, 
               thread::ThreadsafeValue<LicenseState>* pLicenseState)
 {
-   pLicenseState->set(parseLicenseState(output));
+   // compute new state and log if necessary
+   LicenseState state = parseLicenseState(output);
+   if (state.status == LicenseExpired)
+   {
+      LOG_WARNING_MESSAGE("Unable to acquire or renew floating license lease; "
+            "entering unlicensed state");
+   }
+   pLicenseState->set(state);
 }
 
 void onExit(int exitStatus, 
