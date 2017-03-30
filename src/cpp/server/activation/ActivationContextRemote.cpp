@@ -90,11 +90,11 @@ uint32_t ActivationContextRemote::obtainHandle()
 std::string ActivationContextRemote::getSavedServer()
 {
    // size conservatively (max length of a FQDN is 255)
-   std::string server(512, 0);
+   char host[512];
    unsigned short port = 0;
 
    // try to look up the saved server
-   HRESULT hr = ::TF_GetServer(handle(), &server[0], 512, &port);
+   HRESULT hr = ::TF_GetServer(handle(), host, 512, &port);
 
    // an empty result is expected if there's no server configured
    if (hr == TF_E_SERVER)
@@ -107,11 +107,12 @@ std::string ActivationContextRemote::getSavedServer()
       return "";
    }
 
-   // add port if specified
-   if (port != 0)
-      server += ":" + safe_convert::numberToString(port);
+   // add port if specified, and we have a host
+   std::string address(host);
+   if (port != 0 && !address.empty())
+      address += ":" + safe_convert::numberToString(port);
 
-   return server;
+   return address;
 }
 
 bool ActivationContextRemote::hasSavedServer()
