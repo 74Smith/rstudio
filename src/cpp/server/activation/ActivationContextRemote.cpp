@@ -499,10 +499,6 @@ int ActivationContextRemote::status()
       reportError("obtaining lease", hr);
    }
 
-
-   // this field is redundant to Lease but we include it for symmetry with
-   // local status
-   printField("Status", hr == TF_OK ? "Activated" : "Expired");
    printField("License-Server", getSavedServer());
    printField("Lease", hr == TF_OK ? "Active" : "Inactive");
    if (hr == TF_OK)

@@ -88,12 +88,41 @@ int main(int argc, char * const argv[])
       // the activation context to work with 
       boost::shared_ptr<ActivationContext> pctx;
 
-      // some commands are special because they could apply either to remote or
-      // local licensing contexts
-      if (options.command() == "status" ||
-          options.command() == "deactivate")
+      // the status command is special; we want status on both local and
+      // remote licensing systems
+      if (options.command() == "status")
       {
-         // check to see if we're configured to connect to a licensing server
+         // report local license status
+         pctx = boost::shared_ptr<ActivationContext>(
+               new ActivationContextLocal());
+         std::cout << "-- Local license status --" << std::endl;
+         if (pctx->loadData(exePath.parent()))
+         {
+            pctx->dispatchCommand(options.command(), options.argument());
+         }
+
+         // check to see if we're also configured to connect to a licensing
+         // server
+         std::cout << "-- Floating license status --" << std::endl << std::endl;
+         pctx = boost::shared_ptr<ActivationContext>(
+               new ActivationContextRemote());
+
+         if (pctx->loadData(exePath.parent()) &&
+             boost::static_pointer_cast<ActivationContextRemote>
+               (pctx)->hasSavedServer())
+         {
+            pctx->dispatchCommand(options.command(), options.argument());
+         }
+         else
+         {
+            std::cout << "License server not in use." << std::endl;
+         }
+         return EXIT_SUCCESS;
+      }
+      else if (options.command() == "deactivate")
+      {
+         // the deactivate command has special behavior when used with a 
+         // registered licensed server
          pctx = boost::shared_ptr<ActivationContext>(
                new ActivationContextRemote());
 
@@ -102,12 +131,6 @@ int main(int argc, char * const argv[])
                (pctx)->hasSavedServer())
          {
             return pctx->dispatchCommand(options.command(), options.argument());
-         }
-         else
-         {
-            // no saved server, use local licensing status
-            pctx = boost::shared_ptr<ActivationContext>(
-                  new ActivationContextLocal());
          }
       }
 
