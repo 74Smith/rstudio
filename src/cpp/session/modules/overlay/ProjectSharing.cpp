@@ -80,11 +80,6 @@ FilePath sharedUsersPath()
             SHARING_SETTINGS_FILE);
 }
 
-FilePath sharedProjectsPath()
-{
-   return session::workspaces::getSharedProjectsPath(
-         FilePath(options().getOverlayOption(kSharedStoragePath)));
-}
 
 Error loadSharedUsers(std::vector<std::string> *pUsers)
 {

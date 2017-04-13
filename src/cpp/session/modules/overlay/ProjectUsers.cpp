@@ -310,18 +310,6 @@ void userDataFromFiles(const std::vector<FilePath>& userFiles,
    }
 }
 
-void enqueueUserLeftEvent(const FilePath& userFile)
-{
-   std::map<FilePath, json::Value>::iterator it = s_userData.find(userFile);
-
-   // ignore this request if we don't know the user it's paired with
-   if (it == s_userData.end())
-      return;
-
-   // let the client know that the user's gone
-   enqueueUserEvent(kUserLeft, it->second);
-   s_userData.erase(it);
-}
 
 void collectInitialUserFiles()
 {
@@ -355,11 +343,6 @@ void collectInitialUserFiles()
       LOG_ERROR(error);
 }
 
-bool userFilter(const core::FileInfo& fileInfo)
-{
-   FilePath filePath(fileInfo.absolutePath());
-   return filePath.extensionLowerCase() == kUserExt;
-}
 
 void onDistributedEvent(const DistributedEvent& event)
 {
