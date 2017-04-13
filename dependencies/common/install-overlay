@@ -36,8 +36,8 @@ download()
 
 # setup nginx variables
 NGINX_DIR=overlay/nginx
-NGINX_RELEASE=nginx-1.12.0.tar.gz
-NGINX_DOWNLOADS=https://nginx.org/download
+NGINX_RELEASE=nginx-1.10.1.tar.gz
+NGINX_DOWNLOADS=http://nginx.org/download
 mkdir -p $NGINX_DIR
 
 cd $NGINX_DIR
