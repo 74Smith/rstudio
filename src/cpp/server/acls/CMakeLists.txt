@@ -1,7 +1,7 @@
 #
 # CMakeLists.txt
 #
-# Copyright (C) 2009-15 by RStudio, Inc.
+# Copyright (C) 2009-17 by RStudio, Inc.
 #
 # Unless you have received this program directly from RStudio pursuant
 # to the terms of a commercial license agreement with RStudio, then
@@ -14,6 +14,8 @@
 #
 
 project (RSERVER_ACLS)
+
+add_subdirectory(libnfs4acl)
 
 # include files
 file(GLOB_RECURSE ACLS_HEADER_FILES "*.h*")
@@ -38,12 +40,12 @@ target_link_libraries(rserver-acls
    rstudio-core
    acl
    cap
+   libnfs4acl
    ${ACLS_LIBRARIES}
 )
 
 # installation rules
 install(TARGETS rserver-acls DESTINATION ${RSTUDIO_INSTALL_BIN})
-
 
 
 
