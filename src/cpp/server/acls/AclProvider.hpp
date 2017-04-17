@@ -16,6 +16,22 @@
 #ifndef SERVER_ACLS_PROVIDER_HPP
 #define SERVER_ACLS_PROVIDER_HPP
 
+#include <boost/shared_ptr.hpp>
+
+#include <sys/types.h>
+#include <vector>
+
+namespace rstudio {
+   namespace core {
+      class Error;
+      class FilePath;
+   }
+}
+
+namespace rstudio {
+namespace server {
+namespace acls {
+
 enum AclPermission
 {
    AclRead = 0,
@@ -26,10 +42,11 @@ enum AclPermission
 class AclEntry
 {
 public:
-   virtual Error hasPermission(AclPermission permission, bool* pPresent) = 0;
-   virtual Error addPermission(AclPermission permission) = 0;
-   virtual Error removePermission(AclPermission permission) = 0;
-   virtual Error getUid(uid_t* pUid) = 0;
+   virtual core::Error hasPermission(AclPermission permission, 
+         bool* pPresent) = 0;
+   virtual core::Error addPermission(AclPermission permission) = 0;
+   virtual core::Error removePermission(AclPermission permission) = 0;
+   virtual core::Error getUid(uid_t* pUid) = 0;
 };
 
 typedef std::vector<boost::shared_ptr<AclEntry> > AclEntryList;
@@ -37,17 +54,23 @@ typedef std::vector<boost::shared_ptr<AclEntry> > AclEntryList;
 class Acl
 {
 public:
-   virtual Error getEntries(AclEntryList *pEntryList) = 0;
-   virtual Error addEntry(AclEntry &entry) = 0;
-   virtual Error removeEntry(AclEntry &entry) = 0;
+   virtual core::Error createEntry(boost::shared_ptr<AclEntry>* pEntry) = 0;
+   virtual core::Error getEntries(AclEntryList *pEntryList) = 0;
+   virtual core::Error removeEntry(AclEntry &entry) = 0;
+   virtual core::Error apply();
 };
 
 class AclProvider
 {
 public:
-   virtual Error createAcl(Acl* pAcl) = 0;
-   virtual Error getAcl(const char* path, Acl* pAcl) = 0;
-   virtual Error setAcl(const char* path, const Acl& acl) = 0;
+   virtual core::Error getAcl(const core::FilePath& path, 
+         boost::shared_ptr<Acl>* pAcl) = 0;
 };
 
+} // namespace acls
+} // namespace server
+} // namespace rstudio
+
 #endif 
+
+

@@ -42,6 +42,8 @@
 
 #include <acls/AclsConstants.hpp>
 
+#include "AclProvider.hpp"
+
 using namespace rstudio;
 using namespace rstudio::core;
 

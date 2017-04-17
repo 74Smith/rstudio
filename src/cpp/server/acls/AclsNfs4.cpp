@@ -13,12 +13,23 @@
  *
  */
 
-#include <core/system/PosixUser.hpp>
-
 #include "AclsNfs4.hpp"
 
-namespace
-{
+#include <boost/make_shared.hpp>
+
+#include <core/system/PosixUser.hpp>
+#include <core/Error.hpp>
+#include <core/FilePath.hpp>
+
+#include "libacl_nfs4.h"
+
+using namespace rstudio::core;
+
+namespace rstudio {
+namespace server {
+namespace acls {
+
+namespace {
 
 int Nfs4AclPermission(AclPermission permission)
 {
@@ -44,25 +55,25 @@ Nfs4AclEntry::Nfs4AclEntry(nfs4_ace* source)
 Error Nfs4AclEntry::hasPermission(AclPermission permission, bool* pPresent)
 {
    *pPresent = Nfs4AclPermission(permission) & entry_->access_mask;
-   return ERROR_SUCCESS;
+   return Success();
 }
 
 Error Nfs4AclEntry::addPermission(AclPermission permission)
 {
    entry_->access_mask |= Nfs4AclPermission(permission);
-   return ERROR_SUCCESS;
+   return Success();
 }
 
 Error Nfs4AclEntry::removePermission(AclPermission permission)
 {
    entry_->access_mask &= ~Nfs4AclPermission(permission);
-   return ERROR_SUCCESS;
+   return Success();
 }
 
 Error Nfs4AclEntry::getUid(uid_t* pUid)
 {
    // extract the user/principal name 
-   std::string who(entry_->to);
+   std::string who(entry_->who);
 
    // if there's a domain specification, remove it so we can examine the
    // username itself
@@ -74,62 +85,93 @@ Error Nfs4AclEntry::getUid(uid_t* pUid)
 
    // look up the user ID 
    core::system::user::User principal;
-   error = core::system::user::userFromUsername(who, &principal);
+   Error error = core::system::user::userFromUsername(who, &principal);
    if (error) 
       return error;
 
    // return the user id
    *pUid = principal.userId;
-   return ERROR_SUCCESS;
+   return Success();
+}
+
+nfs4_ace* Nfs4AclEntry::ace() const
+{
+   return entry_;
 }
 
 
-Nfs4Acl::Nfs4Acl(const nfs4_acl& source)
+Nfs4Acl::Nfs4Acl(nfs4_acl* pSource, const core::FilePath& path)
 {
-   acl_ = source;
+   acl_ = pSource;
+   path_ = path;
 }
 
 Error Nfs4Acl::getEntries(AclEntryList *pEntryList)
 {
-   nfs_ace *pAce = ::nfs4_get_first_ace(&acl_);  
+   nfs4_ace *pAce = ::nfs4_get_first_ace(acl_);  
    while (pAce)
    {
       pEntryList->push_back(boost::make_shared<Nfs4AclEntry>(pAce));
       pAce = ::nfs4_get_next_ace(&pAce);
    }
-   return ERROR_SUCCESS;
+   return Success();
 }
 
-Error Nfs4Acl::addEntry(AclEntry &entry)
+Error Nfs4Acl::createEntry(boost::shared_ptr<AclEntry>* pEntry)
 {
-   // TODO: should we look for an existing entry to update instead?
-   ::nfs4_append_ace(&acl_, entry.ace());
-   return ERROR_SUCCESS;
+   // CONSIDER: should we check for an existing entry to update?
+   
+   // create a blank entry
+   nfs4_ace* pAce = ::nfs4_new_ace(path_.isDirectory() ? 1 : 0, 
+         NFS4_ACE_ACCESS_ALLOWED_ACE_TYPE,
+         path_.isDirectory() ? 
+            NFS4_ACE_FILE_INHERIT_ACE | NFS4_ACE_DIRECTORY_INHERIT_ACE : 0,
+         0, /* access mask */
+         NFS4_ACL_WHO_NAMED,
+         NULL /* principal */);
+   if (!pAce)
+      return systemError(errno, ERROR_LOCATION);
+
+   // append to this ACL
+   if (::nfs4_append_ace(acl_, pAce) != 0)
+      return systemError(errno, ERROR_LOCATION);
+
+   // return the entry
+   pEntry->reset(new Nfs4AclEntry(pAce));
+   return Success();
 }
 
 Error Nfs4Acl::removeEntry(AclEntry &entry)
 {
-   ::nfs4_remove_ace(&acl_, entry.ace());
-   return ERROR_SUCCESS;
+   Nfs4AclEntry nfs4Entry = dynamic_cast<Nfs4AclEntry&>(entry);
+   if (::nfs4_remove_ace(acl_, nfs4Entry.ace()) != 0)
+      return systemError(errno, ERROR_LOCATION);
+   return Success();
 }
 
-Error Nfs4AclProvider::createAcl(boost::shared_ptr<Acl>* pAcl)
+nfs4_acl* Nfs4Acl::acl() const
 {
-   // TODO: needs to work against directories
-   pAcl->reset(boost::make_shared<Nfs4Acl>(::nfs4_new_acl(0 /*isdir*/)));
-   return ERROR_SUCCESS;
+   return acl_;
 }
 
-Error Nfs4AclProvider::getAcl(const char* path, boost::shared_ptr<Acl>* pAcl)
+Error Nfs4Acl::apply()
 {
-   nfs4_acl* pPathAcl = ::nfs4_acl_for_path(path);
+   if (::nfs4_set_acl(acl_, path_.absolutePath().c_str()) != 0)
+      return systemError(errno, ERROR_LOCATION);
+   return Success();
+}
+
+Error Nfs4AclProvider::getAcl(const core::FilePath &path, 
+      boost::shared_ptr<Acl>* pAcl)
+{
+   nfs4_acl* pPathAcl = ::nfs4_acl_for_path(path.absolutePath().c_str());
    if (pPathAcl == NULL)
       return systemError(errno, ERROR_LOCATION);
-   pacl->reset(boost::make_shared<Nfs4Acl>(pPathAcl));
+   pAcl->reset(new Nfs4Acl(pPathAcl, path));
+   return Success();
 }
 
-Error Nfs4AclProvider::setAcl(const char* path, const Acl& acl)
-{
-   ::nfs4_set_acl(path, acl);
-}
+} // namespace acls
+} // namespace server
+} // namespace rstudio
 

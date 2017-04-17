@@ -15,8 +15,20 @@
 
 #include "AclsPosix.hpp"
 
-namespace
-{
+#include <boost/make_shared.hpp>
+
+#include <core/Error.hpp>
+#include <core/FilePath.hpp>
+
+#include <acl/libacl.h>
+
+using namespace rstudio::core;
+
+namespace rstudio {
+namespace server {
+namespace acls {
+
+namespace {
 
 int PosixAclPermission(AclPermission permission)
 {
@@ -35,7 +47,7 @@ int PosixAclPermission(AclPermission permission)
 } // anonymous namespace
 
 PosixAclEntry::PosixAclEntry(const acl_entry_t& source):
-   entry_(source);
+   entry_(source)
 {
    // eagerly fetch the permission set associated with the entry
    ::acl_get_permset(entry_, &perms_);
@@ -47,12 +59,12 @@ Error PosixAclEntry::hasPermission(AclPermission permission, bool* pPresent)
    if (result == 1)
    {
       *pPresent = true;
-      return ERROR_SUCCESS;
+      return Success();
    }
-   else if (result = 0)
+   else if (result == 0)
    {
       *pPresent = false;
-      return ERROR_SUCCESS;
+      return Success();
    }
    return systemError(errno, ERROR_LOCATION);
 }
@@ -61,37 +73,42 @@ Error PosixAclEntry::addPermission(AclPermission permission)
 {
    if (::acl_add_perm(perms_, PosixAclPermission(permission)) != 0)
       return systemError(errno, ERROR_LOCATION);
-   return ERROR_SUCCESS;
+   return Success();
 }
 
 Error PosixAclEntry::removePermission(AclPermission permission)
 {
-   if (::acl_delete_entry(perms_, PosixAclPermission(permission)) != 0)
+   if (::acl_delete_perm(perms_, PosixAclPermission(permission)) != 0)
       return systemError(errno, ERROR_LOCATION);
-   return ERROR_SUCCESS;
+   return Success();
 }
 
 Error PosixAclEntry::getUid(uid_t* pUid)
 {
-   uid_t* pEntryUid = static_cast<uid_t*>(::acl_get_qualifier(entry));
+   uid_t* pEntryUid = static_cast<uid_t*>(::acl_get_qualifier(entry_));
    if (pEntryUid)
    {
       *pUid = *pEntryUid;
-      return ERROR_SUCCESS;
+      return Success();
    }
    return systemError(errno, ERROR_LOCATION);
 }
 
+acl_entry_t PosixAclEntry::entry() const
+{
+   return entry_;
+}
 
-PosixAcl::PosixAcl(const acl_t& source)
+PosixAcl::PosixAcl(const acl_t& source, const core::FilePath& path)
 {
    acl_ = source;
+   path_ = path;
 }
 
 Error PosixAcl::getEntries(AclEntryList *pEntryList)
 {
    acl_entry_t entry = { 0 };
-   int ok = ::acl_get_entry(acl, ACL_FIRST_ENTRY, &entry);
+   int ok = ::acl_get_entry(acl_, ACL_FIRST_ENTRY, &entry);
    while (ok == 1)
    {
       acl_tag_t entryTag;
@@ -104,48 +121,54 @@ Error PosixAcl::getEntries(AclEntryList *pEntryList)
       }
 
       // move on to next ACL entry
-      ok = ::acl_get_entry(acl, ACL_NEXT_ENTRY, &entry);
+      ok = ::acl_get_entry(acl_, ACL_NEXT_ENTRY, &entry);
    }
-   return ERROR_SUCCESS;
+   return Success();
 }
 
-Error PosixAcl::addEntry(AclEntry &entry)
+Error PosixAcl::createEntry(boost::shared_ptr<AclEntry>* pEntry)
 {
-   if (::acl_create_entry(&acl_, entry.entry()) != 0)
+   acl_entry_t entry = { 0 };
+   if (::acl_create_entry(&acl_, &entry) != 0)
       return systemError(errno, ERROR_LOCATION);
-   return ERROR_SUCCESS;
+   pEntry->reset(new PosixAclEntry(entry));
+   return Success();
 }
 
-Error PosixAcl::removeEntry(AclEntry &entry)
+Error PosixAcl::removeEntry(AclEntry& entry)
 {
-   if (::acl_delete_entry(acl_, entry)) != 0)
+   PosixAclEntry& posixEntry = dynamic_cast<PosixAclEntry&>(entry);
+   if (::acl_delete_entry(acl_, posixEntry.entry()) != 0)
       return systemError(errno, ERROR_LOCATION);
-   return ERROR_SUCCESS;
+   return Success();
 }
 
-
-Error PosixAclProvider::createAcl(boost::shared_ptr<Acl>* pAcl)
+Error PosixAcl::apply()
 {
-   acl_t acl = { 0 };
-   pAcl.reset(new PosixAcl(acl));
-   return ERROR_SUCCESS;
-}
-
-Error PosixAclProvider::getAcl(const char* path, Acl* pAcl)
-{
-   acl_t acl = { 0 };
-   acl = ::acl_get_file(filePath, ACL_TYPE_ACCESS);
-   if (acl == NULL)
-      return systemError(errno, ERROR_LOCATION);
-   return EROR_SUCCESS;
-}
-
-Error PosixAclProvider::setAcl(const char* path, const Acl& acl)
-{
-   if (::acl_set_file(filePath, ACL_TYPE_ACCESS, acl) != 0)
+   if (::acl_set_file(path_.absolutePath().c_str(), ACL_TYPE_ACCESS, acl_) != 0)
       return systemError(errno, ERROR_LOCATION);
 
    // TODO: repeat with ACL_TYPE_DEFAULT if a directory
+   return Success();
 }
 
+acl_t PosixAcl::acl() const
+{
+   return acl_;
+}
+
+Error PosixAclProvider::getAcl(const FilePath &path, 
+      boost::shared_ptr<Acl>* pAcl)
+{
+   acl_t acl = { 0 };
+   acl = ::acl_get_file(path.absolutePath().c_str(), ACL_TYPE_ACCESS);
+   if (acl == NULL)
+      return systemError(errno, ERROR_LOCATION);
+   pAcl->reset(new PosixAcl(acl, path));
+   return Success();
+}
+
+} // namespace acls
+} // namespace server
+} // namespace rstudio
 

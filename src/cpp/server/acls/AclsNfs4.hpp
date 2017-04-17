@@ -19,17 +19,23 @@
 #include "AclProvider.hpp"
 #include "nfs4.h"
 
+#include <core/FilePath.hpp>
+
+namespace rstudio {
+namespace server {
+namespace acls {
+
 class Nfs4AclEntry : public AclEntry
 {
 public:
    Nfs4AclEntry(nfs4_ace* source);
 
-   Error hasPermission(AclPermission permission, bool* pPresent);
-   Error addPermission(AclPermission permission);
-   Error removePermission(AclPermission permission);
-   Error getUid(uid_t* pUid);
+   core::Error hasPermission(AclPermission permission, bool* pPresent);
+   core::Error addPermission(AclPermission permission);
+   core::Error removePermission(AclPermission permission);
+   core::Error getUid(uid_t* pUid);
 
-   nfs4_ace* ace();
+   nfs4_ace* ace() const;
 private:
    nfs4_ace* entry_;
 };
@@ -37,21 +43,27 @@ private:
 class Nfs4Acl : public Acl
 {
 public:
-   Nfs4Acl(const nfs4_acl& source);
+   Nfs4Acl(nfs4_acl* source, const core::FilePath& path);
 
-   Error getEntries(AclEntryList *pEntryList);
-   Error addEntry(AclEntry &entry);
-   Error removeEntry(AclEntry &entry);
+   core::Error getEntries(AclEntryList *pEntryList);
+   core::Error createEntry(boost::shared_ptr<AclEntry>* pEntry);
+   core::Error removeEntry(AclEntry &entry);
+   core::Error apply();
+
+   nfs4_acl* acl() const;
 private:
-   nfs4_acl acl_;
+   core::FilePath path_;
+   nfs4_acl* acl_;
 };
 
 class Nfs4AclProvider : public AclProvider
 {
 public:
-   Error createAcl(Acl* pAcl);
-   Error getAcl(const char* path, Acl* pAcl);
-   Error setAcl(const char* path, const Acl& acl);
+   core::Error getAcl(const core::FilePath& path, boost::shared_ptr<Acl>* pAcl);
 };
+
+} // namespace acls
+} // namespace server
+} // namespace rstudio
 
 #endif

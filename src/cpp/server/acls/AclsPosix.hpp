@@ -18,19 +18,25 @@
 
 #include "AclProvider.hpp"
 
+#include <core/FilePath.hpp>
+
 #include <acl/libacl.h>
+
+namespace rstudio {
+namespace server {
+namespace acls {
 
 class PosixAclEntry : public AclEntry
 {
 public:
    PosixAclEntry(const acl_entry_t& source);
 
-   Error hasPermission(AclPermission permission, bool* pPresent);
-   Error addPermission(AclPermission permission);
-   Error removePermission(AclPermission permission);
-   Error getUid(uid_t* pUid);
+   core::Error hasPermission(AclPermission permission, bool* pPresent);
+   core::Error addPermission(AclPermission permission);
+   core::Error removePermission(AclPermission permission);
+   core::Error getUid(uid_t* pUid);
 
-   acl_entry_t entry();
+   acl_entry_t entry() const;
 private:
    acl_entry_t entry_;
    acl_permset_t perms_;
@@ -39,21 +45,27 @@ private:
 class PosixAcl : public Acl
 {
 public:
-   PosixAcl(const acl_t& source);
+   PosixAcl(const acl_t& source, const core::FilePath& path);
 
-   Error getEntries(AclEntryList *pEntryList);
-   Error addEntry(AclEntry &entry);
-   Error removeEntry(AclEntry &entry);
+   core::Error createEntry(boost::shared_ptr<AclEntry>* pEntry);
+   core::Error getEntries(AclEntryList *pEntryList);
+   core::Error removeEntry(AclEntry &entry);
+   core::Error apply();
+
+   acl_t acl() const;
 private:
+   core::FilePath path_;
    acl_t acl_;
 };
 
 class PosixAclProvider : public AclProvider
 {
 public:
-   Error createAcl(Acl* pAcl);
-   Error getAcl(const char* path, Acl* pAcl);
-   Error setAcl(const char* path, const Acl& acl);
+   core::Error getAcl(const core::FilePath& path, boost::shared_ptr<Acl>* pAcl);
 };
+
+} // namespace acls
+} // namespace server
+} // namespace rstudio
 
 #endif 

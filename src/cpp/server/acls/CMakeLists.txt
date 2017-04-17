@@ -23,6 +23,8 @@ file(GLOB_RECURSE ACLS_HEADER_FILES "*.h*")
 # source files
 set(ACLS_SOURCE_FILES
     AclsMain.cpp
+    AclsNfs4.cpp
+    AclsPosix.cpp
 )
 
 # set include directories
@@ -30,6 +32,7 @@ include_directories(
    ${Boost_INCLUDE_DIRS}
    ${CORE_SOURCE_DIR}/include
    ${ACLS_INCLUDE_DIR}
+   include
 )
 
 # define executable
