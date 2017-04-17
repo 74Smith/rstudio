@@ -51,10 +51,10 @@ include_directories(
    ../include
 )
 
-add_library(libnfs4acl ${LIBNFS4ACL_SOURCE_FILES} ${LIBNFS4ACL_HEADER_FILES})
+add_library(nfs4acl ${LIBNFS4ACL_SOURCE_FILES} ${LIBNFS4ACL_HEADER_FILES})
 
 # set link dependencies
-target_link_libraries(libnfs4acl 
+target_link_libraries(nfs4acl 
    attr
    ${SERVER_SYSTEM_LIBRARIES}
 )

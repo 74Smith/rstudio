@@ -43,7 +43,7 @@ target_link_libraries(rserver-acls
    rstudio-core
    acl
    cap
-   libnfs4acl
+   nfs4acl
    ${ACLS_LIBRARIES}
 )
 

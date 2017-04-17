@@ -57,7 +57,7 @@ public:
    virtual core::Error createEntry(boost::shared_ptr<AclEntry>* pEntry) = 0;
    virtual core::Error getEntries(AclEntryList *pEntryList) = 0;
    virtual core::Error removeEntry(AclEntry &entry) = 0;
-   virtual core::Error apply();
+   virtual core::Error apply() = 0;
 };
 
 class AclProvider

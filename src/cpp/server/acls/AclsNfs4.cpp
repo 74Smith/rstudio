@@ -99,7 +99,6 @@ nfs4_ace* Nfs4AclEntry::ace() const
    return entry_;
 }
 
-
 Nfs4Acl::Nfs4Acl(nfs4_acl* pSource, const core::FilePath& path)
 {
    acl_ = pSource;
