@@ -13,13 +13,12 @@
  *
  */
 
-package org.rstudio.studio.client.workbench.views.terminal;
+package org.rstudio.core.client;
 
 import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
-import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.regex.Pattern;
 
 /**
@@ -566,7 +565,7 @@ public class AnsiCode
 
    // RegEx to match ansi escape codes copied from https://github.com/chalk/ansi-regex
    public static final String ANSI_REGEX = 
-         "[\u001b\u009b][[()#;?]*(?:[0-9]{1,4}(?:;[0-9]{0,4})*)?[0-9A-PRZcf-nqry=><]";
+         "[\u001b\u009b][[()#;?]*(?:[0-9]{1,4}(?:;[0-9]{0,4})*)?[0-9A-PRZcf-nqry=><@]";
    
    // Match both console-supported control characters and ansi escape sequences
    public static final Pattern ESC_CONTROL_PATTERN =
