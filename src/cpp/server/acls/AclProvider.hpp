@@ -32,6 +32,12 @@ namespace rstudio {
 namespace server {
 namespace acls {
 
+/* An AclProvider is an abstraction that provides the ability to interact with
+ * access control lists on a filesystem.  It has implementations for POSIX 
+ * compatible ACLs and NFSv4 ACLs. All ACL operations and flags should be
+ * generic/implementation-agnstic here.  */
+
+// Represents permissions user can have in an ACL
 enum AclPermission
 {
    AclRead = 0,
@@ -39,6 +45,7 @@ enum AclPermission
    AclExecute
 };
 
+// Represents a single entry in an ACL
 class AclEntry
 {
 public:
@@ -49,8 +56,10 @@ public:
    virtual core::Error getUid(uid_t* pUid) = 0;
 };
 
+// Represents a list of existing ACL entries
 typedef std::vector<boost::shared_ptr<AclEntry> > AclEntryList;
 
+// Represents an ACL on a specific file
 class Acl
 {
 public:
@@ -60,12 +69,17 @@ public:
    virtual core::Error apply() = 0;
 };
 
+// Represents a provider that can extract an ACL from a file
 class AclProvider
 {
 public:
    virtual core::Error getAcl(const core::FilePath& path, 
-         boost::shared_ptr<Acl>* pAcl) = 0;
+         boost::shared_ptr<Acl>* pAcl) const = 0;
+   virtual core::Error resetAcl(const core::FilePath& path) const = 0;
 };
+
+// Creates an ACL provider
+core::Error createProvider(boost::shared_ptr<AclProvider>* pProvider);
 
 } // namespace acls
 } // namespace server

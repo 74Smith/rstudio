@@ -23,6 +23,7 @@ file(GLOB_RECURSE ACLS_HEADER_FILES "*.h*")
 # source files
 set(ACLS_SOURCE_FILES
     AclsMain.cpp
+    AclProvider.cpp
     AclsNfs4.cpp
     AclsPosix.cpp
 )

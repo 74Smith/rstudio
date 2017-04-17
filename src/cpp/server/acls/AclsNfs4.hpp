@@ -59,7 +59,9 @@ private:
 class Nfs4AclProvider : public AclProvider
 {
 public:
-   core::Error getAcl(const core::FilePath& path, boost::shared_ptr<Acl>* pAcl);
+   core::Error getAcl(const core::FilePath& path, 
+         boost::shared_ptr<Acl>* pAcl) const;
+   core::Error resetAcl(const core::FilePath& path) const;
 };
 
 } // namespace acls

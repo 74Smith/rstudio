@@ -145,6 +145,10 @@ Error PosixAcl::removeEntry(AclEntry& entry)
 
 Error PosixAcl::apply()
 {
+   // calculate the new ACL's mask
+   if (::acl_calc_mask(&acl_) != 0)
+      return systemError(errno, ERROR_LOCATION);
+
    if (::acl_set_file(path_.absolutePath().c_str(), ACL_TYPE_ACCESS, acl_) != 0)
       return systemError(errno, ERROR_LOCATION);
 
@@ -158,13 +162,28 @@ acl_t PosixAcl::acl() const
 }
 
 Error PosixAclProvider::getAcl(const FilePath &path, 
-      boost::shared_ptr<Acl>* pAcl)
+      boost::shared_ptr<Acl>* pAcl) const
 {
    acl_t acl = { 0 };
    acl = ::acl_get_file(path.absolutePath().c_str(), ACL_TYPE_ACCESS);
    if (acl == NULL)
       return systemError(errno, ERROR_LOCATION);
    pAcl->reset(new PosixAcl(acl, path));
+   return Success();
+}
+
+Error PosixAclProvider::resetAcl(const FilePath& path) const
+{
+   acl_t acl = { 0 };
+
+   // read the ACL, recompute the mask, and set it back on the file
+   acl = ::acl_get_file(path.absolutePath().c_str(), ACL_TYPE_ACCESS);
+   if (acl == NULL)
+      return systemError(errno, ERROR_LOCATION);
+   if (::acl_calc_mask(&acl) != 0)
+      return systemError(errno, ERROR_LOCATION);
+   if (::acl_set_file(path.absolutePath().c_str(), ACL_TYPE_ACCESS, acl) != 0)
+      return systemError(errno, ERROR_LOCATION);
    return Success();
 }
 

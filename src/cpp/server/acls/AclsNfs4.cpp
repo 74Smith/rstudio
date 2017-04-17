@@ -161,12 +161,18 @@ Error Nfs4Acl::apply()
 }
 
 Error Nfs4AclProvider::getAcl(const core::FilePath &path, 
-      boost::shared_ptr<Acl>* pAcl)
+      boost::shared_ptr<Acl>* pAcl) const
 {
    nfs4_acl* pPathAcl = ::nfs4_acl_for_path(path.absolutePath().c_str());
    if (pPathAcl == NULL)
       return systemError(errno, ERROR_LOCATION);
    pAcl->reset(new Nfs4Acl(pPathAcl, path));
+   return Success();
+}
+
+Error Nfs4AclProvider::resetAcl(const core::FilePath& path) const
+{
+   // NFSv4 ACLs don't have a mask 
    return Success();
 }
 
