@@ -14,6 +14,7 @@
  */
 package org.rstudio.studio.client;
 
+import org.rstudio.core.client.AnsiCode;
 import org.rstudio.core.client.VirtualConsole;
 
 import com.google.gwt.dom.client.Document;
@@ -125,4 +126,398 @@ public class VirtualConsoleTests extends GWTTestCase
       vc.submit("Sample4");
       Assert.assertEquals("<span>Sample4</span>", ele.getInnerHTML());
    }
+
+   public void testAnsiColorStyleHelper()
+   {
+      Assert.assertEquals("xtermColor0", 
+            AnsiCode.clazzForColor(AnsiCode.FOREGROUND_MIN));
+      Assert.assertEquals("xtermColor7", 
+            AnsiCode.clazzForColor(AnsiCode.FOREGROUND_MAX));
+      Assert.assertEquals("xtermBgColor0", 
+            AnsiCode.clazzForBgColor(AnsiCode.BACKGROUND_MIN));
+      Assert.assertEquals("xtermBgColor7", 
+            AnsiCode.clazzForBgColor(AnsiCode.BACKGROUND_MAX));
+   }
+
+   public void testAnsiIntenseColorStyleHelper()
+   {
+      Assert.assertEquals("xtermColor8", 
+            AnsiCode.clazzForColor(AnsiCode.FOREGROUND_INTENSE_MIN));
+      Assert.assertEquals("xtermColor15", 
+            AnsiCode.clazzForColor(AnsiCode.FOREGROUND_INTENSE_MAX));
+      Assert.assertEquals("xtermBgColor8", 
+            AnsiCode.clazzForBgColor(AnsiCode.BACKGROUND_INTENSE_MIN));
+      Assert.assertEquals("xtermBgColor15", 
+            AnsiCode.clazzForBgColor(AnsiCode.BACKGROUND_INTENSE_MAX));
+   }
+
+   public void testMinAnsiForegroundColor()
+   {
+      int color = AnsiCode.FOREGROUND_MIN;
+      PreElement ele = Document.get().createPreElement();
+      VirtualConsole vc = new VirtualConsole(ele);
+      vc.submit(AnsiCode.CSI + color + AnsiCode.SGR + "Hello");
+      String expected ="<span class=\"xtermColor0\">Hello</span>"; 
+      Assert.assertEquals(expected, ele.getInnerHTML());
+   }
+
+   public void testMaxAnsiForegroundColor()
+   {
+      int color = AnsiCode.FOREGROUND_MAX;
+      PreElement ele = Document.get().createPreElement();
+      VirtualConsole vc = new VirtualConsole(ele);
+      vc.submit(AnsiCode.CSI + color + AnsiCode.SGR + "Hello World");
+      String expected ="<span class=\"xtermColor7\">Hello World</span>";
+      Assert.assertEquals(expected, ele.getInnerHTML());
+   }
+  
+   public void testMinAnsiBgColor()
+   {
+      int color = AnsiCode.BACKGROUND_MIN;
+      PreElement ele = Document.get().createPreElement();
+      VirtualConsole vc = new VirtualConsole(ele);
+      vc.submit(AnsiCode.CSI + color + AnsiCode.SGR + "pretty");
+      String expected ="<span class=\"" + 
+            AnsiCode.clazzForBgColor(color) + "\">pretty</span>"; 
+      Assert.assertEquals(expected, ele.getInnerHTML());
+   }
+
+   public void testMaxAnsiBgColor()
+   {
+      int color = AnsiCode.BACKGROUND_MAX;
+      PreElement ele = Document.get().createPreElement();
+      VirtualConsole vc = new VirtualConsole(ele);
+      vc.submit(AnsiCode.CSI + color + AnsiCode.SGR + "colors");
+      String expected ="<span class=\"" + 
+            AnsiCode.clazzForBgColor(color) + "\">colors</span>"; 
+      Assert.assertEquals(expected, ele.getInnerHTML());
+   }
+
+   public void testResetAnsiForegroundColor()
+   {
+      int color = AnsiCode.ForeColorNum.RED;
+      PreElement ele = Document.get().createPreElement();
+      VirtualConsole vc = new VirtualConsole(ele);
+      vc.submit(
+            AnsiCode.CSI + color + AnsiCode.SGR + "Hello " +
+            AnsiCode.CSI + AnsiCode.RESET_FOREGROUND + AnsiCode.SGR + "World");
+      String expected =
+            "<span class=\"" + 
+            AnsiCode.clazzForColor(color) + "\">Hello </span>" + 
+            "<span>World</span>"; 
+      Assert.assertEquals(expected, ele.getInnerHTML());
+   }
+
+   public void testResetAnsiBgColor()
+   {
+      int color = AnsiCode.BackColorNum.GREEN;
+      PreElement ele = Document.get().createPreElement();
+      VirtualConsole vc = new VirtualConsole(ele);
+      vc.submit(
+            AnsiCode.CSI + color + AnsiCode.SGR + "Sunny " +
+            AnsiCode.CSI + AnsiCode.RESET_BACKGROUND + AnsiCode.SGR + "Days");
+      String expected = "<span class=\"" + AnsiCode.clazzForBgColor(color) + 
+            "\">Sunny </span><span>Days</span>"; 
+      Assert.assertEquals(expected, ele.getInnerHTML());
+   }
+
+   public void testAnsiForegroundAndBgColor()
+   {
+      int color = AnsiCode.ForeColorNum.MAGENTA;
+      int bgColor = AnsiCode.BackColorNum.GREEN;
+      PreElement ele = Document.get().createPreElement();
+      VirtualConsole vc = new VirtualConsole(ele);
+      vc.submit(
+            AnsiCode.CSI + color + AnsiCode.SGR + 
+            AnsiCode.CSI + bgColor + AnsiCode.SGR + "Hello");
+      String expected ="<span class=\"" + 
+            AnsiCode.clazzForColor(color) + " " + 
+            AnsiCode.clazzForBgColor(bgColor) + "\">Hello</span>"; 
+      Assert.assertEquals(expected, ele.getInnerHTML());
+   }
+
+   public void testResetAnsiColors()
+   {
+      int color = AnsiCode.ForeColorNum.YELLOW;
+      int bgColor = AnsiCode.BackColorNum.CYAN;
+      PreElement ele = Document.get().createPreElement();
+      VirtualConsole vc = new VirtualConsole(ele);
+      vc.submit(
+            AnsiCode.CSI + color + AnsiCode.SGR + 
+            AnsiCode.CSI + bgColor + AnsiCode.SGR + "Colorful " +
+            AnsiCode.CSI + AnsiCode.RESET + AnsiCode.SGR + "Bland");
+      String expected ="<span class=\"" + 
+            AnsiCode.clazzForColor(color) + " " + 
+            AnsiCode.clazzForBgColor(bgColor) +
+            "\">Colorful </span><span>Bland</span>";
+      Assert.assertEquals(expected, ele.getInnerHTML());
+   }
+
+   public void testMinAnsiIntenseForegroundColor()
+   {
+      int color = AnsiCode.FOREGROUND_INTENSE_MIN;
+      PreElement ele = Document.get().createPreElement();
+      VirtualConsole vc = new VirtualConsole(ele);
+      vc.submit(AnsiCode.CSI + color + AnsiCode.SGR + "Hello");
+      String expected ="<span class=\"" + 
+            AnsiCode.clazzForColor(color) + 
+            "\">Hello</span>"; 
+      Assert.assertEquals(expected, ele.getInnerHTML());
+   }
+
+   public void testMaxAnsiIntenseForegroundColor()
+   {
+      int color = AnsiCode.FOREGROUND_INTENSE_MAX;
+      PreElement ele = Document.get().createPreElement();
+      VirtualConsole vc = new VirtualConsole(ele);
+      vc.submit(AnsiCode.CSI + color + AnsiCode.SGR + "Hello World");
+      String expected ="<span class=\"" + 
+            AnsiCode.clazzForColor(color) + "\">Hello World</span>"; 
+      Assert.assertEquals(expected, ele.getInnerHTML());
+   }
+
+   public void testMinAnsiIntenseBgColor()
+   {
+      int color = AnsiCode.BACKGROUND_INTENSE_MIN;
+      PreElement ele = Document.get().createPreElement();
+      VirtualConsole vc = new VirtualConsole(ele);
+      vc.submit(AnsiCode.CSI + color + AnsiCode.SGR + "pretty");
+      String expected ="<span class=\"" + 
+            AnsiCode.clazzForBgColor(color) + "\">pretty</span>"; 
+      Assert.assertEquals(expected, ele.getInnerHTML());
+   }
+
+   public void testMaxAnsiIntenseBgColor()
+   {
+      int color = AnsiCode.BACKGROUND_INTENSE_MAX;
+      PreElement ele = Document.get().createPreElement();
+      VirtualConsole vc = new VirtualConsole(ele);
+      vc.submit(AnsiCode.CSI + color + AnsiCode.SGR + "colors");
+      String expected ="<span class=\"" + 
+            AnsiCode.clazzForBgColor(color) + "\">colors</span>"; 
+      Assert.assertEquals(expected, ele.getInnerHTML());
+   }
+   
+   public void testResetAnsiIntenseForegroundColor()
+   {
+      int color = AnsiCode.FOREGROUND_INTENSE_MIN + 1;
+      PreElement ele = Document.get().createPreElement();
+      VirtualConsole vc = new VirtualConsole(ele);
+      vc.submit(
+            AnsiCode.CSI + color + AnsiCode.SGR + "Hello " +
+            AnsiCode.CSI + AnsiCode.RESET_FOREGROUND + AnsiCode.SGR + "World");
+      String expected =
+            "<span class=\"" + 
+            AnsiCode.clazzForColor(color) + "\">Hello </span>" + 
+            "<span>World</span>"; 
+      Assert.assertEquals(expected, ele.getInnerHTML());
+   }
+
+   public void testResetAnsiIntenseBgColor()
+   {
+      int color = AnsiCode.BACKGROUND_INTENSE_MIN + 1;
+      PreElement ele = Document.get().createPreElement();
+      VirtualConsole vc = new VirtualConsole(ele);
+      vc.submit(
+            AnsiCode.CSI + color + AnsiCode.SGR + "Sunny " +
+            AnsiCode.CSI + AnsiCode.RESET_BACKGROUND + AnsiCode.SGR + "Days");
+      String expected = "<span class=\"" + AnsiCode.clazzForBgColor(color) + 
+            "\">Sunny </span><span>Days</span>"; 
+      Assert.assertEquals(expected, ele.getInnerHTML());
+   }
+   
+   public void testAnsiInvertDefaultColors()
+   {
+      PreElement ele = Document.get().createPreElement();
+      VirtualConsole vc = new VirtualConsole(ele);
+      vc.submit(AnsiCode.CSI + AnsiCode.INVERSE + AnsiCode.SGR + "Sunny Days");
+      String expected = "<span class=\"xtermInvertColor xtermInvertBgColor\"" +
+            ">Sunny Days</span>";
+      Assert.assertEquals(expected, ele.getInnerHTML());
+   }
+
+   public void testAnsiInvertRevertDefaultColors()
+   {
+      PreElement ele = Document.get().createPreElement();
+      VirtualConsole vc = new VirtualConsole(ele);
+      vc.submit(
+            AnsiCode.CSI + AnsiCode.INVERSE + AnsiCode.SGR + "Sunny " +
+            AnsiCode.CSI + AnsiCode.INVERSE_OFF + AnsiCode.SGR + "Days");
+      String expected = "<span class=\"xtermInvertColor xtermInvertBgColor\"" +
+            ">Sunny </span><span>Days</span>"; 
+      Assert.assertEquals(expected, ele.getInnerHTML());
+   }
+   
+   public void testAnsiInvertCustomBgColor()
+   {
+      int bgColor = AnsiCode.BackColorNum.GREEN;
+      PreElement ele = Document.get().createPreElement();
+      VirtualConsole vc = new VirtualConsole(ele);
+      vc.submit(
+            AnsiCode.CSI + bgColor + AnsiCode.SGR +
+            AnsiCode.CSI + AnsiCode.INVERSE + AnsiCode.SGR + "Sunny Days");
+      String expected = "<span class=\"xtermColor2 xtermInvertBgColor\"" +
+            ">Sunny Days</span>";
+      Assert.assertEquals(expected, ele.getInnerHTML());
+   }
+   
+   public void testAnsiInvertCustomFgColor()
+   {
+      int fgColor = AnsiCode.ForeColorNum.BLUE;
+      PreElement ele = Document.get().createPreElement();
+      VirtualConsole vc = new VirtualConsole(ele);
+      vc.submit(
+            AnsiCode.CSI + fgColor + AnsiCode.SGR +
+            AnsiCode.CSI + AnsiCode.INVERSE + AnsiCode.SGR + "Sunny Days");
+      String expected = "<span class=\"xtermInvertColor xtermBgColor4\"" +
+            ">Sunny Days</span>";
+      Assert.assertEquals(expected, ele.getInnerHTML());
+   }
+
+   public void testAnsiForeground256Color()
+   {
+      int color = 120;
+      PreElement ele = Document.get().createPreElement();
+      VirtualConsole vc = new VirtualConsole(ele);
+      vc.submit(AnsiCode.CSI + AnsiCode.FOREGROUND_EXT + ";" + 
+            AnsiCode.EXT_BY_INDEX + ";" + color + AnsiCode.SGR + "Hello World");
+      String expected ="<span class=\"xtermColor120\">Hello World</span>";
+      Assert.assertEquals(expected, ele.getInnerHTML());
+   }
+
+   public void testAnsiBackground256Color()
+   {
+      int color = 213;
+      PreElement ele = Document.get().createPreElement();
+      VirtualConsole vc = new VirtualConsole(ele);
+      vc.submit(AnsiCode.CSI + AnsiCode.BACKGROUND_EXT + ";" + 
+            AnsiCode.EXT_BY_INDEX + ";" + color + AnsiCode.SGR + "Hello World");
+      String expected ="<span class=\"xtermBgColor213\">Hello World</span>";
+      Assert.assertEquals(expected, ele.getInnerHTML());
+   }
+
+   public void testAnsi256Color()
+   {
+      int color = 65;
+      int bgColor = 252;
+      PreElement ele = Document.get().createPreElement();
+      VirtualConsole vc = new VirtualConsole(ele);
+      vc.submit(AnsiCode.CSI + AnsiCode.FOREGROUND_EXT + ";" + 
+            AnsiCode.EXT_BY_INDEX + ";" + color + AnsiCode.SGR +
+            AnsiCode.CSI + AnsiCode.BACKGROUND_EXT + ";" + AnsiCode.EXT_BY_INDEX + ";" +
+            bgColor + AnsiCode.SGR + "Hello World");
+      String expected ="<span class=\"xtermColor65 xtermBgColor252\">Hello World</span>";
+      Assert.assertEquals(expected, ele.getInnerHTML());
+   }
+
+   public void testAnsiInvert256Color()
+   {
+      int color = 61;
+      int bgColor = 129;
+      PreElement ele = Document.get().createPreElement();
+      VirtualConsole vc = new VirtualConsole(ele);
+      vc.submit(AnsiCode.CSI + AnsiCode.FOREGROUND_EXT + ";" + 
+            AnsiCode.EXT_BY_INDEX + ";" + color + AnsiCode.SGR +
+            AnsiCode.CSI + AnsiCode.BACKGROUND_EXT + ";" + AnsiCode.EXT_BY_INDEX + ";" +
+            bgColor + AnsiCode.SGR + 
+            AnsiCode.CSI + AnsiCode.INVERSE + AnsiCode.SGR + "Hello World");
+      String expected ="<span class=\"xtermColor129 xtermBgColor61\">Hello World</span>";
+      Assert.assertEquals(expected, ele.getInnerHTML());
+   }
+
+   public void testAnsiInvert256FgColor()
+   {
+      int color = 77;
+      PreElement ele = Document.get().createPreElement();
+      VirtualConsole vc = new VirtualConsole(ele);
+      vc.submit(AnsiCode.CSI + AnsiCode.FOREGROUND_EXT + ";" + 
+            AnsiCode.EXT_BY_INDEX + ";" + color + AnsiCode.SGR +
+            AnsiCode.CSI + AnsiCode.INVERSE + AnsiCode.SGR + "Hello World");
+      String expected ="<span class=\"xtermInvertColor xtermBgColor77\">Hello World</span>";
+      Assert.assertEquals(expected, ele.getInnerHTML());
+   }
+
+   public void testAnsiInvert256BgColor()
+   {
+      int bgColor = 234;
+      PreElement ele = Document.get().createPreElement();
+      VirtualConsole vc = new VirtualConsole(ele);
+      vc.submit(AnsiCode.CSI + AnsiCode.BACKGROUND_EXT + ";" + 
+            AnsiCode.EXT_BY_INDEX + ";" + bgColor + AnsiCode.SGR +
+            AnsiCode.CSI + AnsiCode.INVERSE + AnsiCode.SGR + "Hello World");
+      String expected ="<span class=\"xtermColor234 xtermInvertBgColor\">Hello World</span>";
+      Assert.assertEquals(expected, ele.getInnerHTML());
+   }
+
+   public void testAnsiComplexSequence1()
+   {
+      int fgColor = AnsiCode.ForeColorNum.GREEN;
+      int bgColor = 230;
+      PreElement ele = Document.get().createPreElement();
+      VirtualConsole vc = new VirtualConsole(ele);
+      vc.submit(
+         AnsiCode.CSI + fgColor + ";" + 
+         AnsiCode.BACKGROUND_EXT + ";" + AnsiCode.EXT_BY_INDEX + ";" + bgColor + ";" +
+         AnsiCode.BOLD + ";" + AnsiCode.UNDERLINE + ";" + AnsiCode.BOLD_BLURRED_OFF + ";" +
+         AnsiCode.INVERSE_OFF + AnsiCode.SGR + "Hello World");
+      String expected ="<span class=\"xtermColor2 xtermBgColor230 xtermUnderline\">Hello World</span>";
+      Assert.assertEquals(expected, ele.getInnerHTML());
+   }
+
+   public void testAnsiComplexSequence2()
+   {
+      int fgColor = AnsiCode.ForeColorNum.GREEN;
+      int bgColor = 230;
+      PreElement ele = Document.get().createPreElement();
+      VirtualConsole vc = new VirtualConsole(ele);
+      vc.submit(
+         AnsiCode.CSI + fgColor + ";" + 
+         AnsiCode.BACKGROUND_EXT + ";" + AnsiCode.EXT_BY_INDEX + ";" + bgColor + ";" +
+         AnsiCode.BOLD + ";" + AnsiCode.UNDERLINE + ";" + AnsiCode.BOLD_BLURRED_OFF + ";" +
+         AnsiCode.INVERSE_OFF + AnsiCode.SGR + "Hello World",
+         "existingStyle moreExisting");
+      String expected ="<span class=\"existingStyle moreExisting xtermColor2 xtermBgColor230 xtermUnderline\">Hello World</span>";
+      Assert.assertEquals(expected, ele.getInnerHTML());
+   }
+
+   public void testAnsiUnsupportedRGBExtendedColorScheme()
+   {
+      // don't currently support specifying color via RGB, which is
+      // ESC[38;2;r;g;bm or ESC[48;2;r;g;bm
+      // in those cases want to ignore the RGB sequence and carry on
+      // processing following codes
+      int red = 123;
+      int green = 231;
+      int blue = 121;
+      PreElement ele = Document.get().createPreElement();
+      VirtualConsole vc = new VirtualConsole(ele);
+      vc.submit(
+         AnsiCode.CSI + AnsiCode.FOREGROUND_EXT + ";" + AnsiCode.EXT_BY_RGB + ";" +
+         red + ";" + green + ";" + blue + ";" + AnsiCode.BOLD + AnsiCode.SGR + 
+         "Hello World");
+      String expected ="<span class=\"xtermBold\">Hello World</span>";
+      Assert.assertEquals(expected, ele.getInnerHTML());
+   }
+
+   public void testAnsiMultiUnsupportedRGBExtendedColorScheme()
+   {
+      int red = 123;
+      int green = 231;
+      int blue = 121;
+      PreElement ele = Document.get().createPreElement();
+      VirtualConsole vc = new VirtualConsole(ele);
+      vc.submit(
+         AnsiCode.CSI + AnsiCode.BOLD + ";" + 
+         AnsiCode.FOREGROUND_EXT + ";" + AnsiCode.EXT_BY_RGB + ";" +
+         red + ";" + green + ";" + blue + ";" + 
+         AnsiCode.UNDERLINE + ";" +
+         AnsiCode.BACKGROUND_EXT + ";" + AnsiCode.EXT_BY_RGB + ";" +
+         red + ";" + green + ";" + blue + ";" +
+         AnsiCode.FOREGROUND_EXT + ";" + AnsiCode.EXT_BY_INDEX + ";" + 255 +
+         AnsiCode.SGR + 
+         "Hello World");
+      String expected ="<span class=\"xtermBold xtermUnderline xtermColor255\">Hello World</span>";
+      Assert.assertEquals(expected, ele.getInnerHTML());
+   }
+
 }
