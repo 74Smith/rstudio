@@ -47,7 +47,7 @@ class PosixAcl : public Acl
 public:
    PosixAcl(const acl_t& source, const core::FilePath& path);
 
-   core::Error createEntry(boost::shared_ptr<AclEntry>* pEntry);
+   core::Error createEntry(uid_t uid, boost::shared_ptr<AclEntry>* pEntry);
    core::Error getEntries(AclEntryList *pEntryList);
    core::Error removeEntry(AclEntry &entry);
    core::Error apply();

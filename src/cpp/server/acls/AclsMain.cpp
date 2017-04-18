@@ -101,7 +101,7 @@ Error addUidPerms(const std::vector<AclPermission>& permissions, uid_t uid,
       Acl* pAcl)
 {
    boost::shared_ptr<AclEntry> pAclEntry;
-   Error error = pAcl->createEntry(&pAclEntry);
+   Error error = pAcl->createEntry(uid, &pAclEntry);
    if (error)
       return error;
 
@@ -591,7 +591,7 @@ Error executeResetJob(const AclProvider& provider, const json::Object& spec,
    return Success();
 }
 
-Error executeAclJob(const AclProvider& provider, uid_t requestUid, 
+Error executeAclJob(uid_t requestUid, 
       const std::string& specIn, std::vector<std::string> *pFailedPaths)
 {
    Error error;
@@ -614,13 +614,25 @@ Error executeAclJob(const AclProvider& provider, uid_t requestUid,
       return error;
    }
 
+   // read the NFSv4 domain so we know what kind of ACL provider to use for
+   // this job
+   std::string domain;
+   error = json::readObject(spec, kAclDomain, &domain);
+   if (error)
+      return error;
+
+   boost::shared_ptr<AclProvider> pProvider;
+   error = createProvider(domain, &pProvider);
+   if (error)
+      return error;
+
    if (operation == kAclOpApplyAcl) 
    {
-      return executeApplyJob(provider, requestUid, spec, pFailedPaths);
+      return executeApplyJob(*pProvider, requestUid, spec, pFailedPaths);
    }
    else if (operation == kAclOpResetMask)
    {
-      return executeResetJob(provider, spec, pFailedPaths);
+      return executeResetJob(*pProvider, spec, pFailedPaths);
    }
    else
    {
@@ -633,7 +645,7 @@ Error executeAclJob(const AclProvider& provider, uid_t requestUid,
    return Success();
 }
 
-Error executeJob(int argc, char* const argv[], const AclProvider& provider,
+Error executeJob(int argc, char* const argv[], 
       std::vector<std::string>* pFailedPaths)
 {
    // drop unneeded capabilities 
@@ -653,7 +665,7 @@ Error executeJob(int argc, char* const argv[], const AclProvider& provider,
    std::string json;
    std::getline(std::cin, json);
 
-   return executeAclJob(provider, requestUid, json, pFailedPaths);
+   return executeAclJob(requestUid, json, pFailedPaths);
 }
 
 } // namespace acls
@@ -670,13 +682,7 @@ int main(int argc, char* const argv[])
       std::vector<std::string> failedPaths;
 
       // create the ACL provider
-      boost::shared_ptr<AclProvider> pProvider;
-      Error error = createProvider(&pProvider);
-      if (!error)
-      {
-         // execute the spec 
-         error = executeJob(argc, argv, *pProvider, &failedPaths);
-      }
+      Error error = executeJob(argc, argv, &failedPaths);
 
       if (error)
       {

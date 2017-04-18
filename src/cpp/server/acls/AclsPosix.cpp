@@ -126,11 +126,18 @@ Error PosixAcl::getEntries(AclEntryList *pEntryList)
    return Success();
 }
 
-Error PosixAcl::createEntry(boost::shared_ptr<AclEntry>* pEntry)
+Error PosixAcl::createEntry(uid_t uid, boost::shared_ptr<AclEntry>* pEntry)
 {
+   // create the entry and specify the user
    acl_entry_t entry = { 0 };
    if (::acl_create_entry(&acl_, &entry) != 0)
       return systemError(errno, ERROR_LOCATION);
+   if (::acl_set_tag_type(entry, ACL_USER) != 0)
+      return systemError(errno, ERROR_LOCATION);
+   if (::acl_set_qualifier(entry, &uid) != 0)
+      return systemError(errno, ERROR_LOCATION);
+
+   // return new wrapper instance
    pEntry->reset(new PosixAclEntry(entry));
    return Success();
 }

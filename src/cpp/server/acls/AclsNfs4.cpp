@@ -99,9 +99,11 @@ nfs4_ace* Nfs4AclEntry::ace() const
    return entry_;
 }
 
-Nfs4Acl::Nfs4Acl(nfs4_acl* pSource, const core::FilePath& path)
+Nfs4Acl::Nfs4Acl(nfs4_acl* pSource, const std::string& domain, 
+      const core::FilePath& path)
 {
    acl_ = pSource;
+   domain_ = domain;
    path_ = path;
 }
 
@@ -116,9 +118,20 @@ Error Nfs4Acl::getEntries(AclEntryList *pEntryList)
    return Success();
 }
 
-Error Nfs4Acl::createEntry(boost::shared_ptr<AclEntry>* pEntry)
+Error Nfs4Acl::createEntry(uid_t uid, boost::shared_ptr<AclEntry>* pEntry)
 {
    // CONSIDER: should we check for an existing entry to update?
+   
+   // look up the user we're creating an entry for
+   core::system::user::User principal;
+   Error error = core::system::user::userFromId(uid, &principal);
+   if (error)
+      return error;
+
+   // build up the principal string
+   std::string principalName = principal.username;
+   if (!domain_.empty())
+      principalName += std::string("@") + domain_;
    
    // create a blank entry
    nfs4_ace* pAce = ::nfs4_new_ace(path_.isDirectory() ? 1 : 0, 
@@ -127,7 +140,7 @@ Error Nfs4Acl::createEntry(boost::shared_ptr<AclEntry>* pEntry)
             NFS4_ACE_FILE_INHERIT_ACE | NFS4_ACE_DIRECTORY_INHERIT_ACE : 0,
          0, /* access mask */
          NFS4_ACL_WHO_NAMED,
-         NULL /* principal */);
+         const_cast<char*>(principalName.c_str()));
    if (!pAce)
       return systemError(errno, ERROR_LOCATION);
 
@@ -160,13 +173,19 @@ Error Nfs4Acl::apply()
    return Success();
 }
 
+
+Nfs4AclProvider::Nfs4AclProvider(const std::string& domain)
+{
+   domain_ = domain;
+}
+
 Error Nfs4AclProvider::getAcl(const core::FilePath &path, 
       boost::shared_ptr<Acl>* pAcl) const
 {
    nfs4_acl* pPathAcl = ::nfs4_acl_for_path(path.absolutePath().c_str());
    if (pPathAcl == NULL)
       return systemError(errno, ERROR_LOCATION);
-   pAcl->reset(new Nfs4Acl(pPathAcl, path));
+   pAcl->reset(new Nfs4Acl(pPathAcl, domain_, path));
    return Success();
 }
 

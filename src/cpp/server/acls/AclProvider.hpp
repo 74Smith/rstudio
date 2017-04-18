@@ -63,7 +63,8 @@ typedef std::vector<boost::shared_ptr<AclEntry> > AclEntryList;
 class Acl
 {
 public:
-   virtual core::Error createEntry(boost::shared_ptr<AclEntry>* pEntry) = 0;
+   virtual core::Error createEntry(uid_t uid, 
+         boost::shared_ptr<AclEntry>* pEntry) = 0;
    virtual core::Error getEntries(AclEntryList *pEntryList) = 0;
    virtual core::Error removeEntry(AclEntry &entry) = 0;
    virtual core::Error apply() = 0;
@@ -79,7 +80,8 @@ public:
 };
 
 // Creates an ACL provider
-core::Error createProvider(boost::shared_ptr<AclProvider>* pProvider);
+core::Error createProvider(const std::string& domain, 
+      boost::shared_ptr<AclProvider>* pProvider);
 
 } // namespace acls
 } // namespace server

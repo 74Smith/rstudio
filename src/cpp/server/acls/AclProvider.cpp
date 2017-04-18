@@ -21,10 +21,18 @@ namespace rstudio {
 namespace server {
 namespace acls {
 
-core::Error createProvider(boost::shared_ptr<AclProvider>* pProvider)
+core::Error createProvider(const std::string& domain, 
+      boost::shared_ptr<AclProvider>* pProvider)
 {
-   // always POSIX for now
-   pProvider->reset(new PosixAclProvider());
+   if (domain.empty())
+   {
+      // use POSIX if no domain specified
+      pProvider->reset(new PosixAclProvider());
+   }
+   else
+   {
+      pProvider->reset(new Nfs4AclProvider(domain));
+   }
    return core::Success();
 }
 

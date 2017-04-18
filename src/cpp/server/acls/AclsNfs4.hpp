@@ -43,15 +43,17 @@ private:
 class Nfs4Acl : public Acl
 {
 public:
-   Nfs4Acl(nfs4_acl* source, const core::FilePath& path);
+   Nfs4Acl(nfs4_acl* source, const std::string& domain, 
+         const core::FilePath& path);
 
    core::Error getEntries(AclEntryList *pEntryList);
-   core::Error createEntry(boost::shared_ptr<AclEntry>* pEntry);
+   core::Error createEntry(uid_t uid, boost::shared_ptr<AclEntry>* pEntry);
    core::Error removeEntry(AclEntry &entry);
    core::Error apply();
 
    nfs4_acl* acl() const;
 private:
+   std::string domain_;
    core::FilePath path_;
    nfs4_acl* acl_;
 };
@@ -59,9 +61,12 @@ private:
 class Nfs4AclProvider : public AclProvider
 {
 public:
+   Nfs4AclProvider(const std::string& domain);
    core::Error getAcl(const core::FilePath& path, 
          boost::shared_ptr<Acl>* pAcl) const;
    core::Error resetAcl(const core::FilePath& path) const;
+private:
+   std::string domain_;
 };
 
 } // namespace acls

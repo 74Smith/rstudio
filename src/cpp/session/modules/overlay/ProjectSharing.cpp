@@ -248,6 +248,7 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
    json::Object aclSpec; 
    aclSpec[kAclOperation]  = kAclOpApplyAcl;
    aclSpec[kAclRequestUid] = static_cast<int>(::geteuid());
+   aclSpec[kAclDomain]     = options().getOverlayOption(kNfs4Domain);
    aclSpec[kAclUids]       = json::toJsonArray<int>(intUids);
    aclSpec[kAclObjects]    = objects;
 
