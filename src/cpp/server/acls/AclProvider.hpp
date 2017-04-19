@@ -49,6 +49,7 @@ enum AclPermission
 class AclEntry
 {
 public:
+   virtual ~AclEntry();
    virtual core::Error hasPermission(AclPermission permission, 
          bool* pPresent) = 0;
    virtual core::Error addPermission(AclPermission permission) = 0;
@@ -63,6 +64,7 @@ typedef std::vector<boost::shared_ptr<AclEntry> > AclEntryList;
 class Acl
 {
 public:
+   virtual ~Acl();
    virtual core::Error createEntry(uid_t uid, 
          boost::shared_ptr<AclEntry>* pEntry) = 0;
    virtual core::Error getEntries(AclEntryList *pEntryList) = 0;
@@ -79,7 +81,8 @@ public:
    virtual core::Error resetAcl(const core::FilePath& path) const = 0;
 };
 
-// Creates an ACL provider
+// Creates an ACL provider; always creates an NFSv4 provider if given a
+// non-empty domain
 core::Error createProvider(const std::string& domain, 
       boost::shared_ptr<AclProvider>* pProvider);
 

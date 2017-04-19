@@ -29,6 +29,7 @@ class Nfs4AclEntry : public AclEntry
 {
 public:
    Nfs4AclEntry(nfs4_ace* source);
+   ~Nfs4AclEntry();
 
    core::Error hasPermission(AclPermission permission, bool* pPresent);
    core::Error addPermission(AclPermission permission);
@@ -45,6 +46,7 @@ class Nfs4Acl : public Acl
 public:
    Nfs4Acl(nfs4_acl* source, const std::string& domain, 
          const core::FilePath& path);
+   ~Nfs4Acl();
 
    core::Error getEntries(AclEntryList *pEntryList);
    core::Error createEntry(uid_t uid, boost::shared_ptr<AclEntry>* pEntry);

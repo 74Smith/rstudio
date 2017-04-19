@@ -46,11 +46,21 @@ int PosixAclPermission(AclPermission permission)
 
 } // anonymous namespace
 
+// -----------------------------------------------------------------------------
+// PosixAclEntry: POSIX compatible ACL entry
+// -----------------------------------------------------------------------------
+
 PosixAclEntry::PosixAclEntry(const acl_entry_t& source):
    entry_(source)
 {
    // eagerly fetch the permission set associated with the entry
    ::acl_get_permset(entry_, &perms_);
+}
+
+PosixAclEntry::~PosixAclEntry()
+{
+   // clean up memory 
+   ::acl_free(entry_);
 }
 
 Error PosixAclEntry::hasPermission(AclPermission permission, bool* pPresent)
@@ -99,10 +109,20 @@ acl_entry_t PosixAclEntry::entry() const
    return entry_;
 }
 
+// -----------------------------------------------------------------------------
+// PosixAcl: POSIX compatible ACL 
+// -----------------------------------------------------------------------------
+
 PosixAcl::PosixAcl(const acl_t& source, const core::FilePath& path)
 {
    acl_ = source;
    path_ = path;
+}
+
+PosixAcl::~PosixAcl()
+{
+   // clean up memory 
+   ::acl_free(acl_);
 }
 
 Error PosixAcl::getEntries(AclEntryList *pEntryList)
@@ -156,10 +176,16 @@ Error PosixAcl::apply()
    if (::acl_calc_mask(&acl_) != 0)
       return systemError(errno, ERROR_LOCATION);
 
+   // set the ACL on the object itself
    if (::acl_set_file(path_.absolutePath().c_str(), ACL_TYPE_ACCESS, acl_) != 0)
       return systemError(errno, ERROR_LOCATION);
 
-   // TODO: repeat with ACL_TYPE_DEFAULT if a directory
+   // if this is a directory, make the same ACL the default for any new content
+   // created in the directory
+   if (path_.isDirectory() &&
+       ::acl_set_file(path_.absolutePath().c_str(), ACL_TYPE_DEFAULT, acl_) != 0)
+      return systemError(errno, ERROR_LOCATION);
+
    return Success();
 }
 
@@ -167,6 +193,10 @@ acl_t PosixAcl::acl() const
 {
    return acl_;
 }
+
+// -----------------------------------------------------------------------------
+// PosixAclProvider: POSIX compatible ACL provider
+// -----------------------------------------------------------------------------
 
 Error PosixAclProvider::getAcl(const FilePath &path, 
       boost::shared_ptr<Acl>* pAcl) const

@@ -30,6 +30,7 @@ class PosixAclEntry : public AclEntry
 {
 public:
    PosixAclEntry(const acl_entry_t& source);
+   ~PosixAclEntry();
 
    core::Error hasPermission(AclPermission permission, bool* pPresent);
    core::Error addPermission(AclPermission permission);
@@ -46,6 +47,7 @@ class PosixAcl : public Acl
 {
 public:
    PosixAcl(const acl_t& source, const core::FilePath& path);
+   ~PosixAcl();
 
    core::Error createEntry(uid_t uid, boost::shared_ptr<AclEntry>* pEntry);
    core::Error getEntries(AclEntryList *pEntryList);

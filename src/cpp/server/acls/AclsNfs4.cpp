@@ -47,9 +47,17 @@ int Nfs4AclPermission(AclPermission permission)
 
 } // anonymous namespace
 
+// -----------------------------------------------------------------------------
+// Nfs4AclEntry: NFSv4 ACL entry
+// -----------------------------------------------------------------------------
+
 Nfs4AclEntry::Nfs4AclEntry(nfs4_ace* source)
 {
    entry_ = source;
+}
+
+Nfs4AclEntry::~Nfs4AclEntry()
+{
 }
 
 Error Nfs4AclEntry::hasPermission(AclPermission permission, bool* pPresent)
@@ -99,12 +107,21 @@ nfs4_ace* Nfs4AclEntry::ace() const
    return entry_;
 }
 
+// -----------------------------------------------------------------------------
+// Nfs4Acl: NFSv4 ACL 
+// -----------------------------------------------------------------------------
+
 Nfs4Acl::Nfs4Acl(nfs4_acl* pSource, const std::string& domain, 
       const core::FilePath& path)
 {
    acl_ = pSource;
    domain_ = domain;
    path_ = path;
+}
+
+Nfs4Acl::~Nfs4Acl()
+{
+   ::nfs4_free_acl(acl_);
 }
 
 Error Nfs4Acl::getEntries(AclEntryList *pEntryList)
@@ -180,6 +197,10 @@ Error Nfs4Acl::apply()
    return Success();
 }
 
+
+// -----------------------------------------------------------------------------
+// Nfs4AclProvider: NFSv4 ACL provider
+// -----------------------------------------------------------------------------
 
 Nfs4AclProvider::Nfs4AclProvider(const std::string& domain)
 {

@@ -21,6 +21,16 @@ namespace rstudio {
 namespace server {
 namespace acls {
 
+// supply default destructors
+AclEntry::~AclEntry()
+{
+}
+
+Acl::~Acl()
+{
+}
+
+// instantiate an ACL provider of the correct type
 core::Error createProvider(const std::string& domain, 
       boost::shared_ptr<AclProvider>* pProvider)
 {
