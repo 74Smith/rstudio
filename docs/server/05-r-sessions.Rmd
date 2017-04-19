@@ -579,7 +579,7 @@ Project Sharing is a feature of RStudio Server Pro that enables users to work to
 
 #### Access Control Lists
 
-To use Project Sharing, the directories hosting the projects to be shared must be on a volume that supports POSIX Access Control Lists (ACLs). RStudio Server uses ACLs to grant collaborators access to shared projects; ordinary file permissions are not modified.
+To use Project Sharing, the directories hosting the projects to be shared must be on a volume that supports Access Control Lists (ACLs). RStudio Server uses ACLs to grant collaborators access to shared projects; ordinary file permissions are not modified.
 
 Instructions for enabling ACLs vary by Linux distribution and filesystem type (see the [Guide to enabling ACLs on Ubuntu](https://help.ubuntu.com/community/FilePermissionsACLs) or [RedHat](https://access.redhat.com/documentation/en-US/Red_Hat_Enterprise_Linux/6/html/Storage_Administration_Guide/ch-acls.html), for example). Broadly, you will need to ensure that the filesystem is mounted with the `user_xattr` and `acl` attributes, and modify `/etc/fstab` if necessary to persist the attributes.
 
@@ -589,13 +589,51 @@ Note that many Linux distributions now have ACLs enabled by default in which cas
 
 If you plan to use Project Sharing with NFS-mounted volumes, there are several caveats you should be aware of.
 
-1. Project sharing requires POSIX-compatible ACLs, and therefore requires version 3 of the NFS protocol (NFSv3). It is not currently compatible with NFSv4, since NFSv4 has its own ACL model which (despite being richer) doesn't inter-operate well with POSIX ACLs. For more information, see [ACL Interoperability with NFS](http://wiki.linux-nfs.org/wiki/index.php/ACLs). You can typically use the `nfsvers=3` mount option to ensure your client connects with version 3 of the protocol
+1. We recommend mounting NFS with the `noac` mount option. Without this option, NFS caches file attributes, so it may not be possible for users working simultaneously in a project to know whether they're seeing each others' latest changes. The `noac` option does reduce performance, however, so we recommend testing to choose the right trade off for your environment.
 
-2. We recommend mounting NFS with the `noac` mount option. Without this option, NFS caches file attributes, so it may not be possible for users working simultaneously in a project to know whether they're seeing each others' latest changes. The `noac` option does reduce performance, however, so we recommend testing to choose the right trade off for your environment.
+2. Some features which automatically update when directory contents change will not update on NFS. For instance, users may need to manually refresh the Files pane to see new files added by collaborators.
 
-3. NFS must be mounted with the `acl` mount option. On most systems this is the default, so you need only ensure that `noacl` is not present. It's also necessary for the file system on the NFS server to itself be appropriately configured for ACL support; see the section above on Access Control Lists for guidance.
+3. ACL support on NFS is more complicated than ACL support on local file systems. Read [ACLs on Linux NFS](http://wiki.linux-nfs.org/wiki/index.php/ACLs) for a discussion of the issues; guidance for configuring specific NFS versions is provided below.
 
-4. Some features which automatically update when directory contents change will not update on NFS. For instance, users may need to manually refresh the Files pane to see new files added by collaborators.
+##### Determining NFS Version
+
+Project Sharing works with versions 3 and 4 of the NFS protocol. However, some additional configuration may be necessary depending on the NFS version and underlying filesystem. To determine your NFS client version, run the following command on your RStudio Server Pro instance:
+
+    $ nfsstat -m
+
+You should see `vers=3.0` in the output if you're using NFSv3, and `vers=4.0` if you're using NFSv4. Extra RStudio configuration is required for NFSv4 clients (see below).
+
+##### NFSv3 
+
+When using version 3 of the NFS protocol, the volume must be mounted with the `acl` mount option. On most systems this is the default, so you need only ensure that `noacl` is not present. It's also necessary for the file system on the NFS server to itself be appropriately configured for ACL support; see the section above on Access Control Lists for guidance. Not all file servers that support the NFSv3 protocol also support POSIX compatible ACLs.
+
+To test for POSIX compatible ACLs, you can use the `setfacl` command as follows:
+
+    setfacl -m u:user2:x /home/user1/project
+
+where `/home/user1/project` is the full path to a directory owned by `user1`, and `user2` is another valid user on the system. 
+
+##### NFSv4 
+
+Version 4 of the NFS protocol uses a very different permissions and ACL model from Version 3. Not all NFSv4 servers support or expose the NFSv4 ACL model, so check with the server administrator to determine whether the capability exists and/or can be enabled. 
+
+NFSv4 ACLs differ from NFSv3 ACLs in that they associate a *domain* with each user named in the access control list. This is typically the same as the domain part of the machine's host name, but can be any string that the NFSv4 client and server agree on. On Linux systems, the domain can be set in `/etc/idmapd.conf`. 
+
+In order to use NFSv4 with Project Sharing, you must tell RStudio the NFSv4 domain you want to use, as follows:
+
+*/etc/rstudio/rsession.conf*
+
+```ini
+nfs4-domain=mydomain.com
+```
+
+This setting both enables NFSv4 support and sets the domain. If this setting is not present, RStudio will only use NFSv3 ACLs.
+
+To test NFSv4 ACL support, you can use the `nfs4_setfacl` command as follows:
+
+    nfs4_setfacl -a A::user2@domain:rax /home/user1/project
+
+where `/home/user1/project` is the full path to a directory owned by `user1`, `user2` is another valid user on the system, and `domain` is your system's user domain.
 
 #### LDAP and sssd
 
