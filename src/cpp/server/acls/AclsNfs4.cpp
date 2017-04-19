@@ -112,7 +112,14 @@ Error Nfs4Acl::getEntries(AclEntryList *pEntryList)
    nfs4_ace *pAce = ::nfs4_get_first_ace(acl_);  
    while (pAce)
    {
-      pEntryList->push_back(boost::make_shared<Nfs4AclEntry>(pAce));
+      // we manage only entries which allow access to named users; ignore
+      // the other ones
+      if (pAce->type == NFS4_ACE_ACCESS_ALLOWED_ACE_TYPE &&
+          pAce->whotype == NFS4_ACL_WHO_NAMED)
+      {
+         pEntryList->push_back(boost::make_shared<Nfs4AclEntry>(pAce));
+      }
+
       pAce = ::nfs4_get_next_ace(&pAce);
    }
    return Success();
