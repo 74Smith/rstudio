@@ -16,6 +16,8 @@
 #include "AclsNfs4.hpp"
 
 #include <boost/make_shared.hpp>
+#include <boost/foreach.hpp>
+#include <iostream>
 
 #include <core/system/PosixUser.hpp>
 #include <core/Error.hpp>
@@ -47,8 +49,7 @@ int Nfs4AclPermission(AclPermission permission)
                 NFS4_ACE_DELETE_CHILD |
                 NFS4_ACE_WRITE_ACL | 
                 NFS4_ACE_WRITE_ATTRIBUTES |
-                NFS4_ACE_WRITE_NAMED_ATTRS |
-                NFS4_ACE_WRITE_OWNER;
+                NFS4_ACE_WRITE_NAMED_ATTRS;
       default:
       case AclExecute:
          return NFS4_EXECUTE_MODE;
@@ -227,8 +228,73 @@ Error Nfs4AclProvider::getAcl(const core::FilePath &path,
 
 Error Nfs4AclProvider::resetAcl(const core::FilePath& path) const
 {
-   // NFSv4 ACLs don't have a mask 
-   return Success();
+   // when a file on NFSv4 has its permissions manipulated via mode bits, it
+   // loses its entire ACL. this differs from the POSIX ACL behavior, in which
+   // the ACL is preserved but its mask is reset to neuter it. 
+   //
+   // the outline of what we need to do to correct this behavior is as follows:
+   //
+   // 1. determine the list of users that were in the ACL (from the
+   //    parent directory's ACL)
+   // 2. use the file's new mode bits to write a new ACL
+   Error error;
+   
+   // extract parent dir's ACL
+   nfs4_acl* pAcl = ::nfs4_acl_for_path(path.parent().absolutePath().c_str());
+   if (pAcl == NULL)
+      return systemError(errno, ERROR_LOCATION);
+
+   // iterate through all the entries and find all the named users
+   std::vector<std::string> principals;
+   nfs4_ace *pAce = ::nfs4_get_first_ace(pAcl);  
+   u_int32_t mask = 0;
+   while (pAce)
+   {
+      if (pAce->type == NFS4_ACE_ACCESS_ALLOWED_ACE_TYPE &&
+          pAce->whotype == NFS4_ACL_WHO_NAMED)
+      {
+         // remember this principal so we can add them to the ACL later
+         principals.push_back(pAce->who);
+      }
+      else if (pAce->type == NFS4_ACE_ACCESS_ALLOWED_ACE_TYPE &&
+               pAce->whotype == NFS4_ACL_WHO_OWNER)
+      {
+         // copy the owner's access mask
+         mask = pAce->access_mask;
+      }
+      pAce = ::nfs4_get_next_ace(&pAce);
+   }
+
+   // now get the ACL for the file to be reset
+   ::nfs4_free_acl(pAcl);
+   pAcl = ::nfs4_acl_for_path(path.absolutePath().c_str());
+   if (pAcl == NULL)
+      return systemError(errno, ERROR_LOCATION);
+
+   // remove the change-ownership bit from the access mask if present 
+   // (this is the only bit we don't want to inherit)
+   mask &= ~NFS4_ACE_WRITE_OWNER;
+
+   // create entries for each principal, copying the owner's access mask
+   BOOST_FOREACH(const std::string& principal, principals)
+   {
+      nfs4_ace* pNewAce = ::nfs4_new_ace(path.isDirectory() ? 1 : 0, 
+            NFS4_ACE_ACCESS_ALLOWED_ACE_TYPE,
+            path.isDirectory() ? 
+               NFS4_ACE_FILE_INHERIT_ACE | NFS4_ACE_DIRECTORY_INHERIT_ACE : 0,
+            mask,
+            NFS4_ACL_WHO_NAMED,
+            const_cast<char*>(principal.c_str()));
+      ::nfs4_append_ace(pAcl, pNewAce);
+   }
+
+   // apply the new ACL
+   if (::nfs4_set_acl(pAcl, path.absolutePath().c_str()) != 0)
+      error = systemError(errno, ERROR_LOCATION);
+
+   // clean up
+   ::nfs4_free_acl(pAcl);
+   return error;
 }
 
 } // namespace acls
