@@ -36,12 +36,22 @@ int Nfs4AclPermission(AclPermission permission)
    switch(permission)
    {
       case AclRead:
-         return NFS4_ACCESS_READ;
+         return NFS4_ACE_READ_DATA | 
+                NFS4_ACE_READ_ACL | 
+                NFS4_ACE_READ_ATTRIBUTES |
+                NFS4_ACE_READ_NAMED_ATTRS |
+                NFS4_ACE_SYNCHRONIZE;
       case AclWrite:
-         return NFS4_ACCESS_MODIFY;
+         return NFS4_ACE_WRITE_DATA | 
+                NFS4_ACE_APPEND_DATA |
+                NFS4_ACE_DELETE_CHILD |
+                NFS4_ACE_WRITE_ACL | 
+                NFS4_ACE_WRITE_ATTRIBUTES |
+                NFS4_ACE_WRITE_NAMED_ATTRS |
+                NFS4_ACE_WRITE_OWNER;
       default:
       case AclExecute:
-         return NFS4_ACCESS_EXECUTE;
+         return NFS4_EXECUTE_MODE;
    }
 }
 
@@ -87,9 +97,7 @@ Error Nfs4AclEntry::getUid(uid_t* pUid)
    // username itself
    size_t pos = who.find('@');
    if (pos != std::string::npos)
-   {
-      who = who.substr(pos);
-   }
+      who = who.substr(0, pos);
 
    // look up the user ID 
    core::system::user::User principal;
