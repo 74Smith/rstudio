@@ -233,8 +233,11 @@ Error writeUserFile(const std::string& editFilePath,
 
    // schedule work to add the appropriate ACL to the user files; we can't 
    // do this until the project sharing module is fully online 
-   module_context::scheduleDelayedWork(boost::posix_time::milliseconds(100), 
-         boost::bind(notifyUserFilePermissions), true);
+   if (createdUserFile)
+   {
+      module_context::scheduleDelayedWork(boost::posix_time::milliseconds(100), 
+            boost::bind(notifyUserFilePermissions), true);
+   }
 
    return Success();
 }
