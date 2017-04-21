@@ -1,7 +1,7 @@
 /*
  * ProjectUsers.cpp
  *
- * Copyright (C) 2009-15 by RStudio, Inc.
+ * Copyright (C) 2009-17 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -125,6 +125,20 @@ json::Object createUserData(const std::string& editFilePath,
    return user;
 }
 
+void notifyUserFilePermissions()
+{
+   // when we create the files signaling our presence in the project, we change
+   // their mode so other project users can access them, but this causes them to
+   // lose their default (inherited) ACL from their parent, so we need to reset
+   // that ACL after boot. this event triggers a call to the ACL helper binary
+   // to rebuild or restore the files' ACLs.
+   if (s_userFile.exists())
+      module_context::events().onPermissionsChanged(s_userFile);
+   if (lockFileFromSentry(s_userFile).exists())
+      module_context::events().onPermissionsChanged(
+            lockFileFromSentry(s_userFile));
+}
+
 Error writeUserFile(const std::string& editFilePath,
                     const std::string& editFileId)
 {
@@ -187,7 +201,10 @@ Error writeUserFile(const std::string& editFilePath,
       error = core::system::changeFileMode(lockFileFromSentry(s_userFile),
                                         core::system::EveryoneReadWriteMode);
       if (error)
+      {
          LOG_ERROR(error);
+      }
+
       createdUserFile = true;
    }
 
@@ -202,6 +219,7 @@ Error writeUserFile(const std::string& editFilePath,
    {
       Error error = core::system::changeFileMode(s_userFile,
                                         core::system::EveryoneReadWriteMode);
+
       if (error)
          return error;
    }
@@ -212,6 +230,11 @@ Error writeUserFile(const std::string& editFilePath,
                                 DistEvtUserJoined :
                                 DistEvtUserChanged,
                              user));
+
+   // schedule work to add the appropriate ACL to the user files; we can't 
+   // do this until the project sharing module is fully online 
+   module_context::scheduleDelayedWork(boost::posix_time::milliseconds(100), 
+         boost::bind(notifyUserFilePermissions), true);
 
    return Success();
 }

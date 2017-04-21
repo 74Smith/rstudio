@@ -485,6 +485,7 @@ void onPermissionsChanged(const core::FilePath file)
    json::Object aclSpec; 
    aclSpec[kAclOperation]  = kAclOpResetMask;
    aclSpec[kAclRequestUid] = static_cast<int>(::geteuid());
+   aclSpec[kAclDomain]     = options().getOverlayOption(kNfs4Domain);
    aclSpec[kAclObjects]    = objects;
 
    // invoke the RPC
