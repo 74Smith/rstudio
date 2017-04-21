@@ -33,11 +33,6 @@ core::Error invalidKeyError(const std::string& key,
    return err;
 }
 
-bool expiredListener(boost::shared_ptr<FilebaseEventListener> listener)
-{
-   return listener->isExpired();
-}
-
 } // anonymous namespace
 
 // Base node ------------------------------------------------------------------

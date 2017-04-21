@@ -212,13 +212,6 @@ void enqueueCollabServerStartedEvent(const FilePath& path,
    module_context::enqueClientEvent(evt);
 }
 
-void enqueueCollabServerEndedEvent(const FilePath& path)
-{
-   core::json::Object details;
-   details["path"] = module_context::createAliasedPath(path);
-   ClientEvent evt(client_events::kCollabEditEnded, details);
-   module_context::enqueClientEvent(evt);
-}
 
 void connectCollabServer(CollabServer server)
 {

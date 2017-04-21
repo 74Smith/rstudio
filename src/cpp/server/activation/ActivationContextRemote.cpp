@@ -47,12 +47,6 @@ void leaseCallbackEx(uint32_t status, void* pCtx)
    pActCtx->leaseCallback(status);
 }
 
-// callback used to get the lease status
-void leaseStatusCallbackEx(uint32_t status, void* pCtx)
-{
-   // no action necessary (status leases are not held)
-}
-
 } // anonymous namespace
 
 const char* ActivationContextRemote::s_supportedCommands[] = {
