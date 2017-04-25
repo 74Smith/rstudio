@@ -30,10 +30,10 @@ import org.rstudio.core.client.theme.RStudioDataGridResources;
 import org.rstudio.core.client.theme.RStudioDataGridStyle;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.EventBus;
-import org.rstudio.studio.client.common.icons.code.CodeIcons;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
 import org.rstudio.studio.client.workbench.views.console.events.SendToConsoleEvent;
+import org.rstudio.studio.client.workbench.views.environment.view.EnvironmentResources;
 import org.rstudio.studio.client.workbench.views.source.editors.explorer.ObjectExplorerServerOperations;
 
 /*
@@ -92,6 +92,7 @@ import com.google.gwt.event.dom.client.KeyCodes;
 import com.google.gwt.resources.client.ImageResource;
 import com.google.gwt.safehtml.shared.SafeHtml;
 import com.google.gwt.safehtml.shared.SafeHtmlBuilder;
+import com.google.gwt.safehtml.shared.SafeHtmlUtils;
 import com.google.gwt.user.cellview.client.AbstractCellTable;
 import com.google.gwt.user.cellview.client.DataGrid;
 import com.google.gwt.user.cellview.client.DefaultCellTableBuilder;
@@ -290,8 +291,13 @@ public class ObjectExplorerDataGrid
       @Override
       public void buildRowImpl(Data data, int index)
       {
-         // TODO: bail if this is a row outside of the current
-         // drawing limit
+         int childIndex = data.getChildIndex();
+         int rowLimit = getParentLimit(data);
+         
+         // don't draw rows outside of the limit
+         if (childIndex > rowLimit)
+            return;
+         
          super.buildRowImpl(data, index);
       }
    }
@@ -345,8 +351,22 @@ public class ObjectExplorerDataGrid
       return parent.getLimit();
    }
    
+   private static final boolean isBoundaryRow(Data data)
+   {
+      int childIndex = data.getChildIndex();
+      int rowLimit = getParentLimit(data);
+      return childIndex == rowLimit;
+   }
+   
    private class NameCell extends AbstractCell<Data>
    {
+      public NameCell()
+      {
+         super();
+         String moreButtonCell = "<td><input type='button' value='More...' data-action='open'></input></td>";
+         moreButtonCellHtml_ = SafeHtmlUtils.fromTrustedString(moreButtonCell);
+      }
+      
       @Override
       public void render(Context context,
                          Data data,
@@ -356,9 +376,16 @@ public class ObjectExplorerDataGrid
          builder.appendHtmlConstant("<tr>");
          
          addIndent(builder, data);
-         addExpandIcon(builder, data);
-         addIcon(builder, data);
-         addName(builder, data);
+         if (isBoundaryRow(data))
+         {
+            onNotExpandable(builder, data);
+            addViewMoreIcon(builder, data);
+         }
+         else
+         {
+            addExpandIcon(builder, data);
+            addName(builder, data);
+         }
          
          builder.appendHtmlConstant("</tr>");
          builder.appendHtmlConstant("</table>");
@@ -430,37 +457,6 @@ public class ObjectExplorerDataGrid
          return true;
       }
       
-      private final void addIcon(SafeHtmlBuilder builder,
-                                 Data data)
-      {
-         JsVectorString classes = data.getObjectClass().cast();
-         
-         // determine appropriate icon
-         ImageResource resource = null;
-         if (data.isS4())
-            resource = CodeIcons.INSTANCE.clazz2x();
-         else if (classes.contains("function"))
-            resource = CodeIcons.INSTANCE.function2x();
-         else if (classes.contains("data.frame") ||
-                  classes.contains("matrix") ||
-                  classes.contains("array"))
-            resource = CodeIcons.INSTANCE.dataFrame2x();
-         else if (classes.contains("list"))
-            resource = CodeIcons.INSTANCE.clazz2x();
-         else if (classes.contains("R6"))
-            resource = CodeIcons.INSTANCE.clazz2x();
-         else if (classes.contains("environment"))
-            resource = CodeIcons.INSTANCE.environment2x();
-         else
-            resource = CodeIcons.INSTANCE.variable2x();
-         
-         // add it
-         ImageResource2x res2x = new ImageResource2x(resource);
-         builder.appendHtmlConstant("<td style='width: 20px;'><div>");
-         builder.append(res2x.getSafeHtml());
-         builder.appendHtmlConstant("</td></div>");
-      }
-      
       private final void addName(SafeHtmlBuilder builder,
                                  Data data)
       {
@@ -483,8 +479,15 @@ public class ObjectExplorerDataGrid
          builder.append(divBuilder.asSafeHtml());
          
          builder.appendHtmlConstant("</td>");
-         
       }
+      
+      private final void addViewMoreIcon(SafeHtmlBuilder builder,
+                                         Data data)
+      {
+         builder.append(moreButtonCellHtml_);
+      }
+      
+      private final SafeHtml moreButtonCellHtml_;
    }
    
    private static class TypeCell extends AbstractCell<Data>
@@ -494,6 +497,9 @@ public class ObjectExplorerDataGrid
                          Data data,
                          SafeHtmlBuilder builder)
       {
+         if (isBoundaryRow(data))
+            return;
+         
          builder.append(SafeHtmlUtil.createDiv(
                "title", data.getDisplayType()));
          builder.appendEscaped(data.getDisplayType());
@@ -509,6 +515,9 @@ public class ObjectExplorerDataGrid
                          Data data,
                          SafeHtmlBuilder builder)
       {
+         if (isBoundaryRow(data))
+            return;
+         
          builder.append(TABLE_OPEN_TAG);
          builder.appendHtmlConstant("<tr>");
          
@@ -552,6 +561,7 @@ public class ObjectExplorerDataGrid
                "data-action", ACTION_EXTRACT);
          
          builder.append(extractTag);
+         appendVerticalAlignHelper(builder);
          builder.append(IMAGE_EXTRACT_CODE.getSafeHtml());
          builder.appendHtmlConstant("</div>");
       }
@@ -565,19 +575,23 @@ public class ObjectExplorerDataGrid
                "data-action", ACTION_VIEW);
          
          builder.append(viewTag);
+         appendVerticalAlignHelper(builder);
          builder.append(IMAGE_VIEW_CODE.getSafeHtml());
          builder.appendHtmlConstant("</div>");
       }
       
-      private static final String CLASS = StringUtil.join(new String[] {
-            RES.dataGridStyle().clickableIcon(),
-            RES.dataGridStyle().buttonIcon()
-      }, " ");
+      private static final String CLASS = RES.dataGridStyle().clickableIcon();      
       
       private static final String[] VIEWABLE_CLASSES = new String[] {
             "data.frame",
             "function"
       };
+   }
+   
+   private static void appendVerticalAlignHelper(SafeHtmlBuilder builder)
+   {
+      String html = "<span class='" + RES.dataGridStyle().verticalAlignHelper() + "'></span>";
+      builder.append(SafeHtmlUtils.fromTrustedString(html));
    }
    
    public ObjectExplorerDataGrid(ObjectExplorerHandle handle,
@@ -820,21 +834,28 @@ public class ObjectExplorerDataGrid
          
       // iterate through other table cells to compute width of
       // buttons available here
-      Element containingRowEl = DomUtils.findParentElement(valueDescEl, new ElementPredicate()
-      {
-         @Override
-         public boolean test(Element el)
-         {
-            return el.hasTagName("tr");
-         }
-      });
+      Element containingRowEl = DomUtils.findParentElement(
+            valueDescEl,
+            new ElementPredicate()
+            {
+               @Override
+               public boolean test(Element el)
+               {
+                  return el.hasTagName("tr");
+               }
+            });
       
       if (containingRowEl == null)
          return;
-         
+      
+      // TODO: do a better job of automatically computing these widths,
+      // rather than hard-coding them
       int buttonWidth = 0;
-      for (int i = 1, n = containingRowEl.getChildCount(); i < n; i++)
-         buttonWidth += 24;
+      int n = containingRowEl.getChildCount();
+      if (n == 2)
+         buttonWidth = 20;
+      else if (n == 3)
+         buttonWidth = 48;
 
       int totalWidth = getOffsetWidth();
       int remainingWidth =
@@ -886,6 +907,13 @@ public class ObjectExplorerDataGrid
    private void selectChildOrOpen(int row)
    {
       Data data = getData().get(row);
+      
+      // if this is a boundary row, open it
+      if (isBoundaryRow(data))
+      {
+         openRow(row);
+         return;
+      }
       
       // if this node has children but is not expanded, expand it
       if (data.isExpandable() && data.getExpansionState() == ExpansionState.CLOSED)
@@ -941,6 +969,19 @@ public class ObjectExplorerDataGrid
    {
       final Data data = getData().get(row);
       
+      // if this is a boundary row, then update the boundary
+      if (isBoundaryRow(data))
+      {
+         Data parent = data.getParentData();
+         if (parent != null)
+         {
+            int limit = parent.getLimit();
+            parent.setLimit(limit + DEFAULT_ROW_LIMIT);
+         }
+         synchronize();
+         return;
+      }
+      
       // bail if we've attempted to open something non-expandable
       if (!data.isExpandable())
          assert false: "Attempted to expand non-recursive row " + row;
@@ -995,7 +1036,7 @@ public class ObjectExplorerDataGrid
    {
       Data data = getData().get(row);
       String code = generateExtractingRCode(data);
-      events_.fireEvent(new SendToConsoleEvent(code, true));
+      events_.fireEvent(new SendToConsoleEvent(code, false));
    }
    
    private void viewRow(int row)
@@ -1020,7 +1061,7 @@ public class ObjectExplorerDataGrid
       // no children; make a server RPC request and then call back
       String extractingCode = generateExtractingRCode(data, "`__OBJECT__`");
       server_.explorerInspectObject(
-            document_.getId(),
+            handle_.getId(),
             extractingCode,
             data.getDisplayName(),
             data.getObjectAccess(),
@@ -1054,7 +1095,6 @@ public class ObjectExplorerDataGrid
       server_.explorerBeginInspect(
             handle_.getId(),
             handle_.getName(),
-            document_.getId(),
             new ServerRequestCallback<ObjectExplorerInspectionResult>()
             {
                @Override
@@ -1187,8 +1227,10 @@ public class ObjectExplorerDataGrid
    private final ListDataProvider<Data> dataProvider_;
    
    private final ObjectExplorerHandle handle_;
-   private final SourceDocument document_;
    private Data root_;
+   
+   @SuppressWarnings("unused")
+   private final SourceDocument document_;
    
    private TableRowElement hoveredRow_;
    private boolean showAttributes_;
@@ -1202,7 +1244,7 @@ public class ObjectExplorerDataGrid
    private static final int NAME_COLUMN_WIDTH = 180;
    private static final int TYPE_COLUMN_WIDTH = 180;
    
-   private static final int DEFAULT_ROW_LIMIT = 6;
+   private static final int DEFAULT_ROW_LIMIT = 20;
    
    private static final String ACTION_OPEN    = "open";
    private static final String ACTION_CLOSE   = "close";
@@ -1249,21 +1291,20 @@ public class ObjectExplorerDataGrid
       String closeRowIcon();
       String objectTypeIcon();
       String valueDesc();
-      String buttonIcon();
       String cellInnerTable();
       String virtual();
+      String verticalAlignHelper();
       String clickableIcon();
+      String moreButton();
    }
    
    private static final Resources RES = GWT.create(Resources.class);
 
    private static final ImageResource2x IMAGE_RIGHT_ARROW = new ImageResource2x(
-         RES.rightArrow(),
-         RES.rightArrow2x());
+         EnvironmentResources.INSTANCE.expandIcon2x());
 
    private static final ImageResource2x IMAGE_DOWN_ARROW = new ImageResource2x(
-         RES.downArrow(),
-         RES.downArrow2x());
+         EnvironmentResources.INSTANCE.collapseIcon2x());
 
    private static final ImageResource2x IMAGE_EXTRACT_CODE = new ImageResource2x(
          RES.extractCode(),
