@@ -1,7 +1,7 @@
 /*
  * AclsMain.cpp
  *
- * Copyright (C) 2009-15 by RStudio, Inc.
+ * Copyright (C) 2009-17 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -26,8 +26,6 @@
 #include <sys/types.h>
 #include <sys/capability.h>
 
-#include <acl/libacl.h>
-
 #include <core/Error.hpp>
 #include <core/Log.hpp>
 #include <core/SafeConvert.hpp>
@@ -42,11 +40,15 @@
 
 #include <acls/AclsConstants.hpp>
 
+// use the generic provider interface
+#include "AclProvider.hpp"
+
 using namespace rstudio;
 using namespace rstudio::core;
 
-namespace
-{
+namespace rstudio {
+namespace server {
+namespace acls {
 
 Error dropCaps()
 {
@@ -95,33 +97,31 @@ Error dropCaps()
    return Success();
 }
 
-Error addUidPerms(acl_perm_t userPerm, uid_t uid, acl_t* pAcl)
+Error addUidPerms(const std::vector<AclPermission>& permissions, uid_t uid, 
+      Acl* pAcl)
 {
-   // create a new entry
-   acl_entry_t entry = { 0 };
-   if (::acl_create_entry(pAcl, &entry) != 0)
-      return systemError(errno, ERROR_LOCATION);
+   boost::shared_ptr<AclEntry> pAclEntry;
+   Error error = pAcl->createEntry(uid, &pAclEntry);
+   if (error)
+      return error;
 
-   // apply the user ID
-   if (::acl_set_tag_type(entry, ACL_USER) != 0)
-      return systemError(errno, ERROR_LOCATION);
-   if (::acl_set_qualifier(entry, &uid) != 0)
-      return systemError(errno, ERROR_LOCATION);
-
-   // get the entry's existing permission set
-   acl_permset_t perms = { 0 };
-   if (::acl_get_permset(entry, &perms) != 0)
-      return systemError(errno, ERROR_LOCATION);
-
-   // clear it and set the new permissions
-   if (::acl_add_perm(perms, userPerm))
-      return systemError(errno, ERROR_LOCATION);
+   BOOST_FOREACH(const AclPermission& permission, permissions)
+   {
+      pAclEntry->addPermission(permission);
+   }
 
    return Success();
 }
 
-Error createAcl(acl_perm_t userPerm, const std::vector<uid_t>& users, 
-      uid_t excludeUid, acl_t* pAcl)
+Error addUidPerms(AclPermission permission, uid_t uid, Acl* pAcl)
+{
+   std::vector<AclPermission> permissions;
+   permissions.push_back(permission);
+   return addUidPerms(permissions, uid, pAcl);
+}
+
+Error createAcl(const std::vector<AclPermission>& userPerm, 
+      const std::vector<uid_t>& users, uid_t excludeUid, Acl* pAcl)
 {
    // create ACL entries for each user
    Error error;
@@ -135,29 +135,9 @@ Error createAcl(acl_perm_t userPerm, const std::vector<uid_t>& users,
       }
    }
 
-   // calculate the new ACL's mask
-   if (::acl_calc_mask(pAcl) != 0)
-      return systemError(errno, ERROR_LOCATION);
-
    return Success();
 }
 
-// this routine resets the ACL mask on a file so that permissions changed by the
-// ACL are effective
-Error resetAclMask(const std::string& path) 
-{
-   acl_t acl = { 0 };
-
-   // read the ACL, recompute the mask, and set it back on the file
-   acl = ::acl_get_file(path.c_str(), ACL_TYPE_ACCESS);
-   if (acl == NULL)
-      return systemError(errno, ERROR_LOCATION);
-   if (::acl_calc_mask(&acl) != 0)
-      return systemError(errno, ERROR_LOCATION);
-   if (::acl_set_file(path.c_str(), ACL_TYPE_ACCESS, acl) != 0)
-      return systemError(errno, ERROR_LOCATION);
-   return Success();
-}
 
 // This routine ensures that users who are in a project's ACL list are able
 // to switch to its directory, by recomputing the ACLs on each of its parent
@@ -180,7 +160,7 @@ Error resetAclMask(const std::string& path)
 // --x rights on ~bob and ~bob/finance; if bob unshares "current" with eve,
 // eve's --x rights must be removed on those same two folders. 
 
-Error fixParentAcls(const FilePath& projectPath)
+Error fixParentAcls(const AclProvider& provider, const FilePath& projectPath)
 {
    // get the project owner 
    struct stat st;
@@ -240,9 +220,9 @@ Error fixParentAcls(const FilePath& projectPath)
              it->absolutePath() == currentDir.absolutePath())
             continue;
 
-         acl_t acl = { 0 };
-         acl = ::acl_get_file(it->absolutePath().c_str(), ACL_TYPE_ACCESS);
-         if (acl == NULL)
+         boost::shared_ptr<Acl> pAcl;
+         provider.getAcl(FilePath(it->absolutePath()), &pAcl);
+         if (!pAcl)
          {
             // at one point we considered this a fatal error, but we now
             // ignore it; in the wild it's possible for some subdirectories
@@ -253,78 +233,61 @@ Error fixParentAcls(const FilePath& projectPath)
             continue;
          }
 
-         // walk the list of ACLs and add to the set of users who have ACL 
+         // walk the list of entries and add to the set of users who have ACL 
          // entries 
-         acl_entry_t entry = { 0 };
-         int ok = ::acl_get_entry(acl, ACL_FIRST_ENTRY, &entry);
-         while (ok == 1)
+         AclEntryList aclEntries;
+         error = pAcl->getEntries(&aclEntries);
+         if (error)
          {
-            acl_tag_t entryTag;
-            if (::acl_get_tag_type(entry, &entryTag) == 0 &&
-                entryTag == ACL_USER)
-            {
-               uid_t* pUid = static_cast<uid_t*>(::acl_get_qualifier(entry));
-               if (pUid)
-                  subUsers.insert(*pUid);
-            }
-            ok = ::acl_get_entry(acl, ACL_NEXT_ENTRY, &entry);
+            LOG_ERROR(error);
+            continue;
+         }
+         BOOST_FOREACH(const boost::shared_ptr<AclEntry>& pAclEntry, aclEntries)
+         {
+            uid_t uid = 0;
+            error = pAclEntry->getUid(&uid);
+            if (error)
+               LOG_ERROR(error);
+            else
+               subUsers.insert(uid);
          }
       }
 
       // walk through our own ACL and correct it 
-      acl_t acl = { 0 };
-      acl = ::acl_get_file(currentDir.absolutePath().c_str(), ACL_TYPE_ACCESS);
-      if (acl == NULL)
+      boost::shared_ptr<Acl> pAcl;
+      error = provider.getAcl(currentDir, &pAcl);
+      if (error)
       {
-         error = systemError(errno, ERROR_LOCATION);
          error.addProperty("description", "Could not get ACL from directory " + 
                currentDir.absolutePath());
          return error;
       }
 
+      AclEntryList aclEntries;
       std::set<uid_t> existingUsers;
-      acl_entry_t entry = { 0 };
-      int ok = ::acl_get_entry(acl, ACL_FIRST_ENTRY, &entry);
-      while (ok == 1)
+      error = pAcl->getEntries(&aclEntries);
+      if (error)
+         return error;
+      BOOST_FOREACH(const boost::shared_ptr<AclEntry>& pAclEntry, aclEntries)
       {
-         acl_tag_t entryTag;
-         if (::acl_get_tag_type(entry, &entryTag) == 0 &&
-             entryTag == ACL_USER)
-         {
-            // extract user's existing permissions
-            acl_permset_t perms = { 0 };
-            if (::acl_get_permset(entry, &perms) != 0)
-               return systemError(errno, ERROR_LOCATION);
+         uid_t uid = 0;
+         error = pAclEntry->getUid(&uid);
+         if (error)
+            continue;
 
-            uid_t* pUid = static_cast<uid_t*>(::acl_get_qualifier(entry));
-            if (pUid)
-            {
-               // if user doesn't have permissions in any subdir, remove their
-               // permissions from the parent dir
-               if (subUsers.find(*pUid) == subUsers.end())
-               {
-                  if (::acl_get_perm(perms, ACL_READ) == 0 &&
-                      ::acl_get_perm(perms, ACL_WRITE) == 0)
-                  {
-                     // no permissions left at all, remove their entry
-                     ::acl_delete_entry(acl, entry);
-                  }
-                  else
-                  {
-                     // read/write permissions present, grant execute too
-                     ::acl_delete_perm(perms, ACL_EXECUTE);
-                  }
-               }
-               else
-               {
-                  // user has some permissions in this folder--grant them 
-                  // execute permissions too
-                  ::acl_add_perm(perms, ACL_EXECUTE);
-                  existingUsers.insert(*pUid);
-               }
-            }
+         // if user doesn't have permissions in any subdir, remove their
+         // permissions from the parent dir
+         if (subUsers.find(uid) == subUsers.end())
+         {
+            pAcl->removeEntry(*pAclEntry);
          }
-         ok = ::acl_get_entry(acl, ACL_NEXT_ENTRY, &entry);
+         else
+         {
+            // user has some permissions in this folder--grant them 
+            // execute permissions too
+            pAclEntry->addPermission(AclExecute);
+            existingUsers.insert(uid);
+         }
       }
 
       // give permissions to any user we missed earlier 
@@ -336,20 +299,15 @@ Error fixParentAcls(const FilePath& projectPath)
             continue;
 
          // add a new entry for the user giving them execute rights
-         error = addUidPerms(ACL_EXECUTE, *newIt, &acl);
+         error = addUidPerms(AclExecute, *newIt, pAcl.get());
          if (error)
             return error;
       }
 
-      // calculate the new ACL's mask
-      if (::acl_calc_mask(&acl) != 0)
-         return systemError(errno, ERROR_LOCATION);
-
       // whew! write out the new permissions
-      if (::acl_set_file(currentDir.absolutePath().c_str(), 
-                         ACL_TYPE_ACCESS, acl) != 0)
+      error = pAcl->apply();
+      if (error)
       {
-         error = systemError(errno, ERROR_LOCATION);
          error.addProperty("description", "Could not apply execute ACL on " +
                currentDir.absolutePath());
          return error;
@@ -360,8 +318,9 @@ Error fixParentAcls(const FilePath& projectPath)
    return Success();
 }
 
-Error applyAcl(uid_t requestUid, 
-               const char* filePath,
+Error applyAcl(const AclProvider& provider,
+               uid_t requestUid, 
+               const FilePath& path,
                bool isDirectory,
                const std::vector<uid_t>& users)
 {
@@ -369,10 +328,10 @@ Error applyAcl(uid_t requestUid,
 
    // get the mode of the file
    struct stat st;
-   if (::lstat(filePath, &st) == -1)
+   if (::lstat(path.absolutePath().c_str(), &st) == -1)
    {
       Error error = systemError(errno, ERROR_LOCATION);
-      error.addProperty("path", filePath);
+      error.addProperty("path", path.absolutePath());
       return error;
    }
    
@@ -386,43 +345,41 @@ Error applyAcl(uid_t requestUid,
       canModify = true;
 
    // derive ACL permission bits from user permission bits
-   acl_perm_t userPerm = 0;
+   std::vector<AclPermission> permissions;
    if (st.st_mode & S_IRUSR)
-      userPerm |= ACL_READ;
+      permissions.push_back(AclRead);
    if (st.st_mode & S_IWUSR)
-      userPerm |= ACL_WRITE;
+      permissions.push_back(AclWrite);
    if (st.st_mode & S_IXUSR)
-      userPerm |= ACL_EXECUTE;
+      permissions.push_back(AclExecute);
 
    // pull the file's existing ACL for modification
-   acl_t acl = { 0 };
-   acl = ::acl_get_file(filePath, ACL_TYPE_ACCESS);
-   if (acl == NULL)
-      return systemError(errno, ERROR_LOCATION);
+   boost::shared_ptr<Acl> pAcl;
+   Error  error = provider.getAcl(path, &pAcl);
+   if (error)
+      return error;
 
-   // clean out all the existing ACL_USER entries
-   acl_entry_t entry = { 0 };
-   int ok = ::acl_get_entry(acl, ACL_FIRST_ENTRY, &entry);
-   while (ok == 1)
+   // clean out all the existing entries
+   AclEntryList aclEntries;
+   error = pAcl->getEntries(&aclEntries);
+   if (error)
+      return error;
+   BOOST_FOREACH(const boost::shared_ptr<AclEntry>& pAclEntry, aclEntries)
    {
-      acl_tag_t entryTag;
-      if (::acl_get_tag_type(entry, &entryTag) == 0 &&
-          entryTag == ACL_USER)
+      // if this entry corresponds to the requesting UID, let them modify
+      // the ACL
+      if (!canModify)
       {
-         // if this entry corresponds to the requesting UID, let them modify
-         // the ACL
-         if (!canModify)
+         uid_t uid = 0;
+         error = pAclEntry->getUid(&uid);
+         if (!error && uid == requestUid)
          {
-            uid_t* pUid = static_cast<uid_t*>(::acl_get_qualifier(entry));
-            if (pUid != NULL && *pUid == requestUid)
-               canModify = true;
+            canModify = true;
          }
-
-         // it's OK if this fails (it may be an ACL entry not managed by this
-         // feature)
-         ::acl_delete_entry(acl, entry);
       }
-      ok = ::acl_get_entry(acl, ACL_NEXT_ENTRY, &entry);
+
+      // we're removing all the entries 
+      pAcl->removeEntry(*pAclEntry);
    }
 
    // at this point we should know if we can modify the ACL or not; if not, 
@@ -438,22 +395,11 @@ Error applyAcl(uid_t requestUid,
    if (!isDirectory) 
       excludeUid = st.st_uid;
 
-   Error error = createAcl(userPerm, users, excludeUid, &acl);
+   error = createAcl(permissions, users, excludeUid, pAcl.get());
 
    // apply the ACL
-   if (!error &&
-       ::acl_set_file(filePath, ACL_TYPE_ACCESS, acl) != 0)
-      error = systemError(errno, ERROR_LOCATION);
-
-   // if this is a directory, make this ACL the default for objects in the
-   // directory as well
-   if (!error &&
-       isDirectory &&
-       ::acl_set_file(filePath, ACL_TYPE_DEFAULT, acl) != 0)
-      error = systemError(errno, ERROR_LOCATION);
-
-   // clean up
-   ::acl_free(acl);
+   if (!error)
+      error = pAcl->apply();
 
    return error;
 }
@@ -473,7 +419,8 @@ bool excludeRProjFilter(const FileInfo& fileInfo)
    return true;
 }
 
-Error applyRecursive(uid_t requestUid,
+Error applyRecursive(const AclProvider& provider,
+                     uid_t requestUid,
                      const std::vector<uid_t>& userIds,
                      const FilePath& dir,
                      std::vector<std::string>* pFailedPaths,
@@ -497,8 +444,8 @@ Error applyRecursive(uid_t requestUid,
    for (tree<FileInfo>::iterator it = projectContents.begin();
         it != projectContents.end(); it++)
    {
-      error = applyAcl(requestUid,
-            it->absolutePath().c_str(), it->isDirectory(), userIds);
+      error = applyAcl(provider, requestUid,
+            FilePath(it->absolutePath()), it->isDirectory(), userIds);
       if (error)
          pFailedPaths->push_back(it->absolutePath());
       else
@@ -557,8 +504,8 @@ Error extractSpecObjects(const json::Object& spec,
 }
 
 
-Error executeApplyJob(uid_t requestUid, const json::Object& spec, 
-      std::vector<std::string> *pFailedPaths)
+Error executeApplyJob(const AclProvider& provider, uid_t requestUid, 
+      const json::Object& spec, std::vector<std::string> *pFailedPaths)
 {
    Error error, failedPathError;
    json::Object::const_iterator it;
@@ -584,13 +531,13 @@ Error executeApplyJob(uid_t requestUid, const json::Object& spec,
    {
       // apply ACL to a directory recursively
       FilePath projPath(projectPath);
-      error = applyRecursive(requestUid, uids, projPath, pFailedPaths,
+      error = applyRecursive(provider, requestUid, uids, projPath, pFailedPaths,
                              &anySucceeded);
       if (error)
          return error;
 
       // apply to parent directories as necessary
-      error = fixParentAcls(projPath);
+      error = fixParentAcls(provider, projPath);
       if (error)
          return error;
    }
@@ -598,7 +545,7 @@ Error executeApplyJob(uid_t requestUid, const json::Object& spec,
    BOOST_FOREACH(const std::string& filePath, filePaths)
    {
       // apply ACL to single file (typically used for project entry file)
-      error = applyAcl(requestUid, filePath.c_str(), false, uids);
+      error = applyAcl(provider, requestUid, FilePath(filePath), false, uids);
       if (error)
       {
          failedPathError = error;
@@ -625,7 +572,7 @@ Error executeApplyJob(uid_t requestUid, const json::Object& spec,
    return Success();
 }
 
-Error executeResetJob(const json::Object& spec, 
+Error executeResetJob(const AclProvider& provider, const json::Object& spec, 
       std::vector<std::string> *pFailedPaths)
 {
    // extract the list of files to reset
@@ -636,7 +583,7 @@ Error executeResetJob(const json::Object& spec,
 
    BOOST_FOREACH(const std::string& filePath, filePaths)
    {
-      error = resetAclMask(filePath);
+      error = provider.resetAcl(FilePath(filePath));
       if (error)
          return error;
    }
@@ -644,8 +591,8 @@ Error executeResetJob(const json::Object& spec,
    return Success();
 }
 
-Error executeAclJob(uid_t requestUid, const std::string& specIn, 
-      std::vector<std::string> *pFailedPaths)
+Error executeAclJob(uid_t requestUid, 
+      const std::string& specIn, std::vector<std::string> *pFailedPaths)
 {
    Error error;
 
@@ -667,13 +614,25 @@ Error executeAclJob(uid_t requestUid, const std::string& specIn,
       return error;
    }
 
+   // read the NFSv4 domain so we know what kind of ACL provider to use for
+   // this job
+   std::string domain;
+   error = json::readObject(spec, kAclDomain, &domain);
+   if (error)
+      return error;
+
+   boost::shared_ptr<AclProvider> pProvider;
+   error = createProvider(domain, &pProvider);
+   if (error)
+      return error;
+
    if (operation == kAclOpApplyAcl) 
    {
-      return executeApplyJob(requestUid, spec, pFailedPaths);
+      return executeApplyJob(*pProvider, requestUid, spec, pFailedPaths);
    }
    else if (operation == kAclOpResetMask)
    {
-      return executeResetJob(spec, pFailedPaths);
+      return executeResetJob(*pProvider, spec, pFailedPaths);
    }
    else
    {
@@ -709,17 +668,22 @@ Error executeJob(int argc, char* const argv[],
    return executeAclJob(requestUid, json, pFailedPaths);
 }
 
-} // anonymous namespace
+} // namespace acls
+} // namespace server
+} // namespace rstudio
 
 int main(int argc, char* const argv[]) 
 {
+   using namespace rstudio::server;
+   using namespace rstudio::server::acls;
    try
    { 
       json::Object result;
-
-      // execute the spec 
       std::vector<std::string> failedPaths;
+
+      // create the ACL provider
       Error error = executeJob(argc, argv, &failedPaths);
+
       if (error)
       {
          result[kAclResultSucceeded] = false;

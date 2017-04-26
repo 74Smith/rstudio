@@ -42,7 +42,11 @@ void Options::addOverlayOptions(
       (kTutorialApiClientOrigin,
        value<std::string>(&overlayOptions_[kTutorialApiClientOrigin])
                           ->default_value(""),
-       "tutorial api client origin");
+       "tutorial api client origin")
+      (kNfs4Domain,
+       value<std::string>(&overlayOptions_[kNfs4Domain])
+                          ->default_value(""),
+       "domain for NFSv4 access control lists");
 }
 
 bool Options::validateOverlayOptions(std::string* pErrMsg)

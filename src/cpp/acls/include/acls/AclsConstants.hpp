@@ -22,6 +22,7 @@
 // operation           -- type of operation to perform
 // request_uid  int    -- requesting user
 // uids         int[]  -- UIDs to be given access (only for apply_acl)
+// domain              -- nfsv4 domain of uids (only if NFSv4 ACLs are in use)
 // objects      []     -- objects to give access to
 // + object_type       -- type of object (see object types)
 //   object_path       -- path of object
@@ -32,6 +33,7 @@
 
 #define kAclRequestUid "request_uid"
 #define kAclUids       "uids"
+#define kAclDomain     "domain"
 #define kAclObjects    "objects"
 #define kAclObjectType "object_type"
 #define kAclObjectPath "object_path"

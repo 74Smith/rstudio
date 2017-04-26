@@ -243,6 +243,7 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
    json::Object aclSpec; 
    aclSpec[kAclOperation]  = kAclOpApplyAcl;
    aclSpec[kAclRequestUid] = static_cast<int>(::geteuid());
+   aclSpec[kAclDomain]     = options().getOverlayOption(kNfs4Domain);
    aclSpec[kAclUids]       = json::toJsonArray<int>(intUids);
    aclSpec[kAclObjects]    = objects;
 
@@ -479,6 +480,7 @@ void onPermissionsChanged(const core::FilePath file)
    json::Object aclSpec; 
    aclSpec[kAclOperation]  = kAclOpResetMask;
    aclSpec[kAclRequestUid] = static_cast<int>(::geteuid());
+   aclSpec[kAclDomain]     = options().getOverlayOption(kNfs4Domain);
    aclSpec[kAclObjects]    = objects;
 
    // invoke the RPC
@@ -516,10 +518,6 @@ void onPermissionsChanged(const core::FilePath file)
 Error initialize()
 {
    using namespace session::module_context;
-
-   // this module is not useful outside a project
-   if (!projects::projectContext().hasProject())
-      return Success();
 
    // nor is it useful if project sharing is disabled
    if (!options().projectSharingEnabled())

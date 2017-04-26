@@ -1,0 +1,303 @@
+/*
+ * AclsNfs4.cpp
+ *
+ * Copyright (C) 2009-17 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#include "AclsNfs4.hpp"
+
+#include <boost/make_shared.hpp>
+#include <boost/foreach.hpp>
+#include <iostream>
+
+#include <core/system/PosixUser.hpp>
+#include <core/Error.hpp>
+#include <core/FilePath.hpp>
+
+#include "libacl_nfs4.h"
+
+using namespace rstudio::core;
+
+namespace rstudio {
+namespace server {
+namespace acls {
+
+namespace {
+
+int Nfs4AclPermission(AclPermission permission)
+{
+   switch(permission)
+   {
+      case AclRead:
+         return NFS4_ACE_READ_DATA | 
+                NFS4_ACE_READ_ACL | 
+                NFS4_ACE_READ_ATTRIBUTES |
+                NFS4_ACE_READ_NAMED_ATTRS |
+                NFS4_ACE_SYNCHRONIZE;
+      case AclWrite:
+         return NFS4_ACE_WRITE_DATA | 
+                NFS4_ACE_APPEND_DATA |
+                NFS4_ACE_DELETE_CHILD |
+                NFS4_ACE_WRITE_ACL | 
+                NFS4_ACE_WRITE_ATTRIBUTES |
+                NFS4_ACE_WRITE_NAMED_ATTRS;
+      default:
+      case AclExecute:
+         return NFS4_EXECUTE_MODE;
+   }
+}
+
+} // anonymous namespace
+
+// -----------------------------------------------------------------------------
+// Nfs4AclEntry: NFSv4 ACL entry
+// -----------------------------------------------------------------------------
+
+Nfs4AclEntry::Nfs4AclEntry(nfs4_ace* source)
+{
+   entry_ = source;
+}
+
+Nfs4AclEntry::~Nfs4AclEntry()
+{
+}
+
+Error Nfs4AclEntry::hasPermission(AclPermission permission, bool* pPresent)
+{
+   *pPresent = Nfs4AclPermission(permission) & entry_->access_mask;
+   return Success();
+}
+
+Error Nfs4AclEntry::addPermission(AclPermission permission)
+{
+   entry_->access_mask |= Nfs4AclPermission(permission);
+   return Success();
+}
+
+Error Nfs4AclEntry::removePermission(AclPermission permission)
+{
+   entry_->access_mask &= ~Nfs4AclPermission(permission);
+   return Success();
+}
+
+Error Nfs4AclEntry::getUid(uid_t* pUid)
+{
+   // extract the user/principal name 
+   std::string who(entry_->who);
+
+   // if there's a domain specification, remove it so we can examine the
+   // username itself
+   size_t pos = who.find('@');
+   if (pos != std::string::npos)
+      who = who.substr(0, pos);
+
+   // look up the user ID 
+   core::system::user::User principal;
+   Error error = core::system::user::userFromUsername(who, &principal);
+   if (error) 
+      return error;
+
+   // return the user id
+   *pUid = principal.userId;
+   return Success();
+}
+
+nfs4_ace* Nfs4AclEntry::ace() const
+{
+   return entry_;
+}
+
+// -----------------------------------------------------------------------------
+// Nfs4Acl: NFSv4 ACL 
+// -----------------------------------------------------------------------------
+
+Nfs4Acl::Nfs4Acl(nfs4_acl* pSource, const std::string& domain, 
+      const core::FilePath& path)
+{
+   acl_ = pSource;
+   domain_ = domain;
+   path_ = path;
+}
+
+Nfs4Acl::~Nfs4Acl()
+{
+   ::nfs4_free_acl(acl_);
+}
+
+Error Nfs4Acl::getEntries(AclEntryList *pEntryList)
+{
+   nfs4_ace *pAce = ::nfs4_get_first_ace(acl_);  
+   while (pAce)
+   {
+      // we manage only entries which allow access to named users; ignore
+      // the other ones
+      if (pAce->type == NFS4_ACE_ACCESS_ALLOWED_ACE_TYPE &&
+          pAce->whotype == NFS4_ACL_WHO_NAMED)
+      {
+         pEntryList->push_back(boost::make_shared<Nfs4AclEntry>(pAce));
+      }
+
+      pAce = ::nfs4_get_next_ace(&pAce);
+   }
+   return Success();
+}
+
+Error Nfs4Acl::createEntry(uid_t uid, boost::shared_ptr<AclEntry>* pEntry)
+{
+   // CONSIDER: should we check for an existing entry to update?
+   
+   // look up the user we're creating an entry for
+   core::system::user::User principal;
+   Error error = core::system::user::userFromId(uid, &principal);
+   if (error)
+      return error;
+
+   // build up the principal string
+   std::string principalName = principal.username;
+   if (!domain_.empty())
+      principalName += std::string("@") + domain_;
+   
+   // create a blank entry
+   nfs4_ace* pAce = ::nfs4_new_ace(path_.isDirectory() ? 1 : 0, 
+         NFS4_ACE_ACCESS_ALLOWED_ACE_TYPE,
+         path_.isDirectory() ? 
+            NFS4_ACE_FILE_INHERIT_ACE | NFS4_ACE_DIRECTORY_INHERIT_ACE : 0,
+         0, /* access mask */
+         NFS4_ACL_WHO_NAMED,
+         const_cast<char*>(principalName.c_str()));
+   if (!pAce)
+      return systemError(errno, ERROR_LOCATION);
+
+   // append to this ACL
+   if (::nfs4_append_ace(acl_, pAce) != 0)
+      return systemError(errno, ERROR_LOCATION);
+
+   // return the entry
+   pEntry->reset(new Nfs4AclEntry(pAce));
+   return Success();
+}
+
+Error Nfs4Acl::removeEntry(AclEntry &entry)
+{
+   Nfs4AclEntry nfs4Entry = dynamic_cast<Nfs4AclEntry&>(entry);
+   if (::nfs4_remove_ace(acl_, nfs4Entry.ace()) != 0)
+      return systemError(errno, ERROR_LOCATION);
+   return Success();
+}
+
+nfs4_acl* Nfs4Acl::acl() const
+{
+   return acl_;
+}
+
+Error Nfs4Acl::apply()
+{
+   if (::nfs4_set_acl(acl_, path_.absolutePath().c_str()) != 0)
+      return systemError(errno, ERROR_LOCATION);
+   return Success();
+}
+
+
+// -----------------------------------------------------------------------------
+// Nfs4AclProvider: NFSv4 ACL provider
+// -----------------------------------------------------------------------------
+
+Nfs4AclProvider::Nfs4AclProvider(const std::string& domain)
+{
+   domain_ = domain;
+}
+
+Error Nfs4AclProvider::getAcl(const core::FilePath &path, 
+      boost::shared_ptr<Acl>* pAcl) const
+{
+   nfs4_acl* pPathAcl = ::nfs4_acl_for_path(path.absolutePath().c_str());
+   if (pPathAcl == NULL)
+      return systemError(errno, ERROR_LOCATION);
+   pAcl->reset(new Nfs4Acl(pPathAcl, domain_, path));
+   return Success();
+}
+
+Error Nfs4AclProvider::resetAcl(const core::FilePath& path) const
+{
+   // when a file on NFSv4 has its permissions manipulated via mode bits, it
+   // loses its entire ACL. this differs from the POSIX ACL behavior, in which
+   // the ACL is preserved but its mask is reset to neuter it. 
+   //
+   // the outline of what we need to do to correct this behavior is as follows:
+   //
+   // 1. determine the list of users that were in the ACL (from the
+   //    parent directory's ACL)
+   // 2. use the file's new mode bits to write a new ACL
+   Error error;
+   
+   // extract parent dir's ACL
+   nfs4_acl* pAcl = ::nfs4_acl_for_path(path.parent().absolutePath().c_str());
+   if (pAcl == NULL)
+      return systemError(errno, ERROR_LOCATION);
+
+   // iterate through all the entries and find all the named users
+   std::vector<std::string> principals;
+   nfs4_ace *pAce = ::nfs4_get_first_ace(pAcl);  
+   u_int32_t mask = 0;
+   while (pAce)
+   {
+      if (pAce->type == NFS4_ACE_ACCESS_ALLOWED_ACE_TYPE &&
+          pAce->whotype == NFS4_ACL_WHO_NAMED)
+      {
+         // remember this principal so we can add them to the ACL later
+         principals.push_back(pAce->who);
+      }
+      else if (pAce->type == NFS4_ACE_ACCESS_ALLOWED_ACE_TYPE &&
+               pAce->whotype == NFS4_ACL_WHO_OWNER)
+      {
+         // copy the owner's access mask
+         mask = pAce->access_mask;
+      }
+      pAce = ::nfs4_get_next_ace(&pAce);
+   }
+
+   // now get the ACL for the file to be reset
+   ::nfs4_free_acl(pAcl);
+   pAcl = ::nfs4_acl_for_path(path.absolutePath().c_str());
+   if (pAcl == NULL)
+      return systemError(errno, ERROR_LOCATION);
+
+   // remove the change-ownership bit from the access mask if present 
+   // (this is the only bit we don't want to inherit)
+   mask &= ~NFS4_ACE_WRITE_OWNER;
+
+   // create entries for each principal, copying the owner's access mask
+   BOOST_FOREACH(const std::string& principal, principals)
+   {
+      nfs4_ace* pNewAce = ::nfs4_new_ace(path.isDirectory() ? 1 : 0, 
+            NFS4_ACE_ACCESS_ALLOWED_ACE_TYPE,
+            path.isDirectory() ? 
+               NFS4_ACE_FILE_INHERIT_ACE | NFS4_ACE_DIRECTORY_INHERIT_ACE : 0,
+            mask,
+            NFS4_ACL_WHO_NAMED,
+            const_cast<char*>(principal.c_str()));
+      ::nfs4_append_ace(pAcl, pNewAce);
+   }
+
+   // apply the new ACL
+   if (::nfs4_set_acl(pAcl, path.absolutePath().c_str()) != 0)
+      error = systemError(errno, ERROR_LOCATION);
+
+   // clean up
+   ::nfs4_free_acl(pAcl);
+   return error;
+}
+
+} // namespace acls
+} // namespace server
+} // namespace rstudio
+
