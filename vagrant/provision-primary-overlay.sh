@@ -1,3 +1,13 @@
 #!/usr/bin/env bash
 
-# Stub for Pro specific script
+# install unixodbc for drivers
+sudo apt-get install -y unixodbc
+
+# ubuntu unixodbc is missing this script, so we keep a copy
+sudo cp odbc_config /usr/bin
+
+# download and install Pro drivers
+wget -O /tmp/odbc-install.sh https://s3-us-west-2.amazonaws.com/rstudio-odbc/7C152C12/odbc-install.sh 
+chmod o+x /tmp/odbc-install.sh
+sudo /tmp/odbc-install.sh --odbcinst /etc/odbcinst.ini
+
