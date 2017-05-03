@@ -900,11 +900,17 @@ body.avoid-move-cursor .gwt-SplitLayoutPanel-VDragger {
    margin-top: 4px;
    margin-left: 3px;
 }
+
+.rstudio-themes-flat .rstudio-themes-dark .closeTabButton {
+   filter: invert(100%) brightness(100%);
+}
+
 .gwt-TabLayoutPanel-Workbench .gwt-TabLayoutPanelTab .closeTabButton {
    position: relative;
    top: 5px;
    margin-left: 4px;
 }
+
 .closeTabButton {
    filter: literal("alpha(opacity = 40)") !important;
    opacity: 0.4;
@@ -1400,6 +1406,10 @@ body.ubuntu_mono .searchBox {
    background-size: 32px 15px;
 }
 
+.rstudio-themes-flat td.environmentHierarchicalCol {
+   background: none;
+}
+
 @sprite td.environmentDataFrameCol {
    width: 32px;
    height: 15px;
@@ -1408,12 +1418,20 @@ body.ubuntu_mono .searchBox {
    background-size: 32px 15px;
 }
 
+.rstudio-themes-flat td.environmentDataFrameCol {
+   background: none;
+}
+
 @sprite td.environmentFunctionCol {
    width: 32px;
    height: 15px;
    gwt-image: 'viewFunctionCode2x';
    background-position: right center;
    background-size: 32px 15px;
+}
+
+.rstudio-themes-flat td.environmentFunctionCol {
+   background: none;
 }
 
 .odd {
