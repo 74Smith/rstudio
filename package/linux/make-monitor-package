@@ -45,6 +45,7 @@ cp src/cpp/server/sandbox/rsandbox ${OUTPUT_FOLDER}
 mkdir -p ${OUTPUT_FOLDER}/activation
 cp src/cpp/server/activation/license-manager ${OUTPUT_FOLDER}/activation
 cp src/cpp/server/activation/librserver.so ${OUTPUT_FOLDER}/activation
+cp src/cpp/server/activation/librclient.so ${OUTPUT_FOLDER}/activation
 
 # compose tarball
 tar czvf ${OUTPUT_FOLDER}.tar.gz ${OUTPUT_FOLDER} 
