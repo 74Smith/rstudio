@@ -10,14 +10,16 @@ RUN set -x \
 # install R itself
 RUN apt-get install -y r-base 
 
-# install other packages needed; texlive-full is overkill but it's nightmarish
-# to try to locate the individual deb packages which have the components needed
+# install other packages needed
 RUN apt-get install -y \
     cmake \
     libcurl4-openssl-dev \
     libssh2-1-dev \
     libssl-dev \
-    texlive-full \
+    texlive-fonts-recommended \
+    texlive-latex-base \
+    texlive-latex-extra \
+    texlive-latex-recommended \
     wget
 
 # install pandoc manually; the pandoc version in precise (1.9) is too old to
