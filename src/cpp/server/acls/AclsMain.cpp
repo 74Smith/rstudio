@@ -340,6 +340,13 @@ Error applyAcl(const AclProvider& provider,
    if (!(S_ISREG(st.st_mode) || S_ISDIR(st.st_mode)))
       return Success();
 
+   // don't bother with the ACL if every user already has the same POSIX-style
+   // permissions as the owner. we test this by shifting the other permissions
+   // up by 6 bits (2 x 3 bits per octal place -- 0000x -> 0x00) to compare 
+   // with the owner bits
+   if (((st.st_mode & S_IRWXO) << 6) == (st.st_mode & S_IRWXU))
+      return Success();
+
    // we can modify this ACL if we own the file
    if (st.st_uid == requestUid)
       canModify = true;
