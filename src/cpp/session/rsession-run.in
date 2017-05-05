@@ -5,9 +5,10 @@ then
    . /etc/rstudio/rsession-profile
 fi
 
-RSESSION_ARGS="$@"
-/bin/bash --login -c "$RSESSION_EXEC_COMMAND ${CMAKE_INSTALL_PREFIX}/bin/rsession $RSESSION_ARGS"
+# escape backslashes in arguments to pass safely to bash below
+RSESSION_ARGS="${EMPTY}{@//\\/\\\\}"
 
+/bin/bash --login -c "$RSESSION_EXEC_COMMAND ${CMAKE_INSTALL_PREFIX}/bin/rsession $RSESSION_ARGS"
 
 
 
