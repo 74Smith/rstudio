@@ -6,7 +6,7 @@ then
 fi
 
 # escape backslashes in arguments to pass safely to bash below
-RSESSION_ARGS="${EMPTY}{@//\\/\\\\}"
+RSESSION_ARGS="$${EMPTY}{@//\\/\\\\}"
 
 /bin/bash --login -c "$RSESSION_EXEC_COMMAND ${CMAKE_INSTALL_PREFIX}/bin/rsession $RSESSION_ARGS"
 
