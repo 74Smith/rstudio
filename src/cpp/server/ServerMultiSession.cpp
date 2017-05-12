@@ -99,6 +99,19 @@ void lastProjectErrorHandler(const Error& error,
 }
 
 
+void redirectToHomePage(const http::Request& request,
+                        const boost::shared_ptr<http::Response>& response,
+                        http::RequestFilterContinuation continuation)
+{
+   // redirect to the home page located at /s/{userId}{workspacesProject}{workspacesProject}/workspaces/
+   r_util::SessionScope scope = session::workspaces::workspacesSessionScope();
+   std::string urlPath = r_util::urlPathForSessionScope(scope);
+   urlPath += (kWorkspaces);
+
+   response->setMovedPermanently(request, urlPath);
+   continuation(response);
+}
+
 void redirectToLastProjectOpened(boost::asio::io_service& ioService,
                                  const http::Request& request,
                                  http::RequestFilterContinuation continuation)
@@ -180,6 +193,12 @@ void sessionContextRequestFilter(
       {
          redirectToLastProjectOpened(ioService, *pRequest, continuation);
       }
+   }
+   else if (path == "/home" || path == "/home/")
+   {
+      boost::shared_ptr<http::Response> pResponse =
+                                 boost::make_shared<http::Response>();
+      redirectToHomePage(*pRequest, pResponse, continuation);
    }
    else
    {
