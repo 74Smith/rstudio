@@ -593,6 +593,12 @@ Error Server::init()
                                      home::newSessionRequestHandler);
 
       httpServer_.addBlockingHandler(kWorkspacesPath, handleFileRequest);
+
+      httpServer_.addHandler(kWorkspacesHomeShutdownSessions,
+                             home::shutdownSessionsRequestHandler);
+
+      httpServer_.addBlockingHandler(kWorkspacesHomeKillSessions,
+                                     home::killSessionsRequestHandler);
    }
 
    return Success();

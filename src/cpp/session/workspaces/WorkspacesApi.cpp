@@ -8,14 +8,20 @@
 #include "WorkspacesApi.hpp"
 
 #include <core/Error.hpp>
+#include <core/http/LocalStreamAsyncClient.hpp>
+#include <core/r_util/RActiveSessions.hpp>
 #include <core/system/Environment.hpp>
 #include <core/system/FileMonitor.hpp>
+#include <core/system/Process.hpp>
+#include <core/system/ShellUtils.hpp>
+#include <core/text/DcfParser.hpp>
 
+#include <session/SessionPidToContext.hpp>
 #include <session/SessionWorkspaces.hpp>
 
 #include "WorkspacesOptions.hpp"
 
-#include <core/text/DcfParser.hpp>
+#define kSessionTmpDir "/tmp/rstudio-rsession"
 
 using namespace rstudio::core ;
 
@@ -103,7 +109,17 @@ FilePath recentlyPublishedDir()
    return publishedDir;
 }
 
+struct SessionInfo
+{
+   SessionInfo()
+      : pid(""),
+        session()
+   {
+   }
 
+   std::string pid;
+   boost::shared_ptr<r_util::ActiveSession> session;
+};
 
 } // anonymous namespace
 
@@ -125,6 +141,217 @@ json::Array getActiveSessions(const std::string& hostPageUrl)
             options().sharedStoragePath(),
             options().allowProjectSharing(),
             hostPageUrl);
+}
+
+void getActiveSessionObjects(const std::string& username, std::vector<SessionInfo>& outSessions)
+{
+   std::vector<boost::shared_ptr<r_util::ActiveSession> > sessions = r_util::ActiveSessions(options().userScratchPath()).
+                                                                                              list(options().userHomePath(),
+                                                                                                   options().allowProjectSharing());
+
+   BOOST_FOREACH(const boost::shared_ptr<r_util::ActiveSession>& session, sessions)
+   {
+      SessionInfo sessionInfo;
+      sessionInfo.session = session;
+
+      // get the pid for the session
+      FilePath pidFile(std::string(kSessionTmpDir) + "/" + username + "-ds/" + session->project() + "/" + session->id() + ".pid");
+      if (pidFile.exists())
+      {
+         sessionInfo.pid = readPid(pidFile);
+      }
+
+      outSessions.push_back(sessionInfo);
+   }
+}
+
+void handleSessionRpcResponse(
+   boost::shared_ptr<core::http::AsyncConnection> pConnection,
+   const http::Response& response,
+   boost::shared_ptr<SessionInfo> sessionInfo)
+{
+   // now that the session has been stopped, delete the session dir
+   Error error = sessionInfo->session->destroy();
+   LOG_ERROR(error);
+}
+
+void handleSessionRpcError(
+   boost::shared_ptr<core::http::AsyncConnection> pConnection,
+   const Error& error)
+{
+   // simply log the error if we couldn't abort the session
+   // this will not make it back to the UI since this call
+   // was fire-and-forget
+   LOG_ERROR(error);
+}
+
+void sendMethodToSession(
+   boost::shared_ptr<core::http::AsyncConnection> pConnection,
+   const std::string& username,
+   const std::string& pid,
+   const std::string& method,
+   const json::Array& params,
+   boost::shared_ptr<SessionInfo> sessionInfo)
+{
+   // build rpc call
+   json::Object rpcJson;
+   rpcJson["method"] = method;
+   rpcJson["params"] = params;
+   std::ostringstream ostr;
+   json::write(rpcJson, ostr);
+
+   // get the stream path
+   FilePath streamPath = session::streamPathForPid(username, pid);
+   if (streamPath.empty())
+   {
+      return;
+   }
+
+   // send http request asynchronously to the session
+   boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
+    new http::LocalStreamAsyncClient(pConnection->ioService(), streamPath));
+   http::Request& sessionRequest = pClient->request();
+   sessionRequest.setMethod("POST");
+   sessionRequest.setUri("/rpc/" + method);
+   sessionRequest.setHeader("Accept", "application/json");
+   sessionRequest.setHeader("Connection", "close");
+   sessionRequest.setContentType("application/json");
+   sessionRequest.setBody(ostr.str());
+   pClient->execute(boost::bind(handleSessionRpcResponse, pConnection, _1, sessionInfo),
+                    boost::bind(handleSessionRpcError, pConnection, _1));
+}
+
+void shutdownSessions(
+   const std::vector<std::string>& sessionIds,
+   const std::string& username,
+   boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   std::vector<SessionInfo> sessions;
+   getActiveSessionObjects(username, sessions);
+
+   BOOST_FOREACH(const std::string& sessionId, sessionIds)
+   {
+      const SessionInfo* currentInfoPtr = NULL;
+
+      BOOST_FOREACH(const SessionInfo& info, sessions)
+      {
+         if (info.session->id() == sessionId)
+         {
+            currentInfoPtr = &info;
+            break;
+         }
+      }
+
+      if (!currentInfoPtr)
+      {
+         // if the caller-specified session id does not match a running session
+         // we do not attempt to do anything with it
+         LOG_WARNING_MESSAGE("Could not shutdown unknown session with id " + sessionId + " for user " + username);
+         continue;
+      }
+
+      if (!currentInfoPtr->session->empty())
+      {
+         // the session has a pid/is running, so send the abort command
+
+         // no next-project param
+         json::Array params;
+         params.push_back("");
+
+         // send abort method
+         boost::shared_ptr<SessionInfo> state(new SessionInfo(*currentInfoPtr));
+         sendMethodToSession(pConnection,
+                             username,
+                             currentInfoPtr->pid,
+                             "abort",
+                             params,
+                             state);
+      }
+      else
+      {
+         // the session has no pid/is not running, so simply delete its info
+         Error error = currentInfoPtr->session->destroy();
+         LOG_ERROR(error);
+      }
+   }
+}
+
+void killSessions(
+   const std::vector<std::string>& sessionIds,
+   const std::string& username)
+{
+   std::vector<SessionInfo> sessions;
+   getActiveSessionObjects(username, sessions);
+
+   BOOST_FOREACH(const std::string& sessionId, sessionIds)
+   {
+      const SessionInfo* currentInfoPtr = NULL;
+
+      BOOST_FOREACH(const SessionInfo& info, sessions)
+      {
+         if (info.session->id() == sessionId)
+         {
+            currentInfoPtr = &info;
+            break;
+         }
+      }
+
+      if (!currentInfoPtr)
+      {
+         // if the caller-specified session id does not match a running session
+         // we do not attempt to do anything with it
+         LOG_WARNING_MESSAGE("Could not kill unknown session with id " + sessionId + " for user " + username);
+         continue;
+      }
+
+      if (!currentInfoPtr->session->empty())
+      {
+         // the session has a pid/is running, so forcefully kill it
+         core::system::ProcessResult result;
+         core::system::ProcessOptions options;
+
+         // start by getting the process group id for the session
+         Error error = core::system::runCommand(shell_utils::sendStdErrToStdOut("ps -o pgid --no-headers " + currentInfoPtr->pid),
+                                                options,
+                                                &result);
+
+         if (error)
+         {
+            LOG_ERROR(error);
+            continue;
+         }
+
+         std::string pgid = result.stdOut;
+         boost::trim(pgid);
+
+         // kill all processes in the process group obtained above
+         error = core::system::runCommand(shell_utils::sendAllOutputToNull("kill -9 -" + pgid),
+                                          options,
+                                          &result);
+
+         if (error)
+         {
+            LOG_ERROR(error);
+            continue;
+         }
+
+         if (result.exitStatus != 0)
+         {
+            LOG_WARNING_MESSAGE(std::string("Attempted to kill process ") + currentInfoPtr->pid + " but exit code was " + boost::lexical_cast<std::string>(result.exitStatus));
+            continue;
+         }
+
+         // now that the process is killed, delete its info
+         error = currentInfoPtr->session->destroy();
+         LOG_ERROR(error);
+      }
+      else
+      {
+         // the session has no pid/is not running, so simply delete its info
+         Error error = currentInfoPtr->session->destroy();
+         LOG_ERROR(error);
+      }
+   }
 }
 
 Error createNewSession(const std::string& hostPageUrl,

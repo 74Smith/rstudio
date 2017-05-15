@@ -522,6 +522,63 @@ void newSessionRequestHandler(
    pResponse->setError(http::status::MovedTemporarily, newSessionURL);
 }
 
+void shutdownSessionsRequestHandler(
+         boost::shared_ptr<http::AsyncConnection> pConnection)
+{
+   const core::http::Request& request = pConnection->request();
+   core::http::Response& response = pConnection->response();
+
+   if (request.queryParams().size() <= 0)
+   {
+      // if there are no sessions to be shutdown, just redirect back home
+      response.setHeader("Location", kWorkspacesHomePage);
+      response.setError(http::status::BadRequest, "No sessions specified");
+      return;
+   }
+
+   // build a vector of session ids to shutdown
+   std::string sessionIds = request.queryParamValue("sessionIds");
+   std::vector<std::string> sessionsToShutdown;
+   boost::split(sessionsToShutdown, sessionIds, boost::is_any_of(","));
+
+   // get the username from the request for logging and interacting with the session
+   std::string username = request.headerValue(kRStudioUserIdentityDisplay);
+
+   // perform the session(s) shutdown
+   api::shutdownSessions(sessionsToShutdown, username, pConnection);
+
+   // redirect home
+   response.setHeader("Location", kWorkspacesHomePage);
+   response.setStatusCode(http::status::Ok);
+}
+
+void killSessionsRequestHandler(
+         const core::http::Request& request, core::http::Response* pResponse)
+{
+   if (request.queryParams().size() <= 0)
+   {
+      // if there are no sessions to be killed, just redirect back home
+      pResponse->setHeader("Location", kWorkspacesHomePage);
+      pResponse->setError(http::status::BadRequest, "No sessions specified");
+      return;
+   }
+
+   // build a vector of session ids to kill
+   std::string sessionIds = request.queryParamValue("sessionIds");
+   std::vector<std::string> sessionsToKill;
+   boost::split(sessionsToKill, sessionIds, boost::is_any_of(","));
+
+   // get the username from the request for logging and interacting with the session
+   std::string username = request.headerValue(kRStudioUserIdentityDisplay);
+
+   // perform the session(s) kill
+   api::killSessions(sessionsToKill, username);
+
+   // redirect home
+   pResponse->setHeader("Location", kWorkspacesHomePage);
+   pResponse->setStatusCode(http::status::Ok);
+}
+
 
 void initialize()
 {

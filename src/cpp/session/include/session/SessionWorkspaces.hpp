@@ -39,8 +39,11 @@
 #define kWorkspaces                         "workspaces"
 #define kWorkspacesPath                     "/" kWorkspaces
 #define kWorkspacesHome                     kWorkspacesPath "/"
+#define kWorkspacesHomePage                 "/home"
 #define kWorkspacesHomeModel                kWorkspacesPath "/model"
 #define kWorkspacesHomeNewSession           kWorkspacesPath "/new_session"
+#define kWorkspacesHomeShutdownSessions     kWorkspacesPath "/shutdown_sessions"
+#define kWorkspacesHomeKillSessions         kWorkspacesPath "/kill_sessions"
 #define kWorkspacesRpc                      "/rpc"
 #define kWorkspacesDefaultSessionScope      "/default_session_scope"
 
@@ -173,6 +176,7 @@ inline core::json::Array getActiveSessions(
          sessionJson["display_name"] = pSession->project();
       }
 
+      sessionJson["id"] = pSession->id();
       sessionJson["working_dir"] = pSession->workingDir();
       sessionJson["running"] = pSession->running();
       sessionJson["executing"] = pSession->executing();
