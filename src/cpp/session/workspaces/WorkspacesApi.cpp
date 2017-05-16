@@ -7,6 +7,7 @@
 
 #include "WorkspacesApi.hpp"
 
+#include <core/BoostThread.hpp>
 #include <core/Error.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/r_util/RActiveSessions.hpp>
@@ -143,6 +144,28 @@ json::Array getActiveSessions(const std::string& hostPageUrl)
             hostPageUrl);
 }
 
+bool isProcessRunning(std::string& pid)
+{
+   core::system::ProcessOptions options;
+   core::system::ProcessResult result;
+
+   Error error = core::system::runCommand(shell_utils::sendStdErrToStdOut("ps --no-header " + pid),
+                                          options,
+                                          &result);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return false;
+   }
+
+   std::string output = result.stdOut;
+   boost::trim(output);
+
+   // if there's no output, there's no process
+   // running with the given pid
+   return !output.empty();
+}
+
 void getActiveSessionObjects(const std::string& username, std::vector<SessionInfo>& outSessions)
 {
    std::vector<boost::shared_ptr<r_util::ActiveSession> > sessions = r_util::ActiveSessions(options().userScratchPath()).
@@ -154,11 +177,24 @@ void getActiveSessionObjects(const std::string& username, std::vector<SessionInf
       SessionInfo sessionInfo;
       sessionInfo.session = session;
 
+      // get the project id for the session
+      r_util::ProjectId projectId = session::projectToProjectId(options().userScratchPath(),
+                                                        options().sharedStoragePath(),
+                                                        session->project());
+
       // get the pid for the session
-      FilePath pidFile(std::string(kSessionTmpDir) + "/" + username + "-ds/" + session->project() + "/" + session->id() + ".pid");
+      FilePath pidFile(std::string(kSessionTmpDir) + "/" + username + "-ds/" + projectId.id() + "/" + session->id() + ".pid");
       if (pidFile.exists())
       {
          sessionInfo.pid = readPid(pidFile);
+      }
+
+      // verify that the process exists
+      // it is possible that it has gone down
+      // but the pid file was not cleaned up
+      if (!isProcessRunning(sessionInfo.pid))
+      {
+         sessionInfo.pid = "";
       }
 
       outSessions.push_back(sessionInfo);
@@ -171,8 +207,45 @@ void handleSessionRpcResponse(
    boost::shared_ptr<SessionInfo> sessionInfo)
 {
    // now that the session has been stopped, delete the session dir
-   Error error = sessionInfo->session->destroy();
-   LOG_ERROR(error);
+   // once the process has gone down. deleting its dirs can be catastrophic
+   // before the process has actually had a chance to shut down
+   core::system::ProcessOptions options;
+   bool success = false;
+   int elapsedTries = 0;
+
+   do
+   {
+      core::system::ProcessResult result;
+      Error error = core::system::runCommand(shell_utils::sendStdErrToStdOut("ps --no-header " + sessionInfo->pid),
+                                             options,
+                                             &result);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return;
+      }
+
+      std::string output = result.stdOut;
+      boost::trim(output);
+
+      if (output.empty())
+      {
+         success = true;
+         break;
+      }
+
+      boost::this_thread::sleep(boost::posix_time::milliseconds(500));
+   } while (++elapsedTries < 30);
+
+   if (success)
+   {
+      Error error = sessionInfo->session->destroy();
+      LOG_ERROR(error);
+   }
+   else
+   {
+      LOG_WARNING_MESSAGE(std::string("Could not clean up session directory after aborting session: process ") + sessionInfo->pid + " still running");
+   }
 }
 
 void handleSessionRpcError(
@@ -250,7 +323,7 @@ void shutdownSessions(
          continue;
       }
 
-      if (!currentInfoPtr->session->empty())
+      if (!currentInfoPtr->pid.empty())
       {
          // the session has a pid/is running, so send the abort command
 
@@ -304,7 +377,7 @@ void killSessions(
          continue;
       }
 
-      if (!currentInfoPtr->session->empty())
+      if (!currentInfoPtr->pid.empty())
       {
          // the session has a pid/is running, so forcefully kill it
          core::system::ProcessResult result;

@@ -530,9 +530,9 @@ void shutdownSessionsRequestHandler(
 
    if (request.queryParams().size() <= 0)
    {
-      // if there are no sessions to be shutdown, just redirect back home
-      response.setHeader("Location", kWorkspacesHomePage);
+      // if there are no sessions to be shutdown, return an error
       response.setError(http::status::BadRequest, "No sessions specified");
+      pConnection->writeResponse();
       return;
    }
 
@@ -547,9 +547,8 @@ void shutdownSessionsRequestHandler(
    // perform the session(s) shutdown
    api::shutdownSessions(sessionsToShutdown, username, pConnection);
 
-   // redirect home
-   response.setHeader("Location", kWorkspacesHomePage);
    response.setStatusCode(http::status::Ok);
+   pConnection->writeResponse();
 }
 
 void killSessionsRequestHandler(
@@ -557,8 +556,7 @@ void killSessionsRequestHandler(
 {
    if (request.queryParams().size() <= 0)
    {
-      // if there are no sessions to be killed, just redirect back home
-      pResponse->setHeader("Location", kWorkspacesHomePage);
+      // if there are no sessions to be killed, return an error
       pResponse->setError(http::status::BadRequest, "No sessions specified");
       return;
    }
@@ -574,8 +572,6 @@ void killSessionsRequestHandler(
    // perform the session(s) kill
    api::killSessions(sessionsToKill, username);
 
-   // redirect home
-   pResponse->setHeader("Location", kWorkspacesHomePage);
    pResponse->setStatusCode(http::status::Ok);
 }
 

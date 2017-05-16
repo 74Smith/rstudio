@@ -103,7 +103,7 @@ void redirectToHomePage(const http::Request& request,
                         const boost::shared_ptr<http::Response>& response,
                         http::RequestFilterContinuation continuation)
 {
-   // redirect to the home page located at /s/{userId}{workspacesProject}{workspacesProject}/workspaces/
+   // redirect to the home page located at the workspaces root url
    r_util::SessionScope scope = session::workspaces::workspacesSessionScope();
    std::string urlPath = r_util::urlPathForSessionScope(scope);
    urlPath += (kWorkspaces);

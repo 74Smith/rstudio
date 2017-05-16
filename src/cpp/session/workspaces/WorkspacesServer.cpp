@@ -592,13 +592,13 @@ Error Server::init()
       httpServer_.addBlockingHandler(kWorkspacesHomeNewSession,
                                      home::newSessionRequestHandler);
 
-      httpServer_.addBlockingHandler(kWorkspacesPath, handleFileRequest);
-
       httpServer_.addHandler(kWorkspacesHomeShutdownSessions,
                              home::shutdownSessionsRequestHandler);
 
       httpServer_.addBlockingHandler(kWorkspacesHomeKillSessions,
                                      home::killSessionsRequestHandler);
+
+      httpServer_.addBlockingHandler(kWorkspacesPath, handleFileRequest);
    }
 
    return Success();
