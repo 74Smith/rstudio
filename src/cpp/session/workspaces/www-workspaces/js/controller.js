@@ -309,11 +309,23 @@ function updateModel() {
            
          // update timestamp
          modelTimestamp = model.timestamp;
-           
+
+         // before updating the view, get the list of selected checkboxes
+         // so we can reselect them after refreshing the view
+         var checkedBoxes = document.querySelectorAll('input[name=sessionCheckboxes]:checked');
+
          // update view
          var template = $('#viewTemplate').html();
          var html = Mustache.to_html(template, mutateModel(model));
          $('#view').html(html);
+
+         // recheck the boxes that were checked
+         for (var i = 0; i < checkedBoxes.length; ++i) {
+            var checkBox = document.querySelector("input[type='checkbox'][value='" + checkedBoxes[i].value + "']");
+            if (checkBox) {
+               checkBox.checked = true;
+            }
+         }
 
          // handle session tools display
          // by executing the checkbox click handler
@@ -399,6 +411,8 @@ function shutdownSelectedSessions() {
             console.log("Error shutting down sessions: ");
             console.log(request);
             console.log(exception);
+
+            alert("Could not shutdown sessions");
          }
       }
    });
@@ -420,6 +434,8 @@ function killSelectedSessions() {
              console.log("Error killing sessions: ");
              console.log(request);
              console.log(exception);
+
+             alert("Could not kill sessions");
           }
        }
     });

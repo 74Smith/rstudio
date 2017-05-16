@@ -5,6 +5,8 @@
  *
  */
 
+#include <signal.h>
+
 #include "WorkspacesApi.hpp"
 
 #include <core/BoostThread.hpp>
@@ -13,6 +15,7 @@
 #include <core/r_util/RActiveSessions.hpp>
 #include <core/system/Environment.hpp>
 #include <core/system/FileMonitor.hpp>
+#include <core/system/PosixSystem.hpp>
 #include <core/system/Process.hpp>
 #include <core/system/ShellUtils.hpp>
 #include <core/text/DcfParser.hpp>
@@ -144,28 +147,6 @@ json::Array getActiveSessions(const std::string& hostPageUrl)
             hostPageUrl);
 }
 
-bool isProcessRunning(std::string& pid)
-{
-   core::system::ProcessOptions options;
-   core::system::ProcessResult result;
-
-   Error error = core::system::runCommand(shell_utils::sendStdErrToStdOut("ps --no-header " + pid),
-                                          options,
-                                          &result);
-   if (error)
-   {
-      LOG_ERROR(error);
-      return false;
-   }
-
-   std::string output = result.stdOut;
-   boost::trim(output);
-
-   // if there's no output, there's no process
-   // running with the given pid
-   return !output.empty();
-}
-
 void getActiveSessionObjects(const std::string& username, std::vector<SessionInfo>& outSessions)
 {
    std::vector<boost::shared_ptr<r_util::ActiveSession> > sessions = r_util::ActiveSessions(options().userScratchPath()).
@@ -187,14 +168,21 @@ void getActiveSessionObjects(const std::string& username, std::vector<SessionInf
       if (pidFile.exists())
       {
          sessionInfo.pid = readPid(pidFile);
-      }
 
-      // verify that the process exists
-      // it is possible that it has gone down
-      // but the pid file was not cleaned up
-      if (!isProcessRunning(sessionInfo.pid))
-      {
-         sessionInfo.pid = "";
+         // verify that the process exists
+         // it is possible that it has gone down
+         // but the pid file was not cleaned up
+         try
+         {
+            if (!core::system::isProcessRunning(sessionInfo.pid))
+            {
+               sessionInfo.pid = "";
+            }
+         }
+         catch (const boost::bad_lexical_cast&)
+         {
+            LOG_WARNING_MESSAGE("Pid read from file " + pidFile.absolutePath() + " was invalid: " + sessionInfo.pid);
+         }
       }
 
       outSessions.push_back(sessionInfo);
@@ -215,23 +203,18 @@ void handleSessionRpcResponse(
 
    do
    {
-      core::system::ProcessResult result;
-      Error error = core::system::runCommand(shell_utils::sendStdErrToStdOut("ps --no-header " + sessionInfo->pid),
-                                             options,
-                                             &result);
-      if (error)
+      try
       {
-         LOG_ERROR(error);
-         return;
+         if (!core::system::isProcessRunning(sessionInfo->pid))
+         {
+            success = true;
+            break;
+         }
       }
-
-      std::string output = result.stdOut;
-      boost::trim(output);
-
-      if (output.empty())
+      catch (const boost::bad_lexical_cast&)
       {
-         success = true;
-         break;
+         LOG_WARNING_MESSAGE("Could not check for existence of process with invalid pid " + sessionInfo->pid);
+         return;
       }
 
       boost::this_thread::sleep(boost::posix_time::milliseconds(500));
@@ -297,10 +280,10 @@ void sendMethodToSession(
                     boost::bind(handleSessionRpcError, pConnection, _1));
 }
 
-void shutdownSessions(
-   const std::vector<std::string>& sessionIds,
-   const std::string& username,
-   boost::shared_ptr<core::http::AsyncConnection> pConnection)
+void performOperationOnSessions(const std::vector<std::string>& sessionIds,
+                                SessionOperationType opType,
+                                const std::string& username,
+                                boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
    std::vector<SessionInfo> sessions;
    getActiveSessionObjects(username, sessions);
@@ -322,110 +305,45 @@ void shutdownSessions(
       {
          // if the caller-specified session id does not match a running session
          // we do not attempt to do anything with it
-         LOG_WARNING_MESSAGE("Could not shutdown unknown session with id " + sessionId + " for user " + username);
+         LOG_WARNING_MESSAGE("Could not process session request for unknown session with id " + sessionId + " for user " + username);
          continue;
       }
 
       if (!currentInfoPtr->pid.empty())
       {
-         // the session has a pid/is running, so send the abort command
-
-         // no next-project param
-         json::Array params;
-         params.push_back("");
-
-         // send abort method
-         boost::shared_ptr<SessionInfo> state(new SessionInfo(*currentInfoPtr));
-         sendMethodToSession(pConnection,
-                             username,
-                             currentInfoPtr->pid,
-                             "abort",
-                             params,
-                             state);
-      }
-      else
-      {
-         // the session has no pid/is not running, so simply delete its info
-         Error error = currentInfoPtr->session->destroy();
-         if (error)
+         // the session has a pid/is running, so perform the requested operation
+         if (opType == Shutdown)
          {
-            LOG_ERROR(error);
+            // no next-project param
+            json::Array params;
+            params.push_back("");
+
+            // send abort method asynchronously
+            boost::shared_ptr<SessionInfo> state(new SessionInfo(*currentInfoPtr));
+            sendMethodToSession(pConnection,
+                                username,
+                                currentInfoPtr->pid,
+                                "abort",
+                                params,
+                                state);
          }
-      }
-   }
-}
-
-void killSessions(
-   const std::vector<std::string>& sessionIds,
-   const std::string& username)
-{
-   std::vector<SessionInfo> sessions;
-   getActiveSessionObjects(username, sessions);
-
-   BOOST_FOREACH(const std::string& sessionId, sessionIds)
-   {
-      const SessionInfo* currentInfoPtr = NULL;
-
-      BOOST_FOREACH(const SessionInfo& info, sessions)
-      {
-         if (info.session->id() == sessionId)
+         else if (opType == Kill)
          {
-            currentInfoPtr = &info;
-            break;
-         }
-      }
+            if (::killpg(::getpgid(boost::lexical_cast<pid_t>(currentInfoPtr->pid)), SIGKILL) == -1)
+            {
+               LOG_ERROR(systemError(errno, ERROR_LOCATION));
+               LOG_WARNING_MESSAGE(std::string("Attempted to kill session process ") + currentInfoPtr->pid + " and its children but exit code was " + boost::lexical_cast<std::string>(errno));
+               continue;
+            }
 
-      if (!currentInfoPtr)
-      {
-         // if the caller-specified session id does not match a running session
-         // we do not attempt to do anything with it
-         LOG_WARNING_MESSAGE("Could not kill unknown session with id " + sessionId + " for user " + username);
-         continue;
-      }
-
-      if (!currentInfoPtr->pid.empty())
-      {
-         // the session has a pid/is running, so forcefully kill it
-         core::system::ProcessResult result;
-         core::system::ProcessOptions options;
-
-         // start by getting the process group id for the session
-         Error error = core::system::runCommand(shell_utils::sendStdErrToStdOut("ps -o pgid --no-headers " + currentInfoPtr->pid),
-                                                options,
-                                                &result);
-
-         if (error)
-         {
-            LOG_ERROR(error);
-            continue;
+            // now that the process is killed, delete its info
+            Error error = currentInfoPtr->session->destroy();
+            if (error)
+            {
+               LOG_ERROR(error);
+            }
          }
 
-         std::string pgid = result.stdOut;
-         boost::trim(pgid);
-
-         // kill all processes in the process group obtained above
-         error = core::system::runCommand(shell_utils::sendAllOutputToNull("kill -9 -" + pgid),
-                                          options,
-                                          &result);
-
-         if (error)
-         {
-            LOG_ERROR(error);
-            continue;
-         }
-
-         if (result.exitStatus != 0)
-         {
-            LOG_WARNING_MESSAGE(std::string("Attempted to kill process ") + currentInfoPtr->pid + " but exit code was " + boost::lexical_cast<std::string>(result.exitStatus));
-            continue;
-         }
-
-         // now that the process is killed, delete its info
-         error = currentInfoPtr->session->destroy();
-         if (error)
-         {
-            LOG_ERROR(error);
-         }
       }
       else
       {

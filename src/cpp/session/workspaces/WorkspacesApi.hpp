@@ -30,12 +30,16 @@ core::json::Array getActiveSessions(const std::string& hostPageUrl);
 core::Error createNewSession(const std::string& hostPageUrl,
                              std::string* pNewSessionUrl);
 
-void shutdownSessions(const std::vector<std::string>& sessionIds,
-                      const std::string& username,
-                      boost::shared_ptr<core::http::AsyncConnection> pConnection);
+enum SessionOperationType
+{
+   Shutdown,
+   Kill
+};
 
-void killSessions(const std::vector<std::string>& sessionIds,
-                  const std::string& username);
+void performOperationOnSessions(const std::vector<std::string>& sessionIds,
+                                SessionOperationType opType,
+                                const std::string& username,
+                                boost::shared_ptr<core::http::AsyncConnection> connection = boost::shared_ptr<core::http::AsyncConnection>());
 
 core::Error getRecentProjects(core::json::Array* pRecentProjects);
 
