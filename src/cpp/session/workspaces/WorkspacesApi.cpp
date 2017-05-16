@@ -240,7 +240,10 @@ void handleSessionRpcResponse(
    if (success)
    {
       Error error = sessionInfo->session->destroy();
-      LOG_ERROR(error);
+      if (error)
+      {
+         LOG_ERROR(error);
+      }
    }
    else
    {
@@ -344,7 +347,10 @@ void shutdownSessions(
       {
          // the session has no pid/is not running, so simply delete its info
          Error error = currentInfoPtr->session->destroy();
-         LOG_ERROR(error);
+         if (error)
+         {
+            LOG_ERROR(error);
+         }
       }
    }
 }
@@ -416,13 +422,19 @@ void killSessions(
 
          // now that the process is killed, delete its info
          error = currentInfoPtr->session->destroy();
-         LOG_ERROR(error);
+         if (error)
+         {
+            LOG_ERROR(error);
+         }
       }
       else
       {
          // the session has no pid/is not running, so simply delete its info
          Error error = currentInfoPtr->session->destroy();
-         LOG_ERROR(error);
+         if (error)
+         {
+            LOG_ERROR(error);
+         }
       }
    }
 }

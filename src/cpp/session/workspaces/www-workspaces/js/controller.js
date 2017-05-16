@@ -315,6 +315,10 @@ function updateModel() {
          var html = Mustache.to_html(template, mutateModel(model));
          $('#view').html(html);
 
+         // handle session tools display
+         // by executing the checkbox click handler
+         onCheckboxClicked();
+
          // initialize behaviors on new elements
          initBehavior();
            
@@ -354,10 +358,91 @@ function handlePageVisibilty() {
    }
 }
 
+function getSelectedSessions() {
+   var sessionIds = "";
+
+   var checkedBoxes = document.querySelectorAll('input[name=sessionCheckboxes]:checked');
+
+   for (var i = 0; i < checkedBoxes.length; ++i) {
+      sessionIds += (checkedBoxes[i].value + ",");
+   }
+
+   // remove the trailing ',' character, if any
+   sessionIds = sessionIds.replace(/,+$/, "");
+   return sessionIds;
+}
+
+function onCheckboxClicked() {
+   var selectedSessions = getSelectedSessions();
+
+   if (selectedSessions) {
+      setSessionToolsViewable(true);
+   }
+   else {
+      setSessionToolsViewable(false);
+   }
+}
+
+function shutdownSelectedSessions() {
+   selectedSessions = getSelectedSessions();
+
+   if (!selectedSessions)
+      return;
+
+   request = $.ajax("shutdown_sessions?sessionIds=" + selectedSessions, {
+
+      success: function() {
+      },
+
+      error: function(request, exception) {
+         if (request.statusText !== "abort") {
+            console.log("Error shutting down sessions: ");
+            console.log(request);
+            console.log(exception);
+         }
+      }
+   });
+}
+
+function killSelectedSessions() {
+    selectedSessions = getSelectedSessions();
+
+     if (!selectedSessions)
+        return;
+
+    request = $.ajax("kill_sessions?sessionIds=" + selectedSessions, {
+
+       success: function() {
+       },
+
+       error: function(request, exception) {
+          if (request.statusText !== "abort") {
+             console.log("Error killing sessions: ");
+             console.log(request);
+             console.log(exception);
+          }
+       }
+    });
+}
+
+var sessionToolsDisplay = undefined;
+function setSessionToolsViewable(isViewable) {
+   var sessionTools = document.getElementsByName("session-tools");
+   if (isViewable) {
+      for (var i = 0; i < sessionTools.length; ++i) {
+         sessionTools[i].style.display = sessionToolsDisplay;
+      }
+   }
+   else {
+      for (var i = 0; i < sessionTools.length; ++i) {
+         sessionToolsDisplay = sessionTools[i].style.display;
+         sessionTools[i].style.display = 'none';
+      }
+   }
+}
 
 // initialization
 $(document).ready(function(){
-   
    // update the model (updateModel will call itslef
    // back to long poll for model changes)
    updateModel();
@@ -367,6 +452,11 @@ $(document).ready(function(){
    handlePageVisibilty();
 });
 
+// after-page ready loading
+$(window).on("load", function() {
+   // initially hide the session tools links
+   setSessionToolsViewable(false);
+});
 
 
 

@@ -217,6 +217,14 @@ body .container
     margin-top: -5px;
 }
 
+.session-tools
+{
+    margin-left: 5px;
+    margin-top: -5px;
+    height: 18px;
+    width: 20px;
+}
+
 .session-list
 {
     padding-left: 0px;
@@ -266,6 +274,13 @@ a.session-header:hover
     margin-right: 5px;
     width: 16px;
     height: 16px;
+}
+
+.session-checkbox
+{
+    float: right;
+    margin-top: 3px;
+    margin-right: 0px;
 }
 
 .session-quit
