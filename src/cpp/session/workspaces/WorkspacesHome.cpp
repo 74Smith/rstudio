@@ -545,9 +545,16 @@ void shutdownSessionsRequestHandler(
    std::string username = request.headerValue(kRStudioUserIdentityDisplay);
 
    // perform the session(s) shutdown
-   api::performOperationOnSessions(sessionsToShutdown, api::Shutdown, username, pConnection);
+   Error error = api::performOperationOnSessions(sessionsToShutdown, api::Shutdown, username, pConnection);
+   if (error)
+   {
+      response.setError(error);
+   }
+   else
+   {
+      response.setStatusCode(http::status::Ok);
+   }
 
-   response.setStatusCode(http::status::Ok);
    pConnection->writeResponse();
 }
 
@@ -570,9 +577,15 @@ void killSessionsRequestHandler(
    std::string username = request.headerValue(kRStudioUserIdentityDisplay);
 
    // perform the session(s) kill
-   api::performOperationOnSessions(sessionsToKill, api::Kill, username);
-
-   pResponse->setStatusCode(http::status::Ok);
+   Error error = api::performOperationOnSessions(sessionsToKill, api::Kill, username);
+   if (error)
+   {
+      pResponse->setError(error);
+   }
+   else
+   {
+      pResponse->setStatusCode(http::status::Ok);
+   }
 }
 
 

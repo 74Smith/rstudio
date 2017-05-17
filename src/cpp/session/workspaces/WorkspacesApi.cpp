@@ -147,8 +147,19 @@ json::Array getActiveSessions(const std::string& hostPageUrl)
             hostPageUrl);
 }
 
-void getActiveSessionObjects(const std::string& username, std::vector<SessionInfo>& outSessions)
+Error getActiveSessionObjects(const std::string& username, std::vector<SessionInfo>& outSessions)
 {
+   // get the user's actual username from the auth name passed in
+   core::system::user::User user;
+   Error error = core::system::user::userFromUsername(username, &user);
+   if (error)
+   {
+      // if we can't get the user details, we can't reliably fetch their session details
+      LOG_ERROR(error);
+      return error;
+   }
+   std::string systemUsername = user.username;
+
    std::vector<boost::shared_ptr<r_util::ActiveSession> > sessions = r_util::ActiveSessions(options().userScratchPath()).
                                                                                               list(options().userHomePath(),
                                                                                                    options().allowProjectSharing());
@@ -164,10 +175,16 @@ void getActiveSessionObjects(const std::string& username, std::vector<SessionInf
                                                         session->project());
 
       // get the pid for the session
-      FilePath pidFile(std::string(kSessionTmpDir) + "/" + username + "-ds/" + projectId.id() + "/" + session->id() + ".pid");
-      if (pidFile.exists())
+      // depending on how the session was launched,
+      // its pid file can be in two separate locations
+      // the first case is for empty projects, otherwise form 2 is used
+      FilePath pidFile(std::string(kSessionTmpDir) + "/" + systemUsername + "-ds/" + projectId.id() + "/" + session->id() + ".pid");
+      FilePath pidFile2(std::string(kSessionTmpDir) + "/" + systemUsername + "-ds/" + projectId.asString() + "/" + session->id() + ".pid");
+      if (pidFile.exists() || pidFile2.exists())
       {
-         sessionInfo.pid = readPid(pidFile);
+         FilePath existingPidFile = pidFile.exists() ? pidFile : pidFile2;
+
+         sessionInfo.pid = readPid(existingPidFile);
 
          // verify that the process exists
          // it is possible that it has gone down
@@ -187,6 +204,8 @@ void getActiveSessionObjects(const std::string& username, std::vector<SessionInf
 
       outSessions.push_back(sessionInfo);
    }
+
+   return Success();
 }
 
 void handleSessionRpcResponse(
@@ -280,13 +299,15 @@ void sendMethodToSession(
                     boost::bind(handleSessionRpcError, pConnection, _1));
 }
 
-void performOperationOnSessions(const std::vector<std::string>& sessionIds,
-                                SessionOperationType opType,
-                                const std::string& username,
-                                boost::shared_ptr<core::http::AsyncConnection> pConnection)
+Error performOperationOnSessions(const std::vector<std::string>& sessionIds,
+                                 SessionOperationType opType,
+                                 const std::string& username,
+                                 boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
    std::vector<SessionInfo> sessions;
-   getActiveSessionObjects(username, sessions);
+   Error error = getActiveSessionObjects(username, sessions);
+   if (error)
+      return error;
 
    BOOST_FOREACH(const std::string& sessionId, sessionIds)
    {
@@ -355,6 +376,8 @@ void performOperationOnSessions(const std::vector<std::string>& sessionIds,
          }
       }
    }
+
+   return Success();
 }
 
 Error createNewSession(const std::string& hostPageUrl,
