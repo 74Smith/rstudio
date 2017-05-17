@@ -31,10 +31,10 @@
    <a href="{{new_session_url}}" title="Create New Session">
      <img class="new-session" src="images/newSession.png"/>
    </a>
-   <a href="#" onClick="shutdownSelectedSessions()" title="Shutdown Selected Sessions">
+   <a href="#" onClick="performSessionOperation('shutdown')" title="Shutdown Selected Sessions">
      <img class="session-tools" name="session-tools" src="images/placeholder.jpg"/>
    </a>
-   <a href="#" onClick="killSelectedSessions()" title="Kill Selected Sessions">
+   <a href="#" onClick="performSessionOperation('kill')" title="Kill Selected Sessions">
      <img class="session-tools" name="session-tools" src="images/placeholder.jpg"/>
    </a>
    <div class="row session-list">
