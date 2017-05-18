@@ -233,8 +233,8 @@ void handleSessionRpcResponse(
          break;
       }
 
-      boost::this_thread::sleep(boost::posix_time::milliseconds(500));
-   } while (++elapsedTries < 30);
+      boost::this_thread::sleep(boost::posix_time::milliseconds(100));
+   } while (++elapsedTries < 150);
 
    if (success)
    {
