@@ -309,11 +309,36 @@ function updateModel() {
            
          // update timestamp
          modelTimestamp = model.timestamp;
-           
+
+         // before updating the view, get the list of selected checkboxes
+         // so we can reselect them after refreshing the view
+         var checkedBoxes = document.querySelectorAll('input[name=sessionCheckboxes]:checked');
+
          // update view
          var template = $('#viewTemplate').html();
          var html = Mustache.to_html(template, mutateModel(model));
          $('#view').html(html);
+
+         // recheck the boxes that were checked
+         for (var i = 0; i < checkedBoxes.length; ++i) {
+            var checkBox = document.querySelector("input[type='checkbox'][value='" + checkedBoxes[i].value + "']");
+            if (checkBox) {
+               checkBox.checked = true;
+            }
+         }
+
+         // reset the opacity for the session elements
+         for (var session of opacityChangedSessions.values()) {
+            var checkBox = document.querySelector("input[type='checkbox'][value='" + session + "']");
+            if (checkBox) {
+               var parent = checkBox.parentElement;
+               parent.style.opacity = 0.5;
+            }
+         }
+
+         // handle session tools display
+         // by executing the checkbox click handler
+         onCheckboxClicked();
 
          // initialize behaviors on new elements
          initBehavior();
@@ -354,10 +379,99 @@ function handlePageVisibilty() {
    }
 }
 
+function getSelectedSessions() {
+   var sessionIds = "";
+
+   var checkedBoxes = document.querySelectorAll('input[name=sessionCheckboxes]:checked');
+
+   for (var i = 0; i < checkedBoxes.length; ++i) {
+      sessionIds += (checkedBoxes[i].value + ",");
+   }
+
+   // remove the trailing ',' character, if any
+   sessionIds = sessionIds.replace(/,+$/, "");
+   return sessionIds;
+}
+
+function onCheckboxClicked() {
+   var selectedSessions = getSelectedSessions();
+
+   if (selectedSessions) {
+      setSessionToolsViewable(true);
+   }
+   else {
+      setSessionToolsViewable(false);
+   }
+}
+
+// global to track what sessions have had their opacity changed
+// we need this so we can properly restore it after a long poll
+var opacityChangedSessions = new Set();
+
+function performSessionOperation(operation) {
+    selectedSessions = getSelectedSessions();
+
+    if (!selectedSessions)
+       return;
+
+    // change the opacity of the selected sessions until they are
+    // removed (on success of killing/shutting it down) or a timeout occurs
+    var checkedBoxes = document.querySelectorAll('input[name=sessionCheckboxes]:checked');
+    for (var i = 0; i < checkedBoxes.length; ++i) {
+       var parentElement = checkedBoxes[i].parentElement;
+       parentElement.style.opacity = 0.5;
+
+       opacityChangedSessions.add(checkedBoxes[i].value);
+    }
+
+    window.setTimeout(function() {
+       for (var i = 0; i < checkedBoxes.length; ++i) {
+          var checkBox = document.querySelector("input[type='checkbox'][value='" + checkedBoxes[i].value + "']");
+          if (checkBox) {
+             for (var j = 0; j < checkBox.parentElement.children.length; ++j) {
+                checkBox.parentElement.style.opacity = 1.0;
+             }
+          }
+          opacityChangedSessions.delete(checkedBoxes[i].value);
+       }
+    }, 15000);
+
+    request = $.ajax(operation + "_sessions?sessionIds=" + selectedSessions, {
+
+       success: function() {
+       },
+
+       error: function(request, exception) {
+          if (request.statusText !== "abort") {
+             operationError = (operation == "shutdown") ? "Error shutting down sessions" : "Error killing sessions";
+             console.log(operationError);
+             console.log(request);
+             console.log(exception);
+
+             alert(operationError);
+          }
+       }
+    });
+}
+
+var sessionToolsDisplay = undefined;
+function setSessionToolsViewable(isViewable) {
+   var sessionTools = document.getElementsByName("session-tools");
+   if (isViewable) {
+      for (var i = 0; i < sessionTools.length; ++i) {
+         sessionTools[i].style.display = sessionToolsDisplay;
+      }
+   }
+   else {
+      for (var i = 0; i < sessionTools.length; ++i) {
+         sessionToolsDisplay = sessionTools[i].style.display;
+         sessionTools[i].style.display = 'none';
+      }
+   }
+}
 
 // initialization
 $(document).ready(function(){
-   
    // update the model (updateModel will call itslef
    // back to long poll for model changes)
    updateModel();
@@ -367,6 +481,11 @@ $(document).ready(function(){
    handlePageVisibilty();
 });
 
+// after-page ready loading
+$(window).on("load", function() {
+   // initially hide the session tools links
+   setSessionToolsViewable(false);
+});
 
 
 

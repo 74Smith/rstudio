@@ -28,15 +28,16 @@
    </form>
    
    <h3 class="active-session-header">Active Sessions</h3>
-   <a href="{{new_session_url}}" title="Create New Session">
-     <img class="new-session" src="images/newSession.png"/>
-   </a>
+   <button class="new-session" onClick="window.location.href='{{new_session_url}}'"><img src="images/newSession.png"> New </img></button>
+   <button class="session-tools" name="session-tools" onClick="performSessionOperation('shutdown')"><img src="images/shutdownSession.png"> Quit </img></button>
+   <button class="session-tools" name="session-tools" onClick="performSessionOperation('kill')"><img src="images/killSession.png"> Kill </img></button>
    <div class="row session-list">
      {{#sessions}}
      <div class="col-md-4 col-xs-6">
        <div class="session" data-project-url="{{url}}">
          <img src="images/rstudio.png" class="session-icon" />
-         <a class="session-quit" href="{{url}}?action=quit_to_home" 
+         <input class="session-checkbox" type="checkbox" value="{{id}}" onClick="onCheckboxClicked()" name="sessionCheckboxes"/>
+         <a class="session-quit" href="{{url}}?action=quit_to_home"
             title="Quit Session">
           <img src="images/quitSession.png" />
          </a>

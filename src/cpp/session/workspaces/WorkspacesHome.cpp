@@ -522,6 +522,72 @@ void newSessionRequestHandler(
    pResponse->setError(http::status::MovedTemporarily, newSessionURL);
 }
 
+void shutdownSessionsRequestHandler(
+         boost::shared_ptr<http::AsyncConnection> pConnection)
+{
+   const core::http::Request& request = pConnection->request();
+   core::http::Response& response = pConnection->response();
+
+   if (request.queryParams().size() <= 0)
+   {
+      // if there are no sessions to be shutdown, return an error
+      response.setError(http::status::BadRequest, "No sessions specified");
+      pConnection->writeResponse();
+      return;
+   }
+
+   // build a vector of session ids to shutdown
+   std::string sessionIds = request.queryParamValue("sessionIds");
+   std::vector<std::string> sessionsToShutdown;
+   boost::split(sessionsToShutdown, sessionIds, boost::is_any_of(","));
+
+   // get the username from the request for logging and interacting with the session
+   std::string username = request.headerValue(kRStudioUserIdentityDisplay);
+
+   // perform the session(s) shutdown
+   Error error = api::performOperationOnSessions(sessionsToShutdown, api::Shutdown, username, pConnection);
+   if (error)
+   {
+      response.setError(error);
+   }
+   else
+   {
+      response.setStatusCode(http::status::Ok);
+   }
+
+   pConnection->writeResponse();
+}
+
+void killSessionsRequestHandler(
+         const core::http::Request& request, core::http::Response* pResponse)
+{
+   if (request.queryParams().size() <= 0)
+   {
+      // if there are no sessions to be killed, return an error
+      pResponse->setError(http::status::BadRequest, "No sessions specified");
+      return;
+   }
+
+   // build a vector of session ids to kill
+   std::string sessionIds = request.queryParamValue("sessionIds");
+   std::vector<std::string> sessionsToKill;
+   boost::split(sessionsToKill, sessionIds, boost::is_any_of(","));
+
+   // get the username from the request for logging and interacting with the session
+   std::string username = request.headerValue(kRStudioUserIdentityDisplay);
+
+   // perform the session(s) kill
+   Error error = api::performOperationOnSessions(sessionsToKill, api::Kill, username);
+   if (error)
+   {
+      pResponse->setError(error);
+   }
+   else
+   {
+      pResponse->setStatusCode(http::status::Ok);
+   }
+}
+
 
 void initialize()
 {

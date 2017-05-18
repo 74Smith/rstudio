@@ -213,8 +213,23 @@ body .container
 
 .new-session
 {
+    height: 20px;
+    border-radius: 5px;
+    box-shadow:none;
+    background-color: #f1f2f6;
     margin-left: 15px;
-    margin-top: -5px;
+    margin-right: 15px;
+    border: 0;
+}
+
+.session-tools
+{
+    height: 20px;
+    background-color: #f1f2f6;
+    border-radius: 5px;
+    box-shadow:none;
+    margin-right: 5px;
+    border: 0;
 }
 
 .session-list
@@ -268,12 +283,21 @@ a.session-header:hover
     height: 16px;
 }
 
+.session-checkbox
+{
+    float: right;
+    display: block;
+    margin-top: 3px;
+    margin-left: 12px;
+    margin-right: 4px;
+}
+
 .session-quit
 {
     float: right;
     display: block;
     margin-top: 3px;
-    margin-right: -4px;
+    margin-right: 12px;
 }
 
 .session-info

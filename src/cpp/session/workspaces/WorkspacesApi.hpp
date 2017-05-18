@@ -13,10 +13,9 @@
 
 #include <boost/function.hpp>
 
+#include <core/http/AsyncConnection.hpp>
 #include <core/system/FileChangeEvent.hpp>
-
 #include <core/json/Json.hpp>
-
 #include <core/r_util/RActiveSessions.hpp>
 
 namespace rstudio {
@@ -30,6 +29,17 @@ core::json::Array getActiveSessions(const std::string& hostPageUrl);
 
 core::Error createNewSession(const std::string& hostPageUrl,
                              std::string* pNewSessionUrl);
+
+enum SessionOperationType
+{
+   Shutdown,
+   Kill
+};
+
+core::Error performOperationOnSessions(const std::vector<std::string>& sessionIds,
+                                       SessionOperationType opType,
+                                       const std::string& username,
+                                       boost::shared_ptr<core::http::AsyncConnection> connection = boost::shared_ptr<core::http::AsyncConnection>());
 
 core::Error getRecentProjects(core::json::Array* pRecentProjects);
 

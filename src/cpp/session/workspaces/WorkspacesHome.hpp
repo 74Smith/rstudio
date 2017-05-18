@@ -33,6 +33,12 @@ void modelRequestHandler(
 void newSessionRequestHandler(
          const core::http::Request& request, core::http::Response* pResponse);
 
+void shutdownSessionsRequestHandler(
+         boost::shared_ptr<core::http::AsyncConnection> pConnection);
+
+void killSessionsRequestHandler(
+         const core::http::Request& request, core::http::Response* pResponse);
+
 void initialize();
 
 } // namespace home
