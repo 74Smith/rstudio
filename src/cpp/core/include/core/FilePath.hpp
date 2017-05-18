@@ -119,7 +119,7 @@ public:
    // full filesystem absolute path in native format
    std::string absolutePathNative() const ;
 
-   // anonical path, which is the path with all symlinks
+   // canonical path, which is the path with all symlinks
    // and dot elements resolved
    std::string canonicalPath() const;
 
