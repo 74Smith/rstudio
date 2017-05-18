@@ -414,6 +414,11 @@ function performSessionOperation(operation) {
     if (!selectedSessions)
        return;
 
+    var confirmation = confirm("Are you sure you want to " + operation + " your sessions?");
+    if (!confirmation) {
+       return;
+    }
+
     // change the opacity of the selected sessions until they are
     // removed (on success of killing/shutting it down) or a timeout occurs
     var checkedBoxes = document.querySelectorAll('input[name=sessionCheckboxes]:checked');
