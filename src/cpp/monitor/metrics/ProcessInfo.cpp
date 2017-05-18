@@ -75,6 +75,35 @@ Error readStatFields(const FilePath& statFilePath,
    return Success();
 }
 
+Error readArguments(const FilePath& cmdlineFilePath, std::string& outArguments)
+{
+   if (!cmdlineFilePath.exists())
+      return core::fileNotFoundError(cmdlineFilePath, ERROR_LOCATION);
+
+   Error error = core::readStringFromFile(cmdlineFilePath, &outArguments);
+   if (error)
+      return error;
+
+   // replace the nulls in the null terminated array of c-strings
+   // with a simple space to make this more user-friendly
+   for (size_t i = 0; i < outArguments.size(); ++i)
+   {
+      if (outArguments[i] == 0)
+      {
+         outArguments[i] = ' ';
+      }
+   }
+
+   // remove the actual program from the arguments
+   std::string::size_type pos = outArguments.find(' ');
+   if (pos != std::string::npos)
+   {
+      outArguments = outArguments.substr(pos);
+   }
+
+   return Success();
+}
+
 } // anonymous namespace
 
 ProcessInfo::ProcessInfo(PidType pid)
@@ -97,6 +126,14 @@ ProcessInfo::ProcessInfo(PidType pid)
    boost::algorithm::replace_all(name, "(", "");
    boost::algorithm::replace_all(name, ")", "");
    name_ = name;
+
+   //get process arguments
+   error = readArguments(procDir_.childPath("cmdline"), arguments_);
+   if (error)
+   {
+      logErrorIfNecessary(error, ERROR_LOCATION);
+      return;
+   }
 }
 
 Error ProcessInfo::userIds(UserIds* pUserIds) const
