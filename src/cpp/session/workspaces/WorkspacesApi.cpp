@@ -116,12 +116,14 @@ FilePath recentlyPublishedDir()
 struct SessionInfo
 {
    SessionInfo()
-      : pid(""),
+      : pid(boost::optional<pid_t>()),
+        pidStr(""),
         session()
    {
    }
 
-   std::string pid;
+   boost::optional<pid_t> pid;
+   std::string pidStr;
    boost::shared_ptr<r_util::ActiveSession> session;
 };
 
@@ -184,21 +186,24 @@ Error getActiveSessionObjects(const std::string& username, std::vector<SessionIn
       {
          FilePath existingPidFile = pidFile.exists() ? pidFile : pidFile2;
 
-         sessionInfo.pid = readPid(existingPidFile);
+         sessionInfo.pidStr = readPid(existingPidFile);
+         pid_t pid = safe_convert::stringTo<pid_t>(sessionInfo.pidStr, 0);
+         if (pid != 0)
+         {
+            sessionInfo.pid = pid;
+         }
+         else
+         {
+            LOG_WARNING_MESSAGE("Pid read from file " + existingPidFile.absolutePath() + " was invalid: " + sessionInfo.pidStr);
+            return systemError(ESRCH, ERROR_LOCATION);
+         }
 
          // verify that the process exists
          // it is possible that it has gone down
          // but the pid file was not cleaned up
-         try
+         if (!core::system::isProcessRunning(sessionInfo.pid.get()))
          {
-            if (!core::system::isProcessRunning(sessionInfo.pid))
-            {
-               sessionInfo.pid = "";
-            }
-         }
-         catch (const boost::bad_lexical_cast&)
-         {
-            LOG_WARNING_MESSAGE("Pid read from file " + pidFile.absolutePath() + " was invalid: " + sessionInfo.pid);
+            sessionInfo.pid = boost::none;
          }
       }
 
@@ -222,22 +227,14 @@ void handleSessionRpcResponse(
 
    do
    {
-      try
+      if (!core::system::isProcessRunning(sessionInfo->pid.get()))
       {
-         if (!core::system::isProcessRunning(sessionInfo->pid))
-         {
-            success = true;
-            break;
-         }
-      }
-      catch (const boost::bad_lexical_cast&)
-      {
-         LOG_WARNING_MESSAGE("Could not check for existence of process with invalid pid " + sessionInfo->pid);
-         return;
+         success = true;
+         break;
       }
 
-      boost::this_thread::sleep(boost::posix_time::milliseconds(500));
-   } while (++elapsedTries < 30);
+      boost::this_thread::sleep(boost::posix_time::milliseconds(100));
+   } while (++elapsedTries < 150);
 
    if (success)
    {
@@ -249,7 +246,7 @@ void handleSessionRpcResponse(
    }
    else
    {
-      LOG_WARNING_MESSAGE(std::string("Could not clean up session directory after aborting session: process ") + sessionInfo->pid + " still running");
+      LOG_WARNING_MESSAGE(std::string("Could not clean up session directory after aborting session: process ") + sessionInfo->pidStr + " still running");
    }
 }
 
@@ -266,7 +263,6 @@ void handleSessionRpcError(
 void sendMethodToSession(
    boost::shared_ptr<core::http::AsyncConnection> pConnection,
    const std::string& username,
-   const std::string& pid,
    const std::string& method,
    const json::Array& params,
    boost::shared_ptr<SessionInfo> sessionInfo)
@@ -279,7 +275,7 @@ void sendMethodToSession(
    json::write(rpcJson, ostr);
 
    // get the stream path
-   FilePath streamPath = session::streamPathForPid(username, pid);
+   FilePath streamPath = session::streamPathForPid(username, sessionInfo->pidStr);
    if (streamPath.empty())
    {
       return;
@@ -330,7 +326,7 @@ Error performOperationOnSessions(const std::vector<std::string>& sessionIds,
          continue;
       }
 
-      if (!currentInfoPtr->pid.empty())
+      if (currentInfoPtr->pid)
       {
          // the session has a pid/is running, so perform the requested operation
          if (opType == Shutdown)
@@ -343,17 +339,16 @@ Error performOperationOnSessions(const std::vector<std::string>& sessionIds,
             boost::shared_ptr<SessionInfo> state(new SessionInfo(*currentInfoPtr));
             sendMethodToSession(pConnection,
                                 username,
-                                currentInfoPtr->pid,
                                 "abort",
                                 params,
                                 state);
          }
          else if (opType == Kill)
          {
-            if (::killpg(::getpgid(boost::lexical_cast<pid_t>(currentInfoPtr->pid)), SIGKILL) == -1)
+            if (::killpg(::getpgid(currentInfoPtr->pid.get()), SIGKILL) == -1)
             {
                LOG_ERROR(systemError(errno, ERROR_LOCATION));
-               LOG_WARNING_MESSAGE(std::string("Attempted to kill session process ") + currentInfoPtr->pid + " and its children but exit code was " + boost::lexical_cast<std::string>(errno));
+               LOG_WARNING_MESSAGE(std::string("Attempted to kill session process ") + currentInfoPtr->pidStr + " and its children but exit code was " + boost::lexical_cast<std::string>(errno));
                continue;
             }
 

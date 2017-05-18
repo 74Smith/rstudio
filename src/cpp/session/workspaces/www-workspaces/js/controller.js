@@ -327,6 +327,15 @@ function updateModel() {
             }
          }
 
+         // reset the opacity for the session elements
+         for (var session of opacityChangedSessions.values()) {
+            var checkBox = document.querySelector("input[type='checkbox'][value='" + session + "']");
+            if (checkBox) {
+               var parent = checkBox.parentElement;
+               parent.style.opacity = 0.5;
+            }
+         }
+
          // handle session tools display
          // by executing the checkbox click handler
          onCheckboxClicked();
@@ -395,47 +404,51 @@ function onCheckboxClicked() {
    }
 }
 
-function shutdownSelectedSessions() {
-   selectedSessions = getSelectedSessions();
+// global to track what sessions have had their opacity changed
+// we need this so we can properly restore it after a long poll
+var opacityChangedSessions = new Set();
 
-   if (!selectedSessions)
-      return;
-
-   request = $.ajax("shutdown_sessions?sessionIds=" + selectedSessions, {
-
-      success: function() {
-      },
-
-      error: function(request, exception) {
-         if (request.statusText !== "abort") {
-            console.log("Error shutting down sessions: ");
-            console.log(request);
-            console.log(exception);
-
-            alert("Could not shutdown sessions");
-         }
-      }
-   });
-}
-
-function killSelectedSessions() {
+function performSessionOperation(operation) {
     selectedSessions = getSelectedSessions();
 
-     if (!selectedSessions)
-        return;
+    if (!selectedSessions)
+       return;
 
-    request = $.ajax("kill_sessions?sessionIds=" + selectedSessions, {
+    // change the opacity of the selected sessions until they are
+    // removed (on success of killing/shutting it down) or a timeout occurs
+    var checkedBoxes = document.querySelectorAll('input[name=sessionCheckboxes]:checked');
+    for (var i = 0; i < checkedBoxes.length; ++i) {
+       var parentElement = checkedBoxes[i].parentElement;
+       parentElement.style.opacity = 0.5;
+
+       opacityChangedSessions.add(checkedBoxes[i].value);
+    }
+
+    window.setTimeout(function() {
+       for (var i = 0; i < checkedBoxes.length; ++i) {
+          var checkBox = document.querySelector("input[type='checkbox'][value='" + checkedBoxes[i].value + "']");
+          if (checkBox) {
+             for (var j = 0; j < checkBox.parentElement.children.length; ++j) {
+                checkBox.parentElement.style.opacity = 1.0;
+             }
+          }
+          opacityChangedSessions.delete(checkedBoxes[i].value);
+       }
+    }, 15000);
+
+    request = $.ajax(operation + "_sessions?sessionIds=" + selectedSessions, {
 
        success: function() {
        },
 
        error: function(request, exception) {
           if (request.statusText !== "abort") {
-             console.log("Error killing sessions: ");
+             operationError = (operation == "shutdown") ? "Error shutting down sessions" : "Error killing sessions";
+             console.log(operationError);
              console.log(request);
              console.log(exception);
 
-             alert("Could not kill sessions");
+             alert(operationError);
           }
        }
     });
