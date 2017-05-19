@@ -625,6 +625,14 @@ void ConsoleProcess::reportCwd(const core::FilePath& cwd)
    if (procInfo_->getCwd() != cwd)
    {
       procInfo_->setCwd(cwd);
+
+      json::Object termCwd;
+      termCwd["handle"] = handle();
+      termCwd["cwd"] = module_context::createAliasedPath(cwd);
+      module_context::enqueClientEvent(
+            ClientEvent(client_events::kTerminalCwd, termCwd));
+      childProcsSent_ = true;
+
       saveConsoleProcesses();
    }
 }
@@ -771,6 +779,17 @@ ConsoleProcessPtr ConsoleProcess::createTerminalProcess(
          options.terminateChildren = true;
          cp.reset(new ConsoleProcess(command, options, procInfo));
          addConsoleProcess(cp);
+
+         // Windows Command Prompt and PowerShell don't support reloading
+         // buffers, so delete the buffer before we start the new process.
+         if (cp->getShellType() == TerminalShell::Cmd32 ||
+             cp->getShellType() == TerminalShell::Cmd64 ||
+             cp->getShellType() == TerminalShell::PS32 ||
+             cp->getShellType() == TerminalShell::PS64)
+         {
+            cp->deleteLogFile();
+         }
+
          saveConsoleProcesses();
       }
    }
