@@ -414,6 +414,20 @@ function performSessionOperation(operation) {
     if (!selectedSessions)
        return;
 
+    var operationString = (operation == "shutdown") ? "quit" : "force quit";
+
+    var confirmationString = "Are you sure you want to " + operationString + " all of the selected R sessions? " +
+                             "All of the open files in the sessions will be closed without saving, " +
+                             "and the data in the R global environment will be lost.";
+    if (operation == "kill") {
+       confirmationString += "\n\nAdditionally, all child processes of the sessions will be killed.";
+    }
+
+    var confirmation = confirm(confirmationString);
+    if (!confirmation) {
+       return;
+    }
+
     // change the opacity of the selected sessions until they are
     // removed (on success of killing/shutting it down) or a timeout occurs
     var checkedBoxes = document.querySelectorAll('input[name=sessionCheckboxes]:checked');
