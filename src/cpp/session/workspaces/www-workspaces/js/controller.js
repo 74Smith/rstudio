@@ -414,7 +414,14 @@ function performSessionOperation(operation) {
     if (!selectedSessions)
        return;
 
-    var confirmation = confirm("Are you sure you want to " + operation + " your sessions?");
+    var confirmationString = "Are you sure you want to " + operation + " all of the selected R sessions? " +
+                             "All of the open files in the sessions will be closed without saving, " +
+                             "and the data in the R global environment will be lost.";
+    if (operation == "kill") {
+       confirmationString += "\n\nAdditionally, all child processes of the sessions will be killed.";
+    }
+
+    var confirmation = confirm(confirmationString);
     if (!confirmation) {
        return;
     }
