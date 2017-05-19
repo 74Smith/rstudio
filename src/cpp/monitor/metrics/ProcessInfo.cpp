@@ -75,31 +75,22 @@ Error readStatFields(const FilePath& statFilePath,
    return Success();
 }
 
-Error readArguments(const FilePath& cmdlineFilePath, std::string& outArguments)
+Error readArguments(const FilePath& cmdlineFilePath, std::vector<std::string> *pOutArguments)
 {
    if (!cmdlineFilePath.exists())
       return core::fileNotFoundError(cmdlineFilePath, ERROR_LOCATION);
 
-   Error error = core::readStringFromFile(cmdlineFilePath, &outArguments);
+   std::string cmdlineStr;
+   Error error = core::readStringFromFile(cmdlineFilePath, &cmdlineStr);
    if (error)
       return error;
 
-   // replace the nulls in the null terminated array of c-strings
-   // with a simple space to make this more user-friendly
-   for (size_t i = 0; i < outArguments.size(); ++i)
-   {
-      if (outArguments[i] == 0)
-      {
-         outArguments[i] = ' ';
-      }
-   }
+   // split the arguments in a vector, delimited by the null terminator
+   boost::split(*pOutArguments, cmdlineStr, boost::is_from_range(0, 0));
 
    // remove the actual program from the arguments
-   std::string::size_type pos = outArguments.find(' ');
-   if (pos != std::string::npos)
-   {
-      outArguments = outArguments.substr(pos);
-   }
+   // specified at the first vector element
+   pOutArguments->erase(pOutArguments->begin());
 
    return Success();
 }
@@ -128,7 +119,7 @@ ProcessInfo::ProcessInfo(PidType pid)
    name_ = name;
 
    //get process arguments
-   error = readArguments(procDir_.childPath("cmdline"), arguments_);
+   error = readArguments(procDir_.childPath("cmdline"), &arguments_);
    if (error)
    {
       logErrorIfNecessary(error, ERROR_LOCATION);

@@ -39,22 +39,19 @@ namespace {
 
 using namespace monitor::metrics;
 
-bool getProcessArgument(const std::string& args, const std::string& whichArg, std::string& outValue)
+bool getProcessArgument(const std::vector<std::string>& args, const std::string& whichArg, std::string *pOutValue)
 {
-   if (args.empty() || whichArg.empty())
+   if (args.empty() || whichArg.empty() || !pOutValue)
       return false;
 
-   std::vector<std::string> splitArgs;
-   boost::split(splitArgs, args, boost::is_any_of(" "));
-
-   for (size_t i = 0; i < splitArgs.size(); ++i)
+   for (size_t i = 0; i < args.size(); ++i)
    {
-      if (splitArgs[i] == whichArg)
+      if (args.at(i) == whichArg)
       {
          // the value that we seek should be in the next array element
-         if (i + 1 < splitArgs.size())
+         if (i + 1 < args.size())
          {
-            outValue = splitArgs[i+1];
+            *pOutValue = args.at(i+1);
             return true;
          }
       }
@@ -121,9 +118,12 @@ Error getActiveSessions(
          continue;
       }
 
+      std::vector<std::string> arguments = proc.arguments();
+
       bool success = true;
-      success = getProcessArgument(proc.arguments(), "-p", sessionInfo.project);
-      success = success && getProcessArgument(proc.arguments(), "-s", sessionInfo.sessionId);
+      success = getProcessArgument(arguments, "-p", &sessionInfo.project);
+      success = success && getProcessArgument(arguments, "-s", &sessionInfo.sessionId);
+
       if (!success)
       {
          // could not get project or session value so we cannot determine if this is a child process
