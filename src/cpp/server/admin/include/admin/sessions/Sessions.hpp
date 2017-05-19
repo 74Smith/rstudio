@@ -33,7 +33,9 @@ struct SessionInfo
         cpu(0),
         cpuPercent(0),
         memory(0),
-        memoryPercent(0)
+        memoryPercent(0),
+        project(""),
+        sessionId("")
    {
    }
 
@@ -46,6 +48,8 @@ struct SessionInfo
    double cpuPercent;
    double memory;
    double memoryPercent;
+   std::string project;
+   std::string sessionId;
 };
 
 

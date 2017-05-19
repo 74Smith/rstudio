@@ -74,6 +74,7 @@ public:
 
    PidType pid() const { return pid_; }
    std::string name() const { return name_; }
+   std::vector<std::string> arguments() const { return arguments_; }
 
    core::Error userIds(UserIds* pUserIds) const;
    core::Error username(std::string* pUsername) const;
@@ -91,6 +92,7 @@ private:
    core::FilePath procDir_;
    PidType pid_;
    std::string name_;
+   std::vector<std::string> arguments_;
 };
 
 
