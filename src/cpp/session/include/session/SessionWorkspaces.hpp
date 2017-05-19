@@ -349,6 +349,11 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
    if (initializeUserSettings(userScratchPath, &userSettings))
       contextIdentifier = userSettings.get(kContextIdentifier);
 
+   typedef std::map<std::string, json::Object> ProjectMapT;
+   typedef ProjectMapT::iterator ProjectMapIterT;
+   typedef ProjectMapT::value_type ProjectMapValueT;
+   ProjectMapT uniquePaths;
+
    // build return objects (lookup id for each project)
    BOOST_FOREACH(std::string project, projectMru)
    {
@@ -362,6 +367,10 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
       if (!projPath.exists())
          continue;
 
+      // get the canonical (but aliased) path of the project directory
+      FilePath canonicalPath = FilePath(projPath.canonicalPath());
+      std::string canonicalAliasedPath = FilePath::createAliasedPath(canonicalPath, userHomePath);
+
       core::r_util::ProjectId projectId = projectToProjectId(
                                                  userScratchPath,
                                                  sharedStoragePath,
@@ -370,7 +379,7 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
       projectJson["name"] = projPath.filename();
       projectJson["path"] = project;
       projectJson["id"] = projectId.asString();
-
+      projectJson["canonicalPath"] = canonicalAliasedPath;
       // determine last_used time if possible
       projectJson["last_used"] = json::Value();
       if (!contextIdentifier.empty())
@@ -384,7 +393,25 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
          }
       }
 
-      pRecentProjects->push_back(projectJson);
+      // check to see if this canonical path was already found
+      // if it was, we only want to keep one of them, and its
+      // path should be marked as the canonical path for clarity
+      ProjectMapIterT iter = uniquePaths.find(canonicalAliasedPath);
+      if (iter != uniquePaths.end())
+      {
+         json::Object& duplicateProjectJson = iter->second;
+         duplicateProjectJson["path"] = duplicateProjectJson["canonicalPath"];
+      }
+      else
+      {
+         uniquePaths[canonicalAliasedPath] = projectJson;
+      }
+   }
+
+   // copy the unique project paths into the json array
+   BOOST_FOREACH(const ProjectMapValueT& value, uniquePaths)
+   {
+      pRecentProjects->push_back(value.second);
    }
 
    // return success
