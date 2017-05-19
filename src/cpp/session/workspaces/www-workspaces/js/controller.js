@@ -414,7 +414,9 @@ function performSessionOperation(operation) {
     if (!selectedSessions)
        return;
 
-    var confirmationString = "Are you sure you want to " + operation + " all of the selected R sessions? " +
+    var operationString = (operation == "shutdown") ? "quit" : "force quit";
+
+    var confirmationString = "Are you sure you want to " + operationString + " all of the selected R sessions? " +
                              "All of the open files in the sessions will be closed without saving, " +
                              "and the data in the R global environment will be lost.";
     if (operation == "kill") {
