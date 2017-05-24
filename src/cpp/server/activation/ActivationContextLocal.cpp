@@ -128,8 +128,10 @@ std::string ActivationContextLocal::errorMessage(HRESULT status)
 
       case TA_E_IN_VM:
          return "Licensing failed because this program is running inside a "
-                "virtual machine. Please contact RStudio customer support to "
-                "arrange for evaluation or activation on this virtual machine.";
+                "virtual machine. Evaluation inside a virtual machine requires "
+                "either internet access or an offline evaluation key. Please "
+                "contact RStudio customer support to arrange for evaluation or "
+                "activation on this virtual machine.";
 
       case TA_E_IN_SANDBOX:
          return "The function failed because this instance of your program "
@@ -189,7 +191,7 @@ std::string ActivationContextLocal::errorMessage(HRESULT status)
                 "an unverified trial.";
 
       case TA_E_TRIAL_EXPIRED:
-         return "The verified trial has expired. You must request a trial "
+         return "The trial has expired. You must request a trial "
                 "extension from RStudio customer support.";
 
       case TA_E_MUST_SPECIFY_TRIAL_TYPE: 
