@@ -346,11 +346,27 @@ bool ActivationContextLocal::prepareForActivation(
    }
 }
 
-uint32_t ActivationContextLocal::trialDaysRemaining()
+uint32_t ActivationContextLocal::trialDaysRemaining(bool retry)
 {
    uint32_t daysRemaining = 0;
    HRESULT hr = ::TA_TrialDaysRemaining(handle(), trialFlags_, &daysRemaining);
-   if (hr != TA_OK)
+   if (hr == TA_E_MUST_USE_TRIAL && retry)
+   {
+      // this indicates that the trial hasn't actually started yet, so try to
+      // initialize the license manager to get the trial running
+      hr = initialize();
+
+      if (hr != TA_OK)
+      {
+         // we couldn't initialize; bail out
+         return daysRemaining;
+      }
+
+      // we initialized, so try again (only once, a second failure with the 
+      // same code does not bode well)
+      return trialDaysRemaining(false /* don't retry */);
+   }
+   else if (hr != TA_OK)
    {
       std::cerr << "Error checking trial days remaining ("
                 << errorMessage(hr) << ")" << std::endl;
@@ -390,7 +406,7 @@ void ActivationContextLocal::reportEvaluationStatus()
    if (options().quiet())
       return;
 
-   uint32_t daysRemaining = trialDaysRemaining();
+   uint32_t daysRemaining = trialDaysRemaining(true /* retry */);
 
    std::cout << std::endl;
    if (daysRemaining > 0)
@@ -408,7 +424,7 @@ void ActivationContextLocal::reportEvaluationStatus()
 json::Object ActivationContextLocal::buildEvaluationStatus()
 {
    json::Object statusJson;
-   uint32_t daysRemaining = trialDaysRemaining();
+   uint32_t daysRemaining = trialDaysRemaining(true /* retry */);
 
    if (daysRemaining > 0)
    {
