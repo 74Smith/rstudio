@@ -42,7 +42,7 @@ try {
             }
           }
           stage('upload docs') {
-            sh "aws s3 sync docs/server/_book/ s3://rstudio-ide-build/server/pro-docs/${rstudioVersion}/"
+            sh "aws s3 sync docs/server/_book/ s3://docs.rstudio.com/ide/server-pro-pipeline/${rstudioVersion}/"
           }
         }
         sendNotifications slack_channel: SLACK_CHANNEL, slack_message: "${messagePrefix} passed"
