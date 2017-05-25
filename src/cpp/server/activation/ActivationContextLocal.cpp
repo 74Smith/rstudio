@@ -426,7 +426,7 @@ void ActivationContextLocal::reportEvaluationStatus()
 json::Object ActivationContextLocal::buildEvaluationStatus()
 {
    json::Object statusJson;
-   uint32_t daysRemaining = trialDaysRemaining(true /* retry */);
+   uint32_t daysRemaining = trialDaysRemaining(false /* retry */);
 
    if (daysRemaining > 0)
    {
@@ -480,6 +480,21 @@ void ActivationContextLocal::setProxy(const std::string& proxy)
 
 int ActivationContextLocal::initialize()
 {
+   // first, check to see if we're already initialized with a product key; if 
+   // we are, then don't try to start a trial
+   std::string key;
+   int pkeySize = ::TA_GetPKey(handle(), NULL, 0);
+   if (pkeySize > 0) 
+   {
+      std::vector<char> pkeyBuffer(pkeySize);
+      HRESULT hr = ::TA_GetPKey(handle(), &(pkeyBuffer[0]), pkeyBuffer.size());
+      if (hr == TA_OK)
+      {
+         // we have a product key, already initialized
+         return EXIT_SUCCESS;
+      }
+   }
+
    // determine activation context
    uint32_t flags = activationFlags();
 
