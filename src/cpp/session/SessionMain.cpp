@@ -166,6 +166,7 @@
 #include "modules/SessionLibPathsIndexer.hpp"
 #include "modules/SessionObjectExplorer.hpp"
 
+#include "AdminNotification.hpp"
 #include <session/SessionProjectTemplate.hpp>
 
 #include "modules/SessionGit.hpp"
@@ -591,6 +592,10 @@ Error rInit(const rstudio::r::session::RInitInfo& rInitInfo)
 
    // setup fork handlers
    main_process::setupForkHandlers();
+
+   // monitor for admin notifications
+   session::initializeAdminNotificationHandler();
+   session::adminNotificationHandler().start();
 
    // success!
    return Success();
@@ -1055,6 +1060,9 @@ void rCleanup(bool terminatedNormally)
       // note that we didn't abend
       if (terminatedNormally)
          rsession::persistentState().setAbend(false);
+
+      // stop listening for admin notifications
+      session::adminNotificationHandler().stop();
 
       // set active session flag indicating we are no longer running
       module_context::activeSession().endSession();

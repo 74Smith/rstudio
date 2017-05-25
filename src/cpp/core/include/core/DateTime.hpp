@@ -40,6 +40,9 @@ std::string format(const boost::posix_time::ptime& datetime,
 
 std::string millisecondsSinceEpochAsString(double ms);
 
+bool parseUtcTimeFromIsoString(const std::string& timeStr,
+                               boost::posix_time::ptime *pOutTime);
+
 } // namespace date_time
 } // namespace core 
 } // namespace rstudio

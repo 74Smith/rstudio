@@ -15,6 +15,8 @@
 
 #include <core/DateTime.hpp>
 
+#include "boost/date_time/local_time/local_time.hpp"
+
 namespace rstudio {
 namespace core {
 namespace date_time {   
@@ -95,6 +97,33 @@ std::string millisecondsSinceEpochAsString(double ms)
                    date_time::timeFromMillisecondsSinceEpoch(ms);
 
    return date_time::format(time, "%d %b %Y %H:%M:%S");
+}
+
+bool parseUtcTimeFromIsoString(const std::string& timeStr,
+                               boost::posix_time::ptime *pOutTime)
+{
+   try
+   {
+      std::stringstream ss(timeStr);
+      boost::local_time::local_time_input_facet* ifc = new boost::local_time::local_time_input_facet("%Y-%m-%d %H:%M:%S %ZP");
+
+      ss.imbue(std::locale(ss.getloc(), ifc));
+
+      boost::local_time::local_date_time ldt(boost::local_time::not_a_date_time);
+
+      if (ss >> ldt)
+      {
+         *pOutTime = ldt.utc_time();
+         return true;
+      }
+
+      return false;
+
+   }
+   catch (...)
+   {
+      return false;
+   }
 }
    
 } // namespace date_time

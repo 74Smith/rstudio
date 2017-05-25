@@ -80,6 +80,8 @@
 
 #define kRStudioNoTransformRedirect "X-RStudio-NoTransformRedirect"
 
+#define kServerSettingsDir "/etc/rstudio"
+
 // json rpc methods we handle (the rest are delegated to the HttpServer)
 const char * const kClientInit = "client_init" ;
 const char * const kEditCompleted = "edit_completed";
