@@ -39,6 +39,47 @@ body .container
    min-width: 750px;
 }
 
+/* checkboxes on the Cocoa (Mac) desktop client and checks/radio buttons on the
+ * Linux desktop client have some rendering and positioning inconsistencies, so
+ * we redraw them with CSS. */
+
+input[type="checkbox"] {
+  -webkit-appearance: none;
+  outline: none;
+  width: 16px;
+  height: 16px;
+  border: 1px solid #b0b0b0;
+  background: #ffffff;
+  vertical-align: middle;
+  margin: 3px 3px 5px 3px;
+  -webkit-border-radius: 3px;
+}
+
+input[type="checkbox"]:focus,
+input[type="checkbox"]:active
+{
+  border-color: #707070;
+}
+
+input[type="checkbox"]:checked
+{
+  position: relative;
+}
+
+input[type="checkbox"]:checked:before {
+  background: url("../images/checkbox.png");
+  background-size: 10px 9px;
+  content: '';
+  display: block;
+  position: absolute;
+  top: 0px;
+  left: 0px;
+  width: 16px;
+  height: 16px;
+  background-repeat: no-repeat;
+  background-position-x: 2px;
+  background-position-y: 2px;
+}
 
 .content-box
 {
@@ -283,19 +324,20 @@ a.session-header:hover
     height: 16px;
 }
 
-.session-checkbox
+input[type="checkbox"].session-checkbox
 {
     float: right;
-    display: block;
-    margin-top: 3px;
-    margin-left: 12px;
-    margin-right: 4px;
+    margin-top: 5px;
+}
+
+.session-tools-img
+{
+    margin-bottom: 3px;
 }
 
 .session-quit
 {
     float: right;
-    display: block;
     margin-top: 3px;
     margin-right: 12px;
 }
