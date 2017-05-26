@@ -314,35 +314,44 @@ function updateModel() {
          // so we can reselect them after refreshing the view
          var checkedBoxes = document.querySelectorAll('input[name=sessionCheckboxes]:checked');
 
-         // update view
-         var template = $('#viewTemplate').html();
-         var html = Mustache.to_html(template, mutateModel(model));
-         $('#view').html(html);
+         // get the state of the confirmation modal
+         var modalShown = ($("#session-tools-modal").data('bs.modal') || {}).isShown;
 
-         // recheck the boxes that were checked
-         for (var i = 0; i < checkedBoxes.length; ++i) {
-            var checkBox = document.querySelector("input[type='checkbox'][value='" + checkedBoxes[i].value + "']");
-            if (checkBox) {
-               checkBox.checked = true;
+         // if the modal is shown, don't update the view
+         // this gets around all sorts of glitchiness with refreshing
+         // the page when a modal is displayed
+         // the model will be updated next pass after the dialog is dismissed
+         if (!modalShown) {
+            // update view
+            var template = $('#viewTemplate').html();
+            var html = Mustache.to_html(template, mutateModel(model));
+            $('#view').html(html);
+
+            // recheck the boxes that were checked
+            for (var i = 0; i < checkedBoxes.length; ++i) {
+               var checkBox = document.querySelector("input[type='checkbox'][value='" + checkedBoxes[i].value + "']");
+               if (checkBox) {
+                  checkBox.checked = true;
+               }
             }
+
+            // reset the opacity for the session elements
+            for (var session of opacityChangedSessions.values()) {
+               var checkBox = document.querySelector("input[type='checkbox'][value='" + session + "']");
+               if (checkBox) {
+                  var parent = checkBox.parentElement;
+                  parent.style.opacity = 0.5;
+               }
+            }
+
+            // handle session tools display
+            // by executing the checkbox click handler
+            onCheckboxClicked();
+
+            // initialize behaviors on new elements
+            initBehavior();
          }
 
-         // reset the opacity for the session elements
-         for (var session of opacityChangedSessions.values()) {
-            var checkBox = document.querySelector("input[type='checkbox'][value='" + session + "']");
-            if (checkBox) {
-               var parent = checkBox.parentElement;
-               parent.style.opacity = 0.5;
-            }
-         }
-
-         // handle session tools display
-         // by executing the checkbox click handler
-         onCheckboxClicked();
-
-         // initialize behaviors on new elements
-         initBehavior();
-           
          // long poll for the model again
          if (!pageIsHidden())
             updateModel();
