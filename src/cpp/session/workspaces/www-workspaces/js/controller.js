@@ -409,63 +409,65 @@ function onCheckboxClicked() {
 var opacityChangedSessions = new Set();
 
 function performSessionOperation(operation) {
-    selectedSessions = getSelectedSessions();
+   selectedSessions = getSelectedSessions();
 
-    if (!selectedSessions)
-       return;
+   if (!selectedSessions)
+      return;
 
-    var operationString = (operation == "shutdown") ? "quit" : "force quit";
+   var operationString = (operation == "shutdown") ? "quit" : "force quit";
 
-    var confirmationString = "Are you sure you want to " + operationString + " all of the selected R sessions? " +
-                             "All of the open files in the sessions will be closed without saving, " +
-                             "and the data in the R global environment will be lost.";
-    if (operation == "kill") {
-       confirmationString += "\n\nAdditionally, all child processes of the sessions will be killed.";
-    }
+   var confirmationString = "Are you sure you want to " + operationString + " all of the selected R sessions? " +
+                            "All of the open files in the sessions will be closed without saving, " +
+                            "and the data in the R global environment will be lost.";
+   if (operation == "kill") {
+      confirmationString += "\n\nAdditionally, all child processes of the sessions will be killed.";
+   }
 
-    var confirmation = confirm(confirmationString);
-    if (!confirmation) {
-       return;
-    }
+   document.getElementById('session-tools-modal-text').innerText = confirmationString;
 
-    // change the opacity of the selected sessions until they are
-    // removed (on success of killing/shutting it down) or a timeout occurs
-    var checkedBoxes = document.querySelectorAll('input[name=sessionCheckboxes]:checked');
-    for (var i = 0; i < checkedBoxes.length; ++i) {
-       var parentElement = checkedBoxes[i].parentElement;
-       parentElement.style.opacity = 0.5;
+   $('#session-tools-modal').modal("show");
+   $('#session-tools-modal-ok').on('click', function() {
+      $('#session-tools-modal').modal("hide");
 
-       opacityChangedSessions.add(checkedBoxes[i].value);
-    }
+      // change the opacity of the selected sessions until they are
+      // removed (on success of killing/shutting it down) or a timeout occurs
+      var checkedBoxes = document.querySelectorAll('input[name=sessionCheckboxes]:checked');
+      for (var i = 0; i < checkedBoxes.length; ++i) {
+         var parentElement = checkedBoxes[i].parentElement;
+         parentElement.style.opacity = 0.5;
 
-    window.setTimeout(function() {
-       for (var i = 0; i < checkedBoxes.length; ++i) {
-          var checkBox = document.querySelector("input[type='checkbox'][value='" + checkedBoxes[i].value + "']");
-          if (checkBox) {
-             for (var j = 0; j < checkBox.parentElement.children.length; ++j) {
-                checkBox.parentElement.style.opacity = 1.0;
-             }
-          }
-          opacityChangedSessions.delete(checkedBoxes[i].value);
-       }
-    }, 15000);
+         opacityChangedSessions.add(checkedBoxes[i].value);
+      }
 
-    request = $.ajax(operation + "_sessions?sessionIds=" + selectedSessions, {
+      window.setTimeout(function() {
+         for (var i = 0; i < checkedBoxes.length; ++i) {
+            var checkBox = document.querySelector("input[type='checkbox'][value='" + checkedBoxes[i].value + "']");
+            if (checkBox) {
+               for (var j = 0; j < checkBox.parentElement.children.length; ++j) {
+                  checkBox.parentElement.style.opacity = 1.0;
+               }
+            }
+            opacityChangedSessions.delete(checkedBoxes[i].value);
+         }
+       }, 15000);
 
-       success: function() {
-       },
+      request = $.ajax(operation + "_sessions?sessionIds=" + selectedSessions, {
 
-       error: function(request, exception) {
-          if (request.statusText !== "abort") {
-             operationError = (operation == "shutdown") ? "Error shutting down sessions" : "Error killing sessions";
-             console.log(operationError);
-             console.log(request);
-             console.log(exception);
+         success: function() {
+         },
 
-             alert(operationError);
-          }
-       }
-    });
+         error: function(request, exception) {
+            if (request.statusText !== "abort") {
+               operationError = (operation == "shutdown") ? "Error shutting down sessions" : "Error killing sessions";
+               console.log(operationError);
+               console.log(request);
+               console.log(exception);
+
+               alert(operationError);
+            }
+         }
+      });
+   });
 }
 
 var sessionToolsDisplay = undefined;

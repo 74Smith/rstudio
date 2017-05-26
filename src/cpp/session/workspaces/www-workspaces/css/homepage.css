@@ -286,16 +286,17 @@ a.session-header:hover
 .session-checkbox
 {
     float: right;
-    display: block;
-    margin-top: 3px;
-    margin-left: 12px;
-    margin-right: 4px;
+    margin-top: 6px !important;
+}
+
+.session-tools-img
+{
+    margin-bottom: 3px !important;
 }
 
 .session-quit
 {
     float: right;
-    display: block;
     margin-top: 3px;
     margin-right: 12px;
 }
