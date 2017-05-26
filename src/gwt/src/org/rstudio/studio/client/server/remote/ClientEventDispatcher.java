@@ -909,8 +909,8 @@ public class ClientEventDispatcher
          }
          else if (type.equals(ClientEvent.AdminNotification))
          {
-            AdminNotificationEvent.Data data = event.getData();
-            eventBus_.fireEvent(new AdminNotificationEvent(data));
+            AdminNotification notification = event.getData();
+            eventBus_.fireEvent(new AdminNotificationEvent(notification));
          }
          else
          {
