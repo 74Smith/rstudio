@@ -241,7 +241,7 @@ void AdminNotificationHandler::handleNewAdminNotifications()
 
       // deliver the notification
       json::Object data;
-      data["Message"] = notification.message;
+      data["message"] = notification.message;
       session::ClientEvent notificationEvent(session::client_events::kAdminNotification, data);
       session::clientEventQueue().add(notificationEvent);
 
