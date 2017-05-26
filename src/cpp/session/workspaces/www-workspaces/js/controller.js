@@ -433,6 +433,7 @@ function performSessionOperation(operation) {
    }
 
    document.getElementById('session-tools-modal-text').innerText = confirmationString;
+   document.getElementById('session-tools-modal-ok').innerText = (operation == "shutdown") ? "Quit Sessions" : "Force Quit Sessions";
 
    $('#session-tools-modal').modal("show");
    $('#session-tools-modal-ok').on('click', function() {

@@ -324,10 +324,10 @@ a.session-header:hover
     height: 16px;
 }
 
-.session-checkbox
+input[type="checkbox"].session-checkbox
 {
     float: right;
-    margin-top: 5px !important;
+    margin-top: 5px;
 }
 
 .session-tools-img
