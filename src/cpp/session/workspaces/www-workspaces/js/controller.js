@@ -314,35 +314,44 @@ function updateModel() {
          // so we can reselect them after refreshing the view
          var checkedBoxes = document.querySelectorAll('input[name=sessionCheckboxes]:checked');
 
-         // update view
-         var template = $('#viewTemplate').html();
-         var html = Mustache.to_html(template, mutateModel(model));
-         $('#view').html(html);
+         // get the state of the confirmation modal
+         var modalShown = ($("#session-tools-modal").data('bs.modal') || {}).isShown;
 
-         // recheck the boxes that were checked
-         for (var i = 0; i < checkedBoxes.length; ++i) {
-            var checkBox = document.querySelector("input[type='checkbox'][value='" + checkedBoxes[i].value + "']");
-            if (checkBox) {
-               checkBox.checked = true;
+         // if the modal is shown, don't update the view
+         // this gets around all sorts of glitchiness with refreshing
+         // the page when a modal is displayed
+         // the model will be updated next pass after the dialog is dismissed
+         if (!modalShown) {
+            // update view
+            var template = $('#viewTemplate').html();
+            var html = Mustache.to_html(template, mutateModel(model));
+            $('#view').html(html);
+
+            // recheck the boxes that were checked
+            for (var i = 0; i < checkedBoxes.length; ++i) {
+               var checkBox = document.querySelector("input[type='checkbox'][value='" + checkedBoxes[i].value + "']");
+               if (checkBox) {
+                  checkBox.checked = true;
+               }
             }
+
+            // reset the opacity for the session elements
+            for (var session of opacityChangedSessions.values()) {
+               var checkBox = document.querySelector("input[type='checkbox'][value='" + session + "']");
+               if (checkBox) {
+                  var parent = checkBox.parentElement;
+                  parent.style.opacity = 0.5;
+               }
+            }
+
+            // handle session tools display
+            // by executing the checkbox click handler
+            onCheckboxClicked();
+
+            // initialize behaviors on new elements
+            initBehavior();
          }
 
-         // reset the opacity for the session elements
-         for (var session of opacityChangedSessions.values()) {
-            var checkBox = document.querySelector("input[type='checkbox'][value='" + session + "']");
-            if (checkBox) {
-               var parent = checkBox.parentElement;
-               parent.style.opacity = 0.5;
-            }
-         }
-
-         // handle session tools display
-         // by executing the checkbox click handler
-         onCheckboxClicked();
-
-         // initialize behaviors on new elements
-         initBehavior();
-           
          // long poll for the model again
          if (!pageIsHidden())
             updateModel();
@@ -409,63 +418,66 @@ function onCheckboxClicked() {
 var opacityChangedSessions = new Set();
 
 function performSessionOperation(operation) {
-    selectedSessions = getSelectedSessions();
+   selectedSessions = getSelectedSessions();
 
-    if (!selectedSessions)
-       return;
+   if (!selectedSessions)
+      return;
 
-    var operationString = (operation == "shutdown") ? "quit" : "force quit";
+   var operationString = (operation == "shutdown") ? "quit" : "force quit";
 
-    var confirmationString = "Are you sure you want to " + operationString + " all of the selected R sessions? " +
-                             "All of the open files in the sessions will be closed without saving, " +
-                             "and the data in the R global environment will be lost.";
-    if (operation == "kill") {
-       confirmationString += "\n\nAdditionally, all child processes of the sessions will be killed.";
-    }
+   var confirmationString = "Are you sure you want to " + operationString + " all of the selected R sessions? " +
+                            "All of the open files in the sessions will be closed without saving, " +
+                            "and the data in the R global environment will be lost.";
+   if (operation == "kill") {
+      confirmationString += "\n\nAdditionally, all child processes of the sessions will be killed.";
+   }
 
-    var confirmation = confirm(confirmationString);
-    if (!confirmation) {
-       return;
-    }
+   document.getElementById('session-tools-modal-text').innerText = confirmationString;
+   document.getElementById('session-tools-modal-ok').innerText = (operation == "shutdown") ? "Quit Sessions" : "Force Quit Sessions";
 
-    // change the opacity of the selected sessions until they are
-    // removed (on success of killing/shutting it down) or a timeout occurs
-    var checkedBoxes = document.querySelectorAll('input[name=sessionCheckboxes]:checked');
-    for (var i = 0; i < checkedBoxes.length; ++i) {
-       var parentElement = checkedBoxes[i].parentElement;
-       parentElement.style.opacity = 0.5;
+   $('#session-tools-modal').modal("show");
+   $('#session-tools-modal-ok').on('click', function() {
+      $('#session-tools-modal').modal("hide");
 
-       opacityChangedSessions.add(checkedBoxes[i].value);
-    }
+      // change the opacity of the selected sessions until they are
+      // removed (on success of killing/shutting it down) or a timeout occurs
+      var checkedBoxes = document.querySelectorAll('input[name=sessionCheckboxes]:checked');
+      for (var i = 0; i < checkedBoxes.length; ++i) {
+         var parentElement = checkedBoxes[i].parentElement;
+         parentElement.style.opacity = 0.5;
 
-    window.setTimeout(function() {
-       for (var i = 0; i < checkedBoxes.length; ++i) {
-          var checkBox = document.querySelector("input[type='checkbox'][value='" + checkedBoxes[i].value + "']");
-          if (checkBox) {
-             for (var j = 0; j < checkBox.parentElement.children.length; ++j) {
-                checkBox.parentElement.style.opacity = 1.0;
-             }
-          }
-          opacityChangedSessions.delete(checkedBoxes[i].value);
-       }
-    }, 15000);
+         opacityChangedSessions.add(checkedBoxes[i].value);
+      }
 
-    request = $.ajax(operation + "_sessions?sessionIds=" + selectedSessions, {
+      window.setTimeout(function() {
+         for (var i = 0; i < checkedBoxes.length; ++i) {
+            var checkBox = document.querySelector("input[type='checkbox'][value='" + checkedBoxes[i].value + "']");
+            if (checkBox) {
+               for (var j = 0; j < checkBox.parentElement.children.length; ++j) {
+                  checkBox.parentElement.style.opacity = 1.0;
+               }
+            }
+            opacityChangedSessions.delete(checkedBoxes[i].value);
+         }
+       }, 15000);
 
-       success: function() {
-       },
+      request = $.ajax(operation + "_sessions?sessionIds=" + selectedSessions, {
 
-       error: function(request, exception) {
-          if (request.statusText !== "abort") {
-             operationError = (operation == "shutdown") ? "Error shutting down sessions" : "Error killing sessions";
-             console.log(operationError);
-             console.log(request);
-             console.log(exception);
+         success: function() {
+         },
 
-             alert(operationError);
-          }
-       }
-    });
+         error: function(request, exception) {
+            if (request.statusText !== "abort") {
+               operationError = (operation == "shutdown") ? "Error shutting down sessions" : "Error killing sessions";
+               console.log(operationError);
+               console.log(request);
+               console.log(exception);
+
+               alert(operationError);
+            }
+         }
+      });
+   });
 }
 
 var sessionToolsDisplay = undefined;

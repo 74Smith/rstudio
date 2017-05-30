@@ -28,9 +28,9 @@
    </form>
    
    <h3 class="active-session-header">Active Sessions</h3>
-   <button class="new-session" onClick="window.location.href='{{new_session_url}}'"><img src="images/newSession.png"> New </img></button>
-   <button class="session-tools" name="session-tools" onClick="performSessionOperation('shutdown')"><img src="images/shutdownSession.png"> Quit </img></button>
-   <button class="session-tools" name="session-tools" onClick="performSessionOperation('kill')"><img src="images/killSession.png"> Force Quit </img></button>
+   <button class="new-session" onClick="window.location.href='{{new_session_url}}'"><img src="images/newSession.png" class="session-tools-img"> New </img></button>
+   <button class="session-tools" name="session-tools" onClick="performSessionOperation('shutdown')"><img src="images/shutdownSession.png" class="session-tools-img"> Quit </img></button>
+   <button class="session-tools" name="session-tools" onClick="performSessionOperation('kill')"><img src="images/killSession.png" class="session-tools-img"> Force Quit </img></button>
    <div class="row session-list">
      {{#sessions}}
      <div class="col-md-4 col-xs-6">
@@ -234,6 +234,24 @@
      </div>
    </div>
 
+    <!-- Modal -->
+    <div class="modal fade" id="session-tools-modal" tabindex="-1" role="dialog" aria-labelledby="session-tools-modal">
+      <div class="modal-dialog" role="document">
+        <div class="modal-content">
+          <div class="modal-header">
+            <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            <h4 class="modal-title" id="myModalLabel">Confirm Session Action</h4>
+          </div>
+          <div class="modal-body">
+            <p id="session-tools-modal-text"></p>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+            <button type="button" class="btn btn-primary" id="session-tools-modal-ok">OK</button>
+          </div>
+        </div>
+      </div>
+    </div>
 
    </div>
    <script type="text/javascript">
