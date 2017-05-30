@@ -822,7 +822,128 @@ limit-xfs-disk-quota=1
 The user's XFS disk quota will be checked when the RStudio IDE loads and a warning message will be displayed if they are near to or over their quota.
 
 
+## Notifications
+
+Administrators can broadcast notifications to user sessions in real-time using the `notifications.conf` file located at `/etc/rstudio/notifications.conf`. This file is not created by default, so to create notifications you will need to create the file.
+
+Each session monitors for changes in the `notifications.conf` file, and if a new notification is detected, it will be showed to the user at the appropriate time (as defined in the next section). All open sessions for a user will receive the notification, and they will continue to see the notification in any new sessions they open until the notification is acknowledged. 
+
+Modifying a notification will cause it to count as a new notification, so make sure to only save changes to the file when you've confirmed what you want the message to be and what time it should be displayed. Otherwise, the same message could be shown multiple times.
+
+
+### notifications.conf format
+
+The `notifications.conf` file is a file consisting of multiple notification entries separated by a blank line. The following table lists the fields that are available for each notification entry in the file.
+
+|                      |                                                    |
+| -------------------- | -------------------------------------------------- |
+| StartTime            | The start time at which the notification can start to be delievered. This must be a time-formatted field. This field is not required. |
+| EndTime              | The end time at which the notification will no longer be delivered. This must be a time-formatted field. This field is required. |
+| Message              | The message content to show to the users. The message cannot have empty lines in it. This field is required. |
+
+An example `notifications.conf` file is shown below. For more information on the formatting of each field, see the subsequent sections.
+
+*/etc/rstudio/notifications.conf*
+
+```ini
+StartTime: 2017-08-30 12:00:00 -5:00
+EndTime: 2017-08-30 20:00:00 -05:00
+Message: Please remember to shut down your computers at the end of the day.
+
+StartTime: 2017-05-30 13:55:00 -05:00
+EndTime: 2017-06-13 22:00:00 -00:00
+Message: This is a test notification. Notifications can span
+   multiple lines by indenting the next line's message text.
+   Empty lines are not supported!
+```
+
+
+It is important that each entry consists of 2-3 fields as specified above (StartTime, EndTime, and Message). Each field must go on its own line. There should be no empty lines between field definitions. 
+
+For example, this is okay:
+
+*/etc/rstudio/notifications.conf*
+
+```ini
+StartTime: 2017-08-30 12:00:00 -5:00
+EndTime: 2017-08-30 20:00:00 -05:00
+Message: Please remember to shut down your computers at the end of the day.
+```
+
+But this is not:
+
+*/etc/rstudio/notifications.conf*
+
+```ini
+StartTime: 2017-08-30 12:00:00 -5:00
+
+EndTime: 2017-08-30 20:00:00 -05:00
+
+Message: Please remember to shut down your computers at the end of the day.
+```
+
+
+There must be **one** empty line (2 new line characters) in between separate notification entries. 
+
+For example, this is okay:
+
+*/etc/rstudio/notifications.conf*
+
+```ini
+StartTime: 2017-08-30 12:00:00 -5:00
+EndTime: 2017-08-30 20:00:00 -05:00
+Message: Please remember to shut down your computers at the end of the day.
+
+StartTime: 2017-08-30 12:00:00 -5:00
+EndTime: 2017-08-30 20:00:00 -05:00
+Message: Remember to drop off any borrowed equipment at Grace's office today only.
+```
+
+But this is not:
+
+```ini
+StartTime: 2017-08-30 12:00:00 -5:00
+EndTime: 2017-08-30 20:00:00 -05:00
+Message: Please remember to shut down your computers at the end of the day.
+
+
+StartTime: 2017-08-30 12:00:00 -5:00
+EndTime: 2017-08-30 20:00:00 -05:00
+Message: Remember to drop off any borrowed equipment at Grace's office today only.
+```
+
+
+#### Time format
+
+The time format fields, `StartTime` and `EndTime`, must be in the following format:
+
+`YYYY`-`MM`-`DD` `hh`-`mm`-`ss` `zh`-`zm`
+
+The following table shows the meaning of the format sections.
+
+|                                             |                                                    |
+| ------------------------------------------- | -------------------------------------------------- |
+| YYYY                                        | 4 digit year (example: 2017)
+| MM                                          | 2 digit month (example: 06) |
+| DD                                          | 2 digit day (example: 28) |
+| hh                                          | 2 digit hours (24 hour clock. example: 19) |
+| mm                                          | 2 digit minutes (example: 15) |
+| ss                                          | 2 digit seconds (example: 59) |
+| zh                                          | Time zone hours offset (example: -06 for CST or -08 for PST) |
+| zm                                          | Time zone minutes offset (usually just 00, different for only a few timezones) |
+
+
+The following table shows some example dates and how they would be formatted.
+
+|                                                                                           |                                                    |
+| ----------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| January 1st, 2020 at 6:00 PM Central Standard Time                                        | 2020-01-01 18:00:00 -06:00 |
+| July 31st, 2018 at midnight UTC                                                           | 2018-07-31 00:00:00 -00:00 |
+| September 23rd, 2019 at 9:37 AM Pacific Standard Time                                     | 2019-09-23 09:37:00 -08:00 |
 
 
 
+#### Message format
+
+The message to deliver must be plain text and cannot have any empty lines. To start text on another line, simply indent the line as in the multiline example in the previous section.
 
