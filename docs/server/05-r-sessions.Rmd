@@ -555,7 +555,7 @@ Note that this setting is specified in the `rsession.conf` config file and takes
 
 #### Child Processes
 
-By default, when sessions are quit or suspended, child processes created in the session will continue to run. You can specify whether or not that should occur by specifying the `session-quit-child-processes-on-exit` setting in `/etc/rstudio/rsession.conf`. The allowed values are `yes` or `no` to quit child processes or leave them running, respectively. 
+By default, when sessions are quit or suspended, child processes created in the session will continue to run. You can specify whether or not that should occur by specifying the `session-quit-child-processes-on-exit` setting in `/etc/rstudio/rsession.conf`. The allowed values are `1` or `0` to quit child processes or leave them running, respectively. 
 
 For example, to quit child processes when the session exits:
 
@@ -563,7 +563,7 @@ For example, to quit child processes when the session exits:
 */etc/rstudio/rsession.conf*
 
 ```ini
-session-quit-child-processes-on-exit=yes
+session-quit-child-processes-on-exit=1
 ```
 
 Note that this setting is specified in the `rsession.conf` config file and takes effect the next time a user launches an R session (rather than requiring a full restart of the server). Also, users can specifically override this setting in their project settings. 
