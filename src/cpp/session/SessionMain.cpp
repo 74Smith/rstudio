@@ -166,7 +166,7 @@
 #include "modules/SessionLibPathsIndexer.hpp"
 #include "modules/SessionObjectExplorer.hpp"
 
-#include "AdminNotification.hpp"
+#include "modules/overlay/AdminNotification.hpp"
 #include <session/SessionProjectTemplate.hpp>
 
 #include "modules/SessionGit.hpp"
@@ -593,10 +593,6 @@ Error rInit(const rstudio::r::session::RInitInfo& rInitInfo)
    // setup fork handlers
    main_process::setupForkHandlers();
 
-   // monitor for admin notifications
-   session::initializeAdminNotificationHandler();
-   session::adminNotificationHandler().start();
-
    // success!
    return Success();
 }
@@ -637,6 +633,10 @@ void rSessionInitHook(bool newSession)
    // fire an event to the client
    ClientEvent event(client_events::kDeferredInitCompleted);
    module_context::enqueClientEvent(event);
+
+   // monitor for admin notifications
+   session::initializeAdminNotificationHandler();
+   session::adminNotificationHandler().start();
 }
 
 void rDeferredInit(bool newSession)

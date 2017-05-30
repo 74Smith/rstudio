@@ -1,6 +1,7 @@
 #ifndef ADMIN_NOTIFICATION_HPP
 #define ADMIN_NOTIFICATION_HPP
 
+#include <set>
 #include <string>
 #include <vector>
 
@@ -9,7 +10,7 @@
 #include <core/Error.hpp>
 #include <core/FileLock.hpp>
 #include <core/FilePath.hpp>
-
+#include <core/json/JsonRpc.hpp>
 #include <core/system/FileMonitor.hpp>
 
 
@@ -36,21 +37,43 @@ public:
 private:
    void parseNotificationEntries(const std::string& contents,
                                  std::vector<NotificationEntry> *pOutEntries);
+
    core::Error parseNotificationEntry(const std::string& notificationStr,
                                       NotificationEntry *outEntry);
+
    void handleNewAdminNotifications();
+
+   core::Error readDeliveredNotificationHashes(std::vector<std::string> *pHashes);
+
+   core::Error handleAcknowledgement(const core::json::JsonRpcRequest& request,
+                                     core::json::JsonRpcResponse* pResponse);
+
+   core::Error persistNotificationHash(const std::string& hash);
+
+   void timerCallback(boost::system::error_code& ec);
 
    // file monitor callbacks
    void handleAdminNotificationFileChanged(const std::vector<core::system::FileChangeEvent>& changes);
+
    bool adminNotificationFileFilter(const core::FileInfo& file);
+
    void onRegistered(core::system::file_monitor::Handle handle);
 
    // member variables
    core::FilePath notificationsFile_;
    core::FilePath deliveredNotificationsFile_;
+
+   // used to synchornize write access to the delivered notifications file
    boost::shared_ptr<core::FileLock> fileLock_;
+
+   // used for computing SHA2 hashes
    std::vector<unsigned char> key_;
+
+   // used to monitor the notifications file
    core::system::file_monitor::Handle fileMonitorHandle_;
+
+   // used for tracnking notifications that aren't ready yet but will be in the future
+   std::set<boost::posix_time::ptime> deliveryTimes_;
 };
 
 void initializeAdminNotificationHandler();

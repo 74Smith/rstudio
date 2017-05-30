@@ -34,6 +34,10 @@ public class AdminNotification extends JavaScriptObject
       return INFO;
    }
    
+   public final native String getId() /*-{
+      return this.id;
+   }-*/;
+   
    public final native String getMessage() /*-{
       return this.message;
    }-*/;

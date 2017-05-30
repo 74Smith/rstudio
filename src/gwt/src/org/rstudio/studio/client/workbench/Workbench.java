@@ -483,16 +483,6 @@ public class Workbench implements BusyHandler,
                  userPrompt.getYesIsDefault());
    }
    
-   public void onAdminNotification(AdminNotificationEvent event)
-   {
-      AdminNotification notification = event.getAdminNotification();
-      
-      // show dialog
-      globalDisplay_.showMessage(notification.getType(), 
-                                 "Admin Notification", 
-                                 notification.getMessage());
-   }
-   
    private Operation userPromptResponse(final int response)
    {
       return new Operation() {
@@ -501,6 +491,27 @@ public class Workbench implements BusyHandler,
             server_.userPromptCompleted(response, 
                                         new SimpleRequestCallback<Void>());
             
+         }
+      };
+   }
+   
+   public void onAdminNotification(AdminNotificationEvent event)
+   {
+      AdminNotification notification = event.getAdminNotification();
+      
+      // show dialog
+      globalDisplay_.showMessage(notification.getType(), 
+                                 "Admin Notification", 
+                                 notification.getMessage(),
+                                 adminNotificationAcknowledged(notification.getId()));
+   }
+   
+   private Operation adminNotificationAcknowledged(final String id)
+   {
+      return new Operation() {
+         public void execute()
+         {
+            server_.adminNotificationAcknowledged(id, new SimpleRequestCallback<Void>());
          }
       };
    }

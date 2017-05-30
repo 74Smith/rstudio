@@ -7,6 +7,7 @@
 #include <boost/algorithm/string.hpp>
 
 #include <core/DateTime.hpp>
+#include <core/Exec.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/json/Json.hpp>
 #include <core/text/DcfParser.hpp>
@@ -14,9 +15,10 @@
 #include <core/system/FileChangeEvent.hpp>
 
 #include <session/SessionClientEvent.hpp>
-#include "SessionClientEventQueue.hpp"
+#include "../../SessionClientEventQueue.hpp"
 #include <session/SessionConstants.hpp>
 #include <session/SessionOptions.hpp>
+#include <session/SessionModuleContext.hpp>
 
 using namespace rstudio;
 using namespace rstudio::core;
@@ -127,7 +129,7 @@ Error AdminNotificationHandler::parseNotificationEntry(const std::string& notifi
    else
    {
       if (!date_time::parseUtcTimeFromIsoString(startTimeStr,
-                                                      &outEntry->startTime))
+                                                &outEntry->startTime))
 
       {
          LOG_WARNING_MESSAGE("Could not parse notification found in notifications.conf: Invalid StartTime specified: " + startTimeStr);
@@ -136,7 +138,7 @@ Error AdminNotificationHandler::parseNotificationEntry(const std::string& notifi
    }
 
    if (!date_time::parseUtcTimeFromIsoString(endTimeStr,
-                                                   &outEntry->endTime))
+                                             &outEntry->endTime))
    {
       LOG_WARNING_MESSAGE("Could not parse notification found in notifications.conf: Invalid EndTime specified: " + endTimeStr);
       return systemError(boost::system::errc::invalid_argument, ERROR_LOCATION);
@@ -147,13 +149,53 @@ Error AdminNotificationHandler::parseNotificationEntry(const std::string& notifi
    return Success();
 }
 
+Error AdminNotificationHandler::readDeliveredNotificationHashes(std::vector<std::string> *pHashes)
+{
+   if (!deliveredNotificationsFile_.exists())
+   {
+      Error error = deliveredNotificationsFile_.ensureFile();
+
+      if (error)
+      {
+         return error;
+      }
+   }
+
+   std::string deliveredNotifications;
+   Error error = readStringFromFile(deliveredNotificationsFile_, &deliveredNotifications);
+
+   if (!error)
+   {
+      // read the notification hashes (one per line)
+      boost::algorithm::split(*pHashes, deliveredNotifications, boost::is_any_of("\n"));
+      return Success();
+   }
+   else
+   {
+      LOG_ERROR(error);
+      return error;
+   }
+}
+
+void AdminNotificationHandler::timerCallback(boost::system::error_code& ec)
+{
+   // if the timer was canceled, do nothing
+   if (ec == boost::asio::error::operation_aborted)
+      return;
+
+   // otherwise, recheck the notifications file
+   handleNewAdminNotifications();
+}
+
 void AdminNotificationHandler::handleNewAdminNotifications()
 {
+   // read the notifications from the notifications.conf file
    if (!notificationsFile_.exists())
       return;
 
    std::string contents;
    Error error = readStringFromFile(notificationsFile_, &contents);
+
    if (error)
    {
       LOG_ERROR(error);
@@ -163,6 +205,12 @@ void AdminNotificationHandler::handleNewAdminNotifications()
    std::vector<NotificationEntry> notifications;
    parseNotificationEntries(contents, &notifications);
 
+   // read the delivered notifications
+   std::vector<std::string> notificationHashes;
+   error = readDeliveredNotificationHashes(&notificationHashes);
+   if (error)
+      LOG_ERROR(error);
+
    BOOST_FOREACH(const NotificationEntry& notification, notifications)
    {
       // get the current UTC time
@@ -171,10 +219,26 @@ void AdminNotificationHandler::handleNewAdminNotifications()
       // check to see the current time falls within the notification window
       // if it doesn't, do not deliver it or update the delivered notifications file
       if (!(notification.startTime <= currentTime && currentTime <= notification.endTime))
-         continue;
+      {
+         if (notification.startTime > currentTime && notification.endTime > notification.startTime)
+         {
+            // if the start time is coming in the future, we need to create a timer for it
+            // so we know to redeliver the notification when it is time
+            // we will only create one timer per unique start time
+            if (deliveryTimes_.find(notification.startTime) == deliveryTimes_.end())
+            {
+               deliveryTimes_.insert(notification.startTime);
 
-      bool saveHashFile = true;
-      std::vector<std::string> notificationHashes;
+               boost::posix_time::time_duration duration = notification.startTime - currentTime;
+               module_context::scheduleDelayedWork(duration,
+                                                   boost::bind(&AdminNotificationHandler::handleNewAdminNotifications,
+                                                               this));
+            }
+         }
+
+         continue;
+      }
+
       std::string hash;
 
       // calculate the hash of the notification we just received
@@ -192,100 +256,25 @@ void AdminNotificationHandler::handleNewAdminNotifications()
       {
          // if we cannot create the notification hash
          // just deliver the notification
-         saveHashFile = false;
          LOG_ERROR(error);
       }
 
       // check to see if we have already sent this notification
       // we do this by hashing the notification string and checking
       // user preferences for the existence of the hash
-      if (!deliveredNotificationsFile_.exists())
+      // see if the hash is contained within the file via binary search
+      if (std::binary_search(notificationHashes.begin(), notificationHashes.end(), hash))
       {
-         Error error = deliveredNotificationsFile_.ensureFile();
-         if (error)
-         {
-            // could not create delivered notifications file
-            // we will still deliver the notification
-            // the notifications will just be a bit more annoying to the user
-            // since they will receive it every time the start a new session or
-            // changes are made to the notifications.conf file
-            saveHashFile = false;
-            LOG_ERROR(error);
-         }
-      }
-      else if (!hash.empty())
-      {
-         // only check if the hash is contained in the file if we actually created it
-         std::string deliveredNotifications;
-         Error error = readStringFromFile(deliveredNotificationsFile_, &deliveredNotifications);
-         if (!error)
-         {
-            // read the notification hashes (one per line)
-            boost::algorithm::split(notificationHashes, deliveredNotifications, boost::is_any_of("\n"));
-
-            // see if the hash is contained within the file via binary search
-            if (std::binary_search(notificationHashes.begin(), notificationHashes.end(), hash))
-            {
-               // hash found, so do not redeliver this notification
-               continue;
-            }
-         }
-         else
-         {
-            // as before, if we cannot read the delievered notifications file
-            // we will go ahead and deliver the notification regardless
-            saveHashFile = false;
-            LOG_ERROR(error);
-         }
+         // hash found, so do not redeliver this notification
+         continue;
       }
 
       // deliver the notification
       json::Object data;
+      data["id"] = hash;
       data["message"] = notification.message;
       session::ClientEvent notificationEvent(session::client_events::kAdminNotification, data);
       session::clientEventQueue().add(notificationEvent);
-
-      if (!saveHashFile)
-         continue;
-
-      // add the notification to the list of delivered notifications
-      error = fileLock_->acquire(FilePath(options().userScratchPath().absolutePath() + "/delivered_notifications.lock"));
-      if (error)
-      {
-         // if we could not acquire the lock, some other session has
-         // simply do nothing, as the other session will write the latest data
-         continue;
-      }
-
-      try
-      {
-         // add the new hash to the list and sort it
-         notificationHashes.push_back(hash);
-         std::sort(notificationHashes.begin(), notificationHashes.end());
-
-         // convert the vector of hashes into the string that will be written
-         // to the delivered notifications file
-         std::string notificationsStr;
-         BOOST_FOREACH(const std::string& notificationHash, notificationHashes)
-         {
-            notificationsStr += (notificationHash + '\n');
-         }
-         boost::trim(notificationsStr);
-
-         // write the new hash list to the file
-         Error error = writeStringToFile(deliveredNotificationsFile_, notificationsStr);
-         if (error)
-            LOG_ERROR(error);
-
-         fileLock_->release();
-      }
-      catch (...)
-      {
-         // the lock is not released automatically on destruction
-         // so we catch all here to make sure we explicitly release the lock
-         LOG_WARNING_MESSAGE(std::string("Could not write updated notifications list to user scratch path: ") + options().userScratchPath().absolutePath());
-         fileLock_->release();
-      }
    }
 }
 
@@ -306,10 +295,88 @@ void AdminNotificationHandler::handleAdminNotificationFileChanged(const std::vec
       }
    }
 
-   if (!fileModified)
-      return;
+   if (fileModified)
+      handleNewAdminNotifications();
+}
 
-   handleNewAdminNotifications();
+Error AdminNotificationHandler::persistNotificationHash(const std::string& hash)
+{
+   // if the hash is empty, that means the hash could not be created
+   // thus, we will not attempt to store it in the delivered notifications file
+   if (hash.empty())
+      return Success();
+
+   // add the notification to the list of delivered notifications
+   Error error = fileLock_->acquire(FilePath(options().userScratchPath().absolutePath() + "/delivered_notifications.lock"));
+   if (error)
+   {
+      // if we could not acquire the lock, some other session has.
+      // simply do nothing, as the other session will write the latest data
+      return Success();
+   }
+
+   // get the delivered hashes
+   std::vector<std::string> notificationHashes;
+   error = readDeliveredNotificationHashes(&notificationHashes);
+   if (error)
+      LOG_ERROR(error);
+
+   // if this hash that was acknowledged has already been persisted, do nothing
+   if (std::binary_search(notificationHashes.begin(), notificationHashes.end(), hash))
+   {
+      fileLock_->release();
+      return Success();
+   }
+
+   try
+   {
+      // add the new hash to the list and sort it
+      notificationHashes.push_back(hash);
+      std::sort(notificationHashes.begin(), notificationHashes.end());
+
+      // convert the vector of hashes into the string that will be written
+      // to the delivered notifications file
+      std::string notificationsStr;
+      BOOST_FOREACH(const std::string& notificationHash, notificationHashes)
+      {
+         notificationsStr += (notificationHash + '\n');
+      }
+      boost::trim(notificationsStr);
+
+      // write the new hash list to the file
+      Error error = writeStringToFile(deliveredNotificationsFile_, notificationsStr);
+
+      fileLock_->release();
+
+      if (error)
+      {
+         LOG_ERROR(error);
+         return error;
+      }
+
+      return Success();
+   }
+   catch (...)
+   {
+      // the lock is not released automatically on destruction
+      // so we catch all here to make sure we explicitly release the lock
+      LOG_WARNING_MESSAGE(std::string("Could not write updated notifications list to user scratch path: ") + options().userScratchPath().absolutePath());
+      fileLock_->release();
+
+      return systemError(boost::system::errc::state_not_recoverable, ERROR_LOCATION);
+   }
+}
+
+Error AdminNotificationHandler::handleAcknowledgement(const json::JsonRpcRequest& request,
+                                                      json::JsonRpcResponse* pResponse)
+{
+   // read hash param
+   std::string hash;
+   Error paramError = json::readParam(request.params, 0, &hash);
+   if (paramError)
+      return paramError;
+
+   return persistNotificationHash(hash);
 }
 
 bool AdminNotificationHandler::adminNotificationFileFilter(const FileInfo& info)
@@ -327,6 +394,13 @@ void AdminNotificationHandler::onRegistered(system::file_monitor::Handle handle)
 
 void AdminNotificationHandler::start()
 {
+   // register for rpc acknowledgements
+   session::module_context::registerRpcMethod(kAdminNotificationAcknowledged,
+                                              boost::bind(&AdminNotificationHandler::handleAcknowledgement,
+                                                          this,
+                                                          _1,
+                                                          _2));
+
    // handle the existing file before monitoring for new changes
    handleNewAdminNotifications();
 

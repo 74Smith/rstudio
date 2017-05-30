@@ -88,6 +88,7 @@ const char * const kEditCompleted = "edit_completed";
 const char * const kChooseFileCompleted = "choose_file_completed";
 const char * const kLocatorCompleted = "locator_completed";
 const char * const kUserPromptCompleted = "user_prompt_completed";
+const char * const kAdminNotificationAcknowledged = "admin_notification_acknowledged";
 const char * const kHandleUnsavedChangesCompleted = "handle_unsaved_changes_completed";
 const char * const kQuitSession = "quit_session" ;   
 const char * const kSuspendSession = "suspend_session";
