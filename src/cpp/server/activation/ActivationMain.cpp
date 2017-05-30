@@ -132,6 +132,10 @@ int main(int argc, char * const argv[])
          {
             return pctx->dispatchCommand(options.command(), options.argument());
          }
+
+         // reset to release the remote activation context, triggering a 
+         // local activation context to be created below
+         pctx.reset();
       }
 
       if (!pctx)
