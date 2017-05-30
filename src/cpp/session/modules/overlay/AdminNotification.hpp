@@ -50,8 +50,6 @@ private:
 
    core::Error persistNotificationHash(const std::string& hash);
 
-   void timerCallback(boost::system::error_code& ec);
-
    // file monitor callbacks
    void handleAdminNotificationFileChanged(const std::vector<core::system::FileChangeEvent>& changes);
 

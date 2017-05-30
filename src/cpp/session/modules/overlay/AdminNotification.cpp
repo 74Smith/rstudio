@@ -177,16 +177,6 @@ Error AdminNotificationHandler::readDeliveredNotificationHashes(std::vector<std:
    }
 }
 
-void AdminNotificationHandler::timerCallback(boost::system::error_code& ec)
-{
-   // if the timer was canceled, do nothing
-   if (ec == boost::asio::error::operation_aborted)
-      return;
-
-   // otherwise, recheck the notifications file
-   handleNewAdminNotifications();
-}
-
 void AdminNotificationHandler::handleNewAdminNotifications()
 {
    // read the notifications from the notifications.conf file
