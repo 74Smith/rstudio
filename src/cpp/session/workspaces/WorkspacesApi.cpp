@@ -345,15 +345,23 @@ Error performOperationOnSessions(const std::vector<std::string>& sessionIds,
          }
          else if (opType == Kill)
          {
-            if (::killpg(::getpgid(currentInfoPtr->pid.get()), SIGKILL) == -1)
+            // kill all of the session's child processes
+            Error error = system::terminateChildProcesses(currentInfoPtr->pid.get(), SIGKILL);
+            if (error)
+            {
+               LOG_ERROR(error);\
+               continue;
+            }
+
+            // then kill the session itself
+            if (::kill(currentInfoPtr->pid.get(), SIGKILL) == -1)
             {
                LOG_ERROR(systemError(errno, ERROR_LOCATION));
-               LOG_WARNING_MESSAGE(std::string("Attempted to kill session process ") + currentInfoPtr->pidStr + " and its children but exit code was " + boost::lexical_cast<std::string>(errno));
                continue;
             }
 
             // now that the process is killed, delete its info
-            Error error = currentInfoPtr->session->destroy();
+            error = currentInfoPtr->session->destroy();
             if (error)
             {
                LOG_ERROR(error);
