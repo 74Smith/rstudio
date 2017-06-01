@@ -1,7 +1,15 @@
 /*
  * WorkspacesApi.cpp
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-17 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
 
@@ -101,11 +109,19 @@ FilePath recentlyPublishedDir()
    }
 
    // if it doesn't exist return nothing
-   if(!configDir.exists())
+   if (!configDir.exists())
       return FilePath();
 
-   // now the deployments dir (return nothing if it doesn't exist)
-   FilePath publishedDir = configDir.childPath("R/connect/deployments");
+   // find the rsconnect deployment folder
+   FilePath publishedDir = configDir.childPath("R/rsconnect/deployments");
+   if (!publishedDir.exists())
+   {
+      // older versions of the rsconnect package use the 'connect' folder, so
+      // check there if we didn't find the 'rsconnect' folder
+      publishedDir = configDir.childPath("R/connect/deployments");
+   }
+
+   // return nothing if we found no deployment folder
    if (!publishedDir.exists())
       return FilePath();
 
