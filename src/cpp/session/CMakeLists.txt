@@ -240,12 +240,6 @@ set(SESSION_SOURCE_FILES ${SESSION_SOURCE_FILES}
    modules/overlay/AdminNotification.cpp
 )
 
-# pro-only default configurations
-set(PRO_CONF_FILES ${PRO_CONF_FILES}
-   modules/overlay/notifications.conf
-)
-
-
 # platform specific source files
 if(UNIX)
    set(SESSION_SOURCE_FILES ${SESSION_SOURCE_FILES}
@@ -469,10 +463,6 @@ if (NOT RSTUDIO_SESSION_WIN64)
    # citation
    install(FILES "resources/CITATION"
            DESTINATION ${RSTUDIO_INSTALL_SUPPORTING}/resources)
-
-   # notifications.conf
-   install(FILES ${PRO_CONF_FILES}
-           DESTINATION ${RSTUDIO_CONFIGURATION_DIR})
 
    # R scripts
    file(GLOB R_MODULE_SRC_FILES "${CMAKE_CURRENT_BINARY_DIR}/modules/R/*.R")
