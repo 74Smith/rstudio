@@ -1864,12 +1864,12 @@ Error terminateChildProcesses(pid_t pid,
       if (::kill(process.pid, signal) != 0)
       {
          // On the Mac some child processes exist as a side effect of the
-          // call to getChildProcesses (sh, ps, awk). This results in a
-          // regular stream of error messages at the dev console, so we
-          // suppress that particular error to prevent bogus error states.
-          Error error = systemError(errno, ERROR_LOCATION);
+         // call to getChildProcesses (sh, ps, awk). This results in a
+         // regular stream of error messages at the dev console, so we
+         // suppress that particular error to prevent bogus error states.
+         Error error = systemError(errno, ERROR_LOCATION);
 #ifdef __APPLE__
-          if (error.code() != boost::system::errc::no_such_process)
+         if (error.code() != boost::system::errc::no_such_process)
 #endif
             LOG_ERROR(error);
       }

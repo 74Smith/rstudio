@@ -365,7 +365,7 @@ Error performOperationOnSessions(const std::vector<std::string>& sessionIds,
             Error error = system::terminateChildProcesses(currentInfoPtr->pid.get(), SIGKILL);
             if (error)
             {
-               LOG_ERROR(error);\
+               LOG_ERROR(error);
                continue;
             }
 
