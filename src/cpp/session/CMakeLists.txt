@@ -50,8 +50,6 @@ if(NOT EXISTS "${LIBCLANG_HEADERS_DIR}")
   message(FATAL_ERROR "libclang builtin-headers not found  (re-run install-dependencies script to install)")
 endif()
 
-set(RSTUDIO_CONFIGURATION_DIR /etc/rstudio/)
-
 # include files
 file(GLOB_RECURSE SESSION_HEADER_FILES "*.h*")
 
