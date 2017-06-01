@@ -26,19 +26,10 @@ using namespace rstudio::core;
 namespace rstudio {
 namespace session {
 
-namespace {
-AdminNotificationHandler* s_pNotificationHandler = NULL;
-}
-
-void initializeAdminNotificationHandler()
-{
-   BOOST_ASSERT(s_pNotificationHandler == NULL);
-   s_pNotificationHandler = new AdminNotificationHandler();
-}
-
 AdminNotificationHandler& adminNotificationHandler()
 {
-   return *s_pNotificationHandler;
+   static AdminNotificationHandler instance;
+   return instance;
 }
 
 AdminNotificationHandler::AdminNotificationHandler() :
@@ -96,11 +87,47 @@ void AdminNotificationHandler::parseNotificationEntries(const std::string& conte
    }
 }
 
+void AdminNotificationHandler::appendTimeZoneStr(std::string *pDate)
+{
+   pDate->append(date_time::getUtcOffsetString());
+}
+
+// used to coerce dates into the appropriate long format
+// this can transform the following formats into the desired
+// "%Y-%m-%d %H:%M:%S %ZP" format:
+// YYYY-mm-dd
+// YYYY-mm-dd HH:MM
+void AdminNotificationHandler::formatDate(std::string *pDate,
+                                          const std::string& defaultHours,
+                                          const std::string& defaultMinutes,
+                                          const std::string& defaultSeconds)
+{
+   boost::trim(*pDate);
+
+   if (pDate->size() == 10)
+   {
+      // the specified time is in YYYY-MM-DD format, so we need
+      // set the entire time portion
+      pDate->append(" ").append(defaultHours).append(":").append(defaultMinutes)
+                        .append(":").append(defaultSeconds).append(" ");
+
+      // append the local time zone
+      appendTimeZoneStr(pDate);
+   }
+   else if (pDate->size() == 16)
+   {
+      // the specified time is in YYYY-MM-DD HH:mm format
+      // so add the specified default seconds
+      pDate->append(":").append(defaultSeconds).append(" ");
+
+      // append the local time zone
+      appendTimeZoneStr(pDate);
+   }
+}
+
 Error AdminNotificationHandler::parseNotificationEntry(const std::string& notificationStr,
                                                        NotificationEntry *outEntry)
 {
-   outEntry->entryStr = notificationStr;
-
    std::map<std::string, std::string> fields;
    std::string err;
 
@@ -111,8 +138,8 @@ Error AdminNotificationHandler::parseNotificationEntry(const std::string& notifi
       return error;
    }
 
-   const std::string& startTimeStr = fields["StartTime"];
-   const std::string& endTimeStr = fields["EndTime"];
+   std::string& startTimeStr = fields["StartTime"];
+   std::string& endTimeStr = fields["EndTime"];
    const std::string& message = fields["Message"];
 
    if (message.empty() || endTimeStr.empty())
@@ -128,6 +155,7 @@ Error AdminNotificationHandler::parseNotificationEntry(const std::string& notifi
    }
    else
    {
+      formatDate(&startTimeStr, "00", "00", "00");
       if (!date_time::parseUtcTimeFromIsoString(startTimeStr,
                                                 &outEntry->startTime))
 
@@ -137,6 +165,7 @@ Error AdminNotificationHandler::parseNotificationEntry(const std::string& notifi
       }
    }
 
+   formatDate(&endTimeStr, "23", "59", "59");
    if (!date_time::parseUtcTimeFromIsoString(endTimeStr,
                                              &outEntry->endTime))
    {
@@ -145,6 +174,12 @@ Error AdminNotificationHandler::parseNotificationEntry(const std::string& notifi
    }
 
    outEntry->message = message;
+
+   // rewrite the entry string to include just the expected parameters
+   // this also conveniently handles removing comment line for us
+   // so comments can be added freely without affecting the hash value
+   // of the notification
+   outEntry->entryStr = std::string("StartTime: ") + startTimeStr + "\nEndTime: " + endTimeStr + "\nMessage: " + message;
 
    return Success();
 }
@@ -162,7 +197,9 @@ Error AdminNotificationHandler::readDeliveredNotificationHashes(std::vector<std:
    }
 
    std::string deliveredNotifications;
-   Error error = readStringFromFile(deliveredNotificationsFile_, &deliveredNotifications);
+   Error error = readStringFromFile(deliveredNotificationsFile_,
+                                    &deliveredNotifications,
+                                    string_utils::LineEndingPosix);
 
    if (!error)
    {
@@ -184,7 +221,9 @@ void AdminNotificationHandler::handleNewAdminNotifications()
       return;
 
    std::string contents;
-   Error error = readStringFromFile(notificationsFile_, &contents);
+   Error error = readStringFromFile(notificationsFile_,
+                                    &contents,
+                                    string_utils::LineEndingPosix);
 
    if (error)
    {
@@ -245,8 +284,10 @@ void AdminNotificationHandler::handleNewAdminNotifications()
       else
       {
          // if we cannot create the notification hash
-         // just deliver the notification
+         // we will not deliver the notification
+         // this should be extremely rare
          LOG_ERROR(error);
+         continue;
       }
 
       // check to see if we have already sent this notification
@@ -264,7 +305,7 @@ void AdminNotificationHandler::handleNewAdminNotifications()
       data["id"] = hash;
       data["message"] = notification.message;
       session::ClientEvent notificationEvent(session::client_events::kAdminNotification, data);
-      session::clientEventQueue().add(notificationEvent);
+      session::module_context::enqueClientEvent(notificationEvent);
    }
 }
 
@@ -297,7 +338,8 @@ Error AdminNotificationHandler::persistNotificationHash(const std::string& hash)
       return Success();
 
    // add the notification to the list of delivered notifications
-   Error error = fileLock_->acquire(FilePath(options().userScratchPath().absolutePath() + "/delivered_notifications.lock"));
+   ScopedFileLock fileLock(fileLock_, FilePath(options().userScratchPath().absolutePath() + "/delivered_notifications.lock"));
+   Error error = fileLock.error();
    if (error)
    {
       // if we could not acquire the lock, some other session has.
@@ -314,47 +356,26 @@ Error AdminNotificationHandler::persistNotificationHash(const std::string& hash)
    // if this hash that was acknowledged has already been persisted, do nothing
    if (std::binary_search(notificationHashes.begin(), notificationHashes.end(), hash))
    {
-      fileLock_->release();
       return Success();
    }
 
-   try
+   // add the new hash to the list and sort it
+   notificationHashes.push_back(hash);
+   std::sort(notificationHashes.begin(), notificationHashes.end());
+
+   // convert the vector of hashes into the string that will be written
+   // to the delivered notifications file
+   std::string notificationsStr = boost::algorithm::join(notificationHashes, "\n");
+
+   // write the new hash list to the file
+   error = writeStringToFile(deliveredNotificationsFile_, notificationsStr);
+   if (error)
    {
-      // add the new hash to the list and sort it
-      notificationHashes.push_back(hash);
-      std::sort(notificationHashes.begin(), notificationHashes.end());
-
-      // convert the vector of hashes into the string that will be written
-      // to the delivered notifications file
-      std::string notificationsStr;
-      BOOST_FOREACH(const std::string& notificationHash, notificationHashes)
-      {
-         notificationsStr += (notificationHash + '\n');
-      }
-      boost::trim(notificationsStr);
-
-      // write the new hash list to the file
-      Error error = writeStringToFile(deliveredNotificationsFile_, notificationsStr);
-
-      fileLock_->release();
-
-      if (error)
-      {
-         LOG_ERROR(error);
-         return error;
-      }
-
-      return Success();
+      LOG_ERROR(error);
+      return error;
    }
-   catch (...)
-   {
-      // the lock is not released automatically on destruction
-      // so we catch all here to make sure we explicitly release the lock
-      LOG_WARNING_MESSAGE(std::string("Could not write updated notifications list to user scratch path: ") + options().userScratchPath().absolutePath());
-      fileLock_->release();
 
-      return systemError(boost::system::errc::state_not_recoverable, ERROR_LOCATION);
-   }
+   return Success();
 }
 
 Error AdminNotificationHandler::handleAcknowledgement(const json::JsonRpcRequest& request,

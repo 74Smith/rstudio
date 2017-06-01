@@ -25,7 +25,7 @@ struct NotificationEntry
    std::string entryStr;
 };
 
-class AdminNotificationHandler
+class AdminNotificationHandler : boost::noncopyable
 {
 public:
    AdminNotificationHandler();
@@ -49,6 +49,14 @@ private:
                                      core::json::JsonRpcResponse* pResponse);
 
    core::Error persistNotificationHash(const std::string& hash);
+
+   // date format utilities
+   void appendTimeZoneStr(std::string *pDate);
+
+   void formatDate(std::string *pDate,
+                   const std::string& defaultHours,
+                   const std::string& defaultMinutes,
+                   const std::string& defaultSeconds);
 
    // file monitor callbacks
    void handleAdminNotificationFileChanged(const std::vector<core::system::FileChangeEvent>& changes);
@@ -74,7 +82,6 @@ private:
    std::set<boost::posix_time::ptime> deliveryTimes_;
 };
 
-void initializeAdminNotificationHandler();
 AdminNotificationHandler& adminNotificationHandler();
 
 }

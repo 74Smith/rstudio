@@ -50,6 +50,7 @@ if(NOT EXISTS "${LIBCLANG_HEADERS_DIR}")
   message(FATAL_ERROR "libclang builtin-headers not found  (re-run install-dependencies script to install)")
 endif()
 
+set(RSTUDIO_CONFIGURATION_DIR /etc/rstudio/)
 
 # include files
 file(GLOB_RECURSE SESSION_HEADER_FILES "*.h*")
@@ -237,6 +238,11 @@ set(SESSION_SOURCE_FILES ${SESSION_SOURCE_FILES}
    modules/overlay/TutorialApi.cpp
    modules/overlay/ServerRpc.cpp
    modules/overlay/AdminNotification.cpp
+)
+
+# pro-only default configurations
+set(PRO_CONF_FILES ${PRO_CONF_FILES}
+   modules/overlay/notifications.conf
 )
 
 
@@ -463,6 +469,10 @@ if (NOT RSTUDIO_SESSION_WIN64)
    # citation
    install(FILES "resources/CITATION"
            DESTINATION ${RSTUDIO_INSTALL_SUPPORTING}/resources)
+
+   # notifications.conf
+   install(FILES ${PRO_CONF_FILES}
+           DESTINATION ${RSTUDIO_CONFIGURATION_DIR})
 
    # R scripts
    file(GLOB R_MODULE_SRC_FILES "${CMAKE_CURRENT_BINARY_DIR}/modules/R/*.R")

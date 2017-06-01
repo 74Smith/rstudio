@@ -27,6 +27,8 @@ RStudio Server uses several configuration files all located within the `/etc/rst
 
 The `rserver.conf` and `rsession.conf` files are created by default during installation however the other config files are optional so need to be created explicitly.
 
+The `notifications.conf` file is created, but its entries are commented out as an example.
+
 Whenever making changes to configuration files you need to restart the server for them to take effect. You can do this using the `restart` command of the server management utility:
 
 ```bash

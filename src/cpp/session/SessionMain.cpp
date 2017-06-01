@@ -635,7 +635,6 @@ void rSessionInitHook(bool newSession)
    module_context::enqueClientEvent(event);
 
    // monitor for admin notifications
-   session::initializeAdminNotificationHandler();
    session::adminNotificationHandler().start();
 }
 
