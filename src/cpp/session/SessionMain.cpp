@@ -166,7 +166,6 @@
 #include "modules/SessionLibPathsIndexer.hpp"
 #include "modules/SessionObjectExplorer.hpp"
 
-#include "modules/overlay/AdminNotification.hpp"
 #include <session/SessionProjectTemplate.hpp>
 
 #include "modules/SessionGit.hpp"
@@ -633,9 +632,6 @@ void rSessionInitHook(bool newSession)
    // fire an event to the client
    ClientEvent event(client_events::kDeferredInitCompleted);
    module_context::enqueClientEvent(event);
-
-   // monitor for admin notifications
-   session::adminNotificationHandler().start();
 }
 
 void rDeferredInit(bool newSession)
@@ -1059,9 +1055,6 @@ void rCleanup(bool terminatedNormally)
       // note that we didn't abend
       if (terminatedNormally)
          rsession::persistentState().setAbend(false);
-
-      // stop listening for admin notifications
-      session::adminNotificationHandler().stop();
 
       // set active session flag indicating we are no longer running
       module_context::activeSession().endSession();
