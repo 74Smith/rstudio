@@ -398,7 +398,8 @@ Error createNewSession(const std::string& hostPageUrl,
    using namespace r_util;
    std::string id;
    ActiveSessions sessions(options().userScratchPath());
-   Error error = sessions.create(kProjectNone, "~", &id);
+
+   Error error = sessions.create(kProjectNone, "~", true, &id);
    if (error)
       return error;
 
