@@ -1,7 +1,7 @@
 /*
  * CompletionPopupPanel.java
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-17 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -43,6 +43,7 @@ import org.rstudio.core.client.command.ShortcutManager;
 import org.rstudio.core.client.events.SelectionCommitEvent;
 import org.rstudio.core.client.events.SelectionCommitHandler;
 import org.rstudio.core.client.widget.ThemedPopupPanel;
+import org.rstudio.studio.client.application.ui.RStudioThemes;
 import org.rstudio.studio.client.workbench.views.console.ConsoleResources;
 import org.rstudio.studio.client.workbench.views.console.shell.assist.CompletionRequester.QualifiedName;
 import org.rstudio.studio.client.workbench.views.help.model.HelpInfo.ParsedInfo;
@@ -315,6 +316,9 @@ public class CompletionPopupPanel extends ThemedPopupPanel
       int left = getAbsoluteLeft();
       int bottom = top + getOffsetHeight();
       int width = getOffsetWidth();
+      
+      if (RStudioThemes.isFlat())
+         bottom += 9;
       
       if (!help_.isShowing())
          help_.show();

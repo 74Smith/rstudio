@@ -195,6 +195,7 @@ void ActivationContext::printLicenseFields()
    maybePrintLicenseField("Users");
    maybePrintLicenseField("User-Activity-Days");
    maybePrintLicenseField("Shiny-Users");
+   maybePrintLicenseField("Allow-APIs");
 }
 
 json::Object ActivationContext::buildActivatedStatus()
@@ -210,6 +211,7 @@ json::Object ActivationContext::buildActivatedStatus()
    maybeAddLicenseField("users", &statusJson);
    maybeAddLicenseField("user-activity-days", &statusJson);
    maybeAddLicenseField("shiny-users", &statusJson);
+   maybeAddLicenseField("allow-apis", &statusJson);
    statusJson["expiration"] = expirationTime();
    return statusJson;
 }
