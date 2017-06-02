@@ -20,6 +20,10 @@ if ! test -f /etc/rstudio/rsession.conf
 then
   printf '# R Session Configuration File\n\n' > /etc/rstudio/rsession.conf
 fi
+if ! test -f /etc/rstudio/notifications.conf
+then
+  cp ${CMAKE_INSTALL_PREFIX}/extras/conf/notifications.conf /etc/rstudio/
+fi
 
 # create var directories
 mkdir -p /var/run/rstudio-server
