@@ -29,6 +29,14 @@ h4
     font-size: 1.1em;
 }
 
+/* do nothing section for modal title
+   the previous h4 section was causing an
+   errant line due to border-bottom */
+h4.modal-title
+{
+    border-bottom: 0px;
+}
+
 a
 {
     color: #055ece;
