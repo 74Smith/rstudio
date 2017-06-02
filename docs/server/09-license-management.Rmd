@@ -230,7 +230,7 @@ Then, restart the license server, tail the licensing log, and start your RStudio
 
 ```bash
 $ sudo rsp-license-server restart
-$ tail -f /var/log/rsp-license-server.log
+$ tail -f /var/log/rstudio-licensing.log
 ```
 
 At the `notification` level, the licensing log will tell you the total number of licenses associated with your key, and how many are currently in use. It will also notify you when RStudio Server instances acquire leases, and when those leases are released, renewed, or expired.  No rotation is done for this log, so it's recommended to use the `warning` level in production.
