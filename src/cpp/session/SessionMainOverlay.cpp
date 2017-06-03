@@ -21,6 +21,8 @@
 #include <session/SessionRouteLock.hpp>
 #include <session/SessionModuleContext.hpp>
 
+#include "modules/overlay/AdminNotification.hpp"
+
 using namespace rstudio::core ;
 
 namespace rstudio {
@@ -29,11 +31,23 @@ namespace overlay {
 
 namespace {
 
+void onInit(bool newSession)
+{
+   // start listening for admin notifications
+   // this is done after the session initializes
+   // so that we make sure that any ready notifications
+   // are only delivered once the session is ready
+   session::adminNotificationHandler().start();
+}
+
 void onShutdown(boost::function<core::Error()> removeRouteFunction)
 {
    Error error = removeRouteFunction();
    if (error)
       LOG_ERROR(error);
+
+   // stop listening for admin notifications
+   session::adminNotificationHandler().stop();
 }
 
 } // anonymous namespace
@@ -53,6 +67,9 @@ Error initialize()
       error.setExpected();
       return error;
    }
+
+   // connect to init event
+   module_context::events().afterSessionInitHook.connect(onInit);
 
    // don't proceed if there is no session route
    if (sessionRoute().empty())

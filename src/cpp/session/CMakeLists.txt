@@ -50,7 +50,6 @@ if(NOT EXISTS "${LIBCLANG_HEADERS_DIR}")
   message(FATAL_ERROR "libclang builtin-headers not found  (re-run install-dependencies script to install)")
 endif()
 
-
 # include files
 file(GLOB_RECURSE SESSION_HEADER_FILES "*.h*")
 
@@ -236,8 +235,8 @@ set(SESSION_SOURCE_FILES ${SESSION_SOURCE_FILES}
    modules/overlay/ProjectSharing.cpp
    modules/overlay/TutorialApi.cpp
    modules/overlay/ServerRpc.cpp
+   modules/overlay/AdminNotification.cpp
 )
-
 
 # platform specific source files
 if(UNIX)
