@@ -36,7 +36,7 @@
      <div class="col-md-4 col-xs-6">
        <div class="session" data-project-url="{{url}}">
          <img src="images/rstudio.png" class="session-icon" />
-         <input class="session-checkbox" type="checkbox" value="{{id}}" onClick="onCheckboxClicked()" name="sessionCheckboxes"/>
+         <input class="session-checkbox" type="checkbox" value="{{id}}" name="sessionCheckboxes"/>
          <a class="session-quit" href="{{url}}?action=quit_to_home"
             title="Quit Session">
           <img src="images/quitSession.png" />
@@ -234,13 +234,13 @@
      </div>
    </div>
 
-    <!-- Modal -->
+    <!-- Modal for confirmation of user session action -->
     <div class="modal fade" id="session-tools-modal" tabindex="-1" role="dialog" aria-labelledby="session-tools-modal">
       <div class="modal-dialog" role="document">
         <div class="modal-content">
           <div class="modal-header">
             <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
-            <h4 class="modal-title" id="myModalLabel">Confirm Session Action</h4>
+            <h4 class="modal-title" id="sessionToolsModalLabel">Confirm Session Action</h4>
           </div>
           <div class="modal-body">
             <p id="session-tools-modal-text"></p>
@@ -252,6 +252,25 @@
         </div>
       </div>
     </div>
+
+    <!-- Modal for when no sessions are selected and user tries to perform a session operation -->
+    <div class="modal fade" id="no-sessions-modal" tabindex="-1" role="dialog" aria-labelledby="no-sessions-modal">
+      <div class="modal-dialog" role="document">
+        <div class="modal-content">
+          <div class="modal-header">
+            <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            <h4 class="modal-title" id="noSessionsModalLabel">Select Sessions</h4>
+          </div>
+          <div class="modal-body">
+            <p id="no-sessions-modal-text"></p>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-default" data-dismiss="modal">OK</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
 
    </div>
    <script type="text/javascript">

@@ -315,7 +315,8 @@ function updateModel() {
          var checkedBoxes = document.querySelectorAll('input[name=sessionCheckboxes]:checked');
 
          // get the state of the confirmation modal
-         var modalShown = ($("#session-tools-modal").data('bs.modal') || {}).isShown;
+         var modalShown = ($("#session-tools-modal").data('bs.modal') || {}).isShown ||
+                          ($("#no-sessions-modal").data('bs.modal') || {}).isShown;
 
          // if the modal is shown, don't update the view
          // this gets around all sorts of glitchiness with refreshing
@@ -343,10 +344,6 @@ function updateModel() {
                   parent.style.opacity = 0.5;
                }
             }
-
-            // handle session tools display
-            // by executing the checkbox click handler
-            onCheckboxClicked();
 
             // initialize behaviors on new elements
             initBehavior();
@@ -402,17 +399,6 @@ function getSelectedSessions() {
    return sessionIds;
 }
 
-function onCheckboxClicked() {
-   var selectedSessions = getSelectedSessions();
-
-   if (selectedSessions) {
-      setSessionToolsViewable(true);
-   }
-   else {
-      setSessionToolsViewable(false);
-   }
-}
-
 // global to track what sessions have had their opacity changed
 // we need this so we can properly restore it after a long poll
 var opacityChangedSessions = new Set();
@@ -420,10 +406,14 @@ var opacityChangedSessions = new Set();
 function performSessionOperation(operation) {
    selectedSessions = getSelectedSessions();
 
-   if (!selectedSessions)
-      return;
-
    var operationString = (operation == "shutdown") ? "quit" : "force quit";
+
+   if (!selectedSessions) {
+      var notificationString = "Please select at least one session to " + operationString + ".";
+      document.getElementById('no-sessions-modal-text').innerText = notificationString;
+      $('#no-sessions-modal').modal("show");
+      return;
+   }
 
    var confirmationString = "Are you sure you want to " + operationString + " all of the selected R sessions? " +
                             "All of the open files in the sessions will be closed without saving, " +
@@ -506,13 +496,4 @@ $(document).ready(function(){
    // restart long polling
    handlePageVisibilty();
 });
-
-// after-page ready loading
-$(window).on("load", function() {
-   // initially hide the session tools links
-   setSessionToolsViewable(false);
-});
-
-
-
 
