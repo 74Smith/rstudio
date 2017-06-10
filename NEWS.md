@@ -66,6 +66,7 @@
 * Add support for custom, user-provided project templates
 * Add support for middle-click pasting using X11 global selection (Linux Desktop only)
 * Document cursor position is now saved and restored between RStudio sessions
+* Addins are now fully searchable in dropdown toolbar menu
 * Add support for changing editor tabs with the mouse wheel
 * Snippets can now be inserted in the R console
 * Add option to knit in current working directory or project directory
@@ -109,6 +110,8 @@
 * File downloads from the internal browser are now saved correctly on Linux and Windows
 * Rendering or running an R Markdown document no longer saves it unnecessarily
 * 'Insert assignment operator' shortcut now works on Firefox
+* Fixed issue where 'Copy Plot to Clipboard' from Viewer failed with macOS Sierra
+* Fixed issue where keybinding changes were not reflected in popped-out windows
 * Fix hang when replacing a misspelled word with word and punctuation
 * Fixed issue where cursor would begin blinking even when 'Blinking Cursor' preference disabled
 * Editor now responds correctly when renaming an open file using the Files pane
