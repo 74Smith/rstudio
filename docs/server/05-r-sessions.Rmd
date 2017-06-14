@@ -97,6 +97,7 @@ User and Group Profiles enable you to tailor the behavior of R sessions on a per
 3) Scheduling priority (i.e. nice value)
 4) Resource limits (maximum memory, processes, open files, etc.)
 5) R session timeouts (amount of idle time which triggers session suspend)
+6) R session kill timeouts (amount of idle time which triggers a session to be destoryed and cleaned up)
 
 ### Creating Profiles
 
@@ -118,6 +119,7 @@ cpu-affinity = 1-4
 max-processes = 100
 max-memory-mb = 2048
 session-timeout-minutes=60
+session-timeout-kill-hours=24
 
 [@powerusers]
 cpu-affinity = 5-16
@@ -153,6 +155,18 @@ You can also specify that R sessions should never be suspended by setting the `s
 ```ini
 session-timeout-minutes=0
 ```
+
+### Session Timeout Kill
+
+To configure the amount of idle time to wait before killing and destroying sessions you can use the `session-timeout-kill-hours` option. This allows you to specify when a session should automatically be cleaned up when it has been idled, allowing you to automatically reclaim temporary disk space used by the sessions, and to stop their processes and children.
+
+For example:
+
+```ini
+session-timeout-kill-hours=48
+```
+
+The default value if none is explicitly specified is 0 hours, meaning sessions will never be killed and destroyed automatically.
 
 ### CPU Affinity and Scheduling Priority
 

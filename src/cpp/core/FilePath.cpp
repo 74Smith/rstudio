@@ -850,24 +850,6 @@ Error FilePath::createDirectory(const std::string& name) const
    }
 }
 
-Error FilePath::setPermissions(FilePermissions::FilePermissions perms) const
-{
-   try
-   {
-      if (exists())
-         boost::filesystem::permissions(pImpl_->path, (boost::filesystem::perms)perms);
-      return Success();
-   }
-   catch (const boost::filesystem::filesystem_error& e)
-   {
-      Error error(e.code(), ERROR_LOCATION);
-      addErrorProperties(pImpl_->path, &error);
-      error.addProperty("target-dir", pImpl_->path.c_str());
-      error.addProperty("target-perms", perms);
-      return error;
-   }
-}
-
 Error FilePath::copyDirectoryRecursive(const FilePath& target) const
 {
    Error error = target.ensureDirectory();

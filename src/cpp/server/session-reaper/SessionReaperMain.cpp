@@ -1,5 +1,5 @@
 /*
- * LauncherMain.hpp
+ * SessionReaperMain.cpp
  *
  * Copyright (C) 2017 by RStudio, Inc.
  *
@@ -21,8 +21,10 @@
 #include <boost/algorithm/string.hpp>
 #include <boost/bind.hpp>
 #include <boost/foreach.hpp>
+#include <boost/thread/thread.hpp>
 
 #include <core/Error.hpp>
+#include <core/FileLock.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/Log.hpp>
 #include <core/ProgramStatus.hpp>
@@ -113,6 +115,23 @@ std::string readPid(const core::FilePath& pidFilePath)
    return boost::algorithm::trim_copy(pid);
 }
 
+bool waitForProcessToExit(pid_t pid)
+{
+   int elapsedTries = 0;
+
+   do
+   {
+      if (!system::isProcessRunning(pid))
+      {
+         return true;
+      }
+
+      boost::this_thread::sleep(boost::posix_time::milliseconds(100));
+   } while (++elapsedTries < 150);
+
+   return false;
+}
+
 int main(int argc, char * const argv[])
 {
    try
@@ -149,6 +168,20 @@ int main(int argc, char * const argv[])
       FilePath globalSessionsDir = FilePath(options.globalSessionsDir());
       if (!globalSessionsDir.exists())
          return EXIT_SUCCESS;
+
+      // acquire a lock so that only one reaper process in an entire cluster runs at a time
+      // because we work out of a shared directory, every node in the cluster has the ability
+      // to see all sessions running in the cluster, and can clean them up fully
+      // add the notification to the list of delivered notifications
+      boost::shared_ptr<FileLock> lock = FileLock::createDefault();
+      ScopedFileLock fileLock(lock, globalSessionsDir.childPath("session-reaper.lock"));
+      error = fileLock.error();
+      if (error)
+      {
+         // if we could not acquire the lock, some other reaper has.
+         // simply do nothing, as the other reaper will do the cleanup
+         return EXIT_SUCCESS;
+      }
 
       std::vector<FilePath> userDirs;
       globalSessionsDir.children(&userDirs);
@@ -219,6 +252,17 @@ int main(int argc, char * const argv[])
                               LOG_ERROR(systemError(errno, ERROR_LOCATION));
                            }
 
+                           // wait for the process to finish gracefully coming down
+                           // if it does not, forcefully kill it
+                           if (!waitForProcessToExit(pid))
+                           {
+                              if (::kill(pid, SIGKILL) == -1)
+                              {
+                                 LOG_ERROR(systemError(errno, ERROR_LOCATION));
+                              }
+                           }
+
+                           // kill the process's children
                            Error error = system::terminateChildProcesses(pid);
                            if (error)
                               LOG_ERROR(error);

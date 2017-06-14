@@ -377,7 +377,7 @@ private:
             }
             else if (child.first == kTimeoutSessionKillOption)
             {
-               userProfile.sessionTimeoutKillHours = child.second.get_value<int>();
+               userProfile.sessionTimeoutKillHours = child.second.get_value<std::string>();
             }
             else if (child.first == "cpu-affinity")
             {
@@ -513,8 +513,7 @@ void filterSessionLaunchProfile(core::r_util::SessionLaunchProfile* pProfile)
        mergedProfile.sessionTimeoutKillHours != boost::none)
    {
       std::string arg("--" kTimeoutSessionKillOption);
-      std::string value = safe_convert::numberToString(
-                        mergedProfile.sessionTimeoutKillHours.get());
+      std::string value = mergedProfile.sessionTimeoutKillHours.get();
 
       addArgToProfile(arg, value, pProfile);
    }

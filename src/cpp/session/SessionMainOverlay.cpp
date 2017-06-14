@@ -17,6 +17,7 @@
 #include <core/DateTime.hpp>
 #include <core/FilePath.hpp>
 #include <core/system/PosixSystem.hpp>
+#include <core/system/FileMode.hpp>
 
 #include <session/projects/SessionProjects.hpp>
 #include <session/SessionScopes.hpp>
@@ -60,7 +61,7 @@ void createGlobalActiveSession()
             LOG_ERROR(error);
 
          // best effort attempt to change the permissions of the directory
-         error = activeSessionsDir.setPermissions(FilePermissions::OwnerAll);
+         error = system::changeFileMode(activeSessionsDir, system::UserReadWriteExecuteMode);
          if (error)
             LOG_ERROR(error);
       }

@@ -37,33 +37,6 @@ namespace core {
 
 class Error ;
 
-namespace FilePermissions {
-
-enum FilePermissions
-{
-   None = 0,
-   OwnerRead = 0400,
-   OwnerWrite = 0200,
-   OwnerExecute = 0100,
-   OwnerAll = 0700,
-   GroupRead = 040,
-   GroupWrite = 020,
-   GroupExecute = 010,
-   GroupAll = 070,
-   OthersRead = 04,
-   OthersWrite = 02,
-   OthersExecute = 01,
-   OthersAll = 07,
-   AllAll = 0777,
-   SetUidOnExecute = 04000,
-   SetGidOnExecute = 02000,
-   StickyBit = 01000,
-   AddPermissions = 0x1000,
-   RemovePermissions = 0x2000
-};
-
-} // namespace FilePermissions
-
 class FilePath
 {
 public:
@@ -198,9 +171,6 @@ public:
 
    // create directory at relative path
    Error createDirectory(const std::string& path) const ;
-
-   // modify directory permissions
-   Error setPermissions(FilePermissions::FilePermissions perms) const;
    
    // remove the directory (if it exists) and create a new one in its place
    Error resetDirectory() const;

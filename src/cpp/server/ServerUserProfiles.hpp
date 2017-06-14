@@ -49,7 +49,7 @@ struct UserProfile
    std::string rVersion;
    boost::optional<bool> rVersionsMultiple;
    boost::optional<int> sessionTimeoutMinutes;
-   boost::optional<int> sessionTimeoutKillHours;
+   boost::optional<std::string> sessionTimeoutKillHours;
    core::system::ProcessLimits limits;
 };
 

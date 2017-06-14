@@ -17,6 +17,7 @@
 
 #include <core/Error.hpp>
 #include <core/Exec.hpp>
+#include <core/system/FileMode.hpp>
 #include <core/PeriodicCommand.hpp>
 #include <core/r_util/RActiveSessions.hpp>
 #include <core/r_util/RSessionLaunchProfile.hpp>
@@ -144,7 +145,7 @@ Error initialize()
       }
       else
       {
-         error = activeSessionsDir.setPermissions(core::FilePermissions::AllAll);
+         error = system::changeFileMode(activeSessionsDir, system::EveryoneReadWriteExecuteMode);
          if (error)
             LOG_ERROR(error);
       }
