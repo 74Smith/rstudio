@@ -23,6 +23,7 @@
 #define kTutorialApiEnabled                  "tutorial-api-enabled"
 #define kTutorialApiClientOrigin             "tutorial-api-client-origin"
 #define kNfs4Domain                          "nfs4-domain"
+#define kTimeoutSessionKillOption            "session-timeout-kill-hours"
 
 #endif // SESSION_OPTIONS_OVERLAY_HPP
 

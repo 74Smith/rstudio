@@ -46,7 +46,11 @@ void Options::addOverlayOptions(
       (kNfs4Domain,
        value<std::string>(&overlayOptions_[kNfs4Domain])
                           ->default_value(""),
-       "domain for NFSv4 access control lists");
+       "domain for NFSv4 access control lists")
+      (kTimeoutSessionKillOption,
+       value<std::string>(&overlayOptions_[kTimeoutSessionKillOption])
+                          ->default_value("0"),
+       "session timeout kill (hours)");
 }
 
 bool Options::validateOverlayOptions(std::string* pErrMsg)

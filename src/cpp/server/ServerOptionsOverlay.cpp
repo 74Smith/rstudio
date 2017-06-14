@@ -214,7 +214,11 @@ void Options::addOverlayOptions(
       (kServerAclsHelperPath,
        value<std::string>(&overlayOptions_[kServerAclsHelperPath])
                                    ->default_value("bin/rserver-acls"),
-       "path to ACL helper binary");
+       "path to ACL helper binary")
+      (kServerSessionReaperPath,
+       value<std::string>(&overlayOptions_[kServerSessionReaperPath])
+                                   ->default_value("bin/rserver-session-reaper"),
+       "path to rserver-session-reaper process");
 
    pRSession->add_options()
        (kRSessionExecCommand,
@@ -691,6 +695,8 @@ void Options::resolveOverlayOptions()
                &overlayOptions_[kSharedStoragePath]);
    resolvePath(installPath_,
                &overlayOptions_[kServerAclsHelperPath]);
+   resolvePath(installPath_,
+               &overlayOptions_[kServerSessionReaperPath]);
 }
 
 std::string Options::gwtPrefix() const

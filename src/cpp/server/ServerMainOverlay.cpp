@@ -17,12 +17,19 @@
 
 #include <core/Error.hpp>
 #include <core/Exec.hpp>
-
+#include <core/PeriodicCommand.hpp>
+#include <core/r_util/RActiveSessions.hpp>
+#include <core/r_util/RSessionLaunchProfile.hpp>
+#include <core/r_util/RUserData.hpp>
 
 #include <server/ServerProcessMonitor.hpp>
+#include <server/ServerProcessSupervisor.hpp>
+#include <server/ServerScheduler.hpp>
 
 #include <server/ServerPasswordManager.hpp>
 #include <server/ServerOptionsOverlay.hpp>
+
+#include <session/SessionScopes.hpp>
 
 #include "ServerActivation.hpp"
 #include "ServerAdmin.hpp"
@@ -44,14 +51,112 @@
 
 #include "google_auth/ServerGoogleOAuth.hpp"
 
+#define kServerTmpDir      "/tmp/rstudio-rserver"
+
 using namespace rstudio::core ;
 
 namespace rstudio {
 namespace server {
 namespace overlay {
 
+bool obtainRootPriv()
+{
+   Error error = system::restorePriv();
+   if (error)
+   {
+      LOG_ERROR(error);
+      return false;
+   }
+
+   return true;
+}
+
+void dropRootPriv()
+{
+   // drop root priv if we are not supposed to run as root
+   std::string runAsUser = options().serverUser();
+   if (!runAsUser.empty())
+   {
+      Error error = core::system::temporarilyDropPriv(runAsUser);
+      if (error)
+         LOG_ERROR(error);
+   }
+}
+
+FilePath getGlobalSessionsDir()
+{
+   std::string rootDir = options().getOverlayOption(kSessionSharedStoragePath);
+   if (rootDir.empty())
+      rootDir = kServerTmpDir;
+
+   FilePath activeSessionsDir = FilePath(rootDir).childPath("sessions");
+   return activeSessionsDir;
+}
+
+bool deleteStaleSessions()
+{
+   using namespace r_util;
+   using namespace boost::posix_time;
+
+   FilePath activeSessionsDir = getGlobalSessionsDir();
+   if (!activeSessionsDir.exists())
+      return true;
+
+   // spawn the reaper process which will clean up
+   // stale sessions
+   std::string reaperProgram = options().getOverlayOption(kServerSessionReaperPath);
+   if (reaperProgram.empty())
+      return true;
+
+   std::vector<std::string> args;
+   args.push_back("--global-sessions-dir");
+   args.push_back(activeSessionsDir.absolutePath());
+   args.push_back("--shared-storage-path");
+   args.push_back(options().getOverlayOption(kSessionSharedStoragePath));
+
+   system::ProcessOptions processOptions;
+   system::ProcessCallbacks callbacks;
+
+   // temporarily raise our privilege level so we can spawn
+   // a process as root. this allows the proc to read folders
+   // that are only readable by their own users
+   if (!obtainRootPriv())
+      return true;
+
+   process_supervisor::runProgram(reaperProgram, args, processOptions, callbacks);
+
+   // restore our unprivileged state
+   dropRootPriv();
+
+   return true;
+}
+
 Error initialize()
 {
+   // create global sessions directory
+   FilePath activeSessionsDir = getGlobalSessionsDir();
+   if (!activeSessionsDir.exists())
+   {
+      Error error = activeSessionsDir.ensureDirectory();
+      if (error)
+      {
+         LOG_ERROR(error);
+      }
+      else
+      {
+         error = activeSessionsDir.setPermissions(core::FilePermissions::AllAll);
+         if (error)
+            LOG_ERROR(error);
+      }
+   }
+
+   // schedule callback to check for timed out sessions
+   // that should be killed
+   scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(
+      new PeriodicCommand(boost::posix_time::minutes(30),
+                          boost::bind(deleteStaleSessions),
+                          false)));
+
    ExecBlock exec;
    exec.addFunctions()
       (server::multi_session::initialize)

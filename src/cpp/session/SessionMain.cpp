@@ -1068,6 +1068,9 @@ void rCleanup(bool terminatedNormally)
          Error error = module_context::activeSession().destroy();
          if (error)
             LOG_ERROR(error);
+
+         // fire destroy event to modules
+         module_context::events().onDestroyed();
       }
       
       // clean up locks

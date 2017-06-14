@@ -84,6 +84,8 @@
 #define kLicenseTypeLocal                    "local"
 #define kLicenseTypeRemote                   "remote"
 
+#define kServerSessionReaperPath             "rserver-session-reaper"
+
 namespace rstudio {
 namespace core {
    class FilePath;
