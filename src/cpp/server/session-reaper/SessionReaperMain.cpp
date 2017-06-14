@@ -172,7 +172,6 @@ int main(int argc, char * const argv[])
       // acquire a lock so that only one reaper process in an entire cluster runs at a time
       // because we work out of a shared directory, every node in the cluster has the ability
       // to see all sessions running in the cluster, and can clean them up fully
-      // add the notification to the list of delivered notifications
       boost::shared_ptr<FileLock> lock = FileLock::createDefault();
       ScopedFileLock fileLock(lock, globalSessionsDir.childPath("session-reaper.lock"));
       error = fileLock.error();
