@@ -92,6 +92,70 @@ inline core::r_util::SessionScope collectSessionScopeFromEnvironment(
       return SessionScope();
 }
 
+inline std::string getProjectFile(const core::FilePath& userHomePath,
+                                  const core::FilePath& userScratchPath)
+{
+   using namespace core;
+
+   // note: this mirrors the logic in SessionProjects::startup
+   std::string projectFile;
+
+   projects::ProjectsSettings projSettings(userScratchPath);
+   std::string nextSessionProject = projSettings.nextSessionProject();
+   std::string switchToProject = projSettings.switchToProjectPath();
+   FilePath lastProjectPath = projSettings.lastProjectPath();
+
+   if (!nextSessionProject.empty())
+   {
+      if (nextSessionProject != kProjectNone)
+         projectFile = nextSessionProject;
+   }
+   else if (!switchToProject.empty())
+   {
+      if (switchToProject != kProjectNone)
+         projectFile = switchToProject;
+   }
+   else if (!lastProjectPath.empty())
+   {
+      projectFile = FilePath::createAliasedPath(lastProjectPath,
+                                                userHomePath);
+   }
+
+   // ensure the path is aliased
+   if (!projectFile.empty())
+   {
+      FilePath projectFilePath = FilePath::resolveAliasedPath(
+                                                 projectFile,
+                                                 userHomePath);
+      projectFile = FilePath::createAliasedPath(projectFilePath,
+                                                 userHomePath);
+   }
+
+   return projectFile;
+}
+
+inline void restoreRVersion(const std::string& projectFile,
+                            const core::FilePath& userHomePath,
+                            RVersionSettings& verSettings,
+                            const std::vector<core::r_util::RVersion>& versions,
+                            core::system::ProcessConfig* pConfig)
+{
+   using namespace core;
+
+   FilePath projectFilePath = FilePath::resolveAliasedPath(projectFile,
+                                                           userHomePath);
+   FilePath projectDirPath = projectFilePath.parent();
+   std::string projectDir = FilePath::createAliasedPath(projectDirPath,
+                                                        userHomePath);
+
+   std::string rVersion, rHomeDir;
+   verSettings.readProjectLastRVersion(projectDir, &rVersion, &rHomeDir);
+   if (!rVersion.empty() && !rHomeDir.empty())
+   {
+      matchAndRestoreVersion(rVersion, rHomeDir, versions, pConfig);
+      return;
+   }
+}
 
 } // anonymous namespace
 
@@ -140,57 +204,30 @@ inline void rVersionsProcessConfigFilter(
       // the projSettings
       else
       {
-         // note: this mirrors the logic in SessionProjects::startup
-         projects::ProjectsSettings projSettings(userScratchPath);
-         std::string nextSessionProject = projSettings.nextSessionProject();
-         std::string switchToProject = projSettings.switchToProjectPath();
-         FilePath lastProjectPath = projSettings.lastProjectPath();
-
-         if (!nextSessionProject.empty())
-         {
-            if (nextSessionProject != kProjectNone)
-               projectFile = nextSessionProject;
-         }
-         else if (!switchToProject.empty())
-         {
-            if (switchToProject != kProjectNone)
-               projectFile = switchToProject;
-         }
-         else if (!lastProjectPath.empty())
-         {
-            projectFile = FilePath::createAliasedPath(lastProjectPath,
-                                                      userHomePath);
-         }
-
-         // ensure the path is aliased
-         if (!projectFile.empty())
-         {
-            FilePath projectFilePath = FilePath::resolveAliasedPath(
-                                                       projectFile,
-                                                       userHomePath);
-            projectFile = FilePath::createAliasedPath(projectFilePath,
-                                                       userHomePath);
-         }
-
+         projectFile = getProjectFile(userHomePath, userScratchPath);
       }
 
       // did we get a project file path? if so then see if we can
       // restore it's saved R version
       if (!projectFile.empty())
       {
-         FilePath projectFilePath = FilePath::resolveAliasedPath(projectFile,
-                                                                 userHomePath);
-         FilePath projectDirPath = projectFilePath.parent();
-         std::string projectDir = FilePath::createAliasedPath(projectDirPath,
-                                                              userHomePath);
+         restoreRVersion(projectFile, userHomePath, verSettings, versions, pConfig);
+         return;
+      }
+   }   
 
-         std::string rVersion, rHomeDir;
-         verSettings.readProjectLastRVersion(projectDir, &rVersion, &rHomeDir);
-         if (!rVersion.empty() && !rHomeDir.empty())
-         {
-            matchAndRestoreVersion(rVersion, rHomeDir, versions, pConfig);
-            return;
-         }
+   // if we are running in single-session mode and without a project
+   // check the single session active session entry
+   if (scope.empty())
+   {
+      std::vector<boost::shared_ptr<r_util::ActiveSession> > sessions =
+            ActiveSessions(userScratchPath).list(userHomePath, projectSharingEnabled);
+      if (sessions.size() == 1)
+      {
+         std::string rVersion = sessions.front()->rVersion();
+         std::string rHome = sessions.front()->rVersionHome();
+
+         matchAndRestoreVersion(rVersion, rHome, versions, pConfig);
       }
    }
 

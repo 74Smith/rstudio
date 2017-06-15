@@ -1510,10 +1510,23 @@ r_util::ActiveSession& activeSession()
          pSession = activeSessions().get(id);
       else
       {
-         // if no active session, create one and use the launcher token as a
-         // synthetic session ID
-         pSession = activeSessions().emptySession(
-               options().launcherToken());
+         // if no scope was specified, we are in singleton session mode
+         // check to see if there is an existing active session, and use that
+         std::vector<boost::shared_ptr<r_util::ActiveSession> > sessions =
+               activeSessions().list(userHomePath(), options().projectSharingEnabled());
+         if (sessions.size() == 1)
+         {
+            // there is only one session, so this must be singleton session mode
+            // reopen that session
+            pSession = sessions.front();
+         }
+         else
+         {
+            // create a new session entry
+            std::string sessionId;
+            activeSessions().create(options().sessionScope().project(), "~", &sessionId);
+            pSession = activeSessions().get(sessionId);
+         }
       }
    }
    return *pSession;
