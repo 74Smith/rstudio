@@ -13,6 +13,7 @@
 #
 #
 
+add_subdirectory(session-reaper)
 add_subdirectory(nginx)
 add_subdirectory(admin)
 add_subdirectory(launcher)

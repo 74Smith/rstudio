@@ -34,6 +34,7 @@
 #include "WorkspacesOptions.hpp"
 
 #define kSessionTmpDir "/tmp/rstudio-rsession"
+#define kServerTmpDir  "/tmp/rstudio-rserver"
 
 using namespace rstudio::core ;
 
@@ -229,6 +230,37 @@ Error getActiveSessionObjects(const std::string& username, std::vector<SessionIn
    return Success();
 }
 
+Error destroySession(const boost::shared_ptr<r_util::ActiveSession>& session)
+{
+   using namespace r_util;
+
+   if (!session)
+      return Success();
+
+   // destroy user session data
+   Error error = session->destroy();
+   if (error)
+      return error;
+
+   // destroy system session data
+   std::string rootDir = options().sharedStoragePath().absolutePath();
+   if (rootDir.empty())
+      rootDir = kServerTmpDir;
+
+   FilePath activeSessionsDir = FilePath(rootDir).childPath("sessions").childPath(system::username());
+   boost::shared_ptr<GlobalActiveSession> globalActiveSession =
+         GlobalActiveSessions(activeSessionsDir).get(session->id());
+
+   if (globalActiveSession)
+   {
+      error = globalActiveSession->destroy();
+      if (error)
+         return error;
+   }
+
+   return Success();
+}
+
 void handleSessionRpcResponse(
    boost::shared_ptr<core::http::AsyncConnection> pConnection,
    const http::Response& response,
@@ -254,11 +286,9 @@ void handleSessionRpcResponse(
 
    if (success)
    {
-      Error error = sessionInfo->session->destroy();
+      Error error = destroySession(sessionInfo->session);
       if (error)
-      {
          LOG_ERROR(error);
-      }
    }
    else
    {
@@ -377,22 +407,18 @@ Error performOperationOnSessions(const std::vector<std::string>& sessionIds,
             }
 
             // now that the process is killed, delete its info
-            error = currentInfoPtr->session->destroy();
+            error = destroySession(currentInfoPtr->session);
             if (error)
-            {
                LOG_ERROR(error);
-            }
          }
 
       }
       else
       {
          // the session has no pid/is not running, so simply delete its info
-         Error error = currentInfoPtr->session->destroy();
+         Error error = destroySession(currentInfoPtr->session);
          if (error)
-         {
             LOG_ERROR(error);
-         }
       }
    }
 

@@ -15,13 +15,21 @@
 
 #include <core/Error.hpp>
 #include <core/DateTime.hpp>
+#include <core/FilePath.hpp>
+#include <core/system/PosixSystem.hpp>
+#include <core/system/FileMode.hpp>
 
+#include <session/projects/SessionProjects.hpp>
+#include <session/SessionScopes.hpp>
 #include <session/SessionOptions.hpp>
 #include <session/SessionInvalidScope.hpp>
 #include <session/SessionRouteLock.hpp>
 #include <session/SessionModuleContext.hpp>
+#include <session/SessionOptionsOverlay.hpp>
 
 #include "modules/overlay/AdminNotification.hpp"
+
+#define kServerTmpDir "/tmp/rstudio-rserver"
 
 using namespace rstudio::core ;
 
@@ -31,8 +39,86 @@ namespace overlay {
 
 namespace {
 
+static boost::shared_ptr<r_util::GlobalActiveSession> pGlobalSession;
+
+void createGlobalActiveSession()
+{
+   if (!pGlobalSession)
+   {
+      // existing global session does not exist, so create it
+      std::string id = options().sessionScope().id();
+
+      std::string rootDir = options().getOverlayOption(kSessionSharedStoragePath);
+      if (rootDir.empty())
+         rootDir = kServerTmpDir;
+
+      FilePath activeSessionsDir = FilePath(rootDir).childPath("sessions").childPath(system::username());
+      if (!activeSessionsDir.exists())
+      {
+         // best effort attempt to create the directory if it does not exist
+         Error error = activeSessionsDir.ensureDirectory();
+         if (error)
+            LOG_ERROR(error);
+
+         // best effort attempt to change the permissions of the directory
+         error = system::changeFileMode(activeSessionsDir, system::UserReadWriteExecuteMode);
+         if (error)
+            LOG_ERROR(error);
+      }
+
+      FilePath sessionPath = activeSessionsDir.childPath(id);
+      Error error = sessionPath.ensureFile();
+      if (error)
+         LOG_ERROR(error);
+
+      int timeoutKillHours = safe_convert::stringTo<int>(options().getOverlayOption(kTimeoutSessionKillOption), 0);
+      pGlobalSession.reset(new r_util::GlobalActiveSession(sessionPath));
+
+      pGlobalSession->setSessionId(id);
+      pGlobalSession->setUsername(system::username());
+      pGlobalSession->setUserHomeDir(system::userHomePath().absolutePath());
+      pGlobalSession->setSessionTimeoutKillHours(timeoutKillHours);
+   }
+}
+
+r_util::GlobalActiveSessions& getGlobalActiveSessions()
+{
+   static boost::shared_ptr<r_util::GlobalActiveSessions> pActiveSessions;
+   if (!pActiveSessions)
+   {
+      std::string rootDir = options().getOverlayOption(kSessionSharedStoragePath);
+      if (rootDir.empty())
+         rootDir = kServerTmpDir;
+
+      FilePath activeSessionsDir = FilePath(rootDir).childPath("sessions").childPath(system::username());
+      pActiveSessions.reset(new r_util::GlobalActiveSessions(activeSessionsDir));
+   }
+   return *pActiveSessions;
+}
+
+r_util::GlobalActiveSession& getGlobalActiveSession()
+{
+   if (!pGlobalSession)
+   {
+      // try to get the global session from the existing ones
+      std::string id = options().sessionScope().id();
+      if (!id.empty())
+         pGlobalSession = getGlobalActiveSessions().get(id);
+
+      // if it still wasn't found (does not exist) create it
+      if (!pGlobalSession)
+      {
+         createGlobalActiveSession();
+      }
+   }
+   return *pGlobalSession;
+}
+
 void onInit(bool newSession)
 {
+   // create a system entry for this session
+   createGlobalActiveSession();
+
    // start listening for admin notifications
    // this is done after the session initializes
    // so that we make sure that any ready notifications
@@ -48,6 +134,15 @@ void onShutdown(boost::function<core::Error()> removeRouteFunction)
 
    // stop listening for admin notifications
    session::adminNotificationHandler().stop();
+}
+
+void onDestroyed()
+{
+   r_util::GlobalActiveSession& globalActiveSession = getGlobalActiveSession();
+
+   Error error = globalActiveSession.destroy();
+   if (error)
+      LOG_ERROR(error);
 }
 
 } // anonymous namespace
@@ -70,6 +165,9 @@ Error initialize()
 
    // connect to init event
    module_context::events().afterSessionInitHook.connect(onInit);
+
+   // connect to destroyed event
+   module_context::events().onDestroyed.connect(onDestroyed);
 
    // don't proceed if there is no session route
    if (sessionRoute().empty())

@@ -35,6 +35,7 @@
 
 #include <session/SessionConstants.hpp>
 #include <session/SessionWorkspaces.hpp>
+#include <session/SessionOptionsOverlay.hpp>
 
 #include <server/ServerSessionManager.hpp>
 
@@ -70,6 +71,9 @@ void mergeProfile(const UserProfile& from, UserProfile* pTo)
 
    if (from.sessionTimeoutMinutes != boost::none)
       pTo->sessionTimeoutMinutes = from.sessionTimeoutMinutes.get();
+
+   if (from.sessionTimeoutKillHours != boost::none)
+      pTo->sessionTimeoutKillHours = from.sessionTimeoutKillHours.get();
 
    if (!core::system::isCpuAffinityEmpty(from.limits.cpuAffinity))
       pTo->limits.cpuAffinity = from.limits.cpuAffinity;
@@ -371,6 +375,10 @@ private:
             {
                userProfile.sessionTimeoutMinutes = child.second.get_value<int>();
             }
+            else if (child.first == kTimeoutSessionKillOption)
+            {
+               userProfile.sessionTimeoutKillHours = child.second.get_value<std::string>();
+            }
             else if (child.first == "cpu-affinity")
             {
                l.cpuAffinity = parseCpuAffinity(child.second.data());
@@ -424,6 +432,25 @@ UserProfiles& userProfiles()
    return instance;
 }
 
+void addArgToProfile(const std::string& argName,
+                     const std::string& argValue,
+                     core::r_util::SessionLaunchProfile* pProfile)
+{
+   bool appliedOption = false;
+   for (size_t i = 0; i<pProfile->config.args.size(); i++)
+   {
+      core::system::Option* pOption = &(pProfile->config.args[i]);
+      if (pOption->first == argName)
+      {
+         pOption->second = argValue;
+         appliedOption = true;
+         break;
+      }
+   }
+
+   if (!appliedOption)
+      pProfile->config.args.push_back(std::make_pair(argName, argValue));
+}
 
 void filterSessionLaunchProfile(core::r_util::SessionLaunchProfile* pProfile)
 {
@@ -478,20 +505,17 @@ void filterSessionLaunchProfile(core::r_util::SessionLaunchProfile* pProfile)
       std::string value = safe_convert::numberToString(
                         mergedProfile.sessionTimeoutMinutes.get());
 
-      bool appliedOption = false;
-      for (size_t i = 0; i<pProfile->config.args.size(); i++)
-      {
-         core::system::Option* pOption = &(pProfile->config.args[i]);
-         if (pOption->first == arg)
-         {
-            pOption->second = value;
-            appliedOption = true;
-            break;
-         }
-      }
+      addArgToProfile(arg, value, pProfile);
+   }
 
-      if (!appliedOption)
-         pProfile->config.args.push_back(std::make_pair(arg, value));
+   // override sesison-timeout-kill-minutes as above
+   if (pProfile->context.scope != workspacesSessionScope() &&
+       mergedProfile.sessionTimeoutKillHours != boost::none)
+   {
+      std::string arg("--" kTimeoutSessionKillOption);
+      std::string value = mergedProfile.sessionTimeoutKillHours.get();
+
+      addArgToProfile(arg, value, pProfile);
    }
 
    // set limits

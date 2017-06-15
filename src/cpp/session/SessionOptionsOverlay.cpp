@@ -16,6 +16,8 @@
 #include <session/SessionOptionsOverlay.hpp>
 #include <session/projects/SessionProjectSharing.hpp>
 
+#define kLoadBalancerConfig "/etc/rstudio/load-balancer"
+
 using namespace rstudio::core ;
 
 namespace rstudio {
@@ -46,10 +48,19 @@ void Options::addOverlayOptions(
       (kNfs4Domain,
        value<std::string>(&overlayOptions_[kNfs4Domain])
                           ->default_value(""),
-       "domain for NFSv4 access control lists");
+       "domain for NFSv4 access control lists")
+      (kTimeoutSessionKillOption,
+       value<std::string>(&overlayOptions_[kTimeoutSessionKillOption])
+                          ->default_value("0"),
+       "session timeout kill (hours)");
 }
 
-bool Options::validateOverlayOptions(std::string* pErrMsg)
+bool isLoadBalanced()
+{
+   return FilePath(kLoadBalancerConfig).exists();
+}
+
+bool Options::validateOverlayOptions(std::string *pErrMsg, std::ostream& osWarnings)
 {
    FilePath filebasePath(getOverlayOption(kFilebasePath));
    if (!filebasePath.exists())
@@ -58,6 +69,17 @@ bool Options::validateOverlayOptions(std::string* pErrMsg)
                  filebasePath.absolutePath() + ")";
       return false;
    }
+
+   std::string sharedStoragePath = getOverlayOption(kSharedStoragePath);
+   std::string timeoutSessionKill = getOverlayOption(kTimeoutSessionKillOption);
+
+   if (isLoadBalanced() && sharedStoragePath.empty() && timeoutSessionKill != "0")
+   {
+      osWarnings <<
+         "Load balancing and session-timeout-kill-hours are turned on but there is no shared storage path defined. "
+         "Session data could be left uncleaned as a result. It is recommended you specify a shared storage path." << std::endl;
+   }
+
    return true;
 }
 
