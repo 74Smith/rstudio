@@ -1523,7 +1523,13 @@ r_util::ActiveSession& activeSession()
          else
          {
             // create a new session entry
+            // this should not really run because in single session mode there will
+            // only be one session but we'll create one here just in case for safety
             std::string sessionId;
+
+            // pass ~ as the default working directory
+            // this is resolved deeper in the code in SessionClientInit to turn into
+            // the actual user preference or session default directory that it should be
             activeSessions().create(options().sessionScope().project(), "~", &sessionId);
             pSession = activeSessions().get(sessionId);
          }
