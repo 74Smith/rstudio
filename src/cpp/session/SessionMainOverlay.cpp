@@ -45,8 +45,13 @@ void createGlobalActiveSession()
 {
    if (!pGlobalSession)
    {
+      // ensure the active session exists before attempting to create the global session
+      r_util::ActiveSession& activeSession = module_context::activeSession();
+
       // existing global session does not exist, so create it
       std::string id = options().sessionScope().id();
+      if (id.empty())
+         id = activeSession.id();
 
       std::string rootDir = options().getOverlayOption(kSessionSharedStoragePath);
       if (rootDir.empty())
