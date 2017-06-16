@@ -60,7 +60,7 @@ bool isLoadBalanced()
    return FilePath(kLoadBalancerConfig).exists();
 }
 
-bool Options::validateOverlayOptions(std::string *pErrMsg, std::ostream& osWarnings)
+bool Options::validateOverlayOptions(std::string* pErrMsg, std::ostream& osWarnings)
 {
    FilePath filebasePath(getOverlayOption(kFilebasePath));
    if (!filebasePath.exists())
