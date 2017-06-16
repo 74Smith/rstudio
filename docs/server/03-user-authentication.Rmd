@@ -4,6 +4,10 @@ knit: bookdown::preview_chapter
 
 # Authenticating Users
 
+R developers require local system accounts regardless of what RStudio authentication method you used. You can use PAM Authentication to provision accounts or you can create accounts manually, but ultimately all users authenticating into RStudio Server must map to local system accounts. We recommend mounting your user home directory onto the server as well.
+
+*Note: Not all RStudio products require local system accounts. Shiny Server and RStudio Connect serve end users, not R developers, so these products can be configured without local system accounts.*
+
 ## PAM Authentication
 
 *RStudio Server Professional Edition* authenticates users via the Linux standard PAM (Pluggable Authentication Module) API. PAM is typically configured by default to authenticate against the system user database (`/etc/passwd`) however it can also be configured to authenticate against a wide variety of other systems including ActiveDirectory and LDAP.
@@ -249,6 +253,8 @@ The contents of the specified HTML file will be included after the standard logi
 You can configure RStudio Server to participate in an existing web-based single-sign-on authentication scheme using proxied authentication. In this configuration all traffic to RStudio Server is handled by a proxy server which also handles user authentication. 
 
 In this configuration the proxy server adds a special HTTP header to requests to RStudio Server letting it know which authenticated user is making the request. RStudio Server trusts this header, launching and directing traffic to an R session owned by the specified user.
+
+The specified user must have a local system account on the server running RStudio Server. You can provision local system accounts manually and use logic to rewrite usernames where needed.
 
 ### Enabling Proxied Authentication
 
