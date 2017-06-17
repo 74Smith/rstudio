@@ -101,6 +101,11 @@ public:
       return wwwFrameOrigin_;
    }
 
+   const std::string& firstProjectTemplatePath() const
+   {
+      return firstProjectTemplatePath_;
+   }
+
 private:
    std::string programIdentity_;
    std::string monitorSharedSecret_;
@@ -112,6 +117,7 @@ private:
    std::string wwwFrameOrigin_;
    std::string allowProjectSharing_;
    bool showUserHomePage_;
+   std::string firstProjectTemplatePath_;
 };
 
 } // namespace workspaces

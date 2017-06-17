@@ -479,6 +479,30 @@ Error writeProjectOptions(const json::JsonRpcRequest& request,
    if (error)
       return error;
 
+   // get the default_open_files options
+   // this is currently not writeable by the UI
+   // so we need to make sure we persist the current value
+   bool providedDefaults;
+   std::string userErrMsg;
+   r_util::RProjectConfig existingConfig;
+   error = r_util::readProjectFile(s_projectContext.file(),
+                                         ProjectContext::defaultConfig(),
+                                         ProjectContext::buildDefaults(),
+                                         &existingConfig,
+                                         &providedDefaults,
+                                         &userErrMsg);
+   if (error)
+   {
+      LOG_ERROR(error);
+   }
+   else
+   {
+      if (!existingConfig.defaultOpenDocs.empty())
+      {
+         config.defaultOpenDocs = existingConfig.defaultOpenDocs;
+      }
+   }
+
    error = json::readObject(
                     configJson,
                     "auto_append_newline", &(config.autoAppendNewline),
@@ -638,7 +662,7 @@ FilePath resolveProjectSwitch(const std::string& projectPath)
 }  // anonymous namespace
 
 
-void startup()
+void startup(const std::string& firstProjectPath)
 {
    // register suspend handler
    using namespace module_context;
@@ -650,6 +674,9 @@ void startup()
    // alias some project context data
    projects::ProjectsSettings projSettings(options().userScratchPath());
    std::string nextSessionProject = projSettings.nextSessionProject();
+   if (!firstProjectPath.empty())
+      nextSessionProject = firstProjectPath;
+
    std::string switchToProject = projSettings.switchToProjectPath();
    FilePath lastProjectPath = projSettings.lastProjectPath();
 

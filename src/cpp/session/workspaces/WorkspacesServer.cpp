@@ -223,6 +223,51 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
    TRACE("ID: " + id);
    TRACE("Project: " + projectId.asString());
 
+   // determine if this is a new user and get the first project path if so
+   std::string firstProjectPath = "";
+   bool newUser = false;
+
+   FilePath userScratchPath = options().userScratchPath();
+   if (userScratchPath.exists())
+   {
+      // if the monitored directory has not yet been created,
+      // this is a new user
+      if (!userScratchPath.childPath("monitored").exists())
+         newUser = true;
+   }
+   else
+   {
+      // create the scratch path
+      Error error = userScratchPath.ensureDirectory();
+      if (error)
+         LOG_ERROR(error);
+
+      newUser = true;
+   }
+
+   if (newUser)
+   {
+      // this is a brand new user
+      // check to see if there is a first project template
+      if (!options().firstProjectTemplatePath().empty())
+      {
+         // copy the project template to the user's home dir
+         FilePath templatePath = FilePath(options().firstProjectTemplatePath());
+         if (templatePath.exists())
+         {
+            Error error = templatePath.copyDirectoryRecursive(options().userHomePath().childPath(templatePath.filename()));
+            if (error)
+               LOG_ERROR(error);
+            else
+            {
+               FilePath firstProjPath = options().userHomePath().childPath(templatePath.filename()).childPath(templatePath.filename() + ".Rproj");
+               if (firstProjPath.exists())
+                  firstProjectPath = firstProjPath.absolutePath();
+            }
+         }
+      }
+   }
+
    // get all the active sessions
    ActiveSessions activeSessions(options().userScratchPath());
    std::vector<boost::shared_ptr<ActiveSession> > sessions =
@@ -292,6 +337,8 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
       // resolve which project to open in the absence of any sessions
       ProjectsSettings projSettings(options().userScratchPath());
       std::string nextSessionProject = projSettings.nextSessionProject();
+      if (!firstProjectPath.empty())
+         nextSessionProject = firstProjectPath;
       FilePath lastProjectPath = projSettings.lastProjectPath();
       std::string project;
 
