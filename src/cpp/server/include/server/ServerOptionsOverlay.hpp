@@ -39,6 +39,7 @@
 #define kServerUserHomePage                  "server-user-home-page"
 
 #define kRSessionExecCommand                 "rsession-exec-command"
+#define kRSessionNoProfile                   "rsession-no-profile"
 
 #define kAdminEnabled                        "admin-enabled"
 #define kAdminPath                           "admin-path"
