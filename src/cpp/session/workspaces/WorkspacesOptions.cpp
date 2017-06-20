@@ -124,6 +124,9 @@ ProgramStatus Options::read(int argc, char * const argv[])
                                         argv,
                                         &unrecognized);
 
+   if (status.exit())
+      LOG_WARNING_MESSAGE("Could not parse rsession.conf file. Some workspaces parameters may be initialized to default values.");
+
    // get options from environment variables
    showUserHomePage_ = core::system::getenv(kRStudioUserHomePage) == "1";
    core::system::unsetenv(kRStudioUserHomePage);

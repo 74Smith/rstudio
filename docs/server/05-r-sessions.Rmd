@@ -600,6 +600,34 @@ If you wish to use different defaults you can define the `save.defaults` and/or 
 See <https://stat.ethz.ch/R-manual/R-devel/library/base/html/save.html> for additional details on how R saves objects and the storage and performance implications of using compression.
 
 
+## First Project Template
+
+### Overview 
+
+RStudio allows you to specify a first project to automatically open for first time users of the system. To do this, set the `session-first-project-template-path` parameter in `rsession.conf` to an RStudio project directory. This directory will be copied into the user's home directory upon first running the IDE, and will automatically open the projet contained within. For example:
+
+*/etc/rstudio/rsession.conf*
+
+```ini
+session-first-project-template-path=/etc/rstudio/welcome-project
+```
+
+In the example above, the project located within /etc/rstudio/welcome-project would be copied to users' home directories when first starting RStudio, and the project file `welcome-project.Rproj` would be run. 
+
+The project file must be named the same as the directory it is contained in. For the above example, the project file must be named `welcome-project.Rproj`. In addition, you must ensure that the project directory is fully readable and executable by your users, as they will be copying the contents of the directory into their home directory. 
+
+### Project DefaultOpenDocs
+
+Project files allow you to specify default documents that should be open when a project is opened for the first time. For example, you could have your welcome project bring up explanatory documents to help guide your users. To do this, add the `DefaultOpenDocs` line to the .Rproj file. For example:
+
+*welcome-project.Rproj*
+
+```ini
+DefaultOpenDocs: welcome.txt:firstMarkdown.rmd
+```
+
+The `DefaultOpenDocs` parameters specifies a list of files to automatically be opened when the project is first opened, separated by a `:` character. These files are relative paths to the project directory. Only files contained within the project directory can be opened.
+
 ## Project Sharing
 
 ### Overview
