@@ -86,16 +86,48 @@ void AdminNotificationHandler::parseNotificationEntries(const std::string& conte
          lastFoundPos = contents.size() - 1;
 
       std::string notificationStr = contents.substr(pos, lastFoundPos - pos);
-      NotificationEntry notification;
-      Error error = parseNotificationEntry(notificationStr, &notification);
 
-      if (error)
+      // check if the notification lines are all comments or whitespace
+      // if so, then we will skip this entry
+      bool skipEntry = true;
+      std::vector<std::string> notificationLines;
+      boost::algorithm::split(notificationLines, notificationStr, boost::is_any_of("\n"));
+      BOOST_FOREACH(const std::string& line, notificationLines)
       {
-         LOG_ERROR(error);
+         // check for comment
+         if (line.empty() || (line.size() > 0 && line.at(0) == '#'))
+            continue;
+
+
+         // check if line is any non-whitespace characters
+         for (size_t i = 0; i < line.size(); ++i)
+         {
+            if (!std::isspace(line.at(i)))
+            {
+               // as soon as we know not to skip the entry
+               // stop looping
+               skipEntry = false;
+               break;
+            }
+         }
+
+         if (!skipEntry)
+            break;
       }
-      else
+
+      if (!skipEntry)
       {
-         pOutEntries->push_back(notification);
+         NotificationEntry notification;
+         Error error = parseNotificationEntry(notificationStr, &notification);
+
+         if (error)
+         {
+            LOG_ERROR(error);
+         }
+         else
+         {
+            pOutEntries->push_back(notification);
+         }
       }
 
       pos = lastFoundPos + 2;
