@@ -263,6 +263,8 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
                FilePath firstProjPath = options().userHomePath().childPath(templatePath.filename()).childPath(templatePath.filename() + ".Rproj");
                if (firstProjPath.exists())
                   firstProjectPath = firstProjPath.absolutePath();
+               else
+                  LOG_WARNING_MESSAGE("Could not find first project path " + firstProjPath.absolutePath() + ". Please ensure the template contains an RProj file.");
             }
          }
       }
