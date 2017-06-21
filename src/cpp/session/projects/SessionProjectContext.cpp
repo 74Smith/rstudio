@@ -179,7 +179,14 @@ Error ProjectContext::startup(const FilePath& projectFile,
    }
 
    // check to see whether or not this project has been opened before
-   *pIsNewProject = !projectFile.parent().complete(".Rproj.user").exists();
+   FilePath projectUserPath = projectFile.parent().complete(".Rproj.user");
+   if (projectUserPath.exists())
+   {
+      FilePath contextPath = projectUserPath.complete(userSettings().contextId());
+      *pIsNewProject = !contextPath.exists();
+   }
+   else
+      *pIsNewProject = true;
 
    // calculate project scratch path
    FilePath scratchPath;

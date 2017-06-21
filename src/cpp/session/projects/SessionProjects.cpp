@@ -771,7 +771,6 @@ void startup(const std::string& firstProjectPath)
    std::string defaultOpenDocs = projectContext().config().defaultOpenDocs;
    if (!defaultOpenDocs.empty() && isNewProject)
    {
-      // convert the array of default docs from relative to absolute paths
       std::vector<std::string> docs;
       boost::algorithm::split(docs, defaultOpenDocs, boost::is_any_of(":"));
 
@@ -822,17 +821,35 @@ SEXP rs_addFirstRunDoc(SEXP projectFileAbsolutePathSEXP, SEXP docRelativePathsSE
    return R_NilValue;
 }
 
+SEXP rs_requestOpenProject(SEXP projectFileSEXP, SEXP newSessionSEXP)
+{
+   std::string projectFile = r::sexp::asString(projectFileSEXP);
+   bool newSession = r::sexp::asLogical(newSessionSEXP);
+   
+   // opening projects in a new session is only supported in desktop, RSP
+   if (newSession &&
+       options().programMode() == kSessionProgramModeServer &&
+       !options().multiSession())
+   {
+      newSession = false;
+   }
+   
+   json::Object data;
+   data["project_file"] = projectFile;
+   data["new_session"] = newSession;
+   
+   ClientEvent event(client_events::kRequestOpenProject, data);
+   module_context::enqueClientEvent(event);
+   
+   return R_NilValue;
+}
+
 Error initialize()
 {
-   r::routines::registerCallMethod(
-            "rs_writeProjectFile",
-            (DL_FUNC) rs_writeProjectFile,
-            1);
-   
-   r::routines::registerCallMethod(
-            "rs_addFirstRunDoc",
-            (DL_FUNC) rs_addFirstRunDoc,
-            2);
+   // register R methods
+   RS_REGISTER_CALL_METHOD(rs_writeProjectFile, 1);
+   RS_REGISTER_CALL_METHOD(rs_addFirstRunDoc, 2);
+   RS_REGISTER_CALL_METHOD(rs_requestOpenProject, 2);
    
    // call project-context initialize
    Error error = s_projectContext.initialize();
