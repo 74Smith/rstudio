@@ -604,7 +604,7 @@ See <https://stat.ethz.ch/R-manual/R-devel/library/base/html/save.html> for addi
 
 ### Overview 
 
-RStudio allows you to specify a first project to automatically open for first time users of the system. To do this, set the `session-first-project-template-path` parameter in `rsession.conf` to an RStudio project directory. This directory will be copied into the user's home directory upon first running the IDE, and will automatically open the projet contained within. For example:
+RStudio allows you to specify a first project to automatically open for first time users of the system. To do this, set the `session-first-project-template-path` parameter in `rsession.conf` to an RStudio project directory. This directory will be copied into the user's home directory upon first running the IDE, and will automatically open the project contained within. For example:
 
 */etc/rstudio/rsession.conf*
 
@@ -618,7 +618,7 @@ The project file must be named the same as the directory it is contained in. For
 
 ### Project DefaultOpenDocs
 
-Project files allow you to specify default documents that should be open when a project is opened for the first time. For example, you could have your welcome project bring up explanatory documents to help guide your users. To do this, add the `DefaultOpenDocs` line to the .Rproj file. For example:
+Project files allow you to specify default documents that should be opened when a project is opened for the very first time. For example, you could have your welcome project bring up explanatory documents to help guide your users. To do this, add the `DefaultOpenDocs` line to the .Rproj file. For example:
 
 *welcome-project.Rproj*
 
@@ -626,7 +626,7 @@ Project files allow you to specify default documents that should be open when a 
 DefaultOpenDocs: welcome.txt:firstMarkdown.rmd
 ```
 
-The `DefaultOpenDocs` parameters specifies a list of files to automatically be opened when the project is first opened, separated by a `:` character. These files are relative paths to the project directory. Only files contained within the project directory can be opened.
+The `DefaultOpenDocs` parameters specifies a list of files to automatically be opened when the project is opened for the first time, separated by a `:` character. These files are relative paths to the project directory. Only files contained within the project directory can be opened.
 
 ## Project Sharing
 

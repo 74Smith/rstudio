@@ -15,6 +15,8 @@
 
 #include <session/projects/SessionProjects.hpp>
 
+#include <boost/algorithm/string/trim.hpp>
+
 #include <core/FilePath.hpp>
 #include <core/Settings.hpp>
 #include <core/Exec.hpp>
@@ -742,10 +744,11 @@ void startup(const std::string& firstProjectPath)
 
    // if we have a project file path then try to initialize the
    // project context (show a warning to the user if we can't)
+   bool isNewProject = false;
    if (!projectFilePath.empty())
    {
       std::string userErrMsg;
-      Error error = s_projectContext.startup(projectFilePath, &userErrMsg);
+      Error error = s_projectContext.startup(projectFilePath, &userErrMsg, &isNewProject);
       if (error)
       {
          // log the error
@@ -760,6 +763,27 @@ void startup(const std::string& firstProjectPath)
          openProjError["message"] = userErrMsg;
          ClientEvent event(client_events::kOpenProjectError, openProjError);
          module_context::enqueClientEvent(event);
+      }
+   }
+
+   // add default open docs if specified in the project
+   // and the project has never been opened before
+   std::string defaultOpenDocs = projectContext().config().defaultOpenDocs;
+   if (!defaultOpenDocs.empty() && isNewProject)
+   {
+      // convert the array of default docs from relative to absolute paths
+      std::vector<std::string> docs;
+      boost::algorithm::split(docs, defaultOpenDocs, boost::is_any_of(":"));
+
+      BOOST_FOREACH(std::string& doc, docs)
+      {
+         boost::algorithm::trim(doc);
+
+         FilePath docPath = projectContext().directory().complete(doc);
+         if (docPath.exists())
+         {
+            addFirstRunDoc(projectFilePath, doc);
+         }
       }
    }
 }
