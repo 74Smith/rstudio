@@ -616,6 +616,20 @@ In the example above, the project located within /etc/rstudio/welcome-project wo
 
 The project file must be named the same as the directory it is contained in. For the above example, the project file must be named `welcome-project.Rproj`. In addition, you must ensure that the project directory is fully readable and executable by your users, as they will be copying the contents of the directory into their home directory. 
 
+If you copy an existing project to be used as a project template, ensure that you delete the RStudio metadata folders and files contained within the project directory. You will want to ensure you delete the following:
+
+`.Rproj.user`
+`.Rhistory`
+`.RData`
+
+If you are creating the project template for the first time, the project (.Rproj) file, must contain the version specifier at a minimum. For example:
+
+*welcome-project.Rproj*
+
+```ini
+Version: 1.0
+```
+
 ### Project DefaultOpenDocs
 
 Project files allow you to specify default documents that should be opened when a project is opened for the very first time. For example, you could have your welcome project bring up explanatory documents to help guide your users. To do this, add the `DefaultOpenDocs` line to the .Rproj file. For example:
@@ -623,6 +637,7 @@ Project files allow you to specify default documents that should be opened when 
 *welcome-project.Rproj*
 
 ```ini
+Version: 1.0
 DefaultOpenDocs: welcome.txt:firstMarkdown.rmd
 ```
 
