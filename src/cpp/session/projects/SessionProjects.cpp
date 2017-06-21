@@ -771,7 +771,6 @@ void startup(const std::string& firstProjectPath)
    std::string defaultOpenDocs = projectContext().config().defaultOpenDocs;
    if (!defaultOpenDocs.empty() && isNewProject)
    {
-      // convert the array of default docs from relative to absolute paths
       std::vector<std::string> docs;
       boost::algorithm::split(docs, defaultOpenDocs, boost::is_any_of(":"));
 
