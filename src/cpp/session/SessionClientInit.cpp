@@ -219,6 +219,7 @@ void handleClientInit(const boost::function<void()>& initFunction,
       sessionInfo["project_user_data_directory"] =
        module_context::createAliasedPath(
              dirs::getProjectUserDataDir(ERROR_LOCATION));
+
    }
    else
    {
