@@ -94,25 +94,14 @@ void AdminNotificationHandler::parseNotificationEntries(const std::string& conte
       boost::algorithm::split(notificationLines, notificationStr, boost::is_any_of("\n"));
       BOOST_FOREACH(const std::string& line, notificationLines)
       {
-         // check for comment
-         if (line.empty() || (line.size() > 0 && line.at(0) == '#'))
+         std::string trimmedLine = string_utils::trimWhitespace(line);
+
+         // check if line is a comment or purely whitespace
+         if (trimmedLine.empty() || (trimmedLine.size() > 0 && trimmedLine.at(0) == '#'))
             continue;
 
-
-         // check if line is any non-whitespace characters
-         for (size_t i = 0; i < line.size(); ++i)
-         {
-            if (!std::isspace(line.at(i)))
-            {
-               // as soon as we know not to skip the entry
-               // stop looping
-               skipEntry = false;
-               break;
-            }
-         }
-
-         if (!skipEntry)
-            break;
+         skipEntry = false;
+         break;
       }
 
       if (!skipEntry)
