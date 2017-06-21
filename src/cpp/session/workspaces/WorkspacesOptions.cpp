@@ -85,9 +85,25 @@ ProgramStatus Options::read(int argc, char * const argv[])
           value<std::string>(&allowProjectSharing_)->default_value("1"),
           "allow project sharing");
 
+   // read any session options that need to be available in workspaces
+   options_description session("session") ;
+   session.add_options()
+      ("session-first-project-template-path",
+       value<std::string>(&firstProjectTemplatePath_)->default_value(""),
+       "first project template path");
+
    // define program options
    program_options::OptionsDescription optionsDesc("rworkspaces");
    optionsDesc.commandLine.add(workspaces);
+
+   // session options that are needed by workspaces
+   FilePath defaultConfigPath("/etc/rstudio/rsession.conf");
+   std::string configFile = defaultConfigPath.exists() ?
+                                 defaultConfigPath.absolutePath() : "";
+
+   program_options::OptionsDescription sessionDesc("rworkspaces",
+                                                   configFile);
+   sessionDesc.configFile.add(session);
 
    // read options (allow unrecognized since this will be getting
    // the session command line)
@@ -99,11 +115,22 @@ ProgramStatus Options::read(int argc, char * const argv[])
    if (status.exit())
       return status;
 
+   // read session options
+   // if these fail, just continue without warning
+   // we do this because session options are not critical
+   // for workspaces to function properly
+   status = core::program_options::read(sessionDesc,
+                                        1, //simulate there being no arguments (only program name is passed)
+                                        argv,
+                                        &unrecognized);
+
+   if (status.exit())
+      LOG_WARNING_MESSAGE("Could not parse rsession.conf file. Some workspaces parameters may be initialized to default values.");
+
    // get options from environment variables
    showUserHomePage_ = core::system::getenv(kRStudioUserHomePage) == "1";
    core::system::unsetenv(kRStudioUserHomePage);
 
-   
    // return status
    return ProgramStatus::run();
 }

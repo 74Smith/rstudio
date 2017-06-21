@@ -28,6 +28,7 @@
 
 #include <core/r_util/RSessionContext.hpp>
 
+
 #include <session/SessionConstants.hpp>
 
 namespace rstudio {
