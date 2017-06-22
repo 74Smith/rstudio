@@ -27,6 +27,15 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
       pProfile->config.environment.push_back(
          std::make_pair("RSESSION_EXEC_COMMAND", execCommand));
    }
+
+   std::string profileOptions;
+
+   bool noProfile = getServerBoolOption(kRSessionNoProfile);
+   if (noProfile)
+      profileOptions += "--noprofile --norc";
+
+   pProfile->config.environment.push_back(
+      std::make_pair("RSESSION_PROFILE_OPTIONS", profileOptions));
 }
 
 } // anonymous namespace

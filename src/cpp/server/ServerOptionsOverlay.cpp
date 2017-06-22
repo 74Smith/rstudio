@@ -224,7 +224,11 @@ void Options::addOverlayOptions(
        (kRSessionExecCommand,
         value<std::string>(&overlayOptions_[kRSessionExecCommand])
                                          ->default_value(""),
-        "wrapper command used to execute rsession binary");
+        "wrapper command used to execute rsession binary")
+       (kRSessionNoProfile,
+        value<std::string>(&overlayOptions_[kRSessionNoProfile])
+                                         ->default_value(""),
+        "disable user profiles from executing on session start");
 
    pAuth->add_options()
        (kAuthStaySignedIn,
