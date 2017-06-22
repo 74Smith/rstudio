@@ -70,7 +70,7 @@ If you have further RStudio specific initialization logic (exporting environment
 
 If it exists this script will be executed prior to the bash shell that launches the R session. 
 
-In some situations, you will not want to run the profile scripts. This is also a good way to troubleshoot the inability for sessions to launch, as it could indicate a conflict is occuring due to environment variables being set in the profiles. To disable execution of the profiles, set the `rsession-no-profile` option to `1` in `/etc/rstudio/rserver.conf`. For example:
+In some situations, you will not want to run user shell profile scripts. This is also a good way to troubleshoot the inability for sessions to launch, as it could indicate a conflict is occuring due to environment variables being set in the shell profiles. To disable execution of the shell profiles, set the `rsession-no-profile` option to `1` in `/etc/rstudio/rserver.conf`. For example:
 
 */etc/rstudio/rserver.conf*
 
