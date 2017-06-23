@@ -165,6 +165,8 @@ int main(int argc, char * const argv[])
       if ( status.exit() )
          return status.exitCode() ;
 
+      FileLock::initialize();
+
       FilePath globalSessionsDir = FilePath(options.globalSessionsDir());
       if (!globalSessionsDir.exists())
          return EXIT_SUCCESS;
@@ -300,6 +302,7 @@ int main(int argc, char * const argv[])
          }
       }
 
+      FileLock::cleanUp();
       return EXIT_SUCCESS;
    }
    CATCH_UNEXPECTED_EXCEPTION
