@@ -269,6 +269,17 @@ int main(int argc, char * const argv[])
                else
                   performCleanup = false;
 
+               if (!performCleanup)
+               {
+                  // if we should have cleaned up the session by now
+                  // but it is some time quite far past when it should have been cleaned up
+                  // then the cleaning up of the session process + data was unable to be performed
+                  // by the resonsbile node, such as if the rserver process was shut down
+                  // in this case we will just go ahead and clean up the data ourselves
+                  ptime forceCleanupTime = killTime + hours(1);
+                  if (now > forceCleanupTime)
+                     performCleanup = true;
+               }
 
                if (performCleanup)
                {
