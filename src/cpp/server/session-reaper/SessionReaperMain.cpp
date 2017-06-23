@@ -169,19 +169,6 @@ int main(int argc, char * const argv[])
       if (!globalSessionsDir.exists())
          return EXIT_SUCCESS;
 
-      // acquire a lock so that only one reaper process in an entire cluster runs at a time
-      // because we work out of a shared directory, every node in the cluster has the ability
-      // to see all sessions running in the cluster, and can clean them up fully
-      boost::shared_ptr<FileLock> lock = FileLock::createDefault();
-      ScopedFileLock fileLock(lock, globalSessionsDir.childPath("session-reaper.lock"));
-      error = fileLock.error();
-      if (error)
-      {
-         // if we could not acquire the lock, some other reaper has.
-         // simply do nothing, as the other reaper will do the cleanup
-         return EXIT_SUCCESS;
-      }
-
       std::vector<FilePath> userDirs;
       globalSessionsDir.children(&userDirs);
 
@@ -221,6 +208,12 @@ int main(int argc, char * const argv[])
             ptime lastUsedTime = date_time::timeFromMillisecondsSinceEpoch((int64_t)lastUsedMillis);
             ptime killTime = lastUsedTime + hours(sessionTimeoutKillHours);
             ptime now = microsec_clock::universal_time();
+
+            // only perform cleanup if we are able to find the pid file that corresponds
+            // to the session. that will be the case if this session is owned by the currently
+            // executing node in the cluster. if we don't find it, do nothing so the owning
+            // node can perform the cleanup
+            bool performCleanup = true;
 
             if (killTime <= now)
             {
@@ -268,19 +261,40 @@ int main(int argc, char * const argv[])
                         }
                      }
                   }
+                  else
+                     performCleanup = false;
                }
+               else
+                  performCleanup = false;
 
-               // delete the session data
-               Error error = activeSession->destroy();
-               if (error)
-               {
-                  LOG_ERROR(error);
-               }
 
-               error = session->destroy();
-               if (error)
+               if (performCleanup)
                {
-                  LOG_ERROR(error);
+                  // acquire a lock to ensure that only one reaper process in an entire cluster reaps
+                  // a specific session
+                  boost::shared_ptr<FileLock> lock = FileLock::createDefault();
+                  std::string lockName = std::string("session-reaper-") + activeSession->id() + ".lock";
+                  ScopedFileLock fileLock(lock, globalSessionsDir.childPath(lockName));
+                  error = fileLock.error();
+                  if (error)
+                  {
+                     // if we could not acquire the lock, some other reaper has.
+                     // simply do nothing, as the other reaper will do the cleanup
+                     continue;
+                  }
+
+                  // delete the session data
+                  Error error = activeSession->destroy();
+                  if (error)
+                  {
+                     LOG_ERROR(error);
+                  }
+
+                  error = session->destroy();
+                  if (error)
+                  {
+                     LOG_ERROR(error);
+                  }
                }
             }
          }
