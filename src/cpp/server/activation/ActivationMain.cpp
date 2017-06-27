@@ -47,10 +47,40 @@ void fillCommands(const char** in, std::vector<std::string> *pOut)
    }
 }
 
+std::string supportedCommands()
+{
+   std::string supported;
+
+   // fill supported list of commands
+   std::vector<std::string> commands;
+   fillCommands(ActivationContextLocal::s_supportedCommands, &commands);
+   fillCommands(ActivationContextRemote::s_supportedCommands, &commands);
+   std::sort(commands.begin(), commands.end());
+
+   // output each command
+   for (unsigned i = 0; i < commands.size(); i++) 
+   {
+      supported.append(commands[i]);
+      if (i < commands.size() - 1) 
+         supported.append(", ");
+      if (i == commands.size() - 2) 
+         supported.append("and ");
+   }
+   return supported;
+}
+
 } // anonymous namespace
 
 int main(int argc, char * const argv[]) 
 {
+   // if no arguments, print version/usage
+   if (argc == 1)
+   {
+      std::cout << "RStudio License Manager " PACKAGE_VERSION << std::endl
+                << std::endl
+                << "Supported commands: " << supportedCommands() << std::endl;
+      return EXIT_SUCCESS;
+   }
    try
    {       
       // initialize log based on executable name
@@ -92,9 +122,12 @@ int main(int argc, char * const argv[])
       // remote licensing systems
       if (options.command() == "status")
       {
+         // report license server version
          // report local license status
          pctx = boost::shared_ptr<ActivationContext>(
                new ActivationContextLocal());
+         std::cout << "RStudio License Manager " PACKAGE_VERSION 
+                   << std::endl << std::endl;
          std::cout << "-- Local license status --" << std::endl;
          if (pctx->loadData(exePath.parent()))
          {
@@ -147,28 +180,12 @@ int main(int argc, char * const argv[])
 
       if (!pctx)
       {
-         // still no context -- form an alphabetized list of all commands
-         std::vector<std::string> commands;
-         fillCommands(ActivationContextLocal::s_supportedCommands, &commands);
-         fillCommands(ActivationContextRemote::s_supportedCommands, &commands);
-         std::sort(commands.begin(), commands.end());
-
          // if we were unable to determine the activation context based on
          // the command, then it isn't a command we recognize.
-         std::cerr << "Unrecognized command '" << options.command() << "' ("
-                   << "valid commands are ";
+         std::cerr << "Unrecognized command '" << options.command() << "'."
+                   << std::endl << std::endl
+                   << "Valid commands are: " << supportedCommands() << std::endl;
 
-         // output each command
-         for (unsigned i = 0; i < commands.size(); i++) 
-         {
-            std::cerr << commands[i];
-            if (i < commands.size() - 1) 
-               std::cerr << ", ";
-            if (i == commands.size() - 2) 
-               std::cerr << "and ";
-         }
-               
-         std::cerr << ")" << std::endl;
          return EXIT_FAILURE;
       }
 
@@ -184,7 +201,7 @@ int main(int argc, char * const argv[])
       if (!options.proxy().empty())
          pctx->setProxy(options.proxy());
 
-      // tell the activaction context to process the command 
+      // tell the activation context to process the command 
       return pctx->dispatchCommand(options.command(), options.argument());
    }
    CATCH_UNEXPECTED_EXCEPTION
