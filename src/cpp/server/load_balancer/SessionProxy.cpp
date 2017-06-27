@@ -168,7 +168,8 @@ void SessionProxy::responseHandler(
          const http::Response& response,
          boost::weak_ptr<http::Socket> ptrDownstreamSocket)
 {
-   if (response.statusCode() == http::status::ServiceUnavailable)
+   if (response.statusCode() == http::status::ServiceUnavailable ||
+       response.body().find("Server is offline") != std::string::npos)
    {
       tryNextNode();
    }
