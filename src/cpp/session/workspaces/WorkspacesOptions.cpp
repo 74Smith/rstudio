@@ -122,7 +122,8 @@ ProgramStatus Options::read(int argc, char * const argv[])
    status = core::program_options::read(sessionDesc,
                                         1, //simulate there being no arguments (only program name is passed)
                                         argv,
-                                        &unrecognized);
+                                        &unrecognized,
+                                        true); // allow parsing of unrecognized options within the config file
 
    if (status.exit())
       LOG_WARNING_MESSAGE("Could not parse rsession.conf file. Some workspaces parameters may be initialized to default values.");
