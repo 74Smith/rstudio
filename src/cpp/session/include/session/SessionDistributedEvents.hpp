@@ -27,6 +27,7 @@
 
 #define kDistEvtTargetProject "project"
 #define kDistEvtTargetSession "session"
+#define kDistEvtTargetWorkspaces "workspaces"
 
 namespace rstudio {
 namespace session {

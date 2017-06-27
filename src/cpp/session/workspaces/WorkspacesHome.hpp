@@ -14,6 +14,8 @@
 
 #include <core/http/AsyncConnection.hpp>
 
+#include "DistributedEvents.hpp"
+
 namespace rstudio {
 
 namespace core {
@@ -25,6 +27,7 @@ namespace http {
 
 namespace session {
 namespace workspaces {
+
 namespace home {
 
 void modelRequestHandler(
@@ -38,6 +41,9 @@ void shutdownSessionsRequestHandler(
 
 void killSessionsRequestHandler(
          const core::http::Request& request, core::http::Response* pResponse);
+
+void handleEvent(const DistributedEvent& event,
+                 boost::shared_ptr<core::http::AsyncConnection> pConnection);
 
 void initialize();
 

@@ -264,6 +264,7 @@ Error destroySession(const boost::shared_ptr<r_util::ActiveSession>& session)
 void handleSessionRpcResponse(
    boost::shared_ptr<core::http::AsyncConnection> pConnection,
    const http::Response& response,
+   pid_t pid,
    boost::shared_ptr<SessionInfo> sessionInfo)
 {
    // now that the session has been stopped, delete the session dir
@@ -275,7 +276,7 @@ void handleSessionRpcResponse(
 
    do
    {
-      if (!core::system::isProcessRunning(sessionInfo->pid.get()))
+      if (!core::system::isProcessRunning(pid))
       {
          success = true;
          break;
@@ -286,9 +287,12 @@ void handleSessionRpcResponse(
 
    if (success)
    {
-      Error error = destroySession(sessionInfo->session);
-      if (error)
-         LOG_ERROR(error);
+      if (sessionInfo)
+      {
+         Error error = destroySession(sessionInfo->session);
+         if (error)
+            LOG_ERROR(error);
+      }
    }
    else
    {
@@ -311,6 +315,7 @@ void sendMethodToSession(
    const std::string& username,
    const std::string& method,
    const json::Array& params,
+   pid_t pid,
    boost::shared_ptr<SessionInfo> sessionInfo)
 {
    // build rpc call
@@ -321,7 +326,8 @@ void sendMethodToSession(
    json::write(rpcJson, ostr);
 
    // get the stream path
-   FilePath streamPath = session::streamPathForPid(username, sessionInfo->pidStr);
+   std::string pidStr = safe_convert::numberToString<pid_t>(pid);
+   FilePath streamPath = session::streamPathForPid(username, pidStr);
    if (streamPath.empty())
    {
       return;
@@ -337,8 +343,59 @@ void sendMethodToSession(
    sessionRequest.setHeader("Connection", "close");
    sessionRequest.setContentType("application/json");
    sessionRequest.setBody(ostr.str());
-   pClient->execute(boost::bind(handleSessionRpcResponse, pConnection, _1, sessionInfo),
+   pClient->execute(boost::bind(handleSessionRpcResponse, pConnection, _1, pid, sessionInfo),
                     boost::bind(handleSessionRpcError, pConnection, _1));
+}
+
+std::string readPid(const core::FilePath& pidFilePath)
+{
+   using namespace rstudio::core;
+
+   std::string pid;
+   Error error = core::readStringFromFile(pidFilePath, &pid);
+   if (error)
+      LOG_ERROR(error);
+
+   return boost::algorithm::trim_copy(pid);
+}
+
+bool findPidFile(int level,
+                 const FilePath& file,
+                 const std::string& fileToFind,
+                 boost::shared_ptr<FilePath> *pPath)
+{
+   if (file.filename() == fileToFind)
+   {
+      (*pPath).reset(new FilePath(file.absolutePath()));
+      return false;
+   }
+
+   return true;
+}
+
+pid_t findSessionPid(const std::string& sessionId,
+                     const std::string& username)
+{
+   boost::shared_ptr<FilePath> filePath;
+
+   FilePath pidDir(std::string(kSessionTmpDir) + "/" + username + "-ds");
+   if (pidDir.exists())
+   {
+      pidDir.childrenRecursive(boost::bind(findPidFile,
+                                           _1,
+                                           _2,
+                                           sessionId + ".pid",
+                                           &filePath));
+
+      if (filePath)
+      {
+         std::string pidStr = readPid(*filePath);
+         pid_t pid = safe_convert::stringTo<pid_t>(pidStr, -1);
+         return pid;
+      }
+   }
+
+   return -1;
 }
 
 Error performOperationOnSessions(const std::vector<std::string>& sessionIds,
@@ -355,6 +412,9 @@ Error performOperationOnSessions(const std::vector<std::string>& sessionIds,
    {
       const SessionInfo* currentInfoPtr = NULL;
 
+      // get the active session object for this particular session id
+      // if there is not one, currentInfoPtr will remain null and we
+      // will not attempt to tear down the session data
       BOOST_FOREACH(const SessionInfo& info, sessions)
       {
          if (info.session->id() == sessionId)
@@ -364,15 +424,30 @@ Error performOperationOnSessions(const std::vector<std::string>& sessionIds,
          }
       }
 
+      pid_t pid = -1;
+
       if (!currentInfoPtr)
       {
-         // if the caller-specified session id does not match a running session
-         // we do not attempt to do anything with it
-         LOG_WARNING_MESSAGE("Could not process session request for unknown session with id " + sessionId + " for user " + username);
-         continue;
-      }
+         // if we could not find any active session data for this session id
+         // it is likely the data was cleaned up by a different workspaces executable
+         // try to find the pid of the session, and if we find it proceed to cleanup
+         // the session processes, but do not do any cleanup of session data since it's already gone
+         core::system::user::User user;
+         Error error = core::system::user::userFromUsername(username, &user);
+         if (error)
+         {
+            // if we can't get the user details, we can't reliably fetch their pid info
+            LOG_ERROR(error);
+            return error;
+         }
+         std::string systemUsername = user.username;
 
-      if (currentInfoPtr->pid)
+         pid = findSessionPid(sessionId, systemUsername);
+      }
+      else if (currentInfoPtr->pid)
+         pid = currentInfoPtr->pid.get();
+
+      if (pid > 0)
       {
          // the session has a pid/is running, so perform the requested operation
          if (opType == Shutdown)
@@ -382,17 +457,21 @@ Error performOperationOnSessions(const std::vector<std::string>& sessionIds,
             params.push_back("");
 
             // send abort method asynchronously
-            boost::shared_ptr<SessionInfo> state(new SessionInfo(*currentInfoPtr));
+            boost::shared_ptr<SessionInfo> state;
+            if (currentInfoPtr)
+               state.reset(new SessionInfo(*currentInfoPtr));
+
             sendMethodToSession(pConnection,
                                 username,
                                 "abort",
                                 params,
+                                pid,
                                 state);
          }
          else if (opType == Kill)
          {
             // kill all of the session's child processes
-            Error error = system::terminateChildProcesses(currentInfoPtr->pid.get(), SIGKILL);
+            Error error = system::terminateChildProcesses(pid, SIGKILL);
             if (error)
             {
                LOG_ERROR(error);
@@ -400,20 +479,22 @@ Error performOperationOnSessions(const std::vector<std::string>& sessionIds,
             }
 
             // then kill the session itself
-            if (::kill(currentInfoPtr->pid.get(), SIGKILL) == -1)
+            if (::kill(pid, SIGKILL) == -1)
             {
                LOG_ERROR(systemError(errno, ERROR_LOCATION));
                continue;
             }
 
             // now that the process is killed, delete its info
-            error = destroySession(currentInfoPtr->session);
-            if (error)
-               LOG_ERROR(error);
+            if (currentInfoPtr)
+            {
+               error = destroySession(currentInfoPtr->session);
+               if (error)
+                  LOG_ERROR(error);
+            }
          }
-
       }
-      else
+      else if (currentInfoPtr)
       {
          // the session has no pid/is not running, so simply delete its info
          Error error = destroySession(currentInfoPtr->session);

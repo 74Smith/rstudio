@@ -25,11 +25,13 @@
 
 #include <core/json/JsonRpc.hpp>
 
+#include <session/SessionDistributedEvents.hpp>
 #include <session/SessionWorkspaces.hpp>
 #include <session/SessionScopes.hpp>
 #include <session/SessionConstants.hpp>
 #include <session/projects/ProjectsSettings.hpp>
 
+#include "DistributedEvents.hpp"
 #include "WorkspacesOptions.hpp"
 #include "WorkspacesHome.hpp"
 
@@ -646,6 +648,13 @@ Error Server::init()
 
       httpServer_.addBlockingHandler(kWorkspacesHomeKillSessions,
                                      home::killSessionsRequestHandler);
+
+      error = distributed_events::initialize();
+      if (error)
+         LOG_ERROR(error);
+
+      httpServer_.addHandler(kDistributedEventsEndpoint,
+                             distributed_events::fireDistributedEvent);
 
       httpServer_.addBlockingHandler(kWorkspacesPath, handleFileRequest);
    }
