@@ -30,6 +30,7 @@ set (CORE_SOURCE_FILES
    BrowserUtils.cpp
    ConfigUtils.cpp
    DateTime.cpp
+   DistributedEvents.cpp
    Error.cpp 
    Exec.cpp
    FileInfo.cpp 
@@ -48,6 +49,7 @@ set (CORE_SOURCE_FILES
    RecursionGuard.cpp
    SafeConvert.cpp
    Settings.cpp
+   SocketRpc.cpp
    StderrLogWriter.cpp
    StringUtils.cpp
    ColorUtils.cpp

@@ -15,14 +15,15 @@
 
 #include "SessionCollabEdit.hpp"
 #include "SessionCollabNotebook.hpp"
-#include "DistributedEvents.hpp"
 #include "../rmarkdown/NotebookChunkDefs.hpp"
 #include "../rmarkdown/SessionRmdNotebook.hpp"
 
 #include <session/SessionModuleContext.hpp>
 #include <session/SessionSourceDatabase.hpp>
 #include <session/SessionUserSettings.hpp>
+#include <session/SessionDistributedEvents.hpp>
 
+#include <core/DistributedEvents.hpp>
 #include <core/json/Json.hpp>
 
 #define kDocPath   "doc_path"
@@ -58,8 +59,9 @@ void onChunkExecCompleted(const std::string& docId, const std::string& chunkId,
    evt[kContextId] = contextId;
    evt[kChunkId]   = chunkId;
 
-   distributed_events::emitDistributedProjectEvent(
-      DistributedEvent(DistEvtNotebookChunkOutput, evt));
+   emitDistributedProjectEvent(DistributedEvent(DistEvtNotebookChunkOutput,
+                                                evt,
+                                                module_context::activeSession().id()));
 }
 
 void onDistributedEvent(const DistributedEvent& event)

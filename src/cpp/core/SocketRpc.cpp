@@ -1,7 +1,7 @@
 /*
- * ServerRpc.cpp
+ * SocketRpc.cpp
  *
- * Copyright (C) 2009-15 by RStudio, Inc.
+ * Copyright (C) 2017 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -13,24 +13,18 @@
  *
  */
 
-#include <boost/lexical_cast.hpp>
-
 #include <core/Error.hpp>
 #include <core/json/Json.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/http/LocalStreamBlockingClient.hpp>
-
-#include <session/SessionServerRpc.hpp>
-#include <session/SessionModuleContext.hpp>
-
-#include "ServerRpc.hpp"
-
-using namespace rstudio::core;
+#include <core/SafeConvert.hpp>
+#include <core/SocketRpc.hpp>
+#include <core/system/Environment.hpp>
 
 namespace rstudio {
-namespace session {
-namespace modules {
-namespace server_rpc {
+namespace core {
+namespace socket_rpc {
+
 namespace {
 
 std::string s_sessionSharedSecret;
@@ -38,8 +32,10 @@ std::string s_sessionSharedSecret;
 } // anonymous namespace
 
 
-Error invokeServerRpc(const std::string& endpoint, const json::Object& request,
-      json::Value *pResult)
+Error invokeRpc(const FilePath& socketPath,
+                const std::string& endpoint,
+                const json::Object& request,
+                json::Value *pResult)
 {
    // serialize the payload
    std::ostringstream oss;
@@ -54,12 +50,12 @@ Error invokeServerRpc(const std::string& endpoint, const json::Object& request,
    req.setBody(oss.str());
 
    core::http::Response resp;
-   core::http::sendRequest(FilePath(kServerRpcSocketPath), req, &resp);
+   core::http::sendRequest(socketPath, req, &resp);
 
    if (resp.statusCode() != core::http::status::Ok)
    {
       LOG_WARNING_MESSAGE("Server RPC failed: " + endpoint +
-                          boost::lexical_cast<std::string>(resp.statusCode()) +
+                          safe_convert::numberToString(resp.statusCode()) +
                           "\n" + resp.statusMessage());
       return Error(json::errc::ExecutionError, ERROR_LOCATION);
    }
@@ -83,8 +79,6 @@ Error invokeServerRpc(const std::string& endpoint, const json::Object& request,
 
 Error initialize()
 {
-   using namespace session::module_context;
-
    // extract shared secret 
    s_sessionSharedSecret = core::system::getenv(kServerRpcSecretEnvVar);
    core::system::unsetenv(kServerRpcSecretEnvVar);
@@ -92,7 +86,7 @@ Error initialize()
    return Success();
 }
 
-} // namespace server_rpc
-} // namespace modules
-} // namespace session
+} // namespace socket_rpc
+} // namespace core
 } // namespace rstudio
+

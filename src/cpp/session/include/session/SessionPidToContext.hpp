@@ -23,20 +23,22 @@
 
 #include <core/Error.hpp>
 #include <core/FilePath.hpp>
+#include <core/http/AsyncConnection.hpp>
+#include <core/http/LocalStreamAsyncClient.hpp>
+#include <core/json/JsonRpc.hpp>
 #include <core/Log.hpp>
 #include <core/FileSerializer.hpp>
-
+#include <core/SafeConvert.hpp>
 #include <core/r_util/RSessionContext.hpp>
 
 #include <session/SessionLocalStreams.hpp>
 
+#define kSessionTmpDir "/tmp/rstudio-rsession"
 
 namespace rstudio {
 namespace session {
 
-namespace {
-
-std::string readPid(const core::FilePath& pidFilePath)
+inline std::string readPid(const core::FilePath& pidFilePath)
 {
    using namespace rstudio::core;
 
@@ -48,9 +50,48 @@ std::string readPid(const core::FilePath& pidFilePath)
    return boost::algorithm::trim_copy(pid);
 }
 
-bool streamForPidIterator(const core::FilePath& filePath,
-                          const std::string& pid,
-                          core::FilePath* pStreamFile)
+inline bool findPidFile(int level,
+                        const core::FilePath& file,
+                        const std::string& fileToFind,
+                        boost::shared_ptr<core::FilePath> *pPath)
+{
+   if (file.filename() == fileToFind)
+   {
+      (*pPath).reset(new core::FilePath(file.absolutePath()));
+      return false;
+   }
+
+   return true;
+}
+
+inline pid_t findSessionPid(const std::string& sessionId,
+                            const std::string& username)
+{
+   boost::shared_ptr<core::FilePath> filePath;
+
+   core::FilePath pidDir(std::string(kSessionTmpDir) + "/" + username + "-ds");
+   if (pidDir.exists())
+   {
+      pidDir.childrenRecursive(boost::bind(findPidFile,
+                                           _1,
+                                           _2,
+                                           sessionId + ".pid",
+                                           &filePath));
+
+      if (filePath)
+      {
+         std::string pidStr = readPid(*filePath);
+         pid_t pid = core::safe_convert::stringTo<pid_t>(pidStr, -1);
+         return pid;
+      }
+   }
+
+   return -1;
+}
+
+inline bool streamForPidIterator(const core::FilePath& filePath,
+                                 const std::string& pid,
+                                 core::FilePath* pStreamFile)
 {
    using namespace rstudio::core;
 
@@ -71,9 +112,6 @@ bool streamForPidIterator(const core::FilePath& filePath,
       return true; // continue iteration
    }
 }
-
-} // anonymous namespace
-
 
 inline core::r_util::SessionContext sessionContextForPid(
                                        const std::string& username,
@@ -132,6 +170,44 @@ inline core::FilePath streamPathForPid(const std::string& username,
    {
       return FilePath();
    }
+}
+
+inline void sendMethodToSession(
+   boost::shared_ptr<core::http::AsyncConnection> pConnection,
+   const std::string& username,
+   const std::string& method,
+   const core::json::Array& params,
+   pid_t pid,
+   core::http::ResponseHandler responseHandler,
+   core::http::ErrorHandler errorHandler)
+{
+   // build rpc call
+   core::json::Object rpcJson;
+   rpcJson["method"] = method;
+   rpcJson["params"] = params;
+   std::ostringstream ostr;
+   core::json::write(rpcJson, ostr);
+
+   // get the stream path
+   std::string pidStr = core::safe_convert::numberToString<pid_t>(pid);
+   core::FilePath streamPath = streamPathForPid(username, pidStr);
+   if (streamPath.empty())
+   {
+      return;
+   }
+
+   // send http request asynchronously to the session
+   boost::shared_ptr<core::http::LocalStreamAsyncClient> pClient(
+    new core::http::LocalStreamAsyncClient(pConnection->ioService(), streamPath));
+   core::http::Request& sessionRequest = pClient->request();
+   sessionRequest.setMethod("POST");
+   sessionRequest.setUri("/rpc/" + method);
+   sessionRequest.setHeader("Accept", "application/json");
+   sessionRequest.setHeader("Connection", "close");
+   sessionRequest.setContentType("application/json");
+   sessionRequest.setBody(ostr.str());
+
+   pClient->execute(responseHandler, errorHandler);
 }
 
 

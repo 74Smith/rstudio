@@ -25,7 +25,6 @@ file(GLOB_RECURSE WORKSPACES_HEADER_FILES "*.h*")
 
 # source files
 set(WORKSPACES_SOURCE_FILES
-   DistributedEvents.cpp
    WorkspacesApi.cpp
    WorkspacesHome.cpp
    WorkspacesMain.cpp

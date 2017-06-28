@@ -16,23 +16,41 @@
 #ifndef SESSION_DISTRIBUTED_EVENTS_HPP
 #define SESSION_DISTRIBUTED_EVENTS_HPP
 
-#define kDistributedEventsEndpoint "/distributed_events"
-#define kDistEvtSecureCookie "event_secure_cookie"
+#include <core/DistributedEvents.hpp>
+#include <core/Error.hpp>
 
-#define kDistEvtTargetType "target_type"
-#define kDistEvtTarget     "target"
-#define kDistEvtEventType  "event_type"
-#define kDistEvtEventData  "event_data"
-#define kDistEvtOrigin     "origin_session"
-
-#define kDistEvtTargetProject "project"
-#define kDistEvtTargetSession "session"
-#define kDistEvtTargetWorkspaces "workspaces"
+#include <session/SessionScopes.hpp>
+#include <session/SessionDistributedEvents.hpp>
+#include <session/SessionOptions.hpp>
+#include <session/SessionModuleContext.hpp>
+#include <session/projects/SessionProjects.hpp>
 
 namespace rstudio {
 namespace session {
 
-class DistributedEvent;
+using namespace core;
+
+// emit a distributed event to all sessions associated with the current project
+inline Error emitDistributedProjectEvent(const DistributedEvent& distEvt)
+{
+   // function for converting our project path to an ID
+   r_util::FilePathToProjectId filePathToProjectId =
+               session::filePathToProjectId(options().userScratchPath(),
+                                      FilePath(options().getOverlayOption(
+                                                  kSessionSharedStoragePath)));
+   std::string projectId = filePathToProjectId(
+            module_context::createAliasedPath(
+               projects::projectContext().directory())).asString();
+
+   return distributed_events::emitDistributedEvent(kDistEvtTargetProject, projectId, distEvt);
+}
+
+// emit a distributed event to a specific session ID
+inline Error emitDistributedSessionEvent(const std::string &sessionId,
+                                         const DistributedEvent &distEvt)
+{
+   return distributed_events::emitDistributedEvent(kDistEvtTargetSession, sessionId, distEvt);
+}
 
 } // namespace session
 } // namespace rstudio

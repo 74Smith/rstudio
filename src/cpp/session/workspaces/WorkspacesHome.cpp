@@ -23,6 +23,8 @@
 
 #include <core/json/Json.hpp>
 
+#include <core/SocketRpc.hpp>
+
 #include <session/SessionWorkspaces.hpp>
 
 #include "WorkspacesApi.hpp"
@@ -507,17 +509,27 @@ void handleEvent(const DistributedEvent& event,
    {
    case DistEvtShutdownSessions:
    case DistEvtKillSessions:
-      json::Object data = event.data();
-      std::string sessionIds = data["sessionIds"].get_str();
-      std::string username = data["username"].get_str();
+   {
+      const json::Object& data = event.data();
+
+      std::string sessionIds;
+      std::string username;
+      Error error = json::readObject(data,
+                                     "sessionIds", &sessionIds,
+                                     "username", &username);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return;
+      }
+
       std::vector<std::string> sessionsToShutdown;
       boost::split(sessionsToShutdown, sessionIds, boost::is_any_of(","));
 
-      Error error;
       if (event.type() == DistEvtShutdownSessions)
       {
          error = api::performOperationOnSessions(sessionsToShutdown, api::Shutdown,
-                                                       username, pConnection);
+                                                 username, pConnection);
       }
       else
          error = api::performOperationOnSessions(sessionsToShutdown, api::Kill, username);
@@ -525,6 +537,10 @@ void handleEvent(const DistributedEvent& event,
       if (error)
          LOG_ERROR(error);
 
+      break;
+   }
+
+   default:
       break;
    }
 }
@@ -585,7 +601,7 @@ void shutdownSessionsRequestHandler(
       json::Object data;
       data["sessionIds"] = sessionIds;
       data["username"] = username;
-      DistributedEvent event(DistEvtShutdownSessions, data);
+      DistributedEvent event(DistEvtShutdownSessions, data, "workspaces");
       distributed_events::emitDistributedEvent("workspaces", "workspaces", event);
    }
 
@@ -631,7 +647,7 @@ void killSessionsRequestHandler(
       json::Object data;
       data["sessionIds"] = sessionIds;
       data["username"] = username;
-      DistributedEvent event(DistEvtKillSessions, data);
+      DistributedEvent event(DistEvtKillSessions, data, "workspaces");
       distributed_events::emitDistributedEvent("workspaces", "workspaces", event);
    }
 
@@ -654,6 +670,10 @@ void killSessionsRequestHandler(
 
 void initialize()
 {
+   Error error = socket_rpc::initialize();
+   if (error)
+      LOG_ERROR(error);
+
    // force creation of ModelRequestManager
    modelRequestManager();
 }

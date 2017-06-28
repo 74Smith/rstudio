@@ -17,6 +17,7 @@
 
 #include <iostream>
 
+#include <core/DistributedEvents.hpp>
 #include <core/Error.hpp>
 #include <core/PeriodicCommand.hpp>
 #include <core/FileLock.hpp>
@@ -31,7 +32,6 @@
 #include <session/SessionConstants.hpp>
 #include <session/projects/ProjectsSettings.hpp>
 
-#include "DistributedEvents.hpp"
 #include "WorkspacesOptions.hpp"
 #include "WorkspacesHome.hpp"
 
@@ -649,12 +649,12 @@ Error Server::init()
       httpServer_.addBlockingHandler(kWorkspacesHomeKillSessions,
                                      home::killSessionsRequestHandler);
 
-      error = distributed_events::initialize();
+      httpServer_.addHandler(kDistributedEventsEndpoint,
+                             distributed_events::fireDistributedEventAsync);
+
+      error = distributed_events::initializeAsync(home::handleEvent);
       if (error)
          LOG_ERROR(error);
-
-      httpServer_.addHandler(kDistributedEventsEndpoint,
-                             distributed_events::fireDistributedEvent);
 
       httpServer_.addBlockingHandler(kWorkspacesPath, handleFileRequest);
    }

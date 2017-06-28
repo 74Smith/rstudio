@@ -24,6 +24,7 @@
 #include <boost/signals.hpp>
 #include <boost/shared_ptr.hpp>
 
+#include <core/DistributedEvents.hpp>
 #include <core/HtmlUtils.hpp>
 #include <core/system/System.hpp>
 #include <core/system/ShellUtils.hpp>
@@ -65,8 +66,6 @@ namespace session {
 
 namespace rstudio {
 namespace session {   
-
-class DistributedEvent;
 
 namespace module_context {
 
@@ -339,7 +338,7 @@ struct Events : boost::noncopyable
    boost::signal<void (const std::string&)>  onPackageLoaded;
    boost::signal<void ()>                    onPackageLibraryMutated;
    boost::signal<void ()>                    onPreferencesSaved;
-   boost::signal<void (const DistributedEvent&)>
+   boost::signal<void (const core::DistributedEvent&)>
                                              onDistributedEvent;
    boost::signal<void (core::FilePath)>      onPermissionsChanged;
 

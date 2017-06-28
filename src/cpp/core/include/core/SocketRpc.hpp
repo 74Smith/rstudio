@@ -1,7 +1,7 @@
 /*
- * SessionServerRpc.hpp
+ * SocketRpc.hpp
  *
- * Copyright (C) 2009-15 by RStudio, Inc.
+ * Copyright (C) 2017 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -13,13 +13,33 @@
  *
  */
 
-#ifndef SESSION_SERVER_RPC_HPP
-#define SESSION_SERVER_RPC_HPP
+#ifndef SOCKET_RPC_HPP
+#define SOCKET_RPC_HPP
+
+#include <core/json/Json.hpp>
 
 #define kServerRpcSocketPath "/tmp/rstudio-rserver/session-server-rpc.socket"
-
 #define kServerRpcSecretHeader "X-RS-Session-Server-RPC-Secret"
 #define kServerRpcSecretEnvVar "RS_SESSION_SERVER_RPC_SECRET"
 
-#endif // SESSION_SERVER_RPC_HPP
+namespace rstudio {
+namespace core {
+
+class Error;
+class FilePath;
+
+namespace socket_rpc {
+
+core::Error initialize();
+core::Error invokeRpc(const FilePath& socketPath,
+                      const std::string& endpoint,
+                      const core::json::Object& request,
+                      core::json::Value *pResult);
+
+} // namespace socket_rpc
+} // namespace core
+} // namespace rstudio
+
+#endif // SOCKET_RPC_HPP
+
 

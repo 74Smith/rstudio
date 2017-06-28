@@ -12,9 +12,8 @@
 
 #include <boost/shared_ptr.hpp>
 
+#include <core/DistributedEvents.hpp>
 #include <core/http/AsyncConnection.hpp>
-
-#include "DistributedEvents.hpp"
 
 namespace rstudio {
 
@@ -42,7 +41,7 @@ void shutdownSessionsRequestHandler(
 void killSessionsRequestHandler(
          const core::http::Request& request, core::http::Response* pResponse);
 
-void handleEvent(const DistributedEvent& event,
+void handleEvent(const core::DistributedEvent& event,
                  boost::shared_ptr<core::http::AsyncConnection> pConnection);
 
 void initialize();

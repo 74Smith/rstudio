@@ -33,7 +33,6 @@
 
 #include "WorkspacesOptions.hpp"
 
-#define kSessionTmpDir "/tmp/rstudio-rsession"
 #define kServerTmpDir  "/tmp/rstudio-rserver"
 
 using namespace rstudio::core ;
@@ -310,94 +309,6 @@ void handleSessionRpcError(
    LOG_ERROR(error);
 }
 
-void sendMethodToSession(
-   boost::shared_ptr<core::http::AsyncConnection> pConnection,
-   const std::string& username,
-   const std::string& method,
-   const json::Array& params,
-   pid_t pid,
-   boost::shared_ptr<SessionInfo> sessionInfo)
-{
-   // build rpc call
-   json::Object rpcJson;
-   rpcJson["method"] = method;
-   rpcJson["params"] = params;
-   std::ostringstream ostr;
-   json::write(rpcJson, ostr);
-
-   // get the stream path
-   std::string pidStr = safe_convert::numberToString<pid_t>(pid);
-   FilePath streamPath = session::streamPathForPid(username, pidStr);
-   if (streamPath.empty())
-   {
-      return;
-   }
-
-   // send http request asynchronously to the session
-   boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
-    new http::LocalStreamAsyncClient(pConnection->ioService(), streamPath));
-   http::Request& sessionRequest = pClient->request();
-   sessionRequest.setMethod("POST");
-   sessionRequest.setUri("/rpc/" + method);
-   sessionRequest.setHeader("Accept", "application/json");
-   sessionRequest.setHeader("Connection", "close");
-   sessionRequest.setContentType("application/json");
-   sessionRequest.setBody(ostr.str());
-   pClient->execute(boost::bind(handleSessionRpcResponse, pConnection, _1, pid, sessionInfo),
-                    boost::bind(handleSessionRpcError, pConnection, _1));
-}
-
-std::string readPid(const core::FilePath& pidFilePath)
-{
-   using namespace rstudio::core;
-
-   std::string pid;
-   Error error = core::readStringFromFile(pidFilePath, &pid);
-   if (error)
-      LOG_ERROR(error);
-
-   return boost::algorithm::trim_copy(pid);
-}
-
-bool findPidFile(int level,
-                 const FilePath& file,
-                 const std::string& fileToFind,
-                 boost::shared_ptr<FilePath> *pPath)
-{
-   if (file.filename() == fileToFind)
-   {
-      (*pPath).reset(new FilePath(file.absolutePath()));
-      return false;
-   }
-
-   return true;
-}
-
-pid_t findSessionPid(const std::string& sessionId,
-                     const std::string& username)
-{
-   boost::shared_ptr<FilePath> filePath;
-
-   FilePath pidDir(std::string(kSessionTmpDir) + "/" + username + "-ds");
-   if (pidDir.exists())
-   {
-      pidDir.childrenRecursive(boost::bind(findPidFile,
-                                           _1,
-                                           _2,
-                                           sessionId + ".pid",
-                                           &filePath));
-
-      if (filePath)
-      {
-         std::string pidStr = readPid(*filePath);
-         pid_t pid = safe_convert::stringTo<pid_t>(pidStr, -1);
-         return pid;
-      }
-   }
-
-   return -1;
-}
-
 Error performOperationOnSessions(const std::vector<std::string>& sessionIds,
                                  SessionOperationType opType,
                                  const std::string& username,
@@ -466,7 +377,8 @@ Error performOperationOnSessions(const std::vector<std::string>& sessionIds,
                                 "abort",
                                 params,
                                 pid,
-                                state);
+                                boost::bind(handleSessionRpcResponse, pConnection, _1, pid, state),
+                                boost::bind(handleSessionRpcError, pConnection, _1));
          }
          else if (opType == Kill)
          {
