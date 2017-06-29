@@ -30,7 +30,6 @@ set (CORE_SOURCE_FILES
    BrowserUtils.cpp
    ConfigUtils.cpp
    DateTime.cpp
-   DistributedEvents.cpp
    Error.cpp 
    Exec.cpp
    FileInfo.cpp 
@@ -49,7 +48,6 @@ set (CORE_SOURCE_FILES
    RecursionGuard.cpp
    SafeConvert.cpp
    Settings.cpp
-   SocketRpc.cpp
    StderrLogWriter.cpp
    StringUtils.cpp
    ColorUtils.cpp
@@ -242,6 +240,8 @@ if (UNIX)
 
    if(RSTUDIO_SERVER)
       set(CORE_SOURCE_FILES ${CORE_SOURCE_FILES}
+         DistributedEvents.cpp
+         SocketRpc.cpp
          system/PosixCrypto.cpp
          system/Pam.cpp
       )
