@@ -24,7 +24,6 @@
 #include <boost/signals.hpp>
 #include <boost/shared_ptr.hpp>
 
-#include <core/DistributedEvents.hpp>
 #include <core/HtmlUtils.hpp>
 #include <core/system/System.hpp>
 #include <core/system/ShellUtils.hpp>
@@ -46,6 +45,7 @@ namespace core {
    class FilePath;
    class FileInfo;
    class Settings;
+   class DistributedEvent;
    namespace system {
       class ProcessSupervisor;
       struct ProcessResult;
