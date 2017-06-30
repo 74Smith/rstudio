@@ -21,6 +21,7 @@
 #include <core/Exec.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/collection/Tree.hpp>
+#include <core/SocketRpc.hpp>
 
 #include <core/system/FileScanner.hpp>
 #include <core/system/PosixUser.hpp>
@@ -35,6 +36,7 @@
 #include <session/projects/SessionProjects.hpp>
 #include <session/projects/SessionProjectSharing.hpp>
 #include <session/SessionClientEvent.hpp>
+#include <session/SessionDistributedEvents.hpp>
 
 #include <acls/AclsConstants.hpp>
 
@@ -45,8 +47,6 @@
 
 #include "ProjectSharing.hpp"
 #include "ProjectEntry.hpp"
-#include "ServerRpc.hpp"
-#include "DistributedEvents.hpp"
 
 #define SHARING_SETTINGS_FILE "project-user-list"
 
@@ -249,7 +249,7 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
 
    // invoke the RPC
    json::Value aclResult;
-   error = server_rpc::invokeServerRpc(kAclEndpoint, aclSpec, &aclResult);
+   error = socket_rpc::invokeRpc(FilePath(kServerRpcSocketPath), kAclEndpoint, aclSpec, &aclResult);
    if (error)
    {
       LOG_ERROR(error);
@@ -291,8 +291,9 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
 
    // we updated the ACL; let other users know (this is primarily to help
    // terminate sessions for users who no longer have access)
-   error = distributed_events::emitDistributedProjectEvent(DistributedEvent(
-                        DistEvtProjectACLChanged, aclSpec));
+   error = emitDistributedProjectEvent(DistributedEvent(DistEvtProjectACLChanged,
+                                                        aclSpec,
+                                                        module_context::activeSession().id()));
    if (error)
       LOG_ERROR(error);
 
@@ -485,8 +486,10 @@ void onPermissionsChanged(const core::FilePath file)
 
    // invoke the RPC
    json::Value aclResult;
-   Error error = server_rpc::invokeServerRpc(kAclEndpoint, aclSpec, 
-                                             &aclResult);
+   Error error = socket_rpc::invokeRpc(FilePath(kServerRpcSocketPath),
+                                       kAclEndpoint,
+                                       aclSpec,
+                                       &aclResult);
    if (error)
    {
       LOG_ERROR(error);

@@ -223,7 +223,6 @@ set (SESSION_SOURCE_FILES
 # pro source files
 set(SESSION_SOURCE_FILES ${SESSION_SOURCE_FILES}
    modules/presentation/TutorialInstaller.cpp
-   modules/overlay/DistributedEvents.cpp
    modules/overlay/SessionCollabEdit.cpp
    modules/overlay/SessionCollabNotebook.cpp
    modules/overlay/FilebaseHost.cpp
@@ -234,7 +233,6 @@ set(SESSION_SOURCE_FILES ${SESSION_SOURCE_FILES}
    modules/overlay/ProjectEntry.cpp
    modules/overlay/ProjectSharing.cpp
    modules/overlay/TutorialApi.cpp
-   modules/overlay/ServerRpc.cpp
    modules/overlay/AdminNotification.cpp
 )
 

@@ -15,6 +15,7 @@
 
 #include <boost/foreach.hpp>
 
+#include <core/DistributedEvents.hpp>
 #include <core/Error.hpp>
 #include <core/json/Json.hpp>
 #include <core/FileSerializer.hpp>
@@ -29,12 +30,12 @@
 #include <session/SessionModuleContext.hpp>
 #include <session/SessionPersistentState.hpp>
 #include <session/projects/SessionProjects.hpp>
+#include <session/SessionDistributedEvents.hpp>
 
 #include <fstream>
 
 #include <time.h>
 
-#include "DistributedEvents.hpp"
 #include "ProjectUsers.hpp"
 #include "SessionCollabEdit.hpp"
 
@@ -225,11 +226,11 @@ Error writeUserFile(const std::string& editFilePath,
    }
 
    // let other project sessions know our data's been updated
-   distributed_events::emitDistributedProjectEvent(
-            DistributedEvent(createdUserFile ?
-                                DistEvtUserJoined :
-                                DistEvtUserChanged,
-                             user));
+   emitDistributedProjectEvent(DistributedEvent(createdUserFile ?
+                               DistEvtUserJoined :
+                               DistEvtUserChanged,
+                               user,
+                               module_context::activeSession().id()));
 
    // schedule work to add the appropriate ACL to the user files; we can't 
    // do this until the project sharing module is fully online 
@@ -266,8 +267,9 @@ void onShutdown(bool)
 
    // let other project sessions know we're departing
    json::Object userData = createUserData("", "");
-   distributed_events::emitDistributedProjectEvent(
-            DistributedEvent(DistEvtUserLeft, userData));
+   emitDistributedProjectEvent(DistributedEvent(DistEvtUserLeft,
+                                                userData,
+                                                module_context::activeSession().id()));
 }
 
 void onQuit()
@@ -544,15 +546,17 @@ Error setFollowingUser(const json::JsonRpcRequest& request,
    {
       // if we were already following someone, let them know we're not
       // following them any more
-      distributed_events::emitDistributedSessionEvent(s_followingSessionId,
-               DistributedEvent(DistEvtFollowEnded, eventData));
+      emitDistributedSessionEvent(s_followingSessionId, DistributedEvent(DistEvtFollowEnded,
+                                                                         eventData,
+                                                                         module_context::activeSession().id()));
    }
 
    if (!sessionId.empty())
    {
       // if we're following someone now, let them know
-      distributed_events::emitDistributedSessionEvent(sessionId,
-               DistributedEvent(DistEvtFollowStarted, eventData));
+      emitDistributedSessionEvent(sessionId, DistributedEvent(DistEvtFollowStarted,
+                                                              eventData,
+                                                              module_context::activeSession().id()));
    }
 
    s_followingSessionId = sessionId;

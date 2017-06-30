@@ -17,6 +17,7 @@
 
 #include <iostream>
 
+#include <core/DistributedEvents.hpp>
 #include <core/Error.hpp>
 #include <core/PeriodicCommand.hpp>
 #include <core/FileLock.hpp>
@@ -25,6 +26,7 @@
 
 #include <core/json/JsonRpc.hpp>
 
+#include <session/SessionDistributedEvents.hpp>
 #include <session/SessionWorkspaces.hpp>
 #include <session/SessionScopes.hpp>
 #include <session/SessionConstants.hpp>
@@ -646,6 +648,13 @@ Error Server::init()
 
       httpServer_.addBlockingHandler(kWorkspacesHomeKillSessions,
                                      home::killSessionsRequestHandler);
+
+      httpServer_.addHandler(kDistributedEventsEndpoint,
+                             distributed_events::fireDistributedEventAsync);
+
+      error = distributed_events::initializeAsync(home::handleEvent);
+      if (error)
+         LOG_ERROR(error);
 
       httpServer_.addBlockingHandler(kWorkspacesPath, handleFileRequest);
    }

@@ -15,8 +15,10 @@
 
 #include "SessionOverlay.hpp"
 
+#include <core/DistributedEvents.hpp>
 #include <core/Error.hpp>
 #include <core/Exec.hpp>
+#include <core/SocketRpc.hpp>
 
 #include "SessionCollabEdit.hpp"
 #include "SessionCollabNotebook.hpp"
@@ -26,8 +28,8 @@
 #include "ProjectSharing.hpp"
 #include "ConsoleAudit.hpp"
 #include "TutorialApi.hpp"
-#include "ServerRpc.hpp"
-#include "DistributedEvents.hpp"
+
+#include <session/SessionModuleContext.hpp>
 
 using namespace rstudio::core ;
 
@@ -41,6 +43,26 @@ namespace {
 
 } // anonymous namespace
 
+void deliverDistributedEvent(const DistributedEvent& event)
+{
+   module_context::events().onDistributedEvent(event);
+}
+
+Error initializeDistributedEvents()
+{
+   Error error = module_context::registerUriHandler(kDistributedEventsEndpoint,
+                                                    distributed_events::fireDistributedEvent);
+
+   if (error)
+      return error;
+
+   error = distributed_events::initialize(deliverDistributedEvent);
+   if (error)
+      return error;
+
+   return Success();
+}
+
 Error initialize()
 {
    using namespace rstudio::core;
@@ -51,12 +73,12 @@ Error initialize()
          (modules::collab::notebook::initialize)
          (modules::multi_session::initialize)
          (modules::multi_version::initialize)
-         (modules::server_rpc::initialize)
+         (socket_rpc::initialize)
          (modules::project_users::initialize)
          (modules::project_sharing::initialize)
          (modules::audit::console::initialize)
          (modules::tutorial_api::initialize)
-         (modules::distributed_events::initialize);
+         (initializeDistributedEvents);
 
    return initialize.execute();
 }

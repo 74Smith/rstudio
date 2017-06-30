@@ -13,9 +13,14 @@
  *
  */
 
+#include <signal.h>
+#include <sys/types.h>
 #include <time.h>
 
+#include <boost/algorithm/string.hpp>
 #include <boost/foreach.hpp>
+
+#include <core/DistributedEvents.hpp>
 
 #include <server/ServerUriHandlers.hpp>
 #include <server/ServerSessionProxy.hpp>
@@ -30,8 +35,8 @@
 #include <core/json/JsonRpc.hpp>
 
 #include <session/SessionLocalStreams.hpp>
-#include <session/SessionDistributedEvents.hpp>
-#include <session/SessionServerRpc.hpp>
+#include <session/SessionPidToContext.hpp>
+#include <session/SessionWorkspaces.hpp>
 
 #include "load_balancer/Common.hpp"
 #include "load_balancer/NodeBroadcaster.hpp"
@@ -42,6 +47,7 @@
 #define kDistributedEventsPath  kLoadBalancerPath kDistributedEventsEndpoint
 #define kEventChecksumHeader    "X-RS-Distributed-Event-Checksum"
 #define kEventTimestampHeader   "X-RS-Distributed-Event-Timestamp"
+#define kSessionTmpDir "/tmp/rstudio-rsession"
 
 using namespace rstudio::core;
 
@@ -92,9 +98,176 @@ bool accumulateStreams(const core::FilePath& filePath,
    return true;
 }
 
-Error proxySessionEventRequest(boost::asio::io_service& ioService,
-                               const core::http::Request& request)
+void handleSessionRpcResponse(const http::Response& response)
 {
+   // do nothing, success!
+}
+
+void handleSessionRpcError(const Error& error)
+{
+   // simply log the error if we couldn't perform the session operation
+   // this will not make it back to the UI since this call
+   // was fire-and-forget
+   LOG_ERROR(error);
+}
+
+bool obtainRootPriv()
+{
+   Error error = system::restorePriv();
+   if (error)
+   {
+      LOG_ERROR(error);
+      return false;
+   }
+
+   return true;
+}
+
+void dropRootPriv()
+{
+   // drop root priv if we are not supposed to run as root
+   std::string runAsUser = options().serverUser();
+   if (!runAsUser.empty())
+   {
+      Error error = core::system::temporarilyDropPriv(runAsUser);
+      if (error)
+         LOG_ERROR(error);
+   }
+}
+
+Error proxyWorkspacesEventRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                                  const json::Object& requestObj)
+{
+   boost::asio::io_service& ioService = pConnection->ioService();
+   const core::http::Request& request = pConnection->request();
+
+   json::Object data;
+   std::string username;
+   std::string sessionIds;
+   int eventType = 0;
+
+   // read properties from the request json that we need
+   Error error = json::readObject(requestObj,
+                                  kDistEvtEventData, &data,
+                                  kDistEvtEventType, &eventType);
+
+   if (error)
+   {
+      LOG_ERROR(error);
+      return error;
+   }
+
+   // read properties from the data within json that we need
+   error = json::readObject(data,
+                            "username", &username,
+                            "sessionIds", &sessionIds);
+
+   if (error)
+   {
+      LOG_ERROR(error);
+      return error;
+   }
+
+   // get the system username of the user that initiated the request
+   core::system::user::User user;
+   error = core::system::user::userFromUsername(username, &user);
+   if (error)
+   {
+      // if we can't get the user details, we can't reliably connect
+      // to the workspaces project
+      LOG_ERROR(error);
+      return error;
+   }
+   std::string systemUsername = user.username;
+
+   FilePath streamPath = session::workspaces::workspacesLocalStreamPath(systemUsername);
+   if (streamPath.exists())
+   {
+      // create async client
+      boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
+       new http::LocalStreamAsyncClient(ioService, streamPath));
+
+      // assign request (rewrite URI into session space)
+      pClient->request().assign(request);
+      pClient->request().setUri(kDistributedEventsEndpoint);
+
+      // call request filter if we have one
+      pClient->execute(handleResponse, handleError);
+   }
+   else
+   {
+      // in most cases, there is no locally running workspaces executable
+      // workspaces requests are proxied through a singular node
+      // if that is the case, perform the desired operation ourselves
+      std::vector<std::string> sessions;
+      boost::algorithm::split(sessions, sessionIds, boost::is_any_of(","));
+      BOOST_FOREACH(const std::string& session, sessions)
+      {
+         pid_t pid = session::findSessionPid(session, systemUsername);
+
+         if (pid > 0)
+         {
+            if (eventType == DistEvtShutdownSessions)
+            {
+               // no next-project param
+               json::Array params;
+               params.push_back("");
+
+               // send abort method asynchronously
+               session::sendMethodToSession(pConnection,
+                                            username,
+                                            "abort",
+                                            params,
+                                            pid,
+                                            boost::bind(handleSessionRpcResponse, _1),
+                                            boost::bind(handleSessionRpcError, _1));
+            }
+            else if (eventType == DistEvtKillSessions)
+            {
+               // elevate to root so we can kill other users' processes
+               if (obtainRootPriv())
+               {
+                  // kill all of the session's child processes
+                  error = system::terminateChildProcesses(pid, SIGKILL);
+                  if (error)
+                  {
+                     LOG_ERROR(error);
+
+                     dropRootPriv();
+                     continue;
+                  }
+
+                  // then kill the session itself
+                  if (::kill(pid, SIGKILL) == -1)
+                  {
+                     LOG_ERROR(systemError(errno, ERROR_LOCATION));
+
+                     dropRootPriv();
+                     continue;
+                  }
+
+                  dropRootPriv();
+               }
+               else
+               {
+                  std::string message = "Could not obtain root privileges to terminate "
+                                        "processes from workspace request for user " + username;
+                  LOG_WARNING_MESSAGE(message);
+               }
+            }
+         }
+      }
+   }
+
+   return Success();
+}
+
+Error proxySessionEventRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                               const core::http::Request& request,
+                               bool fromSelf = false)
+{
+   boost::asio::io_service& ioService = pConnection->ioService();
+
    // parse the event definition
    json::Value reqVal;
    if (!json::parse(request.body(), &reqVal) ||
@@ -122,6 +295,17 @@ Error proxySessionEventRequest(boost::asio::io_service& ioService,
    else if (targetType == kDistEvtTargetSession)
    {
       validator = boost::bind(isSessionPid, _1, target);
+   }
+   else if (targetType == kDistEvtTargetWorkspaces)
+   {
+      // if we are sending an event to workspaces
+      // route it to the correct url
+      // only do this if the request is not from ourselves (same node)
+      // otherwise, the workspaces executable would try to do the work twice
+      if (!fromSelf)
+         return proxyWorkspacesEventRequest(pConnection, req);
+      else
+         return Success();
    }
    else
    {
@@ -204,8 +388,7 @@ void handleSessionEventRequest(
    }
 
    // proxy to our local sessions and write the response
-   error = proxySessionEventRequest(pConnection->ioService(),
-                                    pConnection->request());
+   error = proxySessionEventRequest(pConnection, pConnection->request());
    if (error)
    {
       pConnection->writeError(error);
@@ -232,7 +415,7 @@ void eventRequestHandler(
    req.setBody(request.body());
 
    // broadcast to other sessions on this node
-   Error error = proxySessionEventRequest(pConnection->ioService(), req);
+   Error error = proxySessionEventRequest(pConnection, req, true);
    if (error)
    {
       pConnection->writeError(error);

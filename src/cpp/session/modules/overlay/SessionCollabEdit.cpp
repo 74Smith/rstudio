@@ -30,7 +30,9 @@
 #include <session/SessionRoute.hpp>
 #include <session/projects/SessionProjects.hpp>
 #include <session/SessionSourceDatabase.hpp>
+#include <session/SessionDistributedEvents.hpp>
 
+#include <core/DistributedEvents.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/FileLock.hpp>
 #include <core/system/Process.hpp>
@@ -39,7 +41,6 @@
 #include <core/Exec.hpp>
 
 #include "ProjectUsers.hpp"
-#include "DistributedEvents.hpp"
 
 #define kCollabExt ".collab"
 #define kSentrySeparator "-"
@@ -275,8 +276,9 @@ void onCollabServerStarted(const FilePath& sourceFile,
    CollabServer server(hostPort, hostNode, sourceFile.absolutePath());
    connectCollabServer(server);
 
-   distributed_events::emitDistributedProjectEvent(
-            DistributedEvent(DistEvtCollabStarted, server.toJson()));
+   emitDistributedProjectEvent(DistributedEvent(DistEvtCollabStarted,
+                                                server.toJson(),
+                                                module_context::activeSession().id()));
 }
 
 void onCollabServerStartFailed(const std::string& id,
@@ -301,8 +303,9 @@ void onCollabServerCompleted(const std::string& id)
    {
       json::Object evt;
       evt[kSourceFile] = path.absolutePath();
-      distributed_events::emitDistributedProjectEvent(
-              DistributedEvent(DistEvtCollabEnded, evt));
+      emitDistributedProjectEvent(DistributedEvent(DistEvtCollabEnded,
+                                                   evt,
+                                                   module_context::activeSession().id()));
    }
 }
 
@@ -494,8 +497,9 @@ void onSourceFileMatched(const DistributedEvent& event)
       json::Object evt;
       evt[kSourceFile] = s_activeFile.absolutePath();
       evt[kUpdateTime] = static_cast<boost::int64_t>(pDoc->lastContentUpdate());
-      distributed_events::emitDistributedSessionEvent(event.origin(),
-               DistributedEvent(DistEvtCollabStartRequested, evt));
+      emitDistributedSessionEvent(event.origin(), DistributedEvent(DistEvtCollabStartRequested,
+                                                                   evt,
+                                                                   module_context::activeSession().id()));
    }
 }
 
@@ -530,8 +534,9 @@ void onDistributedEvent(const DistributedEvent& event)
          {
             // we found an active server--send an event to the originating
             // session
-            distributed_events::emitDistributedSessionEvent(event.origin(),
-                  DistributedEvent(DistEvtCollabStarted, it.second.toJson()));
+            emitDistributedSessionEvent(event.origin(), DistributedEvent(DistEvtCollabStarted,
+                                                                         it.second.toJson(),
+                                                                         module_context::activeSession().id()));
 
             // no further work to do
             return;
@@ -732,8 +737,9 @@ void onSourceEditorFileSaved(FilePath path)
       distSave[kSourceFile] = s_activeFile.absolutePath();
       distSave[kWriteTime] = static_cast<boost::int64_t>(writeTime);
 
-      distributed_events::emitDistributedProjectEvent(
-            DistributedEvent(DistEvtFileSaved, distSave));
+      emitDistributedProjectEvent(DistributedEvent(DistEvtFileSaved,
+                                                   distSave,
+                                                   module_context::activeSession().id()));
    }
 }
 
@@ -760,8 +766,9 @@ void setCurrentlyEditing(const std::string& path, const std::string& id)
    json::Object evt;
    evt[kSourceFile] = s_activeFile.absolutePath();
    evt[kUpdateTime] = static_cast<boost::int64_t>(lastUpdateTime);
-   distributed_events::emitDistributedProjectEvent(
-      DistributedEvent(DistEvtActiveFileChanged, evt));
+   emitDistributedProjectEvent(DistributedEvent(DistEvtActiveFileChanged,
+                                                evt,
+                                                module_context::activeSession().id()));
 }
 
 bool isSuspendable()

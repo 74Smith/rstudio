@@ -23,11 +23,15 @@
 
 #include <core/json/Json.hpp>
 
+#include <core/SocketRpc.hpp>
+
 #include <session/SessionWorkspaces.hpp>
 
 #include "WorkspacesApi.hpp"
 #include "WorkspacesServer.hpp"
 #include "WorkspacesOptions.hpp"
+
+#define kLoadBalancerConfig "/etc/rstudio/load-balancer"
 
 using namespace rstudio::core ;
 
@@ -484,6 +488,10 @@ ModelRequestManager& modelRequestManager()
    return instance;
 }
 
+bool isLoadBalanced()
+{
+   return FilePath(kLoadBalancerConfig).exists();
+}
 
 } // anonymous namespace
 
@@ -492,6 +500,49 @@ void modelRequestHandler(
          boost::shared_ptr<http::AsyncConnection> pConnection)
 {
    modelRequestManager().handleRequest(pConnection);
+}
+
+void handleEvent(const DistributedEvent& event,
+                 boost::shared_ptr<http::AsyncConnection> pConnection)
+{
+   switch (event.type())
+   {
+   case DistEvtShutdownSessions:
+   case DistEvtKillSessions:
+   {
+      const json::Object& data = event.data();
+
+      std::string sessionIds;
+      std::string username;
+      Error error = json::readObject(data,
+                                     "sessionIds", &sessionIds,
+                                     "username", &username);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return;
+      }
+
+      std::vector<std::string> sessionsToShutdown;
+      boost::split(sessionsToShutdown, sessionIds, boost::is_any_of(","));
+
+      if (event.type() == DistEvtShutdownSessions)
+      {
+         error = api::performOperationOnSessions(sessionsToShutdown, api::Shutdown,
+                                                 username, pConnection);
+      }
+      else
+         error = api::performOperationOnSessions(sessionsToShutdown, api::Kill, username);
+
+      if (error)
+         LOG_ERROR(error);
+
+      break;
+   }
+
+   default:
+      break;
+   }
 }
 
 void newSessionRequestHandler(
@@ -536,13 +587,27 @@ void shutdownSessionsRequestHandler(
       return;
    }
 
-   // build a vector of session ids to shutdown
+   // get the sessions to shutdown
    std::string sessionIds = request.queryParamValue("sessionIds");
-   std::vector<std::string> sessionsToShutdown;
-   boost::split(sessionsToShutdown, sessionIds, boost::is_any_of(","));
 
    // get the username from the request for logging and interacting with the session
    std::string username = request.headerValue(kRStudioUserIdentityDisplay);
+
+   // if we are in a load balanced configuration
+   // send a distributed event to inform workspaces
+   // executables on other nodes to also attempt this action
+   if (isLoadBalanced())
+   {
+      json::Object data;
+      data["sessionIds"] = sessionIds;
+      data["username"] = username;
+      DistributedEvent event(DistEvtShutdownSessions, data, "workspaces");
+      distributed_events::emitDistributedEvent("workspaces", "workspaces", event);
+   }
+
+   // build a vector of session ids to shutdown
+   std::vector<std::string> sessionsToShutdown;
+   boost::split(sessionsToShutdown, sessionIds, boost::is_any_of(","));
 
    // perform the session(s) shutdown
    Error error = api::performOperationOnSessions(sessionsToShutdown, api::Shutdown, username, pConnection);
@@ -568,13 +633,27 @@ void killSessionsRequestHandler(
       return;
    }
 
-   // build a vector of session ids to kill
+   // get the sessions to kill
    std::string sessionIds = request.queryParamValue("sessionIds");
-   std::vector<std::string> sessionsToKill;
-   boost::split(sessionsToKill, sessionIds, boost::is_any_of(","));
 
    // get the username from the request for logging and interacting with the session
    std::string username = request.headerValue(kRStudioUserIdentityDisplay);
+
+   // if we are in a load balanced configuration
+   // send a distributed event to inform workspaces
+   // executables on other nodes to also attempt this action
+   if (isLoadBalanced())
+   {
+      json::Object data;
+      data["sessionIds"] = sessionIds;
+      data["username"] = username;
+      DistributedEvent event(DistEvtKillSessions, data, "workspaces");
+      distributed_events::emitDistributedEvent("workspaces", "workspaces", event);
+   }
+
+   // build a vector of session ids to kill
+   std::vector<std::string> sessionsToKill;
+   boost::split(sessionsToKill, sessionIds, boost::is_any_of(","));
 
    // perform the session(s) kill
    Error error = api::performOperationOnSessions(sessionsToKill, api::Kill, username);
@@ -591,6 +670,10 @@ void killSessionsRequestHandler(
 
 void initialize()
 {
+   Error error = socket_rpc::initialize();
+   if (error)
+      LOG_ERROR(error);
+
    // force creation of ModelRequestManager
    modelRequestManager();
 }
