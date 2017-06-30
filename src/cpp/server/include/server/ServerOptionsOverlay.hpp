@@ -50,6 +50,7 @@
 
 #define kAuthGoogleAccounts                  "auth-google-accounts"
 #define kAuthGoogleAccountsForceLogin        "auth-google-accounts-force-login"
+#define kAuthGoogleAccountsRedirectBaseUri   "auth-google-accounts-redirect-base-uri"
 
 #define kAuthProxy                           "auth-proxy"
 #define kAuthProxySignInUrl                  "auth-proxy-sign-in-url"

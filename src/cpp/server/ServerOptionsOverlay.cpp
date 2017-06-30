@@ -243,6 +243,10 @@ void Options::addOverlayOptions(
          value<std::string>(&overlayOptions_[kAuthGoogleAccountsForceLogin])
                              ->default_value("0"),
          "force login when authenticating with google accounts")
+        (kAuthGoogleAccountsRedirectBaseUri,
+         value<std::string>(&overlayOptions_[kAuthGoogleAccountsRedirectBaseUri])
+                             ->default_value(""),
+         "override ridrect uri for google auth (needed if running behind a proy)")
         (kAuthProxy,
          value<std::string>(&overlayOptions_[kAuthProxy])
                              ->default_value("0"),
