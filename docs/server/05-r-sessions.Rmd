@@ -1041,3 +1041,13 @@ The following table shows some example dates and how they would be formatted.
 
 The message to deliver must be plain text and cannot have any empty lines. To start text on another line, simply indent the line as in the multiline example in the previous section.
 
+## RStudio Connect Server
+
+Users on RStudio Server Pro can publish content to [RStudio Connect](https://www.rstudio.com/products/connect/). To do so, they must first specify the RStudio Connect server they wish to use. You can set the default RStudio Connect server URL to use when users are connecting to an account. To do so, use the `default-rsconnect-server` option:
+
+*/etc/rstudio/rsession.conf*
+
+```ini
+default-rsconnect-server=http://connectserver/
+```
+
