@@ -1,7 +1,7 @@
 /*
  * ActivationContextLocal.cpp
  *
- * Copyright (C) 2009-16 by RStudio, Inc.
+ * Copyright (C) 2009-17 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -352,8 +352,28 @@ uint32_t ActivationContextLocal::trialDaysRemaining(bool retry)
 {
    uint32_t daysRemaining = 0;
    HRESULT hr = ::TA_TrialDaysRemaining(handle(), trialFlags_, &daysRemaining);
+   if (hr == TA_E_MUST_USE_TRIAL && trialFlags_ == TA_VERIFIED_TRIAL)
+   {
+      // no verified trial -- how about an unverified trial?
+      trialFlags_ = TA_UNVERIFIED_TRIAL;
+      hr = ::TA_TrialDaysRemaining(handle(), trialFlags_, &daysRemaining);
+
+      // didn't help, reset trial flags)
+      if (hr != TA_OK)
+         trialFlags_ = TA_VERIFIED_TRIAL;
+   }
    if (hr == TA_E_MUST_USE_TRIAL && retry)
    {
+      // we need to initialize to go further, and we need root access to
+      // initialize
+      if (!core::system::effectiveUserIsRoot())
+      {
+         std::cerr << "Licensing is not yet initialized. Run the 'initialize' "
+                      "command from a privileged account to initialize the " 
+                      "license manager." << std::endl;
+         return daysRemaining;
+      }
+
       // this indicates that the trial hasn't actually started yet, so try to
       // initialize the license manager to get the trial running
       hr = initialize();
@@ -411,6 +431,14 @@ void ActivationContextLocal::reportEvaluationStatus()
    uint32_t daysRemaining = trialDaysRemaining(true /* retry */);
 
    std::cout << std::endl;
+   bool hasKey = hasProductKey();
+
+   // print trial type if we don't have a key
+   if (!hasKey)
+   {
+      printField("Trial-Type", trialFlags_ == TA_VERIFIED_TRIAL ? 
+            "Verified" : "Unverified");
+   }
    if (daysRemaining > 0)
    {
       printField("Status", "Evaluation");
@@ -418,7 +446,7 @@ void ActivationContextLocal::reportEvaluationStatus()
    }
    else
    {
-      printField("Status", "Expired");
+      printField("Status", hasKey ?  "Expired key" : "Expired trial");
    }
    std::cout << std::endl;
 }
@@ -436,6 +464,7 @@ json::Object ActivationContextLocal::buildEvaluationStatus()
    else
    {
       statusJson["status"] = "expired";
+      statusJson["expiration-type"] = hasProductKey() ? "key" : "trial";
    }
 
    return statusJson;
@@ -478,7 +507,7 @@ void ActivationContextLocal::setProxy(const std::string& proxy)
    }
 }
 
-int ActivationContextLocal::initialize()
+bool ActivationContextLocal::hasProductKey()
 {
    // first, check to see if we're already initialized with a product key; if 
    // we are, then don't try to start a trial
@@ -491,9 +520,19 @@ int ActivationContextLocal::initialize()
       if (hr == TA_OK)
       {
          // we have a product key, already initialized
-         return EXIT_SUCCESS;
+         return true;
       }
    }
+
+   // no product key
+   return false;
+}
+
+int ActivationContextLocal::initialize()
+{
+   // short circuit if we already have a product key
+   if (hasProductKey())
+      return EXIT_SUCCESS;
 
    // determine activation context
    uint32_t flags = activationFlags();
