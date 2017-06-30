@@ -244,6 +244,8 @@ Alternatively, if you are running behind a proxy but cannot set the correct `X-F
 ```ini
 auth-google-accounts-redirect-base-uri=http://testdomain.com/rstudio/
 ```
+
+
 ## Customizing the Sign-In Page
 
 You can customize the content and appearance of the RStudio Server sign-in page by including custom HTML within the page. This is accomplished by either:
