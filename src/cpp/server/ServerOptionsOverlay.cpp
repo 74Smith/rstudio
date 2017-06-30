@@ -246,7 +246,7 @@ void Options::addOverlayOptions(
         (kAuthGoogleAccountsRedirectBaseUri,
          value<std::string>(&overlayOptions_[kAuthGoogleAccountsRedirectBaseUri])
                              ->default_value(""),
-         "override ridrect uri for google auth (needed if running behind a proy)")
+         "override redirect uri for google auth (needed if running behind a proxy)")
         (kAuthProxy,
          value<std::string>(&overlayOptions_[kAuthProxy])
                              ->default_value("0"),
