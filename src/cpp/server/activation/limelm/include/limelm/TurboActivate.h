@@ -1171,8 +1171,8 @@ TURBOACTIVATE_API HRESULT TA_CC TA_InitAndroid(JNIEnv* env);
 
 
  On Linux you'll get this error if you don't have any real network adapters attached.
- For example if you have no "eth[x]", "wlan[x]", "en[x]", "wl[x]", "ww[x]", or "sl[x]"
- network interface devices.
+ For example if you have no "eth[x]", "wlan[x]", "en[x]", "wl[x]", "ww[x]", "sl[x]",
+ "em[x]", or "p[x]p[y]" network interface devices.
 
  See: https://wyday.com/limelm/help/faq/#disabled-adapters
 */
