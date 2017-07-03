@@ -65,6 +65,7 @@ private:
    void printInternetWarning(std::ostream& os);
    core::json::Object buildEvaluationStatus();
    bool hasProductKey();
+   HRESULT trialDaysRemaining(uint32_t* pDaysRemaining);
 
    // implement required methods from ActivationContext 
    uint32_t obtainHandle();

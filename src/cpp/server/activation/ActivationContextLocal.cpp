@@ -348,20 +348,26 @@ bool ActivationContextLocal::prepareForActivation(
    }
 }
 
-uint32_t ActivationContextLocal::trialDaysRemaining(bool retry)
+HRESULT ActivationContextLocal::trialDaysRemaining(uint32_t* pDaysRemaining)
 {
-   uint32_t daysRemaining = 0;
-   HRESULT hr = ::TA_TrialDaysRemaining(handle(), trialFlags_, &daysRemaining);
+   HRESULT hr = ::TA_TrialDaysRemaining(handle(), trialFlags_, pDaysRemaining);
    if (hr == TA_E_MUST_USE_TRIAL && trialFlags_ == TA_VERIFIED_TRIAL)
    {
       // no verified trial -- how about an unverified trial?
       trialFlags_ = TA_UNVERIFIED_TRIAL;
-      hr = ::TA_TrialDaysRemaining(handle(), trialFlags_, &daysRemaining);
+      hr = ::TA_TrialDaysRemaining(handle(), trialFlags_, pDaysRemaining);
 
       // didn't help, reset trial flags)
       if (hr != TA_OK)
          trialFlags_ = TA_VERIFIED_TRIAL;
    }
+   return hr;
+}
+
+uint32_t ActivationContextLocal::trialDaysRemaining(bool retry)
+{
+   uint32_t daysRemaining = 0;
+   HRESULT hr = trialDaysRemaining(&daysRemaining);
    if (hr == TA_E_MUST_USE_TRIAL && retry)
    {
       // we need to initialize to go further, and we need root access to
@@ -732,9 +738,23 @@ int ActivationContextLocal::activateOfflineRequest(const std::string& key)
 
 int ActivationContextLocal::beginEvaluationRequest()
 {
-   return generateOfflineRequest("evaluation", boost::bind(
-				::TA_UseTrialVerifiedRequest, handle(), _1, 
-            static_cast<STRCTYPE>(NULL)));
+   // ensure that we don't already have a trial
+   uint32_t daysRemaining = 0;
+   HRESULT hr = trialDaysRemaining(&daysRemaining);
+   if (hr == TA_E_MUST_USE_TRIAL)
+   {
+      return generateOfflineRequest("evaluation", boost::bind(
+               ::TA_UseTrialVerifiedRequest, handle(), _1, 
+               static_cast<STRCTYPE>(NULL)));
+   }
+   else
+   {
+      std::cerr << "Error: This machine has already had a trial; you cannot "
+         "begin a new trial. Use the extend-evaluation or "
+         "extend-evaluation-offline command to extend the trial already on the "
+         "machine." << std::endl;
+      return EXIT_FAILURE;
+   }
 }
 
 int ActivationContextLocal::beginEvaluationOffline(const std::string& file)
