@@ -30,7 +30,8 @@ namespace activation {
 
 inline core::Error sig(const std::string& m, std::string* pSig)
 {
-   unsigned char k[] = {34,56,89,146,22,98,47,230,4,8,98,162,7,33,201};
+   unsigned char k[] = { 169, 111, 224,  24, 159, 202, 177, 179, 
+                          84,  92,  68, 106,  17, 247, 163 };
    std::vector<unsigned char> kv(k, k + 15);
 
    std::vector<unsigned char> s;
