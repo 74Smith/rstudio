@@ -62,7 +62,11 @@ ProgramStatus Options::read(int argc, char * const argv[])
        "allowed origin for hosting frame") 
       (kAdminUpstreamVersion,
        value<std::string>(&upstreamVersion_),
-       "upstream version");
+       "upstream version")
+      (kAdminMonitorLogUseServerTimeZone,
+       value<bool>(&monitorLogUseServerTimeZone_)->default_value(
+                   false),
+       "use server time zone when displaying monitor log");
    
    // define program options
    program_options::OptionsDescription optionsDesc("rserver-admin");

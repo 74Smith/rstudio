@@ -207,6 +207,10 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kAdminWwwPath])
                                           ->default_value("www-admin"),
        "path to www files for admin application")
+      (kAdminMonitorLogUseServerTimeZone,
+       value<std::string>(&overlayOptions_[kAdminMonitorLogUseServerTimeZone])
+                                          ->default_value("0"),
+       "use server time zone when displaying monitor log")
       (kRVersionsPath,
        value<std::string>(&overlayOptions_[kRVersionsPath])
                       ->default_value("/var/lib/rstudio-server/r-versions"),
