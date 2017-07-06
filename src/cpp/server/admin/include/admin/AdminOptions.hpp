@@ -94,6 +94,11 @@ public:
    {
       return wwwFrameOrigin_;
    }
+
+   bool monitorLogUseServerTimeZone() const
+   {
+      return monitorLogUseServerTimeZone_;
+   }
    
 private:
    std::string monitorDataPath_;
@@ -104,6 +109,7 @@ private:
    int monitorMinuteArchiveDays_;
    std::string rrdRrdtoolBinary_;
    std::string upstreamVersion_;
+   bool monitorLogUseServerTimeZone_;
 };
 
 } // namespace admin

@@ -252,6 +252,8 @@ Error initialize()
       args.push_back(upstreamVersion());
       args.push_back("--" kAdminWwwFrameOrigin);
       args.push_back(options().wwwFrameOrigin());
+      args.push_back("--" kAdminMonitorLogUseServerTimeZone);
+      args.push_back(options().getOverlayOption(kAdminMonitorLogUseServerTimeZone));
 
       // environment
       core::system::Options environment;

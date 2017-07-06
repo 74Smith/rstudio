@@ -27,6 +27,7 @@
 #define kAdminSuperuserHeader      "X-RStudio-Admin-Superuser"
 #define kAdminLoginAsUserHeader    "X-RStudio-Admin-LoginAsUser"
 #define kAdminMonitorMinuteArchiveDays "admin-monitor-minute-archive-days"
+#define kAdminMonitorLogUseServerTimeZone "admin-monitor-log-use-server-time-zone"
 
 #endif // SERVER_ADMIN_CONSTANTS_HPP
 

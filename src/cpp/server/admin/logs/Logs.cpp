@@ -18,6 +18,7 @@
 #include <boost/algorithm/string/join.hpp>
 #include <boost/algorithm/string/predicate.hpp>
 
+#include <core/DateTime.hpp>
 #include <core/Error.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/system/System.hpp>
@@ -281,6 +282,30 @@ bool doesNotContain(const std::string& input, const std::string& term)
    return !boost::algorithm::contains(input, term);
 }
 
+void adjustTimeStrings(std::vector<std::string>& entries)
+{
+   boost::posix_time::time_duration tzOffset = date_time::getUtcOffset();
+
+   BOOST_FOREACH(std::string& entry, entries)
+   {
+      size_t index = entry.find('[') - 1;
+      if (index == std::string::npos)
+         continue;
+
+      std::string dateTimeStr = entry.substr(0, index);
+      dateTimeStr += " +00:00"; // set the time zone to UTC
+      std::string restOfStr = entry.substr(index + 1);
+
+      // change the date time string from UTC to server time zone
+      boost::posix_time::ptime ptime;
+      date_time::parseUtcTimeFromFormatString(dateTimeStr, "%d %b %Y %H:%M:%S %ZP", &ptime);
+      ptime = ptime + tzOffset;
+      dateTimeStr = date_time::format(ptime, "%d %b %Y %H:%M:%S");
+
+      entry = dateTimeStr + " " + restOfStr;
+   }
+}
+
 void logDataSourceHandler(const http::Request& request,
                           http::Response* pResponse)
 {
@@ -297,6 +322,15 @@ void logDataSourceHandler(const http::Request& request,
                                    entries.end(),
                                    boost::bind(doesNotContain, _1, term)),
                     entries.end());
+   }
+
+   // adjust time to be in server time zone if specified
+   bool useServerTimeZone = options().monitorLogUseServerTimeZone();
+   if (useServerTimeZone)
+   {
+      // modify the entry strings to contain
+      // the adjusted time information (in server's time zone)
+      adjustTimeStrings(entries);
    }
 
    // forward request to log data source
