@@ -501,11 +501,14 @@ int ActivationContextRemote::status()
    }
    std::cout << std::endl;
 
-   // drop the temporary lease
-   hr = ::TF_DropLease(handle());
-   if (hr != TF_OK)
+   // drop the temporary lease, if we acquired it
+   if (hr == TF_OK)
    {
-      reportError("releasing license lease", hr);
+      hr = ::TF_DropLease(handle());
+      if (hr != TF_OK)
+      {
+         reportError("releasing license lease", hr);
+      }
    }
 
    // clean up memory used by turbofloat

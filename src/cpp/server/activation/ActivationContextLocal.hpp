@@ -61,11 +61,12 @@ private:
    int offlineAlreadyActivated();
    void reportEvaluationStatus();
    uint32_t activationFlags();
-   uint32_t trialDaysRemaining(bool retry);
    void printInternetWarning(std::ostream& os);
    core::json::Object buildEvaluationStatus();
    bool hasProductKey();
    HRESULT trialDaysRemaining(uint32_t* pDaysRemaining);
+   HRESULT trialDaysRemaining(bool retry, uint32_t* pDaysRemaining);
+   HRESULT beginTrial();
 
    // implement required methods from ActivationContext 
    uint32_t obtainHandle();

@@ -364,10 +364,9 @@ HRESULT ActivationContextLocal::trialDaysRemaining(uint32_t* pDaysRemaining)
    return hr;
 }
 
-uint32_t ActivationContextLocal::trialDaysRemaining(bool retry)
+HRESULT ActivationContextLocal::trialDaysRemaining(bool retry, uint32_t* pDaysRemaining)
 {
-   uint32_t daysRemaining = 0;
-   HRESULT hr = trialDaysRemaining(&daysRemaining);
+   HRESULT hr = trialDaysRemaining(pDaysRemaining);
    if (hr == TA_E_MUST_USE_TRIAL && retry)
    {
       // we need to initialize to go further, and we need root access to
@@ -377,29 +376,31 @@ uint32_t ActivationContextLocal::trialDaysRemaining(bool retry)
          std::cerr << "Licensing is not yet initialized. Run the 'initialize' "
                       "command from a privileged account to initialize the " 
                       "license manager." << std::endl;
-         return daysRemaining;
+         return TA_FAIL;
       }
 
       // this indicates that the trial hasn't actually started yet, so try to
       // initialize the license manager to get the trial running
-      hr = initialize();
+      hr = beginTrial();
 
       if (hr != TA_OK)
       {
          // we couldn't initialize; bail out
-         return daysRemaining;
+         std::cerr << "Could not start a trial on this machine. ("
+                   << errorMessage(hr) << ")" << std::endl;
+         return hr;
       }
 
       // we initialized, so try again (only once, a second failure with the 
       // same code does not bode well)
-      return trialDaysRemaining(false /* don't retry */);
+      return trialDaysRemaining(false /* don't retry */, pDaysRemaining);
    }
    else if (hr != TA_OK)
    {
       std::cerr << "Error checking trial days remaining ("
                 << errorMessage(hr) << ")" << std::endl;
    }
-   return daysRemaining;
+   return hr;
 }
 
 // quick offline check for activation status
@@ -434,7 +435,8 @@ void ActivationContextLocal::reportEvaluationStatus()
    if (options().quiet())
       return;
 
-   uint32_t daysRemaining = trialDaysRemaining(true /* retry */);
+   uint32_t daysRemaining = 0;
+   HRESULT hr = trialDaysRemaining(true /* retry */, &daysRemaining);
 
    std::cout << std::endl;
    bool hasKey = hasProductKey();
@@ -452,7 +454,9 @@ void ActivationContextLocal::reportEvaluationStatus()
    }
    else
    {
-      printField("Status", hasKey ?  "Expired key" : "Expired trial");
+      printField("Status", "Expired");
+      printField("Has-Key", hasKey ? "Yes" : "No");
+      printField("Has-Trial", hr == TA_OK ? "Yes" : "No");
    }
    std::cout << std::endl;
 }
@@ -460,7 +464,8 @@ void ActivationContextLocal::reportEvaluationStatus()
 json::Object ActivationContextLocal::buildEvaluationStatus()
 {
    json::Object statusJson;
-   uint32_t daysRemaining = trialDaysRemaining(false /* retry */);
+   uint32_t daysRemaining = 0;
+   HRESULT hr = trialDaysRemaining(&daysRemaining);
 
    if (daysRemaining > 0)
    {
@@ -470,7 +475,8 @@ json::Object ActivationContextLocal::buildEvaluationStatus()
    else
    {
       statusJson["status"] = "expired";
-      statusJson["expiration-type"] = hasProductKey() ? "key" : "trial";
+      statusJson["has-key"] = hasProductKey();
+      statusJson["has-trial"] = hr != TA_E_MUST_USE_TRIAL;
    }
 
    return statusJson;
@@ -534,25 +540,21 @@ bool ActivationContextLocal::hasProductKey()
    return false;
 }
 
-int ActivationContextLocal::initialize()
+HRESULT ActivationContextLocal::beginTrial()
 {
-   // short circuit if we already have a product key
-   if (hasProductKey())
-      return EXIT_SUCCESS;
-
    // determine activation context
    uint32_t flags = activationFlags();
 
    // call check and save product key with an invalid key to initialize the
    // activation context (so subsequent calls don't require root). This will be
    // an error but will still initialize the context correctly
-   ::TA_CheckAndSavePKey(handle(), NULL, flags);
+   ::TA_CheckAndSavePKey(handle(), NULL, activationFlags());
 
    // initialize trial context; try for a verified trial
    HRESULT hr = ::TA_UseTrial(handle(), flags | trialFlags_, NULL);
 
    // if we failed due to network connectivity, fall back to an unverified 
-   // trial (note that this will fail if we a verified trial was established
+   // trial (note that this will fail if a verified trial was established
    // at some point in the past)
    if (hr == TA_E_INET) 
    {
@@ -560,7 +562,23 @@ int ActivationContextLocal::initialize()
       hr = ::TA_UseTrial(handle(), 
             flags | trialFlags_ | TA_DISALLOW_VM | TA_DISALLOW_SANDBOX, 
             NULL);
+
+      // restore trial flags if not successful
+      if (hr != TA_OK)
+         trialFlags_ = TA_VERIFIED_TRIAL;
    }
+
+   return hr;
+}
+
+int ActivationContextLocal::initialize()
+{
+   // short circuit if we already have a product key
+   if (hasProductKey())
+      return EXIT_SUCCESS;
+
+   // attempt to begin a trial
+   HRESULT hr = beginTrial();
 
    if (hr != TA_OK)
       return reportError("initializing license manager", hr);
