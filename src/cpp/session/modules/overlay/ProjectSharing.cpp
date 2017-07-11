@@ -50,6 +50,8 @@
 
 #define SHARING_SETTINGS_FILE "project-user-list"
 
+#define kProjectAccessRevokedSetting "project-access-revoked"
+
 using namespace rstudio::core;
 
 namespace rstudio {
@@ -59,6 +61,8 @@ namespace project_sharing {
 namespace {
 
 std::string s_aclSharedSecret;
+
+static bool s_accessRevoked = false;
 
 void getUidsFromNames(const std::vector<std::string>& users,
                       std::vector<uid_t> *pUids)
@@ -460,6 +464,7 @@ void onDistributedEvent(const DistributedEvent& event)
          }
 
          // if we got here, we don't have access any more; let client know
+         s_accessRevoked = true;
          module_context::enqueClientEvent(
                   ClientEvent(client_events::kProjectAccessRevoked));
       }
@@ -515,6 +520,51 @@ void onPermissionsChanged(const core::FilePath file)
    }
 }
 
+void onClientInit()
+{
+   // check to see if we have a pending access revocation
+   // if so, we need to deliver another event to the client
+   // as they missed the last one that we delivered
+   if (s_accessRevoked)
+   {
+      module_context::enqueClientEvent(
+               ClientEvent(client_events::kProjectAccessRevoked));
+   }
+}
+
+void onSuspend(Settings*)
+{
+   // save whether or not access to this project has been revoked
+   FilePath suspendedSessionData = module_context::sessionScratchPath().complete("suspended-session-data");
+   if (!suspendedSessionData.exists())
+      return;
+
+   FilePath settingsPath = suspendedSessionData.complete("settings");
+   Settings settings;
+   settings.initialize(settingsPath);
+   settings.set(kProjectAccessRevokedSetting, s_accessRevoked);
+}
+
+void onResume(const Settings&)
+{
+   FilePath suspendedSessionData = module_context::sessionScratchPath().complete("suspended-session-data");
+   if (!suspendedSessionData.exists())
+      return;
+
+   FilePath settingsPath = suspendedSessionData.complete("settings");
+   if (!settingsPath.exists())
+      return;
+
+   Settings settings;
+   settings.initialize(settingsPath);
+
+   // if we are restoring and access has been revoked
+   // we need to restore our internal tracking flag
+   if (settings.getBool(kProjectAccessRevokedSetting))
+   {
+      s_accessRevoked = true;
+   }
+}
 
 } // anonymous namespace
 
@@ -526,8 +576,11 @@ Error initialize()
    if (!options().projectSharingEnabled())
       return Success();
 
+   events().onClientInit.connect(onClientInit);
    events().onDistributedEvent.connect(onDistributedEvent);
    events().onPermissionsChanged.connect(onPermissionsChanged);
+
+   addSuspendHandler(SuspendHandler(boost::bind(onSuspend, _2), onResume));
 
    ExecBlock initBlock;
    initBlock.addFunctions()
