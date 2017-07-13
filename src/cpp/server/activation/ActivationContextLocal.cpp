@@ -357,9 +357,13 @@ HRESULT ActivationContextLocal::trialDaysRemaining(uint32_t* pDaysRemaining)
       trialFlags_ = TA_UNVERIFIED_TRIAL;
       hr = ::TA_TrialDaysRemaining(handle(), trialFlags_, pDaysRemaining);
 
-      // didn't help, reset trial flags)
+      // didn't help, reset trial flags
       if (hr != TA_OK)
          trialFlags_ = TA_VERIFIED_TRIAL;
+
+      // if a verified trial already existed, reset result code as well
+      if (hr == TA_E_ALREADY_VERIFIED_TRIAL)
+         hr = TA_E_MUST_USE_TRIAL;
    }
    return hr;
 }
@@ -556,7 +560,7 @@ HRESULT ActivationContextLocal::beginTrial()
    // if we failed due to network connectivity, fall back to an unverified 
    // trial (note that this will fail if a verified trial was established
    // at some point in the past)
-   if (hr == TA_E_INET) 
+   if (hr == TA_E_INET && trialFlags_ == TA_VERIFIED_TRIAL) 
    {
       trialFlags_ = TA_UNVERIFIED_TRIAL;
       hr = ::TA_UseTrial(handle(), 
