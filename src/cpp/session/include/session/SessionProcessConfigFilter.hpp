@@ -228,6 +228,7 @@ inline void rVersionsProcessConfigFilter(
          std::string rHome = sessions.front()->rVersionHome();
 
          matchAndRestoreVersion(rVersion, rHome, versions, pConfig);
+         return;
       }
    }
 

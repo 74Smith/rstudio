@@ -8,7 +8,7 @@ fi
 # escape backslashes in arguments to pass safely to bash below
 RSESSION_ARGS="$${EMPTY}{@//\\/\\\\}"
 
-/bin/bash --login $RSESSION_PROFILE_OPTIONS -c "$RSESSION_EXEC_COMMAND /usr/lib/rstudio-server/bin/rsession $RSESSION_ARGS"
+/bin/bash --login $RSESSION_PROFILE_OPTIONS -c "$RSESSION_EXEC_COMMAND ${CMAKE_INSTALL_PREFIX}/bin/rsession $RSESSION_ARGS"
 
 
 
