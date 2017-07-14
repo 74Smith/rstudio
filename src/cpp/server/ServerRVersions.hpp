@@ -20,7 +20,11 @@
 
 namespace rstudio {
 namespace core {
-   class Error;
+namespace r_util {
+   class RVersion;
+}
+
+   class Error;  
 }
 }
 
@@ -29,6 +33,8 @@ namespace server {
 namespace r_versions {
 
 core::Error initialize();
+
+std::vector<core::r_util::RVersion> getCachedVersions();
 
 } // namespace r_versions
 } // namespace server

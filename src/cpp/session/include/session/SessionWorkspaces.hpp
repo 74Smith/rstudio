@@ -183,6 +183,7 @@ inline core::json::Array getActiveSessions(
       sessionJson["save_prompt_required"] = pSession->savePromptRequired();
       sessionJson["last_used"] = pSession->lastUsed();
       sessionJson["r_version"] = pSession->rVersion();
+      sessionJson["r_version_label"] = pSession->rVersionLabel();
       sessionJson["r_version_home"] = pSession->rVersionHome();
       sessionJson["label"] = pSession->label();
       sessionJson["suspend_size"] = static_cast<boost::int64_t>(

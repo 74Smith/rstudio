@@ -14,6 +14,7 @@
  */
 
 #include "ServerUserProfiles.hpp"
+#include "ServerRVersions.hpp"
 
 #include <boost/foreach.hpp>
 #include <boost/format.hpp>
@@ -37,6 +38,8 @@
 #include <session/SessionWorkspaces.hpp>
 #include <session/SessionOptionsOverlay.hpp>
 
+#include <server/ServerOptions.hpp>
+#include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerSessionManager.hpp>
 
 #include "ServerREnvironment.hpp"
@@ -454,6 +457,20 @@ void addArgToProfile(const std::string& argName,
 
 void filterSessionLaunchProfile(core::r_util::SessionLaunchProfile* pProfile)
 {
+   // load R versions that were previously found by ServerRVersions
+   // we need this to be able to override any environment variables
+   // for versions specified in both the user profiles and the r versions file
+   //
+   // this is only done once for efficiency, as they do not change
+   // while the server process is running
+   static bool versionsInitialized = false;
+   static std::vector<r_util::RVersion> versions;
+   if (!versionsInitialized)
+   {
+      versions = server::r_versions::getCachedVersions();
+      versionsInitialized = true;
+   }
+
    // create a temporary profile to merge into
    UserProfile mergedProfile;
    mergedProfile.rVersion = "";
@@ -468,9 +485,14 @@ void filterSessionLaunchProfile(core::r_util::SessionLaunchProfile* pProfile)
    // (don't do this in development mode)
    if (!mergedProfile.rVersion.empty())
    {
+      // find the best matching R version
+      r_util::RVersion profileRVersion = userProfiles().rVersion(mergedProfile.rVersion);
+      r_util::RVersion correctedRVersion = r_util::selectVersion(profileRVersion.number(),
+                                                                profileRVersion.homeDir().absolutePath(),
+                                                                versions);
+
       // get the environment variables for this R version
-      EnvironmentVars vars = userProfiles().environmentVarsForRVersion
-                                                      (mergedProfile.rVersion);
+      EnvironmentVars vars = correctedRVersion.environment();
 
       // set all environment variables
       BOOST_FOREACH(EnvironmentVars::value_type var, vars)

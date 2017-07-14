@@ -50,7 +50,7 @@
          {{/label}}
          <a class="session-info {{^label}}no-label{{/label}}" href="{{url}}">
            <div class="r-version">
-             R {{r_version}}
+             R {{r_version}} {{#r_version_label}}({{r_version_label}}){{/r_version_label}}
            </div>
            <div class="session-path-display" title="{{working_dir}}">
              {{working_dir_formatted}}

@@ -89,6 +89,10 @@ void scanForRHomePaths(const core::FilePath& rootDir,
 std::ostream& operator<<(std::ostream& os, const RVersion& version)
 {
    os << version.number();
+
+   if (!version.label().empty())
+      os << version.label() << std::endl;
+
    os << std::endl;
    os << version.homeDir() << std::endl;
    BOOST_FOREACH(const core::system::Option& option, version.environment())
@@ -102,6 +106,7 @@ std::ostream& operator<<(std::ostream& os, const RVersion& version)
 
 std::vector<RVersion> enumerateRVersions(
                               std::vector<FilePath> rHomePaths,
+                              std::vector<r_util::RVersion> rEntries,
                               bool scanForOtherVersions,
                               const FilePath& ldPathsScript,
                               const std::string& ldLibraryPath)
@@ -130,6 +135,56 @@ std::vector<RVersion> enumerateRVersions(
    std::sort(rHomePaths.begin(), rHomePaths.end());
    rHomePaths.erase(std::unique(rHomePaths.begin(), rHomePaths.end()),
                     rHomePaths.end());
+
+   // resolve user defined r entries first
+   // when duplicates are removed, the default paths
+   // that are equivalent to the user defined entries (but which contain less metadata) will be removed
+   BOOST_FOREACH(r_util::RVersion& rEntry, rEntries)
+   {
+      // compute R script path
+      FilePath rScriptPath = rEntry.homeDir().childPath("bin/R");
+      if (!rScriptPath.exists())
+         continue;
+
+      std::string rDiscoveredScriptPath, rVersion, errMsg;
+      core::system::Options env;
+      if (detectREnvironment(rScriptPath,
+                             ldPathsScript,
+                             ldLibraryPath,
+                             &rDiscoveredScriptPath,
+                             &rVersion,
+                             &env,
+                             &errMsg))
+      {
+         // merge the found environment with the existing user-overridden environment
+         // we ensure that the user overrides overwrite whatever environment we established automatically
+         core::system::Options userEnv = rEntry.environment();
+         core::system::Options mergedEnv;
+
+         // set automatically found variables first
+         BOOST_FOREACH(const core::system::Option& option, env)
+         {
+            core::system::setenv(&mergedEnv, option.first, option.second);
+         }
+
+         // override them with whatever was explicitly set by the user
+         BOOST_FOREACH(const core::system::Option& option, userEnv)
+         {
+            core::system::setenv(&mergedEnv, option.first, option.second);
+         }
+
+         rEntry.setNumber(rVersion);
+         rEntry.setEnvironment(mergedEnv);
+
+         rVersions.push_back(rEntry);
+      }
+      else
+      {
+         LOG_ERROR_MESSAGE("Error scanning R version at " +
+                           rScriptPath.absolutePath() + ": " +
+                           errMsg);
+      }
+   }
 
    // probe versions
    BOOST_FOREACH(const FilePath& rHomePath, rHomePaths)
@@ -322,6 +377,10 @@ json::Object rVersionToJson(const RVersion& version)
    json::Object versionJson;
    versionJson["number"] = version.number();
    versionJson["environment"] = json::toJsonObject(version.environment());
+   versionJson["label"] = version.label();
+   versionJson["module"] = version.module();
+   versionJson["prelaunchScript"] = version.prelaunchScript();
+
    return versionJson;
 }
 
@@ -330,14 +389,26 @@ Error rVersionFromJson(const json::Object& versionJson,
 {
    std::string number;
    json::Object environmentJson;
+   std::string label;
+   std::string module;
+   std::string prelaunchScript;
+
    Error error = json::readObject(versionJson,
                                   "number", &number,
-                                  "environment", &environmentJson);
+                                  "environment", &environmentJson,
+                                  "label", &label,
+                                  "module", &module,
+                                  "prelaunchScript", &prelaunchScript);
    if (error)
       return error;
 
    *pVersion = RVersion(number,
                         json::optionsFromJson(environmentJson));
+
+   pVersion->setLabel(label);
+   pVersion->setModule(module);
+   pVersion->setPrelaunchScript(prelaunchScript);
+
    return Success();
 }
 
