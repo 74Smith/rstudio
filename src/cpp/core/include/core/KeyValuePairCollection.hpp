@@ -59,5 +59,5 @@ private:
 }
 }
 
-#endif // CORE_SETTINGS_HPP
+#endif // CORE_KEY_VALUE_PAIR_COLLECTION_HPP
 
