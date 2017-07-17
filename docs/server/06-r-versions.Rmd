@@ -174,6 +174,44 @@ In addition, any version of R referenced in an `r-version` directive within [Use
 
 In order to be usable, the R home path must be readable by the RStudio server account (usually `rstudio-server`; see [Access and Security] for details).
 
+#### Extended R Version Definitions
+
+The `/etc/rstudio/r-versions` file allows you to specify extended information for a particular R Version, allowing you to specify additional environment variables to set, an optional preload script to run, an optional environment module to load (more info [here](https://en.wikipedia.org/wiki/Environment_Modules_(software))), and a user-friendly label name for the version that is displayed in the UI.
+
+To specify extended format information, modify the `/etc/rstudio/r-versions` file to consist of multiple R entries separated by a blank line. The following table lists the fields that are available for each R entry in the file.
+
+|                      |                                                    |
+| -------------------- | -------------------------------------------------- |
+| Path                 | (Required) The root directory of the location of the R installation. |
+| Label                | (Optional) The user-friendly name for the R version that will be displayed to users in the UI. |
+| Env                  | (Optional) A comma-separated list of key-value pairs in the form VAR=VALUE. Commas appearing in the environment variable value can be escaped with a `\` character, or the value can be quoted with `""` (see below examples) |
+| Module               | (Optional) The name of an environment module to load for the R version. This is loaded by running the command `module load [module]` |
+| Script               | (Optional) A script to run once the environment has been loaded but before the session process has been launched. |
+
+An example `/etc/rstudio/r-versions` file is shown below.
+
+*/etc/rstudio/r-versions*
+
+```ini
+Path: /opt/R/R-2.15.3
+Label: My special R Version
+Env: MYVAR1=Value1,MYVAR2=Value2,MYVAR3=Value\, with a comma
+Module: testmodule
+Script: ~/rload.sh
+
+Path: /opt/R/R-2.15.3-alternate
+Label: My special R Version 2
+Env: MYVAR1="This value, it is quoted, and therefore it is escaped properly."
+
+/opt/misc/R/SpecialR1
+/opt/misc/R/SpecialR2
+/opt/mic/R/AltnerateR
+```
+
+It is important that each entry consists of the fields as specified above. Each field must go on its own line. There should be no empty lines between field definitions. 
+
+Each R entry must be separated by one full blank line (two new-line `\n` characters). If only the path is being specified, with no environment overrides, label, or script specified, you may simply list the path to the installation (as in previous versions). Paths are not separated by a blank line, but they must be separate from extended definitions by a blank line (as in the above example).
+
 #### Excluding Versions
 
 If you have versions of R on your system that would normally be picked up by automatic scanning but which you'd like to exclude, the most straightforward thing to do is to disable R version scanning altogether and explicitly specify all versions you'd like to use in `/etc/rstudio/r-versions`. For example:
