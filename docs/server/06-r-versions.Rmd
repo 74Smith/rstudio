@@ -184,8 +184,7 @@ To specify extended format information, modify the `/etc/rstudio/r-versions` fil
 | -------------------- | -------------------------------------------------- |
 | Path                 | (Required) The root directory of the location of the R installation. |
 | Label                | (Optional) The user-friendly name for the R version that will be displayed to users in the UI. |
-| Env                  | (Optional) A comma-separated list of key-value pairs in the form VAR=VALUE. Commas appearing in the environment variable value can be escaped with a `\` character, or the value can be quoted with `""` (see below examples) |
-| Module               | (Optional) The name of an environment module to load for the R version. This is loaded by running the command `module load [module]` |
+| Module               | (Optional) The name of an environment module to load for the R version. This is loaded by running the command `module load [module]` after sourcing the user's .bashrc file. |
 | Script               | (Optional) A script to run once the environment has been loaded but before the session process has been launched. |
 
 An example `/etc/rstudio/r-versions` file is shown below.
@@ -195,13 +194,11 @@ An example `/etc/rstudio/r-versions` file is shown below.
 ```ini
 Path: /opt/R/R-2.15.3
 Label: My special R Version
-Env: MYVAR1=Value1,MYVAR2=Value2,MYVAR3=Value\, with a comma
 Module: testmodule
 Script: ~/rload.sh
 
 Path: /opt/R/R-2.15.3-alternate
 Label: My special R Version 2
-Env: MYVAR1="This value, it is quoted, and therefore it is escaped properly."
 
 /opt/misc/R/SpecialR1
 /opt/misc/R/SpecialR2
@@ -210,7 +207,7 @@ Env: MYVAR1="This value, it is quoted, and therefore it is escaped properly."
 
 It is important that each entry consists of the fields as specified above. Each field must go on its own line. There should be no empty lines between field definitions. 
 
-Each R entry must be separated by one full blank line (two new-line `\n` characters). If only the path is being specified, with no environment overrides, label, or script specified, you may simply list the path to the installation (as in previous versions). Paths are not separated by a blank line, but they must be separate from extended definitions by a blank line (as in the above example).
+Each R entry must be separated by one full blank line (two new-line `\n` characters). If only the path is being specified, with no label, script, or module, you may simply list the path to the installation (as in previous versions). Paths are not separated by a blank line, but they must be separate from extended definitions by a blank line (as in the above example).
 
 #### Excluding Versions
 
@@ -271,5 +268,17 @@ The most aggressive approach is to force all users to upgrade to the new R versi
 Note that via [User and Group Profiles] you could also have a subset of R users that are always fully migrated to new versions while preserving user controlled migration or partial migration for others.  
 
 
+## Session Initialization
 
+In the preceeding sections, we described how to allow the server to discover multiple versions of R to be used by the user. The R environment is loaded before the session begins execution, and several files are executed along the way that can cause problems with your R Environment if any variables are incorrectly set.
+
+When a session is launched, the following steps occur:
+
+1. If the file `/etc/rstudio/rsession-profile` exists, it is sourced.
+2. If the R Version being loaded specifies a module to load, the user's `~/.bashrc` file is sourced and the module is loaded using the `module load` command.
+3. If the R version being loaded specifies a prelauch script to run, it is sourced.
+4. A bash login shell is created, which sources the `~/.bash_profile`, `~/.bash_login` or the `~/.profile` script, whichever is found first to exist (in that order).
+5. The session is launched with the environment constructed in steps 1-4.
+
+As you can see, there are many different scripts which can affect the R environment which gets initialized when starting a new session, so play close attention to how these scripts could be affecting your particular environment.
 
