@@ -5,18 +5,21 @@ then
    . /etc/rstudio/rsession-profile
 fi
 
-if [[ -n "${RSTUDIO_R_MODULE}" ]]; then
-   source ~/.bashrc
-   module load ${RSTUDIO_R_MODULE}
+if [[ -n "$${EMPTY}{RSTUDIO_R_MODULE}" ]]; then
+   if test -e ~/.bashrc
+   then
+      source ~/.bashrc
+   fi
+   module load $${EMPTY}{RSTUDIO_R_MODULE}
 fi
 
-if [[ -n "${RSTUDIO_R_PRELAUNCH_SCRIPT}" ]]; then
+if [[ -n "$${EMPTY}{RSTUDIO_R_PRELAUNCH_SCRIPT}" ]]; then
    # expand the prelaunch script as it is possible it could point
    # to an aliased home path
-   RSTUDIO_R_PRELAUNCH_SCRIPT="${RSTUDIO_R_PRELAUNCH_SCRIPT/#\~/$HOME}"
-   if test -e ${RSTUDIO_R_PRELAUNCH_SCRIPT}
+   RSTUDIO_R_PRELAUNCH_SCRIPT="$${EMPTY}{RSTUDIO_R_PRELAUNCH_SCRIPT/#\~/$HOME}"
+   if test -e $${EMPTY}{RSTUDIO_R_PRELAUNCH_SCRIPT}
    then
-      ${RSTUDIO_R_PRELAUNCH_SCRIPT}
+      source $${EMPTY}{RSTUDIO_R_PRELAUNCH_SCRIPT}
    fi
 fi
 

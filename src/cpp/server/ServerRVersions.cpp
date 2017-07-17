@@ -110,24 +110,6 @@ boost::shared_ptr<r_util::RVersion> parseREntry(const std::string& rEntryStr)
 
    pVersion.reset(new r_util::RVersion);
 
-   const std::string& env = fields["Env"];
-   if (!env.empty())
-   {
-      KeyValuePairCollection envVars;
-      if (!envVars.parse(env))
-      {
-         LOG_ERROR_MESSAGE("Invalid environment variables specified in /etc/rstudio/r-versions: " + env +
-                           "Setting environment variables to empty");
-      }
-      else
-      {
-         std::map<std::string, std::string> envVarsMap = envVars.getMap();
-
-         core::system::Options environment(envVarsMap.begin(), envVarsMap.end());
-         pVersion->setEnvironment(environment);
-      }
-   }
-
    const std::string& label = fields["Label"];
    pVersion->setLabel(label);
 

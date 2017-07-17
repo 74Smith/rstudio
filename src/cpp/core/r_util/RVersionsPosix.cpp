@@ -146,6 +146,15 @@ std::vector<RVersion> enumerateRVersions(
       if (!rScriptPath.exists())
          continue;
 
+      // get the prelaunch script to be executed before attempting to load R to read version info
+      // if the prelaunch script is specific to users (starts with ~), don't attempt to use it
+      // as it is likely not available for the RStudio account
+      std::string prelaunchScript = rEntry.prelaunchScript();
+      if (prelaunchScript.find('~') == 0)
+      {
+         prelaunchScript = "";
+      }
+
       std::string rDiscoveredScriptPath, rVersion, errMsg;
       core::system::Options env;
       if (detectREnvironment(rScriptPath,
@@ -154,7 +163,8 @@ std::vector<RVersion> enumerateRVersions(
                              &rDiscoveredScriptPath,
                              &rVersion,
                              &env,
-                             &errMsg))
+                             &errMsg,
+                             prelaunchScript))
       {
          // merge the found environment with the existing user-overridden environment
          // we ensure that the user overrides overwrite whatever environment we established automatically
