@@ -388,18 +388,13 @@ HRESULT ActivationContextLocal::trialDaysRemaining(bool retry, uint32_t* pDaysRe
       hr = beginTrial();
 
       if (hr != TA_OK)
-      {
-         // we couldn't initialize; bail out
-         std::cerr << "Could not start a trial on this machine. ("
-                   << errorMessage(hr) << ")" << std::endl;
          return hr;
-      }
 
       // we initialized, so try again (only once, a second failure with the 
       // same code does not bode well)
       return trialDaysRemaining(false /* don't retry */, pDaysRemaining);
    }
-   else if (hr != TA_OK)
+   else if (hr != TA_OK && retry)
    {
       std::cerr << "Error checking trial days remaining ("
                 << errorMessage(hr) << ")" << std::endl;
@@ -585,7 +580,7 @@ int ActivationContextLocal::initialize()
    HRESULT hr = beginTrial();
 
    if (hr != TA_OK)
-      return reportError("initializing license manager", hr);
+      return reportError("beginning a trial", hr);
    else
       return EXIT_SUCCESS;
 }
