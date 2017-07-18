@@ -259,6 +259,11 @@ if (UNIX AND NOT APPLE)
    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_NOTIFICATIONS_CONF_FILE}
            DESTINATION ${RSERVER_CONF_DIR})
 
+   # install default r-versions file
+   set (RSERVER_R_VERSIONS_FILE "${RSERVER_CONF_DIR}/r-versions")
+   install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_R_VERSIONS_FILE}
+           DESTINATION ${RSERVER_CONF_DIR})
+
 elseif(APPLE)
 
    # install configured admin script

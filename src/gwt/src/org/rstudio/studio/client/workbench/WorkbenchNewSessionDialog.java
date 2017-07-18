@@ -249,7 +249,8 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
             // use current R version
             rVersionSelector_.setRVersion(
                 RVersionSpec.create(rVersions.getRVersion(),
-                                    rVersions.getRVersionHome())
+                                    rVersions.getRVersionHome(),
+                                    rVersions.getRVersionLabel())
             );  
          }
          else
@@ -265,7 +266,8 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
                      {
                         rVersion = RVersionSpec.create(
                               rVersions.getDefaultRVersion(),
-                              rVersions.getDefaultRVersionHome());
+                              rVersions.getDefaultRVersionHome(),
+                              rVersions.getRVersionLabel());
                      }
                      
                      // set the version
@@ -279,7 +281,8 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
          // use default R version
          rVersionSelector_.setRVersion(
                RVersionSpec.create(rVersions.getDefaultRVersion(),
-                                   rVersions.getDefaultRVersionHome())
+                                   rVersions.getDefaultRVersionHome(),
+                                   "")
          );
       }
    }

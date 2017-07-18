@@ -54,6 +54,7 @@ json::Value rVersionsAsJson()
          {
             json::Object versionSpecJson;
             versionSpecJson["version"] = version.number();
+            versionSpecJson["label"] = version.label();
             versionSpecJson["r_home"] = version.homeDir().absolutePath();
             versionsJson.push_back(versionSpecJson);
          }
@@ -77,6 +78,7 @@ json::Object rVersionsInfo()
 
    // current R version
    rVersionsInfoJson["r_version"] = module_context::rVersion();
+   rVersionsInfoJson["r_version_label"] = module_context::rVersionLabel();
    rVersionsInfoJson["r_home_dir"] = module_context::rHomeDir();
 
    // default R version
