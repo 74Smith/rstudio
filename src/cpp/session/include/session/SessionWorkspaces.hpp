@@ -368,6 +368,16 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
       if (!projPath.exists())
          continue;
 
+      bool writeable = false;
+      Error error = system::isFileWriteable(projPath, &writeable);
+
+      if (error)
+         LOG_ERROR(error);
+
+      // skip if user does not have write access to the project file
+      if (!writeable)
+         continue;
+
       // get the canonical (but aliased) path of the project directory
       FilePath canonicalPath = FilePath(projPath.canonicalPath());
       std::string canonicalAliasedPath = FilePath::createAliasedPath(canonicalPath, userHomePath);
