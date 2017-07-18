@@ -40,7 +40,6 @@ set (CORE_SOURCE_FILES
    GitGraph.cpp
    Hash.cpp
    HtmlUtils.cpp
-   KeyValuePairCollection.cpp
    Log.cpp
    LogWriter.cpp
    PerformanceTimer.cpp

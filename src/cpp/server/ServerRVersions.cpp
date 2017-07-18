@@ -24,8 +24,6 @@
 
 #include <core/json/JsonRpc.hpp>
 
-#include <core/KeyValuePairCollection.hpp>
-
 #include <core/r_util/RVersionsPosix.hpp>
 
 #include <core/text/DcfParser.hpp>
