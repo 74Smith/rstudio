@@ -291,6 +291,14 @@ void onCollabServerStartFailed(const std::string& id,
    LOG_ERROR(error);
 }
 
+void enqueueCollabServerEndedEvent(const FilePath& path)
+{
+   core::json::Object details;
+   details["path"] = module_context::createAliasedPath(path);
+   ClientEvent evt(client_events::kCollabEditEnded, details);
+   module_context::enqueClientEvent(evt);
+}
+
 void onCollabServerCompleted(const std::string& id)
 {
    s_startedServers.erase(id);
@@ -306,6 +314,8 @@ void onCollabServerCompleted(const std::string& id)
       emitDistributedProjectEvent(DistributedEvent(DistEvtCollabEnded,
                                                    evt,
                                                    module_context::activeSession().id()));
+      // let client know
+      enqueueCollabServerEndedEvent(path);
    }
 }
 
@@ -616,6 +626,9 @@ void onDistributedEvent(const DistributedEvent& event)
             break;
          }
       }
+
+      // let client know
+      enqueueCollabServerEndedEvent(FilePath(sourceFile));
    }
 
 }
