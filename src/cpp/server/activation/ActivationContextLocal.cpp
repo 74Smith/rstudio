@@ -88,7 +88,8 @@ std::string ActivationContextLocal::errorMessage(HRESULT status)
       case TA_E_INET:
          return "Connection to the server failed. Ensure that you have a working internet " 
                 "connection, you've configured any required proxies, and your system's root CA "
-                "certificate store is up to date.";
+                "certificate store is up to date; see https://rstudio.org/links/licensing_ssl for "
+                "more information.";
 
       case TA_E_INUSE:
          return "The product key has already been activated with "
