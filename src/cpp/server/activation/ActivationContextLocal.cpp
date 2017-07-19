@@ -86,7 +86,9 @@ std::string ActivationContextLocal::errorMessage(HRESULT status)
          return "The product needs to be activated.";
 
       case TA_E_INET:
-         return "Connection to the server failed.";
+         return "Connection to the server failed. Ensure that you have a working internet " 
+                "connection, you've configured any required proxies, and your system's root CA "
+                "certificate store is up to date.";
 
       case TA_E_INUSE:
          return "The product key has already been activated with "
