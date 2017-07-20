@@ -232,7 +232,23 @@ void Options::addOverlayOptions(
        (kRSessionNoProfile,
         value<std::string>(&overlayOptions_[kRSessionNoProfile])
                                          ->default_value(""),
-        "disable user profiles from executing on session start");
+        "disable user profiles from executing on session start")
+       (kRSessionDiagnosticsEnabled,
+        value<std::string>(&overlayOptions_[kRSessionDiagnosticsEnabled])
+                                         ->default_value(""),
+        "enables or disables collection of rsession diagnostic data")
+       (kRSessionDiagnosticsFile,
+        value<std::string>(&overlayOptions_[kRSessionDiagnosticsFile])
+                                         ->default_value("/tmp/rsession-diagnostics.log"),
+        "path to save rsession diagnostics file")
+       (kRSessionDiagnosticsStraceEnabled,
+        value<std::string>(&overlayOptions_[kRSessionDiagnosticsStraceEnabled])
+                                         ->default_value(""),
+        "enables or disables collection of rsession strace data")
+       (kRSessionDiagnosticsLibSegFault,
+        value<std::string>(&overlayOptions_[kRSessionDiagnosticsLibSegFault])
+                                         ->default_value(""),
+        "path to libSegFault.so library for dumping stack trace information");
 
    pAuth->add_options()
        (kAuthStaySignedIn,
