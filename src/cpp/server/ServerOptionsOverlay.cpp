@@ -237,10 +237,10 @@ void Options::addOverlayOptions(
         value<std::string>(&overlayOptions_[kRSessionDiagnosticsEnabled])
                                          ->default_value(""),
         "enables or disables collection of rsession diagnostic data")
-       (kRSessionDiagnosticsFile,
-        value<std::string>(&overlayOptions_[kRSessionDiagnosticsFile])
-                                         ->default_value("/tmp/rsession-diagnostics.log"),
-        "path to save rsession diagnostics file")
+       (kRSessionDiagnosticsDir,
+        value<std::string>(&overlayOptions_[kRSessionDiagnosticsDir])
+                                         ->default_value("/tmp"),
+        "directory where rsession diagnostics files will be stored")
        (kRSessionDiagnosticsStraceEnabled,
         value<std::string>(&overlayOptions_[kRSessionDiagnosticsStraceEnabled])
                                          ->default_value(""),

@@ -30,7 +30,7 @@ getDiagnosticSessionStrace()
 
 getDiagnosticSessionRedirection()
 {
-   if [[ -n "$${EMPTY}{RSESSION_DIAGNOSTICS_STRACE_ENABLED}" ]]; then
+   if [[ -n "$${EMPTY}{RSESSION_DIAGNOSTICS_ENABLED}" ]]; then
       echo "|& tee -a $RSESSION_DIAGNOSTICS_FILE"
    else
       echo ""

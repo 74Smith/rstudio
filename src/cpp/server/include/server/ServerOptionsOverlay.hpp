@@ -41,7 +41,7 @@
 #define kRSessionExecCommand                 "rsession-exec-command"
 #define kRSessionNoProfile                   "rsession-no-profile"
 #define kRSessionDiagnosticsEnabled          "rsession-diagnostics-enabled"
-#define kRSessionDiagnosticsFile             "rsession-diagnostics-file"
+#define kRSessionDiagnosticsDir              "rsession-diagnostics-dir"
 #define kRSessionDiagnosticsStraceEnabled    "rsession-diagnostics-strace-enabled"
 #define kRSessionDiagnosticsLibSegFault      "rsession-diagnostics-libsegfault"
 

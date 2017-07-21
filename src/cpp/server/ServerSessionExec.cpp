@@ -45,34 +45,34 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
       pProfile->config.environment.push_back(
          std::make_pair("RSESSION_DIAGNOSTICS_ENABLED", "1"));
 
-      // get the user-specified file override for diagnostics
-      FilePath diagnosticsFile = getServerPathOption(kRSessionDiagnosticsFile);
-      if (!diagnosticsFile.exists())
+      // get the user-specified directory override for diagnostics
+      FilePath diagnosticsDir = getServerPathOption(kRSessionDiagnosticsDir);
+      if (!diagnosticsDir.exists())
       {
          // if it does not exist attempt to create it
-         Error fileError = diagnosticsFile.ensureFile();
-         if (fileError)
+         Error error = diagnosticsDir.ensureDirectory();
+         if (error)
          {
-            // if we could not create it we will not set the environment override for it
-            LOG_ERROR(fileError);
-            diagnosticsFile = FilePath();
+            // if we could not create it we will set it to the default tmp dir
+            LOG_ERROR(error);
+            diagnosticsDir = FilePath("/tmp");
          }
          else
          {
-            // if we created the file, attempt to make sure everyone can read and write to it
+            // if we created the dir, attempt to give it full permissions so everyone can read/write/execute
             // even if we cannot change the file permissions ourselves, we will trust that admin
             // that the users who need to write to it can write to it
-            fileError = system::changeFileMode(diagnosticsFile, system::EveryoneReadWriteMode);
-            if (fileError)
-               LOG_ERROR(fileError);
+            error = system::changeFileMode(diagnosticsDir, system::EveryoneReadWriteExecuteMode);
+            if (error)
+               LOG_ERROR(error);
          }
       }
 
-      if (!diagnosticsFile.empty())
-      {
-         pProfile->config.environment.push_back(
-            std::make_pair("RSESSION_DIAGNOSTICS_FILE", diagnosticsFile.absolutePath()));
-      }
+      // make a unique file that is per session (in multi-session mode) or per user (single session mode)
+      std::string filePart = pProfile->context.scope.id().empty() ? pProfile->context.username : pProfile->context.scope.id();
+      FilePath diagnosticsFile = diagnosticsDir.childPath("rsession-diagnostics-" + filePart + ".log");
+      pProfile->config.environment.push_back(
+         std::make_pair("RSESSION_DIAGNOSTICS_FILE", diagnosticsFile.absolutePath()));
 
       // override libSegFault.so path if specified
       FilePath libSegFault = getServerPathOption(kRSessionDiagnosticsLibSegFault);
