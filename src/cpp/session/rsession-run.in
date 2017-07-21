@@ -3,7 +3,7 @@
 emitDiagnostic()
 {
    if [[ -n "$${EMPTY}{RSESSION_DIAGNOSTICS_ENABLED}" ]]; then
-      echo "$1" >> $RSESSION_DIAGNOSTICS_FILE
+      echo "[$(date)] $1" >> $RSESSION_DIAGNOSTICS_FILE
    fi
 }
 
@@ -40,7 +40,7 @@ getDiagnosticSessionRedirection()
 getDiagnosticsPrintenv()
 {
    if [[ -n "$${EMPTY}{RSESSION_DIAGNOSTICS_ENABLED}" ]]; then
-      echo "echo -e \"---- launching rsession process ----\n---- final env ----\n$(printenv)\" $(getDiagnosticSessionRedirection) &&"
+      echo "echo -e \"[$(date)] ---- launching rsession process ----\n[$(date)] ---- final env ----\n[$(date)] $(printenv)\" $(getDiagnosticSessionRedirection) &&"
    else
       echo ""
    fi
@@ -71,10 +71,6 @@ findLibSegFault
 # dump user information
 emitDiagnostic "---- user ---- "
 emitDiagnostic "$(whoami)"
-
-# dump date
-emitDiagnostic "---- date ---- "
-emitDiagnostic "$(date)"
 
 # dump initial environment
 emitDiagnostic "---- init env ----"
@@ -126,6 +122,4 @@ emitDiagnostic "$(printenv)"
 # dump the session return code and end time
 emitDiagnostic "---- exit code ----"
 emitDiagnostic "$?"
-emitDiagnostic "---- end date ----"
-emitDiagnostic "$(date)"
 

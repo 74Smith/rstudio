@@ -69,7 +69,9 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
       }
 
       // make a unique file that is per session (in multi-session mode) or per user (single session mode)
-      std::string filePart = pProfile->context.scope.id().empty() ? pProfile->context.username : pProfile->context.scope.id();
+      std::string filePart = pProfile->context.username;
+      if (!pProfile->context.scope.id().empty())
+         filePart += ("-" + pProfile->context.scope.id());
       FilePath diagnosticsFile = diagnosticsDir.childPath("rsession-diagnostics-" + filePart + ".log");
       pProfile->config.environment.push_back(
          std::make_pair("RSESSION_DIAGNOSTICS_FILE", diagnosticsFile.absolutePath()));
