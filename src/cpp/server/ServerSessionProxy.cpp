@@ -569,21 +569,19 @@ void proxyRequest(
 
    // determine the uid for the username (for validation)
    UidType uid;
+   boost::optional<UidType> validateUid;
    Error error = userIdForUsername(context.username, &uid);
-   if (error)
+   if (!error)
    {
-      Error permissionError(boost::system::error_code(
-                               boost::system::errc::permission_denied,
-                               boost::system::get_system_category()),
-                            error,
-                            ERROR_LOCATION);
-      errorHandler(permissionError);
-      return;
+      // if the user exists on the system, do uid validation
+      validateUid = uid;
    }
 
    // create client
+   // if the user is available on the system pass in the uid for validation to ensure
+   // that we only connect to the socket if it was created by the user
    boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
-    new http::LocalStreamAsyncClient(ptrConnection->ioService(), streamPath, false, uid));
+    new http::LocalStreamAsyncClient(ptrConnection->ioService(), streamPath, false, validateUid));
 
    // setup retry context
    if (!connectionRetryProfile.empty())
