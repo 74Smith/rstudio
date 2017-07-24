@@ -96,6 +96,29 @@ rsession-exec-command=nice -n 10
 
 This example uses the `nice` command to run all R sessions with a lower scheduling priority. See [http://linux.die.net/man/1/nice](http://linux.die.net/man/1/nice) for more details on `nice`. Note that for `nice` in particular it's possible to accomplish the same thing using user and group profiles (and even specify a custom priority level per user or group). See the [User and Group Profiles] section for more details.
 
+### Diagnosing Session Launch Failures
+RStudio Server Pro allows you to launch sessions in a diagnostics mode to capture extended session launch information in the event that you run into problems when starting sessions. This mode captures the environment variables that are set by all of the profile scripts, loading of any modules, arguments passed to the session, and the exit code of the session and any stack trace information if the session crashes. To enable collection of this diagnostic data, set the `rsession-diagnostics-enabled` flag in `/etc/rstudio/rserver.conf` like below:
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+rsession-diagnostics-enabled=1
+```
+
+When this setting is enabled, all sessions that are started will create a diagnostics file that contains extended launch diagnostics under the `/tmp` directory by default. To change the location, use the `rsession-diagnostics-dir` to point to the desired directory, like so:
+
+*/etc/rstudio/rserver.conf*
+
+```ini
+rsession-diagnostics-dir=/tmp/diagnostics
+```
+
+Be aware that this directory should be accessible by all users of the system. If it does not exist, RStudio will attempt to create it and set its permissions to Read/Write/Execute for everyone (file permissions of 777).
+
+Strace information can also be collected by enabling the `rsession-diagnostics-strace-enabled` flag in the `/etc/rstudio/rserver.conf` file and setting its value to `1`. 
+
+We recommend that you send these files to RStudio support to aid in troubleshooting any session launch issues should they arise.
+
 ## User and Group Profiles
 
 User and Group Profiles enable you to tailor the behavior of R sessions on a per-user or per-group basis. The following attributes of a session can be configured within a profile:
