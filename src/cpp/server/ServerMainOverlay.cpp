@@ -22,10 +22,12 @@
 #include <core/r_util/RActiveSessions.hpp>
 #include <core/r_util/RSessionLaunchProfile.hpp>
 #include <core/r_util/RUserData.hpp>
+#include <core/SocketRpc.hpp>
 
 #include <server/ServerProcessMonitor.hpp>
 #include <server/ServerProcessSupervisor.hpp>
 #include <server/ServerScheduler.hpp>
+#include <server/ServerSecureKeyFile.hpp>
 
 #include <server/ServerPasswordManager.hpp>
 #include <server/ServerOptionsOverlay.hpp>
@@ -156,7 +158,17 @@ Error initialize()
    scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(
       new PeriodicCommand(boost::posix_time::minutes(30),
                           boost::bind(deleteStaleSessions),
-                          false)));
+                          false)));   
+
+   // initialize socket rpc so we can send distributed events
+   std::string rpcSecret;
+   Error error = key_file::readSecureKeyFile("session-rpc-key", &rpcSecret);
+   if (error)
+      return error;
+
+   error = core::socket_rpc::initializeSecret(rpcSecret);
+   if (error)
+      return error;
 
    ExecBlock exec;
    exec.addFunctions()

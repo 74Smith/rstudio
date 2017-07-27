@@ -15,12 +15,22 @@
 
 #include "ServerPAMAuth.hpp"
 
+#include "load_balancer/LoadBalancer.hpp"
+#include "ServerDistributedEvents.hpp"
+
+#include <core/DistributedEvents.hpp>
+#include <core/json/JsonRpc.hpp>
+
+#include <server/auth/ServerSecureCookie.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerPasswordManager.hpp>
+
 
 namespace rstudio {
 namespace server {
 namespace pam_auth {
+
+bool s_loadBalancedPamPasswordForwarding = false;
 
 bool canSetSignInCookies()
 {
@@ -37,14 +47,107 @@ void onUserAuthenticated(const std::string& username,
 {
    if (passwordManager().isActive())
       passwordManager().set(username, password);
+
+   if (s_loadBalancedPamPasswordForwarding)
+   {
+      // encrypt user's password using secure cookie key
+      std::string iv;
+      std::string encryptedPassword;
+      auth::secure_cookie::encrypt(username, &iv, &encryptedPassword);
+
+      // create and send password update distributed event
+      json::Object data;
+      data["username"] = username;
+      data["iv"] = iv;
+      data["payload"] = encryptedPassword;
+      core::DistributedEvent event(DistEvtPamPasswordUpdated, data, "server");
+
+      Error error = core::distributed_events::emitDistributedEvent(kDistEvtTargetServer, kDistEvtTargetServer, event);
+      if (error)
+         LOG_ERROR(error);
+   }
 }
 
-void onUserUnauthenticated(const std::string& username)
+void onUserUnauthenticated(const std::string& username,
+                           bool signedOut)
 {
    if (passwordManager().isActive())
       passwordManager().remove(username);
+
+   if (signedOut && s_loadBalancedPamPasswordForwarding)
+   {
+      // create and send password removed distributed event
+      json::Object data;
+      data["username"] = username;
+      core::DistributedEvent event(DistEvtPamPasswordRemoved, data, "server");
+
+      Error error = core::distributed_events::emitDistributedEvent(kDistEvtTargetServer, kDistEvtTargetServer, event);
+      if (error)
+         LOG_ERROR(error);
+   }
 }
 
+namespace overlay {
+
+void handleDistributedEvent(const DistributedEvent& event)
+{
+   const json::Object& data = event.data();
+
+   if (event.type() == DistEvtPamPasswordUpdated)
+   {
+      // decrypt password and store it in the cache
+      std::string username, iv, payload;
+      Error error = json::readObject(data,
+                                     "username", &username,
+                                     "iv", &iv,
+                                     "payload", &payload);
+
+      if (error)
+      {
+         LOG_ERROR(error);
+         return;
+      }
+
+      std::string password;
+      error = auth::secure_cookie::decrypt(payload, iv, &password);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return;
+      }
+
+      passwordManager().set(username, password);
+   }
+   else if (event.type() == DistEvtPamPasswordRemoved)
+   {
+      // remove user's password from the cache
+      std::string username;
+      Error error = json::readObject(data,
+                                     "username", &username);
+
+      if (error)
+      {
+         LOG_ERROR(error);
+         return;
+      }
+
+      passwordManager().remove(username);
+   }
+}
+
+core::Error initialize()
+{
+   // handle pam password update distributed event coming from other rserver processes
+   if (getServerBoolOption(kAuthPamSessionsUsePassword) && load_balancer::isLoadBalanced())
+   {
+      s_loadBalancedPamPasswordForwarding = true;
+      distributed_events::addServerDistributedEventHandler(handleDistributedEvent);
+   }
+
+   return Success();
+}
+
+} // namespace overlay
 } // namespace pam_auth
 } // namespace server
 } // namespace rstudio

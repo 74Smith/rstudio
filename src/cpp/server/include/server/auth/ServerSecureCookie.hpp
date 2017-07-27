@@ -63,6 +63,15 @@ void remove(const http::Request& request,
             const std::string& path,
             core::http::Response* pResponse);
 
+Error encrypt(const std::string& input,
+              std::string* pIv,
+              std::string* pEncrypted);
+
+
+Error decrypt(const std::string& input,
+              const std::string& ivStr,
+              std::string* pDecrypted);
+
 core::Error initialize();
 
 } // namespace secure_cookie
