@@ -53,7 +53,7 @@ void onUserAuthenticated(const std::string& username,
       // encrypt user's password using secure cookie key
       std::string iv;
       std::string encryptedPassword;
-      auth::secure_cookie::encrypt(username, &iv, &encryptedPassword);
+      auth::secure_cookie::encrypt(password, &iv, &encryptedPassword);
 
       // create and send password update distributed event
       json::Object data;
