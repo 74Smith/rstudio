@@ -664,6 +664,18 @@ FilePath resolveProjectSwitch(const std::string& projectPath)
 }  // anonymous namespace
 
 
+json::Object s_projectOpenError;
+
+void onClientInit()
+{
+   // enque the error
+   if (!s_projectOpenError.empty())
+   {
+      ClientEvent event(client_events::kOpenProjectError, s_projectOpenError);
+      module_context::enqueClientEvent(event);
+   }
+}
+
 void startup(const std::string& firstProjectPath)
 {
    // register suspend handler
@@ -756,13 +768,12 @@ void startup(const std::string& firstProjectPath)
          error.addProperty("user-msg", userErrMsg);
          LOG_ERROR(error);
 
-         // enque the error
-         json::Object openProjError;
-         openProjError["project"] = module_context::createAliasedPath(
+
+         s_projectOpenError["project"] = module_context::createAliasedPath(
                                                             projectFilePath);
-         openProjError["message"] = userErrMsg;
-         ClientEvent event(client_events::kOpenProjectError, openProjError);
-         module_context::enqueClientEvent(event);
+         s_projectOpenError["message"] = userErrMsg;
+
+         module_context::events().onClientInit.connect(onClientInit);
       }
    }
 
