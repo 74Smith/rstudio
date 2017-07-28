@@ -111,16 +111,20 @@ public class TerminalInfoDialog extends ModalDialogBase
             @Override
             public void onClick(ClickEvent event) {
                appendBufferButton_.setEnabled(false);
-               diagnostics.append("\n\nTerminal Buffer\n---------------\n");
+               diagnostics.append("\n\nTerminal Buffer (Server)\n---------------\n");
                session.getBuffer(false /*stripAnsiCodes*/, new ResultCallback<String, String>()
                {
                   @Override
                   public void onSuccess(String buffer)
                   {
-                     diagnostics.append(AnsiCode.prettyPrintNonCRLF(buffer));
+                     diagnostics.append(AnsiCode.prettyPrint(buffer));
                      textArea_.setText(diagnostics.toString());
                      textArea_.setCursorPos(diagnostics.toString().length());
                      textArea_.getElement().setScrollTop(textArea_.getElement().getScrollHeight());
+
+                     diagnostics.append("\n\nTerminal Buffer (Client)\n---------------\n");
+                     diagnostics.append(AnsiCode.prettyPrint(session.getLocalBuffer()));
+                     textArea_.setText(diagnostics.toString());
                   }
 
                   @Override
