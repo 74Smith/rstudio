@@ -663,15 +663,12 @@ FilePath resolveProjectSwitch(const std::string& projectPath)
 
 }  // anonymous namespace
 
-
-json::Object s_projectOpenError;
-
-void onClientInit()
+void onClientInit(const json::Object& errorToSend)
 {
    // enque the error
-   if (!s_projectOpenError.empty())
+   if (!errorToSend.empty())
    {
-      ClientEvent event(client_events::kOpenProjectError, s_projectOpenError);
+      ClientEvent event(client_events::kOpenProjectError, errorToSend);
       module_context::enqueClientEvent(event);
    }
 }
@@ -768,12 +765,12 @@ void startup(const std::string& firstProjectPath)
          error.addProperty("user-msg", userErrMsg);
          LOG_ERROR(error);
 
-
-         s_projectOpenError["project"] = module_context::createAliasedPath(
+         json::Object openProjectError;
+         openProjectError["project"] = module_context::createAliasedPath(
                                                             projectFilePath);
-         s_projectOpenError["message"] = userErrMsg;
+         openProjectError["message"] = userErrMsg;
 
-         module_context::events().onClientInit.connect(onClientInit);
+         module_context::events().onClientInit.connect(boost::bind(onClientInit, openProjectError));
       }
    }
 
