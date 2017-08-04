@@ -127,7 +127,7 @@ If you stop and start RStudio Server instances frequently, for instance because 
 
 To use floating licensing, you run a small, lightweight server, which holds a license that grants you the right to run a certain number of concurrent RStudio Server Pro instances. 
 
-When a RStudio Server starts, it will connect to the license server and obtain a temporary lease, releasing it when the RStudio Server is stopped. Using this method, you can have any number of RStudio Servers, so long as you do not run more instances at once than specified in your license. 
+When RStudio Server starts, it will connect to the license server and obtain a temporary lease, releasing it when RStudio Server is stopped. Using this method, you can have any number of RStudio Servers, so long as you do not run more instances at once than specified in your license. 
 
 ### The RStudio Server Pro License Server
 
