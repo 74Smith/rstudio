@@ -9,10 +9,6 @@ properties([
     parameters([string(name: 'RSTUDIO_VERSION_MAJOR', defaultValue: '1', description: 'RStudio Major Version'),
                 string(name: 'RSTUDIO_VERSION_MINOR', defaultValue: '1', description: 'RStudio Minor Version'),
                 string(name: 'RSTUDIO_VERSION_PATCH', defaultValue: '0', description: 'RStudio Patch Version'),
-                string(name: 'LIMELM_GUID', defaultValue: '', description: 'LimeLM product GUID'),
-                string(name: 'LICENSE_VERIFY', defaultValue: '', description: 'License verification folder'),
-                string(name: 'LICENSE_INSTALL', defaultValue: '', description: 'License installation folder'),
-                string(name: 'LICENSE_PRODUCT', defaultValue: '', description: 'Product to build licensing for'),
                 string(name: 'SLACK_CHANNEL', defaultValue: '#ide-builds', description: 'Slack channel to publish build message.')
                 ])
 ])
@@ -35,21 +31,30 @@ messagePrefix = "Jenkins ${env.JOB_NAME} build: <${env.BUILD_URL}display/redirec
 
 try {
     timestamps {
-        node('docker') {
-          stage('prepare ws/container') {
-            prepareWorkspace()
-            container = pullBuildPush(image_name: 'jenkins/ide-monitor', dockerfile: "monitor/Dockerfile", build_args: jenkins_user_build_args())
-          }
-          stage('build monitor package') {
-            container.inside() {
-              def env = "RSTUDIO_VERSION_MAJOR=${RSTUDIO_VERSION_MAJOR} RSTUDIO_VERSION_MINOR=${RSTUDIO_VERSION_MINOR} RSTUDIO_VERSION_PATCH=${RSTUDIO_VERSION_PATCH} LIMELM_VERSION_GUID=${LIMELM_GUID} LICENSE_MANAGER_VERIFY_CONFIG=${LICENSE_VERIFY} LICENSE_MANAGER_INSTALL_BIN=${LICENSE_INSTALL} "
-              sh "cd package/linux && ${env} ./make-monitor-package ${LICENSE_PRODUCT} clean DEB && cd ../.."
+        def products = [
+          [product: 'connect',      guid: '26cdb53e54884bf5e320f6.80122402', verify: '/var/lib/rstudio-connect/verify', install: 'rstudio-connect/bin'],
+          [product: 'shiny-server', guid: '296230ab521f71bda38644.77765835', verify: '/var/lib/shiny-server/verify',    install: 'shiny-server/bin'],
+          [product: 'rspm',         guid: 'c377c155981f38032a617.51222781',  verify: '/var/lib/rspm/verify',            install: 'rspm/bin']
+        ]
+        for (int i = 0; i < products.size(); i++) {
+            def product = products[i]
+            node('docker') {
+              stage('prepare ws/container') {
+                prepareWorkspace()
+                container = pullBuildPush(image_name: 'jenkins/ide-monitor', dockerfile: "monitor/Dockerfile", build_args: jenkins_user_build_args())
+              }
+              stage('build monitor package') {
+                container.inside() {
+                  def env = "RSTUDIO_VERSION_MAJOR=${RSTUDIO_VERSION_MAJOR} RSTUDIO_VERSION_MINOR=${RSTUDIO_VERSION_MINOR} RSTUDIO_VERSION_PATCH=${RSTUDIO_VERSION_PATCH} LIMELM_VERSION_GUID=${product.guid} LICENSE_MANAGER_VERIFY_CONFIG=${product.verify} LICENSE_MANAGER_INSTALL_BIN=${product.install} "
+                  sh "cd package/linux && ${env} ./make-monitor-package ${product.product} clean DEB && cd ../.."
+                }
+              }
+              stage('upload monitor') {
+                sh "aws s3 cp package/linux/build-Monitor-${product.product}-DEB/*.tar.gz s3://rstudio-ide-build/monitor/"
+              }
             }
-          }
-          stage('upload monitor') {
-            sh "aws s3 cp package/linux/build-Monitor-${LICENSE_PRODUCT}-DEB/*.tar.gz s3://rstudio-ide-build/monitor/"
-          }
         }
+
         sendNotifications slack_channel: SLACK_CHANNEL, slack_message: "${messagePrefix} passed"
     }
 
