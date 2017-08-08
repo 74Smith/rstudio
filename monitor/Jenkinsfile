@@ -46,7 +46,7 @@ try {
               stage('build monitor package') {
                 container.inside() {
                   def env = "RSTUDIO_VERSION_MAJOR=${RSTUDIO_VERSION_MAJOR} RSTUDIO_VERSION_MINOR=${RSTUDIO_VERSION_MINOR} RSTUDIO_VERSION_PATCH=${RSTUDIO_VERSION_PATCH} LIMELM_VERSION_GUID=${product.guid} LICENSE_MANAGER_VERIFY_CONFIG=${product.verify} LICENSE_MANAGER_INSTALL_BIN=${product.install} "
-                  sh "cd package/linux && ${env} ./make-monitor-package ${product.product} clean DEB && cd ../.."
+                  sh "cd package/linux && ${env} ./make-monitor-package ${product.product} DEB && cd ../.."
                 }
               }
               stage('upload monitor') {
