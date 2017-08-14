@@ -30,6 +30,7 @@ import org.rstudio.studio.client.application.ui.RVersionSelectWidget;
 import org.rstudio.studio.client.common.SimpleRequestCallback;
 import org.rstudio.studio.client.projects.ProjectOpener;
 import org.rstudio.studio.client.projects.model.OpenProjectParams;
+import org.rstudio.studio.client.workbench.prefs.model.GeneralPrefs;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.event.dom.client.ClickEvent;
@@ -70,12 +71,22 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
    public WorkbenchNewSessionDialog(
             WorkbenchContext workbenchContext,
             ProjectOpener projectOpener,
-            OperationWithInput<Result> operation) 
+            OperationWithInput<Result> operation)
    {
       super("New R Session", operation);
       workbenchContext_ = workbenchContext;
       projectOpener_ = projectOpener;
       setOkButtonCaption("Start");
+   }
+   
+   public WorkbenchNewSessionDialog(
+            WorkbenchContext workbenchContext,
+            ProjectOpener projectOpener,
+            OperationWithInput<Result> operation,
+            GeneralPrefs prefs) 
+   {
+      this(workbenchContext, projectOpener, operation);
+      generalPrefs_ = prefs;
    }
 
    @Override
@@ -127,9 +138,22 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
             RStudioGinjector.INSTANCE.getRemoteFileSystemContext());
       workingDirChooser_.addStyleName(styles.leftPaddedWidget());
       workingDirChooser_.addStyleName(styles.selectWidget()); 
+      
       if (!workbenchContext_.isProjectActive())
-         workingDirChooser_.setText(workbenchContext_.getCurrentWorkingDir().getPath());
-      else
+      {
+         String defaultWorkingDir;
+         
+         // get the current value of the default working dir setting
+         // if we cannot fetch the settings (perhaps from network failure)
+         // simply use the old behavior (current working directory of this session)
+         if (generalPrefs_ != null)
+            defaultWorkingDir = generalPrefs_.getInitialWorkingDirectory();
+         else
+            defaultWorkingDir = workbenchContext_.getCurrentWorkingDir().getPath();
+         
+         workingDirChooser_.setText(defaultWorkingDir);
+      }
+      else    
          workingDirChooser_.setText(workbenchContext_.getDefaultWorkingDir().getPath());
       
       // project ui
@@ -288,6 +312,7 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
    }
    
    private final WorkbenchContext workbenchContext_;
+   private GeneralPrefs generalPrefs_;
    private final ProjectOpener projectOpener_;
    
    
