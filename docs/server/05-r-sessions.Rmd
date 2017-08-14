@@ -646,7 +646,7 @@ Project files allow you to specify default documents that should be opened when 
 
 ```ini
 Version: 1.0
-DefaultOpenDocs: welcome.txt:firstMarkdown.rmd
+DefaultOpenDocs: welcome.txt:firstMarkdown.Rmd
 ```
 
 The `DefaultOpenDocs` parameters specifies a list of files to automatically be opened when the project is opened for the first time, separated by a `:` character. These files are relative paths to the project directory. Only files contained within the project directory can be opened.
