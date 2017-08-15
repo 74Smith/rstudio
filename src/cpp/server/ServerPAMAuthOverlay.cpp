@@ -39,12 +39,21 @@ void onUserAuthenticated(const std::string& username,
       passwordManager().set(username, password);
 }
 
-void onUserUnauthenticated(const std::string& username)
+void onUserUnauthenticated(const std::string& username,
+                           bool signedOut)
 {
    if (passwordManager().isActive())
       passwordManager().remove(username);
 }
 
+namespace overlay {
+
+core::Error initialize()
+{
+   return core::Success();
+}
+
+} // namespace overlay
 } // namespace pam_auth
 } // namespace server
 } // namespace rstudio
