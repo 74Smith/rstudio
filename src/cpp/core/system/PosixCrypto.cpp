@@ -428,6 +428,74 @@ core::Error rsaPrivateDecrypt(const std::string& cipherText, std::string* pPlain
    return Success();
 }
 
+Error encryptDataAsBase64EncodedString(const std::string& input,
+                                       const std::string& keyStr,
+                                       std::string* pIv,
+                                       std::string* pEncrypted)
+{
+   // copy data into vector
+   std::vector<unsigned char> data;
+   std::copy(input.begin(), input.end(), std::back_inserter(data));
+
+   // copy key into vector
+   std::vector<unsigned char> key;
+   std::copy(keyStr.begin(), keyStr.end(), std::back_inserter(key));
+
+   // create a random initialization vector for a little added security
+   std::vector<unsigned char> iv;
+   Error error = core::system::crypto::random(256, &iv);
+   if (error)
+      return error;
+
+   // encrypt the input
+   std::vector<unsigned char> encrypted;
+   error = core::system::crypto::aesEncrypt(data, key, iv, &encrypted);
+   if (error)
+      return error;
+
+   // base 64 encode the IV used for encryption
+   error = core::system::crypto::base64Encode(iv, pIv);
+   if (error)
+      return error;
+
+   // base 64 encode encrypted result
+   return core::system::crypto::base64Encode(encrypted, pEncrypted);
+}
+
+Error decryptBase64EncodedString(const std::string& input,
+                                 const std::string& keyStr,
+                                 const std::string& ivStr,
+                                 std::string* pDecrypted)
+{
+   // copy key into vector
+   std::vector<unsigned char> key;
+   std::copy(keyStr.begin(), keyStr.end(), std::back_inserter(key));
+
+   // decode initialization vector
+   std::vector<unsigned char> iv;
+   Error error = core::system::crypto::base64Decode(ivStr, &iv);
+   if (error)
+      return error;
+
+   // decode encrypted input
+   std::vector<unsigned char> decoded;
+   error = core::system::crypto::base64Decode(input, &decoded);
+   if (error)
+      return error;
+
+   // decrypt decoded input
+   std::vector<unsigned char> decrypted;
+   error = core::system::crypto::aesDecrypt(decoded, key, iv, &decrypted);
+   if (error)
+      return error;
+
+   // covert the decrypted bytes into the original string
+   pDecrypted->reserve(decrypted.size());
+   std::copy(decrypted.begin(), decrypted.end(), std::back_inserter(*pDecrypted));
+
+   return Success();
+}
+
                       
 } // namespace crypto
 } // namespace system
