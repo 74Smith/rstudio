@@ -446,17 +446,6 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       // not supported because the RSA public/private key is not shared state
       authEncryptPassword_ = false;
 
-      // not supported because logins may occur on differnet machines than
-      // session launches so the cached password won't be available
-      if (getServerBoolOption(kAuthPamSessionsUsePassword))
-      {
-         osWarnings <<
-           "The " + std::string(kAuthPamSessionsUsePassword) + " option "
-           "cannot be used in a load balanced configuration. Disabling "
-           "support for using passwords with PAM sessions." << std::endl;
-         setOverlayOption(kAuthPamSessionsUsePassword, false);
-      }
-
       if (getServerStringOption(kSharedStoragePath).empty())
       {
          osWarnings <<
