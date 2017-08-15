@@ -102,9 +102,9 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
       final String kStartWithinGroup = new String("StartWithin");
       projectRadioButton_ = new RadioButton(kStartWithinGroup, "Project"); 
       workingDirRadioButton_ = new RadioButton(kStartWithinGroup, 
-                                               "Working Directory");
+                                               "Directory");
       currentWorkingDirRadioButton_ = new RadioButton(kStartWithinGroup,
-                                                      "Current Working Directory");
+                                                      "Current Directory");
     
       if (workbenchContext_.isProjectActive())
       {
