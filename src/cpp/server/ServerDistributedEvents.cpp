@@ -20,14 +20,11 @@
 #include <boost/algorithm/string.hpp>
 #include <boost/foreach.hpp>
 
-#include <core/DistributedEvents.hpp>
-
 #include <server/ServerUriHandlers.hpp>
 #include <server/ServerSessionProxy.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 
 #include <server/auth/ServerSecureCookie.hpp>
-
 #include <server/ServerSessionManager.hpp>
 
 #include <core/r_util/RSessionContext.hpp>
@@ -43,6 +40,7 @@
 #include "load_balancer/LoadBalancer.hpp"
 
 #include "ServerSessionRpc.hpp"
+#include "ServerDistributedEvents.hpp"
 
 #define kDistributedEventsPath  kLoadBalancerPath kDistributedEventsEndpoint
 #define kEventChecksumHeader    "X-RS-Distributed-Event-Checksum"
@@ -54,6 +52,13 @@ using namespace rstudio::core;
 namespace rstudio {
 namespace server {
 namespace distributed_events {
+
+boost::signal<void (const core::DistributedEvent&)> onServerDistributedEvent;
+
+void addServerDistributedEventHandler(core::DistributedEventSyncHandler handler)
+{
+   onServerDistributedEvent.connect(handler);
+}
 
 namespace {
 
@@ -262,6 +267,32 @@ Error proxyWorkspacesEventRequest(boost::shared_ptr<core::http::AsyncConnection>
    return Success();
 }
 
+Error proxyServerEventRequest(const json::Object& requestObj)
+{
+   json::Object eventData;
+   std::string eventOrigin;
+   int eventType = 0;
+
+   // read event data
+   Error error = json::readObject(requestObj,
+                                  kDistEvtEventType, &eventType,
+                                  kDistEvtEventData, &eventData,
+                                  kDistEvtOrigin,    &eventOrigin);
+
+   if (error)
+   {
+      LOG_ERROR(error);
+      return error;
+   }
+
+   DistributedEvent event(static_cast<DistEvtType>(eventType), eventData, eventOrigin);
+
+   // deliver this distributed event to any registered listener
+   onServerDistributedEvent(event);
+
+   return Success();
+}
+
 Error proxySessionEventRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection,
                                const core::http::Request& request,
                                bool fromSelf = false)
@@ -304,6 +335,13 @@ Error proxySessionEventRequest(boost::shared_ptr<core::http::AsyncConnection> pC
       // otherwise, the workspaces executable would try to do the work twice
       if (!fromSelf)
          return proxyWorkspacesEventRequest(pConnection, req);
+      else
+         return Success();
+   }
+   else if (targetType == kDistEvtTargetServer)
+   {
+      if (!fromSelf)
+         return proxyServerEventRequest(req);
       else
          return Success();
    }
