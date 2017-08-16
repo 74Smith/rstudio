@@ -135,8 +135,8 @@ void dropRootPriv()
    }
 }
 
-Error proxyWorkspacesEventRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection,
-                                  const json::Object& requestObj)
+Error handleWorkspacesEvent(boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                            const json::Object& requestObj)
 {
    json::Object data;
    std::string username;
@@ -278,12 +278,10 @@ Error proxySessionEventRequest(boost::shared_ptr<core::http::AsyncConnection> pC
    }
    else if (targetType == kDistEvtTargetWorkspaces)
    {
-      // if we are sending an event to workspaces
-      // route it to the correct url
-      // only do this if the request is not from ourselves (same node)
-      // otherwise, the workspaces executable would try to do the work twice
+      // only handle workspaces event if the request is not from ourselves (same node)
+      // otherwise, the work would be done twice
       if (!fromSelf)
-         return proxyWorkspacesEventRequest(pConnection, req);
+         return handleWorkspacesEvent(pConnection, req);
       else
          return Success();
    }
