@@ -41,6 +41,9 @@ void shutdownSessionsRequestHandler(
 void killSessionsRequestHandler(
          const core::http::Request& request, core::http::Response* pResponse);
 
+void suspendSessionsRequestHandler(
+         boost::shared_ptr<core::http::AsyncConnection> pConnection);
+
 void handleEvent(const core::DistributedEvent& event,
                  boost::shared_ptr<core::http::AsyncConnection> pConnection);
 

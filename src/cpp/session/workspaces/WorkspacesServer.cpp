@@ -649,6 +649,9 @@ Error Server::init()
       httpServer_.addBlockingHandler(kWorkspacesHomeKillSessions,
                                      home::killSessionsRequestHandler);
 
+      httpServer_.addHandler(kWorkspacesHomeSuspendSessions,
+                             home::suspendSessionsRequestHandler);
+
       httpServer_.addHandler(kDistributedEventsEndpoint,
                              distributed_events::fireDistributedEventAsync);
 

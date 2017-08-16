@@ -298,6 +298,8 @@ function pageIsHidden() {
       return false;
 }
 
+var lastModel;
+
 // update the model 
 function updateModel() {
    
@@ -306,7 +308,6 @@ function updateModel() {
    modelXHR = $.ajax("model?timestamp=" + modelTimestamp, {
       
       success: function(model) {
-           
          // update timestamp
          modelTimestamp = model.timestamp;
 
@@ -345,9 +346,33 @@ function updateModel() {
                }
             }
 
+            // clear opacity of sessions that are being operated on
+            // that have just become suspended and uncheck their boxes
+            if (lastModel)
+            {
+               for (var session of opacityChangedSessions.values()) {
+                  for (var modelSession of model.sessions) {
+                     if (session == modelSession.id && !modelSession.running) {
+                        var element = lastModel.sessions.find(function(value) { return value.running; });
+                        if (element) {
+                           var checkBox = document.querySelector("input[type='checkbox'][value='" + session + "']");
+                           if (checkBox) {
+                              checkBox.checked = false;
+                              var parent = checkBox.parentElement;
+                              parent.style.opacity = 1.0;
+                              opacityChangedSessions.delete(checkBox.value);
+                           }
+                        }
+                     }
+                  }
+               }
+            }
+
             // initialize behaviors on new elements
             initBehavior();
          }
+
+         lastModel = model;
 
          // long poll for the model again
          if (!pageIsHidden())
@@ -385,18 +410,39 @@ function handlePageVisibilty() {
    }
 }
 
-function getSelectedSessions() {
+function getSessionObject(sessionId) {
+   if (lastModel) {
+      return lastModel.sessions.find(function(element) { return element.id == sessionId; });
+   }
+}
+
+function getSelectedSessions(operation) {
    var sessionIds = "";
+   var filtered = false;
 
    var checkedBoxes = document.querySelectorAll('input[name=sessionCheckboxes]:checked');
 
    for (var i = 0; i < checkedBoxes.length; ++i) {
-      sessionIds += (checkedBoxes[i].value + ",");
+      var sessionId = checkedBoxes[i].value;
+
+      if (operation == "suspend") {
+         // filter out sessions that are already suspended
+         var session = getSessionObject(sessionId);
+         if (session && !session.running) {
+            filtered = true;
+
+            // un-check the checkbox as this session will not be acted on
+            checkedBoxes[i].checked = false;
+            continue;
+         }
+      }
+
+      sessionIds += (sessionId + ",");
    }
 
    // remove the trailing ',' character, if any
    sessionIds = sessionIds.replace(/,+$/, "");
-   return sessionIds;
+   return [sessionIds, filtered];
 }
 
 // global to track what sessions have had their opacity changed
@@ -404,33 +450,52 @@ function getSelectedSessions() {
 var opacityChangedSessions = new Set();
 
 function performSessionOperation(operation) {
-   selectedSessions = getSelectedSessions();
+   var ret = getSelectedSessions(operation);
+   var selectedSessions = ret[0];
+   var filtered = ret[1];
 
-   var operationString = (operation == "shutdown") ? "quit" : "force quit";
+   var operationString = "";
+    var operationTitle = "";
+   if (operation == "shutdown") {
+       operationString = "quit";
+       operationTitle = "Quit Sessions";
+   }
+   else if (operation == "kill") {
+       operationString = "force quit";
+       operationTitle = "Force Quit Sessions";
+   }
+   else if (operation == "suspend") {
+       operationString = "suspend";
+       operationTitle = "Suspend Sessions";
+   }
 
    if (!selectedSessions) {
-      var notificationString = "Please select at least one session to " + operationString + ".";
-      document.getElementById('no-sessions-modal-text').innerText = notificationString;
-      $('#no-sessions-modal').modal("show");
+      if (!filtered) {
+         var notificationString = "Please select at least one session to " + operationString + ".";
+         document.getElementById('no-sessions-modal-text').innerText = notificationString;
+         $('#no-sessions-modal').modal("show");
+      }
       return;
    }
 
-   var confirmationString = "Are you sure you want to " + operationString + " all of the selected R sessions? " +
-                            "All of the open files in the sessions will be closed without saving, " +
+   var confirmationString = "Are you sure you want to " + operationString + " all of the selected R sessions? ";
+   if (operation != "suspend") {
+       confirmationString += "All of the open files in the sessions will be closed without saving, " +
                             "and the data in the R global environment will be lost.";
+   }
    if (operation == "kill") {
       confirmationString += "\n\nAdditionally, all child processes of the sessions will be killed.";
    }
 
    document.getElementById('session-tools-modal-text').innerText = confirmationString;
-   document.getElementById('session-tools-modal-ok').innerText = (operation == "shutdown") ? "Quit Sessions" : "Force Quit Sessions";
+   document.getElementById('session-tools-modal-ok').innerText = operationTitle;
 
    $('#session-tools-modal').modal("show");
-   $('#session-tools-modal-ok').on('click', function() {
+   $('#session-tools-modal-ok').one('click', function() {
       $('#session-tools-modal').modal("hide");
 
       // change the opacity of the selected sessions until they are
-      // removed (on success of killing/shutting it down) or a timeout occurs
+      // updated (on success of killing/shutting it down or suspending) or a timeout occurs
       var checkedBoxes = document.querySelectorAll('input[name=sessionCheckboxes]:checked');
       for (var i = 0; i < checkedBoxes.length; ++i) {
          var parentElement = checkedBoxes[i].parentElement;
@@ -449,7 +514,7 @@ function performSessionOperation(operation) {
             }
             opacityChangedSessions.delete(checkedBoxes[i].value);
          }
-       }, 15000);
+       }, 30000);
 
       request = $.ajax(operation + "_sessions?sessionIds=" + selectedSessions, {
 
@@ -458,7 +523,17 @@ function performSessionOperation(operation) {
 
          error: function(request, exception) {
             if (request.statusText !== "abort") {
-               operationError = (operation == "shutdown") ? "Error shutting down sessions" : "Error killing sessions";
+               operationError = "";
+               if (operation == "shutdown") {
+                   operationError = "Error shutting down sessions";
+               }
+               else if (operation == "kill") {
+                   operationError = "Error force quitting sessions";
+               }
+               else if (operation == "suspend") {
+                   operationError = "Error suspending sessions";
+               }
+
                console.log(operationError);
                console.log(request);
                console.log(exception);
@@ -467,6 +542,12 @@ function performSessionOperation(operation) {
             }
          }
       });
+   });
+
+   // register modal cancel handler to clear pending continuations
+   // this prevents the modal dialog from executing previously canceled session operations
+   $('#session-tools-modal-cancel').one('click', function() {
+      $('#session-tools-modal-ok').off();
    });
 }
 
