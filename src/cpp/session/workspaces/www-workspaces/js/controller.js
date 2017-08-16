@@ -352,7 +352,7 @@ function updateModel() {
             {
                for (var session of opacityChangedSessions.values()) {
                   for (var modelSession of model.sessions) {
-                     if (session == modelSession.id && !modelSession.running) {
+                     if (session === modelSession.id && !modelSession.running) {
                         var element = lastModel.sessions.find(function(value) { return value.running; });
                         if (element) {
                            var checkBox = document.querySelector("input[type='checkbox'][value='" + session + "']");
@@ -412,7 +412,7 @@ function handlePageVisibilty() {
 
 function getSessionObject(sessionId) {
    if (lastModel) {
-      return lastModel.sessions.find(function(element) { return element.id == sessionId; });
+      return lastModel.sessions.find(function(element) { return element.id === sessionId; });
    }
 }
 
@@ -425,7 +425,7 @@ function getSelectedSessions(operation) {
    for (var i = 0; i < checkedBoxes.length; ++i) {
       var sessionId = checkedBoxes[i].value;
 
-      if (operation == "suspend") {
+      if (operation === "suspend") {
          // filter out sessions that are already suspended
          var session = getSessionObject(sessionId);
          if (session && !session.running) {
@@ -456,15 +456,15 @@ function performSessionOperation(operation) {
 
    var operationString = "";
     var operationTitle = "";
-   if (operation == "shutdown") {
+   if (operation === "shutdown") {
        operationString = "quit";
        operationTitle = "Quit Sessions";
    }
-   else if (operation == "kill") {
+   else if (operation === "kill") {
        operationString = "force quit";
        operationTitle = "Force Quit Sessions";
    }
-   else if (operation == "suspend") {
+   else if (operation === "suspend") {
        operationString = "suspend";
        operationTitle = "Suspend Sessions";
    }
@@ -479,11 +479,11 @@ function performSessionOperation(operation) {
    }
 
    var confirmationString = "Are you sure you want to " + operationString + " all of the selected R sessions? ";
-   if (operation != "suspend") {
+   if (operation !== "suspend") {
        confirmationString += "All of the open files in the sessions will be closed without saving, " +
                             "and the data in the R global environment will be lost.";
    }
-   if (operation == "kill") {
+   if (operation === "kill") {
       confirmationString += "\n\nAdditionally, all child processes of the sessions will be killed.";
    }
 
@@ -524,13 +524,13 @@ function performSessionOperation(operation) {
          error: function(request, exception) {
             if (request.statusText !== "abort") {
                operationError = "";
-               if (operation == "shutdown") {
+               if (operation === "shutdown") {
                    operationError = "Error shutting down sessions";
                }
-               else if (operation == "kill") {
+               else if (operation === "kill") {
                    operationError = "Error force quitting sessions";
                }
-               else if (operation == "suspend") {
+               else if (operation === "suspend") {
                    operationError = "Error suspending sessions";
                }
 
