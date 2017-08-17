@@ -426,7 +426,7 @@ function performSessionOperation(operation) {
    document.getElementById('session-tools-modal-ok').innerText = (operation == "shutdown") ? "Quit Sessions" : "Force Quit Sessions";
 
    $('#session-tools-modal').modal("show");
-   $('#session-tools-modal-ok').on('click', function() {
+   $('#session-tools-modal-ok').one('click', function() {
       $('#session-tools-modal').modal("hide");
 
       // change the opacity of the selected sessions until they are
@@ -467,6 +467,12 @@ function performSessionOperation(operation) {
             }
          }
       });
+   });
+
+   // register modal cancel handler to clear pending continuations
+   // this prevents the modal dialog from executing previously canceled session operations
+   $('#session-tools-modal-cancel').one('click', function() {
+      $('#session-tools-modal-ok').off();
    });
 }
 
