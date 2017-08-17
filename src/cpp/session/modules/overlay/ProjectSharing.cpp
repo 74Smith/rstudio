@@ -113,12 +113,14 @@ Error getProjectOwner(uid_t* pUid)
    return Success();
 }
 
-void getUsersFromRequiredGroups(std::vector<std::string>* pOutUsers, const std::string& filterUser = "")
+Error getUsersFromRequiredGroups(std::vector<std::string>* pOutUsers, const std::string& filterUser = "")
 {
    using namespace boost;
 
    if (options().authRequiredUserGroup().empty())
-      return;
+      return Success();
+
+   Error returnError;
 
    // enumerate all of the users in the specified required groups
    char_separator<char> comma(",");
@@ -127,10 +129,11 @@ void getUsersFromRequiredGroups(std::vector<std::string>* pOutUsers, const std::
    {
       boost::algorithm::trim(groupName);
       core::system::group::Group group;
-      core::Error error = core::system::group::groupFromName(groupName, &group);
+      Error error = core::system::group::groupFromName(groupName, &group);
       if (error)
       {
          LOG_ERROR(error);
+         returnError = error; // we only return the last error
          continue;
       }
       BOOST_FOREACH(std::string userName, group.members)
@@ -146,6 +149,9 @@ void getUsersFromRequiredGroups(std::vector<std::string>* pOutUsers, const std::
          pOutUsers->push_back(userName);
       }
    }
+
+   // return last error to occur (if any)
+   return returnError;
 }
 
 Error getSharedUsers(const json::JsonRpcRequest& request,
@@ -174,7 +180,7 @@ Error getSharedUsers(const json::JsonRpcRequest& request,
 
    // get the set of users in required groups (if specified)
    std::vector<std::string> users;
-   getUsersFromRequiredGroups(&users);
+   Error groupError = getUsersFromRequiredGroups(&users);
    std::set<std::string> authUsers(users.begin(), users.end());
 
    // if we aren't the owner, show the owner as one of the users with whom the
@@ -189,9 +195,7 @@ Error getSharedUsers(const json::JsonRpcRequest& request,
       owner["username"] = user.username;
       owner["role"] = "owner";
 
-      // filter out user if it does not belong to required groups (if specified)
-      if (options().authRequiredUserGroup().empty() || authUsers.find(user.username) != authUsers.end())
-         allUsers.push_back(owner);
+      allUsers.push_back(owner);
    }
 
    // add the non-owners
@@ -200,11 +204,13 @@ Error getSharedUsers(const json::JsonRpcRequest& request,
       const std::string& username = sharedUsers[i];
 
       // filter out user if it does not belong to required groups (if specified)
-      if (!options().authRequiredUserGroup().empty() && authUsers.find(username) == authUsers.end())
+      // we only do the filtering if the call to get users from groups was successful
+      // otherwise, errors could prevent legitimate users from being displayed
+      if (!options().authRequiredUserGroup().empty() && authUsers.find(username) == authUsers.end() && !groupError)
          continue;
 
       json::Object collaborator;
-      collaborator["username"] = sharedUsers[i];
+      collaborator["username"] = username;
       collaborator["role"] = "collaborator";
       allUsers.push_back(collaborator);
    }
