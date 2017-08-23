@@ -36,22 +36,30 @@ try {
           [product: 'shiny-server', guid: '296230ab521f71bda38644.77765835', verify: '/var/lib/shiny-server/verify',    install: 'shiny-server/bin'],
           [product: 'rspm',         guid: 'c377c155981f38032a617.51222781',  verify: '/var/lib/rspm/verify',            install: 'rspm/bin']
         ]
+        def containers = [
+          [os: 'precise', arch: 'x86_64'],
+          [os: 'centos5', arch: 'x86_64'],
+          [os: 'centos6', arch: 'x86_64']
+        ]
         for (int i = 0; i < products.size(); i++) {
             def product = products[i]
-            node('docker') {
-              stage('prepare ws/container') {
-                prepareWorkspace()
-                container = pullBuildPush(image_name: 'jenkins/ide', image_tag: 'monitor', dockerfile: "monitor/Dockerfile", build_args: jenkins_user_build_args())
-              }
-              stage('build monitor package') {
-                container.inside() {
-                  def env = "RSTUDIO_VERSION_MAJOR=${RSTUDIO_VERSION_MAJOR} RSTUDIO_VERSION_MINOR=${RSTUDIO_VERSION_MINOR} RSTUDIO_VERSION_PATCH=${RSTUDIO_VERSION_PATCH} LIMELM_VERSION_GUID=${product.guid} LICENSE_MANAGER_VERIFY_CONFIG=${product.verify} LICENSE_MANAGER_INSTALL_BIN=${product.install} "
-                  sh "cd package/linux && ${env} ./make-monitor-package ${product.product} DEB && cd ../.."
+            for (int j = 0; j < containers.size(); j++) {
+                def current_container = containers[j]
+                node('docker') {
+                    stage('prepare ws/container') {
+                        prepareWorkspace()
+                        container = pullBuildPush(image_name: 'jenkins/ide', image_tag: 'monitor', dockerfile: "monitor/docker/Dockerfile.${current_container.os}-${current_container.arch}", build_args: jenkins_user_build_args())
+                    }
+                    stage('build monitor package') {
+                        container.inside() {
+                            def env = "RSTUDIO_VERSION_MAJOR=${RSTUDIO_VERSION_MAJOR} RSTUDIO_VERSION_MINOR=${RSTUDIO_VERSION_MINOR} RSTUDIO_VERSION_PATCH=${RSTUDIO_VERSION_PATCH} LIMELM_VERSION_GUID=${product.guid} LICENSE_MANAGER_VERIFY_CONFIG=${product.verify} LICENSE_MANAGER_INSTALL_BIN=${product.install} "
+                            sh "cd package/linux && ${env} ./make-monitor-package ${product.product} ${current_container.os} && cd ../.."
+                        }
+                    }
+                    stage('upload monitor') {
+                        sh "aws s3 cp package/linux/build-Monitor-${product.product}-${current_container.os}/*.tar.gz s3://rstudio-ide-build/monitor/"
+                    }
                 }
-              }
-              stage('upload monitor') {
-                sh "aws s3 cp package/linux/build-Monitor-${product.product}-DEB/*.tar.gz s3://rstudio-ide-build/monitor/"
-              }
             }
         }
 
