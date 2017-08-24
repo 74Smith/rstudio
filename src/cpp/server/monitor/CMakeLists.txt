@@ -29,7 +29,7 @@ add_executable(rserver-monitor ${RSERVER_MONITOR_SOURCE_FILES}
                                ${RSERVER_MONITOR_HEADER_FILES})
 
 # add origin rpath for suse/sles
-if(RSTUDIO_PACKAGE_BUILD_SLES)
+if(RSTUDIO_PACKAGE_VARIANT STREQUAL "SLES")
    set(CMAKE_BUILD_WITH_INSTALL_RPATH TRUE)
    set_target_properties(rserver-monitor PROPERTIES
                          INSTALL_RPATH \$ORIGIN)
