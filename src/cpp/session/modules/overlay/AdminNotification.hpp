@@ -49,14 +49,14 @@ public:
    void start();
    void stop();
 
+   void handleNewAdminNotifications();
+
 private:
    void parseNotificationEntries(const std::string& contents,
                                  std::vector<NotificationEntry> *pOutEntries);
 
    core::Error parseNotificationEntry(const std::string& notificationStr,
                                       NotificationEntry *outEntry);
-
-   void handleNewAdminNotifications();
 
    core::Error readDeliveredNotificationHashes(std::vector<std::string> *pHashes);
 

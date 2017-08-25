@@ -131,6 +131,15 @@ void onInit(bool newSession)
    session::adminNotificationHandler().start();
 }
 
+void onClientInit()
+{
+   // parse the current state of admin notifications (and deliver any new ones)
+   // we have to do this here on client init to ensure that the browser receives the notification
+   // otherwise, if no client was connected, notifications that were delivered to a running session
+   // (but with no client connected) would be missed
+   session::adminNotificationHandler().handleNewAdminNotifications();
+}
+
 void onShutdown(boost::function<core::Error()> removeRouteFunction)
 {
    Error error = removeRouteFunction();
@@ -170,6 +179,9 @@ Error initialize()
 
    // connect to init event
    module_context::events().afterSessionInitHook.connect(onInit);
+
+   // connect to client init
+   module_context::events().onClientInit.connect(onClientInit);
 
    // connect to destroyed event
    module_context::events().onDestroyed.connect(onDestroyed);
