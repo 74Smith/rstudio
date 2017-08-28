@@ -24,6 +24,7 @@
 
 #include <boost/date_time/posix_time/posix_time.hpp>
 
+#include <boost/foreach.hpp>
 #include <boost/thread/mutex.hpp>
 #include <boost/thread/thread.hpp>
 #include <boost/thread/thread_time.hpp>
@@ -46,6 +47,7 @@
 #include <core/http/Util.hpp>
 #include <core/http/URL.hpp>
 #include <core/system/PosixSystem.hpp>
+#include <core/system/PosixGroup.hpp>
 #include <core/system/PosixUser.hpp>
 #include <core/r_util/RSessionContext.hpp>
 
@@ -667,6 +669,63 @@ Error runVerifyInstallationSession()
    Error error = currentUser(&user);
    if (error)
       return error;
+
+   if (core::system::effectiveUserIsRoot())
+   {
+      std::ostringstream errorMsg;
+      errorMsg << "Currently running as root user. "
+               << "This is strongly discouraged, and may indicate user mappings are incorrect."
+               << "\nPlease ensure user mappings are correct.";
+      return core::systemError(boost::system::errc::permission_denied, errorMsg.str(), ERROR_LOCATION);
+   }
+
+   // verify that the program user is the currently running user
+   std::string programUser = options().serverUser();
+   if (!programUser.empty() &&
+       user.username != programUser)
+   {
+      std::ostringstream errorMsg;
+      errorMsg << "Program user " << programUser
+               << " specified but running as user " << user.username
+               << "\nPlease ensure user mappings are correct.";
+      return core::systemError(boost::system::errc::permission_denied, errorMsg.str(), ERROR_LOCATION);
+   }
+
+   // verify that the currently executing user is part of an acceptable group
+   // we can only do this if we are configured to use the default server user
+   // otherwise, administrators can set the user groups to whatever they desire
+   if (programUser == "rstudio-server")
+   {
+      core::system::group::Group group;
+      error = core::system::group::groupFromName("rstudio-server", &group);
+      if (error)
+         return error;
+
+      bool programUserHasCorrectGroup = false;
+
+      if (user.groupId == group.groupId)
+         programUserHasCorrectGroup = true;
+      else
+      {
+         BOOST_FOREACH(const std::string& member, group.members)
+         {
+            if (member == programUser)
+            {
+               programUserHasCorrectGroup = true;
+               break;
+            }
+         }
+      }
+
+      if (!programUserHasCorrectGroup)
+      {
+         std::ostringstream errorMsg;
+         errorMsg << "Program user rstudio-server"
+                  << " does not belong to group rstudio-server."
+                  << "\nPlease ensure user and group mappings are correct.";
+         return core::systemError(boost::system::errc::permission_denied, errorMsg.str(), ERROR_LOCATION);
+      }
+   }
 
    // launch verify installation session
    core::system::Options args;
