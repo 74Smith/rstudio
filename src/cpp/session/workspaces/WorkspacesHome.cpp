@@ -556,7 +556,7 @@ void newSessionRequestHandler(
    core::Error error = api::createNewSession(hostPageUrl, &newSessionURL);
    if (error)
    {
-      pResponse->setError(error);
+      showErrorPage(error, request, *pResponse);
       return;
    }
 

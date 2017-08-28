@@ -32,6 +32,14 @@ namespace core {
 namespace session {
 namespace workspaces {
 
+core::Error renderTemplate(const std::string& templateName,
+                           const std::map<std::string, std::string> &vars,
+                           std::ostream& os);
+
+void showErrorPage(const core::Error& error,
+                   const core::http::Request& request,
+                   core::http::Response& response);
+
 // singleton
 class Server;
 Server& server();
