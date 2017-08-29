@@ -223,21 +223,33 @@ set (SESSION_SOURCE_FILES
    ${CMAKE_CURRENT_BINARY_DIR}/SessionAddins.cpp
 )
 
-# pro source files
+# pro source files (desktop and server)
 set(SESSION_SOURCE_FILES ${SESSION_SOURCE_FILES}
-   modules/presentation/TutorialInstaller.cpp
-   modules/overlay/SessionCollabEdit.cpp
-   modules/overlay/SessionCollabNotebook.cpp
-   modules/overlay/FilebaseHost.cpp
-   modules/overlay/MultiSession.cpp
-   modules/overlay/MultiVersion.cpp
-   modules/overlay/ProjectUsers.cpp
-   modules/overlay/ConsoleAudit.cpp
-   modules/overlay/ProjectEntry.cpp
-   modules/overlay/ProjectSharing.cpp
-   modules/overlay/TutorialApi.cpp
-   modules/overlay/AdminNotification.cpp
+   # none
 )
+
+if(RSTUDIO_DESKTOP)
+   # pro desktop-only source files
+   set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
+      # none
+   )
+elseif(RSTUDIO_SERVER)
+   # pro server-only source files
+   set(SESSION_SOURCE_FILES ${SESSION_SOURCE_FILES}
+      modules/presentation/TutorialInstaller.cpp
+      modules/overlay/SessionCollabEdit.cpp
+      modules/overlay/SessionCollabNotebook.cpp
+      modules/overlay/FilebaseHost.cpp
+      modules/overlay/MultiSession.cpp
+      modules/overlay/MultiVersion.cpp
+      modules/overlay/ProjectUsers.cpp
+      modules/overlay/ConsoleAudit.cpp
+      modules/overlay/ProjectEntry.cpp
+      modules/overlay/ProjectSharing.cpp
+      modules/overlay/TutorialApi.cpp
+      modules/overlay/AdminNotification.cpp
+   )
+endif()
 
 # platform specific source files
 if(UNIX)

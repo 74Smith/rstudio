@@ -1,7 +1,7 @@
 #
 # CMakeLists.txt
 #
-# Copyright (C) 2009-12 by RStudio, Inc.
+# Copyright (C) 2009-17 by RStudio, Inc.
 #
 # Unless you have received this program directly from RStudio pursuant
 # to the terms of a commercial license agreement with RStudio, then
@@ -27,24 +27,35 @@ set (MONITOR_SOURCE_FILES
    MonitorClientOverlay.cpp
 )
 
-# overlay source files
+# pro source files (desktop and server) 
 set (MONITOR_SOURCE_FILES ${MONITOR_SOURCE_FILES}
-   events/EventDatabase.cpp
-   events/EventUtils.cpp
-   gzlog/gzlog.c
-   http/Server.cpp
-   metrics/Utilization.cpp
-   rrd/RRDTool.cpp
-   rrd/RRDGraph.cpp
-   rrd/RRDExport.cpp
-   graphite/GraphiteService.cpp
-   Monitor.cpp
+   # none 
 )
-if(NOT APPLE)
+if(RSTUDIO_DESKTOP)
+   # pro desktop-only source files
    set (MONITOR_SOURCE_FILES ${MONITOR_SOURCE_FILES}
-      metrics/Collector.cpp
-      metrics/ProcessInfo.cpp
+      # none
    )
+elseif(RSTUDIO_SERVER)
+   # pro server-only source files
+   set (MONITOR_SOURCE_FILES ${MONITOR_SOURCE_FILES}
+      events/EventDatabase.cpp
+      events/EventUtils.cpp
+      gzlog/gzlog.c
+      http/Server.cpp
+      metrics/Utilization.cpp
+      rrd/RRDTool.cpp
+      rrd/RRDGraph.cpp
+      rrd/RRDExport.cpp
+      graphite/GraphiteService.cpp
+      Monitor.cpp
+   )
+   if(NOT APPLE)
+      set (MONITOR_SOURCE_FILES ${MONITOR_SOURCE_FILES}
+         metrics/Collector.cpp
+         metrics/ProcessInfo.cpp
+      )
+   endif()
 endif()
 
 # create a config file

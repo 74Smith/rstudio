@@ -1,7 +1,7 @@
 /*
  * SessionMainOverlay.cpp
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-17 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -14,6 +14,9 @@
  */
 
 #include <core/Error.hpp>
+
+#ifdef RSTUDIO_SERVER
+
 #include <core/DateTime.hpp>
 #include <core/FilePath.hpp>
 #include <core/system/PosixSystem.hpp>
@@ -31,12 +34,16 @@
 
 #define kServerTmpDir "/tmp/rstudio-rserver"
 
+#endif // RSTUDIO_SERVER
+
 using namespace rstudio::core ;
 
 namespace rstudio {
 namespace session {
 namespace overlay {
 
+#ifdef RSTUDIO_SERVER
+    
 namespace {
 
 static boost::shared_ptr<r_util::GlobalActiveSession> pGlobalSession;
@@ -152,8 +159,11 @@ void onDestroyed()
 
 } // anonymous namespace
 
+#endif // RSTUDIO_SERVER
+
 Error initialize()
 {
+#ifdef RSTUDIO_SERVER
    // check for invalid session scope. if we have one then write a sentinel
    // file and exit with an error
    if (options().scopeState() != r_util::ScopeValid)
@@ -195,6 +205,9 @@ Error initialize()
 
    // return error status
    return error;
+#else // PRO_DESKTOP
+   return Success();
+#endif
 }
 
 } // namespace overlay

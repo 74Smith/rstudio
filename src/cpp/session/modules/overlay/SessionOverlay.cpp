@@ -1,7 +1,7 @@
 /*
  * SessionOverlay.cpp
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-17 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -15,8 +15,11 @@
 
 #include "SessionOverlay.hpp"
 
-#include <core/DistributedEvents.hpp>
 #include <core/Error.hpp>
+
+#ifdef RSTUDIO_SERVER
+
+#include <core/DistributedEvents.hpp>
 #include <core/Exec.hpp>
 #include <core/SocketRpc.hpp>
 
@@ -31,6 +34,8 @@
 
 #include <session/SessionModuleContext.hpp>
 
+#endif // RSTUDIO_SERVER
+
 using namespace rstudio::core ;
 
 namespace rstudio {
@@ -38,6 +43,8 @@ namespace session {
 namespace modules {
 namespace overlay {
 
+#ifdef RSTUDIO_SERVER
+    
 namespace {
 
 
@@ -63,8 +70,11 @@ Error initializeDistributedEvents()
    return Success();
 }
 
+#endif // RSTUDIO_SERVER
+
 Error initialize()
 {
+#ifdef RSTUDIO_SERVER
    using namespace rstudio::core;
 
    ExecBlock initialize;
@@ -81,11 +91,18 @@ Error initialize()
          (initializeDistributedEvents);
 
    return initialize.execute();
+#else // PRO_DESKTOP
+   return Success();
+#endif
 }
 
 bool isSuspendable()
 {
+#ifdef RSTUDIO_SERVER
    return modules::collab::isSuspendable();
+#else // PRO_DESKTOP
+   return true;
+#endif
 }
 
 } // namespace overlay
