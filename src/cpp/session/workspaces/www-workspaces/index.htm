@@ -29,6 +29,7 @@
    
    <h3 class="active-session-header">Active Sessions</h3>
    <button class="new-session" onClick="window.location.href='{{new_session_url}}'"><img src="images/newSession.png" class="session-tools-img"> New </img></button>
+   <button class="session-tools" name="session-tools" onClick="performSessionOperation('suspend')"><span class="glyphicon glyphicon-download-alt" style="color:#66686C"></span> Suspend </img></button>
    <button class="session-tools" name="session-tools" onClick="performSessionOperation('shutdown')"><img src="images/shutdownSession.png" class="session-tools-img"> Quit </img></button>
    <button class="session-tools" name="session-tools" onClick="performSessionOperation('kill')"><img src="images/killSession.png" class="session-tools-img"> Force Quit </img></button>
    <div class="row session-list">
@@ -246,7 +247,7 @@
             <p id="session-tools-modal-text"></p>
           </div>
           <div class="modal-footer">
-            <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+            <button type="button" class="btn btn-default" data-dismiss="modal" id="session-tools-modal-cancel">Cancel</button>
             <button type="button" class="btn btn-primary" id="session-tools-modal-ok">OK</button>
           </div>
         </div>

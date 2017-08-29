@@ -17,6 +17,15 @@ getDiagnosticSessionOptions()
    fi
 }
 
+getDiagnosticSessionLdd()
+{
+   if [[ -n "$${EMPTY}{RSESSION_DIAGNOSTICS_ENABLED}" ]]; then
+      echo "echo -e \"[$(date)] ---- ldd output ----\n[$(date)] $(ldd ${CMAKE_INSTALL_PREFIX}/bin/rsession)\" $(getDiagnosticSessionRedirection) &&"
+   else
+      echo ""
+   fi
+}
+
 getDiagnosticSessionStrace()
 {
    if [[ -n "$${EMPTY}{RSESSION_DIAGNOSTICS_STRACE_ENABLED}" ]]; then
@@ -117,7 +126,7 @@ emitDiagnostic "---- boot env ----"
 emitDiagnostic "$(printenv)"
 
 # run the session
-/bin/bash --login $RSESSION_PROFILE_OPTIONS -c "$(getDiagnosticsPrintenv) $(getDiagnosticSessionOptions) $RSESSION_EXEC_COMMAND $(getDiagnosticSessionStrace) ${CMAKE_INSTALL_PREFIX}/bin/rsession $RSESSION_ARGS" $(getDiagnosticSessionRedirection)
+/bin/bash --login $RSESSION_PROFILE_OPTIONS -c "$(getDiagnosticsPrintenv) $RSESSION_EXEC_COMMAND $(getDiagnosticSessionLdd) $(getDiagnosticSessionOptions) $RSESSION_EXEC_COMMAND $(getDiagnosticSessionStrace) ${CMAKE_INSTALL_PREFIX}/bin/rsession $RSESSION_ARGS" $(getDiagnosticSessionRedirection)
 
 # dump the session return code and end time
 emitDiagnostic "---- exit code ----"

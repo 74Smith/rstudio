@@ -140,12 +140,9 @@ void dropRootPriv()
    }
 }
 
-Error proxyWorkspacesEventRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection,
-                                  const json::Object& requestObj)
+Error handleWorkspacesEvent(boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                            const json::Object& requestObj)
 {
-   boost::asio::io_service& ioService = pConnection->ioService();
-   const core::http::Request& request = pConnection->request();
-
    json::Object data;
    std::string username;
    std::string sessionIds;
@@ -185,81 +182,78 @@ Error proxyWorkspacesEventRequest(boost::shared_ptr<core::http::AsyncConnection>
    }
    std::string systemUsername = user.username;
 
-   FilePath streamPath = session::workspaces::workspacesLocalStreamPath(systemUsername);
-   if (streamPath.exists())
+   // currently, there is no locally running workspaces executable on each machine
+   // workspaces requests are proxied through a singular node
+   // perform the desired operation ourselves
+   std::vector<std::string> sessions;
+   boost::algorithm::split(sessions, sessionIds, boost::is_any_of(","));
+   BOOST_FOREACH(const std::string& session, sessions)
    {
-      // create async client
-      boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
-       new http::LocalStreamAsyncClient(ioService, streamPath));
+      pid_t pid = session::findSessionPid(session, systemUsername);
 
-      // assign request (rewrite URI into session space)
-      pClient->request().assign(request);
-      pClient->request().setUri(kDistributedEventsEndpoint);
-
-      // call request filter if we have one
-      pClient->execute(handleResponse, handleError);
-   }
-   else
-   {
-      // in most cases, there is no locally running workspaces executable
-      // workspaces requests are proxied through a singular node
-      // if that is the case, perform the desired operation ourselves
-      std::vector<std::string> sessions;
-      boost::algorithm::split(sessions, sessionIds, boost::is_any_of(","));
-      BOOST_FOREACH(const std::string& session, sessions)
+      if (pid > 0)
       {
-         pid_t pid = session::findSessionPid(session, systemUsername);
-
-         if (pid > 0)
+         if (eventType == DistEvtShutdownSessions)
          {
-            if (eventType == DistEvtShutdownSessions)
-            {
-               // no next-project param
-               json::Array params;
-               params.push_back("");
+            // no next-project param
+            json::Array params;
+            params.push_back("");
 
-               // send abort method asynchronously
-               session::sendMethodToSession(pConnection,
-                                            username,
-                                            "abort",
-                                            params,
-                                            pid,
-                                            boost::bind(handleSessionRpcResponse, _1),
-                                            boost::bind(handleSessionRpcError, _1));
-            }
-            else if (eventType == DistEvtKillSessions)
+            // send abort method asynchronously
+            session::sendMethodToSession(pConnection,
+                                         username,
+                                         "abort",
+                                         params,
+                                         pid,
+                                         boost::bind(handleSessionRpcResponse, _1),
+                                         boost::bind(handleSessionRpcError, _1));
+         }
+         else if (eventType == DistEvtKillSessions)
+         {
+            // elevate to root so we can kill other users' processes
+            if (obtainRootPriv())
             {
-               // elevate to root so we can kill other users' processes
-               if (obtainRootPriv())
+               // kill all of the session's child processes
+               error = system::terminateChildProcesses(pid, SIGKILL);
+               if (error)
                {
-                  // kill all of the session's child processes
-                  error = system::terminateChildProcesses(pid, SIGKILL);
-                  if (error)
-                  {
-                     LOG_ERROR(error);
-
-                     dropRootPriv();
-                     continue;
-                  }
-
-                  // then kill the session itself
-                  if (::kill(pid, SIGKILL) == -1)
-                  {
-                     LOG_ERROR(systemError(errno, ERROR_LOCATION));
-
-                     dropRootPriv();
-                     continue;
-                  }
+                  LOG_ERROR(error);
 
                   dropRootPriv();
+                  continue;
                }
-               else
+
+               // then kill the session itself
+               if (::kill(pid, SIGKILL) == -1)
                {
-                  std::string message = "Could not obtain root privileges to terminate "
-                                        "processes from workspace request for user " + username;
-                  LOG_WARNING_MESSAGE(message);
+                  LOG_ERROR(systemError(errno, ERROR_LOCATION));
+
+                  dropRootPriv();
+                  continue;
                }
+
+               dropRootPriv();
             }
+            else
+            {
+               std::string message = "Could not obtain root privileges to terminate "
+                                     "processes from workspace request for user " + username;
+               LOG_WARNING_MESSAGE(message);
+            }
+         }
+         else if (eventType == DistEvtSuspendSessions)
+         {
+            json::Array params;
+            params.push_back(true);
+
+            // send suspend method asynchronously
+            session::sendMethodToSession(pConnection,
+                                         username,
+                                         "suspend_session",
+                                         params,
+                                         pid,
+                                         boost::bind(handleSessionRpcResponse, _1),
+                                         boost::bind(handleSessionRpcError, _1));
          }
       }
    }
@@ -329,12 +323,10 @@ Error proxySessionEventRequest(boost::shared_ptr<core::http::AsyncConnection> pC
    }
    else if (targetType == kDistEvtTargetWorkspaces)
    {
-      // if we are sending an event to workspaces
-      // route it to the correct url
-      // only do this if the request is not from ourselves (same node)
-      // otherwise, the workspaces executable would try to do the work twice
+      // only handle workspaces event if the request is not from ourselves (same node)
+      // otherwise, the work would be done twice
       if (!fromSelf)
-         return proxyWorkspacesEventRequest(pConnection, req);
+         return handleWorkspacesEvent(pConnection, req);
       else
          return Success();
    }
