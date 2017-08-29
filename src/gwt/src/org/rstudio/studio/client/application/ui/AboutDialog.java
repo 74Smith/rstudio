@@ -26,7 +26,7 @@ public class AboutDialog extends ModalDialogBase
 {
    public AboutDialog(ProductInfo info)
    {
-      setText("About RStudio");
+      setText("About RStudio Pro");
       ThemedButton OKButton = new ThemedButton("OK", 
          new ClickHandler() 
       {
