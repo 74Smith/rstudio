@@ -283,6 +283,10 @@ void Options::addOverlayOptions(
            value<std::string>(&overlayOptions_[kAuthProxyUserHeaderRewrite])
                                ->default_value(""),
           "re-write rule for auth-proxy-user-header")
+         (kAuthProxyRequireHmac,
+           value<std::string>(&overlayOptions_[kAuthProxyRequireHmac])
+                               ->default_value("0"),
+          "require hmac signatures from proxy to authenticate")
        (kAuthPamSessionsEnabled,
         value<std::string>(&overlayOptions_[kAuthPamSessionsEnabled])
                              ->default_value("1"),

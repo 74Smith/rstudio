@@ -17,6 +17,7 @@
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
 #include <core/http/AsyncConnection.hpp>
+#include <core/system/Crypto.hpp>
 
 #include <session/SessionConstants.hpp>
 
@@ -25,6 +26,7 @@
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerSessionProxy.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
+#include <server/auth/ServerSecureCookie.hpp>
 
 using namespace rstudio::core;
 
@@ -101,6 +103,42 @@ std::string userIdentifierToLocalUsername(const std::string& userIdentifier)
    return userIdentifier;
 }
 
+bool isMessageSigned(const http::Request& request)
+{
+   std::string messageSignature = request.headerValue("X-Proxy-Signature");
+   if (messageSignature.empty())
+      return false;
+
+   // compute hmac for the message
+   std::vector<unsigned char> hmac;
+   Error error = core::system::crypto::HMAC_SHA2(request.body(), auth::secure_cookie::getKey(), &hmac);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return false;
+   }
+
+   // base 64 encode it
+   std::string signature;
+   error = core::system::crypto::base64Encode(hmac, &signature);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return false;
+   }
+
+   // ensure that the calculated signature matches that on the message
+   if (messageSignature != signature)
+   {
+      LOG_ERROR(systemError(boost::system::errc::permission_denied,
+                            "Proxy auth calculated signature does not match supplied signature",
+                            ERROR_LOCATION));
+      return false;
+   }
+
+   return true;
+}
+
 bool mainPageFilter(const http::Request& request, http::Response* pResponse)
 {
    // check for user identity, if we have one then allow the request to proceed
@@ -112,6 +150,20 @@ bool mainPageFilter(const http::Request& request, http::Response* pResponse)
    }
    else
    {
+      if (server::getServerBoolOption(kAuthProxyRequireHmac))
+      {
+         // verify signature on the message - if it's invalid, redirect to the sign-in page
+         // the possibility for infinite redirects exists if the proxy auth server does not properly sign
+         // its messages - log a warning in this case
+         if (!isMessageSigned(request))
+         {
+            LOG_WARNING_MESSAGE("Request received for user " + userIdentifier +
+                                " contained proxy auth header but an invalid signature. Please ensure proxy " +
+                                " is correctly signing messages.");
+            redirectToSignInPage(request, pResponse);
+            return false;
+         }
+      }
       return true;
    }
 }
