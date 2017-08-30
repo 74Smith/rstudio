@@ -734,45 +734,6 @@ boost::posix_time::ptime Server::now()
    return boost::posix_time::microsec_clock::universal_time();
 }
 
-core::Error renderTemplate(const std::string& templateName,
-                           const std::map<std::string, std::string> &vars,
-                           std::ostream& os)
-{
-   // open error page template
-   FilePath templatePath = options().wwwPath().childPath(templateName);
-   boost::shared_ptr<std::istream> pIfs;
-   Error err = templatePath.open_r(&pIfs);
-   if (err)
-      return err;
-
-   try
-   {
-      // ensure that errors are reported with exceptions (compatible
-      // with behavior of boost::iostreams::copy)
-      pIfs->exceptions(std::istream::failbit | std::istream::badbit);
-      os.exceptions(std::istream::failbit | std::istream::badbit);
-
-      // create a filtered stream w/ the template filter and std::ostream
-      boost::iostreams::filtering_ostream filteredStream ;
-      text::TemplateFilter templateFilter(vars);
-      filteredStream.push(templateFilter);
-      filteredStream.push(os);
-
-      // process the template
-      boost::iostreams::copy(*pIfs, filteredStream, 128);
-   }
-   catch(const std::exception& e)
-   {
-      Error error = systemError(boost::system::errc::io_error,
-                                ERROR_LOCATION);
-      error.addProperty("what", e.what());
-      error.addProperty("template-path", templatePath);
-      return error;
-   }
-
-   return Success();
-}
-
 void showErrorPage(const core::Error& error,
                    const core::http::Request& request,
                    core::http::Response& response)
@@ -782,8 +743,8 @@ void showErrorPage(const core::Error& error,
    vars["username"] = request.headerValue(kRStudioUserIdentityDisplay);
    vars["error_message"] = error.summary();
    vars["workspaces_url"] = workspacesHomeUrlPath();
-
-   core::Error err = renderTemplate("error.htm", vars, os);
+   FilePath errorTemplate = options().wwwPath().childPath("error.htm");
+   core::Error err = core::text::renderTemplate(errorTemplate, vars, os);
    if (err)
    {
       // if we cannot display the error page

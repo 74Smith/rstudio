@@ -16,6 +16,7 @@
 #include <core/Error.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/FileSerializer.hpp>
+#include <core/text/TemplateFilter.hpp>
 
 #include <core/system/System.hpp>
 
@@ -349,7 +350,8 @@ Error renderSessions(const core::http::Request& request, std::ostream& ostr)
    bool isSuperuser = admin::utils::isRequestFromSuperuser(request);
    bool canLogin = admin::utils::canLoginAsUser(request);
    vars["datatable"] = SessionsDataTable(isSuperuser,canLogin).tableHTML();
-   return utils::renderTemplate("sessions.html", vars, ostr);
+   FilePath sessionsTemplate = rstudio::admin::options().wwwPath().childPath("templates/sessions.html");
+   return core::text::renderTemplate(sessionsTemplate, vars, ostr);
 }
 
 } // anonymous namespace

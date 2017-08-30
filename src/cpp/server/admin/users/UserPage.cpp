@@ -13,6 +13,7 @@
 #include <boost/format.hpp>
 
 #include <core/http/Request.hpp>
+#include <core/text/TemplateFilter.hpp>
 
 #include <admin/AdminRouter.hpp>
 #include <admin/AdminUtils.hpp>
@@ -33,7 +34,9 @@ Error renderView(const std::string& name,
                     const std::map<std::string,std::string>& vars,
                     std::ostream& ostr)
 {
-   return utils::renderTemplate("user-" + name + ".html", vars, ostr);
+   std::string userFileName = "user-" + name +".html";
+   FilePath userTemplate = rstudio::admin::options().wwwPath().childPath("templates/" + userFileName);
+   return core::text::renderTemplate(userTemplate, vars, ostr);
 }
 
 Error renderStatsView(const std::string& username, std::ostream& ostr)
@@ -97,7 +100,8 @@ Error renderUser(const core::http::Request& request, std::ostream& ostr)
    vars["username_encoded"] = core::http::util::urlEncode(username);
    vars["impersonate_button"] = impersonateButton;
    vars["view"] = viewOstr.str();
-   return utils::renderTemplate("user.html", vars, ostr);
+   FilePath userTemplate = rstudio::admin::options().wwwPath().childPath("templates/user.html");
+   return core::text::renderTemplate(userTemplate, vars, ostr);
 }
 
 } // anonymous namespace
