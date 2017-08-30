@@ -340,6 +340,19 @@ sudo chmod 0600 /etc/rstudio/secure-proxy-user-header
 
 When implementing the proxy it's important to remember that RStudio Server will always trust the username header to authenticate users. It's therefore critical from the standpoint of security that all requests originating from the proxy have this header set explicitly by the proxy (as opposed to allowing the header to be specified by a remote client).
 
+#### Proxy HMAC Signatures
+
+You can force RStudio to verify an HMAC signature on requests in addition to the secret header, further ensuring the security of your system. Requiring verification of request signatures will force RStudio to only allow valid requests coming from the proxy to be authorized. 
+
+To require HMAC signatures, add the following to your `/etc/rstudio/rserver.conf` configuration file:
+
+*/etc/rstudio/rserver.conf*
+```ini
+auth-proxy-require-hmac=1
+```
+
+This will require RStudio to ensure that all incoming requests contain a valid HMAC Signature in the `X-Proxy-Signature` header. To properly sign requests, your proxy should compute the `HMAC SHA-256` of the request's body using RStudio's secure cookie key and store the result in the `X-Proxy-Signature` header. For more information on the secure cookie key, see the section on [Load Balancing].
+
 ### Troubleshooting with Access Logs
 
 If you want to see exactly which requests RStudio Server is receiving and whether they include the expected username information, you can temporarily enable server access logs using the `server-access-log` setting as follows:
