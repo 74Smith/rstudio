@@ -351,7 +351,37 @@ To require HMAC signatures, add the following to your `/etc/rstudio/rserver.conf
 auth-proxy-require-hmac=1
 ```
 
-This will require RStudio to ensure that all incoming requests contain a valid HMAC Signature in the `X-Proxy-Signature` header. To properly sign requests, your proxy should compute the `HMAC SHA-256` of the request's body using RStudio's secure cookie key and store the result in the `X-Proxy-Signature` header. For more information on the secure cookie key, see the section on [Load Balancing].
+This will require RStudio to ensure that all incoming requests contain a valid HMAC Signature in the `X-Proxy-Signature` header. To properly sign requests, your proxy should compute the `HMAC SHA-256` of select fields of the request using RStudio's secure cookie key and store the result in the `X-Proxy-Signature` header. For more information on the secure cookie key, see the section on [Load Balancing].
+
+Additionally, you MUST specify the Date header on requests, which should be formatted per the HTTP standard (ex: Wed, 21 Oct 2017 07:28:00 GMT). Proper dates ALWAYS use the GMT time zone.
+
+The string that should be signed should be constructed like the following:
+
+```R
+X-Proxy-Signature=SHA_256(Username + "\n" + Date Header + "\n" + Request Body) 
+```
+
+For example, assume we were proxying the following message at 11:50 AM on Tuesday, September 5th in the CDT (-5:00) time zone, and we determined that the request came from the user `bdylan`:
+
+```R
+GET / HTTP/1.1
+User-Agent: Mozilla/4.0 (compatible; MSIE5.01; Windows NT)
+Host: localhost:8787
+Accept-Language: en-us
+Accept-Encoding: gzip, deflate
+Connection: Keep-Alive
+
+This is a sample body!
+```
+
+The constructed signature would look like this:
+
+```R
+X-Proxy-Signature=SHA_256("bdylan\nTue, 05 Sep 2017 16:50:00 GMT\nThis is a sample body!", secure_cookie_key)
+X-Proxy-Signature=01d90c8f2ce7de3fb75bf183fe50630cc737e2e1129ba18ea662766231e46313
+```
+
+Note that the above SHA_256 signature is merely an example. It will be different for every possible secure_cookie_key.
 
 ### Troubleshooting with Access Logs
 
