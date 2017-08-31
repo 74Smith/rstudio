@@ -17,6 +17,9 @@
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
 #include <core/http/AsyncConnection.hpp>
+#include <core/system/Crypto.hpp>
+#include <core/DateTime.hpp>
+#include <core/RegexUtils.hpp>
 
 #include <session/SessionConstants.hpp>
 
@@ -25,6 +28,7 @@
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerSessionProxy.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
+#include <server/auth/ServerSecureCookie.hpp>
 
 using namespace rstudio::core;
 
@@ -101,6 +105,116 @@ std::string userIdentifierToLocalUsername(const std::string& userIdentifier)
    return userIdentifier;
 }
 
+bool isValidDate(const std::string& date)
+{
+   std::string dateRegex = std::string() +
+         "(Mon|Tue|Wed|Thu|Fri|Sat|Sun)" +                     // day of week
+         "," +                                                 // comma
+         "\\s" +                                               // space
+         "\\d{2}" +                                            // date of month
+         "\\s" +                                               // space
+         "(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)" + // month
+         "\\s" +                                               // space
+         "\\d{4}" +                                            // year
+         "\\s" +                                               // space
+         "\\d{2}" +                                            // hour
+         ":" +                                                 // colon
+         "\\d{2}" +                                            // minute
+         ":" +                                                 // colon
+         "\\d{2}" +                                            // second
+         "\\s" +                                               // space
+         "GMT";
+
+   boost::regex reDate(dateRegex);
+   return regex_utils::textMatches(date, reDate, false, true);
+}
+
+bool isMessageSigned(const http::Request& request)
+{
+   // get the message signature from the header and fail out if it's not there
+   std::string messageSignature = request.headerValue("X-Proxy-Signature");
+   if (messageSignature.empty())
+      return false;
+
+   // get the date header and ensure that this request is not too old for us to accept
+   // dates are to be specified in the official HTTP format (ex: Wed, 21 Oct 2015 07:28:00 GMT)
+   std::string date = request.headerValue("Date");
+   if (date.empty())
+   {
+      std::string error = "Proxy request did not specify a date. A valid date must be present on all requests";
+      LOG_ERROR(systemError(boost::system::errc::permission_denied, error, ERROR_LOCATION));
+      return false;
+   }
+
+   // verify the date is in the correct format
+   // if not, we will fail out to ensure that an attacker can not supply
+   // invalid dates that can exploit the integrity of the system
+   if (!isValidDate(date))
+   {
+      std::string error = "Proxy request specified an invalid date: " + date +
+                          ". Only HTTP Dates are supported (see HTTP spec for more details)";
+      LOG_ERROR(systemError(boost::system::errc::permission_denied, error, ERROR_LOCATION));
+      return false;
+   }
+
+   // replace the GMT string within the date to the proper time zone formatting
+   // this allows our internal string utilities to properly detect the time zone
+   // (boost does not allow time zone names for input strings)
+   std::string gmtDate = date;
+   boost::replace_all(gmtDate, "GMT", "+00:00");
+
+   boost::posix_time::ptime requestTime;
+   core::date_time::parseUtcTimeFromFormatString(gmtDate, "%a, %d %b %Y %H:%M:%S %ZP", &requestTime);
+
+   // check to ensure the request date is not more than 60 seconds apart from now
+   // 60 seconds provides good security while still allowing for a bit of clock skew
+   boost::posix_time::ptime now = boost::posix_time::second_clock::universal_time();
+   boost::posix_time::time_duration timeDelta = now - requestTime;
+   if (abs(timeDelta.total_seconds()) > 60)
+   {
+      std::string error = std::string("Proxy request specified a date that was more than 60 seconds ") +
+                          "different from now. Please ensure the proxy clock is synchronized " +
+                          "with the local clock.";
+      LOG_ERROR(systemError(boost::system::errc::permission_denied, error, ERROR_LOCATION));
+      return false;
+   }
+
+   // compute hmac for the message
+   std::string username = request.headerValue(server::options().getOverlayOption(kAuthProxyUserHeader));
+   std::string signedPayload = username +
+                               "\n" +
+                               date +
+                               "\n" +
+                               request.body();
+   std::vector<unsigned char> hmac;
+   Error error = core::system::crypto::HMAC_SHA2(signedPayload, auth::secure_cookie::getKey(), &hmac);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return false;
+   }
+
+   // base 64 encode it
+   std::string signature;
+   error = core::system::crypto::base64Encode(hmac, &signature);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return false;
+   }
+
+   // ensure that the calculated signature matches that on the message
+   if (messageSignature != signature)
+   {
+      LOG_ERROR(systemError(boost::system::errc::permission_denied,
+                            "Proxy auth calculated signature does not match supplied signature",
+                            ERROR_LOCATION));
+      return false;
+   }
+
+   return true;
+}
+
 bool mainPageFilter(const http::Request& request, http::Response* pResponse)
 {
    // check for user identity, if we have one then allow the request to proceed
@@ -112,6 +226,20 @@ bool mainPageFilter(const http::Request& request, http::Response* pResponse)
    }
    else
    {
+      if (server::getServerBoolOption(kAuthProxyRequireHmac))
+      {
+         // verify signature on the message - if it's invalid, redirect to the sign-in page
+         // the possibility for infinite redirects exists if the proxy auth server does not properly sign
+         // its messages - log a warning in this case
+         if (!isMessageSigned(request))
+         {
+            LOG_WARNING_MESSAGE("Request received for user " + userIdentifier +
+                                " contained proxy auth header but an invalid signature. Please ensure proxy " +
+                                " is correctly signing messages.");
+            redirectToSignInPage(request, pResponse);
+            return false;
+         }
+      }
       return true;
    }
 }
