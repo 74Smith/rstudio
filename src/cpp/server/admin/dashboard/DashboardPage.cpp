@@ -15,6 +15,7 @@
 
 #include <core/Error.hpp>
 #include <core/SafeConvert.hpp>
+#include <core/text/TemplateFilter.hpp>
 
 #include <core/json/Json.hpp>
 
@@ -86,7 +87,8 @@ Error renderDashboard(const core::http::Request& request, std::ostream& ostr)
    vars["cores"] = safe_convert::numberToString(
                                      boost::thread::hardware_concurrency());
 
-   return utils::renderTemplate("dashboard.html", vars, ostr);
+   FilePath dashboardTemplate = rstudio::admin::options().wwwPath().childPath("templates/dashboard.html");
+   return core::text::renderTemplate(dashboardTemplate, vars, ostr);
 }
 
 Error handleUpdateGages(const core::http::Request& request,

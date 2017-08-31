@@ -32,6 +32,10 @@ namespace core {
 namespace session {
 namespace workspaces {
 
+void showErrorPage(const core::Error& error,
+                   const core::http::Request& request,
+                   core::http::Response& response);
+
 // singleton
 class Server;
 Server& server();

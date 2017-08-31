@@ -10,9 +10,11 @@
 #include <boost/bind.hpp>
 
 #include <core/BoostThread.hpp>
+#include <core/text/TemplateFilter.hpp>
 
 #include <monitor/rrd/RRDExport.hpp>
 
+#include <admin/AdminOptions.hpp>
 #include <admin/AdminUtils.hpp>
 #include <admin/AdminRouter.hpp>
 
@@ -31,7 +33,8 @@ Error renderStatsPage(const core::http::Request& request, std::ostream& ostr)
    vars["charts"] = admin::utils::importChartsHTML();
    vars["cores"] = safe_convert::numberToString(
                                      boost::thread::hardware_concurrency());
-   return utils::renderTemplate("stats.html", vars, ostr);
+   FilePath statsTemplate = rstudio::admin::options().wwwPath().childPath("templates/stats.html");
+   return core::text::renderTemplate(statsTemplate, vars, ostr);
 }
 
 } // anonymous namespace
