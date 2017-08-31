@@ -28,6 +28,7 @@
 #include <core/http/Response.hpp>
 #include <core/http/Util.hpp>
 #include <core/system/System.hpp>
+#include <core/text/TemplateFilter.hpp>
 
 #include <core/http/LocalStreamAsyncServer.hpp>
 
@@ -94,7 +95,8 @@ void pageRequestHandler(const rstudio::admin::PageHandlerFunction& handler,
    vars["host"] = request.host();
    vars["page_contents"] = ostr.str();
    std::ostringstream pageStream;
-   rstudio::admin::utils::renderTemplate("index.html", vars, pageStream);
+   FilePath indexTemplate = rstudio::admin::options().wwwPath().childPath("templates/index.html");
+   rstudio::core::text::renderTemplate(indexTemplate, vars, pageStream);
 
    // prevent framing this page
    pResponse->setFrameOptionHeaders(rstudio::admin::options().wwwFrameOrigin());

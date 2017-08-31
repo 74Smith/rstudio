@@ -370,6 +370,7 @@ ProgramStatus Options::read(int argc,
             // administrator hasn't created an rserver system account yet
             // so we'll end up running as root
             serverUser_ = "";
+            LOG_WARNING_MESSAGE("Running as root user is not recommended!");
          }
          else
          {
