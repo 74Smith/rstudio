@@ -1,7 +1,7 @@
 /*
  * MonitorClientOverlay.cpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-12 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -15,8 +15,6 @@
 
 #include <monitor/MonitorClient.hpp>
 #include "MonitorClientImpl.hpp"
-
-#ifdef RSTUDIO_SERVER
 
 #include <boost/shared_ptr.hpp>
 
@@ -37,12 +35,8 @@
 
 using namespace rstudio::core;
 
-#endif // RSTUDIO_SERVER
-
 namespace rstudio {
 namespace monitor {
-
-#ifdef RSTUDIO_SERVER
 
 namespace {
 
@@ -170,13 +164,10 @@ core::json::Object logEntryAsJson(const std::string& programIdentity,
 
 } // anonymous namespace
 
-#endif // RSTUDIO_SERVER
-
 void SyncClient::logMessage(const std::string& programIdentity,
                             core::system::LogLevel level,
                             const std::string& message)
 {
-#ifdef RSTUDIO_SERVER
    sendMonitorRequestImpl(metricsSocket(),
                           sharedSecret(),
                           kMonitorLog,
@@ -184,35 +175,29 @@ void SyncClient::logMessage(const std::string& programIdentity,
                                          level,
                                          message),
                           stderrErrorHandler);
-#endif // RSTUDIO_SERVER
 }
 
 void SyncClient::sendMetrics(const std::vector<metrics::Metric>& metrics)
 {
-#ifdef RSTUDIO_SERVER
    sendMetricsImpl(metricsSocket(),
                    sharedSecret(),
                    kMonitorLogMetrics,
                    metrics);
-#endif // RSTUDIO_SERVER
 }
 
 void SyncClient::sendMultiMetrics(
                         const std::vector<metrics::MultiMetric>& metrics)
 {
-#ifdef RSTUDIO_SERVER
    sendMetricsImpl(metricsSocket(),
                    sharedSecret(),
                    kMonitorLogMultiMetrics,
                    metrics);
-#endif // RSTUDIO_SERVER
 }
 
 void AsyncClient::logMessage(const std::string& programIdentity,
                              core::system::LogLevel level,
                              const std::string& message)
 {
-#ifdef RSTUDIO_SERVER
    sendMonitorRequestAsyncImpl(ioService(),
                                metricsSocket(),
                                sharedSecret(),
@@ -221,75 +206,61 @@ void AsyncClient::logMessage(const std::string& programIdentity,
                                               level,
                                               message),
                                stderrErrorHandler);
-#endif // RSTUDIO_SERVER
 }
 
 void AsyncClient::sendMetrics(const std::vector<metrics::Metric>& metrics)
 {
-#ifdef RSTUDIO_SERVER
    sendMetricsAsyncImpl(ioService(),
                         metricsSocket(),
                         sharedSecret(),
                         kMonitorLogMetrics,
                         metrics);
-#endif // RSTUDIO_SERVER
 }
 
 void AsyncClient::sendMultiMetrics(
                               const std::vector<metrics::MultiMetric>& metrics)
 {
-#ifdef RSTUDIO_SERVER
    sendMetricsAsyncImpl(ioService(),
                         metricsSocket(),
                         sharedSecret(),
                         kMonitorLogMultiMetrics,
                         metrics);
-#endif // RSTUDIO_SERVER
 }
 
 void SyncClient::logEvent(const Event& event)
 {
-#ifdef RSTUDIO_SERVER
    sendMonitorRequestImpl(metricsSocket(),
                           sharedSecret(),
                           kMonitorLogEvent,
                           monitor::eventToJson(event));
-#endif // RSTUDIO_SERVER
 }
 
 void AsyncClient::logEvent(const Event& event)
 {
-#ifdef RSTUDIO_SERVER
    sendMonitorRequestAsyncImpl(ioService(),
                                metricsSocket(),
                                sharedSecret(),
                                kMonitorLogEvent,
                                monitor::eventToJson(event));
-#endif // RSTUDIO_SERVER
 }
 
 void SyncClient::logConsoleAction(const audit::ConsoleAction& action)
 {
-#ifdef RSTUDIO_SERVER
    sendMonitorRequestImpl(metricsSocket(),
                           sharedSecret(),
                           kMonitorLogConsoleAction,
                           monitor::audit::consoleActionToJson(action));
-#endif // RSTUDIO_SERVER
 }
 
 void AsyncClient::logConsoleAction(const audit::ConsoleAction& action)
 {
-#ifdef RSTUDIO_SERVER
    sendMonitorRequestAsyncImpl(ioService(),
                                metricsSocket(),
                                sharedSecret(),
                                kMonitorLogConsoleAction,
                                monitor::audit::consoleActionToJson(action));
-#endif // RSTUDIO_SERVER
 }
 
 } // namespace monitor
 } // namespace rstudio
-
 

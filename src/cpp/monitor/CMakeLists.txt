@@ -24,19 +24,9 @@ set (MONITOR_SOURCE_FILES
    events/Event.cpp
    metrics/Metric.cpp
    MonitorClient.cpp
-   MonitorClientOverlay.cpp
 )
 
-# pro source files (desktop and server) 
-set (MONITOR_SOURCE_FILES ${MONITOR_SOURCE_FILES}
-   # none 
-)
-if(RSTUDIO_DESKTOP)
-   # pro desktop-only source files
-   set (MONITOR_SOURCE_FILES ${MONITOR_SOURCE_FILES}
-      # none
-   )
-elseif(RSTUDIO_SERVER)
+if(RSTUDIO_SERVER)
    # pro server-only source files
    set (MONITOR_SOURCE_FILES ${MONITOR_SOURCE_FILES}
       events/EventDatabase.cpp
@@ -49,13 +39,15 @@ elseif(RSTUDIO_SERVER)
       rrd/RRDExport.cpp
       graphite/GraphiteService.cpp
       Monitor.cpp
+      MonitorClientOverlay.cpp
+      metrics/Collector.cpp
+      metrics/ProcessInfo.cpp
    )
-   if(NOT APPLE)
-      set (MONITOR_SOURCE_FILES ${MONITOR_SOURCE_FILES}
-         metrics/Collector.cpp
-         metrics/ProcessInfo.cpp
-      )
-   endif()
+else()
+   # pro desktop-only source files
+   set (MONITOR_SOURCE_FILES ${MONITOR_SOURCE_FILES}
+      MonitorClientDesktopOverlay.cpp
+   ) 
 endif()
 
 # create a config file

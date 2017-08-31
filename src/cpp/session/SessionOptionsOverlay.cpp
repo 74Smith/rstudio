@@ -1,7 +1,7 @@
 /*
  * SessionOptionsOverlay.cpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-12 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -13,15 +13,10 @@
  *
  */
 
-#ifdef RSTUDIO_SERVER 
 #include <session/SessionOptionsOverlay.hpp>
 #include <session/projects/SessionProjectSharing.hpp>
 
 #define kLoadBalancerConfig "/etc/rstudio/load-balancer"
-
-#else  // PRO_DESKTOP
-#include <session/SessionOptions.hpp>
-#endif
 
 using namespace rstudio::core ;
 
@@ -31,7 +26,6 @@ namespace session {
 void Options::addOverlayOptions(
                            boost::program_options::options_description* pOpt)
 {
-#ifdef RSTUDIO_SERVER
    using namespace boost::program_options;
 
    pOpt->add_options()
@@ -59,19 +53,15 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kTimeoutSessionKillOption])
                           ->default_value("0"),
        "session timeout kill (hours)");
-#endif // RSTUDIO_SERVER
 }
 
-#ifdef RSTUDIO_SERVER
 bool isLoadBalanced()
 {
    return FilePath(kLoadBalancerConfig).exists();
 }
-#endif // RSTUDIO_SERVER
 
 bool Options::validateOverlayOptions(std::string* pErrMsg, std::ostream& osWarnings)
 {
-#ifdef RSTUDIO_SERVER
    FilePath filebasePath(getOverlayOption(kFilebasePath));
    if (!filebasePath.exists())
    {
@@ -89,24 +79,17 @@ bool Options::validateOverlayOptions(std::string* pErrMsg, std::ostream& osWarni
          "Load balancing and session-timeout-kill-hours are turned on but there is no shared storage path defined. "
          "Session data could be left uncleaned as a result. It is recommended you specify a shared storage path." << std::endl;
    }
-#endif // RSTUDIO_SERVER
    return true;
 }
 
 void Options::resolveOverlayOptions()
 {
-#ifdef RSTUDIO_SERVER
    resolvePath(resourcePath_, &overlayOptions_[kFilebasePath]);
-#endif
 }
 
 bool Options::allowOverlay() const
 {
-#ifdef RSTUDIO_SERVER
    return false;
-#else // PRO_DESKTOP
-   return true;
-#endif
 }
 
 } // namespace session
