@@ -5,7 +5,10 @@
  *
  */
 
+#include <core/text/TemplateFilter.hpp>
+
 #include <admin/logs/LogsPage.hpp>
+#include <admin/AdminOptions.hpp>
 
 #include <map>
 
@@ -27,7 +30,8 @@ Error renderLogs(const core::http::Request&, std::ostream& ostr)
    // render template
    std::map<std::string,std::string> vars;
    vars["datatable"] = LogsDataTable().tableHTML();
-   return utils::renderTemplate("logs.html", vars, ostr);
+   FilePath logsTemplate = rstudio::admin::options().wwwPath().childPath("templates/logs.html");
+   return core::text::renderTemplate(logsTemplate, vars, ostr);
 }
 
 } // anonymous namespace

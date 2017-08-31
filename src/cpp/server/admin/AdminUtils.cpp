@@ -51,46 +51,6 @@ monitor::rrd::RRDGraph& rrdGraph()
    return *pInstance;
 }
 
-Error renderTemplate(const std::string& name,
-                     const std::map<std::string, std::string> &vars,
-                     std::ostream& os)
-{
-   // open input stream to template
-   FilePath wwwPath = admin::options().wwwPath();
-   FilePath templatePath = wwwPath.childPath("templates/" + name);
-   boost::shared_ptr<std::istream> pIfs;
-   Error error = templatePath.open_r(&pIfs);
-   if (error)
-      return error;
-
-   try
-   {
-      // ensure that errors are reported with exceptions (compatible
-      // with behavior of boost::iostreams::copy)
-      pIfs->exceptions(std::istream::failbit | std::istream::badbit);
-      os.exceptions(std::istream::failbit | std::istream::badbit);
-
-      // create a filtered stream w/ the template filter and std::ostream
-      boost::iostreams::filtering_ostream filteredStream ;
-      text::TemplateFilter templateFilter(vars);
-      filteredStream.push(templateFilter);
-      filteredStream.push(os);
-
-      // process the template
-      boost::iostreams::copy(*pIfs, filteredStream, 128);
-   }
-   catch(const std::exception& e)
-   {
-      Error error = systemError(boost::system::errc::io_error,
-                                ERROR_LOCATION);
-      error.addProperty("what", e.what());
-      error.addProperty("template-path", templatePath);
-      return error;
-   }
-
-   return Success();
-}
-
 bool isRequestFromSuperuser(const core::http::Request& request)
 {
    return request.headerValue(kAdminSuperuserHeader) == "1";
@@ -196,7 +156,8 @@ std::string importChartsHTML()
 {
    std::ostringstream ostr;
    std::map<std::string,std::string> vars;
-   Error error = utils::renderTemplate("charts.html", vars, ostr);
+   FilePath chartTemplate = rstudio::admin::options().wwwPath().childPath("templates/charts.html");
+   Error error = core::text::renderTemplate(chartTemplate, vars, ostr);
    if (error)
    {
       LOG_ERROR(error);
