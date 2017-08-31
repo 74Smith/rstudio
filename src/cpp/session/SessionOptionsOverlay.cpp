@@ -79,6 +79,7 @@ bool Options::validateOverlayOptions(std::string* pErrMsg, std::ostream& osWarni
          "Load balancing and session-timeout-kill-hours are turned on but there is no shared storage path defined. "
          "Session data could be left uncleaned as a result. It is recommended you specify a shared storage path." << std::endl;
    }
+
    return true;
 }
 

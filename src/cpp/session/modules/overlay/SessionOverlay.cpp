@@ -63,8 +63,6 @@ Error initializeDistributedEvents()
    return Success();
 }
 
-#endif // RSTUDIO_SERVER
-
 Error initialize()
 {
    using namespace rstudio::core;

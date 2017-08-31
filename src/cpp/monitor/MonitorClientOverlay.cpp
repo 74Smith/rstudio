@@ -264,3 +264,4 @@ void AsyncClient::logConsoleAction(const audit::ConsoleAction& action)
 } // namespace monitor
 } // namespace rstudio
 
+
