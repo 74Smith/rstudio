@@ -1,7 +1,7 @@
 /*
  * UserObfuscation.hpp
  *
- * Copyright (C) 2009-15 by RStudio, Inc.
+ * Copyright (C) 2009-17 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -22,6 +22,11 @@
 // the "magic numbers" here form a modular multiplicative inverse
 //
 // *not* cryptographically secure
+#ifdef RSTUDIO_SERVER
 #define OBFUSCATE_USER_ID(x)    ((x * 228417) % 1048576)
 #define DEOBFUSCATE_USER_ID(x)  ((x * 431041) % 1048576)
+#else
+#define OBFUSCATE_USER_ID(x)    (x)
+#define DEOBFUSCATE_USER_ID(x)  (x)
+#endif
 

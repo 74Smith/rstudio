@@ -77,11 +77,9 @@ set (SESSION_SOURCE_FILES
    SessionHttpMethods.cpp
    SessionInit.cpp
    SessionMain.cpp
-   SessionMainOverlay.cpp
    SessionMainProcess.cpp
    SessionModuleContext.cpp
    SessionOptions.cpp
-   SessionOptionsOverlay.cpp
    SessionPasswordManager.cpp
    SessionPersistentState.cpp
    SessionPostback.cpp
@@ -169,7 +167,6 @@ set (SESSION_SOURCE_FILES
    modules/environment/EnvironmentUtils.cpp
    modules/environment/SessionEnvironment.cpp
    modules/mathjax/SessionMathJax.cpp
-   modules/overlay/SessionOverlay.cpp
    modules/presentation/SessionPresentation.cpp
    modules/presentation/PresentationLog.cpp
    modules/presentation/PresentationState.cpp
@@ -223,21 +220,33 @@ set (SESSION_SOURCE_FILES
    ${CMAKE_CURRENT_BINARY_DIR}/SessionAddins.cpp
 )
 
-# pro source files
-set(SESSION_SOURCE_FILES ${SESSION_SOURCE_FILES}
-   modules/presentation/TutorialInstaller.cpp
-   modules/overlay/SessionCollabEdit.cpp
-   modules/overlay/SessionCollabNotebook.cpp
-   modules/overlay/FilebaseHost.cpp
-   modules/overlay/MultiSession.cpp
-   modules/overlay/MultiVersion.cpp
-   modules/overlay/ProjectUsers.cpp
-   modules/overlay/ConsoleAudit.cpp
-   modules/overlay/ProjectEntry.cpp
-   modules/overlay/ProjectSharing.cpp
-   modules/overlay/TutorialApi.cpp
-   modules/overlay/AdminNotification.cpp
-)
+if(RSTUDIO_SERVER)
+   # pro server-only source files
+   set(SESSION_SOURCE_FILES ${SESSION_SOURCE_FILES}
+      modules/presentation/TutorialInstaller.cpp
+      modules/overlay/SessionCollabEdit.cpp
+      modules/overlay/SessionCollabNotebook.cpp
+      modules/overlay/FilebaseHost.cpp
+      modules/overlay/MultiSession.cpp
+      modules/overlay/MultiVersion.cpp
+      modules/overlay/ProjectUsers.cpp
+      modules/overlay/ConsoleAudit.cpp
+      modules/overlay/ProjectEntry.cpp
+      modules/overlay/ProjectSharing.cpp
+      modules/overlay/TutorialApi.cpp
+      modules/overlay/AdminNotification.cpp
+      modules/overlay/SessionOverlay.cpp
+      SessionMainOverlay.cpp
+      SessionOptionsOverlay.cpp
+   )
+else()
+   # pro desktop-only source files
+   set(SESSION_SOURCE_FILES ${SESSION_SOURCE_FILES}
+      modules/overlay/SessionDesktopOverlay.cpp
+      SessionMainDesktopOverlay.cpp
+      SessionOptionsDesktopOverlay.cpp
+   )
+endif()
 
 # platform specific source files
 if(UNIX)

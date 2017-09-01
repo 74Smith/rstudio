@@ -1,7 +1,7 @@
 #
 # CMakeOverlay.txt
 #
-# Copyright (C) 2009-15 by RStudio, Inc.
+# Copyright (C) 2009-17 by RStudio, Inc.
 #
 # Unless you have received this program directly from RStudio pursuant
 # to the terms of a commercial license agreement with RStudio, then
@@ -14,7 +14,9 @@
 #
 
 # acl shared data
-add_subdirectory(acls)
+if(NOT RSTUDIO_DESKTOP)
+   add_subdirectory(acls)
+endif()
 
 # for the monitor-only config we need to include the server directories
 # we want explicitly here (since the server directory will be bypassed)
@@ -25,6 +27,7 @@ if(RSTUDIO_CONFIG_MONITOR_ONLY)
    add_subdirectory(server/pam)
 endif()
 
-add_subdirectory(server/pam-session)
-add_subdirectory(server/sandbox)
-
+if(NOT RSTUDIO_DESKTOP)
+   add_subdirectory(server/pam-session)
+   add_subdirectory(server/sandbox)
+endif()
