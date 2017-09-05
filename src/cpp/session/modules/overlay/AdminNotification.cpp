@@ -448,9 +448,6 @@ void AdminNotificationHandler::start()
                                                           _1,
                                                           _2));
 
-   // handle the existing file before monitoring for new changes
-   handleNewAdminNotifications();
-
    // set up a monitor to check for new changes
    system::file_monitor::Callbacks cb;
    cb.onRegistered = boost::bind(&AdminNotificationHandler::onRegistered, this, _1);

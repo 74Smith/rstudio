@@ -1,0 +1,72 @@
+#!groovy
+
+properties([
+    disableConcurrentBuilds(),
+    buildDiscarder(logRotator(artifactDaysToKeepStr: '',
+                              artifactNumToKeepStr: '',
+                              daysToKeepStr: '',
+                              numToKeepStr: '100')),
+    parameters([string(name: 'RSTUDIO_VERSION_MAJOR', defaultValue: '1', description: 'RStudio Major Version'),
+                string(name: 'RSTUDIO_VERSION_MINOR', defaultValue: '1', description: 'RStudio Minor Version'),
+                string(name: 'RSTUDIO_VERSION_PATCH', defaultValue: '0', description: 'RStudio Patch Version'),
+                string(name: 'SLACK_CHANNEL', defaultValue: '#ide-builds', description: 'Slack channel to publish build message.')
+                ])
+])
+
+def jenkins_user_build_args() {
+  def jenkins_uid = sh (script: 'id -u jenkins', returnStdout: true).trim()
+  def jenkins_gid = sh (script: 'id -g jenkins', returnStdout: true).trim()
+  return " --build-arg JENKINS_UID=${jenkins_uid} --build-arg JENKINS_GID=${jenkins_gid}"
+}
+
+def prepareWorkspace(){ // accessory to clean workspace and checkout
+  step([$class: 'WsCleanup'])
+  checkout scm
+  sh 'git reset --hard && git clean -ffdx' // lifted from rstudio/connect
+}
+
+// make a nicer slack message
+rstudioVersion = "${RSTUDIO_VERSION_MAJOR}.${RSTUDIO_VERSION_MINOR}.${RSTUDIO_VERSION_PATCH}"
+messagePrefix = "Jenkins ${env.JOB_NAME} build: <${env.BUILD_URL}display/redirect|${env.BUILD_DISPLAY_NAME}>, version: ${rstudioVersion}"
+
+try {
+    timestamps {
+        def products = [
+          [product: 'connect',      guid: '26cdb53e54884bf5e320f6.80122402', verify: '/var/lib/rstudio-connect/verify', install: 'rstudio-connect/bin'],
+          [product: 'shiny-server', guid: '296230ab521f71bda38644.77765835', verify: '/var/lib/shiny-server/verify',    install: 'shiny-server/bin'],
+          [product: 'rspm',         guid: 'c377c155981f38032a617.51222781',  verify: '/var/lib/rspm/verify',            install: 'rspm/bin']
+        ]
+        def containers = [
+          [os: 'precise', arch: 'x86_64'],
+          [os: 'centos5', arch: 'x86_64'],
+          [os: 'centos6', arch: 'x86_64']
+        ]
+        for (int i = 0; i < products.size(); i++) {
+            def product = products[i]
+            for (int j = 0; j < containers.size(); j++) {
+                def current_container = containers[j]
+                node('docker') {
+                    stage('prepare ws/container') {
+                        prepareWorkspace()
+                        container = pullBuildPush(image_name: 'jenkins/ide', image_tag: 'monitor', dockerfile: "monitor/docker/Dockerfile.${current_container.os}-${current_container.arch}", build_args: jenkins_user_build_args())
+                    }
+                    stage('build monitor package') {
+                        container.inside() {
+                            def env = "RSTUDIO_VERSION_MAJOR=${RSTUDIO_VERSION_MAJOR} RSTUDIO_VERSION_MINOR=${RSTUDIO_VERSION_MINOR} RSTUDIO_VERSION_PATCH=${RSTUDIO_VERSION_PATCH} LIMELM_VERSION_GUID=${product.guid} LICENSE_MANAGER_VERIFY_CONFIG=${product.verify} LICENSE_MANAGER_INSTALL_BIN=${product.install} "
+                            sh "cd package/linux && ${env} ./make-monitor-package ${product.product} ${current_container.os} && cd ../.."
+                        }
+                    }
+                    stage('upload monitor') {
+                        sh "aws s3 cp package/linux/build-Monitor-${product.product}-${current_container.os}/*.tar.gz s3://rstudio-ide-build/monitor/"
+                    }
+                }
+            }
+        }
+
+        sendNotifications slack_channel: SLACK_CHANNEL, slack_message: "${messagePrefix} passed"
+    }
+
+} catch(err) {
+   sendNotifications slack_channel: SLACK_CHANNEL, slack_message: "${messagePrefix} failed"
+   error("failed: ${err}")
+}

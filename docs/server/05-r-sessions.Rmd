@@ -197,7 +197,7 @@ For example:
 session-timeout-kill-hours=48
 ```
 
-The default value if none is explicitly specified is 0 hours, meaning sessions will never be killed and destroyed automatically.
+The default value if none is explicitly specified is 0 hours, meaning sessions will never be killed and destroyed automatically. The supplied value should be an integer representing the amount of hours a session can be idle before being killed. 
 
 NOTE: A session is considered to be idle if it has not received input from the user even if the session is in the process of running a computation. This means that sessions can be destroyed while important computations are executing. The user whose session is cleaned will also lose all unsaved code and data.
 
@@ -615,6 +615,22 @@ session-quit-child-processes-on-exit=1
 
 Note that this setting is specified in the `rsession.conf` config file and takes effect the next time a user launches an R session (rather than requiring a full restart of the server). Also, users can specifically override this setting in their project settings. 
 
+#### Session Timeout Kill
+
+To configure the amount of idle time to wait before killing and destroying sessions you can use the `session-timeout-kill-hours` option in the `/etc/rstudio/rsession.conf` file. This allows you to specify when a session should automatically be cleaned up when it has been idled, allowing you to automatically reclaim temporary disk space used by the sessions, and to stop their processes and children.
+
+For example:
+
+*/etc/rstudio/rsession.conf*
+
+```ini
+session-timeout-kill-hours=48
+```
+
+The default value if none is explicitly specified is 0 hours, meaning sessions will never be killed and destroyed automatically. The supplied value should be an integer representing the amount of hours a session can be idle before being killed. 
+
+NOTE: A session is considered to be idle if it has not received input from the user even if the session is in the process of running a computation. This means that sessions can be destroyed while important computations are executing. The user whose session is cleaned will also lose all unsaved code and data.
+
 ### Workspace Storage
 
 Storage of workspaces (.RData files) in RStudio Server does not use compression by default. This differs from the behavior of base R. Compression is disabled because we've observed that for larger workspaces (> 50MB) compression can result in much lower performance for session startup and suspend/resume (on the order of 3 or 4 times slower).
@@ -669,7 +685,7 @@ Project files allow you to specify default documents that should be opened when 
 
 ```ini
 Version: 1.0
-DefaultOpenDocs: welcome.txt:firstMarkdown.rmd
+DefaultOpenDocs: welcome.txt:firstMarkdown.Rmd
 ```
 
 The `DefaultOpenDocs` parameters specifies a list of files to automatically be opened when the project is opened for the first time, separated by a `:` character. These files are relative paths to the project directory. Only files contained within the project directory can be opened.
@@ -863,7 +879,7 @@ Besides the limits on package installation and CRAN repository editing described
 
 `allow-shell`
 
-:    Allow access to the Tolls -> Shell dialog (note that it's still possible to execute shell commands using the `system` function).
+:    Allow access to the Tools -> Shell dialog (note that it's still possible to execute shell commands using the `system` function).
 
 `allow-file-downloads`
 

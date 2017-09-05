@@ -86,7 +86,10 @@ std::string ActivationContextLocal::errorMessage(HRESULT status)
          return "The product needs to be activated.";
 
       case TA_E_INET:
-         return "Connection to the server failed.";
+         return "Connection to the server failed. Ensure that you have a working internet " 
+                "connection, you've configured any required proxies, and your system's root CA "
+                "certificate store is up to date; see https://rstudio.org/links/licensing_ssl for "
+                "more information.";
 
       case TA_E_INUSE:
          return "The product key has already been activated with "
@@ -357,9 +360,13 @@ HRESULT ActivationContextLocal::trialDaysRemaining(uint32_t* pDaysRemaining)
       trialFlags_ = TA_UNVERIFIED_TRIAL;
       hr = ::TA_TrialDaysRemaining(handle(), trialFlags_, pDaysRemaining);
 
-      // didn't help, reset trial flags)
+      // didn't help, reset trial flags
       if (hr != TA_OK)
          trialFlags_ = TA_VERIFIED_TRIAL;
+
+      // if a verified trial already existed, reset result code as well
+      if (hr == TA_E_ALREADY_VERIFIED_TRIAL)
+         hr = TA_E_MUST_USE_TRIAL;
    }
    return hr;
 }
@@ -384,18 +391,13 @@ HRESULT ActivationContextLocal::trialDaysRemaining(bool retry, uint32_t* pDaysRe
       hr = beginTrial();
 
       if (hr != TA_OK)
-      {
-         // we couldn't initialize; bail out
-         std::cerr << "Could not start a trial on this machine. ("
-                   << errorMessage(hr) << ")" << std::endl;
          return hr;
-      }
 
       // we initialized, so try again (only once, a second failure with the 
       // same code does not bode well)
       return trialDaysRemaining(false /* don't retry */, pDaysRemaining);
    }
-   else if (hr != TA_OK)
+   else if (hr != TA_OK && retry)
    {
       std::cerr << "Error checking trial days remaining ("
                 << errorMessage(hr) << ")" << std::endl;
@@ -556,7 +558,7 @@ HRESULT ActivationContextLocal::beginTrial()
    // if we failed due to network connectivity, fall back to an unverified 
    // trial (note that this will fail if a verified trial was established
    // at some point in the past)
-   if (hr == TA_E_INET) 
+   if (hr == TA_E_INET && trialFlags_ == TA_VERIFIED_TRIAL) 
    {
       trialFlags_ = TA_UNVERIFIED_TRIAL;
       hr = ::TA_UseTrial(handle(), 
@@ -581,7 +583,7 @@ int ActivationContextLocal::initialize()
    HRESULT hr = beginTrial();
 
    if (hr != TA_OK)
-      return reportError("initializing license manager", hr);
+      return reportError("beginning a trial", hr);
    else
       return EXIT_SUCCESS;
 }

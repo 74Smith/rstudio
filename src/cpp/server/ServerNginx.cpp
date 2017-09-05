@@ -1,7 +1,7 @@
 /*
  * ServerNginx.cpp
  *
- * Copyright (C) 2009-16 by RStudio, Inc.
+ * Copyright (C) 2009-17 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -41,6 +41,8 @@
 #include "load_balancer/LoadBalancer.hpp"
 
 #include "server-config.h"
+
+#define Q(x) #x
 
 using namespace rstudio::core;
 
@@ -328,12 +330,13 @@ Error initialize()
    // check for ld-library-path
    core::system::Options nginxOptions;
    std::string ldPath = getServerStringOption(kServerNginxLdLibraryPathOption);
-#ifdef RSTUDIO_PACKAGE_BUILD_SLES
-   std::string nginxDir = nginxPath.parent().absolutePath();
-   if (!ldPath.empty())
-      ldPath.append(":");
-   ldPath.append(nginxDir);
-#endif
+   if (std::string(Q(RSTUDIO_PACKAGE_VARIANT)) == "SLES")
+   {
+      std::string nginxDir = nginxPath.parent().absolutePath();
+      if (!ldPath.empty())
+         ldPath.append(":");
+      ldPath.append(nginxDir);
+   }
    if (!ldPath.empty())
       nginxOptions.push_back(std::make_pair("LD_LIBRARY_PATH", ldPath));
 

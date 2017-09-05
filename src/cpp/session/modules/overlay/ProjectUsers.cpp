@@ -375,7 +375,8 @@ void collectInitialUserFiles()
 void onDistributedEvent(const DistributedEvent& event)
 {
    std::string eventType;
-   if (event.type() == DistEvtUserJoined)
+   if (event.type() == DistEvtUserJoined ||
+       event.type() == DistEvtUserLeft)
    {
       std::string sessionId;
 
@@ -389,22 +390,31 @@ void onDistributedEvent(const DistributedEvent& event)
       {
          FilePath userPath = projectUserDir().complete(
                 sessionId + kUserExt);
-         if (userPath.exists())
+         if (event.type() == DistEvtUserJoined)
          {
-            s_userData[userPath] = event.data();
+            if (userPath.exists())
+            {
+               s_userData[userPath] = event.data();
+            }
+            else
+            {
+               LOG_WARNING_MESSAGE("Received join event for user with session " +
+                                   sessionId + " but no corresponding file at " +
+                                   userPath.absolutePath());
+            }
+            eventType = kUserJoined;
          }
-         else
+         else if (event.type() == DistEvtUserLeft)
          {
-            LOG_WARNING_MESSAGE("Received join event for user with session " +
-                                sessionId + " but no corresponding file at " +
-                                userPath.absolutePath());
+            // erase our local knowledge of this user, if any
+            std::map<FilePath, json::Value>::iterator it = s_userData.find(userPath);
+            if (it != s_userData.end())
+               s_userData.erase(it);
+
+            eventType = kUserLeft;
          }
       }
-
-      eventType = kUserJoined;
    }
-   else if (event.type() == DistEvtUserLeft)
-      eventType = kUserLeft;
    else if (event.type() == DistEvtUserChanged)
       eventType = kUserChanged;
    else if (event.type() == DistEvtFollowStarted ||
