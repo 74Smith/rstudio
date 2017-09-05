@@ -181,6 +181,8 @@ You only need to run the `license-server` command once; RStudio Server saves the
 
 By default, the RStudio Server Pro License Server listens on port 8989. If you wish to use a different port, you will need to specify the port in `/etc/rsp-license-server.conf`, and specify `license-server` to RStudio Server as `<server-hostname-or-ip:port>`.
 
+Depending on your system configuration, it is possible that the RStudio Server service will be started before the service which allows hostname resolution (this is known to be the case for example on some Amazon EC2 systems). If this is the case, you'll want to specify the license server using a private IP address rather than a hostname, so that RStudio Server can acquire a license immediately when starting up.
+
 ### Configuring License Leases
 
 When using floating licenses, you can optionally determine how long the license leases last by setting the `lease length` value on the licensing server. This value is in seconds, so for instance to make license leases last 30 minutes you would use the following syntax:
