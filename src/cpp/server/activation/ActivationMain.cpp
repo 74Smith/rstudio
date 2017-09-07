@@ -108,6 +108,7 @@ int main(int argc, char * const argv[])
       // (they don't technically require priv, however we enforce this so that
       // end users on the server can't call activation functions)
       if (options.command() != "verify" &&
+          options.command() != "acquire-lease" &&
           !core::system::effectiveUserIsRoot())
       {
          std::cerr << "root privilege is required to execute the "
