@@ -31,3 +31,6 @@ if(NOT RSTUDIO_DESKTOP)
    add_subdirectory(server/pam-session)
    add_subdirectory(server/sandbox)
 endif()
+
+add_subdirectory(activation)
+
