@@ -29,13 +29,23 @@ configure_file(${CMAKE_CURRENT_SOURCE_DIR}/limelm/${TARGET_PLATFORM}/libTurboFlo
                ${TURBO_FLOAT_LIB}
                COPYONLY)
 set(TURBO_ACTIVATE_DAT "${CMAKE_CURRENT_BINARY_DIR}/license-manager.conf")
-configure_file(${CMAKE_CURRENT_SOURCE_DIR}/limelm/TurboActivate.dat
-               ${TURBO_ACTIVATE_DAT}
-               COPYONLY)
+if(RSTUDIO_SERVER)
+   configure_file(${CMAKE_CURRENT_SOURCE_DIR}/limelm/TurboActivate.dat
+                  ${TURBO_ACTIVATE_DAT}
+                  COPYONLY)
+else()
+    configure_file(${CMAKE_CURRENT_SOURCE_DIR}/limelm/TurboActivate-Desktop.dat
+                  ${TURBO_ACTIVATE_DAT}
+                  COPYONLY)
+endif()
 
 # configuration
 if("$ENV{LIMELM_VERSION_GUID}" STREQUAL "")
-  set(LIMELM_VERSION_GUID "2c36f365521e038cd9e659.78188028")
+  if(RSTUDIO_SERVER)
+    set(LIMELM_VERSION_GUID "2c36f365521e038cd9e659.78188028")
+  else()
+    set(LIMELM_VERSION_GUID "7a02c7d59b05923defeb1.71432532")
+  endif()
 else()
   set(LIMELM_VERSION_GUID $ENV{LIMELM_VERSION_GUID})
 endif()
