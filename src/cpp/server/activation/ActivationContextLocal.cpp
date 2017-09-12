@@ -56,6 +56,7 @@ const char* ActivationContextLocal::s_supportedCommands[] = {
       "deactivate-offline",
       "extend-evaluation",
       "extend-evaluation-offline",
+      "extend-evaluation-request",
       "initialize",
       "status",
       "status-offline",
@@ -698,15 +699,39 @@ int ActivationContextLocal::status()
    return EXIT_SUCCESS;
 }
 
+// There are several possible permutations for this function:
+//
+// trial type | offline | extension key
+// -----------+---------+--------------
+// verified   | no      | XXXX-YYYY-ZZZZ-...
+// verified   | yes     | file; response from extend-evaluation-request
+// unverified | no      | XXXX-YYYY-ZZZZ-...
+// unverified | yes     | long base64 block 
+
 int ActivationContextLocal::extendEvaluation(
       const std::string& key, bool offline)
 {
-   // validate key size
-   if (offline && (key.length() < 35))
+   // check trial days remaining; this has the side effect of loading trialFlags_ with the correct
+   // type of trial
+   uint32_t daysRemaining = 0;
+   trialDaysRemaining(&daysRemaining);
+
+   if (offline)
    {
-      std::cerr << "Invalid key for offline evaluation extension : "
-                << key << std::endl;
-      return EXIT_FAILURE;
+      if (trialFlags_ & TA_VERIFIED_TRIAL)
+      {
+         // verified trials do not support offline extensions, but we can try to begin a new
+         // trial with the given "extension" key (which should be a file)
+         return beginEvaluationOffline("extending evaluation", key);
+      }
+      // not a verified trial, so should be a long base 64 key for extending offline unverified
+      // trials; validate key size
+      if (key.length() < 35)
+      {
+         std::cerr << "Invalid key for offline evaluation extension : "
+                   << key << std::endl;
+         return EXIT_FAILURE;
+      }
    }
    if (!offline && (key.length() > 34))
    {
@@ -726,6 +751,16 @@ int ActivationContextLocal::extendEvaluation(
       reportError("attempting to extend evaluation", hr);
       return EXIT_FAILURE;
    }
+}
+
+int ActivationContextLocal::extendEvaluationRequest()
+{
+   // This is similar to beginEvaluationRequest; the primary difference is that it doesn't refuse to
+   // run if a trial is already on the machine. This is required to support offline extensions for 
+   // verified trials (which can only be extended by starting a "new" trial over an expried one).
+   return generateOfflineRequest("evaluation", boost::bind(
+            ::TA_UseTrialVerifiedRequest, handle(), _1, 
+            static_cast<STRCTYPE>(NULL)));
 }
 
 int ActivationContextLocal::activate(const std::string& key)
@@ -770,14 +805,15 @@ int ActivationContextLocal::beginEvaluationRequest()
    else
    {
       std::cerr << "Error: This machine has already had a trial; you cannot "
-         "begin a new trial. Use the extend-evaluation or "
-         "extend-evaluation-offline command to extend the trial already on the "
+         "begin a new trial. Use the extend-evaluation, extend-evaluation-request, and/or "
+         "extend-evaluation-offline commands to extend the trial already on the "
          "machine." << std::endl;
       return EXIT_FAILURE;
    }
 }
 
-int ActivationContextLocal::beginEvaluationOffline(const std::string& file)
+int ActivationContextLocal::beginEvaluationOffline(const std::string& type, 
+      const std::string& file)
 {
    if (!FilePath(file).exists())
    {
@@ -790,7 +826,7 @@ int ActivationContextLocal::beginEvaluationOffline(const std::string& file)
    HRESULT hr = ::TA_UseTrialVerifiedFromFile(handle(), file.c_str(), 
          TA_VERIFIED_TRIAL | activationFlags());
    if (hr != TA_OK)
-      return reportError("beginning evaluation", hr);
+      return reportError(type, hr);
 
    return status();
 }
@@ -871,6 +907,10 @@ int ActivationContextLocal::dispatchCommand(const std::string& command,
          return EXIT_FAILURE;
       }
    }
+   else if (command == "extend-evaluation-request")
+   {
+      return extendEvaluationRequest();
+   }
    else if (command == "begin-evaluation-request") 
    {
       return beginEvaluationRequest();
@@ -879,7 +919,7 @@ int ActivationContextLocal::dispatchCommand(const std::string& command,
    {
       if (verifyArgumentProvided("file", command, argument))
       {
-         return beginEvaluationOffline(argument);
+         return beginEvaluationOffline("beginning evaluation", argument);
       }
       else
       {
