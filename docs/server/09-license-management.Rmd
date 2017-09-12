@@ -98,13 +98,17 @@ If you are unable to evaluate RStudio Server during the initial evaluation perio
 $ sudo rstudio-server license-manager extend-evaluation <key>
 ```
 
-You may also request an offline evaluation extension key, which does not require an Internet connection. This key may be supplied to RStudio Server as follows:
+If you are performing the evaluation on a physical machine (not on virtualized hardware or containers) without a network connection, you may also request an offline evaluation extension key, which does not require an Internet connection. This key may be supplied to RStudio Server as follows:
 
 ```bash
 $ sudo rstudio-server license-manager extend-evaluation-offline <key>
 ```
 
+Note that offline evaluation extension keys are valid *only* on machines which do not have Internet access and are not virtualized. For most offline evaluation extensions, you will need to generate an offline evaluation request (see below for details).
+
 ### Connectivity Requirements
+
+#### Beginning Evaluations 
 
 Generally speaking, there are no network requirements during the evaluation period. Inside virtual machines or sandboxes (such as Docker), however, Internet access is required begin the evaluation period.
 
@@ -118,6 +122,21 @@ Executing this command will print an offline activation request to the terminal 
 
 ```bash
 $ sudo rstudio-server license-manager begin-evaluation-offline <evaluation-file>
+$ sudo rstudio-server restart
+```
+
+#### Extending Evaluations
+
+You may extend evaluations offline using the same pattern described above (just use `extend-evaluation-request` and `extend-evaluation-offline`):
+
+```bash
+$ sudo rstudio-server license-manager extend-evaluation-request
+```
+
+Then, when you've received the evaluation file:
+
+```bash
+$ sudo rstudio-server license-manager extend-evaluation-offline <evaluation-file>
 $ sudo rstudio-server restart
 ```
 
