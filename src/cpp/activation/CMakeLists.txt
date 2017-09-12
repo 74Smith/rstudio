@@ -83,6 +83,24 @@ set(RSERVER_ACTIVATION_SOURCE_FILES
    ActivationContext.cpp
 )
 
+if(UNIX)
+    if(APPLE)
+        set(RSERVER_ACTIVATION_SOURCE_FILES ${RSERVER_ACTIVATION_SOURCE_FILES}
+            AppleActivationSystem.cpp
+        )
+    else()
+        set(RSERVER_ACTIVATION_SOURCE_FILES ${RSERVER_ACTIVATION_SOURCE_FILES}
+            LinuxActivationSystem.cpp
+        )
+    endif()
+
+# Win32 specific
+else()
+    set(RSERVER_ACTIVATION_SOURCE_FILES ${RSERVER_ACTIVATION_SOURCE_FILES}
+        Win32ActivationSystem.cpp
+    )
+endif()
+
 # set include directories
 include_directories(
    ${Boost_INCLUDE_DIRS}
