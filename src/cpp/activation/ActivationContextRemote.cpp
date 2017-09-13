@@ -24,7 +24,7 @@
 #include <core/SafeConvert.hpp>
 #include <core/DateTime.hpp>
 
-#include <sys/prctl.h>
+#include "ActivationSystem.hpp"
 
 #include "limelm-config.h"
 
@@ -456,7 +456,7 @@ int ActivationContextRemote::acquireLease(unsigned retrySeconds)
 
    // ask the OS to notify us via SIGHUP when the main server process dies;
    // this lets us know to release the lease
-   ::prctl(PR_SET_PDEATHSIG, SIGHUP);
+   setDeathSignal();
 
    // establish handler for signals
    boost::asio::signal_set signals(service_, SIGINT, SIGTERM, SIGHUP);

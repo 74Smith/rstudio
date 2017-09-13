@@ -11,14 +11,20 @@ find_package(TargetArch REQUIRED)
 target_architecture(TARGET_ARCHITECTURE)
 
 # determine platform
-if(NOT APPLE)
-   set(TARGET_PLATFORM "linux/${TARGET_ARCHITECTURE}")
+if(UNIX)
+   if(NOT APPLE)
+      set(TARGET_PLATFORM "linux/${TARGET_ARCHITECTURE}")
+      set(TURBO_ACTIVATE_LIB "${CMAKE_CURRENT_BINARY_DIR}/librserver${CMAKE_SHARED_LIBRARY_SUFFIX}")
+      set(TURBO_FLOAT_LIB "${CMAKE_CURRENT_BINARY_DIR}/librclient${CMAKE_SHARED_LIBRARY_SUFFIX}")
+   else()
+      set(TARGET_PLATFORM "osx")
+      set(TURBO_ACTIVATE_LIB "${CMAKE_CURRENT_BINARY_DIR}/librserver.dylib")
+      set(TURBO_FLOAT_LIB "${CMAKE_CURRENT_BINARY_DIR}/librclient.dylib")
+   endif()
+else()
+   set(TARGET_PLATFORM "win32/x86")
    set(TURBO_ACTIVATE_LIB "${CMAKE_CURRENT_BINARY_DIR}/librserver${CMAKE_SHARED_LIBRARY_SUFFIX}")
    set(TURBO_FLOAT_LIB "${CMAKE_CURRENT_BINARY_DIR}/librclient${CMAKE_SHARED_LIBRARY_SUFFIX}")
-else()
-   set(TARGET_PLATFORM "osx")
-   set(TURBO_ACTIVATE_LIB "${CMAKE_CURRENT_BINARY_DIR}/librserver.dylib")
-   set(TURBO_FLOAT_LIB "${CMAKE_CURRENT_BINARY_DIR}/librclient.dylib")
 endif()
 
 # copy libraries and activation dat file into binary directory
@@ -29,13 +35,23 @@ configure_file(${CMAKE_CURRENT_SOURCE_DIR}/limelm/${TARGET_PLATFORM}/libTurboFlo
                ${TURBO_FLOAT_LIB}
                COPYONLY)
 set(TURBO_ACTIVATE_DAT "${CMAKE_CURRENT_BINARY_DIR}/license-manager.conf")
-configure_file(${CMAKE_CURRENT_SOURCE_DIR}/limelm/TurboActivate.dat
-               ${TURBO_ACTIVATE_DAT}
-               COPYONLY)
+if(RSTUDIO_SERVER)
+   configure_file(${CMAKE_CURRENT_SOURCE_DIR}/limelm/TurboActivate.dat
+                  ${TURBO_ACTIVATE_DAT}
+                  COPYONLY)
+else()
+    configure_file(${CMAKE_CURRENT_SOURCE_DIR}/limelm/TurboActivate-Desktop.dat
+                  ${TURBO_ACTIVATE_DAT}
+                  COPYONLY)
+endif()
 
 # configuration
 if("$ENV{LIMELM_VERSION_GUID}" STREQUAL "")
-  set(LIMELM_VERSION_GUID "2c36f365521e038cd9e659.78188028")
+  if(RSTUDIO_SERVER)
+    set(LIMELM_VERSION_GUID "2c36f365521e038cd9e659.78188028")
+  else()
+    set(LIMELM_VERSION_GUID "7a02c7d59b05923defeb1.71432532")
+  endif()
 else()
   set(LIMELM_VERSION_GUID $ENV{LIMELM_VERSION_GUID})
 endif()
@@ -54,10 +70,15 @@ configure_file(${CMAKE_CURRENT_SOURCE_DIR}/limelm-config.h.in
 
 
 # find TurboActivate and TurboFloat libraries
-find_library(LIB_TURBO_ACTIVATE REQUIRED NAMES rserver
-             HINTS ${CMAKE_CURRENT_BINARY_DIR})
-find_library(LIB_TURBO_FLOAT REQUIRED NAMES rclient
-             HINTS ${CMAKE_CURRENT_BINARY_DIR})
+if(UNIX)
+   find_library(LIB_TURBO_ACTIVATE REQUIRED NAMES rserver
+                HINTS ${CMAKE_CURRENT_BINARY_DIR})
+   find_library(LIB_TURBO_FLOAT REQUIRED NAMES rclient
+                HINTS ${CMAKE_CURRENT_BINARY_DIR})
+else()
+   set(LIB_TURBO_ACTIVATE "${CMAKE_CURRENT_SOURCE_DIR}/limelm/${TARGET_PLATFORM}/libTurboActivate.a}")
+   set(LIB_TURBO_FLOAT "${CMAKE_CURRENT_SOURCE_DIR}/limelm/${TARGET_PLATFORM}/libTurboFloat.a}")
+endif()
 
 # include files
 file(GLOB_RECURSE RSERVER_ACTIVATION_HEADER_FILES "*.h*")
@@ -72,6 +93,24 @@ set(RSERVER_ACTIVATION_SOURCE_FILES
    ActivationVerifyConfig.cpp
    ActivationContext.cpp
 )
+
+if(UNIX)
+    if(APPLE)
+        set(RSERVER_ACTIVATION_SOURCE_FILES ${RSERVER_ACTIVATION_SOURCE_FILES}
+            AppleActivationSystem.cpp
+        )
+    else()
+        set(RSERVER_ACTIVATION_SOURCE_FILES ${RSERVER_ACTIVATION_SOURCE_FILES}
+            LinuxActivationSystem.cpp
+        )
+    endif()
+
+# Win32 specific
+else()
+    set(RSERVER_ACTIVATION_SOURCE_FILES ${RSERVER_ACTIVATION_SOURCE_FILES}
+        Win32ActivationSystem.cpp
+    )
+endif()
 
 # set include directories
 include_directories(
@@ -109,10 +148,4 @@ install(PROGRAMS ${TURBO_FLOAT_LIB}
         DESTINATION ${LICENSE_MANAGER_INSTALL_BIN})
 install(FILES ${TURBO_ACTIVATE_DAT}
         DESTINATION ${LICENSE_MANAGER_INSTALL_BIN})
-
-
-
-
-
-
 
