@@ -378,7 +378,7 @@ HRESULT ActivationContextLocal::trialDaysRemaining(bool retry, uint32_t* pDaysRe
    {
       // we need to initialize to go further, and we need root access to
       // initialize
-      if (!core::system::effectiveUserIsRoot())
+      if (!effectiveUserIsRoot())
       {
          std::cerr << "Licensing is not yet initialized. Run the 'initialize' "
                       "command from a privileged account to initialize the " 
