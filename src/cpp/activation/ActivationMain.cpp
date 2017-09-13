@@ -21,7 +21,6 @@
 #include <core/FilePath.hpp>
 
 #include <core/system/System.hpp>
-#include <core/system/PosixSystem.hpp>
 #include <core/system/Process.hpp>
 #include <core/system/ShellUtils.hpp>
 #include <core/ProgramStatus.hpp>
@@ -30,6 +29,7 @@
 #include "ActivationContext.hpp"
 #include "ActivationContextLocal.hpp"
 #include "ActivationContextRemote.hpp"
+#include "ActivationSystem.hpp"
 
 #include "limelm-config.h"
 
@@ -109,7 +109,7 @@ int main(int argc, char * const argv[])
       // end users on the server can't call activation functions)
       if (options.command() != "verify" &&
           options.command() != "acquire-lease" &&
-          !core::system::effectiveUserIsRoot())
+          !effectiveUserIsRoot())
       {
          std::cerr << "root privilege is required to execute the "
                    << options.command() << " command" << std::endl;

@@ -19,8 +19,10 @@
 #include <string>
 #include <core/json/Json.hpp>
 
+#ifndef WIN32
 typedef int32_t HRESULT;
 typedef unsigned int uint32_t;
+#endif
 
 namespace rstudio {
 namespace activation {

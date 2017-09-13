@@ -28,8 +28,6 @@
 #include <core/DateTime.hpp>
 #include <core/FileSerializer.hpp>
 
-#include <core/system/PosixSystem.hpp>
-
 #include <core/http/Util.hpp>
 
 #include <core/json/Json.hpp>
@@ -38,6 +36,7 @@
 
 #include "ActivationOptions.hpp"
 #include "ActivationVerifyConfig.hpp"
+#include "ActivationSystem.hpp"
 
 #include "limelm-config.h"
 

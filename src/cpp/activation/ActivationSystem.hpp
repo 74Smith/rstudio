@@ -12,9 +12,11 @@ namespace rstudio {
 namespace activation {
 
 // Send us SIGHUP when the parent process dies.
-// Returns 0 on success, -1 (and errno set) on failure.
-// On Linux, this passes through to ::prctl(PR_SET_PDEATHSIG, SIGHUP).
+// Returns 0 on success, -1 on failure.
 int setDeathSignal();
+
+bool effectiveUserIsRoot();
+bool stderrIsTerminal();
 
 } // namespace activation
 } // namespace rstudio
