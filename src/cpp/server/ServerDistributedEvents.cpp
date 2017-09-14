@@ -325,7 +325,6 @@ Error proxySessionEventRequest(boost::shared_ptr<core::http::AsyncConnection> pC
    {
       // only handle workspaces event if the request is not from ourselves (same node)
       // otherwise, the work would be done twice
-<<<<<<< HEAD
       if (!fromSelf)
          return handleWorkspacesEvent(pConnection, req);
       else
@@ -335,10 +334,6 @@ Error proxySessionEventRequest(boost::shared_ptr<core::http::AsyncConnection> pC
    {
       if (!fromSelf)
          return proxyServerEventRequest(req);
-=======
-      if (!fromSelf)
-         return handleWorkspacesEvent(pConnection, req);
->>>>>>> origin/master
       else
          return Success();
    }
