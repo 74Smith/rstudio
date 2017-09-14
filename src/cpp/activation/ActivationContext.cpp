@@ -19,6 +19,8 @@
 
 #include <boost/format.hpp>
 
+#include <activation/ActivationMessage.hpp>
+
 #include <core/DateTime.hpp>
 #include <core/FilePath.hpp>
 #include <core/StringUtils.hpp>
@@ -26,7 +28,6 @@
 
 #include "ActivationOptions.hpp"
 #include "ActivationVerifyConfig.hpp"
-#include "ActivationMessage.hpp"
 #include "ActivationSystem.hpp"
 
 // These values correspond to TA_OK/TA_FAIL and TF_OK/TF_FAIL
