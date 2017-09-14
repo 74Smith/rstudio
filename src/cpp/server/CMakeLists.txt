@@ -156,6 +156,7 @@ include_directories(
    ${MONITOR_SOURCE_DIR}/include
    ${ACLS_SOURCE_DIR}/include
    ${SESSION_SOURCE_DIR}/include
+   ${RSERVER_ACTIVATION_SOURCE_DIR}/include
 )
 
 # define executable
