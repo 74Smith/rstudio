@@ -24,8 +24,6 @@
 #include <core/SafeConvert.hpp>
 #include <core/DateTime.hpp>
 
-#include "ActivationSystem.hpp"
-
 #include "limelm-config.h"
 
 using namespace rstudio::core;
@@ -71,7 +69,7 @@ ActivationContextRemote::~ActivationContextRemote()
 
 uint32_t ActivationContextRemote::obtainHandle()
 {
-   uint32_t handle = ::TF_GetHandle(LIMELM_VERSION_GUID);
+   uint32_t handle = ::TF_GetHandle(utf8ToPlatform(LIMELM_VERSION_GUID).c_str());
    if (handle == 0)
    {
       // if we still don't have a handle, emit an error for attribution in
@@ -84,7 +82,7 @@ uint32_t ActivationContextRemote::obtainHandle()
 std::string ActivationContextRemote::getSavedServer()
 {
    // size conservatively (max length of a FQDN is 255)
-   char host[512];
+   PLATFORM_CHAR host[512];
    unsigned short port = 0;
 
    // try to look up the saved server
@@ -102,7 +100,8 @@ std::string ActivationContextRemote::getSavedServer()
    }
 
    // add port if specified, and we have a host
-   std::string address(host);
+   PLATFORM_STR hostStr(host);
+   std::string address(platformToUtf8(hostStr));
    if (port != 0 && !address.empty())
       address += ":" + safe_convert::numberToString(port);
 
@@ -116,7 +115,7 @@ bool ActivationContextRemote::hasSavedServer()
 
 HRESULT ActivationContextRemote::pdetsFromPath(const char* path)
 {
-   return ::TF_PDetsFromPath(path);
+   return ::TF_PDetsFromPath(utf8ToPlatform(path).c_str());
 }
 
 void ActivationContextRemote::setProxy(const std::string& proxy)
@@ -365,8 +364,9 @@ void ActivationContextRemote::leaseCallback(uint32_t status)
     }
 }
 
-int ActivationContextRemote::getFeatureValue(
-      const char* name, char* buffer, int bufSize)
+HRESULT ActivationContextRemote::getFeatureValue(const PLATFORM_CHAR* name,
+                                                 PLATFORM_CHAR* buffer,
+                                                 int bufSize)
 {
    return ::TF_GetFeatureValue(handle(), name, buffer, bufSize);
 }
@@ -406,7 +406,8 @@ int ActivationContextRemote::saveServer(const std::string& server)
    short port = 8989;
    if (host.size() > 1)
       port = static_cast<short>(safe_convert::stringTo<short>(host[1], port));
-   HRESULT hr = ::TF_SaveServer(handle(), host[0].c_str(), port, TF_SYSTEM);
+   PLATFORM_STR hostStr(utf8ToPlatform(host[0]));
+   HRESULT hr = ::TF_SaveServer(handle(), hostStr.c_str(), port, TF_SYSTEM);
    if (hr != TF_OK)
    {
       reportError("saving licensing server", hr);
@@ -459,7 +460,11 @@ int ActivationContextRemote::acquireLease(unsigned retrySeconds)
    setDeathSignal();
 
    // establish handler for signals
+#if _WIN32
+   boost::asio::signal_set signals(service_, SIGINT, SIGTERM);
+#else
    boost::asio::signal_set signals(service_, SIGINT, SIGTERM, SIGHUP);
+#endif
 
    // begin listening for signals
    signals.async_wait(boost::bind(&ActivationContextRemote::signalHandler, 

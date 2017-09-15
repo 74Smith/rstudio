@@ -23,17 +23,26 @@ if(UNIX)
    endif()
 else()
    set(TARGET_PLATFORM "win32/x86")
-   set(TURBO_ACTIVATE_LIB "${CMAKE_CURRENT_BINARY_DIR}/librserver${CMAKE_SHARED_LIBRARY_SUFFIX}")
-   set(TURBO_FLOAT_LIB "${CMAKE_CURRENT_BINARY_DIR}/librclient${CMAKE_SHARED_LIBRARY_SUFFIX}")
+   set(TURBO_ACTIVATE_LIB "${CMAKE_CURRENT_BINARY_DIR}/TurboActivate${CMAKE_SHARED_LIBRARY_SUFFIX}")
+   set(TURBO_FLOAT_LIB "${CMAKE_CURRENT_BINARY_DIR}/TurboFloat${CMAKE_SHARED_LIBRARY_SUFFIX}")
 endif()
 
 # copy libraries and activation dat file into binary directory
-configure_file(${CMAKE_CURRENT_SOURCE_DIR}/limelm/${TARGET_PLATFORM}/libTurboActivate${CMAKE_SHARED_LIBRARY_SUFFIX}
-               ${TURBO_ACTIVATE_LIB}
-               COPYONLY)
-configure_file(${CMAKE_CURRENT_SOURCE_DIR}/limelm/${TARGET_PLATFORM}/libTurboFloat${CMAKE_SHARED_LIBRARY_SUFFIX}
-               ${TURBO_FLOAT_LIB}
-               COPYONLY)
+if(UNIX)
+   configure_file(${CMAKE_CURRENT_SOURCE_DIR}/limelm/${TARGET_PLATFORM}/libTurboActivate${CMAKE_SHARED_LIBRARY_SUFFIX}
+                  ${TURBO_ACTIVATE_LIB}
+                  COPYONLY)
+   configure_file(${CMAKE_CURRENT_SOURCE_DIR}/limelm/${TARGET_PLATFORM}/libTurboFloat${CMAKE_SHARED_LIBRARY_SUFFIX}
+                  ${TURBO_FLOAT_LIB}
+                  COPYONLY)
+else()
+   configure_file(${CMAKE_CURRENT_SOURCE_DIR}/limelm/${TARGET_PLATFORM}/TurboActivate${CMAKE_SHARED_LIBRARY_SUFFIX}
+                  ${TURBO_ACTIVATE_LIB}
+                  COPYONLY)
+   configure_file(${CMAKE_CURRENT_SOURCE_DIR}/limelm/${TARGET_PLATFORM}/TurboFloat${CMAKE_SHARED_LIBRARY_SUFFIX}
+                  ${TURBO_FLOAT_LIB}
+                  COPYONLY)
+endif()
 set(TURBO_ACTIVATE_DAT "${CMAKE_CURRENT_BINARY_DIR}/license-manager.conf")
 if(RSTUDIO_SERVER)
    configure_file(${CMAKE_CURRENT_SOURCE_DIR}/limelm/TurboActivate.dat
@@ -76,8 +85,10 @@ if(UNIX)
    find_library(LIB_TURBO_FLOAT REQUIRED NAMES rclient
                 HINTS ${CMAKE_CURRENT_BINARY_DIR})
 else()
-   set(LIB_TURBO_ACTIVATE "${CMAKE_CURRENT_SOURCE_DIR}/limelm/${TARGET_PLATFORM}/libTurboActivate.a}")
-   set(LIB_TURBO_FLOAT "${CMAKE_CURRENT_SOURCE_DIR}/limelm/${TARGET_PLATFORM}/libTurboFloat.a}")
+   find_library(LIB_TURBO_ACTIVATE REQUIRED NAMES TurboActivate
+                HINTS ${CMAKE_CURRENT_BINARY_DIR})
+   find_library(LIB_TURBO_FLOAT REQUIRED NAMES TurboFloat
+                HINTS ${CMAKE_CURRENT_BINARY_DIR})
 endif()
 
 # include files
@@ -103,7 +114,7 @@ if(UNIX)
         set(RSERVER_ACTIVATION_SOURCE_FILES ${RSERVER_ACTIVATION_SOURCE_FILES}
             LinuxActivationSystem.cpp
         )
-    endif()
+    endif() 
 
 # Win32 specific
 else()
