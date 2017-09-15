@@ -34,7 +34,7 @@ PLATFORM_STR utf8ToPlatform(const std::string& value,
    return core::string_utils::utf8ToWide(value, context);
 }
 
-std::string platformToUtf8(const PLATFORM_STR& value);
+std::string platformToUtf8(const PLATFORM_STR& value)
 {
    return core::string_utils::wideToUtf8(value);
 }
