@@ -28,5 +28,16 @@ bool stderrIsTerminal()
    return false;
 }
 
+PLATFORM_STR utf8ToPlatform(const std::string& value,
+                            const std::string& context)
+{
+   return core::string_utils::utf8ToWide(value, context);
+}
+
+std::string platformToUtf8(const PLATFORM_STR& value);
+{
+   return core::string_utils::wideToUtf8(value);
+}
+
 } // namespace activation
 } // namespace rstudio
