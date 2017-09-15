@@ -18,8 +18,8 @@ if(UNIX)
       set(TURBO_FLOAT_LIB "${CMAKE_CURRENT_BINARY_DIR}/librclient${CMAKE_SHARED_LIBRARY_SUFFIX}")
    else()
       set(TARGET_PLATFORM "osx")
-      set(TURBO_ACTIVATE_LIB "${CMAKE_CURRENT_BINARY_DIR}/librserver.dylib")
-      set(TURBO_FLOAT_LIB "${CMAKE_CURRENT_BINARY_DIR}/librclient.dylib")
+      set(TURBO_ACTIVATE_LIB "${CMAKE_CURRENT_BINARY_DIR}/libTurboActivate.dylib")
+      set(TURBO_FLOAT_LIB "${CMAKE_CURRENT_BINARY_DIR}/libTurboFloat.dylib")
    endif()
 else()
    set(TARGET_PLATFORM "win32/x86")
@@ -80,10 +80,17 @@ configure_file(${CMAKE_CURRENT_SOURCE_DIR}/limelm-config.h.in
 
 # find TurboActivate and TurboFloat libraries
 if(UNIX)
-   find_library(LIB_TURBO_ACTIVATE REQUIRED NAMES rserver
-                HINTS ${CMAKE_CURRENT_BINARY_DIR})
-   find_library(LIB_TURBO_FLOAT REQUIRED NAMES rclient
-                HINTS ${CMAKE_CURRENT_BINARY_DIR})
+   if(NOT APPLE)
+      find_library(LIB_TURBO_ACTIVATE REQUIRED NAMES rserver
+                   HINTS ${CMAKE_CURRENT_BINARY_DIR})
+      find_library(LIB_TURBO_FLOAT REQUIRED NAMES rclient
+                   HINTS ${CMAKE_CURRENT_BINARY_DIR})
+   else()
+      find_library(LIB_TURBO_ACTIVATE REQUIRED NAMES TurboActivate
+                   HINTS ${CMAKE_CURRENT_BINARY_DIR})
+      find_library(LIB_TURBO_FLOAT REQUIRED NAMES TurboFloat
+                   HINTS ${CMAKE_CURRENT_BINARY_DIR})
+   endif()
 else()
    find_library(LIB_TURBO_ACTIVATE REQUIRED NAMES TurboActivate
                 HINTS ${CMAKE_CURRENT_BINARY_DIR})
