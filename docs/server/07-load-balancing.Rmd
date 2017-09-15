@@ -149,10 +149,10 @@ sudo rstudio-server restart
 
 #### Current Status
 
-Once the cluster is running you can inspect it's state (which sessions are running where) using the load balancing status HTTP endpoint. For example:
+Once the cluster is running you can inspect it's state (which sessions are running where) using the load balancing status HTTP endpoint. For example, when running the server on the default port (8787):
 
 ```bash
-curl http://localhost/load-balancer/status
+curl http://localhost:8787/load-balancer/status
 ```
 
 Note that the status endpoint is accessed using localhost rather than an external IP address. This is because this endpoint is IP restricted to only be accessible within the cluster, so needs to be accessed directly from one of the nodes.
