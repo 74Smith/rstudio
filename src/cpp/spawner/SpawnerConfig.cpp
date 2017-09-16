@@ -51,43 +51,101 @@ Error invalidLineError(const std::string& line, const ErrorLocation& location)
 
 } // anonymous namespace
 
-class ConfigParam
+class IConfigConvert : boost::noncopyable
 {
 public:
-   ConfigParam(const std::string& key, void* storeTo, const std::type_info& type, const std::string& desc, bool required)
-      : key_(key), storeTo_(storeTo), type_(type), desc_(desc), required_(required) {}
+   virtual bool convertAndStore(const std::string& value, void* destination) = 0;
+};
 
-   core::Error set(const std::string& value)
+class IntegerConfigConvert : public IConfigConvert
+{
+public:
+   bool convertAndStore(const std::string& value, void* destination)
    {
       try
       {
-         if (strcmp(type_.name(), "int") == 0)
-         {
-            int val = boost::lexical_cast<int>(value);
-            *(int*)(storeTo_) = val;
-         }
-         else if (strcmp(type_.name(), "double") == 0)
-         {
-            double val = boost::lexical_cast<double>(value);
-            *(double*)(storeTo_) = val;
-         }
-         else if (strcmp(type_.name(), "bool") == 0)
-         {
-            bool val = boost::lexical_cast<bool>(value);
-            *(bool*)(storeTo_) = val;
-         }
-         else
-         {
-            return systemError(boost::system::errc::invalid_argument,
-                               std::string("Configuration value type not supported: ") + type_.name(),
-                               ERROR_LOCATION);
-         }
+         int val = boost::lexical_cast<int>(value);
+         *(int*)(destination) = val;
+         return false;
       }
-      catch (const boost::bad_lexical_cast&)
+      catch (boost::bad_lexical_cast&)
       {
-         return systemError(boost::system::errc::protocol_error,
-                            "Value for key was not of the expected type. Value was " +
-                            value + " which is not of type " + type_.name(),
+         return false;
+      }
+   }
+};
+
+class DoubleConfigConvert : public IConfigConvert
+{
+public:
+   bool convertAndStore(const std::string& value, void* destination)
+   {
+      try
+      {
+         double val = boost::lexical_cast<double>(value);
+         *(double*)(destination) = val;
+         return false;
+      }
+      catch (boost::bad_lexical_cast&)
+      {
+         return false;
+      }
+   }
+};
+
+class BoolConfigConvert : public IConfigConvert
+{
+public:
+   bool convertAndStore(const std::string& value, void* destination)
+   {
+      try
+      {
+         bool val = boost::lexical_cast<double>(value);
+         *(bool*)(destination) = val;
+         return false;
+      }
+      catch (boost::bad_lexical_cast&)
+      {
+         return false;
+      }
+   }
+};
+
+class SetConfigConvert : public IConfigConvert
+{
+public:
+   bool convertAndStore(const std::string& value, void* destination)
+   {
+      try
+      {
+         bool val = boost::lexical_cast<double>(value);
+         *(bool*)(destination) = val;
+         return false;
+      }
+      catch (boost::bad_lexical_cast&)
+      {
+         return false;
+      }
+   }
+};
+
+class ConfigParam
+{
+public:
+   ConfigParam(const std::string& key, const std::string& desc, bool required,
+               void* storeTo, const boost::shared_ptr<IConfigConvert> conversion)
+      : key_(key), desc_(desc), required_(required), storeTo_(storeTo),
+        conversion_(conversion)
+   {
+   }
+
+   core::Error set(const std::string& value)
+   {
+      if (!conversion_->convertAndStore(value, storeTo_))
+      {
+         return systemError(boost::system::errc::invalid_argument,
+                            std::string("Configuration value for key ") + key_ +
+                            " is invalid. Value: " + value,
                             ERROR_LOCATION);
       }
 
@@ -96,10 +154,10 @@ public:
 
 private:
    std::string key_;
-   void* storeTo_;
-   const std::type_info& type_;
    std::string desc_;
    bool required_;
+   void* storeTo_;
+   boost::shared_ptr<IConfigConvert> conversion_;
 };
 
 
@@ -107,23 +165,22 @@ class ConfigParams
 {
 public:
    template <typename T>
-   void addConfigParam(const std::string& key, T* outParam, const std::string& desc, const T& defaultValue)
+   core::Error addConfigParam(const std::string& key, T* outParam, const std::string& desc, const T& defaultValue)
    {
-      boost::program_options::typed_value<T> typedVal(outParam);
-
-      ConfigParam param(key, outParam, typedVal.value_type(), desc, false);
-      *outParam = defaultValue;
-
-      params_.insert(std::make_pair(key, param));
+      return unsupportedTypeError(typeid(T).name());
    }
 
    template<typename T>
-   void addConfigParam(const std::string& key, T* outParam, const std::string& desc)
+   core::Error addConfigParam(const std::string& key, T* outParam, const std::string& desc)
    {
-      boost::program_options::typed_value<T> typedVal(outParam);
+      return unsupportedTypeError(typeid(T).name());
+   }
 
-      ConfigParam param(key, outParam, typedVal.value_type(), desc, true);
-      params_.insert(std::make_pair(key, param));
+   core::Error unsupportedTypeError(const std::string& name)
+   {
+      return systemError(boost::system::errc::protocol_error,
+                         std::string("Unsupported configuration type can not be set. Type: ") + name,
+                         ERROR_LOCATION);
    }
 
    core::Error set(const std::string& key, const std::string& value)
@@ -142,6 +199,57 @@ public:
 private:
    std::map<std::string, ConfigParam> params_;
 };
+
+template <>
+core::Error ConfigParams::addConfigParam <int> (const std::string& key, int* outParam, const std::string& desc, const int& defaultValue)
+{
+   ConfigParam param(key, desc, false, outParam, boost::shared_ptr<IConfigConvert>(new IntegerConfigConvert));
+   *outParam = defaultValue;
+   params_.insert(std::make_pair(key, param));
+   return Success();
+}
+
+template<>
+core::Error ConfigParams::addConfigParam <int> (const std::string& key, int* outParam, const std::string& desc)
+{
+   ConfigParam param(key, desc, true, outParam, boost::shared_ptr<IConfigConvert>(new IntegerConfigConvert));
+   params_.insert(std::make_pair(key, param));
+   return Success();
+}
+
+template <>
+core::Error ConfigParams::addConfigParam <double> (const std::string& key, double* outParam, const std::string& desc, const double& defaultValue)
+{
+   ConfigParam param(key, desc, false, outParam, boost::shared_ptr<IConfigConvert>(new DoubleConfigConvert));
+   *outParam = defaultValue;
+   params_.insert(std::make_pair(key, param));
+   return Success();
+}
+
+template<>
+core::Error ConfigParams::addConfigParam <double> (const std::string& key, double* outParam, const std::string& desc)
+{
+   ConfigParam param(key, desc, true, outParam, boost::shared_ptr<IConfigConvert>(new DoubleConfigConvert));
+   params_.insert(std::make_pair(key, param));
+   return Success();
+}
+
+template <>
+core::Error ConfigParams::addConfigParam <bool> (const std::string& key, bool* outParam, const std::string& desc, const bool& defaultValue)
+{
+   ConfigParam param(key, desc, false, outParam, boost::shared_ptr<IConfigConvert>(new BoolConfigConvert));
+   *outParam = defaultValue;
+   params_.insert(std::make_pair(key, param));
+   return Success();
+}
+
+template<>
+core::Error ConfigParams::addConfigParam <bool> (const std::string& key, bool* outParam, const std::string& desc)
+{
+   ConfigParam param(key, desc, true, outParam, boost::shared_ptr<IConfigConvert>(new BoolConfigConvert));
+   params_.insert(std::make_pair(key, param));
+   return Success();
+}
 
 class Config::impl : public Config
 {
