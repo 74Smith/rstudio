@@ -116,16 +116,14 @@ class SetConfigConvert : public IConfigConvert
 public:
    bool convertAndStore(const std::string& value, void* destination)
    {
-      try
+      std::vector<std::string> values;
+      boost::algorithm::split(values, value, boost::is_any_of(","));
+      BOOST_FOREACH(const std::string& val, values)
       {
-         bool val = boost::lexical_cast<double>(value);
-         *(bool*)(destination) = val;
-         return false;
+         ((std::set<std::string>*)destination)->insert(val);
       }
-      catch (boost::bad_lexical_cast&)
-      {
-         return false;
-      }
+
+      return Success();
    }
 };
 
@@ -251,10 +249,27 @@ core::Error ConfigParams::addConfigParam <bool> (const std::string& key, bool* o
    return Success();
 }
 
-class Config::impl : public Config
+template <>
+core::Error ConfigParams::addConfigParam < std::set<std::string> > (const std::string& key, std::set<std::string>* outParam, const std::string& desc, const std::set<std::string>& defaultValue)
+{
+   ConfigParam param(key, desc, false, outParam, boost::shared_ptr<IConfigConvert>(new SetConfigConvert));
+   *outParam = defaultValue;
+   params_.insert(std::make_pair(key, param));
+   return Success();
+}
+
+template<>
+core::Error ConfigParams::addConfigParam < std::set<std::string> > (const std::string& key, std::set<std::string>* outParam, const std::string& desc)
+{
+   ConfigParam param(key, desc, true, outParam, boost::shared_ptr<IConfigConvert>(new SetConfigConvert));
+   params_.insert(std::make_pair(key, param));
+   return Success();
+}
+
+class Config::impl
 {
 public:
-   impl()
+   impl(Config& parent) : parent_(parent)
    {
       // initialize program params to specify the params we accept
       // other params are created as the subobjects (like cluster) are created
@@ -301,8 +316,8 @@ public:
                section = name;
 
                // create a new cluster object for this cluster section
-               clusters_.push_back(boost::shared_ptr<Cluster>(new Cluster));
-               currentClusterPtr = clusters_.back();
+               parent_.clusters_.push_back(boost::shared_ptr<Cluster>(new Cluster));
+               currentClusterPtr = parent_.clusters_.back();
             }
             else
             {
@@ -343,18 +358,22 @@ public:
    }
 
 private:
+   // parent link - we store parsed configuration on the parent object so
+   // it is easily available as member variables of the Config class
+   Config& parent_;
+
    // server config params
    ConfigParams serverSettings_;
 
    void makeServerParams()
    {
       // server params
-      serverSettings_.addConfigParam<std::string>("address", &address_,
+      serverSettings_.addConfigParam<std::string>("address", &parent_.address_,
                                                   "address that the Job Spawner server will bind to");
-      serverSettings_.addConfigParam<std::string>("admin-user", &adminUser_,
+      serverSettings_.addConfigParam<std::string>("admin-user", &parent_.adminUser_,
                                                   "administrator account that can control all user jobs",
                                                   "rstudio-server");
-      serverSettings_.addConfigParam<bool>("authorization-enabled", &authEnabled_,
+      serverSettings_.addConfigParam<bool>("authorization-enabled", &parent_.authEnabled_,
                                            "whether or not authorization is enabled");
    }
 
@@ -365,8 +384,9 @@ private:
       params.addConfigParam<std::string>("type", &cluster->type_, "type of the cluster");
       params.addConfigParam<std::string>("exe", &cluster->pluginFile_, "location of plugin executable");
       params.addConfigParam<std::string>("name", &cluster->name_, "friendly name of the cluster");
-      params.addConfigParam<std::string>("allowed-groups", &cluster->allowedGroups_,
-                                         "list of groups allowed to access the cluster", "");
+      params.addConfigParam<std::set<std::string > >("allowed-groups", &cluster->allowedGroups_,
+                                         "list of groups allowed to access the cluster",
+                                         std::set<std::string>());
 
       return params;
    }
@@ -432,7 +452,7 @@ private:
    }
 };
 
-Config::Config() : pImpl_(new Config::impl()),
+Config::Config() : pImpl_(new Config::impl(const_cast<Config&>(*this))),
                    authEnabled_(true)
 {
 }

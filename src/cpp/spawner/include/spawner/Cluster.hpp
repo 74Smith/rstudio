@@ -27,21 +27,15 @@ class Cluster
 {
 public:
    std::string type() const { return type_; }
-   void setType(const std::string& type) { type_ = type; }
-
-   std::string pluginFile() const  { return pluginFile_; }
-   void setPluginFile(const std::string& file) { pluginFile_ = file; }
-
+   core::FilePath pluginFile() const  { return core::FilePath(pluginFile_); }
    std::string name() const { return name_; }
-   void setName(const std::string& name) { name_ = name; }
-
-   std::string allowedGroups() { return allowedGroups_; }
+   std::set<std::string> allowedGroups() { return allowedGroups_; }
 
 private:
    std::string type_;
    std::string pluginFile_;
    std::string name_;
-   std::string allowedGroups_;
+   std::set<std::string> allowedGroups_;
 
    friend class Config;
 };
