@@ -1,0 +1,191 @@
+/*
+ * SpawnerServer.cpp
+ *
+ * Copyright (C) 2017 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+#include <iostream>
+
+#include <core/Error.hpp>
+#include <core/FileLock.hpp>
+#include <core/http/TcpIpAsyncServer.hpp>
+#include <core/http/LocalStreamAsyncServer.hpp>
+#include <core/json/JsonRpc.hpp>
+#include <core/text/TemplateFilter.hpp>
+
+#include <spawner/SpawnerConfig.hpp>
+#include <spawner/SpawnerServer.hpp>
+
+using namespace rstudio::core ;
+
+namespace rstudio {
+namespace spawner {
+
+bool validateConnection(
+      boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   if (config().authEnabled())
+   {
+      bool unauthorized = false;
+      if (unauthorized)
+      {
+         http::Response& response = pConnection->response();
+         response.setError(http::status::Unauthorized, "Unauthorized");
+         pConnection->writeResponse();
+         return false;
+      }
+   }
+
+   return true;
+}
+
+bool isAddress(const std::string& str)
+{
+   // check for address of form XXX.XXX.XXX.XXX:XXXXX
+   // note we do not validate that this is actually a VALID IP address
+   // we just check if this is in the form of an IP address
+   boost::regex re("\\b\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\b:\\d{1,5}");
+   boost::smatch matches ;
+   return boost::regex_match(str, matches, re);
+
+}
+
+Server& server()
+{
+   static Server instance;
+   return instance;
+}
+
+Server::Server()
+{
+   spawner::Config& config = spawner::config();
+
+   // parse the URI we are supposed to listen on and determine what type of server to use
+   const std::string& address = config.address();
+   bool isAddr = isAddress(address);
+
+   // construct the server ptr
+   if (isAddr)
+   {
+      size_t colonPos = address.find(':');
+      if (colonPos == std::string::npos)
+      {
+         // this should not happen and indicates a severe error
+         // exit immediately by throwing an exception
+         throw std::runtime_error("Server address specified does not contain a colon and is invalid.");
+      }
+
+      ipAddress_ = address.substr(0, colonPos);
+      port_ = address.substr(colonPos + 1);
+
+      httpServer_.reset(new http::TcpIpAsyncServer("RStudio Job Spawner", std::string()));
+      serverType_ = TCPServerType;
+   }
+   else
+   {
+      httpServer_.reset(new http::LocalStreamAsyncServer("RStudio Job Spawner", std::string(),
+                                                         core::system::UserReadWriteMode));
+      serverType_ = UnixServerType;
+   }
+
+   // construct the signal set
+   terminationSignalSet_.reset(new boost::asio::signal_set(httpServer_->ioService()));
+
+   // wait for termination signals
+   addTerminationSignal(SIGINT);
+   addTerminationSignal(SIGTERM);
+   addTerminationSignal(SIGHUP);
+   addTerminationSignal(SIGQUIT);
+   addTerminationSignal(SIGUSR1);
+   addTerminationSignal(SIGUSR2);
+   terminationSignalSet_->async_wait(boost::bind(&Server::handleTerminationSignal,
+                                                this, boost::asio::placeholders::error));
+
+   // setup a response filter to record the time of the last request
+   recordLastRequestTime();
+   httpServer_->setResponseFilter(boost::bind(&Server::recordLastRequestTime, this));
+}
+
+Error Server::init()
+{
+   // init takes different arguments based on the type of server it is
+   // cast it to the correct type and call the correct init method
+   Error error;
+   if (serverType_ == TCPServerType)
+   {
+      error = boost::static_pointer_cast<http::TcpIpAsyncServer>(httpServer_)->init(ipAddress_, port_);
+   }
+   else
+   {
+      FilePath socketFile(config().address());
+      error = boost::static_pointer_cast<http::LocalStreamAsyncServer>(httpServer_)->init(socketFile);
+   }
+
+   if (error)
+      return error;
+
+   // register api endpoints
+
+
+   return Success();
+}
+
+Error Server::run()
+{
+   return httpServer_->run(config().wwwThreadPoolSize());
+}
+
+void Server::stopServer()
+{
+   httpServer_->stop();
+}
+
+void Server::waitUntilStopped()
+{
+   httpServer_->waitUntilStopped();
+}
+
+void Server::addTerminationSignal(int sig)
+{
+   boost::system::error_code ec;
+   terminationSignalSet_->add(sig, ec);
+   if (ec)
+   {
+      Error error(ec, ERROR_LOCATION);
+      error.addProperty("signal", sig);
+      LOG_ERROR(error);
+   }
+}
+
+void Server::handleTerminationSignal(const boost::system::error_code& ec)
+{
+   if (!ec)
+   {
+      stopServer();
+   }
+   else
+   {
+      LOG_ERROR(Error(ec, ERROR_LOCATION));
+   }
+}
+
+void Server::recordLastRequestTime()
+{
+   lastRequestTime_ = now();
+}
+
+boost::posix_time::ptime Server::now()
+{
+   return boost::posix_time::microsec_clock::universal_time();
+}
+
+} // namespace spawner
+} // namespace rstudio

@@ -26,6 +26,7 @@
 namespace rstudio {
 namespace core {
    class Error;
+   class FilePath;
 }
 }
 
@@ -37,7 +38,7 @@ class Config : boost::noncopyable
 private:
    // impl
    class impl;
-   boost::scoped_ptr<impl> pImpl_;
+   boost::shared_ptr<impl> pImpl_;
 
    // singleton
    friend Config& config();
@@ -49,6 +50,9 @@ public:
    std::string address() const;
    std::string adminUser() const;
    bool authEnabled() const;
+   int wwwThreadPoolSize() const;
+   bool enableDebugLogging() const;
+   core::FilePath scratchPath() const;
    std::vector<boost::shared_ptr<Cluster> > clusters() const;
 };
 

@@ -18,6 +18,7 @@
 #include <core/system/PosixSystem.hpp>
 #include <spawner/SpawnerConfig.hpp>
 #include <spawner/SpawnerMain.hpp>
+#include <spawner/SpawnerServer.hpp>
 
 using namespace rstudio;
 using namespace rstudio::core;
@@ -27,6 +28,7 @@ namespace spawner {
 
 } // namespace spawner
 } // namespace rstudio
+
 
 int main (int argc, char * const argv[])
 {
@@ -41,6 +43,23 @@ int main (int argc, char * const argv[])
       LOG_ERROR(error);
       return EXIT_FAILURE;
    }
+
+   // initialize debug logging if requested
+   if (config.enableDebugLogging())
+      core::system::initializeLog("rstudio-spawner", core::system::kLogLevelDebug, config.scratchPath());
+
+   // initialize http server
+   error = spawner::server().init();
+   if (error)
+      return core::system::exitFailure(error, ERROR_LOCATION);
+
+   // run http server
+   error = spawner::server().run();
+   if (error)
+      return core::system::exitFailure(error, ERROR_LOCATION);
+
+   // wait until we are told to exit
+   spawner::server().waitUntilStopped();
 
    return EXIT_SUCCESS;
 }

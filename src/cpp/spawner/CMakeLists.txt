@@ -23,6 +23,7 @@ set (SPAWNER_SOURCE_FILES
    Cluster.cpp
    SpawnerConfig.cpp
    SpawnerMain.cpp
+   SpawnerServer.cpp
 )
 
 # include directories

@@ -13,21 +13,21 @@
  *
  */
 
-#include <set>
 #include <iostream>
+#include <set>
 
-#include <boost/variant.hpp>
-#include <boost/regex.hpp>
-#include <boost/foreach.hpp>
 #include <boost/algorithm/string/predicate.hpp>
+#include <boost/foreach.hpp>
 #include <boost/program_options.hpp>
+#include <boost/regex.hpp>
+#include <boost/thread.hpp>
 
 #include <core/Algorithm.hpp>
 #include <core/Error.hpp>
 #include <core/FilePath.hpp>
+#include <core/FileSerializer.hpp>
 #include <core/Log.hpp>
 #include <core/ProgramOptions.hpp>
-#include <core/FileSerializer.hpp>
 #include <core/system/FileMode.hpp>
 #include <core/system/PosixSystem.hpp>
 
@@ -248,6 +248,9 @@ private:
    std::string address_;
    std::string adminUser_;
    bool authEnabled_;
+   int wwwThreadPoolSize_;
+   bool enableDebugLogging_;
+   std::string scratchPath_;
    std::vector<boost::shared_ptr<Cluster> > clusters_;
 
    // initialize server top-level params
@@ -262,6 +265,14 @@ private:
       serverSettings_.addConfigParam<bool>("authorization-enabled", &authEnabled_,
                                            "whether or not authorization is enabled",
                                            true);
+      serverSettings_.addConfigParam<int>("www-thread-pool-size", &wwwThreadPoolSize_,
+                                          "size of the HTTP server thread pool",
+                                          (int)boost::thread::hardware_concurrency());
+      serverSettings_.addConfigParam<bool>("enable-debug-logging", &enableDebugLogging_,
+                                           "enable debug (verbose) logging", false);
+      serverSettings_.addConfigParam<std::string>("scratch-path", &scratchPath_,
+                                                  "scratch path for storing files used by the Spawner",
+                                                  "/var/lib/rstudio-spawner");
    }
 
    // initialize cluster params (one per cluster object)
@@ -343,6 +354,17 @@ private:
                                ERROR_LOCATION);
          }
       }
+
+      // ensure that our scratch path exists
+      FilePath scratchPath(scratchPath_);
+      Error error = scratchPath.ensureDirectory();
+      if (error)
+         return error;
+
+      // ensure correct permissions
+      error = core::system::changeFileMode(scratchPath, core::system::UserReadWriteMode);
+      if (error)
+         return error;
 
       // validate that there is a secure-cookie-key and that it
       // has the correct permissions. it is possible for this to be
@@ -516,6 +538,21 @@ std::string Config::adminUser() const
 bool Config::authEnabled() const
 {
    return pImpl_->authEnabled_;
+}
+
+int Config::wwwThreadPoolSize() const
+{
+   return pImpl_->wwwThreadPoolSize_;
+}
+
+bool Config::enableDebugLogging() const
+{
+   return pImpl_->enableDebugLogging_;
+}
+
+core::FilePath Config::scratchPath() const
+{
+   return FilePath(pImpl_->scratchPath_);
 }
 
 std::vector<boost::shared_ptr<Cluster> > Config::clusters() const
