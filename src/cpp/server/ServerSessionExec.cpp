@@ -7,6 +7,8 @@
 
 #include "ServerSessionExec.hpp"
 
+#include <core/system/FileMode.hpp>
+
 #include <server/ServerOptionsOverlay.hpp>
 
 #include <server/ServerSessionManager.hpp>
@@ -36,6 +38,65 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
 
    pProfile->config.environment.push_back(
       std::make_pair("RSESSION_PROFILE_OPTIONS", profileOptions));
+
+   bool diagnosticsEnabled = getServerBoolOption(kRSessionDiagnosticsEnabled);
+   if (diagnosticsEnabled)
+   {
+      pProfile->config.environment.push_back(
+         std::make_pair("RSESSION_DIAGNOSTICS_ENABLED", "1"));
+
+      // get the user-specified directory override for diagnostics
+      FilePath diagnosticsDir = getServerPathOption(kRSessionDiagnosticsDir);
+      if (!diagnosticsDir.exists())
+      {
+         // if it does not exist attempt to create it
+         Error error = diagnosticsDir.ensureDirectory();
+         if (error)
+         {
+            // if we could not create it we will set it to the default tmp dir
+            LOG_ERROR(error);
+            diagnosticsDir = FilePath("/tmp");
+         }
+         else
+         {
+            // if we created the dir, attempt to give it full permissions so everyone can read/write/execute
+            // even if we cannot change the file permissions ourselves, we will trust that admin
+            // that the users who need to write to it can write to it
+            error = system::changeFileMode(diagnosticsDir, system::EveryoneReadWriteExecuteMode);
+            if (error)
+               LOG_ERROR(error);
+         }
+      }
+
+      // make a unique file that is per session (in multi-session mode) or per user (single session mode)
+      std::string filePart = pProfile->context.username;
+      if (!pProfile->context.scope.id().empty())
+         filePart += ("-" + pProfile->context.scope.id());
+      FilePath diagnosticsFile = diagnosticsDir.childPath("rsession-diagnostics-" + filePart + ".log");
+      pProfile->config.environment.push_back(
+         std::make_pair("RSESSION_DIAGNOSTICS_FILE", diagnosticsFile.absolutePath()));
+
+      // override libSegFault.so path if specified
+      FilePath libSegFault = getServerPathOption(kRSessionDiagnosticsLibSegFault);
+      if (!libSegFault.empty())
+      {
+         pProfile->config.environment.push_back(
+            std::make_pair("RSESSION_DIAGNOSTICS_LIBSEGFAULT", libSegFault.absolutePath()));
+
+         if (!libSegFault.exists())
+         {
+            LOG_WARNING_MESSAGE("Could not find libSegFault.so at " + libSegFault.absolutePath() +
+                                ". Backtrace information may not be captured.");
+         }
+      }
+
+      bool straceEnabled = getServerBoolOption(kRSessionDiagnosticsStraceEnabled);
+      if (straceEnabled)
+      {
+         pProfile->config.environment.push_back(
+            std::make_pair("RSESSION_DIAGNOSTICS_STRACE_ENABLED", "1"));
+      }
+   }
 }
 
 } // anonymous namespace

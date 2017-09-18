@@ -929,6 +929,11 @@ FilePath oldScopedScratchPath()
    else
       return userScratchPath();
 }
+
+std::string rLibsUser()
+{
+   return core::system::getenv("R_LIBS_USER");
+}
    
 bool isVisibleUserFile(const FilePath& filePath)
 {
@@ -1501,6 +1506,12 @@ std::string rVersion()
    if (error)
       LOG_ERROR(error);
    return rVersion;
+}
+
+std::string rVersionLabel()
+{
+   std::string versionLabel = system::getenv("RSTUDIO_R_VERSION_LABEL");
+   return versionLabel;
 }
 
 std::string rHomeDir()

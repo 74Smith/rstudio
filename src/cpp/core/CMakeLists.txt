@@ -1,7 +1,7 @@
 #
 # CMakeLists.txt
 #
-# Copyright (C) 2009-16 by RStudio, Inc.
+# Copyright (C) 2009-17 by RStudio, Inc.
 #
 # Unless you have received this program directly from RStudio pursuant
 # to the terms of a commercial license agreement with RStudio, then
@@ -200,17 +200,24 @@ if (UNIX)
       endif()
    endif()
 
+   find_package(OpenSSL REQUIRED QUIET)
+   set(CORE_SYSTEM_LIBRARIES
+         ${CORE_SYSTEM_LIBRARIES}
+         ${OPENSSL_LIBRARIES}
+      )
+   set(CORE_INCLUDE_DIRS
+      ${CORE_INCLUDE_DIRS}
+      ${OPENSSL_INCLUDE_DIRS}
+   )
+
    if(RSTUDIO_SERVER)
-      find_package(OpenSSL REQUIRED QUIET)
       find_package(PAM REQUIRED)
       set(CORE_SYSTEM_LIBRARIES
          ${CORE_SYSTEM_LIBRARIES}
-         ${OPENSSL_LIBRARIES}
          ${PAM_LIBRARIES}
       )
       set(CORE_INCLUDE_DIRS
          ${CORE_INCLUDE_DIRS}
-         ${OPENSSL_INCLUDE_DIRS}
          ${PAM_INCLUDE_DIRS}
       )
    endif()
@@ -224,6 +231,7 @@ if (UNIX)
       r_util/RVersionsPosix.cpp
       SyslogLogWriter.cpp
       system/PosixChildProcessTracker.cpp
+      system/PosixCrypto.cpp
       system/PosixEnvironment.cpp
       system/PosixFileScanner.cpp
       system/PosixLibraryLoader.cpp
@@ -242,7 +250,6 @@ if (UNIX)
       set(CORE_SOURCE_FILES ${CORE_SOURCE_FILES}
          DistributedEvents.cpp
          SocketRpc.cpp
-         system/PosixCrypto.cpp
          system/Pam.cpp
       )
    endif()
@@ -281,6 +288,7 @@ else()
       http/NamedPipeProtocol.cpp
       system/Win32FileScanner.cpp
       system/RegistryKey.cpp
+      system/Win32Crypto.cpp
       system/Win32Environment.cpp
       system/Win32LibraryLoader.cpp
       system/Win32ParentProcessMonitor.cpp

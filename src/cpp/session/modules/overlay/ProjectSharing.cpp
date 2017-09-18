@@ -50,6 +50,8 @@
 
 #define SHARING_SETTINGS_FILE "project-user-list"
 
+#define kProjectAccessRevokedSetting "project-access-revoked"
+
 using namespace rstudio::core;
 
 namespace rstudio {
@@ -59,6 +61,8 @@ namespace project_sharing {
 namespace {
 
 std::string s_aclSharedSecret;
+
+static bool s_accessRevoked = false;
 
 void getUidsFromNames(const std::vector<std::string>& users,
                       std::vector<uid_t> *pUids)
@@ -109,6 +113,47 @@ Error getProjectOwner(uid_t* pUid)
    return Success();
 }
 
+Error getUsersFromRequiredGroups(std::vector<std::string>* pOutUsers, const std::string& filterUser = "")
+{
+   using namespace boost;
+
+   if (options().authRequiredUserGroup().empty())
+      return Success();
+
+   Error returnError;
+
+   // enumerate all of the users in the specified required groups
+   char_separator<char> comma(",");
+   tokenizer<char_separator<char> > groupNames(options().authRequiredUserGroup(), comma);
+   BOOST_FOREACH(std::string groupName, groupNames)
+   {
+      boost::algorithm::trim(groupName);
+      core::system::group::Group group;
+      Error error = core::system::group::groupFromName(groupName, &group);
+      if (error)
+      {
+         LOG_ERROR(error);
+         returnError = error; // we only return the last error
+         continue;
+      }
+      BOOST_FOREACH(std::string userName, group.members)
+      {
+         // skip if we already have this user
+         if (std::find(pOutUsers->begin(), pOutUsers->end(), userName) != pOutUsers->end())
+            continue;
+
+         // skip if this is the specified filter user
+         if (!filterUser.empty() && userName == filterUser)
+            continue;
+
+         pOutUsers->push_back(userName);
+      }
+   }
+
+   // return last error to occur (if any)
+   return returnError;
+}
+
 Error getSharedUsers(const json::JsonRpcRequest& request,
                      json::JsonRpcResponse* pResponse)
 {
@@ -133,6 +178,11 @@ Error getSharedUsers(const json::JsonRpcRequest& request,
 
    json::Array allUsers;
 
+   // get the set of users in required groups (if specified)
+   std::vector<std::string> users;
+   Error groupError = getUsersFromRequiredGroups(&users);
+   std::set<std::string> authUsers(users.begin(), users.end());
+
    // if we aren't the owner, show the owner as one of the users with whom the
    // project is shared
    if (ownerUid != ::geteuid())
@@ -144,14 +194,23 @@ Error getSharedUsers(const json::JsonRpcRequest& request,
          return(error);
       owner["username"] = user.username;
       owner["role"] = "owner";
+
       allUsers.push_back(owner);
    }
 
    // add the non-owners
    for (unsigned i = 0; i < sharedUsers.size(); i++)
    {
+      const std::string& username = sharedUsers[i];
+
+      // filter out user if it does not belong to required groups (if specified)
+      // we only do the filtering if the call to get users from groups was successful
+      // otherwise, errors could prevent legitimate users from being displayed
+      if (!options().authRequiredUserGroup().empty() && authUsers.find(username) == authUsers.end() && !groupError)
+         continue;
+
       json::Object collaborator;
-      collaborator["username"] = sharedUsers[i];
+      collaborator["username"] = username;
       collaborator["role"] = "collaborator";
       allUsers.push_back(collaborator);
    }
@@ -303,7 +362,6 @@ Error setSharedUsers(const json::JsonRpcRequest& request,
 
 Error getAllUsers(const json::JsonRpcRequest&, json::JsonRpcResponse* pResponse)
 {
-   using namespace boost;
    std::vector<std::string> users;
 
    // extract current user
@@ -319,32 +377,7 @@ Error getAllUsers(const json::JsonRpcRequest&, json::JsonRpcResponse* pResponse)
       // users. in addition to being more efficient, this allows customers to
       // use LDAP providers with user enumeration disabled (some providers such
       // as sssd disable enumeration of the full user list by default)
-      char_separator<char> comma(",");
-      tokenizer<char_separator<char> > groupNames(options().authRequiredUserGroup(),
-                                                  comma);
-      BOOST_FOREACH(std::string groupName, groupNames)
-      {
-         boost::algorithm::trim(groupName);
-         core::system::group::Group group;
-         error = core::system::group::groupFromName(groupName, &group);
-         if (error)
-         {
-            LOG_ERROR(error);
-            continue;
-         }
-         BOOST_FOREACH(std::string userName, group.members)
-         {
-            // skip if we already have this user
-            if (std::find(users.begin(), users.end(), userName) != users.end())
-               continue;
-
-            // skip if this is the user themselves
-            if (userName == self.username)
-               continue;
-
-            users.push_back(userName);
-         }
-      }
+      getUsersFromRequiredGroups(&users);
    }
    else
    {
@@ -460,6 +493,7 @@ void onDistributedEvent(const DistributedEvent& event)
          }
 
          // if we got here, we don't have access any more; let client know
+         s_accessRevoked = true;
          module_context::enqueClientEvent(
                   ClientEvent(client_events::kProjectAccessRevoked));
       }
@@ -515,6 +549,51 @@ void onPermissionsChanged(const core::FilePath file)
    }
 }
 
+void onClientInit()
+{
+   // check to see if we have a pending access revocation
+   // if so, we need to deliver another event to the client
+   // as they missed the last one that we delivered
+   if (s_accessRevoked)
+   {
+      module_context::enqueClientEvent(
+               ClientEvent(client_events::kProjectAccessRevoked));
+   }
+}
+
+void onSuspend(Settings*)
+{
+   // save whether or not access to this project has been revoked
+   FilePath suspendedSessionData = module_context::sessionScratchPath().complete("suspended-session-data");
+   if (!suspendedSessionData.exists())
+      return;
+
+   FilePath settingsPath = suspendedSessionData.complete("settings");
+   Settings settings;
+   settings.initialize(settingsPath);
+   settings.set(kProjectAccessRevokedSetting, s_accessRevoked);
+}
+
+void onResume(const Settings&)
+{
+   FilePath suspendedSessionData = module_context::sessionScratchPath().complete("suspended-session-data");
+   if (!suspendedSessionData.exists())
+      return;
+
+   FilePath settingsPath = suspendedSessionData.complete("settings");
+   if (!settingsPath.exists())
+      return;
+
+   Settings settings;
+   settings.initialize(settingsPath);
+
+   // if we are restoring and access has been revoked
+   // we need to restore our internal tracking flag
+   if (settings.getBool(kProjectAccessRevokedSetting))
+   {
+      s_accessRevoked = true;
+   }
+}
 
 } // anonymous namespace
 
@@ -526,8 +605,11 @@ Error initialize()
    if (!options().projectSharingEnabled())
       return Success();
 
+   events().onClientInit.connect(onClientInit);
    events().onDistributedEvent.connect(onDistributedEvent);
    events().onPermissionsChanged.connect(onPermissionsChanged);
+
+   addSuspendHandler(SuspendHandler(boost::bind(onSuspend, _2), onResume));
 
    ExecBlock initBlock;
    initBlock.addFunctions()

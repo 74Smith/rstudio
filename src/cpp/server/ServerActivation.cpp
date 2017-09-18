@@ -21,6 +21,8 @@
 #include <boost/format.hpp>
 #include <boost/bind.hpp>
 
+#include <activation/ActivationMessage.hpp>
+
 #include <core/Error.hpp>
 #include <core/Thread.hpp>
 #include <core/DateTime.hpp>
@@ -37,8 +39,6 @@
 #include <server/ServerUriHandlers.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/auth/ServerSecureUriHandler.hpp>
-
-#include "activation/ActivationMessage.hpp"
 
 using namespace rstudio::core;
 

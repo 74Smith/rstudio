@@ -34,7 +34,7 @@ try {
         def products = [
           [product: 'connect',      guid: '26cdb53e54884bf5e320f6.80122402', verify: '/var/lib/rstudio-connect/verify', install: 'rstudio-connect/bin'],
           [product: 'shiny-server', guid: '296230ab521f71bda38644.77765835', verify: '/var/lib/shiny-server/verify',    install: 'shiny-server/bin'],
-          [product: 'rspm',         guid: 'c377c155981f38032a617.51222781',  verify: '/var/lib/rspm/verify',            install: 'rspm/bin']
+          [product: 'rstudio-pm',   guid: 'c377c155981f38032a617.51222781',  verify: '/var/lib/rstudio-pm/verify',      install: 'rstudio-pm/bin']
         ]
         def containers = [
           [os: 'precise', arch: 'x86_64'],

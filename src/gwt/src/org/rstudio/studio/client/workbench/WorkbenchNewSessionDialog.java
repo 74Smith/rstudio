@@ -30,6 +30,7 @@ import org.rstudio.studio.client.application.ui.RVersionSelectWidget;
 import org.rstudio.studio.client.common.SimpleRequestCallback;
 import org.rstudio.studio.client.projects.ProjectOpener;
 import org.rstudio.studio.client.projects.model.OpenProjectParams;
+import org.rstudio.studio.client.workbench.prefs.model.GeneralPrefs;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.event.dom.client.ClickEvent;
@@ -70,11 +71,13 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
    public WorkbenchNewSessionDialog(
             WorkbenchContext workbenchContext,
             ProjectOpener projectOpener,
-            OperationWithInput<Result> operation) 
+            OperationWithInput<Result> operation,
+            GeneralPrefs prefs)
    {
       super("New R Session", operation);
       workbenchContext_ = workbenchContext;
       projectOpener_ = projectOpener;
+      generalPrefs_ = prefs;
       setOkButtonCaption("Start");
    }
 
@@ -99,19 +102,31 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
       final String kStartWithinGroup = new String("StartWithin");
       projectRadioButton_ = new RadioButton(kStartWithinGroup, "Project"); 
       workingDirRadioButton_ = new RadioButton(kStartWithinGroup, 
-                                               "Working Directory");
+                                               "Directory");
+      currentWorkingDirRadioButton_ = new RadioButton(kStartWithinGroup,
+                                                      "Current Directory");
     
       if (workbenchContext_.isProjectActive())
       {
+         // set styles to control spacing between the buttons
          projectRadioButton_.addStyleName(styles.firstRadioButton());
+         workingDirRadioButton_.addStyleName(styles.firstRadioButton());
+         
+         // add buttons to panel
          startWithinPanel.add(projectRadioButton_);
          startWithinPanel.add(workingDirRadioButton_);
+         startWithinPanel.add(currentWorkingDirRadioButton_);
          projectRadioButton_.setValue(true);
       }
       else
       {
+         // set styles to control spacing between the buttons
          workingDirRadioButton_.addStyleName(styles.firstRadioButton());
+         currentWorkingDirRadioButton_.addStyleName(styles.firstRadioButton());
+         
+         // add buttons to panel
          startWithinPanel.add(workingDirRadioButton_);
+         startWithinPanel.add(currentWorkingDirRadioButton_);
          startWithinPanel.add(projectRadioButton_);
          workingDirRadioButton_.setValue(true);
       }
@@ -125,18 +140,35 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
             null,
             RStudioGinjector.INSTANCE.getFileDialogs(), 
             RStudioGinjector.INSTANCE.getRemoteFileSystemContext());
+      workingDirChooser_.addValueChangeHandler(new ValueChangeHandler<String>(){
+         @Override
+         public void onValueChange(ValueChangeEvent<String> event)
+         {
+            if (!isCurrentWorkingDir())
+               defaultWorkingDir_ = event.getValue();
+         }
+      });
       workingDirChooser_.addStyleName(styles.leftPaddedWidget());
-      workingDirChooser_.addStyleName(styles.selectWidget()); 
+      
       if (!workbenchContext_.isProjectActive())
-         workingDirChooser_.setText(workbenchContext_.getCurrentWorkingDir().getPath());
-      else
+      {  
+         // get the current value of the default working dir setting
+         // if we cannot fetch the settings (perhaps from network failure)
+         // simply use the old behavior (current working directory of this session)
+         if (generalPrefs_ != null)
+            defaultWorkingDir_ = generalPrefs_.getInitialWorkingDirectory();
+         else
+            defaultWorkingDir_ = workbenchContext_.getCurrentWorkingDir().getPath();
+         
+         workingDirChooser_.setText(defaultWorkingDir_);
+      }
+      else    
          workingDirChooser_.setText(workbenchContext_.getDefaultWorkingDir().getPath());
       
       // project ui
       projectLabel_ = new Label("Project:");
       projectChooser_ = new ProjectChooserTextBox();
       projectChooser_.addStyleName(styles.leftPaddedWidget());
-      projectChooser_.addStyleName(styles.selectWidget());
       if (workbenchContext_.isProjectActive())
          projectChooser_.setText(workbenchContext_.getActiveProjectDir().getPath());
       else
@@ -146,6 +178,7 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
       manageContextUI();
       projectRadioButton_.addValueChangeHandler(contextChangedHandler_);
       workingDirRadioButton_.addValueChangeHandler(contextChangedHandler_);
+      currentWorkingDirRadioButton_.addValueChangeHandler(contextChangedHandler_);
       
       // r version
       rVersionSelector_ = new RVersionSelectWidget(
@@ -193,6 +226,11 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
       return projectRadioButton_.getValue();
    }
    
+   private boolean isCurrentWorkingDir()
+   {
+      return currentWorkingDirRadioButton_.getValue();
+   }
+   
    private String getDirectory()
    {
       return isProject() ? projectChooser_.getText() :
@@ -231,6 +269,24 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
       {
          grid_.setWidget(1, 0, workingDirLabel_);
          grid_.setWidget(1, 1, workingDirChooser_);
+         
+         // control whether or not the chooser is available based on
+         // which directory mode we are in (default or current)
+         // current working dir cannot be changed
+         boolean enableSelection = !isCurrentWorkingDir();
+         workingDirChooser_.setEnabled(enableSelection);
+         
+         // toggle the directory specified in the textbox between the default working dir
+         // and the current working dir based on which button is selected
+         // note that the defaultWorkingDir_ variable changes when the user selects their own directory
+         if (enableSelection)
+         {
+            workingDirChooser_.setText(defaultWorkingDir_);
+         }
+         else
+         {
+            workingDirChooser_.setText(workbenchContext_.getCurrentWorkingDir().getPath());
+         }
       }
    }
    
@@ -249,7 +305,8 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
             // use current R version
             rVersionSelector_.setRVersion(
                 RVersionSpec.create(rVersions.getRVersion(),
-                                    rVersions.getRVersionHome())
+                                    rVersions.getRVersionHome(),
+                                    rVersions.getRVersionLabel())
             );  
          }
          else
@@ -265,7 +322,8 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
                      {
                         rVersion = RVersionSpec.create(
                               rVersions.getDefaultRVersion(),
-                              rVersions.getDefaultRVersionHome());
+                              rVersions.getDefaultRVersionHome(),
+                              rVersions.getRVersionLabel());
                      }
                      
                      // set the version
@@ -279,12 +337,14 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
          // use default R version
          rVersionSelector_.setRVersion(
                RVersionSpec.create(rVersions.getDefaultRVersion(),
-                                   rVersions.getDefaultRVersionHome())
+                                   rVersions.getDefaultRVersionHome(),
+                                   "")
          );
       }
    }
    
    private final WorkbenchContext workbenchContext_;
+   private GeneralPrefs generalPrefs_;
    private final ProjectOpener projectOpener_;
    
    
@@ -292,10 +352,13 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
    private RVersionSelectWidget rVersionSelector_;
    private RadioButton projectRadioButton_;
    private RadioButton workingDirRadioButton_;
+   private RadioButton currentWorkingDirRadioButton_;
    private Label projectLabel_;
    private ProjectChooserTextBox projectChooser_;
    private Label workingDirLabel_;
    private DirectoryChooserTextBox workingDirChooser_;
+   
+   private String defaultWorkingDir_ = "~";
 
    
    private class ProjectChooserTextBox extends TextBoxWithButton 

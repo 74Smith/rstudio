@@ -156,6 +156,7 @@ include_directories(
    ${MONITOR_SOURCE_DIR}/include
    ${ACLS_SOURCE_DIR}/include
    ${SESSION_SOURCE_DIR}/include
+   ${RSERVER_ACTIVATION_SOURCE_DIR}/include
 )
 
 # define executable
@@ -257,6 +258,11 @@ if (UNIX AND NOT APPLE)
    set(RSERVER_CONF_DIR "extras/conf")
    set(RSERVER_NOTIFICATIONS_CONF_FILE "${RSERVER_CONF_DIR}/notifications.conf")
    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_NOTIFICATIONS_CONF_FILE}
+           DESTINATION ${RSERVER_CONF_DIR})
+
+   # install default r-versions file
+   set (RSERVER_R_VERSIONS_FILE "${RSERVER_CONF_DIR}/r-versions")
+   install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_R_VERSIONS_FILE}
            DESTINATION ${RSERVER_CONF_DIR})
 
 elseif(APPLE)

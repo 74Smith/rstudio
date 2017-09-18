@@ -232,7 +232,23 @@ void Options::addOverlayOptions(
        (kRSessionNoProfile,
         value<std::string>(&overlayOptions_[kRSessionNoProfile])
                                          ->default_value(""),
-        "disable user profiles from executing on session start");
+        "disable user profiles from executing on session start")
+       (kRSessionDiagnosticsEnabled,
+        value<std::string>(&overlayOptions_[kRSessionDiagnosticsEnabled])
+                                         ->default_value(""),
+        "enables or disables collection of rsession diagnostic data")
+       (kRSessionDiagnosticsDir,
+        value<std::string>(&overlayOptions_[kRSessionDiagnosticsDir])
+                                         ->default_value("/tmp"),
+        "directory where rsession diagnostics files will be stored")
+       (kRSessionDiagnosticsStraceEnabled,
+        value<std::string>(&overlayOptions_[kRSessionDiagnosticsStraceEnabled])
+                                         ->default_value(""),
+        "enables or disables collection of rsession strace data")
+       (kRSessionDiagnosticsLibSegFault,
+        value<std::string>(&overlayOptions_[kRSessionDiagnosticsLibSegFault])
+                                         ->default_value(""),
+        "path to libSegFault.so library for dumping stack trace information");
 
    pAuth->add_options()
        (kAuthStaySignedIn,
@@ -267,6 +283,10 @@ void Options::addOverlayOptions(
            value<std::string>(&overlayOptions_[kAuthProxyUserHeaderRewrite])
                                ->default_value(""),
           "re-write rule for auth-proxy-user-header")
+         (kAuthProxyRequireHmac,
+           value<std::string>(&overlayOptions_[kAuthProxyRequireHmac])
+                               ->default_value("0"),
+          "require hmac signatures from proxy to authenticate")
        (kAuthPamSessionsEnabled,
         value<std::string>(&overlayOptions_[kAuthPamSessionsEnabled])
                              ->default_value("1"),
@@ -429,17 +449,6 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
    {
       // not supported because the RSA public/private key is not shared state
       authEncryptPassword_ = false;
-
-      // not supported because logins may occur on differnet machines than
-      // session launches so the cached password won't be available
-      if (getServerBoolOption(kAuthPamSessionsUsePassword))
-      {
-         osWarnings <<
-           "The " + std::string(kAuthPamSessionsUsePassword) + " option "
-           "cannot be used in a load balanced configuration. Disabling "
-           "support for using passwords with PAM sessions." << std::endl;
-         setOverlayOption(kAuthPamSessionsUsePassword, false);
-      }
 
       if (getServerStringOption(kSharedStoragePath).empty())
       {

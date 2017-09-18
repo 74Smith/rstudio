@@ -90,16 +90,17 @@ Error getNewSessionUrl(const json::JsonRpcRequest& request,
    // check for a version specification
    if (json::isType<json::Object>(rVersionJson))
    {
-      std::string version, rHome;
+      std::string version, rHome, label;
       Error error = json::readObject(rVersionJson.get_obj(),
                                      "version", &version,
-                                     "r_home", &rHome);
+                                     "r_home", &rHome,
+                                     "label", &label);
       if (!error)
       {
          // get the session and set the version
          boost::shared_ptr<r_util::ActiveSession> pSession =
                                  module_context::activeSessions().get(id);
-         pSession->setRVersion(version, rHome);
+         pSession->setRVersion(version, rHome, label);
 
          // if we had a project directory as well then
          // set it's version (this is necessary because

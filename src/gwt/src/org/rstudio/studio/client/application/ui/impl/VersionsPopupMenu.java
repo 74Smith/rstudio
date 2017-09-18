@@ -106,11 +106,20 @@ public class VersionsPopupMenu extends ToolbarPopupMenu
             SafeHtmlUtil.appendSpan(sb, 
                                     RES.styles().version(),
                                     "R version " + version.getVersion());
+            
+            
             if (duplicates)
             {
                SafeHtmlUtil.appendSpan(sb, 
                                        RES.styles().homePath(),
                                        version.getRHome());
+            }
+            
+            if (!version.getLabel().isEmpty())
+            {
+               SafeHtmlUtil.appendSpan(sb, 
+                                       RES.styles().homePath(),
+                                       version.getLabel());
             }
             
             ImageResource image = null;

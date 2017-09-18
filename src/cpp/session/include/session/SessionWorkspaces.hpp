@@ -44,6 +44,7 @@
 #define kWorkspacesHomeNewSession           kWorkspacesPath "/new_session"
 #define kWorkspacesHomeShutdownSessions     kWorkspacesPath "/shutdown_sessions"
 #define kWorkspacesHomeKillSessions         kWorkspacesPath "/kill_sessions"
+#define kWorkspacesHomeSuspendSessions          kWorkspacesPath "/suspend_sessions"
 #define kWorkspacesRpc                      "/rpc"
 #define kWorkspacesDefaultSessionScope      "/default_session_scope"
 
@@ -183,6 +184,7 @@ inline core::json::Array getActiveSessions(
       sessionJson["save_prompt_required"] = pSession->savePromptRequired();
       sessionJson["last_used"] = pSession->lastUsed();
       sessionJson["r_version"] = pSession->rVersion();
+      sessionJson["r_version_label"] = pSession->rVersionLabel();
       sessionJson["r_version_home"] = pSession->rVersionHome();
       sessionJson["label"] = pSession->label();
       sessionJson["suspend_size"] = static_cast<boost::int64_t>(
@@ -365,6 +367,16 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
 
       // skip if directory doesn't exist
       if (!projPath.exists())
+         continue;
+
+      bool writeable = false;
+      Error error = system::isFileWriteable(projPath, &writeable);
+
+      if (error)
+         LOG_ERROR(error);
+
+      // skip if user does not have write access to the project file
+      if (!writeable)
          continue;
 
       // get the canonical (but aliased) path of the project directory

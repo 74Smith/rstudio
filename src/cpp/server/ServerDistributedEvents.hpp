@@ -13,6 +13,8 @@
  *
  */
 
+#include <core/DistributedEvents.hpp>
+
 #ifndef SERVER_DISTRIBUTED_EVENTS_HPP
 #define SERVER_DISTRIBUTED_EVENTS_HPP
 
@@ -27,6 +29,7 @@ namespace server {
 namespace distributed_events {
    
 core::Error initialize();
+void addServerDistributedEventHandler(core::DistributedEventSyncHandler);
 
 } // namespace distributed_events
 } // namespace server

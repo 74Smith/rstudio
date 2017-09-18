@@ -21,6 +21,7 @@
 #include <core/Error.hpp>
 #include <core/PeriodicCommand.hpp>
 #include <core/FileLock.hpp>
+#include <core/text/TemplateFilter.hpp>
 
 #include <core/r_util/RActiveSessions.hpp>
 
@@ -532,7 +533,8 @@ void handleDefaultSessionScope(
    else
    {
       LOG_ERROR(error);
-      ptrConnection->writeError(error);
+      showErrorPage(error, ptrConnection->request(), ptrConnection->response());
+      ptrConnection->writeResponse();
    }
 }
 
@@ -649,6 +651,9 @@ Error Server::init()
       httpServer_.addBlockingHandler(kWorkspacesHomeKillSessions,
                                      home::killSessionsRequestHandler);
 
+      httpServer_.addHandler(kWorkspacesHomeSuspendSessions,
+                             home::suspendSessionsRequestHandler);
+
       httpServer_.addHandler(kDistributedEventsEndpoint,
                              distributed_events::fireDistributedEventAsync);
 
@@ -727,6 +732,34 @@ void Server::recordLastRequestTime()
 boost::posix_time::ptime Server::now()
 {
    return boost::posix_time::microsec_clock::universal_time();
+}
+
+void showErrorPage(const core::Error& error,
+                   const core::http::Request& request,
+                   core::http::Response& response)
+{
+   std::ostringstream os;
+   std::map<std::string, std::string> vars;
+   vars["username"] = request.headerValue(kRStudioUserIdentityDisplay);
+   vars["error_message"] = error.summary();
+   vars["workspaces_url"] = workspacesHomeUrlPath();
+   FilePath errorTemplate = options().wwwPath().childPath("error.htm");
+   core::Error err = core::text::renderTemplate(errorTemplate, vars, os);
+   if (err)
+   {
+      // if we cannot display the error page
+      // simply display the textual representation of the error
+      // note: this should never happen in a proper deployment
+      LOG_ERROR(err);
+      response.setError(error);
+      return;
+   }
+
+   std::string body = os.str();
+
+   response.setStatusCode(core::http::status::InternalServerError);
+   response.setContentType("text/html");
+   response.setBodyUnencoded(body);
 }
 
 

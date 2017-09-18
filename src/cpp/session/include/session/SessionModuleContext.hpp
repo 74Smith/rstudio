@@ -98,6 +98,7 @@ core::json::Object createFileSystemItem(const core::FilePath& filePath);
    
 // r session info
 std::string rVersion();
+std::string rVersionLabel();
 std::string rHomeDir();
 
 // active sessions
@@ -109,6 +110,8 @@ core::FilePath tempFile(const std::string& prefix,
                         const std::string& extension);
 
 core::FilePath tempDir();
+
+std::string rLibsUser();
 
 // find out the location of a binary
 core::FilePath findProgram(const std::string& name);

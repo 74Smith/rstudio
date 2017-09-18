@@ -1,14 +1,134 @@
 #!/bin/bash
 
+emitDiagnostic()
+{
+   if [[ -n "$${EMPTY}{RSESSION_DIAGNOSTICS_ENABLED}" ]]; then
+      echo "[$(date)] $1" >> $RSESSION_DIAGNOSTICS_FILE
+   fi
+}
+
+getDiagnosticSessionOptions()
+{
+   if [[ -n "$${EMPTY}{RSESSION_DIAGNOSTICS_ENABLED}" ]]; then
+      # load libSegFault and redirect its backtrace output to our diagnostics file
+      echo "env SEGFAULT_SIGNALS='abrt segv' SEGFAULT_OUTPUT_NAME=>(cat >> $RSESSION_DIAGNOSTICS_FILE) LD_PRELOAD=$RSESSION_DIAGNOSTICS_LIBSEGFAULT"
+   else
+      echo ""
+   fi
+}
+
+getDiagnosticSessionLdd()
+{
+   if [[ -n "$${EMPTY}{RSESSION_DIAGNOSTICS_ENABLED}" ]]; then
+      echo "echo -e \"[$(date)] ---- ldd output ----\n[$(date)] $(ldd ${CMAKE_INSTALL_PREFIX}/bin/rsession)\" $(getDiagnosticSessionRedirection) &&"
+   else
+      echo ""
+   fi
+}
+
+getDiagnosticSessionStrace()
+{
+   if [[ -n "$${EMPTY}{RSESSION_DIAGNOSTICS_STRACE_ENABLED}" ]]; then
+      # redirect strace's output to append to our diagnostics file
+      echo "strace -o >(cat >> $RSESSION_DIAGNOSTICS_FILE)"
+   else
+      echo ""
+   fi
+}
+
+
+getDiagnosticSessionRedirection()
+{
+   if [[ -n "$${EMPTY}{RSESSION_DIAGNOSTICS_ENABLED}" ]]; then
+      echo "|& tee -a $RSESSION_DIAGNOSTICS_FILE"
+   else
+      echo ""
+   fi
+}
+
+getDiagnosticsPrintenv()
+{
+   if [[ -n "$${EMPTY}{RSESSION_DIAGNOSTICS_ENABLED}" ]]; then
+      echo "echo -e \"[$(date)] ---- launching rsession process ----\n[$(date)] ---- final env ----\n[$(date)] $(printenv)\" $(getDiagnosticSessionRedirection) &&"
+   else
+      echo ""
+   fi
+}
+
+findLibSegFault()
+{
+   # if the libsegfault location has not explicitly been set
+   # try to find it in common distribution locations
+   if [[ -z "$${EMPTY}{RSESSION_DIAGNOSTICS_LIBSEGFAULT}" ]]; then
+      if [[ -e /lib/x86_64-linux-gnu/libSegFault.so ]]; then
+         RSESSION_DIAGNOSTICS_LIBSEGFAULT=/lib/x86_64-linux-gnu/libSegFault.so
+      elif [[ -e /lib/i386-linux-gnu/libSegFault.so ]]; then
+         RSESSION_DIAGNOSTICS_LIBSEGFAULT=/lib/i386-linux-gnu/libSegFault.so
+      elif [[ -e /lib64/libSegFault.so ]]; then
+         RSESSION_DIAGNOSTICS_LIBSEGFAULT=/lib64/libSegFault.so
+      elif [[ -e /lib/libSegFault.so ]]; then
+         RSESSION_DIAGNOSTICS_LIBSEGFAULT=/lib/libSegFault.so
+      fi
+   fi
+}
+
+# initialize log file path
+: $${EMPTY}{RSESSION_DIAGNOSTICS_FILE:=/tmp/rsession-diagnostics.log}
+
+findLibSegFault
+
+# dump user information
+emitDiagnostic "---- user ---- "
+emitDiagnostic "$(whoami)"
+
+# dump initial environment
+emitDiagnostic "---- init env ----"
+emitDiagnostic "$(printenv)"
+
+# load rsession-profile script
 if test -e /etc/rstudio/rsession-profile
 then
    . /etc/rstudio/rsession-profile
+   emitDiagnostic "---- sourced /etc/rstudio/rsession-profile ----"
 fi
 
+# load module if specified
+if [[ -n "$${EMPTY}{RSTUDIO_R_MODULE}" ]]; then
+   if test -e ~/.bashrc
+   then
+      source ~/.bashrc
+      emitDiagnostic "---- sourced ~/.bashrc ----"
+   fi
+   module load $${EMPTY}{RSTUDIO_R_MODULE}
+   emitDiagnostic "---- loaded module $RSTUDIO_R_MODULE ----"
+fi
+
+# source prelaunch script if specified
+if [[ -n "$${EMPTY}{RSTUDIO_R_PRELAUNCH_SCRIPT}" ]]; then
+   # expand the prelaunch script as it is possible it could point
+   # to an aliased home path
+   RSTUDIO_R_PRELAUNCH_SCRIPT="$${EMPTY}{RSTUDIO_R_PRELAUNCH_SCRIPT/#\~/$HOME}"
+   if test -e $${EMPTY}{RSTUDIO_R_PRELAUNCH_SCRIPT}
+   then
+      source $${EMPTY}{RSTUDIO_R_PRELAUNCH_SCRIPT}
+      emitDiagnostic "---- sourced prelaunch script $RSTUDIO_R_PRELAUNCH_SCRIPT ----"
+   fi
+fi
+
+# session arguments
 # escape backslashes in arguments to pass safely to bash below
 RSESSION_ARGS="$${EMPTY}{@//\\/\\\\}"
+emitDiagnostic "---- session args ----"
+emitDiagnostic "$RSESSION_EXEC_COMMAND + $RSESSION_ARGS"
 
-/bin/bash --login $RSESSION_PROFILE_OPTIONS -c "$RSESSION_EXEC_COMMAND ${CMAKE_INSTALL_PREFIX}/bin/rsession $RSESSION_ARGS"
+# dump boot env
+emitDiagnostic "---- boot env ----"
+emitDiagnostic "$(printenv)"
 
+# run the session
+/bin/bash --login $RSESSION_PROFILE_OPTIONS -c "$(getDiagnosticsPrintenv) $RSESSION_EXEC_COMMAND $(getDiagnosticSessionLdd) $(getDiagnosticSessionOptions) $RSESSION_EXEC_COMMAND $(getDiagnosticSessionStrace) ${CMAKE_INSTALL_PREFIX}/bin/rsession $RSESSION_ARGS" $(getDiagnosticSessionRedirection)
 
+# dump the session return code and end time
+emitDiagnostic "---- exit code ----"
+emitDiagnostic "$?"
 

@@ -40,10 +40,6 @@ core::system::ProcessSupervisor& processSupervisor();
 
 monitor::rrd::RRDGraph& rrdGraph();
 
-core::Error renderTemplate(const std::string& name,
-                           const std::map<std::string,std::string>& vars,
-                           std::ostream& ostr);
-
 bool isRequestFromSuperuser(const core::http::Request& request);
 
 bool canLoginAsUser(const core::http::Request& request);

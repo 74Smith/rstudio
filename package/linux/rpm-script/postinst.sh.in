@@ -24,6 +24,11 @@ if ! test -f /etc/rstudio/notifications.conf
 then
   cp ${CMAKE_INSTALL_PREFIX}/extras/conf/notifications.conf /etc/rstudio/
 fi
+if ! test -f /etc/rstudio/r-versions
+then
+  cp ${CMAKE_INSTALL_PREFIX}/extras/conf/r-versions /etc/rstudio/
+fi
+
 
 # create var directories
 mkdir -p /var/run/rstudio-server

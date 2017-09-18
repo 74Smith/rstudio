@@ -556,7 +556,7 @@ void newSessionRequestHandler(
    core::Error error = api::createNewSession(hostPageUrl, &newSessionURL);
    if (error)
    {
-      pResponse->setError(error);
+      showErrorPage(error, request, *pResponse);
       return;
    }
 
@@ -667,6 +667,54 @@ void killSessionsRequestHandler(
    }
 }
 
+void suspendSessionsRequestHandler(boost::shared_ptr<http::AsyncConnection> pConnection)
+{
+   const core::http::Request& request = pConnection->request();
+   core::http::Response& response = pConnection->response();
+
+   if (request.queryParams().size() <= 0)
+   {
+      // if there are no sessions to be suspended, return an error
+      response.setError(http::status::BadRequest, "No sessions specified");
+      pConnection->writeResponse();
+      return;
+   }
+
+   // get the sessions to suspend
+   std::string sessionIds = request.queryParamValue("sessionIds");
+
+   // get the username from the request for logging and interacting with the session
+   std::string username = request.headerValue(kRStudioUserIdentityDisplay);
+
+   // if we are in a load balanced configuration
+   // send a distributed event to inform workspaces
+   // executables on other nodes to also attempt this action
+   if (isLoadBalanced())
+   {
+      json::Object data;
+      data["sessionIds"] = sessionIds;
+      data["username"] = username;
+      DistributedEvent event(DistEvtSuspendSessions, data, "workspaces");
+      distributed_events::emitDistributedEvent("workspaces", "workspaces", event);
+   }
+
+   // build a vector of session ids to suspend
+   std::vector<std::string> sessionsToSuspend;
+   boost::split(sessionsToSuspend, sessionIds, boost::is_any_of(","));
+
+   // perform the session(s) suspend
+   Error error = api::performOperationOnSessions(sessionsToSuspend, api::Suspend, username, pConnection);
+   if (error)
+   {
+      response.setError(error);
+   }
+   else
+   {
+      response.setStatusCode(http::status::Ok);
+   }
+
+   pConnection->writeResponse();
+}
 
 void initialize()
 {

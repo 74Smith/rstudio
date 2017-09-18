@@ -19,8 +19,7 @@
 #include <string>
 #include <core/json/Json.hpp>
 
-typedef int32_t HRESULT;
-typedef unsigned int uint32_t;
+#include "ActivationSystem.hpp"
 
 namespace rstudio {
 namespace activation {
@@ -78,7 +77,9 @@ protected:
    // pure virtual methods ----------------------------------------------------
    virtual uint32_t obtainHandle() = 0;
    virtual HRESULT pdetsFromPath(const char* path) = 0;
-   virtual int getFeatureValue(const char* name, char* buffer, int bufSize) = 0;
+   virtual HRESULT getFeatureValue(const PLATFORM_CHAR* name,
+                                   PLATFORM_CHAR* buffer,
+                                   int bufSize) = 0;
    virtual std::string errorMessage(HRESULT status) = 0;
    virtual std::string getProductKey() = 0;
 

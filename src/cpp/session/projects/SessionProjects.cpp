@@ -288,6 +288,7 @@ json::Object projectConfigJson(const r_util::RProjectConfig& config)
    configJson["custom_script_path"] = config.customScriptPath;
    configJson["tutorial_path"] = config.tutorialPath;
    configJson["quit_child_processes_on_exit"] = config.quitChildProcessesOnExit;
+   configJson["disable_execute_rprofile"] = config.disableExecuteRprofile;
 
    return configJson;
 }
@@ -520,6 +521,10 @@ Error writeProjectOptions(const json::JsonRpcRequest& request,
    if (error)
       return error;
 
+   error = json::readObject(configJson, "disable_execute_rprofile", &(config.disableExecuteRprofile));
+   if (error)
+      return error;
+
    // read the r version info
    json::Object rVersionJson;
    error = json::readObject(configJson, "r_version", &rVersionJson);
@@ -653,6 +658,15 @@ FilePath resolveProjectSwitch(const std::string& projectPath)
 
 }  // anonymous namespace
 
+void onClientInit(const json::Object& errorToSend)
+{
+   // enque the error
+   if (!errorToSend.empty())
+   {
+      ClientEvent event(client_events::kOpenProjectError, errorToSend);
+      module_context::enqueClientEvent(event);
+   }
+}
 
 void startup(const std::string& firstProjectPath)
 {
@@ -746,13 +760,12 @@ void startup(const std::string& firstProjectPath)
          error.addProperty("user-msg", userErrMsg);
          LOG_ERROR(error);
 
-         // enque the error
-         json::Object openProjError;
-         openProjError["project"] = module_context::createAliasedPath(
+         json::Object openProjectError;
+         openProjectError["project"] = module_context::createAliasedPath(
                                                             projectFilePath);
-         openProjError["message"] = userErrMsg;
-         ClientEvent event(client_events::kOpenProjectError, openProjError);
-         module_context::enqueClientEvent(event);
+         openProjectError["message"] = userErrMsg;
+
+         module_context::events().onClientInit.connect(boost::bind(onClientInit, openProjectError));
       }
    }
 

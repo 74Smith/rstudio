@@ -33,7 +33,8 @@ core::Error createNewSession(const std::string& hostPageUrl,
 enum SessionOperationType
 {
    Shutdown,
-   Kill
+   Kill,
+   Suspend
 };
 
 core::Error performOperationOnSessions(const std::vector<std::string>& sessionIds,

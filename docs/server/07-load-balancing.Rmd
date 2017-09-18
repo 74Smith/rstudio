@@ -78,6 +78,8 @@ sudo sh -c "echo `uuid` > /etc/rstudio/secure-cookie-key"
 sudo chmod 0600 /etc/rstudio/secure-cookie-key
 ```
 
+Note that the key must have a minimum length of 128 bits (16 bytes/characters). RStudio Server Pro will not start if the key is too weak!
+
 In addition, an explicit server-wide shared storage path must be defined (this is used for inter-node synchronization). This path is defined in the `/etc/rstudio/rserver.conf` file. For example:
 
 */etc/rstudio/rserver.conf*

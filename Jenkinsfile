@@ -7,8 +7,7 @@ properties([
                               daysToKeepStr: '',
                               numToKeepStr: '100')),
     parameters([string(name: 'RSTUDIO_VERSION_MAJOR', defaultValue: '1', description: 'RStudio Major Version'),
-                string(name: 'RSTUDIO_VERSION_MINOR', defaultValue: '1', description: 'RStudio Minor Version'),
-                string(name: 'RSTUDIO_VERSION_PATCH', defaultValue: '0', description: 'RStudio Patch Version'),
+                string(name: 'RSTUDIO_VERSION_MINOR', defaultValue: '2', description: 'RStudio Minor Version'),
                 string(name: 'SLACK_CHANNEL', defaultValue: '#ide-builds', description: 'Slack channel to publish build message.'),
                 string(name: 'OS_FILTER', defaultValue: '', description: 'Pattern to limit builds by matching OS'),
                 string(name: 'ARCH_FILTER', defaultValue: '', description: 'Pattern to limit builds by matching ARCH'),
@@ -28,7 +27,7 @@ def resolve_deps(type, arch, variant) {
 }
 
 def compile_package(type, flavor, variant) {
-  def env = "RSTUDIO_VERSION_MAJOR=${RSTUDIO_VERSION_MAJOR} RSTUDIO_VERSION_MINOR=${RSTUDIO_VERSION_MINOR} RSTUDIO_VERSION_PATCH=${RSTUDIO_VERSION_PATCH}"
+  def env = "RSTUDIO_VERSION_MAJOR=${params.RSTUDIO_VERSION_MAJOR} RSTUDIO_VERSION_MINOR=${params.RSTUDIO_VERSION_MINOR} RSTUDIO_VERSION_PATCH=${env.BUILD_NUMBER}"
   sh "cd package/linux && ${env} ./make-${flavor}-package ${type} clean ${variant} && cd ../.."
 }
 
@@ -60,7 +59,7 @@ def limit_builds(containers) {
   for (int i = 0; i < containers.size(); i++) {
     def it = containers[i]
     // negate-fest. String.contains() can't work in the positive with empty strings
-    if (!(!it.os.contains(OS_FILTER) || !it.arch.contains(ARCH_FILTER) || !it.flavor.contains(FLAVOR_FILTER))) {
+    if (!(!it.os.contains(params.OS_FILTER) || !it.arch.contains(params.ARCH_FILTER) || !it.flavor.contains(params.FLAVOR_FILTER))) {
       limited_containers << it
     }
   }
@@ -75,33 +74,26 @@ def prepareWorkspace(){ // accessory to clean workspace and checkout
 
 def trigger_external_build(build_name, wait = false) {
   // triggers downstream job passing along the important params from this build
-  build job: build_name, wait: wait, parameters: [string(name: 'RSTUDIO_VERSION_MAJOR', value: RSTUDIO_VERSION_MAJOR),
-                                                  string(name: 'RSTUDIO_VERSION_MINOR', value: RSTUDIO_VERSION_MINOR),
-                                                  string(name: 'RSTUDIO_VERSION_PATCH', value: RSTUDIO_VERSION_PATCH),
+  build job: build_name, wait: wait, parameters: [string(name: 'RSTUDIO_VERSION_MAJOR', value: params.RSTUDIO_VERSION_MAJOR),
+                                                  string(name: 'RSTUDIO_VERSION_MINOR', value: params.RSTUDIO_VERSION_MINOR),
+                                                  string(name: 'RSTUDIO_VERSION_PATCH', value: env.BUILD_NUMBER),
                                                   string(name: 'SLACK_CHANNEL', value: SLACK_CHANNEL)]
 }
 
 // make a nicer slack message
-rstudioVersion = "${RSTUDIO_VERSION_MAJOR}.${RSTUDIO_VERSION_MINOR}.${RSTUDIO_VERSION_PATCH}"
+rstudioVersion = "${params.RSTUDIO_VERSION_MAJOR}.${params.RSTUDIO_VERSION_MINOR}.${env.BUILD_NUMBER}"
 messagePrefix = "Jenkins ${env.JOB_NAME} build: <${env.BUILD_URL}display/redirect|${env.BUILD_DISPLAY_NAME}>, version: ${rstudioVersion}"
 
 try {
     timestamps {
         def containers = [
           [os: 'precise',  arch: 'amd64',  flavor: 'desktop', variant: 'trusty'],
-          [os: 'precise',  arch: 'i386',   flavor: 'desktop', variant: 'trusty'],
           [os: 'precise',  arch: 'amd64',  flavor: 'server',  variant: ''],
-          [os: 'precise',  arch: 'i386',   flavor: 'server',  variant: ''],
           [os: 'centos6',  arch: 'x86_64', flavor: 'server',  variant: ''],
-          [os: 'centos6',  arch: 'i386',   flavor: 'server',  variant: ''],
           [os: 'centos6',  arch: 'x86_64', flavor: 'server',  variant: 'SLES'],
-          [os: 'centos6',  arch: 'i386',   flavor: 'server',  variant: 'SLES'],
           [os: 'centos7',  arch: 'x86_64', flavor: 'desktop', variant: ''],
-          [os: 'centos7',  arch: 'i386',   flavor: 'desktop', variant: ''],
           [os: 'xenial',   arch: 'amd64',  flavor: 'desktop', variant: 'xenial'],
-          [os: 'xenial',   arch: 'i386',   flavor: 'desktop', variant: 'xenial'],
           [os: 'xenial',   arch: 'amd64',  flavor: 'server', variant: 'xenial'],
-          [os: 'xenial',   arch: 'i386',   flavor: 'server', variant: 'xenial'],
           [os: 'debian9',  arch: 'x86_64', flavor: 'server', variant: 'stretch']
         ]
         containers = limit_builds(containers)
@@ -115,7 +107,7 @@ try {
                 node('ide') {
                     stage('prepare ws/container'){
                       prepareWorkspace()
-                      def image_tag = "${current_container.os}-${current_container.arch}-${RSTUDIO_VERSION_MAJOR}.${RSTUDIO_VERSION_MINOR}"
+                      def image_tag = "${current_container.os}-${current_container.arch}-${params.RSTUDIO_VERSION_MAJOR}.${params.RSTUDIO_VERSION_MINOR}"
                       container = pullBuildPush(image_name: 'jenkins/ide', dockerfile: "docker/jenkins/Dockerfile.${current_container.os}-${current_container.arch}", image_tag: image_tag, build_args: jenkins_user_build_args())
                     }
                     container.inside() {
@@ -147,10 +139,10 @@ try {
           trigger_external_build('IDE/monitor')
         }
 
-        slackSend channel: SLACK_CHANNEL, color: 'good', message: "${messagePrefix} passed"
+        slackSend channel: params.SLACK_CHANNEL, color: 'good', message: "${messagePrefix} passed"
     }
 
 } catch(err) {
-   slackSend channel: SLACK_CHANNEL, color: 'bad', message: "${messagePrefix} failed: ${err}"
+   slackSend channel: params.SLACK_CHANNEL, color: 'bad', message: "${messagePrefix} failed: ${err}"
    error("failed: ${err}")
 }
