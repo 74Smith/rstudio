@@ -288,6 +288,7 @@ else()
       http/NamedPipeProtocol.cpp
       system/Win32FileScanner.cpp
       system/RegistryKey.cpp
+      system/Win32Crypto.cpp
       system/Win32Environment.cpp
       system/Win32LibraryLoader.cpp
       system/Win32ParentProcessMonitor.cpp

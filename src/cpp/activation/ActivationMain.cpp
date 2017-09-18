@@ -29,7 +29,6 @@
 #include "ActivationContext.hpp"
 #include "ActivationContextLocal.hpp"
 #include "ActivationContextRemote.hpp"
-#include "ActivationSystem.hpp"
 
 #include "limelm-config.h"
 

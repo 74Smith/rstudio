@@ -28,7 +28,6 @@
 
 #include "ActivationOptions.hpp"
 #include "ActivationVerifyConfig.hpp"
-#include "ActivationSystem.hpp"
 
 // These values correspond to TA_OK/TA_FAIL and TF_OK/TF_FAIL
 #define LIC_OK   ((HRESULT)0L)
@@ -59,7 +58,7 @@ ActivationContext::~ActivationContext()
 bool ActivationContext::loadData(const core::FilePath& dataDir)
 {
    // read PDets file (product-specific licensing data)
-   std::string path = dataDir.childPath("license-manager.conf").absolutePath();
+   std::string path = dataDir.childPath("license-manager.conf").absolutePathNative();
    HRESULT hr = pdetsFromPath(path.c_str());
    if (hr != LIC_OK)
    {
@@ -97,12 +96,15 @@ int ActivationContext::reportError(const std::string& action, HRESULT hr)
 std::string ActivationContext::getLicenseField(const std::string& name,
                                                const std::string& defaultValue)
 {
-   int bufferSize = getFeatureValue(name.c_str(), NULL, 0);
-   std::vector<char> buffer(bufferSize);
-   HRESULT hr = getFeatureValue(name.c_str(), &(buffer[0]), buffer.size());
+   PLATFORM_STR featureName(utf8ToPlatform(name));
+
+   int bufferSize = getFeatureValue(featureName.c_str(), NULL, 0);
+   std::vector<PLATFORM_CHAR> buffer(bufferSize);
+   HRESULT hr = getFeatureValue(featureName.c_str(), &(buffer[0]), buffer.size());
    if (hr == LIC_OK)
    {
-      return std::string(buffer.begin(), buffer.end());
+      PLATFORM_STR result(buffer.begin(), buffer.end());
+      return platformToUtf8(result);
    }
    else if (hr == LIC_FAIL)
    {

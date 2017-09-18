@@ -28,5 +28,16 @@ bool stderrIsTerminal()
    return core::system::stderrIsTerminal();
 }
 
+PLATFORM_STR utf8ToPlatform(const std::string& value,
+                            const std::string& /*context*/)
+{
+   return value;
+}
+
+std::string platformToUtf8(const PLATFORM_STR& value)
+{
+   return value;
+}
+
 } // namespace activation
 } // namespace rstudio

@@ -60,7 +60,9 @@ private:
    uint32_t obtainHandle();
    HRESULT pdetsFromPath(const char* path);
    std::string errorMessage(HRESULT status);
-   int getFeatureValue(const char* name, char* buffer, int bufSize);
+   HRESULT getFeatureValue(const PLATFORM_CHAR* name,
+                           PLATFORM_CHAR* buffer,
+                           int bufSize);
    std::string getProductKey();
 
    // members

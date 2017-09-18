@@ -57,8 +57,9 @@ private:
    bool prepareForActivation(const std::string& key,
                              boost::function<int()> alreadyActivatedFunction,
                              int* pExitStatus);
-   int generateOfflineRequest(const std::string& type,
-                              boost::function<HRESULT(const char*)> generator);
+   int generateOfflineRequest(
+         const std::string& type,
+         boost::function<HRESULT(const PLATFORM_CHAR*)> generator);
    int offlineAlreadyActivated();
    void reportEvaluationStatus();
    uint32_t activationFlags();
@@ -73,7 +74,9 @@ private:
    uint32_t obtainHandle();
    HRESULT pdetsFromPath(const char* path);
    std::string errorMessage(HRESULT status);
-   int getFeatureValue(const char* name, char* buffer, int bufSize);
+   HRESULT getFeatureValue(const PLATFORM_CHAR* name,
+                           PLATFORM_CHAR* buffer,
+                           int bufSize);
    std::string getProductKey();
 
    uint32_t trialFlags_;

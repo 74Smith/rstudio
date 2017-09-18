@@ -36,7 +36,6 @@
 
 #include "ActivationOptions.hpp"
 #include "ActivationVerifyConfig.hpp"
-#include "ActivationSystem.hpp"
 
 #include "limelm-config.h"
 
@@ -218,12 +217,13 @@ std::string ActivationContextLocal::errorMessage(HRESULT status)
 
 HRESULT ActivationContextLocal::pdetsFromPath(const char* path)
 {
-   return ::TA_PDetsFromPath(path);
+   return ::TA_PDetsFromPath(utf8ToPlatform(path).c_str());
 }
 
 uint32_t ActivationContextLocal::obtainHandle()
 {
-   uint32_t handle = ::TA_GetHandle(LIMELM_VERSION_GUID);
+   uint32_t handle =
+         ::TA_GetHandle(utf8ToPlatform(LIMELM_VERSION_GUID).c_str());
    if (handle == 0)
    {
       // if we still don't have a handle, emit an error for attribution in
@@ -241,9 +241,9 @@ uint32_t ActivationContextLocal::activationFlags()
 // read the current product key (returns <unknown> if it can't be ascertained)
 std::string ActivationContextLocal::getProductKey()
 {
-   std::string key;
+   PLATFORM_STR key;
    int pkeySize = ::TA_GetPKey(handle(), NULL, 0);
-   std::vector<char> pkeyBuffer(pkeySize);
+   std::vector<PLATFORM_CHAR> pkeyBuffer(pkeySize);
    HRESULT hr = ::TA_GetPKey(handle(), &(pkeyBuffer[0]), pkeyBuffer.size());
    if (hr == TA_OK)
    {
@@ -253,15 +253,16 @@ std::string ActivationContextLocal::getProductKey()
    }
    else
    {
-      key = "<unknown>";
+      key = utf8ToPlatform("<unknown>");
       reportError("reading product key", hr);
    }
 
-   return key;
+   return platformToUtf8(key);
 }
 
-HRESULT ActivationContextLocal::getFeatureValue(const char* name, 
-      char* buffer, int bufSize)
+HRESULT ActivationContextLocal::getFeatureValue(const PLATFORM_CHAR* name,
+                                                PLATFORM_CHAR* buffer,
+                                                int bufSize)
 {
    return ::TA_GetFeatureValue(handle(), name, buffer, bufSize);
 }
@@ -288,7 +289,11 @@ int ActivationContextLocal::generateOfflineRequest(const std::string& type,
    BOOST_SCOPE_EXIT_END
 
    // perform the request
+#if _WIN32
+   HRESULT hr = generator(tempFilePath.absolutePathW().c_str());
+#else
    HRESULT hr = generator(tempFilePath.absolutePath().c_str());
+#endif
    if (hr != TA_OK)
    {
       reportError("generating offline " + type + " request", hr);
@@ -337,7 +342,7 @@ bool ActivationContextLocal::prepareForActivation(
    }
 
    // verify and store key
-   HRESULT hr = ::TA_CheckAndSavePKey(handle(), key.c_str(), 
+   HRESULT hr = ::TA_CheckAndSavePKey(handle(), utf8ToPlatform(key).c_str(),
                                       activationFlags());
    if (hr != TA_OK)
    {
@@ -502,7 +507,7 @@ void ActivationContextLocal::printInternetWarning(std::ostream& os)
 
 void ActivationContextLocal::setProxy(const std::string& proxy)
 {
-   HRESULT hr = ::TA_SetCustomProxy(proxy.c_str());
+   HRESULT hr = ::TA_SetCustomProxy(utf8ToPlatform(proxy).c_str());
    if (hr != TA_OK)
    {
       std::cerr << "Error setting proxy to " << proxy
@@ -529,7 +534,7 @@ bool ActivationContextLocal::hasProductKey()
    int pkeySize = ::TA_GetPKey(handle(), NULL, 0);
    if (pkeySize > 0) 
    {
-      std::vector<char> pkeyBuffer(pkeySize);
+      std::vector<PLATFORM_CHAR> pkeyBuffer(pkeySize);
       HRESULT hr = ::TA_GetPKey(handle(), &(pkeyBuffer[0]), pkeyBuffer.size());
       if (hr == TA_OK)
       {
@@ -756,7 +761,7 @@ int ActivationContextLocal::extendEvaluation(
    }
 
    // extend evaluation
-   hr = ::TA_ExtendTrial(handle(), trialFlags_, key.c_str());
+   hr = ::TA_ExtendTrial(handle(), trialFlags_, utf8ToPlatform(key).c_str());
    if (hr == TA_OK)
    {
       return status();
@@ -863,8 +868,10 @@ int ActivationContextLocal::beginEvaluationOffline(const std::string& type,
    }
 
    // this operation is only relevant for verified trials
-   HRESULT hr = ::TA_UseTrialVerifiedFromFile(handle(), file.c_str(), 
-         TA_VERIFIED_TRIAL | activationFlags());
+   HRESULT hr = ::TA_UseTrialVerifiedFromFile(
+            handle(),
+            utf8ToPlatform(file).c_str(),
+            TA_VERIFIED_TRIAL | activationFlags());
    if (hr != TA_OK)
       return reportError(type, hr);
 
@@ -880,7 +887,7 @@ int ActivationContextLocal::activateOffline(const std::string& file)
       return EXIT_FAILURE;
    }
 
-   HRESULT hr = ::TA_ActivateFromFile(handle(), file.c_str());
+   HRESULT hr = ::TA_ActivateFromFile(handle(), utf8ToPlatform(file).c_str());
    if (hr != TA_OK)
       return reportError("performing offline activation", hr);
 
