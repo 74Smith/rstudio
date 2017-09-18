@@ -35,28 +35,21 @@ namespace spawner {
 class Config : boost::noncopyable
 {
 private:
+   // impl
    class impl;
+   boost::scoped_ptr<impl> pImpl_;
 
    // singleton
    friend Config& config();
-
-public:
    Config();
 
+public:
    core::Error read();
 
-   std::string address() const { return address_; }
-   std::string adminUser() const { return adminUser_; }
-   bool authEnabled() const { return authEnabled_; }
-
-   std::vector<boost::shared_ptr<Cluster> > clusters() const { return clusters_; }
-
-private:
-   boost::scoped_ptr<impl> pImpl_;
-   std::string address_;
-   std::string adminUser_;
-   bool authEnabled_;
-   std::vector<boost::shared_ptr<Cluster> > clusters_;
+   std::string address() const;
+   std::string adminUser() const;
+   bool authEnabled() const;
+   std::vector<boost::shared_ptr<Cluster> > clusters() const;
 };
 
 Config& config();

@@ -25,10 +25,6 @@ set (SPAWNER_SOURCE_FILES
    SpawnerMain.cpp
 )
 
-# create a config file
-#configure_file(${CMAKE_CURRENT_SOURCE_DIR}/config.h.in
-#               ${CMAKE_CURRENT_BINARY_DIR}/config.h)
-
 # include directories
 include_directories(
    include

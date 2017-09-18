@@ -51,116 +51,54 @@ Error invalidLineError(const std::string& line, const ErrorLocation& location)
 
 } // anonymous namespace
 
-class IConfigConvert : boost::noncopyable
-{
-public:
-   virtual bool convertAndStore(const std::string& value, void* destination) = 0;
-};
+// config store and convert function definition
+// these parse the incoming string value from the config and store
+// and convert and store the result at the specified destination
+typedef boost::function<bool (const std::string& value, void* destination)> ConfigStoreFunc;
 
-class IntegerConfigConvert : public IConfigConvert
-{
-public:
-   bool convertAndStore(const std::string& value, void* destination)
-   {
-      try
-      {
-         int val = boost::lexical_cast<int>(value);
-         *(int*)(destination) = val;
-         return false;
-      }
-      catch (boost::bad_lexical_cast&)
-      {
-         return false;
-      }
-   }
-};
-
-class DoubleConfigConvert : public IConfigConvert
-{
-public:
-   bool convertAndStore(const std::string& value, void* destination)
-   {
-      try
-      {
-         double val = boost::lexical_cast<double>(value);
-         *(double*)(destination) = val;
-         return false;
-      }
-      catch (boost::bad_lexical_cast&)
-      {
-         return false;
-      }
-   }
-};
-
-class BoolConfigConvert : public IConfigConvert
-{
-public:
-   bool convertAndStore(const std::string& value, void* destination)
-   {
-      try
-      {
-         bool val = boost::lexical_cast<double>(value);
-         *(bool*)(destination) = val;
-         return false;
-      }
-      catch (boost::bad_lexical_cast&)
-      {
-         return false;
-      }
-   }
-};
-
-class SetConfigConvert : public IConfigConvert
-{
-public:
-   bool convertAndStore(const std::string& value, void* destination)
-   {
-      std::vector<std::string> values;
-      boost::algorithm::split(values, value, boost::is_any_of(","));
-      BOOST_FOREACH(const std::string& val, values)
-      {
-         ((std::set<std::string>*)destination)->insert(val);
-      }
-
-      return Success();
-   }
-};
-
+// stores data about a single config param/field within a section
 class ConfigParam
 {
 public:
    ConfigParam(const std::string& key, const std::string& desc, bool required,
-               void* storeTo, const boost::shared_ptr<IConfigConvert> conversion)
+               void* storeTo, ConfigStoreFunc storeFunc)
       : key_(key), desc_(desc), required_(required), storeTo_(storeTo),
-        conversion_(conversion)
+        storeFunc_(storeFunc), set_(false)
    {
    }
 
    core::Error set(const std::string& value)
    {
-      if (!conversion_->convertAndStore(value, storeTo_))
+      if (!storeFunc_(value, storeTo_))
       {
          return systemError(boost::system::errc::invalid_argument,
-                            std::string("Configuration value for key ") + key_ +
+                            "Configuration value for key " + key_ +
                             " is invalid. Value: " + value,
                             ERROR_LOCATION);
       }
 
+      set_ = true;
       return Success();
    }
 
 private:
+   friend class ConfigParams;
    std::string key_;
    std::string desc_;
    bool required_;
    void* storeTo_;
-   boost::shared_ptr<IConfigConvert> conversion_;
+   ConfigStoreFunc storeFunc_;
+   bool set_;
 };
 
-
+// stores a grouping of ConfigParam objects, such as by use of a configuration section
 class ConfigParams
 {
+private:
+   typedef std::map<std::string, ConfigParam> ParamMap;
+   typedef ParamMap::value_type ParamMapValue;
+   ParamMap params_;
+
 public:
    template <typename T>
    core::Error addConfigParam(const std::string& key, T* outParam, const std::string& desc, const T& defaultValue)
@@ -177,7 +115,7 @@ public:
    core::Error unsupportedTypeError(const std::string& name)
    {
       return systemError(boost::system::errc::protocol_error,
-                         std::string("Unsupported configuration type can not be set. Type: ") + name,
+                         "Unsupported configuration type can not be set. Type: " + name,
                          ERROR_LOCATION);
    }
 
@@ -187,196 +125,146 @@ public:
       if (iter == params_.end())
       {
          return systemError(boost::system::errc::invalid_argument,
-                            "Parameter not supported. Please remove it: " + key,
+                            "Parameter " + key + " not supported. Please remove it.",
                             ERROR_LOCATION);
       }
 
       return iter->second.set(value);
    }
 
-private:
-   std::map<std::string, ConfigParam> params_;
+   std::vector<std::string> unsetRequiredParams() const
+   {
+      std::vector<std::string> unsetParams;
+      BOOST_FOREACH(const ParamMapValue& pair, params_)
+      {
+         if (pair.second.required_ && !pair.second.set_)
+         {
+            unsetParams.push_back(pair.second.key_);
+         }
+      }
+
+      return unsetParams;
+   }
 };
 
-template <>
-core::Error ConfigParams::addConfigParam <int> (const std::string& key, int* outParam, const std::string& desc, const int& defaultValue)
+#define ADD_CONFIG_CONVERTER(TYPE, FUNC) \
+   template <> \
+   core::Error ConfigParams::addConfigParam <TYPE> (const std::string& key, TYPE* outParam, const std::string& desc, const TYPE& defaultValue) \
+   { \
+      ConfigParam param(key, desc, false, outParam, FUNC); \
+      *outParam = defaultValue; \
+      params_.insert(std::make_pair(key, param)); \
+      return Success(); \
+   } \
+   \
+   template<> \
+   core::Error ConfigParams::addConfigParam <TYPE> (const std::string& key, TYPE* outParam, const std::string& desc) \
+   { \
+      ConfigParam param(key, desc, true, outParam, FUNC); \
+      params_.insert(std::make_pair(key, param)); \
+      return Success(); \
+   }
+
+// config store and convert impls
+bool configStoreInteger(const std::string& value, void* destination)
 {
-   ConfigParam param(key, desc, false, outParam, boost::shared_ptr<IConfigConvert>(new IntegerConfigConvert));
-   *outParam = defaultValue;
-   params_.insert(std::make_pair(key, param));
-   return Success();
+   try
+   {
+      int val = boost::lexical_cast<int>(value);
+      *(int*)(destination) = val;
+      return true;
+   }
+   catch (boost::bad_lexical_cast&)
+   {
+      return false;
+   }
 }
 
-template<>
-core::Error ConfigParams::addConfigParam <int> (const std::string& key, int* outParam, const std::string& desc)
+bool configStoreDouble(const std::string& value, void* destination)
 {
-   ConfigParam param(key, desc, true, outParam, boost::shared_ptr<IConfigConvert>(new IntegerConfigConvert));
-   params_.insert(std::make_pair(key, param));
-   return Success();
+   try
+   {
+      double val = boost::lexical_cast<double>(value);
+      *(double*)(destination) = val;
+      return true;
+   }
+   catch (boost::bad_lexical_cast&)
+   {
+      return false;
+   }
 }
 
-template <>
-core::Error ConfigParams::addConfigParam <double> (const std::string& key, double* outParam, const std::string& desc, const double& defaultValue)
+bool configStoreBool(const std::string& value, void* destination)
 {
-   ConfigParam param(key, desc, false, outParam, boost::shared_ptr<IConfigConvert>(new DoubleConfigConvert));
-   *outParam = defaultValue;
-   params_.insert(std::make_pair(key, param));
-   return Success();
+   try
+   {
+      bool val = boost::lexical_cast<bool>(value);
+      *(bool*)(destination) = val;
+      return true;
+   }
+   catch (boost::bad_lexical_cast&)
+   {
+      return false;
+   }
 }
 
-template<>
-core::Error ConfigParams::addConfigParam <double> (const std::string& key, double* outParam, const std::string& desc)
+bool configStoreString(const std::string& value, void* destination)
 {
-   ConfigParam param(key, desc, true, outParam, boost::shared_ptr<IConfigConvert>(new DoubleConfigConvert));
-   params_.insert(std::make_pair(key, param));
-   return Success();
+   *(std::string*)(destination) = value;
+   return true;
 }
 
-template <>
-core::Error ConfigParams::addConfigParam <bool> (const std::string& key, bool* outParam, const std::string& desc, const bool& defaultValue)
+bool configStoreStringSet(const std::string& value, void* destination)
 {
-   ConfigParam param(key, desc, false, outParam, boost::shared_ptr<IConfigConvert>(new BoolConfigConvert));
-   *outParam = defaultValue;
-   params_.insert(std::make_pair(key, param));
-   return Success();
+   std::vector<std::string> values;
+   boost::algorithm::split(values, value, boost::is_any_of(","));
+   BOOST_FOREACH(const std::string& val, values)
+   {
+      std::string group = string_utils::trimWhitespace(val);
+      ((std::set<std::string>*)destination)->insert(group);
+   }
+
+   return true;
 }
 
-template<>
-core::Error ConfigParams::addConfigParam <bool> (const std::string& key, bool* outParam, const std::string& desc)
-{
-   ConfigParam param(key, desc, true, outParam, boost::shared_ptr<IConfigConvert>(new BoolConfigConvert));
-   params_.insert(std::make_pair(key, param));
-   return Success();
-}
+// register config conversion functions to their type
+ADD_CONFIG_CONVERTER(int, configStoreInteger)
+ADD_CONFIG_CONVERTER(double, configStoreDouble)
+ADD_CONFIG_CONVERTER(bool, configStoreBool)
+ADD_CONFIG_CONVERTER(std::string, configStoreString)
+ADD_CONFIG_CONVERTER(std::set<std::string>, configStoreStringSet)
 
-template <>
-core::Error ConfigParams::addConfigParam < std::set<std::string> > (const std::string& key, std::set<std::string>* outParam, const std::string& desc, const std::set<std::string>& defaultValue)
-{
-   ConfigParam param(key, desc, false, outParam, boost::shared_ptr<IConfigConvert>(new SetConfigConvert));
-   *outParam = defaultValue;
-   params_.insert(std::make_pair(key, param));
-   return Success();
-}
-
-template<>
-core::Error ConfigParams::addConfigParam < std::set<std::string> > (const std::string& key, std::set<std::string>* outParam, const std::string& desc)
-{
-   ConfigParam param(key, desc, true, outParam, boost::shared_ptr<IConfigConvert>(new SetConfigConvert));
-   params_.insert(std::make_pair(key, param));
-   return Success();
-}
-
+// Config impl's definition
 class Config::impl
 {
-public:
-   impl(Config& parent) : parent_(parent)
-   {
-      // initialize program params to specify the params we accept
-      // other params are created as the subobjects (like cluster) are created
-      makeServerParams();
-   }
-
-   core::Error read()
-   {
-      // check for spawner config file
-      FilePath configFile(kSpawnerConfig);
-      if (!configFile.exists())
-      {
-         return systemError(boost::system::errc::no_such_file_or_directory,
-                            std::string("Job Spawner configuration file not found at ") + kSpawnerConfig, ERROR_LOCATION);
-      }
-
-      // read file
-      std::vector<std::string> lines;
-      Error error = core::readStringVectorFromFile(configFile, &lines);
-      if (error)
-         return error;
-
-      // parse config settings
-      std::string section;
-      boost::shared_ptr<Cluster> currentClusterPtr;
-      BOOST_FOREACH(const std::string& line, lines)
-      {
-         // skip comments
-         if (boost::algorithm::starts_with(line, "#"))
-            continue;
-
-         // check for a section
-         boost::regex re("\\[\\s*([\\d\\w\\-]+)\\s*\\]");
-         boost::smatch matches ;
-         if (boost::regex_match(line, matches, re))
-         {
-            std::string name = string_utils::toLower(matches[1]);
-            if (name == "server")
-            {
-               section = name;
-            }
-            else if (name == "cluster")
-            {
-               section = name;
-
-               // create a new cluster object for this cluster section
-               parent_.clusters_.push_back(boost::shared_ptr<Cluster>(new Cluster));
-               currentClusterPtr = parent_.clusters_.back();
-            }
-            else
-            {
-               return systemError(boost::system::errc::protocol_error,
-                                  std::string("Unknown section name in ") +  kSpawnerConfig ": '" + name + "'.",
-                                  ERROR_LOCATION);
-            }
-         }
-         else
-         {
-            std::vector<std::string> lineParts;
-            boost::algorithm::split(lineParts, line, boost::is_any_of("="));
-            if (lineParts.size() != 2)
-            {
-               return systemError(boost::system::errc::protocol_error,
-                                  std::string("Invalid line: ") + line + " . Expected key=value format.",
-                                  ERROR_LOCATION);
-            }
-
-            const std::string& key = lineParts[0];
-            const std::string& value = lineParts[1];
-
-            if (section == "server")
-            {
-
-               Error err = addServerConfigValue(key, value);
-               if (err) return err;
-            }
-            else
-            {
-               Error err = addClusterConfigValue(currentClusterPtr, key, value);
-               if (err) return err;
-            }
-         }
-      }
-
-      return validateConfig();
-   }
-
 private:
-   // parent link - we store parsed configuration on the parent object so
-   // it is easily available as member variables of the Config class
-   Config& parent_;
+   friend class Config;
 
-   // server config params
+   // config settings
    ConfigParams serverSettings_;
+   std::vector<ConfigParams> clusterSettings_;
 
+   // config members
+   std::string address_;
+   std::string adminUser_;
+   bool authEnabled_;
+   std::vector<boost::shared_ptr<Cluster> > clusters_;
+
+   // initialize server top-level params
    void makeServerParams()
    {
       // server params
-      serverSettings_.addConfigParam<std::string>("address", &parent_.address_,
+      serverSettings_.addConfigParam<std::string>("address", &address_,
                                                   "address that the Job Spawner server will bind to");
-      serverSettings_.addConfigParam<std::string>("admin-user", &parent_.adminUser_,
+      serverSettings_.addConfigParam<std::string>("admin-user", &adminUser_,
                                                   "administrator account that can control all user jobs",
                                                   "rstudio-server");
-      serverSettings_.addConfigParam<bool>("authorization-enabled", &parent_.authEnabled_,
-                                           "whether or not authorization is enabled");
+      serverSettings_.addConfigParam<bool>("authorization-enabled", &authEnabled_,
+                                           "whether or not authorization is enabled",
+                                           true);
    }
 
+   // initialize cluster params (one per cluster object)
    ConfigParams makeClusterParams(boost::shared_ptr<Cluster>& cluster)
    {
       // cluster params
@@ -400,9 +288,8 @@ private:
       return Success();
    }
 
-   core::Error addClusterConfigValue(boost::shared_ptr<Cluster>& cluster, const std::string& key, const std::string& value)
+   core::Error addClusterConfigValue(ConfigParams& params, const std::string& key, const std::string& value)
    {
-      ConfigParams params = makeClusterParams(cluster);
       Error error = params.set(key, value);
       if (error)
          return error;
@@ -410,13 +297,62 @@ private:
       return Success();
    }
 
+   core::Error missingRequiredFieldsError(const std::string& sectionName,
+                                          const std::vector<std::string>& missingFields)
+   {
+      std::string missingRequiredFields = boost::algorithm::join(missingFields, ", ");
+      boost::algorithm::trim_if(missingRequiredFields, boost::is_any_of(", "));
+
+      return systemError(boost::system::errc::protocol_error,
+                         "Configuration section " + sectionName + " missing required fields: " +
+                         missingRequiredFields + ".",
+                         ERROR_LOCATION);
+   }
+
    core::Error validateConfig()
    {
+      // ensure all required config params are set
+      std::vector<std::string> missingParams = serverSettings_.unsetRequiredParams();
+      if (missingParams.size() > 0)
+         return missingRequiredFieldsError("Server", missingParams);
+
+      BOOST_FOREACH(const ConfigParams& params, clusterSettings_)
+      {
+         missingParams = params.unsetRequiredParams();
+         if (missingParams.size() > 0)
+            return missingRequiredFieldsError("Cluster", missingParams);
+      }
+
+      // ensure that we have at least one cluster defined
+      if (clusters_.size() == 0)
+      {
+         return systemError(boost::system::errc::protocol_error,
+                            std::string() + "Configuration file " + kSpawnerConfig +
+                            " is invalid. You must specify at least one Cluster to run the Job Spawner.",
+                            ERROR_LOCATION);
+      }
+
+      // validate each of the plugin paths
+      BOOST_FOREACH(const boost::shared_ptr<Cluster>& cluster, clusters_)
+      {
+         if (!cluster->pluginFile().exists())
+         {
+            return systemError(boost::system::errc::no_such_file_or_directory,
+                               "Plugin file for cluster " + cluster->name() +
+                               " does not exist. Please ensure the cluster has a valid plugin file.",
+                               ERROR_LOCATION);
+         }
+      }
+
       // validate that there is a secure-cookie-key and that it
-      // has the correct permissions
-      // sudo sh -c "echo `uuid` > /etc/rstudio/secure-cookie-key"
-      // sudo chmod 0600 /etc/rstudio/secure-cookie-key
+      // has the correct permissions. it is possible for this to be
+      // defined in /var/lib in addition to /etc/rstudio in the single
+      // node case
       FilePath cookieKey("/etc/rstudio/secure-cookie-key");
+      FilePath cookieKeyBackup("/var/lib/rstudio-server/secure-cookie-key");
+      if (!cookieKey.exists())
+         cookieKey = cookieKeyBackup;
+
       if (cookieKey.exists())
       {
          using namespace core::system;
@@ -429,7 +365,7 @@ private:
          {
             return systemError(
                boost::system::errc::permission_denied,
-               std::string("The config file ") + cookieKey.absolutePath() + " must have "
+               "The config file " + cookieKey.absolutePath() + " must have "
                "user read/write permissions (to protect its contents). "
                "Please change its permissions to user read/write as "
                "follows: sudo chmod 0600 " + cookieKey.absolutePath(),
@@ -440,7 +376,7 @@ private:
       {
          return systemError(
             boost::system::errc::no_such_file_or_directory,
-            std::string("The config file ") + cookieKey.absolutePath() + " must be "
+            "The config file /etc/rstudio/secure-cookie-key must be "
             "provided in order for the Job Spawner to run. "
             "Create this file, write a unique key (e.g. a uuid) into it "
             "and change its file permissions to user read/write "
@@ -450,12 +386,111 @@ private:
 
       return Success();
    }
+
+public:
+   core::Error read()
+   {
+      // check for spawner config file
+      FilePath configFile(kSpawnerConfig);
+      if (!configFile.exists())
+      {
+         return systemError(boost::system::errc::no_such_file_or_directory,
+                            "Job Spawner configuration file not found at " kSpawnerConfig, ERROR_LOCATION);
+      }
+
+      // read file
+      std::vector<std::string> lines;
+      Error error = core::readStringVectorFromFile(configFile, &lines);
+      if (error)
+         return error;
+
+      // parse config settings
+      std::string section;
+      bool inSection = false;
+      BOOST_FOREACH(const std::string& line, lines)
+      {
+         // skip comments and whitespace
+         std::string trimmedLine = string_utils::trimWhitespace(line);
+         if (boost::algorithm::starts_with(line, "#") || trimmedLine.empty())
+            continue;
+
+         // check for a section
+         boost::regex re("\\[\\s*([\\d\\w\\-]+)\\s*\\]");
+         boost::smatch matches ;
+         if (boost::regex_match(line, matches, re))
+         {
+            std::string name = string_utils::toLower(matches[1]);
+            if (name == "server")
+            {
+               section = name;
+            }
+            else if (name == "cluster")
+            {
+               section = name;
+
+               // create a new cluster object for this cluster section
+               clusters_.push_back(boost::shared_ptr<Cluster>(new Cluster));
+
+               // create ConfigParams to store cluster settings
+               ConfigParams params = makeClusterParams(clusters_.back());
+               clusterSettings_.push_back(params);
+            }
+            else
+            {
+               return systemError(boost::system::errc::protocol_error,
+                                  "Unknown section name in " kSpawnerConfig ": '" + matches[1] + "'.",
+                                  ERROR_LOCATION);
+            }
+
+            inSection = true;
+         }
+         else if (inSection)
+         {
+            std::vector<std::string> lineParts;
+            boost::algorithm::split(lineParts, line, boost::is_any_of("="));
+            if (lineParts.size() != 2)
+            {
+               return systemError(boost::system::errc::protocol_error,
+                                  "Invalid line: " + line + " . Expected key=value format.",
+                                  ERROR_LOCATION);
+            }
+
+            std::string key = boost::algorithm::to_lower_copy(lineParts[0]);
+            const std::string& value = lineParts[1];
+
+            if (section == "server")
+            {
+               Error err = addServerConfigValue(key, value);
+               if (err) return err;
+            }
+            else
+            {
+               Error err = addClusterConfigValue(clusterSettings_.back(), key, value);
+               if (err) return err;
+            }
+         }
+         else
+         {
+            return invalidLineError(line, ERROR_LOCATION);
+         }
+      }
+
+      return validateConfig();
+   }
+
+   impl(): authEnabled_(true)
+   {
+      // initialize program params to specify the params we accept
+      // other params are created as the subobjects (like cluster) are created
+      makeServerParams();
+   }
 };
 
-Config::Config() : pImpl_(new Config::impl(const_cast<Config&>(*this))),
-                   authEnabled_(true)
+Config::Config() : pImpl_(new Config::impl)
 {
 }
+
+// public Config members
 
 Error Config::read()
 {
@@ -466,6 +501,26 @@ Config& config()
 {
    static Config instance;
    return instance;
+}
+
+std::string Config::address() const
+{
+   return pImpl_->address_;
+}
+
+std::string Config::adminUser() const
+{
+   return pImpl_->adminUser_;
+}
+
+bool Config::authEnabled() const
+{
+   return pImpl_->authEnabled_;
+}
+
+std::vector<boost::shared_ptr<Cluster> > Config::clusters() const
+{
+   return pImpl_->clusters_;
 }
 
 } // namespace spawner

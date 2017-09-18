@@ -39,8 +39,8 @@ int main (int argc, char * const argv[])
    if (error)
    {
       LOG_ERROR(error);
-      return 1;
+      return EXIT_FAILURE;
    }
 
-   return 0;
+   return EXIT_SUCCESS;
 }
