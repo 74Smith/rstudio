@@ -147,22 +147,26 @@ public:
    }
 };
 
-#define ADD_CONFIG_CONVERTER(TYPE, FUNC) \
-   template <> \
-   core::Error ConfigParams::addConfigParam <TYPE> (const std::string& key, TYPE* outParam, const std::string& desc, const TYPE& defaultValue) \
-   { \
-      ConfigParam param(key, desc, false, outParam, FUNC); \
-      *outParam = defaultValue; \
-      params_.insert(std::make_pair(key, param)); \
-      return Success(); \
-   } \
-   \
-   template<> \
-   core::Error ConfigParams::addConfigParam <TYPE> (const std::string& key, TYPE* outParam, const std::string& desc) \
-   { \
-      ConfigParam param(key, desc, true, outParam, FUNC); \
-      params_.insert(std::make_pair(key, param)); \
-      return Success(); \
+#define ADD_CONFIG_CONVERTER(TYPE, FUNC)                                                    \
+   template <>                                                                              \
+   core::Error ConfigParams::addConfigParam <TYPE> (const std::string& key, TYPE* outParam, \
+                                                    const std::string& desc,                \
+                                                    const TYPE& defaultValue)               \
+   {                                                                                        \
+      ConfigParam param(key, desc, false, outParam, FUNC);                                  \
+      *outParam = defaultValue;                                                             \
+      params_.insert(std::make_pair(key, param));                                           \
+      return Success();                                                                     \
+   }                                                                                        \
+                                                                                            \
+   template<>                                                                               \
+   core::Error ConfigParams::addConfigParam <TYPE> (const std::string& key,                 \
+                                                    TYPE* outParam,                         \
+                                                    const std::string& desc)                \
+   {                                                                                        \
+      ConfigParam param(key, desc, true, outParam, FUNC);                                   \
+      params_.insert(std::make_pair(key, param));                                           \
+      return Success();                                                                     \
    }
 
 // config store and convert impls

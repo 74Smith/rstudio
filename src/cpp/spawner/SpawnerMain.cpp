@@ -15,7 +15,11 @@
 
 #include <sstream>
 
+#include <core/FileLogWriter.hpp>
+#include <core/LogWriter.hpp>
+#include <core/SyslogLogWriter.hpp>
 #include <core/system/PosixSystem.hpp>
+
 #include <spawner/SpawnerConfig.hpp>
 #include <spawner/SpawnerMain.hpp>
 #include <spawner/SpawnerServer.hpp>
@@ -33,7 +37,8 @@ namespace spawner {
 int main (int argc, char * const argv[])
 {
    // initialize system log so we capture all errors including ones which occur reading the config file
-   core::system::initializeSystemLog("rstudio-spawner", core::system::kLogLevelWarning);
+   core::system::addLogWriter(boost::shared_ptr<LogWriter>(
+                                 new SyslogLogWriter("rstudio-spawner", core::system::kLogLevelWarning)));
 
    // read program options
    spawner::Config& config = spawner::config();
@@ -46,7 +51,12 @@ int main (int argc, char * const argv[])
 
    // initialize debug logging if requested
    if (config.enableDebugLogging())
-      core::system::initializeLog("rstudio-spawner", core::system::kLogLevelDebug, config.scratchPath());
+   {
+      core::system::addLogWriter(boost::shared_ptr<LogWriter>(
+                                    new FileLogWriter("rstudio-spawner",
+                                                      core::system::kLogLevelDebug,
+                                                      config.scratchPath())));
+   }
 
    // initialize http server
    error = spawner::server().init();
@@ -61,5 +71,6 @@ int main (int argc, char * const argv[])
    // wait until we are told to exit
    spawner::server().waitUntilStopped();
 
+   LOG_INFO_MESSAGE("Job Spawner exiting...");
    return EXIT_SUCCESS;
 }

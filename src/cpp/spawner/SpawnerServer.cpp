@@ -19,6 +19,7 @@
 #include <core/http/TcpIpAsyncServer.hpp>
 #include <core/http/LocalStreamAsyncServer.hpp>
 #include <core/json/JsonRpc.hpp>
+#include <core/SafeConvert.hpp>
 #include <core/text/TemplateFilter.hpp>
 
 #include <spawner/SpawnerConfig.hpp>
@@ -78,9 +79,12 @@ Server::Server()
       size_t colonPos = address.find(':');
       if (colonPos == std::string::npos)
       {
+         std::string err = "Server address specified does not contain a colon and is invalid.";
+         LOG_ERROR_MESSAGE(err);
+
          // this should not happen and indicates a severe error
          // exit immediately by throwing an exception
-         throw std::runtime_error("Server address specified does not contain a colon and is invalid.");
+         throw std::runtime_error(err);
       }
 
       ipAddress_ = address.substr(0, colonPos);
@@ -88,12 +92,16 @@ Server::Server()
 
       httpServer_.reset(new http::TcpIpAsyncServer("RStudio Job Spawner", std::string()));
       serverType_ = TCPServerType;
+
+      LOG_DEBUG_MESSAGE("Created TcpIpAsyncServer");
    }
    else
    {
       httpServer_.reset(new http::LocalStreamAsyncServer("RStudio Job Spawner", std::string(),
                                                          core::system::UserReadWriteMode));
       serverType_ = UnixServerType;
+
+      LOG_DEBUG_MESSAGE("Created LocalStreamAsyncServer");
    }
 
    // construct the signal set
@@ -107,7 +115,8 @@ Server::Server()
    addTerminationSignal(SIGUSR1);
    addTerminationSignal(SIGUSR2);
    terminationSignalSet_->async_wait(boost::bind(&Server::handleTerminationSignal,
-                                                this, boost::asio::placeholders::error));
+                                                 this, boost::asio::placeholders::error, _2));
+   LOG_DEBUG_MESSAGE("Registered termination signals");
 
    // setup a response filter to record the time of the last request
    recordLastRequestTime();
@@ -121,11 +130,13 @@ Error Server::init()
    Error error;
    if (serverType_ == TCPServerType)
    {
+      LOG_INFO_MESSAGE("Initializing TcpIpAsyncServer with IP " + ipAddress_ + " and port " + port_);
       error = boost::static_pointer_cast<http::TcpIpAsyncServer>(httpServer_)->init(ipAddress_, port_);
    }
    else
    {
       FilePath socketFile(config().address());
+      LOG_INFO_MESSAGE("Initializing LocalStreamAsyncServer with unix socket path " + socketFile.absolutePath());
       error = boost::static_pointer_cast<http::LocalStreamAsyncServer>(httpServer_)->init(socketFile);
    }
 
@@ -140,11 +151,13 @@ Error Server::init()
 
 Error Server::run()
 {
+   LOG_INFO_MESSAGE("Running server");
    return httpServer_->run(config().wwwThreadPoolSize());
 }
 
 void Server::stopServer()
 {
+   LOG_INFO_MESSAGE("Stopping server");
    httpServer_->stop();
 }
 
@@ -165,10 +178,12 @@ void Server::addTerminationSignal(int sig)
    }
 }
 
-void Server::handleTerminationSignal(const boost::system::error_code& ec)
+void Server::handleTerminationSignal(const boost::system::error_code& ec, int signal)
 {
    if (!ec)
    {
+      std::string signalStr = safe_convert::numberToString<int>(signal);
+      LOG_INFO_MESSAGE("Received signal " + signalStr);
       stopServer();
    }
    else
