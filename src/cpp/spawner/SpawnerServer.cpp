@@ -22,6 +22,7 @@
 #include <core/SafeConvert.hpp>
 #include <core/text/TemplateFilter.hpp>
 
+#include <spawner/SpawnerApi.hpp>
 #include <spawner/SpawnerConfig.hpp>
 #include <spawner/SpawnerServer.hpp>
 
@@ -143,10 +144,60 @@ Error Server::init()
    if (error)
       return error;
 
-   // register api endpoints
+   // set the default handler to manage our API routing ourselves
+   // the API exposed by the server impl is not rich enough to offer
+   // versioning and method (verb) overrides
+   httpServer_->setDefaultHandler(boost::bind(&Server::onApiRequest, this, _1));
 
+   // register api endpoints
+   // job endpoints
+   registerEndpoint("POST", "/jobs", api::createJob_v1);
+   registerEndpoint("GET", "/jobs", api::getJobs_v1);
+   registerEndpoint("GET", "/jobs/status", api::getJobStatuses_v1);
+   registerEndpoint("GET", "/jobs/{jobId}", api::getJob_v1);
+   registerEndpoint("GET", "/jobs/{jobId}/status", api::getJobStatus_v1);
+   registerEndpoint("POST", "/jobs/{jobId}/control", api::controlJob_v1);
+   registerEndpoint("GET", "/jobs/{jobId}/output", api::getJobOutput_v1);
+   registerEndpoint("GET", "/jobs/{jobId}/resourceUtilization", api::getJobResourceUtilization_v1);
+
+   // cluster endpoints
+   registerEndpoint("GET", "/clusters", api::getClusters_v1);
+
+   // misc endpoints
+   registerEndpoint("GET", "/info", api::getInfo_v1);
 
    return Success();
+}
+
+void Server::registerEndpoint(const std::string& method, const std::string& endpoint,
+                              http::AsyncUriHandlerFunction handler, int versionNumber)
+{
+   std::string mapKey = method + "." + endpoint;
+   VersionedEndpoint versionedEndpoint(versionNumber, handler);
+
+   EndpointMap::iterator iter = endpoints_.find(mapKey);
+   if (iter == endpoints_.end())
+   {
+      // create new list of versioned endpoints
+      std::vector<VersionedEndpoint> endpoints;
+      endpoints.push_back(versionedEndpoint);
+
+      // insert new list
+      endpoints_.insert(std::make_pair(mapKey, endpoints));
+   }
+   else
+   {
+      // modify existing endpoint list in-place
+      std::vector<VersionedEndpoint>& endpoints = iter->second;
+      endpoints.push_back(versionedEndpoint);
+   }
+}
+
+void Server::onApiRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
+{
+   http::Response& response = pConnection->response();
+   response.setError(http::status::Unauthorized, "Under construction. Do not enter.");
+   pConnection->writeResponse();
 }
 
 Error Server::run()

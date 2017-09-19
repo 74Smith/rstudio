@@ -21,6 +21,7 @@ file(GLOB_RECURSE SPAWNER_HEADER_FILES "*.h*")
 # source files
 set (SPAWNER_SOURCE_FILES
    Cluster.cpp
+   SpawnerApi.cpp
    SpawnerConfig.cpp
    SpawnerMain.cpp
    SpawnerServer.cpp

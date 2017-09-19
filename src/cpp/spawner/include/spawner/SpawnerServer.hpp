@@ -21,6 +21,7 @@
 #include <boost/asio/signal_set.hpp>
 
 #include <core/http/AsyncConnection.hpp>
+#include <core/http/AsyncUriHandler.hpp>
 #include <core/http/LocalStreamAsyncServer.hpp>
 
 namespace rstudio {
@@ -54,6 +55,14 @@ private:
    void addTerminationSignal(int sig);
    void handleTerminationSignal(const boost::system::error_code& ec, int signal);
 
+   // used to register new REST API endpoints
+   void registerEndpoint(const std::string& method, const std::string& endpoint,
+                         core::http::AsyncUriHandlerFunction handler, int versionNumber = 1);
+
+   // wrapper callback that performs root-level REST operations before invoking
+   // callback specified in call to registerEndpoint
+   void onApiRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection);
+
    bool checkForTimeout();
    void recordLastRequestTime();
    boost::posix_time::ptime now();
@@ -61,12 +70,25 @@ private:
 private:
    enum ServerType { UnixServerType, TCPServerType };
 
+   struct VersionedEndpoint
+   {
+      VersionedEndpoint(int versionNumber, core::http::AsyncUriHandlerFunction endpointHandler)
+         : VersionNumber(versionNumber), EndpointHandler(endpointHandler) {}
+
+      int VersionNumber;
+      core::http::AsyncUriHandlerFunction EndpointHandler;
+   };
+
    std::string ipAddress_;
    std::string port_;
    boost::shared_ptr<core::http::AsyncServer> httpServer_;
    boost::shared_ptr<boost::asio::signal_set> terminationSignalSet_;
    boost::posix_time::ptime lastRequestTime_;
    enum ServerType serverType_;
+
+   typedef std::map<std::string, std::vector<VersionedEndpoint> > EndpointMap;
+   EndpointMap endpoints_;
+
 
 };
 
