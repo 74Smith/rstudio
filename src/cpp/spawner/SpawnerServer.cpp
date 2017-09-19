@@ -26,6 +26,8 @@
 #include <spawner/SpawnerConfig.hpp>
 #include <spawner/SpawnerServer.hpp>
 
+#include "SpawnerVersion.hpp"
+
 using namespace rstudio::core ;
 
 namespace rstudio {
@@ -60,13 +62,36 @@ bool isAddress(const std::string& str)
 
 }
 
+bool popVersionFromRequestPath(std::string* pRequestPath, int* pOutVersion)
+{
+   // check path for form /vX/resource
+   boost::regex re("(\/v([\\d]+))(\/?[\\S]*)");
+   boost::smatch matches ;
+   if (boost::regex_match(*pRequestPath, matches, re))
+   {
+      std::string versionStr = matches[1];
+      std::string versionNum = matches[2];
+      boost::algorithm::replace_first(*pRequestPath, versionStr, "");
+      *pOutVersion = safe_convert::stringTo<int>(versionNum, 0);
+      return true;
+   }
+   return false;
+}
+
+void writeNotFoundError(boost::shared_ptr<http::AsyncConnection> pConnection)
+{
+   http::Response& response = pConnection->response();
+   response.setStatusCode(http::status::NotFound);
+   pConnection->writeResponse();
+}
+
 Server& server()
 {
    static Server instance;
    return instance;
 }
 
-Server::Server()
+Server::Server() : running_(false)
 {
    spawner::Config& config = spawner::config();
 
@@ -170,46 +195,54 @@ Error Server::init()
 }
 
 void Server::registerEndpoint(const std::string& method, const std::string& endpoint,
-                              http::AsyncUriHandlerFunction handler, int versionNumber)
+                              http::AsyncUriHandlerFunction handlerFunc, int versionNumber)
 {
-   std::string mapKey = method + "." + endpoint;
-   VersionedEndpoint versionedEndpoint(versionNumber, handler);
+   if (running_)
+      throw std::runtime_error("registerEndpoint cannot be called while server is running!");
 
-   EndpointMap::iterator iter = endpoints_.find(mapKey);
-   if (iter == endpoints_.end())
-   {
-      // create new list of versioned endpoints
-      std::vector<VersionedEndpoint> endpoints;
-      endpoints.push_back(versionedEndpoint);
+   RestUri uri(endpoint, method);
+   RestUriHandler handler(uri, VersionedEndpointHandler(versionNumber, handlerFunc));
 
-      // insert new list
-      endpoints_.insert(std::make_pair(mapKey, endpoints));
-   }
-   else
-   {
-      // modify existing endpoint list in-place
-      std::vector<VersionedEndpoint>& endpoints = iter->second;
-      endpoints.push_back(versionedEndpoint);
-   }
+   uriHandlers_.add(handler);
 }
 
 void Server::onApiRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
 {
-   http::Response& response = pConnection->response();
-   response.setError(http::status::Unauthorized, "Under construction. Do not enter.");
-   pConnection->writeResponse();
+   const http::Request& request = pConnection->request();
+   const std::string& method = request.method();
+   std::string path = request.uri();
+
+   // pop the version off of the requested path
+   int requestedVersion = 0;
+   popVersionFromRequestPath(&path, &requestedVersion);
+
+   // ensure an upper-bound on requested version number
+   int curVersion = spawner::version().versionMajor();
+   if (curVersion != 0 && requestedVersion > curVersion)
+      return writeNotFoundError(pConnection);
+
+   http::AsyncUriHandlerFunction func = uriHandlers_.handlerFor(method, path, requestedVersion);
+   if (!func)
+      return writeNotFoundError(pConnection);
+
+   func(pConnection);
 }
 
 Error Server::run()
 {
    LOG_INFO_MESSAGE("Running server");
-   return httpServer_->run(config().wwwThreadPoolSize());
+   Error error = httpServer_->run(config().wwwThreadPoolSize());
+   if (!error)
+      running_ = true;
+
+   return error;
 }
 
 void Server::stopServer()
 {
    LOG_INFO_MESSAGE("Stopping server");
    httpServer_->stop();
+   running_ = false;
 }
 
 void Server::waitUntilStopped()
