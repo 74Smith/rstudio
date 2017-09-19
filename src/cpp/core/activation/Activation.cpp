@@ -36,11 +36,6 @@
 
 #include <core/system/ShellUtils.hpp>
 
-//#include <server/ServerScheduler.hpp>
-//#include <server/ServerUriHandlers.hpp>
-//#include <server/ServerOptionsOverlay.hpp>
-//#include <server/auth/ServerSecureUriHandler.hpp>
-
 using namespace rstudio::core;
 
 namespace rstudio {
