@@ -52,8 +52,6 @@ set(SERVER_SOURCE_FILES
 set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerAcls.cpp
    ServerActivation.cpp
-   ServerActivationLocal.cpp
-   ServerActivationRemote.cpp
    ServerAdmin.cpp
    ServerDistributedEvents.cpp
    ServerHealthCheck.cpp
@@ -156,7 +154,6 @@ include_directories(
    ${MONITOR_SOURCE_DIR}/include
    ${ACLS_SOURCE_DIR}/include
    ${SESSION_SOURCE_DIR}/include
-   ${RSERVER_ACTIVATION_SOURCE_DIR}/include
 )
 
 # define executable
