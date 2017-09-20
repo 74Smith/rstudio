@@ -261,6 +261,13 @@ if (UNIX)
       )
    endif()
 
+   # RStudio Pro (Desktop and Server) specific source files
+   set(CORE_SOURCE_FILES ${CORE_SOURCE_FILES}
+       activation/Activation.cpp
+       activation/ActivationLocal.cpp
+       activation/ActivationRemote.cpp
+   )
+
    if(APPLE)
       set(CORE_SOURCE_FILES ${CORE_SOURCE_FILES}
          system/file_monitor/MacFileMonitor.cpp

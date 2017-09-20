@@ -1,5 +1,5 @@
 /*
- * ServerActivationRemote.hpp
+ * ActivationRemote.hpp
  *
  * Copyright (C) 2009-17 by RStudio, Inc.
  *
@@ -13,23 +13,25 @@
  *
  */
 
-#ifndef SERVER_ACTIVATION_REMOTE_HPP
-#define SERVER_ACTIVATION_REMOTE_HPP
+#ifndef CORE_ACTIVATION_REMOTE_HPP
+#define CORE_ACTIVATION_REMOTE_HPP
 
-#include "ServerLicenseState.hpp"
+#include <core/activation/LicenseState.hpp>
 
 #include <core/system/Process.hpp>
 #include <core/Thread.hpp>
 
 namespace rstudio {
-namespace server {
+namespace core {
 namespace activation {
 
-void acquireLicense(const std::string& retrySeconds,
-      core::thread::ThreadsafeValue<LicenseState>* pLicenseState);
+void acquireLicense(const FilePath& licenseManagerPath,
+                    const std::string& retrySeconds,
+                    RunProgramFunction runProgram,
+                    thread::ThreadsafeValue<LicenseState>* pLicenseState);
 
 } // namespace activation
-} // namespace server
+} // namespace core
 } // namespace rstudio
 
-#endif
+#endif // CORE_ACTIVATION_REMOTE_HPP

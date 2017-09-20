@@ -1,5 +1,5 @@
 /*
- * ServerLicenseState.hpp
+ * LicenseState.hpp
  *
  * Copyright (C) 2009-17 by RStudio, Inc.
  *
@@ -13,14 +13,14 @@
  *
  */
 
-#ifndef SERVER_LICENSE_STATE_HPP
-#define SERVER_LICENSE_STATE_HPP
+#ifndef CORE_LICENSE_STATE_HPP
+#define CORE_LICENSE_STATE_HPP
 
 #include <ctime>
 #include <boost/date_time/posix_time/posix_time.hpp>
 
 namespace rstudio {
-namespace server {
+namespace core {
 namespace activation {
 
 enum LicenseStatus
@@ -78,7 +78,7 @@ struct LicenseState
 };
 
 } // namespace activation
-} // namespace server
+} // namespace core
 } // namespace rstudio
 
-#endif
+#endif // CORE_LICENSE_STATE_HPP

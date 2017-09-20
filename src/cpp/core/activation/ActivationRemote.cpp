@@ -1,5 +1,5 @@
 /*
- * ServerActivationRemote.cpp
+ * ActivationRemote.cpp
  *
  * Copyright (C) 2009-17 by RStudio, Inc.
  *
@@ -13,26 +13,23 @@
  *
  */
 
-#include "ServerActivation.hpp"
-#include "ServerActivationRemote.hpp"
-
-#include <core/system/Process.hpp>
-
-#include <server/ServerOptionsOverlay.hpp>
-#include <server/ServerProcessSupervisor.hpp>
+#include <core/activation/Activation.hpp>
+#include "ActivationRemote.hpp"
 
 using namespace rstudio::core;
 
 namespace rstudio {
-namespace server {
+namespace core {
 namespace activation {
+
 namespace {
+
 void onStderr(const std::string& err)
 {
    LOG_ERROR_MESSAGE("License manager error: " + err);
 }
 
-void onStdout(const std::string& output, 
+void onStdout(const std::string& output,
               thread::ThreadsafeValue<LicenseState>* pLicenseState)
 {
    // compute new state and log if necessary
@@ -45,7 +42,7 @@ void onStdout(const std::string& output,
    pLicenseState->set(state);
 }
 
-void onExit(int exitStatus, 
+void onExit(int exitStatus,
             thread::ThreadsafeValue<LicenseState>* pLicenseState)
 {
    // the license manager stays running to keep the license lease alive; when
@@ -55,35 +52,31 @@ void onExit(int exitStatus,
 
 } // anonymous namespace
 
-void acquireLicense(const std::string& retrySeconds, 
-      thread::ThreadsafeValue<LicenseState>* pLicenseState)
+void acquireLicense(const FilePath& licenseManagerPath,
+                    const std::string& retrySeconds,
+                    RunProgramFunction runProgram,
+                    thread::ThreadsafeValue<LicenseState>* pLicenseState)
 {
-   // acquire path to license manager binary
-   FilePath licenseManagerPath = getServerPathOption(kServerLicenseManagerPath);
-   if (!licenseManagerPath.exists())
-      pLicenseState->set(LicenseState::expired());
-
    core::system::ProcessOptions options;
    options.workingDir = licenseManagerPath.parent();
    options.detachSession = false;
 
    core::system::ProcessCallbacks cb;
 
-   // set up callbacks 
+   // set up callbacks
    cb.onStdout = boost::bind(onStdout, _2, pLicenseState);
    cb.onStderr = boost::bind(onStderr, _2);
    cb.onExit = boost::bind(onExit, _1, pLicenseState);
 
-   // instruct the license manager to acquire a lease on a floating license 
+   // instruct the license manager to acquire a lease on a floating license
    std::vector<std::string> params;
    params.push_back("acquire-lease");
    if (!retrySeconds.empty())
       params.push_back(retrySeconds);
 
-   process_supervisor::runProgram(
-         licenseManagerPath.stem(), params, options, cb);
+   runProgram(licenseManagerPath.stem(), params, options, cb);
 }
 
 } // namespace activation
-} // namespace server
+} // namespace core
 } // namespace rstudio

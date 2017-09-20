@@ -27,13 +27,12 @@ namespace core {
 }
 
 #include <core/json/JsonRpc.hpp>
-
-#include "ServerLicenseState.hpp"
+#include <core/activation/LicenseState.hpp>
 
 namespace rstudio {
 namespace server {
 namespace activation {
-   
+
 bool allowProductUsage();
 
 bool expirationFilter(const core::http::Request& request,
@@ -42,14 +41,10 @@ bool expirationFilter(const core::http::Request& request,
 void handleInitMessagesRequest(const core::json::JsonRpcRequest& request,
                                core::json::JsonRpcResponse* pResponse);
 
-LicenseState parseLicenseState(const std::string& output);
-
 core::Error initialize();
-
 
 } // namespace activation
 } // namespace server
 } // namespace rstudio
 
 #endif // SERVER_ACTIVATION_HPP
-

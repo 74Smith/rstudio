@@ -1,5 +1,5 @@
 /*
- * ServerActivationLocal.cpp
+ * ActivationLocal.cpp
  *
  * Copyright (C) 2009-17 by RStudio, Inc.
  *
@@ -13,34 +13,23 @@
  *
  */
 
-#include "ServerActivation.hpp"
-#include "ServerActivationLocal.hpp"
+#include <core/activation/Activation.hpp>
+#include "ActivationLocal.hpp"
 
 #include <boost/algorithm/string/trim.hpp>
 
 #include <core/system/Process.hpp>
 
-#include <server/ServerOptionsOverlay.hpp>
-
 using namespace rstudio::core;
 
 namespace rstudio {
-namespace server {
+namespace core {
 namespace activation {
 
 // update the license state
-bool updateLicenseState(thread::ThreadsafeValue<LicenseState>* pLicenseState)
+bool updateLicenseState(const FilePath& licenseManagerPath,
+                        thread::ThreadsafeValue<LicenseState>* pLicenseState)
 {
-   // build command
-   FilePath licenseManagerPath = getServerPathOption(kServerLicenseManagerPath);
-
-   // if the license manager doesn't exist then we are unlicensed
-   if (!licenseManagerPath.exists())
-   {
-      pLicenseState->set(LicenseState::expired());
-      return true; // keep running this command periodically
-   }
-
    // add args
    std::vector<std::string> args;
    args.push_back("verify");
@@ -76,5 +65,5 @@ bool updateLicenseState(thread::ThreadsafeValue<LicenseState>* pLicenseState)
 }
 
 } // namespace activation
-} // namespace server
+} // namespace core
 } // namespace rstudio
