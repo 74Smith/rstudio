@@ -13,12 +13,7 @@
  *
  */
 
-#include <iostream>
-
-#include <boost/bind.hpp>
 #include <boost/filesystem.hpp>
-#include <boost/make_shared.hpp>
-#include <boost/function.hpp>
 
 #include <spawner/SpawnerConfig.hpp>
 #include <tests/TestThat.hpp>

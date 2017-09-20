@@ -39,11 +39,9 @@ Server& server();
 // server
 class Server : boost::noncopyable
 {
-private:
+public:
    Server(const std::string& unixSocketFilePath, bool debugEnabled = false);
    Server(const std::string& address, const std::string& port, bool debugEnabled = false);
-   friend Server& server();
-public:
    virtual ~Server() {}
 
    core::Error init();
