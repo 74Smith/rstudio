@@ -325,7 +325,9 @@ private:
                          ERROR_LOCATION);
    }
 
-   core::Error validateConfig()
+   // do validation on the config to ensure that it is well-formed
+   // meaning, no required parameters are missing
+   core::Error validateConfigSections()
    {
       // ensure all required config params are set
       std::vector<std::string> missingParams = serverSettings_.unsetRequiredParams();
@@ -348,6 +350,15 @@ private:
                             ERROR_LOCATION);
       }
 
+      return Success();
+   }
+
+   // perform additional hard-validation
+   // validateConfigSections() performs initial validation that ensures the config is well-formed
+   // this method checks what was actually passed in to ensure that our system
+   // can handle using the specified configuration
+   core::Error validateConfig()
+   {
       // validate each of the plugin paths
       BOOST_FOREACH(const boost::shared_ptr<Cluster>& cluster, clusters_)
       {
@@ -488,7 +499,7 @@ public:
          }
       }
 
-      return validateConfig();
+      return validateConfigSections();
    }
 
    impl(): authEnabled_(true)
@@ -503,14 +514,21 @@ Config::Config() : pImpl_(new Config::impl) {}
 
 // public Config members
 
-Error Config::read()
+Error Config::read(bool validate)
 {
    std::vector<std::string> lines;
    Error error = load(&lines);
    if (error)
       return error;
 
-   return pImpl_->read(lines);
+   error = pImpl_->read(lines);
+   if (error)
+      return error;
+
+   if (validate)
+      return pImpl_->validateConfig();
+
+   return Success();
 }
 
 Config& config()
@@ -536,7 +554,7 @@ core::Error FileConfig::load(std::vector<std::string>* pLines)
 
 core::Error MemoryConfig::load(std::vector<std::string>* pLines)
 {
-   boost::algorithm::split(*pLines, config_, boost::is_any_of("\\n"));
+   boost::algorithm::split(*pLines, config_, boost::is_any_of("\n"));
    return Success();
 }
 

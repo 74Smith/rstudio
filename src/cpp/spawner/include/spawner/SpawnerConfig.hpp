@@ -49,7 +49,7 @@ public:
    virtual ~Config() {}
 
    // reads/parses the loaded configuration
-   core::Error read();
+   core::Error read(bool validate = true);
 
    std::string address() const;
    std::string adminUser() const;

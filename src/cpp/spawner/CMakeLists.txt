@@ -23,7 +23,6 @@ set (SPAWNER_SOURCE_FILES
    Routing.cpp
    SpawnerApi.cpp
    SpawnerConfig.cpp
-   SpawnerMain.cpp
    SpawnerServer.cpp
    Util.cpp
 )
@@ -31,12 +30,14 @@ set (SPAWNER_SOURCE_FILES
 # include directories
 include_directories(
    include
+   ${TESTS_INCLUDE_DIR}
    ${CMAKE_CURRENT_BINARY_DIR}
    ${CORE_SOURCE_DIR}/include
 )
 
 # define executable
-add_executable(rstudio-spawner ${SPAWNER_SOURCE_FILES}
+add_executable(rstudio-spawner SpawnerMain.cpp
+                               ${SPAWNER_SOURCE_FILES}
                                ${SPAWNER_HEADER_FILES})
 
 # link dependencies
@@ -46,3 +47,20 @@ target_link_libraries(rstudio-spawner
 
 # install binary
 install(TARGETS rstudio-spawner DESTINATION ${RSTUDIO_INSTALL_BIN})
+
+# define executable (for running unit tests)
+if (RSTUDIO_UNIT_TESTS_ENABLED)
+
+   file(GLOB_RECURSE SPAWNER_TEST_FILES "tests/*Tests.cpp")
+
+   add_executable(spawner-tests
+      tests/TestMain.cpp
+      ${SPAWNER_SOURCE_FILES}
+      ${SPAWNER_TEST_FILES}
+      ${CORE_HEADER_FILES}
+   )
+
+   target_link_libraries(spawner-tests
+      rstudio-core
+   )
+endif()
