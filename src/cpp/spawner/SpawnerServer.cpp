@@ -33,24 +33,6 @@ using namespace rstudio::core ;
 namespace rstudio {
 namespace spawner {
 
-bool validateConnection(
-      boost::shared_ptr<core::http::AsyncConnection> pConnection)
-{
-   if (config().authEnabled())
-   {
-      bool unauthorized = false;
-      if (unauthorized)
-      {
-         http::Response& response = pConnection->response();
-         response.setError(http::status::Unauthorized, "Unauthorized");
-         pConnection->writeResponse();
-         return false;
-      }
-   }
-
-   return true;
-}
-
 bool isAddress(const std::string& str)
 {
    // check for address of form XXX.XXX.XXX.XXX:XXXXX
@@ -143,10 +125,6 @@ Server::Server() : running_(false)
    terminationSignalSet_->async_wait(boost::bind(&Server::handleTerminationSignal,
                                                  this, boost::asio::placeholders::error, _2));
    LOG_DEBUG_MESSAGE("Registered termination signals");
-
-   // setup a response filter to record the time of the last request
-   recordLastRequestTime();
-   httpServer_->setResponseFilter(boost::bind(&Server::recordLastRequestTime, this));
 }
 
 Error Server::init()
@@ -218,8 +196,11 @@ void Server::onApiRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
 
    // ensure an upper-bound on requested version number
    int curVersion = spawner::version().versionMajor();
-   if (curVersion != 0 && requestedVersion > curVersion)
+   if ((curVersion == 0 && requestedVersion > 1) ||
+       (curVersion != 0 && requestedVersion > curVersion))
+   {
       return writeNotFoundError(pConnection);
+   }
 
    http::AsyncUriHandlerFunction func = uriHandlers_.handlerFor(method, path, requestedVersion);
    if (!func)
@@ -274,16 +255,6 @@ void Server::handleTerminationSignal(const boost::system::error_code& ec, int si
    {
       LOG_ERROR(Error(ec, ERROR_LOCATION));
    }
-}
-
-void Server::recordLastRequestTime()
-{
-   lastRequestTime_ = now();
-}
-
-boost::posix_time::ptime Server::now()
-{
-   return boost::posix_time::microsec_clock::universal_time();
 }
 
 } // namespace spawner
