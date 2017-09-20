@@ -40,18 +40,20 @@ Server& server();
 class Server : boost::noncopyable
 {
 private:
-   Server();
+   Server(const std::string& unixSocketFilePath, bool debugEnabled = false);
+   Server(const std::string& address, const std::string& port, bool debugEnabled = false);
    friend Server& server();
 public:
    virtual ~Server() {}
 
    core::Error init();
-   core::Error run();
+   core::Error run(int threadpoolSize);
    void waitUntilStopped();
    boost::asio::io_service& ioService() { return httpServer_->ioService(); }
 
 private:
    void stopServer();
+   void registerTerminationSignals();
    void addTerminationSignal(int sig);
    void handleTerminationSignal(const boost::system::error_code& ec, int signal);
 
@@ -70,8 +72,10 @@ private:
 private:
    enum ServerType { UnixServerType, TCPServerType };
 
+   std::string unixSocketPath_;
    std::string ipAddress_;
    std::string port_;
+   bool debugEnabled_;
    boost::shared_ptr<core::http::AsyncServer> httpServer_;
    boost::shared_ptr<boost::asio::signal_set> terminationSignalSet_;
    enum ServerType serverType_;

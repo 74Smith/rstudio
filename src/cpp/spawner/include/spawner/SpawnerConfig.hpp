@@ -40,11 +40,15 @@ private:
    class impl;
    boost::shared_ptr<impl> pImpl_;
 
-   // singleton
-   friend Config& config();
-   Config();
+   // loads the actual input from whatever source
+   // and formats it into a list of lines
+   virtual core::Error load(std::vector<std::string>* pLines) = 0;
 
 public:
+   Config();
+   virtual ~Config() {}
+
+   // reads/parses the loaded configuration
    core::Error read();
 
    std::string address() const;
@@ -56,6 +60,29 @@ public:
    std::vector<boost::shared_ptr<Cluster> > clusters() const;
 };
 
+class FileConfig : public Config
+{
+public:
+   FileConfig(const std::string& file) : file_(file) {}
+
+private:
+   virtual core::Error load(std::vector<std::string>* pLines);
+
+   std::string file_;
+};
+
+class MemoryConfig : public Config
+{
+public:
+   MemoryConfig(const std::string& configStr) : config_(configStr) {}
+
+private:
+   virtual core::Error load(std::vector<std::string>* pLines);
+
+   std::string config_;
+};
+
+// singleton file-based config
 Config& config();
 
 } // namespace spawner

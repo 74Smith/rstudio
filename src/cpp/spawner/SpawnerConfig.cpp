@@ -243,6 +243,7 @@ class Config::impl
 {
 private:
    friend class Config;
+   std::string file_;
 
    // config settings
    ConfigParams serverSettings_;
@@ -414,22 +415,8 @@ private:
    }
 
 public:
-   core::Error read()
+   core::Error read(const std::vector<std::string> & lines)
    {
-      // check for spawner config file
-      FilePath configFile(kSpawnerConfig);
-      if (!configFile.exists())
-      {
-         return systemError(boost::system::errc::no_such_file_or_directory,
-                            "Job Spawner configuration file not found at " kSpawnerConfig, ERROR_LOCATION);
-      }
-
-      // read file
-      std::vector<std::string> lines;
-      Error error = core::readStringVectorFromFile(configFile, &lines);
-      if (error)
-         return error;
-
       // parse config settings
       std::string section;
       bool inSection = false;
@@ -512,21 +499,45 @@ public:
    }
 };
 
-Config::Config() : pImpl_(new Config::impl)
-{
-}
+Config::Config() : pImpl_(new Config::impl) {}
 
 // public Config members
 
 Error Config::read()
 {
-   return pImpl_->read();
+   std::vector<std::string> lines;
+   Error error = load(&lines);
+   if (error)
+      return error;
+
+   return pImpl_->read(lines);
 }
 
 Config& config()
 {
-   static Config instance;
+   static FileConfig instance(kSpawnerConfig);
    return instance;
+}
+
+core::Error FileConfig::load(std::vector<std::string>* pLines)
+{
+   // check for existence config file
+   FilePath configFile(file_);
+   if (!configFile.exists())
+   {
+      return systemError(boost::system::errc::no_such_file_or_directory,
+                         "Job Spawner configuration file not found at " + file_, ERROR_LOCATION);
+   }
+
+   // read file
+   Error error = core::readStringVectorFromFile(configFile, pLines);
+   return error;
+}
+
+core::Error MemoryConfig::load(std::vector<std::string>* pLines)
+{
+   boost::algorithm::split(*pLines, config_, boost::is_any_of("\\n"));
+   return Success();
 }
 
 std::string Config::address() const

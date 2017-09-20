@@ -67,21 +67,20 @@ void writeNotFoundError(boost::shared_ptr<http::AsyncConnection> pConnection)
    pConnection->writeResponse();
 }
 
+// normally you might want to used a locking scheme for creating a singleton
+// however, this is not a problem since we are gauranteed to call this
+// in a single-threaded execution context in main
+static Server* s_instance = NULL;
+
 Server& server()
 {
-   static Server instance;
-   return instance;
-}
+   if (s_instance) return *s_instance;
 
-Server::Server() : running_(false)
-{
    spawner::Config& config = spawner::config();
 
    // parse the URI we are supposed to listen on and determine what type of server to use
    const std::string& address = config.address();
    bool isAddr = isAddress(address);
-
-   // construct the server ptr
    if (isAddr)
    {
       size_t colonPos = address.find(':');
@@ -95,23 +94,40 @@ Server::Server() : running_(false)
          throw std::runtime_error(err);
       }
 
-      ipAddress_ = address.substr(0, colonPos);
-      port_ = address.substr(colonPos + 1);
-
-      httpServer_.reset(new http::TcpIpAsyncServer("RStudio Job Spawner", std::string()));
-      serverType_ = TCPServerType;
-
-      LOG_DEBUG_MESSAGE("Created TcpIpAsyncServer");
+      std::string ipAddr = address.substr(0, colonPos);
+      std::string port = address.substr(colonPos + 1);
+      s_instance = new Server(ipAddr, port);
    }
    else
-   {
-      httpServer_.reset(new http::LocalStreamAsyncServer("RStudio Job Spawner", std::string(),
-                                                         core::system::UserReadWriteMode));
-      serverType_ = UnixServerType;
+      s_instance = new Server(address);
 
-      LOG_DEBUG_MESSAGE("Created LocalStreamAsyncServer");
-   }
+   return *s_instance;
+}
 
+Server::Server(const std::string& ipAddr, const std::string& port, bool debugEnabled)
+   : ipAddress_(ipAddr), port_(port), debugEnabled_(debugEnabled), running_(false)
+{
+   httpServer_.reset(new http::TcpIpAsyncServer("RStudio Job Spawner", std::string()));
+   serverType_ = TCPServerType;
+
+   LOG_DEBUG_MESSAGE("Created TcpIpAsyncServer");
+
+   registerTerminationSignals();
+}
+
+Server::Server(const std::string& unixSocketPath, bool debugEnabled)
+   : unixSocketPath_(unixSocketPath), debugEnabled_(debugEnabled), running_(false)
+{
+   httpServer_.reset(new http::LocalStreamAsyncServer("RStudio Job Spawner", std::string(),
+                                                      core::system::UserReadWriteMode));
+   serverType_ = UnixServerType;
+   LOG_DEBUG_MESSAGE("Created LocalStreamAsyncServer");
+
+   registerTerminationSignals();
+}
+
+void Server::registerTerminationSignals()
+{
    // construct the signal set
    terminationSignalSet_.reset(new boost::asio::signal_set(httpServer_->ioService()));
 
@@ -139,7 +155,7 @@ Error Server::init()
    }
    else
    {
-      FilePath socketFile(config().address());
+      FilePath socketFile(unixSocketPath_);
       LOG_INFO_MESSAGE("Initializing LocalStreamAsyncServer with unix socket path " + socketFile.absolutePath());
       error = boost::static_pointer_cast<http::LocalStreamAsyncServer>(httpServer_)->init(socketFile);
    }
@@ -228,16 +244,16 @@ void Server::onApiRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
 
 void Server::logRequest(const core::http::Request& request)
 {
-   if (!config().enableDebugLogging()) return;
+   if (!debugEnabled_) return;
 
    std::string requestStr = request.method() + " " + request.uri();
    LOG_DEBUG_MESSAGE("Incoming request: " + requestStr);
 }
 
-Error Server::run()
+Error Server::run(int threadPoolSize)
 {
    LOG_INFO_MESSAGE("Running server");
-   Error error = httpServer_->run(config().wwwThreadPoolSize());
+   Error error = httpServer_->run(threadPoolSize);
    if (!error)
       running_ = true;
 
