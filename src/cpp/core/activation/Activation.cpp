@@ -21,7 +21,7 @@
 #include <boost/format.hpp>
 #include <boost/bind.hpp>
 
-#include <activation/ActivationMessage.hpp>
+#include <core/activation/ActivationMessage.hpp>
 
 #include <core/Error.hpp>
 #include <core/Thread.hpp>
@@ -99,7 +99,7 @@ LicenseState parseLicenseState(const std::string& output)
 
    // verify the signature
    std::string computedSignature;
-   Error error = rstudio::activation::sig(message, &computedSignature);
+   Error error = sig(message, &computedSignature);
    if (error)
    {
       LOG_ERROR(error);

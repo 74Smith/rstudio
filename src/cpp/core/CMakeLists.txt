@@ -259,13 +259,14 @@ if (UNIX)
       set(CORE_SOURCE_FILES ${CORE_SOURCE_FILES}
          SecureDictionary.cpp
       )
-   else() # Pro Desktop specific source files
-      set(CORE_SOURCE_FILES ${CORE_SOURCE_FILES}
-         activation/Activation.cpp
-         activation/ActivationLocal.cpp
-         activation/ActivationRemote.cpp
-      )
    endif()
+
+   # RStudio Pro (Desktop and Server) specific source files
+   set(CORE_SOURCE_FILES ${CORE_SOURCE_FILES}
+       activation/Activation.cpp
+       activation/ActivationLocal.cpp
+       activation/ActivationRemote.cpp
+   )
 
    if(APPLE)
       set(CORE_SOURCE_FILES ${CORE_SOURCE_FILES}
@@ -330,7 +331,6 @@ include_directories(
    ${CORE_INCLUDE_DIRS}
    ${CMAKE_CURRENT_BINARY_DIR}
    ${TESTS_INCLUDE_DIR}
-   ${RSERVER_ACTIVATION_SOURCE_DIR}/include
 )
 
 # define shared library

@@ -13,8 +13,8 @@
  *
  */
 
-#ifndef ACTIVATION_MESSAGE_HPP
-#define ACTIVATION_MESSAGE_HPP
+#ifndef CORE_ACTIVATION_MESSAGE_HPP
+#define CORE_ACTIVATION_MESSAGE_HPP
 
 #include <string>
 #include <vector>
@@ -26,6 +26,7 @@
 #include <core/system/Crypto.hpp>
 
 namespace rstudio {
+namespace core {
 namespace activation {
 
 inline core::Error sig(const std::string& m, std::string* pSig)
@@ -43,7 +44,8 @@ inline core::Error sig(const std::string& m, std::string* pSig)
 }
 
 } // namespace activation
+} // namespace core
 } // namespace rstudio
 
-#endif // ACTIVATION_MESSAGE_HPP
+#endif // CORE_ACTIVATION_MESSAGE_HPP
 

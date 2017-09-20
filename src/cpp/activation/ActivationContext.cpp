@@ -19,12 +19,12 @@
 
 #include <boost/format.hpp>
 
-#include <activation/ActivationMessage.hpp>
 
 #include <core/DateTime.hpp>
 #include <core/FilePath.hpp>
 #include <core/StringUtils.hpp>
 #include <core/json/Json.hpp>
+#include <core/activation/ActivationMessage.hpp>
 
 #include "ActivationOptions.hpp"
 #include "ActivationVerifyConfig.hpp"
@@ -257,7 +257,7 @@ bool ActivationContext::emitSignedJson(const core::json::Object& json)
 
    // get the message signature
    std::string signature;
-   Error error = sig(message, &signature);
+   Error error = core::activation::sig(message, &signature);
    if (error)
    {
       std::cerr << "Licensing error: " + error.summary() << std::endl;

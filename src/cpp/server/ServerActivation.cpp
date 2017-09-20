@@ -18,8 +18,6 @@
 #include <boost/format.hpp>
 #include <boost/bind.hpp>
 
-#include <activation/ActivationMessage.hpp>
-
 #include <core/Error.hpp>
 #include <core/Thread.hpp>
 #include <core/DateTime.hpp>
@@ -69,7 +67,7 @@ void acquireLicense()
    // acquire path to license manager binary
    FilePath licenseManagerPath = getServerPathOption(kServerLicenseManagerPath);
    if (!licenseManagerPath.exists())
-      core::activate::setLicenseExpired();
+      core::activation::setLicenseExpired();
 
    core::activation::acquireLicense(
       licenseManagerPath,
