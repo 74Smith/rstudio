@@ -26,7 +26,7 @@ namespace spawner {
 bool RestUri::requestUriMatches(const RestUri& requestUri,
                                 PathParams* pOutParams) const
 {
-   if (requestUri.segments_.size() != segments_.size()) return false;
+   if (requestUri.segments_.size() != segments_.size() || requestUri.method_ != method_) return false;
 
    for (size_t i = 0; i < requestUri.segments_.size(); ++i)
    {
