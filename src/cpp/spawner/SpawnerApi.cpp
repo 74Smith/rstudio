@@ -38,31 +38,32 @@ void getJobStatuses_v1(boost::shared_ptr<core::http::AsyncConnection> pConnectio
    pConnection->writeResponse();
 }
 
-void getJob_v1(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+void getJob_v1(boost::shared_ptr<core::http::AsyncConnection> pConnection, const PathParams& params)
 {
    pConnection->response().setError(core::http::status::Unauthorized, "getJob");
    pConnection->writeResponse();
 }
 
-void getJobStatus_v1(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+void getJobStatus_v1(boost::shared_ptr<core::http::AsyncConnection> pConnection, const PathParams& params)
 {
    pConnection->response().setError(core::http::status::Unauthorized, "getJobStatus");
    pConnection->writeResponse();
 }
 
-void controlJob_v1(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+void controlJob_v1(boost::shared_ptr<core::http::AsyncConnection> pConnection, const PathParams& params)
 {
    pConnection->response().setError(core::http::status::Unauthorized, "controlJob");
    pConnection->writeResponse();
 }
 
-void getJobOutput_v1(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+void getJobOutput_v1(boost::shared_ptr<core::http::AsyncConnection> pConnection, const PathParams& params)
 {
    pConnection->response().setError(core::http::status::Unauthorized, "getJobOutput");
    pConnection->writeResponse();
 }
 
-void getJobResourceUtilization_v1(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+void getJobResourceUtilization_v1(
+      boost::shared_ptr<core::http::AsyncConnection> pConnection, const PathParams& params)
 {
    pConnection->response().setError(core::http::status::Unauthorized, "getJobResourceUtilization");
    pConnection->writeResponse();

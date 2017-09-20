@@ -154,34 +154,46 @@ Error Server::init()
 
    // register api endpoints
    // job endpoints
-   registerEndpoint("POST", "/jobs", api::createJob_v1);
-   registerEndpoint("GET", "/jobs", api::getJobs_v1);
-   registerEndpoint("GET", "/jobs/status", api::getJobStatuses_v1);
-   registerEndpoint("GET", "/jobs/{jobId}", api::getJob_v1);
-   registerEndpoint("GET", "/jobs/{jobId}/status", api::getJobStatus_v1);
-   registerEndpoint("POST", "/jobs/{jobId}/control", api::controlJob_v1);
-   registerEndpoint("GET", "/jobs/{jobId}/output", api::getJobOutput_v1);
-   registerEndpoint("GET", "/jobs/{jobId}/resourceUtilization", api::getJobResourceUtilization_v1);
+   registerStaticEndpoint("POST", "/jobs", api::createJob_v1);
+   registerStaticEndpoint("GET", "/jobs", api::getJobs_v1);
+   registerStaticEndpoint("GET", "/jobs/status", api::getJobStatuses_v1);
+   registerDynamicEndpoint("GET", "/jobs/{jobId}", api::getJob_v1);
+   registerDynamicEndpoint("GET", "/jobs/{jobId}/status", api::getJobStatus_v1);
+   registerDynamicEndpoint("POST", "/jobs/{jobId}/control", api::controlJob_v1);
+   registerDynamicEndpoint("GET", "/jobs/{jobId}/output", api::getJobOutput_v1);
+   registerDynamicEndpoint("GET", "/jobs/{jobId}/resourceUtilization", api::getJobResourceUtilization_v1);
 
    // cluster endpoints
-   registerEndpoint("GET", "/clusters", api::getClusters_v1);
+   registerStaticEndpoint("GET", "/clusters", api::getClusters_v1);
 
    // misc endpoints
-   registerEndpoint("GET", "/info", api::getInfo_v1);
+   registerStaticEndpoint("GET", "/info", api::getInfo_v1);
 
    return Success();
 }
 
-void Server::registerEndpoint(const std::string& method, const std::string& endpoint,
-                              http::AsyncUriHandlerFunction handlerFunc, int versionNumber)
+void Server::registerStaticEndpoint(const std::string& method, const std::string& endpoint,
+                                    http::AsyncUriHandlerFunction handlerFunc, int versionNumber)
 {
    if (running_)
       throw std::runtime_error("registerEndpoint cannot be called while server is running!");
 
    RestUri uri(endpoint, method);
-   RestUriHandler handler(uri, VersionedEndpointHandler(versionNumber, handlerFunc));
+   StaticRestUriHandler handler(uri, StaticVersionedEndpointHandler(versionNumber, handlerFunc));
 
-   uriHandlers_.add(handler);
+   uriHandlers_.addStatic(handler);
+}
+
+void Server::registerDynamicEndpoint(const std::string& method, const std::string& endpoint,
+                                     AsyncDynamicUriHandlerFunction handlerFunc, int versionNumber)
+{
+   if (running_)
+      throw std::runtime_error("registerEndpoint cannot be called while server is running!");
+
+   RestUri uri(endpoint, method);
+   DynamicRestUriHandler handler(uri, DynamicVersionedEndpointHandler(versionNumber, handlerFunc));
+
+   uriHandlers_.addDynamic(handler);
 }
 
 void Server::onApiRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
@@ -207,6 +219,9 @@ void Server::onApiRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
    http::AsyncUriHandlerFunction func = uriHandlers_.handlerFor(method, path, requestedVersion);
    if (!func)
       return writeNotFoundError(pConnection);
+
+   // perform authorization
+
 
    func(pConnection);
 }

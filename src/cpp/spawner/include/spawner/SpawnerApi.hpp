@@ -19,6 +19,7 @@
 #include <boost/shared_ptr.hpp>
 
 #include <core/http/AsyncConnection.hpp>
+#include <spawner/Routing.hpp>
 
 namespace rstudio {
 namespace spawner {
@@ -37,11 +38,12 @@ namespace api {
 void createJob_v1(boost::shared_ptr<core::http::AsyncConnection> pConnection);
 void getJobs_v1(boost::shared_ptr<core::http::AsyncConnection> pConnection);
 void getJobStatuses_v1(boost::shared_ptr<core::http::AsyncConnection> pConnection);
-void getJob_v1(boost::shared_ptr<core::http::AsyncConnection> pConnection);
-void getJobStatus_v1(boost::shared_ptr<core::http::AsyncConnection> pConnection);
-void controlJob_v1(boost::shared_ptr<core::http::AsyncConnection> pConnection);
-void getJobOutput_v1(boost::shared_ptr<core::http::AsyncConnection> pConnection);
-void getJobResourceUtilization_v1(boost::shared_ptr<core::http::AsyncConnection> pConnection);
+void getJob_v1(boost::shared_ptr<core::http::AsyncConnection> pConnection, const PathParams& params);
+void getJobStatus_v1(boost::shared_ptr<core::http::AsyncConnection> pConnection, const PathParams& params);
+void controlJob_v1(boost::shared_ptr<core::http::AsyncConnection> pConnection, const PathParams& params);
+void getJobOutput_v1(boost::shared_ptr<core::http::AsyncConnection> pConnection, const PathParams& params);
+void getJobResourceUtilization_v1(
+      boost::shared_ptr<core::http::AsyncConnection> pConnection, const PathParams& params);
 
 // cluster endpoints
 void getClusters_v1(boost::shared_ptr<core::http::AsyncConnection> pConnection);

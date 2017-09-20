@@ -21,14 +21,19 @@
 namespace rstudio {
 namespace spawner {
 
+typedef std::map<std::string, std::string> PathParams;
+typedef boost::function<void(boost::shared_ptr<core::http::AsyncConnection>,
+                             const PathParams&)> AsyncDynamicUriHandlerFunction;
+
+template <typename T>
 class VersionedEndpointHandler
 {
 public:
-   VersionedEndpointHandler(int versionNumber, core::http::AsyncUriHandlerFunction endpointHandler)
+   VersionedEndpointHandler(int versionNumber, T endpointHandler)
       : versionNumber_(versionNumber), endpointHandler_(endpointHandler) {}
 
    int versionNumber() const { return versionNumber_; }
-   core::http::AsyncUriHandlerFunction endpointHandler() const { return endpointHandler_; }
+   T endpointHandler() const { return endpointHandler_; }
 
    // comparison operator for sorting
    bool operator < (const VersionedEndpointHandler& other) const
@@ -38,8 +43,11 @@ public:
 
 private:
    int versionNumber_;
-   core::http::AsyncUriHandlerFunction endpointHandler_;
+   T endpointHandler_;
 };
+
+typedef VersionedEndpointHandler<core::http::AsyncUriHandlerFunction> StaticVersionedEndpointHandler;
+typedef VersionedEndpointHandler<AsyncDynamicUriHandlerFunction> DynamicVersionedEndpointHandler;
 
 class RestUriSegment
 {
@@ -47,17 +55,20 @@ public:
    RestUriSegment(const std::string& uriSegment) : segment_(boost::algorithm::to_lower_copy(uriSegment))
    {
       // check for variables in form {ABC}
-      boost::regex re("({[\\S]+})");
+      boost::regex re("{([\\S]+)}");
       boost::smatch matches ;
       isUriParam_ = boost::regex_match(uriSegment, matches, re);
+      paramName_ = matches[1];
    }
 
    const std::string& segment() const { return segment_; }
    bool isUriParam() const { return isUriParam_; }
+   const std::string& paramName() const { return paramName_; }
 
 private:
    std::string segment_;
    bool isUriParam_;
+   std::string paramName_;
 };
 
 class RestUri
@@ -70,7 +81,7 @@ public:
    bool operator < (const RestUri& other) const { return uri_ < other.uri_; }
 
    // returns whether a request uri matches this RestUri object
-   bool requestUriMatches(const RestUri& requestUri) const;
+   bool requestUriMatches(const RestUri& requestUri, PathParams* pOutParams) const;
 
    const std::string& uri() const { return uri_;}
    const std::string& method() const { return method_; }
@@ -86,46 +97,49 @@ private:
    std::vector<RestUriSegment> segments_;
 };
 
+template <typename T>
 class RestUriHandler
 {
 public:
-   RestUriHandler(const RestUri& uri, const VersionedEndpointHandler& handler)
+   RestUriHandler(const RestUri& uri, const VersionedEndpointHandler<T>& handler)
       : uri_(uri), handler_(handler) {}
 
    const RestUri uri() const { return uri_; }
-   const VersionedEndpointHandler handler() const { return handler_; }
+   const VersionedEndpointHandler<T> handler() const { return handler_; }
 
    bool operator < (const RestUriHandler& other) const { return this->handler_ < other.handler_; }
 
 private:
    RestUri uri_;
-   VersionedEndpointHandler handler_;
+   VersionedEndpointHandler<T> handler_;
 };
+
+typedef RestUriHandler<core::http::AsyncUriHandlerFunction> StaticRestUriHandler;
+typedef RestUriHandler<AsyncDynamicUriHandlerFunction> DynamicRestUriHandler;
 
 class RestUriHandlers : boost::noncopyable
 {
 public:
    // adds a uri handler to this collection
-   void add(const RestUriHandler& handler);
+   void addStatic(const RestUriHandler<core::http::AsyncUriHandlerFunction>& handler);
+   void addDynamic(const RestUriHandler<AsyncDynamicUriHandlerFunction>& handler);
 
    // returns the Uri Handler for the given method and uri
    // if none is found, an empty function is returned
    // you MUST check for an empty function, or crashes are likely
+   // the return value looks like a regular async handler as that is the lowest common denominator
+   // the actual function implementation varies between static/dynamic handlers
    core::http::AsyncUriHandlerFunction
    handlerFor(const std::string& method, const std::string& uri, int version) const;
 
 private:
-   core::http::AsyncUriHandlerFunction
-   getHandlerForVersion(const std::vector<RestUriHandler>& handlers, int version) const;
-
-   void addStaticUriHandler(const RestUriHandler& handler);
-
-   void addDynamicUriHandler(const RestUriHandler& handler);
+   template <typename T>
+   T getHandlerForVersion(const std::vector<RestUriHandler<T> >& handlers, int version) const;
 
    // on thread-safety of this container
    // we only perform concurrent reads, which is thread-safe
    // writes are ONLY done during (single-threaded) initialization
-   typedef std::map<std::string, std::vector<RestUriHandler> > StaticEndpointMap;
+   typedef std::map<std::string, std::vector<StaticRestUriHandler> > StaticEndpointMap;
    StaticEndpointMap staticEndpoints_;
 
    // thread-safety as above
@@ -134,7 +148,7 @@ private:
    // interate the map to find the matching uri schema
    // then pull out the correct handler based on the desired version
    // this makes searching for the correct URI faster than o(n) due to partioning based on path segment size
-   typedef std::map<RestUri, std::vector<RestUriHandler> > SegmentMap;
+   typedef std::map<RestUri, std::vector<DynamicRestUriHandler> > SegmentMap;
    typedef std::map<int, SegmentMap> DynamicEndpointMap;
    DynamicEndpointMap dynamicEndpoints_;
 };

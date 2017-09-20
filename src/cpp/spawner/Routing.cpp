@@ -14,6 +14,7 @@
  */
 
 #include <boost/algorithm/string.hpp>
+#include <boost/bind.hpp>
 #include <boost/foreach.hpp>
 
 #include <spawner/Routing.hpp>
@@ -22,7 +23,8 @@ namespace rstudio {
 namespace spawner {
 
 
-bool RestUri::requestUriMatches(const RestUri& requestUri) const
+bool RestUri::requestUriMatches(const RestUri& requestUri,
+                                PathParams* pOutParams) const
 {
    if (requestUri.segments_.size() != segments_.size()) return false;
 
@@ -31,15 +33,16 @@ bool RestUri::requestUriMatches(const RestUri& requestUri) const
       const RestUriSegment& requestSegment = requestUri.segments_.at(i);
       const RestUriSegment& ourSegment = segments_.at(i);
 
-      // we currently do not support variable types in the uri
-      // if the current segment is a variable, we always accept
-      // whatever the current request segment is
-      //
       // only check that the static portions of the uri match
       if (!ourSegment.isUriParam())
       {
          if (requestSegment.segment() != ourSegment.segment())
             return false;
+      }
+      else
+      {
+         // if this is a variable, create a new entry in PathParams to hold it
+         pOutParams->insert(std::make_pair(ourSegment.paramName(), requestSegment.segment()));
       }
    }
 
@@ -61,14 +64,8 @@ void RestUri::parseUriSegments(const std::string& uri)
    }
 }
 
-void RestUriHandlers::add(const RestUriHandler& handler)
-{
-   if (!handler.uri().containsUriParams())
-      addStaticUriHandler(handler);
-   else
-      addDynamicUriHandler(handler);
-}
-
+// note return value is dumbed down to AsyncUriHandlerFunction in both static and dynamic cases
+// this allows the caller to not have to care about what type of URI the incoming request is
 core::http::AsyncUriHandlerFunction
 RestUriHandlers::handlerFor(const std::string& method, const std::string& uri, int version) const
 {
@@ -78,7 +75,7 @@ RestUriHandlers::handlerFor(const std::string& method, const std::string& uri, i
    StaticEndpointMap::const_iterator staticIter = staticEndpoints_.find(mapKey);
    if (staticIter != staticEndpoints_.end())
    {
-      const std::vector<RestUriHandler>& handlers = staticIter->second;
+      const std::vector<StaticRestUriHandler>& handlers = staticIter->second;
       return getHandlerForVersion(handlers, version);
    }
 
@@ -89,13 +86,17 @@ RestUriHandlers::handlerFor(const std::string& method, const std::string& uri, i
    if (dynamicIter == dynamicEndpoints_.end()) return core::http::AsyncUriHandlerFunction();
 
    const SegmentMap& map = dynamicIter->second;
+   PathParams params;
    BOOST_FOREACH(const SegmentMap::value_type& pair, map)
    {
       const RestUri& registeredUri = pair.first;
-      if (registeredUri.requestUriMatches(requestUri))
+      if (registeredUri.requestUriMatches(requestUri, &params))
       {
-         const std::vector<RestUriHandler>& handlers = pair.second;
-         return getHandlerForVersion(handlers, version);
+         const std::vector<DynamicRestUriHandler>& handlers = pair.second;
+         AsyncDynamicUriHandlerFunction func = getHandlerForVersion(handlers, version);
+
+         // bind path params to the function invocation
+         return boost::bind(func, _1, params);
       }
    }
 
@@ -103,22 +104,23 @@ RestUriHandlers::handlerFor(const std::string& method, const std::string& uri, i
    return core::http::AsyncUriHandlerFunction();
 }
 
-core::http::AsyncUriHandlerFunction
-RestUriHandlers::getHandlerForVersion(const std::vector<RestUriHandler>& handlers, int version) const
+template <typename T>
+T
+RestUriHandlers::getHandlerForVersion(const std::vector<RestUriHandler<T> >& handlers, int version) const
 {
    if (version == 0 || handlers.back().handler().versionNumber() < version)
       return handlers.back().handler().endpointHandler(); // return latest version of endpoint handler
 
-   BOOST_FOREACH(const RestUriHandler& handler, handlers)
+   BOOST_FOREACH(const RestUriHandler<T>& handler, handlers)
    {
       if (handler.handler().versionNumber() == version)
          return handler.handler().endpointHandler();
    }
 
-   return core::http::AsyncUriHandlerFunction();
+   return T();
 }
 
-void RestUriHandlers::addStaticUriHandler(const RestUriHandler& handler)
+void RestUriHandlers::addStatic(const StaticRestUriHandler& handler)
 {
    // this is achieved by doing a very simple map looking on the endpoint itself
    // this is not possible when path parameters are involved, so statc and dynamic
@@ -131,47 +133,52 @@ void RestUriHandlers::addStaticUriHandler(const RestUriHandler& handler)
    if (iter == staticEndpoints_.end())
    {
       // create new list of RestUriHandlers
-      std::vector<RestUriHandler> uriHandlers;
+      std::vector<StaticRestUriHandler> uriHandlers;
       uriHandlers.push_back(handler);
-
-      // insert new list
       staticEndpoints_.insert(std::make_pair(mapKey, uriHandlers));
    }
    else
    {
       // modify existing endpoint list in-place
-      std::vector<RestUriHandler>& uriHandlers = iter->second;
+      std::vector<StaticRestUriHandler>& uriHandlers = iter->second;
       uriHandlers.push_back(handler);
       std::sort(uriHandlers.begin(), uriHandlers.end());
    }
 }
 
-void RestUriHandlers::addDynamicUriHandler(const RestUriHandler& handler)
+void RestUriHandlers::addDynamic(const DynamicRestUriHandler& handler)
 {
+   // separate implementation than static, since there are variables in play in the path
+   // we first break up the uri into segment sizes and store each segment size separately
+   // then, each uri is looped over linearly to find a match
    int segments = handler.uri().uriSegments().size();
 
    DynamicEndpointMap::iterator iter = dynamicEndpoints_.find(segments);
    if (iter == dynamicEndpoints_.end())
    {
+      // create new segment map
       SegmentMap map;
-      std::vector<RestUriHandler> handlers;
+      std::vector<DynamicRestUriHandler> handlers;
       handlers.push_back(handler);
       map.insert(std::make_pair(handler.uri(), handlers));
       dynamicEndpoints_.insert(std::make_pair(segments, map));
    }
    else
    {
+      // modify existing segment map
       SegmentMap& map = iter->second;
       SegmentMap::iterator segmentIter = map.find(handler.uri());
       if (segmentIter == map.end())
       {
-         std::vector<RestUriHandler> handlers;
+         // create new list of handlers
+         std::vector<DynamicRestUriHandler> handlers;
          handlers.push_back(handler);
          map.insert(std::make_pair(handler.uri(), handlers));
       }
       else
       {
-         std::vector<RestUriHandler>& handlers = segmentIter->second;
+         // modify handlers in-place
+         std::vector<DynamicRestUriHandler>& handlers = segmentIter->second;
          handlers.push_back(handler);
       }
    }

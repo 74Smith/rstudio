@@ -56,8 +56,10 @@ private:
    void handleTerminationSignal(const boost::system::error_code& ec, int signal);
 
    // used to register new REST API endpoints
-   void registerEndpoint(const std::string& method, const std::string& endpoint,
-                         core::http::AsyncUriHandlerFunction handler, int versionNumber = 1);
+   void registerStaticEndpoint(const std::string& method, const std::string& endpoint,
+                               core::http::AsyncUriHandlerFunction handler, int versionNumber = 1);
+   void registerDynamicEndpoint(const std::string& method, const std::string& endpoint,
+                                AsyncDynamicUriHandlerFunction handler, int versionNumber = 1);
 
    // wrapper callback that performs root-level REST operations before invoking
    // callback specified in call to registerEndpoint
