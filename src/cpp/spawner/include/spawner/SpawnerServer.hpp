@@ -63,6 +63,8 @@ private:
    // callback specified in call to registerEndpoint
    void onApiRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection);
 
+   void logRequest(const core::http::Request& request);
+
 private:
    enum ServerType { UnixServerType, TCPServerType };
 

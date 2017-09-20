@@ -47,7 +47,7 @@ bool isAddress(const std::string& str)
 bool popVersionFromRequestPath(std::string* pRequestPath, int* pOutVersion)
 {
    // check path for form /vX/resource
-   boost::regex re("(\/v([\\d]+))(\/?[\\S]*)");
+   boost::regex re("(\\/v([\\d]+))(\\/?[\\S]*)");
    boost::smatch matches ;
    if (boost::regex_match(*pRequestPath, matches, re))
    {
@@ -187,6 +187,8 @@ void Server::registerEndpoint(const std::string& method, const std::string& endp
 void Server::onApiRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
 {
    const http::Request& request = pConnection->request();
+   logRequest(request);
+
    const std::string& method = request.method();
    std::string path = request.uri();
 
@@ -207,6 +209,14 @@ void Server::onApiRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
       return writeNotFoundError(pConnection);
 
    func(pConnection);
+}
+
+void Server::logRequest(const core::http::Request& request)
+{
+   if (!config().enableDebugLogging()) return;
+
+   std::string requestStr = request.method() + " " + request.uri();
+   LOG_DEBUG_MESSAGE("Incoming request: " + requestStr);
 }
 
 Error Server::run()

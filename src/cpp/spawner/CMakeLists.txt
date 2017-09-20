@@ -25,6 +25,7 @@ set (SPAWNER_SOURCE_FILES
    SpawnerConfig.cpp
    SpawnerMain.cpp
    SpawnerServer.cpp
+   Util.cpp
 )
 
 # include directories
