@@ -15,6 +15,9 @@
 
 project (SPAWNER)
 
+# enable c++11
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++11")
+
 # include files
 file(GLOB_RECURSE SPAWNER_HEADER_FILES "*.h*")
 
