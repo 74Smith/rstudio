@@ -34,12 +34,11 @@
 
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClientSsl.hpp>
-
+#include <core/SecureCookie.hpp>
 #include <core/system/Environment.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerUriHandlers.hpp>
-#include <server/auth/ServerSecureCookie.hpp>
 
 #include <server/ServerSessionManager.hpp>
 #include <server/ServerSessionProxy.hpp>

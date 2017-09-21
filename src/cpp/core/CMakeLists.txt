@@ -249,6 +249,8 @@ if (UNIX)
    if(RSTUDIO_SERVER)
       set(CORE_SOURCE_FILES ${CORE_SOURCE_FILES}
          DistributedEvents.cpp
+         SecureCookie.cpp
+         SecureKeyFile.cpp
          SocketRpc.cpp
          system/Pam.cpp
       )

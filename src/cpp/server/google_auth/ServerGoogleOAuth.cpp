@@ -23,11 +23,12 @@
 
 #include <core/json/JsonRpc.hpp>
 
+#include <core/SecureCookie.hpp>
+
 #include <monitor/MonitorClient.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerUriHandlers.hpp>
-#include <server/auth/ServerSecureCookie.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/ServerValidateUser.hpp>
 #include <server/auth/ServerCSRFToken.hpp>
@@ -169,13 +170,13 @@ void redirectToLoginPage(const http::Request& request,
 
 std::string getUserIdentifier(const http::Request& request)
 {
-   return auth::secure_cookie::readSecureCookie(request, kUserIdentifier);
+   return core::secure_cookie::readSecureCookie(request, kUserIdentifier);
 }
 
 void removeUserIdentifier(const http::Request& request,
                           http::Response* pResponse)
 {
-   auth::secure_cookie::remove(request,
+   core::secure_cookie::remove(request,
                                kUserIdentifier,
                                "/",
                                pResponse);
@@ -350,13 +351,14 @@ void setUserIdentifier(const std::string& userIdentifier,
       expiry = boost::none;
 
    // set the cookie
-   auth::secure_cookie::set(kUserIdentifier,
+   core::secure_cookie::set(kUserIdentifier,
                             userIdentifier,
                             request,
                             boost::posix_time::hours(24 * staySignedInDays),
                             expiry,
                             "/",
-                            pResponse);
+                            pResponse,
+                            options().getOverlayOption("ssl-enabled") == "1");
 
    // add cross site request forgery detection cookie
    auth::csrf::setCSRFTokenCookie(request, pResponse);

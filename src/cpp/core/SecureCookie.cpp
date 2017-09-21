@@ -13,7 +13,7 @@
  *
  */
 
-#include <server/auth/ServerSecureCookie.hpp>
+
 
 #include <sys/stat.h>
 
@@ -38,12 +38,11 @@
 #include <core/system/PosixSystem.hpp>
 #include <core/system/FileMode.hpp>
 
-#include <server/ServerOptions.hpp>
-#include <server/ServerSecureKeyFile.hpp>
+#include <core/SecureCookie.hpp>
+#include <core/SecureKeyFile.hpp>
 
 namespace rstudio {
-namespace server {
-namespace auth {
+namespace core {
 namespace secure_cookie {
 
 namespace {
@@ -68,7 +67,8 @@ http::Cookie createSecureCookie(
                           const std::string& value,
                           const core::http::Request& request,
                           const boost::posix_time::time_duration& validDuration,
-                          const std::string& path)
+                          const std::string& path,
+                          bool secure)
 {
    // generate expires string
    std::string expires = http::util::httpDate(
@@ -101,8 +101,7 @@ http::Cookie createSecureCookie(
                        signedCookieValue,
                        path,
                        true, // HTTP only
-                       // secure if delivered via SSL
-                       options().getOverlayOption("ssl-enabled") == "1");
+                       secure);
 }
 
 } // anonymous namespace
@@ -191,7 +190,8 @@ void set(const std::string& name,
          const http::Request& request,
          const boost::posix_time::time_duration& validDuration,
          const std::string& path,
-         http::Response* pResponse)
+         http::Response* pResponse,
+         bool secure)
 {
    secure_cookie::set(name,
                       value,
@@ -199,7 +199,8 @@ void set(const std::string& name,
                       validDuration,
                       boost::none,
                       path,
-                      pResponse);
+                      pResponse,
+                      secure);
 }
 
 void set(const std::string& name,
@@ -208,14 +209,16 @@ void set(const std::string& name,
          const boost::posix_time::time_duration& validDuration,
          const boost::optional<boost::gregorian::days>& cookieExpiresDays,
          const std::string& path,
-         http::Response* pResponse)
+         http::Response* pResponse,
+         bool secure)
 {
    // create secure cookie
    http::Cookie cookie = createSecureCookie(name,
                                             value,
                                             request,
                                             validDuration,
-                                            path);
+                                            path,
+                                            secure);
 
    // expire from browser as requested
    if (cookieExpiresDays.is_initialized())
@@ -268,6 +271,5 @@ Error initialize()
 
 
 } // namespace secure_cookie
-} // namespace auth
-} // namespace server
+} // namespace core
 } // namespace rstudio

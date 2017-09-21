@@ -20,6 +20,7 @@
 #include <core/system/Crypto.hpp>
 #include <core/DateTime.hpp>
 #include <core/RegexUtils.hpp>
+#include <core/SecureCookie.hpp>
 
 #include <session/SessionConstants.hpp>
 
@@ -28,7 +29,6 @@
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerSessionProxy.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
-#include <server/auth/ServerSecureCookie.hpp>
 
 using namespace rstudio::core;
 
@@ -187,7 +187,7 @@ bool isMessageSigned(const http::Request& request)
                                "\n" +
                                request.body();
    std::vector<unsigned char> hmac;
-   Error error = core::system::crypto::HMAC_SHA2(signedPayload, auth::secure_cookie::getKey(), &hmac);
+   Error error = core::system::crypto::HMAC_SHA2(signedPayload, core::secure_cookie::getKey(), &hmac);
    if (error)
    {
       LOG_ERROR(error);

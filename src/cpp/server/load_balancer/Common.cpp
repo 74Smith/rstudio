@@ -27,8 +27,9 @@
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClientSsl.hpp>
 
+#include <core/SecureCookie.hpp>
+
 #include <server/ServerOptionsOverlay.hpp>
-#include <server/auth/ServerSecureCookie.hpp>
 
 #include "Config.hpp"
 
@@ -125,9 +126,8 @@ http::Header viaHeader(const http::Request& request)
 Node connectionRoute(
          boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
 {
-   using namespace auth;
    const http::Request& request = ptrConnection->request();
-   std::string route = secure_cookie::readSecureCookie(request, kRouteCookie);
+   std::string route = core::secure_cookie::readSecureCookie(request, kRouteCookie);
    if (!route.empty())
    {
       std::size_t colonPos = route.find(':');

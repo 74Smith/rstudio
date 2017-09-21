@@ -21,15 +21,16 @@
 #include <core/DistributedEvents.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/system/Crypto.hpp>
+#include <core/SecureCookie.hpp>
 
-#include <server/auth/ServerSecureCookie.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerPasswordManager.hpp>
-
 
 namespace rstudio {
 namespace server {
 namespace pam_auth {
+
+using namespace rstudio::core;
 
 bool s_loadBalancedPamPasswordForwarding = false;
 
@@ -54,8 +55,8 @@ void onUserAuthenticated(const std::string& username,
       // encrypt user's password using secure cookie key
       std::string iv;
       std::string encryptedPassword;
-      system::crypto::encryptDataAsBase64EncodedString(password,
-                                                       auth::secure_cookie::getKey(),
+      core::system::crypto::encryptDataAsBase64EncodedString(password,
+                                                       core::secure_cookie::getKey(),
                                                        &iv,
                                                        &encryptedPassword);
 
@@ -113,7 +114,7 @@ void handleDistributedEvent(const DistributedEvent& event)
       }
 
       std::string password;
-      error = system::crypto::decryptBase64EncodedString(payload, auth::secure_cookie::getKey(), iv, &password);
+      error = core::system::crypto::decryptBase64EncodedString(payload, core::secure_cookie::getKey(), iv, &password);
       if (error)
       {
          LOG_ERROR(error);

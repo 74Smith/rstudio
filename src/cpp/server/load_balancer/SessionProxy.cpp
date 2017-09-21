@@ -20,8 +20,7 @@
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
 #include <core/http/SocketProxy.hpp>
-
-#include <server/auth/ServerSecureCookie.hpp>
+#include <core/SecureCookie.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>
 
@@ -54,13 +53,13 @@ void writeProxyResponse(
 
       // make a copy of the response so we can add the route cookie
       responseWithRoute.assign(response);
-      using namespace auth;
-      secure_cookie::set(kRouteCookie,
+      core::secure_cookie::set(kRouteCookie,
                          config().localNode().toString(),
                          ptrConnection->request(),
                          boost::posix_time::hours(24 * 365),
                          "/",
-                         &responseWithRoute);
+                         &responseWithRoute,
+                         options().getOverlayOption("ssl-enabled") == "1");
 
       pResponse = &responseWithRoute;
    }

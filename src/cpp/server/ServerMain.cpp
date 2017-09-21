@@ -34,6 +34,8 @@
 #include <core/gwt/GwtLogHandler.hpp>
 #include <core/gwt/GwtFileHandler.hpp>
 
+#include <core/SecureCookie.hpp>
+
 #include <monitor/MonitorClient.hpp>
 
 #include <session/SessionConstants.hpp>
@@ -41,7 +43,6 @@
 
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/ServerValidateUser.hpp>
-#include <server/auth/ServerSecureCookie.hpp>
 #include <server/auth/ServerSecureUriHandler.hpp>
 
 #include <server/ServerOptions.hpp>
@@ -440,7 +441,7 @@ int main(int argc, char * const argv[])
       core::system::crypto::initialize();
 
       // initialize secure cookie module
-      error = auth::secure_cookie::initialize();
+      error = core::secure_cookie::initialize();
       if (error)
          return core::system::exitFailure(error, ERROR_LOCATION);
 
