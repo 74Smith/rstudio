@@ -26,6 +26,7 @@ namespace core {
    namespace http {
       class Request;
       class Response;
+      class Cookie;
    }
 }
 }
@@ -34,6 +35,13 @@ namespace rstudio {
 namespace core {
 
 namespace secure_cookie {
+
+http::Cookie createSecureCookie(const std::string& name,
+                                const std::string& value,
+                                const core::http::Request& request,
+                                const boost::posix_time::time_duration& validDuration,
+                                const std::string& path,
+                                bool secure);
 
 std::string readSecureCookie(const core::http::Request& request,
                              const std::string& name);

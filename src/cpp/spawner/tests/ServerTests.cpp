@@ -19,8 +19,11 @@
 #include <boost/thread/condition_variable.hpp>
 
 #include <core/FilePath.hpp>
+#include <core/http/Cookie.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
+#include <core/SecureCookie.hpp>
+
 #include <spawner/SpawnerServer.hpp>
 #include <tests/TestThat.hpp>
 
@@ -184,6 +187,84 @@ context("ServerTests")
       // send request
       bool success = false;
       client->execute(boost::bind(ensureResponseCode, _1, core::http::status::NotFound, &success),
+                      boost::bind(handleError, _1, &success));
+
+      // wait for response
+      boost::unique_lock<boost::mutex> lock(s_mutex);
+      CHECK(s_condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5)));
+
+      // verify that we received the correct status
+      CHECK(success);
+
+      server.stop();
+      server.waitUntilStopped();
+   }
+
+   test_that("Server will send 401 when no secure cookie specified")
+   {
+      std::string exePath = boost::filesystem::current_path().string();
+      std::string sockPath = exePath + "/spawner.sock";
+      Server server(sockPath);
+
+      core::Error error = server.init();
+      REQUIRE_FALSE(error);
+      error = server.run(2); // use two threads
+
+      boost::shared_ptr<core::http::LocalStreamAsyncClient> client(
+               new core::http::LocalStreamAsyncClient(server.ioService(), core::FilePath(sockPath)));
+      core::http::Request& request = client->request();
+      request.setMethod("GET");
+      request.setUri("/jobs");
+      request.setHeader("Accept", "application/json");
+      request.setHeader("Connection", "close");
+
+      // send request
+      bool success = false;
+      client->execute(boost::bind(ensureResponseCode, _1, core::http::status::Unauthorized, &success),
+                      boost::bind(handleError, _1, &success));
+
+      // wait for response
+      boost::unique_lock<boost::mutex> lock(s_mutex);
+      CHECK(s_condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5)));
+
+      // verify that we received the correct status
+      CHECK(success);
+
+      server.stop();
+      server.waitUntilStopped();
+   }
+
+   test_that("Server will send Ok when valid secure cookie specified")
+   {
+      REQUIRE_FALSE(core::secure_cookie::initialize());
+
+      std::string exePath = boost::filesystem::current_path().string();
+      std::string sockPath = exePath + "/spawner.sock";
+      Server server(sockPath);
+
+      core::Error error = server.init();
+      REQUIRE_FALSE(error);
+      error = server.run(2); // use two threads
+
+
+      boost::shared_ptr<core::http::LocalStreamAsyncClient> client(
+               new core::http::LocalStreamAsyncClient(server.ioService(), core::FilePath(sockPath)));
+      core::http::Request& request = client->request();
+      request.setMethod("GET");
+      request.setUri("/info");
+      request.setHeader("Accept", "application/json");
+      request.setHeader("Connection", "close");
+
+      // create secure cookie
+      core::http::Cookie authCookie =
+            core::secure_cookie::createSecureCookie("user-id", "kfeinauer",request,
+                                                    boost::posix_time::time_duration(1, 0, 0, 0),
+                                                    "/", false);
+      request.setHeader("Cookie", authCookie.cookieHeaderValue());
+
+      // send request
+      bool success = false;
+      client->execute(boost::bind(ensureResponseCode, _1, core::http::status::Ok, &success),
                       boost::bind(handleError, _1, &success));
 
       // wait for response

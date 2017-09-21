@@ -22,8 +22,14 @@ namespace rstudio {
 namespace spawner {
 
 typedef std::map<std::string, std::string> PathParams;
-typedef boost::function<void(boost::shared_ptr<core::http::AsyncConnection>,
-                             const PathParams&)> AsyncDynamicUriHandlerFunction;
+
+typedef
+boost::function<void(const std::string&,
+                     boost::shared_ptr<core::http::AsyncConnection>)> AsyncRestUriHandlerFunction;
+
+
+typedef boost::function<void(const std::string&, boost::shared_ptr<core::http::AsyncConnection>,
+                             const PathParams&)> AsyncDynamicRestUriHandlerFunction;
 
 template <typename T>
 class VersionedEndpointHandler
@@ -46,8 +52,8 @@ private:
    T endpointHandler_;
 };
 
-typedef VersionedEndpointHandler<core::http::AsyncUriHandlerFunction> StaticVersionedEndpointHandler;
-typedef VersionedEndpointHandler<AsyncDynamicUriHandlerFunction> DynamicVersionedEndpointHandler;
+typedef VersionedEndpointHandler<AsyncRestUriHandlerFunction> StaticVersionedEndpointHandler;
+typedef VersionedEndpointHandler<AsyncDynamicRestUriHandlerFunction> DynamicVersionedEndpointHandler;
 
 class RestUriSegment
 {
@@ -114,8 +120,8 @@ private:
    VersionedEndpointHandler<T> handler_;
 };
 
-typedef RestUriHandler<core::http::AsyncUriHandlerFunction> StaticRestUriHandler;
-typedef RestUriHandler<AsyncDynamicUriHandlerFunction> DynamicRestUriHandler;
+typedef RestUriHandler<AsyncRestUriHandlerFunction> StaticRestUriHandler;
+typedef RestUriHandler<AsyncDynamicRestUriHandlerFunction> DynamicRestUriHandler;
 
 class RestUriHandlers : boost::noncopyable
 {
@@ -127,9 +133,9 @@ public:
    // returns the Uri Handler for the given method and uri
    // if none is found, an empty function is returned
    // you MUST check for an empty function, or crashes are likely
-   // the return value looks like a regular async handler as that is the lowest common denominator
+   // the return value looks like a regular static handler as that is the lowest common denominator
    // the actual function implementation varies between static/dynamic handlers
-   core::http::AsyncUriHandlerFunction
+   AsyncRestUriHandlerFunction
    handlerFor(const std::string& method, const std::string& uri, int version) const;
 
 private:

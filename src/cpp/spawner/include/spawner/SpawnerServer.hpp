@@ -40,8 +40,10 @@ Server& server();
 class Server : boost::noncopyable
 {
 public:
-   Server(const std::string& unixSocketFilePath, bool debugEnabled = false);
-   Server(const std::string& address, const std::string& port, bool debugEnabled = false);
+   Server(const std::string& unixSocketFilePath, bool authEnabled = true,
+          bool debugEnabled = false);
+   Server(const std::string& address, const std::string& port,
+          bool authEnabled = true, bool debugEnabled = false);
    virtual ~Server() {}
 
    core::Error init();
@@ -57,13 +59,17 @@ private:
 
    // used to register new REST API endpoints
    void registerStaticEndpoint(const std::string& method, const std::string& endpoint,
-                               core::http::AsyncUriHandlerFunction handler, int versionNumber = 1);
+                               AsyncRestUriHandlerFunction handler, int versionNumber = 1);
    void registerDynamicEndpoint(const std::string& method, const std::string& endpoint,
-                                AsyncDynamicUriHandlerFunction handler, int versionNumber = 1);
+                                AsyncDynamicRestUriHandlerFunction handler, int versionNumber = 1);
 
    // wrapper callback that performs root-level REST operations before invoking
    // callback specified in call to registerEndpoint
    void onApiRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection);
+
+   // gets the user from the secure_cookie contained in the request
+   // or empty string if not available
+   std::string getRequestUser(const core::http::Request& request);
 
    void logRequest(const core::http::Request& request);
 
@@ -73,6 +79,7 @@ private:
    std::string unixSocketPath_;
    std::string ipAddress_;
    std::string port_;
+   bool authEnabled_;
    bool debugEnabled_;
    boost::shared_ptr<core::http::AsyncServer> httpServer_;
    boost::shared_ptr<boost::asio::signal_set> terminationSignalSet_;

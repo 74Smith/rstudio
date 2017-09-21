@@ -15,6 +15,7 @@
 
 #include <core/FileLogWriter.hpp>
 #include <core/LogWriter.hpp>
+#include <core/SecureCookie.hpp>
 #include <core/SyslogLogWriter.hpp>
 #include <core/system/PosixSystem.hpp>
 
@@ -82,6 +83,14 @@ int main (int argc, char * const argv[])
                                     new FileLogWriter("rstudio-spawner",
                                                       core::system::kLogLevelDebug,
                                                       config.scratchPath())));
+   }
+
+   // initialize secure cookie
+   error = core::secure_cookie::initialize();
+   if (error)
+   {
+      LOG_ERROR(error);
+      return EXIT_FAILURE;
    }
 
    // initialize http server

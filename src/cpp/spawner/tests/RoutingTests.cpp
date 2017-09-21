@@ -85,8 +85,8 @@ context("RoutingTests")
       RestUri uri("/test/path", "GET");
 
       int version = 0;
-      StaticVersionedEndpointHandler v1Handler(1, boost::bind(staticV1Handler, _1, &version));
-      StaticVersionedEndpointHandler v2Handler(2, boost::bind(staticV2Handler, _1, &version));
+      StaticVersionedEndpointHandler v1Handler(1, boost::bind(staticV1Handler, _2, &version));
+      StaticVersionedEndpointHandler v2Handler(2, boost::bind(staticV2Handler, _2, &version));
 
       StaticRestUriHandler handler1(uri, v1Handler);
       StaticRestUriHandler handler2(uri, v2Handler);
@@ -94,12 +94,12 @@ context("RoutingTests")
       handlers.addStatic(handler1);
       handlers.addStatic(handler2);
 
-      core::http::AsyncUriHandlerFunction func = handlers.handlerFor("GET", "/test/path", 1);
-      func(boost::shared_ptr<core::http::AsyncConnection>());
+      AsyncRestUriHandlerFunction func = handlers.handlerFor("GET", "/test/path", 1);
+      func("", boost::shared_ptr<core::http::AsyncConnection>());
       CHECK(version == 1);
 
       func = handlers.handlerFor("GET", "/test/path", 2);
-      func(boost::shared_ptr<core::http::AsyncConnection>());
+      func("", boost::shared_ptr<core::http::AsyncConnection>());
       CHECK(version == 2);
    }
 
@@ -111,8 +111,8 @@ context("RoutingTests")
 
       int version = 0;
       PathParams params;
-      DynamicVersionedEndpointHandler v1Handler(1, boost::bind(dynamicV1Handler, _1, _2, &params, &version));
-      DynamicVersionedEndpointHandler v2Handler(2, boost::bind(dynamicV2Handler, _1, _2, &params, &version));
+      DynamicVersionedEndpointHandler v1Handler(1, boost::bind(dynamicV1Handler, _2, _3, &params, &version));
+      DynamicVersionedEndpointHandler v2Handler(2, boost::bind(dynamicV2Handler, _2, _3, &params, &version));
 
       DynamicRestUriHandler handler1(uri, v1Handler);
       DynamicRestUriHandler handler2(uri, v2Handler);
@@ -120,14 +120,14 @@ context("RoutingTests")
       handlers.addDynamic(handler1);
       handlers.addDynamic(handler2);
 
-      core::http::AsyncUriHandlerFunction func = handlers.handlerFor("GET", "/test/5/path", 1);
-      func(boost::shared_ptr<core::http::AsyncConnection>());
+      AsyncRestUriHandlerFunction func = handlers.handlerFor("GET", "/test/5/path", 1);
+      func("", boost::shared_ptr<core::http::AsyncConnection>());
       CHECK(version == 1);
       CHECK(params.size() == 1);
       CHECK(params["dynamic"] == "5");
 
       func = handlers.handlerFor("GET", "/test/25/path", 2);
-      func(boost::shared_ptr<core::http::AsyncConnection>());
+      func("", boost::shared_ptr<core::http::AsyncConnection>());
       CHECK(version == 2);
       CHECK(params.size() == 1);
       CHECK(params["dynamic"] == "25");

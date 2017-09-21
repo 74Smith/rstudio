@@ -64,9 +64,9 @@ void RestUri::parseUriSegments(const std::string& uri)
    }
 }
 
-// note return value is dumbed down to AsyncUriHandlerFunction in both static and dynamic cases
+// note return value is dumbed down to AsyncRestUriHandlerFunction in both static and dynamic cases
 // this allows the caller to not have to care about what type of URI the incoming request is
-core::http::AsyncUriHandlerFunction
+AsyncRestUriHandlerFunction
 RestUriHandlers::handlerFor(const std::string& method, const std::string& uri, int version) const
 {
    // check for the endpoint handler in the static endpoints map first
@@ -83,7 +83,7 @@ RestUriHandlers::handlerFor(const std::string& method, const std::string& uri, i
    RestUri requestUri(uri, method);
    int numSegments = requestUri.uriSegments().size();
    DynamicEndpointMap::const_iterator dynamicIter = dynamicEndpoints_.find(numSegments);
-   if (dynamicIter == dynamicEndpoints_.end()) return core::http::AsyncUriHandlerFunction();
+   if (dynamicIter == dynamicEndpoints_.end()) return AsyncRestUriHandlerFunction();
 
    const SegmentMap& map = dynamicIter->second;
    PathParams params;
@@ -93,15 +93,15 @@ RestUriHandlers::handlerFor(const std::string& method, const std::string& uri, i
       if (registeredUri.requestUriMatches(requestUri, &params))
       {
          const std::vector<DynamicRestUriHandler>& handlers = pair.second;
-         AsyncDynamicUriHandlerFunction func = getHandlerForVersion(handlers, version);
+         AsyncDynamicRestUriHandlerFunction func = getHandlerForVersion(handlers, version);
 
          // bind path params to the function invocation
-         return boost::bind(func, _1, params);
+         return boost::bind(func, _1, _2, params);
       }
    }
 
    // if we still haven't found an appropriate handler, return an empty one
-   return core::http::AsyncUriHandlerFunction();
+   return AsyncRestUriHandlerFunction();
 }
 
 template <typename T>

@@ -27,11 +27,10 @@
 #include <core/FileSerializer.hpp>
 
 #include <core/http/URL.hpp>
-#include <core/http/Cookie.hpp>
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
 #include <core/http/Util.hpp>
-
+#include <core/http/Cookie.hpp>
 #include <core/r_util/RSessionContext.hpp>
 
 #include <core/system/Crypto.hpp>
@@ -62,13 +61,31 @@ Error base64HMAC(const std::string& value,
    return hashWithSecureKey(value + expires, pHMAC);
 }
 
-http::Cookie createSecureCookie(
-                          const std::string& name,
-                          const std::string& value,
-                          const core::http::Request& request,
-                          const boost::posix_time::time_duration& validDuration,
-                          const std::string& path,
-                          bool secure)
+} // anonymous namespace
+
+Error hashWithSecureKey(const std::string& message, std::string* pHMAC)
+{
+   // get cookie key
+   // NOTE: threadsafe because we never modify s_secureCookieKey and
+   // the c_str accessor just returns a pointer to the internal data
+   const char * cookieKey = s_secureCookieKey.c_str();
+
+   // compute hmac for the message
+   std::vector<unsigned char> hmac;
+   Error error = core::system::crypto::HMAC_SHA2(message, cookieKey, &hmac);
+   if (error)
+      return error;
+
+   // base 64 encode it
+   return core::system::crypto::base64Encode(hmac, pHMAC);
+}
+
+http::Cookie createSecureCookie(const std::string& name,
+                                const std::string& value,
+                                const core::http::Request& request,
+                                const boost::posix_time::time_duration& validDuration,
+                                const std::string& path,
+                                bool secure)
 {
    // generate expires string
    std::string expires = http::util::httpDate(
@@ -102,25 +119,6 @@ http::Cookie createSecureCookie(
                        path,
                        true, // HTTP only
                        secure);
-}
-
-} // anonymous namespace
-
-Error hashWithSecureKey(const std::string& message, std::string* pHMAC)
-{
-   // get cookie key
-   // NOTE: threadsafe because we never modify s_secureCookieKey and
-   // the c_str accessor just returns a pointer to the internal data
-   const char * cookieKey = s_secureCookieKey.c_str();
-
-   // compute hmac for the message
-   std::vector<unsigned char> hmac;
-   Error error = core::system::crypto::HMAC_SHA2(message, cookieKey, &hmac);
-   if (error)
-      return error;
-
-   // base 64 encode it
-   return core::system::crypto::base64Encode(hmac, pHMAC);
 }
 
 std::string readSecureCookie(const core::http::Request& request,

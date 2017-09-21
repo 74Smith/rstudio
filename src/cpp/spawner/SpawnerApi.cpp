@@ -19,68 +19,75 @@ namespace rstudio {
 namespace spawner {
 namespace api {
 
+using namespace rstudio::core;
+using namespace rstudio::core::http;
+
 // job endpoints
-void createJob_v1(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+void createJob_v1(const std::string& user, boost::shared_ptr<AsyncConnection> pConnection)
 {
-   pConnection->response().setError(core::http::status::Unauthorized, "createJob");
-   pConnection->writeResponse();
+   pConnection->response().setStatusCode(status::Ok);
+   pConnection->writeResponse("createJob");
 }
 
-void getJobs_v1(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+void getJobs_v1(const std::string& user, boost::shared_ptr<AsyncConnection> pConnection)
 {
-   pConnection->response().setError(core::http::status::Unauthorized, "getJobs");
-   pConnection->writeResponse();
+   pConnection->response().setStatusCode(status::Ok);
+   pConnection->writeResponse("getJobs");
 }
 
-void getJobStatuses_v1(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+void getJobStatuses_v1(const std::string& user, boost::shared_ptr<AsyncConnection> pConnection)
 {
-   pConnection->response().setError(core::http::status::Unauthorized, "getJobStatuses");
-   pConnection->writeResponse();
+   pConnection->response().setStatusCode(status::Ok);
+   pConnection->writeResponse("getJobStatuses");
 }
 
-void getJob_v1(boost::shared_ptr<core::http::AsyncConnection> pConnection, const PathParams& params)
+void getJob_v1(const std::string& user, boost::shared_ptr<AsyncConnection> pConnection,
+               const PathParams& params)
 {
-   pConnection->response().setError(core::http::status::Unauthorized, "getJob");
-   pConnection->writeResponse();
+   pConnection->response().setStatusCode(status::Ok);
+   pConnection->writeResponse("getJob");
 }
 
-void getJobStatus_v1(boost::shared_ptr<core::http::AsyncConnection> pConnection, const PathParams& params)
+void getJobStatus_v1(const std::string& user, boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                     const PathParams& params)
 {
-   pConnection->response().setError(core::http::status::Unauthorized, "getJobStatus");
-   pConnection->writeResponse();
+   pConnection->response().setStatusCode(status::Ok);
+   pConnection->writeResponse("getJobStatus");
 }
 
-void controlJob_v1(boost::shared_ptr<core::http::AsyncConnection> pConnection, const PathParams& params)
+void controlJob_v1(const std::string& user, boost::shared_ptr<AsyncConnection> pConnection,
+                   const PathParams& params)
 {
-   pConnection->response().setError(core::http::status::Unauthorized, "controlJob");
-   pConnection->writeResponse();
+   pConnection->response().setStatusCode(status::Ok);
+   pConnection->writeResponse("controlJob");
 }
 
-void getJobOutput_v1(boost::shared_ptr<core::http::AsyncConnection> pConnection, const PathParams& params)
+void getJobOutput_v1(const std::string& user, boost::shared_ptr<AsyncConnection> pConnection,
+                     const PathParams& params)
 {
-   pConnection->response().setError(core::http::status::Unauthorized, "getJobOutput");
-   pConnection->writeResponse();
+   pConnection->response().setStatusCode(status::Ok);
+   pConnection->writeResponse("getJobOutput");
 }
 
-void getJobResourceUtilization_v1(
-      boost::shared_ptr<core::http::AsyncConnection> pConnection, const PathParams& params)
+void getJobResourceUtilization_v1(const std::string& user,
+      boost::shared_ptr<AsyncConnection> pConnection, const PathParams& params)
 {
-   pConnection->response().setError(core::http::status::Unauthorized, "getJobResourceUtilization");
-   pConnection->writeResponse();
+   pConnection->response().setStatusCode(core::http::status::Ok);
+   pConnection->writeResponse("getJobResourceUtilization");
 }
 
 // cluster endpoints
-void getClusters_v1(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+void getClusters_v1(const std::string& user, boost::shared_ptr<AsyncConnection> pConnection)
 {
-   pConnection->response().setError(core::http::status::Unauthorized, "getClusters");
-   pConnection->writeResponse();
+   pConnection->response().setStatusCode(status::Ok);
+   pConnection->writeResponse("getClusters");
 }
 
 // misc endpoints
-void getInfo_v1(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+void getInfo_v1(const std::string& user, boost::shared_ptr<AsyncConnection> pConnection)
 {
-   pConnection->response().setError(core::http::status::Unauthorized, "getInfo");
-   pConnection->writeResponse();
+   pConnection->response().setStatusCode(status::Ok);
+   pConnection->writeResponse("getInfo");
 }
 
 } // namespace api
