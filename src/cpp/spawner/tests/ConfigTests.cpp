@@ -104,7 +104,7 @@ context("ConfigTests")
       std::string validConfig =
             "[Server]\n"
             "address=127.0.0.1:5559\n"
-            "server-user=kfeinauer\n"
+            "server-user=bbobthornton\n"
             "admin-users=root\n"
             "enable-debug-logging=1\n"
             "scratch-path=" + exePath + "\n"
@@ -123,7 +123,7 @@ context("ConfigTests")
       REQUIRE(success);
 
       CHECK(config.address() == "127.0.0.1:5559");
-      CHECK(config.serverUser() == "bbobthorton");
+      CHECK(config.serverUser() == "bbobthornton");
       CHECK(config.adminUsers().size() == 1);
       CHECK(config.adminUsers().count("root") == 1);
       CHECK(config.enableDebugLogging() == true);
