@@ -105,7 +105,7 @@ Server& server()
 }
 
 Server::Server(const std::string& ipAddr, const std::string& port, bool debugEnabled)
-   : ipAddress_(ipAddr), port_(port), debugEnabled_(debugEnabled), running_(false)
+   : ipAddress_(ipAddr), port_(port), debugEnabled_(debugEnabled)
 {
    httpServer_.reset(new http::TcpIpAsyncServer("RStudio Job Spawner", std::string()));
    serverType_ = TCPServerType;
@@ -116,7 +116,7 @@ Server::Server(const std::string& ipAddr, const std::string& port, bool debugEna
 }
 
 Server::Server(const std::string& unixSocketPath, bool debugEnabled)
-   : unixSocketPath_(unixSocketPath), debugEnabled_(debugEnabled), running_(false)
+   : unixSocketPath_(unixSocketPath), debugEnabled_(debugEnabled)
 {
    httpServer_.reset(new http::LocalStreamAsyncServer("RStudio Job Spawner", std::string(),
                                                       core::system::UserReadWriteMode));
@@ -191,7 +191,7 @@ Error Server::init()
 void Server::registerStaticEndpoint(const std::string& method, const std::string& endpoint,
                                     http::AsyncUriHandlerFunction handlerFunc, int versionNumber)
 {
-   if (running_)
+   if (httpServer_->isRunning())
       throw std::runtime_error("registerEndpoint cannot be called while server is running!");
 
    RestUri uri(endpoint, method);
@@ -203,7 +203,7 @@ void Server::registerStaticEndpoint(const std::string& method, const std::string
 void Server::registerDynamicEndpoint(const std::string& method, const std::string& endpoint,
                                      AsyncDynamicUriHandlerFunction handlerFunc, int versionNumber)
 {
-   if (running_)
+   if (httpServer_->isRunning())
       throw std::runtime_error("registerEndpoint cannot be called while server is running!");
 
    RestUri uri(endpoint, method);
@@ -254,17 +254,13 @@ Error Server::run(int threadPoolSize)
 {
    LOG_INFO_MESSAGE("Running server");
    Error error = httpServer_->run(threadPoolSize);
-   if (!error)
-      running_ = true;
-
    return error;
 }
 
-void Server::stopServer()
+void Server::stop()
 {
    LOG_INFO_MESSAGE("Stopping server");
    httpServer_->stop();
-   running_ = false;
 }
 
 void Server::waitUntilStopped()
@@ -290,7 +286,7 @@ void Server::handleTerminationSignal(const boost::system::error_code& ec, int si
    {
       std::string signalStr = safe_convert::numberToString<int>(signal);
       LOG_INFO_MESSAGE("Received signal " + signalStr);
-      stopServer();
+      stop();
    }
    else
    {

@@ -47,10 +47,10 @@ public:
    core::Error init();
    core::Error run(int threadpoolSize);
    void waitUntilStopped();
+   void stop();
    boost::asio::io_service& ioService() { return httpServer_->ioService(); }
 
 private:
-   void stopServer();
    void registerTerminationSignals();
    void addTerminationSignal(int sig);
    void handleTerminationSignal(const boost::system::error_code& ec, int signal);
@@ -77,7 +77,6 @@ private:
    boost::shared_ptr<core::http::AsyncServer> httpServer_;
    boost::shared_ptr<boost::asio::signal_set> terminationSignalSet_;
    enum ServerType serverType_;
-   bool running_;
    RestUriHandlers uriHandlers_;
 };
 
