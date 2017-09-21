@@ -23,12 +23,9 @@
 
 #include <boost/function.hpp>
 
+#include <core/Error.hpp>
+
 namespace rstudio {
-
-namespace core {
-   class Error;
-}
-
 namespace spawner {
 
 // config store and convert function definition
@@ -71,7 +68,7 @@ public:
 
    core::Error set(const std::string& key, const std::string& value);
 
-   std::vector<std::string> unsetRequiredParams() const;
+   std::set<std::string> unsetRequiredParams() const;
 
 private:
    typedef std::map<std::string, ConfigParam> ParamMap;

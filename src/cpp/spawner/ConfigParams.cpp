@@ -53,14 +53,14 @@ core::Error ConfigParams::set(const std::string& key, const std::string& value)
    return iter->second.set(value);
 }
 
-std::vector<std::string> ConfigParams::unsetRequiredParams() const
+std::set<std::string> ConfigParams::unsetRequiredParams() const
 {
-   std::vector<std::string> unsetParams;
+   std::set<std::string> unsetParams;
    BOOST_FOREACH(const ParamMapValue& pair, params_)
    {
       if (pair.second.required_ && !pair.second.set_)
       {
-         unsetParams.push_back(pair.second.key_);
+         unsetParams.insert(pair.second.key_);
       }
    }
 

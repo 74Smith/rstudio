@@ -127,7 +127,7 @@ private:
    }
 
    core::Error missingRequiredFieldsError(const std::string& sectionName,
-                                          const std::vector<std::string>& missingFields)
+                                          const std::set<std::string>& missingFields)
    {
       std::string missingRequiredFields = boost::algorithm::join(missingFields, ", ");
       boost::algorithm::trim_if(missingRequiredFields, boost::is_any_of(", "));
@@ -143,7 +143,7 @@ private:
    core::Error validateConfigSections()
    {
       // ensure all required config params are set
-      std::vector<std::string> missingParams = serverSettings_.unsetRequiredParams();
+      std::set<std::string> missingParams = serverSettings_.unsetRequiredParams();
       if (missingParams.size() > 0)
          return missingRequiredFieldsError("Server", missingParams);
 
