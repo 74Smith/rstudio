@@ -26,7 +26,7 @@ context("ConfigTests")
    test_that("Parsing fails if file does not exist")
    {
       FileConfig config("/non-existent-directory/non-existent-file");
-      bool success = config.read(false) ? false: true;
+      bool success = config.read() ? false: true;
       REQUIRE_FALSE(success);
    }
 
@@ -41,7 +41,7 @@ context("ConfigTests")
             "allowed-groups=wheel,root,fakegroup\n";
 
       MemoryConfig config(configStr);
-      bool success = config.read(false) ? false : true;
+      bool success = config.read() ? false : true;
       REQUIRE_FALSE(success);
    }
 
@@ -60,7 +60,7 @@ context("ConfigTests")
             "allowed-groups=wheel,root,fakegroup\n";
 
       MemoryConfig config(configStr);
-      bool success = config.read(false) ? false : true;
+      bool success = config.read() ? false : true;
       REQUIRE_FALSE(success);
    }
 
@@ -75,7 +75,7 @@ context("ConfigTests")
             "scratch-path=" + exePath + "\n";
 
       MemoryConfig config(configStr);
-      bool success = config.read(false) ? false : true;
+      bool success = config.read() ? false : true;
       REQUIRE_FALSE(success);
    }
 
@@ -94,7 +94,7 @@ context("ConfigTests")
             "allowed-groups=wheel,root,fakegroup\n";
 
       MemoryConfig config(configStr);
-      bool success = config.read(false) ? false : true;
+      bool success = config.read() ? false : true;
       REQUIRE_FALSE(success);
    }
 
@@ -119,7 +119,7 @@ context("ConfigTests")
             "name=Engineering Cluster\n";
 
       MemoryConfig config(validConfig);
-      bool success = config.read(false) ? false : true;
+      bool success = config.read() ? false : true;
       REQUIRE(success);
 
       CHECK(config.address() == "127.0.0.1:5559");

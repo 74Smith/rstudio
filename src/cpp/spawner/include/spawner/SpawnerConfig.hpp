@@ -50,8 +50,13 @@ public:
    Config();
    virtual ~Config() {}
 
-   // reads/parses the loaded configuration
-   core::Error read(bool validate = true);
+   // reads/parses the loaded configuration and ensures the config is well-formed
+   core::Error read();
+
+   // performs additional strong validation on the configuration
+   // this guarantees things like file paths exist, are writeable, etc
+   // this goes beyond the simple
+   core::Error validate();
 
    std::string address() const;
    std::string serverUser() const;

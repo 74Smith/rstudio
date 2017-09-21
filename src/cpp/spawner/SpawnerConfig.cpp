@@ -174,7 +174,7 @@ private:
    // validateConfigSections() performs initial validation that ensures the config is well-formed
    // this method checks what was actually passed in to ensure that our system
    // can handle using the specified configuration
-   core::Error validateConfig()
+   core::Error validate()
    {
       // validate each of the plugin paths
       BOOST_FOREACH(const boost::shared_ptr<Cluster>& cluster, clusters_)
@@ -182,7 +182,8 @@ private:
          if (!cluster->pluginFile().exists())
          {
             return systemError(boost::system::errc::no_such_file_or_directory,
-                               "Plugin file for cluster " + cluster->name() +
+                               "Plugin file " + cluster->pluginFile().absolutePath() + " for cluster "
+                               + cluster->name() +
                                " does not exist. Please ensure the cluster has a valid plugin file.",
                                ERROR_LOCATION);
          }
@@ -331,7 +332,7 @@ Config::Config() : pImpl_(new Config::impl) {}
 
 // public Config members
 
-Error Config::read(bool validate)
+Error Config::read()
 {
    std::vector<std::string> lines;
    Error error = load(&lines);
@@ -342,10 +343,12 @@ Error Config::read(bool validate)
    if (error)
       return error;
 
-   if (validate)
-      return pImpl_->validateConfig();
-
    return Success();
+}
+
+Error Config::validate()
+{
+   return pImpl_->validate();
 }
 
 Config& config()

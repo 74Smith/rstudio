@@ -13,8 +13,6 @@
  *
  */
 
-#include <sstream>
-
 #include <core/FileLogWriter.hpp>
 #include <core/LogWriter.hpp>
 #include <core/SyslogLogWriter.hpp>
@@ -33,16 +31,44 @@ namespace spawner {
 } // namespace spawner
 } // namespace rstudio
 
-
 int main (int argc, char * const argv[])
 {  
    // initialize system log so we capture all errors including ones which occur reading the config file
    core::system::addLogWriter(boost::shared_ptr<LogWriter>(
                                  new SyslogLogWriter("rstudio-spawner", core::system::kLogLevelWarning)));
 
+   // must have priv to run
+   if (!core::system::realUserIsRoot())
+   {
+      LOG_ERROR_MESSAGE("Must run Job Spawner as root. Privilege is usually lowered"
+                        " to the configuration server setting server-user.");
+      return EXIT_FAILURE;
+   }
+
    // read program options
    spawner::Config& config = spawner::config();
    Error error = config.read();
+   if (error)
+   {
+      LOG_ERROR(error);
+      return EXIT_FAILURE;
+   }
+
+   // give up root privilige if requested
+   std::string runAsUser = config.serverUser();
+   if (runAsUser != "root")
+   {
+      // drop root priv
+      Error error = core::system::temporarilyDropPriv(runAsUser);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return EXIT_FAILURE;
+      }
+   }
+
+   // perform more stringent config validation
+   error = config.validate();
    if (error)
    {
       LOG_ERROR(error);
@@ -56,24 +82,6 @@ int main (int argc, char * const argv[])
                                     new FileLogWriter("rstudio-spawner",
                                                       core::system::kLogLevelDebug,
                                                       config.scratchPath())));
-   }
-
-   // must have priv to run
-   if (!core::system::realUserIsRoot())
-   {
-      LOG_ERROR_MESSAGE("Must run Job Spawner as root. Privilege is usually lowered"
-                        " to the configuration server setting server-user.");
-      return EXIT_FAILURE;
-   }
-
-   // give up root privilige if requested
-   std::string runAsUser = config.serverUser();
-   if (runAsUser != "root")
-   {
-      // drop root priv
-      Error error = core::system::temporarilyDropPriv(runAsUser);
-      if (error)
-         return core::system::exitFailure(error, ERROR_LOCATION);
    }
 
    // initialize http server
