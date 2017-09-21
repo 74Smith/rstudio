@@ -16,8 +16,10 @@
 #ifndef SPAWNER_CONFIG_HPP
 #define SPAWNER_CONFIG_HPP
 
-#include <boost/shared_ptr.hpp>
+#include <set>
 #include <string>
+
+#include <boost/shared_ptr.hpp>
 
 #include <spawner/Cluster.hpp>
 
@@ -52,7 +54,8 @@ public:
    core::Error read(bool validate = true);
 
    std::string address() const;
-   std::string adminUser() const;
+   std::string serverUser() const;
+   std::set<std::string> adminUsers() const;
    bool authEnabled() const;
    int wwwThreadPoolSize() const;
    bool enableDebugLogging() const;

@@ -64,7 +64,8 @@ private:
 
    // config members
    std::string address_;
-   std::string adminUser_;
+   std::string serverUser_;
+   std::set<std::string> adminUsers_;
    bool authEnabled_;
    int wwwThreadPoolSize_;
    bool enableDebugLogging_;
@@ -77,9 +78,12 @@ private:
       // server params
       serverSettings_.addConfigParam<std::string>("address", &address_,
                                                   "address that the Job Spawner server will bind to");
-      serverSettings_.addConfigParam<std::string>("admin-user", &adminUser_,
-                                                  "administrator account that can control all user jobs",
+      serverSettings_.addConfigParam<std::string>("server-user", &serverUser_,
+                                                  "user that the Job Spawner server will run as (unprivileged)",
                                                   "rstudio-server");
+      serverSettings_.addConfigParam<std::set<std::string> >("admin-users", &adminUsers_,
+                                                  "administrator accounts that can control all user jobs",
+                                                  std::set<std::string>());
       serverSettings_.addConfigParam<bool>("authorization-enabled", &authEnabled_,
                                            "whether or not authorization is enabled",
                                            true);
@@ -376,9 +380,14 @@ std::string Config::address() const
    return pImpl_->address_;
 }
 
-std::string Config::adminUser() const
+std::string Config::serverUser() const
 {
-   return pImpl_->adminUser_;
+   return pImpl_->serverUser_;
+}
+
+std::set<std::string> Config::adminUsers() const
+{
+   return pImpl_->adminUsers_;
 }
 
 bool Config::authEnabled() const

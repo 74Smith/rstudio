@@ -50,7 +50,7 @@ context("ConfigTests")
       std::string exePath = boost::filesystem::current_path().string();
       std::string configStr =
             "[Server]\n"
-            "admin-user=root\n"
+            "admin-users=root\n"
             "enable-debug-logging=1\n"
             "scratch-path=" + exePath + "\n"
             "[Cluster]\n"
@@ -70,7 +70,7 @@ context("ConfigTests")
       std::string configStr =
             "[Server]\n"
             "address=127.0.0.1:5559\n"
-            "admin-user=root\n"
+            "admin-users=root\n"
             "enable-debug-logging=1\n"
             "scratch-path=" + exePath + "\n";
 
@@ -85,7 +85,7 @@ context("ConfigTests")
       std::string configStr =
             "[Server]\n"
             "address=127.0.0.1:5559\n"
-            "admin-user=root\n"
+            "admin-users=root\n"
             "enable-debug-logging=1\n"
             "scratch-path=" + exePath + "\n"
             "[Cluster]\n"
@@ -104,7 +104,8 @@ context("ConfigTests")
       std::string validConfig =
             "[Server]\n"
             "address=127.0.0.1:5559\n"
-            "admin-user=root\n"
+            "server-user=kfeinauer\n"
+            "admin-users=root\n"
             "enable-debug-logging=1\n"
             "scratch-path=" + exePath + "\n"
             "[Cluster]\n"
@@ -122,7 +123,9 @@ context("ConfigTests")
       REQUIRE(success);
 
       CHECK(config.address() == "127.0.0.1:5559");
-      CHECK(config.adminUser() == "root");
+      CHECK(config.serverUser() == "bbobthorton");
+      CHECK(config.adminUsers().size() == 1);
+      CHECK(config.adminUsers().count("root") == 1);
       CHECK(config.enableDebugLogging() == true);
       CHECK(config.clusters().at(0)->type() == "Local");
       CHECK(config.clusters().at(0)->pluginFile().exists());
