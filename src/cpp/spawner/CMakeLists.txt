@@ -20,6 +20,7 @@ file(GLOB_RECURSE SPAWNER_HEADER_FILES "*.h*")
 
 # source files
 set (SPAWNER_SOURCE_FILES
+   ConfigParams.cpp
    Routing.cpp
    SpawnerApi.cpp
    SpawnerConfig.cpp
