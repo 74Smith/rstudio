@@ -121,8 +121,8 @@ class RestUriHandlers : boost::noncopyable
 {
 public:
    // adds a uri handler to this collection
-   void addStatic(const RestUriHandler<core::http::AsyncUriHandlerFunction>& handler);
-   void addDynamic(const RestUriHandler<AsyncDynamicUriHandlerFunction>& handler);
+   void addStatic(const StaticRestUriHandler& handler);
+   void addDynamic(const DynamicRestUriHandler& handler);
 
    // returns the Uri Handler for the given method and uri
    // if none is found, an empty function is returned
@@ -147,7 +147,8 @@ private:
    // give me map of all structures keyed by uri for a given path segment size
    // interate the map to find the matching uri schema
    // then pull out the correct handler based on the desired version
-   // this makes searching for the correct URI faster than o(n) due to partioning based on path segment size
+   // this makes searching for the correct URI faster than regular linear search
+   // due to partioning based on path segment size
    typedef std::map<RestUri, std::vector<DynamicRestUriHandler> > SegmentMap;
    typedef std::map<int, SegmentMap> DynamicEndpointMap;
    DynamicEndpointMap dynamicEndpoints_;
