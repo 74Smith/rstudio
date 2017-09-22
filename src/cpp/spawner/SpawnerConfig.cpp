@@ -191,14 +191,18 @@ private:
 
       // ensure that our scratch path exists
       FilePath scratchPath(scratchPath_);
-      Error error = scratchPath.ensureDirectory();
-      if (error)
-         return error;
+      if (!scratchPath.exists())
+      {
+         // create the directory
+         Error error = scratchPath.ensureDirectory();
+         if (error)
+            return error;
 
-      // ensure correct permissions
-      error = core::system::changeFileMode(scratchPath, core::system::UserReadWriteMode);
-      if (error)
-         return error;
+         // set strict default permissions
+         error = core::system::changeFileMode(scratchPath, core::system::UserReadWriteMode);
+         if (error)
+            return error;
+      }
 
       // validate that there is a secure-cookie-key and that it
       // has the correct permissions. it is possible for this to be

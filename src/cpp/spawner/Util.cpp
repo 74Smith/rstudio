@@ -38,7 +38,7 @@ void debugLog(boost::shared_ptr<ConnectionContext> context, boost::function<std:
    if (!config().enableDebugLogging()) return;
 
    // construct context information to log
-   std::string contextStr = (boost::format("[%1][%2]") % context->id() % context->user()).str();
+   std::string contextStr = (boost::format("[%1%][%2%]") % context->id() % context->user()).str();
    std::string logStr = contextStr + " " + func();
 
    LOG_DEBUG_MESSAGE(logStr);
