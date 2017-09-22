@@ -26,6 +26,7 @@
 #include <spawner/SpawnerApi.hpp>
 #include <spawner/SpawnerConfig.hpp>
 #include <spawner/SpawnerServer.hpp>
+#include <spawner/Util.hpp>
 
 #include "SpawnerVersion.hpp"
 
@@ -61,14 +62,14 @@ bool popVersionFromRequestPath(std::string* pRequestPath, int* pOutVersion)
    return false;
 }
 
-void writeNotFoundError(boost::shared_ptr<http::AsyncConnection> pConnection)
+void writeNotFoundError(const boost::shared_ptr<http::AsyncConnection>& pConnection)
 {
    http::Response& response = pConnection->response();
    response.setStatusCode(http::status::NotFound);
    pConnection->writeResponse();
 }
 
-void writeUnauthorizedError(boost::shared_ptr<http::AsyncConnection> pConnection)
+void writeUnauthorizedError(const boost::shared_ptr<http::AsyncConnection>& pConnection)
 {
    http::Response& response = pConnection->response();
    response.setStatusCode(http::status::Unauthorized);
@@ -104,16 +105,16 @@ Server& server()
 
       std::string ipAddr = address.substr(0, colonPos);
       std::string port = address.substr(colonPos + 1);
-      s_instance = new Server(ipAddr, port, config.authEnabled(), config.enableDebugLogging());
+      s_instance = new Server(ipAddr, port, config.authEnabled());
    }
    else
-      s_instance = new Server(address, config.authEnabled(), config.enableDebugLogging());
+      s_instance = new Server(address, config.authEnabled());
 
    return *s_instance;
 }
 
-Server::Server(const std::string& ipAddr, const std::string& port, bool authEnabled, bool debugEnabled)
-   : ipAddress_(ipAddr), port_(port), authEnabled_(authEnabled), debugEnabled_(debugEnabled)
+Server::Server(const std::string& ipAddr, const std::string& port, bool authEnabled)
+   : ipAddress_(ipAddr), port_(port), authEnabled_(authEnabled)
 {
    httpServer_.reset(new http::TcpIpAsyncServer("RStudio Job Spawner", std::string()));
    serverType_ = TCPServerType;
@@ -123,8 +124,8 @@ Server::Server(const std::string& ipAddr, const std::string& port, bool authEnab
    registerTerminationSignals();
 }
 
-Server::Server(const std::string& unixSocketPath, bool authEnabled, bool debugEnabled)
-   : unixSocketPath_(unixSocketPath), authEnabled_(authEnabled), debugEnabled_(debugEnabled)
+Server::Server(const std::string& unixSocketPath, bool authEnabled)
+   : unixSocketPath_(unixSocketPath), authEnabled_(authEnabled)
 {
    httpServer_.reset(new http::LocalStreamAsyncServer("RStudio Job Spawner", std::string(),
                                                       core::system::UserReadWriteMode));
@@ -223,7 +224,6 @@ void Server::registerDynamicEndpoint(const std::string& method, const std::strin
 void Server::onApiRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
 {
    const http::Request& request = pConnection->request();
-   logRequest(request);
 
    const std::string& method = request.method();
    std::string path = request.uri();
@@ -240,6 +240,7 @@ void Server::onApiRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
       return writeNotFoundError(pConnection);
    }
 
+   // find the correct handler to service this request
    AsyncRestUriHandlerFunction func = uriHandlers_.handlerFor(method, path, requestedVersion);
    if (!func)
       return writeNotFoundError(pConnection);
@@ -255,24 +256,24 @@ void Server::onApiRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
    else
       requestUser = "*";
 
-   func(requestUser, pConnection);
+   // construct connection context
+   boost::shared_ptr<ConnectionContext> context(
+            new ConnectionContext(pConnection, requestUser, nextRequestId_.fetch_add(1)));
+
+   // log the incoming request
+   util::debugLog(context, [&]() { return "Incoming request: " + request.method() + " " + request.uri(); });
+
+   // invoke the handler
+   func(context);
 }
 
 std::string Server::getRequestUser(const http::Request& request)
 {
    std::string user = core::secure_cookie::readSecureCookie(request, "user-id");
-   if (user.empty() && debugEnabled_)
-      LOG_DEBUG_MESSAGE("Could not read secure cookie username for request");
+   if (user.empty())
+      util::debugLog([]() { return"Could not read secure cookie username for request"; });
 
    return user;
-}
-
-void Server::logRequest(const http::Request& request)
-{
-   if (!debugEnabled_) return;
-
-   std::string requestStr = request.method() + " " + request.uri();
-   LOG_DEBUG_MESSAGE("Incoming request: " + requestStr);
 }
 
 Error Server::run(int threadPoolSize)

@@ -58,14 +58,14 @@ public:
    // this goes beyond the simple
    core::Error validate();
 
-   std::string address() const;
-   std::string serverUser() const;
-   std::set<std::string> adminUsers() const;
+   const std::string& address() const;
+   const std::string& serverUser() const;
+   const std::set<std::string>& adminUsers() const;
    bool authEnabled() const;
    int wwwThreadPoolSize() const;
    bool enableDebugLogging() const;
    core::FilePath scratchPath() const;
-   std::vector<boost::shared_ptr<Cluster> > clusters() const;
+   const std::vector<boost::shared_ptr<Cluster> >& clusters() const;
 };
 
 class FileConfig : public Config

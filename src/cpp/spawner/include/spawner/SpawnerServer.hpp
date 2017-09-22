@@ -16,6 +16,8 @@
 #ifndef SPAWNER_SERVER_HPP
 #define SPAWNER_SERVER_HPP
 
+#include <atomic>
+
 #include <boost/asio/signal_set.hpp>
 
 #include <core/http/AsyncConnection.hpp>
@@ -40,10 +42,8 @@ Server& server();
 class Server : boost::noncopyable
 {
 public:
-   Server(const std::string& unixSocketFilePath, bool authEnabled = true,
-          bool debugEnabled = false);
-   Server(const std::string& address, const std::string& port,
-          bool authEnabled = true, bool debugEnabled = false);
+   Server(const std::string& unixSocketFilePath, bool authEnabled = true);
+   Server(const std::string& address, const std::string& port, bool authEnabled = true);
    virtual ~Server() {}
 
    core::Error init();
@@ -71,16 +71,22 @@ private:
    // or empty string if not available
    std::string getRequestUser(const core::http::Request& request);
 
-   void logRequest(const core::http::Request& request);
-
 private:
    enum ServerType { UnixServerType, TCPServerType };
 
+   // initializer list variables
    std::string unixSocketPath_;
    std::string ipAddress_;
    std::string port_;
    bool authEnabled_;
-   bool debugEnabled_;
+
+   // monotonically increasing request id
+   // a uint64 allows un unexhaustable unique identifier
+   // that is very cheap to assign (one CAS operation)
+   // (it would take eons to exhaust at over 100k requests per second)
+   std::atomic<uint64_t> nextRequestId_;
+
+   // other private members
    boost::shared_ptr<core::http::AsyncServer> httpServer_;
    boost::shared_ptr<boost::asio::signal_set> terminationSignalSet_;
    enum ServerType serverType_;

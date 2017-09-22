@@ -13,32 +13,30 @@
  *
  */
 
-#include <core/http/AsyncConnection.hpp>
-
 #include <spawner/Routing.hpp>
 #include <tests/TestThat.hpp>
 
 namespace rstudio {
 namespace spawner {
 
-void staticV1Handler(boost::shared_ptr<core::http::AsyncConnection> pConnection, int* pVersion)
+void staticV1Handler(boost::shared_ptr<ConnectionContext> pContext, int* pVersion)
 {
    *pVersion = 1;
 }
 
-void staticV2Handler(boost::shared_ptr<core::http::AsyncConnection> pConnection, int* pVersion)
+void staticV2Handler(boost::shared_ptr<ConnectionContext> pContext, int* pVersion)
 {
    *pVersion = 2;
 }
 
-void dynamicV1Handler(boost::shared_ptr<core::http::AsyncConnection> pConnection,
+void dynamicV1Handler(boost::shared_ptr<ConnectionContext> pContext,
                       const PathParams& params, PathParams* pParams, int* pVersion)
 {
    *pParams = params;
    *pVersion = 1;
 }
 
-void dynamicV2Handler(boost::shared_ptr<core::http::AsyncConnection> pConnection,
+void dynamicV2Handler(boost::shared_ptr<ConnectionContext> pContext,
                       const PathParams& params, PathParams* pParams, int* pVersion)
 {
    *pParams = params;
@@ -85,8 +83,8 @@ context("RoutingTests")
       RestUri uri("/test/path", "GET");
 
       int version = 0;
-      StaticVersionedEndpointHandler v1Handler(1, boost::bind(staticV1Handler, _2, &version));
-      StaticVersionedEndpointHandler v2Handler(2, boost::bind(staticV2Handler, _2, &version));
+      StaticVersionedEndpointHandler v1Handler(1, boost::bind(staticV1Handler, _1, &version));
+      StaticVersionedEndpointHandler v2Handler(2, boost::bind(staticV2Handler, _1, &version));
 
       StaticRestUriHandler handler1(uri, v1Handler);
       StaticRestUriHandler handler2(uri, v2Handler);
@@ -95,11 +93,11 @@ context("RoutingTests")
       handlers.addStatic(handler2);
 
       AsyncRestUriHandlerFunction func = handlers.handlerFor("GET", "/test/path", 1);
-      func("", boost::shared_ptr<core::http::AsyncConnection>());
+      func(boost::shared_ptr<ConnectionContext>());
       CHECK(version == 1);
 
       func = handlers.handlerFor("GET", "/test/path", 2);
-      func("", boost::shared_ptr<core::http::AsyncConnection>());
+      func(boost::shared_ptr<ConnectionContext>());
       CHECK(version == 2);
    }
 
@@ -111,8 +109,8 @@ context("RoutingTests")
 
       int version = 0;
       PathParams params;
-      DynamicVersionedEndpointHandler v1Handler(1, boost::bind(dynamicV1Handler, _2, _3, &params, &version));
-      DynamicVersionedEndpointHandler v2Handler(2, boost::bind(dynamicV2Handler, _2, _3, &params, &version));
+      DynamicVersionedEndpointHandler v1Handler(1, boost::bind(dynamicV1Handler, _1, _2, &params, &version));
+      DynamicVersionedEndpointHandler v2Handler(2, boost::bind(dynamicV2Handler, _1, _2, &params, &version));
 
       DynamicRestUriHandler handler1(uri, v1Handler);
       DynamicRestUriHandler handler2(uri, v2Handler);
@@ -121,13 +119,13 @@ context("RoutingTests")
       handlers.addDynamic(handler2);
 
       AsyncRestUriHandlerFunction func = handlers.handlerFor("GET", "/test/5/path", 1);
-      func("", boost::shared_ptr<core::http::AsyncConnection>());
+      func(boost::shared_ptr<ConnectionContext>());
       CHECK(version == 1);
       CHECK(params.size() == 1);
       CHECK(params["dynamic"] == "5");
 
       func = handlers.handlerFor("GET", "/test/25/path", 2);
-      func("", boost::shared_ptr<core::http::AsyncConnection>());
+      func(boost::shared_ptr<ConnectionContext>());
       CHECK(version == 2);
       CHECK(params.size() == 1);
       CHECK(params["dynamic"] == "25");

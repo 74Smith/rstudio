@@ -96,7 +96,7 @@ RestUriHandlers::handlerFor(const std::string& method, const std::string& uri, i
          AsyncDynamicRestUriHandlerFunction func = getHandlerForVersion(handlers, version);
 
          // bind path params to the function invocation
-         return boost::bind(func, _1, _2, params);
+         return boost::bind(func, _1, params);
       }
    }
 

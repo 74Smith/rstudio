@@ -18,7 +18,6 @@
 
 #include <boost/shared_ptr.hpp>
 
-#include <core/http/AsyncConnection.hpp>
 #include <spawner/Routing.hpp>
 
 namespace rstudio {
@@ -35,27 +34,20 @@ namespace api {
 // (see SpawnerVersion.hpp)
 
 // job endpoints
-void createJob_v1(const std::string& user, boost::shared_ptr<core::http::AsyncConnection> pConnection);
-void getJobs_v1(const std::string& user, boost::shared_ptr<core::http::AsyncConnection> pConnection);
-void getJobStatuses_v1(const std::string& user, boost::shared_ptr<core::http::AsyncConnection> pConnection);
-void getJob_v1(const std::string& user, boost::shared_ptr<core::http::AsyncConnection> pConnection,
-               const PathParams& params);
-void getJobStatus_v1(const std::string& user, boost::shared_ptr<core::http::AsyncConnection> pConnection,
-                     const PathParams& params);
-void controlJob_v1(const std::string& user, boost::shared_ptr<core::http::AsyncConnection> pConnection,
-                   const PathParams& params);
-void getJobOutput_v1(const std::string& user, boost::shared_ptr<core::http::AsyncConnection> pConnection,
-                     const PathParams& params);
-void getJobResourceUtilization_v1(const std::string& user,
-      boost::shared_ptr<core::http::AsyncConnection> pConnection, const PathParams& params);
+void createJob_v1(boost::shared_ptr<ConnectionContext> pContext);
+void getJobs_v1(boost::shared_ptr<ConnectionContext> pContext);
+void getJobStatuses_v1(boost::shared_ptr<ConnectionContext> pContext);
+void getJob_v1(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params);
+void getJobStatus_v1(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params);
+void controlJob_v1(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params);
+void getJobOutput_v1(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params);
+void getJobResourceUtilization_v1(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params);
 
 // cluster endpoints
-void getClusters_v1(const std::string& user,
-                    boost::shared_ptr<core::http::AsyncConnection> pConnection);
+void getClusters_v1(boost::shared_ptr<ConnectionContext> pContext);
 
 // misc endpoints
-void getInfo_v1(const std::string& user,
-                boost::shared_ptr<core::http::AsyncConnection> pConnection);
+void getInfo_v1(boost::shared_ptr<ConnectionContext> pContext);
 
 } // namespace api
 } // namespace spawner

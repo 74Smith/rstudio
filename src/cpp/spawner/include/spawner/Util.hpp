@@ -21,6 +21,18 @@
 namespace rstudio {
 namespace spawner {
 
+class ConnectionContext;
+
+namespace util {
+
+// logs verbose debug statements
+// only builds the logging statement if debug logging is enabled
+void debugLog(boost::function<std::string()>);
+
+// helper debug log to automatically print important connection variables
+void debugLog(boost::shared_ptr<ConnectionContext>, boost::function<std::string()>);
+
+} // namespace util
 } // namespace spawner
 } // namespace rstudio
 

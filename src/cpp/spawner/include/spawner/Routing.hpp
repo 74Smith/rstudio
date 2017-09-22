@@ -21,16 +21,39 @@
 namespace rstudio {
 namespace spawner {
 
+// connection context which stores information about the connection in addition
+// to the connetion pointer itself. used for invocation of all rest uris
+class ConnectionContext
+{
+public:
+   ConnectionContext(const boost::shared_ptr<core::http::AsyncConnection>& connection,
+                     const std::string& user, uint64_t id) :
+      connection_(connection), user_(user), id_(id)
+   {}
+
+   boost::shared_ptr<core::http::AsyncConnection> connection() const { return connection_; }
+   const std::string& user() const { return user_; }
+   uint64_t id() const { return id_; }
+
+private:
+   boost::shared_ptr<core::http::AsyncConnection> connection_;
+   std::string user_;
+   uint64_t id_;
+};
+
+// Path Param storage for an incoming request
 typedef std::map<std::string, std::string> PathParams;
 
+// base rest uri handler. used in the static case and also used to generically refer to any
+// rest uri handler function
 typedef
-boost::function<void(const std::string&,
-                     boost::shared_ptr<core::http::AsyncConnection>)> AsyncRestUriHandlerFunction;
+boost::function<void(boost::shared_ptr<ConnectionContext>)> AsyncRestUriHandlerFunction;
 
-
-typedef boost::function<void(const std::string&, boost::shared_ptr<core::http::AsyncConnection>,
+// dynamic rest uri handler. used for dynamic endpoints which contain variables
+typedef boost::function<void(boost::shared_ptr<ConnectionContext>,
                              const PathParams&)> AsyncDynamicRestUriHandlerFunction;
 
+// a uri handler for a specific version of an endpoint
 template <typename T>
 class VersionedEndpointHandler
 {
@@ -52,9 +75,12 @@ private:
    T endpointHandler_;
 };
 
+// verioned uri handler typedefs
 typedef VersionedEndpointHandler<AsyncRestUriHandlerFunction> StaticVersionedEndpointHandler;
 typedef VersionedEndpointHandler<AsyncDynamicRestUriHandlerFunction> DynamicVersionedEndpointHandler;
 
+// represents a segment of a path
+// for example, the path /one/two/three has 3 segments
 class RestUriSegment
 {
 public:
@@ -77,6 +103,7 @@ private:
    std::string paramName_;
 };
 
+// represents a rest uri, a combination of a path and a method
 class RestUri
 {
 public:
@@ -103,6 +130,7 @@ private:
    std::vector<RestUriSegment> segments_;
 };
 
+// represents a rest uri handler, a versioned handler for a specific rest uri
 template <typename T>
 class RestUriHandler
 {
@@ -120,9 +148,12 @@ private:
    VersionedEndpointHandler<T> handler_;
 };
 
+// rest uri handler typedefs
 typedef RestUriHandler<AsyncRestUriHandlerFunction> StaticRestUriHandler;
 typedef RestUriHandler<AsyncDynamicRestUriHandlerFunction> DynamicRestUriHandler;
 
+// container class for storing multiple uri handlers and routing an incoming
+// request to the correct handler
 class RestUriHandlers : boost::noncopyable
 {
 public:

@@ -378,17 +378,17 @@ core::Error MemoryConfig::load(std::vector<std::string>* pLines)
    return Success();
 }
 
-std::string Config::address() const
+const std::string& Config::address() const
 {
    return pImpl_->address_;
 }
 
-std::string Config::serverUser() const
+const std::string& Config::serverUser() const
 {
    return pImpl_->serverUser_;
 }
 
-std::set<std::string> Config::adminUsers() const
+const std::set<std::string>& Config::adminUsers() const
 {
    return pImpl_->adminUsers_;
 }
@@ -413,7 +413,7 @@ core::FilePath Config::scratchPath() const
    return FilePath(pImpl_->scratchPath_);
 }
 
-std::vector<boost::shared_ptr<Cluster> > Config::clusters() const
+const std::vector<boost::shared_ptr<Cluster> >& Config::clusters() const
 {
    return pImpl_->clusters_;
 }

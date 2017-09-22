@@ -23,71 +23,66 @@ using namespace rstudio::core;
 using namespace rstudio::core::http;
 
 // job endpoints
-void createJob_v1(const std::string& user, boost::shared_ptr<AsyncConnection> pConnection)
+void createJob_v1(boost::shared_ptr<ConnectionContext> pContext)
 {
-   pConnection->response().setStatusCode(status::Ok);
-   pConnection->writeResponse("createJob");
+   pContext->connection()->response().setStatusCode(status::Ok);
+   pContext->connection()->writeResponse("createJob");
 }
 
-void getJobs_v1(const std::string& user, boost::shared_ptr<AsyncConnection> pConnection)
+void getJobs_v1(boost::shared_ptr<ConnectionContext> pContext)
 {
-   pConnection->response().setStatusCode(status::Ok);
-   pConnection->writeResponse("getJobs");
+   pContext->connection()->response().setStatusCode(status::Ok);
+   pContext->connection()->writeResponse("getJobs");
 }
 
-void getJobStatuses_v1(const std::string& user, boost::shared_ptr<AsyncConnection> pConnection)
+void getJobStatuses_v1(boost::shared_ptr<ConnectionContext> pContext)
 {
-   pConnection->response().setStatusCode(status::Ok);
-   pConnection->writeResponse("getJobStatuses");
+   pContext->connection()->response().setStatusCode(status::Ok);
+   pContext->connection()->writeResponse("getJobStatuses");
 }
 
-void getJob_v1(const std::string& user, boost::shared_ptr<AsyncConnection> pConnection,
-               const PathParams& params)
+void getJob_v1(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params)
 {
-   pConnection->response().setStatusCode(status::Ok);
-   pConnection->writeResponse("getJob");
+   pContext->connection()->response().setStatusCode(status::Ok);
+   pContext->connection()->writeResponse("getJob");
 }
 
-void getJobStatus_v1(const std::string& user, boost::shared_ptr<core::http::AsyncConnection> pConnection,
-                     const PathParams& params)
+void getJobStatus_v1(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params)
 {
-   pConnection->response().setStatusCode(status::Ok);
-   pConnection->writeResponse("getJobStatus");
+   pContext->connection()->response().setStatusCode(status::Ok);
+   pContext->connection()->writeResponse("getJobStatus");
 }
 
-void controlJob_v1(const std::string& user, boost::shared_ptr<AsyncConnection> pConnection,
-                   const PathParams& params)
+void controlJob_v1(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params)
 {
-   pConnection->response().setStatusCode(status::Ok);
-   pConnection->writeResponse("controlJob");
+   pContext->connection()->response().setStatusCode(status::Ok);
+   pContext->connection()->writeResponse("controlJob");
 }
 
-void getJobOutput_v1(const std::string& user, boost::shared_ptr<AsyncConnection> pConnection,
-                     const PathParams& params)
+void getJobOutput_v1(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params)
 {
-   pConnection->response().setStatusCode(status::Ok);
-   pConnection->writeResponse("getJobOutput");
+   pContext->connection()->response().setStatusCode(status::Ok);
+   pContext->connection()->writeResponse("getJobOutput");
 }
 
-void getJobResourceUtilization_v1(const std::string& user,
-      boost::shared_ptr<AsyncConnection> pConnection, const PathParams& params)
+void getJobResourceUtilization_v1(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params)
 {
-   pConnection->response().setStatusCode(core::http::status::Ok);
-   pConnection->writeResponse("getJobResourceUtilization");
+   pContext->connection()->response().setStatusCode(core::http::status::Ok);
+   pContext->connection()->writeResponse("getJobResourceUtilization");
 }
 
 // cluster endpoints
-void getClusters_v1(const std::string& user, boost::shared_ptr<AsyncConnection> pConnection)
+void getClusters_v1(boost::shared_ptr<ConnectionContext> pContext)
 {
-   pConnection->response().setStatusCode(status::Ok);
-   pConnection->writeResponse("getClusters");
+   pContext->connection()->response().setStatusCode(status::Ok);
+   pContext->connection()->writeResponse("getClusters");
 }
 
 // misc endpoints
-void getInfo_v1(const std::string& user, boost::shared_ptr<AsyncConnection> pConnection)
+void getInfo_v1(boost::shared_ptr<ConnectionContext> pContext)
 {
-   pConnection->response().setStatusCode(status::Ok);
-   pConnection->writeResponse("getInfo");
+   pContext->connection()->response().setStatusCode(status::Ok);
+   pContext->connection()->writeResponse("getInfo");
 }
 
 } // namespace api
