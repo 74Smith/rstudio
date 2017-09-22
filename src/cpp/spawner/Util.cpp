@@ -33,7 +33,7 @@ void debugLog(boost::function<std::string()> func)
 }
 
 // helper debug log to automatically print important connection variables
-void debugLog(boost::shared_ptr<ConnectionContext> context, boost::function<std::string()> func)
+void debugLog(const boost::shared_ptr<ConnectionContext>& context, boost::function<std::string()> func)
 {
    if (!config().enableDebugLogging()) return;
 

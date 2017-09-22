@@ -30,7 +30,7 @@ namespace util {
 void debugLog(boost::function<std::string()>);
 
 // helper debug log to automatically print important connection variables
-void debugLog(boost::shared_ptr<ConnectionContext>, boost::function<std::string()>);
+void debugLog(const boost::shared_ptr<ConnectionContext>&, boost::function<std::string()>);
 
 } // namespace util
 } // namespace spawner

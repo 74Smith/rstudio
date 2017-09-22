@@ -114,7 +114,7 @@ Server& server()
 }
 
 Server::Server(const std::string& ipAddr, const std::string& port, bool authEnabled)
-   : ipAddress_(ipAddr), port_(port), authEnabled_(authEnabled)
+   : ipAddress_(ipAddr), port_(port), authEnabled_(authEnabled), nextRequestId_(0)
 {
    httpServer_.reset(new http::TcpIpAsyncServer("RStudio Job Spawner", std::string()));
    serverType_ = TCPServerType;
@@ -125,7 +125,7 @@ Server::Server(const std::string& ipAddr, const std::string& port, bool authEnab
 }
 
 Server::Server(const std::string& unixSocketPath, bool authEnabled)
-   : unixSocketPath_(unixSocketPath), authEnabled_(authEnabled)
+   : unixSocketPath_(unixSocketPath), authEnabled_(authEnabled), nextRequestId_(0)
 {
    httpServer_.reset(new http::LocalStreamAsyncServer("RStudio Job Spawner", std::string(),
                                                       core::system::UserReadWriteMode));
