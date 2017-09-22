@@ -81,7 +81,7 @@ bool configStoreInteger(const std::string& value, void* destination)
    try
    {
       int val = boost::lexical_cast<int>(value);
-      *(int*)(destination) = val;
+      *static_cast<int*>(destination) = val;
       return true;
    }
    catch (boost::bad_lexical_cast&)
@@ -95,7 +95,7 @@ bool configStoreDouble(const std::string& value, void* destination)
    try
    {
       double val = boost::lexical_cast<double>(value);
-      *(double*)(destination) = val;
+      *static_cast<double*>(destination) = val;
       return true;
    }
    catch (boost::bad_lexical_cast&)
@@ -109,7 +109,7 @@ bool configStoreBool(const std::string& value, void* destination)
    try
    {
       bool val = boost::lexical_cast<bool>(value);
-      *(bool*)(destination) = val;
+      *static_cast<bool*>(destination) = val;
       return true;
    }
    catch (boost::bad_lexical_cast&)
@@ -120,7 +120,7 @@ bool configStoreBool(const std::string& value, void* destination)
 
 bool configStoreString(const std::string& value, void* destination)
 {
-   *(std::string*)(destination) = value;
+   *static_cast<std::string*>(destination) = value;
    return true;
 }
 
@@ -131,7 +131,7 @@ bool configStoreStringSet(const std::string& value, void* destination)
    BOOST_FOREACH(const std::string& val, values)
    {
       std::string group = string_utils::trimWhitespace(val);
-      ((std::set<std::string>*)destination)->insert(group);
+      static_cast<std::set<std::string>* >(destination)->insert(group);
    }
 
    return true;

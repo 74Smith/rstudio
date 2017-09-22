@@ -59,6 +59,7 @@ public:
    core::Error validate();
 
    const std::string& address() const;
+   const std::string& port() const;
    const std::string& serverUser() const;
    const std::set<std::string>& adminUsers() const;
    bool authEnabled() const;

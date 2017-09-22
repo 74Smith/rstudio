@@ -31,7 +31,7 @@ bool configStoreCustomType(const std::string& value, void* destination)
    size_t pos = value.find("Custom Type=");
    if (pos == std::string::npos) return false;
 
-   ((CustomType*)destination)->data = value.substr(pos + 12);
+   static_cast<CustomType*>(destination)->data = value.substr(pos + 12);
    return true;
 }
 

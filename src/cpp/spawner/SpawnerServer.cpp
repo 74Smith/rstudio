@@ -35,17 +35,6 @@ using namespace rstudio::core ;
 namespace rstudio {
 namespace spawner {
 
-bool isAddress(const std::string& str)
-{
-   // check for address of form XXX.XXX.XXX.XXX:XXXXX
-   // note we do not validate that this is actually a VALID IP address
-   // we just check if this is in the form of an IP address
-   boost::regex re("\\b\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\b:\\d{1,5}");
-   boost::smatch matches ;
-   return boost::regex_match(str, matches, re);
-
-}
-
 bool popVersionFromRequestPath(std::string* pRequestPath, int* pOutVersion)
 {
    // check path for form /vX/resource
@@ -89,24 +78,8 @@ Server& server()
 
    // parse the URI we are supposed to listen on and determine what type of server to use
    const std::string& address = config.address();
-   bool isAddr = isAddress(address);
-   if (isAddr)
-   {
-      size_t colonPos = address.find(':');
-      if (colonPos == std::string::npos)
-      {
-         std::string err = "Server address specified does not contain a colon and is invalid.";
-         LOG_ERROR_MESSAGE(err);
-
-         // this should not happen and indicates a severe error
-         // exit immediately by throwing an exception
-         throw std::runtime_error(err);
-      }
-
-      std::string ipAddr = address.substr(0, colonPos);
-      std::string port = address.substr(colonPos + 1);
-      s_instance = new Server(ipAddr, port, config.authEnabled());
-   }
+   if (util::isIpAddress(address))
+      s_instance = new Server(address, config.port(), config.authEnabled());
    else
       s_instance = new Server(address, config.authEnabled());
 
@@ -179,46 +152,56 @@ Error Server::init()
 
    // register api endpoints
    // job endpoints
-   registerStaticEndpoint("POST", "/jobs", api::createJob_v1);
-   registerStaticEndpoint("GET", "/jobs", api::getJobs_v1);
-   registerStaticEndpoint("GET", "/jobs/status", api::getJobStatuses_v1);
-   registerDynamicEndpoint("GET", "/jobs/{jobId}", api::getJob_v1);
-   registerDynamicEndpoint("GET", "/jobs/{jobId}/status", api::getJobStatus_v1);
-   registerDynamicEndpoint("POST", "/jobs/{jobId}/control", api::controlJob_v1);
-   registerDynamicEndpoint("GET", "/jobs/{jobId}/output", api::getJobOutput_v1);
-   registerDynamicEndpoint("GET", "/jobs/{jobId}/resourceUtilization", api::getJobResourceUtilization_v1);
+   registerStaticEndpoint("POST", "/jobs", api::v1::createJob);
+   registerStaticEndpoint("GET", "/jobs", api::v1::getJobs);
+   registerStaticEndpoint("GET", "/jobs/status", api::v1::getJobStatuses);
+   registerDynamicEndpoint("GET", "/jobs/{jobId}", api::v1::getJob);
+   registerDynamicEndpoint("GET", "/jobs/{jobId}/status", api::v1::getJobStatus);
+   registerDynamicEndpoint("POST", "/jobs/{jobId}/control", api::v1::controlJob);
+   registerDynamicEndpoint("GET", "/jobs/{jobId}/output", api::v1::getJobOutput);
+   registerDynamicEndpoint("GET", "/jobs/{jobId}/resourceUtilization", api::v1::getJobResourceUtilization);
 
    // cluster endpoints
-   registerStaticEndpoint("GET", "/clusters", api::getClusters_v1);
+   registerStaticEndpoint("GET", "/clusters", api::v1::getClusters);
 
    // misc endpoints
-   registerStaticEndpoint("GET", "/info", api::getInfo_v1);
+   registerStaticEndpoint("GET", "/info", api::v1::getInfo);
 
    return Success();
 }
 
-void Server::registerStaticEndpoint(const std::string& method, const std::string& endpoint,
-                                    AsyncRestUriHandlerFunction handlerFunc, int versionNumber)
+core::Error Server::registerStaticEndpoint(const std::string& method, const std::string& endpoint,
+                                           AsyncRestUriHandlerFunction handlerFunc, int versionNumber)
 {
    if (httpServer_->isRunning())
-      throw std::runtime_error("registerEndpoint cannot be called while server is running!");
+   {
+      return systemError(boost::system::errc::operation_not_permitted,
+                         "registerStaticEndpoint cannot be called while server is running!",
+                         ERROR_LOCATION);
+   }
 
    RestUri uri(endpoint, method);
    StaticRestUriHandler handler(uri, StaticVersionedEndpointHandler(versionNumber, handlerFunc));
 
    uriHandlers_.addStatic(handler);
+   return Success();
 }
 
-void Server::registerDynamicEndpoint(const std::string& method, const std::string& endpoint,
-                                     AsyncDynamicRestUriHandlerFunction handlerFunc, int versionNumber)
+core::Error Server::registerDynamicEndpoint(const std::string& method, const std::string& endpoint,
+                                            AsyncDynamicRestUriHandlerFunction handlerFunc, int versionNumber)
 {
    if (httpServer_->isRunning())
-      throw std::runtime_error("registerEndpoint cannot be called while server is running!");
+   {
+      return systemError(boost::system::errc::operation_not_permitted,
+                         "registerDynamicEndpoint cannot be called while server is running!",
+                         ERROR_LOCATION);
+   }
 
    RestUri uri(endpoint, method);
    DynamicRestUriHandler handler(uri, DynamicVersionedEndpointHandler(versionNumber, handlerFunc));
 
    uriHandlers_.addDynamic(handler);
+   return Success();
 }
 
 void Server::onApiRequest(boost::shared_ptr<http::AsyncConnection> pConnection)

@@ -13,6 +13,7 @@
  *
  */
 
+#include <boost/asio.hpp>
 #include <boost/format.hpp>
 
 #include <spawner/SpawnerConfig.hpp>
@@ -42,6 +43,13 @@ void debugLog(const boost::shared_ptr<ConnectionContext>& context, boost::functi
    std::string logStr = contextStr + " " + func();
 
    LOG_DEBUG_MESSAGE(logStr);
+}
+
+bool isIpAddress(const std::string& str)
+{
+   boost::system::error_code err;
+   boost::asio::ip::address::from_string(str, err);
+   return !err;
 }
 
 } // namespace util

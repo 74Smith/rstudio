@@ -38,14 +38,6 @@ int main (int argc, char * const argv[])
    core::system::addLogWriter(boost::shared_ptr<LogWriter>(
                                  new SyslogLogWriter("rstudio-spawner", core::system::kLogLevelWarning)));
 
-   // must have priv to run
-   if (!core::system::realUserIsRoot())
-   {
-      LOG_ERROR_MESSAGE("Must run Job Spawner as root. Privilege is usually lowered"
-                        " to the configuration server setting server-user.");
-      return EXIT_FAILURE;
-   }
-
    // read program options
    spawner::Config& config = spawner::config();
    Error error = config.read();
@@ -55,16 +47,37 @@ int main (int argc, char * const argv[])
       return EXIT_FAILURE;
    }
 
-   // give up root privilige if requested
-   std::string runAsUser = config.serverUser();
-   if (runAsUser != "root")
+   // initialize secure cookie
+   error = core::http::secure_cookie::initialize();
+   if (error)
    {
-      // drop root priv
-      Error error = core::system::temporarilyDropPriv(runAsUser);
-      if (error)
+      LOG_ERROR(error);
+      return EXIT_FAILURE;
+   }
+
+   // warn if user is not root
+   if (!core::system::realUserIsRoot())
+   {
+      LOG_WARNING_MESSAGE("It is recommended to run the Job Spawner as root. Without root privilege, "
+                          "job information for most clusters cannot be obtained except for the running user "
+                          "as user impersonation is required. Privilege is always lowered "
+                          "to the configuration server setting server-user and is only modified "
+                          "briefly by plugin executables to impersonate unprivileged users to interact "
+                          "with cluster software.");
+   }
+   else
+   {
+      // give up root privilige if requested
+      std::string runAsUser = config.serverUser();
+      if (runAsUser != "root")
       {
-         LOG_ERROR(error);
-         return EXIT_FAILURE;
+         // drop root priv
+         Error error = core::system::temporarilyDropPriv(runAsUser);
+         if (error)
+         {
+            LOG_ERROR(error);
+            return EXIT_FAILURE;
+         }
       }
    }
 
@@ -83,14 +96,6 @@ int main (int argc, char * const argv[])
                                     new FileLogWriter("rstudio-spawner",
                                                       core::system::kLogLevelDebug,
                                                       config.scratchPath())));
-   }
-
-   // initialize secure cookie
-   error = core::http::secure_cookie::initialize();
-   if (error)
-   {
-      LOG_ERROR(error);
-      return EXIT_FAILURE;
    }
 
    // initialize http server

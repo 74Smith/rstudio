@@ -69,7 +69,8 @@ context("ConfigTests")
       std::string exePath = boost::filesystem::current_path().string();
       std::string configStr =
             "[Server]\n"
-            "address=127.0.0.1:5559\n"
+            "address=127.0.0.1\n"
+            "port=5559\n"
             "admin-users=root\n"
             "enable-debug-logging=1\n"
             "scratch-path=" + exePath + "\n";
@@ -84,7 +85,8 @@ context("ConfigTests")
       std::string exePath = boost::filesystem::current_path().string();
       std::string configStr =
             "[Server]\n"
-            "address=127.0.0.1:5559\n"
+            "address=127.0.0.1\n"
+            "port=5559"
             "admin-users=root\n"
             "enable-debug-logging=1\n"
             "scratch-path=" + exePath + "\n"
@@ -103,7 +105,8 @@ context("ConfigTests")
       std::string exePath = boost::filesystem::current_path().string();
       std::string validConfig =
             "[Server]\n"
-            "address=127.0.0.1:5559\n"
+            "address=127.0.0.1\n"
+            "port=5559\n"
             "server-user=bbobthornton\n"
             "admin-users=root\n"
             "enable-debug-logging=1\n"
@@ -122,7 +125,8 @@ context("ConfigTests")
       bool success = config.read() ? false : true;
       REQUIRE(success);
 
-      CHECK(config.address() == "127.0.0.1:5559");
+      CHECK(config.address() == "127.0.0.1");
+      CHECK(config.port() == "5559");
       CHECK(config.serverUser() == "bbobthornton");
       CHECK(config.adminUsers().size() == 1);
       CHECK(config.adminUsers().count("root") == 1);

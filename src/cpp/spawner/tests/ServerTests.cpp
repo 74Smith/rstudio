@@ -166,6 +166,39 @@ context("ServerTests")
       server.waitUntilStopped();
    }
 
+   test_that("TCP socket server will run and receive requests for IPv6")
+   {
+      std::string address = "::1";
+      std::string port = "58763";
+      Server server(address, port);
+
+      core::Error error = server.init();
+      REQUIRE_FALSE(error);
+      error = server.run(2); // use two threads
+
+      boost::shared_ptr<core::http::TcpIpAsyncClient> client(
+               new core::http::TcpIpAsyncClient(server.ioService(), address, port));
+      core::http::Request& request = client->request();
+      request.setMethod("GET");
+      request.setUri("/jobs");
+      request.setHeader("Accept", "application/json");
+      request.setHeader("Connection", "close");
+
+      // send request
+      bool success = false;
+      client->execute(boost::bind(handleResponse, _1, &success), boost::bind(handleError, _1, &success));
+
+      // wait for response
+      boost::unique_lock<boost::mutex> lock(s_mutex);
+      CHECK(s_condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5)));
+
+      // verify that we received a response and not an error
+      CHECK(success);
+
+      server.stop();
+      server.waitUntilStopped();
+   }
+
    test_that("Server will send 404 for errant URI")
    {
       std::string exePath = boost::filesystem::current_path().string();

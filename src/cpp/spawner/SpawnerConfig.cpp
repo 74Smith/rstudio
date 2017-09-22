@@ -33,6 +33,7 @@
 
 #include <spawner/ConfigParams.hpp>
 #include <spawner/SpawnerConfig.hpp>
+#include <spawner/Util.hpp>
 
 using namespace rstudio::core;
 
@@ -64,6 +65,7 @@ private:
 
    // config members
    std::string address_;
+   std::string port_;
    std::string serverUser_;
    std::set<std::string> adminUsers_;
    bool authEnabled_;
@@ -77,7 +79,9 @@ private:
    {
       // server params
       serverSettings_.addConfigParam<std::string>("address", &address_,
-                                                  "address that the Job Spawner server will bind to");
+                                                  "ip/domain socket to bind to");
+      serverSettings_.addConfigParam<std::string>("port", &port_,
+                                                  "port to listen on", "");
       serverSettings_.addConfigParam<std::string>("server-user", &serverUser_,
                                                   "user that the Job Spawner server will run as (unprivileged)",
                                                   "rstudio-server");
@@ -176,6 +180,16 @@ private:
    // can handle using the specified configuration
    core::Error validate()
    {
+      // ensure that if the specified address is an IP and not a socket path
+      // that the port was also specified
+      if (util::isIpAddress(address_) && port_.empty())
+      {
+         std::set<std::string> missingFields;
+         missingFields.insert("port");
+
+         return missingRequiredFieldsError("Server", missingFields);
+      }
+
       // validate each of the plugin paths
       BOOST_FOREACH(const boost::shared_ptr<Cluster>& cluster, clusters_)
       {
@@ -202,46 +216,6 @@ private:
          error = core::system::changeFileMode(scratchPath, core::system::UserReadWriteMode);
          if (error)
             return error;
-      }
-
-      // validate that there is a secure-cookie-key and that it
-      // has the correct permissions. it is possible for this to be
-      // defined in /var/lib in addition to /etc/rstudio in the single
-      // node case
-      FilePath cookieKey("/etc/rstudio/secure-cookie-key");
-      FilePath cookieKeyBackup("/var/lib/rstudio-server/secure-cookie-key");
-      if (!cookieKey.exists())
-         cookieKey = cookieKeyBackup;
-
-      if (cookieKey.exists())
-      {
-         using namespace core::system;
-         FileMode fileMode = UserReadWriteGroupEveryoneReadMode;
-         Error error = getFileMode(cookieKey, &fileMode);
-         if (error && (error.code() != boost::system::errc::not_supported))
-            return error;
-
-         if (fileMode != UserReadWriteMode)
-         {
-            return systemError(
-               boost::system::errc::permission_denied,
-               "The config file " + cookieKey.absolutePath() + " must have "
-               "user read/write permissions (to protect its contents). "
-               "Please change its permissions to user read/write as "
-               "follows: sudo chmod 0600 " + cookieKey.absolutePath(),
-               ERROR_LOCATION);
-         }
-      }
-      else
-      {
-         return systemError(
-            boost::system::errc::no_such_file_or_directory,
-            "The config file /etc/rstudio/secure-cookie-key must be "
-            "provided in order for the Job Spawner to run. "
-            "Create this file, write a unique key (e.g. a uuid) into it "
-            "and change its file permissions to user read/write "
-            "as follows: sudo chmod 0600 " + cookieKey.absolutePath(),
-            ERROR_LOCATION);
       }
 
       return Success();
@@ -385,6 +359,11 @@ core::Error MemoryConfig::load(std::vector<std::string>* pLines)
 const std::string& Config::address() const
 {
    return pImpl_->address_;
+}
+
+const std::string& Config::port() const
+{
+   return pImpl_->port_;
 }
 
 const std::string& Config::serverUser() const

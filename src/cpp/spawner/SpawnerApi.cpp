@@ -22,69 +22,72 @@ namespace api {
 using namespace rstudio::core;
 using namespace rstudio::core::http;
 
+namespace v1 {
+
 // job endpoints
-void createJob_v1(boost::shared_ptr<ConnectionContext> pContext)
+void createJob(boost::shared_ptr<ConnectionContext> pContext)
 {
    pContext->connection()->response().setStatusCode(status::Ok);
    pContext->connection()->writeResponse("createJob");
 }
 
-void getJobs_v1(boost::shared_ptr<ConnectionContext> pContext)
+void getJobs(boost::shared_ptr<ConnectionContext> pContext)
 {
    pContext->connection()->response().setStatusCode(status::Ok);
    pContext->connection()->writeResponse("getJobs");
 }
 
-void getJobStatuses_v1(boost::shared_ptr<ConnectionContext> pContext)
+void getJobStatuses(boost::shared_ptr<ConnectionContext> pContext)
 {
    pContext->connection()->response().setStatusCode(status::Ok);
    pContext->connection()->writeResponse("getJobStatuses");
 }
 
-void getJob_v1(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params)
+void getJob(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params)
 {
    pContext->connection()->response().setStatusCode(status::Ok);
    pContext->connection()->writeResponse("getJob");
 }
 
-void getJobStatus_v1(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params)
+void getJobStatus(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params)
 {
    pContext->connection()->response().setStatusCode(status::Ok);
    pContext->connection()->writeResponse("getJobStatus");
 }
 
-void controlJob_v1(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params)
+void controlJob(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params)
 {
    pContext->connection()->response().setStatusCode(status::Ok);
    pContext->connection()->writeResponse("controlJob");
 }
 
-void getJobOutput_v1(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params)
+void getJobOutput(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params)
 {
    pContext->connection()->response().setStatusCode(status::Ok);
    pContext->connection()->writeResponse("getJobOutput");
 }
 
-void getJobResourceUtilization_v1(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params)
+void getJobResourceUtilization(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params)
 {
    pContext->connection()->response().setStatusCode(core::http::status::Ok);
    pContext->connection()->writeResponse("getJobResourceUtilization");
 }
 
 // cluster endpoints
-void getClusters_v1(boost::shared_ptr<ConnectionContext> pContext)
+void getClusters(boost::shared_ptr<ConnectionContext> pContext)
 {
    pContext->connection()->response().setStatusCode(status::Ok);
    pContext->connection()->writeResponse("getClusters");
 }
 
 // misc endpoints
-void getInfo_v1(boost::shared_ptr<ConnectionContext> pContext)
+void getInfo(boost::shared_ptr<ConnectionContext> pContext)
 {
    pContext->connection()->response().setStatusCode(status::Ok);
    pContext->connection()->writeResponse("getInfo");
 }
 
+} // namespace v1
 } // namespace api
 } // namespace spawner
 } // namespace rstudio

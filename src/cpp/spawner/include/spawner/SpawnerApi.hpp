@@ -33,22 +33,25 @@ namespace api {
 // version identifiers should align with the version number of the Job Spawner when it is introduced
 // (see SpawnerVersion.hpp)
 
+namespace v1 {
+
 // job endpoints
-void createJob_v1(boost::shared_ptr<ConnectionContext> pContext);
-void getJobs_v1(boost::shared_ptr<ConnectionContext> pContext);
-void getJobStatuses_v1(boost::shared_ptr<ConnectionContext> pContext);
-void getJob_v1(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params);
-void getJobStatus_v1(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params);
-void controlJob_v1(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params);
-void getJobOutput_v1(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params);
-void getJobResourceUtilization_v1(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params);
+void createJob(boost::shared_ptr<ConnectionContext> pContext);
+void getJobs(boost::shared_ptr<ConnectionContext> pContext);
+void getJobStatuses(boost::shared_ptr<ConnectionContext> pContext);
+void getJob(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params);
+void getJobStatus(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params);
+void controlJob(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params);
+void getJobOutput(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params);
+void getJobResourceUtilization(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params);
 
 // cluster endpoints
-void getClusters_v1(boost::shared_ptr<ConnectionContext> pContext);
+void getClusters(boost::shared_ptr<ConnectionContext> pContext);
 
 // misc endpoints
-void getInfo_v1(boost::shared_ptr<ConnectionContext> pContext);
+void getInfo(boost::shared_ptr<ConnectionContext> pContext);
 
+} // namespace v1
 } // namespace api
 } // namespace spawner
 } // namespace rstudio
