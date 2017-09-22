@@ -18,9 +18,9 @@
 #include <core/FileLock.hpp>
 #include <core/http/TcpIpAsyncServer.hpp>
 #include <core/http/LocalStreamAsyncServer.hpp>
+#include <core/http/SecureCookie.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/SafeConvert.hpp>
-#include <core/SecureCookie.hpp>
 #include <core/text/TemplateFilter.hpp>
 
 #include <spawner/SpawnerApi.hpp>
@@ -269,7 +269,7 @@ void Server::onApiRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
 
 std::string Server::getRequestUser(const http::Request& request)
 {
-   std::string user = core::secure_cookie::readSecureCookie(request, "user-id");
+   std::string user = core::http::secure_cookie::readSecureCookie(request, "user-id");
    if (user.empty())
       util::debugLog([]() { return"Could not read secure cookie username for request"; });
 

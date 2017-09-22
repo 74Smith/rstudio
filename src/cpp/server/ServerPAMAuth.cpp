@@ -27,8 +27,9 @@
 #include <core/http/Response.hpp>
 #include <core/http/URL.hpp>
 #include <core/http/AsyncUriHandler.hpp>
+#include <core/http/SecureCookie.hpp>
+
 #include <core/text/TemplateFilter.hpp>
-#include <core/SecureCookie.hpp>
 
 #include <monitor/MonitorClient.hpp>
 
@@ -150,7 +151,7 @@ std::string getUserIdentifier(const core::http::Request& request)
    if (server::options().authNone())
       return core::system::username();
    else
-      return core::secure_cookie::readSecureCookie(request, kUserId);
+      return core::http::secure_cookie::readSecureCookie(request, kUserId);
 }
 
 std::string userIdentifierToLocalUsername(const std::string& userIdentifier)
@@ -227,10 +228,10 @@ void refreshCredentialsThenContinue(
 void signIn(const http::Request& request,
             http::Response* pResponse)
 {
-   core::secure_cookie::remove(request,
-                               kUserId,
-                               "/",
-                               pResponse);
+   core::http::secure_cookie::remove(request,
+                                     kUserId,
+                                     "/",
+                                     pResponse);
 
    std::map<std::string,std::string> variables;
    variables["action"] = applicationURL(request, kDoSignIn);
@@ -290,17 +291,17 @@ void setSignInCookies(const core::http::Request& request,
    else
       expiry = boost::none;
 
-   core::secure_cookie::set(kUserId,
-                            username,
-                            request,
-                            boost::posix_time::time_duration(24*staySignedInDays,
-                                                             0,
-                                                             0,
-                                                             0),
-                            expiry,
-                            "/",
-                            pResponse,
-                            options().getOverlayOption("ssl-enabled") == "1");
+   core::http::secure_cookie::set(kUserId,
+                                  username,
+                                  request,
+                                  boost::posix_time::time_duration(24*staySignedInDays,
+                                                                   0,
+                                                                   0,
+                                                                   0),
+                                  expiry,
+                                  "/",
+                                  pResponse,
+                                  options().getOverlayOption("ssl-enabled") == "1");
 
    // add cross site request forgery detection cookie
    auth::csrf::setCSRFTokenCookie(request, pResponse);
@@ -419,10 +420,10 @@ void signOut(const http::Request& request,
       onUserUnauthenticated(username, true);
    }
 
-   core::secure_cookie::remove(request,
-                               kUserId,
-                               "/",
-                               pResponse);
+   core::http::secure_cookie::remove(request,
+                                     kUserId,
+                                     "/",
+                                     pResponse);
 
    pResponse->setMovedTemporarily(request, auth::handler::kSignIn);
 }

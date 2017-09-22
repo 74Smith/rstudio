@@ -19,9 +19,9 @@
 #include "ServerDistributedEvents.hpp"
 
 #include <core/DistributedEvents.hpp>
+#include <core/http/SecureCookie.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/system/Crypto.hpp>
-#include <core/SecureCookie.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerPasswordManager.hpp>
@@ -56,9 +56,9 @@ void onUserAuthenticated(const std::string& username,
       std::string iv;
       std::string encryptedPassword;
       core::system::crypto::encryptDataAsBase64EncodedString(password,
-                                                       core::secure_cookie::getKey(),
-                                                       &iv,
-                                                       &encryptedPassword);
+                                                             core::http::secure_cookie::getKey(),
+                                                             &iv,
+                                                             &encryptedPassword);
 
       // create and send password update distributed event
       json::Object data;
@@ -114,7 +114,9 @@ void handleDistributedEvent(const DistributedEvent& event)
       }
 
       std::string password;
-      error = core::system::crypto::decryptBase64EncodedString(payload, core::secure_cookie::getKey(), iv, &password);
+      error = core::system::crypto::decryptBase64EncodedString(
+               payload, core::http::secure_cookie::getKey(), iv, &password);
+
       if (error)
       {
          LOG_ERROR(error);

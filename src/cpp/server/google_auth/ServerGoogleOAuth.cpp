@@ -18,12 +18,11 @@
 
 #include <core/text/TemplateFilter.hpp>
 
+#include <core/http/SecureCookie.hpp>
 #include <core/http/URL.hpp>
 #include <core/http/TcpIpAsyncClientSsl.hpp>
 
 #include <core/json/JsonRpc.hpp>
-
-#include <core/SecureCookie.hpp>
 
 #include <monitor/MonitorClient.hpp>
 
@@ -170,16 +169,16 @@ void redirectToLoginPage(const http::Request& request,
 
 std::string getUserIdentifier(const http::Request& request)
 {
-   return core::secure_cookie::readSecureCookie(request, kUserIdentifier);
+   return core::http::secure_cookie::readSecureCookie(request, kUserIdentifier);
 }
 
 void removeUserIdentifier(const http::Request& request,
                           http::Response* pResponse)
 {
-   core::secure_cookie::remove(request,
-                               kUserIdentifier,
-                               "/",
-                               pResponse);
+   core::http::secure_cookie::remove(request,
+                                     kUserIdentifier,
+                                     "/",
+                                     pResponse);
 }
 
 std::string userIdentifierToLocalUsername(const std::string& userIdentifier)
@@ -351,14 +350,14 @@ void setUserIdentifier(const std::string& userIdentifier,
       expiry = boost::none;
 
    // set the cookie
-   core::secure_cookie::set(kUserIdentifier,
-                            userIdentifier,
-                            request,
-                            boost::posix_time::hours(24 * staySignedInDays),
-                            expiry,
-                            "/",
-                            pResponse,
-                            options().getOverlayOption("ssl-enabled") == "1");
+   core::http::secure_cookie::set(kUserIdentifier,
+                                  userIdentifier,
+                                  request,
+                                  boost::posix_time::hours(24 * staySignedInDays),
+                                  expiry,
+                                  "/",
+                                  pResponse,
+                                  options().getOverlayOption("ssl-enabled") == "1");
 
    // add cross site request forgery detection cookie
    auth::csrf::setCSRFTokenCookie(request, pResponse);

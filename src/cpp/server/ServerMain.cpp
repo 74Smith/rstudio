@@ -29,12 +29,11 @@
 
 #include <core/http/URL.hpp>
 #include <core/http/AsyncUriHandler.hpp>
+#include <core/http/SecureCookie.hpp>
 #include <core/http/TcpIpAsyncServer.hpp>
 
 #include <core/gwt/GwtLogHandler.hpp>
 #include <core/gwt/GwtFileHandler.hpp>
-
-#include <core/SecureCookie.hpp>
 
 #include <monitor/MonitorClient.hpp>
 
@@ -441,7 +440,7 @@ int main(int argc, char * const argv[])
       core::system::crypto::initialize();
 
       // initialize secure cookie module
-      error = core::secure_cookie::initialize();
+      error = core::http::secure_cookie::initialize();
       if (error)
          return core::system::exitFailure(error, ERROR_LOCATION);
 

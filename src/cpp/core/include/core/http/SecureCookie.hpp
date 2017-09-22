@@ -13,8 +13,8 @@
  *
  */
 
-#ifndef CORE_SECURE_COOKIE_HPP
-#define CORE_SECURE_COOKIE_HPP
+#ifndef CORE_HTTP_SECURE_COOKIE_HPP
+#define CORE_HTTP_SECURE_COOKIE_HPP
 
 #include <string>
 #include <boost/optional.hpp>
@@ -33,7 +33,7 @@ namespace core {
 
 namespace rstudio {
 namespace core {
-
+namespace http {
 namespace secure_cookie {
 
 http::Cookie createSecureCookie(const std::string& name,
@@ -75,7 +75,8 @@ core::Error initialize();
 const std::string& getKey();
 
 } // namespace secure_cookie
+} // namespace http
 } // namespace core
 } // namespace rstudio
 
-#endif // CORE_SECURE_COOKIE_HPP
+#endif // CORE_HTTP_SECURE_COOKIE_HPP

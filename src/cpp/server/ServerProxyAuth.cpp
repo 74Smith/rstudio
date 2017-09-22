@@ -16,11 +16,11 @@
 #include <core/Error.hpp>
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
+#include <core/http/SecureCookie.hpp>
 #include <core/http/AsyncConnection.hpp>
 #include <core/system/Crypto.hpp>
 #include <core/DateTime.hpp>
 #include <core/RegexUtils.hpp>
-#include <core/SecureCookie.hpp>
 
 #include <session/SessionConstants.hpp>
 
@@ -187,7 +187,7 @@ bool isMessageSigned(const http::Request& request)
                                "\n" +
                                request.body();
    std::vector<unsigned char> hmac;
-   Error error = core::system::crypto::HMAC_SHA2(signedPayload, core::secure_cookie::getKey(), &hmac);
+   Error error = core::system::crypto::HMAC_SHA2(signedPayload, core::http::secure_cookie::getKey(), &hmac);
    if (error)
    {
       LOG_ERROR(error);

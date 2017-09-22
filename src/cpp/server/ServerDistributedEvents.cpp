@@ -28,8 +28,8 @@
 
 #include <core/r_util/RSessionContext.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
+#include <core/http/SecureCookie.hpp>
 #include <core/json/JsonRpc.hpp>
-#include <core/SecureCookie.hpp>
 
 #include <session/SessionLocalStreams.hpp>
 #include <session/SessionPidToContext.hpp>
@@ -382,7 +382,7 @@ void handleSessionEventRequest(
    // compute the checksum we'd expect for this request
    std::string expectedChecksum;
    std::string timestamp = pRequest->headerValue(kEventTimestampHeader);
-   Error error = core::secure_cookie::hashWithSecureKey(
+   Error error = core::http::secure_cookie::hashWithSecureKey(
            pRequest->body() + timestamp, &expectedChecksum);
    if (error)
    {
@@ -458,7 +458,7 @@ void eventRequestHandler(
       // create timestamp and secure checksum for the request
       std::string eventChecksum;
       std::string timestamp = safe_convert::numberToString(::time(NULL));
-      Error error = core::secure_cookie::hashWithSecureKey(
+      Error error = core::http::secure_cookie::hashWithSecureKey(
                request.body() + timestamp, &eventChecksum);
       if (error)
       {

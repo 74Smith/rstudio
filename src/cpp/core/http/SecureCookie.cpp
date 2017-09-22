@@ -1,7 +1,7 @@
 /*
  * ServerSecureCookie.cpp
  *
- * Copyright (C) 2009-16 by RStudio, Inc.
+ * Copyright (C) 2009-17 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -37,11 +37,12 @@
 #include <core/system/PosixSystem.hpp>
 #include <core/system/FileMode.hpp>
 
-#include <core/SecureCookie.hpp>
+#include <core/http/SecureCookie.hpp>
 #include <core/SecureKeyFile.hpp>
 
 namespace rstudio {
 namespace core {
+namespace http {
 namespace secure_cookie {
 
 namespace {
@@ -269,5 +270,6 @@ Error initialize()
 
 
 } // namespace secure_cookie
+} // namespace http
 } // namespace core
 } // namespace rstudio

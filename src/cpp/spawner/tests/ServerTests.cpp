@@ -21,8 +21,8 @@
 #include <core/FilePath.hpp>
 #include <core/http/Cookie.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
+#include <core/http/SecureCookie.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
-#include <core/SecureCookie.hpp>
 
 #include <spawner/SpawnerServer.hpp>
 #include <tests/TestThat.hpp>
@@ -236,7 +236,7 @@ context("ServerTests")
 
    test_that("Server will send Ok when valid secure cookie specified")
    {
-      REQUIRE_FALSE(core::secure_cookie::initialize());
+      REQUIRE_FALSE(core::http::secure_cookie::initialize());
 
       std::string exePath = boost::filesystem::current_path().string();
       std::string sockPath = exePath + "/spawner.sock";
@@ -257,9 +257,9 @@ context("ServerTests")
 
       // create secure cookie
       core::http::Cookie authCookie =
-            core::secure_cookie::createSecureCookie("user-id", "kfeinauer",request,
-                                                    boost::posix_time::time_duration(1, 0, 0, 0),
-                                                    "/", false);
+            core::http::secure_cookie::createSecureCookie("user-id", "kfeinauer",request,
+                                                          boost::posix_time::time_duration(1, 0, 0, 0),
+                                                          "/", false);
       request.setHeader("Cookie", authCookie.cookieHeaderValue());
 
       // send request

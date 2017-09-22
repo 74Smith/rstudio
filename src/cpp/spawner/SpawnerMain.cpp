@@ -15,7 +15,7 @@
 
 #include <core/FileLogWriter.hpp>
 #include <core/LogWriter.hpp>
-#include <core/SecureCookie.hpp>
+#include <core/http/SecureCookie.hpp>
 #include <core/SyslogLogWriter.hpp>
 #include <core/system/PosixSystem.hpp>
 
@@ -86,7 +86,7 @@ int main (int argc, char * const argv[])
    }
 
    // initialize secure cookie
-   error = core::secure_cookie::initialize();
+   error = core::http::secure_cookie::initialize();
    if (error)
    {
       LOG_ERROR(error);
