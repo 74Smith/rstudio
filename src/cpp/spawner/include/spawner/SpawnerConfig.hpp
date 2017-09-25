@@ -1,0 +1,101 @@
+/*
+ * SpawnerConfig.hpp
+ *
+ * Copyright (C) 2017 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#ifndef SPAWNER_CONFIG_HPP
+#define SPAWNER_CONFIG_HPP
+
+#include <set>
+#include <string>
+
+#include <boost/shared_ptr.hpp>
+
+#include <spawner/Cluster.hpp>
+
+#define kSpawnerConfig "/etc/rstudio/spawner.conf"
+
+namespace rstudio {
+namespace core {
+   class Error;
+   class FilePath;
+}
+}
+
+namespace rstudio {
+namespace spawner {
+
+class Config : boost::noncopyable
+{
+private:
+   // impl
+   class impl;
+   boost::shared_ptr<impl> pImpl_;
+
+   // loads the actual input from whatever source
+   // and formats it into a list of lines
+   virtual core::Error load(std::vector<std::string>* pLines) = 0;
+
+public:
+   Config();
+   virtual ~Config() {}
+
+   // reads/parses the loaded configuration and ensures the config is well-formed
+   core::Error read();
+
+   // performs additional strong validation on the configuration
+   // this guarantees things like file paths exist, are writeable, etc
+   // this goes beyond the simple
+   core::Error validate();
+
+   const std::string& address() const;
+   const std::string& port() const;
+   const std::string& serverUser() const;
+   const std::set<std::string>& adminUsers() const;
+   bool authEnabled() const;
+   int wwwThreadPoolSize() const;
+   bool enableDebugLogging() const;
+   core::FilePath scratchPath() const;
+   const std::vector<boost::shared_ptr<Cluster> >& clusters() const;
+};
+
+class FileConfig : public Config
+{
+public:
+   FileConfig(const std::string& file) : file_(file) {}
+
+private:
+   virtual core::Error load(std::vector<std::string>* pLines);
+
+   std::string file_;
+};
+
+class MemoryConfig : public Config
+{
+public:
+   MemoryConfig(const std::string& configStr) : config_(configStr) {}
+
+private:
+   virtual core::Error load(std::vector<std::string>* pLines);
+
+   std::string config_;
+};
+
+// singleton file-based config
+Config& config();
+
+} // namespace spawner
+} // namespace rstudio
+
+#endif // SPAWNER_CONFIG_HPP
+
