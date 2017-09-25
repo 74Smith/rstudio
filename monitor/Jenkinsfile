@@ -6,9 +6,10 @@ properties([
                               artifactNumToKeepStr: '',
                               daysToKeepStr: '',
                               numToKeepStr: '100')),
-    parameters([string(name: 'RSTUDIO_VERSION_MAJOR', defaultValue: '1', description: 'RStudio Major Version'),
-                string(name: 'RSTUDIO_VERSION_MINOR', defaultValue: '1', description: 'RStudio Minor Version'),
-                string(name: 'RSTUDIO_VERSION_PATCH', defaultValue: '0', description: 'RStudio Patch Version'),
+    parameters([string(name: 'RSTUDIO_VERSION_MAJOR',  defaultValue: '1', description: 'RStudio Major Version'),
+                string(name: 'RSTUDIO_VERSION_MINOR',  defaultValue: '1', description: 'RStudio Minor Version'),
+                string(name: 'RSTUDIO_VERSION_PATCH',  defaultValue: '0', description: 'RStudio Patch Version'),
+                string(name: 'RSTUDIO_VERSION_SUFFIX', defaultValue: '0', description: 'RStudio Pro Suffix Version'),
                 string(name: 'SLACK_CHANNEL', defaultValue: '#ide-builds', description: 'Slack channel to publish build message.')
                 ])
 ])
@@ -26,7 +27,11 @@ def prepareWorkspace(){ // accessory to clean workspace and checkout
 }
 
 // make a nicer slack message
-rstudioVersion = "${RSTUDIO_VERSION_MAJOR}.${RSTUDIO_VERSION_MINOR}.${RSTUDIO_VERSION_PATCH}"
+rstudioVersion = "${params.RSTUDIO_VERSION_MAJOR}.${params.RSTUDIO_VERSION_MINOR}.${params.RSTUDIO_VERSION_PATCH}"
+if (params.RSTUDIO_VERSION_SUFFIX != 0) {
+    rstudioVersion = "${rstudioVersion}-${params.RSTUDIO_VERSION_SUFFIX}"
+}
+
 messagePrefix = "Jenkins ${env.JOB_NAME} build: <${env.BUILD_URL}display/redirect|${env.BUILD_DISPLAY_NAME}>, version: ${rstudioVersion}"
 
 try {
@@ -52,12 +57,16 @@ try {
                     }
                     stage('build monitor package') {
                         container.inside() {
-                            def env = "RSTUDIO_VERSION_MAJOR=${RSTUDIO_VERSION_MAJOR} RSTUDIO_VERSION_MINOR=${RSTUDIO_VERSION_MINOR} RSTUDIO_VERSION_PATCH=${RSTUDIO_VERSION_PATCH} LIMELM_VERSION_GUID=${product.guid} LICENSE_MANAGER_VERIFY_CONFIG=${product.verify} LICENSE_MANAGER_INSTALL_BIN=${product.install} "
+                            def env = "RSTUDIO_VERSION_MAJOR=${params.RSTUDIO_VERSION_MAJOR} RSTUDIO_VERSION_MINOR=${params.RSTUDIO_VERSION_MINOR} RSTUDIO_VERSION_PATCH=${params.RSTUDIO_VERSION_PATCH} LIMELM_VERSION_GUID=${product.guid} LICENSE_MANAGER_VERIFY_CONFIG=${product.verify} LICENSE_MANAGER_INSTALL_BIN=${product.install} "
+                            // add version suffix if present
+                            if (params.RSTUDIO_VERSION_SUFFIX != 0) {
+                                env = "${env} RSTUDIO_VERSION_SUFFIX=${RSTUDIO_VERSION_SUFFIX}" 
+                            }
                             sh "cd package/linux && ${env} ./make-monitor-package ${product.product} ${current_container.os} && cd ../.."
                         }
                     }
                     stage('upload monitor') {
-                        sh "aws s3 cp package/linux/build-Monitor-${product.product}-${current_container.os}/*.tar.gz s3://rstudio-ide-build/monitor/${current_container.os}"
+                        sh "aws s3 cp package/linux/build-Monitor-${product.product}-${current_container.os}/*.tar.gz s3://rstudio-ide-build/monitor/${current_container.os}/"
                     }
                 }
             }
