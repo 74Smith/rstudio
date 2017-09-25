@@ -57,7 +57,7 @@ try {
                         }
                     }
                     stage('upload monitor') {
-                        sh "aws s3 cp package/linux/build-Monitor-${product.product}-${current_container.os}/*.tar.gz s3://rstudio-ide-build/monitor/"
+                        sh "aws s3 cp package/linux/build-Monitor-${product.product}-${current_container.os}/*.tar.gz s3://rstudio-ide-build/monitor/${current_container.os}"
                     }
                 }
             }
