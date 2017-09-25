@@ -22,12 +22,12 @@
 #include <core/r_util/RActiveSessions.hpp>
 #include <core/r_util/RSessionLaunchProfile.hpp>
 #include <core/r_util/RUserData.hpp>
+#include <core/SecureKeyFile.hpp>
 #include <core/SocketRpc.hpp>
 
 #include <server/ServerProcessMonitor.hpp>
 #include <server/ServerProcessSupervisor.hpp>
 #include <server/ServerScheduler.hpp>
-#include <server/ServerSecureKeyFile.hpp>
 
 #include <server/ServerPasswordManager.hpp>
 #include <server/ServerOptionsOverlay.hpp>

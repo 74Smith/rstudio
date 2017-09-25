@@ -263,6 +263,7 @@ else()
 
    # proceed if we aren't building rstudio monitor-only
    if(NOT RSTUDIO_CONFIG_MONITOR_ONLY)
+      add_subdirectory(spawner)
 
       # find LibR
       if(RSTUDIO_SESSION_WIN64)

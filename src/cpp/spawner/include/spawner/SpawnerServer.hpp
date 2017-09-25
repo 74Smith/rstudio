@@ -1,0 +1,100 @@
+/*
+ * SpawnerServer.hpp
+ *
+ * Copyright (C) 2017 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#ifndef SPAWNER_SERVER_HPP
+#define SPAWNER_SERVER_HPP
+
+#include <atomic>
+
+#include <boost/asio/signal_set.hpp>
+
+#include <core/http/AsyncConnection.hpp>
+#include <core/http/AsyncUriHandler.hpp>
+#include <core/http/AsyncServer.hpp>
+
+#include <spawner/Routing.hpp>
+
+namespace rstudio {
+
+namespace core {
+   class Error;
+}
+
+namespace spawner {
+
+// singleton
+class Server;
+Server& server();
+
+// server
+class Server : boost::noncopyable
+{
+public:
+   Server(const std::string& unixSocketFilePath, bool authEnabled = true);
+   Server(const std::string& address, const std::string& port, bool authEnabled = true);
+   virtual ~Server() {}
+
+   core::Error init();
+   core::Error run(int threadpoolSize);
+   void waitUntilStopped();
+   void stop();
+   boost::asio::io_service& ioService() { return httpServer_->ioService(); }
+
+private:
+   void registerTerminationSignals();
+   void addTerminationSignal(int sig);
+   void handleTerminationSignal(const boost::system::error_code& ec, int signal);
+
+   // used to register new REST API endpoints
+   core::Error registerStaticEndpoint(const std::string& method, const std::string& endpoint,
+                                      AsyncRestUriHandlerFunction handler, int versionNumber = 1);
+   core::Error registerDynamicEndpoint(const std::string& method, const std::string& endpoint,
+                                      AsyncDynamicRestUriHandlerFunction handler, int versionNumber = 1);
+
+   // wrapper callback that performs root-level REST operations before invoking
+   // callback specified in call to registerEndpoint
+   void onApiRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection);
+
+   // gets the user from the secure_cookie contained in the request
+   // or empty string if not available
+   std::string getRequestUser(const core::http::Request& request);
+
+private:
+   enum ServerType { UnixServerType, TCPServerType };
+
+   // initializer list variables
+   std::string unixSocketPath_;
+   std::string ipAddress_;
+   std::string port_;
+   bool authEnabled_;
+
+   // monotonically increasing request id
+   // a uint64 allows un unexhaustable unique identifier
+   // that is very cheap to assign (one CAS operation)
+   // (it would take eons to exhaust at over 100k requests per second)
+   std::atomic<uint64_t> nextRequestId_;
+
+   // other private members
+   boost::shared_ptr<core::http::AsyncServer> httpServer_;
+   boost::shared_ptr<boost::asio::signal_set> terminationSignalSet_;
+   enum ServerType serverType_;
+   RestUriHandlers uriHandlers_;
+};
+
+
+} // namespace spawner
+} // namespace rstudio
+
+#endif // SPAWNER_SERVER_HPP

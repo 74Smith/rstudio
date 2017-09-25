@@ -18,6 +18,7 @@
 
 #include <core/text/TemplateFilter.hpp>
 
+#include <core/http/SecureCookie.hpp>
 #include <core/http/URL.hpp>
 #include <core/http/TcpIpAsyncClientSsl.hpp>
 
@@ -27,7 +28,6 @@
 
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerUriHandlers.hpp>
-#include <server/auth/ServerSecureCookie.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/ServerValidateUser.hpp>
 #include <server/auth/ServerCSRFToken.hpp>
@@ -169,16 +169,16 @@ void redirectToLoginPage(const http::Request& request,
 
 std::string getUserIdentifier(const http::Request& request)
 {
-   return auth::secure_cookie::readSecureCookie(request, kUserIdentifier);
+   return core::http::secure_cookie::readSecureCookie(request, kUserIdentifier);
 }
 
 void removeUserIdentifier(const http::Request& request,
                           http::Response* pResponse)
 {
-   auth::secure_cookie::remove(request,
-                               kUserIdentifier,
-                               "/",
-                               pResponse);
+   core::http::secure_cookie::remove(request,
+                                     kUserIdentifier,
+                                     "/",
+                                     pResponse);
 }
 
 std::string userIdentifierToLocalUsername(const std::string& userIdentifier)
@@ -350,13 +350,14 @@ void setUserIdentifier(const std::string& userIdentifier,
       expiry = boost::none;
 
    // set the cookie
-   auth::secure_cookie::set(kUserIdentifier,
-                            userIdentifier,
-                            request,
-                            boost::posix_time::hours(24 * staySignedInDays),
-                            expiry,
-                            "/",
-                            pResponse);
+   core::http::secure_cookie::set(kUserIdentifier,
+                                  userIdentifier,
+                                  request,
+                                  boost::posix_time::hours(24 * staySignedInDays),
+                                  expiry,
+                                  "/",
+                                  pResponse,
+                                  options().getOverlayOption("ssl-enabled") == "1");
 
    // add cross site request forgery detection cookie
    auth::csrf::setCSRFTokenCookie(request, pResponse);

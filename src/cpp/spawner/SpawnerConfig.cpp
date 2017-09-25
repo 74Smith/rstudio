@@ -1,0 +1,405 @@
+/*
+ * SpawnerConfig.cpp
+ *
+ * Copyright (C) 2017 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#include <iostream>
+#include <set>
+
+#include <boost/algorithm/string/predicate.hpp>
+#include <boost/foreach.hpp>
+#include <boost/program_options.hpp>
+#include <boost/regex.hpp>
+#include <boost/thread.hpp>
+
+#include <core/Algorithm.hpp>
+#include <core/Error.hpp>
+#include <core/FilePath.hpp>
+#include <core/FileSerializer.hpp>
+#include <core/Log.hpp>
+#include <core/ProgramOptions.hpp>
+#include <core/system/FileMode.hpp>
+#include <core/system/PosixSystem.hpp>
+
+#include <spawner/ConfigParams.hpp>
+#include <spawner/SpawnerConfig.hpp>
+#include <spawner/Util.hpp>
+
+using namespace rstudio::core;
+
+namespace rstudio {
+namespace spawner {
+
+namespace {
+
+Error invalidLineError(const std::string& line, const ErrorLocation& location)
+{
+   return systemError(boost::system::errc::protocol_error,
+                      "Invalid line in " kSpawnerConfig " config file: " + line +
+                      "; Lines must either be section headers or a value within a section.",
+                      location);
+}
+
+} // anonymous namespace
+
+// Config impl's definition
+class Config::impl
+{
+private:
+   friend class Config;
+   std::string file_;
+
+   // config settings
+   ConfigParams serverSettings_;
+   std::vector<ConfigParams> clusterSettings_;
+
+   // config members
+   std::string address_;
+   std::string port_;
+   std::string serverUser_;
+   std::set<std::string> adminUsers_;
+   bool authEnabled_;
+   int wwwThreadPoolSize_;
+   bool enableDebugLogging_;
+   std::string scratchPath_;
+   std::vector<boost::shared_ptr<Cluster> > clusters_;
+
+   // initialize server top-level params
+   void makeServerParams()
+   {
+      // server params
+      serverSettings_.addConfigParam<std::string>("address", &address_,
+                                                  "ip/domain socket to bind to");
+      serverSettings_.addConfigParam<std::string>("port", &port_,
+                                                  "port to listen on", "");
+      serverSettings_.addConfigParam<std::string>("server-user", &serverUser_,
+                                                  "user that the Job Spawner server will run as (unprivileged)",
+                                                  "rstudio-server");
+      serverSettings_.addConfigParam<std::set<std::string> >("admin-users", &adminUsers_,
+                                                  "administrator accounts that can control all user jobs",
+                                                  std::set<std::string>());
+      serverSettings_.addConfigParam<bool>("authorization-enabled", &authEnabled_,
+                                           "whether or not authorization is enabled",
+                                           true);
+      serverSettings_.addConfigParam<int>("www-thread-pool-size", &wwwThreadPoolSize_,
+                                          "size of the HTTP server thread pool",
+                                          (int)boost::thread::hardware_concurrency());
+      serverSettings_.addConfigParam<bool>("enable-debug-logging", &enableDebugLogging_,
+                                           "enable debug (verbose) logging", false);
+      serverSettings_.addConfigParam<std::string>("scratch-path", &scratchPath_,
+                                                  "scratch path for storing files used by the Spawner",
+                                                  "/var/lib/rstudio-spawner");
+   }
+
+   // initialize cluster params (one per cluster object)
+   ConfigParams makeClusterParams(boost::shared_ptr<Cluster>& cluster)
+   {
+      // cluster params
+      ConfigParams params;
+      params.addConfigParam<std::string>("type", &cluster->type_, "type of the cluster");
+      params.addConfigParam<std::string>("exe", &cluster->pluginFile_, "location of plugin executable");
+      params.addConfigParam<std::string>("name", &cluster->name_, "friendly name of the cluster");
+      params.addConfigParam<std::set<std::string > >("allowed-groups", &cluster->allowedGroups_,
+                                         "list of groups allowed to access the cluster",
+                                         std::set<std::string>());
+
+      return params;
+   }
+
+   core::Error addServerConfigValue(const std::string& key, const std::string& value)
+   {
+      Error error = serverSettings_.set(key, value);
+      if (error)
+         return error;
+
+      return Success();
+   }
+
+   core::Error addClusterConfigValue(ConfigParams& params, const std::string& key, const std::string& value)
+   {
+      Error error = params.set(key, value);
+      if (error)
+         return error;
+
+      return Success();
+   }
+
+   core::Error missingRequiredFieldsError(const std::string& sectionName,
+                                          const std::set<std::string>& missingFields)
+   {
+      std::string missingRequiredFields = boost::algorithm::join(missingFields, ", ");
+      boost::algorithm::trim_if(missingRequiredFields, boost::is_any_of(", "));
+
+      return systemError(boost::system::errc::protocol_error,
+                         "Configuration section " + sectionName + " missing required fields: " +
+                         missingRequiredFields + ".",
+                         ERROR_LOCATION);
+   }
+
+   // do validation on the config to ensure that it is well-formed
+   // meaning, no required parameters are missing
+   core::Error validateConfigSections()
+   {
+      // ensure all required config params are set
+      std::set<std::string> missingParams = serverSettings_.unsetRequiredParams();
+      if (missingParams.size() > 0)
+         return missingRequiredFieldsError("Server", missingParams);
+
+      BOOST_FOREACH(const ConfigParams& params, clusterSettings_)
+      {
+         missingParams = params.unsetRequiredParams();
+         if (missingParams.size() > 0)
+            return missingRequiredFieldsError("Cluster", missingParams);
+      }
+
+      // ensure that we have at least one cluster defined
+      if (clusters_.size() == 0)
+      {
+         return systemError(boost::system::errc::protocol_error,
+                            std::string() + "Configuration file " + kSpawnerConfig +
+                            " is invalid. You must specify at least one Cluster to run the Job Spawner.",
+                            ERROR_LOCATION);
+      }
+
+      return Success();
+   }
+
+   // perform additional hard-validation
+   // validateConfigSections() performs initial validation that ensures the config is well-formed
+   // this method checks what was actually passed in to ensure that our system
+   // can handle using the specified configuration
+   core::Error validate()
+   {
+      // ensure that if the specified address is an IP and not a socket path
+      // that the port was also specified
+      if (util::isIpAddress(address_) && port_.empty())
+      {
+         std::set<std::string> missingFields;
+         missingFields.insert("port");
+
+         return missingRequiredFieldsError("Server", missingFields);
+      }
+
+      // validate each of the plugin paths
+      BOOST_FOREACH(const boost::shared_ptr<Cluster>& cluster, clusters_)
+      {
+         if (!cluster->pluginFile().exists())
+         {
+            return systemError(boost::system::errc::no_such_file_or_directory,
+                               "Plugin file " + cluster->pluginFile().absolutePath() + " for cluster "
+                               + cluster->name() +
+                               " does not exist. Please ensure the cluster has a valid plugin file.",
+                               ERROR_LOCATION);
+         }
+      }
+
+      // ensure that our scratch path exists
+      FilePath scratchPath(scratchPath_);
+      if (!scratchPath.exists())
+      {
+         // create the directory
+         Error error = scratchPath.ensureDirectory();
+         if (error)
+            return error;
+
+         // set strict default permissions
+         error = core::system::changeFileMode(scratchPath, core::system::UserReadWriteMode);
+         if (error)
+            return error;
+      }
+
+      return Success();
+   }
+
+public:
+   core::Error read(const std::vector<std::string> & lines)
+   {
+      // parse config settings
+      std::string section;
+      bool inSection = false;
+      BOOST_FOREACH(const std::string& line, lines)
+      {
+         // skip comments and whitespace
+         std::string trimmedLine = string_utils::trimWhitespace(line);
+         if (boost::algorithm::starts_with(line, "#") || trimmedLine.empty())
+            continue;
+
+         // check for a section
+         boost::regex re("\\[\\s*([\\d\\w\\-]+)\\s*\\]");
+         boost::smatch matches ;
+         if (boost::regex_match(line, matches, re))
+         {
+            std::string name = string_utils::toLower(matches[1]);
+            if (name == "server")
+            {
+               section = name;
+            }
+            else if (name == "cluster")
+            {
+               section = name;
+
+               // create a new cluster object for this cluster section
+               clusters_.push_back(boost::shared_ptr<Cluster>(new Cluster));
+
+               // create ConfigParams to store cluster settings
+               ConfigParams params = makeClusterParams(clusters_.back());
+               clusterSettings_.push_back(params);
+            }
+            else
+            {
+               return systemError(boost::system::errc::protocol_error,
+                                  "Unknown section name in " kSpawnerConfig ": '" + matches[1] + "'.",
+                                  ERROR_LOCATION);
+            }
+
+            inSection = true;
+         }
+         else if (inSection)
+         {
+            std::vector<std::string> lineParts;
+            boost::algorithm::split(lineParts, line, boost::is_any_of("="));
+            if (lineParts.size() != 2)
+            {
+               return systemError(boost::system::errc::protocol_error,
+                                  "Invalid line: " + line + " . Expected key=value format.",
+                                  ERROR_LOCATION);
+            }
+
+            std::string key = boost::algorithm::to_lower_copy(lineParts[0]);
+            const std::string& value = lineParts[1];
+
+            if (section == "server")
+            {
+               Error err = addServerConfigValue(key, value);
+               if (err) return err;
+            }
+            else
+            {
+               Error err = addClusterConfigValue(clusterSettings_.back(), key, value);
+               if (err) return err;
+            }
+         }
+         else
+         {
+            return invalidLineError(line, ERROR_LOCATION);
+         }
+      }
+
+      return validateConfigSections();
+   }
+
+   impl(): authEnabled_(true)
+   {
+      // initialize program params to specify the params we accept
+      // other params are created as the subobjects (like cluster) are created
+      makeServerParams();
+   }
+};
+
+Config::Config() : pImpl_(new Config::impl) {}
+
+// public Config members
+
+Error Config::read()
+{
+   std::vector<std::string> lines;
+   Error error = load(&lines);
+   if (error)
+      return error;
+
+   error = pImpl_->read(lines);
+   if (error)
+      return error;
+
+   return Success();
+}
+
+Error Config::validate()
+{
+   return pImpl_->validate();
+}
+
+Config& config()
+{
+   static FileConfig instance(kSpawnerConfig);
+   return instance;
+}
+
+core::Error FileConfig::load(std::vector<std::string>* pLines)
+{
+   // check for existence config file
+   FilePath configFile(file_);
+   if (!configFile.exists())
+   {
+      return systemError(boost::system::errc::no_such_file_or_directory,
+                         "Job Spawner configuration file not found at " + file_, ERROR_LOCATION);
+   }
+
+   // read file
+   Error error = core::readStringVectorFromFile(configFile, pLines);
+   return error;
+}
+
+core::Error MemoryConfig::load(std::vector<std::string>* pLines)
+{
+   boost::algorithm::split(*pLines, config_, boost::is_any_of("\n"));
+   return Success();
+}
+
+const std::string& Config::address() const
+{
+   return pImpl_->address_;
+}
+
+const std::string& Config::port() const
+{
+   return pImpl_->port_;
+}
+
+const std::string& Config::serverUser() const
+{
+   return pImpl_->serverUser_;
+}
+
+const std::set<std::string>& Config::adminUsers() const
+{
+   return pImpl_->adminUsers_;
+}
+
+bool Config::authEnabled() const
+{
+   return pImpl_->authEnabled_;
+}
+
+int Config::wwwThreadPoolSize() const
+{
+   return pImpl_->wwwThreadPoolSize_;
+}
+
+bool Config::enableDebugLogging() const
+{
+   return pImpl_->enableDebugLogging_;
+}
+
+core::FilePath Config::scratchPath() const
+{
+   return FilePath(pImpl_->scratchPath_);
+}
+
+const std::vector<boost::shared_ptr<Cluster> >& Config::clusters() const
+{
+   return pImpl_->clusters_;
+}
+
+} // namespace spawner
+} // namespace rstudio

@@ -1,5 +1,5 @@
 /*
- * ServerSecureKeyFile.hpp
+ * TestMain.cpp
  *
  * Copyright (C) 2009-15 by RStudio, Inc.
  *
@@ -13,26 +13,4 @@
  *
  */
 
-#ifndef SERVER_SECURE_KEY_FILE_HPP
-#define SERVER_SECURE_KEY_FILE_HPP
-
-#include <string>
-
-namespace rstudio {
-namespace core {
-class Error;
-}
-}
-
-namespace rstudio {
-namespace server {
-namespace key_file {
-  
-core::Error readSecureKeyFile(const std::string& file, std::string* pContents);
-
-} // namespace key_file
-} // namespace server
-} // namespace rstudio
-
-#endif // SERVER_SECURE_KEY_FILE_HPP
-
+#include <tests/TestMain.hpp>
