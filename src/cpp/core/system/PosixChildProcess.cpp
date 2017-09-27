@@ -988,7 +988,6 @@ struct AsioAsyncChildProcess::Impl
       parent_(parent), ioService_(ioService), stdOutDescriptor_(ioService_),
       stdErrDescriptor_(ioService_), exited_(false), exitCode_(0)
    {
-      attachDescriptors();
    }
 
    void attachDescriptors()
@@ -1043,8 +1042,11 @@ struct AsioAsyncChildProcess::Impl
 
    void handleError(boost::system::error_code ec)
    {
+      // if we were aborted, we did this ourselves so do not propagate the error
+      if (ec == boost::asio::error::operation_aborted) return;
+
       // check to see if the process exited
-      // if so, invoke callback method
+      // if not, invoke error callback
       if (!checkExited())
       {
          if (callbacks_.onError)
@@ -1072,6 +1074,8 @@ struct AsioAsyncChildProcess::Impl
 
    bool checkExited()
    {
+      bool transitioned = false;
+
       LOCK_MUTEX(mutex_)
       {
          if (exited_) return exited_;
@@ -1082,31 +1086,42 @@ struct AsioAsyncChildProcess::Impl
 
          if (result != 0)
          {
-            // close all of our pipes
-            parent_->pImpl_->closeAll(ERROR_LOCATION);
-
             exited_ = true;
+            transitioned = true;
 
-            // fire exit event
-            if (callbacks_.onExit)
-            {
-               // resolve exit status
-               if (result > 0)
-                  exitCode_ = resolveExitStatus(status);
-               else
-                  exitCode_ = -1;
+            cleanup();
 
-               // call onExit
-               callbacks_.onExit(status);
-            }
+            if (result > 0)
+               exitCode_ = resolveExitStatus(status);
+            else
+               exitCode_ = -1;
          }
-
-         return exited_;
       }
       END_LOCK_MUTEX
 
+      // invoke the exit callback on the thread pool
+      // we do that instead of immediately to ensure a clean exit
+      if (transitioned && callbacks_.onExit)
+         ioService_.post(boost::bind(&Impl::notifyExit, this));
+
       // keep compiler happy
       return exited_;
+   }
+
+   void notifyExit()
+   {
+      if (callbacks_.onExit)
+         callbacks_.onExit(exitCode_);
+   }
+
+   void cleanup()
+   {
+      // stop asynchronous operations
+      stdOutDescriptor_.cancel();
+      stdErrDescriptor_.cancel();
+
+      // close all pipes
+      parent_->pImpl_->closeAll(ERROR_LOCATION);
    }
 
    AsioAsyncChildProcess* parent_;
@@ -1147,11 +1162,13 @@ AsioAsyncChildProcess::~AsioAsyncChildProcess()
 
 Error AsioAsyncChildProcess::run(const ProcessCallbacks& callbacks)
 {
-   Error error = AsyncChildProcess::run(callbacks);
+   pAsioImpl_->callbacks_ = callbacks;
+
+   Error error = ChildProcess::run();
    if (error)
       return error;
 
-   pAsioImpl_->callbacks_ = callbacks;
+   pAsioImpl_->attachDescriptors();
    pAsioImpl_->beginReadStdOut();
    pAsioImpl_->beginReadStdErr();
 
