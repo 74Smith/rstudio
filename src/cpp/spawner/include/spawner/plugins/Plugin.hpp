@@ -26,12 +26,13 @@ namespace rstudio {
 namespace spawner {
 namespace plugins {
 
+class Plugin;
 class PluginRequest;
 class PluginResponse;
 
-typedef boost::function<void(boost::shared_ptr<Plugin>, const PluginResponse&)> PluginResponseHandler;
-typedef boost::function<void(boost::shared_ptr<Plugin> > PluginEventHandler;
-typedef boost::function<void(boost::shared_ptr<Plugin>, const core::Error&)> PluginErrorHandler;
+typedef boost::function<void(const PluginResponse&)> PluginResponseHandler;
+typedef boost::function<void()> PluginEventHandler;
+typedef boost::function<void(const core::Error&)> PluginErrorHandler;
 
 // represents a plugin that provides the actual cluster-specific job spawning implementation
 // more specifically, this class handles communication with the actual plugin exe
@@ -48,12 +49,14 @@ public:
    void sendRequest(const PluginRequest& request);
 
    // events
-   addResponseHandler(PluginResponseHandler handler);
-   addExitHandler(PluginErrorHandler handler);
-   addConnectionFailureHandler(PluginErrorHandler handler);
-   addMissedHeartbeatsHandler(PluginErrorHandler handler);
+   void addResponseHandler(PluginResponseHandler handler);
+   void addExitHandler(PluginEventHandler handler);
+   void addConnectionFailureHandler(PluginErrorHandler handler);
+   void addMissedHeartbeatsHandler(PluginEventHandler handler);
 
 private:
+   boost::shared_ptr<Cluster> cluster_;
+
    // signals
    boost::signal<void(const PluginResponse&)> onResponse_;
    boost::signal<void()> onExit_;

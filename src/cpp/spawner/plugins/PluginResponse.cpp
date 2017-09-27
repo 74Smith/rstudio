@@ -34,7 +34,7 @@ PluginResponse::PluginResponse(const core::json::Object& json) : data_(json)
       isValid_ = false;
    }
    else
-      isValid_ = true;
+      isValid_ = true && isCorrectType();
 }
 
 boost::shared_ptr<PluginResponse> PluginResponse::fromJson(const core::json::Object& json)
@@ -77,9 +77,9 @@ bool PluginResponse::isCorrectType() const
    if (type != type_)
    {
       LOG_ERROR_MESSAGE("Attempted to construct message of type " +
-                      core::safe_convert::numberToString<uint64_t>(type) +
-                      " from message type: " +
-                      core::safe_convert::numberToString<uint64_t>(type_));
+                        core::safe_convert::numberToString<uint64_t>(type) +
+                        " from message type: " +
+                        core::safe_convert::numberToString<uint64_t>(type_));
       return false;
    }
 
