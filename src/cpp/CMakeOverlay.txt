@@ -27,10 +27,11 @@ if(RSTUDIO_CONFIG_MONITOR_ONLY)
    add_subdirectory(server/pam)
 endif()
 
-if(NOT RSTUDIO_DESKTOP)
+if(NOT RSTUDIO_DESKTOP AND NOT RSTUDIO_SESSION_WIN64)
    add_subdirectory(server/pam-session)
    add_subdirectory(server/sandbox)
 endif()
 
-add_subdirectory(activation)
-
+if(NOT RSTUDIO_SESSION_WIN64)
+   add_subdirectory(activation)
+endif()
