@@ -1,0 +1,3 @@
+
+# set professional suffix
+set(RSTUDIO_PACKAGE_SUFFIX "${RSTUDIO_PACKAGE_SUFFIX}pro-")
