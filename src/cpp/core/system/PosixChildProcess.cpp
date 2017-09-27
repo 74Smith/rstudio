@@ -32,6 +32,7 @@
 #include <sys/wait.h>
 #include <sys/types.h>
 
+#include <boost/asio.hpp>
 #include <boost/bind.hpp>
 
 #include <core/Error.hpp>
@@ -39,6 +40,7 @@
 #include <core/system/System.hpp>
 #include <core/system/ProcessArgs.hpp>
 #include <core/system/ShellUtils.hpp>
+#include <core/Thread.hpp>
 
 #include <core/PerformanceTimer.hpp>
 
@@ -977,6 +979,221 @@ void AsyncChildProcess::poll()
 bool AsyncChildProcess::exited()
 {
    return pAsyncImpl_->exited_;
+}
+
+struct AsioAsyncChildProcess::Impl
+{
+   Impl(AsioAsyncChildProcess* parent,
+        boost::asio::io_service& ioService) :
+      parent_(parent), ioService_(ioService), stdOutDescriptor_(ioService_),
+      stdErrDescriptor_(ioService_), exited_(false), exitCode_(0)
+   {
+      attachDescriptors();
+   }
+
+   void attachDescriptors()
+   {
+      stdOutDescriptor_.assign(parent_->pImpl_->fdStdout);
+      stdErrDescriptor_.assign(parent_->pImpl_->fdStderr);
+   }
+
+   void beginReadStdOut()
+   {
+      return stdOutDescriptor_.async_read_some(boost::asio::buffer(stdOutBuff_, 1024),
+                                               boost::bind(&Impl::onReadStdOut,
+                                                           this,
+                                                           boost::asio::placeholders::error,
+                                                           _2));
+   }
+
+   void beginReadStdErr()
+   {
+      return stdOutDescriptor_.async_read_some(boost::asio::buffer(stdErrBuff_, 1024),
+                                               boost::bind(&Impl::onReadStdErr,
+                                                           this,
+                                                           boost::asio::placeholders::error,
+                                                           _2));
+   }
+
+   void onReadStdOut(boost::system::error_code ec, size_t bytesRead)
+   {
+      if (ec)
+         return handleError(ec);
+
+      std::string out(stdOutBuff_, bytesRead);
+      if (callbacks_.onStdout)
+         callbacks_.onStdout(*(static_cast<ProcessOperations*>(parent_)), out);
+
+      // continue reading stdout
+      beginReadStdOut();
+   }
+
+   void onReadStdErr(boost::system::error_code ec, size_t bytesRead)
+   {
+      if (ec)
+         return handleError(ec);
+
+      std::string out(stdErrBuff_, bytesRead);
+      if (callbacks_.onStderr)
+         callbacks_.onStderr(*(static_cast<ProcessOperations*>(parent_)), out);
+
+      // continue reading stdout
+      beginReadStdErr();
+   }
+
+   void handleError(boost::system::error_code ec)
+   {
+      // check to see if the process exited
+      // if so, invoke callback method
+      if (!checkExited())
+      {
+         if (callbacks_.onError)
+         {
+            callbacks_.onError(*(static_cast<ProcessOperations*>(parent_)),
+                               systemError(ec.value(), ec.message(), ERROR_LOCATION));
+         }
+
+         // if we had an unexpected closure of the stream but no exit, terminate
+         parent_->terminate();
+      }
+   }
+
+   bool exited()
+   {
+      LOCK_MUTEX(mutex_)
+      {
+         return exited_;
+      }
+      END_LOCK_MUTEX
+
+      // keep compiler happy
+      return exited_;
+   }
+
+   bool checkExited()
+   {
+      LOCK_MUTEX(mutex_)
+      {
+         if (exited_) return exited_;
+
+         // perform a non-blocking wait on the pid to determine if we exited
+         int status = 0;
+         PidType result = posixCall<PidType>(boost::bind(::waitpid, parent_->pImpl_->pid, &status, WNOHANG));
+
+         if (result != 0)
+         {
+            // close all of our pipes
+            parent_->pImpl_->closeAll(ERROR_LOCATION);
+
+            exited_ = true;
+
+            // fire exit event
+            if (callbacks_.onExit)
+            {
+               // resolve exit status
+               if (result > 0)
+                  exitCode_ = resolveExitStatus(status);
+               else
+                  exitCode_ = -1;
+
+               // call onExit
+               callbacks_.onExit(status);
+            }
+         }
+
+         return exited_;
+      }
+      END_LOCK_MUTEX
+
+      // keep compiler happy
+      return exited_;
+   }
+
+   AsioAsyncChildProcess* parent_;
+   boost::asio::io_service& ioService_;
+   boost::asio::posix::stream_descriptor stdOutDescriptor_;
+   boost::asio::posix::stream_descriptor stdErrDescriptor_;
+   bool exited_;
+   int exitCode_;
+
+   ProcessCallbacks callbacks_;
+
+   char stdOutBuff_[1024];
+   char stdErrBuff_[1024];
+
+   boost::mutex mutex_;
+};
+
+AsioAsyncChildProcess::AsioAsyncChildProcess(boost::asio::io_service& ioService,
+                                             const std::string& exe,
+                                             const std::vector<std::string>& args,
+                                             const ProcessOptions& options) :
+   AsyncChildProcess(exe, args, options),
+   pAsioImpl_(new Impl(const_cast<AsioAsyncChildProcess*>(this), ioService))
+{
+}
+
+AsioAsyncChildProcess::AsioAsyncChildProcess(boost::asio::io_service& ioService,
+                                             const std::string& command,
+                                             const ProcessOptions& options) :
+   AsyncChildProcess(command, options),
+   pAsioImpl_(new Impl(const_cast<AsioAsyncChildProcess*>(this), ioService))
+{
+}
+
+AsioAsyncChildProcess::~AsioAsyncChildProcess()
+{
+}
+
+Error AsioAsyncChildProcess::run(const ProcessCallbacks& callbacks)
+{
+   Error error = AsyncChildProcess::run(callbacks);
+   if (error)
+      return error;
+
+   pAsioImpl_->callbacks_ = callbacks;
+   pAsioImpl_->beginReadStdOut();
+   pAsioImpl_->beginReadStdErr();
+
+   return Success();
+}
+
+bool AsioAsyncChildProcess::exited()
+{
+   return pAsioImpl_->exited();
+}
+
+Error AsioAsyncChildProcess::terminate()
+{
+   if (exited()) return Success();
+
+   Error error = AsyncChildProcess::terminate();
+   if (!error)
+      pAsioImpl_->checkExited();
+
+   return error;
+}
+
+bool AsioAsyncChildProcess::hasNonWhitelistSubprocess() const
+{
+   return AsyncChildProcess::hasNonWhitelistSubprocess();
+}
+
+bool AsioAsyncChildProcess::hasWhitelistSubprocess() const
+{
+   return AsyncChildProcess::hasWhitelistSubprocess();
+}
+
+core::FilePath AsioAsyncChildProcess::getCwd() const
+{
+   // not relevant
+   return FilePath();
+}
+
+bool AsioAsyncChildProcess::hasRecentOutput() const
+{
+   // not relevant
+   return false;
 }
 
 } // namespace system

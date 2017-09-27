@@ -19,6 +19,7 @@
 
 #include <vector>
 
+#include <boost/asio/io_service.hpp>
 #include <boost/enable_shared_from_this.hpp>
 #include <boost/optional.hpp>
 #include <boost/utility.hpp>
@@ -413,6 +414,38 @@ private:
    struct Impl;
    boost::scoped_ptr<Impl> pImpl_;
 };
+
+#ifndef _WIN32
+// AsioProcessSupervisor - only available for posix systems
+// Supervisor which allows asynchronous reading/writing of process streams
+// intended to be more efficient by not having to poll
+// utilizes AsioAsyncChildProcess instead of regular AsyncChildProcess
+class AsioProcessSupervisor : boost::noncopyable
+{
+public:
+   AsioProcessSupervisor(boost::asio::io_service& ioService);
+   virtual ~AsioProcessSupervisor();
+
+   core::Error runProgram(const std::string& executable,
+                          const std::vector<std::string>& args,
+                          const ProcessOptions& options,
+                          const ProcessCallbacks& callbacks);
+
+   core::Error runCommand(const std::string& command,
+                          const ProcessOptions& options,
+                          const ProcessCallbacks& callbacks);
+
+   bool hasRunningChildren();
+
+   bool wait(const boost::posix_time::time_duration& maxWait =
+                boost::posix_time::time_duration(boost::posix_time::not_a_date_time));
+
+private:
+   struct Impl;
+   friend struct Impl;
+   boost::scoped_ptr<Impl> pImpl_;
+};
+#endif
 
 } // namespace system
 } // namespace core

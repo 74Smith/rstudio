@@ -216,7 +216,7 @@ public:
    void poll();
 
    // has it exited?
-   bool exited();
+   virtual bool exited();
 
    // override of terminate (allow special handling for unix pty termination)
    virtual Error terminate();
@@ -259,6 +259,41 @@ private:
    struct AsyncImpl;
    boost::scoped_ptr<AsyncImpl> pAsyncImpl_;
 };
+
+#ifndef _WIN32
+// AsioAsyncChildProcess - only available on posix systems
+// uses boost ASIO to read/write std streams
+class AsioAsyncChildProcess : public AsyncChildProcess
+{
+public:
+   AsioAsyncChildProcess(boost::asio::io_service& ioService,
+                         const std::string& exe,
+                         const std::vector<std::string>& args,
+                         const core::system::ProcessOptions& options);
+   AsioAsyncChildProcess(boost::asio::io_service& ioService,
+                         const std::string& command,
+                         const core::system::ProcessOptions& options);
+
+   virtual ~AsioAsyncChildProcess();
+
+   Error run(const core::system::ProcessCallbacks& callbacks);
+
+   // has it exited?
+   virtual bool exited();
+
+   // override of terminate (allow special handling for unix pty termination)
+   virtual Error terminate();
+
+   virtual bool hasNonWhitelistSubprocess() const;
+   virtual bool hasWhitelistSubprocess() const;
+   virtual core::FilePath getCwd() const;
+   virtual bool hasRecentOutput() const;
+
+private:
+   struct Impl;
+   boost::scoped_ptr<Impl> pAsioImpl_;
+};
+#endif
 
 } // namespace system
 } // namespace core

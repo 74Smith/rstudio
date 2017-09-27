@@ -17,6 +17,7 @@
 
 #include <iostream>
 
+#include <boost/asio.hpp>
 #include <boost/algorithm/cxx11/any_of.hpp>
 #include <boost/bind.hpp>
 #include <boost/foreach.hpp>
@@ -25,6 +26,7 @@
 #include <core/Error.hpp>
 #include <core/Log.hpp>
 #include <core/BoostThread.hpp>
+#include <core/Thread.hpp>
 
 #include <core/PerformanceTimer.hpp>
 
@@ -379,6 +381,131 @@ bool ProcessSupervisor::wait(
 
    return true;
 }
+
+#ifndef _WIN32
+
+// AsioProcessSupervisor currently on available on posix systems
+struct AsioProcessSupervisor::Impl
+{
+   Impl(boost::asio::io_service& ioService) : ioService_(ioService) {}
+
+   boost::asio::io_service& ioService_;
+   std::vector<boost::shared_ptr<AsyncChildProcess> > children_;
+
+   boost::mutex mutex_;
+   boost::condition_variable noChildrenSignal_;
+
+   Error runChild(boost::shared_ptr<AsioAsyncChildProcess> pChild, ProcessCallbacks callbacks)
+   {
+      // run the child
+      Error error = pChild->run(callbacks);
+      if (error)
+         return error;
+
+      LOCK_MUTEX(mutex_)
+      {
+         // add to the list of children
+         children_.push_back(pChild);
+      }
+      END_LOCK_MUTEX
+
+      // success
+      return Success();
+   }
+
+   bool hasRunningChildren()
+   {
+      LOCK_MUTEX(mutex_)
+      {
+         return !children_.empty();
+      }
+      END_LOCK_MUTEX
+
+      // keep compiler happy
+      return false;
+   }
+
+   bool wait(const boost::posix_time::time_duration& maxWait)
+   {
+      boost::unique_lock<boost::mutex> lock(mutex_);
+      return noChildrenSignal_.timed_wait(lock, maxWait) && children_.empty();
+   }
+
+   void wrapExitCallback(int exitCode, boost::function<void(int)> onExit)
+   {
+      // remove exited children
+      // we lock here because this method can potentially be invoked by multiple threads
+      // this is due to the fact that AsioAsyncChildProcess objects run on an io_serice
+      LOCK_MUTEX(mutex_)
+      {
+         children_.erase(std::remove_if(children_.begin(),
+                                        children_.end(),
+                                        boost::bind(&AsyncChildProcess::exited, _1)),
+                                        children_.end());
+
+         if (children_.empty())
+            noChildrenSignal_.notify_all();
+      }
+      END_LOCK_MUTEX
+
+      if (onExit)
+         onExit(exitCode);
+   }
+};
+
+AsioProcessSupervisor::AsioProcessSupervisor(boost::asio::io_service& ioService) :
+   pImpl_(new Impl(ioService))
+{
+}
+
+AsioProcessSupervisor::~AsioProcessSupervisor()
+{
+}
+
+Error AsioProcessSupervisor::runProgram(const std::string& executable,
+                                        const std::vector<std::string>& args,
+                                        const ProcessOptions& options,
+                                        const ProcessCallbacks& callbacks)
+{
+   // create the child
+   boost::shared_ptr<AsioAsyncChildProcess> pChild(
+            new AsioAsyncChildProcess(pImpl_->ioService_, executable, args, options));
+
+   // wrap exit callback with our own so we reap dead child objects whenever they exit
+   ProcessCallbacks ourCallbacks = callbacks;
+   ourCallbacks.onExit = boost::bind(&Impl::wrapExitCallback, pImpl_.get(), _1, callbacks.onExit);
+
+   // run the child
+   return pImpl_->runChild(pChild, ourCallbacks);
+}
+
+Error AsioProcessSupervisor::runCommand(const std::string& command,
+                                        const ProcessOptions& options,
+                                        const ProcessCallbacks& callbacks)
+{
+   // create the child
+   boost::shared_ptr<AsioAsyncChildProcess> pChild(
+            new AsioAsyncChildProcess(pImpl_->ioService_, command, options));
+
+   // wrap exit callback with our own so we reap dead child objects whenever they exit
+   ProcessCallbacks ourCallbacks = callbacks;
+   ourCallbacks.onExit = boost::bind(&Impl::wrapExitCallback, pImpl_.get(), _1, callbacks.onExit);
+
+   // run the child
+   return pImpl_->runChild(pChild, ourCallbacks);
+}
+
+bool AsioProcessSupervisor::hasRunningChildren()
+{
+   return pImpl_->hasRunningChildren();
+}
+
+bool AsioProcessSupervisor::wait(const boost::posix_time::time_duration& maxWait)
+{
+   return pImpl_->wait(maxWait);
+}
+
+#endif
 
 } // namespace system
 } // namespace core
