@@ -13,7 +13,6 @@
  *
  */
 
-#include "ChildProcess.hpp"
 #include "ChildProcessSubprocPoll.hpp"
 
 #include <fcntl.h>
@@ -37,14 +36,13 @@
 
 #include <core/Error.hpp>
 #include <core/Log.hpp>
+#include <core/system/ChildProcess.hpp>
 #include <core/system/System.hpp>
 #include <core/system/ProcessArgs.hpp>
 #include <core/system/ShellUtils.hpp>
 #include <core/Thread.hpp>
 
 #include <core/PerformanceTimer.hpp>
-
-#include "ChildProcess.hpp"
 
 namespace rstudio {
 namespace core {
@@ -986,7 +984,8 @@ struct AsioAsyncChildProcess::Impl
    Impl(AsioAsyncChildProcess* parent,
         boost::asio::io_service& ioService) :
       parent_(parent), ioService_(ioService), stdOutDescriptor_(ioService_),
-      stdErrDescriptor_(ioService_), exited_(false), exitCode_(0)
+      stdErrDescriptor_(ioService_), stdInDescriptor_(ioService_), exited_(false),
+      exitCode_(0), writing_(false)
    {
    }
 
@@ -994,6 +993,7 @@ struct AsioAsyncChildProcess::Impl
    {
       stdOutDescriptor_.assign(parent_->pImpl_->fdStdout);
       stdErrDescriptor_.assign(parent_->pImpl_->fdStderr);
+      stdInDescriptor_.assign(parent_->pImpl_->fdStdin);
    }
 
    void beginReadStdOut()
@@ -1012,6 +1012,26 @@ struct AsioAsyncChildProcess::Impl
                                                            this,
                                                            boost::asio::placeholders::error,
                                                            _2));
+   }
+
+   void beginWriteStdIn()
+   {
+      LOCK_MUTEX(mutex_)
+      {
+         if (writeBuffer_.empty()) return;
+
+         std::pair<std::string, bool>& writeData = writeBuffer_.front();
+         std::string& input = writeData.first;
+         bool eof = writeData.second;
+
+         stdInDescriptor_.async_write_some(boost::asio::buffer(input, input.size()),
+                                           boost::bind(&Impl::onWriteStdIn,
+                                                       this,
+                                                       boost::asio::placeholders::error,
+                                                       eof));
+         writeBuffer_.pop();
+      }
+      END_LOCK_MUTEX
    }
 
    void onReadStdOut(boost::system::error_code ec, size_t bytesRead)
@@ -1038,6 +1058,41 @@ struct AsioAsyncChildProcess::Impl
 
       // continue reading stdout
       beginReadStdErr();
+   }
+
+   void onWriteStdIn(boost::system::error_code ec, bool eof)
+   {
+      if (ec)
+         return handleError(ec);
+
+      if (eof)
+      {
+         // close std in stream and stop writing
+         parent_->pImpl_->closeFD(&parent_->pImpl_->fdStdin, ERROR_LOCATION);
+      }
+      else
+      {
+         // continue writing until our write queue is drained
+         beginWriteStdIn();
+      }
+   }
+
+   // writes need synchronization because we could have an outstanding write while a request
+   // comes in to write more data. async io requires that we only have one outstanding write
+   // operation to avoid interleaving of message content
+   void writeInput(const std::string& input, bool eof)
+   {
+      bool beginWriting = false;
+
+      LOCK_MUTEX(mutex_)
+      {
+         beginWriting = writeBuffer_.empty();
+         writeBuffer_.push(std::make_pair(input, eof));
+      }
+      END_LOCK_MUTEX
+
+      if (beginWriting)
+         beginWriteStdIn();
    }
 
    void handleError(boost::system::error_code ec)
@@ -1119,6 +1174,7 @@ struct AsioAsyncChildProcess::Impl
       // stop asynchronous operations
       stdOutDescriptor_.cancel();
       stdErrDescriptor_.cancel();
+      stdInDescriptor_.cancel();
 
       // close all pipes
       parent_->pImpl_->closeAll(ERROR_LOCATION);
@@ -1128,6 +1184,7 @@ struct AsioAsyncChildProcess::Impl
    boost::asio::io_service& ioService_;
    boost::asio::posix::stream_descriptor stdOutDescriptor_;
    boost::asio::posix::stream_descriptor stdErrDescriptor_;
+   boost::asio::posix::stream_descriptor stdInDescriptor_;
    bool exited_;
    int exitCode_;
 
@@ -1135,6 +1192,9 @@ struct AsioAsyncChildProcess::Impl
 
    char stdOutBuff_[1024];
    char stdErrBuff_[1024];
+
+   bool writing_;
+   std::queue<std::pair<std::string, bool> > writeBuffer_;
 
    boost::mutex mutex_;
 };
@@ -1173,6 +1233,11 @@ Error AsioAsyncChildProcess::run(const ProcessCallbacks& callbacks)
    pAsioImpl_->beginReadStdErr();
 
    return Success();
+}
+
+void AsioAsyncChildProcess::asyncWriteToStdin(const std::string& input, bool eof)
+{
+   return pAsioImpl_->writeInput(input, eof);
 }
 
 bool AsioAsyncChildProcess::exited()

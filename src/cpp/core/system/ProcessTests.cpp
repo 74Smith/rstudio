@@ -20,6 +20,9 @@
 #include <boost/thread.hpp>
 
 #include <core/system/Process.hpp>
+#include <core/system/ChildProcess.hpp>
+#include <core/Thread.hpp>
+
 #include <tests/TestThat.hpp>
 
 namespace rstudio {
@@ -30,6 +33,17 @@ namespace tests {
 void checkExitCode(int exitCode, int* outExitCode)
 {
    *outExitCode = exitCode;
+}
+
+void signalExit(int exitCode, int* outExitCode, boost::mutex* mutex, boost::condition_variable* signal)
+{
+   *outExitCode = exitCode;
+
+   LOCK_MUTEX(*mutex)
+   {
+      signal->notify_all();
+   }
+   END_LOCK_MUTEX
 }
 
 void appendOutput(const std::string& output, std::string* pOutput)
@@ -147,6 +161,37 @@ context("ProcessTests")
 
       CHECK(success);
       CHECK(exitCode == 127);
+   }
+
+   test_that("AsioAsyncChildProcess can write to std in")
+   {
+      IoServiceFixture fixture;
+
+      ProcessOptions options;
+      ProcessCallbacks callbacks;
+
+      int exitCode = -1;
+      std::string output;
+      boost::condition_variable signal;
+      boost::mutex mutex;
+
+      callbacks.onExit = boost::bind(&signalExit, _1, &exitCode, &mutex, &signal);
+      callbacks.onStdout = boost::bind(&appendOutput, _2, &output);
+
+      AsioAsyncChildProcess proc(fixture.ioService, "cat", options);
+      proc.run(callbacks);
+
+      proc.asyncWriteToStdin("Hello\n", false);
+      proc.asyncWriteToStdin("world!\n", true);
+
+      std::string expectedOutput = "Hello\nworld!\n";
+
+      boost::unique_lock<boost::mutex> lock(mutex);
+      bool timedOut = !signal.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5));
+
+      CHECK(!timedOut);
+      CHECK(exitCode == 0);
+      CHECK(output == expectedOutput);
    }
 }
 

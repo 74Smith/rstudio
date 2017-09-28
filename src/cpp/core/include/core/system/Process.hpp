@@ -435,8 +435,13 @@ public:
                           const ProcessOptions& options,
                           const ProcessCallbacks& callbacks);
 
+   // Check whether any children are currently running
    bool hasRunningChildren();
 
+   // Terminate all running children
+   void terminateAll();
+
+   // Wait for all children to exit. Returns false if the operation timed out
    bool wait(const boost::posix_time::time_duration& maxWait =
                 boost::posix_time::time_duration(boost::posix_time::not_a_date_time));
 

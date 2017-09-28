@@ -29,8 +29,7 @@
 #include <core/Thread.hpp>
 
 #include <core/PerformanceTimer.hpp>
-
-#include "ChildProcess.hpp"
+#include <core/system/ChildProcess.hpp>
 
 namespace rstudio {
 namespace core {
@@ -425,6 +424,27 @@ struct AsioProcessSupervisor::Impl
       return false;
    }
 
+   void terminateAll()
+   {
+      // make a copy of our child map
+      // we do this instead of iterating within a lock for processor efficiency
+      // at a small cost to memory
+      std::set<boost::shared_ptr<AsioAsyncChildProcess> > childCopies;
+      LOCK_MUTEX(mutex_)
+      {
+         childCopies = children_;
+      }
+      END_LOCK_MUTEX
+
+      // call terminate on all of our children
+      BOOST_FOREACH(const boost::shared_ptr<AsioAsyncChildProcess>& pChild, childCopies)
+      {
+         Error error = pChild->terminate();
+         if (error)
+            LOG_ERROR(error);
+      }
+   }
+
    bool wait(const boost::posix_time::time_duration& maxWait)
    {
       boost::unique_lock<boost::mutex> lock(mutex_);
@@ -528,6 +548,11 @@ Error AsioProcessSupervisor::runCommand(const std::string& command,
 bool AsioProcessSupervisor::hasRunningChildren()
 {
    return pImpl_->hasRunningChildren();
+}
+
+void AsioProcessSupervisor::terminateAll()
+{
+   return pImpl_->terminateAll();
 }
 
 bool AsioProcessSupervisor::wait(const boost::posix_time::time_duration& maxWait)

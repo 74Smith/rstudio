@@ -277,6 +277,7 @@ public:
    virtual ~AsioAsyncChildProcess();
 
    Error run(const core::system::ProcessCallbacks& callbacks);
+   void asyncWriteToStdin(const std::string& input, bool eof = false);
 
    // has it exited?
    virtual bool exited();
