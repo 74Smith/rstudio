@@ -1007,7 +1007,7 @@ struct AsioAsyncChildProcess::Impl
 
    void beginReadStdErr()
    {
-      return stdOutDescriptor_.async_read_some(boost::asio::buffer(stdErrBuff_, 1024),
+      return stdErrDescriptor_.async_read_some(boost::asio::buffer(stdErrBuff_, 1024),
                                                boost::bind(&Impl::onReadStdErr,
                                                            this,
                                                            boost::asio::placeholders::error,
