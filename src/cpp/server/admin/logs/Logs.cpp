@@ -80,7 +80,7 @@ void readLogFiles(std::vector<std::string>* pLogEntries)
 bool isProSourceLocation(const std::string& loc)
 {
    return boost::algorithm::starts_with(loc, "monitor/") ||
-          boost::algorithm::starts_with(loc, "server/activation") ||
+          boost::algorithm::starts_with(loc, "activation/") ||
           boost::algorithm::starts_with(loc, "server/admin") ||
           boost::algorithm::starts_with(loc, "server/google_auth") ||
           boost::algorithm::starts_with(loc, "server/launcher") ||
