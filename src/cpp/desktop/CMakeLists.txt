@@ -183,6 +183,12 @@ set(DESKTOP_SOURCE_FILES
   3rdparty/qtsingleapplication/qtlocalpeer.cpp
 )
 
+# Pro Desktop source files
+set(DESKTOP_SOURCE_FILES
+  ${DESKTOP_SOURCE_FILES}
+  DesktopActivation.cpp
+)
+
 if(WIN32)
   set(DESKTOP_SOURCE_FILES ${DESKTOP_SOURCE_FILES}
     DesktopChooseRHome.cpp

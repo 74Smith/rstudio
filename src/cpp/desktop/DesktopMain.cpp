@@ -42,6 +42,7 @@
 #include "DesktopSessionLauncher.hpp"
 #include "DesktopProgressActivator.hpp"
 #include "DesktopNetworkProxyFactory.hpp"
+#include "DesktopActivation.hpp"
 
 QProcess* pRSessionProcess;
 QString sharedSecret;
@@ -301,6 +302,7 @@ int main(int argc, char* argv[])
 
       // calculate paths to config file, rsession, and desktop scripts
       FilePath confPath, sessionPath, scriptsPath;
+      FilePath activationPath;
 
       // check for debug configuration
 #ifndef NDEBUG
@@ -310,6 +312,7 @@ int main(int argc, char* argv[])
          confPath = currentPath.complete("conf/rdesktop-dev.conf");
          sessionPath = currentPath.complete("session/rsession");
          scriptsPath = currentPath.complete("desktop");
+         activationPath = currentPath.complete("activation/license-manager");
 #ifdef _WIN32
          if (version.architecture() == ArchX64)
             sessionPath = installPath.complete("session/x64/rsession");
@@ -323,6 +326,7 @@ int main(int argc, char* argv[])
          // default paths (then tweak)
          sessionPath = installPath.complete("bin/rsession");
          scriptsPath = installPath.complete("bin");
+         activationPath = installPath.complete("bin/license-manager");
 
          // check for win64 binary on windows
 #ifdef _WIN32
@@ -336,16 +340,35 @@ int main(int argc, char* argv[])
          {
             sessionPath = installPath.complete("MacOS/rsession");
             scriptsPath = installPath.complete("MacOS");
+            activationPath = installPath.complete("MacOS/license-manager");
          }
 #endif
       }
       core::system::fixupExecutablePath(&sessionPath);
+      core::system::fixupExecutablePath(&activationPath);
 
       NetworkProxyFactory* pProxyFactory = new NetworkProxyFactory();
       QNetworkProxyFactory::setApplicationProxyFactory(pProxyFactory);
 
       // set the scripts path in options
       desktop::options().setScriptsPath(scriptsPath);
+
+      // perform initial licensing check
+      desktop::activation::DesktopActivation licenseManager(activationPath);
+      error = licenseManager.initialize();
+      if (error || !licenseManager.allowProductUsage())
+      {
+         LOG_ERROR(error);
+
+         QMessageBox errorMsg(safeMessageBoxIcon(QMessageBox::Critical),
+                              QString::fromUtf8("RStudio"),
+                              QString::fromUtf8("No RStudio Pro license found."));
+         errorMsg.addButton(new QPushButton(QString::fromUtf8("OK")),
+                            QMessageBox::AcceptRole);
+         errorMsg.show();
+         pApp->exec();
+         return EXIT_FAILURE;
+      }
 
       // launch session
       SessionLauncher sessionLauncher(sessionPath, confPath);
