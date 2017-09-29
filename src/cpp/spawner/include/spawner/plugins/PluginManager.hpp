@@ -16,6 +16,8 @@
 #ifndef SPAWNER_PLUGINS_PLUGIN_MANAGER_HPP
 #define SPAWNER_PLUGINS_PLUGIN_MANAGER_HPP
 
+#include <boost/asio/io_service.hpp>
+
 #include <core/Error.hpp>
 
 #include <spawner/Cluster.hpp>
@@ -31,11 +33,16 @@ namespace plugins {
 class PluginManager
 {
 public:
-   // initializes the plugin manager with information about the clusters (plugins) it should manage
-   PluginManager(const std::vector<boost::shared_ptr<Cluster> >& clusters);
+   // initializes the plugin manager with the io_service that should be used to post work
+   // and information about the clusters (plugins) it should manage
+   PluginManager(boost::asio::io_service& ioService,
+                 const std::vector<boost::shared_ptr<Cluster> >& clusters);
 
    // starts plugin manager which starts all of its plugins
    core::Error start();
+
+   // stop the plugin manager and all of its plugins
+   core::Error stop();
 
    // asynchronously sends a request to be delivered to the correct plugin
    // the PluginResponseHandler is invoked whenever a response is received

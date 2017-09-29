@@ -16,11 +16,15 @@
 #ifndef SPAWNER_PLUGINS_PLUGIN_HPP
 #define SPAWNER_PLUGINS_PLUGIN_HPP
 
+#include <boost/asio/io_service.hpp>
 #include <boost/signal.hpp>
+#include <boost/thread/mutex.hpp>
 
 #include <core/Error.hpp>
+#include <core/system/ChildProcess.hpp>
 
 #include <spawner/Cluster.hpp>
+#include <spawner/plugins/PluginMessageHandler.hpp>
 
 namespace rstudio {
 namespace spawner {
@@ -34,34 +38,55 @@ typedef boost::function<void(const PluginResponse&)> PluginResponseHandler;
 typedef boost::function<void()> PluginEventHandler;
 typedef boost::function<void(const core::Error&)> PluginErrorHandler;
 
+struct PluginCallbacks
+{
+   boost::function<void(boost::shared_ptr<PluginResponse>)> onResponse;
+   boost::function<void(int)> onExit;
+   boost::function<void(const core::Error&)> onError;
+   boost::function<void()> onMissedHeartbeats;
+};
+
 // represents a plugin that provides the actual cluster-specific job spawning implementation
 // more specifically, this class handles communication with the actual plugin exe
 class Plugin
 {
 public:
-   // initializes the plugin with information obtained from a cluster object
-   Plugin(const boost::shared_ptr<Cluster>& cluster);
+   // initializes the plugin with the io_service it should use to post work
+   // and the information obtained from a cluster object
+   Plugin(boost::asio::io_service& ioService, const boost::shared_ptr<Cluster>& cluster,
+          const PluginCallbacks& callbacks);
+
+   virtual ~Plugin() {}
 
    // starts plugin executable and begins communication
    core::Error start();
 
+   // stops the plugin executable and makes this object safe for destruction
+   core::Error stop();
+
    // asynchronously sends a request to the plugin executable
    void sendRequest(const PluginRequest& request);
 
-   // events
-   void addResponseHandler(PluginResponseHandler handler);
-   void addExitHandler(PluginEventHandler handler);
-   void addConnectionFailureHandler(PluginErrorHandler handler);
-   void addMissedHeartbeatsHandler(PluginEventHandler handler);
-
 private:
+   // member variables
+   boost::asio::io_service& ioService_;
    boost::shared_ptr<Cluster> cluster_;
+   boost::shared_ptr<core::system::AsioAsyncChildProcess> childProcess_;
+   PluginCallbacks callbacks_;
+   PluginMessageHandler messageHandler_;
 
-   // signals
-   boost::signal<void(const PluginResponse&)> onResponse_;
-   boost::signal<void()> onExit_;
-   boost::signal<void(const core::Error&)> onConnectionFailure_;
-   boost::signal<void()> onMissedHeartbeats_;
+   // used for write synchronization to ensure no writes are interleaved
+   // and to ensure all threads see up-to-date message data
+   boost::mutex mutex_;
+
+   // internal callbacks
+   void onExit(int exitCode);
+   void onStdout(const std::string& output);
+
+   // private methods
+   core::Error launchChildProcess(const std::string& exePath);
+   core::Error bootstrap();
+   core::Error sendHeartbeat();
 };
 
 } // namespace plugins

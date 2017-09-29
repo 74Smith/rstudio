@@ -1029,7 +1029,6 @@ struct AsioAsyncChildProcess::Impl
                                                        this,
                                                        boost::asio::placeholders::error,
                                                        eof));
-         writeBuffer_.pop();
       }
       END_LOCK_MUTEX
    }
@@ -1062,6 +1061,15 @@ struct AsioAsyncChildProcess::Impl
 
    void onWriteStdIn(boost::system::error_code ec, bool eof)
    {
+      LOCK_MUTEX(mutex_)
+      {
+         // free the message that was just written
+         // we do this here because the message has to exist in memory
+         // for the entire duration of the asynchronous write
+         writeBuffer_.pop();
+      }
+      END_LOCK_MUTEX
+
       if (ec)
          return handleError(ec);
 
@@ -1104,11 +1112,11 @@ struct AsioAsyncChildProcess::Impl
       // if not, invoke error callback
       if (!checkExited())
       {
+         Error error = systemError(ec.value(), ec.message(), ERROR_LOCATION);
          if (callbacks_.onError)
-         {
-            callbacks_.onError(*(static_cast<ProcessOperations*>(parent_)),
-                               systemError(ec.value(), ec.message(), ERROR_LOCATION));
-         }
+            callbacks_.onError(*(static_cast<ProcessOperations*>(parent_)), error);
+         else
+            LOG_ERROR(error);
 
          // if we had an unexpected closure of the stream but no exit, terminate
          parent_->terminate();

@@ -35,6 +35,10 @@ set (SPAWNER_SOURCE_FILES
    SpawnerConfig.cpp
    SpawnerServer.cpp
    Util.cpp
+   plugins/Plugin.cpp
+   plugins/PluginManager.cpp
+   plugins/PluginMessageHandler.cpp
+   plugins/PluginResponse.cpp
 )
 
 # include directories
