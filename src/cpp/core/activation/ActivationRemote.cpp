@@ -59,7 +59,9 @@ void acquireLicense(const FilePath& licenseManagerPath,
 {
    core::system::ProcessOptions options;
    options.workingDir = licenseManagerPath.parent();
+#ifndef _WIN32
    options.detachSession = false;
+#endif
 
    core::system::ProcessCallbacks cb;
 
