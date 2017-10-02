@@ -38,6 +38,7 @@ set (SPAWNER_SOURCE_FILES
    plugins/Plugin.cpp
    plugins/PluginManager.cpp
    plugins/PluginMessageHandler.cpp
+   plugins/PluginRequest.cpp
    plugins/PluginResponse.cpp
 )
 

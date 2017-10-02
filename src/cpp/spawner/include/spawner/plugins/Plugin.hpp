@@ -16,8 +16,10 @@
 #ifndef SPAWNER_PLUGINS_PLUGIN_HPP
 #define SPAWNER_PLUGINS_PLUGIN_HPP
 
+#include <boost/asio/deadline_timer.hpp>
 #include <boost/asio/io_service.hpp>
 #include <boost/signal.hpp>
+#include <boost/thread/condition_variable.hpp>
 #include <boost/thread/mutex.hpp>
 
 #include <core/Error.hpp>
@@ -25,6 +27,7 @@
 
 #include <spawner/Cluster.hpp>
 #include <spawner/plugins/PluginMessageHandler.hpp>
+#include <spawner/plugins/PluginResponse.hpp>
 
 namespace rstudio {
 namespace spawner {
@@ -67,6 +70,11 @@ public:
    // asynchronously sends a request to the plugin executable
    void sendRequest(const PluginRequest& request);
 
+   // constants
+   const int BOOTSTRAP_TIMEOUT_SECONDS = 120;
+   const int HEARTBEAT_INTERVAL_SECONDS = 30;
+   const int MAX_MISSED_HEARTBEATS = 3;
+
 private:
    // member variables
    boost::asio::io_service& ioService_;
@@ -79,14 +87,29 @@ private:
    // and to ensure all threads see up-to-date message data
    boost::mutex mutex_;
 
+   // variables to track if we are finished bootstrapping
+   boost::condition_variable bootstrapSignal_;
+   bool bootstrapped_;
+   boost::shared_ptr<PluginResponse> clusterInfo_;
+
+   // heartbeat tracking
+   int missedHeartbeats_;
+   boost::posix_time::ptime lastSentHeartbeatTime_;
+   boost::posix_time::ptime lastReceivedHeartbeatTime_;
+   boost::shared_ptr<boost::asio::deadline_timer> heartbeatTimer_;
+
    // internal callbacks
    void onExit(int exitCode);
    void onStdout(const std::string& output);
+   void parseMessage(const std::string& message);
+   void handleClusterInfo(const boost::shared_ptr<PluginResponse>& pInfo);
+   void onHeartbeatTimer(boost::system::error_code ec);
 
    // private methods
    core::Error launchChildProcess(const std::string& exePath);
    core::Error bootstrap();
-   core::Error sendHeartbeat();
+   void startHeartbeating();
+
 };
 
 } // namespace plugins

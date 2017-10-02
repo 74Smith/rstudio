@@ -16,6 +16,8 @@
 #ifndef SPAWNER_PLUGINS_PLUGIN_REQUEST_HPP
 #define SPAWNER_PLUGINS_PLUGIN_REQUEST_HPP
 
+#include <boost/optional.hpp>
+
 #include <core/Error.hpp>
 #include <core/json/Json.hpp>
 
@@ -51,7 +53,7 @@ class PluginRequest
 {
 public:
    // writes the request to JSON
-   std::string toJson()
+   std::string toJson() const
    {
       std::stringstream stream;
       core::json::write(data_, stream);
@@ -59,8 +61,7 @@ public:
    }
 
 protected:
-   PluginRequest(RequestType type, uint64_t requestId, const std::string& username) :
-      type_(type), requestId_(requestId), username_(username) {}
+   PluginRequest(RequestType type, uint64_t requestId, const std::string& username);
 
    RequestType type_;
    uint64_t requestId_;
@@ -75,8 +76,7 @@ protected:
 class HeartbeatRequest : public PluginRequest
 {
 public:
-   HeartbeatRequest() :
-      PluginRequest(RequestType::Heartbeat, 0, "") {}
+   HeartbeatRequest();
 };
 
 // ClusterInfoRequest
@@ -84,16 +84,13 @@ public:
 class ClusterInfoRequest : public PluginRequest
 {
 public:
-   ClusterInfoRequest(uint64_t requestId, const std::string& username) :
-      PluginRequest(RequestType::ClusterInfoRequest, requestId, username) {}
+   ClusterInfoRequest();
 };
 
 class JobStateRequest : public PluginRequest
 {
 public:
-   JobStateRequest(uint64_t requestId, const std::string& username, const std::string& jobId) :
-      PluginRequest(RequestType::JobStateRequest, requestId, username),
-      jobId_(jobId) {}
+   JobStateRequest(uint64_t requestId, const std::string& username, const std::string& jobId);
 
 private:
    // job to get state for (only one per request)
@@ -105,18 +102,19 @@ private:
 class JobStatusRequest : public PluginRequest
 {
 public:
-   JobStatusRequest(uint64_t requestId, const std::string& username, const std::string& jobId) :
-      PluginRequest(RequestType::JobStatusRequest, requestId, username),
-      jobId_(jobId) {}
+   JobStatusRequest(uint64_t requestId, const std::string& username, const std::string& jobId,
+                    const boost::optional<std::string>& startTime = boost::none,
+                    const boost::optional<std::string>& endTime = boost::none,
+                    bool cancel = false);
 
 private:
-   // optional date range filtering
-   std::string startTime_;
-   std::string endTime_;
-
-   // optional specific job to get status for
+   // specific job to get status for
    // a * represents all jobs for the particular user
    std::string jobId_;
+
+   // optional date range filtering
+   boost::optional<std::string> startTime_;
+   boost::optional<std::string> endTime_;
 
    // flag used to indicate whether or not to cancel the outstanding operation
    // this can be used to stop streaming updates when they are no longer needed
@@ -130,9 +128,7 @@ class JobControlRequest : public PluginRequest
 {
 public:
    JobControlRequest(uint64_t requestId, const std::string& username,
-                     const std::string& jobId, JobOperation operation) :
-      PluginRequest(RequestType::JobControlRequest, requestId, username),
-      jobId_(jobId), operation_(operation) {}
+                     const std::string& jobId, JobOperation operation);
 
 private:
    std::string jobId_;
@@ -145,12 +141,8 @@ private:
 class JobOutputRequest : public PluginRequest
 {
 public:
-   JobOutputRequest(uint64_t requestId, const std::string& username, const std::string& jobId) :
-      PluginRequest(RequestType::JobOutputRequest, requestId, username),
-      jobId_(jobId), cancel_(false) {}
-
-   JobOutputRequest(uint64_t requestId, const std::string& username, const std::string& jobId, bool cancel) :
-      JobOutputRequest(requestId, username, jobId), cancel_(cancel) {}
+   JobOutputRequest(uint64_t requestId, const std::string& username, const std::string& jobId,
+                    bool cancel = false);
 
 private:
    std::string jobId_;
@@ -166,13 +158,8 @@ private:
 class JobResourceUtilizationRequest : public PluginRequest
 {
 public:
-   JobResourceUtilizationRequest(uint64_t requestId, const std::string& username, const std::string& jobId) :
-      PluginRequest(RequestType::JobOutputRequest, requestId, username),
-      jobId_(jobId), cancel_(false) {}
-
-   JobResourceUtilizationRequest(uint64_t requestId, const std::string& username,
-                                 const std::string& jobId, bool cancel) :
-      JobResourceUtilizationRequest(requestId, username, jobId), cancel_(cancel) {}
+   JobResourceUtilizationRequest(uint64_t requestId, const std::string& username, const std::string& jobId,
+                                 bool cancel = false);
 
 private:
    std::string jobId_;

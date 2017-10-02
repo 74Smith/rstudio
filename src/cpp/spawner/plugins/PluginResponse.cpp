@@ -50,19 +50,19 @@ boost::shared_ptr<PluginResponse> PluginResponse::fromJson(const core::json::Obj
 
    switch (type)
    {
-      case static_cast<uint64_t>(ResponseType::Heartbeat):
+      case static_cast<int>(ResponseType::Heartbeat):
          return boost::shared_ptr<PluginResponse>(new HeartbeatResponse(json));
-      case static_cast<uint64_t>(ResponseType::ClusterInfoResponse):
+      case static_cast<int>(ResponseType::ClusterInfoResponse):
          return boost::shared_ptr<PluginResponse>(new ClusterInfoResponse(json));
-      case static_cast<uint64_t>(ResponseType::JobStateResponse):
+      case static_cast<int>(ResponseType::JobStateResponse):
          return boost::shared_ptr<PluginResponse>(new JobStateResponse(json));
-      case static_cast<uint64_t>(ResponseType::JobStatusResponse):
+      case static_cast<int>(ResponseType::JobStatusResponse):
          return boost::shared_ptr<PluginResponse>(new JobStatusResponse(json));
-      case static_cast<uint64_t>(ResponseType::JobControlResponse):
+      case static_cast<int>(ResponseType::JobControlResponse):
          return boost::shared_ptr<PluginResponse>(new JobControlResponse(json));
-      case static_cast<uint64_t>(ResponseType::JobOutputResponse):
+      case static_cast<int>(ResponseType::JobOutputResponse):
          return boost::shared_ptr<PluginResponse>(new JobOutputResponse(json));
-      case static_cast<uint64_t>(ResponseType::JobResourceUtilizationResponse):
+      case static_cast<int>(ResponseType::JobResourceUtilizationResponse):
          return boost::shared_ptr<PluginResponse>(new JobResourceUtilizationResponse(json));
       default:
          LOG_ERROR_MESSAGE("Invalid message type received: " +
@@ -73,13 +73,13 @@ boost::shared_ptr<PluginResponse> PluginResponse::fromJson(const core::json::Obj
 
 bool PluginResponse::isCorrectType() const
 {
-   uint64_t type = static_cast<uint64_t>(responseType());
+   int type = static_cast<int>(responseType());
    if (type != type_)
    {
       LOG_ERROR_MESSAGE("Attempted to construct message of type " +
-                        core::safe_convert::numberToString<uint64_t>(type) +
+                        core::safe_convert::numberToString<int>(type) +
                         " from message type: " +
-                        core::safe_convert::numberToString<uint64_t>(type_));
+                        core::safe_convert::numberToString<int>(type_));
       return false;
    }
 

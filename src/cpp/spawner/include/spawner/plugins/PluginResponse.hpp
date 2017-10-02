@@ -27,7 +27,7 @@ namespace plugins {
 
 // ResponseType enum
 // used to deserialize responses into their correct type
-enum class ResponseType : uint64_t
+enum class ResponseType : int
 {
    Heartbeat = 0,
    ClusterInfoResponse = 1,
@@ -62,7 +62,7 @@ protected:
 
    // note we use the underlying integral type instead of the enum
    // this is so the JSON parser can properly deserialize for us
-   uint64_t type_;
+   int type_;
 
    uint64_t requestId_;
    uint64_t responseId_;
