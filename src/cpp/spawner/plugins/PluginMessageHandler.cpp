@@ -13,6 +13,8 @@
  *
  */
 
+#include <algorithm>
+
 #include <boost/asio.hpp>
 #include <boost/system/error_code.hpp>
 
@@ -25,13 +27,26 @@ namespace plugins {
 
 using namespace rstudio::core;
 
-int PluginMessageHandler::appendHeaderBytes(const char* buff, size_t offset, size_t maxSize)
+PluginMessageHandler::PluginMessageHandler() : bytesToRead_(0), bytesRead_(0)
 {
-   int numAppended = 0;
+   messageBuffer_ = new char[MAX_MESSAGE_SIZE];
+}
 
-   for (int i = offset; i < 4; ++i)
+PluginMessageHandler::~PluginMessageHandler()
+{
+   delete[] messageBuffer_;
+}
+
+int PluginMessageHandler::appendHeaderBytes(const char* buff, size_t maxSize)
+{
+   // clamp max size at maximum size of header
+   maxSize = maxSize > (4 - bytesRead_) ? (4 - bytesRead_) : maxSize;
+
+   // append bytes to the header
+   int numAppended = 0;
+   for (size_t i = 0; i < maxSize; ++i)
    {
-      bytesToRead_  = *reinterpret_cast<const uint32_t*>(buff);
+      bytesToRead_ |= buff[i] << ((i + bytesRead_) * 8);
       ++numAppended;
    }
 
@@ -50,7 +65,7 @@ Error PluginMessageHandler::handleBytes(const char* bufferPtr, size_t len,
 
       if (bytesRead_ < 4)
       {
-         bytesProcessed = appendHeaderBytes(bufferPtr, bytesRead_, len);
+         bytesProcessed = appendHeaderBytes(bufferPtr, len);
          bytesRead_ += bytesProcessed;
 
          if (bytesRead_ == 4)
@@ -79,10 +94,11 @@ Error PluginMessageHandler::handleBytes(const char* bufferPtr, size_t len,
       }
 
       // read message bytes into buffer
-      moreMessages = bytesProcessed + bytesToRead_ < len;
-      size_t bytesToCopy = moreMessages ? bytesToRead_ : len - bytesProcessed;
+      size_t bytesLeftToRead = bytesToRead_ - bytesRead_ + 4;
+      moreMessages = bytesLeftToRead <= (len - bytesProcessed);
+      size_t bytesToCopy = std::min(bytesLeftToRead, (len - bytesProcessed));
       const char* messageStart = bufferPtr + bytesProcessed;
-      std::memcpy(&messageBuffer_[bytesRead_], messageStart, bytesToCopy);
+      std::memcpy(messageBuffer_ + (bytesRead_ - 4), messageStart, bytesToCopy);
       bytesRead_ += bytesToCopy;
       bytesProcessed += bytesToCopy;
 
@@ -91,7 +107,7 @@ Error PluginMessageHandler::handleBytes(const char* bufferPtr, size_t len,
       {
          // emit a buffer object that delineates the correct region in the passed in buffer
          // where the actual message bytes are
-         pOutMessages->emplace_back(messageStart, bytesToRead_);
+         pOutMessages->emplace_back(messageBuffer_, bytesToRead_);
 
          // reset tracking variables
          bytesRead_ = 0;

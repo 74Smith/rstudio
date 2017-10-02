@@ -33,8 +33,8 @@ class PluginMessageHandler : boost::noncopyable
 public:
    // initializes the plugin manager with the io_service that should be used to post work
    // and information about the clusters (plugins) it should manage
-   PluginMessageHandler() : bytesToRead_(0), bytesRead_(0) {}
-   virtual ~PluginMessageHandler() {}
+   PluginMessageHandler();
+   virtual ~PluginMessageHandler();
 
    core::Error handleBytes(const char* bufferPtr, size_t len,
                            std::vector<std::string>* pOutMessages);
@@ -55,9 +55,9 @@ private:
    uint32_t bytesRead_;
 
    // buffer for incoming messages
-   std::string messageBuffer_;
+   char* messageBuffer_;
 
-   int appendHeaderBytes(const char* buff, size_t offset, size_t maxSize);
+   int appendHeaderBytes(const char* buff, size_t maxSize);
 
 };
 
