@@ -40,7 +40,7 @@ namespace {
 
 void fillCommands(const char** in, std::vector<std::string> *pOut)
 {
-   for (unsigned i = 0; in[i] != NULL; i++) 
+   for (unsigned i = 0; in[i] != NULL; i++)
    {
       pOut->push_back(in[i]);
    }
@@ -57,12 +57,12 @@ std::string supportedCommands()
    std::sort(commands.begin(), commands.end());
 
    // output each command
-   for (unsigned i = 0; i < commands.size(); i++) 
+   for (unsigned i = 0; i < commands.size(); i++)
    {
       supported.append(commands[i]);
-      if (i < commands.size() - 1) 
+      if (i < commands.size() - 1)
          supported.append(", ");
-      if (i == commands.size() - 2) 
+      if (i == commands.size() - 2)
          supported.append("and ");
    }
    return supported;
@@ -70,7 +70,7 @@ std::string supportedCommands()
 
 } // anonymous namespace
 
-int main(int argc, char * const argv[]) 
+int main(int argc, char * const argv[])
 {
    // if no arguments, print version/usage
    if (argc == 1)
@@ -81,7 +81,7 @@ int main(int argc, char * const argv[])
       return EXIT_SUCCESS;
    }
    try
-   {       
+   {
       // initialize log based on executable name
       FilePath exePath;
       Error error = core::system::executablePath(argv[0], &exePath);
@@ -108,14 +108,14 @@ int main(int argc, char * const argv[])
       // end users on the server can't call activation functions)
       if (options.command() != "verify" &&
           options.command() != "acquire-lease" &&
-          !effectiveUserIsRoot())
+          !effectiveUserHasSufficientPriv())
       {
          std::cerr << "root privilege is required to execute the "
                    << options.command() << " command" << std::endl;
          return EXIT_FAILURE;
       }
 
-      // the activation context to work with 
+      // the activation context to work with
       boost::shared_ptr<ActivationContext> pctx;
 
       // the status command is special; we want status on both local and
@@ -126,7 +126,7 @@ int main(int argc, char * const argv[])
          // report local license status
          pctx = boost::shared_ptr<ActivationContext>(
                new ActivationContextLocal());
-         std::cout << "RStudio License Manager " PACKAGE_VERSION 
+         std::cout << "RStudio License Manager " PACKAGE_VERSION
                    << std::endl << std::endl;
          std::cout << "-- Local license status --" << std::endl;
          if (pctx->loadData(exePath.parent()))
@@ -154,7 +154,7 @@ int main(int argc, char * const argv[])
       }
       else if (options.command() == "deactivate")
       {
-         // the deactivate command has special behavior when used with a 
+         // the deactivate command has special behavior when used with a
          // registered licensed server
          pctx = boost::shared_ptr<ActivationContext>(
                new ActivationContextRemote());
@@ -166,7 +166,7 @@ int main(int argc, char * const argv[])
             return pctx->dispatchCommand(options.command(), options.argument());
          }
 
-         // reset to release the remote activation context, triggering a 
+         // reset to release the remote activation context, triggering a
          // local activation context to be created below
          pctx.reset();
       }
@@ -192,7 +192,7 @@ int main(int argc, char * const argv[])
       // load the licensing data into the activation context
       if (!pctx->loadData(exePath.parent()))
       {
-         std::cerr << "Failed to load licensing data from " << exePath.parent() 
+         std::cerr << "Failed to load licensing data from " << exePath.parent()
                    << std::endl;
          return EXIT_FAILURE;
       }
@@ -201,12 +201,11 @@ int main(int argc, char * const argv[])
       if (!options.proxy().empty())
          pctx->setProxy(options.proxy());
 
-      // tell the activation context to process the command 
+      // tell the activation context to process the command
       return pctx->dispatchCommand(options.command(), options.argument());
    }
    CATCH_UNEXPECTED_EXCEPTION
-   
+
    // if we got this far we had an unexpected exception
    return EXIT_FAILURE ;
 }
-

@@ -30,6 +30,15 @@ int setDeathSignal();
 bool effectiveUserIsRoot();
 bool stderrIsTerminal();
 
+// Does user have sufficient priviledges to invoke licensing APIs?
+bool effectiveUserHasSufficientPriv();
+
+// TA_USER or TA_SYSTEM licensing mode?
+uint32_t licensingMode();
+
+// Desktop vs server product
+bool isDesktopProduct();
+
 // Use "PLATFORM" variations when dealing with licensing APIs which use
 // wstring/wchar_t on Windows, but utf8 on other platforms.
 PLATFORM_STR utf8ToPlatform(const std::string& value,
@@ -41,4 +50,3 @@ std::string platformToUtf8(const PLATFORM_STR& value);
 } // namespace rstudio
 
 #endif // ACTIVATION_SYSTEM_HPP
-

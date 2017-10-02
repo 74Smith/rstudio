@@ -110,6 +110,7 @@ set(RSERVER_ACTIVATION_SOURCE_FILES
    ActivationOptions.cpp
    ActivationVerifyConfig.cpp
    ActivationContext.cpp
+   ActivationSystem.cpp
 )
 
 if(UNIX)
@@ -121,7 +122,7 @@ if(UNIX)
         set(RSERVER_ACTIVATION_SOURCE_FILES ${RSERVER_ACTIVATION_SOURCE_FILES}
             LinuxActivationSystem.cpp
         )
-    endif() 
+    endif()
 
 # Win32 specific
 else()
@@ -166,4 +167,3 @@ install(PROGRAMS ${TURBO_FLOAT_LIB}
         DESTINATION ${LICENSE_MANAGER_INSTALL_BIN})
 install(FILES ${TURBO_ACTIVATE_DAT}
         DESTINATION ${LICENSE_MANAGER_INSTALL_BIN})
-
