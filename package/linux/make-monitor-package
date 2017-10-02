@@ -35,6 +35,9 @@ else
 fi
 
 OUTPUT_FOLDER=rsp-monitor-$1-${PLATFORM}-${RSTUDIO_VERSION_MAJOR}.${RSTUDIO_VERSION_MINOR}.${RSTUDIO_VERSION_PATCH}
+if [ -n "$RSTUDIO_VERSION_SUFFIX" ]; then
+  OUTPUT_FOLDER="$OUTPUT_FOLDER-$RSTUDIO_VERSION_SUFFIX"
+fi
 
 mkdir -p ${OUTPUT_FOLDER}
 cp src/cpp/server/monitor/rserver-monitor ${OUTPUT_FOLDER}
@@ -43,12 +46,12 @@ cp src/cpp/server/pam/rserver-pam ${OUTPUT_FOLDER}
 cp src/cpp/server/sandbox/rsandbox ${OUTPUT_FOLDER}
 
 mkdir -p ${OUTPUT_FOLDER}/activation
-cp src/cpp/server/activation/license-manager ${OUTPUT_FOLDER}/activation
-cp src/cpp/server/activation/librserver.so ${OUTPUT_FOLDER}/activation
-cp src/cpp/server/activation/librclient.so ${OUTPUT_FOLDER}/activation
+cp src/cpp/activation/license-manager ${OUTPUT_FOLDER}/activation
+cp src/cpp/activation/librserver.so ${OUTPUT_FOLDER}/activation
+cp src/cpp/activation/librclient.so ${OUTPUT_FOLDER}/activation
 
 # compose tarball
-tar czvf ${OUTPUT_FOLDER}.tar.gz ${OUTPUT_FOLDER} 
+tar czvf ${OUTPUT_FOLDER}.tar.gz ${OUTPUT_FOLDER}
 
 # back to current dir
 cd $CURRENT_DIR
