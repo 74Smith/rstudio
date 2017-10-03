@@ -18,6 +18,7 @@
 
 #include <QObject>
 #include <QProcess>
+#include <QTimer>
 
 #include <core/FilePath.hpp>
 #include <core/system/Process.hpp>
@@ -49,6 +50,7 @@ public:
 
 public slots:
    void onLicenseManagerExited(int exitCode, QProcess::ExitStatus exitStatus);
+   void onUpdateLicenseState();
 
 private:
    void acquireLicense();
@@ -64,6 +66,7 @@ private:
    core::FilePath licenseManagerPath_;
    QProcess* pLicenseManagerProcess_;
    bool initialized_;
+   boost::scoped_ptr<QTimer> updateLicenseTimer_;
 };
 
 } // namespace activation

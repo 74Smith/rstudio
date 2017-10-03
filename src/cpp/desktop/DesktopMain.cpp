@@ -353,21 +353,57 @@ int main(int argc, char* argv[])
       // set the scripts path in options
       desktop::options().setScriptsPath(scriptsPath);
 
+      // TODO (gary)
+      // look for user's licensing settings, if not found, look for default config file
+      // and seed the licensing settings; if that's not found, then try auto-discover of
+      // licensing server; if all that fails, then show licensing UI so user can choose
+      // between manual entry of licensing server location or entering a license key (plus
+      // proxy details)
+
       // perform initial licensing check
       desktop::activation::DesktopActivation licenseManager(activationPath);
       error = licenseManager.initialize();
-      if (error || !licenseManager.allowProductUsage())
+      if (error)
       {
          LOG_ERROR(error);
-
+         std::string message = error.getProperty("description").empty() ?
+                                                 "Unknown error" : error.getProperty("description");
          QMessageBox errorMsg(safeMessageBoxIcon(QMessageBox::Critical),
                               QString::fromUtf8("RStudio"),
-                              QString::fromUtf8("No RStudio Pro license found."));
+                              QString::fromUtf8(message.c_str()));
+         errorMsg.addButton(new QPushButton(QString::fromUtf8("Close")),
+                            QMessageBox::AcceptRole);
+         errorMsg.show();
+         pApp->exec();
+         return EXIT_FAILURE;
+      }
+
+      if (!licenseManager.allowProductUsage())
+      {
+         std::string message = licenseManager.activationStateMessage();
+         if (message.empty())
+            message = "No RStudio Pro License found.";
+         QMessageBox errorMsg(safeMessageBoxIcon(QMessageBox::Critical),
+                              QString::fromUtf8("RStudio"),
+                              QString::fromUtf8(message.c_str()));
          errorMsg.addButton(new QPushButton(QString::fromUtf8("OK")),
                             QMessageBox::AcceptRole);
          errorMsg.show();
          pApp->exec();
          return EXIT_FAILURE;
+      }
+
+      // TODO (gary) remove this temporary diagnostic, and surface this message in the
+      // Gwt UI status bar
+      if (!licenseManager.activationStateMessage().empty())
+      {
+         QMessageBox errorMsg(safeMessageBoxIcon(QMessageBox::Critical),
+                              QString::fromUtf8("RStudio"),
+                              QString::fromUtf8(licenseManager.activationStateMessage().c_str()));
+         errorMsg.addButton(new QPushButton(QString::fromUtf8("OK")),
+                            QMessageBox::AcceptRole);
+         errorMsg.show();
+         pApp->exec();
       }
 
       // launch session

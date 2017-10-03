@@ -50,7 +50,6 @@ const int kServerLicenseRetrySeconds = 30;
 #define kServerLicenseRetrySeconds           "license-retry-seconds"
 #define kLicenseTypeLocal                    "local"
 #define kLicenseTypeRemote                   "remote"
-#define kMissingLicenseManager               "Missing required product component"
 
 } // anonymous namespace
 
@@ -58,7 +57,7 @@ DesktopActivation::DesktopActivation(const core::FilePath& licenseManagerPath) :
       licenseManagerPath_(licenseManagerPath),
       pLicenseManagerProcess_(NULL),
       initialized_(false)
-   {}
+{}
 
 bool DesktopActivation::allowProductUsage()
 {
@@ -74,49 +73,53 @@ Error DesktopActivation::initialize()
 {
    if (initialized_)
    {
-      LOG_ERROR_MESSAGE("Duplicate call to initialize");
+      std::string message = "Unexpected error during initialization.";
+      LOG_ERROR_MESSAGE(message);
       core::activation::setLicenseExpired();
-      return systemError(boost::system::errc::invalid_argument, ERROR_LOCATION);
+      return systemError(boost::system::errc::state_not_recoverable,
+                         message, ERROR_LOCATION);
    }
    initialized_ = true;
 
    // if the license manager doesn't exist then we are unlicensed
    if (!licenseManagerPath_.exists())
    {
+      std::string message = "Required product component not found.";
       core::activation::setLicenseExpired();
-      LOG_ERROR_MESSAGE(kMissingLicenseManager);
-      return systemError(boost::system::errc::invalid_argument, ERROR_LOCATION);
+      LOG_ERROR_MESSAGE(message);
+      return systemError(boost::system::errc::state_not_recoverable,
+                         message, ERROR_LOCATION);
    }
 
-   // TODO (gary) read license type from... somewhere
-#if 0
-   std::string licenseType(options().getOverlayOption(kServerLicenseType));
+   // TODO (gary) read license type from settings, if not found, try auto-detect, if
+   // still not found, bring up license configuration UI. For now, just doing
+   // local activation
+   std::string licenseType;
    if (licenseType.empty() || licenseType == kLicenseTypeLocal)
    {
-      // update license state
-      updateLicenseState(licenseManagerPath_);
+      updateLicenseState();
 
       // schedule periodic additional updates
-      scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(
-         new PeriodicCommand(boost::posix_time::hours(12),
-                             boost::bind(updateLicenseState),
-                             false)));
+      updateLicenseTimer_.reset(new QTimer());
+      connect(updateLicenseTimer_.get(), SIGNAL(timeout()), this, SLOT(onUpdateLicenseState()));
+      updateLicenseTimer_->start(12 * 60 * 60 * 1000);
    }
    else if (licenseType == kLicenseTypeRemote)
    {
-#endif
       // acquire our initial lease on the floating license
       acquireLicense();
-#if 0
    }
    else
    {
+      std::string message = "Unsupported license type '";
+      message += licenseType;
+      message += "'.";
+
       core::activation::setLicenseExpired();
-      LOG_ERROR_MESSAGE("Unrecognized license type '" + licenseType + "'; "
-            "product license cannot not be loaded.");
-      return systemError(boost::system::errc::invalid_argument, ERROR_LOCATION);
+      LOG_ERROR_MESSAGE(message);
+      return systemError(boost::system::errc::invalid_argument,
+                         message, ERROR_LOCATION);
    }
-#endif
    return Success();
 }
 
@@ -149,8 +152,8 @@ core::Error DesktopActivation::runLicenseManager(
    // pLicenseManagerProcess_->start(QString::fromUtf8(exe.c_str()), argList);
    // connect slots for exit, output ready to read
    connect(pLicenseManagerProcess_,
-                         SIGNAL(finished(int,QProcess::ExitStatus)),
-                         this, SLOT(onLicenseManagerExited(int,QProcess::ExitStatus)));
+                         SIGNAL(finished(int, QProcess::ExitStatus)),
+                         this, SLOT(onLicenseManagerExited(int, QProcess::ExitStatus)));
    return Success();
 }
 
@@ -162,6 +165,11 @@ bool DesktopActivation::updateLicenseState()
 void DesktopActivation::onLicenseManagerExited(int exitCode, QProcess::ExitStatus exitStatus)
 {
 
+}
+
+void DesktopActivation::onUpdateLicenseState()
+{
+   updateLicenseState();
 }
 
 } // namespace activation
