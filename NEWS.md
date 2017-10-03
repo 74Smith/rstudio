@@ -5,6 +5,12 @@
 * Git 'Create Branch' dialog defaults to remote associated w/current branch (if any)
 * Added link to purrr cheat sheet (in Help) and link to browse all cheat sheets
 * Added option to temporarily disable environment pane refreshing
+* Improve NSE detection for dplyr (better understands S3 dispatch and idioms)
+
+### Bug Fixes
+
+* Fix "Invalid byte sequence" when spell checking
+* Fix incorrect Git status pane display when git detects that a file has been copied
 
 ### RStudio Server Pro
 
