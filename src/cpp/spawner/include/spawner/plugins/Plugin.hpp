@@ -16,6 +16,8 @@
 #ifndef SPAWNER_PLUGINS_PLUGIN_HPP
 #define SPAWNER_PLUGINS_PLUGIN_HPP
 
+#include <atomic>
+
 #include <boost/asio/deadline_timer.hpp>
 #include <boost/asio/io_service.hpp>
 #include <boost/signal.hpp>
@@ -41,6 +43,11 @@ typedef boost::function<void(const PluginResponse&)> PluginResponseHandler;
 typedef boost::function<void()> PluginEventHandler;
 typedef boost::function<void(const core::Error&)> PluginErrorHandler;
 
+// child process creation factory (primarly used for testing)
+typedef boost::function<
+   boost::shared_ptr<core::system::IAsioAsyncChildProcess>(boost::asio::io_service&,
+                                                           const std::string& pluginPath)> ChildProcFactory;
+
 struct PluginCallbacks
 {
    boost::function<void(boost::shared_ptr<PluginResponse>)> onResponse;
@@ -59,7 +66,11 @@ public:
    Plugin(boost::asio::io_service& ioService, const boost::shared_ptr<Cluster>& cluster,
           const PluginCallbacks& callbacks);
 
-   virtual ~Plugin() {}
+   // initializes the plugin with timeout overrides and more fine-grained controls
+   // primarily used for testing
+   Plugin(boost::asio::io_service& ioService, const boost::shared_ptr<Cluster>& cluster,
+          const PluginCallbacks& callbacks, ChildProcFactory factory, int bootstrapTimeoutSec,
+          int heartbeatIntervalSec, int maxMissedHeartbeats);
 
    // starts plugin executable and begins communication
    core::Error start();
@@ -71,28 +82,34 @@ public:
    void sendRequest(const PluginRequest& request);
 
    // constants
-   const int BOOTSTRAP_TIMEOUT_SECONDS = 120;
-   const int HEARTBEAT_INTERVAL_SECONDS = 30;
-   const int MAX_MISSED_HEARTBEATS = 3;
+   static const int DEFAULT_BOOTSTRAP_TIMEOUT_SECONDS = 120;
+   static const int DEFAULT_HEARTBEAT_INTERVAL_SECONDS = 30;
+   static const int DEFAULT_MAX_MISSED_HEARTBEATS = 3;
 
 private:
-   // member variables
+   boost::shared_ptr<core::system::IAsioAsyncChildProcess> childProcess_;
    boost::asio::io_service& ioService_;
    boost::shared_ptr<Cluster> cluster_;
-   boost::shared_ptr<core::system::AsioAsyncChildProcess> childProcess_;
    PluginCallbacks callbacks_;
    PluginMessageHandler messageHandler_;
+   bool stopped_;
+
+   // factory for creating child processes
+   ChildProcFactory childProcFactory_;
 
    // used for write synchronization to ensure no writes are interleaved
    // and to ensure all threads see up-to-date message data
    boost::mutex mutex_;
 
    // variables to track if we are finished bootstrapping
+   const int BOOTSTRAP_TIMEOUT_SECONDS;
    boost::condition_variable bootstrapSignal_;
-   bool bootstrapped_;
+   std::atomic<bool> bootstrapped_;
    boost::shared_ptr<PluginResponse> clusterInfo_;
 
    // heartbeat tracking
+   const int HEARTBEAT_INTERVAL_SECONDS;
+   const int MAX_MISSED_HEARTBEATS;
    int missedHeartbeats_;
    boost::posix_time::ptime lastSentHeartbeatTime_;
    boost::posix_time::ptime lastReceivedHeartbeatTime_;
@@ -106,10 +123,13 @@ private:
    void onHeartbeatTimer(boost::system::error_code ec);
 
    // private methods
-   core::Error launchChildProcess(const std::string& exePath);
    core::Error bootstrap();
    void startHeartbeating();
-
+   boost::shared_ptr<core::system::IAsioAsyncChildProcess>
+      createChildProcess(boost::asio::io_service& ioService, const std::string& exePath);
+   void handleError(const core::Error& error);
+   void sendHeartbeat(const PluginRequest& hb);
+   void sendRequestImpl(const PluginRequest& request, bool updateHearteatTime = true);
 };
 
 } // namespace plugins

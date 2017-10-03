@@ -18,6 +18,8 @@
 
 #include <vector>
 
+#include <boost/logic/tribool.hpp>
+
 #include <core/Error.hpp>
 #include <core/json/Json.hpp>
 
@@ -54,7 +56,7 @@ public:
    // determines whether or not the response is valid
    // children should only overwrite isValid_ if they are not valid
    // otherwise if they are, leave the field alone to use the base's value
-   bool isValid() const { return isValid_; }
+   bool isValid();
 
 protected:
    PluginResponse() : type_(0), requestId_(0), responseId_(0), isValid_(true) {}
@@ -63,6 +65,7 @@ protected:
    // note we use the underlying integral type instead of the enum
    // this is so the JSON parser can properly deserialize for us
    int type_;
+   boost::tribool isCorrectType_;
 
    uint64_t requestId_;
    uint64_t responseId_;

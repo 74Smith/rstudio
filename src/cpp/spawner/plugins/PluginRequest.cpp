@@ -23,9 +23,7 @@ PluginRequest::PluginRequest(RequestType type, uint64_t requestId, const std::st
    type_(type), requestId_(requestId), username_(username)
 {
    data_["type"] = static_cast<int>(type);
-
-   if (requestId > 0)
-      data_["requestId"] = requestId;
+   data_["requestId"] = requestId;
    if (!username.empty())
       data_["username"] = username;
 }

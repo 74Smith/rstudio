@@ -261,9 +261,20 @@ private:
 };
 
 #ifndef _WIN32
+// interface for AsioAsyncChildProcess
+// primarly used for testing
+class IAsioAsyncChildProcess
+{
+public:
+   virtual Error run(const core::system::ProcessCallbacks& callbacks) = 0;
+   virtual void asyncWriteToStdin(const std::string& input, bool eof = false) = 0;
+   virtual bool exited() = 0;
+   virtual Error terminate() = 0;
+};
+
 // AsioAsyncChildProcess - only available on posix systems
 // uses boost ASIO to read/write std streams
-class AsioAsyncChildProcess : public AsyncChildProcess
+class AsioAsyncChildProcess : public IAsioAsyncChildProcess, public AsyncChildProcess
 {
 public:
    AsioAsyncChildProcess(boost::asio::io_service& ioService,

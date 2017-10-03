@@ -22,7 +22,8 @@ namespace rstudio {
 namespace spawner {
 namespace plugins {
 
-PluginResponse::PluginResponse(const core::json::Object& json) : data_(json)
+PluginResponse::PluginResponse(const core::json::Object& json) :
+   isCorrectType_(boost::indeterminate), data_(json)
 {
    core::Error error = core::json::readObject(data_,
                                               "type", &type_,
@@ -34,12 +35,12 @@ PluginResponse::PluginResponse(const core::json::Object& json) : data_(json)
       isValid_ = false;
    }
    else
-      isValid_ = true && isCorrectType();
+      isValid_ = true;
 }
 
 boost::shared_ptr<PluginResponse> PluginResponse::fromJson(const core::json::Object& json)
 {
-   uint64_t type = 0;
+   int type = 0;
 
    core::Error error = core::json::readObject(json, "type", &type);
    if (error)
@@ -66,9 +67,17 @@ boost::shared_ptr<PluginResponse> PluginResponse::fromJson(const core::json::Obj
          return boost::shared_ptr<PluginResponse>(new JobResourceUtilizationResponse(json));
       default:
          LOG_ERROR_MESSAGE("Invalid message type received: " +
-                           core::safe_convert::numberToString<uint64_t>(type));
+                           core::safe_convert::numberToString<int>(type));
          return boost::shared_ptr<PluginResponse>();
    }
+}
+
+bool PluginResponse::isValid()
+{
+   if (boost::indeterminate(isCorrectType_))
+      isCorrectType_ = isCorrectType();
+
+   return isValid_ && isCorrectType_;
 }
 
 bool PluginResponse::isCorrectType() const

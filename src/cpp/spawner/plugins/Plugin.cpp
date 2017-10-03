@@ -37,8 +37,23 @@ using namespace rstudio::core::system;
 
 Plugin::Plugin(boost::asio::io_service& ioService, const boost::shared_ptr<Cluster>& cluster,
                const PluginCallbacks& callbacks) :
-   ioService_(ioService), cluster_(cluster), callbacks_(callbacks),
-   bootstrapped_(false), missedHeartbeats_(0),
+   Plugin(ioService, cluster, callbacks, boost::bind(&Plugin::createChildProcess, this, _1, _2),
+          DEFAULT_BOOTSTRAP_TIMEOUT_SECONDS, DEFAULT_HEARTBEAT_INTERVAL_SECONDS,
+          DEFAULT_MAX_MISSED_HEARTBEATS)
+
+{
+}
+
+Plugin::Plugin(boost::asio::io_service& ioService, const boost::shared_ptr<Cluster>& cluster,
+               const PluginCallbacks& callbacks, ChildProcFactory factory, int bootstrapTimeoutSec,
+               int heartbeatIntervalSec, int maxMissedHeartbeats) :
+   ioService_(ioService), cluster_(cluster), callbacks_(callbacks), stopped_(false),
+   childProcFactory_(factory),
+   BOOTSTRAP_TIMEOUT_SECONDS(bootstrapTimeoutSec),
+   bootstrapped_(false),
+   HEARTBEAT_INTERVAL_SECONDS(heartbeatIntervalSec),
+   MAX_MISSED_HEARTBEATS(maxMissedHeartbeats),
+   missedHeartbeats_(0),
    lastSentHeartbeatTime_(boost::posix_time::second_clock::universal_time()),
    lastReceivedHeartbeatTime_(boost::posix_time::second_clock::universal_time())
 {
@@ -56,7 +71,12 @@ Error Plugin::start()
    }
 
    // launch the plugin process
-   Error error = launchChildProcess(pluginFile.absolutePath());
+   ProcessCallbacks callbacks;
+   callbacks.onExit = boost::bind(&Plugin::onExit, this, _1);
+   callbacks.onStdout = boost::bind(&Plugin::onStdout, this, _2);
+
+   childProcess_ = childProcFactory_(ioService_, pluginFile.absolutePath());
+   Error error = childProcess_->run(callbacks);
    if (error)
       return error;
 
@@ -76,6 +96,8 @@ Error Plugin::stop()
    {
       // stop heartbeating
       heartbeatTimer_->cancel();
+
+      stopped_ = true;
 
       // kill child process
       Error error = childProcess_->terminate();
@@ -114,6 +136,12 @@ Error Plugin::bootstrap()
                          " seconds",
                          ERROR_LOCATION);
    }
+   else if (!bootstrapped_)
+   {
+      return systemError(boost::system::errc::timed_out,
+                         "Failed to properly bootstrap plugin " + cluster_->name(),
+                         ERROR_LOCATION);
+   }
    else
       return Success();
 }
@@ -145,10 +173,10 @@ void Plugin::onHeartbeatTimer(boost::system::error_code ec)
    LOCK_MUTEX(mutex_)
    {
       lastHeartbeatTime = lastSentHeartbeatTime_;
-      if (lastReceivedHeartbeatTime_ > now + seconds(HEARTBEAT_INTERVAL_SECONDS))
+      if (now - lastReceivedHeartbeatTime_ > seconds(HEARTBEAT_INTERVAL_SECONDS))
       {
          missedHeartbeats_ += 1;
-         if (missedHeartbeats == MAX_MISSED_HEARTBEATS)
+         if (missedHeartbeats_ == MAX_MISSED_HEARTBEATS)
             missedHeartbeats = true;
       }
    }
@@ -172,18 +200,15 @@ void Plugin::onHeartbeatTimer(boost::system::error_code ec)
    // continuously send heartbeats on a timer by calling this method
    heartbeatTimer_.reset(new boost::asio::deadline_timer(ioService_,
                                                          boost::posix_time::seconds(nextHeartbeatSec)));
-   heartbeatTimer_->async_wait(boost::bind(&Plugin::onHeartbeatTimer, this, boost::asio::placeholders::error));
+   heartbeatTimer_->async_wait(boost::bind(&Plugin::onHeartbeatTimer, this,
+                                           boost::asio::placeholders::error));
 }
 
-Error Plugin::launchChildProcess(const std::string& exePath)
+boost::shared_ptr<IAsioAsyncChildProcess>
+Plugin::createChildProcess(boost::asio::io_service& ioService, const std::string& exePath)
 {
    ProcessOptions options;
-   ProcessCallbacks callbacks;
-   callbacks.onExit = boost::bind(&Plugin::onExit, this, _1);
-   callbacks.onStdout = boost::bind(&Plugin::onStdout, this, _2);
-
-   childProcess_.reset(new AsioAsyncChildProcess(ioService_, exePath, options));
-   return childProcess_->run(callbacks);
+   return boost::shared_ptr<IAsioAsyncChildProcess>(new AsioAsyncChildProcess(ioService, exePath, options));
 }
 
 void Plugin::onExit(int exitCode)
@@ -214,11 +239,7 @@ void Plugin::onStdout(const std::string& output)
    END_LOCK_MUTEX
 
    if (err)
-   {
-      if (callbacks_.onError)
-         ioService_.post([this, err]{callbacks_.onError(err);});
-      return;
-   }
+      return handleError(err);
 
    // post to the io_service to parse messages into response objects and deliver them
    // no ordering of messages is guaranteed as that is not necessary (each message is "stateless")
@@ -238,11 +259,8 @@ void Plugin::parseMessage(const std::string& message)
                               "Received invalid plugin message: " + message,
                               ERROR_LOCATION);
 
-      // post the error to the thread pool
-      // this allows the event receiver to clean us up without mangling our members
-      // while they are in use
-      if (callbacks_.onError)
-         ioService_.post([this, err]{callbacks_.onError(err);});
+      if (err)
+         return handleError(err);
    }
 
    boost::shared_ptr<PluginResponse> response = PluginResponse::fromJson(val.get_obj());
@@ -252,8 +270,8 @@ void Plugin::parseMessage(const std::string& message)
                               "Could not deserialize plugin message: " + message,
                               ERROR_LOCATION);
 
-      if (callbacks_.onError)
-         ioService_.post([this, err]{callbacks_.onError(err);});
+      if (err)
+         return handleError(err);
    }
 
    // handle message
@@ -267,31 +285,84 @@ void Plugin::parseMessage(const std::string& message)
    }
 }
 
+void Plugin::handleError(const Error& error)
+{
+   BOOST_ASSERT(error);
+
+   // if we are bootstrapping, we do not invoke error handlers
+   // since the bootstrap call is synchronous
+   // instead, log the error ourselves and notify that bootstrapping failed
+   if (!bootstrapped_.load())
+   {
+      LOG_ERROR(error);
+      LOCK_MUTEX(mutex_)
+      {
+         bootstrapSignal_.notify_all();
+      }
+      END_LOCK_MUTEX
+      return;
+   }
+   else if (callbacks_.onError)
+   {
+      // post the error to the thread pool
+      // this allows the event receiver to clean us up without mangling our members
+      // while they are in use
+      ioService_.post([this, error]{callbacks_.onError(error);});
+   }
+}
+
 void Plugin::handleClusterInfo(const boost::shared_ptr<PluginResponse>& pInfo)
 {
    // notify that we have completed bootstrapping
    // and cache this response so we can serve it later
    LOCK_MUTEX(mutex_)
    {
-      bootstrapped_ = true;
+      bootstrapped_.store(true);
       clusterInfo_ = pInfo;
       bootstrapSignal_.notify_all();
    }
    END_LOCK_MUTEX
 }
 
+void Plugin::sendHeartbeat(const PluginRequest& request)
+{
+   // we must synchronize here to ensure that we don't attempt to
+   // send a heartbeat once we've been stopped
+   // we do not do this in the normal sendRequest flow because
+   // we push that responsibility off onto the caller (for more efficiency)
+   LOCK_MUTEX(mutex_)
+   {
+      if (stopped_) return;
+      sendRequestImpl(request, false);
+      lastSentHeartbeatTime_ = boost::posix_time::second_clock::universal_time();
+   }
+   END_LOCK_MUTEX
+}
+
 void Plugin::sendRequest(const PluginRequest& request)
+{
+   sendRequestImpl(request);
+}
+
+void Plugin::sendRequestImpl(const PluginRequest& request, bool updateHeartbeatTime)
 {
    // serialize request to json
    std::string message = request.toJson();
+   size_t size = boost::asio::detail::socket_ops::host_to_network_long(message.size());
 
    // write header and message to one buffer
    std::string payload;
-   payload.append(reinterpret_cast<char*>(message.size()), 4);
+   payload.append(reinterpret_cast<char*>(&size), 4);
    payload += message;
 
    // write the buffer to stdin of the process
    childProcess_->asyncWriteToStdin(payload);
+
+   // check to see if we should update the heartbeat time
+   // this is done conditionally since the heartbeating thread needs to lock
+   // to prevent crashes on stop, so it already has acquired the mutex
+   if (!updateHeartbeatTime)
+      return;
 
    LOCK_MUTEX(mutex_)
    {
