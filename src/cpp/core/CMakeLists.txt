@@ -311,6 +311,13 @@ else()
       r_util/RToolsInfo.cpp
    )
 
+   # RStudio Pro (Desktop and Server) specific source files
+   set(CORE_SOURCE_FILES ${CORE_SOURCE_FILES}
+       activation/Activation.cpp
+       activation/ActivationLocal.cpp
+       activation/ActivationRemote.cpp
+   )
+
 endif()
 
 # define include dirs

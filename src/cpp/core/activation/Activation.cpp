@@ -252,9 +252,9 @@ std::string currentLicenseStateMessage(int gracePeriodDays, int warningWindowDay
    return message;
 }
 
-bool updateLicenseState(const FilePath& licenseManagerPath)
+bool updateLicenseState(const FilePath& licenseManagerPath, bool userSpace /*=false*/)
 {
-   return updateLicenseState(licenseManagerPath, &s_licenseState);
+   return updateLicenseState(licenseManagerPath, userSpace, &s_licenseState);
 }
 
 void setLicenseExpired()

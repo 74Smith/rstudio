@@ -61,7 +61,7 @@ const char* ActivationContextLocal::s_supportedCommands[] = {
       "verify",
       NULL
 };
-   
+
 ActivationContextLocal::ActivationContextLocal():
       trialFlags_(TA_VERIFIED_TRIAL)
 {
@@ -85,7 +85,7 @@ std::string ActivationContextLocal::errorMessage(HRESULT status)
          return "The product needs to be activated.";
 
       case TA_E_INET:
-         return "Connection to the server failed. Ensure that you have a working internet " 
+         return "Connection to the server failed. Ensure that you have a working internet "
                 "connection, you've configured any required proxies, and your system's root CA "
                 "certificate store is up to date; see https://rstudio.org/links/licensing_ssl for "
                 "more information.";
@@ -196,7 +196,7 @@ std::string ActivationContextLocal::errorMessage(HRESULT status)
          return "The trial has expired. You must request a trial "
                 "extension from RStudio customer support.";
 
-      case TA_E_MUST_SPECIFY_TRIAL_TYPE: 
+      case TA_E_MUST_SPECIFY_TRIAL_TYPE:
          return "You must specify the trial type (TA_UNVERIFIED_TRIAL or "
                 "TA_VERIFIED_TRIAL).  And you can't use both flags. Choose one "
                 "or the other. We recommend TA_VERIFIED_TRIAL.";
@@ -235,7 +235,11 @@ uint32_t ActivationContextLocal::obtainHandle()
 
 uint32_t ActivationContextLocal::activationFlags()
 {
+#if RSTUDIO_SERVER
    return TA_SYSTEM;
+#else
+   return TA_USER;
+#endif
 }
 
 // read the current product key (returns <unknown> if it can't be ascertained)
@@ -383,10 +387,10 @@ HRESULT ActivationContextLocal::trialDaysRemaining(bool retry, uint32_t* pDaysRe
    {
       // we need to initialize to go further, and we need root access to
       // initialize
-      if (!effectiveUserIsRoot())
+      if (!effectiveUserHasSufficientPriv())
       {
          std::cerr << "Licensing is not yet initialized. Run the 'initialize' "
-                      "command from a privileged account to initialize the " 
+                      "command from a privileged account to initialize the "
                       "license manager." << std::endl;
          return TA_FAIL;
       }
@@ -398,7 +402,7 @@ HRESULT ActivationContextLocal::trialDaysRemaining(bool retry, uint32_t* pDaysRe
       if (hr != TA_OK)
          return hr;
 
-      // we initialized, so try again (only once, a second failure with the 
+      // we initialized, so try again (only once, a second failure with the
       // same code does not bode well)
       return trialDaysRemaining(false /* don't retry */, pDaysRemaining);
    }
@@ -451,7 +455,7 @@ void ActivationContextLocal::reportEvaluationStatus()
    // print trial type if we don't have a key
    if (!hasKey)
    {
-      printField("Trial-Type", trialFlags_ == TA_VERIFIED_TRIAL ? 
+      printField("Trial-Type", trialFlags_ == TA_VERIFIED_TRIAL ?
             "Verified" : "Unverified");
    }
    if (daysRemaining > 0)
@@ -528,11 +532,11 @@ void ActivationContextLocal::setProxy(const std::string& proxy)
 
 bool ActivationContextLocal::hasProductKey()
 {
-   // first, check to see if we're already initialized with a product key; if 
+   // first, check to see if we're already initialized with a product key; if
    // we are, then don't try to start a trial
    std::string key;
    int pkeySize = ::TA_GetPKey(handle(), NULL, 0);
-   if (pkeySize > 0) 
+   if (pkeySize > 0)
    {
       std::vector<PLATFORM_CHAR> pkeyBuffer(pkeySize);
       HRESULT hr = ::TA_GetPKey(handle(), &(pkeyBuffer[0]), pkeyBuffer.size());
@@ -560,14 +564,14 @@ HRESULT ActivationContextLocal::beginTrial()
    // initialize trial context; try for a verified trial
    HRESULT hr = ::TA_UseTrial(handle(), flags | trialFlags_, NULL);
 
-   // if we failed due to network connectivity, fall back to an unverified 
+   // if we failed due to network connectivity, fall back to an unverified
    // trial (note that this will fail if a verified trial was established
    // at some point in the past)
-   if (hr == TA_E_INET && trialFlags_ == TA_VERIFIED_TRIAL) 
+   if (hr == TA_E_INET && trialFlags_ == TA_VERIFIED_TRIAL)
    {
       trialFlags_ = TA_UNVERIFIED_TRIAL;
-      hr = ::TA_UseTrial(handle(), 
-            flags | trialFlags_ | TA_DISALLOW_VM | TA_DISALLOW_SANDBOX, 
+      hr = ::TA_UseTrial(handle(),
+            flags | trialFlags_ | TA_DISALLOW_VM | TA_DISALLOW_SANDBOX,
             NULL);
 
       // restore trial flags if not successful
@@ -654,7 +658,7 @@ int ActivationContextLocal::verify()
 }
 
 int ActivationContextLocal::status()
-{ 
+{
    // check status (skip inet errors if offline)
    GENUINE_OPTIONS options;
    options.nLength = sizeof(GENUINE_OPTIONS);
@@ -710,7 +714,7 @@ int ActivationContextLocal::status()
 // verified   | no      | XXXX-YYYY-ZZZZ-...
 // verified   | yes     | file; response from extend-evaluation-request
 // unverified | no      | XXXX-YYYY-ZZZZ-...
-// unverified | yes     | long base64 block 
+// unverified | yes     | long base64 block
 
 int ActivationContextLocal::extendEvaluation(
       const std::string& key, bool offline)
@@ -801,15 +805,15 @@ int ActivationContextLocal::extendEvaluationRequest()
       }
    }
    // This is similar to beginEvaluationRequest; the primary difference is that it doesn't refuse to
-   // run if a trial is already on the machine. This is required to support offline extensions for 
+   // run if a trial is already on the machine. This is required to support offline extensions for
    // verified trials (which can only be extended by starting a "new" trial over an expried one).
    return generateOfflineRequest("evaluation", boost::bind(
-            ::TA_UseTrialVerifiedRequest, handle(), _1, 
+            ::TA_UseTrialVerifiedRequest, handle(), _1,
             static_cast<STRCTYPE>(NULL)));
 }
 
 int ActivationContextLocal::activate(const std::string& key)
-{ 
+{
    int exitStatus;
    if (!prepareForActivation(key, boost::bind(
                &ActivationContextLocal::status, this), &exitStatus))
@@ -827,12 +831,12 @@ int ActivationContextLocal::activateOfflineRequest(const std::string& key)
 {
    int exitStatus;
    if (!prepareForActivation(key, boost::bind(
-               &ActivationContextLocal::offlineAlreadyActivated, this), 
+               &ActivationContextLocal::offlineAlreadyActivated, this),
                &exitStatus))
       return exitStatus;
 
    return generateOfflineRequest("activation", boost::bind(
-				::TA_ActivationRequestToFile, handle(), _1, 
+				::TA_ActivationRequestToFile, handle(), _1,
             static_cast<PACTIVATE_OPTIONS>(NULL)));
 }
 
@@ -844,7 +848,7 @@ int ActivationContextLocal::beginEvaluationRequest()
    if (hr == TA_E_MUST_USE_TRIAL)
    {
       return generateOfflineRequest("evaluation", boost::bind(
-               ::TA_UseTrialVerifiedRequest, handle(), _1, 
+               ::TA_UseTrialVerifiedRequest, handle(), _1,
                static_cast<STRCTYPE>(NULL)));
    }
    else
@@ -857,7 +861,7 @@ int ActivationContextLocal::beginEvaluationRequest()
    }
 }
 
-int ActivationContextLocal::beginEvaluationOffline(const std::string& type, 
+int ActivationContextLocal::beginEvaluationOffline(const std::string& type,
       const std::string& file)
 {
    if (!FilePath(file).exists())
@@ -909,7 +913,7 @@ int ActivationContextLocal::deactivate()
 int ActivationContextLocal::deactivateOffline()
 {
    return generateOfflineRequest("deactivation",
-                                 boost::bind(::TA_DeactivationRequestToFile, 
+                                 boost::bind(::TA_DeactivationRequestToFile,
 															handle(), _1, 1));
 }
 
@@ -958,7 +962,7 @@ int ActivationContextLocal::dispatchCommand(const std::string& command,
    {
       return extendEvaluationRequest();
    }
-   else if (command == "begin-evaluation-request") 
+   else if (command == "begin-evaluation-request")
    {
       return beginEvaluationRequest();
    }
@@ -1035,7 +1039,7 @@ int ActivationContextLocal::dispatchCommand(const std::string& command,
       return status;
    }
 
-   // invalid command (should never happen as we test for valid commands 
+   // invalid command (should never happen as we test for valid commands
    // prior to dispatching)
    std::cerr << "Unknown command '" << command << "'." << std::endl;
 

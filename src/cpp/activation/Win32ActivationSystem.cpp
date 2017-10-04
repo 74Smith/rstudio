@@ -18,7 +18,7 @@ int setDeathSignal()
 
 bool effectiveUserIsRoot()
 {
-   // TODO (gary) implement for Win32
+   // Not used on Windows
    return false;
 }
 

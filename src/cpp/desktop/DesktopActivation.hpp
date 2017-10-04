@@ -1,0 +1,76 @@
+/*
+ * DesktopActivation.hpp
+ *
+ * Copyright (C) 2009-17 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#ifndef DESKTOP_ACTIVATION_HPP
+#define DESKTOP_ACTIVATION_HPP
+
+#include <QObject>
+#include <QProcess>
+#include <QTimer>
+
+#include <core/FilePath.hpp>
+#include <core/system/Process.hpp>
+
+namespace rstudio {
+namespace core {
+   class Error;
+
+   namespace http {
+      class Request;
+      class Response;
+   }
+}
+}
+
+namespace rstudio {
+namespace desktop {
+namespace activation {
+
+class DesktopActivation : public QObject
+{
+   Q_OBJECT
+public:
+   DesktopActivation(const core::FilePath& licenseManagerPath);
+
+   core::Error initialize();
+   bool allowProductUsage();
+   std::string activationStateMessage();
+
+public slots:
+   void onLicenseManagerExited(int exitCode, QProcess::ExitStatus exitStatus);
+   void onUpdateLicenseState();
+
+private:
+   void acquireLicense();
+   bool updateLicenseState();
+
+   core::Error runLicenseManager(
+      const std::string& exe,
+      const std::vector<std::string>& args,
+      const core::system::ProcessOptions& options,
+      const core::system::ProcessCallbacks& cb);
+
+private:
+   core::FilePath licenseManagerPath_;
+   QProcess* pLicenseManagerProcess_;
+   bool initialized_;
+   boost::scoped_ptr<QTimer> updateLicenseTimer_;
+};
+
+} // namespace activation
+} // namespace desktop
+} // namespace rstudio
+
+#endif // DESKTOP_ACTIVATION_HPP

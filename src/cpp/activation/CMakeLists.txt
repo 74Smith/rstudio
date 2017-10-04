@@ -65,7 +65,11 @@ else()
   set(LIMELM_VERSION_GUID $ENV{LIMELM_VERSION_GUID})
 endif()
 if("$ENV{LICENSE_MANAGER_VERIFY_CONFIG}" STREQUAL "")
-  set(LICENSE_MANAGER_VERIFY_CONFIG "/var/lib/rstudio-server/verify")
+  if(RSTUDIO_SERVER)
+    set(LICENSE_MANAGER_VERIFY_CONFIG "/var/lib/rstudio-server/verify")
+  else()
+    set(LICENSE_MANAGER_VERIFY_CONFIG "verify")
+  endif()
 else()
   set(LICENSE_MANAGER_VERIFY_CONFIG $ENV{LICENSE_MANAGER_VERIFY_CONFIG})
 endif()
@@ -110,6 +114,7 @@ set(RSERVER_ACTIVATION_SOURCE_FILES
    ActivationOptions.cpp
    ActivationVerifyConfig.cpp
    ActivationContext.cpp
+   ActivationSystem.cpp
 )
 
 if(UNIX)
@@ -121,7 +126,7 @@ if(UNIX)
         set(RSERVER_ACTIVATION_SOURCE_FILES ${RSERVER_ACTIVATION_SOURCE_FILES}
             LinuxActivationSystem.cpp
         )
-    endif() 
+    endif()
 
 # Win32 specific
 else()
@@ -166,4 +171,3 @@ install(PROGRAMS ${TURBO_FLOAT_LIB}
         DESTINATION ${LICENSE_MANAGER_INSTALL_BIN})
 install(FILES ${TURBO_ACTIVATE_DAT}
         DESTINATION ${LICENSE_MANAGER_INSTALL_BIN})
-
