@@ -31,6 +31,7 @@ namespace plugins {
 // used to deserialize responses into their correct type
 enum class ResponseType : int
 {
+   Error = -1,
    Heartbeat = 0,
    ClusterInfoResponse = 1,
    JobStateResponse = 2,
@@ -40,11 +41,23 @@ enum class ResponseType : int
    JobResourceUtilizationResponse = 6
 };
 
+// ResponseError enum
+// used to specify error codes in responses
+enum class ResponseError : int
+{
+   RequestNotSupported = 0,
+   JobNotFound = 1,
+   UnknownError = 2
+};
+
 // PluginResponse
 // encapsulates a response from a plugin
-class PluginResponse
+struct PluginResponse
 {
 public:
+   PluginResponse() : requestId(0), responseId(0), type_(0), isValid_(true) {}
+   PluginResponse(const core::json::Object& json);
+
    // helper method to deserialize from json
    // this should be used instead of the invidiual constructors for each response type
    // because this method can automatically determine the type of the response
@@ -58,82 +71,85 @@ public:
    // otherwise if they are, leave the field alone to use the base's value
    bool isValid();
 
-protected:
-   PluginResponse() : type_(0), requestId_(0), responseId_(0), isValid_(true) {}
-   PluginResponse(const core::json::Object& json);
+   uint64_t requestId;
+   uint64_t responseId;
+   core::json::Object data;
 
+protected:
    // note we use the underlying integral type instead of the enum
    // this is so the JSON parser can properly deserialize for us
    int type_;
    boost::tribool isCorrectType_;
-
-   uint64_t requestId_;
-   uint64_t responseId_;
-   core::json::Object data_;
    bool isValid_;
 
 private:
    bool isCorrectType() const;
 };
 
+// ErrorResponse
+// used to indicate when a request has failed
+struct ErrorResponse : public PluginResponse
+{
+   ErrorResponse(const core::json::Object& json);
+   ResponseType responseType() const { return ResponseType::Error; }
+
+   ResponseError errorCode;
+   std::string errorMessage;
+};
+
 // HeartbeatResponse
 // used to receive heartbeats from a plugin
-class HeartbeatResponse : public PluginResponse
+struct HeartbeatResponse : public PluginResponse
 {
-public:
    HeartbeatResponse(const core::json::Object& json);
    ResponseType responseType() const { return ResponseType::Heartbeat; }
 };
 
 // ClusterInfoResponse
 // returns detailed cluster information
-class ClusterInfoResponse : public PluginResponse
+struct ClusterInfoResponse : public PluginResponse
 {
 public:
    ClusterInfoResponse(const core::json::Object& json);
    ResponseType responseType() const { return ResponseType::ClusterInfoResponse; }
-
-private:
-   // no information is deserialized, but simply
-   // kept in the json object as no internal consumer cares about the data
-   // contained within this response type
 };
 
-typedef boost::function<void(const ClusterInfoResponse&)> ClusterInfoResponseHandler;
+typedef boost::function<void(const boost::shared_ptr<ClusterInfoResponse>&)> ClusterInfoResponseHandler;
 
 // JobStateResponse
 // returns the current state for the specified job
-class JobStateResponse : public PluginResponse
+struct JobStateResponse : public PluginResponse
 {
-public:
    JobStateResponse(const core::json::Object& json);
    ResponseType responseType() const { return ResponseType::JobStateResponse; }
 
-private:
-   std::string jobId_;
-   std::string jobName_;
-   std::string status_;
-   int exitCode_;
+   std::string jobId;
+   std::string jobName;
+   std::string status;
+   int exitCode;
 };
 
-typedef boost::function<void(const JobStateResponse&)> JobStateResponseHandler;
+typedef boost::function<void(const boost::shared_ptr<JobStateResponse>&)> JobStateResponseHandler;
 
 // JobStatusResponse
 // returns the status for the specified jobs matching the desired criteria
 // will return multiple responses until streaming is canceled
-class JobStatusResponse : public PluginResponse
+struct JobStatusResponse : public PluginResponse
 {
-public:
    JobStatusResponse(const core::json::Object& json);
    ResponseType responseType() const { return ResponseType::JobStatusResponse; }
 
-private:
-   std::string jobId_;
-   std::string jobName_;
-   std::string status_;
+   // request ids that this response satisfies
+   // this is used to reduce traffic by sending only one update for each
+   // "stream" that is listening for the same updates
+   std::vector<uint64_t> requestIds;
+
+   std::string jobId;
+   std::string jobName;
+   std::string status;
 };
 
-typedef boost::function<void(const JobStatusResponse&)> JobStatusResponseHandler;
+typedef boost::function<void(const boost::shared_ptr<JobStatusResponse>&)> JobStatusResponseHandler;
 
 
 // JobControlResponse
@@ -141,50 +157,40 @@ typedef boost::function<void(const JobStatusResponse&)> JobStatusResponseHandler
 // this does not return whether or not the operation completed successfully, as that is all asynchronous
 // it is recommended to stream updates for the job in question to ensure the actual control
 // command completed successfully
-class JobControlResponse : public PluginResponse
+struct JobControlResponse : public PluginResponse
 {
-public:
    JobControlResponse(const core::json::Object& json);
    ResponseType responseType() const { return ResponseType::JobControlResponse; }
 
-private:
-   bool success_;
-   std::string errorMessage_;
+   std::string statusMessage;
 };
 
-typedef boost::function<void(const JobControlResponse&)> JobControlResponseHandler;
+typedef boost::function<void(const boost::shared_ptr<JobControlResponse>&)> JobControlResponseHandler;
 
 
 // JobOutputResponse
 // returns the next chunk of output from the job specified in the request
-class JobOutputResponse : public PluginResponse
+struct JobOutputResponse : public PluginResponse
 {
-public:
    JobOutputResponse(const core::json::Object& json);
    ResponseType responseType() const { return ResponseType::JobOutputResponse; }
 
-private:
-   std::string output_;
-   bool complete_;
+   std::string output;
+   bool complete;
 };
 
-typedef boost::function<void(const JobOutputResponse&)> JobOutputResponseHandler;
+typedef boost::function<void(const boost::shared_ptr<JobOutputResponse>&)> JobOutputResponseHandler;
 
 // JobResourceUtilizationResponse
 // returns the latest snapshot of a job's resource utilization
-class JobResourceUtilizationResponse : public PluginResponse
+struct JobResourceUtilizationResponse : public PluginResponse
 {
-public:
    JobResourceUtilizationResponse(const core::json::Object& json);
    ResponseType responseType() const { return ResponseType::JobResourceUtilizationResponse; }
-
-private:
-   // no information is deserialized, but simply
-   // kept in the json object as no internal consumer cares about the data
-   // contained within this response type
 };
 
-typedef boost::function<void(const JobResourceUtilizationResponse&)> JobResourceUtilizationResponseHandler;
+typedef boost::function<void(const boost::shared_ptr<JobResourceUtilizationResponse>&)>
+        JobResourceUtilizationResponseHandler;
 
 } // namespace plugins
 } // namespace spawner

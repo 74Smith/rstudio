@@ -31,11 +31,12 @@ enum class RequestType
 {
    Heartbeat = 0,
    ClusterInfoRequest = 1,
-   JobStateRequest = 2,
-   JobStatusRequest = 3,
-   JobControlRequest = 4,
-   JobOutputRequest = 5,
-   JobResourceUtilizationRequest = 6
+   SubmitJobRequest = 2,
+   JobStateRequest = 3,
+   JobStatusRequest = 4,
+   JobControlRequest = 5,
+   JobOutputRequest = 6,
+   JobResourceUtilizationRequest = 7
 };
 
 // JobOperation enum
@@ -49,125 +50,127 @@ enum class JobOperation
 
 // PluginRequest
 // encapsulates a request to a plugin
-class PluginRequest
+struct PluginRequest
 {
-public:
+   PluginRequest(RequestType type, uint64_t requestId, const std::string& username);
+
    // writes the request to JSON
    std::string toJson() const
    {
       std::stringstream stream;
-      core::json::write(data_, stream);
+      core::json::write(data, stream);
       return stream.str();
    }
 
-protected:
-   PluginRequest(RequestType type, uint64_t requestId, const std::string& username);
-
-   RequestType type_;
-   uint64_t requestId_;
-   std::string username_;
+   RequestType type;
+   uint64_t requestId;
+   std::string username;
 
    // json object that stores the request data
-   core::json::Object data_;
+   core::json::Object data;
 };
 
 // HeartbeatRequest
 // used to send heartbeats to a plugin
-class HeartbeatRequest : public PluginRequest
+struct HeartbeatRequest : public PluginRequest
 {
-public:
    HeartbeatRequest();
 };
 
 // ClusterInfoRequest
 // used to get detailed cluster information
-class ClusterInfoRequest : public PluginRequest
+struct ClusterInfoRequest : public PluginRequest
 {
-public:
    ClusterInfoRequest();
 };
 
-class JobStateRequest : public PluginRequest
+// SubmitJobRequest
+// used to submit a new job to the cluster
+struct SubmitJobRequest : public PluginRequest
 {
-public:
+   SubmitJobRequest(uint64_t requestId, const std::string& username, const std::string& clusterName,
+                    const core::json::Object& job);
+
+   // cluster that this job should be delivered to
+   std::string cluster;
+
+   // json object which represents the job
+   core::json::Object job;
+};
+
+// SubmitStateRequest
+// used to get current state of a job
+struct JobStateRequest : public PluginRequest
+{
    JobStateRequest(uint64_t requestId, const std::string& username, const std::string& jobId);
 
-private:
    // job to get state for (only one per request)
-   std::string jobId_;
+   std::string jobId;
 };
 
 // JobStatusRequest
 // used to get the status updates for a job or multiple jobs at once
-class JobStatusRequest : public PluginRequest
+struct JobStatusRequest : public PluginRequest
 {
-public:
    JobStatusRequest(uint64_t requestId, const std::string& username, const std::string& jobId,
                     const boost::optional<std::string>& startTime = boost::none,
                     const boost::optional<std::string>& endTime = boost::none,
                     bool cancel = false);
 
-private:
    // specific job to get status for
    // a * represents all jobs for the particular user
-   std::string jobId_;
+   std::string jobId;
 
    // optional date range filtering
-   boost::optional<std::string> startTime_;
-   boost::optional<std::string> endTime_;
+   boost::optional<std::string> startTime;
+   boost::optional<std::string> endTime;
 
    // flag used to indicate whether or not to cancel the outstanding operation
    // this can be used to stop streaming updates when they are no longer needed
    // when canceling a stream, you must specify the original request ID used to make the request
-   bool cancel_;
+   bool cancel;
 };
 
 // JobControlRequest
 // used to request a job be controlled in some way, such as to suspend/stop/resume it
-class JobControlRequest : public PluginRequest
+struct JobControlRequest : public PluginRequest
 {
-public:
    JobControlRequest(uint64_t requestId, const std::string& username,
                      const std::string& jobId, JobOperation operation);
 
-private:
-   std::string jobId_;
-   JobOperation operation_;
+   std::string jobId;
+   JobOperation operation;
 };
 
 
 // JobOutputRequest
 // used to get output (stdout/stderr) of the job
-class JobOutputRequest : public PluginRequest
+struct JobOutputRequest : public PluginRequest
 {
-public:
    JobOutputRequest(uint64_t requestId, const std::string& username, const std::string& jobId,
                     bool cancel = false);
 
-private:
-   std::string jobId_;
+   std::string jobId;
 
    // flag used to indicate whether or not to cancel the outstanding operation
    // this can be used to stop streaming updates when they are no longer needed
    // when canceling a stream, you must specify the original request ID used to make the request
-   bool cancel_;
+   bool cancel;
 };
 
 // JobResourceUtilizationRequest
 // used to get continuous updates about a job's resource utilization
-class JobResourceUtilizationRequest : public PluginRequest
+struct JobResourceUtilizationRequest : public PluginRequest
 {
-public:
    JobResourceUtilizationRequest(uint64_t requestId, const std::string& username, const std::string& jobId,
                                  bool cancel = false);
 
-private:
-   std::string jobId_;
+   std::string jobId;
 
    // flag used to indicate whether or not to cancel the outstanding operation
    // this can be used to stop streaming updates when they are no longer needed
    // when canceling a stream, you must specify the original request ID used to make the request
-   bool cancel_;
+   bool cancel;
 };
 
 } // namespace plugins

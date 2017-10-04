@@ -264,7 +264,7 @@ void Plugin::parseMessage(const std::string& message)
    }
 
    boost::shared_ptr<PluginResponse> response = PluginResponse::fromJson(val.get_obj());
-   if (!response || !response->isValid())
+   if (!response)
    {
       Error err = systemError(boost::system::errc::protocol_error,
                               "Could not deserialize plugin message: " + message,

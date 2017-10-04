@@ -16,7 +16,12 @@
 #ifndef SPAWNER_PLUGINS_PLUGIN_MANAGER_HPP
 #define SPAWNER_PLUGINS_PLUGIN_MANAGER_HPP
 
+#include <atomic>
+#include <map>
+
 #include <boost/asio/io_service.hpp>
+#include <boost/thread/shared_mutex.hpp>
+#include <boost/variant.hpp>
 
 #include <core/Error.hpp>
 
@@ -36,31 +41,71 @@ public:
    // initializes the plugin manager with the io_service that should be used to post work
    // and information about the clusters (plugins) it should manage
    PluginManager(boost::asio::io_service& ioService,
-                 const std::vector<boost::shared_ptr<Cluster> >& clusters);
+                 const std::vector<boost::shared_ptr<Cluster> >& clusters,
+                 boost::function<void(void)> onTotalFailure = boost::function<void(void)>());
 
    // starts plugin manager which starts all of its plugins
    core::Error start();
 
    // stop the plugin manager and all of its plugins
-   core::Error stop();
+   void stop();
 
    // asynchronously sends a request to be delivered to the correct plugin
    // the PluginResponseHandler is invoked whenever a response is received
-   void sendRequest(const ClusterInfoRequest& request, ClusterInfoResponseHandler onResponse);
-   void sendRequest(const JobStateRequest& request, JobStateResponseHandler onResponse);
-   void sendRequest(const JobControlRequest& request, JobControlResponseHandler onResponse);
-   void sendRequest(const JobOutputRequest& request, JobOutputResponseHandler onResponse);
-   void sendRequest(const JobResourceUtilizationRequest& request,
-                    JobResourceUtilizationResponseHandler onResponse);
+   core::Error sendRequest(const ClusterInfoRequest& request, ClusterInfoResponseHandler onResponse);
+   core::Error sendRequest(const SubmitJobRequest& request, JobStateResponseHandler onResponse);
+   core::Error sendRequest(const JobStateRequest& request, JobStateResponseHandler onResponse);
+   core::Error sendRequest(const JobStatusRequest& request, JobStatusResponseHandler onResponse);
+   core::Error sendRequest(const JobControlRequest& request, JobControlResponseHandler onResponse);
+   core::Error sendRequest(const JobOutputRequest& request, JobOutputResponseHandler onResponse);
+   core::Error sendRequest(const JobResourceUtilizationRequest& request,
+                           JobResourceUtilizationResponseHandler onResponse);
 
 private:
+   typedef boost::variant<JobStateResponseHandler, JobControlResponseHandler,
+      JobOutputResponseHandler, JobResourceUtilizationResponseHandler> ResponseCallback;
+   typedef std::map<std::string, boost::shared_ptr<Plugin> > PluginMap;
+   typedef std::map<std::string, boost::shared_ptr<Cluster> > ClusterMap;
+   typedef std::map<uint64_t, ResponseCallback> CallbackMap;
+
+   boost::asio::io_service& ioService_;
+
+   PluginMap plugins_;
+   ClusterMap clusters_;
+   CallbackMap callbacks_;
+
+   std::atomic_bool stopping_;
+   boost::function<void(void)> onTotalFailure_;
+
+   // shared_mutex to allow reader/writer lock symantics
+   // this will allow readers to make forward progress and only be locked out
+   // while writes to shared state are occurring
+   boost::shared_mutex mutex_;
+
+   // used to signal completion of stopping
+   boost::condition_variable_any stopCondition_;
 
    // plugin events
-   void onHeartbeatFailure(boost::shared_ptr<Plugin> plugin);
-   void onConnectionFailure(boost::shared_ptr<Plugin> plugin, const core::Error& error);
-   void onExit(boost::shared_ptr<Plugin> plugin);
-   void onResponse(boost::shared_ptr<Plugin> plugin, const core::Error& error);
+   void onHeartbeatFailure(const boost::shared_ptr<Cluster>& cluster);
+   void onError(const boost::shared_ptr<Cluster>& cluster, const core::Error& error);
+   void onExit(const boost::shared_ptr<Cluster>& cluster, int exitCode);
+   void onResponse(const boost::shared_ptr<Cluster>& cluster, boost::shared_ptr<PluginResponse> response);
 
+   // private methods
+   boost::shared_ptr<Plugin> createPlugin(const boost::shared_ptr<Cluster>& cluster);
+   bool restartPlugin(const boost::shared_ptr<Cluster>& cluster);
+   boost::shared_ptr<Plugin> getPlugin(const std::string& name);
+   void insertPlugin(const std::string& name, const boost::shared_ptr<Plugin>& plugin);
+   void removePlugin(const std::string& name);
+   void insertCallback(uint64_t requestId, ResponseCallback callback);
+   core::Error sendRequestImpl(const std::string& cluster, const PluginRequest& request,
+                               ResponseCallback callback);
+
+   // used to encode/decode our base-64 encoded job ID into the cluster it belongs to and the
+   // actual ID used by the cluster
+   // job IDs used are in the form [Cluster name]:[Cluster-assigned job id]
+   bool encodeJobId(const std::string& cluster, const std::string& jobId, std::string* pEncoded);
+   bool decodeJobId(const std::string& jobId, std::string* pCluster, std::string* pRealId);
 };
 
 } // namespace plugins

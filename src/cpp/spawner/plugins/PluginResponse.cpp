@@ -23,12 +23,12 @@ namespace spawner {
 namespace plugins {
 
 PluginResponse::PluginResponse(const core::json::Object& json) :
-   isCorrectType_(boost::indeterminate), data_(json)
+   data(json), isCorrectType_(boost::indeterminate)
 {
-   core::Error error = core::json::readObject(data_,
+   core::Error error = core::json::readObject(data,
                                               "type", &type_,
-                                              "requestId", &requestId_,
-                                              "responseId", &responseId_);
+                                              "requestId", &requestId,
+                                              "responseId", &responseId);
    if (error)
    {
       LOG_ERROR(error);
@@ -95,15 +95,44 @@ bool PluginResponse::isCorrectType() const
    return true;
 }
 
+ErrorResponse::ErrorResponse(const core::json::Object& json) :
+   PluginResponse(json)
+{
+   int err = -1;
+   core::Error error = core::json::readObject(data,
+                                              "errorCode", &err,
+                                              "errorMessage", &errorMessage);
+   if (error)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+   }
+
+   switch (err)
+   {
+      case static_cast<int>(ResponseError::RequestNotSupported):
+         errorCode = ResponseError::RequestNotSupported;
+      case static_cast<int>(ResponseError::JobNotFound):
+         errorCode = ResponseError::JobNotFound;
+      default:
+         errorCode = ResponseError::UnknownError;
+   }
+}
+
 HeartbeatResponse::HeartbeatResponse(const core::json::Object& json)
 {
-   core::Error error = core::json::readObject(data_,
+   requestId = 0;
+   responseId = 0;
+
+   core::Error error = core::json::readObject(data,
                                               "type", &type_);
    if (error)
    {
       LOG_ERROR(error);
       isValid_ = false;
    }
+   else
+      isValid_ = true;
 }
 
 ClusterInfoResponse::ClusterInfoResponse(const core::json::Object& json) :
@@ -114,11 +143,11 @@ ClusterInfoResponse::ClusterInfoResponse(const core::json::Object& json) :
 JobStateResponse::JobStateResponse(const core::json::Object& json) :
    PluginResponse(json)
 {
-   core::Error error = core::json::readObject(data_,
-                                              "id", &jobId_,
-                                              "name", &jobName_,
-                                              "status", &status_,
-                                              "exitCode", &exitCode_);
+   core::Error error = core::json::readObject(data,
+                                              "id", &jobId,
+                                              "name", &jobName,
+                                              "status", &status,
+                                              "exitCode", &exitCode);
    if (error)
    {
       LOG_ERROR(error);
@@ -126,13 +155,17 @@ JobStateResponse::JobStateResponse(const core::json::Object& json) :
    }
 }
 
-JobStatusResponse::JobStatusResponse(const core::json::Object& json) :
-   PluginResponse(json)
+JobStatusResponse::JobStatusResponse(const core::json::Object& json)
 {
-   core::Error error = core::json::readObject(data_,
-                                              "id", &jobId_,
-                                              "name", &jobName_,
-                                              "status", &status_);
+   requestId = 0;
+
+   core::Error error = core::json::readObject(data,
+                                              "id", &jobId,
+                                              "name", &jobName,
+                                              "status", &status,
+                                              "type", &type_,
+                                              "responseId", &responseId,
+                                              "requestIds", &requestIds);
    if (error)
    {
       LOG_ERROR(error);
@@ -143,9 +176,8 @@ JobStatusResponse::JobStatusResponse(const core::json::Object& json) :
 JobControlResponse::JobControlResponse(const core::json::Object& json) :
    PluginResponse(json)
 {
-   core::Error error = core::json::readObject(data_,
-                                              "success", &success_,
-                                              "errorMessage", &errorMessage_);
+   core::Error error = core::json::readObject(data,
+                                              "statusMessage", &statusMessage);
    if (error)
    {
       LOG_ERROR(error);
@@ -156,9 +188,9 @@ JobControlResponse::JobControlResponse(const core::json::Object& json) :
 JobOutputResponse::JobOutputResponse(const core::json::Object& json) :
    PluginResponse(json)
 {
-   core::Error error = core::json::readObject(data_,
-                                              "output", &output_,
-                                              "complete", &complete_);
+   core::Error error = core::json::readObject(data,
+                                              "output", &output,
+                                              "complete", &complete);
    if (error)
    {
       LOG_ERROR(error);
