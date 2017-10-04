@@ -29,6 +29,7 @@
 #include "ActivationContext.hpp"
 #include "ActivationContextLocal.hpp"
 #include "ActivationContextRemote.hpp"
+#include "ActivationVerifyConfig.hpp"
 
 #include "limelm-config.h"
 
@@ -102,6 +103,10 @@ int main(int argc, char * const argv[])
       core::ProgramStatus status = options.read(argc, argv);
       if ( status.exit() )
          return status.exitCode() ;
+
+      // set non-elevated mode if requested
+      if (options.userspace())
+         verifyConfig().setElevate(false);
 
       // commands other than verify require priv unless we are in user-only mode
       // (they don't technically require priv, however we enforce this so that

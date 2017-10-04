@@ -1,7 +1,7 @@
 /*
  * ActivationOptions.hpp
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-17 by RStudio, Inc.
  *
  */
 
@@ -39,12 +39,14 @@ public:
    std::string proxy() const { return proxy_.c_str(); }
    std::string command() const { return command_.c_str(); }
    std::string argument() const { return argument_.c_str(); }
+   bool userspace() const { return userspace_; }
 
 private:
    bool quiet_;
    std::string proxy_;
    std::string command_;
    std::string argument_;
+   bool userspace_;
 };
 
 } // namespace activation

@@ -28,10 +28,13 @@ namespace activation {
 
 // update the license state
 bool updateLicenseState(const FilePath& licenseManagerPath,
+                        bool userSpace,
                         thread::ThreadsafeValue<LicenseState>* pLicenseState)
 {
    // add args
    std::vector<std::string> args;
+   if (userSpace)
+      args.push_back("--userspace");
    args.push_back("verify");
 
    // execute command

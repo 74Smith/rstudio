@@ -7,28 +7,21 @@
 
 #include "ActivationSystem.hpp"
 
+#include "ActivationVerifyConfig.hpp"
+
 #include <limelm/TurboActivate.h>
 
 namespace rstudio {
 namespace activation {
 
-bool isDesktopProduct()
-{
-#ifdef RSTUDIO_SERVER
-   return false;
-#else
-   return true;
-#endif
-}
-
 uint32_t licensingMode()
 {
-   return isDesktopProduct() ? TA_USER : TA_SYSTEM;
+   return verifyConfig().elevate() ? TA_SYSTEM : TA_USER;
 }
 
 bool effectiveUserHasSufficientPriv()
 {
-   return isDesktopProduct() ? true : effectiveUserIsRoot();
+   return verifyConfig().elevate() ? effectiveUserIsRoot() : true;
 }
 
 } // namespace activation
