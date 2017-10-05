@@ -232,7 +232,6 @@ if (UNIX)
       r_util/RVersionsPosix.cpp
       SyslogLogWriter.cpp
       system/PosixChildProcessTracker.cpp
-      system/PosixCrypto.cpp
       system/PosixEnvironment.cpp
       system/PosixFileScanner.cpp
       system/PosixLibraryLoader.cpp
@@ -304,7 +303,6 @@ else()
       http/NamedPipeProtocol.cpp
       system/Win32FileScanner.cpp
       system/RegistryKey.cpp
-      system/Win32Crypto.cpp
       system/Win32Environment.cpp
       system/Win32LibraryLoader.cpp
       system/Win32ParentProcessMonitor.cpp
