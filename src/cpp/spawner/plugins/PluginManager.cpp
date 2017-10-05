@@ -22,6 +22,7 @@
 #include <core/system/Crypto.hpp>
 
 #include <spawner/plugins/PluginManager.hpp>
+#include <spawner/Util.hpp>
 
 using namespace rstudio::core;
 using namespace rstudio::core::http;
@@ -29,32 +30,6 @@ using namespace rstudio::core::http;
 namespace rstudio {
 namespace spawner {
 namespace plugins {
-
-// visitor used to properly invoke the desired resonse callback
-// with the correct pointer types
-struct CallbackVisitor : public boost::static_visitor<>
-{
-   CallbackVisitor(boost::shared_ptr<PluginResponse> response) :
-      response(response) {}
-
-   boost::shared_ptr<PluginResponse> response;
-
-   void operator()(JobStateResponseHandler handler) const
-   {
-   }
-
-   void operator()(JobControlResponseHandler handler) const
-   {
-   }
-
-   void operator()(JobOutputResponseHandler handler) const
-   {
-   }
-
-   void operator()(JobResourceUtilizationResponseHandler handler) const
-   {
-   }
-};
 
 PluginManager::PluginManager(boost::asio::io_service& ioService,
                              const std::vector<boost::shared_ptr<Cluster> >& clusters,
@@ -67,19 +42,27 @@ PluginManager::PluginManager(boost::asio::io_service& ioService,
       boost::shared_ptr<Plugin> plugin = createPlugin(cluster);
       std::pair<std::string, boost::shared_ptr<Plugin> > pair(cluster->name(), plugin);
       plugins_.insert(pair);
-
-      std::pair<std::string, boost::shared_ptr<Cluster> > clusterPair(cluster->name(), cluster);
-      clusters_.insert(clusterPair);
    }
 }
 
 boost::shared_ptr<Plugin> PluginManager::createPlugin(const boost::shared_ptr<Cluster>& cluster)
 {
+   // create and store plugin state to track ancillary information about the plugin
+   PluginState& state = pluginState_[cluster->name()];
+
+   // construct callbacks
    PluginCallbacks callbacks;
    callbacks.onResponse = boost::bind(&PluginManager::onResponse, this, cluster, _1);
    callbacks.onMissedHeartbeats = boost::bind(&PluginManager::onHeartbeatFailure, this, cluster);
-   callbacks.onExit = boost::bind(&PluginManager::onExit, this, cluster, _1);
    callbacks.onError = boost::bind(&PluginManager::onError, this, cluster, _1);
+
+   // for the exit callback, we supply the instance id of the plugin
+   // we do this to ensure that we only care about the exit of the currently running plugin
+   // this is necessary because we can voluntarily restart the plugin and no longer care about its exit
+   // without a check on the instance id, we'd be concerned about exits of old plugin processes that
+   // no longer matter
+   callbacks.onExit = boost::bind(&PluginManager::onExit, this,
+                                  state.instanceCounter.fetch_add(1) + 1, cluster, _1);
 
    return boost::shared_ptr<Plugin>(new Plugin(ioService_, cluster, callbacks));
 }
@@ -127,13 +110,15 @@ void PluginManager::stop()
       LOG_ERROR_MESSAGE("Timed out waiting for all plugins to exit gracefully");
 }
 
-Error PluginManager::sendRequest(const SubmitJobRequest& request, JobStateResponseHandler onResponse)
+Error PluginManager::sendRequest(const SubmitJobRequest& request,
+                                 JobStateResponseHandler onResponse, ErrorResponseHandler onError)
 {
-   return sendRequestImpl(request.cluster, request, onResponse);
+   return sendRequestImpl(request.cluster, request, onResponse, onError);
 }
 
 Error PluginManager::sendRequest(const JobStateRequest& request,
-                                 JobStateResponseHandler onResponse)
+                                 JobStateResponseHandler onResponse,
+                                 ErrorResponseHandler onError)
 {
    std::string cluster;
    std::string realId;
@@ -143,11 +128,35 @@ Error PluginManager::sendRequest(const JobStateRequest& request,
       return systemError(status::NotFound, "Invalid Job ID", ERROR_LOCATION);
    }
 
-   return sendRequestImpl(cluster, request, onResponse);
+   return sendRequestImpl(cluster, request, onResponse, onError);
 }
 
-Error PluginManager::sendRequest(const JobControlRequest& request, JobControlResponseHandler onResponse)
+Error PluginManager::sendRequest(const JobStatusRequest& request,
+                                 JobStatusResponseHandler onResponse, ErrorResponseHandler onError)
 {
+   const std::string& jobId = request.jobId;
+
+   if (jobId == "*")
+   {
+      // send this request to all plugins
+      // copy the map - this is fairly cheap and allows us to safely
+      // capture the state of the plugins and then release the lock
+      // before attempting to send the request which again acquires the lock
+      // (we cannot recursively acquire the lock or deadlock will occur)
+      boost::shared_lock<boost::shared_mutex> sharedLock(mutex_);
+      PluginMap mapCopy = plugins_;
+      sharedLock.unlock();
+
+      BOOST_FOREACH(const PluginMap::value_type& value, mapCopy)
+      {
+         Error error = sendRequestImpl(value.first, request, onResponse, onError);
+         if (error)
+            return error;
+      }
+
+      return Success();
+   }
+
    std::string cluster;
    std::string realId;
    if (!decodeJobId(request.jobId, &cluster, &realId))
@@ -156,10 +165,11 @@ Error PluginManager::sendRequest(const JobControlRequest& request, JobControlRes
       return systemError(status::NotFound, "Invalid Job ID", ERROR_LOCATION);
    }
 
-   return sendRequestImpl(cluster, request, onResponse);
+   return sendRequestImpl(cluster, request, onResponse, onError);
 }
 
-Error PluginManager::sendRequest(const JobOutputRequest& request, JobOutputResponseHandler onResponse)
+Error PluginManager::sendRequest(const JobControlRequest& request,
+                                 JobControlResponseHandler onResponse, ErrorResponseHandler onError)
 {
    std::string cluster;
    std::string realId;
@@ -169,11 +179,26 @@ Error PluginManager::sendRequest(const JobOutputRequest& request, JobOutputRespo
       return systemError(status::NotFound, "Invalid Job ID", ERROR_LOCATION);
    }
 
-   return sendRequestImpl(cluster, request, onResponse);
+   return sendRequestImpl(cluster, request, onResponse, onError);
+}
+
+Error PluginManager::sendRequest(const JobOutputRequest& request,
+                                 JobOutputResponseHandler onResponse, ErrorResponseHandler onError)
+{
+   std::string cluster;
+   std::string realId;
+   if (!decodeJobId(request.jobId, &cluster, &realId))
+   {
+      // invalid ID specified - return not found
+      return systemError(status::NotFound, "Invalid Job ID", ERROR_LOCATION);
+   }
+
+   return sendRequestImpl(cluster, request, onResponse, onError);
 }
 
 Error PluginManager::sendRequest(const JobResourceUtilizationRequest& request,
-                                 JobResourceUtilizationResponseHandler onResponse)
+                                 JobResourceUtilizationResponseHandler onResponse,
+                                 ErrorResponseHandler onError)
 {
    std::string cluster;
    std::string realId;
@@ -183,11 +208,11 @@ Error PluginManager::sendRequest(const JobResourceUtilizationRequest& request,
       return systemError(status::NotFound, "Invalid Job ID", ERROR_LOCATION);
    }
 
-   return sendRequestImpl(cluster, request, onResponse);
+   return sendRequestImpl(cluster, request, onResponse, onError);
 }
 
 Error PluginManager::sendRequestImpl(const std::string& cluster, const PluginRequest& request,
-                                     ResponseCallback callback)
+                                     ResponseCallback callback, ErrorResponseHandler onError)
 {
    // check to see if we have a plugin for this particular job's cluster
    boost::shared_ptr<Plugin> plugin = getPlugin(cluster);
@@ -197,19 +222,166 @@ Error PluginManager::sendRequestImpl(const std::string& cluster, const PluginReq
       return systemError(status::NotFound, "Unknown Job ID", ERROR_LOCATION);
    }
 
-   // insert the specified callback into the callbacks map
-   insertCallback(request.requestId, callback);
+   // insert the specified callback and error handler into the callbacks map
+   insertCallback(request.requestId, callback, onError, cluster);
    plugin->sendRequest(request);
 
    return Success();
 }
 
+// visitor used to properly invoke the desired resonse callback
+// with the correct pointer types
+struct CallbackVisitor : public boost::static_visitor<>
+{
+   CallbackVisitor(uint64_t requestId, boost::shared_ptr<PluginResponse> response,
+                   ErrorResponseHandler onError) :
+      requestId(requestId), response(response), onError(onError) {}
+
+   uint64_t requestId;
+   boost::shared_ptr<PluginResponse> response;
+   ErrorResponseHandler onError;
+
+   void operator()(JobStateResponseHandler handler) const
+   {
+      if(response->responseType() != ResponseType::JobStateResponse)
+      {
+         handleInvalidResponseError(ResponseType::JobStateResponse);
+         return;
+      }
+
+      handler(boost::static_pointer_cast<JobStateResponse>(response));
+   }
+
+   void operator()(JobStatusResponseHandler handler) const
+   {
+      if(response->responseType() != ResponseType::JobStatusResponse)
+      {
+         handleInvalidResponseError(ResponseType::JobStatusResponse);
+         return;
+      }
+
+      handler(boost::static_pointer_cast<JobStatusResponse>(response));
+   }
+
+   void operator()(JobControlResponseHandler handler) const
+   {
+      if(response->responseType() != ResponseType::JobControlResponse)
+      {
+         handleInvalidResponseError(ResponseType::JobControlResponse);
+         return;
+      }
+
+      handler(boost::static_pointer_cast<JobControlResponse>(response));
+   }
+
+   void operator()(JobOutputResponseHandler handler) const
+   {
+      if(response->responseType() != ResponseType::JobOutputResponse)
+      {
+         handleInvalidResponseError(ResponseType::JobOutputResponse);
+         return;
+      }
+
+      handler(boost::static_pointer_cast<JobOutputResponse>(response));
+   }
+
+   void operator()(JobResourceUtilizationResponseHandler handler) const
+   {
+      if(response->responseType() != ResponseType::JobResourceUtilizationResponse)
+      {
+         handleInvalidResponseError(ResponseType::JobResourceUtilizationResponse);
+         return;
+      }
+
+      handler(boost::static_pointer_cast<JobResourceUtilizationResponse>(response));
+   }
+
+   void handleInvalidResponseError(ResponseType expectedResponseType) const
+   {
+      int messageType = static_cast<int>(response->responseType());
+      Error err = systemError(boost::system::errc::protocol_error,
+                              "Invalid message type " +
+                              safe_convert::numberToString(messageType) +
+                              " received for request " +
+                              safe_convert::numberToString(requestId) +
+                              " but expected message type " +
+                              safe_convert::numberToString(static_cast<int>(expectedResponseType)),
+                              ERROR_LOCATION);
+      LOG_ERROR(err);
+
+      boost::shared_ptr<ErrorResponse> er(
+               new ErrorResponse(ResponseError::InvalidResponse, err.getProperty("description")));
+      er->requestId = requestId;
+      er->responseId = response->responseId;
+      onError(er);
+   }
+};
+
 void PluginManager::onResponse(const boost::shared_ptr<Cluster>& cluster,
                                boost::shared_ptr<PluginResponse> response)
 {
-   if (!response->isValid())
-      LOG_ERROR_MESSAGE("Received invalid response for plugin " + cluster->name());
+   std::vector<uint64_t> requestIds;
 
+   // determine which request callbacks correspond to this response
+   switch(response->responseType())
+   {
+      case ResponseType::JobStateResponse:
+      case ResponseType::JobOutputResponse:
+      case ResponseType::JobControlResponse:
+      case ResponseType::JobResourceUtilizationResponse:
+      {
+         requestIds.push_back(response->requestId);
+         break;
+      }
+      case ResponseType::JobStatusResponse:
+      {
+         boost::shared_ptr<JobStatusResponse> jobStatus =
+               boost::static_pointer_cast<JobStatusResponse>(response);
+         requestIds = jobStatus->requestIds;
+         break;
+      }
+      case ResponseType::ErrorResponse:
+      {
+         // no need to visit - directly call the error handler
+         boost::shared_ptr<ErrorResponse> error = boost::static_pointer_cast<ErrorResponse>(response);
+         uint64_t requestId = error->requestId;
+         boost::optional<CallbackInfo> callbacks = consumeCallbacks(requestId, cluster->name());
+         if (!callbacks)
+         {
+            util::debugLog([requestId]{return "Received error response for unregistered callback with id " +
+                                               safe_convert::numberToString(requestId);});
+            return;
+         }
+         else
+         {
+            if (callbacks->onError)
+               callbacks->onError(error);
+            return;
+         }
+         break;
+      }
+      default:
+         int messageType = static_cast<int>(response->responseType());
+         LOG_ERROR_MESSAGE("Invalid message type received: " +
+                           safe_convert::numberToString(messageType));
+         return;
+   }
+
+   BOOST_FOREACH(const uint64_t& requestId, requestIds)
+   {
+      boost::optional<CallbackInfo> callbacks = consumeCallbacks(requestId, cluster->name());
+      if (!callbacks)
+      {
+         util::debugLog([requestId]{return "Received response for unregistered callback with id " +
+                                            safe_convert::numberToString(requestId);});
+         continue;
+      }
+
+      // create and call a visitor which will handle invoking
+      // the callback with the correct message pointer type
+      CallbackVisitor visitor(requestId, response, callbacks->onError);
+      boost::apply_visitor(visitor, callbacks->onResponse);
+   }
 }
 
 bool PluginManager::encodeJobId(const std::string& cluster, const std::string& jobId, std::string* pEncoded)
@@ -284,7 +456,7 @@ void PluginManager::onError(const boost::shared_ptr<Cluster>& cluster, const cor
    }
 }
 
-void PluginManager::onExit(const boost::shared_ptr<Cluster>& cluster, int exitCode)
+void PluginManager::onExit(int instanceCounter, const boost::shared_ptr<Cluster>& cluster, int exitCode)
 {
    const std::string& pluginName = cluster->name();
 
@@ -292,7 +464,7 @@ void PluginManager::onExit(const boost::shared_ptr<Cluster>& cluster, int exitCo
    boost::shared_ptr<Plugin> plugin = getPlugin(pluginName);
    if (!plugin)
    {
-      LOG_ERROR_MESSAGE("Received exit event for unknown plugin: " + pluginName);
+      util::debugLog([pluginName]{return "Received exit event for unavailable plugin: " + pluginName;});
       return;
    }
 
@@ -315,6 +487,19 @@ void PluginManager::onExit(const boost::shared_ptr<Cluster>& cluster, int exitCo
    }
    else
    {
+      // check to see if we are in the process of restarting this plugin
+      // if so, we don't need to do anything
+      // note we do not need to lock for plugin state map as it is NEVER written to after construction
+      PluginState& state = pluginState_[pluginName];
+      if (!state.isRestarting.load())
+         return;
+
+      // check to make sure that this exit belongs to the current plugin instance
+      // if not, just ignore it as it is stale information
+      if (state.instanceCounter.load() != instanceCounter)
+         return;
+
+      // this is a legitimate premature exit, so restart the plugin
       LOG_ERROR_MESSAGE("Plugin " + pluginName + " exited with code " +
                         safe_convert::numberToString(exitCode) + " prematurely. Attemping to restart...");
 
@@ -339,9 +524,20 @@ bool PluginManager::restartPlugin(const boost::shared_ptr<Cluster>& cluster)
    }
 
    // remove the plugin from the map so it cannot be used in its invalid state
-   removePlugin(pluginName);
+   boost::unique_lock<boost::shared_mutex> lock(mutex_);
+   plugins_.erase(pluginName);
+   lock.unlock();
 
-   // stop the plugin and attempt to restart it
+   // mark that this plugin is being restarted
+   PluginState& state = pluginState_[pluginName];
+   state.isRestarting.store(true);
+
+   // create a new plugin object
+   // this also increments the new instance ID so the subsequent call to stop
+   // ensures that we ignore the exit callback invoked by the child process
+   boost::shared_ptr<Plugin> newPlugin = createPlugin(cluster);
+
+   // stop the plugin
    Error error = plugin->stop();
    if (error)
    {
@@ -349,11 +545,13 @@ bool PluginManager::restartPlugin(const boost::shared_ptr<Cluster>& cluster)
       LOG_ERROR(error);
    }
 
-   // recreate the plugin
-   plugin = createPlugin(cluster);
+   // cancel all outstanding requests for this plugin
+   // this is done to ensure the caller does not wait for a response that will never come
+   cancelAllOutstandingRequests(pluginName);
 
-   // start the plugin
-   error = plugin->start();
+   // start the new plugin
+   error = newPlugin->start();
+   state.isRestarting.store(false);
    if (error)
    {
       LOG_ERROR_MESSAGE("Could not restart plugin: " + pluginName +
@@ -363,8 +561,8 @@ bool PluginManager::restartPlugin(const boost::shared_ptr<Cluster>& cluster)
       return false;
    }
 
-   // insert plugin into map
-   insertPlugin(pluginName, plugin);
+   // insert the new plugin into the map
+   insertPlugin(pluginName, newPlugin);
 
    LOG_INFO_MESSAGE("Successfully restarted plugin " + pluginName);
    return true;
@@ -388,26 +586,77 @@ void PluginManager::insertPlugin(const std::string& name, const boost::shared_pt
 
    // acquire write access to modify the map
    boost::unique_lock<boost::shared_mutex> uniqueLock(mutex_);
-   uniqueLock.lock();
    plugins_.insert(pair);
-   uniqueLock.unlock();
 }
 
 void PluginManager::removePlugin(const std::string& name)
 {
+   // acquire write access to modify the map
    boost::unique_lock<boost::shared_mutex> uniqueLock(mutex_);
    plugins_.erase(name);
 }
 
-void PluginManager::insertCallback(uint64_t requestId, ResponseCallback callback)
+void PluginManager::insertCallback(uint64_t requestId, ResponseCallback callback,
+                                   ErrorResponseHandler onError, const std::string& cluster)
 {
-   std::pair<uint64_t, ResponseCallback> pair(requestId, callback);
+   CallbackInfo callbackInfo(callback, onError, cluster);
+   std::pair<uint64_t, CallbackInfo> pair(requestId, callbackInfo);
 
-   // acquire write access to modify the map
+   // acquire write access to modify the map/set
    boost::unique_lock<boost::shared_mutex> uniqueLock(mutex_);
-   uniqueLock.lock();
    callbacks_.insert(pair);
-   uniqueLock.unlock();
+
+   PluginState& state = pluginState_[cluster];
+   state.outstandingRequests.insert(requestId);
+}
+
+boost::optional<PluginManager::CallbackInfo> PluginManager::consumeCallbacks(uint64_t requestId,
+                                                                             const std::string& clusterName)
+{
+   // acquire write access to modify the map/set
+   boost::unique_lock<boost::shared_mutex> uniqueLock(mutex_);
+
+   CallbackMap::iterator iter = callbacks_.find(requestId);
+   if (iter == callbacks_.end())
+      return boost::none;
+
+   boost::optional<CallbackInfo> info = iter->second;
+   callbacks_.erase(iter);
+
+   PluginState& state = pluginState_[clusterName];
+   state.outstandingRequests.erase(requestId);
+
+   return info;
+}
+
+void PluginManager::cancelAllOutstandingRequests(const std::string& pluginName)
+{
+   std::set<uint64_t> requests;
+   boost::shared_lock<boost::shared_mutex> sharedLock(mutex_);
+   PluginState& state = pluginState_[pluginName];
+   requests = state.outstandingRequests;
+   sharedLock.unlock();
+
+   BOOST_FOREACH(const uint64_t& requestId, requests)
+   {
+      // invoke the error callback for each request
+      boost::optional<CallbackInfo> callbacks = consumeCallbacks(requestId, pluginName);
+      if (!callbacks)
+      {
+         util::debugLog([pluginName, requestId]{return "While canceling plugin requests for plugin " +
+                                                pluginName + ", no request found for id: " +
+                                                safe_convert::numberToString(requestId);});
+         continue;
+      }
+
+      if (!callbacks->onError)
+         continue;
+
+      ErrorResponseHandler handler = callbacks->onError;
+      boost::shared_ptr<ErrorResponse> er(
+               new ErrorResponse(ResponseError::PluginRestarted, "The plugin is being restarted"));
+      ioService_.post([er, handler]{handler(er);});
+   }
 }
 
 } // namespace plugins

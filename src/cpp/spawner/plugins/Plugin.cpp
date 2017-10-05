@@ -94,6 +94,9 @@ Error Plugin::stop()
 {
    LOCK_MUTEX(mutex_)
    {
+      // if we were already stopped, just return success
+      if (stopped_) return Success();
+
       // stop heartbeating
       heartbeatTimer_->cancel();
 
@@ -259,8 +262,7 @@ void Plugin::parseMessage(const std::string& message)
                               "Received invalid plugin message: " + message,
                               ERROR_LOCATION);
 
-      if (err)
-         return handleError(err);
+      return handleError(err);
    }
 
    boost::shared_ptr<PluginResponse> response = PluginResponse::fromJson(val.get_obj());
@@ -270,8 +272,16 @@ void Plugin::parseMessage(const std::string& message)
                               "Could not deserialize plugin message: " + message,
                               ERROR_LOCATION);
 
-      if (err)
-         return handleError(err);
+      return handleError(err);
+   }
+
+   if (!response->isValid())
+   {
+      Error err = systemError(boost::system::errc::protocol_error,
+                              "Received invalid plugin message: " + message,
+                              ERROR_LOCATION);
+
+      return handleError(err);
    }
 
    // handle message

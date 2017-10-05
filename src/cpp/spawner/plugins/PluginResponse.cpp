@@ -95,6 +95,15 @@ bool PluginResponse::isCorrectType() const
    return true;
 }
 
+ErrorResponse::ErrorResponse(ResponseError error, const std::string& message) :
+   errorCode(error), errorMessage(message)
+{
+   requestId = 0;
+   responseId = 0;
+   type_ = static_cast<int>(ResponseType::ErrorResponse);
+   isValid_ = true;
+}
+
 ErrorResponse::ErrorResponse(const core::json::Object& json) :
    PluginResponse(json)
 {

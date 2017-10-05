@@ -1167,7 +1167,6 @@ struct AsioAsyncChildProcess::Impl
       if (transitioned && callbacks_.onExit)
          ioService_.post(boost::bind(&Impl::notifyExit, this));
 
-      // keep compiler happy
       return exited_;
    }
 

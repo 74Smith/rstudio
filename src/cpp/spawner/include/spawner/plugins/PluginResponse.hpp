@@ -31,7 +31,7 @@ namespace plugins {
 // used to deserialize responses into their correct type
 enum class ResponseType : int
 {
-   Error = -1,
+   ErrorResponse = -1,
    Heartbeat = 0,
    ClusterInfoResponse = 1,
    JobStateResponse = 2,
@@ -45,9 +45,11 @@ enum class ResponseType : int
 // used to specify error codes in responses
 enum class ResponseError : int
 {
+   InvalidResponse = -1,
    RequestNotSupported = 0,
    JobNotFound = 1,
-   UnknownError = 2
+   PluginRestarted = 2,
+   UnknownError = 3
 };
 
 // PluginResponse
@@ -90,12 +92,15 @@ private:
 // used to indicate when a request has failed
 struct ErrorResponse : public PluginResponse
 {
+   ErrorResponse(ResponseError errorCode, const std::string& message);
    ErrorResponse(const core::json::Object& json);
-   ResponseType responseType() const { return ResponseType::Error; }
+   ResponseType responseType() const { return ResponseType::ErrorResponse; }
 
    ResponseError errorCode;
    std::string errorMessage;
 };
+
+typedef boost::function<void(const boost::shared_ptr<ErrorResponse>&)> ErrorResponseHandler;
 
 // HeartbeatResponse
 // used to receive heartbeats from a plugin
