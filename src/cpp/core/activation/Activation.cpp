@@ -92,10 +92,18 @@ LicenseState parseLicenseState(const std::string& output)
    std::istringstream istr(output);
    std::string signature;
    std::getline(istr, signature);
+#ifdef _WIN32
+   if (!signature.empty() && *signature.rbegin() == '\r')
+      signature.erase(signature.length() - 1, 1);
+#endif
 
    // read the next line (that's the message)
    std::string message;
    std::getline(istr, message);
+#ifdef _WIN32
+   if (!message.empty() && *message.rbegin() == '\r')
+      message.erase(message.length() - 1, 1);
+#endif
 
    // verify the signature
    std::string computedSignature;
