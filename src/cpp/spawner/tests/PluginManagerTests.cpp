@@ -15,6 +15,7 @@
 
 #include <core/json/JsonRpc.hpp>
 #include <core/SafeConvert.hpp>
+#include <core/system/Crypto.hpp>
 #include <core/Thread.hpp>
 
 #include <spawner/plugins/PluginManager.hpp>
@@ -82,23 +83,33 @@ context("PluginManagerTests")
       CHECK(manager.stop());
    }
 
-   test_that("PluginManager starts successfully when all plugins start")
+   test_that("PluginManager invokes total failure when plugin exits and fails to restart")
    {
-      IoServiceFixture ioFixture;
-      PluginFixture pluginFixture;
-      PluginCallbacks callbacks;
+   }
 
-      std::vector<boost::shared_ptr<Cluster> > clusters;
-      clusters.push_back(boost::shared_ptr<Cluster>(
-                            new Cluster("Non-existent", "Fake Cluster", "/tmp")));
+   test_that("PluginManager invokes error when invalid response type is received for a request")
+   {
 
-      PluginManager manager(ioFixture.ioService, clusters, boost::function<void()>(),
-                            boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture)));
+   }
 
-      Error error = manager.start();
-      CHECK_FALSE(error);
+   test_that("PluginManager invokes error when request comes in for plugin that is restarting")
+   {
 
-      CHECK(manager.stop());
+   }
+
+   test_that("PluginManager generates error for all outstanding requests for plugin that is restarting")
+   {
+
+   }
+
+   test_that("PluginManager invokes correct request callback for streaming responses")
+   {
+
+   }
+
+   test_that("PluginManager restarts plugin when it stops heartbeating")
+   {
+
    }
 }
 

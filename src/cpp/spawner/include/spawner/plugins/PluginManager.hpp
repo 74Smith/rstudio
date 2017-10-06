@@ -64,17 +64,17 @@ public:
 
    // asynchronously sends a request to be delivered to the correct plugin
    // the PluginResponseHandler is invoked whenever a response is received
-   core::Error sendRequest(const SubmitJobRequest& request, JobStateResponseHandler onResponse,
-                           ErrorResponseHandler onError);
-   core::Error sendRequest(const JobStateRequest& request, JobStateResponseHandler onResponse,
-                           ErrorResponseHandler onError);
-   core::Error sendRequest(const JobStatusRequest& request, JobStatusResponseHandler onResponse,
-                           ErrorResponseHandler onError);
-   core::Error sendRequest(const JobControlRequest& request, JobControlResponseHandler onResponse,
-                           ErrorResponseHandler onError);
-   core::Error sendRequest(const JobOutputRequest& request, JobOutputResponseHandler onResponse,
-                           ErrorResponseHandler onError);
-   core::Error sendRequest(const JobResourceUtilizationRequest& request,
+   core::Error sendRequest(const std::string& cluster, const SubmitJobRequest& request,
+                           JobStateResponseHandler onResponse, ErrorResponseHandler onError);
+   core::Error sendRequest(const std::string& cluster, const JobStateRequest& request,
+                           JobStateResponseHandler onResponse,ErrorResponseHandler onError);
+   core::Error sendRequest(const std::string& cluster, const JobStatusRequest& request,
+                           JobStatusResponseHandler onResponse,ErrorResponseHandler onError);
+   core::Error sendRequest(const std::string& cluster, const JobControlRequest& request,
+                           JobControlResponseHandler onResponse, ErrorResponseHandler onError);
+   core::Error sendRequest(const std::string& cluster, const JobOutputRequest& request,
+                           JobOutputResponseHandler onResponse, ErrorResponseHandler onError);
+   core::Error sendRequest(const std::string& cluster, const JobResourceUtilizationRequest& request,
                            JobResourceUtilizationResponseHandler onResponse,
                            ErrorResponseHandler onError);
 
@@ -151,12 +151,6 @@ private:
    core::Error sendRequestImpl(const std::string& cluster, const PluginRequest& request,
                                ResponseCallback callback, ErrorResponseHandler onError);
    void cancelAllOutstandingRequests(const std::string& pluginName);
-
-   // used to encode/decode our base-64 encoded job ID into the cluster it belongs to and the
-   // actual ID used by the cluster
-   // job IDs used are in the form [Cluster name]:[Cluster-assigned job id]
-   bool encodeJobId(const std::string& cluster, const std::string& jobId, std::string* pEncoded);
-   bool decodeJobId(const std::string& jobId, std::string* pCluster, std::string* pRealId);
 };
 
 } // namespace plugins

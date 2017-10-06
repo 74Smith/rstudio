@@ -18,6 +18,8 @@
 
 #include <core/json/JsonRpc.hpp>
 
+#include <spawner/plugins/PluginRequest.hpp>
+
 #include "MemoryAsioChildProcess.hpp"
 
 namespace rstudio {
@@ -53,8 +55,13 @@ struct PluginFixture
 
       REQUIRE(successfulParse);
 
-      messagesReceived += 1;
-      if (messagesReceived == 1)
+      json::Object request = val.get_obj();
+
+      int type = 0;
+      json::readObject(request, "type", &type);
+      RequestType requestType = static_cast<RequestType>(type);
+
+      if (requestType == RequestType::ClusterInfoRequest)
       {
          // send the cluster info response
          std::string payload;
@@ -63,7 +70,7 @@ struct PluginFixture
          payload += clusterInfoResponse;
          boost::static_pointer_cast<MemoryAsioChildProcess>(childProc)->writeStdout(payload);
       }
-      else if (heartbeat)
+      else if (requestType == RequestType::Heartbeat && heartbeat)
       {
          // send a heartbeat
          std::string heartbeat = "{\"type\":0,\"requestId\":0,\"responseId\":0}";

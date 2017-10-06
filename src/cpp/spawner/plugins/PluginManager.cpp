@@ -19,7 +19,6 @@
 
 #include <core/http/Response.hpp>
 #include <core/SafeConvert.hpp>
-#include <core/system/Crypto.hpp>
 
 #include <spawner/plugins/PluginManager.hpp>
 #include <spawner/Util.hpp>
@@ -129,33 +128,24 @@ bool PluginManager::stop()
    return !timedOut;
 }
 
-Error PluginManager::sendRequest(const SubmitJobRequest& request,
+Error PluginManager::sendRequest(const std::string& cluster, const SubmitJobRequest& request,
                                  JobStateResponseHandler onResponse, ErrorResponseHandler onError)
 {
-   return sendRequestImpl(request.cluster, request, onResponse, onError);
-}
-
-Error PluginManager::sendRequest(const JobStateRequest& request,
-                                 JobStateResponseHandler onResponse,
-                                 ErrorResponseHandler onError)
-{
-   std::string cluster;
-   std::string realId;
-   if (!decodeJobId(request.jobId, &cluster, &realId))
-   {
-      // invalid ID specified - return not found
-      return systemError(status::NotFound, "Invalid Job ID", ERROR_LOCATION);
-   }
-
    return sendRequestImpl(cluster, request, onResponse, onError);
 }
 
-Error PluginManager::sendRequest(const JobStatusRequest& request,
+Error PluginManager::sendRequest(const std::string& cluster,
+                                 const JobStateRequest& request,
+                                 JobStateResponseHandler onResponse,
+                                 ErrorResponseHandler onError)
+{
+   return sendRequestImpl(cluster, request, onResponse, onError);
+}
+
+Error PluginManager::sendRequest(const std::string& cluster, const JobStatusRequest& request,
                                  JobStatusResponseHandler onResponse, ErrorResponseHandler onError)
 {
-   const std::string& jobId = request.jobId;
-
-   if (jobId == "*")
+   if (cluster == "*")
    {
       // send this request to all plugins
       // copy the map - this is fairly cheap and allows us to safely
@@ -176,57 +166,25 @@ Error PluginManager::sendRequest(const JobStatusRequest& request,
       return Success();
    }
 
-   std::string cluster;
-   std::string realId;
-   if (!decodeJobId(request.jobId, &cluster, &realId))
-   {
-      // invalid ID specified - return not found
-      return systemError(status::NotFound, "Invalid Job ID", ERROR_LOCATION);
-   }
-
    return sendRequestImpl(cluster, request, onResponse, onError);
 }
 
-Error PluginManager::sendRequest(const JobControlRequest& request,
+Error PluginManager::sendRequest(const std::string& cluster, const JobControlRequest& request,
                                  JobControlResponseHandler onResponse, ErrorResponseHandler onError)
 {
-   std::string cluster;
-   std::string realId;
-   if (!decodeJobId(request.jobId, &cluster, &realId))
-   {
-      // invalid ID specified - return not found
-      return systemError(status::NotFound, "Invalid Job ID", ERROR_LOCATION);
-   }
-
    return sendRequestImpl(cluster, request, onResponse, onError);
 }
 
-Error PluginManager::sendRequest(const JobOutputRequest& request,
+Error PluginManager::sendRequest(const std::string& cluster, const JobOutputRequest& request,
                                  JobOutputResponseHandler onResponse, ErrorResponseHandler onError)
 {
-   std::string cluster;
-   std::string realId;
-   if (!decodeJobId(request.jobId, &cluster, &realId))
-   {
-      // invalid ID specified - return not found
-      return systemError(status::NotFound, "Invalid Job ID", ERROR_LOCATION);
-   }
-
    return sendRequestImpl(cluster, request, onResponse, onError);
 }
 
-Error PluginManager::sendRequest(const JobResourceUtilizationRequest& request,
+Error PluginManager::sendRequest(const std::string& cluster, const JobResourceUtilizationRequest& request,
                                  JobResourceUtilizationResponseHandler onResponse,
                                  ErrorResponseHandler onError)
 {
-   std::string cluster;
-   std::string realId;
-   if (!decodeJobId(request.jobId, &cluster, &realId))
-   {
-      // invalid ID specified - return not found
-      return systemError(status::NotFound, "Invalid Job ID", ERROR_LOCATION);
-   }
-
    return sendRequestImpl(cluster, request, onResponse, onError);
 }
 
@@ -237,8 +195,8 @@ Error PluginManager::sendRequestImpl(const std::string& cluster, const PluginReq
    boost::shared_ptr<Plugin> plugin = getPlugin(cluster);
    if (!plugin)
    {
-      // no cluster found for the job - return not found
-      return systemError(status::NotFound, "Unknown Job ID", ERROR_LOCATION);
+      // cluster not available or does not exit
+      return systemError(status::NotFound, "Cluster unavailable or does not exist", ERROR_LOCATION);
    }
 
    // insert the specified callback and error handler into the callbacks map
@@ -401,52 +359,6 @@ void PluginManager::onResponse(const boost::shared_ptr<Cluster>& cluster,
       CallbackVisitor visitor(requestId, response, callbacks->onError);
       boost::apply_visitor(visitor, callbacks->onResponse);
    }
-}
-
-bool PluginManager::encodeJobId(const std::string& cluster, const std::string& jobId, std::string* pEncoded)
-{
-   // construct the combined job-id string
-   std::string id = cluster + ":" + jobId;
-
-   // base-64 encode the id
-   std::vector<unsigned char> data;
-   std::copy(id.begin(), id.end(), std::back_inserter(data));
-
-   Error error = core::system::crypto::base64Encode(data, pEncoded);
-   if (error)
-   {
-      LOG_ERROR(error);
-      return false;
-   }
-
-   return true;
-}
-
-bool PluginManager::decodeJobId(const std::string& jobId, std::string* pCluster, std::string* pRealId)
-{
-   // base-64 decode the job ID
-   std::vector<unsigned char> decoded;
-   Error error = core::system::crypto::base64Decode(jobId, &decoded);
-   if (error)
-   {
-      LOG_ERROR(error);
-      return false;
-   }
-
-   // construct a string representation of the decoded data
-   std::string decodedJobId(decoded.begin(), decoded.end());
-
-   // parse the decoded job ID into its parts
-   size_t loc = decodedJobId.find(':');
-   if (loc == std::string::npos)
-   {
-      LOG_ERROR_MESSAGE("Decoded Job ID is invalid: " + decodedJobId);
-      return false;
-   }
-
-   *pCluster = decodedJobId.substr(0, loc);
-   *pRealId = decodedJobId.substr(loc);
-   return true;
 }
 
 void PluginManager::onHeartbeatFailure(const boost::shared_ptr<Cluster>& cluster)

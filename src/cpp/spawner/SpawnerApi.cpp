@@ -13,6 +13,8 @@
  *
  */
 
+#include <core/system/Crypto.hpp>
+
 #include <spawner/SpawnerApi.hpp>
 
 namespace rstudio {
@@ -85,6 +87,52 @@ void getInfo(boost::shared_ptr<ConnectionContext> pContext)
 {
    pContext->connection()->response().setStatusCode(status::Ok);
    pContext->connection()->writeResponse("getInfo");
+}
+
+bool encodeJobId(const std::string& cluster, const std::string& jobId, std::string* pEncoded)
+{
+   // construct the combined job-id string
+   std::string id = cluster + ":" + jobId;
+
+   // base-64 encode the id
+   std::vector<unsigned char> data;
+   std::copy(id.begin(), id.end(), std::back_inserter(data));
+
+   Error error = core::system::crypto::base64Encode(data, pEncoded);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return false;
+   }
+
+   return true;
+}
+
+bool decodeJobId(const std::string& jobId, std::string* pCluster, std::string* pRealId)
+{
+   // base-64 decode the job ID
+   std::vector<unsigned char> decoded;
+   Error error = core::system::crypto::base64Decode(jobId, &decoded);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return false;
+   }
+
+   // construct a string representation of the decoded data
+   std::string decodedJobId(decoded.begin(), decoded.end());
+
+   // parse the decoded job ID into its parts
+   size_t loc = decodedJobId.find(':');
+   if (loc == std::string::npos)
+   {
+      LOG_ERROR_MESSAGE("Decoded Job ID is invalid: " + decodedJobId);
+      return false;
+   }
+
+   *pCluster = decodedJobId.substr(0, loc);
+   *pRealId = decodedJobId.substr(loc + 1);
+   return true;
 }
 
 } // namespace v1
