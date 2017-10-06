@@ -3,7 +3,7 @@
 # Each entry consists of four fields: Path, Label, Module, and Script, each separated
 # by a new line.
 #
-# Each entry MUST be separated by ONE blan line (2 new line characters).
+# Each entry MUST be separated by ONE blank line (2 new line characters).
 #
 # Path is the location of the R installation. It is a required field.
 #

@@ -180,6 +180,12 @@ std::vector<RVersion> enumerateRVersions(
          // override them with whatever was explicitly set by the user
          BOOST_FOREACH(const core::system::Option& option, userEnv)
          {
+            // do not override R_HOME as it was corrected while detecting the environment
+            // this is necessary because the user-specified path might be just the root directory
+            // and not the full install directory
+            if (option.first == "R_HOME")
+               continue;
+
             core::system::setenv(&mergedEnv, option.first, option.second);
          }
 
