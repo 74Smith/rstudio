@@ -17,18 +17,12 @@
 #define DESKTOP_ACTIVATION_HPP
 
 #include <core/FilePath.hpp>
-#include <core/system/Process.hpp>
 
 #import <Foundation/Foundation.h>
 
 namespace rstudio {
 namespace core {
    class Error;
-
-   namespace http {
-      class Request;
-      class Response;
-   }
 }
 }
 
