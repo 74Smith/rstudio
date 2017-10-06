@@ -373,13 +373,6 @@ bool prepareEnvironment(Options& options)
                                     userInfo:nil
                                     repeats: YES];
    
-   
-   // TODO (gary)
-   // look for user's licensing settings, if not found, look for default config file
-   // and seed the licensing settings; if that's not found, then try auto-discover of
-   // licensing server; if all that fails, then show licensing UI so user can choose
-   // between manual entry of licensing server location or entering a license key (plus
-   // proxy details)
    activation_ = [[[Activation alloc] initWithInstallPath : installPath
                                                   devMode : devMode ] retain];
    if (![activation_ getInitialLicense])

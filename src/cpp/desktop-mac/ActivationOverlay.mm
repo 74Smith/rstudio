@@ -67,6 +67,12 @@ const int kGracePeriodDays = 30;
 
 - (BOOL) getInitialLicense
 {
+   // TODO (gary)
+   // look for user's licensing settings, if not found, look for default config file
+   // and seed the licensing settings; if that's not found, then try auto-discover of
+   // licensing server; if all that fails, then show licensing UI so user can choose
+   // between manual entry of licensing server location or entering a license key (plus
+   // proxy details)
    if (initialLicense_)
    {
       std::string message = "Unexpected error during initialization.";
