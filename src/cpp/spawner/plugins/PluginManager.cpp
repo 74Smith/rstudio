@@ -34,7 +34,15 @@ namespace plugins {
 PluginManager::PluginManager(boost::asio::io_service& ioService,
                              const std::vector<boost::shared_ptr<Cluster> >& clusters,
                              boost::function<void(void)> onTotalFailure) :
-   ioService_(ioService), stopping_(false), onTotalFailure_(onTotalFailure)
+   PluginManager(ioService, clusters, onTotalFailure, PluginFactory())
+{
+}
+
+PluginManager::PluginManager(boost::asio::io_service& ioService,
+                             const std::vector<boost::shared_ptr<Cluster> >& clusters,
+                             boost::function<void(void)> onTotalFailure,
+                             PluginFactory factory) :
+   ioService_(ioService), stopping_(false), onTotalFailure_(onTotalFailure), pluginFactory_(factory)
 {
    // construct a new plugin for each cluster and store in the plugins map
    BOOST_FOREACH(const boost::shared_ptr<Cluster>& cluster, clusters)
@@ -64,7 +72,10 @@ boost::shared_ptr<Plugin> PluginManager::createPlugin(const boost::shared_ptr<Cl
    callbacks.onExit = boost::bind(&PluginManager::onExit, this,
                                   state.instanceCounter.fetch_add(1) + 1, cluster, _1);
 
-   return boost::shared_ptr<Plugin>(new Plugin(ioService_, cluster, callbacks));
+   if (pluginFactory_)
+      return pluginFactory_(ioService_, cluster, callbacks);
+   else
+      return boost::shared_ptr<Plugin>(new Plugin(ioService_, cluster, callbacks));
 }
 
 Error PluginManager::start()
@@ -78,7 +89,13 @@ Error PluginManager::start()
       Error error = value.second->start();
       if (error)
       {
+         sharedLock.unlock();
+
          LOG_ERROR_MESSAGE("Could not start plugin " + value.first);
+
+         // remove the invalid plugin from the map
+         removePlugin(value.first);
+
          return error;
       }
    }
@@ -86,7 +103,7 @@ Error PluginManager::start()
    return Success();
 }
 
-void PluginManager::stop()
+bool PluginManager::stop()
 {
    stopping_ = true;
 
@@ -108,6 +125,8 @@ void PluginManager::stop()
 
    if (timedOut)
       LOG_ERROR_MESSAGE("Timed out waiting for all plugins to exit gracefully");
+
+   return !timedOut;
 }
 
 Error PluginManager::sendRequest(const SubmitJobRequest& request,

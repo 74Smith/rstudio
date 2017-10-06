@@ -13,11 +13,18 @@
  *
  */
 
+#ifndef SPAWNER_TESTS_MEMORY_ASIO_CHILD_PROCESS_HPP
+#define SPAWNER_TESTS_MEMORY_ASIO_CHILD_PROCESS_HPP
+
 #include <core/system/ChildProcess.hpp>
 #include <core/system/Process.hpp>
 
 using namespace rstudio;
 using namespace rstudio::core;
+
+namespace rstudio {
+namespace spawner {
+namespace plugins {
 
 struct MemoryAsioChildProcess : public core::system::IAsioAsyncChildProcess
 {
@@ -60,7 +67,13 @@ struct MemoryAsioChildProcess : public core::system::IAsioAsyncChildProcess
       // note we are sending nullptr for ProcessOperations
       // since we do not derive from it (unncessary)
       if (callbacks.onStdout)
-         callbacks.onStdout(*static_cast<core::system::ProcessOperations*>(nullptr), input);
+      {
+         ioService.post(
+         [this, input]
+         {
+            callbacks.onStdout(*static_cast<core::system::ProcessOperations*>(nullptr), input);
+         });
+      }
    }
 
    boost::asio::io_service& ioService;
@@ -69,3 +82,9 @@ struct MemoryAsioChildProcess : public core::system::IAsioAsyncChildProcess
    core::system::ProcessCallbacks callbacks;
    std::vector<std::string> receivedMessages;
 };
+
+}
+}
+}
+
+#endif // SPAWNER_TESTS_MEMORY_ASIO_CHILD_PROCESS_HPP

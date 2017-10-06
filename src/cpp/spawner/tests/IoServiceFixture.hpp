@@ -13,8 +13,15 @@
  *
  */
 
+#ifndef SPAWNER_TESTS_IO_SERVICE_FIXTURE_HPP
+#define SPAWNER_TESTS_IO_SERVICE_FIXTURE_HPP
+
 #include <boost/asio.hpp>
 #include <boost/thread.hpp>
+
+namespace rstudio {
+namespace spawner {
+namespace plugins {
 
 struct IoServiceFixture
 {
@@ -39,3 +46,9 @@ struct IoServiceFixture
       pThread->join();
    }
 };
+
+} // namespace plugins
+} // namespace spawner
+} // namespace rstudio
+
+#endif // SPAWNER_TESTS_IO_SERVICE_FIXTURE_HPP

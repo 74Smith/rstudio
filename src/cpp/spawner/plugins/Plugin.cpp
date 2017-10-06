@@ -98,13 +98,17 @@ Error Plugin::stop()
       if (stopped_) return Success();
 
       // stop heartbeating
-      heartbeatTimer_->cancel();
+      if (heartbeatTimer_)
+         heartbeatTimer_->cancel();
 
       stopped_ = true;
 
       // kill child process
-      Error error = childProcess_->terminate();
-      return error;
+      if (childProcess_)
+      {
+         Error error = childProcess_->terminate();
+         return error;
+      }
    }
    END_LOCK_MUTEX
 
@@ -171,10 +175,17 @@ void Plugin::onHeartbeatTimer(boost::system::error_code ec)
    ptime now = second_clock::universal_time();
    bool missedHeartbeats = false;
 
-   // check the last heartbeat time and if our child has missed any heartbeats
-   ptime lastHeartbeatTime;
+   // exclusively acquire the mutex for the entire heartbeat operation
+   // we do this to ensure that we do not try to heartbeat after we have been freed
+   // we do not have to lock in the normal sendRequest flow because we push this responsibility
+   // off onto the caller (for more efficiency)
+   // this is fairly inexpensive because heartbeating is done infrequently
    LOCK_MUTEX(mutex_)
    {
+      if (stopped_) return;
+
+      // check the last heartbeat time and if our child has missed any heartbeats
+      ptime lastHeartbeatTime;
       lastHeartbeatTime = lastSentHeartbeatTime_;
       if (now - lastReceivedHeartbeatTime_ > seconds(HEARTBEAT_INTERVAL_SECONDS))
       {
@@ -182,29 +193,29 @@ void Plugin::onHeartbeatTimer(boost::system::error_code ec)
          if (missedHeartbeats_ == MAX_MISSED_HEARTBEATS)
             missedHeartbeats = true;
       }
+
+      if (missedHeartbeats)
+      {
+         if (callbacks_.onMissedHeartbeats)
+            ioService_.post([this]{callbacks_.onMissedHeartbeats();});
+      }
+
+      int nextHeartbeatSec = (seconds(HEARTBEAT_INTERVAL_SECONDS) - (now - lastHeartbeatTime)).total_seconds();
+      if (nextHeartbeatSec <= 0)
+      {
+         // heartbeat timeout expired - send a new heartbeat
+         HeartbeatRequest hb;
+         sendHeartbeat(hb);
+         nextHeartbeatSec = HEARTBEAT_INTERVAL_SECONDS;
+      }
+
+      // continuously send heartbeats on a timer by calling this method
+      heartbeatTimer_.reset(new boost::asio::deadline_timer(ioService_,
+                                                            boost::posix_time::seconds(nextHeartbeatSec)));
+      heartbeatTimer_->async_wait(boost::bind(&Plugin::onHeartbeatTimer, this,
+                                              boost::asio::placeholders::error));
    }
    END_LOCK_MUTEX
-
-   if (missedHeartbeats)
-   {
-      if (callbacks_.onMissedHeartbeats)
-         ioService_.post([this]{callbacks_.onMissedHeartbeats();});
-   }
-
-   int nextHeartbeatSec = (seconds(HEARTBEAT_INTERVAL_SECONDS) - (now - lastHeartbeatTime)).total_seconds();
-   if (nextHeartbeatSec <= 0)
-   {
-      // heartbeat timeout expired - send a new heartbeat
-      HeartbeatRequest hb;
-      sendRequest(hb);
-      nextHeartbeatSec = HEARTBEAT_INTERVAL_SECONDS;
-   }
-
-   // continuously send heartbeats on a timer by calling this method
-   heartbeatTimer_.reset(new boost::asio::deadline_timer(ioService_,
-                                                         boost::posix_time::seconds(nextHeartbeatSec)));
-   heartbeatTimer_->async_wait(boost::bind(&Plugin::onHeartbeatTimer, this,
-                                           boost::asio::placeholders::error));
 }
 
 boost::shared_ptr<IAsioAsyncChildProcess>
@@ -336,17 +347,9 @@ void Plugin::handleClusterInfo(const boost::shared_ptr<PluginResponse>& pInfo)
 
 void Plugin::sendHeartbeat(const PluginRequest& request)
 {
-   // we must synchronize here to ensure that we don't attempt to
-   // send a heartbeat once we've been stopped
-   // we do not do this in the normal sendRequest flow because
-   // we push that responsibility off onto the caller (for more efficiency)
-   LOCK_MUTEX(mutex_)
-   {
-      if (stopped_) return;
-      sendRequestImpl(request, false);
-      lastSentHeartbeatTime_ = boost::posix_time::second_clock::universal_time();
-   }
-   END_LOCK_MUTEX
+   // this function assumes we already have exclusive control of the mutex
+   sendRequestImpl(request, false);
+   lastSentHeartbeatTime_ = boost::posix_time::second_clock::universal_time();
 }
 
 void Plugin::sendRequest(const PluginRequest& request)

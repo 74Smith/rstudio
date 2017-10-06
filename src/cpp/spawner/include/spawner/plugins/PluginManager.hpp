@@ -37,6 +37,10 @@ namespace rstudio {
 namespace spawner {
 namespace plugins {
 
+typedef boost::function<boost::shared_ptr<Plugin>(boost::asio::io_service&,
+                                                  const boost::shared_ptr<Cluster>& cluster,
+                                                  PluginCallbacks callbacks)> PluginFactory;
+
 // manager class that manages various plugins and forwards requests to the correct one
 class PluginManager
 {
@@ -47,11 +51,16 @@ public:
                  const std::vector<boost::shared_ptr<Cluster> >& clusters,
                  boost::function<void(void)> onTotalFailure = boost::function<void(void)>());
 
+   PluginManager(boost::asio::io_service& ioService,
+                 const std::vector<boost::shared_ptr<Cluster> >& clusters,
+                 boost::function<void(void)> onTotalFailure,
+                 PluginFactory factory);
+
    // starts plugin manager which starts all of its plugins
    core::Error start();
 
    // stop the plugin manager and all of its plugins
-   void stop();
+   bool stop();
 
    // asynchronously sends a request to be delivered to the correct plugin
    // the PluginResponseHandler is invoked whenever a response is received
@@ -111,6 +120,9 @@ private:
 
    std::atomic_bool stopping_;
    boost::function<void(void)> onTotalFailure_;
+
+   // factory to create custom plugin objects (mainly used for testing)
+   PluginFactory pluginFactory_;
 
    // shared_mutex to allow reader/writer lock symantics
    // this will allow readers to make forward progress and only be locked out

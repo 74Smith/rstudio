@@ -22,73 +22,13 @@
 
 #include "IoServiceFixture.hpp"
 #include "MemoryAsioChildProcess.hpp"
+#include "PluginFixture.hpp"
 
 using namespace rstudio::core;
 
 namespace rstudio {
 namespace spawner {
 namespace plugins {
-
-struct BootstrapFixture
-{
-   boost::shared_ptr<core::system::IAsioAsyncChildProcess> childProc;
-   ChildProcFactory factory =
-         [this](boost::asio::io_service& ioService, const std::string& exePath)
-   {
-     childProc = boost::shared_ptr<core::system::IAsioAsyncChildProcess>(
-              new MemoryAsioChildProcess(ioService, onChildInput));
-     return childProc;
-   };
-
-   boost::function<void(const std::string& input)> onChildInput =
-         [this](const std::string& input)
-   {
-      // ensure that we have received a proper bootstrap (cluster info) request
-      size_t messageSize = boost::asio::detail::socket_ops::network_to_host_long(
-               *reinterpret_cast<const size_t*>(input.c_str()));
-      REQUIRE(messageSize == input.size() - 4);
-
-      std::string message = input.substr(4);
-      json::Value val;
-      bool successfulParse = true;
-      if (!json::parse(message, &val) || (val.type() != json::ObjectType))
-      {
-         successfulParse = false;
-      }
-
-      REQUIRE(successfulParse);
-
-      messagesReceived += 1;
-      if (messagesReceived == 1)
-      {
-         // send the cluster info response
-         std::string payload;
-         size_t size = boost::asio::detail::socket_ops::host_to_network_long(clusterInfoResponse.size());
-         payload.append(reinterpret_cast<char*>(&size), 4);
-         payload += clusterInfoResponse;
-         boost::static_pointer_cast<MemoryAsioChildProcess>(childProc)->writeStdout(payload);
-      }
-      else if (heartbeat)
-      {
-         // send a heartbeat
-         std::string heartbeat = "{\"type\":0,\"requestId\":0,\"responseId\":0}";
-         std::string payload;
-         size_t size = boost::asio::detail::socket_ops::host_to_network_long(heartbeat.size());
-         payload.append(reinterpret_cast<char*>(&size), 4);
-         payload += heartbeat;
-         boost::static_pointer_cast<MemoryAsioChildProcess>(childProc)->writeStdout(payload);
-      }
-   };
-
-   std::string clusterInfoResponse;
-   bool heartbeat;
-   int messagesReceived;
-
-   BootstrapFixture(const std::string& response, bool hb = false) :
-      clusterInfoResponse(response), heartbeat(hb), messagesReceived(0)
-   {
-   }
-};
 
 context("PluginTests")
 {
@@ -113,12 +53,12 @@ context("PluginTests")
                static_cast<int>(ResponseType::ClusterInfoResponse));
       std::string clusterInfoResponse = "{\"type\":" + clusterInfoType +
                                         ",\"requestId\":0, \"responseId\":0}";
-      BootstrapFixture bsFixture(clusterInfoResponse);
+      PluginFixture pluginFixture(clusterInfoResponse);
 
       boost::shared_ptr<Cluster> cluster(new Cluster("Non-existent", "Fake Cluster", "/tmp"));
       PluginCallbacks callbacks;
 
-      Plugin plugin(fixture.ioService, cluster, callbacks, bsFixture.factory, 5, 5, 3);
+      Plugin plugin(fixture.ioService, cluster, callbacks, pluginFixture.factory, 5, 5, 3);
 
       // start the plugin to begin bootstrapping
       Error error = plugin.start();
@@ -159,12 +99,12 @@ context("PluginTests")
                static_cast<int>(ResponseType::ClusterInfoResponse));
       std::string clusterInfoResponse = "{\"unknown_variable\":" + clusterInfoType +
                                         ",\"requestId\":0, \"responseId\":0}";
-      BootstrapFixture bsFixture(clusterInfoResponse);
+      PluginFixture pluginFixture(clusterInfoResponse);
 
       boost::shared_ptr<Cluster> cluster(new Cluster("Non-existent", "Fake Cluster", "/tmp"));
       PluginCallbacks callbacks;
 
-      Plugin plugin(fixture.ioService, cluster, callbacks, bsFixture.factory, 5, 5, 3);
+      Plugin plugin(fixture.ioService, cluster, callbacks, pluginFixture.factory, 5, 5, 3);
 
       // start the plugin to begin bootstrapping
       Error error = plugin.start();
@@ -180,7 +120,7 @@ context("PluginTests")
                static_cast<int>(ResponseType::ClusterInfoResponse));
       std::string clusterInfoResponse = "{\"type\":" + clusterInfoType +
                                         ",\"requestId\":0, \"responseId\":0}";
-      BootstrapFixture bsFixture(clusterInfoResponse);
+      PluginFixture pluginFixture(clusterInfoResponse);
 
       boost::shared_ptr<Cluster> cluster(new Cluster("Non-existent", "Fake Cluster", "/tmp"));
 
@@ -199,7 +139,7 @@ context("PluginTests")
          END_LOCK_MUTEX
       };
 
-      Plugin plugin(fixture.ioService, cluster, callbacks, bsFixture.factory, 1, 1, 3);
+      Plugin plugin(fixture.ioService, cluster, callbacks, pluginFixture.factory, 1, 1, 3);
 
       // start the plugin to begin bootstrapping
       Error error = plugin.start();
@@ -224,7 +164,7 @@ context("PluginTests")
                static_cast<int>(ResponseType::ClusterInfoResponse));
       std::string clusterInfoResponse = "{\"type\":" + clusterInfoType +
                                         ",\"requestId\":0, \"responseId\":0}";
-      BootstrapFixture bsFixture(clusterInfoResponse, true);
+      PluginFixture pluginFixture(clusterInfoResponse, true);
 
       boost::shared_ptr<Cluster> cluster(new Cluster("Non-existent", "Fake Cluster", "/tmp"));
 
@@ -243,7 +183,7 @@ context("PluginTests")
          END_LOCK_MUTEX
       };
 
-      Plugin plugin(fixture.ioService, cluster, callbacks, bsFixture.factory, 1, 1, 3);
+      Plugin plugin(fixture.ioService, cluster, callbacks, pluginFixture.factory, 1, 1, 3);
 
       // start the plugin to begin bootstrapping
       Error error = plugin.start();
