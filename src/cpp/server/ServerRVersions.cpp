@@ -96,7 +96,7 @@ boost::shared_ptr<r_util::RVersion> parseREntry(const std::string& rEntryStr)
       return pVersion;
    }
 
-   const std::string& path = fields["Path"];
+   std::string path = string_utils::trimWhitespace(fields["Path"]);
    FilePath rPath = FilePath(path);
 
    if (path.empty() || !rPath.exists())
@@ -108,15 +108,15 @@ boost::shared_ptr<r_util::RVersion> parseREntry(const std::string& rEntryStr)
 
    pVersion.reset(new r_util::RVersion);
 
-   const std::string& label = fields["Label"];
+   std::string label = string_utils::trimWhitespace(fields["Label"]);
    pVersion->setLabel(label);
 
    pVersion->setHomeDir(rPath);
 
-   const std::string& module = fields["Module"];
+   std::string module = string_utils::trimWhitespace(fields["Module"]);
    pVersion->setModule(module);
 
-   const std::string& script = fields["Script"];
+   std::string script = string_utils::trimWhitespace(fields["Script"]);
    pVersion->setPrelaunchScript(script);
 
    return pVersion;
