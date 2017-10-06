@@ -1,5 +1,5 @@
 /*
- * Activation.h
+ * ActivationOverlay.h
  *
  * Copyright (C) 2009-17 by RStudio, Inc.
  *
@@ -37,9 +37,10 @@ namespace core {
    BOOL initialLicense_;
 }
 
-- (id) initWithLicenseManagerPath:(rstudio::core::FilePath&)path;
+- (id) initWithInstallPath: (rstudio::core::FilePath&) installPath
+                   devMode: (BOOL) devMode;
 
-- (rstudio::core::Error) getInitialLicense;
+- (BOOL) getInitialLicense;
 - (BOOL) allowProductUsage;
 - (std::string) activationStateMessage;
 - (BOOL) updateLicenseState;
