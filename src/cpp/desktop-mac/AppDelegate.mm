@@ -320,6 +320,7 @@ bool prepareEnvironment(Options& options)
    
    // calculate paths to config file, rsession, and desktop scripts
    FilePath confPath, sessionPath, scriptsPath;
+   FilePath activationPath;
    
    // check for debug configuration
 #ifndef NDEBUG
@@ -329,6 +330,7 @@ bool prepareEnvironment(Options& options)
       confPath = currentPath.complete("conf/rdesktop-dev.conf");
       sessionPath = currentPath.complete("session/Debug/rsession");
       scriptsPath = currentPath.complete("desktop-mac");
+      activationPath = currentPath.complete("activation/Debug/license-manager");
    }
 #endif
    
@@ -338,12 +340,14 @@ bool prepareEnvironment(Options& options)
       // default paths (then tweak)
       sessionPath = installPath.complete("bin/rsession");
       scriptsPath = installPath.complete("bin");
+      activationPath = installPath.complete("bin/license-manager");
       
       // check for running in a bundle
       if (installPath.complete("Info.plist").exists())
       {
          sessionPath = installPath.complete("MacOS/rsession");
          scriptsPath = installPath.complete("MacOS");
+         activationPath = installPath.complete("MacOS/license-manager");
       }
    }
    
@@ -356,6 +360,52 @@ bool prepareEnvironment(Options& options)
                                     selector:@selector(pollProcessSupervisor)
                                     userInfo:nil
                                     repeats: YES];
+   
+   
+   // TODO (gary)
+   // look for user's licensing settings, if not found, look for default config file
+   // and seed the licensing settings; if that's not found, then try auto-discover of
+   // licensing server; if all that fails, then show licensing UI so user can choose
+   // between manual entry of licensing server location or entering a license key (plus
+   // proxy details)
+   activation_ = [[[Activation alloc] initWithLicenseManagerPath:activationPath] retain];
+   error = [activation_ getInitialLicense];
+   if (error)
+   {
+      LOG_ERROR(error);
+      std::string message = error.getProperty("description").empty() ?
+      "Unknown error" : error.getProperty("description");
+      
+      [NSApp activateIgnoringOtherApps: YES];
+      utils::showMessageBox(NSCriticalAlertStyle,
+                            @"RStudio",
+                            [NSString stringWithUTF8String: message.c_str()]);
+      [NSApp terminate: self];
+      return;
+   }
+   
+   if (![activation_ allowProductUsage])
+   {
+      std::string message = [activation_ activationStateMessage];
+      if (message.empty())
+         message = "No RStudio Pro License found.";
+      [NSApp activateIgnoringOtherApps: YES];
+      utils::showMessageBox(NSCriticalAlertStyle,
+                            @"RStudio",
+                            [NSString stringWithUTF8String: message.c_str()]);
+      [NSApp terminate: self];
+      return;
+   }
+   
+   // TODO (gary) remove this temporary diagnostic, and surface this message in the
+   // Gwt UI status bar
+   if (![activation_ activationStateMessage].empty())
+   {
+      [NSApp activateIgnoringOtherApps: YES];
+      utils::showMessageBox(NSCriticalAlertStyle,
+                   @"RStudio",
+                   [NSString stringWithUTF8String: [activation_ activationStateMessage].c_str()]);
+   }
    
    // initailize the session launcher and launch the first session
    sessionLauncher().init(sessionPath, confPath);
