@@ -27,6 +27,8 @@ namespace core {
 }
 
 @interface Activation : NSObject {
+   rstudio::core::FilePath licenseManagerPath_;
+   BOOL initialLicense_;
 }
 
 - (id) initWithInstallPath: (rstudio::core::FilePath&) installPath
