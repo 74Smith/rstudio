@@ -18,12 +18,10 @@
 #include <QMessageBox>
 #include <QPushButton>
 
-//#include <boost/format.hpp>
 #include <boost/bind.hpp>
 
 #include <core/activation/Activation.hpp>
 #include <core/Error.hpp>
-//#include <core/DateTime.hpp>
 #include <core/PeriodicCommand.hpp>
 #include <core/system/ShellUtils.hpp>
 
