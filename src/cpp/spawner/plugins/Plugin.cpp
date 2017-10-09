@@ -300,7 +300,9 @@ void Plugin::onStdout(const std::string& output)
    // parsing is done on the thread pool because it is an expensive operation
    BOOST_FOREACH(const std::string& message, messages)
    {
-      ioService_.post([this, message] { parseMessage(message); });
+      ioService_.post([this, message] {
+         parseMessage(boost::weak_ptr<Plugin>(shared_from_this()), message);
+      });
    }
 }
 

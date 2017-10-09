@@ -41,15 +41,9 @@ PluginManager::PluginManager(boost::asio::io_service& ioService,
                              const std::vector<boost::shared_ptr<Cluster> >& clusters,
                              boost::function<void(void)> onTotalFailure,
                              PluginFactory factory) :
-   ioService_(ioService), stopping_(false), onTotalFailure_(onTotalFailure), pluginFactory_(factory)
+   ioService_(ioService), clusters_(clusters), stopping_(false),
+   onTotalFailure_(onTotalFailure), pluginFactory_(factory)
 {
-   // construct a new plugin for each cluster and store in the plugins map
-   BOOST_FOREACH(const boost::shared_ptr<Cluster>& cluster, clusters)
-   {
-      boost::shared_ptr<Plugin> plugin = createPlugin(cluster);
-      std::pair<std::string, boost::shared_ptr<Plugin> > pair(cluster->name(), plugin);
-      plugins_.insert(pair);
-   }
 }
 
 boost::shared_ptr<Plugin> PluginManager::createPlugin(const boost::shared_ptr<Cluster>& cluster)
@@ -65,11 +59,16 @@ boost::shared_ptr<Plugin> PluginManager::createPlugin(const boost::shared_ptr<Cl
    int instanceCounter = state.instanceCounter.fetch_add(1) + 1;
 
    // construct callbacks
+   // we use shared_from_this() as our instance to ensure that all callbacks have a chance to run to completion
+   // before the plugin manager is destructed
    PluginCallbacks callbacks;
-   callbacks.onResponse = boost::bind(&PluginManager::onResponse, this, instanceCounter, cluster, _1);
-   callbacks.onMissedHeartbeats = boost::bind(&PluginManager::onHeartbeatFailure, this, instanceCounter, cluster);
-   callbacks.onError = boost::bind(&PluginManager::onError, this, instanceCounter, cluster, _1);
-   callbacks.onExit = boost::bind(&PluginManager::onExit, this,
+   callbacks.onResponse = boost::bind(&PluginManager::onResponse, shared_from_this(),
+                                      instanceCounter, cluster, _1);
+   callbacks.onMissedHeartbeats = boost::bind(&PluginManager::onHeartbeatFailure, shared_from_this(),
+                                              instanceCounter, cluster);
+   callbacks.onError = boost::bind(&PluginManager::onError, shared_from_this(), instanceCounter,
+                                   cluster, _1);
+   callbacks.onExit = boost::bind(&PluginManager::onExit, shared_from_this(),
                                   instanceCounter, cluster, _1);
 
    if (pluginFactory_)
@@ -80,7 +79,15 @@ boost::shared_ptr<Plugin> PluginManager::createPlugin(const boost::shared_ptr<Cl
 
 Error PluginManager::start()
 {
-   boost::shared_lock<boost::shared_mutex> sharedLock(mutex_);
+   boost::unique_lock<boost::shared_mutex> lock(mutex_);
+
+   // construct a new plugin for each cluster and store in the plugins map
+   BOOST_FOREACH(const boost::shared_ptr<Cluster>& cluster, clusters_)
+   {
+      boost::shared_ptr<Plugin> plugin = createPlugin(cluster);
+      std::pair<std::string, boost::shared_ptr<Plugin> > pair(cluster->name(), plugin);
+      plugins_.insert(pair);
+   }
 
    // start each of the plugins
    // we fail out immediately if one of them cannot be started
@@ -89,12 +96,10 @@ Error PluginManager::start()
       Error error = value.second->start();
       if (error)
       {
-         sharedLock.unlock();
-
          LOG_ERROR_MESSAGE("Could not start plugin " + value.first);
 
          // remove the invalid plugin from the map
-         removePlugin(value.first);
+         plugins_.erase(value.first);
 
          return error;
       }
@@ -487,6 +492,14 @@ bool PluginManager::restartPlugin(const boost::shared_ptr<Cluster>& cluster)
       return false;
    }
 
+   // do not bother restarting the plugin if we are stopping
+   if (stopping_.load())
+   {
+      util::debugLog([pluginName]{return "Not restarting plugin " +
+                                         pluginName + " because the PluginManager is stopping";});
+      return true;
+   }
+
    // remove the plugin from the map so it cannot be used in its invalid state
    boost::unique_lock<boost::shared_mutex> lock(mutex_);
    plugins_.erase(pluginName);
@@ -509,6 +522,13 @@ bool PluginManager::restartPlugin(const boost::shared_ptr<Cluster>& cluster)
    // this is done to ensure the caller does not wait for a response that will never come
    cancelAllOutstandingRequests(pluginName);
 
+   // acquire upgradeable access to the mutex
+   // this will prevent us from being stopped while we are trying to perform operations on the plugin
+   // we do this to make sure we don't try to perform operations after this plugin manager is freed
+   // we don't need to do this for public sends because it is the caller's responsibility to ensure this
+   boost::upgrade_lock<boost::shared_mutex> upgradeLock(mutex_);
+   if (stopping_) return true;
+
    // start the new plugin
    error = newPlugin->start();
    state.isRestarting.store(false);
@@ -521,8 +541,21 @@ bool PluginManager::restartPlugin(const boost::shared_ptr<Cluster>& cluster)
       return false;
    }
 
+   // do not insert the plugin if we are stopping
+   if (stopping_)
+   {
+      util::debugLog([pluginName]{return "Not inserting restarted plugin " +
+                                         pluginName + " because the PluginManager is stopping";});
+      return true;
+   }
+
    // insert the new plugin into the map
-   insertPlugin(pluginName, newPlugin);
+   {
+      boost::upgrade_to_unique_lock<boost::shared_mutex> uniqueLock(upgradeLock);
+      insertPlugin(pluginName, newPlugin);
+   }
+
+   upgradeLock.unlock();
 
    LOG_INFO_MESSAGE("Successfully restarted plugin " + pluginName);
    return true;
@@ -542,10 +575,8 @@ boost::shared_ptr<Plugin> PluginManager::getPlugin(const std::string& name)
 
 void PluginManager::insertPlugin(const std::string& name, const boost::shared_ptr<Plugin>& plugin)
 {
+   // requires that exclusive access to the mutex is already held
    std::pair<std::string, boost::shared_ptr<Plugin> > pair(name, plugin);
-
-   // acquire write access to modify the map
-   boost::unique_lock<boost::shared_mutex> uniqueLock(mutex_);
    plugins_.insert(pair);
 }
 

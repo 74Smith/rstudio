@@ -42,7 +42,7 @@ typedef boost::function<boost::shared_ptr<Plugin>(boost::asio::io_service&,
                                                   PluginCallbacks callbacks)> PluginFactory;
 
 // manager class that manages various plugins and forwards requests to the correct one
-class PluginManager
+class PluginManager : public boost::enable_shared_from_this<PluginManager>, public boost::noncopyable
 {
 public:
    // initializes the plugin manager with the io_service that should be used to post work
@@ -67,9 +67,9 @@ public:
    core::Error sendRequest(const std::string& cluster, const SubmitJobRequest& request,
                            JobStateResponseHandler onResponse, ErrorResponseHandler onError);
    core::Error sendRequest(const std::string& cluster, const JobStateRequest& request,
-                           JobStateResponseHandler onResponse,ErrorResponseHandler onError);
+                           JobStateResponseHandler onResponse, ErrorResponseHandler onError);
    core::Error sendRequest(const std::string& cluster, const JobStatusRequest& request,
-                           JobStatusResponseHandler onResponse,ErrorResponseHandler onError);
+                           JobStatusResponseHandler onResponse, ErrorResponseHandler onError);
    core::Error sendRequest(const std::string& cluster, const JobControlRequest& request,
                            JobControlResponseHandler onResponse, ErrorResponseHandler onError);
    core::Error sendRequest(const std::string& cluster, const JobOutputRequest& request,
@@ -113,6 +113,7 @@ private:
    typedef std::map<uint64_t, CallbackInfo> CallbackMap;
 
    boost::asio::io_service& ioService_;
+   std::vector<boost::shared_ptr<Cluster> > clusters_;
 
    PluginMap plugins_;
    CallbackMap callbacks_;

@@ -55,13 +55,14 @@ context("PluginManagerTests")
                             new Cluster("Non-existent", "Fake Cluster 2", "/tmp/23532afjasf/non-existent")));
 
 
-      PluginManager manager(ioFixture.ioService, clusters, boost::function<void()>(),
-                            boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture)));
+      boost::shared_ptr<PluginManager> manager(
+               new PluginManager(ioFixture.ioService, clusters, boost::function<void()>(),
+                                 boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
 
-      Error error = manager.start();
+      Error error = manager->start();
       CHECK(error);
 
-      CHECK(manager.stop());
+      CHECK(manager->stop());
    }
 
    test_that("PluginManager starts successfully when all plugins start")
@@ -74,13 +75,14 @@ context("PluginManagerTests")
       clusters.push_back(boost::shared_ptr<Cluster>(
                             new Cluster("Non-existent", "Fake Cluster", "/tmp")));
 
-      PluginManager manager(ioFixture.ioService, clusters, boost::function<void()>(),
-                            boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture)));
+      boost::shared_ptr<PluginManager> manager(
+               new PluginManager(ioFixture.ioService, clusters, boost::function<void()>(),
+                                 boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
 
-      Error error = manager.start();
+      Error error = manager->start();
       CHECK_FALSE(error);
 
-      CHECK(manager.stop());
+      CHECK(manager->stop());
    }
 
    test_that("PluginManager invokes total failure when plugin exits and fails to restart")
@@ -108,10 +110,11 @@ context("PluginManagerTests")
          END_LOCK_MUTEX
       };
 
-      PluginManager manager(ioFixture.ioService, clusters, onTotalFailure,
-                            boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture)));
+      boost::shared_ptr<PluginManager> manager(
+               new PluginManager(ioFixture.ioService, clusters, onTotalFailure,
+                                 boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
 
-      Error error = manager.start();
+      Error error = manager->start();
       CHECK_FALSE(error);
 
       boost::unique_lock<boost::mutex> lock(mutex);
@@ -119,30 +122,180 @@ context("PluginManagerTests")
 
       CHECK(!timedOut);
       CHECK(failureInvoked);
-      CHECK(manager.stop());
+      CHECK(manager->stop());
    }
 
-   test_that("PluginManager invokes error when invalid response type is received for a request")
+   test_that("PluginManager invokes error handler when invalid response type is received for a request")
    {
+      IoServiceFixture ioFixture;
+      PluginFixture pluginFixture;
+      int responseType = static_cast<int>(ResponseType::JobStatusResponse);
+      std::string responseTypeStr = safe_convert::numberToString(responseType);
+      pluginFixture.jobStateResponse = "{\"type\":" + responseTypeStr +
+            ",\"requestId\":1, \"responseId\":1, \"id\":\"JOB-ID-1\", \"name\":\"my job!\"}";
+      PluginCallbacks callbacks;
 
+      std::vector<boost::shared_ptr<Cluster> > clusters;
+      clusters.push_back(boost::shared_ptr<Cluster>(
+                            new Cluster("Non-existent", "Fake Cluster", "/tmp")));
+
+      boost::mutex mutex;
+      boost::condition_variable cv;
+      bool errorInvoked = false;
+
+      boost::function<void(const boost::shared_ptr<ErrorResponse>& error)> onError =
+      [&](const boost::shared_ptr<ErrorResponse>& error) {
+         LOCK_MUTEX(mutex);
+         {
+            errorInvoked = true;
+            cv.notify_all();
+         }
+         END_LOCK_MUTEX
+      };
+
+      boost::shared_ptr<PluginManager> manager(
+               new PluginManager(ioFixture.ioService, clusters, boost::function<void()>(),
+                                 boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
+
+      Error error = manager->start();
+      CHECK_FALSE(error);
+
+      error = manager->sendRequest("Fake Cluster", JobStateRequest(1, "bdoe", "JOB-ID-1"),
+                                  JobStateResponseHandler(), onError);
+      REQUIRE_FALSE(error);
+
+      boost::unique_lock<boost::mutex> lock(mutex);
+      bool timedOut = !cv.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(10));
+
+      CHECK(!timedOut);
+      CHECK(errorInvoked);
+      CHECK(manager->stop());
+   }
+
+   test_that("PluginManager returns error when request comes in for non-existent plugin")
+   {
+      IoServiceFixture ioFixture;
+      PluginFixture pluginFixture;
+      PluginCallbacks callbacks;
+
+      std::vector<boost::shared_ptr<Cluster> > clusters;
+      clusters.push_back(boost::shared_ptr<Cluster>(
+                            new Cluster("Non-existent", "Fake Cluster", "/tmp")));
+
+
+      boost::shared_ptr<PluginManager> manager(
+               new PluginManager(ioFixture.ioService, clusters, boost::function<void()>(),
+                                 boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
+
+      Error error = manager->start();
+      CHECK_FALSE(error);
+
+      error = manager->sendRequest("Fake Cluster 2", JobStateRequest(1, "bdoe", "JOB-ID-1"),
+                                  JobStateResponseHandler(), ErrorResponseHandler());
+      REQUIRE(error);
+      CHECK(manager->stop());
    }
 
    test_that("PluginManager invokes error when request comes in for plugin that is restarting")
    {
+      IoServiceFixture ioFixture;
+      PluginFixture pluginFixture;
+      pluginFixture.heartbeat = false;
+      pluginFixture.successfulRestart = false;
+      PluginCallbacks callbacks;
 
+      std::vector<boost::shared_ptr<Cluster> > clusters;
+      clusters.push_back(boost::shared_ptr<Cluster>(
+                            new Cluster("Non-existent", "Fake Cluster", "/tmp")));
+
+      auto testPluginFactory = [&](boost::asio::io_service& ioService,
+                              const boost::shared_ptr<Cluster>& cluster,
+                              PluginCallbacks callbacks)
+      {
+         // return a plugin with a long bootstrap timeout
+         return boost::shared_ptr<Plugin>(
+                  new Plugin(ioService, cluster, callbacks, pluginFixture.factory, 5, 1, 3));
+      };
+
+      boost::shared_ptr<PluginManager> manager(
+               new PluginManager(ioFixture.ioService, clusters, boost::function<void()>(),
+                                 testPluginFactory));
+
+      Error error = manager->start();
+      CHECK_FALSE(error);
+
+      error = manager->sendRequest("Fake Cluster", JobStateRequest(1, "bdoe", "JOB-ID-1"),
+                                  JobStateResponseHandler(), ErrorResponseHandler());
+      REQUIRE_FALSE(error);
+
+      // wait enough time for the plugin to be restarted (from not heartbeating)
+      boost::this_thread::sleep(boost::posix_time::seconds(5));
+
+      // send a new request - this should fail since the plugin is restarting
+      error = manager->sendRequest("Fake Cluster", JobStateRequest(2, "bdoe", "JOB-ID-1"),
+                                  JobStateResponseHandler(), ErrorResponseHandler());
+      REQUIRE(error);
+      CHECK(manager->stop());
    }
 
    test_that("PluginManager generates error for all outstanding requests for plugin that is restarting")
    {
+      IoServiceFixture ioFixture;
+      PluginFixture pluginFixture;
+      pluginFixture.heartbeat = false;
+      PluginCallbacks callbacks;
 
+      std::vector<boost::shared_ptr<Cluster> > clusters;
+      clusters.push_back(boost::shared_ptr<Cluster>(
+                            new Cluster("Non-existent", "Fake Cluster", "/tmp")));
+
+      auto testPluginFactory = [&](boost::asio::io_service& ioService,
+                              const boost::shared_ptr<Cluster>& cluster,
+                              PluginCallbacks callbacks)
+      {
+         // return a plugin with a long bootstrap timeout
+         return boost::shared_ptr<Plugin>(
+                  new Plugin(ioService, cluster, callbacks, pluginFixture.factory, 1, 1, 3));
+      };
+
+      boost::shared_ptr<PluginManager> manager(
+               new PluginManager(ioFixture.ioService, clusters, boost::function<void()>(),
+                                 testPluginFactory));
+
+      Error error = manager->start();
+      CHECK_FALSE(error);
+
+      boost::mutex mutex;
+      boost::condition_variable cv;
+      int invocations = 0;
+
+      boost::function<void(const boost::shared_ptr<ErrorResponse>& error)> onError =
+      [&](const boost::shared_ptr<ErrorResponse>& error) {
+         LOCK_MUTEX(mutex);
+         {
+            invocations++;
+            if (invocations == 10)
+               cv.notify_all();
+         }
+         END_LOCK_MUTEX
+      };
+
+      for (int i = 0; i < 10; ++i)
+      {
+         error = manager->sendRequest("Fake Cluster", JobStatusRequest(i, "bdoe", "JOB-ID-1"),
+                                      JobStatusResponseHandler(), onError);
+         REQUIRE_FALSE(error);
+      }
+
+      boost::unique_lock<boost::mutex> lock(mutex);
+      bool timedOut = !cv.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(10));
+
+      CHECK_FALSE(timedOut);
+      CHECK(invocations == 10);
+      CHECK(manager->stop());
    }
 
    test_that("PluginManager invokes correct request callback for streaming responses")
-   {
-
-   }
-
-   test_that("PluginManager restarts plugin when it stops heartbeating")
    {
 
    }

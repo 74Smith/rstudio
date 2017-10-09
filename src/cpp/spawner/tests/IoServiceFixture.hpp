@@ -17,6 +17,7 @@
 #define SPAWNER_TESTS_IO_SERVICE_FIXTURE_HPP
 
 #include <boost/asio.hpp>
+#include <boost/foreach.hpp>
 #include <boost/thread.hpp>
 
 namespace rstudio {
@@ -25,9 +26,11 @@ namespace plugins {
 
 struct IoServiceFixture
 {
+   static const int threadCount = 1;
+
    boost::asio::io_service ioService;
    boost::asio::io_service::work work;
-   boost::shared_ptr<boost::thread> pThread;
+   std::vector<boost::shared_ptr<boost::thread> > threads;
 
    void runServiceThread()
    {
@@ -35,15 +38,22 @@ struct IoServiceFixture
    }
 
    IoServiceFixture() :
-      ioService(), work(ioService),
-      pThread(new boost::thread(boost::bind(&IoServiceFixture::runServiceThread, this)))
+      ioService(), work(ioService)
    {
+      for (int i = 0; i < threadCount; ++i)
+      {
+         threads.push_back(boost::shared_ptr<boost::thread>(
+                              new boost::thread(boost::bind(&IoServiceFixture::runServiceThread, this))));
+      }
    }
 
    ~IoServiceFixture()
    {
       ioService.stop();
-      pThread->join();
+      BOOST_FOREACH(const boost::shared_ptr<boost::thread>& thread, threads)
+      {
+         thread->join();
+      }
    }
 };
 

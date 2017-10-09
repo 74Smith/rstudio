@@ -122,7 +122,7 @@ context("PluginTests")
                static_cast<int>(ResponseType::ClusterInfoResponse));
       std::string clusterInfoResponse = "{\"type\":" + clusterInfoType +
                                         ",\"requestId\":0, \"responseId\":0}";
-      PluginFixture pluginFixture(clusterInfoResponse);
+      PluginFixture pluginFixture(clusterInfoResponse, false);
 
       boost::shared_ptr<Cluster> cluster(new Cluster("Non-existent", "Fake Cluster", "/tmp"));
 
