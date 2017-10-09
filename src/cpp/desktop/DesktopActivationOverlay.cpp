@@ -145,7 +145,7 @@ bool DesktopActivation::getInitialLicense()
    }
    else
    {
-      std::string message = "Unsupported license type []";
+      std::string message = "Unsupported license type [";
       message += licenseType;
       message += "].";
 
