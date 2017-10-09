@@ -152,6 +152,7 @@ configure_file (${CMAKE_CURRENT_SOURCE_DIR}/desktop-config.h.in
 
 # source files
 set(DESKTOP_SOURCE_FILES
+  DesktopActivationOverlay.cpp
   DesktopAboutDialog.cpp
   DesktopBrowserWindow.cpp
   DesktopCommandInvoker.cpp
@@ -181,12 +182,6 @@ set(DESKTOP_SOURCE_FILES
   DesktopNetworkAccessManager.cpp
   3rdparty/qtsingleapplication/qtsingleapplication.cpp
   3rdparty/qtsingleapplication/qtlocalpeer.cpp
-)
-
-# Pro Desktop source files
-set(DESKTOP_SOURCE_FILES
-  ${DESKTOP_SOURCE_FILES}
-  DesktopActivation.cpp
 )
 
 if(WIN32)

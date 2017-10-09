@@ -1,5 +1,5 @@
 /*
- * DesktopActivation.hpp
+ * DesktopActivationOverlay.hpp
  *
  * Copyright (C) 2009-17 by RStudio, Inc.
  *
@@ -26,11 +26,6 @@
 namespace rstudio {
 namespace core {
    class Error;
-
-   namespace http {
-      class Request;
-      class Response;
-   }
 }
 }
 
@@ -42,9 +37,9 @@ class DesktopActivation : public QObject
 {
    Q_OBJECT
 public:
-   DesktopActivation(const core::FilePath& licenseManagerPath);
+   DesktopActivation(const core::FilePath& installPath, bool devMode);
 
-   core::Error initialize();
+   bool getInitialLicense();
    bool allowProductUsage();
    std::string activationStateMessage();
 
@@ -65,7 +60,7 @@ private:
 private:
    core::FilePath licenseManagerPath_;
    QProcess* pLicenseManagerProcess_;
-   bool initialized_;
+   bool initialLicense_;
    boost::scoped_ptr<QTimer> updateLicenseTimer_;
 };
 
