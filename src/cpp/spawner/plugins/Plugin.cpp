@@ -71,9 +71,15 @@ Error Plugin::start()
    }
 
    // launch the plugin process
+   // we bind to static handlers that will check to ensure that the instance
+   // is still alive to prevent executing stale (and possibly corrupt) callbacks
    ProcessCallbacks callbacks;
-   callbacks.onExit = boost::bind(&Plugin::onExit, this, _1);
-   callbacks.onStdout = boost::bind(&Plugin::onStdout, this, _2);
+   callbacks.onExit = boost::bind(&Plugin::onExitCallback,
+                                  boost::weak_ptr<Plugin>(shared_from_this()),
+                                  _1);
+   callbacks.onStdout = boost::bind(&Plugin::onStdoutCallback,
+                                    boost::weak_ptr<Plugin>(shared_from_this()),
+                                    _2);
 
    childProcess_ = childProcFactory_(ioService_, pluginFile.absolutePath());
    Error error = childProcess_->run(callbacks);
@@ -197,7 +203,13 @@ void Plugin::onHeartbeatTimer(boost::system::error_code ec)
       if (missedHeartbeats)
       {
          if (callbacks_.onMissedHeartbeats)
-            ioService_.post([this]{callbacks_.onMissedHeartbeats();});
+         {
+            // notify listener that we have missed heartbeats
+            // we do a function copy here so we do not depend on any member variables
+            // as it is possible that while invoking the callback, we are destroyed
+            const boost::function<void(void)>& onMissedHeartbeats = callbacks_.onMissedHeartbeats;
+            ioService_.post([onMissedHeartbeats]{onMissedHeartbeats();});
+         }
       }
 
       int nextHeartbeatSec = (seconds(HEARTBEAT_INTERVAL_SECONDS) - (now - lastHeartbeatTime)).total_seconds();
@@ -225,12 +237,40 @@ Plugin::createChildProcess(boost::asio::io_service& ioService, const std::string
    return boost::shared_ptr<IAsioAsyncChildProcess>(new AsioAsyncChildProcess(ioService, exePath, options));
 }
 
+void Plugin::onExitCallback(const boost::weak_ptr<Plugin>& instance, int exitCode)
+{
+   // check to make sure the instance is still alive
+   // if not, we just ignore this callback as it is stale, with no object alive to service it
+   if (boost::shared_ptr<Plugin> impl = instance.lock())
+   {
+      // invoke the actual method on the shared ptr
+      impl->onExit(exitCode);
+   }
+}
+
 void Plugin::onExit(int exitCode)
 {
    LOG_INFO_MESSAGE("Plugin " + cluster_->name() +
                     " exited with code " + safe_convert::numberToString<int>(exitCode));
    if (callbacks_.onExit)
-      ioService_.post([this, exitCode]{callbacks_.onExit(exitCode);});
+   {
+      // notify listener that we have exited
+      // we do a function copy here so we do not depend on any member variables
+      // as it is possible that while invoking the callback, we are destroyed
+      const boost::function<void(int)>& onExit = callbacks_.onExit;
+      ioService_.post([onExit, exitCode]{onExit(exitCode);});
+   }
+}
+
+void Plugin::onStdoutCallback(const boost::weak_ptr<Plugin>& instance, const std::string& output)
+{
+   // check to make sure the instance is still alive
+   // if not, we just ignore this callback as it is stale, with no object alive to service it
+   if (boost::shared_ptr<Plugin> impl = instance.lock())
+   {
+      // invoke the actual method on the shared ptr
+      impl->onStdout(output);
+   }
 }
 
 void Plugin::onStdout(const std::string& output)
@@ -261,6 +301,17 @@ void Plugin::onStdout(const std::string& output)
    BOOST_FOREACH(const std::string& message, messages)
    {
       ioService_.post([this, message] { parseMessage(message); });
+   }
+}
+
+void Plugin::parseMessage(const boost::weak_ptr<Plugin>& instance, const std::string& message)
+{
+   // check to make sure the instance is still alive
+   // if not, we just ignore this callback as it is stale, with no object alive to service it
+   if (boost::shared_ptr<Plugin> impl = instance.lock())
+   {
+      // invoke the actual method on the shared ptr
+      impl->parseMessage(message);
    }
 }
 
@@ -328,7 +379,10 @@ void Plugin::handleError(const Error& error)
       // post the error to the thread pool
       // this allows the event receiver to clean us up without mangling our members
       // while they are in use
-      ioService_.post([this, error]{callbacks_.onError(error);});
+      // we do a function copy here so we do not depend on any member variables
+      // as it is possible that while invoking the callback, we are destroyed
+      const boost::function<void(const Error&)>& onError = callbacks_.onError;
+      ioService_.post([onError, error]{onError(error);});
    }
 }
 

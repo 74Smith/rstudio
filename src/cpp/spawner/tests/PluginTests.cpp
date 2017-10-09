@@ -39,8 +39,8 @@ context("PluginTests")
                new Cluster("Non-existent", "Fake Cluster", "/tmp/23532afjasf/non-existent"));
       PluginCallbacks callbacks;
 
-      Plugin plugin(fixture.ioService, cluster, callbacks);
-      Error error = plugin.start();
+      boost::shared_ptr<Plugin> plugin(new Plugin(fixture.ioService, cluster, callbacks));
+      Error error = plugin->start();
       REQUIRE(error);
    }
 
@@ -58,13 +58,14 @@ context("PluginTests")
       boost::shared_ptr<Cluster> cluster(new Cluster("Non-existent", "Fake Cluster", "/tmp"));
       PluginCallbacks callbacks;
 
-      Plugin plugin(fixture.ioService, cluster, callbacks, pluginFixture.factory, 5, 5, 3);
+      boost::shared_ptr<Plugin> plugin(new Plugin(fixture.ioService, cluster,
+                                                  callbacks, pluginFixture.factory, 5, 5, 3));
 
       // start the plugin to begin bootstrapping
-      Error error = plugin.start();
+      Error error = plugin->start();
       REQUIRE_FALSE(error);
 
-      REQUIRE_FALSE(plugin.stop());
+      REQUIRE_FALSE(plugin->stop());
    }
 
    test_that("Plugin fails to bootstrap if no response received")
@@ -83,10 +84,10 @@ context("PluginTests")
         return childProc;
       };
 
-      Plugin plugin(fixture.ioService, cluster, callbacks, factory, 1, 1, 3);
+      boost::shared_ptr<Plugin> plugin(new Plugin(fixture.ioService, cluster, callbacks, factory, 1, 1, 3));
 
       // start the plugin to begin bootstrapping
-      Error error = plugin.start();
+      Error error = plugin->start();
       REQUIRE(error);
    }
 
@@ -104,10 +105,11 @@ context("PluginTests")
       boost::shared_ptr<Cluster> cluster(new Cluster("Non-existent", "Fake Cluster", "/tmp"));
       PluginCallbacks callbacks;
 
-      Plugin plugin(fixture.ioService, cluster, callbacks, pluginFixture.factory, 5, 5, 3);
+      boost::shared_ptr<Plugin> plugin(new Plugin(fixture.ioService, cluster,
+                                                  callbacks, pluginFixture.factory, 5, 5, 3));
 
       // start the plugin to begin bootstrapping
-      Error error = plugin.start();
+      Error error = plugin->start();
       REQUIRE(error);
    }
 
@@ -139,10 +141,11 @@ context("PluginTests")
          END_LOCK_MUTEX
       };
 
-      Plugin plugin(fixture.ioService, cluster, callbacks, pluginFixture.factory, 1, 1, 3);
+      boost::shared_ptr<Plugin> plugin(new Plugin(fixture.ioService, cluster, callbacks,
+                                                  pluginFixture.factory, 1, 1, 3));
 
       // start the plugin to begin bootstrapping
-      Error error = plugin.start();
+      Error error = plugin->start();
       REQUIRE_FALSE(error);
 
       // don't send any heartbeats by simply waiting
@@ -152,7 +155,7 @@ context("PluginTests")
       CHECK(!timedOut);
       CHECK(callbackInvoked);
 
-      REQUIRE_FALSE(plugin.stop());
+      REQUIRE_FALSE(plugin->stop());
    }
 
    test_that("Plugin never invokes missed heartbeat handler if heartbeats are flowing")
@@ -183,10 +186,11 @@ context("PluginTests")
          END_LOCK_MUTEX
       };
 
-      Plugin plugin(fixture.ioService, cluster, callbacks, pluginFixture.factory, 1, 1, 3);
+      boost::shared_ptr<Plugin> plugin(new Plugin(fixture.ioService, cluster,
+                                                  callbacks, pluginFixture.factory, 1, 1, 3));
 
       // start the plugin to begin bootstrapping
-      Error error = plugin.start();
+      Error error = plugin->start();
       REQUIRE_FALSE(error);
 
       boost::unique_lock<boost::mutex> lock(mutex);
@@ -195,7 +199,7 @@ context("PluginTests")
       CHECK(timedOut);
       CHECK(!callbackInvoked);
 
-      REQUIRE_FALSE(plugin.stop());
+      REQUIRE_FALSE(plugin->stop());
    }
 }
 

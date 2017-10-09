@@ -58,7 +58,7 @@ struct PluginCallbacks
 
 // represents a plugin that provides the actual cluster-specific job spawning implementation
 // more specifically, this class handles communication with the actual plugin exe
-class Plugin
+class Plugin : public boost::enable_shared_from_this<Plugin>
 {
 public:
    // initializes the plugin with the io_service it should use to post work
@@ -75,7 +75,7 @@ public:
    // starts plugin executable and begins communication
    core::Error start();
 
-   // stops the plugin executable and makes this object safe for destruction
+   // stops the plugin executable
    core::Error stop();
 
    // asynchronously sends a request to the plugin executable
@@ -116,14 +116,20 @@ private:
    boost::shared_ptr<boost::asio::deadline_timer> heartbeatTimer_;
 
    // internal callbacks
+   static void onExitCallback(const boost::weak_ptr<Plugin>& instance, int exitCode);
    void onExit(int exitCode);
+
+   static void onStdoutCallback(const boost::weak_ptr<Plugin>& instance, const std::string& outPut);
    void onStdout(const std::string& output);
+
+   static void parseMessage(const boost::weak_ptr<Plugin>& instance, const std::string& message);
    void parseMessage(const std::string& message);
-   void handleClusterInfo(const boost::shared_ptr<PluginResponse>& pInfo);
+
    void onHeartbeatTimer(boost::system::error_code ec);
 
    // private methods
    core::Error bootstrap();
+   void handleClusterInfo(const boost::shared_ptr<PluginResponse>& pInfo);
    void startHeartbeating();
    boost::shared_ptr<core::system::IAsioAsyncChildProcess>
       createChildProcess(boost::asio::io_service& ioService, const std::string& exePath);

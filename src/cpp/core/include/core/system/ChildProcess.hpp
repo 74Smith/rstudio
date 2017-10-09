@@ -266,9 +266,16 @@ private:
 class IAsioAsyncChildProcess
 {
 public:
+   // begins running the process
    virtual Error run(const core::system::ProcessCallbacks& callbacks) = 0;
+
+   // asynchronously writes to the process's standard input stream
    virtual void asyncWriteToStdin(const std::string& input, bool eof = false) = 0;
+
+   // returns whether or not the process has exited
    virtual bool exited() = 0;
+
+   // terminates the process gracefully by sending SIGTERM
    virtual Error terminate() = 0;
 };
 
@@ -290,10 +297,8 @@ public:
    Error run(const core::system::ProcessCallbacks& callbacks);
    void asyncWriteToStdin(const std::string& input, bool eof = false);
 
-   // has it exited?
    virtual bool exited();
 
-   // override of terminate (allow special handling for unix pty termination)
    virtual Error terminate();
 
    virtual bool hasNonWhitelistSubprocess() const;
@@ -303,7 +308,7 @@ public:
 
 private:
    struct Impl;
-   boost::scoped_ptr<Impl> pAsioImpl_;
+   boost::shared_ptr<Impl> pAsioImpl_;
 };
 #endif
 

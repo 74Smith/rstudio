@@ -85,6 +85,41 @@ context("PluginManagerTests")
 
    test_that("PluginManager invokes total failure when plugin exits and fails to restart")
    {
+      IoServiceFixture ioFixture;
+      PluginFixture pluginFixture;
+      pluginFixture.heartbeat = false;
+      pluginFixture.successfulRestart = false;
+      PluginCallbacks callbacks;
+
+      std::vector<boost::shared_ptr<Cluster> > clusters;
+      clusters.push_back(boost::shared_ptr<Cluster>(
+                            new Cluster("Non-existent", "Fake Cluster", "/tmp")));
+
+      boost::mutex mutex;
+      boost::condition_variable cv;
+      bool failureInvoked = false;
+
+      boost::function<void(void)> onTotalFailure = [&] {
+         LOCK_MUTEX(mutex);
+         {
+            failureInvoked = true;
+            cv.notify_all();
+         }
+         END_LOCK_MUTEX
+      };
+
+      PluginManager manager(ioFixture.ioService, clusters, onTotalFailure,
+                            boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture)));
+
+      Error error = manager.start();
+      CHECK_FALSE(error);
+
+      boost::unique_lock<boost::mutex> lock(mutex);
+      bool timedOut = !cv.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(10));
+
+      CHECK(!timedOut);
+      CHECK(failureInvoked);
+      CHECK(manager.stop());
    }
 
    test_that("PluginManager invokes error when invalid response type is received for a request")

@@ -133,10 +133,11 @@ private:
    boost::condition_variable_any stopCondition_;
 
    // plugin events
-   void onHeartbeatFailure(const boost::shared_ptr<Cluster>& cluster);
-   void onError(const boost::shared_ptr<Cluster>& cluster, const core::Error& error);
+   void onHeartbeatFailure(int instanceCounter, const boost::shared_ptr<Cluster>& cluster);
+   void onError(int instanceCounter, const boost::shared_ptr<Cluster>& cluster, const core::Error& error);
    void onExit(int instanceCounter, const boost::shared_ptr<Cluster>& cluster, int exitCode);
-   void onResponse(const boost::shared_ptr<Cluster>& cluster, boost::shared_ptr<PluginResponse> response);
+   void onResponse(int instanceCounter, const boost::shared_ptr<Cluster>& cluster,
+                   boost::shared_ptr<PluginResponse> response);
 
    // private methods
    boost::shared_ptr<Plugin> createPlugin(const boost::shared_ptr<Cluster>& cluster);
@@ -144,6 +145,7 @@ private:
    boost::shared_ptr<Plugin> getPlugin(const std::string& name);
    void insertPlugin(const std::string& name, const boost::shared_ptr<Plugin>& plugin);
    void removePlugin(const std::string& name);
+   bool hasNoPlugins();
    void insertCallback(uint64_t requestId, ResponseCallback callback, ErrorResponseHandler onError,
                        const std::string& cluster);
    boost::optional<PluginManager::CallbackInfo> consumeCallbacks(uint64_t requestId,
@@ -151,6 +153,7 @@ private:
    core::Error sendRequestImpl(const std::string& cluster, const PluginRequest& request,
                                ResponseCallback callback, ErrorResponseHandler onError);
    void cancelAllOutstandingRequests(const std::string& pluginName);
+   bool instanceCounterIsCurrent(const std::string& pluginName, int instanceCounter);
 };
 
 } // namespace plugins

@@ -979,7 +979,7 @@ bool AsyncChildProcess::exited()
    return pAsyncImpl_->exited_;
 }
 
-struct AsioAsyncChildProcess::Impl
+struct AsioAsyncChildProcess::Impl : public boost::enable_shared_from_this<AsioAsyncChildProcess::Impl>
 {
    Impl(AsioAsyncChildProcess* parent,
         boost::asio::io_service& ioService) :
@@ -999,8 +999,8 @@ struct AsioAsyncChildProcess::Impl
    void beginReadStdOut()
    {
       return stdOutDescriptor_.async_read_some(boost::asio::buffer(stdOutBuff_, 1024),
-                                               boost::bind(&Impl::onReadStdOut,
-                                                           this,
+                                               boost::bind(&Impl::stdOutCallback,
+                                                           boost::weak_ptr<Impl>(shared_from_this()),
                                                            boost::asio::placeholders::error,
                                                            _2));
    }
@@ -1008,8 +1008,8 @@ struct AsioAsyncChildProcess::Impl
    void beginReadStdErr()
    {
       return stdErrDescriptor_.async_read_some(boost::asio::buffer(stdErrBuff_, 1024),
-                                               boost::bind(&Impl::onReadStdErr,
-                                                           this,
+                                               boost::bind(&Impl::stdErrCallback,
+                                                           boost::weak_ptr<Impl>(shared_from_this()),
                                                            boost::asio::placeholders::error,
                                                            _2));
    }
@@ -1018,6 +1018,8 @@ struct AsioAsyncChildProcess::Impl
    {
       LOCK_MUTEX(mutex_)
       {
+         if (exited_) return;
+
          if (writeBuffer_.empty()) return;
 
          std::pair<std::string, bool>& writeData = writeBuffer_.front();
@@ -1025,12 +1027,36 @@ struct AsioAsyncChildProcess::Impl
          bool eof = writeData.second;
 
          stdInDescriptor_.async_write_some(boost::asio::buffer(input, input.size()),
-                                           boost::bind(&Impl::onWriteStdIn,
-                                                       this,
+                                           boost::bind(&Impl::writeCallback,
+                                                       boost::weak_ptr<Impl>(shared_from_this()),
                                                        boost::asio::placeholders::error,
                                                        eof));
       }
       END_LOCK_MUTEX
+   }
+
+   static void stdOutCallback(const boost::weak_ptr<Impl>& instance,
+                              boost::system::error_code ec, size_t bytesRead)
+   {
+      // check to make sure the instance is still alive
+      // if not, we just ignore this callback as it is stale, with no object alive to service it
+      if (boost::shared_ptr<Impl> impl = instance.lock())
+      {
+         // invoke the actual method on the shared ptr
+         impl->onReadStdOut(ec, bytesRead);
+      }
+   }
+
+   static void stdErrCallback(const boost::weak_ptr<Impl>& instance,
+                              boost::system::error_code ec, size_t bytesRead)
+   {
+      // check to make sure the instance is still alive
+      // if not, we just ignore this callback as it is stale, with no object alive to service it
+      if (boost::shared_ptr<Impl> impl = instance.lock())
+      {
+         // invoke the actual method on the shared ptr
+         impl->onReadStdErr(ec, bytesRead);
+      }
    }
 
    void onReadStdOut(boost::system::error_code ec, size_t bytesRead)
@@ -1059,10 +1085,23 @@ struct AsioAsyncChildProcess::Impl
       beginReadStdErr();
    }
 
+   static void writeCallback(const boost::weak_ptr<Impl>& instance, boost::system::error_code ec, bool eof)
+   {
+      // check to make sure the instance is still alive
+      // if not, we just ignore this callback as it is stale, with no object alive to service it
+      if (boost::shared_ptr<Impl> impl = instance.lock())
+      {
+         // invoke the actual method on the shared ptr
+         impl->onWriteStdIn(ec, eof);
+      }
+   }
+
    void onWriteStdIn(boost::system::error_code ec, bool eof)
    {
       LOCK_MUTEX(mutex_)
       {
+         if (exited_) return;
+
          // free the message that was just written
          // we do this here because the message has to exist in memory
          // for the entire duration of the asynchronous write
@@ -1094,6 +1133,8 @@ struct AsioAsyncChildProcess::Impl
 
       LOCK_MUTEX(mutex_)
       {
+         if (exited_) return;
+
          beginWriting = writeBuffer_.empty();
          writeBuffer_.push(std::make_pair(input, eof));
       }
@@ -1114,12 +1155,33 @@ struct AsioAsyncChildProcess::Impl
       {
          Error error = systemError(ec.value(), ec.message(), ERROR_LOCATION);
          if (callbacks_.onError)
-            callbacks_.onError(*(static_cast<ProcessOperations*>(parent_)), error);
+         {
+            // copy members before posting the error to the thread pool
+            // we do this because this instance could be destroyed while in the
+            // io_service queue, and so we want to copy these variables
+            // to ensure we don't try to access any members
+            boost::function<void(void)> handler = boost::bind(&Impl::invokeErrorHandler,
+                                                              boost::weak_ptr<Impl>(shared_from_this()),
+                                                              error);
+            ioService_.post(handler);
+         }
          else
             LOG_ERROR(error);
 
          // if we had an unexpected closure of the stream but no exit, terminate
          parent_->terminate();
+      }
+   }
+
+   static void invokeErrorHandler(boost::weak_ptr<Impl> weak,
+                                  const Error& error)
+   {
+      // check to make sure the instance is still alive
+      // if not, we just ignore this callback as it is stale, with no object alive to service it
+      if (boost::shared_ptr<Impl> impl = weak.lock())
+      {
+         // invoke the actual callback on the shared ptr
+         impl->callbacks_.onError(*(static_cast<ProcessOperations*>(impl->parent_)), error);
       }
    }
 
@@ -1133,6 +1195,15 @@ struct AsioAsyncChildProcess::Impl
 
       // keep compiler happy
       return exited_;
+   }
+
+   void setExited()
+   {
+      LOCK_MUTEX(mutex_)
+      {
+         exited_ = true;
+      }
+      END_LOCK_MUTEX
    }
 
    bool checkExited()
@@ -1165,15 +1236,16 @@ struct AsioAsyncChildProcess::Impl
       // invoke the exit callback on the thread pool
       // we do that instead of immediately to ensure a clean exit
       if (transitioned && callbacks_.onExit)
-         ioService_.post(boost::bind(&Impl::notifyExit, this));
+      {
+         // copy the function before posting the error to the thread pool
+         // we do this because this instance could be destroyed while in the
+         // io_service queue, and so we want to copy these variables
+         // to ensure we don't try to access any members
+         boost::function<void(void)> handler = boost::bind(callbacks_.onExit, exitCode_);
+         ioService_.post(handler);
+      }
 
       return exited_;
-   }
-
-   void notifyExit()
-   {
-      if (callbacks_.onExit)
-         callbacks_.onExit(exitCode_);
    }
 
    void cleanup()

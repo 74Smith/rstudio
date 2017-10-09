@@ -61,8 +61,13 @@ struct PluginFixture
       json::readObject(request, "type", &type);
       RequestType requestType = static_cast<RequestType>(type);
 
+      ++messagesReceived;
+
       if (requestType == RequestType::ClusterInfoRequest)
       {
+         if (messagesReceived > 1 && !successfulRestart)
+            return;
+
          // send the cluster info response
          std::string payload;
          size_t size = boost::asio::detail::socket_ops::host_to_network_long(clusterInfoResponse.size());
@@ -86,9 +91,11 @@ struct PluginFixture
    bool heartbeat;
    int messagesReceived;
 
+   bool successfulRestart;
+
    PluginFixture(const std::string& response = "{\"type\":1,\"requestId\":0, \"responseId\":0}",
                  bool hb = false) :
-      clusterInfoResponse(response), heartbeat(hb), messagesReceived(0)
+      clusterInfoResponse(response), heartbeat(hb), messagesReceived(0), successfulRestart(true)
    {
    }
 };
