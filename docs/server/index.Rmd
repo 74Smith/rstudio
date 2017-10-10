@@ -1,5 +1,5 @@
 --- 
-title: "RStudio Server Professional Edition"
+title: "RStudio Server Professional Edition `r params$version`"
 subtitle: "Administration Guide"
 date: "`r Sys.Date()`"
 site: bookdown::bookdown_site
@@ -17,6 +17,8 @@ documentclass: book
 classoption: oneside
 geometry: margin=1in
 fontsize: 11pt
+params:
+  version: 99.9.9-9
 ---
 
 # Getting Started

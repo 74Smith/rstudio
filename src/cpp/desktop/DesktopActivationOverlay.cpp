@@ -1,5 +1,5 @@
 /*
- * DesktopActivation.cpp
+ * DesktopActivationOverlay.cpp
  *
  * Copyright (C) 2009-17 by RStudio, Inc.
  *
@@ -13,23 +13,19 @@
  *
  */
 
-#include "DesktopActivation.hpp"
-#include <core/activation/Activation.hpp>
+#include "DesktopActivationOverlay.hpp"
 
-#include <boost/format.hpp>
+#include <QMessageBox>
+#include <QPushButton>
+
 #include <boost/bind.hpp>
 
+#include <core/activation/Activation.hpp>
 #include <core/Error.hpp>
-#include <core/Thread.hpp>
-#include <core/DateTime.hpp>
 #include <core/PeriodicCommand.hpp>
-
-#include <core/http/Request.hpp>
-#include <core/http/Response.hpp>
-
-#include <core/json/JsonRpc.hpp>
-
 #include <core/system/ShellUtils.hpp>
+
+#include "DesktopUtils.hpp"
 
 using namespace rstudio::core;
 
@@ -50,14 +46,36 @@ const int kServerLicenseRetrySeconds = 30;
 #define kServerLicenseRetrySeconds           "license-retry-seconds"
 #define kLicenseTypeLocal                    "local"
 #define kLicenseTypeRemote                   "remote"
+#define kLicenseErrorTitle                   "RStudio Pro"
 
 } // anonymous namespace
-
-DesktopActivation::DesktopActivation(const core::FilePath& licenseManagerPath) :
-      licenseManagerPath_(licenseManagerPath),
+DesktopActivation::DesktopActivation(const core::FilePath& installPath, bool devMode) :
       pLicenseManagerProcess_(NULL),
-      initialized_(false)
-{}
+      initialLicense_(false)
+{
+   FilePath activationPath;
+
+   if (devMode)
+   {
+      FilePath currentPath = FilePath::safeCurrentPath(installPath);
+      activationPath = currentPath.complete("activation/license-manager");
+   }
+
+   if (activationPath.empty())
+   {
+      // check for running in a bundle
+      if (installPath.complete("Info.plist").exists())
+      {
+         activationPath = installPath.complete("MacOS/license-manager");
+      }
+      else
+      {
+         activationPath = installPath.complete("bin/license-manager");
+      }
+   }
+   core::system::fixupExecutablePath(&activationPath);
+   licenseManagerPath_ = activationPath;
+}
 
 bool DesktopActivation::allowProductUsage()
 {
@@ -69,17 +87,28 @@ std::string DesktopActivation::activationStateMessage()
    return core::activation::currentLicenseStateMessage(kGracePeriodDays, kWarningWindowDays);
 }
 
-Error DesktopActivation::initialize()
+bool DesktopActivation::getInitialLicense()
 {
-   if (initialized_)
+   // TODO (gary)
+   // look for user's licensing settings, if not found, look for default config file
+   // and seed the licensing settings; if that's not found, then try auto-discover of
+   // licensing server; if all that fails, then show licensing UI so user can choose
+   // between manual entry of licensing server location or entering a license key (plus
+   // proxy details)
+   if (initialLicense_)
    {
       std::string message = "Unexpected error during initialization.";
       LOG_ERROR_MESSAGE(message);
       core::activation::setLicenseExpired();
-      return systemError(boost::system::errc::state_not_recoverable,
-                         message, ERROR_LOCATION);
+      QMessageBox errorMsg(safeMessageBoxIcon(QMessageBox::Critical),
+                           QString::fromUtf8(kLicenseErrorTitle),
+                           QString::fromUtf8(message.c_str()));
+      errorMsg.addButton(new QPushButton(QString::fromUtf8("Close")),
+                         QMessageBox::AcceptRole);
+      errorMsg.exec();
+      return false;
    }
-   initialized_ = true;
+   initialLicense_ = true;
 
    // if the license manager doesn't exist then we are unlicensed
    if (!licenseManagerPath_.exists())
@@ -87,8 +116,13 @@ Error DesktopActivation::initialize()
       std::string message = "Required product component not found.";
       core::activation::setLicenseExpired();
       LOG_ERROR_MESSAGE(message);
-      return systemError(boost::system::errc::state_not_recoverable,
-                         message, ERROR_LOCATION);
+      QMessageBox errorMsg(safeMessageBoxIcon(QMessageBox::Critical),
+                           QString::fromUtf8(kLicenseErrorTitle),
+                           QString::fromUtf8(message.c_str()));
+      errorMsg.addButton(new QPushButton(QString::fromUtf8("Close")),
+                         QMessageBox::AcceptRole);
+      errorMsg.exec();
+      return false;
    }
 
    // TODO (gary) read license type from settings, if not found, try auto-detect, if
@@ -111,16 +145,47 @@ Error DesktopActivation::initialize()
    }
    else
    {
-      std::string message = "Unsupported license type '";
+      std::string message = "Unsupported license type [";
       message += licenseType;
-      message += "'.";
+      message += "].";
 
       core::activation::setLicenseExpired();
       LOG_ERROR_MESSAGE(message);
-      return systemError(boost::system::errc::invalid_argument,
-                         message, ERROR_LOCATION);
+      QMessageBox errorMsg(safeMessageBoxIcon(QMessageBox::Critical),
+                           QString::fromUtf8(kLicenseErrorTitle),
+                           QString::fromUtf8(message.c_str()));
+      errorMsg.addButton(new QPushButton(QString::fromUtf8("Close")),
+                         QMessageBox::AcceptRole);
+       errorMsg.exec();
+       return false;
    }
-   return Success();
+
+   if (!allowProductUsage())
+   {
+      std::string message = activationStateMessage();
+      if (message.empty())
+         message = "No RStudio Pro License found.";
+      QMessageBox errorMsg(safeMessageBoxIcon(QMessageBox::Critical),
+                           QString::fromUtf8(kLicenseErrorTitle),
+                           QString::fromUtf8(message.c_str()));
+      errorMsg.addButton(new QPushButton(QString::fromUtf8("Close")),
+                         QMessageBox::AcceptRole);
+      errorMsg.exec();
+      return false;
+   }
+
+   // TODO (gary) remove this temporary diagnostic, and surface this message in the
+   // Gwt UI status bar
+   if (!activationStateMessage().empty())
+   {
+      QMessageBox errorMsg(safeMessageBoxIcon(QMessageBox::Critical),
+                           QString::fromUtf8(kLicenseErrorTitle),
+                           QString::fromUtf8(activationStateMessage().c_str()));
+      errorMsg.addButton(new QPushButton(QString::fromUtf8("Close")),
+                         QMessageBox::AcceptRole);
+      errorMsg.exec();
+   }
+   return true;
 }
 
 void DesktopActivation::acquireLicense()

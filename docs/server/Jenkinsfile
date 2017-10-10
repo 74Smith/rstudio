@@ -6,9 +6,10 @@ properties([
                               artifactNumToKeepStr: '',
                               daysToKeepStr: '',
                               numToKeepStr: '100')),
-    parameters([string(name: 'RSTUDIO_VERSION_MAJOR', defaultValue: '1', description: 'RStudio Major Version'),
-                string(name: 'RSTUDIO_VERSION_MINOR', defaultValue: '1', description: 'RStudio Minor Version'),
-                string(name: 'RSTUDIO_VERSION_PATCH', defaultValue: '0', description: 'RStudio Patch Version'),
+    parameters([string(name: 'RSTUDIO_VERSION_MAJOR',  defaultValue: '1', description: 'RStudio Major Version'),
+                string(name: 'RSTUDIO_VERSION_MINOR',  defaultValue: '1', description: 'RStudio Minor Version'),
+                string(name: 'RSTUDIO_VERSION_PATCH',  defaultValue: '0', description: 'RStudio Patch Version'),
+                string(name: 'RSTUDIO_VERSION_SUFFIX', defaultValue: '0', description: 'RStudio Pro Suffix Version'),
                 string(name: 'SLACK_CHANNEL', defaultValue: '@steve', description: 'Slack channel to publish build message.')
                 ])
 ])
@@ -26,7 +27,7 @@ def prepareWorkspace(){ // accessory to clean workspace and checkout
 }
 
 // make a nicer slack message
-rstudioVersion = "${RSTUDIO_VERSION_MAJOR}.${RSTUDIO_VERSION_MINOR}.${RSTUDIO_VERSION_PATCH}"
+rstudioVersion = "${RSTUDIO_VERSION_MAJOR}.${RSTUDIO_VERSION_MINOR}.${RSTUDIO_VERSION_PATCH}-${RSTUDIO_VERSION_SUFFIX}"
 messagePrefix = "Jenkins ${env.JOB_NAME} build: <${env.BUILD_URL}display/redirect|${env.BUILD_DISPLAY_NAME}>, version: ${rstudioVersion}"
 
 try {
@@ -38,11 +39,13 @@ try {
           }
           stage('build docs') {
             container.inside() {
-              sh 'cd docs/server/ && cmake . && make && cd ../..'
+              def env = "RSTUDIO_VERSION_MAJOR=${RSTUDIO_VERSION_MAJOR} RSTUDIO_VERSION_MINOR=${RSTUDIO_VERSION_MINOR} RSTUDIO_VERSION_PATCH=${RSTUDIO_VERSION_PATCH} RSTUDIO_VERSION_SUFFIX=${RSTUDIO_VERSION_SUFFIX}"
+              sh "cd docs/server/ && ${env} cmake . && make && cd ../.."
             }
           }
           stage('upload docs') {
             sh "aws s3 sync docs/server/_book/ s3://docs.rstudio.com/ide/server-pro-pipeline/${rstudioVersion}/"
+            sh "aws s3 sync docs/server/_book/ s3://docs.rstudio.com/ide/server-pro-pipeline/latest/"
           }
         }
         sendNotifications slack_channel: SLACK_CHANNEL, slack_message: "${messagePrefix} passed"

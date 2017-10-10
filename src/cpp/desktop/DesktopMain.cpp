@@ -42,7 +42,7 @@
 #include "DesktopSessionLauncher.hpp"
 #include "DesktopProgressActivator.hpp"
 #include "DesktopNetworkProxyFactory.hpp"
-#include "DesktopActivation.hpp"
+#include "DesktopActivationOverlay.hpp"
 
 QProcess* pRSessionProcess;
 QString sharedSecret;
@@ -302,7 +302,7 @@ int main(int argc, char* argv[])
 
       // calculate paths to config file, rsession, and desktop scripts
       FilePath confPath, sessionPath, scriptsPath;
-      FilePath activationPath;
+      bool devMode = false;
 
       // check for debug configuration
 #ifndef NDEBUG
@@ -312,7 +312,7 @@ int main(int argc, char* argv[])
          confPath = currentPath.complete("conf/rdesktop-dev.conf");
          sessionPath = currentPath.complete("session/rsession");
          scriptsPath = currentPath.complete("desktop");
-         activationPath = currentPath.complete("activation/license-manager");
+         devMode = true;
 #ifdef _WIN32
          if (version.architecture() == ArchX64)
             sessionPath = installPath.complete("session/x64/rsession");
@@ -326,7 +326,6 @@ int main(int argc, char* argv[])
          // default paths (then tweak)
          sessionPath = installPath.complete("bin/rsession");
          scriptsPath = installPath.complete("bin");
-         activationPath = installPath.complete("bin/license-manager");
 
          // check for win64 binary on windows
 #ifdef _WIN32
@@ -340,12 +339,10 @@ int main(int argc, char* argv[])
          {
             sessionPath = installPath.complete("MacOS/rsession");
             scriptsPath = installPath.complete("MacOS");
-            activationPath = installPath.complete("MacOS/license-manager");
          }
 #endif
       }
       core::system::fixupExecutablePath(&sessionPath);
-      core::system::fixupExecutablePath(&activationPath);
 
       NetworkProxyFactory* pProxyFactory = new NetworkProxyFactory();
       QNetworkProxyFactory::setApplicationProxyFactory(pProxyFactory);
@@ -353,57 +350,10 @@ int main(int argc, char* argv[])
       // set the scripts path in options
       desktop::options().setScriptsPath(scriptsPath);
 
-      // TODO (gary)
-      // look for user's licensing settings, if not found, look for default config file
-      // and seed the licensing settings; if that's not found, then try auto-discover of
-      // licensing server; if all that fails, then show licensing UI so user can choose
-      // between manual entry of licensing server location or entering a license key (plus
-      // proxy details)
-
-      // perform initial licensing check
-      desktop::activation::DesktopActivation licenseManager(activationPath);
-      error = licenseManager.initialize();
-      if (error)
+      desktop::activation::DesktopActivation licenseManager(installPath, devMode);
+      if (!licenseManager.getInitialLicense())
       {
-         LOG_ERROR(error);
-         std::string message = error.getProperty("description").empty() ?
-                                                 "Unknown error" : error.getProperty("description");
-         QMessageBox errorMsg(safeMessageBoxIcon(QMessageBox::Critical),
-                              QString::fromUtf8("RStudio"),
-                              QString::fromUtf8(message.c_str()));
-         errorMsg.addButton(new QPushButton(QString::fromUtf8("Close")),
-                            QMessageBox::AcceptRole);
-         errorMsg.show();
-         pApp->exec();
          return EXIT_FAILURE;
-      }
-
-      if (!licenseManager.allowProductUsage())
-      {
-         std::string message = licenseManager.activationStateMessage();
-         if (message.empty())
-            message = "No RStudio Pro License found.";
-         QMessageBox errorMsg(safeMessageBoxIcon(QMessageBox::Critical),
-                              QString::fromUtf8("RStudio"),
-                              QString::fromUtf8(message.c_str()));
-         errorMsg.addButton(new QPushButton(QString::fromUtf8("OK")),
-                            QMessageBox::AcceptRole);
-         errorMsg.show();
-         pApp->exec();
-         return EXIT_FAILURE;
-      }
-
-      // TODO (gary) remove this temporary diagnostic, and surface this message in the
-      // Gwt UI status bar
-      if (!licenseManager.activationStateMessage().empty())
-      {
-         QMessageBox errorMsg(safeMessageBoxIcon(QMessageBox::Critical),
-                              QString::fromUtf8("RStudio"),
-                              QString::fromUtf8(licenseManager.activationStateMessage().c_str()));
-         errorMsg.addButton(new QPushButton(QString::fromUtf8("OK")),
-                            QMessageBox::AcceptRole);
-         errorMsg.show();
-         pApp->exec();
       }
 
       // launch session
