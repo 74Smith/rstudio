@@ -32,10 +32,10 @@ Sys.chmod(kgen, mode = "0755")
 unlink('_book', recursive = TRUE)
 
 # render various versions
-bookdown::render_book('index.Rmd', 'bookdown::epub_book', params = list(version = '${CPACK_PACKAGE_VERSION'))
+bookdown::render_book('index.Rmd', 'bookdown::epub_book', params = list(version = '${CPACK_PACKAGE_VERSION}'))
 bookdown::kindlegen(exec = "./kindlegen2_9")
-bookdown::render_book('index.Rmd', 'bookdown::pdf_book', params = list(version = '${CPACK_PACKAGE_VERSION'))
-bookdown::render_book('index.Rmd', 'bookdown::gitbook', params = list(version = '${CPACK_PACKAGE_VERSION'))
+bookdown::render_book('index.Rmd', 'bookdown::pdf_book', params = list(version = '${CPACK_PACKAGE_VERSION}'))
+bookdown::render_book('index.Rmd', 'bookdown::gitbook', params = list(version = '${CPACK_PACKAGE_VERSION}'))
 
 # build zipfile for transfer
 oldwd <- setwd('_book')
