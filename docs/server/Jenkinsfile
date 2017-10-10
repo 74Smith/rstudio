@@ -39,7 +39,8 @@ try {
           }
           stage('build docs') {
             container.inside() {
-              sh 'cd docs/server/ && cmake . && make && cd ../..'
+              def env = "RSTUDIO_VERSION_MAJOR=${RSTUDIO_VERSION_MAJOR} RSTUDIO_VERSION_MINOR=${RSTUDIO_VERSION_MINOR} RSTUDIO_VERSION_PATCH=${RSTUDIO_VERSION_PATCH} RSTUDIO_VERSION_SUFFIX=${RSTUDIO_VERSION_SUFFIX}"
+              sh "cd docs/server/ && ${env} cmake . && make && cd ../.."
             }
           }
           stage('upload docs') {
