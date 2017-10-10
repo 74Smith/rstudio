@@ -65,7 +65,7 @@ void writeUnauthorizedError(const boost::shared_ptr<http::AsyncConnection>& pCon
    pConnection->writeResponse();
 }
 
-// normally you might want to used a locking scheme for creating a singleton
+// normally you might want to use a locking scheme for creating a singleton
 // however, this is not a problem since we are gauranteed to call this
 // in a single-threaded execution context in main
 static Server* s_instance = NULL;

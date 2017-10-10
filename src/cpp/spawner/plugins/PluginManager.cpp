@@ -30,18 +30,18 @@ namespace rstudio {
 namespace spawner {
 namespace plugins {
 
-PluginManager::PluginManager(boost::asio::io_service& ioService,
+PluginManager::PluginManager(int numThreads,
                              const std::vector<boost::shared_ptr<Cluster> >& clusters,
                              boost::function<void(void)> onTotalFailure) :
-   PluginManager(ioService, clusters, onTotalFailure, PluginFactory())
+   PluginManager(numThreads, clusters, onTotalFailure, PluginFactory())
 {
 }
 
-PluginManager::PluginManager(boost::asio::io_service& ioService,
+PluginManager::PluginManager(int numThreads,
                              const std::vector<boost::shared_ptr<Cluster> >& clusters,
                              boost::function<void(void)> onTotalFailure,
                              PluginFactory factory) :
-   ioService_(ioService), clusters_(clusters), stopping_(false),
+   numThreads_(numThreads), clusters_(clusters), stopping_(false),
    onTotalFailure_(onTotalFailure), pluginFactory_(factory)
 {
 }
@@ -81,6 +81,17 @@ Error PluginManager::start()
 {
    boost::unique_lock<boost::shared_mutex> lock(mutex_);
 
+   // start threads to handle processing of ioservice work items
+   for (int i = 0; i < numThreads_; ++i)
+   {
+      // run the thread
+      boost::shared_ptr<boost::thread> pThread(new boost::thread(&PluginManager::runServiceThread,
+                                               shared_from_this()));
+
+      // add to list of threads
+      threads_.push_back(pThread);
+   }
+
    // construct a new plugin for each cluster and store in the plugins map
    BOOST_FOREACH(const boost::shared_ptr<Cluster>& cluster, clusters_)
    {
@@ -108,13 +119,22 @@ Error PluginManager::start()
    return Success();
 }
 
-bool PluginManager::stop()
+void PluginManager::runServiceThread()
 {
+   // create a work item to ensure that we do not exit when we run out
+   // of callbacks to run - we want to keep running until explicitly stopped
+   boost::asio::io_service::work work(ioService_);
+
+   ioService_.run();
+}
+
+void PluginManager::stop()
+{
+   LOG_INFO_MESSAGE("Stopping PluginManager");
+
    stopping_ = true;
 
    boost::unique_lock<boost::shared_mutex> lock(mutex_);
-
-   if (plugins_.empty()) return true;
 
    // stop each of the plugins
    // this is a best-effort method so we do not propagate errors
@@ -126,14 +146,26 @@ bool PluginManager::stop()
    }
 
    // wait until all of our child processes have exited
-   bool timedOut =
+   if (!plugins_.empty())
+   {
+      bool timedOut =
          !stopCondition_.timed_wait<boost::unique_lock<boost::shared_mutex>, boost::posix_time::seconds>
             (lock, boost::posix_time::seconds(30));
 
-   if (timedOut)
-      LOG_ERROR_MESSAGE("Timed out waiting for all plugins to exit gracefully");
+      if (timedOut)
+         LOG_ERROR_MESSAGE("Timed out waiting for all plugins to exit gracefully");
+   }
 
-   return !timedOut;
+   lock.unlock();
+
+   // stop our io_service
+   ioService_.stop();
+
+   // wait for all of our threads to exit
+   BOOST_FOREACH(const boost::shared_ptr<boost::thread>& thread, threads_)
+   {
+      thread->join();
+   }
 }
 
 Error PluginManager::sendRequest(const std::string& cluster, const SubmitJobRequest& request,

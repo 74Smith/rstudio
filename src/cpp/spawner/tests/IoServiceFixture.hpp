@@ -26,7 +26,7 @@ namespace plugins {
 
 struct IoServiceFixture
 {
-   static const int threadCount = 1;
+   static const int threadCount = 4;
 
    boost::asio::io_service ioService;
    boost::asio::io_service::work work;
@@ -37,10 +37,10 @@ struct IoServiceFixture
       ioService.run();
    }
 
-   IoServiceFixture() :
+   IoServiceFixture(int numThreads = threadCount) :
       ioService(), work(ioService)
    {
-      for (int i = 0; i < threadCount; ++i)
+      for (int i = 0; i < numThreads; ++i)
       {
          threads.push_back(boost::shared_ptr<boost::thread>(
                               new boost::thread(boost::bind(&IoServiceFixture::runServiceThread, this))));

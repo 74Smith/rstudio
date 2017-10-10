@@ -44,7 +44,6 @@ context("PluginManagerTests")
 {
    test_that("PluginManager fails to start when a plugin fails to start")
    {
-      IoServiceFixture ioFixture;
       PluginFixture pluginFixture;
       PluginCallbacks callbacks;
 
@@ -56,18 +55,17 @@ context("PluginManagerTests")
 
 
       boost::shared_ptr<PluginManager> manager(
-               new PluginManager(ioFixture.ioService, clusters, boost::function<void()>(),
+               new PluginManager(2, clusters, boost::function<void()>(),
                                  boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
 
       Error error = manager->start();
       CHECK(error);
 
-      CHECK(manager->stop());
+      manager->stop();
    }
 
    test_that("PluginManager starts successfully when all plugins start")
    {
-      IoServiceFixture ioFixture;
       PluginFixture pluginFixture;
       PluginCallbacks callbacks;
 
@@ -76,18 +74,17 @@ context("PluginManagerTests")
                             new Cluster("Non-existent", "Fake Cluster", "/tmp")));
 
       boost::shared_ptr<PluginManager> manager(
-               new PluginManager(ioFixture.ioService, clusters, boost::function<void()>(),
+               new PluginManager(2, clusters, boost::function<void()>(),
                                  boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
 
       Error error = manager->start();
       CHECK_FALSE(error);
 
-      CHECK(manager->stop());
+      manager->stop();
    }
 
    test_that("PluginManager invokes total failure when plugin exits and fails to restart")
    {
-      IoServiceFixture ioFixture;
       PluginFixture pluginFixture;
       pluginFixture.heartbeat = false;
       pluginFixture.successfulRestart = false;
@@ -111,7 +108,7 @@ context("PluginManagerTests")
       };
 
       boost::shared_ptr<PluginManager> manager(
-               new PluginManager(ioFixture.ioService, clusters, onTotalFailure,
+               new PluginManager(2, clusters, onTotalFailure,
                                  boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
 
       Error error = manager->start();
@@ -122,12 +119,11 @@ context("PluginManagerTests")
 
       CHECK(!timedOut);
       CHECK(failureInvoked);
-      CHECK(manager->stop());
+      manager->stop();
    }
 
    test_that("PluginManager invokes error handler when invalid response type is received for a request")
    {
-      IoServiceFixture ioFixture;
       PluginFixture pluginFixture;
       int responseType = static_cast<int>(ResponseType::JobStatusResponse);
       std::string responseTypeStr = safe_convert::numberToString(responseType);
@@ -155,7 +151,7 @@ context("PluginManagerTests")
       };
 
       boost::shared_ptr<PluginManager> manager(
-               new PluginManager(ioFixture.ioService, clusters, boost::function<void()>(),
+               new PluginManager(2, clusters, boost::function<void()>(),
                                  boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
 
       Error error = manager->start();
@@ -170,12 +166,11 @@ context("PluginManagerTests")
 
       CHECK(!timedOut);
       CHECK(errorInvoked);
-      CHECK(manager->stop());
+      manager->stop();
    }
 
    test_that("PluginManager returns error when request comes in for non-existent plugin")
    {
-      IoServiceFixture ioFixture;
       PluginFixture pluginFixture;
       PluginCallbacks callbacks;
 
@@ -185,7 +180,7 @@ context("PluginManagerTests")
 
 
       boost::shared_ptr<PluginManager> manager(
-               new PluginManager(ioFixture.ioService, clusters, boost::function<void()>(),
+               new PluginManager(2, clusters, boost::function<void()>(),
                                  boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
 
       Error error = manager->start();
@@ -193,13 +188,12 @@ context("PluginManagerTests")
 
       error = manager->sendRequest("Fake Cluster 2", JobStateRequest(1, "bdoe", "JOB-ID-1"),
                                   JobStateResponseHandler(), ErrorResponseHandler());
-      REQUIRE(error);
-      CHECK(manager->stop());
+      CHECK(error);
+      manager->stop();
    }
 
    test_that("PluginManager invokes error when request comes in for plugin that is restarting")
    {
-      IoServiceFixture ioFixture;
       PluginFixture pluginFixture;
       pluginFixture.heartbeat = false;
       pluginFixture.successfulRestart = false;
@@ -219,7 +213,7 @@ context("PluginManagerTests")
       };
 
       boost::shared_ptr<PluginManager> manager(
-               new PluginManager(ioFixture.ioService, clusters, boost::function<void()>(),
+               new PluginManager(2, clusters, boost::function<void()>(),
                                  testPluginFactory));
 
       Error error = manager->start();
@@ -235,13 +229,12 @@ context("PluginManagerTests")
       // send a new request - this should fail since the plugin is restarting
       error = manager->sendRequest("Fake Cluster", JobStateRequest(2, "bdoe", "JOB-ID-1"),
                                   JobStateResponseHandler(), ErrorResponseHandler());
-      REQUIRE(error);
-      CHECK(manager->stop());
+      CHECK(error);
+      manager->stop();
    }
 
    test_that("PluginManager generates error for all outstanding requests for plugin that is restarting")
    {
-      IoServiceFixture ioFixture;
       PluginFixture pluginFixture;
       pluginFixture.heartbeat = false;
       PluginCallbacks callbacks;
@@ -251,7 +244,7 @@ context("PluginManagerTests")
                             new Cluster("Non-existent", "Fake Cluster", "/tmp")));
 
       boost::shared_ptr<PluginManager> manager(
-               new PluginManager(ioFixture.ioService, clusters, boost::function<void()>(),
+               new PluginManager(2, clusters, boost::function<void()>(),
                                  boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
 
       Error error = manager->start();
@@ -284,12 +277,11 @@ context("PluginManagerTests")
 
       CHECK_FALSE(timedOut);
       CHECK(invocations == 10);
-      CHECK(manager->stop());
+      manager->stop();
    }
 
    test_that("PluginManager invokes correct request callback for streaming responses")
    {
-      IoServiceFixture ioFixture;
       PluginFixture pluginFixture;
       std::string responseTypeStr = safe_convert::numberToString(static_cast<int>(ResponseType::JobStatusResponse));
       pluginFixture.jobStatusResponse = "{\"type\":" + responseTypeStr +
@@ -302,7 +294,7 @@ context("PluginManagerTests")
                             new Cluster("Non-existent", "Fake Cluster", "/tmp")));
 
       boost::shared_ptr<PluginManager> manager(
-               new PluginManager(ioFixture.ioService, clusters, boost::function<void()>(),
+               new PluginManager(2, clusters, boost::function<void()>(),
                                  boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
 
       Error error = manager->start();
@@ -354,7 +346,7 @@ context("PluginManagerTests")
       }
       CHECK_FALSE(errorOccurred);
       CHECK(invoked);
-      CHECK(manager->stop());
+      manager->stop();
    }
 }
 

@@ -41,17 +41,21 @@ typedef boost::function<boost::shared_ptr<Plugin>(boost::asio::io_service&,
                                                   const boost::shared_ptr<Cluster>& cluster,
                                                   PluginCallbacks callbacks)> PluginFactory;
 
+// singleton
+class PluginManager;
+boost::shared_ptr<PluginManager> pluginManager();
+
 // manager class that manages various plugins and forwards requests to the correct one
 class PluginManager : public boost::enable_shared_from_this<PluginManager>, public boost::noncopyable
 {
 public:
-   // initializes the plugin manager with the io_service that should be used to post work
+   // initializes the plugin manager with the desired number of threads
    // and information about the clusters (plugins) it should manage
-   PluginManager(boost::asio::io_service& ioService,
+   PluginManager(int numThreads,
                  const std::vector<boost::shared_ptr<Cluster> >& clusters,
                  boost::function<void(void)> onTotalFailure = boost::function<void(void)>());
 
-   PluginManager(boost::asio::io_service& ioService,
+   PluginManager(int numThreads,
                  const std::vector<boost::shared_ptr<Cluster> >& clusters,
                  boost::function<void(void)> onTotalFailure,
                  PluginFactory factory);
@@ -60,7 +64,7 @@ public:
    core::Error start();
 
    // stop the plugin manager and all of its plugins
-   bool stop();
+   void stop();
 
    // asynchronously sends a request to be delivered to the correct plugin
    // the PluginResponseHandler is invoked whenever a response is received
@@ -112,9 +116,14 @@ private:
    // stores request callbacks
    typedef std::map<uint64_t, CallbackInfo> CallbackMap;
 
-   boost::asio::io_service& ioService_;
+   // thread variables
+   boost::asio::io_service ioService_;
+   int numThreads_;
+   std::vector<boost::shared_ptr<boost::thread> > threads_;
+
    std::vector<boost::shared_ptr<Cluster> > clusters_;
 
+   // plugin state tracking
    PluginMap plugins_;
    CallbackMap callbacks_;
    PluginStateMap pluginState_;
@@ -141,6 +150,7 @@ private:
                    boost::shared_ptr<PluginResponse> response);
 
    // private methods
+   void runServiceThread();
    boost::shared_ptr<Plugin> createPlugin(const boost::shared_ptr<Cluster>& cluster);
    bool restartPlugin(const boost::shared_ptr<Cluster>& cluster);
    boost::shared_ptr<Plugin> getPlugin(const std::string& name);

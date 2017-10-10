@@ -13,11 +13,15 @@
  *
  */
 
+#include <atomic>
+
 #include <core/FileLogWriter.hpp>
 #include <core/LogWriter.hpp>
 #include <core/http/SecureCookie.hpp>
 #include <core/SyslogLogWriter.hpp>
 #include <core/system/PosixSystem.hpp>
+
+#include <spawner/plugins/PluginManager.hpp>
 
 #include <spawner/SpawnerConfig.hpp>
 #include <spawner/SpawnerMain.hpp>
@@ -28,9 +32,34 @@ using namespace rstudio::core;
 
 namespace rstudio {
 namespace spawner {
+namespace plugins {
 
+// normally you might want to use a locking scheme for creating a singleton
+// however, this is not a problem since we are gauranteed to call this
+// in a single-threaded execution context in main
+static boost::shared_ptr<PluginManager> s_pluginManager;
+
+boost::shared_ptr<PluginManager> pluginManager()
+{
+   return s_pluginManager;
+}
+
+} // namespace plugins
 } // namespace spawner
 } // namespace rstudio
+
+void onTotalFailure(boost::mutex& mutex, boost::condition_variable& cond, bool& stop)
+{
+   LOG_ERROR_MESSAGE("All plugins have failed. Stopping server...");
+
+   spawner::server().stop();
+   spawner::plugins::pluginManager()->stop();
+
+   // signal that we are ready to exit
+   boost::unique_lock<boost::mutex> lock(mutex);
+   stop = true;
+   cond.notify_all();
+}
 
 int main (int argc, char * const argv[])
 {  
@@ -98,6 +127,22 @@ int main (int argc, char * const argv[])
                                                       config.scratchPath())));
    }
 
+   // create multi-threaded variables to track if we should exit
+   // exits can be triggered from callbacks or signals on other threads
+   bool stop = false;
+   boost::mutex mutex;
+   boost::condition_variable cond;
+
+   // create and start plugin manager
+   using namespace spawner::plugins;
+   s_pluginManager.reset(
+            new PluginManager(config.threadPoolSize(), config.clusters(),
+                              boost::bind(onTotalFailure, boost::ref(mutex),
+                                          boost::ref(cond), boost::ref(stop))));
+   error = s_pluginManager->start();
+   if (error)
+      return core::system::exitFailure(error, ERROR_LOCATION);
+
    // initialize http server
    error = spawner::server().init();
    if (error)
@@ -109,6 +154,13 @@ int main (int argc, char * const argv[])
       return core::system::exitFailure(error, ERROR_LOCATION);
 
    // wait until we are told to exit
+   boost::unique_lock<boost::mutex> lock(mutex);
+   if (!stop)
+   {
+      cond.wait(lock);
+   }
+
+   // make sure all http threads gracefully exit
    spawner::server().waitUntilStopped();
 
    LOG_INFO_MESSAGE("Job Spawner exiting...");

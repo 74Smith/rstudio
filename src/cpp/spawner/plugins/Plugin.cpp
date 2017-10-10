@@ -252,6 +252,19 @@ void Plugin::onExit(int exitCode)
 {
    LOG_INFO_MESSAGE("Plugin " + cluster_->name() +
                     " exited with code " + safe_convert::numberToString<int>(exitCode));
+
+   // if we are bootstrapping, we do not invoke exit handlers
+   // since the bootstrap call is synchronous
+   // instead, notify that bootstrapping failed
+   if (!bootstrapped_.load())
+   {
+      LOCK_MUTEX(mutex_)
+      {
+         bootstrapSignal_.notify_all();
+      }
+      END_LOCK_MUTEX
+      return;
+   }
    if (callbacks_.onExit)
    {
       // notify listener that we have exited
