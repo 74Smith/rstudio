@@ -20,7 +20,6 @@
    NSString* openFile_;
    NSMenu* dockMenu_;
    BOOL initialized_;
-   Activation* activation_;
 }
 @end
 

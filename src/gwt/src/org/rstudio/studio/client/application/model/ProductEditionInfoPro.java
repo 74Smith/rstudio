@@ -15,11 +15,7 @@
 
 package org.rstudio.studio.client.application.model;
 
-import org.rstudio.core.client.MessageDisplay;
-import org.rstudio.core.client.widget.DialogBuilder;
 import org.rstudio.studio.client.application.Desktop;
-import org.rstudio.studio.client.common.dialog.DesktopDialogBuilderFactory;
-import org.rstudio.studio.client.common.dialog.DialogBuilderFactory;
 
 public class ProductEditionInfoPro extends ProductEditionInfo
 {
@@ -40,11 +36,7 @@ public class ProductEditionInfoPro extends ProductEditionInfo
    {
       if (Desktop.isDesktop())
       {
-         DialogBuilderFactory dlgFactory = new DesktopDialogBuilderFactory();
-         DialogBuilder builder = dlgFactory.create(
-               MessageDisplay.MSG_INFO, "RStudio Pro License", "Work in progress...");
-         
-         builder.showModal();
+         Desktop.getFrame().showLicenseDialog();
       }
    }
 }
