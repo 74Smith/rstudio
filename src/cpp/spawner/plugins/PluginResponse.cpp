@@ -128,10 +128,10 @@ ErrorResponse::ErrorResponse(const core::json::Object& json) :
    }
 }
 
-HeartbeatResponse::HeartbeatResponse(const core::json::Object& json)
+HeartbeatResponse::HeartbeatResponse(const core::json::Object& json) :
+   PluginResponse()
 {
-   requestId = 0;
-   responseId = 0;
+   data = json;
 
    core::Error error = core::json::readObject(data,
                                               "type", &type_);
@@ -140,8 +140,6 @@ HeartbeatResponse::HeartbeatResponse(const core::json::Object& json)
       LOG_ERROR(error);
       isValid_ = false;
    }
-   else
-      isValid_ = true;
 }
 
 ClusterInfoResponse::ClusterInfoResponse(const core::json::Object& json) :
@@ -164,9 +162,10 @@ JobStateResponse::JobStateResponse(const core::json::Object& json) :
    }
 }
 
-JobStatusResponse::JobStatusResponse(const core::json::Object& json)
+JobStatusResponse::JobStatusResponse(const core::json::Object& json) :
+   PluginResponse()
 {
-   requestId = 0;
+   data = json;
 
    core::Error error = core::json::readObject(data,
                                               "id", &jobId,

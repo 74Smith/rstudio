@@ -132,7 +132,8 @@ context("PluginManagerTests")
       int responseType = static_cast<int>(ResponseType::JobStatusResponse);
       std::string responseTypeStr = safe_convert::numberToString(responseType);
       pluginFixture.jobStateResponse = "{\"type\":" + responseTypeStr +
-            ",\"requestId\":1, \"responseId\":1, \"id\":\"JOB-ID-1\", \"name\":\"my job!\"}";
+            ",\"requestIds\":[1], \"responseId\":1, \"id\":\"JOB-ID-1\", \"name\":\"my job!\","
+            "\"status\":\"success\", \"exitCode\": -1}";
       PluginCallbacks callbacks;
 
       std::vector<boost::shared_ptr<Cluster> > clusters;
@@ -249,18 +250,9 @@ context("PluginManagerTests")
       clusters.push_back(boost::shared_ptr<Cluster>(
                             new Cluster("Non-existent", "Fake Cluster", "/tmp")));
 
-      auto testPluginFactory = [&](boost::asio::io_service& ioService,
-                              const boost::shared_ptr<Cluster>& cluster,
-                              PluginCallbacks callbacks)
-      {
-         // return a plugin with a long bootstrap timeout
-         return boost::shared_ptr<Plugin>(
-                  new Plugin(ioService, cluster, callbacks, pluginFixture.factory, 1, 1, 3));
-      };
-
       boost::shared_ptr<PluginManager> manager(
                new PluginManager(ioFixture.ioService, clusters, boost::function<void()>(),
-                                 testPluginFactory));
+                                 boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
 
       Error error = manager->start();
       CHECK_FALSE(error);
@@ -297,7 +289,72 @@ context("PluginManagerTests")
 
    test_that("PluginManager invokes correct request callback for streaming responses")
    {
+      IoServiceFixture ioFixture;
+      PluginFixture pluginFixture;
+      std::string responseTypeStr = safe_convert::numberToString(static_cast<int>(ResponseType::JobStatusResponse));
+      pluginFixture.jobStatusResponse = "{\"type\":" + responseTypeStr +
+                  ",\"requestIds\":[1], \"responseId\":1, \"id\":\"JOB-ID-1\", \"name\":\"my job!\","
+                  "\"status\":\"success\", \"exitCode\": -1}";
+      PluginCallbacks callbacks;
 
+      std::vector<boost::shared_ptr<Cluster> > clusters;
+      clusters.push_back(boost::shared_ptr<Cluster>(
+                            new Cluster("Non-existent", "Fake Cluster", "/tmp")));
+
+      boost::shared_ptr<PluginManager> manager(
+               new PluginManager(ioFixture.ioService, clusters, boost::function<void()>(),
+                                 boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
+
+      Error error = manager->start();
+      CHECK_FALSE(error);
+
+      boost::mutex mutex;
+      boost::condition_variable cv;
+      bool invoked = false;
+      bool errorOccurred = false;
+
+      boost::function<void(const boost::shared_ptr<ErrorResponse>& error)> onError =
+      [&](const boost::shared_ptr<ErrorResponse>& error) {
+         LOCK_MUTEX(mutex);
+         {
+            errorOccurred = true;
+         }
+         END_LOCK_MUTEX
+      };
+
+      boost::function<void(const boost::shared_ptr<JobStatusResponse>& update)> onResponse =
+      [&](const boost::shared_ptr<JobStatusResponse>& update) {
+         LOCK_MUTEX(mutex);
+         {
+            CHECK(update->jobName == "my job!");
+            CHECK(update->jobId == "JOB-ID-1");
+            CHECK(update->requestIds.at(0) == 1);
+            invoked = true;
+            cv.notify_all();
+         }
+         END_LOCK_MUTEX
+      };
+
+      error = manager->sendRequest("Fake Cluster", JobStatusRequest(1, "bdoe", "JOB-ID-1"),
+                                   onResponse, onError);
+      REQUIRE_FALSE(error);
+
+      for (int i = 2; i < 10; ++i)
+      {
+         error = manager->sendRequest("Fake Cluster", JobStatusRequest(i, "bdoe", "JOB-ID-100"),
+                                      JobStatusResponseHandler(), onError);
+         REQUIRE_FALSE(error);
+      }
+
+      boost::unique_lock<boost::mutex> lock(mutex);
+      if (!invoked)
+      {
+         bool timedOut = !cv.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(10));
+         CHECK_FALSE(timedOut);
+      }
+      CHECK_FALSE(errorOccurred);
+      CHECK(invoked);
+      CHECK(manager->stop());
    }
 }
 

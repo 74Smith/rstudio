@@ -57,7 +57,8 @@ enum class ResponseError : int
 struct PluginResponse
 {
 public:
-   PluginResponse() : requestId(0), responseId(0), type_(0), isValid_(true) {}
+   PluginResponse() :
+      requestId(0), responseId(0), type_(0), isCorrectType_(boost::indeterminate), isValid_(true){}
    PluginResponse(const core::json::Object& json);
 
    // helper method to deserialize from json

@@ -300,8 +300,9 @@ void Plugin::onStdout(const std::string& output)
    // parsing is done on the thread pool because it is an expensive operation
    BOOST_FOREACH(const std::string& message, messages)
    {
-      ioService_.post([this, message] {
-         parseMessage(boost::weak_ptr<Plugin>(shared_from_this()), message);
+      boost::weak_ptr<Plugin> instance(shared_from_this());
+      ioService_.post([this, instance, message] {
+         parseMessage(instance, message);
       });
    }
 }
@@ -323,7 +324,7 @@ void Plugin::parseMessage(const std::string& message)
    if (!json::parse(message, &val) || (val.type() != json::ObjectType))
    {
       Error err = systemError(boost::system::errc::protocol_error,
-                              "Received invalid plugin message: " + message,
+                              "Received malformed plugin message: " + message,
                               ERROR_LOCATION);
 
       return handleError(err);

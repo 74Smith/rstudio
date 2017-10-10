@@ -104,7 +104,7 @@ int main (int argc, char * const argv[])
       return core::system::exitFailure(error, ERROR_LOCATION);
 
    // run http server
-   error = spawner::server().run(config.wwwThreadPoolSize());
+   error = spawner::server().run(config.threadPoolSize());
    if (error)
       return core::system::exitFailure(error, ERROR_LOCATION);
 

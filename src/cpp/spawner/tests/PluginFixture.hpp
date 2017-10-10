@@ -40,9 +40,9 @@ struct PluginFixture
    boost::function<void(const std::string& input)> onChildInput =
          [this](const std::string& input)
    {
-      // ensure that we have received a proper bootstrap (cluster info) request
       size_t messageSize = boost::asio::detail::socket_ops::network_to_host_long(
                *reinterpret_cast<const size_t*>(input.c_str()));
+
       REQUIRE(messageSize == input.size() - 4);
 
       std::string message = input.substr(4);
@@ -93,14 +93,24 @@ struct PluginFixture
          payload += jobStateResponse;
          boost::static_pointer_cast<MemoryAsioChildProcess>(childProc)->writeStdout(payload);
       }
+      else if (requestType == RequestType::JobStatusRequest && !jobStatusResponse.empty())
+      {
+         std::string payload;
+         size_t size = boost::asio::detail::socket_ops::host_to_network_long(jobStatusResponse.size());
+         payload.append(reinterpret_cast<char*>(&size), 4);
+         payload += jobStatusResponse;
+         boost::static_pointer_cast<MemoryAsioChildProcess>(childProc)->writeStdout(payload);
+      }
    };
 
    std::string clusterInfoResponse;
    bool heartbeat;
    int messagesReceived;
-   std::string jobStateResponse;
-
    bool successfulRestart;
+
+   std::string jobStateResponse;
+   std::string jobStatusResponse;
+
 
    PluginFixture(const std::string& response = "{\"type\":1,\"requestId\":0, \"responseId\":0}",
                  bool hb = true) :
