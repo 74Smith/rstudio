@@ -26,9 +26,8 @@
 #include <spawner/SpawnerApi.hpp>
 #include <spawner/SpawnerConfig.hpp>
 #include <spawner/SpawnerServer.hpp>
+#include <spawner/SpawnerVersion.hpp>
 #include <spawner/Util.hpp>
-
-#include "SpawnerVersion.hpp"
 
 using namespace rstudio::core ;
 
@@ -87,7 +86,8 @@ Server& server()
 }
 
 Server::Server(const std::string& ipAddr, const std::string& port, bool authEnabled)
-   : ipAddress_(ipAddr), port_(port), authEnabled_(authEnabled), nextRequestId_(0)
+   : ipAddress_(ipAddr), port_(port), authEnabled_(authEnabled), nextRequestId_(0),
+     totalRequests_(0), connectionCount_(0)
 {
    httpServer_.reset(new http::TcpIpAsyncServer("RStudio Job Spawner", std::string()));
    serverType_ = TCPServerType;
@@ -98,7 +98,8 @@ Server::Server(const std::string& ipAddr, const std::string& port, bool authEnab
 }
 
 Server::Server(const std::string& unixSocketPath, bool authEnabled)
-   : unixSocketPath_(unixSocketPath), authEnabled_(authEnabled), nextRequestId_(0)
+   : unixSocketPath_(unixSocketPath), authEnabled_(authEnabled), nextRequestId_(0),
+     totalRequests_(0), connectionCount_(0)
 {
    httpServer_.reset(new http::LocalStreamAsyncServer("RStudio Job Spawner", std::string(),
                                                       core::system::UserReadWriteMode));
@@ -216,7 +217,7 @@ void Server::onApiRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
    popVersionFromRequestPath(&path, &requestedVersion);
 
    // ensure an upper-bound on requested version number
-   int curVersion = spawner::version().versionMajor();
+   int curVersion = spawner::version::versionMajor;
    if ((curVersion == 0 && requestedVersion > 1) ||
        (curVersion != 0 && requestedVersion > curVersion))
    {
@@ -263,6 +264,9 @@ Error Server::run(int threadPoolSize)
 {
    LOG_INFO_MESSAGE("Running server");
    Error error = httpServer_->run(threadPoolSize);
+
+   startTime_ = boost::posix_time::second_clock::universal_time();
+
    return error;
 }
 
@@ -301,6 +305,21 @@ void Server::handleTerminationSignal(const boost::system::error_code& ec, int si
    {
       LOG_ERROR(Error(ec, ERROR_LOCATION));
    }
+}
+
+boost::posix_time::ptime Server::startTime() const
+{
+   return startTime_;
+}
+
+unsigned int Server::totalRequests() const
+{
+   return totalRequests_;
+}
+
+unsigned int Server::connectionCount() const
+{
+   return connectionCount_;
 }
 
 } // namespace spawner

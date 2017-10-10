@@ -70,6 +70,7 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
 
    add_executable(spawner-tests
       tests/TestMain.cpp
+      tests/PluginManagerSingleton.cpp
       ${SPAWNER_SOURCE_FILES}
       ${SPAWNER_TEST_FILES}
       ${CORE_HEADER_FILES}

@@ -24,8 +24,13 @@
 #include <core/http/SecureCookie.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
 
+#include <spawner/Cluster.hpp>
+#include <spawner/plugins/PluginManager.hpp>
 #include <spawner/SpawnerServer.hpp>
 #include <tests/TestThat.hpp>
+
+// used to define pluginManager() singleton
+#include "PluginManagerSingleton.hpp"
 
 namespace rstudio {
 namespace spawner {
@@ -294,6 +299,10 @@ context("ServerTests")
                                                           boost::posix_time::time_duration(1, 0, 0, 0),
                                                           "/", false);
       request.setHeader("Cookie", authCookie.cookieHeaderValue());
+
+      // initialize plugin manager (so api layer can use PluginManager singleton)
+      plugins::s_pluginManager.reset(new plugins::PluginManager(1, std::vector<boost::shared_ptr<Cluster> >()));
+      plugins::s_pluginManager->start();
 
       // send request
       bool success = false;

@@ -81,6 +81,8 @@ public:
    // asynchronously sends a request to the plugin executable
    void sendRequest(const PluginRequest& request);
 
+   boost::shared_ptr<ClusterInfoResponse> getClusterInfo() const;
+
    // constants
    static const int DEFAULT_BOOTSTRAP_TIMEOUT_SECONDS = 120;
    static const int DEFAULT_HEARTBEAT_INTERVAL_SECONDS = 30;
@@ -105,7 +107,7 @@ private:
    const int BOOTSTRAP_TIMEOUT_SECONDS;
    boost::condition_variable bootstrapSignal_;
    std::atomic<bool> bootstrapped_;
-   boost::shared_ptr<PluginResponse> clusterInfo_;
+   boost::shared_ptr<ClusterInfoResponse> clusterInfo_;
 
    // heartbeat tracking
    const int HEARTBEAT_INTERVAL_SECONDS;

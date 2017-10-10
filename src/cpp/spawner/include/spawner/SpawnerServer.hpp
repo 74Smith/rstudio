@@ -52,6 +52,10 @@ public:
    void stop();
    boost::asio::io_service& ioService() { return httpServer_->ioService(); }
 
+   boost::posix_time::ptime startTime() const;
+   unsigned int totalRequests() const;
+   unsigned int connectionCount() const;
+
 private:
    void registerTerminationSignals();
    void addTerminationSignal(int sig);
@@ -86,7 +90,12 @@ private:
    // (it would take eons to exhaust at over 100k requests per second)
    std::atomic<uint64_t> nextRequestId_;
 
+   // statistics
+   std::atomic<unsigned int> totalRequests_;
+   std::atomic<unsigned int> connectionCount_;
+
    // other private members
+   boost::posix_time::ptime startTime_;
    boost::shared_ptr<core::http::AsyncServer> httpServer_;
    boost::shared_ptr<boost::asio::signal_set> terminationSignalSet_;
    enum ServerType serverType_;

@@ -66,6 +66,8 @@ public:
    // stop the plugin manager and all of its plugins
    void stop();
 
+   const std::vector<boost::shared_ptr<ClusterInfoResponse> > getClusterInfos() const;
+
    // asynchronously sends a request to be delivered to the correct plugin
    // the PluginResponseHandler is invoked whenever a response is received
    core::Error sendRequest(const std::string& cluster, const SubmitJobRequest& request,
@@ -122,6 +124,7 @@ private:
    std::vector<boost::shared_ptr<boost::thread> > threads_;
 
    std::vector<boost::shared_ptr<Cluster> > clusters_;
+   std::vector<boost::shared_ptr<ClusterInfoResponse> > clusterInfos_;
 
    // plugin state tracking
    PluginMap plugins_;

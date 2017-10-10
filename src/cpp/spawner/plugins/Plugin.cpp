@@ -409,10 +409,15 @@ void Plugin::handleClusterInfo(const boost::shared_ptr<PluginResponse>& pInfo)
    LOCK_MUTEX(mutex_)
    {
       bootstrapped_.store(true);
-      clusterInfo_ = pInfo;
+      clusterInfo_ = boost::static_pointer_cast<ClusterInfoResponse>(pInfo);
       bootstrapSignal_.notify_all();
    }
    END_LOCK_MUTEX
+}
+
+boost::shared_ptr<ClusterInfoResponse> Plugin::getClusterInfo() const
+{
+   return clusterInfo_;
 }
 
 void Plugin::sendHeartbeat(const PluginRequest& request)

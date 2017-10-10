@@ -114,6 +114,8 @@ Error PluginManager::start()
 
          return error;
       }
+
+      clusterInfos_.push_back(value.second->getClusterInfo());
    }
 
    return Success();
@@ -166,6 +168,11 @@ void PluginManager::stop()
    {
       thread->join();
    }
+}
+
+const std::vector<boost::shared_ptr<ClusterInfoResponse> > PluginManager::getClusterInfos() const
+{
+   return clusterInfos_;
 }
 
 Error PluginManager::sendRequest(const std::string& cluster, const SubmitJobRequest& request,

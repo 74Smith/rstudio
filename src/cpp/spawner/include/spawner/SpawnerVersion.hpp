@@ -16,36 +16,15 @@
 #ifndef SPAWNER_VERSION_HPP
 #define SPAWNER_VERSION_HPP
 
-#include <core/Version.hpp>
-
-namespace {
-
-// current version number of the Job Spawner
-// this can be updated by an outside source, such as a build system
-const char* VersionNum = "0.1";
-
-} // anonymous namespace
-
 namespace rstudio {
 namespace spawner {
+namespace version {
 
-class Version : boost::noncopyable
-{
-private:
-   // singleton
-   friend Version& version();
-   Version() : version_(VersionNum) {}
+static const int versionMajor = 0;
+static const int versionMinor = 1;
 
-   core::Version version_;
+} // namespace version
+} // namespace spawner
+} // namespace rstudio
 
-public:
-   int versionMajor() const { return version_.versionMajor(); }
-   int versionMinor() const { return version_.versionMinor(); }
-};
-
-Version& version() { static Version instance; return instance; }
-
-} // end namespace spawner
-} // end namespace rstudio
-
-#endif /* CORE_VERSION_HPP */
+#endif // SPAWNER_VERSION_HPP
