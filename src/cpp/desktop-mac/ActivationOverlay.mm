@@ -149,6 +149,11 @@ const int kGracePeriodDays = 30;
    return core::activation::currentLicenseStateMessage(0, 16000);
 }
 
+- (std::string) licenseStateMessage
+{
+   return std::string();
+}
+
 - (BOOL) updateLicenseState
 {
    return core::activation::updateLicenseState(licenseManagerPath_, true /*userSpace*/);
