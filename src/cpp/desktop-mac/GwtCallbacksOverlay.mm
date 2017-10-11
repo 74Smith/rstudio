@@ -17,7 +17,7 @@
 #import "Utils.hpp"
 #import "ActivationOverlay.h"
 
-@implementation GwtCallbacks (GwtCallbacksOverlay_mm)
+@implementation GwtCallbacks (GwtCallbacksOverlay)
 
 - (void) showLicenseDialog
 {
