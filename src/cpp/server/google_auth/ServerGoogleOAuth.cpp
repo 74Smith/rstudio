@@ -360,7 +360,7 @@ void setUserIdentifier(const std::string& userIdentifier,
                                   options().getOverlayOption("ssl-enabled") == "1");
 
    // add cross site request forgery detection cookie
-   auth::csrf::setCSRFTokenCookie(request, pResponse);
+   auth::csrf::setCSRFTokenCookie(request, expiry, "", pResponse);
 }
 
 void handleGoogleUserEmailResponse(
