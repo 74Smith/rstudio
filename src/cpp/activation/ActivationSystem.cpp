@@ -1,0 +1,28 @@
+/*
+ * ActivationSystem.cpp
+ *
+ * Copyright (C) 2009-17 by RStudio, Inc.
+ *
+ */
+
+#include "ActivationSystem.hpp"
+
+#include "ActivationVerifyConfig.hpp"
+
+#include <limelm/TurboActivate.h>
+
+namespace rstudio {
+namespace activation {
+
+uint32_t licensingMode()
+{
+   return verifyConfig().elevate() ? TA_SYSTEM : TA_USER;
+}
+
+bool effectiveUserHasSufficientPriv()
+{
+   return verifyConfig().elevate() ? effectiveUserIsRoot() : true;
+}
+
+} // namespace activation
+} // namespace rstudio

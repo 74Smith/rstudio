@@ -28,18 +28,27 @@ namespace activation {
 
 // update the license state
 bool updateLicenseState(const FilePath& licenseManagerPath,
+                        bool userSpace,
                         thread::ThreadsafeValue<LicenseState>* pLicenseState)
 {
    // add args
    std::vector<std::string> args;
+   if (userSpace)
+      args.push_back("--userspace");
    args.push_back("verify");
+   
+   core::system::ProcessOptions options;
+   
+#ifdef _WIN32
+   options.createNewConsole = true;
+#endif
 
    // execute command
    core::system::ProcessResult result;
    Error error = core::system::runProgram(licenseManagerPath.absolutePath(),
                                           args,
                                           "",
-                                          core::system::ProcessOptions(),
+                                          options,
                                           &result);
    if (error)
    {

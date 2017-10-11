@@ -1,7 +1,7 @@
 /*
  * ActivationVerifyConfig.hpp
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-17 by RStudio, Inc.
  *
  */
 
@@ -25,9 +25,11 @@ public:
    VerifyConfig();
 
    void update(const std::string& proxy, bool offline);
+   void setElevate(bool elevate);
 
    std::string proxy() const;
    bool offline() const;
+   bool elevate() const;
 
 private:
    core::Settings settings_;

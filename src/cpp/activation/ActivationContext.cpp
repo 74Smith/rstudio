@@ -41,7 +41,7 @@ namespace {
 
 bool hasCommand(const char **commands, const std::string& command)
 {
-   for (unsigned i = 0; commands[i] != NULL; i++) 
+   for (unsigned i = 0; commands[i] != NULL; i++)
    {
       if (command == commands[i])
          return true;
@@ -58,7 +58,11 @@ ActivationContext::~ActivationContext()
 bool ActivationContext::loadData(const core::FilePath& dataDir)
 {
    // read PDets file (product-specific licensing data)
+#if defined __APPLE__ && !defined NDEBUG
+   std::string path = dataDir.parent().childPath("license-manager.conf").absolutePathNative();
+#else
    std::string path = dataDir.childPath("license-manager.conf").absolutePathNative();
+#endif
    HRESULT hr = pdetsFromPath(path.c_str());
    if (hr != LIC_OK)
    {
@@ -71,9 +75,9 @@ bool ActivationContext::loadData(const core::FilePath& dataDir)
       handle_ = obtainHandle();
       return true;
    }
-} 
+}
 
-uint32_t ActivationContext::handle() 
+uint32_t ActivationContext::handle()
 {
    return handle_;
 }
@@ -149,7 +153,7 @@ void ActivationContext::maybePrintLicenseField(const std::string& name)
       printField(name, value);
 }
 
-void ActivationContext::maybeAddLicenseField(const std::string& name, 
+void ActivationContext::maybeAddLicenseField(const std::string& name,
       json::Object* pStatusJson)
 {
    std::string value = getLicenseField(string_utils::toLower(name));
@@ -219,12 +223,12 @@ json::Object ActivationContext::buildActivatedStatus()
    return statusJson;
 }
 
-bool ActivationContext::verifyArgumentProvided(const std::string& name, 
+bool ActivationContext::verifyArgumentProvided(const std::string& name,
          const std::string& command, const std::string& argument)
 {
    if (argument.empty())
    {
-      std::cerr << "'" << name << "' argument required for " << command 
+      std::cerr << "'" << name << "' argument required for " << command
                 << " command" << std::endl;
       return false;
    }
@@ -239,7 +243,7 @@ void ActivationContext::updateVerifyConfig(bool offline)
    // only do this when we have root (since it requires writing to
    // /etc/rstudio/verify)
    using namespace activation;
-   if (effectiveUserIsRoot())
+   if (effectiveUserHasSufficientPriv())
    {
       if (offline)
          verifyConfig().update("", true);
@@ -282,5 +286,3 @@ boost::shared_ptr<ActivationContext> ActivationContext::createContext(
 
 } // namespace rstudio
 } // namespace activation
-
-

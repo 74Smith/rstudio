@@ -1,7 +1,7 @@
 /*
  * ActivationOptions.cpp
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-17 by RStudio, Inc.
  *
  */
 
@@ -42,7 +42,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
        "licensing command")
       ("argument",
        value<std::string>(&argument_)->default_value(""),
-       "licensing command argument");
+       "licensing command argument")
+      ("userspace",
+       bool_switch(&userspace_)->default_value(false),
+       "license non-elevated");
 
    optionsDesc.commandLine.add(activation);
    optionsDesc.positionalOptions.add("command", 1);

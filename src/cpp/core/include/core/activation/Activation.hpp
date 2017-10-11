@@ -37,7 +37,7 @@ std::string currentLicenseStateMessage(int gracePeriodDays, int warningWindowDay
 
 LicenseState parseLicenseState(const std::string& output);
 
-bool updateLicenseState(const FilePath& licenseManagerPath);
+bool updateLicenseState(const FilePath& licenseManagerPath, bool userSpace = false);
 
 void setLicenseExpired();
 

@@ -44,8 +44,6 @@ namespace activation {
 
 namespace {
 
-const int kWarningWindowDays = 15;
-
 // current license state
 thread::ThreadsafeValue<LicenseState> s_licenseState;
 
@@ -92,10 +90,18 @@ LicenseState parseLicenseState(const std::string& output)
    std::istringstream istr(output);
    std::string signature;
    std::getline(istr, signature);
+#ifdef _WIN32
+   if (!signature.empty() && *signature.rbegin() == '\r')
+      signature.erase(signature.length() - 1, 1);
+#endif
 
    // read the next line (that's the message)
    std::string message;
    std::getline(istr, message);
+#ifdef _WIN32
+   if (!message.empty() && *message.rbegin() == '\r')
+      message.erase(message.length() - 1, 1);
+#endif
 
    // verify the signature
    std::string computedSignature;
@@ -212,6 +218,11 @@ bool allowProductUsage(int gracePeriodDays)
 std::string currentLicenseStateMessage(int gracePeriodDays, int warningWindowDays)
 {
    std::string message;
+#ifdef RSTUDIO_SERVER
+   std::string product = "RStudio Server";
+#else
+   std::string product = "RStudio Desktop";
+#endif
 
    // get current license state
    LicenseState state = s_licenseState.get();
@@ -219,9 +230,10 @@ std::string currentLicenseStateMessage(int gracePeriodDays, int warningWindowDay
    // check for eval and inside warning window
    if (state.status == LicenseEvaluation)
    {
-      if (state.daysLeft <= kWarningWindowDays)
+      if (state.daysLeft <= warningWindowDays)
       {
-         message += "RStudio Server evaluation period ends in ";
+         message += product;
+         message += " evaluation period ends in ";
          message += formatDays(state.daysLeft);
          message += ". Please obtain a license to continue using the product.";
       }
@@ -233,7 +245,9 @@ std::string currentLicenseStateMessage(int gracePeriodDays, int warningWindowDay
       int daysLeft;
       if (isNearToExpiration(state.expiration, warningWindowDays, &daysLeft))
       {
-         message += "Your license to RStudio Server will expire in ";
+         message += "Your license to ";
+         message += product;
+         message += " will expire in ";
          message += formatDays(daysLeft);
          message += ".";
       }
@@ -244,7 +258,9 @@ std::string currentLicenseStateMessage(int gracePeriodDays, int warningWindowDay
    {
       if (isWithinGracePeriod(state.expiration, gracePeriodDays))
       {
-         message += "Your license to RStudio Server has expired. Please obtain an ";
+         message += "Your license to ";
+         message += product;
+         message += " has expired. Please obtain an ";
          message += "updated license to continue using the product.";
       }
    }
@@ -252,9 +268,9 @@ std::string currentLicenseStateMessage(int gracePeriodDays, int warningWindowDay
    return message;
 }
 
-bool updateLicenseState(const FilePath& licenseManagerPath)
+bool updateLicenseState(const FilePath& licenseManagerPath, bool userSpace /*=false*/)
 {
-   return updateLicenseState(licenseManagerPath, &s_licenseState);
+   return updateLicenseState(licenseManagerPath, userSpace, &s_licenseState);
 }
 
 void setLicenseExpired()

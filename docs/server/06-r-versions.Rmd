@@ -161,7 +161,7 @@ RStudio Server scans for and automatically discovers versions of R in the follow
 /opt/local/R/*
 ```
 
-This is described in more detail in the [Recommended Installation Directories] section. If you have installed versions of R in alternate locations you can list them within the `/etc/rstudio/r-versions` configuration file (note that this file is not created by default so you'll need to create it if doesn't already exist). For example:
+This is described in more detail in the [Recommended Installation Directories] section. If you have installed versions of R in alternate locations you can list them within the `/etc/rstudio/r-versions` configuration file. For example:
 
 */etc/rstudio/r-versions*
 

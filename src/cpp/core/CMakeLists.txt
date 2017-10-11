@@ -110,6 +110,7 @@ set (CORE_SOURCE_FILES
    spelling/HunspellDictionaryManager.cpp
    spelling/HunspellSpellingEngine.cpp
    system/ChildProcessSubprocPoll.cpp
+   system/Crypto.cpp
    system/Environment.cpp
    system/Process.cpp
    system/ShellUtils.cpp
@@ -231,7 +232,6 @@ if (UNIX)
       r_util/RVersionsPosix.cpp
       SyslogLogWriter.cpp
       system/PosixChildProcessTracker.cpp
-      system/PosixCrypto.cpp
       system/PosixEnvironment.cpp
       system/PosixFileScanner.cpp
       system/PosixLibraryLoader.cpp
@@ -290,7 +290,13 @@ else()
    add_subdirectory(zlib)
 
    # system libraries
-   set (CORE_SYSTEM_LIBRARIES -lws2_32 -lmswsock -lrpcrt4 -lShlwapi)
+   set (CORE_SYSTEM_LIBRARIES
+      -lws2_32
+      -lmswsock
+      -lrpcrt4
+      -lShlwapi
+      ${OPENSSL_CRYPTO_LIBRARY}
+   )
 
    # source files
    set(CORE_SOURCE_FILES ${CORE_SOURCE_FILES}
@@ -298,7 +304,6 @@ else()
       http/NamedPipeProtocol.cpp
       system/Win32FileScanner.cpp
       system/RegistryKey.cpp
-      system/Win32Crypto.cpp
       system/Win32Environment.cpp
       system/Win32LibraryLoader.cpp
       system/Win32ParentProcessMonitor.cpp
@@ -310,6 +315,13 @@ else()
       system/file_monitor/Win32FileMonitor.cpp
       system/recycle_bin/Win32RecycleBin.cpp
       r_util/RToolsInfo.cpp
+   )
+
+   # RStudio Pro (Desktop and Server) specific source files
+   set(CORE_SOURCE_FILES ${CORE_SOURCE_FILES}
+       activation/Activation.cpp
+       activation/ActivationLocal.cpp
+       activation/ActivationRemote.cpp
    )
 
 endif()

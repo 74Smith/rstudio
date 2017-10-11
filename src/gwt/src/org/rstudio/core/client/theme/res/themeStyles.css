@@ -83,6 +83,8 @@
 @eval THEME_DARKGREY_MENU_BORDER org.rstudio.core.client.theme.ThemeColors.darkGreyMenuBorder;
 @eval THEME_DARKGREY_MENU_SELECTED org.rstudio.core.client.theme.ThemeColors.darkGreyMenuSelected;
 
+@eval THEME_DARK_SEARCHRESULT_BACKGROUND org.rstudio.core.client.theme.ThemeColors.darkSearchResultBackground;
+
 @external dialogTopLeft, dialogTopLeftInner,
       dialogTopCenter, dialogTopCenterInner,
       dialogTopRight, dialogTopRightInner,
@@ -1195,7 +1197,14 @@ body.avoid-move-cursor .gwt-SplitLayoutPanel-VDragger {
 .multiPodUtilityArea {
    background: MULTIPODTOPFADE left top repeat-y;
 }
+.multiPodUtilityTabArea {
+   height: 0px;
+}
 .firstTabSelected {
+}
+
+.rstudio-themes-flat .multiPodUtilityTabArea {
+   height: 22px;
 }
 
 /** Toolbar **/
@@ -1656,6 +1665,16 @@ body.ubuntu_mono .searchBox {
    gwt-image: 'viewFunctionCode2x';
    background-position: right center;
    background-size: 32px 15px;
+}
+
+.filterMatch
+{
+	background-color: #e8e8ff;
+}
+
+.rstudio-themes-flat .rstudio-themes-dark .filterMatch
+{
+   background-color: THEME_DARK_SEARCHRESULT_BACKGROUND;
 }
 
 .odd {

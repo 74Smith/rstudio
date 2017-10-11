@@ -27,6 +27,11 @@ else()
 endif()
 set(CPACK_PACKAGE_VERSION "${CPACK_PACKAGE_VERSION_MAJOR}.${CPACK_PACKAGE_VERSION_MINOR}.${CPACK_PACKAGE_VERSION_PATCH}")
 
+# pick up suffix if present
+if(NOT "$ENV{RSTUDIO_VERSION_SUFFIX}" STREQUAL "" AND NOT "$ENV{RSTUDIO_VERSION_SUFFIX}" STREQUAL "0")
+   set(CPACK_PACKAGE_VERSION "${CPACK_PACKAGE_VERSION}-$ENV{RSTUDIO_VERSION_SUFFIX}")
+endif()
+
 configure_file(cover.tex.in ${CMAKE_CURRENT_SOURCE_DIR}/cover.tex)
 configure_file(_bookdown.yml.in ${CMAKE_CURRENT_SOURCE_DIR}/_bookdown.yml)
 configure_file(build-book.sh.in ${CMAKE_CURRENT_SOURCE_DIR}/build-book.sh)
@@ -36,5 +41,5 @@ add_custom_target(build_book ALL)
 add_custom_command(
    TARGET build_book
    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
-   COMMAND ./build-book.sh)
+   COMMAND ./build-book.sh ${CPACK_PACKAGE_VERSION})
 
