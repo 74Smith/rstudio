@@ -28,7 +28,7 @@ FilePath getVerifyConfigPath()
       FilePath userHomePath = core::system::userHomePath("R_USER|HOME");
       verifyConfigPath = core::system::userSettingsPath(
             userHomePath,
-            "RStudio-Desktop").complete(LICENSE_MANAGER_VERIFY_CONFIG);
+            LICENSE_MANAGER_USER_APP_CONFIG).complete(LICENSE_MANAGER_VERIFY_CONFIG);
    }
    return verifyConfigPath;
 }
