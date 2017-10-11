@@ -34,38 +34,21 @@ const int kGracePeriodDays = 30;
 
 @implementation Activation
 
-- (id) initWithInstallPath: (FilePath&) installPath
-                   devMode: (BOOL) devMode
++ (id) sharedActivation
 {
-   if (self = [super init])
+   static Activation* sharedActivation = nil;
+   @synchronized(self)
    {
-      FilePath activationPath;
-      
-      if (devMode)
+      if (sharedActivation == nil)
       {
-         FilePath currentPath = FilePath::safeCurrentPath(installPath);
-         activationPath = currentPath.complete("activation/Debug/license-manager");
+         sharedActivation = [[self alloc] init];
       }
-      
-      if (activationPath.empty())
-      {
-         // check for running in a bundle
-         if (installPath.complete("Info.plist").exists())
-         {
-            activationPath = installPath.complete("MacOS/license-manager");
-         }
-         else
-         {
-            activationPath = installPath.complete("bin/license-manager");
-         }
-      }
-      initialLicense_ = FALSE;
-      licenseManagerPath_ = activationPath;
    }
-   return self;
+   return sharedActivation;
 }
 
-- (BOOL) getInitialLicense
+- (BOOL) getInitialLicenseWithPath : (rstudio::core::FilePath&) installPath
+                           devMode : (BOOL) devMode
 {
    // TODO (gary)
    // look for user's licensing settings, if not found, look for default config file
@@ -73,8 +56,10 @@ const int kGracePeriodDays = 30;
    // licensing server; if all that fails, then show licensing UI so user can choose
    // between manual entry of licensing server location or entering a license key (plus
    // proxy details)
+   
    if (initialLicense_)
    {
+      // Only call once
       std::string message = "Unexpected error during initialization.";
       LOG_ERROR_MESSAGE(message);
       core::activation::setLicenseExpired();
@@ -84,7 +69,28 @@ const int kGracePeriodDays = 30;
                             [NSString stringWithUTF8String: message.c_str()]);
       return FALSE;
    }
-   initialLicense_ = true;
+   
+   FilePath activationPath;
+   if (devMode)
+   {
+      FilePath currentPath = FilePath::safeCurrentPath(installPath);
+      activationPath = currentPath.complete("activation/Debug/license-manager");
+   }
+   
+   if (activationPath.empty())
+   {
+      // check for running in a bundle
+      if (installPath.complete("Info.plist").exists())
+      {
+         activationPath = installPath.complete("MacOS/license-manager");
+      }
+      else
+      {
+         activationPath = installPath.complete("bin/license-manager");
+      }
+   }
+   licenseManagerPath_ = activationPath;
+   initialLicense_ = TRUE;
    
    // if the license manager doesn't exist then we are unlicensed
    if (!licenseManagerPath_.exists())
@@ -136,6 +142,11 @@ const int kGracePeriodDays = 30;
 - (std::string) activationStateMessage
 {
    return core::activation::currentLicenseStateMessage(kGracePeriodDays, kWarningWindowDays);
+}
+
+- (std::string) licenseStateMessage
+{
+   return core::activation::currentLicenseStateMessage(0, 16000);
 }
 
 - (BOOL) updateLicenseState

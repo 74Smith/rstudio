@@ -16,6 +16,8 @@ package org.rstudio.studio.client;
 
 import org.rstudio.studio.client.application.ApplicationTutorialApi;
 import org.rstudio.studio.client.application.ApplicationTutorialApiPro;
+import org.rstudio.studio.client.application.model.ProductEditionInfo;
+import org.rstudio.studio.client.application.model.ProductEditionInfoPro;
 import org.rstudio.studio.client.projects.ProjectOpener;
 import org.rstudio.studio.client.projects.ProjectOpenerPro;
 import org.rstudio.studio.client.projects.SharedProject;
@@ -41,5 +43,6 @@ public class RStudioGinModuleOverlay extends RStudioGinModule
             ProjectSharingPreferencesPanePro.class);
       bind(ApplicationTutorialApi.class).to(ApplicationTutorialApiPro.class);
       bind(WorkbenchNewSession.class).to(WorkbenchNewSessionPro.class);
+      bind(ProductEditionInfo.class).to(ProductEditionInfoPro.class);
    }
 }
