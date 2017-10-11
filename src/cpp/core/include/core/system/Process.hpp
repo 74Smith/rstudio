@@ -19,7 +19,6 @@
 
 #include <vector>
 
-#include <boost/asio/io_service.hpp>
 #include <boost/enable_shared_from_this.hpp>
 #include <boost/optional.hpp>
 #include <boost/utility.hpp>

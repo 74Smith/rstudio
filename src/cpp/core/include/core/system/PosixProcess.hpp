@@ -16,6 +16,8 @@
 #ifndef CORE_SYSTEM_POSIX_PROCESS_HPP
 #define CORE_SYSTEM_POSIX_PROCESS_HPP
 
+#include <boost/asio/io_service.hpp>
+
 #include <core/system/Process.hpp>
 
 namespace rstudio {
