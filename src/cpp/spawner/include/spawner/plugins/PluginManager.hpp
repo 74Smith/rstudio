@@ -1,0 +1,178 @@
+/*
+ * PluginManager.hpp
+ *
+ * Copyright (C) 2017 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#ifndef SPAWNER_PLUGINS_PLUGIN_MANAGER_HPP
+#define SPAWNER_PLUGINS_PLUGIN_MANAGER_HPP
+
+#include <atomic>
+#include <map>
+#include <set>
+#include <tuple>
+
+#include <boost/asio/io_service.hpp>
+#include <boost/optional.hpp>
+#include <boost/thread/shared_mutex.hpp>
+#include <boost/variant.hpp>
+
+#include <core/Error.hpp>
+
+#include <spawner/Cluster.hpp>
+#include <spawner/plugins/Plugin.hpp>
+#include <spawner/plugins/PluginRequest.hpp>
+#include <spawner/plugins/PluginResponse.hpp>
+
+namespace rstudio {
+namespace spawner {
+namespace plugins {
+
+typedef boost::function<boost::shared_ptr<Plugin>(boost::asio::io_service&,
+                                                  const boost::shared_ptr<Cluster>& cluster,
+                                                  PluginCallbacks callbacks)> PluginFactory;
+
+// singleton
+class PluginManager;
+boost::shared_ptr<PluginManager> pluginManager();
+
+// manager class that manages various plugins and forwards requests to the correct one
+class PluginManager : public boost::enable_shared_from_this<PluginManager>, public boost::noncopyable
+{
+public:
+   // initializes the plugin manager with the desired number of threads
+   // and information about the clusters (plugins) it should manage
+   PluginManager(int numThreads,
+                 const std::vector<boost::shared_ptr<Cluster> >& clusters,
+                 boost::function<void(void)> onTotalFailure = boost::function<void(void)>());
+
+   PluginManager(int numThreads,
+                 const std::vector<boost::shared_ptr<Cluster> >& clusters,
+                 boost::function<void(void)> onTotalFailure,
+                 PluginFactory factory);
+
+   // starts plugin manager which starts all of its plugins
+   core::Error start();
+
+   // stop the plugin manager and all of its plugins
+   void stop();
+
+   const std::vector<boost::shared_ptr<ClusterInfoResponse> > getClusterInfos() const;
+
+   // asynchronously sends a request to be delivered to the correct plugin
+   // the PluginResponseHandler is invoked whenever a response is received
+   core::Error sendRequest(const std::string& cluster, const SubmitJobRequest& request,
+                           JobStateResponseHandler onResponse, ErrorResponseHandler onError);
+   core::Error sendRequest(const std::string& cluster, const JobStateRequest& request,
+                           JobStateResponseHandler onResponse, ErrorResponseHandler onError);
+   core::Error sendRequest(const std::string& cluster, const JobStatusRequest& request,
+                           JobStatusResponseHandler onResponse, ErrorResponseHandler onError);
+   core::Error sendRequest(const std::string& cluster, const JobControlRequest& request,
+                           JobControlResponseHandler onResponse, ErrorResponseHandler onError);
+   core::Error sendRequest(const std::string& cluster, const JobOutputRequest& request,
+                           JobOutputResponseHandler onResponse, ErrorResponseHandler onError);
+   core::Error sendRequest(const std::string& cluster, const JobResourceUtilizationRequest& request,
+                           JobResourceUtilizationResponseHandler onResponse,
+                           ErrorResponseHandler onError);
+
+private:
+   // used to represent acceptable response handlers
+   typedef boost::variant<JobStateResponseHandler, JobStatusResponseHandler, JobControlResponseHandler,
+                          JobOutputResponseHandler, JobResourceUtilizationResponseHandler> ResponseCallback;
+
+   // stores callback information for a request
+   struct CallbackInfo
+   {
+      CallbackInfo(ResponseCallback callback, ErrorResponseHandler errorCallback,
+                   const std::string& clusterName) :
+         onResponse(callback), onError(errorCallback), clusterName(clusterName) {}
+
+      ResponseCallback onResponse;
+      ErrorResponseHandler onError;
+      std::string clusterName;
+   };
+
+   // stores the currently available plugins
+   typedef std::map<std::string, boost::shared_ptr<Plugin> > PluginMap;
+
+   // stores ancillary state of a plugin
+   struct PluginState
+   {
+      PluginState() : instanceCounter(0), isRestarting(false) {}
+
+      std::atomic<int> instanceCounter;
+      std::atomic<bool> isRestarting;
+      std::set<uint64_t> outstandingRequests;
+   };
+   typedef std::map<std::string, PluginState> PluginStateMap;
+
+   // stores request callbacks
+   typedef std::map<uint64_t, CallbackInfo> CallbackMap;
+
+   // thread variables
+   boost::asio::io_service ioService_;
+   int numThreads_;
+   std::vector<boost::shared_ptr<boost::thread> > threads_;
+
+   std::vector<boost::shared_ptr<Cluster> > clusters_;
+   std::vector<boost::shared_ptr<ClusterInfoResponse> > clusterInfos_;
+
+   // plugin state tracking
+   PluginMap plugins_;
+   CallbackMap callbacks_;
+   PluginStateMap pluginState_;
+
+   std::atomic_bool stopping_;
+   boost::function<void(void)> onTotalFailure_;
+
+   // factory to create custom plugin objects (mainly used for testing)
+   PluginFactory pluginFactory_;
+
+   // shared_mutex to allow reader/writer lock symantics
+   // this will allow readers to make forward progress and only be locked out
+   // while writes to shared state are occurring
+   boost::shared_mutex mutex_;
+
+   // used to signal completion of stopping
+   boost::condition_variable_any stopCondition_;
+
+   // plugin events
+   void onHeartbeatFailure(int instanceCounter, const boost::shared_ptr<Cluster>& cluster);
+   void onError(int instanceCounter, const boost::shared_ptr<Cluster>& cluster, const core::Error& error);
+   void onExit(int instanceCounter, const boost::shared_ptr<Cluster>& cluster, int exitCode);
+   void onResponse(int instanceCounter, const boost::shared_ptr<Cluster>& cluster,
+                   boost::shared_ptr<PluginResponse> response);
+
+   // private methods
+   void runServiceThread();
+   boost::shared_ptr<Plugin> createPlugin(const boost::shared_ptr<Cluster>& cluster);
+   bool restartPlugin(const boost::shared_ptr<Cluster>& cluster);
+   boost::shared_ptr<Plugin> getPlugin(const std::string& name);
+   void insertPlugin(const std::string& name, const boost::shared_ptr<Plugin>& plugin);
+   void removePlugin(const std::string& name);
+   bool hasNoPlugins();
+   void insertCallback(uint64_t requestId, ResponseCallback callback, ErrorResponseHandler onError,
+                       const std::string& cluster);
+   boost::optional<PluginManager::CallbackInfo> consumeCallbacks(uint64_t requestId,
+                                                                 const std::string& clusterName);
+   core::Error sendRequestImpl(const std::string& cluster, const PluginRequest& request,
+                               ResponseCallback callback, ErrorResponseHandler onError);
+   void cancelAllOutstandingRequests(const std::string& pluginName);
+   bool instanceCounterIsCurrent(const std::string& pluginName, int instanceCounter);
+};
+
+} // namespace plugins
+} // namespace spawner
+} // namespace rstudio
+
+#endif // SPAWNER_PLUGINS_PLUGIN_MANAGER_HPP
+
