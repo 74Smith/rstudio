@@ -23,8 +23,11 @@ namespace rstudio {
 namespace spawner {
 namespace plugins {
 
-// define the PluginManager singleton (needed by the api layer)
-extern boost::shared_ptr<PluginManager> s_pluginManager;
+// accessor for grabbing the actual PluginManager pointer
+// this allows the caller to modify/prepare a PluginManager object
+// in tests before it is used by the code-under-test when accessing the singleton
+boost::shared_ptr<PluginManager>& pluginManagerRef();
+
 
 } // namespace plugins
 } // namespace spawner

@@ -440,7 +440,7 @@ void Plugin::sendRequestImpl(const PluginRequest& request, bool updateHeartbeatT
 
    // write header and message to one buffer
    std::string payload;
-   payload.append(reinterpret_cast<char*>(&size), 4);
+   payload.append(reinterpret_cast<char*>(&size), PluginMessageHandler::MESSAGE_HEADER_SIZE);
    payload += message;
 
    // write the buffer to stdin of the process

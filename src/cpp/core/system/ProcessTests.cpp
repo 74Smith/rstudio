@@ -19,8 +19,8 @@
 #include <boost/foreach.hpp>
 #include <boost/thread.hpp>
 
-#include <core/system/Process.hpp>
-#include <core/system/ChildProcess.hpp>
+#include <core/system/PosixProcess.hpp>
+#include <core/system/PosixChildProcess.hpp>
 #include <core/Thread.hpp>
 
 #include <tests/TestThat.hpp>

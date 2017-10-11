@@ -27,7 +27,7 @@ namespace plugins {
 
 void appendIntBytesToString(uint32_t val, std::string* pStr)
 {
-   pStr->append(reinterpret_cast<char*>(&val), 4);
+   pStr->append(reinterpret_cast<char*>(&val), PluginMessageHandler::MESSAGE_HEADER_SIZE);
 }
 
 context("PluginMessageHandlerTests")
@@ -142,7 +142,7 @@ context("PluginMessageHandlerTests")
                                    header3 + compoundMessage3;
       std::vector<std::string> messages;
 
-      size_t initialSize = 4 + compoundMessage1.size() + 4 + 10;
+      size_t initialSize = PluginMessageHandler::MESSAGE_HEADER_SIZE + compoundMessage1.size() + PluginMessageHandler::MESSAGE_HEADER_SIZE + 10;
       size_t leftoverSize = compoundBuffer.size() - initialSize;
 
       handler.handleBytes(compoundBuffer.c_str(), initialSize, &messages);

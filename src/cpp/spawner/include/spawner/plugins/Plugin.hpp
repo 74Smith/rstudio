@@ -25,7 +25,7 @@
 #include <boost/thread/mutex.hpp>
 
 #include <core/Error.hpp>
-#include <core/system/ChildProcess.hpp>
+#include <core/system/PosixChildProcess.hpp>
 
 #include <spawner/Cluster.hpp>
 #include <spawner/plugins/PluginMessageHandler.hpp>

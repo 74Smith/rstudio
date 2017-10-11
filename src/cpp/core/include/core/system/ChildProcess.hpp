@@ -260,58 +260,6 @@ private:
    boost::scoped_ptr<AsyncImpl> pAsyncImpl_;
 };
 
-#ifndef _WIN32
-// interface for AsioAsyncChildProcess
-// primarly used for testing
-class IAsioAsyncChildProcess
-{
-public:
-   // begins running the process
-   virtual Error run(const core::system::ProcessCallbacks& callbacks) = 0;
-
-   // asynchronously writes to the process's standard input stream
-   virtual void asyncWriteToStdin(const std::string& input, bool eof = false) = 0;
-
-   // returns whether or not the process has exited
-   virtual bool exited() = 0;
-
-   // terminates the process gracefully by sending SIGTERM
-   virtual Error terminate() = 0;
-};
-
-// AsioAsyncChildProcess - only available on posix systems
-// uses boost ASIO to read/write std streams
-class AsioAsyncChildProcess : public IAsioAsyncChildProcess, public AsyncChildProcess
-{
-public:
-   AsioAsyncChildProcess(boost::asio::io_service& ioService,
-                         const std::string& exe,
-                         const std::vector<std::string>& args,
-                         const core::system::ProcessOptions& options);
-   AsioAsyncChildProcess(boost::asio::io_service& ioService,
-                         const std::string& command,
-                         const core::system::ProcessOptions& options);
-
-   virtual ~AsioAsyncChildProcess();
-
-   Error run(const core::system::ProcessCallbacks& callbacks);
-   void asyncWriteToStdin(const std::string& input, bool eof = false);
-
-   virtual bool exited();
-
-   virtual Error terminate();
-
-   virtual bool hasNonWhitelistSubprocess() const;
-   virtual bool hasWhitelistSubprocess() const;
-   virtual core::FilePath getCwd() const;
-   virtual bool hasRecentOutput() const;
-
-private:
-   struct Impl;
-   boost::shared_ptr<Impl> pAsioImpl_;
-};
-#endif
-
 } // namespace system
 } // namespace core
 } // namespace rstudio

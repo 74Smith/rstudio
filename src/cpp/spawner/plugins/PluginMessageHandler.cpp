@@ -40,7 +40,7 @@ PluginMessageHandler::~PluginMessageHandler()
 int PluginMessageHandler::appendHeaderBytes(const char* buff, size_t maxSize)
 {
    // clamp max size at maximum size of header
-   maxSize = maxSize > (4 - bytesRead_) ? (4 - bytesRead_) : maxSize;
+   maxSize = maxSize > (MESSAGE_HEADER_SIZE - bytesRead_) ? (MESSAGE_HEADER_SIZE - bytesRead_) : maxSize;
 
    // append bytes to the header
    int numAppended = 0;
@@ -63,12 +63,12 @@ Error PluginMessageHandler::handleBytes(const char* bufferPtr, size_t len,
       // keeps track of how many buffer bytes we have processed
       size_t bytesProcessed = 0;
 
-      if (bytesRead_ < 4)
+      if (bytesRead_ < MESSAGE_HEADER_SIZE)
       {
          bytesProcessed = appendHeaderBytes(bufferPtr, len);
          bytesRead_ += bytesProcessed;
 
-         if (bytesRead_ == 4)
+         if (bytesRead_ == MESSAGE_HEADER_SIZE)
          {
             // the header has been fully read now
             // ensure the format of the header is in correct machine endianness
@@ -94,16 +94,16 @@ Error PluginMessageHandler::handleBytes(const char* bufferPtr, size_t len,
       }
 
       // read message bytes into buffer
-      size_t bytesLeftToRead = bytesToRead_ - bytesRead_ + 4;
+      size_t bytesLeftToRead = bytesToRead_ - bytesRead_ + MESSAGE_HEADER_SIZE;
       moreMessages = bytesLeftToRead <= (len - bytesProcessed);
       size_t bytesToCopy = std::min(bytesLeftToRead, (len - bytesProcessed));
       const char* messageStart = bufferPtr + bytesProcessed;
-      std::memcpy(messageBuffer_ + (bytesRead_ - 4), messageStart, bytesToCopy);
+      std::memcpy(messageBuffer_ + (bytesRead_ - MESSAGE_HEADER_SIZE), messageStart, bytesToCopy);
       bytesRead_ += bytesToCopy;
       bytesProcessed += bytesToCopy;
 
       // check to see if we have formed a full message
-      if (bytesRead_ == bytesToRead_ + 4)
+      if (bytesRead_ == bytesToRead_ + MESSAGE_HEADER_SIZE)
       {
          // emit a buffer object that delineates the correct region in the passed in buffer
          // where the actual message bytes are

@@ -244,6 +244,7 @@ if (UNIX)
       system/PosixUser.cpp
       system/PosixGroup.cpp
       system/PosixChildProcess.cpp
+      system/PosixProcess.cpp
    )
 
    if(RSTUDIO_SERVER)

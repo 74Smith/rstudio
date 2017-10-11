@@ -16,8 +16,8 @@
 #ifndef SPAWNER_TESTS_MEMORY_ASIO_CHILD_PROCESS_HPP
 #define SPAWNER_TESTS_MEMORY_ASIO_CHILD_PROCESS_HPP
 
-#include <core/system/ChildProcess.hpp>
-#include <core/system/Process.hpp>
+#include <core/system/PosixChildProcess.hpp>
+#include <core/system/PosixProcess.hpp>
 
 using namespace rstudio;
 using namespace rstudio::core;

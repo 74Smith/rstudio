@@ -29,7 +29,7 @@
 #include <spawner/SpawnerServer.hpp>
 #include <tests/TestThat.hpp>
 
-// used to define pluginManager() singleton
+// used for defining pluginManager() singleton
 #include "PluginManagerSingleton.hpp"
 
 namespace rstudio {
@@ -301,8 +301,8 @@ context("ServerTests")
       request.setHeader("Cookie", authCookie.cookieHeaderValue());
 
       // initialize plugin manager (so api layer can use PluginManager singleton)
-      plugins::s_pluginManager.reset(new plugins::PluginManager(1, std::vector<boost::shared_ptr<Cluster> >()));
-      plugins::s_pluginManager->start();
+      plugins::pluginManagerRef().reset(new plugins::PluginManager(1, std::vector<boost::shared_ptr<Cluster> >()));
+      plugins::pluginManagerRef()->start();
 
       // send request
       bool success = false;

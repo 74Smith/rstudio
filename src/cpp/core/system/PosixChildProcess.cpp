@@ -36,7 +36,7 @@
 
 #include <core/Error.hpp>
 #include <core/Log.hpp>
-#include <core/system/ChildProcess.hpp>
+#include <core/system/PosixChildProcess.hpp>
 #include <core/system/System.hpp>
 #include <core/system/ProcessArgs.hpp>
 #include <core/system/ShellUtils.hpp>

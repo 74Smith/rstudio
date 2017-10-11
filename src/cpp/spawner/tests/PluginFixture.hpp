@@ -18,6 +18,7 @@
 
 #include <core/json/JsonRpc.hpp>
 
+#include <spawner/plugins/PluginMessageHandler.hpp>
 #include <spawner/plugins/PluginRequest.hpp>
 
 #include "MemoryAsioChildProcess.hpp"
@@ -43,9 +44,9 @@ struct PluginFixture
       size_t messageSize = boost::asio::detail::socket_ops::network_to_host_long(
                *reinterpret_cast<const size_t*>(input.c_str()));
 
-      REQUIRE(messageSize == input.size() - 4);
+      REQUIRE(messageSize == input.size() - PluginMessageHandler::MESSAGE_HEADER_SIZE);
 
-      std::string message = input.substr(4);
+      std::string message = input.substr(PluginMessageHandler::MESSAGE_HEADER_SIZE);
       json::Value val;
       bool successfulParse = true;
       if (!json::parse(message, &val) || (val.type() != json::ObjectType))
@@ -71,7 +72,7 @@ struct PluginFixture
          // send the cluster info response
          std::string payload;
          size_t size = boost::asio::detail::socket_ops::host_to_network_long(clusterInfoResponse.size());
-         payload.append(reinterpret_cast<char*>(&size), 4);
+         payload.append(reinterpret_cast<char*>(&size), PluginMessageHandler::MESSAGE_HEADER_SIZE);
          payload += clusterInfoResponse;
          boost::static_pointer_cast<MemoryAsioChildProcess>(childProc)->writeStdout(payload);
       }
@@ -81,7 +82,7 @@ struct PluginFixture
          std::string heartbeat = "{\"type\":0,\"requestId\":0,\"responseId\":0}";
          std::string payload;
          size_t size = boost::asio::detail::socket_ops::host_to_network_long(heartbeat.size());
-         payload.append(reinterpret_cast<char*>(&size), 4);
+         payload.append(reinterpret_cast<char*>(&size), PluginMessageHandler::MESSAGE_HEADER_SIZE);
          payload += heartbeat;
          boost::static_pointer_cast<MemoryAsioChildProcess>(childProc)->writeStdout(payload);
       }
@@ -89,7 +90,7 @@ struct PluginFixture
       {
          std::string payload;
          size_t size = boost::asio::detail::socket_ops::host_to_network_long(jobStateResponse.size());
-         payload.append(reinterpret_cast<char*>(&size), 4);
+         payload.append(reinterpret_cast<char*>(&size), PluginMessageHandler::MESSAGE_HEADER_SIZE);
          payload += jobStateResponse;
          boost::static_pointer_cast<MemoryAsioChildProcess>(childProc)->writeStdout(payload);
       }
@@ -97,7 +98,7 @@ struct PluginFixture
       {
          std::string payload;
          size_t size = boost::asio::detail::socket_ops::host_to_network_long(jobStatusResponse.size());
-         payload.append(reinterpret_cast<char*>(&size), 4);
+         payload.append(reinterpret_cast<char*>(&size), PluginMessageHandler::MESSAGE_HEADER_SIZE);
          payload += jobStatusResponse;
          boost::static_pointer_cast<MemoryAsioChildProcess>(childProc)->writeStdout(payload);
       }

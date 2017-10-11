@@ -21,7 +21,16 @@ namespace plugins {
 
 boost::shared_ptr<PluginManager> s_pluginManager;
 
+// defines the singleton for plugin manager
 boost::shared_ptr<PluginManager> pluginManager()
+{
+   return s_pluginManager;
+}
+
+// accessor for grabbing our static variable
+// this allows the caller to modify/prepare a PluginManager object
+// in tests before it is used by the code-under-test when accessing the singleton
+boost::shared_ptr<PluginManager>& pluginManagerRef()
 {
    return s_pluginManager;
 }
