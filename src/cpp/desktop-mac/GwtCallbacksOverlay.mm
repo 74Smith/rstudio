@@ -21,6 +21,7 @@
 
 - (void) showLicenseDialog
 {
+   // TODO (gary) replace this placeholder with real licensing dialog
    std::string message = [[Activation sharedActivation] licenseStateMessage];
    [NSApp activateIgnoringOtherApps: YES];
    rstudio::desktop::utils::showMessageBox(NSCriticalAlertStyle,

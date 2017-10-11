@@ -49,10 +49,58 @@ const int kServerLicenseRetrySeconds = 30;
 #define kLicenseErrorTitle                   "RStudio Pro"
 
 } // anonymous namespace
-DesktopActivation::DesktopActivation(const core::FilePath& installPath, bool devMode) :
+
+DesktopActivation& activation()
+{
+   static DesktopActivation singleton;
+   return singleton;
+}
+
+DesktopActivation::DesktopActivation() :
       pLicenseManagerProcess_(NULL),
       initialLicense_(false)
 {
+}
+
+bool DesktopActivation::allowProductUsage()
+{
+   return core::activation::allowProductUsage(kGracePeriodDays);
+}
+
+std::string DesktopActivation::activationStateMessage()
+{
+   return core::activation::currentLicenseStateMessage(kGracePeriodDays, kWarningWindowDays);
+}
+
+std::string DesktopActivation::licenseStateMessage()
+{
+   return core::activation::currentLicenseStateMessage(0, 16000);
+}
+
+bool DesktopActivation::getInitialLicense(const core::FilePath& installPath, bool devMode)
+{
+   // TODO (gary)
+   // look for user's licensing settings, if not found, look for default config file
+   // and seed the licensing settings; if that's not found, then try auto-discover of
+   // licensing server; if all that fails, then show licensing UI so user can choose
+   // between manual entry of licensing server location or entering a license key (plus
+   // proxy details)
+
+   if (initialLicense_)
+   {
+      // Only call once
+      std::string message = "Unexpected error during initialization.";
+      LOG_ERROR_MESSAGE(message);
+      core::activation::setLicenseExpired();
+      QMessageBox errorMsg(safeMessageBoxIcon(QMessageBox::Critical),
+                           QString::fromUtf8(kLicenseErrorTitle),
+                           QString::fromUtf8(message.c_str()));
+      errorMsg.addButton(new QPushButton(QString::fromUtf8("Close")),
+                         QMessageBox::AcceptRole);
+      errorMsg.exec();
+      return false;
+   }
+
    FilePath activationPath;
 
    if (devMode)
@@ -75,39 +123,6 @@ DesktopActivation::DesktopActivation(const core::FilePath& installPath, bool dev
    }
    core::system::fixupExecutablePath(&activationPath);
    licenseManagerPath_ = activationPath;
-}
-
-bool DesktopActivation::allowProductUsage()
-{
-   return core::activation::allowProductUsage(kGracePeriodDays);
-}
-
-std::string DesktopActivation::activationStateMessage()
-{
-   return core::activation::currentLicenseStateMessage(kGracePeriodDays, kWarningWindowDays);
-}
-
-bool DesktopActivation::getInitialLicense()
-{
-   // TODO (gary)
-   // look for user's licensing settings, if not found, look for default config file
-   // and seed the licensing settings; if that's not found, then try auto-discover of
-   // licensing server; if all that fails, then show licensing UI so user can choose
-   // between manual entry of licensing server location or entering a license key (plus
-   // proxy details)
-   if (initialLicense_)
-   {
-      std::string message = "Unexpected error during initialization.";
-      LOG_ERROR_MESSAGE(message);
-      core::activation::setLicenseExpired();
-      QMessageBox errorMsg(safeMessageBoxIcon(QMessageBox::Critical),
-                           QString::fromUtf8(kLicenseErrorTitle),
-                           QString::fromUtf8(message.c_str()));
-      errorMsg.addButton(new QPushButton(QString::fromUtf8("Close")),
-                         QMessageBox::AcceptRole);
-      errorMsg.exec();
-      return false;
-   }
    initialLicense_ = true;
 
    // if the license manager doesn't exist then we are unlicensed
