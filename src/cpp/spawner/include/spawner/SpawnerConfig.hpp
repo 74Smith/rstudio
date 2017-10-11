@@ -63,7 +63,7 @@ public:
    const std::string& serverUser() const;
    const std::set<std::string>& adminUsers() const;
    bool authEnabled() const;
-   int wwwThreadPoolSize() const;
+   int threadPoolSize() const;
    bool enableDebugLogging() const;
    core::FilePath scratchPath() const;
    const std::vector<boost::shared_ptr<Cluster> >& clusters() const;

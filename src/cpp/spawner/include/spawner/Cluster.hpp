@@ -26,15 +26,20 @@ namespace spawner {
 class Cluster
 {
 public:
+   Cluster() {}
+   Cluster(const std::string& type, const std::string& name, const std::string& exePath,
+           const std::set<std::string>& allowedGroups = std::set<std::string>()) :
+      type_(type), name_(name), pluginFile_(exePath), allowedGroups_(allowedGroups) {}
+
    std::string type() const { return type_; }
-   core::FilePath pluginFile() const  { return core::FilePath(pluginFile_); }
    std::string name() const { return name_; }
+   core::FilePath pluginFile() const  { return core::FilePath(pluginFile_); }
    std::set<std::string> allowedGroups() { return allowedGroups_; }
 
 private:
    std::string type_;
-   std::string pluginFile_;
    std::string name_;
+   std::string pluginFile_;
    std::set<std::string> allowedGroups_;
 
    friend class Config;

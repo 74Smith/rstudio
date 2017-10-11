@@ -51,6 +51,12 @@ void getClusters(boost::shared_ptr<ConnectionContext> pContext);
 // misc endpoints
 void getInfo(boost::shared_ptr<ConnectionContext> pContext);
 
+// used to encode/decode our base-64 encoded job ID into the cluster it belongs to and the
+// actual ID used by the cluster
+// job IDs used are in the form [Cluster name]:[Cluster-assigned job id]
+bool encodeJobId(const std::string& cluster, const std::string& jobId, std::string* pEncoded);
+bool decodeJobId(const std::string& jobId, std::string* pCluster, std::string* pRealId);
+
 } // namespace v1
 } // namespace api
 } // namespace spawner

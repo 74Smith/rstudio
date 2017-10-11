@@ -69,7 +69,7 @@ private:
    std::string serverUser_;
    std::set<std::string> adminUsers_;
    bool authEnabled_;
-   int wwwThreadPoolSize_;
+   int threadPoolSize_;
    bool enableDebugLogging_;
    std::string scratchPath_;
    std::vector<boost::shared_ptr<Cluster> > clusters_;
@@ -91,9 +91,9 @@ private:
       serverSettings_.addConfigParam<bool>("authorization-enabled", &authEnabled_,
                                            "whether or not authorization is enabled",
                                            true);
-      serverSettings_.addConfigParam<int>("www-thread-pool-size", &wwwThreadPoolSize_,
-                                          "size of the HTTP server thread pool",
-                                          (int)boost::thread::hardware_concurrency());
+      serverSettings_.addConfigParam<int>("thread-pool-size", &threadPoolSize_,
+                                          "size of the server's thread pool",
+                                          std::max(4, (int)boost::thread::hardware_concurrency()));
       serverSettings_.addConfigParam<bool>("enable-debug-logging", &enableDebugLogging_,
                                            "enable debug (verbose) logging", false);
       serverSettings_.addConfigParam<std::string>("scratch-path", &scratchPath_,
@@ -381,9 +381,9 @@ bool Config::authEnabled() const
    return pImpl_->authEnabled_;
 }
 
-int Config::wwwThreadPoolSize() const
+int Config::threadPoolSize() const
 {
-   return pImpl_->wwwThreadPoolSize_;
+   return pImpl_->threadPoolSize_;
 }
 
 bool Config::enableDebugLogging() const

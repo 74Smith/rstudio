@@ -35,6 +35,11 @@ set (SPAWNER_SOURCE_FILES
    SpawnerConfig.cpp
    SpawnerServer.cpp
    Util.cpp
+   plugins/Plugin.cpp
+   plugins/PluginManager.cpp
+   plugins/PluginMessageHandler.cpp
+   plugins/PluginRequest.cpp
+   plugins/PluginResponse.cpp
 )
 
 # include directories
@@ -65,6 +70,7 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
 
    add_executable(spawner-tests
       tests/TestMain.cpp
+      tests/PluginManagerSingleton.cpp
       ${SPAWNER_SOURCE_FILES}
       ${SPAWNER_TEST_FILES}
       ${CORE_HEADER_FILES}
