@@ -28,13 +28,10 @@ namespace activation {
 
 // update the license state
 bool updateLicenseState(const FilePath& licenseManagerPath,
-                        bool userSpace,
                         thread::ThreadsafeValue<LicenseState>* pLicenseState)
 {
    // add args
    std::vector<std::string> args;
-   if (userSpace)
-      args.push_back("--userspace");
    args.push_back("verify");
    
    core::system::ProcessOptions options;
@@ -70,6 +67,47 @@ bool updateLicenseState(const FilePath& licenseManagerPath,
    }
 
    // for scheduler to indicate that we want to get called again
+   return true;
+}
+
+bool initialize(const FilePath& licenseManagerPath, bool userspace)
+{
+   // add args
+   std::vector<std::string> args;
+   args.push_back("initialize");
+   if (userspace)
+      args.push_back("--userspace");
+   
+   core::system::ProcessOptions options;
+   
+#ifdef _WIN32
+   options.createNewConsole = true;
+#endif
+
+   // execute command
+   core::system::ProcessResult result;
+   Error error = core::system::runProgram(licenseManagerPath.absolutePath(),
+                                          args,
+                                          "",
+                                          options,
+                                          &result);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return false;
+   }
+   else if (result.exitStatus != EXIT_SUCCESS)
+   {
+      LOG_ERROR_MESSAGE("Error running license manager: " + result.stdErr);
+      return false;
+   }
+   else
+   {
+      std::string stdErr = boost::algorithm::trim_copy(result.stdErr);
+      if (!stdErr.empty())
+         LOG_WARNING_MESSAGE(stdErr);
+   }
+
    return true;
 }
 

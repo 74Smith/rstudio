@@ -104,9 +104,13 @@ int main(int argc, char * const argv[])
       if ( status.exit() )
          return status.exitCode() ;
 
-      // set non-elevated mode if requested
-      if (options.userspace())
-         verifyConfig().setElevate(false);
+      bool userSpaceInit = (options.command() == "initialize" && options.userspace());
+      error = verifyConfig().init(userSpaceInit);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return EXIT_FAILURE;
+      }
 
       // commands other than verify require priv unless we are in user-only mode
       // (they don't technically require priv, however we enforce this so that
@@ -131,8 +135,9 @@ int main(int argc, char * const argv[])
          // report local license status
          pctx = boost::shared_ptr<ActivationContext>(
                new ActivationContextLocal());
+         std::string mode = verifyConfig().userspace() ? " (Userspace)" : "";
          std::cout << "RStudio License Manager " PACKAGE_VERSION
-                   << std::endl << std::endl;
+                   << mode << std::endl << std::endl;
          std::cout << "-- Local license status --" << std::endl;
          if (pctx->loadData(exePath.parent()))
          {

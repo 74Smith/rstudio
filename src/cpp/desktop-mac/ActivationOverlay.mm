@@ -105,6 +105,18 @@ const int kGracePeriodDays = 30;
       return FALSE;
    }
    
+   if (!rstudio::core::activation::initialize(licenseManagerPath_, true /*userspace*/))
+   {
+      std::string message = "Unable to initialize license.";
+      core::activation::setLicenseExpired();
+      LOG_ERROR_MESSAGE(message);
+      [NSApp activateIgnoringOtherApps: YES];
+      utils::showMessageBox(NSCriticalAlertStyle,
+                            @"RStudio",
+                            [NSString stringWithUTF8String: message.c_str()]);
+      return FALSE;
+   }
+
    // TODO (gary) add floating licensing support
    [self updateLicenseState];
    
@@ -151,7 +163,7 @@ const int kGracePeriodDays = 30;
 
 - (BOOL) updateLicenseState
 {
-   return core::activation::updateLicenseState(licenseManagerPath_, true /*userSpace*/);
+   return core::activation::updateLicenseState(licenseManagerPath_);
 }
 
 @end

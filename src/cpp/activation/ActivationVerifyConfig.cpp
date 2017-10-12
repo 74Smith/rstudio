@@ -18,34 +18,28 @@ using namespace rstudio::core;
 namespace rstudio {
 namespace activation {
 
-namespace {
-
-FilePath getVerifyConfigPath()
-{
-   FilePath verifyConfigPath(LICENSE_MANAGER_VERIFY_CONFIG);
-   if (!FilePath::isRootPath(LICENSE_MANAGER_VERIFY_CONFIG))
-   {
-      FilePath userHomePath = core::system::userHomePath("R_USER|HOME");
-      verifyConfigPath = core::system::userSettingsPath(
-            userHomePath,
-            "RStudio-Desktop").complete(LICENSE_MANAGER_VERIFY_CONFIG);
-   }
-   return verifyConfigPath;
-}
-
-} // anonymous namespace
-
 VerifyConfig& verifyConfig()
 {
    static VerifyConfig instance;
    return instance;
 }
 
-VerifyConfig::VerifyConfig()
+core::Error VerifyConfig::init(bool userspaceInit)
 {
-   Error error = settings_.initialize(getVerifyConfigPath());
+   Error error = settings_.initialize(getVerifyConfigPath(userspaceInit));
    if (error)
+   {
       LOG_ERROR(error);
+      return error;
+   }
+   
+   if (userspaceInit && userspace_)
+   {
+      // intialized into userspace mode; write it so existence of config file triggers
+      // userspace mode for all subsequent commands
+      settings_.set("userspace", true);
+   }
+   return Success();
 }
 
 void VerifyConfig::update(const std::string& proxy, bool offline)
@@ -53,13 +47,6 @@ void VerifyConfig::update(const std::string& proxy, bool offline)
    settings_.beginUpdate();
    settings_.set("proxy", proxy);
    settings_.set("offline", offline);
-   settings_.endUpdate();
-}
-
-void VerifyConfig::setElevate(bool elevate)
-{
-   settings_.beginUpdate();
-   settings_.set("elevate", elevate);
    settings_.endUpdate();
 }
 
@@ -73,10 +60,33 @@ bool VerifyConfig::offline() const
    return settings_.getBool("offline", false);
 }
 
-bool VerifyConfig::elevate() const
+bool VerifyConfig::userspace() const
 {
-   return settings_.getBool("elevate", true);
+   return userspace_;
 }
 
+FilePath VerifyConfig::getVerifyConfigPath(bool userspaceInit)
+{
+   // existing admin-space config file always wins
+   FilePath adminConfig = FilePath(LICENSE_MANAGER_VERIFY_CONFIG);
+   if (adminConfig.exists())
+   {
+      return adminConfig;
+   }
+   
+   FilePath userConfig = core::system::userSettingsPath(
+                                         core::system::userHomePath("R_USER|HOME"),
+                                         LICENSE_MANAGER_USER_VERIFY_CONFIG).complete("verify");
+   if (userConfig.exists() || userspaceInit)
+   {
+      // either already have a user-mode file, or requested it be created
+      userspace_ = true;
+      return userConfig;
+   }
+   
+   // default to admin mode
+   return adminConfig;
+}
+   
 } // namespace activation
 } // namespace rstudio

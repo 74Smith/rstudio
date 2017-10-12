@@ -218,11 +218,6 @@ bool allowProductUsage(int gracePeriodDays)
 std::string currentLicenseStateMessage(int gracePeriodDays, int warningWindowDays)
 {
    std::string message;
-#ifdef RSTUDIO_SERVER
-   std::string product = "RStudio Server";
-#else
-   std::string product = "RStudio Desktop";
-#endif
 
    // get current license state
    LicenseState state = s_licenseState.get();
@@ -232,8 +227,7 @@ std::string currentLicenseStateMessage(int gracePeriodDays, int warningWindowDay
    {
       if (state.daysLeft <= warningWindowDays)
       {
-         message += product;
-         message += " evaluation period ends in ";
+         message += "Evaluation period ends in ";
          message += formatDays(state.daysLeft);
          message += ". Please obtain a license to continue using the product.";
       }
@@ -245,9 +239,7 @@ std::string currentLicenseStateMessage(int gracePeriodDays, int warningWindowDay
       int daysLeft;
       if (isNearToExpiration(state.expiration, warningWindowDays, &daysLeft))
       {
-         message += "Your license to ";
-         message += product;
-         message += " will expire in ";
+         message += "Your license will expire in ";
          message += formatDays(daysLeft);
          message += ".";
       }
@@ -258,9 +250,7 @@ std::string currentLicenseStateMessage(int gracePeriodDays, int warningWindowDay
    {
       if (isWithinGracePeriod(state.expiration, gracePeriodDays))
       {
-         message += "Your license to ";
-         message += product;
-         message += " has expired. Please obtain an ";
+         message += "Your license has expired. Please obtain an ";
          message += "updated license to continue using the product.";
       }
    }
@@ -268,9 +258,9 @@ std::string currentLicenseStateMessage(int gracePeriodDays, int warningWindowDay
    return message;
 }
 
-bool updateLicenseState(const FilePath& licenseManagerPath, bool userSpace /*=false*/)
+bool updateLicenseState(const FilePath& licenseManagerPath)
 {
-   return updateLicenseState(licenseManagerPath, userSpace, &s_licenseState);
+   return updateLicenseState(licenseManagerPath, &s_licenseState);
 }
 
 void setLicenseExpired()
