@@ -258,9 +258,9 @@ std::string currentLicenseStateMessage(int gracePeriodDays, int warningWindowDay
    return message;
 }
 
-bool updateLicenseState(const FilePath& licenseManagerPath, bool userSpace /*=false*/)
+bool updateLicenseState(const FilePath& licenseManagerPath)
 {
-   return updateLicenseState(licenseManagerPath, userSpace, &s_licenseState);
+   return updateLicenseState(licenseManagerPath, &s_licenseState);
 }
 
 void setLicenseExpired()
@@ -273,6 +273,11 @@ void acquireLicense(const FilePath& licenseManagerPath,
                     RunProgramFunction runProgram)
 {
    acquireLicense(licenseManagerPath, retrySeconds, runProgram, &s_licenseState);
+}
+
+bool initialize(bool userspace)
+{
+   
 }
 
 } // namespace activation

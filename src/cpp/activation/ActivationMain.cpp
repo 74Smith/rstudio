@@ -104,8 +104,8 @@ int main(int argc, char * const argv[])
       if ( status.exit() )
          return status.exitCode() ;
 
-      // set elevated vs. userspace mode
-      error = verifyConfig().init(options.userspace());
+      bool userSpaceInit = (options.command() == "initialize" && options.userspace());
+      error = verifyConfig().init(userSpaceInit);
       if (error)
       {
          LOG_ERROR(error);
@@ -135,8 +135,9 @@ int main(int argc, char * const argv[])
          // report local license status
          pctx = boost::shared_ptr<ActivationContext>(
                new ActivationContextLocal());
+         std::string mode = verifyConfig().userspace() ? " (Userspace)" : "";
          std::cout << "RStudio License Manager " PACKAGE_VERSION
-                   << std::endl << std::endl;
+                   << mode << std::endl << std::endl;
          std::cout << "-- Local license status --" << std::endl;
          if (pctx->loadData(exePath.parent()))
          {

@@ -31,13 +31,15 @@ typedef boost::function<core::Error(
    const system::ProcessOptions& options,
    const system::ProcessCallbacks& cb)> RunProgramFunction;
 
+bool initialize(const FilePath& licenseManagerPath, bool userspace);
+
 bool allowProductUsage(int gracePeriodDays);
 
 std::string currentLicenseStateMessage(int gracePeriodDays, int warningWindowDays);
 
 LicenseState parseLicenseState(const std::string& output);
 
-bool updateLicenseState(const FilePath& licenseManagerPath, bool userSpace = false);
+bool updateLicenseState(const FilePath& licenseManagerPath);
 
 void setLicenseExpired();
 

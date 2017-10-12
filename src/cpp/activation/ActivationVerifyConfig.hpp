@@ -25,9 +25,16 @@ class VerifyConfig : boost::noncopyable
 public:
    VerifyConfig() : userspace_(false) {}
 
-   // userspace true == admin elevation not needed, settings written to
-   // user directory; must call init before other calls
-   core::Error init(bool userspace);
+   // The verify-config file can be either in a location requiring admin access to modify,
+   // or in a location under the user profile. The former is typically used by server products,
+   // the latter by desktop products.
+   //
+   // The default is to require admin access. To set for user-level access, invoke with
+   // "initialize --userspace" before any other commands. This will force creation of
+   // the file in userspace, and subsequent commands will find it and operate in user-space mode.
+   //
+   // If there is already a admin-space file, the "userspaceInit" flag will be ignored.
+   core::Error init(bool userspaceInit);
 
    void update(const std::string& proxy, bool offline);
 
@@ -35,6 +42,9 @@ public:
    bool offline() const;
    bool userspace() const;
 
+private:
+   core::FilePath getVerifyConfigPath(bool userspaceInit);
+   
 private:
    bool userspace_;
    core::Settings settings_;

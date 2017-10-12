@@ -139,6 +139,20 @@ bool DesktopActivation::getInitialLicense(const core::FilePath& installPath, boo
       errorMsg.exec();
       return false;
    }
+   
+   if (!core::activation::initialize(licenseManagerPath_, true /*userspace*/))
+   {
+      std::string message = "Unable to initialize license.";
+      core::activation::setLicenseExpired();
+      LOG_ERROR_MESSAGE(message);
+      QMessageBox errorMsg(safeMessageBoxIcon(QMessageBox::Critical),
+                           QString::fromUtf8(kLicenseErrorTitle),
+                           QString::fromUtf8(message.c_str()));
+      errorMsg.addButton(new QPushButton(QString::fromUtf8("Close")),
+                         QMessageBox::AcceptRole);
+      errorMsg.exec();
+      return false;
+   }
 
    // TODO (gary) read license type from settings, if not found, try auto-detect, if
    // still not found, bring up license configuration UI. For now, just doing

@@ -25,7 +25,6 @@ namespace core {
 namespace activation {
 
 bool updateLicenseState(const FilePath& licenseManagerPath,
-                        bool userSpace,
                         thread::ThreadsafeValue<LicenseState>* pLicenseState);
 
 } // namespace activation
