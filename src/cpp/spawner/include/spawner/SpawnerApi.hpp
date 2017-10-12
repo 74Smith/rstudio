@@ -24,6 +24,19 @@ namespace rstudio {
 namespace spawner {
 namespace api {
 
+// ApiError
+// these are serialized and returned to the client when an error occurs
+struct ApiError
+{
+   ApiError(int httpStatus, int extendedErrorCode, const std::string& message) :
+      httpStatus(httpStatus), errorCode(extendedErrorCode), message(message) {}
+
+   int httpStatus;
+   int errorCode;
+   std::string message;
+};
+
+
 // api endpoint impl definitions
 // each api endpoint should be versioned to allow integration
 // with the REST URL versioning scheme

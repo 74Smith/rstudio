@@ -16,7 +16,11 @@
 #include <boost/date_time.hpp>
 #include <boost/foreach.hpp>
 
+#include <core/http/AsyncConnection.hpp>
+#include <core/http/Request.hpp>
+#include <core/http/Response.hpp>
 #include <core/json/JsonRpc.hpp>
+#include <core/SafeConvert.hpp>
 #include <core/system/Crypto.hpp>
 
 #include <spawner/plugins/PluginManager.hpp>
@@ -25,6 +29,7 @@
 #include <spawner/SpawnerServer.hpp>
 #include <spawner/SpawnerVersion.hpp>
 #include <spawner/Routing.hpp>
+#include <spawner/Util.hpp>
 
 #include <spawner/SpawnerApi.hpp>
 
@@ -36,10 +41,13 @@ using namespace rstudio::core;
 using namespace rstudio::core::http;
 using namespace rstudio::spawner::plugins;
 
-void writeJsonResponse(const json::Object& json,
-                       const boost::shared_ptr<AsyncConnection>& connection)
+void writeJsonResponse(const json::Value& json,
+                       const boost::shared_ptr<ConnectionContext>& pContext,
+                       int httpStatus = http::status::Ok)
 {
+   const boost::shared_ptr<AsyncConnection>& connection = pContext->connection();
    Response& response = connection->response();
+
    response.setNoCacheHeaders();
    if (response.contentType().empty())
        response.setContentType("application/json") ;
@@ -56,8 +64,29 @@ void writeJsonResponse(const json::Object& json,
       response.setError(http::status::InternalServerError,
                         error.code().message());
    }
+   else
+      response.setStatusCode(httpStatus);
+
+   // log the response
+   util::debugLog(pContext, [&]
+   {
+      return "Writing response: Status: " +
+            safe_convert::numberToString(response.statusCode()) +
+            ", Body: " + response.body();
+   });
 
    connection->writeResponse();
+}
+
+void writeErrorResponse(const ApiError& error,
+                        const boost::shared_ptr<ConnectionContext>& pContext)
+{
+   // serialize the error
+   json::Object response;
+   response["errorCode"] = error.errorCode;
+   response["message"] = error.message;
+
+   writeJsonResponse(response, pContext, error.httpStatus);
 }
 
 namespace v1 {
@@ -111,8 +140,52 @@ bool decodeJobId(const std::string& jobId, std::string* pCluster, std::string* p
 // job endpoints
 void createJob(boost::shared_ptr<ConnectionContext> pContext)
 {
-   pContext->connection()->response().setStatusCode(status::Ok);
-   pContext->connection()->writeResponse("createJob");
+   const boost::shared_ptr<http::AsyncConnection>& connection = pContext->connection();
+   const http::Request& request = connection->request();
+   const std::string& body = request.body();
+
+   json::Value val;
+   if (!json::parse(body, &val) || (val.type() != json::ObjectType))
+   {
+      writeErrorResponse(ApiError(status::BadRequest, status::BadRequest, "Invalid json object"),
+                         pContext);
+      return;
+   }
+
+   json::Object& job = val.get_obj();
+
+   std::string cluster;
+   Error error = json::readObject(job, "cluster", &cluster);
+
+   if (error || cluster.empty())
+   {
+      writeErrorResponse(ApiError(status::BadRequest, status::BadRequest,
+                                  "Job object missing property 'cluster'"), pContext);
+      return;
+   }
+
+   SubmitJobRequest jobRequest(pContext->id(), pContext->user(), job);
+
+   // create response callback
+   JobStateResponseHandler onResponse = [=](const boost::shared_ptr<JobStateResponse>& update)
+   {
+      writeJsonResponse(update->data, pContext);
+   };
+
+   // create error callback
+   ErrorResponseHandler onError = [=](const boost::shared_ptr<ErrorResponse>& error)
+   {
+      writeErrorResponse(ApiError(http::status::InternalServerError, static_cast<int>(error->errorCode),
+                                  error->errorMessage), pContext);
+   };
+
+   error = pluginManager()->sendRequest(cluster, jobRequest, onResponse, onError);
+   if (error)
+   {
+      writeErrorResponse(ApiError(error.code().value(), error.code().value(),
+                                  error.getProperty("description")), pContext);
+      return;
+   }
 }
 
 void getJobs(boost::shared_ptr<ConnectionContext> pContext)
@@ -160,31 +233,36 @@ void getJobResourceUtilization(boost::shared_ptr<ConnectionContext> pContext, co
 // cluster endpoints
 void getClusters(boost::shared_ptr<ConnectionContext> pContext)
 {
-   pContext->connection()->response().setStatusCode(status::Ok);
-   pContext->connection()->writeResponse("getClusters");
+   json::Array infosArray;
+   const std::vector<boost::shared_ptr<ClusterInfoResponse> >& infos = pluginManager()->getClusterInfos();
+   BOOST_FOREACH(const boost::shared_ptr<ClusterInfoResponse>& info, infos)
+   {
+      infosArray.push_back(info->data);
+   }
+
+   writeJsonResponse(infosArray, pContext);
 }
 
 // misc endpoints
 void getInfo(boost::shared_ptr<ConnectionContext> pContext)
 {
-   pContext->connection()->response().setStatusCode(status::Ok);
-   pContext->connection()->response().setContentType("application/json");
-
    json::Object responseObj;
 
    boost::posix_time::time_duration runTime =
          spawner::server().startTime() - boost::posix_time::second_clock::universal_time();
 
+   // get version
    json::Object versionObj;
    versionObj["major"] = spawner::version::versionMajor;
    versionObj["minor"] = spawner::version::versionMinor;
-
    responseObj["version"] = versionObj;
+
+   // get server metrics
    responseObj["runTime"] = boost::posix_time::to_simple_string(runTime);
    responseObj["totalRequests"] = static_cast<boost::uint64_t>(spawner::server().totalRequests());
    responseObj["connectionCount"] = static_cast<boost::uint64_t>(spawner::server().connectionCount());
 
-   // construct array of cluster infos
+   // get cluster infos
    json::Array infosArray;
    const std::vector<boost::shared_ptr<ClusterInfoResponse> >& infos = pluginManager()->getClusterInfos();
    BOOST_FOREACH(const boost::shared_ptr<ClusterInfoResponse>& info, infos)
@@ -193,7 +271,7 @@ void getInfo(boost::shared_ptr<ConnectionContext> pContext)
    }
    responseObj["clusters"] = infosArray;
 
-   writeJsonResponse(responseObj, pContext->connection());
+   writeJsonResponse(responseObj, pContext);
 }
 
 } // namespace v1

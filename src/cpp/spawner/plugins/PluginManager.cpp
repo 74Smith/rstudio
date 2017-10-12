@@ -13,6 +13,7 @@
  *
  */
 
+#include <boost/asio.hpp>
 #include <boost/bind.hpp>
 #include <boost/foreach.hpp>
 #include <boost/thread.hpp>
@@ -30,19 +31,21 @@ namespace rstudio {
 namespace spawner {
 namespace plugins {
 
-PluginManager::PluginManager(int numThreads,
+PluginManager::PluginManager(unsigned int numThreads,
                              const std::vector<boost::shared_ptr<Cluster> >& clusters,
+                             unsigned int requestTimeoutSeconds,
                              boost::function<void(void)> onTotalFailure) :
-   PluginManager(numThreads, clusters, onTotalFailure, PluginFactory())
+   PluginManager(numThreads, clusters, requestTimeoutSeconds, onTotalFailure, PluginFactory())
 {
 }
 
-PluginManager::PluginManager(int numThreads,
+PluginManager::PluginManager(unsigned int numThreads,
                              const std::vector<boost::shared_ptr<Cluster> >& clusters,
+                             unsigned int requestTimeoutSeconds,
                              boost::function<void(void)> onTotalFailure,
                              PluginFactory factory) :
-   numThreads_(numThreads), clusters_(clusters), stopping_(false),
-   onTotalFailure_(onTotalFailure), pluginFactory_(factory)
+   numThreads_(numThreads), clusters_(clusters), REQUEST_TIMEOUT_SECONDS(requestTimeoutSeconds),
+   stopping_(false), onTotalFailure_(onTotalFailure), pluginFactory_(factory)
 {
 }
 
@@ -178,7 +181,7 @@ const std::vector<boost::shared_ptr<ClusterInfoResponse> > PluginManager::getClu
 Error PluginManager::sendRequest(const std::string& cluster, const SubmitJobRequest& request,
                                  JobStateResponseHandler onResponse, ErrorResponseHandler onError)
 {
-   return sendRequestImpl(cluster, request, onResponse, onError);
+   return sendRequestImpl(cluster, request, onResponse, onError, true);
 }
 
 Error PluginManager::sendRequest(const std::string& cluster,
@@ -186,7 +189,7 @@ Error PluginManager::sendRequest(const std::string& cluster,
                                  JobStateResponseHandler onResponse,
                                  ErrorResponseHandler onError)
 {
-   return sendRequestImpl(cluster, request, onResponse, onError);
+   return sendRequestImpl(cluster, request, onResponse, onError, true);
 }
 
 Error PluginManager::sendRequest(const std::string& cluster, const JobStatusRequest& request,
@@ -205,7 +208,7 @@ Error PluginManager::sendRequest(const std::string& cluster, const JobStatusRequ
 
       BOOST_FOREACH(const PluginMap::value_type& value, mapCopy)
       {
-         Error error = sendRequestImpl(value.first, request, onResponse, onError);
+         Error error = sendRequestImpl(value.first, request, onResponse, onError, false);
          if (error)
             return error;
       }
@@ -213,41 +216,47 @@ Error PluginManager::sendRequest(const std::string& cluster, const JobStatusRequ
       return Success();
    }
 
-   return sendRequestImpl(cluster, request, onResponse, onError);
+   return sendRequestImpl(cluster, request, onResponse, onError, false);
 }
 
 Error PluginManager::sendRequest(const std::string& cluster, const JobControlRequest& request,
                                  JobControlResponseHandler onResponse, ErrorResponseHandler onError)
 {
-   return sendRequestImpl(cluster, request, onResponse, onError);
+   return sendRequestImpl(cluster, request, onResponse, onError, true);
 }
 
 Error PluginManager::sendRequest(const std::string& cluster, const JobOutputRequest& request,
                                  JobOutputResponseHandler onResponse, ErrorResponseHandler onError)
 {
-   return sendRequestImpl(cluster, request, onResponse, onError);
+   return sendRequestImpl(cluster, request, onResponse, onError, true);
 }
 
 Error PluginManager::sendRequest(const std::string& cluster, const JobResourceUtilizationRequest& request,
                                  JobResourceUtilizationResponseHandler onResponse,
                                  ErrorResponseHandler onError)
 {
-   return sendRequestImpl(cluster, request, onResponse, onError);
+   return sendRequestImpl(cluster, request, onResponse, onError, true);
 }
 
 Error PluginManager::sendRequestImpl(const std::string& cluster, const PluginRequest& request,
-                                     ResponseCallback callback, ErrorResponseHandler onError)
+                                     ResponseCallback callback, ErrorResponseHandler onError,
+                                     bool timeRequest)
 {
    // check to see if we have a plugin for this particular job's cluster
    boost::shared_ptr<Plugin> plugin = getPlugin(cluster);
    if (!plugin)
    {
-      // cluster not available or does not exit
-      return systemError(status::NotFound, "Cluster unavailable or does not exist", ERROR_LOCATION);
+      // determine if the cluster should exist or is just unavailable
+      if (pluginState_.find(cluster) == pluginState_.end())
+         return systemError(status::NotFound, "Cluster does not exist", ERROR_LOCATION);
+      else
+         return systemError(status::ServiceUnavailable,
+                            "Cluster is currently unavailable. Please try again later.",
+                            ERROR_LOCATION);
    }
 
    // insert the specified callback and error handler into the callbacks map
-   insertCallback(request.requestId, callback, onError, cluster);
+   insertCallback(request.requestId, callback, onError, cluster, timeRequest);
    plugin->sendRequest(request);
 
    return Success();
@@ -399,6 +408,12 @@ void PluginManager::onResponse(int instanceCounter,
          return;
    }
 
+   // service all request callbacks for the requests that this response matches
+   // note that the callbacks are called serially here - this is a potential place for optimization
+   // because if a request matches many different requests, it would be faster to post them to the
+   // thread pool instead of working on them serially - however, this case should not be common
+   // this thread of execution is already on the thread pool (as each response is posted individually),
+   // so we need not make that optimization unless it turns out that there is a lot of request collapsing
    BOOST_FOREACH(const uint64_t& requestId, requestIds)
    {
       boost::optional<CallbackInfo> callbacks = consumeCallbacks(requestId, cluster->name());
@@ -409,11 +424,47 @@ void PluginManager::onResponse(int instanceCounter,
          continue;
       }
 
+      // cancel request timer (if it exists)
+      if (callbacks->requestTimer)
+         callbacks->requestTimer->cancel();
+
       // create and call a visitor which will handle invoking
       // the callback with the correct message pointer type
       CallbackVisitor visitor(requestId, response, callbacks->onError);
       boost::apply_visitor(visitor, callbacks->onResponse);
    }
+}
+
+void PluginManager::onRequestTimer(boost::system::error_code ec, uint64_t requestId,
+                                   const std::string& cluster)
+{
+   // if the timer was canceled (response successfully received), do nothing
+   if (ec == boost::asio::error::operation_aborted)
+      return;
+
+   // fetch the request callbacks
+   boost::optional<CallbackInfo> callbacks = consumeCallbacks(requestId, cluster);
+   if (!callbacks)
+   {
+      // this likely indicates that we timed out at the exact time the actual response came in
+      // just log and return
+      util::debugLog([requestId]{return "Request timedout for unregistered callback with id " +
+                                         safe_convert::numberToString(requestId);});
+      return;
+   }
+
+   LOG_ERROR_MESSAGE("Request timed out for request id: " +
+                     safe_convert::numberToString(requestId));
+
+   if (!callbacks->onError) return;
+
+   // invoke the error callback to inform the requestor that the request timed out
+   boost::shared_ptr<ErrorResponse> er(
+            new ErrorResponse(ResponseError::Timeout, "No response received from cluster within timeout"));
+   er->requestId = requestId;
+   er->responseId = 0;
+
+   callbacks->onError(er);
 }
 
 void PluginManager::onHeartbeatFailure(int instanceCounter, const boost::shared_ptr<Cluster>& cluster)
@@ -627,9 +678,21 @@ void PluginManager::removePlugin(const std::string& name)
 }
 
 void PluginManager::insertCallback(uint64_t requestId, ResponseCallback callback,
-                                   ErrorResponseHandler onError, const std::string& cluster)
+                                   ErrorResponseHandler onError, const std::string& cluster,
+                                   bool timeRequest)
 {
-   CallbackInfo callbackInfo(callback, onError, cluster);
+   boost::shared_ptr<boost::asio::deadline_timer> requestTimer;
+
+   if (timeRequest)
+   {
+      // create a timer for this callback/request
+      // this prevents missed responses from causing us to hold these callbacks forever
+      requestTimer.reset(
+               new boost::asio::deadline_timer(ioService_,
+                                               boost::posix_time::seconds(REQUEST_TIMEOUT_SECONDS)));
+   }
+
+   CallbackInfo callbackInfo(callback, onError, cluster, requestTimer);
    std::pair<uint64_t, CallbackInfo> pair(requestId, callbackInfo);
 
    // acquire write access to modify the map/set
@@ -638,6 +701,15 @@ void PluginManager::insertCallback(uint64_t requestId, ResponseCallback callback
 
    PluginState& state = pluginState_[cluster];
    state.outstandingRequests.insert(requestId);
+
+   uniqueLock.unlock();
+
+   if (requestTimer)
+   {
+      // start the request timer
+      requestTimer->async_wait(boost::bind(&PluginManager::onRequestTimer, this,
+                                           boost::asio::placeholders::error, requestId, cluster));
+   }
 }
 
 bool PluginManager::hasNoPlugins()
@@ -690,6 +762,10 @@ void PluginManager::cancelAllOutstandingRequests(const std::string& pluginName)
                                                 safe_convert::numberToString(requestId);});
          continue;
       }
+
+      // cancel request timer if it exists
+      if (callbacks->requestTimer)
+         callbacks->requestTimer->cancel();
 
       if (!callbacks->onError)
          continue;

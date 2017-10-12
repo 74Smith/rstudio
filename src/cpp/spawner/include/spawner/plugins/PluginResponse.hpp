@@ -49,7 +49,8 @@ enum class ResponseError : int
    RequestNotSupported = 0,
    JobNotFound = 1,
    PluginRestarted = 2,
-   UnknownError = 3
+   Timeout = 3,
+   UnknownError = 4
 };
 
 // PluginResponse

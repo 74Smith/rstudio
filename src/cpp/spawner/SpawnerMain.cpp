@@ -137,6 +137,7 @@ int main (int argc, char * const argv[])
    using namespace spawner::plugins;
    s_pluginManager.reset(
             new PluginManager(config.threadPoolSize(), config.clusters(),
+                              config.requestTimeoutSeconds(),
                               boost::bind(onTotalFailure, boost::ref(mutex),
                                           boost::ref(cond), boost::ref(stop))));
    error = s_pluginManager->start();

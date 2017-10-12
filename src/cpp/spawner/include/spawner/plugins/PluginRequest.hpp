@@ -88,11 +88,7 @@ struct ClusterInfoRequest : public PluginRequest
 // used to submit a new job to the cluster
 struct SubmitJobRequest : public PluginRequest
 {
-   SubmitJobRequest(uint64_t requestId, const std::string& username, const std::string& clusterName,
-                    const core::json::Object& job);
-
-   // cluster that this job should be delivered to
-   std::string cluster;
+   SubmitJobRequest(uint64_t requestId, const std::string& username, const core::json::Object& job);
 
    // json object which represents the job
    core::json::Object job;

@@ -55,7 +55,7 @@ context("PluginManagerTests")
 
 
       boost::shared_ptr<PluginManager> manager(
-               new PluginManager(2, clusters, boost::function<void()>(),
+               new PluginManager(2, clusters, 120, boost::function<void()>(),
                                  boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
 
       Error error = manager->start();
@@ -74,7 +74,7 @@ context("PluginManagerTests")
                             new Cluster("Non-existent", "Fake Cluster", "/tmp")));
 
       boost::shared_ptr<PluginManager> manager(
-               new PluginManager(2, clusters, boost::function<void()>(),
+               new PluginManager(2, clusters, 120, boost::function<void()>(),
                                  boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
 
       Error error = manager->start();
@@ -108,7 +108,7 @@ context("PluginManagerTests")
       };
 
       boost::shared_ptr<PluginManager> manager(
-               new PluginManager(2, clusters, onTotalFailure,
+               new PluginManager(2, clusters, 120, onTotalFailure,
                                  boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
 
       Error error = manager->start();
@@ -151,7 +151,7 @@ context("PluginManagerTests")
       };
 
       boost::shared_ptr<PluginManager> manager(
-               new PluginManager(2, clusters, boost::function<void()>(),
+               new PluginManager(2, clusters, 120, boost::function<void()>(),
                                  boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
 
       Error error = manager->start();
@@ -180,7 +180,7 @@ context("PluginManagerTests")
 
 
       boost::shared_ptr<PluginManager> manager(
-               new PluginManager(2, clusters, boost::function<void()>(),
+               new PluginManager(2, clusters, 120, boost::function<void()>(),
                                  boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
 
       Error error = manager->start();
@@ -213,7 +213,7 @@ context("PluginManagerTests")
       };
 
       boost::shared_ptr<PluginManager> manager(
-               new PluginManager(2, clusters, boost::function<void()>(),
+               new PluginManager(2, clusters, 120, boost::function<void()>(),
                                  testPluginFactory));
 
       Error error = manager->start();
@@ -244,7 +244,7 @@ context("PluginManagerTests")
                             new Cluster("Non-existent", "Fake Cluster", "/tmp")));
 
       boost::shared_ptr<PluginManager> manager(
-               new PluginManager(2, clusters, boost::function<void()>(),
+               new PluginManager(2, clusters, 120, boost::function<void()>(),
                                  boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
 
       Error error = manager->start();
@@ -294,7 +294,7 @@ context("PluginManagerTests")
                             new Cluster("Non-existent", "Fake Cluster", "/tmp")));
 
       boost::shared_ptr<PluginManager> manager(
-               new PluginManager(2, clusters, boost::function<void()>(),
+               new PluginManager(2, clusters, 120, boost::function<void()>(),
                                  boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
 
       Error error = manager->start();
@@ -346,6 +346,97 @@ context("PluginManagerTests")
       }
       CHECK_FALSE(errorOccurred);
       CHECK(invoked);
+      manager->stop();
+   }
+
+   test_that("PluginManager invokes error handler on request timeout")
+   {
+      PluginFixture pluginFixture;
+
+      std::vector<boost::shared_ptr<Cluster> > clusters;
+      clusters.push_back(boost::shared_ptr<Cluster>(
+                            new Cluster("Non-existent", "Fake Cluster", "/tmp")));
+
+      boost::shared_ptr<PluginManager> manager(
+               new PluginManager(2, clusters, 2, boost::function<void()>(),
+                                 boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
+
+      Error error = manager->start();
+      CHECK_FALSE(error);
+
+      boost::mutex mutex;
+      boost::condition_variable cv;
+      bool invoked = false;
+      bool errorOccurred = false;
+
+      boost::function<void(const boost::shared_ptr<ErrorResponse>& error)> onError =
+      [&](const boost::shared_ptr<ErrorResponse>& error) {
+         LOCK_MUTEX(mutex);
+         {
+            errorOccurred = true;
+            CHECK(error->errorCode == ResponseError::Timeout);
+            cv.notify_all();
+         }
+         END_LOCK_MUTEX
+      };
+
+      error = manager->sendRequest("Fake Cluster", JobStateRequest(1, "bdoe", "JOB-ID-1"),
+                                   JobStateResponseHandler(), onError);
+      REQUIRE_FALSE(error);
+
+      boost::unique_lock<boost::mutex> lock(mutex);
+      if (!errorOccurred)
+      {
+         bool timedOut = !cv.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5));
+         CHECK_FALSE(timedOut);
+      }
+
+      CHECK(errorOccurred);
+      manager->stop();
+   }
+
+   test_that("PluginManager does not invoke error handler for request timeout for streaming request")
+   {
+      PluginFixture pluginFixture;
+
+      std::vector<boost::shared_ptr<Cluster> > clusters;
+      clusters.push_back(boost::shared_ptr<Cluster>(
+                            new Cluster("Non-existent", "Fake Cluster", "/tmp")));
+
+      boost::shared_ptr<PluginManager> manager(
+               new PluginManager(2, clusters, 2, boost::function<void()>(),
+                                 boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
+
+      Error error = manager->start();
+      CHECK_FALSE(error);
+
+      boost::mutex mutex;
+      boost::condition_variable cv;
+      bool invoked = false;
+      bool errorOccurred = false;
+
+      boost::function<void(const boost::shared_ptr<ErrorResponse>& error)> onError =
+      [&](const boost::shared_ptr<ErrorResponse>& error) {
+         LOCK_MUTEX(mutex);
+         {
+            errorOccurred = true;
+            cv.notify_all();
+         }
+         END_LOCK_MUTEX
+      };
+
+      error = manager->sendRequest("Fake Cluster", JobStatusRequest(1, "bdoe", "JOB-ID-1"),
+                                   JobStatusResponseHandler(), onError);
+      REQUIRE_FALSE(error);
+
+      boost::unique_lock<boost::mutex> lock(mutex);
+      if (!errorOccurred)
+      {
+         bool timedOut = !cv.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5));
+         CHECK(timedOut);
+      }
+
+      CHECK_FALSE(errorOccurred);
       manager->stop();
    }
 }

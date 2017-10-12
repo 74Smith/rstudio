@@ -90,6 +90,20 @@ bool configStoreInteger(const std::string& value, void* destination)
    }
 }
 
+bool configStoreUnsignedInteger(const std::string& value, void* destination)
+{
+   try
+   {
+      unsigned int val = boost::lexical_cast<unsigned int>(value);
+      *static_cast<unsigned int*>(destination) = val;
+      return true;
+   }
+   catch (boost::bad_lexical_cast&)
+   {
+      return false;
+   }
+}
+
 bool configStoreDouble(const std::string& value, void* destination)
 {
    try
@@ -139,6 +153,7 @@ bool configStoreStringSet(const std::string& value, void* destination)
 
 // register config conversion functions to their type
 ADD_CONFIG_CONVERTER(int, configStoreInteger)
+ADD_CONFIG_CONVERTER(unsigned int, configStoreUnsignedInteger)
 ADD_CONFIG_CONVERTER(double, configStoreDouble)
 ADD_CONFIG_CONVERTER(bool, configStoreBool)
 ADD_CONFIG_CONVERTER(std::string, configStoreString)

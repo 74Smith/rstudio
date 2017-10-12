@@ -207,6 +207,9 @@ core::Error Server::registerDynamicEndpoint(const std::string& method, const std
 
 void Server::onApiRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
 {
+   // increment total request count
+   totalRequests_.fetch_add(1);
+
    const http::Request& request = pConnection->request();
 
    const std::string& method = request.method();
@@ -242,7 +245,7 @@ void Server::onApiRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
 
    // construct connection context
    boost::shared_ptr<ConnectionContext> context(
-            new ConnectionContext(pConnection, requestUser, nextRequestId_.fetch_add(1)));
+            new ConnectionContext(pConnection, requestUser, nextRequestId_.fetch_add(1), connectionCount_));
 
    // log the incoming request
    util::debugLog(context, [&]() { return "Incoming request: " + request.method() + " " + request.uri(); });

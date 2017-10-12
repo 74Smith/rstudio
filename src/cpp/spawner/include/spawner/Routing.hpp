@@ -16,6 +16,8 @@
 #ifndef SPAWNER_ROUTING_HPP
 #define SPAWNER_ROUTING_HPP
 
+#include <atomic>
+
 #include <core/http/AsyncUriHandler.hpp>
 
 namespace rstudio {
@@ -27,9 +29,18 @@ class ConnectionContext
 {
 public:
    ConnectionContext(const boost::shared_ptr<core::http::AsyncConnection>& connection,
-                     const std::string& user, uint64_t id) :
-      connection_(connection), user_(user), id_(id)
-   {}
+                     const std::string& user, uint64_t id, std::atomic<unsigned int>& connectionCount) :
+      connection_(connection), user_(user), id_(id), connectionCount_(connectionCount)
+   {
+      // increment connection counter
+      connectionCount_.fetch_add(1);
+   }
+
+   ~ConnectionContext()
+   {
+      // decrement connection counter
+      connectionCount_.fetch_sub(1);
+   }
 
    boost::shared_ptr<core::http::AsyncConnection> connection() const { return connection_; }
    const std::string& user() const { return user_; }
@@ -39,6 +50,8 @@ private:
    boost::shared_ptr<core::http::AsyncConnection> connection_;
    std::string user_;
    uint64_t id_;
+
+   std::atomic<unsigned int>& connectionCount_;
 };
 
 // Path Param storage for an incoming request

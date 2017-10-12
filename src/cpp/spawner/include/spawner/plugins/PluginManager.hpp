@@ -21,6 +21,7 @@
 #include <set>
 #include <tuple>
 
+#include <boost/asio/deadline_timer.hpp>
 #include <boost/asio/io_service.hpp>
 #include <boost/optional.hpp>
 #include <boost/thread/shared_mutex.hpp>
@@ -51,12 +52,14 @@ class PluginManager : public boost::enable_shared_from_this<PluginManager>, publ
 public:
    // initializes the plugin manager with the desired number of threads
    // and information about the clusters (plugins) it should manage
-   PluginManager(int numThreads,
+   PluginManager(unsigned int numThreads,
                  const std::vector<boost::shared_ptr<Cluster> >& clusters,
+                 unsigned int requestTimeoutSeconds = DEFAULT_REQUEST_TIMEOUT_SECONDS,
                  boost::function<void(void)> onTotalFailure = boost::function<void(void)>());
 
-   PluginManager(int numThreads,
+   PluginManager(unsigned int numThreads,
                  const std::vector<boost::shared_ptr<Cluster> >& clusters,
+                 unsigned int requestTimeoutSeconds,
                  boost::function<void(void)> onTotalFailure,
                  PluginFactory factory);
 
@@ -84,6 +87,8 @@ public:
                            JobResourceUtilizationResponseHandler onResponse,
                            ErrorResponseHandler onError);
 
+   static const unsigned int DEFAULT_REQUEST_TIMEOUT_SECONDS = 120;
+
 private:
    // used to represent acceptable response handlers
    typedef boost::variant<JobStateResponseHandler, JobStatusResponseHandler, JobControlResponseHandler,
@@ -93,12 +98,15 @@ private:
    struct CallbackInfo
    {
       CallbackInfo(ResponseCallback callback, ErrorResponseHandler errorCallback,
-                   const std::string& clusterName) :
-         onResponse(callback), onError(errorCallback), clusterName(clusterName) {}
+                   const std::string& clusterName,
+                   boost::shared_ptr<boost::asio::deadline_timer> requestTimer) :
+         onResponse(callback), onError(errorCallback), clusterName(clusterName),
+         requestTimer(requestTimer) {}
 
       ResponseCallback onResponse;
       ErrorResponseHandler onError;
       std::string clusterName;
+      boost::shared_ptr<boost::asio::deadline_timer> requestTimer;
    };
 
    // stores the currently available plugins
@@ -123,6 +131,7 @@ private:
    int numThreads_;
    std::vector<boost::shared_ptr<boost::thread> > threads_;
 
+   // cluster information
    std::vector<boost::shared_ptr<Cluster> > clusters_;
    std::vector<boost::shared_ptr<ClusterInfoResponse> > clusterInfos_;
 
@@ -130,6 +139,9 @@ private:
    PluginMap plugins_;
    CallbackMap callbacks_;
    PluginStateMap pluginState_;
+
+   // controls how many seconds to wait before a request times out
+   const int REQUEST_TIMEOUT_SECONDS;
 
    std::atomic_bool stopping_;
    boost::function<void(void)> onTotalFailure_;
@@ -152,6 +164,9 @@ private:
    void onResponse(int instanceCounter, const boost::shared_ptr<Cluster>& cluster,
                    boost::shared_ptr<PluginResponse> response);
 
+   // request timeout callback
+   void onRequestTimer(boost::system::error_code ec, uint64_t requestId, const std::string& cluster);
+
    // private methods
    void runServiceThread();
    boost::shared_ptr<Plugin> createPlugin(const boost::shared_ptr<Cluster>& cluster);
@@ -161,11 +176,12 @@ private:
    void removePlugin(const std::string& name);
    bool hasNoPlugins();
    void insertCallback(uint64_t requestId, ResponseCallback callback, ErrorResponseHandler onError,
-                       const std::string& cluster);
+                       const std::string& cluster, bool timeRequest);
    boost::optional<PluginManager::CallbackInfo> consumeCallbacks(uint64_t requestId,
                                                                  const std::string& clusterName);
    core::Error sendRequestImpl(const std::string& cluster, const PluginRequest& request,
-                               ResponseCallback callback, ErrorResponseHandler onError);
+                               ResponseCallback callback, ErrorResponseHandler onError,
+                               bool timeRequest);
    void cancelAllOutstandingRequests(const std::string& pluginName);
    bool instanceCounterIsCurrent(const std::string& pluginName, int instanceCounter);
 };
