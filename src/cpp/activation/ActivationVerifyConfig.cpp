@@ -20,17 +20,18 @@ namespace activation {
 
 namespace {
 
-FilePath getVerifyConfigPath()
+FilePath getVerifyConfigPath(bool userspace)
 {
-   FilePath verifyConfigPath(LICENSE_MANAGER_VERIFY_CONFIG);
-   if (!FilePath::isRootPath(LICENSE_MANAGER_VERIFY_CONFIG))
+   if (!userspace)
    {
-      FilePath userHomePath = core::system::userHomePath("R_USER|HOME");
-      verifyConfigPath = core::system::userSettingsPath(
-            userHomePath,
-            LICENSE_MANAGER_USER_APP_CONFIG).complete(LICENSE_MANAGER_VERIFY_CONFIG);
+      return FilePath(LICENSE_MANAGER_VERIFY_CONFIG);
    }
-   return verifyConfigPath;
+   else
+   {
+      return core::system::userSettingsPath(
+         core::system::userHomePath("R_USER|HOME"),
+         LICENSE_MANAGER_USER_VERIFY_CONFIG).complete("verify");
+   }
 }
 
 } // anonymous namespace
@@ -41,11 +42,16 @@ VerifyConfig& verifyConfig()
    return instance;
 }
 
-VerifyConfig::VerifyConfig()
+core::Error VerifyConfig::init(bool userspace)
 {
-   Error error = settings_.initialize(getVerifyConfigPath());
+   Error error = settings_.initialize(getVerifyConfigPath(userspace));
    if (error)
+   {
       LOG_ERROR(error);
+      return error;
+   }
+   userspace_ = userspace;
+   return Success();
 }
 
 void VerifyConfig::update(const std::string& proxy, bool offline)
@@ -53,13 +59,6 @@ void VerifyConfig::update(const std::string& proxy, bool offline)
    settings_.beginUpdate();
    settings_.set("proxy", proxy);
    settings_.set("offline", offline);
-   settings_.endUpdate();
-}
-
-void VerifyConfig::setElevate(bool elevate)
-{
-   settings_.beginUpdate();
-   settings_.set("elevate", elevate);
    settings_.endUpdate();
 }
 
@@ -73,9 +72,9 @@ bool VerifyConfig::offline() const
    return settings_.getBool("offline", false);
 }
 
-bool VerifyConfig::elevate() const
+bool VerifyConfig::userspace() const
 {
-   return settings_.getBool("elevate", true);
+   return userspace_;
 }
 
 } // namespace activation

@@ -16,12 +16,12 @@ namespace activation {
 
 uint32_t licensingMode()
 {
-   return verifyConfig().elevate() ? TA_SYSTEM : TA_USER;
+   return verifyConfig().userspace() ? TA_USER :  TA_SYSTEM;
 }
 
 bool effectiveUserHasSufficientPriv()
 {
-   return verifyConfig().elevate() ? effectiveUserIsRoot() : true;
+   return verifyConfig().userspace() ? true : effectiveUserIsRoot();
 }
 
 } // namespace activation

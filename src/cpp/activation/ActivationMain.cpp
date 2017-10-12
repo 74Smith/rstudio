@@ -104,9 +104,13 @@ int main(int argc, char * const argv[])
       if ( status.exit() )
          return status.exitCode() ;
 
-      // set non-elevated mode if requested
-      if (options.userspace())
-         verifyConfig().setElevate(false);
+      // set elevated vs. userspace mode
+      error = verifyConfig().init(options.userspace());
+      if (error)
+      {
+         LOG_ERROR(error);
+         return EXIT_FAILURE;
+      }
 
       // commands other than verify require priv unless we are in user-only mode
       // (they don't technically require priv, however we enforce this so that

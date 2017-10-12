@@ -11,6 +11,7 @@
 #include <boost/noncopyable.hpp>
 
 #include <core/Settings.hpp>
+#include <core/Error.hpp>
 
 namespace rstudio {
 namespace activation {
@@ -22,16 +23,20 @@ VerifyConfig& verifyConfig();
 class VerifyConfig : boost::noncopyable
 {
 public:
-   VerifyConfig();
+   VerifyConfig() : userspace_(false) {}
+
+   // userspace true == admin elevation not needed, settings written to
+   // user directory; must call init before other calls
+   core::Error init(bool userspace);
 
    void update(const std::string& proxy, bool offline);
-   void setElevate(bool elevate);
 
    std::string proxy() const;
    bool offline() const;
-   bool elevate() const;
+   bool userspace() const;
 
 private:
+   bool userspace_;
    core::Settings settings_;
 };
 

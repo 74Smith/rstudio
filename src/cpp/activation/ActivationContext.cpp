@@ -19,7 +19,6 @@
 
 #include <boost/format.hpp>
 
-
 #include <core/DateTime.hpp>
 #include <core/FilePath.hpp>
 #include <core/StringUtils.hpp>
