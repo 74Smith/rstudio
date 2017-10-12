@@ -275,11 +275,6 @@ void acquireLicense(const FilePath& licenseManagerPath,
    acquireLicense(licenseManagerPath, retrySeconds, runProgram, &s_licenseState);
 }
 
-bool initialize(bool userspace)
-{
-   
-}
-
 } // namespace activation
 } // namespace core
 } // namespace rstudio

@@ -253,7 +253,7 @@ core::Error DesktopActivation::runLicenseManager(
 
 bool DesktopActivation::updateLicenseState()
 {
-   return core::activation::updateLicenseState(licenseManagerPath_, true /*userSpace*/);
+   return core::activation::updateLicenseState(licenseManagerPath_);
 }
 
 void DesktopActivation::onLicenseManagerExited(int exitCode, QProcess::ExitStatus exitStatus)
