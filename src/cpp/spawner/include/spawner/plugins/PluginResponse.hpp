@@ -177,6 +177,7 @@ typedef boost::function<void(const boost::shared_ptr<JobControlResponse>&)> JobC
 
 // JobOutputResponse
 // returns the next chunk of output from the job specified in the request
+// will return multiple responses until streaming is canceled
 struct JobOutputResponse : public PluginResponse
 {
    JobOutputResponse(const core::json::Object& json);
@@ -186,17 +187,21 @@ struct JobOutputResponse : public PluginResponse
    bool complete;
 };
 
-typedef boost::function<void(const boost::shared_ptr<JobOutputResponse>&)> JobOutputResponseHandler;
+typedef boost::function<void(const boost::shared_ptr<JobOutputResponse>&, bool complete)>
+   JobOutputResponseHandler;
 
 // JobResourceUtilizationResponse
 // returns the latest snapshot of a job's resource utilization
+// will return multiple responses until streaming is canceled
 struct JobResourceUtilizationResponse : public PluginResponse
 {
    JobResourceUtilizationResponse(const core::json::Object& json);
    ResponseType responseType() const { return ResponseType::JobResourceUtilizationResponse; }
+
+   bool complete;
 };
 
-typedef boost::function<void(const boost::shared_ptr<JobResourceUtilizationResponse>&)>
+typedef boost::function<void(const boost::shared_ptr<JobResourceUtilizationResponse>&, bool complete)>
         JobResourceUtilizationResponseHandler;
 
 } // namespace plugins

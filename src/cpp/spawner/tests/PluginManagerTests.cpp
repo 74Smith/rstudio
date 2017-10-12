@@ -274,6 +274,7 @@ context("PluginManagerTests")
 
       boost::unique_lock<boost::mutex> lock(mutex);
       bool timedOut = !cv.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(10));
+      lock.unlock();
 
       CHECK_FALSE(timedOut);
       CHECK(invocations == 10);
@@ -344,6 +345,9 @@ context("PluginManagerTests")
          bool timedOut = !cv.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(10));
          CHECK_FALSE(timedOut);
       }
+
+      lock.unlock();
+
       CHECK_FALSE(errorOccurred);
       CHECK(invoked);
       manager->stop();

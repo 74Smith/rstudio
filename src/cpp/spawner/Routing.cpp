@@ -22,6 +22,55 @@
 namespace rstudio {
 namespace spawner {
 
+ConnectionContext::ConnectionContext(const boost::shared_ptr<core::http::AsyncConnection>& connection,
+                                     const std::string& user, uint64_t id,
+                                     std::atomic<unsigned int>& connectionCount) :
+   connection_(connection), user_(user), id_(id), connectionCount_(connectionCount)
+{
+  // increment connection counter
+  connectionCount_.fetch_add(1);
+}
+
+ConnectionContext::~ConnectionContext()
+{
+  // decrement connection counter
+  connectionCount_.fetch_sub(1);
+}
+
+void ConnectionContext::setConnectionClosedCallback(boost::function<void(void)> onClose)
+{
+   onClose_ = onClose;
+
+   // attempt to read from the socket
+   // at this point the client should not be transferring anymore data,
+   // but we'll just keep reading (and discarding) the data until we get conn close errors
+   boost::asio::mutable_buffers_1 buffer(readBuff_, 1);
+   connection_->asyncReadSome(buffer, boost::bind(&ConnectionContext::onRead,
+                                                  shared_from_this(), _1, _2));
+}
+
+void ConnectionContext::onRead(const boost::system::error_code& ec, size_t read)
+{
+   if (!ec)
+   {
+      // keep reading until there is a problem
+      boost::asio::mutable_buffers_1 buffer(readBuff_, 1);
+      connection_->asyncReadSome(buffer, boost::bind(&ConnectionContext::onRead,
+                                                     shared_from_this(), _1, _2));
+      return;
+   }
+
+   // we assume all read errors mean the socket is closed
+   // invoke the close handler
+   if (onClose_)
+   {
+      onClose_();
+      onClose_ = boost::function<void(void)>();
+
+      // destruct the functor to release any bound variables as they are no longer necessary
+      onClose_.clear();
+   }
+}
 
 bool RestUri::requestUriMatches(const RestUri& requestUri,
                                 PathParams* pOutParams) const

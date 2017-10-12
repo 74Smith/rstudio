@@ -100,7 +100,8 @@ struct JobStateRequest : public PluginRequest
 {
    JobStateRequest(uint64_t requestId, const std::string& username, const std::string& jobId);
 
-   // job to get state for (only one per request)
+   // job to get state for
+   // a * represents all jobs for the particular user
    std::string jobId;
 };
 

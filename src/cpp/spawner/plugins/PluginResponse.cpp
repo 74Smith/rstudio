@@ -209,6 +209,13 @@ JobOutputResponse::JobOutputResponse(const core::json::Object& json) :
 JobResourceUtilizationResponse::JobResourceUtilizationResponse(const core::json::Object& json) :
    PluginResponse(json)
 {
+   core::Error error = core::json::readObject(data,
+                                              "complete", &complete);
+   if (error)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+   }
 }
 
 } // namespace plugins

@@ -171,7 +171,7 @@ void Plugin::startHeartbeating()
                                            boost::asio::placeholders::error));
 }
 
-void Plugin::onHeartbeatTimer(boost::system::error_code ec)
+void Plugin::onHeartbeatTimer(const boost::system::error_code& ec)
 {
    using namespace boost::posix_time;
 

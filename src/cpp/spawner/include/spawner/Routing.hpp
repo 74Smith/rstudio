@@ -18,6 +18,8 @@
 
 #include <atomic>
 
+#include <boost/enable_shared_from_this.hpp>
+
 #include <core/http/AsyncUriHandler.hpp>
 
 namespace rstudio {
@@ -25,33 +27,29 @@ namespace spawner {
 
 // connection context which stores information about the connection in addition
 // to the connetion pointer itself. used for invocation of all rest uris
-class ConnectionContext
+class ConnectionContext : public boost::enable_shared_from_this<ConnectionContext>
 {
 public:
    ConnectionContext(const boost::shared_ptr<core::http::AsyncConnection>& connection,
-                     const std::string& user, uint64_t id, std::atomic<unsigned int>& connectionCount) :
-      connection_(connection), user_(user), id_(id), connectionCount_(connectionCount)
-   {
-      // increment connection counter
-      connectionCount_.fetch_add(1);
-   }
+                     const std::string& user, uint64_t id, std::atomic<unsigned int>& connectionCount);
 
-   ~ConnectionContext()
-   {
-      // decrement connection counter
-      connectionCount_.fetch_sub(1);
-   }
+   ~ConnectionContext();
 
    boost::shared_ptr<core::http::AsyncConnection> connection() const { return connection_; }
    const std::string& user() const { return user_; }
    uint64_t id() const { return id_; }
 
+   void setConnectionClosedCallback(boost::function<void(void)> onClose);
+
 private:
    boost::shared_ptr<core::http::AsyncConnection> connection_;
    std::string user_;
    uint64_t id_;
-
    std::atomic<unsigned int>& connectionCount_;
+   boost::function<void(void)> onClose_;
+   char readBuff_[1];
+
+   void onRead(const boost::system::error_code& ec, size_t read);
 };
 
 // Path Param storage for an incoming request

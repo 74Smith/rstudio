@@ -94,19 +94,22 @@ private:
    typedef boost::variant<JobStateResponseHandler, JobStatusResponseHandler, JobControlResponseHandler,
                           JobOutputResponseHandler, JobResourceUtilizationResponseHandler> ResponseCallback;
 
+   // callback timers to track if a request has timed out
+   typedef boost::shared_ptr<boost::asio::deadline_timer> TimerPtr;
+   typedef std::map<std::string, TimerPtr> TimerMap;
+
    // stores callback information for a request
    struct CallbackInfo
    {
       CallbackInfo(ResponseCallback callback, ErrorResponseHandler errorCallback,
-                   const std::string& clusterName,
-                   boost::shared_ptr<boost::asio::deadline_timer> requestTimer) :
-         onResponse(callback), onError(errorCallback), clusterName(clusterName),
-         requestTimer(requestTimer) {}
+                   const TimerMap& requestTimers) :
+         onResponse(callback), onError(errorCallback),
+         requestTimers(requestTimers), clusterResponses(0) {}
 
       ResponseCallback onResponse;
       ErrorResponseHandler onError;
-      std::string clusterName;
-      boost::shared_ptr<boost::asio::deadline_timer> requestTimer;
+      TimerMap requestTimers;
+      std::atomic<unsigned int> clusterResponses;
    };
 
    // stores the currently available plugins
@@ -124,7 +127,7 @@ private:
    typedef std::map<std::string, PluginState> PluginStateMap;
 
    // stores request callbacks
-   typedef std::map<uint64_t, CallbackInfo> CallbackMap;
+   typedef std::map<uint64_t, boost::shared_ptr<CallbackInfo> > CallbackMap;
 
    // thread variables
    boost::asio::io_service ioService_;
@@ -165,7 +168,7 @@ private:
                    boost::shared_ptr<PluginResponse> response);
 
    // request timeout callback
-   void onRequestTimer(boost::system::error_code ec, uint64_t requestId, const std::string& cluster);
+   void onRequestTimer(const boost::system::error_code& ec, uint64_t requestId, const std::string& cluster);
 
    // private methods
    void runServiceThread();
@@ -175,15 +178,20 @@ private:
    void insertPlugin(const std::string& name, const boost::shared_ptr<Plugin>& plugin);
    void removePlugin(const std::string& name);
    bool hasNoPlugins();
-   void insertCallback(uint64_t requestId, ResponseCallback callback, ErrorResponseHandler onError,
-                       const std::string& cluster, bool timeRequest);
-   boost::optional<PluginManager::CallbackInfo> consumeCallbacks(uint64_t requestId,
-                                                                 const std::string& clusterName);
+   void insertCallbackInfo(uint64_t requestId, ResponseCallback callback, ErrorResponseHandler onError,
+                           const std::vector<std::string>& clusters, bool timeRequest);
+   void removeOutstandingRequest(uint64_t requestId, const std::string& plugin);
+   boost::shared_ptr<PluginManager::CallbackInfo> consumeCallbacks(uint64_t requestId);
+   boost::shared_ptr<PluginManager::CallbackInfo> fetchCallbacks(uint64_t requestId);
    core::Error sendRequestImpl(const std::string& cluster, const PluginRequest& request,
                                ResponseCallback callback, ErrorResponseHandler onError,
                                bool timeRequest);
    void cancelAllOutstandingRequests(const std::string& pluginName);
    bool instanceCounterIsCurrent(const std::string& pluginName, int instanceCounter);
+   void cancelTimer(const TimerMap& timers, const std::string& plugin);
+   void cancelTimers(const TimerMap& timers);
+
+   friend struct CallbackVisitor;
 };
 
 } // namespace plugins
