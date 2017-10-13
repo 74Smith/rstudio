@@ -23,7 +23,10 @@
 #include <core/activation/Activation.hpp>
 #include <core/Error.hpp>
 #include <core/PeriodicCommand.hpp>
+#include <core/system/Environment.hpp>
 #include <core/system/ShellUtils.hpp>
+#include <core/system/System.hpp>
+#include <core/SafeConvert.hpp>
 
 #include "DesktopUtils.hpp"
 
@@ -38,15 +41,20 @@ namespace {
 const int kWarningWindowDays = 15;
 const int kGracePeriodDays = 30;
 
-// TODO (gary) provide a way to change this for troubleshooting purposes?
-// TODO (gary) what's a reasonable default?
-const int kServerLicenseRetrySeconds = 30;
-
-#define kServerLicenseType                   "server-license-type"
-#define kServerLicenseRetrySeconds           "license-retry-seconds"
 #define kLicenseTypeLocal                    "local"
 #define kLicenseTypeRemote                   "remote"
 #define kLicenseErrorTitle                   "RStudio Pro"
+
+void showErrorMsg(const std::string& message)
+{
+      LOG_ERROR_MESSAGE(message);
+      QMessageBox errorMsg(safeMessageBoxIcon(QMessageBox::Critical),
+                           QString::fromUtf8(kLicenseErrorTitle),
+                           QString::fromUtf8(message.c_str()));
+      errorMsg.addButton(new QPushButton(QString::fromUtf8("Close")),
+                         QMessageBox::AcceptRole);
+      errorMsg.exec();
+}
 
 } // anonymous namespace
 
@@ -58,7 +66,7 @@ DesktopActivation& activation()
 
 DesktopActivation::DesktopActivation() :
       pLicenseManagerProcess_(NULL),
-      initialLicense_(false)
+      licenseMode_(LICENSE_UNKNOWN)
 {
 }
 
@@ -79,84 +87,60 @@ std::string DesktopActivation::licenseStateMessage()
 
 bool DesktopActivation::getInitialLicense(const core::FilePath& installPath, bool devMode)
 {
-   // TODO (gary)
-   // look for user's licensing settings, if not found, look for default config file
-   // and seed the licensing settings; if that's not found, then try auto-discover of
-   // licensing server; if all that fails, then show licensing UI so user can choose
-   // between manual entry of licensing server location or entering a license key (plus
-   // proxy details)
+   if (!DesktopActivation::findLicenseManagerPath(installPath, devMode))
+      return false;
 
-   if (initialLicense_)
+   if (!core::activation::initialize(licenseManagerPath_, true /*userspace*/))
    {
-      // Only call once
-      std::string message = "Unexpected error during initialization.";
-      LOG_ERROR_MESSAGE(message);
       core::activation::setLicenseExpired();
-      QMessageBox errorMsg(safeMessageBoxIcon(QMessageBox::Critical),
-                           QString::fromUtf8(kLicenseErrorTitle),
-                           QString::fromUtf8(message.c_str()));
-      errorMsg.addButton(new QPushButton(QString::fromUtf8("Close")),
-                         QMessageBox::AcceptRole);
-      errorMsg.exec();
+      showErrorMsg("Unable to initialize license.");
       return false;
    }
 
-   FilePath activationPath;
-
-   if (devMode)
+   std::string licenseServer;
+   licenseMode_ = desktop::optionsPro().getLicenseMode();
+   if (licenseMode_ == desktop::LICENSE_UNKNOWN)
    {
-      FilePath currentPath = FilePath::safeCurrentPath(installPath);
-      activationPath = currentPath.complete("activation/license-manager");
-   }
-
-   if (activationPath.empty())
-   {
-      // check for running in a bundle
-      if (installPath.complete("Info.plist").exists())
+      // If license mode hasn't been set, set from optional environment variables. These could
+      // be pushed by a system-management tool.
+      std::string initialMode = core::system::getenv("RSTUDIO_PRO_LICENSE_MODE");
+      if (initialMode == kLicenseTypeLocal)
       {
-         activationPath = installPath.complete("MacOS/license-manager");
+         licenseMode_ = desktop::LICENSE_LOCAL;
+      }
+      else if (initialMode == kLicenseTypeRemote)
+      {
+         licenseMode_ = desktop::LICENSE_REMOTE;
+         licenseServer = core::system::getenv("RSTUDIO_PRO_LICENSE_SERVER");
       }
       else
       {
-         activationPath = installPath.complete("bin/license-manager");
+         LOG_ERROR_MESSAGE("Ignoring unknown RSTUDIO_PRO_LICENSE_MODE environment value");
+      }
+
+      if (licenseMode_ != desktop::LICENSE_UNKNOWN)
+      {
+         desktop::optionsPro().setLicenseMode(licenseMode_);
       }
    }
-   core::system::fixupExecutablePath(&activationPath);
-   licenseManagerPath_ = activationPath;
-   initialLicense_ = true;
 
-   // if the license manager doesn't exist then we are unlicensed
-   if (!licenseManagerPath_.exists())
+   // TODO (gary) look for proxy settings via environment variables?
+   // $http_proxy, $all_proxy, etc? do it everytime?
+
+   if (licenseMode_ == desktop::LICENSE_UNKNOWN ||
+         (licenseMode_ == desktop::LICENSE_REMOTE && licenseServer.empty()))
    {
-      std::string message = "Required product component not found.";
-      core::activation::setLicenseExpired();
-      LOG_ERROR_MESSAGE(message);
-      QMessageBox errorMsg(safeMessageBoxIcon(QMessageBox::Critical),
-                           QString::fromUtf8(kLicenseErrorTitle),
-                           QString::fromUtf8(message.c_str()));
-      errorMsg.addButton(new QPushButton(QString::fromUtf8("Close")),
-                         QMessageBox::AcceptRole);
-      errorMsg.exec();
-      return false;
+      // TODO (gary) try autodiscover of licensing server
    }
-   
-   if (!core::activation::initialize(licenseManagerPath_, true /*userspace*/))
+
+   if (licenseMode_ == desktop::LICENSE_UNKNOWN)
    {
-      std::string message = "Unable to initialize license.";
-      core::activation::setLicenseExpired();
-      LOG_ERROR_MESSAGE(message);
-      QMessageBox errorMsg(safeMessageBoxIcon(QMessageBox::Critical),
-                           QString::fromUtf8(kLicenseErrorTitle),
-                           QString::fromUtf8(message.c_str()));
-      errorMsg.addButton(new QPushButton(QString::fromUtf8("Close")),
-                         QMessageBox::AcceptRole);
-      errorMsg.exec();
+      // TODO (gary) prompt for license type (local vs. remote) and required options;
+      // exit if not supplied
+      showErrorMsg("License type not specified, work in progress");
       return false;
    }
 
-   // TODO (gary) read license type from settings, if not found, try auto-detect, if
-   // still not found, bring up license configuration UI. For now, just doing
-   // local activation
    std::string licenseType;
    if (licenseType.empty() || licenseType == kLicenseTypeLocal)
    {
@@ -179,14 +163,8 @@ bool DesktopActivation::getInitialLicense(const core::FilePath& installPath, boo
       message += "].";
 
       core::activation::setLicenseExpired();
-      LOG_ERROR_MESSAGE(message);
-      QMessageBox errorMsg(safeMessageBoxIcon(QMessageBox::Critical),
-                           QString::fromUtf8(kLicenseErrorTitle),
-                           QString::fromUtf8(message.c_str()));
-      errorMsg.addButton(new QPushButton(QString::fromUtf8("Close")),
-                         QMessageBox::AcceptRole);
-       errorMsg.exec();
-       return false;
+      showErrorMsg(message);
+      return false;
    }
 
    if (!allowProductUsage())
@@ -194,12 +172,7 @@ bool DesktopActivation::getInitialLicense(const core::FilePath& installPath, boo
       std::string message = activationStateMessage();
       if (message.empty())
          message = "No RStudio Pro License found.";
-      QMessageBox errorMsg(safeMessageBoxIcon(QMessageBox::Critical),
-                           QString::fromUtf8(kLicenseErrorTitle),
-                           QString::fromUtf8(message.c_str()));
-      errorMsg.addButton(new QPushButton(QString::fromUtf8("Close")),
-                         QMessageBox::AcceptRole);
-      errorMsg.exec();
+      showErrorMsg(message);
       return false;
    }
 
@@ -207,12 +180,7 @@ bool DesktopActivation::getInitialLicense(const core::FilePath& installPath, boo
    // Gwt UI status bar
    if (!activationStateMessage().empty())
    {
-      QMessageBox errorMsg(safeMessageBoxIcon(QMessageBox::Critical),
-                           QString::fromUtf8(kLicenseErrorTitle),
-                           QString::fromUtf8(activationStateMessage().c_str()));
-      errorMsg.addButton(new QPushButton(QString::fromUtf8("Close")),
-                         QMessageBox::AcceptRole);
-      errorMsg.exec();
+      showErrorMsg(activationStateMessage());
    }
    return true;
 }
@@ -223,7 +191,7 @@ void DesktopActivation::acquireLicense()
    // perform the startup.
    core::activation::acquireLicense(
       licenseManagerPath_,
-      kServerLicenseRetrySeconds,
+      safe_convert::numberToString(desktop::optionsPro().getLicenseServerRetrySeconds()),
       boost::bind(&DesktopActivation::runLicenseManager, this, _1, _2, _3, _4));
 }
 
@@ -264,6 +232,42 @@ void DesktopActivation::onLicenseManagerExited(int exitCode, QProcess::ExitStatu
 void DesktopActivation::onUpdateLicenseState()
 {
    updateLicenseState();
+}
+
+bool DesktopActivation::findLicenseManagerPath(const core::FilePath& installPath, bool devMode)
+{
+   FilePath activationPath;
+
+   if (devMode)
+   {
+      FilePath currentPath = FilePath::safeCurrentPath(installPath);
+      activationPath = currentPath.complete("activation/license-manager");
+   }
+
+   if (activationPath.empty())
+   {
+      // check for running in a bundle
+      if (installPath.complete("Info.plist").exists())
+      {
+         activationPath = installPath.complete("MacOS/license-manager");
+      }
+      else
+      {
+         activationPath = installPath.complete("bin/license-manager");
+      }
+   }
+   core::system::fixupExecutablePath(&activationPath);
+   licenseManagerPath_ = activationPath;
+
+   // if the license manager doesn't exist then we are unlicensed
+   if (!licenseManagerPath_.exists())
+   {
+      std::string message = "Required product component not found.";
+      core::activation::setLicenseExpired();
+      showErrorMsg(message);
+      return false;
+   }
+   return true;
 }
 
 } // namespace activation

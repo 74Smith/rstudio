@@ -1,0 +1,63 @@
+/*
+ * DesktopOptionsPro.cpp
+ *
+ * Copyright (C) 2009-17 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#include "DesktopOptionsPro.hpp"
+
+namespace rstudio {
+namespace desktop {
+
+namespace {
+
+// seconds to wait between floating license server retries; zero for no retries
+const int kServerLicenseRetrySeconds = 0;
+
+#define kLicenseMode "license.mode"
+#define kServerLicenseRetry "license.retry"
+
+} // anonymous namespace
+
+OptionsPro& optionsPro()
+{
+   static OptionsPro singleton;
+   return singleton;
+}
+
+void OptionsPro::setLicenseMode(LicenseMode mode)
+{
+   settings_.setValue(QString::fromUtf8(kLicenseMode), static_cast<int>(mode));
+}
+
+LicenseMode OptionsPro::getLicenseMode() const
+{
+   int mode = settings_.value(QString::fromUtf8(kLicenseMode),
+                              static_cast<int>(LICENSE_UNKNOWN)).toInt();
+   if (mode < 0 || mode >= static_cast<int>(LICENSE_MAX))
+      mode = static_cast<int>(LICENSE_UNKNOWN);
+   return static_cast<LicenseMode>(mode);
+}
+
+void OptionsPro::setLicenseServerRetrySeconds(int seconds)
+{
+   settings_.setValue(QString::fromUtf8(kServerLicenseRetry), seconds);
+}
+
+int OptionsPro::getLicenseServerRetrySeconds() const
+{
+   return settings_.value(QString::fromUtf8(kServerLicenseRetry),
+                          kServerLicenseRetrySeconds).toInt();
+}
+
+} // namespace desktop
+} // namespace rstudio

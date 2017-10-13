@@ -23,6 +23,8 @@
 #include <core/FilePath.hpp>
 #include <core/system/Process.hpp>
 
+#include "DesktopOptionsPro.hpp"
+
 namespace rstudio {
 namespace core {
    class Error;
@@ -59,6 +61,7 @@ public slots:
 private:
    void acquireLicense();
    bool updateLicenseState();
+   bool findLicenseManagerPath(const core::FilePath& installPath, bool devMode);
 
    core::Error runLicenseManager(
       const std::string& exe,
@@ -69,8 +72,8 @@ private:
 private:
    core::FilePath licenseManagerPath_;
    QProcess* pLicenseManagerProcess_;
-   bool initialLicense_;
    boost::scoped_ptr<QTimer> updateLicenseTimer_;
+   LicenseMode licenseMode_;
 };
 
 } // namespace activation

@@ -220,6 +220,11 @@ if(APPLE)
   )
 endif()
 
+# Pro source files
+set(DESKTOP_SOURCE_FILES ${DESKTOP_SOURCE_FILES}
+   DesktopOptionsPro.cpp
+)
+
 # include directories
 include_directories(
   include
