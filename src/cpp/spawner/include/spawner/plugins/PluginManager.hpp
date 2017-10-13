@@ -113,7 +113,7 @@ private:
       std::atomic<bool> isRestarting;
       std::set<uint64_t> outstandingRequests;
    };
-   typedef std::map<std::string, PluginState> PluginStateMap;
+   typedef std::map<std::string, boost::shared_ptr<PluginState> > PluginStateMap;
 
    // stores request callbacks
    typedef std::map<uint64_t, CallbackInfo> CallbackMap;
