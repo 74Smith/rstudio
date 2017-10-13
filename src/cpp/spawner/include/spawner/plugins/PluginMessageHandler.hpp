@@ -45,7 +45,7 @@ public:
    static const uint32_t MAX_MESSAGE_SIZE = 524288; // 512KB
 
    // we use a 4-byte message header to indicate how large the message is
-   static const short MESSAGE_HEADER_SIZE = 4;
+   static const unsigned short MESSAGE_HEADER_SIZE = 4;
 
 private:
    // total amount of bytes to read for this message (excluding 4-byte header)
