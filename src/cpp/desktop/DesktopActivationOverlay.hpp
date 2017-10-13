@@ -55,6 +55,8 @@ public:
    // Description of license state
    std::string licenseStateMessage();
 
+   void showLicenseDialog();
+
 public slots:
    void onLicenseManagerExited(int exitCode, QProcess::ExitStatus exitStatus);
    void onUpdateLicenseState();

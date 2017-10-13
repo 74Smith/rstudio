@@ -1,5 +1,5 @@
 /*
- * DesktopLicenseDialogOverlay.cpp
+ * DesktopLicenseDialogPro.cpp
  *
  * Copyright (C) 2009-17 by RStudio, Inc.
  *
@@ -13,7 +13,7 @@
  *
  */
 
-#include "DesktopLicenseDialogOverlay.hpp"
+#include "DesktopLicenseDialogPro.hpp"
 
 #include <QMessageBox>
 #include <QPushButton>

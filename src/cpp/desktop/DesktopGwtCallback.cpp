@@ -39,7 +39,6 @@
 
 #include "DesktopAboutDialog.hpp"
 #include "DesktopActivationOverlay.hpp"
-#include "DesktopLicenseDialogOverlay.hpp"
 #include "DesktopOptions.hpp"
 #include "DesktopBrowserWindow.hpp"
 #include "DesktopWindowTracker.hpp"
@@ -1128,7 +1127,7 @@ void GwtCallback::setZoomLevel(double zoomLevel)
 
 void GwtCallback::showLicenseDialog()
 {
-   activation::showLicenseDialog();
+   activation::activation().showLicenseDialog();
 }
 
 QString GwtCallback::getInitMessages()

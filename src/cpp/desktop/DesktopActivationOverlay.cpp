@@ -29,6 +29,7 @@
 #include <core/SafeConvert.hpp>
 
 #include "DesktopUtils.hpp"
+#include "DesktopLicenseDialogPro.hpp"
 
 using namespace rstudio::core;
 
@@ -106,6 +107,9 @@ bool DesktopActivation::getInitialLicense(const core::FilePath& installPath, boo
          licenseManager_.licenseServer.empty()))
    {
       // TODO (gary) attempt licensing server autodiscover
+      // probably want some modal progress UI with cancel option
+      // if successful save in licenseManager_.licenseServer and set licenseManager_.mode
+      // to LICENSE_REMOTE
    }
 
    // invoke "license-manager initialize --userspace"
@@ -116,15 +120,20 @@ bool DesktopActivation::getInitialLicense(const core::FilePath& installPath, boo
       return false;
    }
 
+   // Local license mode, which will try to start a trial if not currently
+   // activated with a license key.
    if (licenseManager_.mode == core::activation::LICENSE_UNKNOWN ||
          licenseManager_.mode == core::activation::LICENSE_LOCAL)
    {
+      licenseManager_.mode = core::activation::LICENSE_LOCAL;
+      desktop::optionsPro().setLicenseMode(licenseManager_.mode);
+
       updateLicenseState();
 
       // schedule periodic additional updates
       updateLicenseTimer_.reset(new QTimer());
       connect(updateLicenseTimer_.get(), SIGNAL(timeout()), this, SLOT(onUpdateLicenseState()));
-      updateLicenseTimer_->start(12 * 60 * 60 * 1000);
+      updateLicenseTimer_->start(12 /*hours*/ * 60 * 60 * 1000);
    }
    else if (licenseManager_.mode == core::activation::LICENSE_REMOTE)
    {
@@ -140,6 +149,8 @@ bool DesktopActivation::getInitialLicense(const core::FilePath& installPath, boo
 
    if (!allowProductUsage())
    {
+      // TODO (gary) show licensing dialog so user can enter product key,
+      // or licensing server, etc. After that, must restart.
       std::string message = activationStateMessage();
       if (message.empty())
          message = "No RStudio Pro License available.";
@@ -265,6 +276,11 @@ void DesktopActivation::updateProxySetting()
    // TODO (gary) look for proxy settings via environment variables?
    // $http_proxy, $all_proxy, etc? do it everytime?
    licenseManager_.proxy.clear();
+}
+
+void DesktopActivation::showLicenseDialog()
+{
+   desktop::activation::showLicenseDialog();
 }
 
 } // namespace activation
