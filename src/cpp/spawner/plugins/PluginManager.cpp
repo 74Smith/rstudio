@@ -51,15 +51,18 @@ PluginManager::PluginManager(unsigned int numThreads,
 
 boost::shared_ptr<Plugin> PluginManager::createPlugin(const boost::shared_ptr<Cluster>& cluster)
 {
-   // create and store plugin state to track ancillary information about the plugin
-   PluginState& state = pluginState_[cluster->name()];
+   // if it doesn't altready exist, create and store plugin state
+   // to track ancillary information about the plugin
+   boost::shared_ptr<PluginState>& state = pluginState_[cluster->name()];
+   if (!state)
+      state.reset(new PluginState());
 
    // for callbacks, we supply the instance id of the plugin
    // we do this to ensure that we only care about events from the currently running plugin
    // this is necessary because we can voluntarily restart the plugin and no longer care about its callbacks
    // without a check on the instance id, we'd be concerned about callbacks of old plugin processes that
    // no longer matter
-   int instanceCounter = state.instanceCounter.fetch_add(1) + 1;
+   int instanceCounter = state->instanceCounter.fetch_add(1) + 1;
 
    // construct callbacks
    // we use shared_from_this() as our instance to ensure that all callbacks have a chance to run to completion
@@ -593,13 +596,13 @@ void PluginManager::onExit(int instanceCounter, const boost::shared_ptr<Cluster>
       // check to see if we are in the process of restarting this plugin
       // if so, we don't need to do anything
       // note we do not need to lock for plugin state map as it is NEVER written to after construction
-      PluginState& state = pluginState_[pluginName];
-      if (!state.isRestarting.load())
+      boost::shared_ptr<PluginState> state = pluginState_[pluginName];
+      if (!state || !state->isRestarting.load())
          return;
 
       // check to make sure that this exit belongs to the current plugin instance
       // if not, just ignore it as it is stale information
-      if (state.instanceCounter.load() != instanceCounter)
+      if (state->instanceCounter.load() != instanceCounter)
          return;
 
       // this is a legitimate premature exit, so restart the plugin
@@ -619,8 +622,16 @@ bool PluginManager::restartPlugin(const boost::shared_ptr<Cluster>& cluster)
    const std::string& pluginName = cluster->name();
 
    // mark that this plugin is being restarted
-   PluginState& state = pluginState_[pluginName];
-   bool isRestarting = state.isRestarting.exchange(true);
+   boost::shared_ptr<PluginState> state = pluginState_[pluginName];
+   if (!state)
+   {
+      // this should not happen - the pointer should be guaranteed to exist
+      LOG_ERROR_MESSAGE("Attempted to restart plugin " + pluginName +
+                        " that contains no PluginState information");
+      return false;
+   }
+
+   bool isRestarting = state->isRestarting.exchange(true);
    if (isRestarting)
    {
       // another thread has already started to restart this plugin
@@ -677,7 +688,7 @@ bool PluginManager::restartPlugin(const boost::shared_ptr<Cluster>& cluster)
 
    // start the new plugin
    error = newPlugin->start();
-   state.isRestarting.store(false);
+   state->isRestarting.store(false);
    if (error)
    {
       LOG_ERROR_MESSAGE("Could not restart plugin: " + pluginName +
@@ -764,8 +775,9 @@ PluginManager::insertCallbackInfo(uint64_t requestId, ResponseCallback callback,
    // store outstanding requests for each cluster
    BOOST_FOREACH(const std::string& cluster, clusters)
    {
-      PluginState& state = pluginState_[cluster];
-      state.outstandingRequests.insert(requestId);
+      boost::shared_ptr<PluginState> state = pluginState_[cluster];
+      if (state)
+         state->outstandingRequests.insert(requestId);
    }
 
    uniqueLock.unlock();
@@ -791,8 +803,11 @@ bool PluginManager::hasNoPlugins()
 
 bool PluginManager::instanceCounterIsCurrent(const std::string& pluginName, int instanceCounter)
 {
-   PluginState& state = pluginState_[pluginName];
-   return (state.instanceCounter.load() == instanceCounter);
+   boost::shared_ptr<PluginState> state = pluginState_[pluginName];
+   if (!state)
+      return false;
+
+   return (state->instanceCounter.load() == instanceCounter);
 }
 
 boost::shared_ptr<PluginManager::CallbackInfo> PluginManager::consumeCallbacks(uint64_t requestId)
@@ -814,10 +829,12 @@ boost::shared_ptr<PluginManager::CallbackInfo> PluginManager::consumeCallbacks(u
 
 void PluginManager::removeOutstandingRequest(uint64_t requestId, const std::string& plugin)
 {
-   PluginState& state = pluginState_[plugin];
-
-   boost::unique_lock<boost::shared_mutex> lock(mutex_);
-   state.outstandingRequests.erase(requestId);
+   boost::shared_ptr<PluginState> state = pluginState_[plugin];
+   if (state)
+   {
+      boost::unique_lock<boost::shared_mutex> lock(mutex_);
+      state->outstandingRequests.erase(requestId);
+   }
 }
 
 boost::shared_ptr<PluginManager::CallbackInfo> PluginManager::fetchCallbacks(uint64_t requestId)
@@ -836,8 +853,9 @@ void PluginManager::cancelAllOutstandingRequests(const std::string& pluginName)
 {
    std::set<uint64_t> requests;
    boost::shared_lock<boost::shared_mutex> sharedLock(mutex_);
-   PluginState& state = pluginState_[pluginName];
-   requests = state.outstandingRequests;
+   boost::shared_ptr<PluginState> state = pluginState_[pluginName];
+   if (state)
+      requests = state->outstandingRequests;
    sharedLock.unlock();
 
    BOOST_FOREACH(const uint64_t& requestId, requests)
