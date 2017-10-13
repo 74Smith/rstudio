@@ -35,4 +35,11 @@
    return [NSString stringWithUTF8String:message.c_str()];
 }
 
+- (NSString*) getLicenseStatusMessage
+{
+   // TODO (gary) replace with licenseStatus call once implemented on Mac
+   std::string message = [[Activation sharedActivation] licenseStateMessage];
+   return [NSString stringWithUTF8String:message.c_str()];
+}
+
 @end
