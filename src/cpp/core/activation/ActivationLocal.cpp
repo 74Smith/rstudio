@@ -27,12 +27,18 @@ namespace core {
 namespace activation {
 
 // update the license state
-bool updateLicenseState(const FilePath& licenseManagerPath,
+bool updateLicenseState(const LicenseManager& licenseManager,
                         thread::ThreadsafeValue<LicenseState>* pLicenseState)
 {
    // add args
    std::vector<std::string> args;
    args.push_back("verify");
+   if (!licenseManager.proxy.empty())
+   {
+      std::string proxyOpt = "--proxy=";
+      proxyOpt += licenseManager.proxy;
+      args.push_back(proxyOpt);
+   }
    
    core::system::ProcessOptions options;
    
@@ -42,7 +48,7 @@ bool updateLicenseState(const FilePath& licenseManagerPath,
 
    // execute command
    core::system::ProcessResult result;
-   Error error = core::system::runProgram(licenseManagerPath.absolutePath(),
+   Error error = core::system::runProgram(licenseManager.licenseManagerPath.absolutePath(),
                                           args,
                                           "",
                                           options,
@@ -70,13 +76,19 @@ bool updateLicenseState(const FilePath& licenseManagerPath,
    return true;
 }
 
-bool initialize(const FilePath& licenseManagerPath, bool userspace)
+bool initialize(const LicenseManager& licenseManager, bool userspace)
 {
    // add args
    std::vector<std::string> args;
    args.push_back("initialize");
    if (userspace)
       args.push_back("--userspace");
+   if (!licenseManager.proxy.empty())
+   {
+      std::string proxyOpt = "--proxy=";
+      proxyOpt += licenseManager.proxy;
+      args.push_back(proxyOpt);
+   }
    
    core::system::ProcessOptions options;
    
@@ -86,7 +98,7 @@ bool initialize(const FilePath& licenseManagerPath, bool userspace)
 
    // execute command
    core::system::ProcessResult result;
-   Error error = core::system::runProgram(licenseManagerPath.absolutePath(),
+   Error error = core::system::runProgram(licenseManager.licenseManagerPath.absolutePath(),
                                           args,
                                           "",
                                           options,

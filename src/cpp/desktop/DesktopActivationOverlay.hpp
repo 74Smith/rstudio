@@ -22,6 +22,7 @@
 
 #include <core/FilePath.hpp>
 #include <core/system/Process.hpp>
+#include <core/activation/LicenseManager.hpp>
 
 #include "DesktopOptionsPro.hpp"
 
@@ -62,6 +63,8 @@ private:
    void acquireLicense();
    bool updateLicenseState();
    bool findLicenseManagerPath(const core::FilePath& installPath, bool devMode);
+   void setLicenseModeFromEnvironment();
+   void updateProxySetting();
 
    core::Error runLicenseManager(
       const std::string& exe,
@@ -70,10 +73,10 @@ private:
       const core::system::ProcessCallbacks& cb);
 
 private:
-   core::FilePath licenseManagerPath_;
    QProcess* pLicenseManagerProcess_;
    boost::scoped_ptr<QTimer> updateLicenseTimer_;
-   LicenseMode licenseMode_;
+
+   core::activation::LicenseManager licenseManager_;
 };
 
 } // namespace activation

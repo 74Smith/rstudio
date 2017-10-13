@@ -64,9 +64,7 @@ DesktopActivation& activation()
    return singleton;
 }
 
-DesktopActivation::DesktopActivation() :
-      pLicenseManagerProcess_(NULL),
-      licenseMode_(LICENSE_UNKNOWN)
+DesktopActivation::DesktopActivation() : pLicenseManagerProcess_(NULL)
 {
 }
 
@@ -88,61 +86,38 @@ std::string DesktopActivation::licenseStateMessage()
 bool DesktopActivation::getInitialLicense(const core::FilePath& installPath, bool devMode)
 {
    if (!DesktopActivation::findLicenseManagerPath(installPath, devMode))
+   {
+      core::activation::setLicenseExpired();
+      showErrorMsg("Required product component not found.");
       return false;
+   }
 
-   if (!core::activation::initialize(licenseManagerPath_, true /*userspace*/))
+   // if no previous license-mode setting, try to populate from environment
+   licenseManager_.mode = desktop::optionsPro().getLicenseMode();
+   if (licenseManager_.mode == core::activation::LICENSE_UNKNOWN)
+   {
+      setLicenseModeFromEnvironment();
+   }
+
+   updateProxySetting();
+
+   if (licenseManager_.mode == core::activation::LICENSE_UNKNOWN ||
+      (licenseManager_.mode == core::activation::LICENSE_REMOTE &&
+         licenseManager_.licenseServer.empty()))
+   {
+      // TODO (gary) attempt licensing server autodiscover
+   }
+
+   // invoke "license-manager initialize --userspace"
+   if (!core::activation::initialize(licenseManager_, true /*userspace*/))
    {
       core::activation::setLicenseExpired();
       showErrorMsg("Unable to initialize license.");
       return false;
    }
 
-   std::string licenseServer;
-   licenseMode_ = desktop::optionsPro().getLicenseMode();
-   if (licenseMode_ == desktop::LICENSE_UNKNOWN)
-   {
-      // If license mode hasn't been set, set from optional environment variables. These could
-      // be pushed by a system-management tool.
-      std::string initialMode = core::system::getenv("RSTUDIO_PRO_LICENSE_MODE");
-      if (initialMode == kLicenseTypeLocal)
-      {
-         licenseMode_ = desktop::LICENSE_LOCAL;
-      }
-      else if (initialMode == kLicenseTypeRemote)
-      {
-         licenseMode_ = desktop::LICENSE_REMOTE;
-         licenseServer = core::system::getenv("RSTUDIO_PRO_LICENSE_SERVER");
-      }
-      else
-      {
-         LOG_ERROR_MESSAGE("Ignoring unknown RSTUDIO_PRO_LICENSE_MODE environment value");
-      }
-
-      if (licenseMode_ != desktop::LICENSE_UNKNOWN)
-      {
-         desktop::optionsPro().setLicenseMode(licenseMode_);
-      }
-   }
-
-   // TODO (gary) look for proxy settings via environment variables?
-   // $http_proxy, $all_proxy, etc? do it everytime?
-
-   if (licenseMode_ == desktop::LICENSE_UNKNOWN ||
-         (licenseMode_ == desktop::LICENSE_REMOTE && licenseServer.empty()))
-   {
-      // TODO (gary) try autodiscover of licensing server
-   }
-
-   if (licenseMode_ == desktop::LICENSE_UNKNOWN)
-   {
-      // TODO (gary) prompt for license type (local vs. remote) and required options;
-      // exit if not supplied
-      showErrorMsg("License type not specified, work in progress");
-      return false;
-   }
-
-   std::string licenseType;
-   if (licenseType.empty() || licenseType == kLicenseTypeLocal)
+   if (licenseManager_.mode == core::activation::LICENSE_UNKNOWN ||
+         licenseManager_.mode == core::activation::LICENSE_LOCAL)
    {
       updateLicenseState();
 
@@ -151,19 +126,15 @@ bool DesktopActivation::getInitialLicense(const core::FilePath& installPath, boo
       connect(updateLicenseTimer_.get(), SIGNAL(timeout()), this, SLOT(onUpdateLicenseState()));
       updateLicenseTimer_->start(12 * 60 * 60 * 1000);
    }
-   else if (licenseType == kLicenseTypeRemote)
+   else if (licenseManager_.mode == core::activation::LICENSE_REMOTE)
    {
       // acquire our initial lease on the floating license
       acquireLicense();
    }
    else
    {
-      std::string message = "Unsupported license type [";
-      message += licenseType;
-      message += "].";
-
       core::activation::setLicenseExpired();
-      showErrorMsg(message);
+      showErrorMsg("Unsupported license type.");
       return false;
    }
 
@@ -171,16 +142,9 @@ bool DesktopActivation::getInitialLicense(const core::FilePath& installPath, boo
    {
       std::string message = activationStateMessage();
       if (message.empty())
-         message = "No RStudio Pro License found.";
+         message = "No RStudio Pro License available.";
       showErrorMsg(message);
       return false;
-   }
-
-   // TODO (gary) remove this temporary diagnostic, and surface this message in the
-   // Gwt UI status bar
-   if (!activationStateMessage().empty())
-   {
-      showErrorMsg(activationStateMessage());
    }
    return true;
 }
@@ -190,7 +154,7 @@ void DesktopActivation::acquireLicense()
    // Floating license server keeps running once started. We supply a function to
    // perform the startup.
    core::activation::acquireLicense(
-      licenseManagerPath_,
+      licenseManager_,
       safe_convert::numberToString(desktop::optionsPro().getLicenseServerRetrySeconds()),
       boost::bind(&DesktopActivation::runLicenseManager, this, _1, _2, _3, _4));
 }
@@ -221,7 +185,7 @@ core::Error DesktopActivation::runLicenseManager(
 
 bool DesktopActivation::updateLicenseState()
 {
-   return core::activation::updateLicenseState(licenseManagerPath_);
+   return core::activation::updateLicenseState(licenseManager_);
 }
 
 void DesktopActivation::onLicenseManagerExited(int exitCode, QProcess::ExitStatus exitStatus)
@@ -257,17 +221,50 @@ bool DesktopActivation::findLicenseManagerPath(const core::FilePath& installPath
       }
    }
    core::system::fixupExecutablePath(&activationPath);
-   licenseManagerPath_ = activationPath;
+   licenseManager_.licenseManagerPath = activationPath;
 
    // if the license manager doesn't exist then we are unlicensed
-   if (!licenseManagerPath_.exists())
+   if (!licenseManager_.licenseManagerPath.exists())
    {
-      std::string message = "Required product component not found.";
-      core::activation::setLicenseExpired();
-      showErrorMsg(message);
       return false;
    }
    return true;
+}
+
+void DesktopActivation::setLicenseModeFromEnvironment()
+{
+   licenseManager_.mode = desktop::optionsPro().getLicenseMode();
+   if (licenseManager_.mode == core::activation::LICENSE_UNKNOWN)
+   {
+      // If license mode hasn't been set, set from optional environment variables. These could
+      // be pushed by a system-management tool.
+      std::string initialMode = core::system::getenv("RSTUDIO_PRO_LICENSE_MODE");
+      if (initialMode == kLicenseTypeLocal)
+      {
+         licenseManager_.mode = core::activation::LICENSE_LOCAL;
+      }
+      else if (initialMode == kLicenseTypeRemote)
+      {
+         licenseManager_.licenseServer = core::activation::LICENSE_REMOTE;
+         licenseManager_.licenseServer = core::system::getenv("RSTUDIO_PRO_LICENSE_SERVER");
+      }
+      else
+      {
+         LOG_ERROR_MESSAGE("Ignoring unknown RSTUDIO_PRO_LICENSE_MODE environment value");
+      }
+
+      if (licenseManager_.mode != core::activation::LICENSE_UNKNOWN)
+      {
+         desktop::optionsPro().setLicenseMode(licenseManager_.mode);
+      }
+   }
+}
+
+void DesktopActivation::updateProxySetting()
+{
+   // TODO (gary) look for proxy settings via environment variables?
+   // $http_proxy, $all_proxy, etc? do it everytime?
+   licenseManager_.proxy.clear();
 }
 
 } // namespace activation

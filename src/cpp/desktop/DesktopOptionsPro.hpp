@@ -21,6 +21,7 @@
 #include <QSettings>
 
 #include <core/FilePath.hpp>
+#include <core/activation/LicenseManager.hpp>
 
 #define kRunDiagnosticsOption "--run-diagnostics"
 
@@ -36,19 +37,11 @@ namespace desktop {
 class OptionsPro;
 OptionsPro& optionsPro();
 
-enum LicenseMode
-{
-   LICENSE_UNKNOWN = 0, // licensing mode not known
-   LICENSE_LOCAL, // local (license key)
-   LICENSE_REMOTE, // remote (floating)
-   LICENSE_MAX
-};
-
 class OptionsPro : boost::noncopyable
 {
 public:
-   void setLicenseMode(LicenseMode mode);
-   LicenseMode getLicenseMode() const;
+   void setLicenseMode(core::activation::LicenseMode mode);
+   core::activation::LicenseMode getLicenseMode() const;
 
    void setLicenseServerRetrySeconds(int seconds);
    int getLicenseServerRetrySeconds() const;

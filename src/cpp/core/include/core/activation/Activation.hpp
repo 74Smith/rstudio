@@ -18,6 +18,7 @@
 
 #include <core/json/JsonRpc.hpp>
 #include <core/activation/LicenseState.hpp>
+#include <core/activation/LicenseManager.hpp>
 #include <core/system/Process.hpp>
 
 namespace rstudio {
@@ -31,7 +32,7 @@ typedef boost::function<core::Error(
    const system::ProcessOptions& options,
    const system::ProcessCallbacks& cb)> RunProgramFunction;
 
-bool initialize(const FilePath& licenseManagerPath, bool userspace);
+bool initialize(const LicenseManager& licenseManager, bool userspace);
 
 bool allowProductUsage(int gracePeriodDays);
 
@@ -39,11 +40,11 @@ std::string currentLicenseStateMessage(int gracePeriodDays, int warningWindowDay
 
 LicenseState parseLicenseState(const std::string& output);
 
-bool updateLicenseState(const FilePath& licenseManagerPath);
+bool updateLicenseState(const LicenseManager& licenseManager);
 
 void setLicenseExpired();
 
-void acquireLicense(const FilePath& licenseManagerPath,
+void acquireLicense(const LicenseManager& licenseManager,
                     const std::string& retrySeconds,
                     RunProgramFunction runProgram);
 

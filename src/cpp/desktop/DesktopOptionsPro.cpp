@@ -28,24 +28,26 @@ const int kServerLicenseRetrySeconds = 0;
 
 } // anonymous namespace
 
+using namespace core;
+
 OptionsPro& optionsPro()
 {
    static OptionsPro singleton;
    return singleton;
 }
 
-void OptionsPro::setLicenseMode(LicenseMode mode)
+void OptionsPro::setLicenseMode(activation::LicenseMode mode)
 {
    settings_.setValue(QString::fromUtf8(kLicenseMode), static_cast<int>(mode));
 }
 
-LicenseMode OptionsPro::getLicenseMode() const
+activation::LicenseMode OptionsPro::getLicenseMode() const
 {
    int mode = settings_.value(QString::fromUtf8(kLicenseMode),
-                              static_cast<int>(LICENSE_UNKNOWN)).toInt();
-   if (mode < 0 || mode >= static_cast<int>(LICENSE_MAX))
-      mode = static_cast<int>(LICENSE_UNKNOWN);
-   return static_cast<LicenseMode>(mode);
+                              static_cast<int>(activation::LICENSE_UNKNOWN)).toInt();
+   if (mode < 0 || mode >= static_cast<int>(activation::LICENSE_MAX))
+      mode = static_cast<int>(activation::LICENSE_UNKNOWN);
+   return static_cast<activation::LicenseMode>(mode);
 }
 
 void OptionsPro::setLicenseServerRetrySeconds(int seconds)
