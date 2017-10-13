@@ -29,4 +29,10 @@
                          [NSString stringWithUTF8String: message.c_str()]);
 }
 
+- (NSString *) getInitMessages
+{
+   std::string message = [[Activation sharedActivation] activationStateMessage];
+   return [NSString stringWithUTF8String:message.c_str()];
+}
+
 @end
