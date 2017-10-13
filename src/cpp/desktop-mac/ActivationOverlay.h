@@ -17,6 +17,7 @@
 #define DESKTOP_ACTIVATION_HPP
 
 #include <core/FilePath.hpp>
+#include <core/activation/LicenseManager.hpp>
 
 #import <Foundation/Foundation.h>
 
@@ -27,7 +28,7 @@ namespace core {
 }
 
 @interface Activation : NSObject {
-   rstudio::core::FilePath licenseManagerPath_;
+   rstudio::core::activation::LicenseManager licenseManager_;
    BOOL initialLicense_;
 }
 

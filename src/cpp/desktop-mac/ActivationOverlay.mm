@@ -89,11 +89,11 @@ const int kGracePeriodDays = 30;
          activationPath = installPath.complete("bin/license-manager");
       }
    }
-   licenseManagerPath_ = activationPath;
+   licenseManager_.licenseManagerPath = activationPath;
    initialLicense_ = TRUE;
    
    // if the license manager doesn't exist then we are unlicensed
-   if (!licenseManagerPath_.exists())
+   if (!licenseManager_.licenseManagerPath.exists())
    {
       std::string message = "Required product component not found.";
       core::activation::setLicenseExpired();
@@ -105,7 +105,7 @@ const int kGracePeriodDays = 30;
       return FALSE;
    }
    
-   if (!rstudio::core::activation::initialize(licenseManagerPath_, true /*userspace*/))
+   if (!rstudio::core::activation::initialize(licenseManager_, true /*userspace*/))
    {
       std::string message = "Unable to initialize license.";
       core::activation::setLicenseExpired();
@@ -133,16 +133,6 @@ const int kGracePeriodDays = 30;
                             [NSString stringWithUTF8String: message.c_str()]);
       return FALSE;
    }
-   
-   // TODO (gary) remove this temporary diagnostic, and surface this message in the
-   // Gwt UI status bar
-   if (![self activationStateMessage].empty())
-   {
-      [NSApp activateIgnoringOtherApps: YES];
-      utils::showMessageBox(NSCriticalAlertStyle,
-                            @"RStudio",
-                            [NSString stringWithUTF8String: [self activationStateMessage].c_str()]);
-   }
    return TRUE;
 }
 
@@ -163,7 +153,7 @@ const int kGracePeriodDays = 30;
 
 - (BOOL) updateLicenseState
 {
-   return core::activation::updateLicenseState(licenseManagerPath_);
+   return core::activation::updateLicenseState(licenseManager_);
 }
 
 @end
