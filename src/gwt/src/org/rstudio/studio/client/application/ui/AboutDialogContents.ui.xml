@@ -32,6 +32,13 @@
 			margin-top: 15px;
 			margin-bottom: 15px;
 		}
+		.licenseBox {
+			clear: both;
+			width: 100%;
+			font-family: fixedWidthFont;
+			margin-top: 15px;
+			margin-bottom: 15px;
+		}
 		
 		.logo {
 	      float: left;
@@ -77,5 +84,7 @@
 			target="_blank"></g:Anchor>
 		<g:TextArea ui:field="noticeBox" styleName="{style.noticeBox}"
 			visibleLines="15" readOnly="true"></g:TextArea>
+		<g:TextArea ui:field="licenseBox" styleName="{style.licenseBox}"
+			visibleLines="8" visible="false" readOnly="true"></g:TextArea>
 	</g:HTMLPanel>
 </ui:UiBinder> 

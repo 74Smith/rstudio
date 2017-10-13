@@ -48,6 +48,17 @@ void acquireLicense(const LicenseManager& licenseManager,
                     const std::string& retrySeconds,
                     RunProgramFunction runProgram);
 
+std::string licenseStatus(LicenseManager& licenseManager);
+
+namespace util {
+
+// Helper for running a license-manager command
+core::Error runLicenseManagerCommand(const LicenseManager& licenseManager,
+                                     const std::string& command,
+                                     bool userspace,
+                                     core::system::ProcessResult* pResult);
+} // namespace util
+
 } // namespace activation
 } // namespace core
 } // namespace rstudio

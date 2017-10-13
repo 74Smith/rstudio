@@ -1137,6 +1137,12 @@ QString GwtCallback::getInitMessages()
    return QString::fromStdString(message);
 }
 
+QString GwtCallback::getLicenseStatusMessage()
+{
+   std::string message = activation::activation().licenseStateMessage();
+   return QString::fromStdString(message);
+}
+
 void GwtCallback::macZoomActualSize()
 {
 }

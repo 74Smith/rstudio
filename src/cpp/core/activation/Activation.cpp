@@ -18,6 +18,7 @@
 #include "ActivationRemote.hpp"
 #include "ActivationLocal.hpp"
 
+#include <boost/algorithm/string/trim.hpp>
 #include <boost/format.hpp>
 #include <boost/bind.hpp>
 
@@ -83,6 +84,39 @@ std::string formatDays(int days)
 }
 
 } // anonymous namespace
+
+namespace util {
+
+core::Error runLicenseManagerCommand(const LicenseManager& licenseManager,
+                                     const std::string& command,
+                                     bool userspace,
+                                     core::system::ProcessResult* pResult)
+{
+   std::vector<std::string> args;
+   args.push_back(command);
+   if (userspace)
+      args.push_back("--userspace");
+   if (!licenseManager.proxy.empty())
+   {
+      std::string proxyOpt = "--proxy=";
+      proxyOpt += licenseManager.proxy;
+      args.push_back(proxyOpt);
+   }
+
+   core::system::ProcessOptions options;
+
+#ifdef _WIN32
+   options.createNewConsole = true;
+#endif
+
+   return core::system::runProgram(licenseManager.licenseManagerPath.absolutePath(),
+                                          args,
+                                          "",
+                                          options,
+                                          pResult);
+}
+
+} // namespace util
 
 LicenseState parseLicenseState(const std::string& output)
 {
@@ -273,6 +307,33 @@ void acquireLicense(const LicenseManager& licenseManager,
                     RunProgramFunction runProgram)
 {
    acquireLicense(licenseManager.licenseManagerPath, retrySeconds, runProgram, &s_licenseState);
+}
+
+std::string licenseStatus(LicenseManager& licenseManager)
+{
+   core::system::ProcessResult result;
+   Error error = activation::util::runLicenseManagerCommand(licenseManager, "status", false, &result);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return "Unable to obtain license status.";
+   }
+   else if (result.exitStatus != EXIT_SUCCESS)
+   {
+      std::string message = "Error running license manager: ";
+      message += result.stdErr;
+      LOG_ERROR_MESSAGE(message);
+      return message;
+   }
+   else
+   {
+      std::string stdErr = boost::algorithm::trim_copy(result.stdErr);
+      if (!stdErr.empty())
+         LOG_WARNING_MESSAGE(stdErr);
+      std::string message = boost::algorithm::trim_copy(result.stdOut);
+      string_utils::convertLineEndings(&message, string_utils::LineEndingNative);
+      return message;
+   }
 }
 
 } // namespace activation

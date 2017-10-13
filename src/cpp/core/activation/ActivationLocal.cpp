@@ -30,29 +30,8 @@ namespace activation {
 bool updateLicenseState(const LicenseManager& licenseManager,
                         thread::ThreadsafeValue<LicenseState>* pLicenseState)
 {
-   // add args
-   std::vector<std::string> args;
-   args.push_back("verify");
-   if (!licenseManager.proxy.empty())
-   {
-      std::string proxyOpt = "--proxy=";
-      proxyOpt += licenseManager.proxy;
-      args.push_back(proxyOpt);
-   }
-   
-   core::system::ProcessOptions options;
-   
-#ifdef _WIN32
-   options.createNewConsole = true;
-#endif
-
-   // execute command
    core::system::ProcessResult result;
-   Error error = core::system::runProgram(licenseManager.licenseManagerPath.absolutePath(),
-                                          args,
-                                          "",
-                                          options,
-                                          &result);
+   Error error = activation::util::runLicenseManagerCommand(licenseManager, "verify", false, &result);
    if (error)
    {
       LOG_ERROR(error);
@@ -78,31 +57,8 @@ bool updateLicenseState(const LicenseManager& licenseManager,
 
 bool initialize(const LicenseManager& licenseManager, bool userspace)
 {
-   // add args
-   std::vector<std::string> args;
-   args.push_back("initialize");
-   if (userspace)
-      args.push_back("--userspace");
-   if (!licenseManager.proxy.empty())
-   {
-      std::string proxyOpt = "--proxy=";
-      proxyOpt += licenseManager.proxy;
-      args.push_back(proxyOpt);
-   }
-   
-   core::system::ProcessOptions options;
-   
-#ifdef _WIN32
-   options.createNewConsole = true;
-#endif
-
-   // execute command
    core::system::ProcessResult result;
-   Error error = core::system::runProgram(licenseManager.licenseManagerPath.absolutePath(),
-                                          args,
-                                          "",
-                                          options,
-                                          &result);
+   Error error = activation::util::runLicenseManagerCommand(licenseManager, "verify", true, &result);
    if (error)
    {
       LOG_ERROR(error);

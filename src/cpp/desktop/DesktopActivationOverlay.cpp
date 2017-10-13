@@ -80,7 +80,7 @@ std::string DesktopActivation::activationStateMessage()
 
 std::string DesktopActivation::licenseStateMessage()
 {
-   return core::activation::currentLicenseStateMessage(0, 16000);
+   return core::activation::licenseStatus(licenseManager_);
 }
 
 bool DesktopActivation::getInitialLicense(const core::FilePath& installPath, bool devMode)

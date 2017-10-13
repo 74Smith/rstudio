@@ -14,6 +14,7 @@
  */
 package org.rstudio.studio.client.application.ui;
 
+import org.rstudio.studio.client.application.Desktop;
 import org.rstudio.studio.client.application.model.ProductEditionInfo;
 import org.rstudio.studio.client.application.model.ProductInfo;
 
@@ -54,10 +55,18 @@ public class AboutDialogContents extends Composite
       userAgentLabel.setText(Window.Navigator.getUserAgent());
       noticeBox.setValue(info.notice);
       productName.setText(editionInfo.editionName());
+      
+      if (editionInfo.proLicense() && Desktop.isDesktop())
+      {
+         licenseBox.setVisible(true);
+         licenseBox.setText(Desktop.getFrame().getLicenseStatusMessage());
+         
+      }
    }
 
    @UiField InlineLabel versionLabel;
    @UiField InlineLabel userAgentLabel;
    @UiField TextArea noticeBox;
+   @UiField TextArea licenseBox;
    @UiField Label productName;
 }

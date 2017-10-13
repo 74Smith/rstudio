@@ -169,6 +169,7 @@ public slots:
 
    void showLicenseDialog();
    QString getInitMessages();
+   QString getLicenseStatusMessage();
 
    void macZoomActualSize();
    void macZoomIn();

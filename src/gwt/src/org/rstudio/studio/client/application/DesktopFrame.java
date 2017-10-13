@@ -147,6 +147,7 @@ public interface DesktopFrame extends JavaScriptPassthrough
    
    void showLicenseDialog();
    String getInitMessages();
+   String getLicenseStatusMessage();
    
    // mac-specific zoom calls
    void macZoomActualSize();
