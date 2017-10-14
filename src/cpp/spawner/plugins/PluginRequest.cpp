@@ -88,7 +88,7 @@ JobOutputRequest::JobOutputRequest(uint64_t requestId, const std::string& userna
 
 JobResourceUtilizationRequest::JobResourceUtilizationRequest(uint64_t requestId, const std::string& username,
                                                              const std::string& jobId, bool cancel) :
-   PluginRequest(RequestType::JobOutputRequest, requestId, username),
+   PluginRequest(RequestType::JobResourceUtilizationRequest, requestId, username),
    jobId(jobId), cancel(cancel)
 {
    data["jobId"] = jobId;

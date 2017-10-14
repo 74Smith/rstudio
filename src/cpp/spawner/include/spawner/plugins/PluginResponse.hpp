@@ -138,6 +138,14 @@ struct JobStateResponse : public PluginResponse
 
 typedef boost::function<void(const boost::shared_ptr<JobStateResponse>&)> JobStateResponseHandler;
 
+struct StreamSequence
+{
+   StreamSequence() : requestId(0), seqId(0) {}
+
+   uint64_t requestId;
+   int seqId;
+};
+
 // JobStatusResponse
 // returns the status for the specified jobs matching the desired criteria
 // will return multiple responses until streaming is canceled
@@ -146,10 +154,11 @@ struct JobStatusResponse : public PluginResponse
    JobStatusResponse(const core::json::Object& json);
    ResponseType responseType() const { return ResponseType::JobStatusResponse; }
 
-   // request ids that this response satisfies
+   // array of stream sequences this response satisfies
    // this is used to reduce traffic by sending only one update for each
-   // "stream" that is listening for the same updates
-   std::vector<uint64_t> requestIds;
+   // "stream" that is listening for the same updates while providing total ordering
+   // of the stream for each request
+   std::vector<StreamSequence> sequences;
 
    std::string jobId;
    std::string jobName;
@@ -183,11 +192,15 @@ struct JobOutputResponse : public PluginResponse
    JobOutputResponse(const core::json::Object& json);
    ResponseType responseType() const { return ResponseType::JobOutputResponse; }
 
+   // stream sequence id for ensuring proper ordering
+   // this should ALWAYS start at 1
+   int seqId;
+
    std::string output;
    bool complete;
 };
 
-typedef boost::function<void(const boost::shared_ptr<JobOutputResponse>&, bool complete)>
+typedef boost::function<void(const boost::shared_ptr<JobOutputResponse>&)>
    JobOutputResponseHandler;
 
 // JobResourceUtilizationResponse
@@ -198,10 +211,14 @@ struct JobResourceUtilizationResponse : public PluginResponse
    JobResourceUtilizationResponse(const core::json::Object& json);
    ResponseType responseType() const { return ResponseType::JobResourceUtilizationResponse; }
 
+   // stream sequence id for ensuring proper ordering
+   // this should ALWAYS start at 1
+   int seqId;
+
    bool complete;
 };
 
-typedef boost::function<void(const boost::shared_ptr<JobResourceUtilizationResponse>&, bool complete)>
+typedef boost::function<void(const boost::shared_ptr<JobResourceUtilizationResponse>&)>
         JobResourceUtilizationResponseHandler;
 
 } // namespace plugins

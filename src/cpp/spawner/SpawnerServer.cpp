@@ -258,7 +258,7 @@ std::string Server::getRequestUser(const http::Request& request)
 {
    std::string user = core::http::secure_cookie::readSecureCookie(request, "user-id");
    if (user.empty())
-      util::debugLog([]() { return"Could not read secure cookie username for request"; });
+      util::debugLog([]() { return "Could not read secure cookie username for request"; });
 
    return user;
 }

@@ -190,8 +190,31 @@ void createJob(boost::shared_ptr<ConnectionContext> pContext)
 
 void getJobs(boost::shared_ptr<ConnectionContext> pContext)
 {
-   pContext->connection()->response().setStatusCode(status::Ok);
-   pContext->connection()->writeResponse("getJobs");
+   // request to get all jobs (*)
+   JobStateRequest jobRequest(pContext->id(), pContext->user(), "*");
+
+   // create response callback
+   JobStateResponseHandler onResponse = [=](const boost::shared_ptr<JobStateResponse>& update)
+   {
+      // called
+      writeJsonResponse(update->data, pContext);
+   };
+
+   // create error callback
+   ErrorResponseHandler onError = [=](const boost::shared_ptr<ErrorResponse>& error)
+   {
+      writeErrorResponse(ApiError(http::status::InternalServerError, static_cast<int>(error->errorCode),
+                                  error->errorMessage), pContext);
+   };
+
+   // send request to all clusters (*)
+   Error error = pluginManager()->sendRequest("*", jobRequest, onResponse, onError);
+   if (error)
+   {
+      writeErrorResponse(ApiError(error.code().value(), error.code().value(),
+                                  error.getProperty("description")), pContext);
+      return;
+   }
 }
 
 void getJobStatuses(boost::shared_ptr<ConnectionContext> pContext)

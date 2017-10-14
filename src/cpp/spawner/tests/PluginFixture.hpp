@@ -16,6 +16,8 @@
 #ifndef SPAWNER_TESTS_PLUGIN_FIXTURE_HPP
 #define SPAWNER_TESTS_PLUGIN_FIXTURE_HPP
 
+#include <boost/foreach.hpp>
+
 #include <core/json/JsonRpc.hpp>
 
 #include <spawner/plugins/PluginMessageHandler.hpp>
@@ -102,6 +104,32 @@ struct PluginFixture
          payload += jobStatusResponse;
          boost::static_pointer_cast<MemoryAsioChildProcess>(childProc)->writeStdout(payload);
       }
+      else if (requestType == RequestType::JobStatusRequest && !jobStatusResponses.empty())
+      {
+         std::string buffer;
+         BOOST_FOREACH(const std::string& response, jobStatusResponses)
+         {
+            std::string payload;
+            size_t size = boost::asio::detail::socket_ops::host_to_network_long(response.size());
+            payload.append(reinterpret_cast<char*>(&size), PluginMessageHandler::MESSAGE_HEADER_SIZE);
+            payload += response;
+            buffer += payload;
+         }
+         boost::static_pointer_cast<MemoryAsioChildProcess>(childProc)->writeStdout(buffer);
+      }
+      else if (requestType == RequestType::JobResourceUtilizationRequest && !jobResourceUtilResponses.empty())
+      {
+         std::string buffer;
+         BOOST_FOREACH(const std::string& response, jobResourceUtilResponses)
+         {
+            std::string payload;
+            size_t size = boost::asio::detail::socket_ops::host_to_network_long(response.size());
+            payload.append(reinterpret_cast<char*>(&size), PluginMessageHandler::MESSAGE_HEADER_SIZE);
+            payload += response;
+            buffer += payload;
+         }
+         boost::static_pointer_cast<MemoryAsioChildProcess>(childProc)->writeStdout(buffer);
+      }
    };
 
    std::string clusterInfoResponse;
@@ -111,6 +139,8 @@ struct PluginFixture
 
    std::string jobStateResponse;
    std::string jobStatusResponse;
+   std::vector<std::string> jobStatusResponses;
+   std::vector<std::string> jobResourceUtilResponses;
 
 
    PluginFixture(const std::string& response = "{\"type\":1,\"requestId\":0, \"responseId\":0}",

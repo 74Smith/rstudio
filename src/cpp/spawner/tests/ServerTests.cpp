@@ -318,6 +318,8 @@ context("ServerTests")
 
       server.stop();
       server.waitUntilStopped();
+
+      plugins::pluginManagerRef()->stop();
    }
 }
 

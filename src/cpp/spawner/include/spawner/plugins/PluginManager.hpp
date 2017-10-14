@@ -46,6 +46,9 @@ typedef boost::function<boost::shared_ptr<Plugin>(boost::asio::io_service&,
 class PluginManager;
 boost::shared_ptr<PluginManager> pluginManager();
 
+// callback used to notify when a request has been completed
+typedef boost::function<void(void)> OnCompleteHandler;
+
 // manager class that manages various plugins and forwards requests to the correct one
 class PluginManager : public boost::enable_shared_from_this<PluginManager>, public boost::noncopyable
 {
@@ -74,18 +77,28 @@ public:
    // asynchronously sends a request to be delivered to the correct plugin
    // the PluginResponseHandler is invoked whenever a response is received
    core::Error sendRequest(const std::string& cluster, const SubmitJobRequest& request,
-                           JobStateResponseHandler onResponse, ErrorResponseHandler onError);
+                           JobStateResponseHandler onResponse, ErrorResponseHandler onError,
+                           OnCompleteHandler onComplete = OnCompleteHandler());
+
    core::Error sendRequest(const std::string& cluster, const JobStateRequest& request,
-                           JobStateResponseHandler onResponse, ErrorResponseHandler onError);
+                           JobStateResponseHandler onResponse, ErrorResponseHandler onError,
+                           OnCompleteHandler onComplete = OnCompleteHandler());
+
    core::Error sendRequest(const std::string& cluster, const JobStatusRequest& request,
-                           JobStatusResponseHandler onResponse, ErrorResponseHandler onError);
+                           JobStatusResponseHandler onResponse, ErrorResponseHandler onError,
+                           OnCompleteHandler onComplete = OnCompleteHandler());
+
    core::Error sendRequest(const std::string& cluster, const JobControlRequest& request,
-                           JobControlResponseHandler onResponse, ErrorResponseHandler onError);
+                           JobControlResponseHandler onResponse, ErrorResponseHandler onError,
+                           OnCompleteHandler onComplete = OnCompleteHandler());
+
    core::Error sendRequest(const std::string& cluster, const JobOutputRequest& request,
-                           JobOutputResponseHandler onResponse, ErrorResponseHandler onError);
+                           JobOutputResponseHandler onResponse, ErrorResponseHandler onError,
+                           OnCompleteHandler onComplete = OnCompleteHandler());
+
    core::Error sendRequest(const std::string& cluster, const JobResourceUtilizationRequest& request,
-                           JobResourceUtilizationResponseHandler onResponse,
-                           ErrorResponseHandler onError);
+                           JobResourceUtilizationResponseHandler onResponse, ErrorResponseHandler onError,
+                           OnCompleteHandler onComplete = OnCompleteHandler());
 
    static const unsigned int DEFAULT_REQUEST_TIMEOUT_SECONDS = 120;
 
@@ -102,14 +115,24 @@ private:
    struct CallbackInfo
    {
       CallbackInfo(ResponseCallback callback, ErrorResponseHandler errorCallback,
-                   const TimerMap& requestTimers) :
-         onResponse(callback), onError(errorCallback),
-         requestTimers(requestTimers), clusterResponses(0) {}
+                   OnCompleteHandler onComplete, const TimerMap& requestTimers) :
+         onResponse(callback), onError(errorCallback), onComplete(onComplete),
+         requestTimers(requestTimers), clusterResponses(0), nextExpectedSeqId(1) {}
 
+      // notification callbacks
       ResponseCallback onResponse;
       ErrorResponseHandler onError;
+      OnCompleteHandler onComplete;
+
+      // timers and message count tracking
       TimerMap requestTimers;
       std::atomic<unsigned int> clusterResponses;
+
+      // stream buffering/locking to ensure total ordering of stream messages
+      int nextExpectedSeqId;
+      boost::mutex streamMutex;
+      typedef std::map<int, boost::shared_ptr<PluginResponse> > StreamBuffer;
+      StreamBuffer streamBuffer;
    };
 
    // stores the currently available plugins
@@ -178,18 +201,55 @@ private:
    void insertPlugin(const std::string& name, const boost::shared_ptr<Plugin>& plugin);
    void removePlugin(const std::string& name);
    bool hasNoPlugins();
+
    void insertCallbackInfo(uint64_t requestId, ResponseCallback callback, ErrorResponseHandler onError,
-                           const std::vector<std::string>& clusters, bool timeRequest);
+                           OnCompleteHandler onComplete, const std::vector<std::string>& clusters,
+                           bool timeRequest);
+
    void removeOutstandingRequest(uint64_t requestId, const std::string& plugin);
    boost::shared_ptr<PluginManager::CallbackInfo> consumeCallbacks(uint64_t requestId);
    boost::shared_ptr<PluginManager::CallbackInfo> fetchCallbacks(uint64_t requestId);
+
    core::Error sendRequestImpl(const std::string& cluster, const PluginRequest& request,
                                ResponseCallback callback, ErrorResponseHandler onError,
-                               bool timeRequest);
+                               OnCompleteHandler onComplete, bool timeRequest);
+
    void cancelAllOutstandingRequests(const std::string& pluginName);
    bool instanceCounterIsCurrent(const std::string& pluginName, int instanceCounter);
    void cancelTimer(const TimerMap& timers, const std::string& plugin);
    void cancelTimers(const TimerMap& timers);
+
+   // used to correctly cast the plugin response to the registered callback type
+   struct CallbackVisitor : public boost::static_visitor<>
+   {
+      CallbackVisitor(PluginManager& parent,
+                      uint64_t requestId, const std::string& plugin,
+                      boost::shared_ptr<PluginResponse> response,
+                      boost::shared_ptr<PluginManager::CallbackInfo> callbackInfo) :
+         parent(parent), requestId(requestId), plugin(plugin), response(response),
+         callbackInfo(callbackInfo) {}
+
+      PluginManager& parent;
+      uint64_t requestId;
+      std::string plugin;
+      boost::shared_ptr<PluginResponse> response;
+      boost::shared_ptr<PluginManager::CallbackInfo> callbackInfo;
+
+      void operator()(JobStateResponseHandler handler);
+      void operator()(JobStatusResponseHandler handler);
+      void operator()(JobControlResponseHandler handler);
+      void operator()(JobOutputResponseHandler handler);
+      void operator()(JobResourceUtilizationResponseHandler handler);
+
+      template<typename HandlerType, typename ResponseType>
+      void handleStreamResponse(const HandlerType& handler, ResponseType response);
+
+      template<typename HandlerType, typename ResponseType>
+      ResponseType writeStreamResponse(int seqId, HandlerType& handler, ResponseType response);
+
+      void handleInvalidResponseError(ResponseType expectedResponseType);
+
+   };
 
    friend struct CallbackVisitor;
 };

@@ -13,6 +13,8 @@
  *
  */
 
+#include <boost/foreach.hpp>
+
 #include <core/json/JsonRpc.hpp>
 #include <core/SafeConvert.hpp>
 
@@ -22,13 +24,15 @@ namespace rstudio {
 namespace spawner {
 namespace plugins {
 
-PluginResponse::PluginResponse(const core::json::Object& json) :
+using namespace rstudio::core;
+
+PluginResponse::PluginResponse(const json::Object& json) :
    data(json), isCorrectType_(boost::indeterminate)
 {
-   core::Error error = core::json::readObject(data,
-                                              "type", &type_,
-                                              "requestId", &requestId,
-                                              "responseId", &responseId);
+   Error error = json::readObject(data,
+                                  "type", &type_,
+                                  "requestId", &requestId,
+                                  "responseId", &responseId);
    if (error)
    {
       LOG_ERROR(error);
@@ -38,11 +42,11 @@ PluginResponse::PluginResponse(const core::json::Object& json) :
       isValid_ = true;
 }
 
-boost::shared_ptr<PluginResponse> PluginResponse::fromJson(const core::json::Object& json)
+boost::shared_ptr<PluginResponse> PluginResponse::fromJson(const json::Object& json)
 {
    int type = 0;
 
-   core::Error error = core::json::readObject(json, "type", &type);
+   Error error = json::readObject(json, "type", &type);
    if (error)
    {
       LOG_ERROR(error);
@@ -67,7 +71,7 @@ boost::shared_ptr<PluginResponse> PluginResponse::fromJson(const core::json::Obj
          return boost::shared_ptr<PluginResponse>(new JobResourceUtilizationResponse(json));
       default:
          LOG_ERROR_MESSAGE("Invalid message type received: " +
-                           core::safe_convert::numberToString<int>(type));
+                           safe_convert::numberToString<int>(type));
          return boost::shared_ptr<PluginResponse>();
    }
 }
@@ -86,9 +90,9 @@ bool PluginResponse::isCorrectType() const
    if (type != type_)
    {
       LOG_ERROR_MESSAGE("Attempted to construct message of type " +
-                        core::safe_convert::numberToString<int>(type) +
+                        safe_convert::numberToString<int>(type) +
                         " from message type: " +
-                        core::safe_convert::numberToString<int>(type_));
+                        safe_convert::numberToString<int>(type_));
       return false;
    }
 
@@ -104,13 +108,13 @@ ErrorResponse::ErrorResponse(ResponseError error, const std::string& message) :
    isValid_ = true;
 }
 
-ErrorResponse::ErrorResponse(const core::json::Object& json) :
+ErrorResponse::ErrorResponse(const json::Object& json) :
    PluginResponse(json)
 {
    int err = -1;
-   core::Error error = core::json::readObject(data,
-                                              "errorCode", &err,
-                                              "errorMessage", &errorMessage);
+   Error error = json::readObject(data,
+                                  "errorCode", &err,
+                                  "errorMessage", &errorMessage);
    if (error)
    {
       LOG_ERROR(error);
@@ -128,13 +132,13 @@ ErrorResponse::ErrorResponse(const core::json::Object& json) :
    }
 }
 
-HeartbeatResponse::HeartbeatResponse(const core::json::Object& json) :
+HeartbeatResponse::HeartbeatResponse(const json::Object& json) :
    PluginResponse()
 {
    data = json;
 
-   core::Error error = core::json::readObject(data,
-                                              "type", &type_);
+   Error error = json::readObject(data,
+                                  "type", &type_);
    if (error)
    {
       LOG_ERROR(error);
@@ -142,19 +146,19 @@ HeartbeatResponse::HeartbeatResponse(const core::json::Object& json) :
    }
 }
 
-ClusterInfoResponse::ClusterInfoResponse(const core::json::Object& json) :
+ClusterInfoResponse::ClusterInfoResponse(const json::Object& json) :
    PluginResponse(json)
 {
 }
 
-JobStateResponse::JobStateResponse(const core::json::Object& json) :
+JobStateResponse::JobStateResponse(const json::Object& json) :
    PluginResponse(json)
 {
-   core::Error error = core::json::readObject(data,
-                                              "id", &jobId,
-                                              "name", &jobName,
-                                              "status", &status,
-                                              "exitCode", &exitCode);
+   Error error = json::readObject(data,
+                                  "id", &jobId,
+                                  "name", &jobName,
+                                  "status", &status,
+                                  "exitCode", &exitCode);
    if (error)
    {
       LOG_ERROR(error);
@@ -162,18 +166,58 @@ JobStateResponse::JobStateResponse(const core::json::Object& json) :
    }
 }
 
-JobStatusResponse::JobStatusResponse(const core::json::Object& json) :
+JobStatusResponse::JobStatusResponse(const json::Object& json) :
    PluginResponse()
 {
    data = json;
 
-   core::Error error = core::json::readObject(data,
-                                              "id", &jobId,
-                                              "name", &jobName,
-                                              "status", &status,
-                                              "type", &type_,
-                                              "responseId", &responseId,
-                                              "requestIds", &requestIds);
+   json::Array streamSequences;
+   Error error = json::readObject(data,
+                                  "id", &jobId,
+                                  "name", &jobName,
+                                  "status", &status,
+                                  "type", &type_,
+                                  "responseId", &responseId,
+                                  "sequences", &streamSequences);
+   if (error)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+      return;
+   }
+
+   // parse out stream sequences
+   BOOST_FOREACH(const json::Value& val, streamSequences)
+   {
+      if (val.type() != json::ObjectType)
+      {
+         LOG_ERROR_MESSAGE("Received invalid stream sequence object");
+         isValid_ = false;
+         return;
+      }
+
+      json::Object seq = val.get_obj();
+      StreamSequence sseq;
+
+      error = json::readObject(seq,
+                               "requestId", &sseq.requestId,
+                               "seqId", &sseq.seqId);
+      if (error)
+      {
+         LOG_ERROR(error);
+         isValid_ = false;
+         return;
+      }
+
+      sequences.push_back(sseq);
+   }
+}
+
+JobControlResponse::JobControlResponse(const json::Object& json) :
+   PluginResponse(json)
+{
+   Error error = json::readObject(data,
+                                  "statusMessage", &statusMessage);
    if (error)
    {
       LOG_ERROR(error);
@@ -181,11 +225,13 @@ JobStatusResponse::JobStatusResponse(const core::json::Object& json) :
    }
 }
 
-JobControlResponse::JobControlResponse(const core::json::Object& json) :
+JobOutputResponse::JobOutputResponse(const json::Object& json) :
    PluginResponse(json)
 {
-   core::Error error = core::json::readObject(data,
-                                              "statusMessage", &statusMessage);
+   Error error = json::readObject(data,
+                                  "seqId", &seqId,
+                                  "output", &output,
+                                  "complete", &complete);
    if (error)
    {
       LOG_ERROR(error);
@@ -193,24 +239,12 @@ JobControlResponse::JobControlResponse(const core::json::Object& json) :
    }
 }
 
-JobOutputResponse::JobOutputResponse(const core::json::Object& json) :
+JobResourceUtilizationResponse::JobResourceUtilizationResponse(const json::Object& json) :
    PluginResponse(json)
 {
-   core::Error error = core::json::readObject(data,
-                                              "output", &output,
-                                              "complete", &complete);
-   if (error)
-   {
-      LOG_ERROR(error);
-      isValid_ = false;
-   }
-}
-
-JobResourceUtilizationResponse::JobResourceUtilizationResponse(const core::json::Object& json) :
-   PluginResponse(json)
-{
-   core::Error error = core::json::readObject(data,
-                                              "complete", &complete);
+   Error error = json::readObject(data,
+                                  "seqId", &seqId,
+                                  "complete", &complete);
    if (error)
    {
       LOG_ERROR(error);
