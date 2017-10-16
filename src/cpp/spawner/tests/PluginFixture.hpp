@@ -98,6 +98,12 @@ struct PluginFixture
       }
       else if (requestType == RequestType::JobStatusRequest && !jobStatusResponse.empty())
       {
+         if (isStreamCancel(request))
+         {
+            receivedCancellation = true;
+            return;
+         }
+
          std::string payload;
          size_t size = boost::asio::detail::socket_ops::host_to_network_long(jobStatusResponse.size());
          payload.append(reinterpret_cast<char*>(&size), PluginMessageHandler::MESSAGE_HEADER_SIZE);
@@ -106,6 +112,12 @@ struct PluginFixture
       }
       else if (requestType == RequestType::JobStatusRequest && !jobStatusResponses.empty())
       {
+         if (isStreamCancel(request))
+         {
+            receivedCancellation = true;
+            return;
+         }
+
          std::string buffer;
          BOOST_FOREACH(const std::string& response, jobStatusResponses)
          {
@@ -119,6 +131,12 @@ struct PluginFixture
       }
       else if (requestType == RequestType::JobResourceUtilizationRequest && !jobResourceUtilResponses.empty())
       {
+         if (isStreamCancel(request))
+         {
+            receivedCancellation = true;
+            return;
+         }
+
          std::string buffer;
          BOOST_FOREACH(const std::string& response, jobResourceUtilResponses)
          {
@@ -136,6 +154,7 @@ struct PluginFixture
    bool heartbeat;
    int messagesReceived;
    bool successfulRestart;
+   bool receivedCancellation;
 
    std::string jobStateResponse;
    std::string jobStatusResponse;
@@ -143,9 +162,17 @@ struct PluginFixture
    std::vector<std::string> jobResourceUtilResponses;
 
 
+   bool isStreamCancel(json::Object& request)
+   {
+      bool cancel = false;
+      Error error = json::readObject(request, "cancel", &cancel);
+      return error ? false : cancel;
+   }
+
    PluginFixture(const std::string& response = "{\"type\":1,\"requestId\":0, \"responseId\":0}",
                  bool hb = true) :
-      clusterInfoResponse(response), heartbeat(hb), messagesReceived(0), successfulRestart(true)
+      clusterInfoResponse(response), heartbeat(hb), messagesReceived(0), successfulRestart(true),
+      receivedCancellation(false)
    {
    }
 };

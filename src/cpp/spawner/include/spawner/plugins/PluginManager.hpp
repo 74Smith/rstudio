@@ -49,6 +49,18 @@ boost::shared_ptr<PluginManager> pluginManager();
 // callback used to notify when a request has been completed
 typedef boost::function<void(void)> OnCompleteHandler;
 
+// used to cancel streams on destruction of the "stream object"
+class StreamHandle
+{
+public:
+   StreamHandle(const boost::function<void(void)>& cancelFunc);
+   ~StreamHandle();
+
+private:
+   boost::function<void(void)> cancelFunc_;
+};
+typedef boost::shared_ptr<StreamHandle> StreamCancellationHandle;
+
 // manager class that manages various plugins and forwards requests to the correct one
 class PluginManager : public boost::enable_shared_from_this<PluginManager>, public boost::noncopyable
 {
@@ -85,6 +97,7 @@ public:
                            OnCompleteHandler onComplete = OnCompleteHandler());
 
    core::Error sendRequest(const std::string& cluster, const JobStatusRequest& request,
+                           StreamCancellationHandle* pCancelHandle,
                            JobStatusResponseHandler onResponse, ErrorResponseHandler onError,
                            OnCompleteHandler onComplete = OnCompleteHandler());
 
@@ -93,10 +106,12 @@ public:
                            OnCompleteHandler onComplete = OnCompleteHandler());
 
    core::Error sendRequest(const std::string& cluster, const JobOutputRequest& request,
+                           StreamCancellationHandle* pCancelHandle,
                            JobOutputResponseHandler onResponse, ErrorResponseHandler onError,
                            OnCompleteHandler onComplete = OnCompleteHandler());
 
    core::Error sendRequest(const std::string& cluster, const JobResourceUtilizationRequest& request,
+                           StreamCancellationHandle* pCancelHandle,
                            JobResourceUtilizationResponseHandler onResponse, ErrorResponseHandler onError,
                            OnCompleteHandler onComplete = OnCompleteHandler());
 
@@ -209,6 +224,10 @@ private:
    void removeOutstandingRequest(uint64_t requestId, const std::string& plugin);
    boost::shared_ptr<PluginManager::CallbackInfo> consumeCallbacks(uint64_t requestId);
    boost::shared_ptr<PluginManager::CallbackInfo> fetchCallbacks(uint64_t requestId);
+
+   // private send request for best-effort sending of request with no failures
+   // used for canceling streams
+   void sendCancelRequest(const std::string& cluster, const PluginRequest& request);
 
    core::Error sendRequestImpl(const std::string& cluster, const PluginRequest& request,
                                ResponseCallback callback, ErrorResponseHandler onError,

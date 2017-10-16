@@ -264,8 +264,9 @@ context("PluginManagerTests")
 
       for (int i = 0; i < 10; ++i)
       {
+         StreamCancellationHandle handle;
          error = manager->sendRequest("Fake Cluster", JobStatusRequest(i, "bdoe", "JOB-ID-1"),
-                                      JobStatusResponseHandler(), onError);
+                                      &handle, JobStatusResponseHandler(), onError);
          CHECK_FALSE(error);
       }
 
@@ -324,14 +325,15 @@ context("PluginManagerTests")
          END_LOCK_MUTEX
       };
 
+      StreamCancellationHandle handle;
       error = manager->sendRequest("Fake Cluster", JobStatusRequest(1, "bdoe", "JOB-ID-1"),
-                                   onResponse, onError);
+                                   &handle, onResponse, onError);
       CHECK_FALSE(error);
 
       for (int i = 2; i < 10; ++i)
       {
          error = manager->sendRequest("Fake Cluster", JobStatusRequest(i, "bdoe", "JOB-ID-100"),
-                                      JobStatusResponseHandler(), onError);
+                                      &handle, JobStatusResponseHandler(), onError);
          CHECK_FALSE(error);
       }
 
@@ -425,8 +427,9 @@ context("PluginManagerTests")
          END_LOCK_MUTEX
       };
 
+      StreamCancellationHandle handle;
       error = manager->sendRequest("Fake Cluster", JobStatusRequest(1, "bdoe", "JOB-ID-1"),
-                                   JobStatusResponseHandler(), onError);
+                                   &handle, JobStatusResponseHandler(), onError);
       CHECK_FALSE(error);
 
       boost::unique_lock<boost::mutex> lock(mutex);
@@ -502,8 +505,9 @@ context("PluginManagerTests")
          END_LOCK_MUTEX
       };
 
+      StreamCancellationHandle handle;
       error = manager->sendRequest("Fake Cluster", JobStatusRequest(1, "bdoe", "JOB-ID-1"),
-                                   onResponse, onError);
+                                  &handle, onResponse, onError);
       CHECK_FALSE(error);
 
       boost::unique_lock<boost::mutex> lock(mutex);
@@ -615,8 +619,9 @@ context("PluginManagerTests")
          END_LOCK_MUTEX
       };
 
+      StreamCancellationHandle handle;
       error = manager->sendRequest("Fake Cluster", JobResourceUtilizationRequest(1, "bdoe", "JOB-ID-1"),
-                                   onResponse, onError, onComplete);
+                                   &handle, onResponse, onError, onComplete);
       CHECK_FALSE(error);
 
       boost::unique_lock<boost::mutex> lock(mutex);
@@ -641,6 +646,92 @@ context("PluginManagerTests")
 
       CHECK_FALSE(json::readObject(responses.at(2), "seqId", &seqId));
       CHECK(seqId == 3);
+
+      manager->stop();
+   }
+
+   test_that("PluginManager correctly sends cancel request when cancellation handle is destroyed")
+   {
+      PluginFixture pluginFixture;
+      std::string responseTypeStr = safe_convert::numberToString(static_cast<int>(ResponseType::JobStatusResponse));
+
+      std::vector<std::string> jobStatuses =
+      {
+         "{\"type\":" + responseTypeStr +
+         ",\"sequences\":[{\"requestId\":1,\"seqId\":2}], \"responseId\":2, \"id\":\"JOB-ID-1\", \"name\":\"my job!\","
+         "\"status\":\"pending\", \"exitCode\": -1}",
+
+         "{\"type\":" + responseTypeStr +
+         ",\"sequences\":[{\"requestId\":1,\"seqId\":3}], \"responseId\":3, \"id\":\"JOB-ID-1\", \"name\":\"my job!\","
+         "\"status\":\"complete\", \"exitCode\": 0}",
+
+         "{\"type\":" + responseTypeStr +
+         ",\"sequences\":[{\"requestId\":1,\"seqId\":1}], \"responseId\":1, \"id\":\"JOB-ID-1\", \"name\":\"my job!\","
+         "\"status\":\"running\", \"exitCode\": -1}"
+      };
+
+      pluginFixture.jobStatusResponses = jobStatuses;
+
+      std::vector<boost::shared_ptr<Cluster> > clusters;
+      clusters.push_back(boost::shared_ptr<Cluster>(
+                            new Cluster("Non-existent", "Fake Cluster", "/tmp")));
+
+      boost::shared_ptr<PluginManager> manager(
+               new PluginManager(2, clusters, 120, boost::function<void()>(),
+                                 boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
+
+      Error error = manager->start();
+      CHECK_FALSE(error);
+
+      boost::mutex mutex;
+      boost::condition_variable cv;
+      std::vector<json::Object> responses;
+      bool errorOccurred = false;
+      StreamCancellationHandle handle;
+
+      boost::function<void(const boost::shared_ptr<ErrorResponse>& error)> onError =
+      [&](const boost::shared_ptr<ErrorResponse>& error) {
+         LOCK_MUTEX(mutex);
+         {
+            errorOccurred = true;
+         }
+         END_LOCK_MUTEX
+      };
+
+      boost::function<void(const boost::shared_ptr<JobStatusResponse>& update)> onResponse =
+      [&](const boost::shared_ptr<JobStatusResponse>& update) {
+         LOCK_MUTEX(mutex)
+         {
+            CHECK(update->jobName == "my job!");
+            CHECK(update->jobId == "JOB-ID-1");
+            CHECK(update->sequences.at(0).requestId == 1);
+            responses.push_back(update->data);
+
+            if (responses.size() == 3)
+            {
+               handle.reset();
+               cv.notify_all();
+            }
+         }
+         END_LOCK_MUTEX
+      };
+
+      error = manager->sendRequest("Fake Cluster", JobStatusRequest(1, "bdoe", "JOB-ID-1"),
+                                  &handle, onResponse, onError);
+      CHECK_FALSE(error);
+
+      boost::unique_lock<boost::mutex> lock(mutex);
+      if (responses.size() != 3)
+      {
+         bool timedOut = !cv.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(10));
+         CHECK_FALSE(timedOut);
+      }
+
+      lock.unlock();
+
+      CHECK_FALSE(errorOccurred);
+      CHECK(responses.size() == 3);
+      CHECK(pluginFixture.receivedCancellation);
 
       manager->stop();
    }

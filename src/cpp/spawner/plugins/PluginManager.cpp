@@ -198,9 +198,16 @@ Error PluginManager::sendRequest(const std::string& cluster,
 }
 
 Error PluginManager::sendRequest(const std::string& cluster, const JobStatusRequest& request,
+                                 StreamCancellationHandle* pCancelHandle,
                                  JobStatusResponseHandler onResponse, ErrorResponseHandler onError,
                                  OnCompleteHandler onComplete)
 {
+   JobStatusRequest cancelRequest(request.requestId, request.username, request.jobId, request.startTime,
+                                  request.endTime, true);
+
+   pCancelHandle->reset(new StreamHandle(boost::bind(&PluginManager::sendCancelRequest,
+                                                     this, cluster, cancelRequest)));
+
    return sendRequestImpl(cluster, request, onResponse, onError, onComplete, false);
 }
 
@@ -212,17 +219,72 @@ Error PluginManager::sendRequest(const std::string& cluster, const JobControlReq
 }
 
 Error PluginManager::sendRequest(const std::string& cluster, const JobOutputRequest& request,
+                                 StreamCancellationHandle* pCancelHandle,
                                  JobOutputResponseHandler onResponse, ErrorResponseHandler onError,
                                  OnCompleteHandler onComplete)
 {
+   JobOutputRequest cancelRequest(request.requestId, request.username, request.jobId, true);
+   pCancelHandle->reset(new StreamHandle(boost::bind(&PluginManager::sendCancelRequest, this,
+                                                     cluster, cancelRequest)));
+
    return sendRequestImpl(cluster, request, onResponse, onError, onComplete, false);
 }
 
 Error PluginManager::sendRequest(const std::string& cluster, const JobResourceUtilizationRequest& request,
+                                 StreamCancellationHandle* pCancelHandle,
                                  JobResourceUtilizationResponseHandler onResponse,
                                  ErrorResponseHandler onError, OnCompleteHandler onComplete)
 {
+   JobResourceUtilizationRequest cancelRequest(request.requestId, request.username, request.jobId, true);
+   cancelRequest.cancel = true;
+
+   pCancelHandle->reset(new StreamHandle(boost::bind(&PluginManager::sendCancelRequest,
+                                                     this, cluster, cancelRequest)));
+
    return sendRequestImpl(cluster, request, onResponse, onError, onComplete, false);
+}
+
+void PluginManager::sendCancelRequest(const std::string& cluster, const PluginRequest& request)
+{
+   util::debugLog([&]{return "Canceling stream for request " +
+                             safe_convert::numberToString(request.requestId) +
+                             " and cluster " + cluster;});
+
+   // we obtain the shared lock here for the entirety of the send
+   // this is to ensure we don't shut down while sending this cancel request
+   boost::shared_lock<boost::shared_mutex> sharedLock(mutex_);
+   if (stopping_) return;
+
+   std::vector<boost::shared_ptr<Plugin> > plugins;
+
+   if (cluster == "*")
+   {
+      // get all plugins
+      BOOST_FOREACH(const PluginMap::value_type& value, plugins_)
+      {
+         plugins.push_back(value.second);
+      }
+   }
+   else
+   {
+      // get specific plugin
+      boost::shared_ptr<Plugin> plugin = getPlugin(cluster);
+      if (!plugin)
+      {
+         util::debugLog([&]{return "Canceling of stream for request " +
+                                   safe_convert::numberToString(request.requestId) +
+                                   " canceled because no plugin was available for cluster " + cluster;});
+         return;
+      }
+
+      plugins.push_back(plugin);
+   }
+
+   // send the request to each plugin
+   BOOST_FOREACH(const boost::shared_ptr<Plugin>& plugin, plugins)
+   {
+      plugin->sendRequest(request);
+   }
 }
 
 Error PluginManager::sendRequestImpl(const std::string& cluster, const PluginRequest& request,
@@ -1011,6 +1073,17 @@ void PluginManager::cancelTimers(const TimerMap& timers)
       const TimerPtr& timer = value.second;
       timer->cancel();
    }
+}
+
+StreamHandle::StreamHandle(const boost::function<void(void)>& cancelFunc) :
+   cancelFunc_(cancelFunc)
+{
+}
+
+StreamHandle::~StreamHandle()
+{
+   if (cancelFunc_)
+      cancelFunc_();
 }
 
 } // namespace plugins
