@@ -57,6 +57,18 @@ void showErrorMsg(const std::string& message)
       errorMsg.exec();
 }
 
+// how often to revalidate local license key
+int localRefreshIntervalMS()
+{
+   const int kLocalRefreshTimerHours = 12;
+   const int kLocalRefreshTimerMinutes = 0;
+   const int kLocalRefreshTimerSeconds = 0;
+
+   return kLocalRefreshTimerHours * 60 * 60 * 1000 +
+          kLocalRefreshTimerMinutes * 60 * 1000 +
+          kLocalRefreshTimerSeconds * 1000;
+}
+
 } // anonymous namespace
 
 DesktopActivation& activation()
@@ -133,7 +145,8 @@ bool DesktopActivation::getInitialLicense(const core::FilePath& installPath, boo
       // schedule periodic additional updates
       updateLicenseTimer_.reset(new QTimer());
       connect(updateLicenseTimer_.get(), SIGNAL(timeout()), this, SLOT(onUpdateLicenseState()));
-      updateLicenseTimer_->start(12 /*hours*/ * 60 * 60 * 1000);
+
+      updateLicenseTimer_->start(localRefreshIntervalMS());
    }
    else if (licenseManager_.mode == core::activation::LICENSE_REMOTE)
    {
