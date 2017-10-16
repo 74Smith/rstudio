@@ -262,11 +262,13 @@ context("PluginManagerTests")
          END_LOCK_MUTEX
       };
 
+      std::vector<StreamCancellationHandle> handles;
       for (int i = 0; i < 10; ++i)
       {
          StreamCancellationHandle handle;
          error = manager->sendRequest("Fake Cluster", JobStatusRequest(i, "bdoe", "JOB-ID-1"),
                                       &handle, JobStatusResponseHandler(), onError);
+         handles.push_back(handle);
          CHECK_FALSE(error);
       }
 
@@ -325,15 +327,19 @@ context("PluginManagerTests")
          END_LOCK_MUTEX
       };
 
+      std::vector<StreamCancellationHandle> handles;
       StreamCancellationHandle handle;
       error = manager->sendRequest("Fake Cluster", JobStatusRequest(1, "bdoe", "JOB-ID-1"),
                                    &handle, onResponse, onError);
+      handles.push_back(handle);
       CHECK_FALSE(error);
 
       for (int i = 2; i < 10; ++i)
       {
+         StreamCancellationHandle h;
          error = manager->sendRequest("Fake Cluster", JobStatusRequest(i, "bdoe", "JOB-ID-100"),
-                                      &handle, JobStatusResponseHandler(), onError);
+                                      &h, JobStatusResponseHandler(), onError);
+         handles.push_back(h);
          CHECK_FALSE(error);
       }
 

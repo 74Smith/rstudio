@@ -132,7 +132,7 @@ private:
       CallbackInfo(ResponseCallback callback, ErrorResponseHandler errorCallback,
                    OnCompleteHandler onComplete, const TimerMap& requestTimers) :
          onResponse(callback), onError(errorCallback), onComplete(onComplete),
-         requestTimers(requestTimers), clusterResponses(0), nextExpectedSeqId(1) {}
+         requestTimers(requestTimers), clusterResponses(0) {}
 
       // notification callbacks
       ResponseCallback onResponse;
@@ -144,10 +144,12 @@ private:
       std::atomic<unsigned int> clusterResponses;
 
       // stream buffering/locking to ensure total ordering of stream messages
-      int nextExpectedSeqId;
       boost::mutex streamMutex;
       typedef std::map<int, boost::shared_ptr<PluginResponse> > StreamBuffer;
-      StreamBuffer streamBuffer;
+      typedef std::map<std::string, int> SeqIdMap;
+      SeqIdMap nextExpectedSeqIdMap;
+      typedef std::map<std::string, StreamBuffer> StreamBufferMap;
+      StreamBufferMap streamBufferMap;
    };
 
    // stores the currently available plugins

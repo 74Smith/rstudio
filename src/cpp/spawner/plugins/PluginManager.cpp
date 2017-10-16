@@ -285,6 +285,11 @@ void PluginManager::sendCancelRequest(const std::string& cluster, const PluginRe
    {
       plugin->sendRequest(request);
    }
+
+   sharedLock.unlock();
+
+   // remove original callbacks as they are no longer needed
+   consumeCallbacks(request.requestId);
 }
 
 Error PluginManager::sendRequestImpl(const std::string& cluster, const PluginRequest& request,
@@ -404,7 +409,31 @@ ResponseType PluginManager::CallbackVisitor::writeStreamResponse(int seqId,
    // the listener's callback
    boost::unique_lock<boost::mutex> lock(callbackInfo->streamMutex);
 
-   if (seqId < callbackInfo->nextExpectedSeqId)
+   // determine what the next expected sequence number is for this
+   // particular plugin/cluster
+   PluginManager::CallbackInfo::SeqIdMap::iterator seqIter =
+         callbackInfo->nextExpectedSeqIdMap.find(plugin);
+   if (seqIter == callbackInfo->nextExpectedSeqIdMap.end())
+   {
+      // we haven't received a response from this cluster yet, so create an entry
+      // to track the sequence id
+      seqIter = callbackInfo->nextExpectedSeqIdMap.insert(std::make_pair(plugin, 1)).first;
+   }
+   int& nextExpectedSeqId = seqIter->second;
+
+   // fetch the correct stream buffer based on the plugin this message was received from
+   PluginManager::CallbackInfo::StreamBufferMap::iterator buffIter =
+         callbackInfo->streamBufferMap.find(plugin);
+   if (buffIter == callbackInfo->streamBufferMap.end())
+   {
+      // no entry yet for this plugin
+      // set up the buffer map
+      buffIter = callbackInfo->streamBufferMap.insert(
+               std::make_pair(plugin, PluginManager::CallbackInfo::StreamBuffer())).first;
+   }
+   PluginManager::CallbackInfo::StreamBuffer& streamBuffer = buffIter->second;
+
+   if (seqId < nextExpectedSeqId)
    {
       // if this sequence is lower than expected, just discard
 
@@ -413,38 +442,37 @@ ResponseType PluginManager::CallbackVisitor::writeStreamResponse(int seqId,
       util::debugLog([&]{return "Received stream sequence " +
                                 safe_convert::numberToString(seqId) +
                                 " which is lower than expected sequence " +
-                                safe_convert::numberToString(callbackInfo->nextExpectedSeqId) +
+                                safe_convert::numberToString(nextExpectedSeqId) +
                                 " for request " +
                                 safe_convert::numberToString(requestId);});
    }
-   else if (seqId > callbackInfo->nextExpectedSeqId)
+   else if (seqId > nextExpectedSeqId)
    {
       // we've received an out-of-order stream message
       // buffer it so that it can be delivered correctly
       // when the correct "expected message" is processed
-      callbackInfo->streamBuffer.insert(
-               std::make_pair(seqId, boost::static_pointer_cast<PluginResponse>(response)));
+      streamBuffer.insert(std::make_pair(seqId, boost::static_pointer_cast<PluginResponse>(response)));
    }
    else
    {
       // this is the next message in the sequence, so deliver it and any sequential buffered messages
       handler(response);
       lastWritten = response;
-      ++callbackInfo->nextExpectedSeqId;
+      ++nextExpectedSeqId;
 
-      for (PluginManager::CallbackInfo::StreamBuffer::iterator iter = callbackInfo->streamBuffer.begin();
-           iter != callbackInfo->streamBuffer.end();)
+      for (PluginManager::CallbackInfo::StreamBuffer::iterator iter = streamBuffer.begin();
+           iter != streamBuffer.end();)
       {
          // keep iterating until we no longer are at the next expected message
-         if (iter->first == callbackInfo->nextExpectedSeqId)
+         if (iter->first == nextExpectedSeqId)
          {
             lastWritten = boost::static_pointer_cast<typename ResponseType::element_type>(iter->second);
             handler(lastWritten);
 
-            ++callbackInfo->nextExpectedSeqId;
+            ++nextExpectedSeqId;
 
             // erase the buffered response after invoking the handler
-            iter = callbackInfo->streamBuffer.erase(iter);
+            iter = streamBuffer.erase(iter);
          }
          else
             break;
@@ -602,7 +630,6 @@ void PluginManager::onResponse(int instanceCounter,
          {
             cancelTimers(callbackInfo->requestTimers);
             removeOutstandingRequest(requestId, pluginName);
-            consumeCallbacks(requestId);
 
             if (callbackInfo->onError)
                callbackInfo->onError(error);
