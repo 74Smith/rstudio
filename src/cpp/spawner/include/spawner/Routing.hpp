@@ -53,7 +53,19 @@ private:
 };
 
 // Path Param storage for an incoming request
-typedef std::map<std::string, std::string> PathParams;
+class PathParams
+{
+public:
+   void insert(const std::string& key, const std::string& value);
+   std::string getParam(const std::string& key) const;
+   size_t size() const { return params_.size(); }
+
+private:
+   typedef std::map<std::string, std::string> PathParamsMap;
+   PathParamsMap params_;
+};
+
+
 
 // base rest uri handler. used in the static case and also used to generically refer to any
 // rest uri handler function

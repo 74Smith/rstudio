@@ -41,11 +41,27 @@ enum class RequestType
 
 // JobOperation enum
 // used to specify an action to perform on a job to control its state
-enum class JobOperation
+struct JobOperation
 {
-   Suspend = 0,
-   Resume = 1,
-   Kill = 2
+   enum operations
+   {
+      Suspend = 0,
+      Resume = 1,
+      Kill = 2
+   };
+
+   typedef std::map<std::string, int> NameToValueMap;
+   static const NameToValueMap nameToValue;
+
+   static bool fromString(const std::string& operation, int* pOut)
+   {
+      NameToValueMap::const_iterator iter = nameToValue.find(operation);
+      if (iter == nameToValue.end())
+         return false;
+
+      *pOut = iter->second;
+      return true;
+   }
 };
 
 // PluginRequest
@@ -98,29 +114,31 @@ struct SubmitJobRequest : public PluginRequest
 // used to get current state of a job
 struct JobStateRequest : public PluginRequest
 {
-   JobStateRequest(uint64_t requestId, const std::string& username, const std::string& jobId);
+   JobStateRequest(uint64_t requestId, const std::string& username,
+                   const std::string& jobId,
+                   const boost::optional<std::string>& startTime = boost::none,
+                   const boost::optional<std::string>& endTime = boost::none);
 
    // job to get state for
    // a * represents all jobs for the particular user
    std::string jobId;
+
+   // optional date range filtering
+   // only applicable when jobId is * (all jobs)
+   boost::optional<std::string> startTime;
+   boost::optional<std::string> endTime;
 };
 
 // JobStatusRequest
 // used to get the status updates for a job or multiple jobs at once
 struct JobStatusRequest : public PluginRequest
 {
-   JobStatusRequest(uint64_t requestId, const std::string& username, const std::string& jobId,
-                    const boost::optional<std::string>& startTime = boost::none,
-                    const boost::optional<std::string>& endTime = boost::none,
-                    bool cancel = false);
+   JobStatusRequest(uint64_t requestId, const std::string& username,
+                    const std::string& jobId, bool cancel = false);
 
    // specific job to get status for
    // a * represents all jobs for the particular user
    std::string jobId;
-
-   // optional date range filtering
-   boost::optional<std::string> startTime;
-   boost::optional<std::string> endTime;
 
    // flag used to indicate whether or not to cancel the outstanding operation
    // this can be used to stop streaming updates when they are no longer needed
@@ -133,10 +151,10 @@ struct JobStatusRequest : public PluginRequest
 struct JobControlRequest : public PluginRequest
 {
    JobControlRequest(uint64_t requestId, const std::string& username,
-                     const std::string& jobId, JobOperation operation);
+                     const std::string& jobId, int operation);
 
    std::string jobId;
-   JobOperation operation;
+   int operation;
 };
 
 

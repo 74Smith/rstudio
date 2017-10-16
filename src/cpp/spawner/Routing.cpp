@@ -72,6 +72,19 @@ void ConnectionContext::onRead(const boost::system::error_code& ec, size_t read)
    }
 }
 
+void PathParams::insert(const std::string& key, const std::string& value)
+{
+   params_.insert(std::make_pair(key, value));
+}
+
+std::string PathParams::getParam(const std::string& key) const
+{
+   PathParamsMap::const_iterator iter = params_.find(key);
+   if (iter == params_.end()) return std::string();
+
+   return iter->second;
+}
+
 bool RestUri::requestUriMatches(const RestUri& requestUri,
                                 PathParams* pOutParams) const
 {
@@ -91,7 +104,7 @@ bool RestUri::requestUriMatches(const RestUri& requestUri,
       else
       {
          // if this is a variable, create a new entry in PathParams to hold it
-         pOutParams->insert(std::make_pair(ourSegment.paramName(), requestSegment.segment()));
+         pOutParams->insert(ourSegment.paramName(), requestSegment.segment());
       }
    }
 

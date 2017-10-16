@@ -137,6 +137,32 @@ bool decodeJobId(const std::string& jobId, std::string* pCluster, std::string* p
    return true;
 }
 
+bool replaceJobIdWithEncoded(const std::string& cluster, json::Object* pObj)
+{
+   std::string jobId;
+   Error error = json::readObject(*pObj, "id", &jobId);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return false;
+   }
+
+   std::string encodedJobId;
+   if (!encodeJobId(cluster, jobId, &encodedJobId))
+      return false;
+
+   (*pObj)["id"] = json::Value(encodedJobId);
+   return true;
+}
+
+// create error callback
+void errorCallback(const boost::shared_ptr<ErrorResponse>& error,
+                   boost::shared_ptr<ConnectionContext> pContext)
+{
+   writeErrorResponse(ApiError(http::status::InternalServerError, static_cast<int>(error->errorCode),
+                               error->errorMessage), pContext);
+}
+
 // job endpoints
 void createJob(boost::shared_ptr<ConnectionContext> pContext)
 {
@@ -152,6 +178,7 @@ void createJob(boost::shared_ptr<ConnectionContext> pContext)
       return;
    }
 
+   // read job object from body
    json::Object& job = val.get_obj();
 
    std::string cluster;
@@ -164,22 +191,19 @@ void createJob(boost::shared_ptr<ConnectionContext> pContext)
       return;
    }
 
-   SubmitJobRequest jobRequest(pContext->id(), pContext->user(), job);
-
    // create response callback
    JobStateResponseHandler onResponse = [=](const boost::shared_ptr<JobStateResponse>& update)
    {
+      // overwrite the job id with our encoded version
+      if (!replaceJobIdWithEncoded(update->cluster, &update->data))
+         LOG_ERROR_MESSAGE("Could not replace Job id from JobStateResponse: " + json::write(val));
+
       writeJsonResponse(update->data, pContext);
    };
 
-   // create error callback
-   ErrorResponseHandler onError = [=](const boost::shared_ptr<ErrorResponse>& error)
-   {
-      writeErrorResponse(ApiError(http::status::InternalServerError, static_cast<int>(error->errorCode),
-                                  error->errorMessage), pContext);
-   };
-
-   error = pluginManager()->sendRequest(cluster, jobRequest, onResponse, onError);
+   SubmitJobRequest jobRequest(pContext->id(), pContext->user(), job);
+   error = pluginManager()->sendRequest(cluster, jobRequest, onResponse,
+                                        boost::bind(errorCallback, _1, pContext));
    if (error)
    {
       writeErrorResponse(ApiError(error.code().value(), error.code().value(),
@@ -190,25 +214,36 @@ void createJob(boost::shared_ptr<ConnectionContext> pContext)
 
 void getJobs(boost::shared_ptr<ConnectionContext> pContext)
 {
-   // request to get all jobs (*)
-   JobStateRequest jobRequest(pContext->id(), pContext->user(), "*");
+   // create a json array buffer to store responses as they come in
+   // we do this "buffering" because we could potentially be waiting on responses
+   // from multiple different clusters
+   boost::shared_ptr<json::Array> buffer(new json::Array());
 
    // create response callback
    JobStateResponseHandler onResponse = [=](const boost::shared_ptr<JobStateResponse>& update)
    {
-      // called
-      writeJsonResponse(update->data, pContext);
+      // append data to buffer
+      BOOST_FOREACH(json::Value& val, update->jobsJson)
+      {
+         // overwrite the job id with our encoded version
+         json::Object& obj = val.get_obj();
+         if (!replaceJobIdWithEncoded(update->cluster, &obj))
+            LOG_ERROR_MESSAGE("Could not replace Job id from JobStateResponse: " + json::write(val));
+
+         buffer->push_back(val);
+      }
    };
 
-   // create error callback
-   ErrorResponseHandler onError = [=](const boost::shared_ptr<ErrorResponse>& error)
+   OnCompleteHandler onComplete = [=]()
    {
-      writeErrorResponse(ApiError(http::status::InternalServerError, static_cast<int>(error->errorCode),
-                                  error->errorMessage), pContext);
+      // write out the entire json buffer (array of jobs)
+      writeJsonResponse(*buffer.get(), pContext);
    };
 
-   // send request to all clusters (*)
-   Error error = pluginManager()->sendRequest("*", jobRequest, onResponse, onError);
+   // send request to all clusters (*) and get all jobs (*)
+   JobStateRequest jobRequest(pContext->id(), pContext->user(), "*");
+   Error error = pluginManager()->sendRequest("*", jobRequest, onResponse,
+                                              boost::bind(errorCallback, _1, pContext), onComplete);
    if (error)
    {
       writeErrorResponse(ApiError(error.code().value(), error.code().value(),
@@ -225,8 +260,44 @@ void getJobStatuses(boost::shared_ptr<ConnectionContext> pContext)
 
 void getJob(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params)
 {
-   pContext->connection()->response().setStatusCode(status::Ok);
-   pContext->connection()->writeResponse("getJob");
+   // get job id from path
+   std::string jobId = params.getParam("jobId");
+   if (jobId.empty())
+   {
+      writeErrorResponse(ApiError(status::BadRequest, status::BadRequest,
+                                  "Invalid Job ID - must not be empty"), pContext);
+      return;
+   }
+
+   // decode job id into its cluster and cluster-specific job id
+   std::string cluster;
+   std::string realJobId;
+   if (!decodeJobId(jobId, &cluster, &realJobId))
+   {
+      writeErrorResponse(ApiError(status::BadRequest, status::BadRequest,
+                                  "Invalid Job ID - malformed"), pContext);
+      return;
+   }
+
+   // create response callback
+   JobStateResponseHandler onResponse = [=](const boost::shared_ptr<JobStateResponse>& update)
+   {
+      // overwrite the job id with our encoded version
+      if (!replaceJobIdWithEncoded(update->cluster, &update->data))
+         LOG_ERROR_MESSAGE("Could not replace Job id from JobStateResponse: " + json::write(update->data));
+
+      writeJsonResponse(update->data, pContext);
+   };
+
+   JobStateRequest jobRequest(pContext->id(), pContext->user(), realJobId);
+   Error error = pluginManager()->sendRequest(cluster, jobRequest, onResponse,
+                                              boost::bind(errorCallback, _1, pContext));
+   if (error)
+   {
+      writeErrorResponse(ApiError(error.code().value(), error.code().value(),
+                                  error.getProperty("description")), pContext);
+      return;
+   }
 }
 
 void getJobStatus(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params)
@@ -237,8 +308,73 @@ void getJobStatus(boost::shared_ptr<ConnectionContext> pContext, const PathParam
 
 void controlJob(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params)
 {
-   pContext->connection()->response().setStatusCode(status::Ok);
-   pContext->connection()->writeResponse("controlJob");
+   const boost::shared_ptr<http::AsyncConnection>& connection = pContext->connection();
+   const http::Request& request = connection->request();
+   const std::string& body = request.body();
+
+   json::Value val;
+   if (!json::parse(body, &val) || (val.type() != json::ObjectType))
+   {
+      writeErrorResponse(ApiError(status::BadRequest, status::BadRequest, "Invalid json object"),
+                         pContext);
+      return;
+   }
+
+   // get job control object from request body
+   json::Object& payload = val.get_obj();
+
+   std::string op;
+   Error error = json::readObject(payload, "operation", &op);
+
+   if (error || op.empty())
+   {
+      writeErrorResponse(ApiError(status::BadRequest, status::BadRequest,
+                                  "Body missing property 'operation'"), pContext);
+      return;
+   }
+
+   int jobOperation;
+   if (!JobOperation::fromString(op, &jobOperation))
+   {
+      writeErrorResponse(ApiError(status::BadRequest, status::BadRequest,
+                                  "Invalid value for property 'operation'"), pContext);
+      return;
+   }
+
+   // get job id from path
+   std::string jobId = params.getParam("jobId");
+   if (jobId.empty())
+   {
+      writeErrorResponse(ApiError(status::BadRequest, status::BadRequest,
+                                  "Invalid Job ID - must not be empty"), pContext);
+      return;
+   }
+
+   // decode job id into cluster and cluster-specific job id
+   std::string cluster;
+   std::string realJobId;
+   if (!decodeJobId(jobId, &cluster, &realJobId))
+   {
+      writeErrorResponse(ApiError(status::BadRequest, status::BadRequest,
+                                  "Invalid Job ID - malformed"), pContext);
+      return;
+   }
+
+   // create response callback
+   JobControlResponseHandler onResponse = [=](const boost::shared_ptr<JobControlResponse>& update)
+   {
+      writeJsonResponse(update->data, pContext);
+   };
+
+   JobControlRequest jobRequest(pContext->id(), pContext->user(), realJobId, jobOperation);
+   error = pluginManager()->sendRequest(cluster, jobRequest, onResponse,
+                                        boost::bind(errorCallback, _1, pContext));
+   if (error)
+   {
+      writeErrorResponse(ApiError(error.code().value(), error.code().value(),
+                                  error.getProperty("description")), pContext);
+      return;
+   }
 }
 
 void getJobOutput(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params)
@@ -249,8 +385,61 @@ void getJobOutput(boost::shared_ptr<ConnectionContext> pContext, const PathParam
 
 void getJobResourceUtilization(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params)
 {
-   pContext->connection()->response().setStatusCode(core::http::status::Ok);
-   pContext->connection()->writeResponse("getJobResourceUtilization");
+   // get job id from path
+   std::string jobId = params.getParam("jobId");
+   if (jobId.empty())
+   {
+      writeErrorResponse(ApiError(status::BadRequest, status::BadRequest,
+                                  "Invalid Job ID - must not be empty"), pContext);
+      return;
+   }
+
+   // decode job id into its cluster and cluster-specific job id
+   std::string cluster;
+   std::string realJobId;
+   if (!decodeJobId(jobId, &cluster, &realJobId))
+   {
+      writeErrorResponse(ApiError(status::BadRequest, status::BadRequest,
+                                  "Invalid Job ID - malformed"), pContext);
+      return;
+   }
+
+   // create response callback
+   JobResourceUtilizationResponseHandler onResponse =
+   [=](const boost::shared_ptr<JobResourceUtilizationResponse>& update)
+   {
+      // write response to stream (do not close connection)
+      // write extra newline char to separate stream responses
+   };
+
+   OnCompleteHandler onComplete = [=]()
+   {
+      // close connection
+   };
+
+   // construct request with a cancellation handle
+   StreamCancellationHandle cancelHandle;
+   JobResourceUtilizationRequest request(pContext->id(), pContext->user(), realJobId);
+
+   // send request
+   Error error = pluginManager()->sendRequest(cluster, request, &cancelHandle, onResponse,
+                                              boost::bind(errorCallback, _1, pContext), onComplete);
+   if (error)
+   {
+      writeErrorResponse(ApiError(error.code().value(), error.code().value(),
+                                  error.getProperty("description")), pContext);
+      return;
+   }
+
+   // start listening for client disconnects
+   // when the client disconnects, the cancellation handle will go out of scope and
+   // the stream will be canceled automatically
+   auto onClosed = [pContext, cancelHandle]() mutable
+   {
+      util::debugLog(pContext, [] {return "Streaming connection closed";});
+      cancelHandle.reset();
+   };
+   pContext->setConnectionClosedCallback(onClosed);
 }
 
 // cluster endpoints

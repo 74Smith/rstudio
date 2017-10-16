@@ -77,6 +77,7 @@ public:
 
    uint64_t requestId;
    uint64_t responseId;
+   std::string cluster;
    core::json::Object data;
 
 protected:
@@ -123,6 +124,18 @@ public:
 
 typedef boost::function<void(const boost::shared_ptr<ClusterInfoResponse>&)> ClusterInfoResponseHandler;
 
+struct Job
+{
+   Job(const core::json::Object& json);
+
+   std::string jobId;
+   std::string jobName;
+   std::string status;
+   int exitCode;
+
+   bool valid;
+};
+
 // JobStateResponse
 // returns the current state for the specified job
 struct JobStateResponse : public PluginResponse
@@ -130,10 +143,12 @@ struct JobStateResponse : public PluginResponse
    JobStateResponse(const core::json::Object& json);
    ResponseType responseType() const { return ResponseType::JobStateResponse; }
 
-   std::string jobId;
-   std::string jobName;
-   std::string status;
-   int exitCode;
+   // vector of jobs to return that satisfy the request
+   // this is an array because the request may specify wildcards
+   // this does not use the streaming paradigm as this is merely a snapshot-in-time
+   // of the current state of the matching jobs
+   core::json::Array jobsJson;
+   std::vector<Job> jobs;
 };
 
 typedef boost::function<void(const boost::shared_ptr<JobStateResponse>&)> JobStateResponseHandler;
@@ -160,6 +175,7 @@ struct JobStatusResponse : public PluginResponse
    // of the stream for each request
    std::vector<StreamSequence> sequences;
 
+   // represents a small subset of an entire job object
    std::string jobId;
    std::string jobName;
    std::string status;

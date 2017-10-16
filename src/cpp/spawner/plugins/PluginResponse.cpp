@@ -151,10 +151,9 @@ ClusterInfoResponse::ClusterInfoResponse(const json::Object& json) :
 {
 }
 
-JobStateResponse::JobStateResponse(const json::Object& json) :
-   PluginResponse(json)
+Job::Job(const json::Object& json)
 {
-   Error error = json::readObject(data,
+   Error error = json::readObject(json,
                                   "id", &jobId,
                                   "name", &jobName,
                                   "status", &status,
@@ -162,7 +161,40 @@ JobStateResponse::JobStateResponse(const json::Object& json) :
    if (error)
    {
       LOG_ERROR(error);
+      valid = false;
+      return;
+   }
+
+   valid = true;
+}
+
+JobStateResponse::JobStateResponse(const json::Object& json) :
+   PluginResponse(json)
+{
+   Error error = json::readObject(data,
+                                  "jobs", &jobsJson);
+   if (error)
+   {
+      LOG_ERROR(error);
       isValid_ = false;
+      return;
+   }
+
+   BOOST_FOREACH(const json::Value& val, jobsJson)
+   {
+      if (val.type() != json::ObjectType)
+      {
+         LOG_ERROR_MESSAGE("Received invalid job object array");
+         isValid_ = false;
+         return;
+      }
+
+      json::Object jobJson = val.get_obj();
+      Job job(jobJson);
+
+      if (!job.valid) return;
+
+      jobs.push_back(job);
    }
 }
 

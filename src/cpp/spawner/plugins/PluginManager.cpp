@@ -202,8 +202,7 @@ Error PluginManager::sendRequest(const std::string& cluster, const JobStatusRequ
                                  JobStatusResponseHandler onResponse, ErrorResponseHandler onError,
                                  OnCompleteHandler onComplete)
 {
-   JobStatusRequest cancelRequest(request.requestId, request.username, request.jobId, request.startTime,
-                                  request.endTime, true);
+   JobStatusRequest cancelRequest(request.requestId, request.username, request.jobId, true);
 
    pCancelHandle->reset(new StreamHandle(boost::bind(&PluginManager::sendCancelRequest,
                                                      this, cluster, cancelRequest)));
@@ -588,9 +587,11 @@ void PluginManager::onResponse(int instanceCounter,
    if (!instanceCounterIsCurrent(pluginName, instanceCounter))
       return;
 
-   std::vector<uint64_t> requestIds;
+   // stamp the response with the cluster from which it came
+   response->cluster = pluginName;
 
    // determine which request callbacks correspond to this response
+   std::vector<uint64_t> requestIds;
    switch(response->responseType())
    {
       case ResponseType::JobStateResponse:
