@@ -42,4 +42,9 @@
    return [NSString stringWithUTF8String:message.c_str()];
 }
 
+- (BOOL) allowProductUsage
+{
+   return [[Activation sharedActivation] allowProductUsage];
+}
+
 @end

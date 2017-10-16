@@ -1142,6 +1142,11 @@ QString GwtCallback::getLicenseStatusMessage()
    return QString::fromStdString(message);
 }
 
+bool GwtCallback::allowProductUsage()
+{
+   return activation::activation().allowProductUsage();
+}
+
 void GwtCallback::macZoomActualSize()
 {
 }

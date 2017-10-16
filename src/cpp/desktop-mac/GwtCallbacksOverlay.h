@@ -18,5 +18,7 @@
 @interface GwtCallbacks (GwtCallbacksOverlay)
 
 - (void) showLicenseDialog;
+- (NSString*) getLicenseStatusMessage;
+- (BOOL) allowProductUsage;
 
 @end
