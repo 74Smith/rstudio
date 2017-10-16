@@ -13,11 +13,11 @@
  *
  */
 
-#include <core/activation/Activation.hpp>
 #include "ActivationLocal.hpp"
-
+#include "ActivationHelpers.hpp"
 #include <boost/algorithm/string/trim.hpp>
 
+#include <core/activation/Activation.hpp>
 #include <core/system/Process.hpp>
 
 using namespace rstudio::core;
@@ -31,7 +31,7 @@ bool updateLicenseState(const LicenseManager& licenseManager,
                         thread::ThreadsafeValue<LicenseState>* pLicenseState)
 {
    core::system::ProcessResult result;
-   Error error = activation::util::runLicenseManagerCommand(licenseManager, "verify", false, &result);
+   Error error = activation::runLicenseManagerCommand(licenseManager, "verify", false, &result);
    if (error)
    {
       LOG_ERROR(error);
@@ -58,7 +58,7 @@ bool updateLicenseState(const LicenseManager& licenseManager,
 bool initialize(const LicenseManager& licenseManager, bool userspace)
 {
    core::system::ProcessResult result;
-   Error error = activation::util::runLicenseManagerCommand(licenseManager, "verify", true, &result);
+   Error error = activation::runLicenseManagerCommand(licenseManager, "verify", true, &result);
    if (error)
    {
       LOG_ERROR(error);

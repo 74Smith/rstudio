@@ -13,8 +13,10 @@
  *
  */
 
-#include <core/activation/Activation.hpp>
 #include "ActivationRemote.hpp"
+#include "ActivationHelpers.hpp"
+
+#include <core/activation/Activation.hpp>
 
 using namespace rstudio::core;
 

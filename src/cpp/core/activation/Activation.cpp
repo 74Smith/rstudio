@@ -14,7 +14,7 @@
  */
 
 
-#include <core/activation/Activation.hpp>
+#include "ActivationHelpers.hpp"
 #include "ActivationRemote.hpp"
 #include "ActivationLocal.hpp"
 
@@ -23,7 +23,7 @@
 #include <boost/bind.hpp>
 
 #include <core/activation/ActivationMessage.hpp>
-
+#include <core/activation/Activation.hpp>
 #include <core/Error.hpp>
 #include <core/Thread.hpp>
 #include <core/DateTime.hpp>
@@ -85,8 +85,6 @@ std::string formatDays(int days)
 
 } // anonymous namespace
 
-namespace util {
-
 core::Error runLicenseManagerCommand(const LicenseManager& licenseManager,
                                      const std::string& command,
                                      bool userspace,
@@ -115,8 +113,6 @@ core::Error runLicenseManagerCommand(const LicenseManager& licenseManager,
                                           options,
                                           pResult);
 }
-
-} // namespace util
 
 LicenseState parseLicenseState(const std::string& output)
 {
@@ -312,7 +308,7 @@ void acquireLicense(const LicenseManager& licenseManager,
 std::string licenseStatus(LicenseManager& licenseManager)
 {
    core::system::ProcessResult result;
-   Error error = activation::util::runLicenseManagerCommand(licenseManager, "status", false, &result);
+   Error error = activation::runLicenseManagerCommand(licenseManager, "status", false, &result);
    if (error)
    {
       LOG_ERROR(error);

@@ -25,39 +25,41 @@ namespace rstudio {
 namespace core {
 namespace activation {
 
-// function used to start and monitor a process (i.e. the license manager)
+// Function used to start and monitor a process (i.e. the license manager). This is used
+// for remote (license-server) based licensing in order to monitor for lease renewal failure.
 typedef boost::function<core::Error(
    const std::string& exe,
    const std::vector<std::string>& args,
    const system::ProcessOptions& options,
    const system::ProcessCallbacks& cb)> RunProgramFunction;
 
+// Invokes "license-manager initialize --userspace". Call at least once when product is
+// starting up in local or remote license modes.
 bool initialize(const LicenseManager& licenseManager, bool userspace);
 
+// Does current license state allow product usage (local or remote modes)?
 bool allowProductUsage(int gracePeriodDays);
 
-std::string currentLicenseStateMessage(int gracePeriodDays, int warningWindowDays);
-
-LicenseState parseLicenseState(const std::string& output);
-
+// Invokes "license-manager verify", parses the result, and updates the cached license state.
+// This is for local (product-key) licenses.
 bool updateLicenseState(const LicenseManager& licenseManager);
 
+// Set the cached license state to "not valid".
 void setLicenseExpired();
 
+// Acquire remote license lease (floating license), and monitor for changes in license status,
+// such as when attempt to renew the lease fails.
 void acquireLicense(const LicenseManager& licenseManager,
                     const std::string& retrySeconds,
                     RunProgramFunction runProgram);
 
+// Obtain a one-line alert message for current license state; empty string if nothing
+// to alert user about wrt to license state. Example would be if license or trial is
+// expiring soon.
+std::string currentLicenseStateMessage(int gracePeriodDays, int warningWindowDays);
+
+// Obtain output from invoking "license-manager status".
 std::string licenseStatus(LicenseManager& licenseManager);
-
-namespace util {
-
-// Helper for running a license-manager command
-core::Error runLicenseManagerCommand(const LicenseManager& licenseManager,
-                                     const std::string& command,
-                                     bool userspace,
-                                     core::system::ProcessResult* pResult);
-} // namespace util
 
 } // namespace activation
 } // namespace core
