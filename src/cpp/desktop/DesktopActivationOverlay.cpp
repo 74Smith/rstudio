@@ -86,12 +86,12 @@ bool DesktopActivation::allowProductUsage()
    return core::activation::allowProductUsage(kGracePeriodDays);
 }
 
-std::string DesktopActivation::activationStateMessage()
+std::string DesktopActivation::currentLicenseStateMessage()
 {
    return core::activation::currentLicenseStateMessage(kGracePeriodDays, kWarningWindowDays);
 }
 
-std::string DesktopActivation::licenseStateMessage()
+std::string DesktopActivation::licenseStatus()
 {
    return core::activation::licenseStatus(licenseManager_);
 }
@@ -164,7 +164,7 @@ bool DesktopActivation::getInitialLicense(const core::FilePath& installPath, boo
    {
       // TODO (gary) show licensing dialog so user can enter product key,
       // or licensing server, etc. After that, must restart.
-      std::string message = activationStateMessage();
+      std::string message = currentLicenseStateMessage();
       if (message.empty())
          message = "No RStudio Pro License available.";
       showErrorMsg(message);
@@ -220,6 +220,10 @@ void DesktopActivation::onLicenseManagerExited(int exitCode, QProcess::ExitStatu
 void DesktopActivation::onUpdateLicenseState()
 {
    updateLicenseState();
+   if (!allowProductUsage())
+   {
+      emit licenseLost(QString::fromUtf8(currentLicenseStateMessage().c_str()));
+   }
 }
 
 bool DesktopActivation::findLicenseManagerPath(const core::FilePath& installPath, bool devMode)
@@ -294,6 +298,11 @@ void DesktopActivation::updateProxySetting()
 void DesktopActivation::showLicenseDialog()
 {
    desktop::activation::showLicenseDialog();
+}
+
+void DesktopActivation::licenseLost()
+{
+
 }
 
 } // namespace activation

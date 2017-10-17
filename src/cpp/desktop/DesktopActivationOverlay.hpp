@@ -50,10 +50,10 @@ public:
 
    // Description of license state if expired or within certain time window before expiring,
    // otherwise empty string
-   std::string activationStateMessage();
+   std::string currentLicenseStateMessage();
 
    // Description of license state
-   std::string licenseStateMessage();
+   std::string licenseStatus();
 
    void showLicenseDialog();
 
@@ -61,12 +61,16 @@ public slots:
    void onLicenseManagerExited(int exitCode, QProcess::ExitStatus exitStatus);
    void onUpdateLicenseState();
 
+signals:
+   void licenseLost(QString licenseMessage);
+
 private:
    void acquireLicense();
    bool updateLicenseState();
    bool findLicenseManagerPath(const core::FilePath& installPath, bool devMode);
    void setLicenseModeFromEnvironment();
    void updateProxySetting();
+   void licenseLost();
 
    core::Error runLicenseManager(
       const std::string& exe,

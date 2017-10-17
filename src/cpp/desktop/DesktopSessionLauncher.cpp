@@ -148,6 +148,10 @@ Error SessionLauncher::launchFirstSession(const QString& filename,
                          SIGNAL(finished(int,QProcess::ExitStatus)),
                          this, SLOT(onRSessionExited(int,QProcess::ExitStatus)));
 
+   pMainWindow_->connect(&activation::activation(),
+                         SIGNAL(licenseLost(QString)),
+                         pMainWindow_,
+                         SLOT(onLicenseLost(QString)));
 
    // show the window (but don't if we are doing a --run-diagnostics)
    if (!options().runDiagnostics())
@@ -211,15 +215,19 @@ void SessionLauncher::onRSessionExited(int, QProcess::ExitStatus)
    {
       if (!activation::activation().allowProductUsage())
       {
-         std::string message = activation::activation().activationStateMessage();
-         if (message.empty())
-            message = "Unable to obtain a license. Please restart RStudio to try again.";
+         std::string message = "Unable to obtain a license. Please restart RStudio to try again.";
+         std::string licenseMessage = activation::activation().currentLicenseStateMessage();
+         if (licenseMessage.empty())
+            licenseMessage = "None Available";
+         message += "\n\nDetails: ";
+         message += licenseMessage;
          showMessageBox(QMessageBox::Critical,
                         pMainWindow_,
                         QString::fromUtf8("RStudio"),
                         QString::fromUtf8(message.c_str()));
          closeAllSatellites();
          pMainWindow_->quit();
+         return;
       }
 
       // close all satellite windows if we are reloading

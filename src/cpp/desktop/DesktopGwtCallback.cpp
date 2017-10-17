@@ -1137,13 +1137,13 @@ void GwtCallback::showLicenseDialog()
 
 QString GwtCallback::getInitMessages()
 {
-   std::string message = activation::activation().activationStateMessage();
+   std::string message = activation::activation().currentLicenseStateMessage();
    return QString::fromStdString(message);
 }
 
 QString GwtCallback::getLicenseStatusMessage()
 {
-   std::string message = activation::activation().licenseStateMessage();
+   std::string message = activation::activation().licenseStatus();
    return QString::fromStdString(message);
 }
 
