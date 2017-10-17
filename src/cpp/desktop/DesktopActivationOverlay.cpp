@@ -299,11 +299,6 @@ void DesktopActivation::showLicenseDialog()
    desktop::activation::showLicenseDialog();
 }
 
-void DesktopActivation::licenseLost()
-{
-
-}
-
 } // namespace activation
 } // namespace desktop
 } // namespace rstudio
