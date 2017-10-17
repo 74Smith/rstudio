@@ -23,8 +23,6 @@
 #include <core/FilePath.hpp>
 #include <core/activation/LicenseManager.hpp>
 
-#define kRunDiagnosticsOption "--run-diagnostics"
-
 #if defined(__APPLE__)
 #define FORMAT QSettings::NativeFormat
 #else

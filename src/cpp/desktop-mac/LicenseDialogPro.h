@@ -1,5 +1,5 @@
 /*
- * GwtCallbacksOverlay.h
+ * LicenseDialogPro.h
  *
  * Copyright (C) 2009-17 by RStudio, Inc.
  *
@@ -13,12 +13,8 @@
  *
  */
 
-#import "GwtCallbacks.h"
+namespace LicenseDialog {
 
-@interface GwtCallbacks (GwtCallbacksOverlay)
+void showLicenseDialog();
 
-- (void) showLicenseDialog;
-- (NSString*) getLicenseStatusMessage;
-- (BOOL) allowProductUsage;
-
-@end
+} // namespace LicenseDialog

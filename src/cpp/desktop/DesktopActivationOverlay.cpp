@@ -44,13 +44,12 @@ const int kGracePeriodDays = 30;
 
 #define kLicenseTypeLocal                    "local"
 #define kLicenseTypeRemote                   "remote"
-#define kLicenseErrorTitle                   "RStudio Pro"
 
 void showErrorMsg(const std::string& message)
 {
       LOG_ERROR_MESSAGE(message);
       QMessageBox errorMsg(safeMessageBoxIcon(QMessageBox::Critical),
-                           QString::fromUtf8(kLicenseErrorTitle),
+                           QString::fromUtf8("RStudio Pro"),
                            QString::fromUtf8(message.c_str()));
       errorMsg.addButton(new QPushButton(QString::fromUtf8("Close")),
                          QMessageBox::AcceptRole);
