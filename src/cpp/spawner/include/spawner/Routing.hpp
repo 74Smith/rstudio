@@ -17,10 +17,14 @@
 #define SPAWNER_ROUTING_HPP
 
 #include <atomic>
+#include <queue>
 
 #include <boost/enable_shared_from_this.hpp>
+#include <boost/thread/mutex.hpp>
 
+#include <core/http/Response.hpp>
 #include <core/http/AsyncUriHandler.hpp>
+#include <core/json/JsonRpc.hpp>
 
 namespace rstudio {
 namespace spawner {
@@ -41,15 +45,44 @@ public:
 
    void setConnectionClosedCallback(boost::function<void(void)> onClose);
 
+   void writeStreamResponse(const core::json::Value& response, int statusCode,
+                            const std::string& contentType = "application/json");
+
+   void writeStreamResponse(const std::string& output, int statusCode,
+                            const std::string& contentType = "text/plain");
+
+   void endStream();
+
 private:
+   enum class WriteState
+   {
+      Initial = 0,
+      SendingHeaders = 1,
+      HeadersSent = 2,
+      SendingLastChunk = 3,
+      LastChunkSent = 4
+   };
+
    boost::shared_ptr<core::http::AsyncConnection> connection_;
    std::string user_;
    uint64_t id_;
    std::atomic<unsigned int>& connectionCount_;
+   std::atomic<bool> closed_;
+   WriteState writeState_;
    boost::function<void(void)> onClose_;
    char readBuff_[1];
 
+   // write synchronoization
+   // necessary for streaming writes
+   boost::mutex mutex_;
+   std::queue<std::string> writeBuffer_;
+
    void onRead(const boost::system::error_code& ec, size_t read);
+   void onWrite(boost::system::error_code ec);
+   void writeNext();
+
+   void writeStreamResponseImpl(const std::string& rawData, int statusCode = core::http::status::Ok,
+                                const std::string& contentType = "");
 };
 
 // Path Param storage for an incoming request

@@ -155,12 +155,43 @@ bool replaceJobIdWithEncoded(const std::string& cluster, json::Object* pObj)
    return true;
 }
 
+bool getJobIdAndClusterFromPathParams(const PathParams& params,
+                                      const boost::shared_ptr<ConnectionContext> pContext,
+                                      std::string* pOutCluster, std::string* pOutId)
+{
+   // get job id from path
+   std::string jobId = params.getParam("jobId");
+   if (jobId.empty())
+   {
+      writeErrorResponse(ApiError(status::BadRequest, status::BadRequest,
+                                  "Invalid Job ID - must not be empty"), pContext);
+      return false;
+   }
+
+   // decode job id into its cluster and cluster-specific job id
+   if (!decodeJobId(jobId, pOutCluster, pOutId))
+   {
+      writeErrorResponse(ApiError(status::BadRequest, status::BadRequest,
+                                  "Invalid Job ID - malformed"), pContext);
+      return false;
+   }
+
+   return true;
+}
+
 // create error callback
 void errorCallback(const boost::shared_ptr<ErrorResponse>& error,
                    boost::shared_ptr<ConnectionContext> pContext)
 {
    writeErrorResponse(ApiError(http::status::InternalServerError, static_cast<int>(error->errorCode),
                                error->errorMessage), pContext);
+}
+
+void connectionClosedCallback(boost::shared_ptr<ConnectionContext> pContext,
+                              StreamCancellationHandle cancelHandle)
+{
+   util::debugLog(pContext, [] {return "Streaming connection closed";});
+   cancelHandle.reset();
 }
 
 // job endpoints
@@ -194,11 +225,18 @@ void createJob(boost::shared_ptr<ConnectionContext> pContext)
    // create response callback
    JobStateResponseHandler onResponse = [=](const boost::shared_ptr<JobStateResponse>& update)
    {
-      // overwrite the job id with our encoded version
-      if (!replaceJobIdWithEncoded(update->cluster, &update->data))
-         LOG_ERROR_MESSAGE("Could not replace Job id from JobStateResponse: " + json::write(val));
+      // append data to buffer
+      BOOST_FOREACH(json::Value& val, update->jobsJson)
+      {
+         // return the first job in the array
+         // currently this endpoint only supports submitting one job,
+         // so that means the only job to be returned would be that which was submitted
+         json::Object& obj = val.get_obj();
+         if (!replaceJobIdWithEncoded(update->cluster, &obj))
+            LOG_ERROR_MESSAGE("Could not replace Job id from JobStateResponse: " + json::write(val));
 
-      writeJsonResponse(update->data, pContext);
+         writeJsonResponse(obj, pContext);
+      }
    };
 
    SubmitJobRequest jobRequest(pContext->id(), pContext->user(), job);
@@ -254,30 +292,54 @@ void getJobs(boost::shared_ptr<ConnectionContext> pContext)
 
 void getJobStatuses(boost::shared_ptr<ConnectionContext> pContext)
 {
-   pContext->connection()->response().setStatusCode(status::Ok);
-   pContext->connection()->writeResponse("getJobStatuses");
+   // create response callback
+   JobStatusResponseHandler onResponse =
+   [=](const boost::shared_ptr<JobStatusResponse>& update)
+   {
+      // remove sequence data from outgoing client data
+      // this information is only used for routing and is irrelevant to clients
+      json::Object response = update->data;
+      response.erase("sequences");
+
+      // replace job id with our internal representation of it
+      if (!replaceJobIdWithEncoded(update->cluster, &update->data))
+         LOG_ERROR_MESSAGE("Could not replace Job id from JobStatusResponse: " + json::write(update->data));
+
+      pContext->writeStreamResponse(response, http::status::Ok);
+   };
+
+   OnCompleteHandler onComplete = [=]()
+   {
+      pContext->endStream();
+   };
+
+   // construct request for all jobs (*) with a cancellation handle
+   StreamCancellationHandle cancelHandle;
+   JobStatusRequest request(pContext->id(), pContext->user(), "*");
+
+   // send request to all clusters (*)
+   Error error = pluginManager()->sendRequest("*", request, &cancelHandle, onResponse,
+                                              boost::bind(errorCallback, _1, pContext), onComplete);
+   if (error)
+   {
+      writeErrorResponse(ApiError(error.code().value(), error.code().value(),
+                                  error.getProperty("description")), pContext);
+      return;
+   }
+
+   // start listening for client disconnects
+   // when the client disconnects, the cancellation handle will go out of scope and
+   // the stream will be canceled automatically
+   pContext->setConnectionClosedCallback(boost::bind(&connectionClosedCallback, pContext, cancelHandle));
 }
 
 void getJob(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params)
 {
-   // get job id from path
-   std::string jobId = params.getParam("jobId");
-   if (jobId.empty())
-   {
-      writeErrorResponse(ApiError(status::BadRequest, status::BadRequest,
-                                  "Invalid Job ID - must not be empty"), pContext);
-      return;
-   }
-
-   // decode job id into its cluster and cluster-specific job id
+   // get cluster and real job ids
    std::string cluster;
    std::string realJobId;
-   if (!decodeJobId(jobId, &cluster, &realJobId))
-   {
-      writeErrorResponse(ApiError(status::BadRequest, status::BadRequest,
-                                  "Invalid Job ID - malformed"), pContext);
+   if (!getJobIdAndClusterFromPathParams(params, pContext, &cluster, &realJobId))
       return;
-   }
 
    // create response callback
    JobStateResponseHandler onResponse = [=](const boost::shared_ptr<JobStateResponse>& update)
@@ -302,8 +364,51 @@ void getJob(boost::shared_ptr<ConnectionContext> pContext, const PathParams& par
 
 void getJobStatus(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params)
 {
-   pContext->connection()->response().setStatusCode(status::Ok);
-   pContext->connection()->writeResponse("getJobStatus");
+   // get cluster and real job ids
+   std::string cluster;
+   std::string realJobId;
+   if (!getJobIdAndClusterFromPathParams(params, pContext, &cluster, &realJobId))
+      return;
+
+   // create response callback
+   JobStatusResponseHandler onResponse =
+   [=](const boost::shared_ptr<JobStatusResponse>& update)
+   {
+      // remove sequence data from outgoing client data
+      // this information is only used for routing and is irrelevant to clients
+      json::Object response = update->data;
+      response.erase("sequences");
+
+      // replace job id with our internal representation of it
+      if (!replaceJobIdWithEncoded(update->cluster, &update->data))
+         LOG_ERROR_MESSAGE("Could not replace Job id from JobStatusResponse: " + json::write(update->data));
+
+      pContext->writeStreamResponse(response, http::status::Ok);
+   };
+
+   OnCompleteHandler onComplete = [=]()
+   {
+      pContext->endStream();
+   };
+
+   // construct request with a cancellation handle
+   StreamCancellationHandle cancelHandle;
+   JobStatusRequest request(pContext->id(), pContext->user(), realJobId);
+
+   // send request
+   Error error = pluginManager()->sendRequest(cluster, request, &cancelHandle, onResponse,
+                                              boost::bind(errorCallback, _1, pContext), onComplete);
+   if (error)
+   {
+      writeErrorResponse(ApiError(error.code().value(), error.code().value(),
+                                  error.getProperty("description")), pContext);
+      return;
+   }
+
+   // start listening for client disconnects
+   // when the client disconnects, the cancellation handle will go out of scope and
+   // the stream will be canceled automatically
+   pContext->setConnectionClosedCallback(boost::bind(&connectionClosedCallback, pContext, cancelHandle));
 }
 
 void controlJob(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params)
@@ -341,24 +446,11 @@ void controlJob(boost::shared_ptr<ConnectionContext> pContext, const PathParams&
       return;
    }
 
-   // get job id from path
-   std::string jobId = params.getParam("jobId");
-   if (jobId.empty())
-   {
-      writeErrorResponse(ApiError(status::BadRequest, status::BadRequest,
-                                  "Invalid Job ID - must not be empty"), pContext);
-      return;
-   }
-
-   // decode job id into cluster and cluster-specific job id
+   // get cluster and real job ids
    std::string cluster;
    std::string realJobId;
-   if (!decodeJobId(jobId, &cluster, &realJobId))
-   {
-      writeErrorResponse(ApiError(status::BadRequest, status::BadRequest,
-                                  "Invalid Job ID - malformed"), pContext);
+   if (!getJobIdAndClusterFromPathParams(params, pContext, &cluster, &realJobId))
       return;
-   }
 
    // create response callback
    JobControlResponseHandler onResponse = [=](const boost::shared_ptr<JobControlResponse>& update)
@@ -379,42 +471,62 @@ void controlJob(boost::shared_ptr<ConnectionContext> pContext, const PathParams&
 
 void getJobOutput(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params)
 {
-   pContext->connection()->response().setStatusCode(status::Ok);
-   pContext->connection()->writeResponse("getJobOutput");
+   // get cluster and real job ids
+   std::string cluster;
+   std::string realJobId;
+   if (!getJobIdAndClusterFromPathParams(params, pContext, &cluster, &realJobId))
+      return;
+
+   // create response callback
+   JobOutputResponseHandler onResponse =
+   [=](const boost::shared_ptr<JobOutputResponse>& update)
+   {
+      pContext->writeStreamResponse(update->output, http::status::Ok);
+   };
+
+   OnCompleteHandler onComplete = [=]()
+   {
+      pContext->endStream();
+   };
+
+   // construct request with a cancellation handle
+   StreamCancellationHandle cancelHandle;
+   JobOutputRequest request(pContext->id(), pContext->user(), realJobId);
+
+   // send request
+   Error error = pluginManager()->sendRequest(cluster, request, &cancelHandle, onResponse,
+                                              boost::bind(errorCallback, _1, pContext), onComplete);
+   if (error)
+   {
+      writeErrorResponse(ApiError(error.code().value(), error.code().value(),
+                                  error.getProperty("description")), pContext);
+      return;
+   }
+
+   // start listening for client disconnects
+   // when the client disconnects, the cancellation handle will go out of scope and
+   // the stream will be canceled automatically
+   pContext->setConnectionClosedCallback(boost::bind(&connectionClosedCallback, pContext, cancelHandle));
 }
 
 void getJobResourceUtilization(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params)
 {
-   // get job id from path
-   std::string jobId = params.getParam("jobId");
-   if (jobId.empty())
-   {
-      writeErrorResponse(ApiError(status::BadRequest, status::BadRequest,
-                                  "Invalid Job ID - must not be empty"), pContext);
-      return;
-   }
-
-   // decode job id into its cluster and cluster-specific job id
+   // get cluster and real job ids
    std::string cluster;
    std::string realJobId;
-   if (!decodeJobId(jobId, &cluster, &realJobId))
-   {
-      writeErrorResponse(ApiError(status::BadRequest, status::BadRequest,
-                                  "Invalid Job ID - malformed"), pContext);
+   if (!getJobIdAndClusterFromPathParams(params, pContext, &cluster, &realJobId))
       return;
-   }
 
    // create response callback
    JobResourceUtilizationResponseHandler onResponse =
    [=](const boost::shared_ptr<JobResourceUtilizationResponse>& update)
    {
-      // write response to stream (do not close connection)
-      // write extra newline char to separate stream responses
+      pContext->writeStreamResponse(update->data, http::status::Ok);
    };
 
    OnCompleteHandler onComplete = [=]()
    {
-      // close connection
+      pContext->endStream();
    };
 
    // construct request with a cancellation handle
@@ -434,12 +546,7 @@ void getJobResourceUtilization(boost::shared_ptr<ConnectionContext> pContext, co
    // start listening for client disconnects
    // when the client disconnects, the cancellation handle will go out of scope and
    // the stream will be canceled automatically
-   auto onClosed = [pContext, cancelHandle]() mutable
-   {
-      util::debugLog(pContext, [] {return "Streaming connection closed";});
-      cancelHandle.reset();
-   };
-   pContext->setConnectionClosedCallback(onClosed);
+   pContext->setConnectionClosedCallback(boost::bind(&connectionClosedCallback, pContext, cancelHandle));
 }
 
 // cluster endpoints

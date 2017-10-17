@@ -13,19 +13,27 @@
  *
  */
 
+#include <boost/asio.hpp>
 #include <boost/algorithm/string.hpp>
 #include <boost/bind.hpp>
 #include <boost/foreach.hpp>
+
+#include <core/http/Util.hpp>
+#include <core/Thread.hpp>
 
 #include <spawner/Routing.hpp>
 
 namespace rstudio {
 namespace spawner {
 
+using namespace rstudio::core;
+using namespace rstudio::core::http;
+
 ConnectionContext::ConnectionContext(const boost::shared_ptr<core::http::AsyncConnection>& connection,
                                      const std::string& user, uint64_t id,
                                      std::atomic<unsigned int>& connectionCount) :
-   connection_(connection), user_(user), id_(id), connectionCount_(connectionCount)
+   connection_(connection), user_(user), id_(id), connectionCount_(connectionCount), closed_(false),
+   writeState_(WriteState::Initial)
 {
   // increment connection counter
   connectionCount_.fetch_add(1);
@@ -60,6 +68,8 @@ void ConnectionContext::onRead(const boost::system::error_code& ec, size_t read)
       return;
    }
 
+   closed_ = true;
+
    // we assume all read errors mean the socket is closed
    // invoke the close handler
    if (onClose_)
@@ -70,6 +80,118 @@ void ConnectionContext::onRead(const boost::system::error_code& ec, size_t read)
       // destruct the functor to release any bound variables as they are no longer necessary
       onClose_.clear();
    }
+}
+
+void ConnectionContext::writeStreamResponse(const json::Value& json, int statusCode,
+                                           const std::string& contentType)
+{
+   writeStreamResponseImpl(json::write(json) + "\n", statusCode, contentType);
+}
+
+void ConnectionContext::writeStreamResponse(const std::string& output, int statusCode,
+                                            const std::string& contentType)
+{
+   writeStreamResponseImpl(output, statusCode, contentType);
+}
+
+void ConnectionContext::endStream()
+{
+   writeStreamResponseImpl(std::string());
+}
+
+void ConnectionContext::writeStreamResponseImpl(const std::string& rawData, int statusCode,
+                                                const std::string& contentType)
+{
+   bool beginWriting = false;
+
+   LOCK_MUTEX(mutex_)
+   {
+      if (closed_) return;
+
+      if (writeState_ == WriteState::Initial)
+      {
+         Response& response = connection_->response();
+         response.setNoCacheHeaders();
+         if (response.contentType().empty())
+             response.setContentType(contentType) ;
+
+         // set chunked encoding
+         response.setHeader(kTransferEncoding, kChunkedTransferEncoding);
+
+         response.setStatusCode(statusCode);
+         connection_->writeResponseHeaders(boost::bind(&ConnectionContext::onWrite,
+                                                       shared_from_this(),
+                                                       boost::asio::placeholders::error));
+
+         writeState_ = WriteState::HeadersSent;
+         return;
+      }
+
+      // only begin writing if we have already sent the headers and we
+      // are not in the middle of sending them - we must not interleave
+      // writes, or data could be sent incorrectly
+      beginWriting = writeBuffer_.empty() && writeState_ == WriteState::HeadersSent;
+      writeBuffer_.push(http::util::formatMessageAsHttpChunk(rawData));
+   }
+   END_LOCK_MUTEX
+
+   if (beginWriting)
+      writeNext();
+}
+
+void ConnectionContext::onWrite(boost::system::error_code ec)
+{
+   LOCK_MUTEX(mutex_)
+   {
+      if (writeState_ == WriteState::SendingHeaders)
+         writeState_ = WriteState::HeadersSent;
+
+      if (ec)
+      {
+         // could not write - something is wrong with the connection - close it
+         connection_->close();
+         return;
+      }
+
+      if (closed_) return;
+
+      // free the message that was just written
+      // we do this here because the message has to exist in memory
+      // for the entire duration of the asynchronous write
+      writeBuffer_.pop();
+
+      if (writeState_ == WriteState::SendingLastChunk)
+      {
+         writeState_ = WriteState::LastChunkSent;
+         connection_->close();
+      }
+   }
+   END_LOCK_MUTEX
+
+   writeNext();
+}
+
+void ConnectionContext::writeNext()
+{
+   LOCK_MUTEX(mutex_)
+   {
+      if (closed_) return;
+
+      if (writeBuffer_.empty()) return;
+
+      std::string& dataStr = writeBuffer_.front();
+      if (dataStr.empty())
+         writeState_ = WriteState::SendingLastChunk;
+
+      std::vector<boost::asio::const_buffer> buffers;
+      buffers.emplace_back(dataStr.c_str(), dataStr.size());
+
+      connection_->asyncWrite(buffers,
+                              boost::bind(&ConnectionContext::onWrite,
+                                          shared_from_this(),
+                                          boost::asio::placeholders::error));
+   }
+   END_LOCK_MUTEX
 }
 
 void PathParams::insert(const std::string& key, const std::string& value)
