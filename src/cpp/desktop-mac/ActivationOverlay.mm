@@ -22,6 +22,7 @@
 #import "Utils.hpp"
 #import "LicenseDialogPro.h"
 #import "OptionsPro.hpp"
+#import "MainFrameController.h"
 
 #import <AppKit/NSApplication.h>
 
@@ -48,15 +49,15 @@ void showErrorMsg(const std::string& message)
 }
 
 // how often to revalidate local license key
-int localRefreshIntervalMS()
+NSTimeInterval localRefreshIntervalSeconds()
 {
-   const int kLocalRefreshTimerHours = 12;
-   const int kLocalRefreshTimerMinutes = 0;
-   const int kLocalRefreshTimerSeconds = 0;
+   const NSTimeInterval kLocalRefreshTimerHours = 0.0; //12.0;
+   const NSTimeInterval kLocalRefreshTimerMinutes = 0.0;
+   const NSTimeInterval kLocalRefreshTimerSeconds = 10.0;
 
-   return kLocalRefreshTimerHours * 60 * 60 * 1000 +
-          kLocalRefreshTimerMinutes * 60 * 1000 +
-          kLocalRefreshTimerSeconds * 1000;
+   return kLocalRefreshTimerHours * 60 * 60 +
+          kLocalRefreshTimerMinutes * 60 +
+          kLocalRefreshTimerSeconds;
 }
 
 } // anonymous namespace
@@ -137,9 +138,12 @@ int localRefreshIntervalMS()
       desktop::optionsPro().setLicenseMode(licenseManager_.mode);
 
       [self updateLicenseState];
-      
-      // TODO (gary) schedule period updates of local license state at localRefreshIntervalMS
-   }
+
+      // schedule periodic additional updates
+      [self performSelector: @selector(onUpdateLicenseState)
+                 withObject: nil
+                 afterDelay: localRefreshIntervalSeconds()];
+  }
    else if (licenseManager_.mode == core::activation::LICENSE_REMOTE)
    {
       // acquire our initial lease on the floating license
@@ -173,6 +177,22 @@ int localRefreshIntervalMS()
 - (BOOL) updateLicenseState
 {
    return core::activation::updateLicenseState(licenseManager_);
+}
+
+- (void) onUpdateLicenseState
+{
+   [self updateLicenseState];
+   if (![self allowProductUsage])
+   {
+      std::string js = "window.desktopHooks.licenseLost(\"" + [self currentLicenseStateMessage] + "\")";
+      [[MainFrameController instance] evaluateJavaScript: [NSString stringWithUTF8String: js.c_str()]];
+   }
+   else
+   {
+      [self performSelector: @selector(onUpdateLicenseState)
+                 withObject: nil
+                 afterDelay: localRefreshIntervalSeconds()];
+   }
 }
 
 - (BOOL) findLicenseManagerPathInInstall : (const core::FilePath&) installPath

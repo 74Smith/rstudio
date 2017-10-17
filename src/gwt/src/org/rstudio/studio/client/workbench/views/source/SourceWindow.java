@@ -397,7 +397,8 @@ public class SourceWindow implements LastSourceDocClosedHandler,
          quitContext.onReadyToQuit(false);
       else
          ApplicationQuit.handleUnsavedChanges(SaveAction.SAVEASK, 
-               "Close Source Window", false, sourceShim_, null, null, quitContext);
+               "Close Source Window", true /*allowCancel*/, false /*forceSaveAll*/, 
+               sourceShim_, null, null, quitContext);
    }
    
    private String unsavedTargetDesc(UnsavedChangesTarget item)
