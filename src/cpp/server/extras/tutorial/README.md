@@ -23,6 +23,11 @@ tutorial-api-client-origin=http://localhost:8080
 
 The value of the `tutorial-api-client-origin` option specifies the domain and port where your host page is served from (this is used by RStudio to validate that API calls are coming from an approved domain).
 
+Additionally, in order for RStudio to be hosted in an iframe, you must add the following to the server config file at **/etc/rstudio/rserver.conf**:
+
+```ini
+www-frame-origin=localhost:8080
+```
 ## Interface
 
 You can access the Tutorial API by including [rstudio.js](rstudio.js) within your host page. This will enable you to instantiate an **RStudio** object that has a connection to the RStudio IDE within an iframe. For example, if the IDE were hosted in an iframe as follows:
@@ -68,11 +73,13 @@ The file [demo.htm](demo.htm) includes a fully functional demonstration of the T
 
 1. Adding the `tutorial-api-enabled` and `tutorial-api-client-origin` options to the **/etc/rstudio/rsession.conf** file as described above.
 
-2. Changing to the working directory of [demo.htm](demo.htm) within a terminal and then running a local web server:
+2. Adding the `www-frame-origin` option to the **/etc/rstudio/rserver.conf** file as described above.
+
+3. Changing to the working directory of [demo.htm](demo.htm) within a terminal and then running a local web server:
 
     python -m SimpleHTTPServer 8080
 
-3. Loading the demo in a browser via the URL <http://localhost:8080>
+4. Loading the demo in a browser via the URL <http://localhost:8080>
 
 
 
