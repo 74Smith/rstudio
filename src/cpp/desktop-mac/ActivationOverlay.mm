@@ -51,9 +51,9 @@ void showErrorMsg(const std::string& message)
 // how often to revalidate local license key
 NSTimeInterval localRefreshIntervalSeconds()
 {
-   const NSTimeInterval kLocalRefreshTimerHours = 0.0; //12.0;
+   const NSTimeInterval kLocalRefreshTimerHours = 12.0;
    const NSTimeInterval kLocalRefreshTimerMinutes = 0.0;
-   const NSTimeInterval kLocalRefreshTimerSeconds = 10.0;
+   const NSTimeInterval kLocalRefreshTimerSeconds = 0.0;
 
    return kLocalRefreshTimerHours * 60 * 60 +
           kLocalRefreshTimerMinutes * 60 +
