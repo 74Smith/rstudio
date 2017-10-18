@@ -1,5 +1,5 @@
 /*
- * PluginFixture.cpp
+ * PluginFixture.hpp
  *
  * Copyright (C) 2017 by RStudio, Inc.
  *
@@ -16,6 +16,8 @@
 #ifndef SPAWNER_TESTS_PLUGIN_FIXTURE_HPP
 #define SPAWNER_TESTS_PLUGIN_FIXTURE_HPP
 
+#include <boost/foreach.hpp>
+
 #include <core/json/JsonRpc.hpp>
 
 #include <spawner/plugins/PluginMessageHandler.hpp>
@@ -29,22 +31,20 @@ namespace plugins {
 
 struct PluginFixture
 {
-   boost::shared_ptr<core::system::IAsioAsyncChildProcess> childProc;
-   ChildProcFactory factory =
-         [this](boost::asio::io_service& ioService, const std::string& exePath)
+   boost::shared_ptr<core::system::IAsioAsyncChildProcess>
+   childProcFactory(boost::asio::io_service& ioService, const std::string& exePath)
    {
-     childProc = boost::shared_ptr<core::system::IAsioAsyncChildProcess>(
-              new MemoryAsioChildProcess(ioService, onChildInput));
-     return childProc;
-   };
+      childProc = boost::shared_ptr<core::system::IAsioAsyncChildProcess>(
+               new MemoryAsioChildProcess(ioService, boost::bind(&PluginFixture::onChildInput, this, _1)));
+      return childProc;
+   }
 
-   boost::function<void(const std::string& input)> onChildInput =
-         [this](const std::string& input)
+   void onChildInput(const std::string& input)
    {
       size_t messageSize = boost::asio::detail::socket_ops::network_to_host_long(
                *reinterpret_cast<const size_t*>(input.c_str()));
 
-      REQUIRE(messageSize == input.size() - PluginMessageHandler::MESSAGE_HEADER_SIZE);
+      REQUIRE(messageSize == (input.size() - PluginMessageHandler::MESSAGE_HEADER_SIZE));
 
       std::string message = input.substr(PluginMessageHandler::MESSAGE_HEADER_SIZE);
       json::Value val;
@@ -96,26 +96,85 @@ struct PluginFixture
       }
       else if (requestType == RequestType::JobStatusRequest && !jobStatusResponse.empty())
       {
+         if (isStreamCancel(request))
+         {
+            receivedCancellation = true;
+            return;
+         }
+
          std::string payload;
          size_t size = boost::asio::detail::socket_ops::host_to_network_long(jobStatusResponse.size());
          payload.append(reinterpret_cast<char*>(&size), PluginMessageHandler::MESSAGE_HEADER_SIZE);
          payload += jobStatusResponse;
          boost::static_pointer_cast<MemoryAsioChildProcess>(childProc)->writeStdout(payload);
       }
-   };
+      else if (requestType == RequestType::JobStatusRequest && !jobStatusResponses.empty())
+      {
+         if (isStreamCancel(request))
+         {
+            receivedCancellation = true;
+            return;
+         }
+
+         std::string buffer;
+         BOOST_FOREACH(const std::string& response, jobStatusResponses)
+         {
+            std::string payload;
+            size_t size = boost::asio::detail::socket_ops::host_to_network_long(response.size());
+            payload.append(reinterpret_cast<char*>(&size), PluginMessageHandler::MESSAGE_HEADER_SIZE);
+            payload += response;
+            buffer += payload;
+         }
+         boost::static_pointer_cast<MemoryAsioChildProcess>(childProc)->writeStdout(buffer);
+      }
+      else if (requestType == RequestType::JobResourceUtilizationRequest && !jobResourceUtilResponses.empty())
+      {
+         if (isStreamCancel(request))
+         {
+            receivedCancellation = true;
+            return;
+         }
+
+         std::string buffer;
+         BOOST_FOREACH(const std::string& response, jobResourceUtilResponses)
+         {
+            std::string payload;
+            size_t size = boost::asio::detail::socket_ops::host_to_network_long(response.size());
+            payload.append(reinterpret_cast<char*>(&size), PluginMessageHandler::MESSAGE_HEADER_SIZE);
+            payload += response;
+            buffer += payload;
+         }
+         boost::static_pointer_cast<MemoryAsioChildProcess>(childProc)->writeStdout(buffer);
+      }
+   }
+
+   boost::shared_ptr<core::system::IAsioAsyncChildProcess> childProc;
+   ChildProcFactory factory;
 
    std::string clusterInfoResponse;
    bool heartbeat;
    int messagesReceived;
    bool successfulRestart;
+   bool receivedCancellation;
 
    std::string jobStateResponse;
    std::string jobStatusResponse;
+   std::vector<std::string> jobStatusResponses;
+   std::vector<std::string> jobResourceUtilResponses;
 
+
+   bool isStreamCancel(json::Object& request)
+   {
+      bool cancel = false;
+      Error error = json::readObject(request, "cancel", &cancel);
+      return error ? false : cancel;
+   }
 
    PluginFixture(const std::string& response = "{\"type\":1,\"requestId\":0, \"responseId\":0}",
                  bool hb = true) :
-      clusterInfoResponse(response), heartbeat(hb), messagesReceived(0), successfulRestart(true)
+      factory(boost::bind(&PluginFixture::childProcFactory, this, _1, _2)),
+      clusterInfoResponse(response), heartbeat(hb), messagesReceived(0), successfulRestart(true),
+      receivedCancellation(false)
    {
    }
 };
