@@ -49,28 +49,30 @@ const int kGracePeriodDays = 30;
 
 bool updateLicenseState()
 {
-   FilePath licenseManagerPath = getServerPathOption(kServerLicenseManagerPath);
-   core::activation::updateLicenseState(licenseManagerPath);
+   core::activation::LicenseManager lmInfo;
+   lmInfo.licenseManagerPath = getServerPathOption(kServerLicenseManagerPath);
+   core::activation::updateLicenseState(lmInfo);
 
    // if the license manager doesn't exist then we are unlicensed
-   if (!licenseManagerPath.exists())
+   if (!lmInfo.licenseManagerPath.exists())
    {
       core::activation::setLicenseExpired();
       return true; // keep running this command periodically
    }
 
-   return core::activation::updateLicenseState(licenseManagerPath);
+   return core::activation::updateLicenseState(lmInfo);
 }
 
 void acquireLicense()
 {
    // acquire path to license manager binary
-   FilePath licenseManagerPath = getServerPathOption(kServerLicenseManagerPath);
-   if (!licenseManagerPath.exists())
+   core::activation::LicenseManager lmInfo;
+   lmInfo.licenseManagerPath = getServerPathOption(kServerLicenseManagerPath);
+   if (!lmInfo.licenseManagerPath.exists())
       core::activation::setLicenseExpired();
 
    core::activation::acquireLicense(
-      licenseManagerPath,
+      lmInfo,
       options().getOverlayOption(kServerLicenseRetrySeconds),
       boost::bind(process_supervisor::runProgram, _1, _2, _3, _4));
 }
