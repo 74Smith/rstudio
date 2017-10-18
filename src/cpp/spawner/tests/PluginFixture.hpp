@@ -1,5 +1,5 @@
 /*
- * PluginFixture.cpp
+ * PluginFixture.hpp
  *
  * Copyright (C) 2017 by RStudio, Inc.
  *
@@ -31,22 +31,20 @@ namespace plugins {
 
 struct PluginFixture
 {
-   boost::shared_ptr<core::system::IAsioAsyncChildProcess> childProc;
-   ChildProcFactory factory =
-         [this](boost::asio::io_service& ioService, const std::string& exePath)
+   boost::shared_ptr<core::system::IAsioAsyncChildProcess>
+   childProcFactory(boost::asio::io_service& ioService, const std::string& exePath)
    {
-     childProc = boost::shared_ptr<core::system::IAsioAsyncChildProcess>(
-              new MemoryAsioChildProcess(ioService, onChildInput));
-     return childProc;
-   };
+      childProc = boost::shared_ptr<core::system::IAsioAsyncChildProcess>(
+               new MemoryAsioChildProcess(ioService, boost::bind(&PluginFixture::onChildInput, this, _1)));
+      return childProc;
+   }
 
-   boost::function<void(const std::string& input)> onChildInput =
-         [this](const std::string& input)
+   void onChildInput(const std::string& input)
    {
       size_t messageSize = boost::asio::detail::socket_ops::network_to_host_long(
                *reinterpret_cast<const size_t*>(input.c_str()));
 
-      REQUIRE(messageSize == input.size() - PluginMessageHandler::MESSAGE_HEADER_SIZE);
+      REQUIRE(messageSize == (input.size() - PluginMessageHandler::MESSAGE_HEADER_SIZE));
 
       std::string message = input.substr(PluginMessageHandler::MESSAGE_HEADER_SIZE);
       json::Value val;
@@ -148,7 +146,10 @@ struct PluginFixture
          }
          boost::static_pointer_cast<MemoryAsioChildProcess>(childProc)->writeStdout(buffer);
       }
-   };
+   }
+
+   boost::shared_ptr<core::system::IAsioAsyncChildProcess> childProc;
+   ChildProcFactory factory;
 
    std::string clusterInfoResponse;
    bool heartbeat;
@@ -171,6 +172,7 @@ struct PluginFixture
 
    PluginFixture(const std::string& response = "{\"type\":1,\"requestId\":0, \"responseId\":0}",
                  bool hb = true) :
+      factory(boost::bind(&PluginFixture::childProcFactory, this, _1, _2)),
       clusterInfoResponse(response), heartbeat(hb), messagesReceived(0), successfulRestart(true),
       receivedCancellation(false)
    {
