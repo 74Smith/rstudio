@@ -14,15 +14,16 @@
  */
 
 
-#include <core/activation/Activation.hpp>
+#include "ActivationHelpers.hpp"
 #include "ActivationRemote.hpp"
 #include "ActivationLocal.hpp"
 
+#include <boost/algorithm/string/trim.hpp>
 #include <boost/format.hpp>
 #include <boost/bind.hpp>
 
 #include <core/activation/ActivationMessage.hpp>
-
+#include <core/activation/Activation.hpp>
 #include <core/Error.hpp>
 #include <core/Thread.hpp>
 #include <core/DateTime.hpp>
@@ -83,6 +84,35 @@ std::string formatDays(int days)
 }
 
 } // anonymous namespace
+
+core::Error runLicenseManagerCommand(const LicenseManager& licenseManager,
+                                     const std::string& command,
+                                     bool userspace,
+                                     core::system::ProcessResult* pResult)
+{
+   std::vector<std::string> args;
+   args.push_back(command);
+   if (userspace)
+      args.push_back("--userspace");
+   if (!licenseManager.proxy.empty())
+   {
+      std::string proxyOpt = "--proxy=";
+      proxyOpt += licenseManager.proxy;
+      args.push_back(proxyOpt);
+   }
+
+   core::system::ProcessOptions options;
+
+#ifdef _WIN32
+   options.createNewConsole = true;
+#endif
+
+   return core::system::runProgram(licenseManager.licenseManagerPath.absolutePath(),
+                                          args,
+                                          "",
+                                          options,
+                                          pResult);
+}
 
 LicenseState parseLicenseState(const std::string& output)
 {
@@ -258,9 +288,9 @@ std::string currentLicenseStateMessage(int gracePeriodDays, int warningWindowDay
    return message;
 }
 
-bool updateLicenseState(const FilePath& licenseManagerPath)
+bool updateLicenseState(const LicenseManager& licenseManager)
 {
-   return updateLicenseState(licenseManagerPath, &s_licenseState);
+   return updateLicenseState(licenseManager, &s_licenseState);
 }
 
 void setLicenseExpired()
@@ -268,11 +298,38 @@ void setLicenseExpired()
    s_licenseState.set(LicenseState::expired());
 }
 
-void acquireLicense(const FilePath& licenseManagerPath,
+void acquireLicense(const LicenseManager& licenseManager,
                     const std::string& retrySeconds,
                     RunProgramFunction runProgram)
 {
-   acquireLicense(licenseManagerPath, retrySeconds, runProgram, &s_licenseState);
+   acquireLicense(licenseManager.licenseManagerPath, retrySeconds, runProgram, &s_licenseState);
+}
+
+std::string licenseStatus(LicenseManager& licenseManager)
+{
+   core::system::ProcessResult result;
+   Error error = activation::runLicenseManagerCommand(licenseManager, "status", false, &result);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return "Unable to obtain license status.";
+   }
+   else if (result.exitStatus != EXIT_SUCCESS)
+   {
+      std::string message = "Error running license manager: ";
+      message += result.stdErr;
+      LOG_ERROR_MESSAGE(message);
+      return message;
+   }
+   else
+   {
+      std::string stdErr = boost::algorithm::trim_copy(result.stdErr);
+      if (!stdErr.empty())
+         LOG_WARNING_MESSAGE(stdErr);
+      std::string message = boost::algorithm::trim_copy(result.stdOut);
+      string_utils::convertLineEndings(&message, string_utils::LineEndingNative);
+      return message;
+   }
 }
 
 } // namespace activation

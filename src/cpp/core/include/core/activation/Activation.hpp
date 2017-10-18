@@ -18,34 +18,48 @@
 
 #include <core/json/JsonRpc.hpp>
 #include <core/activation/LicenseState.hpp>
+#include <core/activation/LicenseManager.hpp>
 #include <core/system/Process.hpp>
 
 namespace rstudio {
 namespace core {
 namespace activation {
 
-// function used to start and monitor a process (i.e. the license manager)
+// Function used to start and monitor a process (i.e. the license manager). This is used
+// for remote (license-server) based licensing in order to monitor for lease renewal failure.
 typedef boost::function<core::Error(
    const std::string& exe,
    const std::vector<std::string>& args,
    const system::ProcessOptions& options,
    const system::ProcessCallbacks& cb)> RunProgramFunction;
 
-bool initialize(const FilePath& licenseManagerPath, bool userspace);
+// Invokes "license-manager initialize --userspace". Call at least once when product is
+// starting up in local or remote license modes.
+bool initialize(const LicenseManager& licenseManager, bool userspace);
 
+// Does current license state allow product usage (local or remote modes)?
 bool allowProductUsage(int gracePeriodDays);
 
-std::string currentLicenseStateMessage(int gracePeriodDays, int warningWindowDays);
+// Invokes "license-manager verify", parses the result, and updates the cached license state.
+// This is for local (product-key) licenses.
+bool updateLicenseState(const LicenseManager& licenseManager);
 
-LicenseState parseLicenseState(const std::string& output);
-
-bool updateLicenseState(const FilePath& licenseManagerPath);
-
+// Set the cached license state to "not valid".
 void setLicenseExpired();
 
-void acquireLicense(const FilePath& licenseManagerPath,
+// Acquire remote license lease (floating license), and monitor for changes in license status,
+// such as when attempt to renew the lease fails.
+void acquireLicense(const LicenseManager& licenseManager,
                     const std::string& retrySeconds,
                     RunProgramFunction runProgram);
+
+// Obtain a one-line alert message for current license state; empty string if nothing
+// to alert user about wrt to license state. Example would be if license or trial is
+// expiring soon.
+std::string currentLicenseStateMessage(int gracePeriodDays, int warningWindowDays);
+
+// Obtain output from invoking "license-manager status".
+std::string licenseStatus(LicenseManager& licenseManager);
 
 } // namespace activation
 } // namespace core

@@ -17,14 +17,14 @@
 #define CORE_ACTIVATION_LOCAL_HPP
 
 #include <core/activation/LicenseState.hpp>
-
+#include <core/activation/LicenseManager.hpp>
 #include <core/Thread.hpp>
 
 namespace rstudio {
 namespace core {
 namespace activation {
 
-bool updateLicenseState(const FilePath& licenseManagerPath,
+bool updateLicenseState(const LicenseManager& licenseManager,
                         thread::ThreadsafeValue<LicenseState>* pLicenseState);
 
 } // namespace activation

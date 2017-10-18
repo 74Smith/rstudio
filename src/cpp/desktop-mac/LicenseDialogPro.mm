@@ -1,5 +1,5 @@
 /*
- * GwtCallbacksOverlay.mm
+ * LicenseDialogPro.mm
  *
  * Copyright (C) 2009-17 by RStudio, Inc.
  *
@@ -13,26 +13,22 @@
  *
  */
 
-#import "GwtCallbacksOverlay.h"
+#import "LicenseDialogPro.h"
+
+#import <Cocoa/Cocoa.h>
 #import "Utils.hpp"
 #import "ActivationOverlay.h"
 
-@implementation GwtCallbacks (GwtCallbacksOverlay)
+namespace LicenseDialog {
 
-- (void) showLicenseDialog
+void showLicenseDialog()
 {
    // TODO (gary) replace this placeholder with real licensing dialog
-   std::string message = [[Activation sharedActivation] licenseStateMessage];
+   std::string message = [[Activation sharedActivation] licenseStatus];
    [NSApp activateIgnoringOtherApps: YES];
    rstudio::desktop::utils::showMessageBox(NSCriticalAlertStyle,
-                         @"RStudio Pro",
-                         [NSString stringWithUTF8String: message.c_str()]);
+                                           @"RStudio Pro",
+                                           [NSString stringWithUTF8String: message.c_str()]);
 }
 
-- (NSString *) getInitMessages
-{
-   std::string message = [[Activation sharedActivation] activationStateMessage];
-   return [NSString stringWithUTF8String:message.c_str()];
-}
-
-@end
+} // namespace LicenseDialog

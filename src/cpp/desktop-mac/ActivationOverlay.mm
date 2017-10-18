@@ -17,8 +17,13 @@
 
 #include <core/activation/Activation.hpp>
 #include <core/Error.hpp>
+#include <core/system/Environment.hpp>
 
 #import "Utils.hpp"
+#import "LicenseDialogPro.h"
+#import "OptionsPro.hpp"
+#import "MainFrameController.h"
+
 #import <AppKit/NSApplication.h>
 
 using namespace rstudio;
@@ -29,6 +34,31 @@ namespace {
 
 const int kWarningWindowDays = 15;
 const int kGracePeriodDays = 30;
+
+#define kLicenseTypeLocal              "local"
+#define kLicenseTypeRemote             "remote"
+
+void showErrorMsg(const std::string& message)
+{
+   LOG_ERROR_MESSAGE(message);
+   [NSApp activateIgnoringOtherApps: YES];
+   utils::showMessageBox(NSCriticalAlertStyle,
+                         @"RStudio Pro",
+                         [NSString stringWithUTF8String: message.c_str()]);
+
+}
+
+// how often to revalidate local license key
+NSTimeInterval localRefreshIntervalSeconds()
+{
+   const NSTimeInterval kLocalRefreshTimerHours = 12.0;
+   const NSTimeInterval kLocalRefreshTimerMinutes = 0.0;
+   const NSTimeInterval kLocalRefreshTimerSeconds = 0.0;
+
+   return kLocalRefreshTimerHours * 60 * 60 +
+          kLocalRefreshTimerMinutes * 60 +
+          kLocalRefreshTimerSeconds;
+}
 
 } // anonymous namespace
 
@@ -47,29 +77,127 @@ const int kGracePeriodDays = 30;
    return sharedActivation;
 }
 
+- (BOOL) allowProductUsage
+{
+   return rstudio::core::activation::allowProductUsage(kGracePeriodDays);
+}
+
+- (std::string) currentLicenseStateMessage
+{
+   return core::activation::currentLicenseStateMessage(kGracePeriodDays, kWarningWindowDays);
+}
+
+- (std::string) licenseStatus
+{
+   return core::activation::licenseStatus(licenseManager_);
+}
+
 - (BOOL) getInitialLicenseWithPath : (rstudio::core::FilePath&) installPath
                            devMode : (BOOL) devMode
 {
-   // TODO (gary)
-   // look for user's licensing settings, if not found, look for default config file
-   // and seed the licensing settings; if that's not found, then try auto-discover of
-   // licensing server; if all that fails, then show licensing UI so user can choose
-   // between manual entry of licensing server location or entering a license key (plus
-   // proxy details)
-   
-   if (initialLicense_)
+   if (![self findLicenseManagerPathInInstall: installPath devMode: devMode])
    {
-      // Only call once
-      std::string message = "Unexpected error during initialization.";
-      LOG_ERROR_MESSAGE(message);
       core::activation::setLicenseExpired();
-      [NSApp activateIgnoringOtherApps: YES];
-      utils::showMessageBox(NSCriticalAlertStyle,
-                            @"RStudio",
-                            [NSString stringWithUTF8String: message.c_str()]);
+      showErrorMsg("Required product component not found.");
       return FALSE;
    }
-   
+
+   // if no previous license-mode setting, try to populate from environment
+   licenseManager_.mode = desktop::optionsPro().getLicenseMode();
+   if (licenseManager_.mode == core::activation::LICENSE_UNKNOWN)
+   {
+      [self setLicenseModeFromEnvironment];
+   }
+
+   [self updateProxySetting];
+
+   if (licenseManager_.mode == core::activation::LICENSE_UNKNOWN ||
+       (licenseManager_.mode == core::activation::LICENSE_REMOTE &&
+        licenseManager_.licenseServer.empty()))
+   {
+      // TODO (gary) attempt licensing server autodiscover
+      // probably want some modal progress UI with cancel option
+      // if successful save in licenseManager_.licenseServer and set licenseManager_.mode
+      // to LICENSE_REMOTE
+   }
+
+   // invoke "license-manager initialize --userspace"
+   if (!rstudio::core::activation::initialize(licenseManager_, true /*userspace*/))
+   {
+      core::activation::setLicenseExpired();
+      showErrorMsg("Unable to initialize license.");
+      return FALSE;
+   }
+
+   // Local license mode, which will try to start a trial if not currently
+   // activated with a license key.
+   if (licenseManager_.mode == core::activation::LICENSE_UNKNOWN ||
+       licenseManager_.mode == core::activation::LICENSE_LOCAL)
+   {
+      licenseManager_.mode = core::activation::LICENSE_LOCAL;
+      desktop::optionsPro().setLicenseMode(licenseManager_.mode);
+
+      [self updateLicenseState];
+
+      // schedule periodic additional updates
+      [self performSelector: @selector(onUpdateLicenseState)
+                 withObject: nil
+                 afterDelay: localRefreshIntervalSeconds()];
+  }
+   else if (licenseManager_.mode == core::activation::LICENSE_REMOTE)
+   {
+      // acquire our initial lease on the floating license
+      [self acquireLicense];
+   }
+   else
+   {
+      core::activation::setLicenseExpired();
+      showErrorMsg("Unsupported license type.");
+      return FALSE;
+   }
+
+   if (![self allowProductUsage])
+   {
+      // TODO (gary) show licensing dialog so user can enter product key,
+      // or licensing server, etc. After that, must restart.
+      std::string message = [self currentLicenseStateMessage];
+      if (message.empty())
+         message = "No RStudio Pro License available.";
+      showErrorMsg(message);
+      return FALSE;
+   }
+   return TRUE;
+}
+
+- (void) acquireLicense
+{
+   // TODO (gary) invoke core::activation::acquireLicense
+}
+
+- (BOOL) updateLicenseState
+{
+   return core::activation::updateLicenseState(licenseManager_);
+}
+
+- (void) onUpdateLicenseState
+{
+   [self updateLicenseState];
+   if (![self allowProductUsage])
+   {
+      std::string js = "window.desktopHooks.licenseLost(\"" + [self currentLicenseStateMessage] + "\")";
+      [[MainFrameController instance] evaluateJavaScript: [NSString stringWithUTF8String: js.c_str()]];
+   }
+   else
+   {
+      [self performSelector: @selector(onUpdateLicenseState)
+                 withObject: nil
+                 afterDelay: localRefreshIntervalSeconds()];
+   }
+}
+
+- (BOOL) findLicenseManagerPathInInstall : (const core::FilePath&) installPath
+                                 devMode : (BOOL) devMode
+{
    FilePath activationPath;
    if (devMode)
    {
@@ -89,81 +217,56 @@ const int kGracePeriodDays = 30;
          activationPath = installPath.complete("bin/license-manager");
       }
    }
-   licenseManagerPath_ = activationPath;
-   initialLicense_ = TRUE;
+   core::system::fixupExecutablePath(&activationPath);
+   licenseManager_.licenseManagerPath = activationPath;
    
    // if the license manager doesn't exist then we are unlicensed
-   if (!licenseManagerPath_.exists())
+   if (!licenseManager_.licenseManagerPath.exists())
    {
-      std::string message = "Required product component not found.";
-      core::activation::setLicenseExpired();
-      LOG_ERROR_MESSAGE(message);
-      [NSApp activateIgnoringOtherApps: YES];
-      utils::showMessageBox(NSCriticalAlertStyle,
-                            @"RStudio",
-                            [NSString stringWithUTF8String: message.c_str()]);
       return FALSE;
-   }
-   
-   if (!rstudio::core::activation::initialize(licenseManagerPath_, true /*userspace*/))
-   {
-      std::string message = "Unable to initialize license.";
-      core::activation::setLicenseExpired();
-      LOG_ERROR_MESSAGE(message);
-      [NSApp activateIgnoringOtherApps: YES];
-      utils::showMessageBox(NSCriticalAlertStyle,
-                            @"RStudio",
-                            [NSString stringWithUTF8String: message.c_str()]);
-      return FALSE;
-   }
-
-   // TODO (gary) add floating licensing support
-   [self updateLicenseState];
-   
-   // TODO (gary) schedule period updates of local license state
-   
-   if (![self allowProductUsage])
-   {
-      std::string message = [self activationStateMessage];
-      if (message.empty())
-         message = "No RStudio Pro License found.";
-      [NSApp activateIgnoringOtherApps: YES];
-      utils::showMessageBox(NSCriticalAlertStyle,
-                            @"RStudio",
-                            [NSString stringWithUTF8String: message.c_str()]);
-      return FALSE;
-   }
-   
-   // TODO (gary) remove this temporary diagnostic, and surface this message in the
-   // Gwt UI status bar
-   if (![self activationStateMessage].empty())
-   {
-      [NSApp activateIgnoringOtherApps: YES];
-      utils::showMessageBox(NSCriticalAlertStyle,
-                            @"RStudio",
-                            [NSString stringWithUTF8String: [self activationStateMessage].c_str()]);
    }
    return TRUE;
 }
 
-- (BOOL) allowProductUsage
+- (void) setLicenseModeFromEnvironment
 {
-   return rstudio::core::activation::allowProductUsage(kGracePeriodDays);
+   licenseManager_.mode = desktop::optionsPro().getLicenseMode();
+   if (licenseManager_.mode == core::activation::LICENSE_UNKNOWN)
+   {
+      // If license mode hasn't been set, set from optional environment variables. These could
+      // be pushed by a system-management tool.
+      std::string initialMode = core::system::getenv("RSTUDIO_PRO_LICENSE_MODE");
+      if (initialMode == kLicenseTypeLocal)
+      {
+         licenseManager_.mode = core::activation::LICENSE_LOCAL;
+      }
+      else if (initialMode == kLicenseTypeRemote)
+      {
+         licenseManager_.licenseServer = core::activation::LICENSE_REMOTE;
+         licenseManager_.licenseServer = core::system::getenv("RSTUDIO_PRO_LICENSE_SERVER");
+      }
+      else
+      {
+         LOG_ERROR_MESSAGE("Ignoring unknown RSTUDIO_PRO_LICENSE_MODE environment value");
+      }
+      
+      if (licenseManager_.mode != core::activation::LICENSE_UNKNOWN)
+      {
+         desktop::optionsPro().setLicenseMode(licenseManager_.mode);
+      }
+   }
 }
 
-- (std::string) activationStateMessage
+- (void) updateProxySetting
 {
-   return core::activation::currentLicenseStateMessage(kGracePeriodDays, kWarningWindowDays);
+   // TODO (gary) look for proxy settings via environment variables?
+   // $http_proxy, $all_proxy, etc? do it everytime?
+   licenseManager_.proxy.clear();
 }
 
-- (std::string) licenseStateMessage
+- (void) showLicenseDialog
 {
-   return core::activation::currentLicenseStateMessage(0, 16000);
-}
-
-- (BOOL) updateLicenseState
-{
-   return core::activation::updateLicenseState(licenseManagerPath_);
+   LicenseDialog::showLicenseDialog();
 }
 
 @end

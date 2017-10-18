@@ -22,6 +22,9 @@
 
 #include <core/FilePath.hpp>
 #include <core/system/Process.hpp>
+#include <core/activation/LicenseManager.hpp>
+
+#include "DesktopOptionsPro.hpp"
 
 namespace rstudio {
 namespace core {
@@ -47,18 +50,27 @@ public:
 
    // Description of license state if expired or within certain time window before expiring,
    // otherwise empty string
-   std::string activationStateMessage();
+   std::string currentLicenseStateMessage();
 
    // Description of license state
-   std::string licenseStateMessage();
+   std::string licenseStatus();
+
+   void showLicenseDialog();
 
 public slots:
    void onLicenseManagerExited(int exitCode, QProcess::ExitStatus exitStatus);
    void onUpdateLicenseState();
 
+signals:
+   void licenseLost(QString licenseMessage);
+
 private:
    void acquireLicense();
    bool updateLicenseState();
+   bool findLicenseManagerPath(const core::FilePath& installPath, bool devMode);
+   void setLicenseModeFromEnvironment();
+   void updateProxySetting();
+   void licenseLost();
 
    core::Error runLicenseManager(
       const std::string& exe,
@@ -67,10 +79,10 @@ private:
       const core::system::ProcessCallbacks& cb);
 
 private:
-   core::FilePath licenseManagerPath_;
    QProcess* pLicenseManagerProcess_;
-   bool initialLicense_;
    boost::scoped_ptr<QTimer> updateLicenseTimer_;
+
+   core::activation::LicenseManager licenseManager_;
 };
 
 } // namespace activation
