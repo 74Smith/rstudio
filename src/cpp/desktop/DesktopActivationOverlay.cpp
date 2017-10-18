@@ -104,14 +104,22 @@ bool DesktopActivation::getInitialLicense(const core::FilePath& installPath, boo
       return false;
    }
 
+   updateProxySetting();
+
    // if no previous license-mode setting, try to populate from environment
    licenseManager_.mode = desktop::optionsPro().getLicenseMode();
    if (licenseManager_.mode == core::activation::LICENSE_UNKNOWN)
    {
-      setLicenseModeFromEnvironment();
+      // invoke "license-manager initialize --userspace"
+      if (!core::activation::initialize(licenseManager_, true /*userspace*/))
+      {
+         core::activation::setLicenseExpired();
+         showErrorMsg("Unable to initialize license system.");
+         return false;
+      }
    }
 
-   updateProxySetting();
+   setLicenseModeFromEnvironment();
 
    if (licenseManager_.mode == core::activation::LICENSE_UNKNOWN ||
       (licenseManager_.mode == core::activation::LICENSE_REMOTE &&
@@ -119,23 +127,14 @@ bool DesktopActivation::getInitialLicense(const core::FilePath& installPath, boo
    {
       // TODO (gary) attempt licensing server autodiscover
       // probably want some modal progress UI with cancel option
-      // if successful save in licenseManager_.licenseServer and set licenseManager_.mode
-      // to LICENSE_REMOTE
+      // if successful save in licenseManager_.licenseServer, set licenseManager_.mode
+      // to LICENSE_REMOTE, and update user licensemode preference
    }
 
-   // invoke "license-manager initialize --userspace"
-   if (!core::activation::initialize(licenseManager_, true /*userspace*/))
-   {
-      core::activation::setLicenseExpired();
-      showErrorMsg("Unable to initialize license.");
-      return false;
-   }
-
-   // Local license mode, which will try to start a trial if not currently
-   // activated with a license key.
    if (licenseManager_.mode == core::activation::LICENSE_UNKNOWN ||
          licenseManager_.mode == core::activation::LICENSE_LOCAL)
    {
+      // Default to local license mode if not previously configured or discovery failed
       licenseManager_.mode = core::activation::LICENSE_LOCAL;
       desktop::optionsPro().setLicenseMode(licenseManager_.mode);
 
@@ -221,6 +220,7 @@ void DesktopActivation::onUpdateLicenseState()
    updateLicenseState();
    if (!allowProductUsage())
    {
+      updateLicenseTimer_->stop();
       emit licenseLost(QString::fromUtf8(currentLicenseStateMessage().c_str()));
    }
 }
@@ -260,7 +260,6 @@ bool DesktopActivation::findLicenseManagerPath(const core::FilePath& installPath
 
 void DesktopActivation::setLicenseModeFromEnvironment()
 {
-   licenseManager_.mode = desktop::optionsPro().getLicenseMode();
    if (licenseManager_.mode == core::activation::LICENSE_UNKNOWN)
    {
       // If license mode hasn't been set, set from optional environment variables. These could
@@ -272,8 +271,7 @@ void DesktopActivation::setLicenseModeFromEnvironment()
       }
       else if (initialMode == kLicenseTypeRemote)
       {
-         licenseManager_.licenseServer = core::activation::LICENSE_REMOTE;
-         licenseManager_.licenseServer = core::system::getenv("RSTUDIO_PRO_LICENSE_SERVER");
+         licenseManager_.mode = core::activation::LICENSE_REMOTE;
       }
       else
       {
@@ -283,6 +281,17 @@ void DesktopActivation::setLicenseModeFromEnvironment()
       if (licenseManager_.mode != core::activation::LICENSE_UNKNOWN)
       {
          desktop::optionsPro().setLicenseMode(licenseManager_.mode);
+      }
+   }
+   if (licenseManager_.mode == core::activation::LICENSE_REMOTE &&
+       licenseManager_.licenseServer.empty())
+   {
+      licenseManager_.licenseServer = core::system::getenv("RSTUDIO_PRO_LICENSE_SERVER");
+   
+      if (!licenseManager_.licenseServer.empty())
+      {
+         // notify license manager of licensing-server location; only needs to be done once
+         // TODO (gary)
       }
    }
 }

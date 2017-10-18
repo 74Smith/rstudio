@@ -18,6 +18,7 @@
 #include <core/activation/Activation.hpp>
 #include <core/Error.hpp>
 #include <core/system/Environment.hpp>
+#include <core/SafeConvert.hpp>
 
 #import "Utils.hpp"
 #import "LicenseDialogPro.h"
@@ -102,14 +103,21 @@ NSTimeInterval localRefreshIntervalSeconds()
       return FALSE;
    }
 
-   // if no previous license-mode setting, try to populate from environment
+   [self updateProxySetting];
+
    licenseManager_.mode = desktop::optionsPro().getLicenseMode();
    if (licenseManager_.mode == core::activation::LICENSE_UNKNOWN)
    {
-      [self setLicenseModeFromEnvironment];
+      // invoke "license-manager initialize --userspace"
+      if (!rstudio::core::activation::initialize(licenseManager_, true /*userspace*/))
+      {
+         core::activation::setLicenseExpired();
+         showErrorMsg("Unable to initialize license system.");
+         return FALSE;
+      }
    }
 
-   [self updateProxySetting];
+   [self setLicenseModeFromEnvironment];
 
    if (licenseManager_.mode == core::activation::LICENSE_UNKNOWN ||
        (licenseManager_.mode == core::activation::LICENSE_REMOTE &&
@@ -117,23 +125,14 @@ NSTimeInterval localRefreshIntervalSeconds()
    {
       // TODO (gary) attempt licensing server autodiscover
       // probably want some modal progress UI with cancel option
-      // if successful save in licenseManager_.licenseServer and set licenseManager_.mode
-      // to LICENSE_REMOTE
+      // if successful save in licenseManager_.licenseServer, set licenseManager_.mode
+      // to LICENSE_REMOTE, and update user licensemode preference
    }
 
-   // invoke "license-manager initialize --userspace"
-   if (!rstudio::core::activation::initialize(licenseManager_, true /*userspace*/))
-   {
-      core::activation::setLicenseExpired();
-      showErrorMsg("Unable to initialize license.");
-      return FALSE;
-   }
-
-   // Local license mode, which will try to start a trial if not currently
-   // activated with a license key.
    if (licenseManager_.mode == core::activation::LICENSE_UNKNOWN ||
        licenseManager_.mode == core::activation::LICENSE_LOCAL)
    {
+      // Default to local license mode if not previously configured or discovery failed
       licenseManager_.mode = core::activation::LICENSE_LOCAL;
       desktop::optionsPro().setLicenseMode(licenseManager_.mode);
 
@@ -171,7 +170,11 @@ NSTimeInterval localRefreshIntervalSeconds()
 
 - (void) acquireLicense
 {
-   // TODO (gary) invoke core::activation::acquireLicense
+   int retry = desktop::optionsPro().getLicenseServerRetrySeconds();
+   core::activation::acquireLicense(
+      licenseManager_,
+      safe_convert::numberToString(retry),
+      boost::bind(utils::runProgram, _1, _2, _3, _4));
 }
 
 - (BOOL) updateLicenseState
@@ -230,7 +233,6 @@ NSTimeInterval localRefreshIntervalSeconds()
 
 - (void) setLicenseModeFromEnvironment
 {
-   licenseManager_.mode = desktop::optionsPro().getLicenseMode();
    if (licenseManager_.mode == core::activation::LICENSE_UNKNOWN)
    {
       // If license mode hasn't been set, set from optional environment variables. These could
@@ -242,8 +244,7 @@ NSTimeInterval localRefreshIntervalSeconds()
       }
       else if (initialMode == kLicenseTypeRemote)
       {
-         licenseManager_.licenseServer = core::activation::LICENSE_REMOTE;
-         licenseManager_.licenseServer = core::system::getenv("RSTUDIO_PRO_LICENSE_SERVER");
+         licenseManager_.mode = core::activation::LICENSE_REMOTE;
       }
       else
       {
@@ -255,6 +256,19 @@ NSTimeInterval localRefreshIntervalSeconds()
          desktop::optionsPro().setLicenseMode(licenseManager_.mode);
       }
    }
+   
+   if (licenseManager_.mode == core::activation::LICENSE_REMOTE &&
+       licenseManager_.licenseServer.empty())
+   {
+      licenseManager_.licenseServer = core::system::getenv("RSTUDIO_PRO_LICENSE_SERVER");
+      
+      if (!licenseManager_.licenseServer.empty())
+      {
+         // notify license manager of licensing-server location; only needs to be done once
+         // TODO (gary)
+      }
+   }
+
 }
 
 - (void) updateProxySetting
