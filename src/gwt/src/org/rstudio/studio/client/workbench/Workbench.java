@@ -1,7 +1,7 @@
 /*
  * Workbench.java
  *
- * Copyright (C) 2009-15 by RStudio, Inc.
+ * Copyright (C) 2009-17 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -449,7 +449,6 @@ public class Workbench implements BusyHandler,
    
    private void checkForInitMessages()
    {
-      // only check for init messages in server mode
       if (!Desktop.isDesktop())
       {
          server_.getInitMessages(new ServerRequestCallback<String>() {
@@ -466,6 +465,14 @@ public class Workbench implements BusyHandler,
                // ignore
             }
          });
+      }
+      else
+      {
+         String message = Desktop.getFrame().getInitMessages();
+         if (!StringUtil.isNullOrEmpty(message))
+         {
+            globalDisplay_.showWarningBar(false, message);
+         }
       }
    }
     

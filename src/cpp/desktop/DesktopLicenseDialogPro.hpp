@@ -1,5 +1,5 @@
 /*
- * GwtCallbacksOverlay.h
+ * DesktopLicenseDialogPro.hpp
  *
  * Copyright (C) 2009-17 by RStudio, Inc.
  *
@@ -13,10 +13,19 @@
  *
  */
 
-#import "GwtCallbacks.h"
+#ifndef DESKTOP_LICENSE_DIALOG_PRO_HPP
+#define DESKTOP_LICENSE_DIALOG_PRO_HPP
 
-@interface GwtCallbacks (GwtCallbacksOverlay)
+#include <QObject>
 
-- (void) showLicenseDialog;
+namespace rstudio {
+namespace desktop {
+namespace activation {
 
-@end
+void showLicenseDialog();
+
+} // namespace activation
+} // namespace desktop
+} // namespace rstudio
+
+#endif // DESKTOP_LICENSE_DIALOG_PRO_HPP

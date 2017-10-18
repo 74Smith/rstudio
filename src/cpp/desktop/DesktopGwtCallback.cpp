@@ -1,7 +1,7 @@
 /*
  * DesktopGwtCallback.cpp
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-17 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -38,7 +38,7 @@
 #include <core/r_util/RUserData.hpp>
 
 #include "DesktopAboutDialog.hpp"
-#include "DesktopLicenseDialogOverlay.hpp"
+#include "DesktopActivationOverlay.hpp"
 #include "DesktopOptions.hpp"
 #include "DesktopBrowserWindow.hpp"
 #include "DesktopWindowTracker.hpp"
@@ -301,6 +301,11 @@ QString GwtCallback::getExistingDirectory(const QString& caption,
 
 void GwtCallback::onClipboardChanged(QClipboard::Mode mode)
 {
+    // for some reason, Qt can get stalled querying the clipboard
+    // while a modal is active, so disable any such behavior here
+    if (QApplication::activeModalWidget() != NULL)
+       return;
+
     // if this is a change in the selection contents, track it
     if (mode == QClipboard::Selection)
     {
@@ -1127,7 +1132,24 @@ void GwtCallback::setZoomLevel(double zoomLevel)
 
 void GwtCallback::showLicenseDialog()
 {
-   rstudio::desktop::activation::showLicenseDialog();
+   activation::activation().showLicenseDialog();
+}
+
+QString GwtCallback::getInitMessages()
+{
+   std::string message = activation::activation().currentLicenseStateMessage();
+   return QString::fromStdString(message);
+}
+
+QString GwtCallback::getLicenseStatusMessage()
+{
+   std::string message = activation::activation().licenseStatus();
+   return QString::fromStdString(message);
+}
+
+bool GwtCallback::allowProductUsage()
+{
+   return activation::activation().allowProductUsage();
 }
 
 void GwtCallback::macZoomActualSize()

@@ -1,0 +1,50 @@
+/*
+ * LicenseManager.hpp
+ *
+ * Copyright (C) 2009-17 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#ifndef CORE_LICENSE_MANAGER_HPP
+#define CORE_LICENSE_MANAGER_HPP
+
+#include <core/FilePath.hpp>
+
+namespace rstudio {
+namespace core {
+namespace activation {
+
+enum LicenseMode
+{
+   LICENSE_UNKNOWN = 0, // licensing mode not known
+   LICENSE_LOCAL, // local (license key)
+   LICENSE_REMOTE, // remote (floating)
+   LICENSE_MAX
+};
+
+// Info needed to talk to license-manager
+struct LicenseManager
+{
+   LicenseManager() : mode(LICENSE_UNKNOWN)
+   {
+   }
+
+   FilePath licenseManagerPath;
+   std::string licenseServer;
+   std::string proxy;
+   LicenseMode mode;
+};
+
+} // namespace activation
+} // namespace core
+} // namespace rstudio
+
+#endif // CORE_LICENSE_MANAGER_HPP

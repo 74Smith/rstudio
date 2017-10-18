@@ -50,7 +50,8 @@ set(DESKTOP_MAC_SOURCE_FILES
 # Pro source files
 set(DESKTOP_MAC_SOURCE_FILES
    ${DESKTOP_MAC_SOURCE_FILES}
-   GwtCallbacksOverlay.mm
+   LicenseDialogPro.mm
+   OptionsPro.mm
 )
 
 # include directories

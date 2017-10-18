@@ -17,6 +17,7 @@
 #define DESKTOP_ACTIVATION_HPP
 
 #include <core/FilePath.hpp>
+#include <core/activation/LicenseManager.hpp>
 
 #import <Foundation/Foundation.h>
 
@@ -27,8 +28,7 @@ namespace core {
 }
 
 @interface Activation : NSObject {
-   rstudio::core::FilePath licenseManagerPath_;
-   BOOL initialLicense_;
+   rstudio::core::activation::LicenseManager licenseManager_;
 }
 
 + (id) sharedActivation;
@@ -40,12 +40,12 @@ namespace core {
 
 // Description of license state if expired or within certain time window before expiring,
 // otherwise empty string
-- (std::string) activationStateMessage;
+- (std::string) currentLicenseStateMessage;
 
 // Description of license state
-- (std::string) licenseStateMessage;
+- (std::string) licenseStatus;
 
-- (BOOL) updateLicenseState;
+- (void) showLicenseDialog;
 
 @end
 

@@ -16,6 +16,7 @@
 #ifndef CORE_ACTIVATION_REMOTE_HPP
 #define CORE_ACTIVATION_REMOTE_HPP
 
+#include <core/activation/Activation.hpp>
 #include <core/activation/LicenseState.hpp>
 
 #include <core/system/Process.hpp>

@@ -13,11 +13,11 @@
  *
  */
 
-#include <core/activation/Activation.hpp>
 #include "ActivationLocal.hpp"
-
+#include "ActivationHelpers.hpp"
 #include <boost/algorithm/string/trim.hpp>
 
+#include <core/activation/Activation.hpp>
 #include <core/system/Process.hpp>
 
 using namespace rstudio::core;
@@ -27,26 +27,11 @@ namespace core {
 namespace activation {
 
 // update the license state
-bool updateLicenseState(const FilePath& licenseManagerPath,
+bool updateLicenseState(const LicenseManager& licenseManager,
                         thread::ThreadsafeValue<LicenseState>* pLicenseState)
 {
-   // add args
-   std::vector<std::string> args;
-   args.push_back("verify");
-   
-   core::system::ProcessOptions options;
-   
-#ifdef _WIN32
-   options.createNewConsole = true;
-#endif
-
-   // execute command
    core::system::ProcessResult result;
-   Error error = core::system::runProgram(licenseManagerPath.absolutePath(),
-                                          args,
-                                          "",
-                                          options,
-                                          &result);
+   Error error = activation::runLicenseManagerCommand(licenseManager, "verify", false, &result);
    if (error)
    {
       LOG_ERROR(error);
@@ -70,27 +55,10 @@ bool updateLicenseState(const FilePath& licenseManagerPath,
    return true;
 }
 
-bool initialize(const FilePath& licenseManagerPath, bool userspace)
+bool initialize(const LicenseManager& licenseManager, bool userspace)
 {
-   // add args
-   std::vector<std::string> args;
-   args.push_back("initialize");
-   if (userspace)
-      args.push_back("--userspace");
-   
-   core::system::ProcessOptions options;
-   
-#ifdef _WIN32
-   options.createNewConsole = true;
-#endif
-
-   // execute command
    core::system::ProcessResult result;
-   Error error = core::system::runProgram(licenseManagerPath.absolutePath(),
-                                          args,
-                                          "",
-                                          options,
-                                          &result);
+   Error error = activation::runLicenseManagerCommand(licenseManager, "verify", true, &result);
    if (error)
    {
       LOG_ERROR(error);

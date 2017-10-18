@@ -444,10 +444,12 @@ public abstract class
    public abstract AppCommand newSession();
    public abstract AppCommand suspendSession();
    public abstract AppCommand quitSession();
+   public abstract AppCommand forceQuitSession();
    public abstract AppCommand updateCredentials();
    public abstract AppCommand diagnosticsReport();
    public abstract AppCommand showLogFiles();
    public abstract AppCommand rstudioSupport();
+   public abstract AppCommand rstudioCommunityForum();
    public abstract AppCommand rstudioAgreement();
 
    public abstract AppCommand showWarningBar();
