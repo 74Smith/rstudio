@@ -143,7 +143,6 @@ context("ApiTests")
    test_that("Api returns Bad Request error for request for invalid job id")
    {
       PluginFixture pluginFixture;
-      PluginCallbacks callbacks;
 
       std::vector<boost::shared_ptr<Cluster> > clusters;
       clusters.push_back(boost::shared_ptr<Cluster>(new Cluster("Non-existent", "Fake Cluster", "/tmp")));
@@ -178,7 +177,6 @@ context("ApiTests")
    test_that("Api returns Not Found error for request with job id for non-existent cluster")
    {
       PluginFixture pluginFixture;
-      PluginCallbacks callbacks;
 
       std::vector<boost::shared_ptr<Cluster> > clusters;
       clusters.push_back(boost::shared_ptr<Cluster>(new Cluster("Non-existent", "Fake Cluster", "/tmp")));
@@ -216,7 +214,6 @@ context("ApiTests")
    test_that("Api returns successful response for get job call")
    {
       PluginFixture pluginFixture;
-      PluginCallbacks callbacks;
 
       // create job state response that will be sent from fixture
       json::Object responseJson;
@@ -527,6 +524,85 @@ context("ApiTests")
          else
             CHECK(responseId == expectedSeq2++);
       }
+
+      server->stop();
+      server->waitUntilStopped();
+      plugins::pluginManagerRef()->stop();
+   }
+
+   test_that("Api returns successful responses for get job output call")
+   {
+      PluginFixture pluginFixture;
+
+      // create output responses that will be sent from the fixture
+      std::string output1 = "This is the first part of output. ";
+      std::string output2 = "This is the second. Isn't that neat?";
+      json::Object responseJson;
+      responseJson["requestId"] = 1;
+      responseJson["responseId"] = 2;
+      responseJson["type"] = static_cast<int>(ResponseType::JobOutputResponse);
+      responseJson["output"] = output2;
+      responseJson["seqId"] = 2;
+      responseJson["complete"] = true;
+      std::string responseStr = json::write(responseJson);
+      pluginFixture.jobOutputResponses.push_back(responseStr);
+      responseJson["responseId"] = 1;
+      responseJson["seqId"] = 1;
+      responseJson["output"] = output1;
+      responseJson["complete"] = false;
+      responseStr = json::write(responseJson);
+      pluginFixture.jobOutputResponses.push_back(responseStr);
+
+      std::vector<boost::shared_ptr<Cluster> > clusters;
+      clusters.push_back(boost::shared_ptr<Cluster>(new Cluster("Non-existent", "Fake Cluster", "/tmp")));
+
+      // initialize plugin manager (so api layer can use PluginManager singleton)
+      pluginManagerRef().reset(
+               new PluginManager(2, clusters, 120, boost::function<void()>(),
+                                 boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
+
+      pluginManagerRef()->start();
+
+      boost::shared_ptr<Server> server = createAndRunServer();
+
+      std::string jobId;
+      CHECK (encodeJobId("Fake Cluster", "MyJobId", &jobId));
+
+      boost::shared_ptr<http::LocalStreamAsyncClient> client =
+            createClient(server->ioService(), "GET", "/jobs/" + jobId + "/output");
+
+      bool success = false;
+      std::vector<std::string> chunks;
+
+      auto chunkHandler = [&](const http::Response& response, const std::string& chunk)
+      {
+         boost::unique_lock<boost::mutex> lock(s_mutex);
+
+         success = response.statusCode() == http::status::Ok;
+
+         if (!chunk.empty())
+            chunks.push_back(chunk);
+         else
+            s_condition.notify_all();
+      };
+
+      client->execute(boost::bind(ensureResponseCode, _1, http::status::Ok, &success, nullptr),
+                      boost::bind(handleError, _1, &success),
+                      chunkHandler);
+
+      // wait for response
+      boost::unique_lock<boost::mutex> lock(s_mutex);
+      if (chunks.size() != 2)
+         CHECK(s_condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5)));
+      lock.unlock();
+
+      // verify that we received the correct status
+      CHECK(success);
+      CHECK(chunks.size() == 2);
+
+      // verify that the chunks are ordered properly
+      CHECK(chunks.at(0) == output1);
+      CHECK(chunks.at(1) == output2);
 
       server->stop();
       server->waitUntilStopped();
