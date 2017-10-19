@@ -62,7 +62,7 @@ namespace http {
 
 // chunked handler for reading chunked encoding chunks
 // ONLY used for responses that return chunked encoding
-typedef boost::function<void(const std::string&)> ChunkHandler;
+typedef boost::function<void(const http::Response&, const std::string&)> ChunkHandler;
 
 typedef boost::function<void(const http::Response&)> ResponseHandler;
 typedef boost::function<void(const core::Error&)> ErrorHandler;
@@ -507,7 +507,7 @@ private:
       BOOST_FOREACH(const std::string& chunk, chunks)
       {
          if (chunkHandler_)
-            chunkHandler_(chunk);
+            chunkHandler_(response_, chunk);
          else
          {
             // no chunk handler supplied, so caller expects to receive all chunks
@@ -519,12 +519,17 @@ private:
       if (!complete)
       {
          // more chunks to come - keep reading
+
+         // we must explicitly consume the underlying buffer to ensure that
+         // subsequent reads are read into the beginning of the buffer and not the end
+         responseBuffer_.consume(responseBuffer_.size());
+
          readSomeContent();
       }
       else
       {
-         // no more chunks - close connection
-         close();
+         // no more chunks
+         closeAndRespond();
       }
    }
 
@@ -538,8 +543,10 @@ private:
       if (!keepConnectionAlive())
          close();
 
-      if (responseHandler_)
+      if (responseHandler_ && (!chunkedEncoding_ || !chunkHandler_))
          responseHandler_(response_);
+      else if (chunkHandler_)
+         chunkHandler_(response_, ""); // completion of chunks signified by empty chunk
    }
 
    void logError(const Error& error) const

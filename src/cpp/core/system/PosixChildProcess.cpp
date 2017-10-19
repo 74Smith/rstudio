@@ -1014,25 +1014,22 @@ struct AsioAsyncChildProcess::Impl : public boost::enable_shared_from_this<AsioA
                                                            _2));
    }
 
+   // requires prior synchronization
    void beginWriteStdIn()
    {
-      LOCK_MUTEX(mutex_)
-      {
-         if (exited_) return;
+      if (exited_) return;
 
-         if (writeBuffer_.empty()) return;
+      if (writeBuffer_.empty()) return;
 
-         std::pair<std::string, bool>& writeData = writeBuffer_.front();
-         std::string& input = writeData.first;
-         bool eof = writeData.second;
+      std::pair<std::string, bool>& writeData = writeBuffer_.front();
+      std::string& input = writeData.first;
+      bool eof = writeData.second;
 
-         stdInDescriptor_.async_write_some(boost::asio::buffer(input, input.size()),
-                                           boost::bind(&Impl::writeCallback,
-                                                       boost::weak_ptr<Impl>(shared_from_this()),
-                                                       boost::asio::placeholders::error,
-                                                       eof));
-      }
-      END_LOCK_MUTEX
+      stdInDescriptor_.async_write_some(boost::asio::buffer(input, input.size()),
+                                        boost::bind(&Impl::writeCallback,
+                                                    boost::weak_ptr<Impl>(shared_from_this()),
+                                                    boost::asio::placeholders::error,
+                                                    eof));
    }
 
    static void stdOutCallback(const boost::weak_ptr<Impl>& instance,
@@ -1098,19 +1095,20 @@ struct AsioAsyncChildProcess::Impl : public boost::enable_shared_from_this<AsioA
 
    void onWriteStdIn(boost::system::error_code ec, bool eof)
    {
-      LOCK_MUTEX(mutex_)
-      {
-         if (exited_) return;
+      boost::unique_lock<boost::mutex> lock(mutex_);
 
-         // free the message that was just written
-         // we do this here because the message has to exist in memory
-         // for the entire duration of the asynchronous write
-         writeBuffer_.pop();
-      }
-      END_LOCK_MUTEX
+      if (exited_) return;
+
+      // free the message that was just written
+      // we do this here because the message has to exist in memory
+      // for the entire duration of the asynchronous write
+      writeBuffer_.pop();
 
       if (ec)
+      {
+         lock.unlock();
          return handleError(ec);
+      }
 
       if (eof)
       {
@@ -1137,11 +1135,11 @@ struct AsioAsyncChildProcess::Impl : public boost::enable_shared_from_this<AsioA
 
          beginWriting = writeBuffer_.empty();
          writeBuffer_.push(std::make_pair(input, eof));
+
+         if (beginWriting)
+            beginWriteStdIn();
       }
       END_LOCK_MUTEX
-
-      if (beginWriting)
-         beginWriteStdIn();
    }
 
    void handleError(boost::system::error_code ec)

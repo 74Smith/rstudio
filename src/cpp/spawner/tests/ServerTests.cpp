@@ -29,7 +29,6 @@
 #include <spawner/SpawnerServer.hpp>
 #include <tests/TestThat.hpp>
 
-// used for defining pluginManager() singleton
 #include "PluginManagerSingleton.hpp"
 
 namespace rstudio {
@@ -37,6 +36,8 @@ namespace spawner {
 
 static boost::mutex s_mutex;
 static boost::condition_variable s_condition;
+
+namespace {
 
 void handleResponse(const core::http::Response& response, bool* success)
 {
@@ -58,6 +59,8 @@ void ensureResponseCode(const core::http::Response& response, int code, bool* su
    *success = response.statusCode() == code;
    s_condition.notify_all();
 }
+
+} // anonymous namespace
 
 context("ServerTests")
 {

@@ -182,17 +182,10 @@ std::vector<boost::asio::const_buffer> Message::toBuffers(
    // buffers to return
    std::vector<boost::asio::const_buffer> buffers ;
 
-   // call subclass to append first line
-   appendFirstLineBuffers(buffers) ;
-   buffers.push_back(boost::asio::buffer(CrLf)) ;
-
    // headers
    std::vector<boost::asio::const_buffer> headerBuffs =
          headerBuffers(overrideHeader);
    buffers.insert(buffers.end(), headerBuffs.begin(), headerBuffs.end());
-
-   // empty line
-   buffers.push_back(boost::asio::buffer(CrLf)) ;
 
    // body
    buffers.push_back(boost::asio::buffer(body_)) ;
@@ -206,6 +199,10 @@ std::vector<boost::asio::const_buffer> Message::headerBuffers(
 {
    // buffers to return
    std::vector<boost::asio::const_buffer> buffers ;
+
+   // call subclass to append first line
+   appendFirstLineBuffers(buffers) ;
+   buffers.push_back(boost::asio::buffer(CrLf)) ;
 
    // copy override header (for stable storage)
    overrideHeader_ = overrideHeader;
@@ -222,6 +219,9 @@ std::vector<boost::asio::const_buffer> Message::headerBuffers(
    // add override header
    if (!overrideHeader_.empty())
       appendHeader(overrideHeader_, &buffers);
+
+   // empty line
+   buffers.push_back(boost::asio::buffer(CrLf)) ;
 
    // return the buffers
    return buffers ;

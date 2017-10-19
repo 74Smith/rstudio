@@ -140,7 +140,7 @@ typedef VersionedEndpointHandler<AsyncDynamicRestUriHandlerFunction> DynamicVers
 class RestUriSegment
 {
 public:
-   RestUriSegment(const std::string& uriSegment) : segment_(boost::algorithm::to_lower_copy(uriSegment))
+   RestUriSegment(const std::string& uriSegment) : segment_(uriSegment)
    {
       // check for variables in form {ABC}
       boost::regex re("{([\\S]+)}");

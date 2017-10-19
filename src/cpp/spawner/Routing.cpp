@@ -123,8 +123,7 @@ void ConnectionContext::writeStreamResponseImpl(const std::string& rawData, int 
                                                        shared_from_this(),
                                                        boost::asio::placeholders::error));
 
-         writeState_ = WriteState::HeadersSent;
-         return;
+         writeState_ = WriteState::SendingHeaders;
       }
 
       // only begin writing if we have already sent the headers and we
@@ -132,20 +131,17 @@ void ConnectionContext::writeStreamResponseImpl(const std::string& rawData, int 
       // writes, or data could be sent incorrectly
       beginWriting = writeBuffer_.empty() && writeState_ == WriteState::HeadersSent;
       writeBuffer_.push(http::util::formatMessageAsHttpChunk(rawData));
+
+      if (beginWriting)
+         writeNext();
    }
    END_LOCK_MUTEX
-
-   if (beginWriting)
-      writeNext();
 }
 
 void ConnectionContext::onWrite(boost::system::error_code ec)
 {
    LOCK_MUTEX(mutex_)
    {
-      if (writeState_ == WriteState::SendingHeaders)
-         writeState_ = WriteState::HeadersSent;
-
       if (ec)
       {
          // could not write - something is wrong with the connection - close it
@@ -155,43 +151,46 @@ void ConnectionContext::onWrite(boost::system::error_code ec)
 
       if (closed_) return;
 
-      // free the message that was just written
-      // we do this here because the message has to exist in memory
-      // for the entire duration of the asynchronous write
-      writeBuffer_.pop();
+      if (writeState_ == WriteState::SendingHeaders)
+         writeState_ = WriteState::HeadersSent;
+      else
+      {
+         // free the message that was just written
+         // we do this here because the message has to exist in memory
+         // for the entire duration of the asynchronous write
+         writeBuffer_.pop();
+      }
 
       if (writeState_ == WriteState::SendingLastChunk)
       {
          writeState_ = WriteState::LastChunkSent;
          connection_->close();
+         return;
       }
+
+      writeNext();
    }
    END_LOCK_MUTEX
-
-   writeNext();
 }
 
+// requires prior synchronization
 void ConnectionContext::writeNext()
 {
-   LOCK_MUTEX(mutex_)
-   {
-      if (closed_) return;
+   if (closed_) return;
 
-      if (writeBuffer_.empty()) return;
+   if (writeBuffer_.empty()) return;
 
-      std::string& dataStr = writeBuffer_.front();
-      if (dataStr.empty())
-         writeState_ = WriteState::SendingLastChunk;
+   std::string& dataStr = writeBuffer_.front();
+   if (dataStr.empty())
+      writeState_ = WriteState::SendingLastChunk;
 
-      std::vector<boost::asio::const_buffer> buffers;
-      buffers.emplace_back(dataStr.c_str(), dataStr.size());
+   std::vector<boost::asio::const_buffer> buffers;
+   buffers.emplace_back(dataStr.c_str(), dataStr.size());
 
-      connection_->asyncWrite(buffers,
-                              boost::bind(&ConnectionContext::onWrite,
-                                          shared_from_this(),
-                                          boost::asio::placeholders::error));
-   }
-   END_LOCK_MUTEX
+   connection_->asyncWrite(buffers,
+                           boost::bind(&ConnectionContext::onWrite,
+                                       shared_from_this(),
+                                       boost::asio::placeholders::error));
 }
 
 void PathParams::insert(const std::string& key, const std::string& value)
@@ -220,7 +219,7 @@ bool RestUri::requestUriMatches(const RestUri& requestUri,
       // only check that the static portions of the uri match
       if (!ourSegment.isUriParam())
       {
-         if (requestSegment.segment() != ourSegment.segment())
+         if (!boost::iequals(requestSegment.segment(), ourSegment.segment()))
             return false;
       }
       else

@@ -21,7 +21,6 @@
 #include <spawner/plugins/PluginManager.hpp>
 #include <tests/TestThat.hpp>
 
-#include "IoServiceFixture.hpp"
 #include "MemoryAsioChildProcess.hpp"
 #include "PluginFixture.hpp"
 

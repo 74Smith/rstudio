@@ -225,7 +225,6 @@ void createJob(boost::shared_ptr<ConnectionContext> pContext)
    // create response callback
    JobStateResponseHandler onResponse = [=](const boost::shared_ptr<JobStateResponse>& update)
    {
-      // append data to buffer
       BOOST_FOREACH(json::Value& val, update->jobsJson)
       {
          // return the first job in the array
@@ -236,6 +235,7 @@ void createJob(boost::shared_ptr<ConnectionContext> pContext)
             LOG_ERROR_MESSAGE("Could not replace Job id from JobStateResponse: " + json::write(val));
 
          writeJsonResponse(obj, pContext);
+         return;
       }
    };
 
@@ -252,6 +252,20 @@ void createJob(boost::shared_ptr<ConnectionContext> pContext)
 
 void getJobs(boost::shared_ptr<ConnectionContext> pContext)
 {
+   const Request& request = pContext->connection()->request();
+
+   boost::optional<std::string> startTimeOption;
+   boost::optional<std::string> endTimeOption;
+
+   // get query params (if specified)
+   std::string startTime = request.queryParamValue("startTime");
+   std::string endTime = request.queryParamValue("endTime");
+
+   if (!startTime.empty())
+      startTimeOption = startTime;
+   if (!endTime.empty())
+      endTimeOption = endTime;
+
    // create a json array buffer to store responses as they come in
    // we do this "buffering" because we could potentially be waiting on responses
    // from multiple different clusters
@@ -279,7 +293,7 @@ void getJobs(boost::shared_ptr<ConnectionContext> pContext)
    };
 
    // send request to all clusters (*) and get all jobs (*)
-   JobStateRequest jobRequest(pContext->id(), pContext->user(), "*");
+   JobStateRequest jobRequest(pContext->id(), pContext->user(), "*", startTimeOption, endTimeOption);
    Error error = pluginManager()->sendRequest("*", jobRequest, onResponse,
                                               boost::bind(errorCallback, _1, pContext), onComplete);
    if (error)
@@ -305,6 +319,7 @@ void getJobStatuses(boost::shared_ptr<ConnectionContext> pContext)
       if (!replaceJobIdWithEncoded(update->cluster, &update->data))
          LOG_ERROR_MESSAGE("Could not replace Job id from JobStatusResponse: " + json::write(update->data));
 
+      std::string output = json::write(response);
       pContext->writeStreamResponse(response, http::status::Ok);
    };
 
@@ -344,11 +359,17 @@ void getJob(boost::shared_ptr<ConnectionContext> pContext, const PathParams& par
    // create response callback
    JobStateResponseHandler onResponse = [=](const boost::shared_ptr<JobStateResponse>& update)
    {
-      // overwrite the job id with our encoded version
-      if (!replaceJobIdWithEncoded(update->cluster, &update->data))
-         LOG_ERROR_MESSAGE("Could not replace Job id from JobStateResponse: " + json::write(update->data));
+      BOOST_FOREACH(json::Value& val, update->jobsJson)
+      {
+         // return the first job in the array
+         // there SHOULD only be one job in the array (since this request was for only one job)
+         json::Object& obj = val.get_obj();
+         if (!replaceJobIdWithEncoded(update->cluster, &obj))
+            LOG_ERROR_MESSAGE("Could not replace Job id from JobStateResponse: " + json::write(val));
 
-      writeJsonResponse(update->data, pContext);
+         writeJsonResponse(obj, pContext);
+         return;
+      }
    };
 
    JobStateRequest jobRequest(pContext->id(), pContext->user(), realJobId);
