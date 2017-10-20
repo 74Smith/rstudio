@@ -286,6 +286,61 @@ context("ApiTests")
       plugins::pluginManagerRef()->stop();
    }
 
+   test_that("Api returns forbidden error for get job call for cluster user has no access to")
+   {
+      PluginFixture pluginFixture;
+
+      // create job state response that will be sent from fixture
+      json::Object responseJson;
+      json::Array jobsArray;
+      json::Object jobObj;
+      jobObj["id"] = "MyJobId";
+      jobObj["name"] = "A happy little job";
+      jobObj["status"] = "Running";
+      jobObj["exitCode"] = -1;
+      jobsArray.push_back(jobObj);
+      responseJson["requestId"] = 1;
+      responseJson["responseId"] = 1;
+      responseJson["type"] = static_cast<int>(ResponseType::JobStateResponse);
+      responseJson["jobs"] = jobsArray;
+      pluginFixture.jobStateResponse = json::write(responseJson);
+
+      std::vector<boost::shared_ptr<Cluster> > clusters;
+      clusters.push_back(boost::shared_ptr<Cluster>(
+                            new Cluster("Non-existent", "Fake Cluster", "/tmp",
+                                        std::set<std::string>{"fakegroup-doesnotexist"})));
+
+      // initialize plugin manager (so api layer can use PluginManager singleton)
+      pluginManagerRef().reset(
+               new PluginManager(2, clusters, 120, boost::function<void()>(),
+                                 boost::bind(&pluginFactory, _1, _2, _3, boost::cref(pluginFixture))));
+      pluginManagerRef()->start();
+
+      boost::shared_ptr<Server> server = createAndRunServer();
+
+      std::string jobId;
+      CHECK (encodeJobId("Fake Cluster", "MyJobId", &jobId));
+
+      boost::shared_ptr<http::LocalStreamAsyncClient> client =
+            createClient(server->ioService(), "GET", "/jobs/" + jobId);
+
+      bool success = false;
+      std::string body;
+      client->execute(boost::bind(ensureResponseCode, _1, http::status::Forbidden, &success, &body),
+                      boost::bind(handleError, _1, &success));
+
+      // wait for response
+      boost::unique_lock<boost::mutex> lock(s_mutex);
+      CHECK(s_condition.timed_wait<boost::posix_time::seconds>(lock, boost::posix_time::seconds(5)));
+
+      // verify that we received the correct status - FORBIDDEN
+      CHECK(success);
+
+      server->stop();
+      server->waitUntilStopped();
+      plugins::pluginManagerRef()->stop();
+   }
+
    test_that("Api returns successful response for get jobs call")
    {
       PluginFixture fixture1;

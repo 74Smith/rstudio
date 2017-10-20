@@ -42,8 +42,10 @@ Server& server();
 class Server : boost::noncopyable
 {
 public:
-   Server(const std::string& unixSocketFilePath, bool authEnabled = true);
-   Server(const std::string& address, const std::string& port, bool authEnabled = true);
+   Server(const std::string& unixSocketFilePath, bool authEnabled = true,
+          const std::set<std::string>& adminUsers = std::set<std::string>());
+   Server(const std::string& address, const std::string& port, bool authEnabled = true,
+          const std::set<std::string>& adminUsers = std::set<std::string>());
    virtual ~Server() {}
 
    core::Error init();
@@ -83,6 +85,7 @@ private:
    std::string ipAddress_;
    std::string port_;
    bool authEnabled_;
+   std::set<std::string> adminUsers_;
 
    // monotonically increasing request id
    // a uint64 allows un unexhaustable unique identifier

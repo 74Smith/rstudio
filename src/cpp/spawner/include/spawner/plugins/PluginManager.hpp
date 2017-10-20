@@ -177,6 +177,7 @@ private:
    // cluster information
    std::vector<boost::shared_ptr<Cluster> > clusters_;
    std::vector<boost::shared_ptr<ClusterInfoResponse> > clusterInfos_;
+   std::map<std::string, std::set<std::string> > clusterGroups_;
 
    // plugin state tracking
    PluginMap plugins_;
@@ -234,6 +235,9 @@ private:
    core::Error sendRequestImpl(const std::string& cluster, const PluginRequest& request,
                                ResponseCallback callback, ErrorResponseHandler onError,
                                OnCompleteHandler onComplete, bool timeRequest);
+
+   // returns whether or not the request user may access the specified cluster
+   bool isUserAllowedAccess(const std::string& user, const std::string& cluster);
 
    void cancelAllOutstandingRequests(const std::string& pluginName);
    bool instanceCounterIsCurrent(const std::string& pluginName, int instanceCounter);

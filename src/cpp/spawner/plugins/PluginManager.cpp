@@ -19,6 +19,8 @@
 
 #include <core/http/Response.hpp>
 #include <core/SafeConvert.hpp>
+#include <core/system/PosixSystem.hpp>
+#include <core/system/PosixUser.hpp>
 #include <core/Thread.hpp>
 
 #include <spawner/plugins/PluginManager.hpp>
@@ -47,6 +49,12 @@ PluginManager::PluginManager(unsigned int numThreads,
    numThreads_(numThreads), clusters_(clusters), REQUEST_TIMEOUT_SECONDS(requestTimeoutSeconds),
    stopping_(false), onTotalFailure_(onTotalFailure), pluginFactory_(factory)
 {
+   // store allowed groups for each cluster in a map for easy lookup
+   // this will be used to authorize incoming requests
+   BOOST_FOREACH(const boost::shared_ptr<Cluster>& cluster, clusters_)
+   {
+      clusterGroups_[cluster->name()] = cluster->allowedGroups();
+   }
 }
 
 boost::shared_ptr<Plugin> PluginManager::createPlugin(const boost::shared_ptr<Cluster>& cluster)
@@ -310,10 +318,25 @@ Error PluginManager::sendRequestImpl(const std::string& cluster, const PluginReq
       PluginMap mapCopy = plugins_;
       sharedLock.unlock();
 
+      if (mapCopy.size() == 0)
+      {
+         // all clusters are currently down for whatever reason
+         // return a service unavailable error
+         return systemError(status::ServiceUnavailable,
+                            "Clusters are currently unavailable. Please try again later.",
+                            ERROR_LOCATION);
+      }
+
       BOOST_FOREACH(const PluginMap::value_type& value, mapCopy)
       {
-         clusters.push_back(value.first);
-         plugins.push_back(value.second);
+         // if the user isn't allowed access to this particular cluster
+         // then skip it - we only consider this a failure if they
+         // are not allowed to access any cluster
+         if (isUserAllowedAccess(request.username, value.first))
+         {
+            clusters.push_back(value.first);
+            plugins.push_back(value.second);
+         }
       }
    }
    else
@@ -331,9 +354,18 @@ Error PluginManager::sendRequestImpl(const std::string& cluster, const PluginReq
                                ERROR_LOCATION);
       }
 
-      clusters.push_back(cluster);
-      plugins.push_back(plugin);
+      if (isUserAllowedAccess(request.username, cluster))
+      {
+         clusters.push_back(cluster);
+         plugins.push_back(plugin);
+      }
    }
+
+   // if the clusters array is empty, that means we don't have access to
+   // any of them (for multi-cluster request), or to the particular request cluster
+   // ( for single-cluster request) - return permission error
+   if (clusters.size() == 0)
+      return systemError(status::Forbidden, "Access denied", ERROR_LOCATION);
 
    // insert the specified callback and error handler into the callbacks map
    insertCallbackInfo(request.requestId, callback, onError, onComplete, clusters, timeRequest);
@@ -345,6 +377,44 @@ Error PluginManager::sendRequestImpl(const std::string& cluster, const PluginReq
    }
 
    return Success();
+}
+
+bool PluginManager::isUserAllowedAccess(const std::string& user, const std::string& cluster)
+{
+   static std::string adminUser = std::string("*");
+   if (user == adminUser) return true;
+
+   auto iter = clusterGroups_.find(cluster);
+   if (iter == clusterGroups_.end())
+      return false; // if this cluster isn't in the map, just deny access. this should never happen
+
+   const std::set<std::string>& allowedGroups = iter->second;
+   if (allowedGroups.size() == 0)
+      return true;
+
+   // get the user object from the supplied username
+   core::system::user::User userHandle;
+   Error error = core::system::user::userFromUsername(user, &userHandle);
+   if (error)
+   {
+      // if the user object does not exist return access denied and log the error
+      LOG_ERROR(error);
+      return false;
+   }
+
+   // check to see if this user belongs to one of the allowed groups
+   bool accessAllowed = false;
+   BOOST_FOREACH(const std::string& group, allowedGroups)
+   {
+      error = core::system::userBelongsToGroup(userHandle, group, &accessAllowed);
+      if (error)
+         LOG_ERROR(error);
+
+      if (accessAllowed)
+         return true;
+   }
+
+   return false;
 }
 
 template<typename HandlerType, typename ResponseType>
