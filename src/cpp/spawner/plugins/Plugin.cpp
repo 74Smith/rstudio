@@ -167,7 +167,7 @@ void Plugin::startHeartbeating()
                                             boost::posix_time::seconds(HEARTBEAT_INTERVAL_SECONDS)));
 
    heartbeatTimer_->async_wait(boost::bind(&Plugin::onHeartbeatTimer,
-                                           this,
+                                           shared_from_this(),
                                            boost::asio::placeholders::error));
 }
 

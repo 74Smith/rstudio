@@ -205,7 +205,7 @@ Error PluginManager::sendRequest(const std::string& cluster, const JobStatusRequ
    JobStatusRequest cancelRequest(request.requestId, request.username, request.jobId, true);
 
    pCancelHandle->reset(new StreamHandle(boost::bind(&PluginManager::sendCancelRequest,
-                                                     this, cluster, cancelRequest)));
+                                                     shared_from_this(), cluster, cancelRequest)));
 
    return sendRequestImpl(cluster, request, onResponse, onError, onComplete, false);
 }
@@ -223,7 +223,7 @@ Error PluginManager::sendRequest(const std::string& cluster, const JobOutputRequ
                                  OnCompleteHandler onComplete)
 {
    JobOutputRequest cancelRequest(request.requestId, request.username, request.jobId, true);
-   pCancelHandle->reset(new StreamHandle(boost::bind(&PluginManager::sendCancelRequest, this,
+   pCancelHandle->reset(new StreamHandle(boost::bind(&PluginManager::sendCancelRequest, shared_from_this(),
                                                      cluster, cancelRequest)));
 
    return sendRequestImpl(cluster, request, onResponse, onError, onComplete, false);
@@ -238,7 +238,7 @@ Error PluginManager::sendRequest(const std::string& cluster, const JobResourceUt
    cancelRequest.cancel = true;
 
    pCancelHandle->reset(new StreamHandle(boost::bind(&PluginManager::sendCancelRequest,
-                                                     this, cluster, cancelRequest)));
+                                                     shared_from_this(), cluster, cancelRequest)));
 
    return sendRequestImpl(cluster, request, onResponse, onError, onComplete, false);
 }
@@ -988,7 +988,7 @@ PluginManager::insertCallbackInfo(uint64_t requestId, ResponseCallback callback,
       {
          const std::string& cluster = value.first;
          const TimerPtr& requestTimer = value.second;
-         requestTimer->async_wait(boost::bind(&PluginManager::onRequestTimer, this,
+         requestTimer->async_wait(boost::bind(&PluginManager::onRequestTimer, shared_from_this(),
                                               boost::asio::placeholders::error, requestId, cluster));
       }
    }

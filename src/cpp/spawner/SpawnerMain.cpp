@@ -18,6 +18,7 @@
 #include <core/FileLogWriter.hpp>
 #include <core/LogWriter.hpp>
 #include <core/http/SecureCookie.hpp>
+#include <core/SafeConvert.hpp>
 #include <core/SyslogLogWriter.hpp>
 #include <core/system/PosixSystem.hpp>
 
@@ -29,6 +30,7 @@
 
 using namespace rstudio;
 using namespace rstudio::core;
+using namespace rstudio::core::system;
 
 namespace rstudio {
 namespace spawner {
@@ -48,24 +50,46 @@ boost::shared_ptr<PluginManager> pluginManager()
 } // namespace spawner
 } // namespace rstudio
 
-void onTotalFailure(boost::mutex& mutex, boost::condition_variable& cond, bool& stop)
+namespace {
+
+boost::mutex s_mutex;
+boost::condition_variable s_cond;
+bool s_stop = false;
+
+void shutdown()
 {
-   LOG_ERROR_MESSAGE("All plugins have failed. Stopping server...");
+   LOG_INFO_MESSAGE("Stopping server...");
 
    spawner::server().stop();
    spawner::plugins::pluginManager()->stop();
 
    // signal that we are ready to exit
-   boost::unique_lock<boost::mutex> lock(mutex);
-   stop = true;
-   cond.notify_all();
+   boost::unique_lock<boost::mutex> lock(s_mutex);
+   s_stop = true;
+   s_cond.notify_all();
 }
+
+void onSignal(int signal)
+{
+   LOG_INFO_MESSAGE("Received signal " + safe_convert::numberToString(signal));
+
+   if (signal == SigTerm)
+      shutdown();
+}
+
+void onTotalFailure()
+{
+   LOG_ERROR_MESSAGE("All plugins have failed");
+   shutdown();
+}
+
+} // anyonymouse namespace
 
 int main (int argc, char * const argv[])
 {  
    // initialize system log so we capture all errors including ones which occur reading the config file
-   core::system::addLogWriter(boost::shared_ptr<LogWriter>(
-                                 new SyslogLogWriter("rstudio-spawner", core::system::kLogLevelWarning)));
+   addLogWriter(boost::shared_ptr<LogWriter>(
+                   new SyslogLogWriter("rstudio-spawner", core::system::kLogLevelWarning)));
 
    // read program options
    spawner::Config& config = spawner::config();
@@ -77,7 +101,7 @@ int main (int argc, char * const argv[])
    }
 
    // initialize secure cookie
-   error = core::http::secure_cookie::initialize();
+   error = http::secure_cookie::initialize();
    if (error)
    {
       LOG_ERROR(error);
@@ -85,7 +109,7 @@ int main (int argc, char * const argv[])
    }
 
    // warn if user is not root
-   if (!core::system::realUserIsRoot())
+   if (!realUserIsRoot())
    {
       LOG_WARNING_MESSAGE("It is recommended to run the Job Spawner as root. Without root privilege, "
                           "job information for most clusters cannot be obtained except for the running user "
@@ -101,7 +125,7 @@ int main (int argc, char * const argv[])
       if (runAsUser != "root")
       {
          // drop root priv
-         Error error = core::system::temporarilyDropPriv(runAsUser);
+         Error error = temporarilyDropPriv(runAsUser);
          if (error)
          {
             LOG_ERROR(error);
@@ -121,44 +145,40 @@ int main (int argc, char * const argv[])
    // initialize debug logging if requested
    if (config.enableDebugLogging())
    {
-      core::system::addLogWriter(boost::shared_ptr<LogWriter>(
-                                    new FileLogWriter("rstudio-spawner",
-                                                      core::system::kLogLevelDebug,
-                                                      config.scratchPath())));
+      addLogWriter(boost::shared_ptr<LogWriter>(
+                      new FileLogWriter("rstudio-spawner",
+                                        kLogLevelDebug,
+                                        config.scratchPath())));
    }
-
-   // create multi-threaded variables to track if we should exit
-   // exits can be triggered from callbacks or signals on other threads
-   bool stop = false;
-   boost::mutex mutex;
-   boost::condition_variable cond;
 
    // create and start plugin manager
    using namespace spawner::plugins;
    s_pluginManager.reset(
             new PluginManager(config.threadPoolSize(), config.clusters(),
                               config.requestTimeoutSeconds(),
-                              boost::bind(onTotalFailure, boost::ref(mutex),
-                                          boost::ref(cond), boost::ref(stop))));
+                              onTotalFailure));
    error = s_pluginManager->start();
    if (error)
-      return core::system::exitFailure(error, ERROR_LOCATION);
+      return exitFailure(error, ERROR_LOCATION);
 
    // initialize http server
    error = spawner::server().init();
    if (error)
-      return core::system::exitFailure(error, ERROR_LOCATION);
+      return exitFailure(error, ERROR_LOCATION);
 
    // run http server
    error = spawner::server().run(config.threadPoolSize());
    if (error)
-      return core::system::exitFailure(error, ERROR_LOCATION);
+      return exitFailure(error, ERROR_LOCATION);
+
+   // register signal handlers
+   handleSignal(SigTerm, onSignal);
 
    // wait until we are told to exit
-   boost::unique_lock<boost::mutex> lock(mutex);
-   if (!stop)
+   boost::unique_lock<boost::mutex> lock(s_mutex);
+   if (!s_stop)
    {
-      cond.wait(lock);
+      s_cond.wait(lock);
    }
 
    // make sure all http threads gracefully exit
