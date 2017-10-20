@@ -350,13 +350,6 @@ int main(int argc, char* argv[])
       // set the scripts path in options
       desktop::options().setScriptsPath(scriptsPath);
 
-      QMessageBox errorMsg(safeMessageBoxIcon(QMessageBox::Critical),
-                           QString::fromUtf8("RStudio Pro"),
-                           QString::fromUtf8("hello"));
-      errorMsg.addButton(new QPushButton(QString::fromUtf8("Close")),
-                         QMessageBox::AcceptRole);
-      errorMsg.exec();
-
       if (!desktop::activation::activation().getInitialLicense(installPath, devMode))
       {
          return EXIT_FAILURE;

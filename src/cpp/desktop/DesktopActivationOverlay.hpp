@@ -61,6 +61,7 @@ public slots:
    void onLicenseManagerExited(int exitCode, QProcess::ExitStatus exitStatus);
    void onReadyReadStdOut();
    void onReadyReadStdErr();
+   void onLicenseManagerStarted();
    void onUpdateLicenseState();
    void onCheckLicense();
 

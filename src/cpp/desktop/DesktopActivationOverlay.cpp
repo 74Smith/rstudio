@@ -46,6 +46,30 @@ const int kGracePeriodDays = 30;
 #define kLicenseTypeLocal                    "local"
 #define kLicenseTypeRemote                   "remote"
 
+class ProcessOps : boost::noncopyable, public core::system::ProcessOperations
+{
+public:
+   ProcessOps() { }
+
+private:
+   virtual Error writeToStdin(const std::string& input, bool eof) {
+      return systemError(boost::system::errc::not_supported, ERROR_LOCATION);
+   }
+   virtual Error ptySetSize(int cols, int rows) {
+      return systemError(boost::system::errc::not_supported, ERROR_LOCATION);
+   }
+   virtual Error ptyInterrupt() {
+      return systemError(boost::system::errc::not_supported, ERROR_LOCATION);
+   }
+   virtual Error terminate() {
+      return systemError(boost::system::errc::not_supported, ERROR_LOCATION);
+   }
+   virtual PidType getPid() {
+      LOG_ERROR_MESSAGE("Unexpected call to ProcessOperations::getPid");
+      return -1;
+   }
+};
+
 void showErrorMsg(const std::string& message)
 {
       LOG_ERROR_MESSAGE(message);
@@ -71,7 +95,7 @@ int localRefreshIntervalMS()
 // how often to test known license status
 int checkLicenseIntervalMS()
 {
-   return timerValue(0 /*hours*/, 1 /*minutes*/, 0 /*seconds*/);
+   return timerValue(0 /*hours*/, 0 /*minutes*/, 10 /*seconds*/);
 }
 
 } // anonymous namespace
@@ -205,8 +229,19 @@ core::Error DesktopActivation::runLicenseManager(
       argList.push_back(QString::fromUtf8(arg.c_str()));
    }
 
-   pLicenseManagerProcess_->start(QString::fromUtf8(exe.c_str()), argList);
+   if (options.workingDir.empty())
+   {
+      core::activation::setLicenseExpired();
+      LOG_ERROR_MESSAGE("Cannot start license manager with incomplete path");
+      return systemError(boost::system::errc::invalid_argument, ERROR_LOCATION);
+   }
 
+   pLicenseManagerProcess_->setWorkingDirectory(
+      QString::fromUtf8(options.workingDir.absolutePath().c_str()));
+
+   // QProcess doesn't find the program with just the executable name, even in the same
+   // path we tell it to use as working-dir
+   core::FilePath fullExe = options.workingDir.complete(exe);
 
    connect(pLicenseManagerProcess_,
                          SIGNAL(finished(int, QProcess::ExitStatus)),
@@ -217,6 +252,34 @@ core::Error DesktopActivation::runLicenseManager(
    connect(pLicenseManagerProcess_,
                          SIGNAL(readyReadStandardError()),
                          this, SLOT(onReadyReadStdErr()));
+   connect(pLicenseManagerProcess_,
+                         SIGNAL(started()),
+                         this, SLOT(onLicenseManagerStarted()));
+
+   pLicenseManagerProcess_->start(QString::fromUtf8(fullExe.absolutePath().c_str()), argList);
+
+   // We do some blocking operations here; the user-interface hasn't been shown yet, and
+   // we want to confirm availability of a lease before we let it start.
+
+   // Unlikely to take very long, the license-manager is a small, native application.
+   if (!pLicenseManagerProcess_->waitForStarted(4500 /*4.5 seconds*/))
+   {
+      LOG_ERROR_MESSAGE("License manager didn't start.");
+      delete pLicenseManagerProcess_;
+      pLicenseManagerProcess_ = NULL;
+      return systemError(boost::system::errc::invalid_argument, ERROR_LOCATION);
+   }
+
+   // Should respond quickly unless there's something wrong with reaching the floating
+   // license server, in which case we're going to dump user into the license management
+   // dialog.
+   if (!pLicenseManagerProcess_->waitForReadyRead(5000 /*5 seconds*/))
+   {
+      LOG_ERROR_MESSAGE("License manager didn't respond.");
+      delete pLicenseManagerProcess_;
+      pLicenseManagerProcess_ = NULL;
+      return systemError(boost::system::errc::invalid_argument, ERROR_LOCATION);
+   }
    return Success();
 }
 
@@ -227,6 +290,7 @@ bool DesktopActivation::updateLicenseState()
 
 void DesktopActivation::onLicenseManagerExited(int exitCode, QProcess::ExitStatus exitStatus)
 {
+   LOG_INFO_MESSAGE("license-manager exited");
    if (cb_.onExit)
    {
       cb_.onExit(exitCode);
@@ -238,7 +302,9 @@ void DesktopActivation::onReadyReadStdOut()
 {
    if (cb_.onStdout)
    {
-
+      ProcessOps ops;
+      std::string output = pLicenseManagerProcess_->readAllStandardOutput().constData();
+      cb_.onStdout(ops, output);
    }
 }
 
@@ -246,8 +312,15 @@ void DesktopActivation::onReadyReadStdErr()
 {
    if (cb_.onStderr)
    {
-
+      ProcessOps ops;
+      std::string output = pLicenseManagerProcess_->readAllStandardError().constData();
+      cb_.onStderr(ops, output);
    }
+}
+
+void DesktopActivation::onLicenseManagerStarted()
+{
+   LOG_INFO_MESSAGE("license-manager started");
 }
 
 void DesktopActivation::onUpdateLicenseState()

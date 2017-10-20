@@ -62,7 +62,7 @@ NSTimeInterval localRefreshIntervalSeconds()
 // how often to test known license status
 NSTimeInterval checkLicenseIntervalSeconds()
 {
-   return timerValue(0.0 /*hours*/, 1.0 /*minutes*/, 0.0 /*seconds*/);
+   return timerValue(0.0 /*hours*/, 0.0 /*minutes*/, 10.0 /*seconds*/);
 }
 
 } // anonymous namespace
