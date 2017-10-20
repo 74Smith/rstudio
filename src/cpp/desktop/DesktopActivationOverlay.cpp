@@ -271,38 +271,39 @@ void DesktopActivation::setLicenseModeFromEnvironment()
 {
    if (licenseManager_.mode == core::activation::LICENSE_UNKNOWN)
    {
-   // If license mode hasn't been set, set from optional environment variables. These could
-   // be pushed by a system-management tool.
-   std::string initialMode = core::system::getenv("RSTUDIO_PRO_LICENSE_MODE");
-   if (initialMode == kLicenseTypeLocal)
-   {
-      licenseManager_.mode = core::activation::LICENSE_LOCAL;
-   }
-   else if (initialMode == kLicenseTypeRemote)
-   {
-      // must also supply URL of license-server
-      licenseManager_.licenseServer = core::system::getenv("RSTUDIO_PRO_LICENSE_SERVER");
-      if (!licenseManager_.licenseServer.empty())
+      // If license mode hasn't been set, set from optional environment variables. These could
+      // be pushed by a system-management tool.
+      std::string initialMode = core::system::getenv("RSTUDIO_PRO_LICENSE_MODE");
+      if (initialMode == kLicenseTypeLocal)
       {
-         Error error = rstudio::core::activation::setLicenseServer(licenseManager_);
-         if (error)
+         licenseManager_.mode = core::activation::LICENSE_LOCAL;
+      }
+      else if (initialMode == kLicenseTypeRemote)
+      {
+         // must also supply URL of license-server
+         licenseManager_.licenseServer = core::system::getenv("RSTUDIO_PRO_LICENSE_SERVER");
+         if (!licenseManager_.licenseServer.empty())
          {
-            LOG_ERROR(error);
-         }
-         else
-         {
-            licenseManager_.mode = core::activation::LICENSE_REMOTE;
+            Error error = rstudio::core::activation::setLicenseServer(licenseManager_);
+            if (error)
+            {
+               LOG_ERROR(error);
+            }
+            else
+            {
+               licenseManager_.mode = core::activation::LICENSE_REMOTE;
+            }
          }
       }
-   }
-   else
-   {
-      LOG_ERROR_MESSAGE("Ignoring unknown RSTUDIO_PRO_LICENSE_MODE environment value");
-   }
-   
-   if (licenseManager_.mode != core::activation::LICENSE_UNKNOWN)
-   {
-      desktop::optionsPro().setLicenseMode(licenseManager_.mode);
+      else
+      {
+         LOG_ERROR_MESSAGE("Ignoring unknown RSTUDIO_PRO_LICENSE_MODE environment value");
+      }
+
+      if (licenseManager_.mode != core::activation::LICENSE_UNKNOWN)
+      {
+         desktop::optionsPro().setLicenseMode(licenseManager_.mode);
+      }
    }
 }
 
