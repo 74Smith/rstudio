@@ -19,6 +19,7 @@
 #include <QPushButton>
 
 #include <boost/bind.hpp>
+#include <boost/foreach.hpp>
 
 #include <core/activation/Activation.hpp>
 #include <core/Error.hpp>
@@ -196,12 +197,26 @@ core::Error DesktopActivation::runLicenseManager(
    }
    pLicenseManagerProcess_ = new QProcess();
    pLicenseManagerProcess_->setProcessChannelMode(QProcess::SeparateChannels);
-   // TODO (gary) flesh this out
-   // pLicenseManagerProcess_->start(QString::fromUtf8(exe.c_str()), argList);
-   // connect slots for exit, output ready to read
+   cb_ = cb;
+
+   QStringList argList;
+   BOOST_FOREACH(const std::string& arg, args)
+   {
+      argList.push_back(QString::fromUtf8(arg.c_str()));
+   }
+
+   pLicenseManagerProcess_->start(QString::fromUtf8(exe.c_str()), argList);
+
+
    connect(pLicenseManagerProcess_,
                          SIGNAL(finished(int, QProcess::ExitStatus)),
                          this, SLOT(onLicenseManagerExited(int, QProcess::ExitStatus)));
+   connect(pLicenseManagerProcess_,
+                         SIGNAL(readyReadStandardOutput()),
+                         this, SLOT(onReadyReadStdOut()));
+   connect(pLicenseManagerProcess_,
+                         SIGNAL(readyReadStandardError()),
+                         this, SLOT(onReadyReadStdErr()));
    return Success();
 }
 
@@ -212,7 +227,27 @@ bool DesktopActivation::updateLicenseState()
 
 void DesktopActivation::onLicenseManagerExited(int exitCode, QProcess::ExitStatus exitStatus)
 {
+   if (cb_.onExit)
+   {
+      cb_.onExit(exitCode);
+      cb_ = core::system::ProcessCallbacks();
+   }
+}
 
+void DesktopActivation::onReadyReadStdOut()
+{
+   if (cb_.onStdout)
+   {
+
+   }
+}
+
+void DesktopActivation::onReadyReadStdErr()
+{
+   if (cb_.onStderr)
+   {
+
+   }
 }
 
 void DesktopActivation::onUpdateLicenseState()
