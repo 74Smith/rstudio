@@ -46,19 +46,23 @@ void showErrorMsg(const std::string& message)
    utils::showMessageBox(NSCriticalAlertStyle,
                          @"RStudio Pro",
                          [NSString stringWithUTF8String: message.c_str()]);
+}
 
+NSTimeInterval timerValue(NSTimeInterval hours, NSTimeInterval minutes, NSTimeInterval seconds)
+{
+   return (hours * 60 * 60) + (minutes * 60) + seconds;
 }
 
 // how often to revalidate local license key
 NSTimeInterval localRefreshIntervalSeconds()
 {
-   const NSTimeInterval kLocalRefreshTimerHours = 12.0;
-   const NSTimeInterval kLocalRefreshTimerMinutes = 0.0;
-   const NSTimeInterval kLocalRefreshTimerSeconds = 0.0;
+   return timerValue(12.0 /*hours*/, 0.0 /*minutes*/, 30.0 /*seconds*/);
+}
 
-   return kLocalRefreshTimerHours * 60 * 60 +
-          kLocalRefreshTimerMinutes * 60 +
-          kLocalRefreshTimerSeconds;
+// how often to test known license status
+NSTimeInterval checkLicenseIntervalSeconds()
+{
+   return timerValue(0.0 /*hours*/, 1.0 /*minutes*/, 0.0 /*seconds*/);
 }
 
 } // anonymous namespace
@@ -109,8 +113,10 @@ NSTimeInterval localRefreshIntervalSeconds()
    if (licenseManager_.mode == core::activation::LICENSE_UNKNOWN)
    {
       // invoke "license-manager initialize --userspace"
-      if (!rstudio::core::activation::initialize(licenseManager_, true /*userspace*/))
+      Error error = rstudio::core::activation::initialize(licenseManager_, true /*userspace*/);
+      if (error)
       {
+         LOG_ERROR(error);
          core::activation::setLicenseExpired();
          showErrorMsg("Unable to initialize license system.");
          return FALSE;
@@ -147,6 +153,11 @@ NSTimeInterval localRefreshIntervalSeconds()
    {
       // acquire our initial lease on the floating license
       [self acquireLicense];
+      
+      // schedule periodic tests of license state (to catch losing the lease)
+      [self performSelector: @selector(onCheckLicense)
+                 withObject: nil
+                 afterDelay: checkLicenseIntervalSeconds()];
    }
    else
    {
@@ -187,14 +198,27 @@ NSTimeInterval localRefreshIntervalSeconds()
    [self updateLicenseState];
    if (![self allowProductUsage])
    {
-      std::string js = "window.desktopHooks.licenseLost(\"" + [self currentLicenseStateMessage] + "\")";
-      [[MainFrameController instance] evaluateJavaScript: [NSString stringWithUTF8String: js.c_str()]];
+      [self notifyLostLicense];
    }
    else
    {
       [self performSelector: @selector(onUpdateLicenseState)
                  withObject: nil
                  afterDelay: localRefreshIntervalSeconds()];
+   }
+}
+
+- (void) onCheckLicense
+{
+   if (![self allowProductUsage])
+   {
+      [self notifyLostLicense];
+   }
+   else
+   {
+      [self performSelector: @selector(onCheckLicense)
+                 withObject: nil
+                 afterDelay: checkLicenseIntervalSeconds()];
    }
 }
 
@@ -244,7 +268,20 @@ NSTimeInterval localRefreshIntervalSeconds()
       }
       else if (initialMode == kLicenseTypeRemote)
       {
-         licenseManager_.mode = core::activation::LICENSE_REMOTE;
+         // must also supply URL of license-server
+         licenseManager_.licenseServer = core::system::getenv("RSTUDIO_PRO_LICENSE_SERVER");
+         if (!licenseManager_.licenseServer.empty())
+         {
+            Error error = rstudio::core::activation::setLicenseServer(licenseManager_);
+            if (error)
+            {
+               LOG_ERROR(error);
+            }
+            else
+            {
+               licenseManager_.mode = core::activation::LICENSE_REMOTE;
+            }
+         }
       }
       else
       {
@@ -256,19 +293,6 @@ NSTimeInterval localRefreshIntervalSeconds()
          desktop::optionsPro().setLicenseMode(licenseManager_.mode);
       }
    }
-   
-   if (licenseManager_.mode == core::activation::LICENSE_REMOTE &&
-       licenseManager_.licenseServer.empty())
-   {
-      licenseManager_.licenseServer = core::system::getenv("RSTUDIO_PRO_LICENSE_SERVER");
-      
-      if (!licenseManager_.licenseServer.empty())
-      {
-         // notify license manager of licensing-server location; only needs to be done once
-         // TODO (gary)
-      }
-   }
-
 }
 
 - (void) updateProxySetting
@@ -281,6 +305,12 @@ NSTimeInterval localRefreshIntervalSeconds()
 - (void) showLicenseDialog
 {
    LicenseDialog::showLicenseDialog();
+}
+
+- (void) notifyLostLicense
+{
+   std::string js = "window.desktopHooks.licenseLost(\"" + [self currentLicenseStateMessage] + "\")";
+   [[MainFrameController instance] evaluateJavaScript: [NSString stringWithUTF8String: js.c_str()]];
 }
 
 @end

@@ -87,18 +87,18 @@ std::string formatDays(int days)
 
 core::Error runLicenseManagerCommand(const LicenseManager& licenseManager,
                                      const std::string& command,
-                                     bool userspace,
+                                     const std::vector<std::string>& args,
+                                     bool logStdErr,
                                      core::system::ProcessResult* pResult)
 {
-   std::vector<std::string> args;
-   args.push_back(command);
-   if (userspace)
-      args.push_back("--userspace");
+   std::vector<std::string> cmdWithArgs;
+   cmdWithArgs.push_back(command);
+   cmdWithArgs.insert(cmdWithArgs.end(), args.begin(), args.end());
    if (!licenseManager.proxy.empty())
    {
       std::string proxyOpt = "--proxy=";
       proxyOpt += licenseManager.proxy;
-      args.push_back(proxyOpt);
+      cmdWithArgs.push_back(proxyOpt);
    }
 
    core::system::ProcessOptions options;
@@ -107,11 +107,30 @@ core::Error runLicenseManagerCommand(const LicenseManager& licenseManager,
    options.createNewConsole = true;
 #endif
 
-   return core::system::runProgram(licenseManager.licenseManagerPath.absolutePath(),
-                                          args,
-                                          "",
-                                          options,
-                                          pResult);
+   core::Error error = core::system::runProgram(licenseManager.licenseManagerPath.absolutePath(),
+                                                cmdWithArgs, "", options, pResult);
+   if (error)
+   {
+      return error;
+   }
+   else if (pResult->exitStatus != EXIT_SUCCESS)
+   {
+      std::ostringstream errMsg;
+      errMsg << "Error running license manager: ";
+      errMsg << boost::algorithm::trim_copy(pResult->stdErr);
+      errMsg << " (exitStatus=";
+      errMsg << pResult->exitStatus;
+      errMsg << ")";
+      return core::systemError(boost::system::errc::invalid_argument, errMsg.str(), ERROR_LOCATION);
+   }
+   
+   if (logStdErr)
+   {
+      std::string stdErr = boost::algorithm::trim_copy(pResult->stdErr);
+      if (!stdErr.empty())
+         LOG_WARNING_MESSAGE(stdErr);
+   }
+   return Success();
 }
 
 LicenseState parseLicenseState(const std::string& output)
@@ -307,29 +326,18 @@ void acquireLicense(const LicenseManager& licenseManager,
 
 std::string licenseStatus(LicenseManager& licenseManager)
 {
+   std::vector<std::string> args;
    core::system::ProcessResult result;
-   Error error = activation::runLicenseManagerCommand(licenseManager, "status", false, &result);
+   Error error = activation::runLicenseManagerCommand(licenseManager, "status", args, true, &result);
    if (error)
    {
       LOG_ERROR(error);
       return "Unable to obtain license status.";
    }
-   else if (result.exitStatus != EXIT_SUCCESS)
-   {
-      std::string message = "Error running license manager: ";
-      message += result.stdErr;
-      LOG_ERROR_MESSAGE(message);
-      return message;
-   }
-   else
-   {
-      std::string stdErr = boost::algorithm::trim_copy(result.stdErr);
-      if (!stdErr.empty())
-         LOG_WARNING_MESSAGE(stdErr);
-      std::string message = boost::algorithm::trim_copy(result.stdOut);
-      string_utils::convertLineEndings(&message, string_utils::LineEndingNative);
-      return message;
-   }
+   
+   std::string message = boost::algorithm::trim_copy(result.stdOut);
+   string_utils::convertLineEndings(&message, string_utils::LineEndingNative);
+   return message;
 }
 
 } // namespace activation

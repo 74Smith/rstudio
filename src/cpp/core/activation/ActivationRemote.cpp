@@ -81,6 +81,20 @@ void acquireLicense(const FilePath& licenseManagerPath,
    runProgram(licenseManagerPath.stem(), params, options, cb);
 }
 
+core::Error setLicenseServer(LicenseManager& licenseManager)
+{
+   std::vector<std::string> args;
+   args.push_back(licenseManager.licenseServer);
+   core::system::ProcessResult result;
+   Error error = activation::runLicenseManagerCommand(licenseManager, 
+      "license-server", args, true, &result);
+   if (error)
+   {
+      return error;
+   }
+   return Success();
+}
+
 } // namespace activation
 } // namespace core
 } // namespace rstudio

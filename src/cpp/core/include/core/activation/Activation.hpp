@@ -35,7 +35,10 @@ typedef boost::function<core::Error(
 
 // Invokes "license-manager initialize --userspace". Call at least once when product is
 // starting up in local or remote license modes.
-bool initialize(const LicenseManager& licenseManager, bool userspace);
+core::Error initialize(const LicenseManager& licenseManager, bool userspace);
+
+// Invokes "license-manager license-server <server-hostname-or-ip>
+core::Error setLicenseServer(LicenseManager& licenseManager);
 
 // Does current license state allow product usage (local or remote modes)?
 bool allowProductUsage(int gracePeriodDays);

@@ -15,7 +15,6 @@
 
 #include "ActivationLocal.hpp"
 #include "ActivationHelpers.hpp"
-#include <boost/algorithm/string/trim.hpp>
 
 #include <core/activation/Activation.hpp>
 #include <core/system/Process.hpp>
@@ -30,24 +29,16 @@ namespace activation {
 bool updateLicenseState(const LicenseManager& licenseManager,
                         thread::ThreadsafeValue<LicenseState>* pLicenseState)
 {
+   std::vector<std::string> args;
    core::system::ProcessResult result;
-   Error error = activation::runLicenseManagerCommand(licenseManager, "verify", false, &result);
+   Error error = activation::runLicenseManagerCommand(licenseManager, "verify", args, true, &result);
    if (error)
    {
       LOG_ERROR(error);
       pLicenseState->set(LicenseState::expired());
    }
-   else if (result.exitStatus != EXIT_SUCCESS)
-   {
-      LOG_ERROR_MESSAGE("Error running license manager: " + result.stdErr);
-      pLicenseState->set(LicenseState::expired());
-   }
    else
    {
-      std::string stdErr = boost::algorithm::trim_copy(result.stdErr);
-      if (!stdErr.empty())
-         LOG_WARNING_MESSAGE(stdErr);
-
       pLicenseState->set(parseLicenseState(result.stdOut));
    }
 
@@ -55,28 +46,18 @@ bool updateLicenseState(const LicenseManager& licenseManager,
    return true;
 }
 
-bool initialize(const LicenseManager& licenseManager, bool userspace)
+core::Error initialize(const LicenseManager& licenseManager, bool userspace)
 {
+   std::vector<std::string> args;
+   if (userspace)
+      args.push_back("--userspace");
    core::system::ProcessResult result;
-   Error error = activation::runLicenseManagerCommand(licenseManager, "verify", true, &result);
+   Error error = activation::runLicenseManagerCommand(licenseManager, "initialize", args, true, &result);
    if (error)
    {
-      LOG_ERROR(error);
-      return false;
+      return error;
    }
-   else if (result.exitStatus != EXIT_SUCCESS)
-   {
-      LOG_ERROR_MESSAGE("Error running license manager: " + result.stdErr);
-      return false;
-   }
-   else
-   {
-      std::string stdErr = boost::algorithm::trim_copy(result.stdErr);
-      if (!stdErr.empty())
-         LOG_WARNING_MESSAGE(stdErr);
-   }
-
-   return true;
+   return Success();
 }
 
 } // namespace activation

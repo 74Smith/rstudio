@@ -56,16 +56,21 @@ void showErrorMsg(const std::string& message)
       errorMsg.exec();
 }
 
+int timerValue(int hours, int minutes, int seconds)
+{
+   return (hours * 60 * 60 * 1000) + (minutes * 60 * 1000) + (seconds * 1000);
+}
+
 // how often to revalidate local license key
 int localRefreshIntervalMS()
 {
-   const int kLocalRefreshTimerHours = 12;
-   const int kLocalRefreshTimerMinutes = 0;
-   const int kLocalRefreshTimerSeconds = 0;
+   return timerValue(12 /*hours*/, 0 /*minutes*/, 30 /*seconds*/);
+}
 
-   return kLocalRefreshTimerHours * 60 * 60 * 1000 +
-          kLocalRefreshTimerMinutes * 60 * 1000 +
-          kLocalRefreshTimerSeconds * 1000;
+// how often to test known license status
+int checkLicenseIntervalMS()
+{
+   return timerValue(0 /*hours*/, 1 /*minutes*/, 0 /*seconds*/);
 }
 
 } // anonymous namespace
@@ -111,8 +116,10 @@ bool DesktopActivation::getInitialLicense(const core::FilePath& installPath, boo
    if (licenseManager_.mode == core::activation::LICENSE_UNKNOWN)
    {
       // invoke "license-manager initialize --userspace"
-      if (!core::activation::initialize(licenseManager_, true /*userspace*/))
+      Error error = rstudio::core::activation::initialize(licenseManager_, true /*userspace*/);
+      if (error)
       {
+         LOG_ERROR(error);
          core::activation::setLicenseExpired();
          showErrorMsg("Unable to initialize license system.");
          return false;
@@ -143,29 +150,22 @@ bool DesktopActivation::getInitialLicense(const core::FilePath& installPath, boo
       // schedule periodic additional updates
       updateLicenseTimer_.reset(new QTimer());
       connect(updateLicenseTimer_.get(), SIGNAL(timeout()), this, SLOT(onUpdateLicenseState()));
-
       updateLicenseTimer_->start(localRefreshIntervalMS());
    }
    else if (licenseManager_.mode == core::activation::LICENSE_REMOTE)
    {
       // acquire our initial lease on the floating license
       acquireLicense();
+      
+      // schedule periodic tests of license state (to catch losing the lease)
+      checkLicenseTimer_.reset(new QTimer());
+      connect(checkLicenseTimer_.get(), SIGNAL(timeout()), this, SLOT(onCheckLicense()));
+      checkLicenseTimer_->start(checkLicenseIntervalMS()); 
    }
    else
    {
       core::activation::setLicenseExpired();
       showErrorMsg("Unsupported license type.");
-      return false;
-   }
-
-   if (!allowProductUsage())
-   {
-      // TODO (gary) show licensing dialog so user can enter product key,
-      // or licensing server, etc. After that, must restart.
-      std::string message = currentLicenseStateMessage();
-      if (message.empty())
-         message = "No RStudio Pro License available.";
-      showErrorMsg(message);
       return false;
    }
    return true;
@@ -225,6 +225,15 @@ void DesktopActivation::onUpdateLicenseState()
    }
 }
 
+void DesktopActivation::onCheckLicense()
+{
+   if (!allowProductUsage())
+   {
+      checkLicenseTimer_->stop();
+      emit licenseLost(QString::fromUtf8(currentLicenseStateMessage().c_str()));
+   }
+}
+
 bool DesktopActivation::findLicenseManagerPath(const core::FilePath& installPath, bool devMode)
 {
    FilePath activationPath;
@@ -262,37 +271,38 @@ void DesktopActivation::setLicenseModeFromEnvironment()
 {
    if (licenseManager_.mode == core::activation::LICENSE_UNKNOWN)
    {
-      // If license mode hasn't been set, set from optional environment variables. These could
-      // be pushed by a system-management tool.
-      std::string initialMode = core::system::getenv("RSTUDIO_PRO_LICENSE_MODE");
-      if (initialMode == kLicenseTypeLocal)
-      {
-         licenseManager_.mode = core::activation::LICENSE_LOCAL;
-      }
-      else if (initialMode == kLicenseTypeRemote)
-      {
-         licenseManager_.mode = core::activation::LICENSE_REMOTE;
-      }
-      else
-      {
-         LOG_ERROR_MESSAGE("Ignoring unknown RSTUDIO_PRO_LICENSE_MODE environment value");
-      }
-
-      if (licenseManager_.mode != core::activation::LICENSE_UNKNOWN)
-      {
-         desktop::optionsPro().setLicenseMode(licenseManager_.mode);
-      }
-   }
-   if (licenseManager_.mode == core::activation::LICENSE_REMOTE &&
-       licenseManager_.licenseServer.empty())
+   // If license mode hasn't been set, set from optional environment variables. These could
+   // be pushed by a system-management tool.
+   std::string initialMode = core::system::getenv("RSTUDIO_PRO_LICENSE_MODE");
+   if (initialMode == kLicenseTypeLocal)
    {
+      licenseManager_.mode = core::activation::LICENSE_LOCAL;
+   }
+   else if (initialMode == kLicenseTypeRemote)
+   {
+      // must also supply URL of license-server
       licenseManager_.licenseServer = core::system::getenv("RSTUDIO_PRO_LICENSE_SERVER");
-   
       if (!licenseManager_.licenseServer.empty())
       {
-         // notify license manager of licensing-server location; only needs to be done once
-         // TODO (gary)
+         Error error = rstudio::core::activation::setLicenseServer(licenseManager_);
+         if (error)
+         {
+            LOG_ERROR(error);
+         }
+         else
+         {
+            licenseManager_.mode = core::activation::LICENSE_REMOTE;
+         }
       }
+   }
+   else
+   {
+      LOG_ERROR_MESSAGE("Ignoring unknown RSTUDIO_PRO_LICENSE_MODE environment value");
+   }
+   
+   if (licenseManager_.mode != core::activation::LICENSE_UNKNOWN)
+   {
+      desktop::optionsPro().setLicenseMode(licenseManager_.mode);
    }
 }
 

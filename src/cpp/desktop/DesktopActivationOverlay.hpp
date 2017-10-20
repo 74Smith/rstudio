@@ -60,6 +60,7 @@ public:
 public slots:
    void onLicenseManagerExited(int exitCode, QProcess::ExitStatus exitStatus);
    void onUpdateLicenseState();
+   void onCheckLicense();
 
 signals:
    void licenseLost(QString licenseMessage);
@@ -81,6 +82,7 @@ private:
 private:
    QProcess* pLicenseManagerProcess_;
    boost::scoped_ptr<QTimer> updateLicenseTimer_;
+   boost::scoped_ptr<QTimer> checkLicenseTimer_;
 
    core::activation::LicenseManager licenseManager_;
 };
