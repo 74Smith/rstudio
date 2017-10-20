@@ -407,7 +407,7 @@ int ActivationContextRemote::saveServer(const std::string& server)
    if (host.size() > 1)
       port = static_cast<short>(safe_convert::stringTo<short>(host[1], port));
    PLATFORM_STR hostStr(utf8ToPlatform(host[0]));
-   HRESULT hr = ::TF_SaveServer(handle(), hostStr.c_str(), port, TF_SYSTEM);
+   HRESULT hr = ::TF_SaveServer(handle(), hostStr.c_str(), port, licensingMode());
    if (hr != TF_OK)
    {
       reportError("saving licensing server", hr);
