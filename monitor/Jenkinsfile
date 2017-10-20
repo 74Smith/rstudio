@@ -37,9 +37,9 @@ messagePrefix = "Jenkins ${env.JOB_NAME} build: <${env.BUILD_URL}display/redirec
 try {
     timestamps {
         def products = [
-          [product: 'connect',      guid: '26cdb53e54884bf5e320f6.80122402', verify: '/var/lib/rstudio-connect/verify', install: 'rstudio-connect/bin'],
-          [product: 'shiny-server', guid: '296230ab521f71bda38644.77765835', verify: '/var/lib/shiny-server/verify',    install: 'shiny-server/bin'],
-          [product: 'rstudio-pm',   guid: 'c377c155981f38032a617.51222781',  verify: '/var/lib/rstudio-pm/verify',      install: 'rstudio-pm/bin']
+          [product: 'connect',      guid: '26cdb53e54884bf5e320f6.80122402', verify: '/var/lib/rstudio-connect/verify', userspace: 'rstudio-connect', install: 'rstudio-connect/bin'],
+          [product: 'shiny-server', guid: '296230ab521f71bda38644.77765835', verify: '/var/lib/shiny-server/verify',    userspace: 'shiny-server',    install: 'shiny-server/bin'],
+          [product: 'rstudio-pm',   guid: 'c377c155981f38032a617.51222781',  verify: '/var/lib/rstudio-pm/verify',      userspace: 'rstudio-pm',      install: 'rstudio-pm/bin']
         ]
         def containers = [
           [os: 'precise', arch: 'x86_64'],
@@ -57,7 +57,7 @@ try {
                     }
                     stage('build monitor package') {
                         container.inside() {
-                            def env = "RSTUDIO_VERSION_MAJOR=${params.RSTUDIO_VERSION_MAJOR} RSTUDIO_VERSION_MINOR=${params.RSTUDIO_VERSION_MINOR} RSTUDIO_VERSION_PATCH=${params.RSTUDIO_VERSION_PATCH} LIMELM_VERSION_GUID=${product.guid} LICENSE_MANAGER_VERIFY_CONFIG=${product.verify} LICENSE_MANAGER_INSTALL_BIN=${product.install} "
+                            def env = "RSTUDIO_VERSION_MAJOR=${params.RSTUDIO_VERSION_MAJOR} RSTUDIO_VERSION_MINOR=${params.RSTUDIO_VERSION_MINOR} RSTUDIO_VERSION_PATCH=${params.RSTUDIO_VERSION_PATCH} LIMELM_VERSION_GUID=${product.guid} LICENSE_MANAGER_VERIFY_CONFIG=${product.verify} LICENSE_MANAGER_USER_VERIFY_CONFIG=${product.userspace} LICENSE_MANAGER_INSTALL_BIN=${product.install} "
                             // add version suffix if present
                             if (params.RSTUDIO_VERSION_SUFFIX != 0) {
                                 env = "${env} RSTUDIO_VERSION_SUFFIX=${RSTUDIO_VERSION_SUFFIX}" 
