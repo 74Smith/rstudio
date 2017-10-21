@@ -65,6 +65,11 @@ NSTimeInterval checkLicenseIntervalSeconds()
    return timerValue(0.0 /*hours*/, 0.0 /*minutes*/, 10.0 /*seconds*/);
 }
 
+boost::posix_time::ptime now()
+{
+   return boost::posix_time::microsec_clock::universal_time();
+}
+
 } // anonymous namespace
 
 @implementation Activation
@@ -186,6 +191,17 @@ NSTimeInterval checkLicenseIntervalSeconds()
       licenseManager_,
       safe_convert::numberToString(retry),
       boost::bind(utils::runProgram, _1, _2, _3, _4));
+   
+   // The user-interface hasn't been shown yet, block briefly to confirm availability of a lease
+   // before we let it start.
+   const boost::posix_time::milliseconds kResponseTimeout(5000);
+   boost::posix_time::ptime startTime = now();
+   while (now() - startTime < kResponseTimeout)
+   {
+      utils::processSupervisor().poll();
+      if (core::activation::leaseResponse())
+         break;
+   }
 }
 
 - (BOOL) updateLicenseState

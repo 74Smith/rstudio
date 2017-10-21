@@ -41,6 +41,7 @@ void onStdout(const std::string& output,
       LOG_WARNING_MESSAGE("Unable to acquire or renew floating license lease; "
             "entering unlicensed state");
    }
+   state.leaseResponse = true;
    pLicenseState->set(state);
 }
 

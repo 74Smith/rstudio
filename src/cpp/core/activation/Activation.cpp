@@ -324,6 +324,13 @@ void acquireLicense(const LicenseManager& licenseManager,
    acquireLicense(licenseManager.licenseManagerPath, retrySeconds, runProgram, &s_licenseState);
 }
 
+bool leaseResponse()
+{
+   LicenseState state = s_licenseState.get();
+   return state.leaseResponse;
+}
+
+
 std::string licenseStatus(LicenseManager& licenseManager)
 {
    std::vector<std::string> args;

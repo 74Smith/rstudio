@@ -136,7 +136,6 @@ bool DesktopActivation::getInitialLicense(const core::FilePath& installPath, boo
 
    updateProxySetting();
 
-   // if no previous license-mode setting, try to populate from environment
    licenseManager_.mode = desktop::optionsPro().getLicenseMode();
    if (licenseManager_.mode == core::activation::LICENSE_UNKNOWN)
    {
@@ -191,6 +190,17 @@ bool DesktopActivation::getInitialLicense(const core::FilePath& installPath, boo
    {
       core::activation::setLicenseExpired();
       showErrorMsg("Unsupported license type.");
+      return false;
+   }
+
+   if (!allowProductUsage())
+   {
+      // TODO (gary) show licensing dialog so user can enter product key,
+      // or licensing server, etc. After that, must restart.
+      std::string message = currentLicenseStateMessage();
+      if (message.empty())
+         message = "No RStudio Pro License available.";
+      showErrorMsg(message);
       return false;
    }
    return true;
@@ -258,24 +268,18 @@ core::Error DesktopActivation::runLicenseManager(
 
    pLicenseManagerProcess_->start(QString::fromUtf8(fullExe.absolutePath().c_str()), argList);
 
-   // We do some blocking operations here; the user-interface hasn't been shown yet, and
-   // we want to confirm availability of a lease before we let it start.
-
-   // Unlikely to take very long, the license-manager is a small, native application.
-   if (!pLicenseManagerProcess_->waitForStarted(4500 /*4.5 seconds*/))
+   // The user-interface hasn't been shown yet, block briefly to confirm availability of a lease
+   // before we let it start.
+   if (!pLicenseManagerProcess_->waitForStarted(3000))
    {
       LOG_ERROR_MESSAGE("License manager didn't start.");
       delete pLicenseManagerProcess_;
       pLicenseManagerProcess_ = NULL;
       return systemError(boost::system::errc::invalid_argument, ERROR_LOCATION);
    }
-
-   // Should respond quickly unless there's something wrong with reaching the floating
-   // license server, in which case we're going to dump user into the license management
-   // dialog.
-   if (!pLicenseManagerProcess_->waitForReadyRead(5000 /*5 seconds*/))
+   if (!pLicenseManagerProcess_->waitForReadyRead(3000))
    {
-      LOG_ERROR_MESSAGE("License manager didn't respond.");
+      LOG_ERROR_MESSAGE("License server didn't respond.");
       delete pLicenseManagerProcess_;
       pLicenseManagerProcess_ = NULL;
       return systemError(boost::system::errc::invalid_argument, ERROR_LOCATION);

@@ -447,6 +447,8 @@ bool prepareEnvironment(Options& options)
    
    // cleanup
    sessionLauncher().cleanupAtExit();
+   
+   utils::processSupervisor().terminateAll();
 }
 
 - (BOOL) canBecomeKeyWindow

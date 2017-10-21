@@ -55,6 +55,9 @@ void setLicenseExpired();
 void acquireLicense(const LicenseManager& licenseManager,
                     const std::string& retrySeconds,
                     RunProgramFunction runProgram);
+                    
+// Did acquireLicense receive a response from License Server?
+bool leaseResponse();
 
 // Obtain a one-line alert message for current license state; empty string if nothing
 // to alert user about wrt to license state. Example would be if license or trial is
