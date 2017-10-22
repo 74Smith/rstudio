@@ -22,6 +22,7 @@
 
 #import "Utils.hpp"
 #import "LicenseDialogPro.h"
+#import "Options.hpp"
 #import "OptionsPro.hpp"
 #import "MainFrameController.h"
 
@@ -42,6 +43,9 @@ const int kGracePeriodDays = 30;
 void showErrorMsg(const std::string& message)
 {
    LOG_ERROR_MESSAGE(message);
+   if (desktop::options().runDiagnostics())
+      return;
+
    [NSApp activateIgnoringOtherApps: YES];
    utils::showMessageBox(NSCriticalAlertStyle,
                          @"RStudio Pro",
@@ -320,7 +324,8 @@ boost::posix_time::ptime now()
 
 - (void) showLicenseDialog
 {
-   LicenseDialog::showLicenseDialog();
+   if (!desktop::options().runDiagnostics())
+      LicenseDialog::showLicenseDialog();
 }
 
 - (void) notifyLostLicense

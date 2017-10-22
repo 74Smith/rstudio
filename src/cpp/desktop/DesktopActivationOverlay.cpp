@@ -31,6 +31,7 @@
 
 #include "DesktopUtils.hpp"
 #include "DesktopLicenseDialogPro.hpp"
+#include "DesktopOptions.hpp"
 
 using namespace rstudio::core;
 
@@ -72,13 +73,16 @@ private:
 
 void showErrorMsg(const std::string& message)
 {
-      LOG_ERROR_MESSAGE(message);
-      QMessageBox errorMsg(safeMessageBoxIcon(QMessageBox::Critical),
-                           QString::fromUtf8("RStudio Pro"),
-                           QString::fromUtf8(message.c_str()));
-      errorMsg.addButton(new QPushButton(QString::fromUtf8("Close")),
-                         QMessageBox::AcceptRole);
-      errorMsg.exec();
+   LOG_ERROR_MESSAGE(message);
+   if (desktop::options().runDiagnostics())
+      return;
+
+   QMessageBox errorMsg(safeMessageBoxIcon(QMessageBox::Critical),
+                        QString::fromUtf8("RStudio Pro"),
+                        QString::fromUtf8(message.c_str()));
+   errorMsg.addButton(new QPushButton(QString::fromUtf8("Close")),
+                      QMessageBox::AcceptRole);
+   errorMsg.exec();
 }
 
 int timerValue(int hours, int minutes, int seconds)
@@ -428,7 +432,8 @@ void DesktopActivation::updateProxySetting()
 
 void DesktopActivation::showLicenseDialog()
 {
-   desktop::activation::showLicenseDialog();
+   if (!desktop::options().runDiagnostics())
+      desktop::activation::showLicenseDialog();
 }
 
 } // namespace activation
