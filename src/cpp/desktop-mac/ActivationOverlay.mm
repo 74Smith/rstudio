@@ -18,9 +18,11 @@
 #include <core/activation/Activation.hpp>
 #include <core/Error.hpp>
 #include <core/system/Environment.hpp>
+#include <core/SafeConvert.hpp>
 
 #import "Utils.hpp"
 #import "LicenseDialogPro.h"
+#import "Options.hpp"
 #import "OptionsPro.hpp"
 #import "MainFrameController.h"
 
@@ -41,23 +43,35 @@ const int kGracePeriodDays = 30;
 void showErrorMsg(const std::string& message)
 {
    LOG_ERROR_MESSAGE(message);
+   if (desktop::options().runDiagnostics())
+      return;
+
    [NSApp activateIgnoringOtherApps: YES];
    utils::showMessageBox(NSCriticalAlertStyle,
                          @"RStudio Pro",
                          [NSString stringWithUTF8String: message.c_str()]);
+}
 
+NSTimeInterval timerValue(NSTimeInterval hours, NSTimeInterval minutes, NSTimeInterval seconds)
+{
+   return (hours * 60 * 60) + (minutes * 60) + seconds;
 }
 
 // how often to revalidate local license key
 NSTimeInterval localRefreshIntervalSeconds()
 {
-   const NSTimeInterval kLocalRefreshTimerHours = 12.0;
-   const NSTimeInterval kLocalRefreshTimerMinutes = 0.0;
-   const NSTimeInterval kLocalRefreshTimerSeconds = 0.0;
+   return timerValue(12.0 /*hours*/, 0.0 /*minutes*/, 30.0 /*seconds*/);
+}
 
-   return kLocalRefreshTimerHours * 60 * 60 +
-          kLocalRefreshTimerMinutes * 60 +
-          kLocalRefreshTimerSeconds;
+// how often to test known license status
+NSTimeInterval checkLicenseIntervalSeconds()
+{
+   return timerValue(0.0 /*hours*/, 0.0 /*minutes*/, 10.0 /*seconds*/);
+}
+
+boost::posix_time::ptime now()
+{
+   return boost::posix_time::microsec_clock::universal_time();
 }
 
 } // anonymous namespace
@@ -95,6 +109,21 @@ NSTimeInterval localRefreshIntervalSeconds()
 - (BOOL) getInitialLicenseWithPath : (rstudio::core::FilePath&) installPath
                            devMode : (BOOL) devMode
 {
+   return [self getInitialLicenseWithPathImpl:installPath devMode:devMode];
+}
+
+- (void) showLicenseDialog
+{
+   if (!desktop::options().runDiagnostics())
+      LicenseDialog::showLicenseDialog();
+}
+
+// Private implementation below here to simplify merging with Open Source
+/////////////////////////////////////////////////////////////////////////
+
+- (BOOL) getInitialLicenseWithPathImpl : (rstudio::core::FilePath&) installPath
+                               devMode : (BOOL) devMode
+{
    if (![self findLicenseManagerPathInInstall: installPath devMode: devMode])
    {
       core::activation::setLicenseExpired();
@@ -102,14 +131,23 @@ NSTimeInterval localRefreshIntervalSeconds()
       return FALSE;
    }
 
-   // if no previous license-mode setting, try to populate from environment
+   [self updateProxySetting];
+
    licenseManager_.mode = desktop::optionsPro().getLicenseMode();
    if (licenseManager_.mode == core::activation::LICENSE_UNKNOWN)
    {
-      [self setLicenseModeFromEnvironment];
+      // invoke "license-manager initialize --userspace"
+      Error error = rstudio::core::activation::initialize(licenseManager_, true /*userspace*/);
+      if (error)
+      {
+         LOG_ERROR(error);
+         core::activation::setLicenseExpired();
+         showErrorMsg("Unable to initialize license system.");
+         return FALSE;
+      }
    }
 
-   [self updateProxySetting];
+   [self setLicenseModeFromEnvironment];
 
    if (licenseManager_.mode == core::activation::LICENSE_UNKNOWN ||
        (licenseManager_.mode == core::activation::LICENSE_REMOTE &&
@@ -117,23 +155,14 @@ NSTimeInterval localRefreshIntervalSeconds()
    {
       // TODO (gary) attempt licensing server autodiscover
       // probably want some modal progress UI with cancel option
-      // if successful save in licenseManager_.licenseServer and set licenseManager_.mode
-      // to LICENSE_REMOTE
+      // if successful save in licenseManager_.licenseServer, set licenseManager_.mode
+      // to LICENSE_REMOTE, and update user licensemode preference
    }
 
-   // invoke "license-manager initialize --userspace"
-   if (!rstudio::core::activation::initialize(licenseManager_, true /*userspace*/))
-   {
-      core::activation::setLicenseExpired();
-      showErrorMsg("Unable to initialize license.");
-      return FALSE;
-   }
-
-   // Local license mode, which will try to start a trial if not currently
-   // activated with a license key.
    if (licenseManager_.mode == core::activation::LICENSE_UNKNOWN ||
        licenseManager_.mode == core::activation::LICENSE_LOCAL)
    {
+      // Default to local license mode if not previously configured or discovery failed
       licenseManager_.mode = core::activation::LICENSE_LOCAL;
       desktop::optionsPro().setLicenseMode(licenseManager_.mode);
 
@@ -143,11 +172,16 @@ NSTimeInterval localRefreshIntervalSeconds()
       [self performSelector: @selector(onUpdateLicenseState)
                  withObject: nil
                  afterDelay: localRefreshIntervalSeconds()];
-  }
+   }
    else if (licenseManager_.mode == core::activation::LICENSE_REMOTE)
    {
       // acquire our initial lease on the floating license
       [self acquireLicense];
+      
+      // schedule periodic tests of license state (to catch losing the lease)
+      [self performSelector: @selector(onCheckLicense)
+                 withObject: nil
+                 afterDelay: checkLicenseIntervalSeconds()];
    }
    else
    {
@@ -160,7 +194,7 @@ NSTimeInterval localRefreshIntervalSeconds()
    {
       // TODO (gary) show licensing dialog so user can enter product key,
       // or licensing server, etc. After that, must restart.
-      std::string message = [self currentLicenseStateMessage];
+      std::string message = [self licenseStatus];
       if (message.empty())
          message = "No RStudio Pro License available.";
       showErrorMsg(message);
@@ -171,7 +205,22 @@ NSTimeInterval localRefreshIntervalSeconds()
 
 - (void) acquireLicense
 {
-   // TODO (gary) invoke core::activation::acquireLicense
+   int retry = desktop::optionsPro().getLicenseServerRetrySeconds();
+   core::activation::acquireLicense(
+      licenseManager_,
+      safe_convert::numberToString(retry),
+      boost::bind(utils::runProgram, _1, _2, _3, _4));
+   
+   // The user-interface hasn't been shown yet, block briefly to confirm availability of a lease
+   // before we let it start.
+   const boost::posix_time::milliseconds kResponseTimeout(5000);
+   boost::posix_time::ptime startTime = now();
+   while (now() - startTime < kResponseTimeout)
+   {
+      utils::processSupervisor().poll();
+      if (core::activation::leaseResponse())
+         break;
+   }
 }
 
 - (BOOL) updateLicenseState
@@ -184,14 +233,27 @@ NSTimeInterval localRefreshIntervalSeconds()
    [self updateLicenseState];
    if (![self allowProductUsage])
    {
-      std::string js = "window.desktopHooks.licenseLost(\"" + [self currentLicenseStateMessage] + "\")";
-      [[MainFrameController instance] evaluateJavaScript: [NSString stringWithUTF8String: js.c_str()]];
+      [self notifyLostLicense];
    }
    else
    {
       [self performSelector: @selector(onUpdateLicenseState)
                  withObject: nil
                  afterDelay: localRefreshIntervalSeconds()];
+   }
+}
+
+- (void) onCheckLicense
+{
+   if (![self allowProductUsage])
+   {
+      [self notifyLostLicense];
+   }
+   else
+   {
+      [self performSelector: @selector(onCheckLicense)
+                 withObject: nil
+                 afterDelay: checkLicenseIntervalSeconds()];
    }
 }
 
@@ -230,7 +292,6 @@ NSTimeInterval localRefreshIntervalSeconds()
 
 - (void) setLicenseModeFromEnvironment
 {
-   licenseManager_.mode = desktop::optionsPro().getLicenseMode();
    if (licenseManager_.mode == core::activation::LICENSE_UNKNOWN)
    {
       // If license mode hasn't been set, set from optional environment variables. These could
@@ -242,8 +303,20 @@ NSTimeInterval localRefreshIntervalSeconds()
       }
       else if (initialMode == kLicenseTypeRemote)
       {
-         licenseManager_.licenseServer = core::activation::LICENSE_REMOTE;
+         // must also supply URL of license-server
          licenseManager_.licenseServer = core::system::getenv("RSTUDIO_PRO_LICENSE_SERVER");
+         if (!licenseManager_.licenseServer.empty())
+         {
+            Error error = rstudio::core::activation::setLicenseServer(licenseManager_);
+            if (error)
+            {
+               LOG_ERROR(error);
+            }
+            else
+            {
+               licenseManager_.mode = core::activation::LICENSE_REMOTE;
+            }
+         }
       }
       else
       {
@@ -264,9 +337,10 @@ NSTimeInterval localRefreshIntervalSeconds()
    licenseManager_.proxy.clear();
 }
 
-- (void) showLicenseDialog
+- (void) notifyLostLicense
 {
-   LicenseDialog::showLicenseDialog();
+   std::string js = "window.desktopHooks.licenseLost(\"" + [self currentLicenseStateMessage] + "\")";
+   [[MainFrameController instance] evaluateJavaScript: [NSString stringWithUTF8String: js.c_str()]];
 }
 
 @end

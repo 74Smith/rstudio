@@ -41,6 +41,7 @@ void onStdout(const std::string& output,
       LOG_WARNING_MESSAGE("Unable to acquire or renew floating license lease; "
             "entering unlicensed state");
    }
+   state.leaseResponse = true;
    pLicenseState->set(state);
 }
 
@@ -79,6 +80,20 @@ void acquireLicense(const FilePath& licenseManagerPath,
       params.push_back(retrySeconds);
 
    runProgram(licenseManagerPath.stem(), params, options, cb);
+}
+
+core::Error setLicenseServer(LicenseManager& licenseManager)
+{
+   std::vector<std::string> args;
+   args.push_back(licenseManager.licenseServer);
+   core::system::ProcessResult result;
+   Error error = activation::runLicenseManagerCommand(licenseManager, 
+      "license-server", args, true, &result);
+   if (error)
+   {
+      return error;
+   }
+   return Success();
 }
 
 } // namespace activation

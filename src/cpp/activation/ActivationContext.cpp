@@ -204,10 +204,14 @@ void ActivationContext::printLicenseFields()
    maybePrintLicenseField("Allow-APIs");
 }
 
-json::Object ActivationContext::buildActivatedStatus()
+json::Object ActivationContext::buildActivatedStatus(bool verbose)
 {
    json::Object statusJson;
    statusJson["status"] = computeActivatedStatus(true);
+   if (verbose)
+   {
+      statusJson["product-key"] = getProductKey();
+   }
    maybeAddLicenseField("edition", &statusJson);
    maybeAddLicenseField("cores", &statusJson);
    maybeAddLicenseField("connections", &statusJson);
@@ -267,9 +271,11 @@ bool ActivationContext::emitSignedJson(const core::json::Object& json)
       return false;
    }
 
-   // write the message signature and message
-   std::cout << signature << std::endl;
-   std::cout << message << std::endl;
+   // write the message signature and message; use "\n" instead of std::endl
+   // to prevent line-by-line flushing
+   std::cout << signature << "\n";
+   std::cout << message << "\n";
+   std::cout.flush();
    return true;
 }
 

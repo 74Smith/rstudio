@@ -35,7 +35,10 @@ typedef boost::function<core::Error(
 
 // Invokes "license-manager initialize --userspace". Call at least once when product is
 // starting up in local or remote license modes.
-bool initialize(const LicenseManager& licenseManager, bool userspace);
+core::Error initialize(const LicenseManager& licenseManager, bool userspace);
+
+// Invokes "license-manager license-server <server-hostname-or-ip>
+core::Error setLicenseServer(LicenseManager& licenseManager);
 
 // Does current license state allow product usage (local or remote modes)?
 bool allowProductUsage(int gracePeriodDays);
@@ -52,13 +55,16 @@ void setLicenseExpired();
 void acquireLicense(const LicenseManager& licenseManager,
                     const std::string& retrySeconds,
                     RunProgramFunction runProgram);
+                    
+// Did acquireLicense receive a response from License Server?
+bool leaseResponse();
 
 // Obtain a one-line alert message for current license state; empty string if nothing
 // to alert user about wrt to license state. Example would be if license or trial is
 // expiring soon.
 std::string currentLicenseStateMessage(int gracePeriodDays, int warningWindowDays);
 
-// Obtain output from invoking "license-manager status".
+// Obtain brief status description of current license mode.
 std::string licenseStatus(LicenseManager& licenseManager);
 
 } // namespace activation
