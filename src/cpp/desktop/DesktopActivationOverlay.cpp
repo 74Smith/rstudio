@@ -131,6 +131,20 @@ std::string DesktopActivation::licenseStatus()
 
 bool DesktopActivation::getInitialLicense(const core::FilePath& installPath, bool devMode)
 {
+   return getInitialLicenseImpl(installPath, devMode);
+}
+
+void DesktopActivation::showLicenseDialog()
+{
+   if (!desktop::options().runDiagnostics())
+      desktop::activation::showLicenseDialog();
+}
+
+// Private implementation below here to simplify merging with Open Source
+/////////////////////////////////////////////////////////////////////////
+
+bool DesktopActivation::getInitialLicenseImpl(const core::FilePath& installPath, bool devMode)
+{
    if (!DesktopActivation::findLicenseManagerPath(installPath, devMode))
    {
       core::activation::setLicenseExpired();
@@ -220,6 +234,30 @@ void DesktopActivation::acquireLicense()
       boost::bind(&DesktopActivation::runLicenseManager, this, _1, _2, _3, _4));
 }
 
+bool DesktopActivation::updateLicenseState()
+{
+   return core::activation::updateLicenseState(licenseManager_);
+}
+
+void DesktopActivation::onUpdateLicenseState()
+{
+   updateLicenseState();
+   if (!allowProductUsage())
+   {
+      updateLicenseTimer_->stop();
+      emit licenseLost(QString::fromUtf8(currentLicenseStateMessage().c_str()));
+   }
+}
+
+void DesktopActivation::onCheckLicense()
+{
+   if (!allowProductUsage())
+   {
+      checkLicenseTimer_->stop();
+      emit licenseLost(QString::fromUtf8(currentLicenseStateMessage().c_str()));
+   }
+}
+
 // adapter from Qt Process Handling to core::activation::RunProgramFunction
 core::Error DesktopActivation::runLicenseManager(
       const std::string& exe,
@@ -291,11 +329,6 @@ core::Error DesktopActivation::runLicenseManager(
    return Success();
 }
 
-bool DesktopActivation::updateLicenseState()
-{
-   return core::activation::updateLicenseState(licenseManager_);
-}
-
 void DesktopActivation::onLicenseManagerExited(int exitCode, QProcess::ExitStatus exitStatus)
 {
    LOG_INFO_MESSAGE("license-manager exited");
@@ -329,25 +362,6 @@ void DesktopActivation::onReadyReadStdErr()
 void DesktopActivation::onLicenseManagerStarted()
 {
    LOG_INFO_MESSAGE("license-manager started");
-}
-
-void DesktopActivation::onUpdateLicenseState()
-{
-   updateLicenseState();
-   if (!allowProductUsage())
-   {
-      updateLicenseTimer_->stop();
-      emit licenseLost(QString::fromUtf8(currentLicenseStateMessage().c_str()));
-   }
-}
-
-void DesktopActivation::onCheckLicense()
-{
-   if (!allowProductUsage())
-   {
-      checkLicenseTimer_->stop();
-      emit licenseLost(QString::fromUtf8(currentLicenseStateMessage().c_str()));
-   }
 }
 
 bool DesktopActivation::findLicenseManagerPath(const core::FilePath& installPath, bool devMode)
@@ -428,12 +442,6 @@ void DesktopActivation::updateProxySetting()
    // TODO (gary) look for proxy settings via environment variables?
    // $http_proxy, $all_proxy, etc? do it everytime?
    licenseManager_.proxy.clear();
-}
-
-void DesktopActivation::showLicenseDialog()
-{
-   if (!desktop::options().runDiagnostics())
-      desktop::activation::showLicenseDialog();
 }
 
 } // namespace activation

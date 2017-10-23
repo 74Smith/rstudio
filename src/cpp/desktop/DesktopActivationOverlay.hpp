@@ -69,6 +69,7 @@ signals:
    void licenseLost(QString licenseMessage);
 
 private:
+   bool getInitialLicenseImpl(const core::FilePath& installPath, bool devMode);
    void acquireLicense();
    bool updateLicenseState();
    bool findLicenseManagerPath(const core::FilePath& installPath, bool devMode);

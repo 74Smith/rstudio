@@ -109,6 +109,21 @@ boost::posix_time::ptime now()
 - (BOOL) getInitialLicenseWithPath : (rstudio::core::FilePath&) installPath
                            devMode : (BOOL) devMode
 {
+   return [self getInitialLicenseWithPathImpl:installPath devMode:devMode];
+}
+
+- (void) showLicenseDialog
+{
+   if (!desktop::options().runDiagnostics())
+      LicenseDialog::showLicenseDialog();
+}
+
+// Private implementation below here to simplify merging with Open Source
+/////////////////////////////////////////////////////////////////////////
+
+- (BOOL) getInitialLicenseWithPathImpl : (rstudio::core::FilePath&) installPath
+                               devMode : (BOOL) devMode
+{
    if (![self findLicenseManagerPathInInstall: installPath devMode: devMode])
    {
       core::activation::setLicenseExpired();
@@ -157,7 +172,7 @@ boost::posix_time::ptime now()
       [self performSelector: @selector(onUpdateLicenseState)
                  withObject: nil
                  afterDelay: localRefreshIntervalSeconds()];
-  }
+   }
    else if (licenseManager_.mode == core::activation::LICENSE_REMOTE)
    {
       // acquire our initial lease on the floating license
@@ -320,12 +335,6 @@ boost::posix_time::ptime now()
    // TODO (gary) look for proxy settings via environment variables?
    // $http_proxy, $all_proxy, etc? do it everytime?
    licenseManager_.proxy.clear();
-}
-
-- (void) showLicenseDialog
-{
-   if (!desktop::options().runDiagnostics())
-      LicenseDialog::showLicenseDialog();
 }
 
 - (void) notifyLostLicense
