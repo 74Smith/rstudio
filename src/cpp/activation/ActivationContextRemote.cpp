@@ -594,6 +594,9 @@ int ActivationContextRemote::emitStatusJson()
    // operating with an active lease
    statusJson["status"] = "activated";
 
+   // add timestamp
+   statusJson["ts"] = date_time::millisecondsSinceEpoch();
+
    // serialize the json into a message
    return emitSignedJson(statusJson) ? EXIT_SUCCESS : EXIT_FAILURE;
 }

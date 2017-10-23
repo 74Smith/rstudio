@@ -469,6 +469,25 @@ std::string licenseStatus(LicenseManager& licenseManager)
       {
          message << "Unable to determine license status.";
       }
+
+      bool connectionProblem = false;
+      error = json::readObject(statusJson, "connection-problem", &connectionProblem);
+      if (error)
+      {
+         LOG_ERROR(error);
+      }
+      else if (connectionProblem)
+      {
+         message << "\n\nThe license manager is currently unable to connect to the license server\n"
+                 << "to verify the activation.\n\n";
+
+         message << "Please ensure that you can make a connection to the activation server and\n"
+                 << "then re-activate the product.\n\n";
+
+         message << "If Internet connections are permanently unavailable on this system you\n"
+                 << "should re-activate using an offline activation (click the Manage License\n"
+                 << "button for details on offline activation).";
+      }
    }
    return message.str();
 }

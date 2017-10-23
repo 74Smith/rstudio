@@ -201,7 +201,7 @@ bool DesktopActivation::getInitialLicense(const core::FilePath& installPath, boo
    {
       // TODO (gary) show licensing dialog so user can enter product key,
       // or licensing server, etc. After that, must restart.
-      std::string message = currentLicenseStateMessage();
+      std::string message = licenseStatus();
       if (message.empty())
          message = "No RStudio Pro License available.";
       showErrorMsg(message);
