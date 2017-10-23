@@ -64,7 +64,7 @@ bool leaseResponse();
 // expiring soon.
 std::string currentLicenseStateMessage(int gracePeriodDays, int warningWindowDays);
 
-// Obtain output from invoking "license-manager status".
+// Obtain brief status description of current license mode.
 std::string licenseStatus(LicenseManager& licenseManager);
 
 } // namespace activation

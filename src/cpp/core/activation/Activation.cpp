@@ -83,6 +83,55 @@ std::string formatDays(int days)
       return safe_convert::numberToString(days) + " days";
 }
 
+core::Error validateSignedMessage(const std::string& output, json::Object* pJsonObject)
+{
+   // read the first line (that's the signature)
+   std::istringstream istr(output);
+   std::string signature;
+   std::getline(istr, signature);
+#ifdef _WIN32
+   if (!signature.empty() && *signature.rbegin() == '\r')
+      signature.erase(signature.length() - 1, 1);
+#endif
+
+   // read the next line (that's the message)
+   std::string message;
+   std::getline(istr, message);
+#ifdef _WIN32
+   if (!message.empty() && *message.rbegin() == '\r')
+      message.erase(message.length() - 1, 1);
+#endif
+
+   // verify the signature
+   std::string computedSignature;
+   Error error = sig(message, &computedSignature);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return error;
+   }
+   if (signature != computedSignature)
+   {
+      LOG_ERROR_MESSAGE("Error parsing license status");
+      return systemError(boost::system::errc::invalid_argument, ERROR_LOCATION);
+   }
+
+   // parse the json and verify it's an object
+   json::Value statusJsonValue;
+   if (!json::parse(message, &statusJsonValue) ||
+       !json::isType<json::Object>(statusJsonValue))
+   {
+      LOG_ERROR_MESSAGE("Invalid json for license status: " + message);
+      return systemError(boost::system::errc::wrong_protocol_type, ERROR_LOCATION);
+   }
+
+   // convert to object
+   *pJsonObject = statusJsonValue.get_obj();
+
+   return Success();
+}
+
+
 } // anonymous namespace
 
 core::Error runLicenseManagerCommand(const LicenseManager& licenseManager,
@@ -135,49 +184,11 @@ core::Error runLicenseManagerCommand(const LicenseManager& licenseManager,
 
 LicenseState parseLicenseState(const std::string& output)
 {
-   // read the first line (that's the signature)
-   std::istringstream istr(output);
-   std::string signature;
-   std::getline(istr, signature);
-#ifdef _WIN32
-   if (!signature.empty() && *signature.rbegin() == '\r')
-      signature.erase(signature.length() - 1, 1);
-#endif
-
-   // read the next line (that's the message)
-   std::string message;
-   std::getline(istr, message);
-#ifdef _WIN32
-   if (!message.empty() && *message.rbegin() == '\r')
-      message.erase(message.length() - 1, 1);
-#endif
-
-   // verify the signature
-   std::string computedSignature;
-   Error error = sig(message, &computedSignature);
+   json::Object statusJson;
+   Error error = validateSignedMessage(output, &statusJson);
    if (error)
-   {
-      LOG_ERROR(error);
       return LicenseState::expired();
-   }
-   if (signature != computedSignature)
-   {
-      LOG_ERROR_MESSAGE("Error parsing license status");
-      return LicenseState::expired();
-   }
-
-   // parse the json and verify it's an object
-   json::Value statusJsonValue;
-   if (!json::parse(message, &statusJsonValue) ||
-       !json::isType<json::Object>(statusJsonValue))
-   {
-      LOG_ERROR_MESSAGE("Invalid json for license status: " + message);
-      return LicenseState::expired();
-   }
-
-   // convert to object
-   json::Object statusJson = statusJsonValue.get_obj();
-
+      
    // read the timestamp
    double ts;
    error = json::readObject(statusJson, "ts", &ts);
@@ -330,21 +341,136 @@ bool leaseResponse()
    return state.leaseResponse;
 }
 
-
 std::string licenseStatus(LicenseManager& licenseManager)
 {
    std::vector<std::string> args;
    core::system::ProcessResult result;
-   Error error = activation::runLicenseManagerCommand(licenseManager, "status", args, true, &result);
+   std::string command = licenseManager.mode == LICENSE_REMOTE ? "status-remote-json" : "status-local-json";
+   Error error = activation::runLicenseManagerCommand(licenseManager, command, args, true, &result);
    if (error)
    {
       LOG_ERROR(error);
       return "Unable to obtain license status.";
    }
    
-   std::string message = boost::algorithm::trim_copy(result.stdOut);
-   string_utils::convertLineEndings(&message, string_utils::LineEndingNative);
-   return message;
+   std::string output = boost::algorithm::trim_copy(result.stdOut);
+   string_utils::convertLineEndings(&output, string_utils::LineEndingNative);
+   
+   json::Object statusJson;
+   error = validateSignedMessage(output, &statusJson);
+   if (error)
+   {
+      return "Unable to obtain license status.";
+   }
+   
+   std::stringstream message;
+   if (licenseManager.mode == LICENSE_REMOTE)
+   {
+      std::string licenseServer;
+      error = json::readObject(statusJson, "license-server", &licenseServer);
+      if (error)
+      {
+         LOG_ERROR(error);
+         licenseServer = "unknown";
+      }
+      message << "Active lease from server: '" << licenseServer << "'";
+   }
+   else
+   {
+      std::string status;
+      error = json::readObject(statusJson, "status", &status);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return "Unable to determine license status.";
+      }
+      if (status == "evaluation")
+      {
+         std::string trialType;
+         error = json::readObject(statusJson, "trial-type", &trialType);
+         if (error)
+         {
+            LOG_ERROR(error);
+            message << "Unknown ";
+         }
+         else if (trialType == "verified")
+         {
+            message << "Verified ";
+         }
+         else if (trialType == "unverified")
+         {
+            message << "Unverified ";
+         }
+         else
+         {
+            message << "Unknown ";
+         }
+         
+         int daysLeft = 0;
+         error = json::readObject(statusJson, "days-left", &daysLeft);
+         if (error)
+         {
+            LOG_ERROR(error);
+         }
+         message << "trial (" << daysLeft << " days remaining)";
+      }
+      else if (status == "activated")
+      {
+         std::string key;
+         error = json::readObject(statusJson, "product-key", &key);
+         if (error)
+         {
+            LOG_ERROR(error);
+            key = "unknown";
+         }
+         message << "Activated with key: " << key << "\n";
+         
+         boost::posix_time::ptime expiration;
+         double exp;
+         error = json::readObject(statusJson, "expiration", &exp);
+         if (error)
+         {
+            LOG_ERROR(error);
+         }
+         else
+         {
+            expiration = date_time::timeFromMillisecondsSinceEpoch(exp);
+         }
+         
+         if (expiration.is_not_a_date_time())
+         {
+            const char* pMsg = "Activated status did not include expiration";
+            LOG_ERROR_MESSAGE(pMsg);
+            message << pMsg;
+         }
+         else
+         {
+            message << "Your license will expire in ";
+            
+            // compute days left (provide a very long warning window so it 
+            // always computes daysLeft
+            int daysLeft = 0;
+            if (isNearToExpiration(expiration, 32000, &daysLeft))
+            {
+               message << formatDays(daysLeft) << ".";
+            }
+            else
+            {
+               message << "[unable to determine] days.";
+            }
+         }
+      }
+      else if (status == "expired")
+      {
+         message << "Your license has expired. Please obtain an ";
+         message << "updated license to continue using the product.";
+      }
+      else
+      {
+         message << "Unable to determine license status.";
+      }
+   }
+   return message.str();
 }
 
 } // namespace activation

@@ -204,10 +204,14 @@ void ActivationContext::printLicenseFields()
    maybePrintLicenseField("Allow-APIs");
 }
 
-json::Object ActivationContext::buildActivatedStatus()
+json::Object ActivationContext::buildActivatedStatus(bool verbose)
 {
    json::Object statusJson;
    statusJson["status"] = computeActivatedStatus(true);
+   if (verbose)
+   {
+      statusJson["product-key"] = getProductKey();
+   }
    maybeAddLicenseField("edition", &statusJson);
    maybeAddLicenseField("cores", &statusJson);
    maybeAddLicenseField("connections", &statusJson);

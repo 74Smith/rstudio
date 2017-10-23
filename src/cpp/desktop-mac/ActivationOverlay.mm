@@ -179,7 +179,7 @@ boost::posix_time::ptime now()
    {
       // TODO (gary) show licensing dialog so user can enter product key,
       // or licensing server, etc. After that, must restart.
-      std::string message = [self currentLicenseStateMessage];
+      std::string message = [self licenseStatus];
       if (message.empty())
          message = "No RStudio Pro License available.";
       showErrorMsg(message);
