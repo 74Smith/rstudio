@@ -493,7 +493,7 @@ private:
       {
          // lazy init the parser - this is done because the vast majority of responses
          // are NOT chunked encoding
-         chunkParser_.reset(new ChunkParser);
+         chunkParser_.reset(new ChunkParser());
       }
 
       // get the underlying bytes from the response buffer
