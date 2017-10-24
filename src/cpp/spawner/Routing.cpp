@@ -134,7 +134,6 @@ void ConnectionContext::writeStreamResponseImpl(const std::string& rawData, int 
 
    if (beginWriting)
       writeNext(lock);
-
 }
 
 void ConnectionContext::onWrite(boost::system::error_code ec)
