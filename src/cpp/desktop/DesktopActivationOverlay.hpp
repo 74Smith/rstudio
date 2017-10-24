@@ -73,8 +73,7 @@ private:
    void acquireLicense();
    bool updateLicenseState();
    bool findLicenseManagerPath(const core::FilePath& installPath, bool devMode);
-   void setLicenseModeFromEnvironment();
-   void updateProxySetting();
+   void setLicenseManagerFromEnvironment();
    void licenseLost();
 
    core::Error runLicenseManager(
