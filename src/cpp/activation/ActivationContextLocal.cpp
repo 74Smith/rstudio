@@ -57,6 +57,7 @@ const char* ActivationContextLocal::s_supportedCommands[] = {
       "extend-evaluation-request",
       "initialize",
       "status",
+      "status-local-json",
       "status-offline",
       "verify",
       NULL
@@ -472,7 +473,7 @@ void ActivationContextLocal::reportEvaluationStatus()
    std::cout << std::endl;
 }
 
-json::Object ActivationContextLocal::buildEvaluationStatus()
+json::Object ActivationContextLocal::buildEvaluationStatus(bool verbose)
 {
    json::Object statusJson;
    uint32_t daysRemaining = 0;
@@ -482,6 +483,10 @@ json::Object ActivationContextLocal::buildEvaluationStatus()
    {
       statusJson["status"] = "evaluation";
       statusJson["days-left"] = static_cast<int>(daysRemaining);
+      if (verbose)
+      {
+         statusJson["trial-type"] = trialFlags_ == TA_VERIFIED_TRIAL ? "verified" : "unverified";
+      }
    }
    else
    {
@@ -597,8 +602,10 @@ int ActivationContextLocal::initialize()
       return EXIT_SUCCESS;
 }
 
-int ActivationContextLocal::verify()
+int ActivationContextLocal::verify(bool verbose)
 {
+   bool connectivityIssue = false;
+
    // set proxy if necessary
    std::string proxy = verifyConfig().proxy();
    if (!proxy.empty())
@@ -618,9 +625,11 @@ int ActivationContextLocal::verify()
        hr == TA_E_INET || hr == TA_E_INET_DELAYED)
    {
       if (hr == TA_E_INET || hr == TA_E_INET_DELAYED)
+      {
+         connectivityIssue = true;
          printInternetWarning(std::cerr);
-
-      statusJson = buildActivatedStatus();
+      }   
+      statusJson = buildActivatedStatus(verbose);
    }
    else
    {
@@ -634,22 +643,27 @@ int ActivationContextLocal::verify()
       // to actually call the server back again)
       if (isActivated() && isGenuine(&hr))
       {
-         statusJson = buildActivatedStatus();
+         statusJson = buildActivatedStatus(verbose);
       }
       else
       {
          // if we are activated but can't connect to reverify let the user know
          if (isActivated())
-             printInternetWarning(std::cerr);
-
+         {
+            connectivityIssue = true;
+            printInternetWarning(std::cerr);
+         }
          // log errors that aren't lack of activation
          if (hr != TA_E_ACTIVATE && hr != TA_FAIL)
             std::cerr << errorMessage(hr) << std::endl;
 
-         statusJson = buildEvaluationStatus();
+         statusJson = buildEvaluationStatus(verbose);
       }
    }
 
+   if (verbose)
+      statusJson["connection-problem"] = connectivityIssue;
+      
    // add timestamp
    statusJson["ts"] = date_time::millisecondsSinceEpoch();
 
@@ -923,7 +937,7 @@ int ActivationContextLocal::dispatchCommand(const std::string& command,
    // dispatch command
    if (command == "verify")
    {
-      return verify();
+      return verify(false /*verbose*/);
    }
    if (command == "initialize")
    {
@@ -932,6 +946,10 @@ int ActivationContextLocal::dispatchCommand(const std::string& command,
    else if (command == "status")
    {
       return status();
+   }
+   else if (command == "status-local-json")
+   {
+      return verify(true /*verbose*/);
    }
    else if (command == "status-offline")
    {

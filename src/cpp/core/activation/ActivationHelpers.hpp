@@ -30,7 +30,8 @@ LicenseState parseLicenseState(const std::string& output);
 // Helper for running a license-manager command
 core::Error runLicenseManagerCommand(const LicenseManager& licenseManager,
                                      const std::string& command,
-                                     bool userspace,
+                                     const std::vector<std::string>& args,
+                                     bool logStdErr,
                                      core::system::ProcessResult* pResult);
 
 } // namespace activation

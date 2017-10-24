@@ -36,7 +36,7 @@ public:
    ~ActivationContextLocal();
    void setProxy(const std::string& proxy);
    int initialize();
-   int verify();
+   int verify(bool verbose);
    int extendEvaluation(const std::string& key, bool offline);
    int extendEvaluationRequest();
    int beginEvaluationRequest();
@@ -64,7 +64,7 @@ private:
    void reportEvaluationStatus();
    uint32_t activationFlags();
    void printInternetWarning(std::ostream& os);
-   core::json::Object buildEvaluationStatus();
+   core::json::Object buildEvaluationStatus(bool verbose);
    bool hasProductKey();
    HRESULT trialDaysRemaining(uint32_t* pDaysRemaining);
    HRESULT trialDaysRemaining(bool retry, uint32_t* pDaysRemaining);

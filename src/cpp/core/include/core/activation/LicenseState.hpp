@@ -34,7 +34,7 @@ struct LicenseState
 {
    // default state is unactivated
    LicenseState()
-      : status(LicenseExpired), daysLeft(0)
+      : status(LicenseExpired), daysLeft(0), leaseResponse(false)
    {
    }
 
@@ -75,6 +75,9 @@ struct LicenseState
    // for LicenseExpired there might be an expiration time (which we can
    // use to provide a grace period)
    boost::posix_time::ptime expiration;
+   
+   // set to true after a lease-request has completed, whether or not successfully
+   bool leaseResponse;
 };
 
 } // namespace activation

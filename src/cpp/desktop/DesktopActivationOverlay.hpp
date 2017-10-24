@@ -59,12 +59,17 @@ public:
 
 public slots:
    void onLicenseManagerExited(int exitCode, QProcess::ExitStatus exitStatus);
+   void onReadyReadStdOut();
+   void onReadyReadStdErr();
+   void onLicenseManagerStarted();
    void onUpdateLicenseState();
+   void onCheckLicense();
 
 signals:
    void licenseLost(QString licenseMessage);
 
 private:
+   bool getInitialLicenseImpl(const core::FilePath& installPath, bool devMode);
    void acquireLicense();
    bool updateLicenseState();
    bool findLicenseManagerPath(const core::FilePath& installPath, bool devMode);
@@ -81,6 +86,8 @@ private:
 private:
    QProcess* pLicenseManagerProcess_;
    boost::scoped_ptr<QTimer> updateLicenseTimer_;
+   boost::scoped_ptr<QTimer> checkLicenseTimer_;
+   core::system::ProcessCallbacks cb_;
 
    core::activation::LicenseManager licenseManager_;
 };

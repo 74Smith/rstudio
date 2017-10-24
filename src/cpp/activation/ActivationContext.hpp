@@ -57,7 +57,7 @@ protected:
    double expirationTime();
    std::string computeActivatedStatus(bool toLower = false);
    void reportActivatedStatus();
-   core::json::Object buildActivatedStatus();
+   core::json::Object buildActivatedStatus(bool verbose);
    bool emitSignedJson(const core::json::Object& json);
    bool verifyArgumentProvided(const std::string& name, 
          const std::string& command, const std::string& arg);
