@@ -167,11 +167,11 @@ void Plugin::startHeartbeating()
                                             boost::posix_time::seconds(HEARTBEAT_INTERVAL_SECONDS)));
 
    heartbeatTimer_->async_wait(boost::bind(&Plugin::onHeartbeatTimer,
-                                           this,
+                                           shared_from_this(),
                                            boost::asio::placeholders::error));
 }
 
-void Plugin::onHeartbeatTimer(boost::system::error_code ec)
+void Plugin::onHeartbeatTimer(const boost::system::error_code& ec)
 {
    using namespace boost::posix_time;
 

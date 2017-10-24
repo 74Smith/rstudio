@@ -146,6 +146,25 @@ struct PluginFixture
          }
          boost::static_pointer_cast<MemoryAsioChildProcess>(childProc)->writeStdout(buffer);
       }
+      else if (requestType == RequestType::JobOutputRequest && !jobOutputResponses.empty())
+      {
+         if (isStreamCancel(request))
+         {
+            receivedCancellation = true;
+            return;
+         }
+
+         std::string buffer;
+         BOOST_FOREACH(const std::string& response, jobOutputResponses)
+         {
+            std::string payload;
+            size_t size = boost::asio::detail::socket_ops::host_to_network_long(response.size());
+            payload.append(reinterpret_cast<char*>(&size), PluginMessageHandler::MESSAGE_HEADER_SIZE);
+            payload += response;
+            buffer += payload;
+         }
+         boost::static_pointer_cast<MemoryAsioChildProcess>(childProc)->writeStdout(buffer);
+      }
    }
 
    boost::shared_ptr<core::system::IAsioAsyncChildProcess> childProc;
@@ -161,7 +180,7 @@ struct PluginFixture
    std::string jobStatusResponse;
    std::vector<std::string> jobStatusResponses;
    std::vector<std::string> jobResourceUtilResponses;
-
+   std::vector<std::string> jobOutputResponses;
 
    bool isStreamCancel(json::Object& request)
    {

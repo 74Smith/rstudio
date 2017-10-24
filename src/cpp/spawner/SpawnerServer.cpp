@@ -85,9 +85,10 @@ Server& server()
    return *s_instance;
 }
 
-Server::Server(const std::string& ipAddr, const std::string& port, bool authEnabled)
-   : ipAddress_(ipAddr), port_(port), authEnabled_(authEnabled), nextRequestId_(0),
-     totalRequests_(0), connectionCount_(0)
+Server::Server(const std::string& ipAddr, const std::string& port, bool authEnabled,
+               const std::set<std::string>& adminUsers)
+   : ipAddress_(ipAddr), port_(port), authEnabled_(authEnabled), adminUsers_(adminUsers),
+     nextRequestId_(1), totalRequests_(0), connectionCount_(0)
 {
    httpServer_.reset(new http::TcpIpAsyncServer("RStudio Job Spawner", std::string()));
    serverType_ = TCPServerType;
@@ -97,9 +98,9 @@ Server::Server(const std::string& ipAddr, const std::string& port, bool authEnab
    registerTerminationSignals();
 }
 
-Server::Server(const std::string& unixSocketPath, bool authEnabled)
-   : unixSocketPath_(unixSocketPath), authEnabled_(authEnabled), nextRequestId_(0),
-     totalRequests_(0), connectionCount_(0)
+Server::Server(const std::string& unixSocketPath, bool authEnabled, const std::set<std::string>& adminUsers)
+   : unixSocketPath_(unixSocketPath), authEnabled_(authEnabled), adminUsers_(adminUsers),
+     nextRequestId_(1), totalRequests_(0), connectionCount_(0)
 {
    httpServer_.reset(new http::LocalStreamAsyncServer("RStudio Job Spawner", std::string(),
                                                       core::system::UserReadWriteMode));
@@ -207,6 +208,9 @@ core::Error Server::registerDynamicEndpoint(const std::string& method, const std
 
 void Server::onApiRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
 {
+   // increment total request count
+   totalRequests_.fetch_add(1);
+
    const http::Request& request = pConnection->request();
 
    const std::string& method = request.method();
@@ -242,7 +246,7 @@ void Server::onApiRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
 
    // construct connection context
    boost::shared_ptr<ConnectionContext> context(
-            new ConnectionContext(pConnection, requestUser, nextRequestId_.fetch_add(1)));
+            new ConnectionContext(pConnection, requestUser, nextRequestId_.fetch_add(1), connectionCount_));
 
    // log the incoming request
    util::debugLog(context, [&]() { return "Incoming request: " + request.method() + " " + request.uri(); });
@@ -255,7 +259,15 @@ std::string Server::getRequestUser(const http::Request& request)
 {
    std::string user = core::http::secure_cookie::readSecureCookie(request, "user-id");
    if (user.empty())
-      util::debugLog([]() { return"Could not read secure cookie username for request"; });
+      util::debugLog([]() { return "Could not read secure cookie username for request"; });
+   else if (adminUsers_.count(user) == 1)
+   {
+      util::debugLog([&]() { return "Received request from admin user " + user +
+                                    " - setting user identity to *";});
+
+      // we set the user to * if it's an admin to allow this request to fetch data for all users
+      user = "*";
+   }
 
    return user;
 }

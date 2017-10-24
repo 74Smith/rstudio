@@ -99,6 +99,7 @@ private:
 
 // default type converters
 bool configStoreInteger(const std::string& value, void* destination);
+bool configStoreUnsignedInteger(const std::string& value, void* destination);
 bool configStoreDouble(const std::string& value, void* destination);
 bool configStoreBool(const std::string& value, void* destination);
 bool configStoreString(const std::string& value, void* destination);

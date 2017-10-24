@@ -64,6 +64,7 @@ public:
    const std::set<std::string>& adminUsers() const;
    bool authEnabled() const;
    int threadPoolSize() const;
+   unsigned int requestTimeoutSeconds() const;
    bool enableDebugLogging() const;
    core::FilePath scratchPath() const;
    const std::vector<boost::shared_ptr<Cluster> >& clusters() const;

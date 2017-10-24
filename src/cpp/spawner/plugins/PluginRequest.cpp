@@ -19,6 +19,13 @@ namespace rstudio {
 namespace spawner {
 namespace plugins {
 
+const JobOperation::NameToValueMap JobOperation::nameToValue =
+{
+   {"Suspend", Suspend},
+   {"Resume", Resume},
+   {"Kill", Kill}
+};
+
 PluginRequest::PluginRequest(RequestType type, uint64_t requestId, const std::string& username) :
    type(type), requestId(requestId), username(username)
 {
@@ -39,28 +46,20 @@ ClusterInfoRequest::ClusterInfoRequest():
 }
 
 SubmitJobRequest::SubmitJobRequest(uint64_t requestId, const std::string& username,
-                                   const std::string& clusterName, const core::json::Object& job) :
-   PluginRequest(RequestType::SubmitJobRequest, requestId, username), cluster(clusterName)
+                                   const core::json::Object& job) :
+   PluginRequest(RequestType::SubmitJobRequest, requestId, username)
 {
    data = job;
 }
 
-JobStateRequest::JobStateRequest(uint64_t requestId, const std::string& username, const std::string& jobId) :
-   PluginRequest(RequestType::JobStateRequest, requestId, username)
+JobStateRequest::JobStateRequest(uint64_t requestId, const std::string& username,
+                                 const std::string& jobId,
+                                 const boost::optional<std::string>& startTime,
+                                 const boost::optional<std::string>& endTime) :
+   PluginRequest(RequestType::JobStateRequest, requestId, username),
+   jobId(jobId), startTime(startTime), endTime(endTime)
 {
    data["jobId"] = jobId;
-}
-
-JobStatusRequest::JobStatusRequest(uint64_t requestId, const std::string& username,
-                                   const std::string& jobId,
-                                   const boost::optional<std::string>& startTime,
-                                   const boost::optional<std::string>& endTime,
-                                   bool cancel) :
-   PluginRequest(RequestType::JobStatusRequest, requestId, username),
-   jobId(jobId), startTime(startTime), endTime(endTime), cancel(cancel)
-{
-   data["jobId"] = jobId;
-   data["cancel"] = cancel;
 
    if (startTime)
       data["startTime"] = startTime.get();
@@ -68,13 +67,23 @@ JobStatusRequest::JobStatusRequest(uint64_t requestId, const std::string& userna
       data["endTime"] = endTime.get();
 }
 
+JobStatusRequest::JobStatusRequest(uint64_t requestId, const std::string& username,
+                                   const std::string& jobId,
+                                   bool cancel) :
+   PluginRequest(RequestType::JobStatusRequest, requestId, username),
+   jobId(jobId), cancel(cancel)
+{
+   data["jobId"] = jobId;
+   data["cancel"] = cancel;
+}
+
 JobControlRequest::JobControlRequest(uint64_t requestId, const std::string& username,
-                                     const std::string& jobId, JobOperation operation) :
+                                     const std::string& jobId, int operation) :
    PluginRequest(RequestType::JobControlRequest, requestId, username),
    jobId(jobId), operation(operation)
 {
    data["jobId"] = jobId;
-   data["operation"] = static_cast<int>(operation);
+   data["operation"] = operation;
 }
 
 JobOutputRequest::JobOutputRequest(uint64_t requestId, const std::string& username,
@@ -88,7 +97,7 @@ JobOutputRequest::JobOutputRequest(uint64_t requestId, const std::string& userna
 
 JobResourceUtilizationRequest::JobResourceUtilizationRequest(uint64_t requestId, const std::string& username,
                                                              const std::string& jobId, bool cancel) :
-   PluginRequest(RequestType::JobOutputRequest, requestId, username),
+   PluginRequest(RequestType::JobResourceUtilizationRequest, requestId, username),
    jobId(jobId), cancel(cancel)
 {
    data["jobId"] = jobId;

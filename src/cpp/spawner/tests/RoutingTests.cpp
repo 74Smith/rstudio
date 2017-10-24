@@ -63,8 +63,9 @@ context("RoutingTests")
       PathParams params;
       CHECK(uri.requestUriMatches(requestUri, &params));
       CHECK(params.size() == 2);
-      CHECK(params["var1"] == "1");
-      CHECK(params["var2"] == "2");
+
+      CHECK(params.getParam("var1") == "1");
+      CHECK(params.getParam("var2") == "2");
    }
 
    test_that("RestUri does not match across HTTP verbs")
@@ -122,13 +123,13 @@ context("RoutingTests")
       func(boost::shared_ptr<ConnectionContext>());
       CHECK(version == 1);
       CHECK(params.size() == 1);
-      CHECK(params["dynamic"] == "5");
+      CHECK(params.getParam("dynamic") == "5");
 
       func = handlers.handlerFor("GET", "/test/25/path", 2);
       func(boost::shared_ptr<ConnectionContext>());
       CHECK(version == 2);
       CHECK(params.size() == 1);
-      CHECK(params["dynamic"] == "25");
+      CHECK(params.getParam("dynamic") == "25");
    }
 }
 

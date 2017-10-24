@@ -13,6 +13,7 @@
  *
  */
 
+#include <limits>
 #include <set>
 
 #include <spawner/ConfigParams.hpp>
@@ -104,6 +105,7 @@ context("ConfigParamsTests")
    {
       std::string strParam;
       int intParam = 0;
+      unsigned int uintParam = 0;
       double doubleParam = 0.0;
       bool boolParam = false;
       std::set<std::string> stringSetParam;
@@ -113,14 +115,16 @@ context("ConfigParamsTests")
       ConfigParams params;
       params.addConfigParam<std::string>("key1", &strParam, "Dummy", "Default Value");
       params.addConfigParam<int>("key2", &intParam, "Dummy", 100);
-      params.addConfigParam<double>("key3", &doubleParam, "Dummy", 500.25);
-      params.addConfigParam<bool>("key4", &boolParam, "Dummy", true);
-      params.addConfigParam<std::set<std::string> >("key5", &stringSetParam, "Dummy", defaultSet);
+      params.addConfigParam<unsigned int>("key3", &uintParam, "Dummy", std::numeric_limits<unsigned int>::max() - 5);
+      params.addConfigParam<double>("key4", &doubleParam, "Dummy", 500.25);
+      params.addConfigParam<bool>("key5", &boolParam, "Dummy", true);
+      params.addConfigParam<std::set<std::string> >("key6", &stringSetParam, "Dummy", defaultSet);
 
       std::set<std::string> missingParams = params.unsetRequiredParams();
       CHECK(missingParams.size() == 0);
       CHECK(strParam == "Default Value");
       CHECK(intParam == 100);
+      CHECK(uintParam == std::numeric_limits<unsigned int>::max() - 5);
       CHECK(boolParam == true);
       CHECK(stringSetParam.size() == 1);
       CHECK(stringSetParam.count("Only one element") == 1);

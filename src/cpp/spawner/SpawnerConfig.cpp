@@ -70,6 +70,7 @@ private:
    std::set<std::string> adminUsers_;
    bool authEnabled_;
    int threadPoolSize_;
+   unsigned int requestTimeoutSeconds_;
    bool enableDebugLogging_;
    std::string scratchPath_;
    std::vector<boost::shared_ptr<Cluster> > clusters_;
@@ -82,9 +83,9 @@ private:
                                                   "ip/domain socket to bind to");
       serverSettings_.addConfigParam<std::string>("port", &port_,
                                                   "port to listen on", "");
-      serverSettings_.addConfigParam<std::string>("server-user", &serverUser_,
-                                                  "user that the Job Spawner server will run as (unprivileged)",
-                                                  "rstudio-server");
+      serverSettings_.addConfigParam<std::string>(
+               "server-user", &serverUser_,
+               "user that the Job Spawner server will run as (unprivileged)", "rstudio-server");
       serverSettings_.addConfigParam<std::set<std::string> >("admin-users", &adminUsers_,
                                                   "administrator accounts that can control all user jobs",
                                                   std::set<std::string>());
@@ -94,6 +95,9 @@ private:
       serverSettings_.addConfigParam<int>("thread-pool-size", &threadPoolSize_,
                                           "size of the server's thread pool",
                                           std::max(4, (int)boost::thread::hardware_concurrency()));
+      serverSettings_.addConfigParam<unsigned int>(
+               "request-timeout-seconds", &requestTimeoutSeconds_,
+               "how many seconds to wait before a request automatically times out", 120);
       serverSettings_.addConfigParam<bool>("enable-debug-logging", &enableDebugLogging_,
                                            "enable debug (verbose) logging", false);
       serverSettings_.addConfigParam<std::string>("scratch-path", &scratchPath_,
@@ -384,6 +388,11 @@ bool Config::authEnabled() const
 int Config::threadPoolSize() const
 {
    return pImpl_->threadPoolSize_;
+}
+
+unsigned int Config::requestTimeoutSeconds() const
+{
+   return pImpl_->requestTimeoutSeconds_;
 }
 
 bool Config::enableDebugLogging() const

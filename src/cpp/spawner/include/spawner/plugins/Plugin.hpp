@@ -127,7 +127,7 @@ private:
    static void parseMessage(const boost::weak_ptr<Plugin>& instance, const std::string& message);
    void parseMessage(const std::string& message);
 
-   void onHeartbeatTimer(boost::system::error_code ec);
+   void onHeartbeatTimer(const boost::system::error_code& ec);
 
    // private methods
    core::Error bootstrap();

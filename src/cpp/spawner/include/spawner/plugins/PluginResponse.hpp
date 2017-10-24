@@ -49,7 +49,8 @@ enum class ResponseError : int
    RequestNotSupported = 0,
    JobNotFound = 1,
    PluginRestarted = 2,
-   UnknownError = 3
+   Timeout = 3,
+   UnknownError = 4
 };
 
 // PluginResponse
@@ -76,6 +77,7 @@ public:
 
    uint64_t requestId;
    uint64_t responseId;
+   std::string cluster;
    core::json::Object data;
 
 protected:
@@ -122,6 +124,18 @@ public:
 
 typedef boost::function<void(const boost::shared_ptr<ClusterInfoResponse>&)> ClusterInfoResponseHandler;
 
+struct Job
+{
+   Job(const core::json::Object& json);
+
+   std::string jobId;
+   std::string jobName;
+   std::string status;
+   int exitCode;
+
+   bool valid;
+};
+
 // JobStateResponse
 // returns the current state for the specified job
 struct JobStateResponse : public PluginResponse
@@ -129,13 +143,23 @@ struct JobStateResponse : public PluginResponse
    JobStateResponse(const core::json::Object& json);
    ResponseType responseType() const { return ResponseType::JobStateResponse; }
 
-   std::string jobId;
-   std::string jobName;
-   std::string status;
-   int exitCode;
+   // vector of jobs to return that satisfy the request
+   // this is an array because the request may specify wildcards
+   // this does not use the streaming paradigm as this is merely a snapshot-in-time
+   // of the current state of the matching jobs
+   core::json::Array jobsJson;
+   std::vector<Job> jobs;
 };
 
 typedef boost::function<void(const boost::shared_ptr<JobStateResponse>&)> JobStateResponseHandler;
+
+struct StreamSequence
+{
+   StreamSequence() : requestId(0), seqId(0) {}
+
+   uint64_t requestId;
+   int seqId;
+};
 
 // JobStatusResponse
 // returns the status for the specified jobs matching the desired criteria
@@ -145,11 +169,13 @@ struct JobStatusResponse : public PluginResponse
    JobStatusResponse(const core::json::Object& json);
    ResponseType responseType() const { return ResponseType::JobStatusResponse; }
 
-   // request ids that this response satisfies
+   // array of stream sequences this response satisfies
    // this is used to reduce traffic by sending only one update for each
-   // "stream" that is listening for the same updates
-   std::vector<uint64_t> requestIds;
+   // "stream" that is listening for the same updates while providing total ordering
+   // of the stream for each request
+   std::vector<StreamSequence> sequences;
 
+   // represents a small subset of an entire job object
    std::string jobId;
    std::string jobName;
    std::string status;
@@ -176,23 +202,36 @@ typedef boost::function<void(const boost::shared_ptr<JobControlResponse>&)> JobC
 
 // JobOutputResponse
 // returns the next chunk of output from the job specified in the request
+// will return multiple responses until streaming is canceled
 struct JobOutputResponse : public PluginResponse
 {
    JobOutputResponse(const core::json::Object& json);
    ResponseType responseType() const { return ResponseType::JobOutputResponse; }
 
+   // stream sequence id for ensuring proper ordering
+   // this should ALWAYS start at 1
+   int seqId;
+
    std::string output;
    bool complete;
 };
 
-typedef boost::function<void(const boost::shared_ptr<JobOutputResponse>&)> JobOutputResponseHandler;
+typedef boost::function<void(const boost::shared_ptr<JobOutputResponse>&)>
+   JobOutputResponseHandler;
 
 // JobResourceUtilizationResponse
 // returns the latest snapshot of a job's resource utilization
+// will return multiple responses until streaming is canceled
 struct JobResourceUtilizationResponse : public PluginResponse
 {
    JobResourceUtilizationResponse(const core::json::Object& json);
    ResponseType responseType() const { return ResponseType::JobResourceUtilizationResponse; }
+
+   // stream sequence id for ensuring proper ordering
+   // this should ALWAYS start at 1
+   int seqId;
+
+   bool complete;
 };
 
 typedef boost::function<void(const boost::shared_ptr<JobResourceUtilizationResponse>&)>
