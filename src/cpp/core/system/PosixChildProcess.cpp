@@ -1014,9 +1014,12 @@ struct AsioAsyncChildProcess::Impl : public boost::enable_shared_from_this<AsioA
                                                            _2));
    }
 
-   // requires prior synchronization
-   void beginWriteStdIn()
+
+   void beginWriteStdIn(const boost::unique_lock<boost::mutex>& lock)
    {
+      // requires prior synchronization
+      BOOST_ASSERT(lock.owns_lock());
+
       if (exited_) return;
 
       if (writeBuffer_.empty()) return;
@@ -1118,7 +1121,7 @@ struct AsioAsyncChildProcess::Impl : public boost::enable_shared_from_this<AsioA
       else
       {
          // continue writing until our write queue is drained
-         beginWriteStdIn();
+         beginWriteStdIn(lock);
       }
    }
 
@@ -1129,17 +1132,15 @@ struct AsioAsyncChildProcess::Impl : public boost::enable_shared_from_this<AsioA
    {
       bool beginWriting = false;
 
-      LOCK_MUTEX(mutex_)
-      {
-         if (exited_) return;
+      boost::unique_lock<boost::mutex> lock(mutex_);
 
-         beginWriting = writeBuffer_.empty();
-         writeBuffer_.push(std::make_pair(input, eof));
+      if (exited_) return;
 
-         if (beginWriting)
-            beginWriteStdIn();
-      }
-      END_LOCK_MUTEX
+      beginWriting = writeBuffer_.empty();
+      writeBuffer_.push(std::make_pair(input, eof));
+
+      if (beginWriting)
+         beginWriteStdIn(lock);
    }
 
    void handleError(boost::system::error_code ec)

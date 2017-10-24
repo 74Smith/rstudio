@@ -79,7 +79,7 @@ private:
 
    void onRead(const boost::system::error_code& ec, size_t read);
    void onWrite(boost::system::error_code ec);
-   void writeNext();
+   void writeNext(const boost::unique_lock<boost::mutex>& lock);
 
    void writeStreamResponseImpl(const std::string& rawData, int statusCode = core::http::status::Ok,
                                 const std::string& contentType = "");

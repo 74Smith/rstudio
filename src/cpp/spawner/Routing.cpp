@@ -104,78 +104,78 @@ void ConnectionContext::writeStreamResponseImpl(const std::string& rawData, int 
 {
    bool beginWriting = false;
 
-   LOCK_MUTEX(mutex_)
+   boost::unique_lock<boost::mutex> lock(mutex_);
+
+   if (closed_) return;
+
+   if (writeState_ == WriteState::Initial)
    {
-      if (closed_) return;
+      Response& response = connection_->response();
+      response.setNoCacheHeaders();
+      if (response.contentType().empty())
+          response.setContentType(contentType) ;
 
-      if (writeState_ == WriteState::Initial)
-      {
-         Response& response = connection_->response();
-         response.setNoCacheHeaders();
-         if (response.contentType().empty())
-             response.setContentType(contentType) ;
+      // set chunked encoding
+      response.setHeader(kTransferEncoding, kChunkedTransferEncoding);
 
-         // set chunked encoding
-         response.setHeader(kTransferEncoding, kChunkedTransferEncoding);
+      response.setStatusCode(statusCode);
+      connection_->writeResponseHeaders(boost::bind(&ConnectionContext::onWrite,
+                                                    shared_from_this(),
+                                                    boost::asio::placeholders::error));
 
-         response.setStatusCode(statusCode);
-         connection_->writeResponseHeaders(boost::bind(&ConnectionContext::onWrite,
-                                                       shared_from_this(),
-                                                       boost::asio::placeholders::error));
-
-         writeState_ = WriteState::SendingHeaders;
-      }
-
-      // only begin writing if we have already sent the headers and we
-      // are not in the middle of sending them - we must not interleave
-      // writes, or data could be sent incorrectly
-      beginWriting = writeBuffer_.empty() && writeState_ == WriteState::HeadersSent;
-      writeBuffer_.push(http::util::formatMessageAsHttpChunk(rawData));
-
-      if (beginWriting)
-         writeNext();
+      writeState_ = WriteState::SendingHeaders;
    }
-   END_LOCK_MUTEX
+
+   // only begin writing if we have already sent the headers and we
+   // are not in the middle of sending them - we must not interleave
+   // writes, or data could be sent incorrectly
+   beginWriting = writeBuffer_.empty() && writeState_ == WriteState::HeadersSent;
+   writeBuffer_.push(http::util::formatMessageAsHttpChunk(rawData));
+
+   if (beginWriting)
+      writeNext(lock);
+
 }
 
 void ConnectionContext::onWrite(boost::system::error_code ec)
 {
-   LOCK_MUTEX(mutex_)
+   boost::unique_lock<boost::mutex> lock(mutex_);
+
+   if (ec)
    {
-      if (ec)
-      {
-         // could not write - something is wrong with the connection - close it
-         connection_->close();
-         return;
-      }
-
-      if (closed_) return;
-
-      if (writeState_ == WriteState::SendingHeaders)
-         writeState_ = WriteState::HeadersSent;
-      else
-      {
-         // free the message that was just written
-         // we do this here because the message has to exist in memory
-         // for the entire duration of the asynchronous write
-         writeBuffer_.pop();
-      }
-
-      if (writeState_ == WriteState::SendingLastChunk)
-      {
-         writeState_ = WriteState::LastChunkSent;
-         connection_->close();
-         return;
-      }
-
-      writeNext();
+      // could not write - something is wrong with the connection - close it
+      connection_->close();
+      return;
    }
-   END_LOCK_MUTEX
+
+   if (closed_) return;
+
+   if (writeState_ == WriteState::SendingHeaders)
+      writeState_ = WriteState::HeadersSent;
+   else
+   {
+      // free the message that was just written
+      // we do this here because the message has to exist in memory
+      // for the entire duration of the asynchronous write
+      writeBuffer_.pop();
+   }
+
+   if (writeState_ == WriteState::SendingLastChunk)
+   {
+      writeState_ = WriteState::LastChunkSent;
+      connection_->close();
+      return;
+   }
+
+   writeNext(lock);
 }
 
-// requires prior synchronization
-void ConnectionContext::writeNext()
+
+void ConnectionContext::writeNext(const boost::unique_lock<boost::mutex>& lock)
 {
+   // requires prior synchronization
+   BOOST_ASSERT(lock.owns_lock());
+
    if (closed_) return;
 
    if (writeBuffer_.empty()) return;
