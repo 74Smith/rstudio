@@ -41,6 +41,9 @@ public:
    void setLicenseServerRetrySeconds(int seconds);
    int getLicenseServerRetrySeconds() const;
 
+   void setLicenseProxy(const std::string& proxy);
+   std::string getLicenseProxy() const;
+
 private:
    OptionsPro() {}
    friend OptionsPro& optionsPro();

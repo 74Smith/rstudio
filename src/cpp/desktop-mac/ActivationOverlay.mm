@@ -131,8 +131,7 @@ boost::posix_time::ptime now()
       return FALSE;
    }
 
-   [self updateProxySetting];
-
+   licenseManager_.proxy = desktop::optionsPro().getLicenseProxy();
    licenseManager_.mode = desktop::optionsPro().getLicenseMode();
    if (licenseManager_.mode == core::activation::LICENSE_UNKNOWN)
    {
@@ -147,7 +146,7 @@ boost::posix_time::ptime now()
       }
    }
 
-   [self setLicenseModeFromEnvironment];
+   [self setLicenseManagerFromEnvironment];
 
    if (licenseManager_.mode == core::activation::LICENSE_UNKNOWN ||
        (licenseManager_.mode == core::activation::LICENSE_REMOTE &&
@@ -290,8 +289,11 @@ boost::posix_time::ptime now()
    return TRUE;
 }
 
-- (void) setLicenseModeFromEnvironment
+- (void) setLicenseManagerFromEnvironment
 {
+   // once license mode is known, we no longer pay attention to these
+   // environment variables; they are intended as an optional first-time
+   // configuration technique
    if (licenseManager_.mode == core::activation::LICENSE_UNKNOWN)
    {
       // If license mode hasn't been set, set from optional environment variables. These could
@@ -327,14 +329,10 @@ boost::posix_time::ptime now()
       {
          desktop::optionsPro().setLicenseMode(licenseManager_.mode);
       }
+      
+      licenseManager_.proxy = core::system::getenv("RSTUDIO_PRO_LICENSE_PROXY");
+      desktop::optionsPro().setLicenseProxy(licenseManager_.proxy);
    }
-}
-
-- (void) updateProxySetting
-{
-   // TODO (gary) look for proxy settings via environment variables?
-   // $http_proxy, $all_proxy, etc? do it everytime?
-   licenseManager_.proxy.clear();
 }
 
 - (void) notifyLostLicense
