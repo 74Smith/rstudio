@@ -1168,7 +1168,9 @@ struct AsioAsyncChildProcess::Impl : public boost::enable_shared_from_this<AsioA
             LOG_ERROR(error);
 
          // if we had an unexpected closure of the stream but no exit, terminate
-         parent_->terminate();
+         error = parent_->terminate();
+         if (error)
+            LOG_ERROR(error);
       }
    }
 
@@ -1205,7 +1207,7 @@ struct AsioAsyncChildProcess::Impl : public boost::enable_shared_from_this<AsioA
       END_LOCK_MUTEX
    }
 
-   bool checkExited()
+   bool checkExited(bool wait = false)
    {
       bool transitioned = false;
 
@@ -1213,9 +1215,12 @@ struct AsioAsyncChildProcess::Impl : public boost::enable_shared_from_this<AsioA
       {
          if (exited_) return exited_;
 
-         // perform a non-blocking wait on the pid to determine if we exited
+         // perform a wait on the pid to determine if we exited
+         // the wait parameter determines whether or not we should block
+         // blocking is useful if we know we have killed the child ourselves as we will
+         // want to make sure we get the notification when it finally goes down
          int status = 0;
-         PidType result = posixCall<PidType>(boost::bind(::waitpid, parent_->pImpl_->pid, &status, WNOHANG));
+         PidType result = posixCall<PidType>(boost::bind(::waitpid, parent_->pImpl_->pid, &status, wait ? 0 : WNOHANG));
 
          if (result != 0)
          {
@@ -1329,7 +1334,7 @@ Error AsioAsyncChildProcess::terminate()
 
    Error error = AsyncChildProcess::terminate();
    if (!error)
-      pAsioImpl_->checkExited();
+      pAsioImpl_->checkExited(true);
 
    return error;
 }

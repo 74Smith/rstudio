@@ -127,14 +127,15 @@ Error Plugin::bootstrap()
 {
    LOG_INFO_MESSAGE("Bootstrapping plugin " + cluster_->name());
 
+   boost::unique_lock<boost::mutex> lock(mutex_);
+
    // construct a cluster info request and send it to the plugin
    ClusterInfoRequest request;
-   sendRequest(request);
+   sendRequestImpl(request, false);
 
    // block until we get a response or timeout - we do this to
    // ensure that the plugin initializes before we continue execution
    // if the plugin does not response in a timely fashion, return an error
-   boost::unique_lock<boost::mutex> lock(mutex_);
    bool success = true;
    if (!bootstrapComplete_)
    {
