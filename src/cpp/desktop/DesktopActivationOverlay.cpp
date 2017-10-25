@@ -140,6 +140,11 @@ void DesktopActivation::showLicenseDialog()
       desktop::activation::showLicenseDialog();
 }
 
+bool DesktopActivation::hasLicenseLostSignal() const
+{
+   return true;
+}
+
 // Private implementation below here to simplify merging with Open Source
 /////////////////////////////////////////////////////////////////////////
 
