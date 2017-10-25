@@ -447,11 +447,6 @@ void DesktopActivation::setLicenseManagerFromEnvironment()
    }
 }
 
-bool DesktopActivation::hasLicenseLostSignal() const
-{
-   return false;
-}
-
 } // namespace activation
 } // namespace desktop
 } // namespace rstudio
