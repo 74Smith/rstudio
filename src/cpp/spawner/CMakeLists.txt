@@ -18,46 +18,58 @@ project (SPAWNER)
 # enable c++11
 include(CheckCXXCompilerFlag)
 CHECK_CXX_COMPILER_FLAG("-std=c++11" COMPILER_SUPPORTS_CXX11)
-if(COMPILER_SUPPORTS_CXX11)
-    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++11")
-else()
-        message(FATAL_ERROR "The compiler ${CMAKE_CXX_COMPILER} has no C++11 support. Please use a different C++ compiler.")
+if(NOT COMPILER_SUPPORTS_CXX11)
+   message(FATAL_ERROR "The compiler ${CMAKE_CXX_COMPILER} has no C++11 support. Please use a different C++ compiler.")
 endif()
 
 # include files
 file(GLOB_RECURSE SPAWNER_HEADER_FILES "*.h*")
 
-# source files
-set (SPAWNER_SOURCE_FILES
+# lib source files
+set (SPAWNER_LIB_SOURCE_FILES
    ConfigParams.cpp
-   Routing.cpp
-   SpawnerApi.cpp
-   SpawnerConfig.cpp
-   SpawnerServer.cpp
    Util.cpp
    plugins/Plugin.cpp
-   plugins/PluginManager.cpp
    plugins/PluginMessageHandler.cpp
    plugins/PluginRequest.cpp
    plugins/PluginResponse.cpp
 )
 
+# exe source files
+set (SPAWNER_EXE_SOURCE_FILES
+   Routing.cpp
+   SpawnerApi.cpp
+   SpawnerConfig.cpp
+   SpawnerServer.cpp
+   plugins/PluginManager.cpp
+)
+
 # include directories
 include_directories(
-   include
+   ${SPAWNER_SOURCE_DIR}/include
    ${TESTS_INCLUDE_DIR}
    ${CMAKE_CURRENT_BINARY_DIR}
    ${CORE_SOURCE_DIR}/include
 )
 
+# define static library
+add_library(rstudio-spawner-lib STATIC ${SPAWNER_LIB_SOURCE_FILES} ${SPAWNER_HEADER_FILES})
+set_target_properties(rstudio-spawner-lib PROPERTIES COMPILE_FLAGS "-std=c++11")
+target_link_libraries(rstudio-spawner-lib
+   rstudio-core
+)
+
 # define executable
 add_executable(rstudio-spawner SpawnerMain.cpp
-                               ${SPAWNER_SOURCE_FILES}
-                               ${SPAWNER_HEADER_FILES})
+                               ${SPAWNER_EXE_SOURCE_FILES}
+                               ${SPAWNER_HEADER_FILES}
+)
+set_target_properties(rstudio-spawner PROPERTIES COMPILE_FLAGS "-std=c++11")
 
 # link dependencies
 target_link_libraries(rstudio-spawner
    rstudio-core
+   rstudio-spawner-lib
 )
 
 # install binary
@@ -71,12 +83,17 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
    add_executable(spawner-tests
       tests/TestMain.cpp
       tests/PluginManagerSingleton.cpp
-      ${SPAWNER_SOURCE_FILES}
+      ${SPAWNER_EXE_SOURCE_FILES}
       ${SPAWNER_TEST_FILES}
       ${CORE_HEADER_FILES}
    )
+   set_target_properties(spawner-tests PROPERTIES COMPILE_FLAGS "-std=c++11")
 
    target_link_libraries(spawner-tests
       rstudio-core
+      rstudio-spawner-lib
    )
 endif()
+
+# impls project
+add_subdirectory(impls)

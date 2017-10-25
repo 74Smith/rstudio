@@ -50,7 +50,8 @@ Plugin::Plugin(boost::asio::io_service& ioService, const boost::shared_ptr<Clust
    ioService_(ioService), cluster_(cluster), callbacks_(callbacks), stopped_(false),
    childProcFactory_(factory),
    BOOTSTRAP_TIMEOUT_SECONDS(bootstrapTimeoutSec),
-   bootstrapped_(false),
+   bootstrapSuccess_(false),
+   bootstrapComplete_(false),
    HEARTBEAT_INTERVAL_SECONDS(heartbeatIntervalSec),
    MAX_MISSED_HEARTBEATS(maxMissedHeartbeats),
    missedHeartbeats_(0),
@@ -135,7 +136,7 @@ Error Plugin::bootstrap()
    // if the plugin does not response in a timely fashion, return an error
    boost::unique_lock<boost::mutex> lock(mutex_);
    bool success = true;
-   if (!bootstrapped_)
+   if (!bootstrapComplete_)
    {
       success = bootstrapSignal_.timed_wait<boost::posix_time::seconds>(
                lock, boost::posix_time::seconds(BOOTSTRAP_TIMEOUT_SECONDS));
@@ -149,7 +150,7 @@ Error Plugin::bootstrap()
                          " seconds",
                          ERROR_LOCATION);
    }
-   else if (!bootstrapped_)
+   else if (!bootstrapSuccess_)
    {
       return systemError(boost::system::errc::timed_out,
                          "Failed to properly bootstrap plugin " + cluster_->name(),
@@ -256,10 +257,12 @@ void Plugin::onExit(int exitCode)
    // if we are bootstrapping, we do not invoke exit handlers
    // since the bootstrap call is synchronous
    // instead, notify that bootstrapping failed
-   if (!bootstrapped_.load())
+   if (!bootstrapComplete_.load())
    {
       LOCK_MUTEX(mutex_)
       {
+         bootstrapSuccess_ = false;
+         bootstrapComplete_ = true;
          bootstrapSignal_.notify_all();
       }
       END_LOCK_MUTEX
@@ -380,11 +383,13 @@ void Plugin::handleError(const Error& error)
    // if we are bootstrapping, we do not invoke error handlers
    // since the bootstrap call is synchronous
    // instead, log the error ourselves and notify that bootstrapping failed
-   if (!bootstrapped_.load())
+   if (!bootstrapComplete_.load())
    {
       LOG_ERROR(error);
       LOCK_MUTEX(mutex_)
       {
+         bootstrapSuccess_ = false;
+         bootstrapComplete_ = true;
          bootstrapSignal_.notify_all();
       }
       END_LOCK_MUTEX
@@ -408,7 +413,8 @@ void Plugin::handleClusterInfo(const boost::shared_ptr<PluginResponse>& pInfo)
    // and cache this response so we can serve it later
    LOCK_MUTEX(mutex_)
    {
-      bootstrapped_.store(true);
+      bootstrapSuccess_ = true;
+      bootstrapComplete_ = true;
       clusterInfo_ = boost::static_pointer_cast<ClusterInfoResponse>(pInfo);
       bootstrapSignal_.notify_all();
    }

@@ -174,6 +174,11 @@ int main (int argc, char * const argv[])
    // register signal handlers
    handleSignal(SigTerm, onSignal);
 
+   // ignore SIGPIPE
+   error = ignoreSignal(SigPipe);
+   if (error)
+      LOG_ERROR(error);
+
    // wait until we are told to exit
    boost::unique_lock<boost::mutex> lock(s_mutex);
    if (!s_stop)

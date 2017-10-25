@@ -106,7 +106,8 @@ private:
    // variables to track if we are finished bootstrapping
    const int BOOTSTRAP_TIMEOUT_SECONDS;
    boost::condition_variable bootstrapSignal_;
-   std::atomic<bool> bootstrapped_;
+   bool bootstrapSuccess_;
+   std::atomic<bool> bootstrapComplete_;
    boost::shared_ptr<ClusterInfoResponse> clusterInfo_;
 
    // heartbeat tracking
