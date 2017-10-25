@@ -15,6 +15,7 @@
 
 #include "DesktopActivationOverlay.hpp"
 
+#include <QApplication>
 #include <QMessageBox>
 #include <QPushButton>
 
@@ -316,19 +317,28 @@ core::Error DesktopActivation::runLicenseManager(
 
    // The user-interface hasn't been shown yet, block briefly to confirm availability of a lease
    // before we let it start.
-   if (!pLicenseManagerProcess_->waitForStarted(3000))
+   if (!pLicenseManagerProcess_->waitForReadyRead(2000))
    {
-      LOG_ERROR_MESSAGE("License manager didn't start.");
-      delete pLicenseManagerProcess_;
-      pLicenseManagerProcess_ = NULL;
-      return systemError(boost::system::errc::invalid_argument, ERROR_LOCATION);
-   }
-   if (!pLicenseManagerProcess_->waitForReadyRead(3000))
-   {
-      LOG_ERROR_MESSAGE("License server didn't respond.");
-      delete pLicenseManagerProcess_;
-      pLicenseManagerProcess_ = NULL;
-      return systemError(boost::system::errc::invalid_argument, ERROR_LOCATION);
+      QMessageBox waitingMsg(safeMessageBoxIcon(QMessageBox::Information),
+               QString::fromUtf8("RStudio Pro"),
+               QString::fromUtf8("Trying to obtain a license from license server..."));
+      waitingMsg.addButton(new QPushButton(QString::fromUtf8("Cancel")),
+                           QMessageBox::AcceptRole);
+      waitingMsg.show();
+      while (waitingMsg.isVisible() && !core::activation::leaseResponse())
+      {
+         QApplication::processEvents();
+      }
+      if (waitingMsg.isVisible())
+         waitingMsg.close();
+      if (!core::activation::leaseResponse())
+      {
+         LOG_ERROR_MESSAGE("License server didn't respond.");
+         pLicenseManagerProcess_->close();
+         delete pLicenseManagerProcess_;
+         pLicenseManagerProcess_ = NULL;
+         return systemError(boost::system::errc::invalid_argument, ERROR_LOCATION);
+      }
    }
    return Success();
 }
