@@ -57,6 +57,8 @@ public:
 
    void showLicenseDialog();
 
+   bool hasLicenseLostSignal() const;
+
 public slots:
    void onLicenseManagerExited(int exitCode, QProcess::ExitStatus exitStatus);
    void onReadyReadStdOut();
