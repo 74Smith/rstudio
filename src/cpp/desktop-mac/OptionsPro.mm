@@ -16,6 +16,7 @@
 #import "OptionsPro.hpp"
 
 #import <Foundation/NSUserDefaults.h>
+#import <Foundation/NSString.h>
 
 using namespace rstudio;
 using namespace rstudio::core;
@@ -25,6 +26,7 @@ namespace desktop {
 
 #define kLicenseMode @"licenseMode"
 #define kServerLicenseRetry @"licenseRetry"
+#define kProxy @"licenseProxy"
 
 using namespace core;
 
@@ -57,6 +59,21 @@ int OptionsPro::getLicenseServerRetrySeconds() const
 {
    // seconds to wait between floating license server retries; zero for no retries
    return [[NSUserDefaults standardUserDefaults] integerForKey:kServerLicenseRetry];
+}
+
+void OptionsPro::setLicenseProxy(const std::string& proxy)
+{
+   [[NSUserDefaults standardUserDefaults] setObject: [NSString stringWithUTF8String: proxy.c_str()]
+                                             forKey: kProxy];
+}
+
+std::string OptionsPro::getLicenseProxy() const
+{
+   NSString *pProxy = [[NSUserDefaults standardUserDefaults] stringForKey: kProxy];
+   if (!pProxy)
+      return std::string();
+   
+   return [pProxy UTF8String];
 }
 
 } // namespace desktop
