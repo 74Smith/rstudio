@@ -197,13 +197,20 @@ boost::posix_time::ptime now()
       return FALSE;
    }
 
-   if (licenseCheckCompleted && ![self allowProductUsage])
+   if (licenseCheckCompleted)
    {
-      [self showLicenseDialog];
-      [NSApp terminate:self];
-      return FALSE;
+      if (![self allowProductUsage])
+      {
+         [self showLicenseDialog];
+         [NSApp terminate:self];
+         return FALSE;
+      }
+      else
+      {
+         return TRUE; // license confirmed
+      }
    }
-   return TRUE;
+   return FALSE; // don't know license status yet
 }
 
 - (BOOL) acquireLicense
@@ -357,6 +364,7 @@ boost::posix_time::ptime now()
 - (void) acquisitionCancelled
 {
    [self showLicenseDialog];
+   [NSApp terminate:self];
 }
 
 - (void) acquisitionCompleted
@@ -364,6 +372,7 @@ boost::posix_time::ptime now()
    if (![self allowProductUsage])
    {
       [self showLicenseDialog];
+      [NSApp terminate:self];
    }
    else
    {

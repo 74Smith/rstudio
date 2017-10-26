@@ -372,10 +372,10 @@ bool prepareEnvironment(Options& options)
                                     userInfo:nil
                                     repeats: YES];
    
-   if (![[Activation sharedActivation]
+   if ([[Activation sharedActivation]
          getInitialLicenseWithPath: installPath devMode: devMode])
    {
-      [NSApp terminate: self];
+      [self launchFirstSession];
       return;
    }
    

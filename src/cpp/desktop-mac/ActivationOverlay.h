@@ -37,7 +37,7 @@ namespace core {
 
 + (id) sharedActivation;
 
-// TRUE if license confirmed and caller should proceed to launch session; FALSE if license
+// TRUE if license confirmed and caller can launch session; FALSE if license
 // still being checked and caller should proceed to process events but not show any UI. In
 // latter case, results of lease acquisition (or lack thereof) will be handled by
 // the Activation object.
