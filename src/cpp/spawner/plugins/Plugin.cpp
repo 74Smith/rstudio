@@ -24,6 +24,8 @@
 #include <core/SafeConvert.hpp>
 #include <core/Thread.hpp>
 
+#include <spawner/ConfigConstants.hpp>
+#include <spawner/SpawnerConfig.hpp>
 #include <spawner/plugins/Plugin.hpp>
 #include <spawner/plugins/PluginRequest.hpp>
 #include <spawner/Util.hpp>
@@ -31,6 +33,27 @@
 namespace rstudio {
 namespace spawner {
 namespace plugins {
+
+namespace {
+
+std::vector<std::string> buildProcessArgs()
+{
+   spawner::Config& config = spawner::config();
+
+   std::vector<std::string> args
+   {
+      kConfigOption kConfigServerUser,
+      config.serverUser(),
+      kConfigOption kConfigEnableDebugLogging,
+      config.enableDebugLogging() ? "1" : "0",
+      kConfigOption kConfigScratchPath,
+      config.scratchPath().absolutePath()
+   };
+
+   return args;
+}
+
+} // anonymous namespace
 
 using namespace rstudio::core;
 using namespace rstudio::core::system;
@@ -235,8 +258,9 @@ void Plugin::onHeartbeatTimer(const boost::system::error_code& ec)
 boost::shared_ptr<IAsioAsyncChildProcess>
 Plugin::createChildProcess(boost::asio::io_service& ioService, const std::string& exePath)
 {
+   std::vector<std::string> args = buildProcessArgs();
    ProcessOptions options;
-   return boost::shared_ptr<IAsioAsyncChildProcess>(new AsioAsyncChildProcess(ioService, exePath, options));
+   return boost::shared_ptr<IAsioAsyncChildProcess>(new AsioAsyncChildProcess(ioService, exePath, args, options));
 }
 
 void Plugin::onExitCallback(const boost::weak_ptr<Plugin>& instance, int exitCode)

@@ -27,6 +27,7 @@ file(GLOB_RECURSE LOCAL_SPAWNER_HEADER_FILES "*.h*")
 
 # source files
 set (LOCAL_SPAWNER_SOURCE_FILES
+   Options.cpp
 )
 
 # include directories
@@ -39,19 +40,20 @@ include_directories(
 )
 
 # define executable
-add_executable(local-spawner LocalSpawnerMain.cpp
-                             ${LOCAL_SPAWNER_SOURCE_FILES}
-                             ${LOCALSPAWNER_HEADER_FILES})
-set_target_properties(local-spawner PROPERTIES COMPILE_FLAGS "-std=c++11")
+add_executable(rstudio-local-spawner LocalSpawnerMain.cpp
+   ${LOCAL_SPAWNER_SOURCE_FILES}
+   ${LOCALSPAWNER_HEADER_FILES}
+)
+set_target_properties(rstudio-local-spawner PROPERTIES COMPILE_FLAGS "-std=c++11")
 
 # link dependencies
-target_link_libraries(local-spawner
+target_link_libraries(rstudio-local-spawner
    rstudio-core
    rstudio-spawner-lib
 )
 
 # install binary
-install(TARGETS local-spawner DESTINATION ${RSTUDIO_INSTALL_BIN})
+install(TARGETS rstudio-local-spawner DESTINATION ${RSTUDIO_INSTALL_BIN})
 
 # define executable (for running unit tests)
 if (RSTUDIO_UNIT_TESTS_ENABLED)

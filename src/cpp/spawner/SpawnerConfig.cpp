@@ -31,6 +31,7 @@
 #include <core/system/FileMode.hpp>
 #include <core/system/PosixSystem.hpp>
 
+#include <spawner/ConfigConstants.hpp>
 #include <spawner/ConfigParams.hpp>
 #include <spawner/SpawnerConfig.hpp>
 #include <spawner/Util.hpp>
@@ -45,7 +46,7 @@ namespace {
 Error invalidLineError(const std::string& line, const ErrorLocation& location)
 {
    return systemError(boost::system::errc::protocol_error,
-                      "Invalid line in " kSpawnerConfig " config file: " + line +
+                      "Invalid line in " kConfigFile " config file: " + line +
                       "; Lines must either be section headers or a value within a section.",
                       location);
 }
@@ -79,28 +80,28 @@ private:
    void makeServerParams()
    {
       // server params
-      serverSettings_.addConfigParam<std::string>("address", &address_,
+      serverSettings_.addConfigParam<std::string>(kConfigAddress, &address_,
                                                   "ip/domain socket to bind to");
-      serverSettings_.addConfigParam<std::string>("port", &port_,
+      serverSettings_.addConfigParam<std::string>(kConfigPort, &port_,
                                                   "port to listen on", "");
       serverSettings_.addConfigParam<std::string>(
-               "server-user", &serverUser_,
+               kConfigServerUser, &serverUser_,
                "user that the Job Spawner server will run as (unprivileged)", "rstudio-server");
-      serverSettings_.addConfigParam<std::set<std::string> >("admin-users", &adminUsers_,
+      serverSettings_.addConfigParam<std::set<std::string> >(kConfigAdminUsers, &adminUsers_,
                                                   "administrator accounts that can control all user jobs",
                                                   std::set<std::string>());
-      serverSettings_.addConfigParam<bool>("authorization-enabled", &authEnabled_,
+      serverSettings_.addConfigParam<bool>(kConfigAuthEnabled, &authEnabled_,
                                            "whether or not authorization is enabled",
                                            true);
-      serverSettings_.addConfigParam<int>("thread-pool-size", &threadPoolSize_,
+      serverSettings_.addConfigParam<int>(kConfigThreadPoolSize, &threadPoolSize_,
                                           "size of the server's thread pool",
                                           std::max(4, (int)boost::thread::hardware_concurrency()));
       serverSettings_.addConfigParam<unsigned int>(
-               "request-timeout-seconds", &requestTimeoutSeconds_,
+               kConfigRequestTimeoutSeconds, &requestTimeoutSeconds_,
                "how many seconds to wait before a request automatically times out", 120);
-      serverSettings_.addConfigParam<bool>("enable-debug-logging", &enableDebugLogging_,
+      serverSettings_.addConfigParam<bool>(kConfigEnableDebugLogging, &enableDebugLogging_,
                                            "enable debug (verbose) logging", false);
-      serverSettings_.addConfigParam<std::string>("scratch-path", &scratchPath_,
+      serverSettings_.addConfigParam<std::string>(kConfigScratchPath, &scratchPath_,
                                                   "scratch path for storing files used by the Spawner",
                                                   "/var/lib/rstudio-spawner");
    }
@@ -110,9 +111,9 @@ private:
    {
       // cluster params
       ConfigParams params;
-      params.addConfigParam<std::string>("type", &cluster->type_, "type of the cluster");
-      params.addConfigParam<std::string>("exe", &cluster->pluginFile_, "location of plugin executable");
-      params.addConfigParam<std::string>("name", &cluster->name_, "friendly name of the cluster");
+      params.addConfigParam<std::string>(kConfigClusterType, &cluster->type_, "type of the cluster");
+      params.addConfigParam<std::string>(kConfigClusterExe, &cluster->pluginFile_, "location of plugin executable");
+      params.addConfigParam<std::string>(kConfigClusterName, &cluster->name_, "friendly name of the cluster");
       params.addConfigParam<std::set<std::string > >("allowed-groups", &cluster->allowedGroups_,
                                          "list of groups allowed to access the cluster",
                                          std::set<std::string>());
@@ -170,7 +171,7 @@ private:
       if (clusters_.size() == 0)
       {
          return systemError(boost::system::errc::protocol_error,
-                            std::string() + "Configuration file " + kSpawnerConfig +
+                            std::string() + "Configuration file " + kConfigFile +
                             " is invalid. You must specify at least one Cluster to run the Job Spawner.",
                             ERROR_LOCATION);
       }
@@ -262,7 +263,7 @@ public:
             else
             {
                return systemError(boost::system::errc::protocol_error,
-                                  "Unknown section name in " kSpawnerConfig ": '" + matches[1] + "'.",
+                                  "Unknown section name in " kConfigFile ": '" + matches[1] + "'.",
                                   ERROR_LOCATION);
             }
 
@@ -335,7 +336,7 @@ Error Config::validate()
 
 Config& config()
 {
-   static FileConfig instance(kSpawnerConfig);
+   static FileConfig instance(kConfigFile);
    return instance;
 }
 

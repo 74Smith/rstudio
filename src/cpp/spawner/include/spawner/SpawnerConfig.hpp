@@ -23,8 +23,6 @@
 
 #include <spawner/Cluster.hpp>
 
-#define kSpawnerConfig "/etc/rstudio/spawner.conf"
-
 namespace rstudio {
 namespace core {
    class Error;

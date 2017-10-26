@@ -18,25 +18,29 @@
 #include <core/SyslogLogWriter.hpp>
 #include <core/system/PosixSystem.hpp>
 
-using namespace rstudio;
+#include "Options.hpp"
+
 using namespace rstudio::core;
 using namespace rstudio::core::system;
+using namespace rstudio::spawner;
 
 int main(int argc, char** argv)
 {
-   /*
    // initialize system log so we capture all errors including ones which occur reading the config file
    addLogWriter(boost::shared_ptr<LogWriter>(
-                   new SyslogLogWriter("rstudio-local-spawner", core::system::kLogLevelWarning)));
+                   new SyslogLogWriter("rstudio-local-spawner", kLogLevelWarning)));
 
    // read program options
-   spawner::Config& config = spawner::config();
-   Error error = config.read();
-   if (error)
-   {
-      LOG_ERROR(error);
-      return EXIT_FAILURE;
-   }
+   impls::local::Options& options = impls::local::options();
+   std::ostringstream osWarnings;
+   ProgramStatus status = options.read(argc, argv, osWarnings) ;
+   std::string optionsWarnings = osWarnings.str();
+
+   if (!optionsWarnings.empty())
+      program_options::reportWarnings(optionsWarnings, ERROR_LOCATION);
+
+   if (status.exit())
+      return status.exitCode() ;
 
    // warn if user is not root
    if (!realUserIsRoot())
@@ -51,7 +55,7 @@ int main(int argc, char** argv)
    else
    {
       // give up root privilige if requested
-      std::string runAsUser = config.serverUser();
+      std::string runAsUser = options.serverUser();
       if (runAsUser != "root")
       {
          // drop root priv
@@ -65,13 +69,13 @@ int main(int argc, char** argv)
    }
 
    // initialize debug logging if requested
-   if (config.enableDebugLogging())
+   if (options.enableDebugLogging())
    {
       addLogWriter(boost::shared_ptr<LogWriter>(
                       new FileLogWriter("rstudio-local-spawner",
                                         kLogLevelDebug,
-                                        config.scratchPath())));
-   }*/
+                                        options.scratchPath())));
+   }
 
    return EXIT_SUCCESS;
 }
