@@ -135,7 +135,7 @@ Error Plugin::bootstrap()
 
    // block until we get a response or timeout - we do this to
    // ensure that the plugin initializes before we continue execution
-   // if the plugin does not response in a timely fashion, return an error
+   // if the plugin does not respond in a timely fashion, return an error
    bool success = true;
    if (!bootstrapComplete_)
    {

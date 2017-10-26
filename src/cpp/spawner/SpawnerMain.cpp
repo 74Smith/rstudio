@@ -83,7 +83,7 @@ void onTotalFailure()
    shutdown();
 }
 
-} // anyonymouse namespace
+} // anyonymous namespace
 
 int main (int argc, char * const argv[])
 {  
