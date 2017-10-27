@@ -962,7 +962,26 @@ public class Projects implements OpenProjectFileHandler,
                      
                      String projectPath = input.getProjectFile().getPath();
                      
-                     // validate that the open will actually work
+                     // lambda to invoke to actually open the project
+                     final Runnable openProject = ()-> 
+                     {
+                        if (input.inNewSession())
+                        {
+                           // open new window if requested
+                           eventBus_.fireEvent(
+                               new OpenProjectNewWindowEvent(
+                                     input.getProjectFile().getPath(),
+                                     input.getRVersion()));
+                        }
+                        else
+                        {
+                           // perform quit
+                           applicationQuit_.performQuit(saveChanges,
+                                 input.getProjectFile().getPath());
+                        }
+                     };
+                     
+                     // validate that the open will actually work before attempting to open the project
                      projServer_.validateProjectPath(
                                      projectPath,
                                      new SimpleRequestCallback<Boolean>() {
@@ -972,26 +991,23 @@ public class Projects implements OpenProjectFileHandler,
                         {
                            if (valid)
                            {
-                              if (input.inNewSession())
-                              {
-                                 // open new window if requested
-                                 eventBus_.fireEvent(
-                                     new OpenProjectNewWindowEvent(
-                                           input.getProjectFile().getPath(),
-                                           input.getRVersion()));
-                              }
-                              else
-                              {
-                                 // perform quit
-                                 applicationQuit_.performQuit(saveChanges,
-                                       input.getProjectFile().getPath());
-                              }
+                              // open the project
+                              openProject.run();
                            }
                            else
                            {
                               // show error dialog
                               showProjectOpenError(projectPath);
                            }
+                        }
+                        
+                        @Override
+                        public void onError(ServerError error)
+                        {
+                           Debug.logError(error);
+                           
+                           // attempt to open project anyway to ensure user does not get stuck
+                           openProject.run();
                         }
                      });
                   }   
