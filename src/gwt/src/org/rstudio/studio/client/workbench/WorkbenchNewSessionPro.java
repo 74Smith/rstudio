@@ -9,6 +9,7 @@ package org.rstudio.studio.client.workbench;
 
 import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.widget.OperationWithInput;
+import org.rstudio.studio.client.application.Desktop;
 import org.rstudio.studio.client.application.model.ApplicationServerOperations;
 import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.common.SimpleRequestCallback;
@@ -30,6 +31,12 @@ public class WorkbenchNewSessionPro extends WorkbenchNewSession
                               final ProjectOpener projectOpener,
                               final ApplicationServerOperations server)
    {
+      if (Desktop.isDesktop())
+      {
+         super.openNewSession(globalDisplay, workbenchContext, serverOperations, projectOpener, server);
+         return;
+      }
+      
       // load ui preferences needed by the new session dialog
       serverOperations.getRPrefs(
             new SimpleRequestCallback<RPrefs>() {
