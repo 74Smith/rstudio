@@ -18,6 +18,8 @@
 #include <core/SyslogLogWriter.hpp>
 #include <core/system/PosixSystem.hpp>
 
+#include <impls/FrameworkCommunicator.hpp>
+
 #include "Options.hpp"
 
 using namespace rstudio::core;

@@ -23,7 +23,7 @@ if(NOT COMPILER_SUPPORTS_CXX11)
 endif()
 
 # include files
-file(GLOB_RECURSE SPAWNER_HEADER_FILES "*.h*")
+file(GLOB_RECURSE SPAWNER_HEADER_FILES "include" "*.h*")
 
 # lib source files
 set (SPAWNER_LIB_SOURCE_FILES

@@ -50,6 +50,7 @@ set_target_properties(rstudio-local-spawner PROPERTIES COMPILE_FLAGS "-std=c++11
 target_link_libraries(rstudio-local-spawner
    rstudio-core
    rstudio-spawner-lib
+   rstudio-spawner-impl-lib
 )
 
 # install binary
