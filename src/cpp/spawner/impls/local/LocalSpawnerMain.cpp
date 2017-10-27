@@ -42,18 +42,21 @@ int main(int argc, char** argv)
    if (status.exit())
       return status.exitCode() ;
 
-   // warn if user is not root
-   if (!realUserIsRoot())
+   if (realUserIsRoot())
    {
-      LOG_WARNING_MESSAGE("It is recommended to run the Job Spawner as root. Without root privilege, "
-                          "job information for most clusters cannot be obtained except for the running user "
-                          "as user impersonation is required. Privilege is always lowered "
-                          "to the configuration server setting server-user and is only modified "
-                          "briefly by plugin executables to impersonate unprivileged users to interact "
-                          "with cluster software.");
-   }
-   else
-   {
+      // restore effective root privilege
+      // this primes us to be able to effectively change users later
+      // this is necessary because the dropPriv and restorePriv functions maintain state
+      // and expect the effective user to start as root - in this case, our effective user
+      // is whatever the spawner framework launched as us, so we need to set it to root first
+      // before using the other privilege functions
+      Error error = restoreRoot();
+      if (error)
+      {
+         LOG_ERROR(error);
+         return EXIT_FAILURE;
+      }
+
       // give up root privilige if requested
       std::string runAsUser = options.serverUser();
       if (runAsUser != "root")
