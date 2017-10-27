@@ -187,6 +187,10 @@ struct ProcessOptions
    boost::function<void()> onAfterFork;
 
    core::FilePath workingDir;
+
+   // user to run the process as - optional
+   // if non is specified, the launching user is used
+   std::string runAsUser;
 };
 
 // Struct for returning output and exit status from a process

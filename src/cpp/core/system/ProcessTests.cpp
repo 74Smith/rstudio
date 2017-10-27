@@ -136,6 +136,41 @@ context("ProcessTests")
       CHECK(output == expectedOutput);
    }
 
+   /* test running child process as another user
+    * commented out due to users being different on every machine
+   test_that("AsioProcessSupervisor can run process as another user")
+   {
+      IoServiceFixture fixture;
+
+      // create new supervisor
+      AsioProcessSupervisor supervisor(fixture.ioService);
+
+      // create process options and callbacks
+      ProcessOptions options;
+      options.runAsUser = "jdoe1";
+      ProcessCallbacks callbacks;
+
+      int exitCode = -1;
+      std::string output;
+
+      callbacks.onExit = boost::bind(&checkExitCode, _1, &exitCode);
+      callbacks.onStdout = boost::bind(&appendOutput, _2, &output);
+
+      // run command
+      std::string command = "whoami";
+      supervisor.runCommand(command, options, callbacks);
+
+      // wait for it to exit
+      bool success = supervisor.wait(boost::posix_time::seconds(5));
+
+      // verify process exited successfully and we got the expected output
+      std::string expectedOutput = "jdoe1\n";
+      CHECK(success);
+      CHECK(exitCode == 0);
+      CHECK(output == expectedOutput);
+   }
+   */
+
    test_that("AsioProcessSupervisor returns correct error code for failure exit")
    {
       IoServiceFixture fixture;

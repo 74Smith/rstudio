@@ -37,7 +37,7 @@
 #include <core/Error.hpp>
 #include <core/Log.hpp>
 #include <core/system/PosixChildProcess.hpp>
-#include <core/system/System.hpp>
+#include <core/system/PosixSystem.hpp>
 #include <core/system/ProcessArgs.hpp>
 #include <core/system/ShellUtils.hpp>
 #include <core/Thread.hpp>
@@ -494,6 +494,20 @@ Error ChildProcess::run()
       // and continue rather than calling ::exit (we do this to avoid
       // strange error conditions related to global c++ objects being
       // torn down in a non-standard sequence).
+
+      // change user here if requested
+      if (!options_.runAsUser.empty())
+      {
+         // restore root
+         Error error = core::system::restorePriv();
+         if (error)
+            LOG_ERROR(error);
+
+         // switch user
+         error = core::system::permanentlyDropPriv(options_.runAsUser);
+         if (error)
+            LOG_ERROR(error);
+      }
 
       // check for an onAfterFork function
        if (options_.onAfterFork)
