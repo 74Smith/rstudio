@@ -1050,7 +1050,7 @@ struct AsioAsyncChildProcess::Impl : public boost::enable_shared_from_this<AsioA
    }
 
    static void stdOutCallback(const boost::weak_ptr<Impl>& instance,
-                              boost::system::error_code ec, size_t bytesRead)
+                              const boost::system::error_code& ec, size_t bytesRead)
    {
       // check to make sure the instance is still alive
       // if not, we just ignore this callback as it is stale, with no object alive to service it
@@ -1062,7 +1062,7 @@ struct AsioAsyncChildProcess::Impl : public boost::enable_shared_from_this<AsioA
    }
 
    static void stdErrCallback(const boost::weak_ptr<Impl>& instance,
-                              boost::system::error_code ec, size_t bytesRead)
+                              const boost::system::error_code& ec, size_t bytesRead)
    {
       // check to make sure the instance is still alive
       // if not, we just ignore this callback as it is stale, with no object alive to service it
@@ -1073,7 +1073,7 @@ struct AsioAsyncChildProcess::Impl : public boost::enable_shared_from_this<AsioA
       }
    }
 
-   void onReadStdOut(boost::system::error_code ec, size_t bytesRead)
+   void onReadStdOut(const boost::system::error_code& ec, size_t bytesRead)
    {
       if (ec)
          return handleError(ec);
@@ -1086,7 +1086,7 @@ struct AsioAsyncChildProcess::Impl : public boost::enable_shared_from_this<AsioA
       beginReadStdOut();
    }
 
-   void onReadStdErr(boost::system::error_code ec, size_t bytesRead)
+   void onReadStdErr(const boost::system::error_code& ec, size_t bytesRead)
    {
       if (ec)
          return handleError(ec);
@@ -1099,7 +1099,7 @@ struct AsioAsyncChildProcess::Impl : public boost::enable_shared_from_this<AsioA
       beginReadStdErr();
    }
 
-   static void writeCallback(const boost::weak_ptr<Impl>& instance, boost::system::error_code ec, bool eof)
+   static void writeCallback(const boost::weak_ptr<Impl>& instance, const boost::system::error_code& ec, bool eof)
    {
       // check to make sure the instance is still alive
       // if not, we just ignore this callback as it is stale, with no object alive to service it
@@ -1110,7 +1110,7 @@ struct AsioAsyncChildProcess::Impl : public boost::enable_shared_from_this<AsioA
       }
    }
 
-   void onWriteStdIn(boost::system::error_code ec, bool eof)
+   void onWriteStdIn(const boost::system::error_code& ec, bool eof)
    {
       boost::unique_lock<boost::mutex> lock(mutex_);
 
@@ -1157,7 +1157,7 @@ struct AsioAsyncChildProcess::Impl : public boost::enable_shared_from_this<AsioA
          beginWriteStdIn(lock);
    }
 
-   void handleError(boost::system::error_code ec)
+   void handleError(const boost::system::error_code& ec)
    {
       // if we were aborted, we did this ourselves so do not propagate the error
       if (ec == boost::asio::error::operation_aborted) return;

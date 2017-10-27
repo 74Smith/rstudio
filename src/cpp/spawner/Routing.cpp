@@ -136,7 +136,7 @@ void ConnectionContext::writeStreamResponseImpl(const std::string& rawData, int 
       writeNext(lock);
 }
 
-void ConnectionContext::onWrite(boost::system::error_code ec)
+void ConnectionContext::onWrite(const boost::system::error_code& ec)
 {
    boost::unique_lock<boost::mutex> lock(mutex_);
 
