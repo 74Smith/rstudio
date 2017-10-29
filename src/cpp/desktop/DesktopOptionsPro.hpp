@@ -38,6 +38,7 @@ OptionsPro& optionsPro();
 class OptionsPro : boost::noncopyable
 {
 public:
+   void initFromCommandLine(const QStringList& arguments);
    void setLicenseMode(core::activation::LicenseMode mode);
    core::activation::LicenseMode getLicenseMode() const;
 
@@ -47,15 +48,19 @@ public:
    void setLicenseProxy(const std::string& proxy);
    std::string getLicenseProxy() const;
 
+   bool editLicense() const;
+
 private:
    OptionsPro() : settings_(FORMAT, QSettings::UserScope,
                          QString::fromUtf8("RStudio"),
-                         QString::fromUtf8("desktopPro"))
+                         QString::fromUtf8("desktopPro")),
+                  editLicense_(false)
    {
    }
    friend OptionsPro& optionsPro();
 
    QSettings settings_;
+   bool editLicense_;
 };
 
 } // namespace desktop

@@ -350,7 +350,9 @@ int main(int argc, char* argv[])
       // set the scripts path in options
       desktop::options().setScriptsPath(scriptsPath);
 
-      if (!desktop::activation::activation().getInitialLicense(installPath, devMode))
+      if (!desktop::activation::activation().getInitialLicense(pApp->arguments(),
+                                                               installPath,
+                                                               devMode))
       {
          return EXIT_FAILURE;
       }

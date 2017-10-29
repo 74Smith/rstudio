@@ -130,9 +130,11 @@ std::string DesktopActivation::licenseStatus()
    return core::activation::licenseStatus(licenseManager_);
 }
 
-bool DesktopActivation::getInitialLicense(const core::FilePath& installPath, bool devMode)
+bool DesktopActivation::getInitialLicense(const QStringList& arguments,
+                                          const core::FilePath& installPath,
+                                          bool devMode)
 {
-   return getInitialLicenseImpl(installPath, devMode);
+   return getInitialLicenseImpl(arguments, installPath, devMode);
 }
 
 void DesktopActivation::showLicenseDialog()
@@ -149,8 +151,12 @@ bool DesktopActivation::hasLicenseLostSignal() const
 // Private implementation below here to simplify merging with Open Source
 /////////////////////////////////////////////////////////////////////////
 
-bool DesktopActivation::getInitialLicenseImpl(const core::FilePath& installPath, bool devMode)
+bool DesktopActivation::getInitialLicenseImpl(const QStringList& arguments,
+                                              const core::FilePath& installPath,
+                                              bool devMode)
 {
+   desktop::optionsPro().initFromCommandLine(arguments);
+
    if (!DesktopActivation::findLicenseManagerPath(installPath, devMode))
    {
       core::activation::setLicenseExpired();
@@ -171,6 +177,12 @@ bool DesktopActivation::getInitialLicenseImpl(const core::FilePath& installPath,
          showErrorMsg("Unable to initialize license system.");
          return false;
       }
+   }
+
+   if (desktop::optionsPro().editLicense())
+   {
+      if (!desktop::options().runDiagnostics())
+         desktop::activation::showLicenseDialog();
    }
 
    setLicenseManagerFromEnvironment();
