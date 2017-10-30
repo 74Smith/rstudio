@@ -31,6 +31,26 @@ const JobOperation::NameToValueMap JobOperation::nameToValue =
    {"Kill", Kill}
 };
 
+template <typename T>
+bool getOptionalParam(const json::Object& json, const std::string& param, T* outParam)
+{
+   json::Object::const_iterator it = json.find(param);
+   if (it != json.end())
+   {
+      if (!json::isType<T>(it->second))
+      {
+         LOG_ERROR_MESSAGE("Request contains invalid type for " + param + " in message: " +
+                           json::write(json));
+         return false;
+      }
+
+      *outParam = (it->second).get_value<T>();
+      return true;
+   }
+
+   return true;
+}
+
 PluginRequest::PluginRequest(int type, uint64_t requestId, const std::string& username) :
    requestId(requestId), username(username)
 {
@@ -43,17 +63,23 @@ PluginRequest::PluginRequest(int type, uint64_t requestId, const std::string& us
 
 PluginRequest::PluginRequest(const json::Object& json)
 {
+   data = json;
+
    Error error = json::readObject(data,
                                   "type", &type_,
-                                  "requestId", &requestId,
-                                  "username", &username);
+                                  "requestId", &requestId);
    if (error)
    {
       LOG_ERROR(error);
       isValid_ = false;
+      return;
    }
-   else
-      isValid_ = true;
+
+   if (!getOptionalParam(json, "username", &username))
+   {
+      isValid_ = false;
+      return;
+   }
 }
 
 boost::shared_ptr<PluginRequest> PluginRequest::fromJson(const json::Object& json)
@@ -157,33 +183,25 @@ JobStateRequest::JobStateRequest(const json::Object& json) :
       return;
    }
 
-   json::Object::const_iterator it = json.find("startTime");
-   if (it != json.end())
+   std::string st;
+   if (!getOptionalParam(json, "startTime", &st))
    {
-      if (!json::isType<std::string>(it->second))
-      {
-         LOG_ERROR_MESSAGE("JobStateRequest contains invalid type for startTime in message: " +
-                           json::write(json));
-         isValid_ = false;
-         return;
-      }
-
-      startTime = (it->second).get_value<std::string>();
+      isValid_ = false;
+      return;
    }
 
-   it = json.find("endTime");
-   if (it != json.end())
-   {
-      if (!json::isType<std::string>(it->second))
-      {
-         LOG_ERROR_MESSAGE("JobStateRequest contains invalid type for endTime in message: " +
-                           json::write(json));
-         isValid_ = false;
-         return;
-      }
+   if (!st.empty())
+      startTime = st;
 
-      endTime = (it->second).get_value<std::string>();
+   std::string et;
+   if (!getOptionalParam(json, "endTime", &et))
+   {
+      isValid_ = false;
+      return;
    }
+
+   if (!et.empty())
+      endTime = et;
 }
 
 JobStatusRequest::JobStatusRequest(uint64_t requestId, const std::string& username,
