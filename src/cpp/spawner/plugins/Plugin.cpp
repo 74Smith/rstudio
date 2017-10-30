@@ -176,7 +176,7 @@ Error Plugin::bootstrap()
    }
    else if (!bootstrapSuccess_)
    {
-      return systemError(boost::system::errc::timed_out,
+      return systemError(boost::system::errc::protocol_error,
                          "Failed to properly bootstrap plugin " + cluster_->name(),
                          ERROR_LOCATION);
    }
@@ -391,9 +391,9 @@ void Plugin::parseMessage(const std::string& message)
    }
 
    // handle message
-   if (response->responseType() == ResponseType::ClusterInfoResponse)
+   if (response->messageType() == ResponseType::ClusterInfoResponse)
       handleClusterInfo(response);
-   else if (response->responseType() != ResponseType::Heartbeat &&
+   else if (response->messageType() != ResponseType::Heartbeat &&
             callbacks_.onResponse)
    {
       // notify listener of the received response object

@@ -15,6 +15,7 @@
 
 #include <core/FileLogWriter.hpp>
 #include <core/LogWriter.hpp>
+#include <core/SafeConvert.hpp>
 #include <core/SyslogLogWriter.hpp>
 #include <core/system/PosixSystem.hpp>
 
@@ -26,8 +27,70 @@ using namespace rstudio::core;
 using namespace rstudio::core::system;
 using namespace rstudio::spawner;
 
+namespace {
+
+boost::shared_ptr<impls::FrameworkCommunicator> s_communicator;
+bool s_exit = false;
+boost::mutex s_mutex;
+boost::condition_variable s_cond;
+
+void shutdown()
+{
+   LOG_INFO_MESSAGE("Stopping plugin...");
+
+   if (s_communicator)
+      s_communicator->stop();
+
+   // signal that we are ready to exit
+   boost::unique_lock<boost::mutex> lock(s_mutex);
+   s_exit = true;
+   s_cond.notify_all();
+}
+
+void onSignal(int signal)
+{
+   LOG_INFO_MESSAGE("Received signal " + safe_convert::numberToString(signal));
+
+   if (signal == SigTerm)
+      shutdown();
+}
+
+void onFrameworkError(const Error& error)
+{
+   LOG_ERROR(error);
+   LOG_ERROR_MESSAGE("Received fatal error while attempting to communicate with Job Spawner Framework.");
+
+   shutdown();
+}
+
+} // anonymous namespace
+
+namespace rstudio {
+namespace spawner {
+namespace impls {
+
+boost::shared_ptr<impls::FrameworkCommunicator> frameworkCommunicator()
+{
+   if (!s_communicator)
+   {
+      impls::local::Options& options = impls::local::options();
+      s_communicator.reset(new impls::FrameworkCommunicator(options.threadPoolSize(),
+                                                            onFrameworkError));
+   }
+
+   return s_communicator;
+}
+
+} // namespace impls
+} // namespace spawner
+} // namespace rstudio
+
 int main(int argc, char** argv)
 {
+   int i = 0;
+   while (i<1)
+      continue;
+
    // initialize system log so we capture all errors including ones which occur reading the config file
    addLogWriter(boost::shared_ptr<LogWriter>(
                    new SyslogLogWriter("rstudio-local-spawner", kLogLevelWarning)));
@@ -81,6 +144,23 @@ int main(int argc, char** argv)
                                         kLogLevelDebug,
                                         options.scratchPath())));
    }
+
+   // register signal handlers
+   handleSignal(SigTerm, onSignal);
+
+   // start communication with Job Spawner framework
+   boost::shared_ptr<impls::FrameworkCommunicator> comms = impls::frameworkCommunicator();
+   Error error = comms->start();
+   if (error)
+   {
+      LOG_ERROR(error);
+      return EXIT_FAILURE;
+   }
+
+   // wait for exit
+   boost::unique_lock<boost::mutex> lock(s_mutex);
+   if (!s_exit)
+      s_cond.wait(lock);
 
    return EXIT_SUCCESS;
 }

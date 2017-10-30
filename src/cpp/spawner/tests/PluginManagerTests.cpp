@@ -121,7 +121,7 @@ context("PluginManagerTests")
    test_that("PluginManager invokes error handler when invalid response type is received for a request")
    {
       PluginFixture pluginFixture;
-      int responseType = static_cast<int>(ResponseType::JobStatusResponse);
+      int responseType = ResponseType::JobStatusResponse;
       std::string responseTypeStr = safe_convert::numberToString(responseType);
       pluginFixture.jobStateResponse = "{\"type\":" + responseTypeStr +
             ",\"sequences\":[{\"requestId\":1,\"seqId\":1}], \"responseId\":1, \"id\":\"JOB-ID-1\", \"name\":\"my job!\","
@@ -283,7 +283,7 @@ context("PluginManagerTests")
    test_that("PluginManager invokes correct request callback for streaming responses")
    {
       PluginFixture pluginFixture;
-      std::string responseTypeStr = safe_convert::numberToString(static_cast<int>(ResponseType::JobStatusResponse));
+      std::string responseTypeStr = safe_convert::numberToString(ResponseType::JobStatusResponse);
       pluginFixture.jobStatusResponse = "{\"type\":" + responseTypeStr +
                   ",\"sequences\":[{\"requestId\":1,\"seqId\":1}], \"responseId\":1, \"id\":\"JOB-ID-1\", \"name\":\"my job!\","
                   "\"status\":\"success\", \"exitCode\": -1}";
@@ -451,7 +451,7 @@ context("PluginManagerTests")
    test_that("PluginManager correctly buffers and reorders stream messages")
    {
       PluginFixture pluginFixture;
-      std::string responseTypeStr = safe_convert::numberToString(static_cast<int>(ResponseType::JobStatusResponse));
+      std::string responseTypeStr = safe_convert::numberToString(ResponseType::JobStatusResponse);
 
       std::vector<std::string> jobStatuses =
       {
@@ -560,7 +560,7 @@ context("PluginManagerTests")
    {
       PluginFixture pluginFixture;
       std::string responseTypeStr = safe_convert::numberToString(
-               static_cast<int>(ResponseType::JobResourceUtilizationResponse));
+               ResponseType::JobResourceUtilizationResponse);
 
       std::vector<std::string> jobResourceUtils =
       {
@@ -658,7 +658,7 @@ context("PluginManagerTests")
    test_that("PluginManager correctly sends cancel request when cancellation handle is destroyed")
    {
       PluginFixture pluginFixture;
-      std::string responseTypeStr = safe_convert::numberToString(static_cast<int>(ResponseType::JobStatusResponse));
+      std::string responseTypeStr = safe_convert::numberToString(ResponseType::JobStatusResponse);
 
       std::vector<std::string> jobStatuses =
       {

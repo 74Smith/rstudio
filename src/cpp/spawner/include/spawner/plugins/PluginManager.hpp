@@ -272,7 +272,7 @@ private:
       template<typename HandlerType, typename ResponseType>
       ResponseType writeStreamResponse(int seqId, HandlerType& handler, ResponseType response);
 
-      void handleInvalidResponseError(ResponseType expectedResponseType);
+      void handleInvalidResponseError(int expectedResponseType);
 
    };
 

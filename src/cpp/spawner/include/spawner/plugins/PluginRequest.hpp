@@ -21,22 +21,27 @@
 #include <core/Error.hpp>
 #include <core/json/Json.hpp>
 
+#include <spawner/plugins/PluginMessage.hpp>
+
 namespace rstudio {
 namespace spawner {
 namespace plugins {
 
 // RequestType enum
 // used to inform the plugin of the request type
-enum class RequestType
+struct RequestType
 {
-   Heartbeat = 0,
-   ClusterInfoRequest = 1,
-   SubmitJobRequest = 2,
-   JobStateRequest = 3,
-   JobStatusRequest = 4,
-   JobControlRequest = 5,
-   JobOutputRequest = 6,
-   JobResourceUtilizationRequest = 7
+   enum rt
+   {
+      Heartbeat = 0,
+      ClusterInfoRequest = 1,
+      SubmitJobRequest = 2,
+      JobStateRequest = 3,
+      JobStatusRequest = 4,
+      JobControlRequest = 5,
+      JobOutputRequest = 6,
+      JobResourceUtilizationRequest = 7
+   };
 };
 
 // JobOperation enum
@@ -66,9 +71,10 @@ struct JobOperation
 
 // PluginRequest
 // encapsulates a request to a plugin
-struct PluginRequest
+struct PluginRequest : public PluginMessage
 {
-   PluginRequest(RequestType type, uint64_t requestId, const std::string& username);
+   PluginRequest(int type, uint64_t requestId, const std::string& username);
+   PluginRequest(const core::json::Object& object);
 
    // writes the request to JSON
    std::string toJson() const
@@ -78,12 +84,11 @@ struct PluginRequest
       return stream.str();
    }
 
-   RequestType type;
+   // helper method to deserialize from json
+   static boost::shared_ptr<PluginRequest> fromJson(const core::json::Object& json);
+
    uint64_t requestId;
    std::string username;
-
-   // json object that stores the request data
-   core::json::Object data;
 };
 
 // HeartbeatRequest
@@ -91,6 +96,9 @@ struct PluginRequest
 struct HeartbeatRequest : public PluginRequest
 {
    HeartbeatRequest();
+   HeartbeatRequest(const core::json::Object& json);
+
+   virtual int messageType() const { return RequestType::Heartbeat; }
 };
 
 // ClusterInfoRequest
@@ -98,6 +106,9 @@ struct HeartbeatRequest : public PluginRequest
 struct ClusterInfoRequest : public PluginRequest
 {
    ClusterInfoRequest();
+   ClusterInfoRequest(const core::json::Object& json);
+
+   virtual int messageType() const { return RequestType::ClusterInfoRequest; }
 };
 
 // SubmitJobRequest
@@ -105,6 +116,9 @@ struct ClusterInfoRequest : public PluginRequest
 struct SubmitJobRequest : public PluginRequest
 {
    SubmitJobRequest(uint64_t requestId, const std::string& username, const core::json::Object& job);
+   SubmitJobRequest(const core::json::Object& json);
+
+   virtual int messageType() const { return RequestType::SubmitJobRequest; }
 
    // json object which represents the job
    core::json::Object job;
@@ -118,6 +132,9 @@ struct JobStateRequest : public PluginRequest
                    const std::string& jobId,
                    const boost::optional<std::string>& startTime = boost::none,
                    const boost::optional<std::string>& endTime = boost::none);
+   JobStateRequest(const core::json::Object& json);
+
+   virtual int messageType() const { return RequestType::JobStateRequest; }
 
    // job to get state for
    // a * represents all jobs for the particular user
@@ -135,6 +152,9 @@ struct JobStatusRequest : public PluginRequest
 {
    JobStatusRequest(uint64_t requestId, const std::string& username,
                     const std::string& jobId, bool cancel = false);
+   JobStatusRequest(const core::json::Object& json);
+
+   virtual int messageType() const { return RequestType::JobStatusRequest; }
 
    // specific job to get status for
    // a * represents all jobs for the particular user
@@ -152,6 +172,9 @@ struct JobControlRequest : public PluginRequest
 {
    JobControlRequest(uint64_t requestId, const std::string& username,
                      const std::string& jobId, int operation);
+   JobControlRequest(const core::json::Object& json);
+
+   virtual int messageType() const { return RequestType::JobControlRequest; }
 
    std::string jobId;
    int operation;
@@ -164,6 +187,9 @@ struct JobOutputRequest : public PluginRequest
 {
    JobOutputRequest(uint64_t requestId, const std::string& username, const std::string& jobId,
                     bool cancel = false);
+   JobOutputRequest(const core::json::Object& json);
+
+   virtual int messageType() const { return RequestType::JobOutputRequest; }
 
    std::string jobId;
 
@@ -179,6 +205,9 @@ struct JobResourceUtilizationRequest : public PluginRequest
 {
    JobResourceUtilizationRequest(uint64_t requestId, const std::string& username, const std::string& jobId,
                                  bool cancel = false);
+   JobResourceUtilizationRequest(const core::json::Object& json);
+
+   virtual int messageType() const { return RequestType::JobResourceUtilizationRequest; }
 
    std::string jobId;
 

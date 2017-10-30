@@ -28,6 +28,10 @@ namespace impls {
 
 using namespace plugins;
 
+// singleton
+class FrameworkCommunicator;
+boost::shared_ptr<FrameworkCommunicator> frameworkCommunicator();
+
 class FrameworkCommunicator : boost::noncopyable, public boost::enable_shared_from_this<FrameworkCommunicator>
 {
 public:
@@ -39,6 +43,8 @@ public:
 
 private:
    unsigned int numThreads_;
+   boost::function<void(const core::Error& error)> onError_;
+
    boost::asio::io_service ioService_;
    std::vector<boost::shared_ptr<boost::thread> > threads_;
 
@@ -52,10 +58,10 @@ private:
 
    void startThreads();
    void runServiceThread();
-   core::Error assignStreams();
    void beginReadStdIn();
    void onStdin(const boost::system::error_code& error, size_t bytesRead);
    void reportError(const core::Error& error);
+   void parseMessage(const std::string& message);
 };
 
 } // namespace impl

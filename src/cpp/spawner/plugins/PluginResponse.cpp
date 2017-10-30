@@ -26,9 +26,10 @@ namespace plugins {
 
 using namespace rstudio::core;
 
-PluginResponse::PluginResponse(const json::Object& json) :
-   data(json), isCorrectType_(boost::indeterminate)
+PluginResponse::PluginResponse(const json::Object& json)
 {
+   data = json;
+
    Error error = json::readObject(data,
                                   "type", &type_,
                                   "requestId", &requestId,
@@ -55,19 +56,19 @@ boost::shared_ptr<PluginResponse> PluginResponse::fromJson(const json::Object& j
 
    switch (type)
    {
-      case static_cast<int>(ResponseType::Heartbeat):
+      case ResponseType::Heartbeat:
          return boost::shared_ptr<PluginResponse>(new HeartbeatResponse(json));
-      case static_cast<int>(ResponseType::ClusterInfoResponse):
+      case ResponseType::ClusterInfoResponse:
          return boost::shared_ptr<PluginResponse>(new ClusterInfoResponse(json));
-      case static_cast<int>(ResponseType::JobStateResponse):
+      case ResponseType::JobStateResponse:
          return boost::shared_ptr<PluginResponse>(new JobStateResponse(json));
-      case static_cast<int>(ResponseType::JobStatusResponse):
+      case ResponseType::JobStatusResponse:
          return boost::shared_ptr<PluginResponse>(new JobStatusResponse(json));
-      case static_cast<int>(ResponseType::JobControlResponse):
+      case ResponseType::JobControlResponse:
          return boost::shared_ptr<PluginResponse>(new JobControlResponse(json));
-      case static_cast<int>(ResponseType::JobOutputResponse):
+      case ResponseType::JobOutputResponse:
          return boost::shared_ptr<PluginResponse>(new JobOutputResponse(json));
-      case static_cast<int>(ResponseType::JobResourceUtilizationResponse):
+      case ResponseType::JobResourceUtilizationResponse:
          return boost::shared_ptr<PluginResponse>(new JobResourceUtilizationResponse(json));
       default:
          LOG_ERROR_MESSAGE("Invalid message type received: " +
@@ -76,35 +77,12 @@ boost::shared_ptr<PluginResponse> PluginResponse::fromJson(const json::Object& j
    }
 }
 
-bool PluginResponse::isValid()
-{
-   if (boost::indeterminate(isCorrectType_))
-      isCorrectType_ = isCorrectType();
-
-   return isValid_ && isCorrectType_;
-}
-
-bool PluginResponse::isCorrectType() const
-{
-   int type = static_cast<int>(responseType());
-   if (type != type_)
-   {
-      LOG_ERROR_MESSAGE("Attempted to construct message of type " +
-                        safe_convert::numberToString<int>(type) +
-                        " from message type: " +
-                        safe_convert::numberToString<int>(type_));
-      return false;
-   }
-
-   return true;
-}
-
 ErrorResponse::ErrorResponse(ResponseError error, const std::string& message) :
    errorCode(error), errorMessage(message)
 {
    requestId = 0;
    responseId = 0;
-   type_ = static_cast<int>(ResponseType::ErrorResponse);
+   type_ = ResponseType::ErrorResponse;
    isValid_ = true;
 }
 

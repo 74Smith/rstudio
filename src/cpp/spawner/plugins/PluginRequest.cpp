@@ -13,11 +13,16 @@
  *
  */
 
+#include <core/json/JsonRpc.hpp>
+#include <core/SafeConvert.hpp>
+
 #include <spawner/plugins/PluginRequest.hpp>
 
 namespace rstudio {
 namespace spawner {
 namespace plugins {
+
+using namespace core;
 
 const JobOperation::NameToValueMap JobOperation::nameToValue =
 {
@@ -26,17 +31,74 @@ const JobOperation::NameToValueMap JobOperation::nameToValue =
    {"Kill", Kill}
 };
 
-PluginRequest::PluginRequest(RequestType type, uint64_t requestId, const std::string& username) :
-   type(type), requestId(requestId), username(username)
+PluginRequest::PluginRequest(int type, uint64_t requestId, const std::string& username) :
+   requestId(requestId), username(username)
 {
-   data["type"] = static_cast<int>(type);
+   type_ = type;
+   data["type"] = type;
    data["requestId"] = requestId;
    if (!username.empty())
       data["username"] = username;
 }
 
+PluginRequest::PluginRequest(const json::Object& json)
+{
+   Error error = json::readObject(data,
+                                  "type", &type_,
+                                  "requestId", &requestId,
+                                  "username", &username);
+   if (error)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+   }
+   else
+      isValid_ = true;
+}
+
+boost::shared_ptr<PluginRequest> PluginRequest::fromJson(const json::Object& json)
+{
+   int type = 0;
+
+   Error error = json::readObject(json, "type", &type);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return boost::shared_ptr<PluginRequest>();
+   }
+
+   switch (type)
+   {
+      case static_cast<int>(RequestType::Heartbeat):
+         return boost::shared_ptr<PluginRequest>(new HeartbeatRequest(json));
+      case static_cast<int>(RequestType::ClusterInfoRequest):
+         return boost::shared_ptr<PluginRequest>(new ClusterInfoRequest(json));
+      case static_cast<int>(RequestType::JobControlRequest):
+         return boost::shared_ptr<PluginRequest>(new JobControlRequest(json));
+      case static_cast<int>(RequestType::JobOutputRequest):
+         return boost::shared_ptr<PluginRequest>(new JobOutputRequest(json));
+      case static_cast<int>(RequestType::JobResourceUtilizationRequest):
+         return boost::shared_ptr<PluginRequest>(new JobResourceUtilizationRequest(json));
+      case static_cast<int>(RequestType::JobStateRequest):
+         return boost::shared_ptr<PluginRequest>(new JobStateRequest(json));
+      case static_cast<int>(RequestType::JobStatusRequest):
+         return boost::shared_ptr<PluginRequest>(new JobStatusRequest(json));
+      case static_cast<int>(RequestType::SubmitJobRequest):
+         return boost::shared_ptr<PluginRequest>(new SubmitJobRequest(json));
+      default:
+         LOG_ERROR_MESSAGE("Invalid message type received: " +
+                           safe_convert::numberToString<int>(type));
+         return boost::shared_ptr<PluginRequest>();
+   }
+}
+
 HeartbeatRequest::HeartbeatRequest() :
    PluginRequest(RequestType::Heartbeat, 0, "")
+{
+}
+
+HeartbeatRequest::HeartbeatRequest(const json::Object& json) :
+   PluginRequest(json)
 {
 }
 
@@ -45,11 +107,28 @@ ClusterInfoRequest::ClusterInfoRequest():
 {
 }
 
+ClusterInfoRequest::ClusterInfoRequest(const json::Object& json):
+   PluginRequest(json)
+{
+}
+
+
 SubmitJobRequest::SubmitJobRequest(uint64_t requestId, const std::string& username,
-                                   const core::json::Object& job) :
+                                   const json::Object& job) :
    PluginRequest(RequestType::SubmitJobRequest, requestId, username)
 {
-   data = job;
+   data["job"] = job;
+}
+
+SubmitJobRequest::SubmitJobRequest(const json::Object& json) :
+   PluginRequest(json)
+{
+   Error error = json::readObject(json, "job", &job);
+   if (error)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+   }
 }
 
 JobStateRequest::JobStateRequest(uint64_t requestId, const std::string& username,
@@ -67,6 +146,46 @@ JobStateRequest::JobStateRequest(uint64_t requestId, const std::string& username
       data["endTime"] = endTime.get();
 }
 
+JobStateRequest::JobStateRequest(const json::Object& json) :
+   PluginRequest(json)
+{
+   Error error = json::readObject(json, "jobId", &jobId);
+   if (error)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+      return;
+   }
+
+   json::Object::const_iterator it = json.find("startTime");
+   if (it != json.end())
+   {
+      if (!json::isType<std::string>(it->second))
+      {
+         LOG_ERROR_MESSAGE("JobStateRequest contains invalid type for startTime in message: " +
+                           json::write(json));
+         isValid_ = false;
+         return;
+      }
+
+      startTime = (it->second).get_value<std::string>();
+   }
+
+   it = json.find("endTime");
+   if (it != json.end())
+   {
+      if (!json::isType<std::string>(it->second))
+      {
+         LOG_ERROR_MESSAGE("JobStateRequest contains invalid type for endTime in message: " +
+                           json::write(json));
+         isValid_ = false;
+         return;
+      }
+
+      endTime = (it->second).get_value<std::string>();
+   }
+}
+
 JobStatusRequest::JobStatusRequest(uint64_t requestId, const std::string& username,
                                    const std::string& jobId,
                                    bool cancel) :
@@ -75,6 +194,18 @@ JobStatusRequest::JobStatusRequest(uint64_t requestId, const std::string& userna
 {
    data["jobId"] = jobId;
    data["cancel"] = cancel;
+}
+
+JobStatusRequest::JobStatusRequest(const json::Object& json) :
+   PluginRequest(json)
+{
+   Error error = json::readObject(json, "jobId", &jobId, "cancel", &cancel);
+   if (error)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+      return;
+   }
 }
 
 JobControlRequest::JobControlRequest(uint64_t requestId, const std::string& username,
@@ -86,6 +217,18 @@ JobControlRequest::JobControlRequest(uint64_t requestId, const std::string& user
    data["operation"] = operation;
 }
 
+JobControlRequest::JobControlRequest(const json::Object& json) :
+   PluginRequest(json)
+{
+   Error error = json::readObject(json, "jobId", &jobId, "operation", &operation);
+   if (error)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+      return;
+   }
+}
+
 JobOutputRequest::JobOutputRequest(uint64_t requestId, const std::string& username,
                                    const std::string& jobId, bool cancel) :
    PluginRequest(RequestType::JobOutputRequest, requestId, username),
@@ -95,6 +238,18 @@ JobOutputRequest::JobOutputRequest(uint64_t requestId, const std::string& userna
    data["cancel"] = cancel;
 }
 
+JobOutputRequest::JobOutputRequest(const json::Object& json) :
+   PluginRequest(json)
+{
+   Error error = json::readObject(json, "jobId", &jobId, "cancel", &cancel);
+   if (error)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+      return;
+   }
+}
+
 JobResourceUtilizationRequest::JobResourceUtilizationRequest(uint64_t requestId, const std::string& username,
                                                              const std::string& jobId, bool cancel) :
    PluginRequest(RequestType::JobResourceUtilizationRequest, requestId, username),
@@ -102,6 +257,18 @@ JobResourceUtilizationRequest::JobResourceUtilizationRequest(uint64_t requestId,
 {
    data["jobId"] = jobId;
    data["cancel"] = cancel;
+}
+
+JobResourceUtilizationRequest::JobResourceUtilizationRequest(const json::Object& json) :
+   PluginRequest(json)
+{
+   Error error = json::readObject(json, "jobId", &jobId, "cancel", &cancel);
+   if (error)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+      return;
+   }
 }
 
 } // namespace plugins

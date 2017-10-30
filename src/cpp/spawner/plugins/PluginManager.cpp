@@ -553,7 +553,7 @@ ResponseType PluginManager::CallbackVisitor::writeStreamResponse(int seqId,
 
 void PluginManager::CallbackVisitor::operator()(JobStateResponseHandler handler)
 {
-   if(response->responseType() != ResponseType::JobStateResponse)
+   if(response->messageType() != ResponseType::JobStateResponse)
    {
       handleInvalidResponseError(ResponseType::JobStateResponse);
       return;
@@ -565,7 +565,7 @@ void PluginManager::CallbackVisitor::operator()(JobStateResponseHandler handler)
 
 void PluginManager::CallbackVisitor::operator()(JobStatusResponseHandler handler)
 {
-   if(response->responseType() != ResponseType::JobStatusResponse)
+   if(response->messageType() != ResponseType::JobStatusResponse)
    {
       handleInvalidResponseError(ResponseType::JobStatusResponse);
       return;
@@ -581,7 +581,7 @@ void PluginManager::CallbackVisitor::operator()(JobStatusResponseHandler handler
 
 void PluginManager::CallbackVisitor::operator()(JobControlResponseHandler handler)
 {
-   if(response->responseType() != ResponseType::JobControlResponse)
+   if(response->messageType() != ResponseType::JobControlResponse)
    {
       handleInvalidResponseError(ResponseType::JobControlResponse);
       return;
@@ -593,7 +593,7 @@ void PluginManager::CallbackVisitor::operator()(JobControlResponseHandler handle
 
 void PluginManager::CallbackVisitor::operator()(JobOutputResponseHandler handler)
 {
-   if(response->responseType() != ResponseType::JobOutputResponse)
+   if(response->messageType() != ResponseType::JobOutputResponse)
    {
       handleInvalidResponseError(ResponseType::JobOutputResponse);
       return;
@@ -607,7 +607,7 @@ void PluginManager::CallbackVisitor::operator()(JobOutputResponseHandler handler
 
 void PluginManager::CallbackVisitor::operator()(JobResourceUtilizationResponseHandler handler)
 {
-   if(response->responseType() != ResponseType::JobResourceUtilizationResponse)
+   if(response->messageType() != ResponseType::JobResourceUtilizationResponse)
    {
       handleInvalidResponseError(ResponseType::JobResourceUtilizationResponse);
       return;
@@ -619,20 +619,20 @@ void PluginManager::CallbackVisitor::operator()(JobResourceUtilizationResponseHa
    handleStreamResponse(handler, streamResponse);
 }
 
-void PluginManager::CallbackVisitor::handleInvalidResponseError(ResponseType expectedResponseType)
+void PluginManager::CallbackVisitor::handleInvalidResponseError(int expectedResponseType)
 {
    parent.cancelTimers(callbackInfo->requestTimers);
    parent.removeOutstandingRequest(requestId, plugin);
    parent.consumeCallbacks(requestId);
 
-   int messageType = static_cast<int>(response->responseType());
+   int messageType = response->messageType();
    Error err = systemError(boost::system::errc::protocol_error,
                            "Invalid message type " +
                            safe_convert::numberToString(messageType) +
                            " received for request " +
                            safe_convert::numberToString(requestId) +
                            " but expected message type " +
-                           safe_convert::numberToString(static_cast<int>(expectedResponseType)),
+                           safe_convert::numberToString(expectedResponseType),
                            ERROR_LOCATION);
    LOG_ERROR(err);
 
@@ -662,7 +662,7 @@ void PluginManager::onResponse(int instanceCounter,
 
    // determine which request callbacks correspond to this response
    std::vector<uint64_t> requestIds;
-   switch(response->responseType())
+   switch(response->messageType())
    {
       case ResponseType::JobStateResponse:
       case ResponseType::JobOutputResponse:
@@ -709,7 +709,7 @@ void PluginManager::onResponse(int instanceCounter,
          break;
       }
       default:
-         int messageType = static_cast<int>(response->responseType());
+         int messageType = response->messageType();
          LOG_ERROR_MESSAGE("Invalid message type received: " +
                            safe_convert::numberToString(messageType));
          return;

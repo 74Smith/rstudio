@@ -1,0 +1,52 @@
+/*
+ * PluginMessage.hpp
+ *
+ * Copyright (C) 2017 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#ifndef SPAWNER_PLUGINS_PLUGIN_MESSAGE_HPP
+#define SPAWNER_PLUGINS_PLUGIN_MESSAGE_HPP
+
+#include <boost/optional.hpp>
+#include <boost/logic/tribool.hpp>
+
+#include <core/Error.hpp>
+#include <core/json/Json.hpp>
+
+namespace rstudio {
+namespace spawner {
+namespace plugins {
+
+struct PluginMessage
+{
+public:
+   PluginMessage() : type_(0), isCorrectType_(boost::indeterminate), isValid_(true) {}
+
+   virtual int messageType() const = 0;
+   virtual bool isValid();
+
+   core::json::Object data;
+
+protected:
+   int type_;
+   boost::tribool isCorrectType_;
+   bool isValid_;
+
+   bool isCorrectType() const;
+};
+
+} // namespace plugins
+} // namespace spawner
+} // namespace rstudio
+
+#endif // SPAWNER_PLUGINS_PLUGIN_MESSAGE_HPP
+

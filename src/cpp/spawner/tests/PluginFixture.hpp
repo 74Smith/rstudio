@@ -58,9 +58,8 @@ struct PluginFixture
 
       json::Object request = val.get_obj();
 
-      int type = 0;
-      json::readObject(request, "type", &type);
-      RequestType requestType = static_cast<RequestType>(type);
+      int requestType = 0;
+      json::readObject(request, "type", &requestType);
 
       ++messagesReceived;
 

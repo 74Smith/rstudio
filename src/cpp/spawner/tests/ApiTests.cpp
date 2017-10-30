@@ -226,7 +226,7 @@ context("ApiTests")
       jobsArray.push_back(jobObj);
       responseJson["requestId"] = 1;
       responseJson["responseId"] = 1;
-      responseJson["type"] = static_cast<int>(ResponseType::JobStateResponse);
+      responseJson["type"] = ResponseType::JobStateResponse;
       responseJson["jobs"] = jobsArray;
       pluginFixture.jobStateResponse = json::write(responseJson);
 
@@ -301,7 +301,7 @@ context("ApiTests")
       jobsArray.push_back(jobObj);
       responseJson["requestId"] = 1;
       responseJson["responseId"] = 1;
-      responseJson["type"] = static_cast<int>(ResponseType::JobStateResponse);
+      responseJson["type"] = ResponseType::JobStateResponse;
       responseJson["jobs"] = jobsArray;
       pluginFixture.jobStateResponse = json::write(responseJson);
 
@@ -358,7 +358,7 @@ context("ApiTests")
       jobsArray.push_back(jobObj);
       responseJson["requestId"] = 1;
       responseJson["responseId"] = 1;
-      responseJson["type"] = static_cast<int>(ResponseType::JobStateResponse);
+      responseJson["type"] = ResponseType::JobStateResponse;
       responseJson["jobs"] = jobsArray;
       std::string responseStr = json::write(responseJson);
       fixture1.jobStateResponse = responseStr;
@@ -461,7 +461,7 @@ context("ApiTests")
       sequence["seqId"] = 2;
       sequencesArray.push_back(sequence);
       responseJson["responseId"] = 2;
-      responseJson["type"] = static_cast<int>(ResponseType::JobStatusResponse);
+      responseJson["type"] = ResponseType::JobStatusResponse;
       responseJson["sequences"] = sequencesArray;
       responseJson["id"] = "MyJobId";
       responseJson["name"] = "Happy little job";
@@ -595,7 +595,7 @@ context("ApiTests")
       json::Object responseJson;
       responseJson["requestId"] = 1;
       responseJson["responseId"] = 2;
-      responseJson["type"] = static_cast<int>(ResponseType::JobOutputResponse);
+      responseJson["type"] = ResponseType::JobOutputResponse;
       responseJson["output"] = output2;
       responseJson["seqId"] = 2;
       responseJson["complete"] = true;

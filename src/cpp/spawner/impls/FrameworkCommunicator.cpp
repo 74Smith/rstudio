@@ -18,29 +18,30 @@
 #include <boost/asio.hpp>
 #include <boost/foreach.hpp>
 
+#include <core/json/JsonRpc.hpp>
 #include <core/Log.hpp>
 #include <core/Thread.hpp>
 
 #include <impls/FrameworkCommunicator.hpp>
+#include <spawner/plugins/PluginRequest.hpp>
 
 namespace rstudio {
 namespace spawner {
 namespace impls {
 
 using namespace core;
+using namespace plugins;
 
-FrameworkCommunicator::FrameworkCommunicator(unsigned int numThreads) :
-   numThreads_(numThreads), stdinStream_(ioService_), stdoutStream_(ioService_)
+FrameworkCommunicator::FrameworkCommunicator(unsigned int numThreads,
+                                             boost::function<void(const core::Error& error)> onError) :
+   numThreads_(numThreads), onError_(onError),
+   stdinStream_(ioService_, ::dup(STDIN_FILENO)), stdoutStream_(ioService_, ::dup(STDOUT_FILENO))
 {
 }
 
 Error FrameworkCommunicator::start()
 {
    startThreads();
-
-   Error error = assignStreams();
-   if (error)
-      return error;
 
    beginReadStdIn();
 
@@ -67,22 +68,6 @@ void FrameworkCommunicator::runServiceThread()
    boost::asio::io_service::work work(ioService_);
 
    ioService_.run();
-}
-
-Error FrameworkCommunicator::assignStreams()
-{
-   // hook up stdin/stdout to boost posix streams
-   boost::system::error_code error;
-
-   stdinStream_.assign(STDIN_FILENO, error);
-   if (error)
-      return systemError(error.value(), "Could not attach stdin to posix stream", ERROR_LOCATION);
-
-   stdoutStream_.assign(STDOUT_FILENO, error);
-   if (error)
-      return systemError(error.value(), "Could not attach stdout to posix stream", ERROR_LOCATION);
-
-   return Success();
 }
 
 void FrameworkCommunicator::stop()
@@ -128,7 +113,7 @@ void FrameworkCommunicator::onStdin(const boost::system::error_code& ec, size_t 
    // has the latest view of our message handler member
    LOCK_MUTEX(mutex_)
    {
-      error = messageHandler_.handleBytes(stdinBuff_.c_str(), bytesRead, &messages);
+      error = messageHandler_.handleBytes(stdinBuff_, bytesRead, &messages);
    }
    END_LOCK_MUTEX
 
@@ -156,7 +141,39 @@ void FrameworkCommunicator::onStdin(const boost::system::error_code& ec, size_t 
 
 void FrameworkCommunicator::parseMessage(const std::string& message)
 {
+   json::Value val;
+   if (!json::parse(message, &val) || (val.type() != json::ObjectType))
+   {
+      Error err = systemError(boost::system::errc::protocol_error,
+                              "Received malformed framework message: " + message,
+                              ERROR_LOCATION);
 
+      reportError(err);
+      return;
+   }
+
+   boost::shared_ptr<PluginRequest> request = PluginRequest::fromJson(val.get_obj());
+   if (!request)
+   {
+      Error err = systemError(boost::system::errc::protocol_error,
+                              "Could not deserialize framework message: " + message,
+                              ERROR_LOCATION);
+
+      reportError(err);
+      return;
+   }
+
+   if (!request->isValid())
+   {
+      Error err = systemError(boost::system::errc::protocol_error,
+                              "Received invalid framework message: " + message,
+                              ERROR_LOCATION);
+
+      reportError(err);
+      return;
+   }
+
+   // handle message
 }
 
 void FrameworkCommunicator::reportError(const Error& error)
@@ -165,8 +182,8 @@ void FrameworkCommunicator::reportError(const Error& error)
    stop();
 
    // report the error
-   if (onError)
-      onError(error);
+   if (onError_)
+      onError_(error);
 }
 
 } // namespace impls
