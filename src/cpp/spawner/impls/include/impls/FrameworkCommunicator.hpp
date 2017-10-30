@@ -17,6 +17,7 @@
 #define SPAWNER_IMPLS_FRAMEWORK_COMMUNICATOR_HPP
 
 #include <boost/asio/io_service.hpp>
+#include <boost/asio/posix/stream_descriptor.hpp>
 #include <boost/thread/thread.hpp>
 
 #include <spawner/plugins/PluginMessageHandler.hpp>
@@ -30,7 +31,8 @@ using namespace plugins;
 class FrameworkCommunicator : boost::noncopyable, public boost::enable_shared_from_this<FrameworkCommunicator>
 {
 public:
-   FrameworkCommunicator(unsigned int numThreads) : numThreads_(numThreads) {}
+   FrameworkCommunicator(unsigned int numThreads,
+                         boost::function<void(const core::Error& error)> onError);
 
    core::Error start();
    void stop();
@@ -39,9 +41,21 @@ private:
    unsigned int numThreads_;
    boost::asio::io_service ioService_;
    std::vector<boost::shared_ptr<boost::thread> > threads_;
+
    PluginMessageHandler messageHandler_;
 
+   boost::asio::posix::stream_descriptor stdinStream_;
+   boost::asio::posix::stream_descriptor stdoutStream_;
+   char stdinBuff_[1024];
+
+   boost::mutex mutex_;
+
+   void startThreads();
    void runServiceThread();
+   core::Error assignStreams();
+   void beginReadStdIn();
+   void onStdin(const boost::system::error_code& error, size_t bytesRead);
+   void reportError(const core::Error& error);
 };
 
 } // namespace impl

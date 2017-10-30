@@ -15,9 +15,11 @@
 
 #include <string>
 
+#include <boost/asio.hpp>
 #include <boost/foreach.hpp>
 
 #include <core/Log.hpp>
+#include <core/Thread.hpp>
 
 #include <impls/FrameworkCommunicator.hpp>
 
@@ -27,9 +29,26 @@ namespace impls {
 
 using namespace core;
 
+FrameworkCommunicator::FrameworkCommunicator(unsigned int numThreads) :
+   numThreads_(numThreads), stdinStream_(ioService_), stdoutStream_(ioService_)
+{
+}
+
 Error FrameworkCommunicator::start()
 {
-   // start threads to handle processing of ioservice work items
+   startThreads();
+
+   Error error = assignStreams();
+   if (error)
+      return error;
+
+   beginReadStdIn();
+
+   return Success();
+}
+
+void FrameworkCommunicator::startThreads()
+{
    for (unsigned int i = 0; i < numThreads_; ++i)
    {
       // run the thread
@@ -39,8 +58,6 @@ Error FrameworkCommunicator::start()
       // add to list of threads
       threads_.push_back(pThread);
    }
-
-   return Success();
 }
 
 void FrameworkCommunicator::runServiceThread()
@@ -50,6 +67,22 @@ void FrameworkCommunicator::runServiceThread()
    boost::asio::io_service::work work(ioService_);
 
    ioService_.run();
+}
+
+Error FrameworkCommunicator::assignStreams()
+{
+   // hook up stdin/stdout to boost posix streams
+   boost::system::error_code error;
+
+   stdinStream_.assign(STDIN_FILENO, error);
+   if (error)
+      return systemError(error.value(), "Could not attach stdin to posix stream", ERROR_LOCATION);
+
+   stdoutStream_.assign(STDOUT_FILENO, error);
+   if (error)
+      return systemError(error.value(), "Could not attach stdout to posix stream", ERROR_LOCATION);
+
+   return Success();
 }
 
 void FrameworkCommunicator::stop()
@@ -64,6 +97,76 @@ void FrameworkCommunicator::stop()
    {
       thread->join();
    }
+}
+
+void FrameworkCommunicator::beginReadStdIn()
+{
+   return stdinStream_.async_read_some(boost::asio::buffer(stdinBuff_, 1024),
+                                       boost::bind(&FrameworkCommunicator::onStdin,
+                                                   shared_from_this(),
+                                                   boost::asio::placeholders::error,
+                                                   _2));
+}
+
+void FrameworkCommunicator::onStdin(const boost::system::error_code& ec, size_t bytesRead)
+{
+   // if we were aborted, simply return as we should not be reading anymore
+   if (ec == boost::asio::error::operation_aborted) return;
+
+   if (ec)
+   {
+      // there was a problem reading -
+      // this likely indicates that the framework has closed its write pipe
+      reportError(systemError(ec.value(), "Could not read from stdin", ERROR_LOCATION));
+      return;
+   }
+
+   std::vector<std::string> messages;
+   Error error;
+
+   // we lock here to ensure that whichever thread executes this callback
+   // has the latest view of our message handler member
+   LOCK_MUTEX(mutex_)
+   {
+      error = messageHandler_.handleBytes(stdinBuff_.c_str(), bytesRead, &messages);
+   }
+   END_LOCK_MUTEX
+
+   if (error)
+   {
+      // if an error occurs, that means either the framework is sending us garbage
+      // or we are not coded properly to handle it (perhaps a version mismatch?)
+      reportError(error);
+      return;
+   }
+
+   // post to the io_service to parse messages into objects
+   // no ordering of messages is guaranteed as that is not necessary (each message is "stateless")
+   // parsing is done on the thread pool because it is an expensive operation
+   BOOST_FOREACH(const std::string& message, messages)
+   {
+      ioService_.post(boost::bind(&FrameworkCommunicator::parseMessage,
+                                  shared_from_this(),
+                                  message));
+   }
+
+   // keep reading stdin
+   beginReadStdIn();
+}
+
+void FrameworkCommunicator::parseMessage(const std::string& message)
+{
+
+}
+
+void FrameworkCommunicator::reportError(const Error& error)
+{
+   // we stop the communicator first because all errors are considered fatal
+   stop();
+
+   // report the error
+   if (onError)
+      onError(error);
 }
 
 } // namespace impls
