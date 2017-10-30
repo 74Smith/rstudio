@@ -1,0 +1,72 @@
+/*
+ * ActivationContextFile.hpp
+ *
+ * Copyright (C) 2009-17 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#ifndef RSTUDIO_ACTIVATION_CONTEXT_FILE_HPP
+#define RSTUDIO_ACTIVATION_CONTEXT_FILE_HPP
+
+#include "ActivationContext.hpp"
+
+#include <boost/function.hpp>
+#include <iostream>
+
+#define LICENSE_FILE_EXT ".lic"
+
+// Success/failure (for symmetry with LimeLM APIs)
+#define LF_OK   ((HRESULT)0L)
+#define LF_FAIL ((HRESULT)1L)
+
+// Individual error codes
+#define LF_E_OPEN   ((HRESULT)0x00000002L)  // license file can't be opened
+#define LF_E_PARSE  ((HRESULT)0x00000003L)  // license file can't be parsed
+
+namespace rstudio {
+namespace activation {
+
+// ActivationContextFile
+// ---------------------
+// Implementation of ActivationContext using an ordinary file.
+class ActivationContextFile : public ActivationContext
+{
+public:
+   ActivationContextFile();
+   ~ActivationContextFile();
+
+   static FilePath locateLicenseFile();
+   static const char* s_supportedCommands[];
+
+   bool loadData(const core::FilePath& licenseFile);
+   int dispatchCommand(const std::string& command, const std::string& argument);
+   
+private:
+   FilePath findLicenseFile(const FilePath& searchDir);
+   int status();
+
+   // implement required methods from ActivationContext 
+   uint32_t obtainHandle();
+   HRESULT pdetsFromPath(const char* path);
+   std::string errorMessage(HRESULT status);
+   HRESULT getFeatureValue(const PLATFORM_CHAR* name,
+                           PLATFORM_CHAR* buffer,
+                           int bufSize);
+   std::string getProductKey();
+
+   std::string licenseFile_;
+};
+
+} // namespace rstudio
+} // namespace activation
+
+#endif
+

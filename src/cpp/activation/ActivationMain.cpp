@@ -28,6 +28,7 @@
 #include "ActivationOptions.hpp"
 #include "ActivationContext.hpp"
 #include "ActivationContextLocal.hpp"
+#include "ActivationContextFile.hpp"
 #include "ActivationContextRemote.hpp"
 #include "ActivationVerifyConfig.hpp"
 
@@ -124,7 +125,10 @@ int main(int argc, char * const argv[])
          return EXIT_FAILURE;
       }
 
-      // the activation context to work with
+      // always create file-based activation context
+      ActivationContextFile fileCtx;
+      
+      // the LimeLM activation context to work with
       boost::shared_ptr<ActivationContext> pctx;
 
       // the status command is special; we want status on both local and
@@ -132,12 +136,20 @@ int main(int argc, char * const argv[])
       if (options.command() == "status")
       {
          // report license server version
-         // report local license status
-         pctx = boost::shared_ptr<ActivationContext>(
-               new ActivationContextLocal());
          std::string mode = verifyConfig().userspace() ? " (Userspace)" : "";
          std::cout << "RStudio License Manager " PACKAGE_VERSION
                    << mode << std::endl << std::endl;
+
+         // report file status
+         if (fileCtx.loadData(exePath.parent()))
+         {
+            std::cout << "-- License file status --" << std::endl;
+            fileCtx.dispatchCommand(options.command(), options.argument());
+         }
+         
+         // report local license status
+         pctx = boost::shared_ptr<ActivationContext>(
+               new ActivationContextLocal());
          std::cout << "-- Local license status --" << std::endl;
          if (pctx->loadData(exePath.parent()))
          {
