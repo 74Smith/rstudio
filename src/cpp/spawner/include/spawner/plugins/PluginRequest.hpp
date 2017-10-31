@@ -111,6 +111,8 @@ struct ClusterInfoRequest : public PluginRequest
    virtual int messageType() const { return RequestType::ClusterInfoRequest; }
 };
 
+typedef boost::function<void(boost::shared_ptr<ClusterInfoRequest>)> ClusterInfoRequestHandler;
+
 // SubmitJobRequest
 // used to submit a new job to the cluster
 struct SubmitJobRequest : public PluginRequest
@@ -123,6 +125,8 @@ struct SubmitJobRequest : public PluginRequest
    // json object which represents the job
    core::json::Object job;
 };
+
+typedef boost::function<void(boost::shared_ptr<SubmitJobRequest>)> SubmitJobRequestHandler;
 
 // SubmitStateRequest
 // used to get current state of a job
@@ -146,6 +150,8 @@ struct JobStateRequest : public PluginRequest
    boost::optional<std::string> endTime;
 };
 
+typedef boost::function<void(boost::shared_ptr<JobStateRequest>)> JobStateRequestHandler;
+
 // JobStatusRequest
 // used to get the status updates for a job or multiple jobs at once
 struct JobStatusRequest : public PluginRequest
@@ -166,6 +172,8 @@ struct JobStatusRequest : public PluginRequest
    bool cancel;
 };
 
+typedef boost::function<void(boost::shared_ptr<JobStatusRequest>)> JobStatusRequestHandler;
+
 // JobControlRequest
 // used to request a job be controlled in some way, such as to suspend/stop/resume it
 struct JobControlRequest : public PluginRequest
@@ -180,6 +188,7 @@ struct JobControlRequest : public PluginRequest
    int operation;
 };
 
+typedef boost::function<void(boost::shared_ptr<JobControlRequest>)> JobControlRequestHandler;
 
 // JobOutputRequest
 // used to get output (stdout/stderr) of the job
@@ -199,6 +208,8 @@ struct JobOutputRequest : public PluginRequest
    bool cancel;
 };
 
+typedef boost::function<void(boost::shared_ptr<JobOutputRequest>)> JobOutputRequestHandler;
+
 // JobResourceUtilizationRequest
 // used to get continuous updates about a job's resource utilization
 struct JobResourceUtilizationRequest : public PluginRequest
@@ -216,6 +227,9 @@ struct JobResourceUtilizationRequest : public PluginRequest
    // when canceling a stream, you must specify the original request ID used to make the request
    bool cancel;
 };
+
+typedef boost::function<void(boost::shared_ptr<JobResourceUtilizationRequest>)>
+JobResourceUtilizationRequestHandler;
 
 } // namespace plugins
 } // namespace spawner

@@ -24,6 +24,7 @@
 
 #include <impls/FrameworkCommunicator.hpp>
 #include <spawner/plugins/PluginRequest.hpp>
+#include <spawner/plugins/PluginResponse.hpp>
 
 namespace rstudio {
 namespace spawner {
@@ -35,7 +36,8 @@ using namespace plugins;
 FrameworkCommunicator::FrameworkCommunicator(unsigned int numThreads,
                                              boost::function<void(const core::Error& error)> onError) :
    numThreads_(numThreads), onError_(onError),
-   stdinStream_(ioService_, ::dup(STDIN_FILENO)), stdoutStream_(ioService_, ::dup(STDOUT_FILENO))
+   stdinStream_(ioService_, ::dup(STDIN_FILENO)), stdoutStream_(ioService_, ::dup(STDOUT_FILENO)),
+   running_(false)
 {
 }
 
@@ -44,6 +46,10 @@ Error FrameworkCommunicator::start()
    startThreads();
 
    beginReadStdIn();
+
+   startHeartbeating();
+
+   running_ = true;
 
    return Success();
 }
@@ -70,18 +76,48 @@ void FrameworkCommunicator::runServiceThread()
    ioService_.run();
 }
 
+void FrameworkCommunicator::startHeartbeating()
+{
+   heartbeatTimer_.reset(
+            new PluginHeartbeatTimer(ioService_, DEFAULT_HEARTBEAT_INTERVAL_SECONDS,
+                                     boost::bind(&FrameworkCommunicator::onSendHeartbeatTimer,
+                                                 shared_from_this()),
+                                     boost::none));
+   heartbeatTimer_->start();
+}
+
+void FrameworkCommunicator::registerRequestHandler(RequestHandler handler)
+{
+   BOOST_ASSERT(!running_);
+}
+
 void FrameworkCommunicator::stop()
 {
    LOG_INFO_MESSAGE("Stopping FrameworkCommunicator");
 
-   // stop our io_service
-   ioService_.stop();
-
-   // wait for all of our threads to exit
-   BOOST_FOREACH(const boost::shared_ptr<boost::thread>& thread, threads_)
+   LOCK_MUTEX(mutex_)
    {
-      thread->join();
+      // stop heartbeating
+      heartbeatTimer_->stop();
+
+      // stop our io_service
+      ioService_.stop();
+
+      // wait for all of our threads to exit
+      BOOST_FOREACH(const boost::shared_ptr<boost::thread>& thread, threads_)
+      {
+         thread->join();
+      }
+
+      running_ = false;
    }
+   END_LOCK_MUTEX
+}
+
+void FrameworkCommunicator::onSendHeartbeatTimer()
+{
+   //HeartbeatResponse hb;
+   //sendResponse(hb);
 }
 
 void FrameworkCommunicator::beginReadStdIn()
@@ -130,7 +166,7 @@ void FrameworkCommunicator::onStdin(const boost::system::error_code& ec, size_t 
    // parsing is done on the thread pool because it is an expensive operation
    BOOST_FOREACH(const std::string& message, messages)
    {
-      ioService_.post(boost::bind(&FrameworkCommunicator::parseMessage,
+      ioService_.post(boost::bind(&FrameworkCommunicator::onMessage,
                                   shared_from_this(),
                                   message));
    }
@@ -139,7 +175,22 @@ void FrameworkCommunicator::onStdin(const boost::system::error_code& ec, size_t 
    beginReadStdIn();
 }
 
-void FrameworkCommunicator::parseMessage(const std::string& message)
+void FrameworkCommunicator::onMessage(const std::string& message)
+{
+   boost::shared_ptr<PluginRequest> request;
+
+   Error error = parseMessage(message, &request);
+   if (error)
+   {
+      reportError(error);
+      return;
+   }
+
+   notifyRequestReceived(request);
+}
+
+Error FrameworkCommunicator::parseMessage(const std::string &message,
+                                          boost::shared_ptr<PluginRequest>* pOutRequest)
 {
    json::Value val;
    if (!json::parse(message, &val) || (val.type() != json::ObjectType))
@@ -148,8 +199,7 @@ void FrameworkCommunicator::parseMessage(const std::string& message)
                               "Received malformed framework message: " + message,
                               ERROR_LOCATION);
 
-      reportError(err);
-      return;
+      return err;
    }
 
    boost::shared_ptr<PluginRequest> request = PluginRequest::fromJson(val.get_obj());
@@ -159,8 +209,7 @@ void FrameworkCommunicator::parseMessage(const std::string& message)
                               "Could not deserialize framework message: " + message,
                               ERROR_LOCATION);
 
-      reportError(err);
-      return;
+      return err;
    }
 
    if (!request->isValid())
@@ -169,11 +218,16 @@ void FrameworkCommunicator::parseMessage(const std::string& message)
                               "Received invalid framework message: " + message,
                               ERROR_LOCATION);
 
-      reportError(err);
-      return;
+      return err;
    }
 
-   // handle message
+   *pOutRequest = request;
+   return Success();
+}
+
+void FrameworkCommunicator::notifyRequestReceived(const boost::shared_ptr<PluginRequest>& request)
+{
+
 }
 
 void FrameworkCommunicator::reportError(const Error& error)

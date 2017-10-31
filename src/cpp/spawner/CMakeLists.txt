@@ -30,6 +30,7 @@ set (SPAWNER_LIB_SOURCE_FILES
    ConfigParams.cpp
    Util.cpp
    plugins/Plugin.cpp
+   plugins/PluginHeartbeatTimer.cpp
    plugins/PluginMessage.cpp
    plugins/PluginMessageHandler.cpp
    plugins/PluginRequest.cpp
