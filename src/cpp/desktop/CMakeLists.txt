@@ -218,10 +218,19 @@ if(APPLE)
   )
 endif()
 
+# Pro headers to remove from MOC compiler
+list(REMOVE_ITEM MOC_DESKTOP_HEADER_FILES
+  ${CMAKE_CURRENT_SOURCE_DIR}/pro/DesktopLicenseDialogPro.hpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/pro/DesktopOptionsPro.hpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/pro/DesktopUtilsPro.hpp
+)
+
 # Pro source files
 set(DESKTOP_SOURCE_FILES ${DESKTOP_SOURCE_FILES}
-   DesktopOptionsPro.cpp
-   DesktopLicenseDialogPro.cpp
+   pro/DesktopLicenseDialogPro.cpp
+   pro/DesktopOptionsPro.cpp
+   pro/DesktopRemoteLicensePro.cpp
+   pro/DesktopUtilsPro.cpp
 )
 
 # include directories
@@ -374,7 +383,7 @@ else()
       ${DESKTOP_UI_SOURCES}
       ${ICNS_FILES})
 
-   qt5_use_modules(RStudio Core Widgets Gui Network WebKit WebKitWidgets)
+   qt5_use_modules(RStudio Core Widgets Gui Network WebKit WebKitWidgets PrintSupport)
 
    target_link_libraries(RStudio
       ${QT_LIBRARIES}

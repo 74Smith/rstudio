@@ -27,6 +27,7 @@ namespace desktop {
 #define kLicenseMode @"licenseMode"
 #define kServerLicenseRetry @"licenseRetry"
 #define kProxy @"licenseProxy"
+#define kEditLicense @"--edit-license"
 
 using namespace core;
 
@@ -34,6 +35,15 @@ OptionsPro& optionsPro()
 {
    static OptionsPro singleton;
    return singleton;
+}
+
+void OptionsPro::initFromCommandLine(NSArray* arguments)
+{
+   for (NSString* arg in arguments)
+   {
+      if ([arg isEqualToString: kEditLicense])
+         editLicense_ = true;
+   }
 }
 
 void OptionsPro::setLicenseMode(activation::LicenseMode mode)
@@ -74,6 +84,11 @@ std::string OptionsPro::getLicenseProxy() const
       return std::string();
    
    return [pProxy UTF8String];
+}
+
+bool OptionsPro::editLicense() const
+{
+   return editLicense_;
 }
 
 } // namespace desktop
