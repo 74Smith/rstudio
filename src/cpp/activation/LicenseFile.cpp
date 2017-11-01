@@ -18,6 +18,7 @@
 #include <core/json/Json.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/FileSerializer.hpp>
+#include <core/DateTime.hpp>
 
 using namespace rstudio::core;
 
@@ -66,7 +67,7 @@ HRESULT LicenseFile::loadLicenseFile(const FilePath& file)
       }
       else if (it->second.type() == json::IntegerType)
       {
-         features[it->fist] = safe_convert::numberToString(it->second.get_int());
+         features[it->first] = safe_convert::numberToString(it->second.get_int());
       }
       else
       {
@@ -75,6 +76,91 @@ HRESULT LicenseFile::loadLicenseFile(const FilePath& file)
    }
 }
 
+HRESULT LicenseFile::isGenuine()
+{
+   // check product code
+   if (productGuid() != LIMELM_VERSION_GUID)
+   {
+      return LF_E_PRODUCT;
+   }
+   
+   // check expiration date
+   if (date_time::millisecondsSinceEpoch() > 
+       date_time::millisecondsSinceEpoch(expirationDate()))
+   {
+      return LF_E_EXPIRED;
+   }
+
+   return LF_OK;
+}
+
+std::string errorMessage(HRESULT status)
+{
+   switch(status)
+   {
+      case LF_E_OPEN:
+         return "The license file could not be opened. Please ensure that its permissions "
+                "are correct".
+
+      case LF_E_PARSE:
+         return "The contents of the license file could not be parsed. Please obtain an "
+                "up to date license file from RStudio."
+
+      case LF_E_EXPIRED:
+         return "The license has expired. Please obtain a new license file from RStudio Customer "
+                "Support".
+
+      case LF_E_PRODUCT:
+         return "The license file does not apply to this RStudio product."
+   }
+}
+
+std::string LicenseFile::productName()
+{
+   return productName_
+}
+
+std::string LicenseFile::productGuid()
+{
+   return productGuid_;
+}
+
+std::string LicenseFile::issueCode()
+{
+   return issueCode_;
+}
+
+std::string LicenseFile::productKey()
+{
+   return productKey_;
+}
+
+std::string LicenseFile::featureValue(const std::string& feature)
+{
+   std::map<std::string, std::string>::iterator it = features_.find(feature);
+   if (it == features_.end())
+   {
+      // for symmetry with LimeLM, we just return an empty string when asked for a feature that
+      // isn't defined
+      return std::string();
+   }
+   return it->second;
+}
+
+time_t LicenseFile::issueDate()
+{
+   return issueDate_;
+}
+
+time_t LicenseFile::expirationDate()
+{
+   return expirationDate_;
+}
+
+std::string LicenseFile::licensee()
+{
+   return licensee_;
+}
 
 } // namespace rstudio
 } // namespace activation

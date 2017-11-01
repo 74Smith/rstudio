@@ -26,6 +26,7 @@ class LicenseFile
 {
 public:
    HRESULT loadLicenseFile(const FilePath& file);
+   HRESULT isGenuine();
 
    // accessors
    std::string productName();

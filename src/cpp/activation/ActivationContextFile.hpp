@@ -17,6 +17,7 @@
 #define RSTUDIO_ACTIVATION_CONTEXT_FILE_HPP
 
 #include "ActivationContext.hpp"
+#include "LicenseFile.hpp"
 
 #include <boost/function.hpp>
 #include <iostream>
@@ -28,8 +29,10 @@
 #define LF_FAIL ((HRESULT)1L)
 
 // Individual error codes
-#define LF_E_OPEN   ((HRESULT)0x00000002L)  // license file can't be opened
-#define LF_E_PARSE  ((HRESULT)0x00000003L)  // license file can't be parsed
+#define LF_E_OPEN     ((HRESULT)0x00000002L)  // license file can't be opened
+#define LF_E_PARSE    ((HRESULT)0x00000003L)  // license file can't be parsed
+#define LF_E_EXPIRED  ((HRESULT)0x00000004L)  // license is expired
+#define LF_E_PRODUCT  ((HRESULT)0x00000005L)  // license is for wrong product
 
 namespace rstudio {
 namespace activation {
@@ -62,6 +65,8 @@ private:
                            int bufSize);
    std::string getProductKey();
 
+   boost::shared_ptr<LicenseFile> data_;
+   HRESULT loadStatus_;
    std::string licenseFile_;
 };
 

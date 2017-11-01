@@ -54,7 +54,16 @@ bool ActivationContextFile::loadData(const FilePath& dataDir)
    if (!licenseFile.exists())
       return false;
 
+   // remember the license file
    licenseFile_ = licenseFile;
+
+   // parse the file
+   boost::shared_ptr<LicenseFile> licenseFile(new LicenseFile());
+   loadStatus_ = licenseFile.loadLicenseFile(licenseFile_);
+   if (loadStatus_ == LF_OK)
+   {
+      data_ = licenseFile;
+   }
 }
 
 ActivationContextFile::ActivationContextFile()
@@ -124,10 +133,39 @@ FilePath ActivationContextFile::findLicenseFile(const FilePath& searchDir)
    return FilePath();
 }
 
+HRESULT ActivationContext::getFeatureValue(const PLATFORM_CHAR* name,
+                                           PLATFORM_CHAR* buffer,
+                                           int bufSize)
+{
+   std::string value = data_.featureValue(name);
+
+   // if the buffer's too small to hold the value, return the required buffer size
+   if (bufSize < value.size())
+   {
+      return value.size() + 1;
+   }
+
+   // fill in the buffer from the string data
+   ::memcpy(buffer, value.c_str(), value.size());   
+
+   return LF_OK;
+}
+
+std::string ActivationContextFile::getProductKey()
+{
+   return data_.productKey();
+}
+
+uint32_t ActivationContextFile::obtainHandle()
+{
+   // no handle is needed for file-based contexts
+   return 0;
+}
+
+
 int ActivationContextFile::status()
 {
-   // read the file (TODO: this will be very encrypted)
-   
+   return EXIT_SUCCESS;
 }
 
 int ActivationContextFile::dispatchCommand(const std::string& command, const std::string& argument)
