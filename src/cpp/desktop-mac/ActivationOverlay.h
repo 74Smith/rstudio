@@ -21,20 +21,29 @@
 
 #import <Foundation/Foundation.h>
 
+#import "WaitForLeaseWindowControllerPro.h"
+#import "AcquiringLeasePro.h"
+
 namespace rstudio {
 namespace core {
    class Error;
 }
 }
 
-@interface Activation : NSObject {
+@interface Activation : NSObject<AcquiringLease> {
    rstudio::core::activation::LicenseManager licenseManager_;
+   WaitForLeaseWindowController* pWaitForLeaseWindow_;
 }
 
 + (id) sharedActivation;
 
-- (BOOL) getInitialLicenseWithPath : (rstudio::core::FilePath&) installPath
-                           devMode : (BOOL) devMode;
+// TRUE if license confirmed and caller can launch session; FALSE if license
+// still being checked and caller should proceed to process events but not show any UI. In
+// latter case, results of lease acquisition (or lack thereof) will be handled by
+// the Activation object.
+- (BOOL) getInitialLicenseWithArguments : (NSArray*) arguments
+                                   path : (rstudio::core::FilePath&) installPath
+                                devMode : (BOOL) devMode;
 
 - (BOOL) allowProductUsage;
 
@@ -46,6 +55,10 @@ namespace core {
 - (std::string) licenseStatus;
 
 - (void) showLicenseDialog;
+
+- (void) acquisitionCancelled;
+- (void) acquisitionCompleted;
+- (BOOL) leaseResponse;
 
 @end
 

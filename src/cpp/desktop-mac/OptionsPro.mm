@@ -16,6 +16,7 @@
 #import "OptionsPro.hpp"
 
 #import <Foundation/NSUserDefaults.h>
+#import <Foundation/NSString.h>
 
 using namespace rstudio;
 using namespace rstudio::core;
@@ -25,6 +26,8 @@ namespace desktop {
 
 #define kLicenseMode @"licenseMode"
 #define kServerLicenseRetry @"licenseRetry"
+#define kProxy @"licenseProxy"
+#define kEditLicense @"--edit-license"
 
 using namespace core;
 
@@ -32,6 +35,15 @@ OptionsPro& optionsPro()
 {
    static OptionsPro singleton;
    return singleton;
+}
+
+void OptionsPro::initFromCommandLine(NSArray* arguments)
+{
+   for (NSString* arg in arguments)
+   {
+      if ([arg isEqualToString: kEditLicense])
+         editLicense_ = true;
+   }
 }
 
 void OptionsPro::setLicenseMode(activation::LicenseMode mode)
@@ -57,6 +69,26 @@ int OptionsPro::getLicenseServerRetrySeconds() const
 {
    // seconds to wait between floating license server retries; zero for no retries
    return [[NSUserDefaults standardUserDefaults] integerForKey:kServerLicenseRetry];
+}
+
+void OptionsPro::setLicenseProxy(const std::string& proxy)
+{
+   [[NSUserDefaults standardUserDefaults] setObject: [NSString stringWithUTF8String: proxy.c_str()]
+                                             forKey: kProxy];
+}
+
+std::string OptionsPro::getLicenseProxy() const
+{
+   NSString *pProxy = [[NSUserDefaults standardUserDefaults] stringForKey: kProxy];
+   if (!pProxy)
+      return std::string();
+   
+   return [pProxy UTF8String];
+}
+
+bool OptionsPro::editLicense() const
+{
+   return editLicense_;
 }
 
 } // namespace desktop

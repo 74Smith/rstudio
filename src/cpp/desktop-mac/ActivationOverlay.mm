@@ -25,6 +25,7 @@
 #import "Options.hpp"
 #import "OptionsPro.hpp"
 #import "MainFrameController.h"
+#import "AcquiringLeasePro.h"
 
 #import <AppKit/NSApplication.h>
 
@@ -106,10 +107,13 @@ boost::posix_time::ptime now()
    return core::activation::licenseStatus(licenseManager_);
 }
 
-- (BOOL) getInitialLicenseWithPath : (rstudio::core::FilePath&) installPath
-                           devMode : (BOOL) devMode
+- (BOOL) getInitialLicenseWithArguments : (NSArray*) arguments
+                                   path : (rstudio::core::FilePath&) installPath
+                                devMode : (BOOL) devMode;
 {
-   return [self getInitialLicenseWithPathImpl:installPath devMode:devMode];
+   return [self getInitialLicenseWithArgumentsImpl: arguments
+                                              path: installPath
+                                           devMode: devMode];
 }
 
 - (void) showLicenseDialog
@@ -120,19 +124,21 @@ boost::posix_time::ptime now()
 
 // Private implementation below here to simplify merging with Open Source
 /////////////////////////////////////////////////////////////////////////
-
-- (BOOL) getInitialLicenseWithPathImpl : (rstudio::core::FilePath&) installPath
-                               devMode : (BOOL) devMode
+- (BOOL) getInitialLicenseWithArgumentsImpl : (NSArray*) arguments
+                                       path : (rstudio::core::FilePath&) installPath
+                                    devMode : (BOOL) devMode;
 {
+   desktop::optionsPro().initFromCommandLine(arguments);
+   
    if (![self findLicenseManagerPathInInstall: installPath devMode: devMode])
    {
       core::activation::setLicenseExpired();
       showErrorMsg("Required product component not found.");
+      [NSApp terminate:self];
       return FALSE;
    }
 
-   [self updateProxySetting];
-
+   licenseManager_.proxy = desktop::optionsPro().getLicenseProxy();
    licenseManager_.mode = desktop::optionsPro().getLicenseMode();
    if (licenseManager_.mode == core::activation::LICENSE_UNKNOWN)
    {
@@ -143,11 +149,17 @@ boost::posix_time::ptime now()
          LOG_ERROR(error);
          core::activation::setLicenseExpired();
          showErrorMsg("Unable to initialize license system.");
+         [NSApp terminate:self];
          return FALSE;
       }
    }
 
-   [self setLicenseModeFromEnvironment];
+   if (desktop::optionsPro().editLicense())
+   {
+      [self showLicenseDialog];
+   }
+   
+   [self setLicenseManagerFromEnvironment];
 
    if (licenseManager_.mode == core::activation::LICENSE_UNKNOWN ||
        (licenseManager_.mode == core::activation::LICENSE_REMOTE &&
@@ -159,6 +171,8 @@ boost::posix_time::ptime now()
       // to LICENSE_REMOTE, and update user licensemode preference
    }
 
+   BOOL licenseCheckCompleted = FALSE;
+   
    if (licenseManager_.mode == core::activation::LICENSE_UNKNOWN ||
        licenseManager_.mode == core::activation::LICENSE_LOCAL)
    {
@@ -167,6 +181,7 @@ boost::posix_time::ptime now()
       desktop::optionsPro().setLicenseMode(licenseManager_.mode);
 
       [self updateLicenseState];
+      licenseCheckCompleted = TRUE;
 
       // schedule periodic additional updates
       [self performSelector: @selector(onUpdateLicenseState)
@@ -175,8 +190,9 @@ boost::posix_time::ptime now()
    }
    else if (licenseManager_.mode == core::activation::LICENSE_REMOTE)
    {
-      // acquire our initial lease on the floating license
-      [self acquireLicense];
+      // acquire our initial lease on the floating license; if this is taking more than a
+      // couple seconds it will return FALSE, show UI, and callback when done
+      licenseCheckCompleted = [self acquireLicense];
       
       // schedule periodic tests of license state (to catch losing the lease)
       [self performSelector: @selector(onCheckLicense)
@@ -187,23 +203,27 @@ boost::posix_time::ptime now()
    {
       core::activation::setLicenseExpired();
       showErrorMsg("Unsupported license type.");
+      [NSApp terminate:self];
       return FALSE;
    }
 
-   if (![self allowProductUsage])
+   if (licenseCheckCompleted)
    {
-      // TODO (gary) show licensing dialog so user can enter product key,
-      // or licensing server, etc. After that, must restart.
-      std::string message = [self licenseStatus];
-      if (message.empty())
-         message = "No RStudio Pro License available.";
-      showErrorMsg(message);
-      return FALSE;
+      if (![self allowProductUsage])
+      {
+         [self showLicenseDialog];
+         [NSApp terminate:self];
+         return FALSE;
+      }
+      else
+      {
+         return TRUE; // license confirmed
+      }
    }
-   return TRUE;
+   return FALSE; // don't know license status yet
 }
 
-- (void) acquireLicense
+- (BOOL) acquireLicense
 {
    int retry = desktop::optionsPro().getLicenseServerRetrySeconds();
    core::activation::acquireLicense(
@@ -213,7 +233,7 @@ boost::posix_time::ptime now()
    
    // The user-interface hasn't been shown yet, block briefly to confirm availability of a lease
    // before we let it start.
-   const boost::posix_time::milliseconds kResponseTimeout(5000);
+   const boost::posix_time::milliseconds kResponseTimeout(2000);
    boost::posix_time::ptime startTime = now();
    while (now() - startTime < kResponseTimeout)
    {
@@ -221,6 +241,15 @@ boost::posix_time::ptime now()
       if (core::activation::leaseResponse())
          break;
    }
+   
+   if (!core::activation::leaseResponse())
+   {
+      // taking a while, show a dialog that gives user a way to cancel
+      pWaitForLeaseWindow_ = [[WaitForLeaseWindowController alloc] initWithDelegate:self];
+      [pWaitForLeaseWindow_ showWindow: self];
+      return FALSE;
+   }
+   return TRUE;
 }
 
 - (BOOL) updateLicenseState
@@ -290,8 +319,11 @@ boost::posix_time::ptime now()
    return TRUE;
 }
 
-- (void) setLicenseModeFromEnvironment
+- (void) setLicenseManagerFromEnvironment
 {
+   // once license mode is known, we no longer pay attention to these
+   // environment variables; they are intended as an optional first-time
+   // configuration technique
    if (licenseManager_.mode == core::activation::LICENSE_UNKNOWN)
    {
       // If license mode hasn't been set, set from optional environment variables. These could
@@ -327,20 +359,46 @@ boost::posix_time::ptime now()
       {
          desktop::optionsPro().setLicenseMode(licenseManager_.mode);
       }
+      
+      licenseManager_.proxy = core::system::getenv("RSTUDIO_PRO_LICENSE_PROXY");
+      desktop::optionsPro().setLicenseProxy(licenseManager_.proxy);
    }
-}
-
-- (void) updateProxySetting
-{
-   // TODO (gary) look for proxy settings via environment variables?
-   // $http_proxy, $all_proxy, etc? do it everytime?
-   licenseManager_.proxy.clear();
 }
 
 - (void) notifyLostLicense
 {
    std::string js = "window.desktopHooks.licenseLost(\"" + [self currentLicenseStateMessage] + "\")";
    [[MainFrameController instance] evaluateJavaScript: [NSString stringWithUTF8String: js.c_str()]];
+}
+
+- (void) acquisitionCancelled
+{
+   [self showLicenseDialog];
+   [NSApp terminate:self];
+}
+
+- (void) acquisitionCompleted
+{
+   if (![self allowProductUsage])
+   {
+      [self showLicenseDialog];
+      [NSApp terminate:self];
+   }
+   else
+   {
+      if (![NSApp delegate])
+      {
+         LOG_ERROR_MESSAGE("Unable to notify app that we have a license");
+         [NSApp terminate:self];
+         return;
+      }
+      [((AppDelegate*)[NSApp delegate]) launchFirstSession];
+   }
+}
+
+- (BOOL) leaseResponse
+{
+   return core::activation::leaseResponse();
 }
 
 @end

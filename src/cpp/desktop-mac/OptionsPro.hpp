@@ -35,15 +35,25 @@ OptionsPro& optionsPro();
 class OptionsPro : boost::noncopyable
 {
 public:
+   void initFromCommandLine(NSArray* arguments);
    void setLicenseMode(core::activation::LicenseMode mode);
    core::activation::LicenseMode getLicenseMode() const;
    
    void setLicenseServerRetrySeconds(int seconds);
    int getLicenseServerRetrySeconds() const;
 
+   void setLicenseProxy(const std::string& proxy);
+   std::string getLicenseProxy() const;
+
+   bool editLicense() const;
+   
 private:
-   OptionsPro() {}
+   OptionsPro() : editLicense_(false)
+   {
+   }
    friend OptionsPro& optionsPro();
+   
+   bool editLicense_;
 };
    
 } // namespace desktop

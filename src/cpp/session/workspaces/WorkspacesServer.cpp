@@ -369,6 +369,18 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
          }
       }
 
+      // if this is a shared project that we do not have access to
+      // return a permission denied error
+      bool hasAccess = false;
+      bool sharedProject = session::isSharedProject(options().sharedStoragePath(), projectId, &hasAccess);
+      if (sharedProject && !hasAccess)
+      {
+         return systemError(boost::system::errc::permission_denied,
+                            "You do not have permission to access the project. "
+                            "Contact the project owner to request access.",
+                            ERROR_LOCATION);
+      }
+
       // if we are linking to a project from a url then hijack
       // an existing session if permitted and if possible
       boost::shared_ptr<ActiveSession> pIdleSession = idleSession(sessions);
@@ -742,6 +754,7 @@ void showErrorPage(const core::Error& error,
    std::map<std::string, std::string> vars;
    vars["username"] = request.headerValue(kRStudioUserIdentityDisplay);
    vars["error_message"] = error.summary();
+   vars["error_description"] = error.getProperty("description");
    vars["workspaces_url"] = workspacesHomeUrlPath();
    FilePath errorTemplate = options().wwwPath().childPath("error.htm");
    core::Error err = core::text::renderTemplate(errorTemplate, vars, os);
