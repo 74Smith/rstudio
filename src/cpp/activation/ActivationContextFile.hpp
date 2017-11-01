@@ -19,6 +19,7 @@
 #include "ActivationContext.hpp"
 #include "LicenseFile.hpp"
 
+#include <core/FilePath.hpp>
 #include <boost/function.hpp>
 #include <iostream>
 
@@ -46,14 +47,15 @@ public:
    ActivationContextFile();
    ~ActivationContextFile();
 
-   static FilePath locateLicenseFile();
+   static core::FilePath locateLicenseFile(const core::FilePath& dataDir);
    static const char* s_supportedCommands[];
 
    bool loadData(const core::FilePath& licenseFile);
    int dispatchCommand(const std::string& command, const std::string& argument);
+   void setProxy(const std::string& proxy);
    
 private:
-   FilePath findLicenseFile(const FilePath& searchDir);
+   static core::FilePath findLicenseFile(const core::FilePath& searchDir);
    int status();
 
    // implement required methods from ActivationContext 
@@ -67,7 +69,7 @@ private:
 
    boost::shared_ptr<LicenseFile> data_;
    HRESULT loadStatus_;
-   std::string licenseFile_;
+   core::FilePath licenseFile_;
 };
 
 } // namespace rstudio

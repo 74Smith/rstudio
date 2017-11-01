@@ -16,6 +16,9 @@
 #ifndef RSTUDIO_LICENSE_FILE_HPP
 #define RSTUDIO_LICENSE_FILE_HPP
 
+#include <core/FilePath.hpp>
+#include <map>
+
 namespace rstudio {
 namespace activation {
 
@@ -25,7 +28,7 @@ namespace activation {
 class LicenseFile
 {
 public:
-   HRESULT loadLicenseFile(const FilePath& file);
+   HRESULT loadLicenseFile(const core::FilePath& file);
    HRESULT isGenuine();
 
    // accessors
@@ -47,7 +50,7 @@ private:
    time_t issueDate_;
    time_t expirationDate_;
    std::string licensee_;
-}
+};
 
 } // namespace rstudio
 } // namespace activation

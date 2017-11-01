@@ -31,6 +31,8 @@
 #include <core/http/Util.hpp>
 
 #include <core/json/Json.hpp>
+#include <core/system/Environment.hpp>
+#include <core/system/System.hpp>
 
 #include "ActivationOptions.hpp"
 #include "ActivationVerifyConfig.hpp"
@@ -49,7 +51,7 @@ const char* ActivationContextFile::s_supportedCommands[] = {
 
 bool ActivationContextFile::loadData(const FilePath& dataDir)
 {
-   licenseFile_ = locateLicenseFile(dataDir);
+   core::FilePath licenseFile = locateLicenseFile(dataDir);
 
    if (!licenseFile.exists())
       return false;
@@ -58,22 +60,27 @@ bool ActivationContextFile::loadData(const FilePath& dataDir)
    licenseFile_ = licenseFile;
 
    // parse the file
-   boost::shared_ptr<LicenseFile> licenseFile(new LicenseFile());
-   loadStatus_ = licenseFile.loadLicenseFile(licenseFile_);
+   boost::shared_ptr<LicenseFile> pLicenseFile(new LicenseFile());
+   loadStatus_ = pLicenseFile->loadLicenseFile(licenseFile_);
    if (loadStatus_ == LF_OK)
    {
-      data_ = licenseFile;
+      data_ = pLicenseFile;
    }
+   return true;
 }
 
 ActivationContextFile::ActivationContextFile()
 {
 }
 
+ActivationContextFile::~ActivationContextFile()
+{
+}
+
 FilePath ActivationContextFile::locateLicenseFile(const FilePath& dataDir)
 {
    // check environment variable first, as it takes precedence
-   std::string envFile core::system::getenv("RSTUDIO_LICENSE_FILE");
+   std::string envFile(core::system::getenv("RSTUDIO_LICENSE_FILE"));
    if (!envFile.empty())
    {
       FilePath licenseFile(envFile);
@@ -84,7 +91,7 @@ FilePath ActivationContextFile::locateLicenseFile(const FilePath& dataDir)
    }
 
    // next, check the path of the executable itself
-   FilePath licenseFile = findLicenseFile(exePath);
+   FilePath licenseFile = findLicenseFile(dataDir);
    if (licenseFile.exists())
       return licenseFile;
 
@@ -96,7 +103,7 @@ FilePath ActivationContextFile::locateLicenseFile(const FilePath& dataDir)
       return licenseFile;
 
    // check admin-level verify config
-   licenseFile = findLicenseFile(filePath(LICENSE_MANAGER_VERIFY_CONFIG).parent());
+   licenseFile = findLicenseFile(FilePath(LICENSE_MANAGER_VERIFY_CONFIG).parent());
    if (licenseFile.exists())
       return licenseFile;
   
@@ -133,14 +140,14 @@ FilePath ActivationContextFile::findLicenseFile(const FilePath& searchDir)
    return FilePath();
 }
 
-HRESULT ActivationContext::getFeatureValue(const PLATFORM_CHAR* name,
+HRESULT ActivationContextFile::getFeatureValue(const PLATFORM_CHAR* name,
                                            PLATFORM_CHAR* buffer,
                                            int bufSize)
 {
-   std::string value = data_.featureValue(name);
+   std::string value = data_->featureValue(name);
 
    // if the buffer's too small to hold the value, return the required buffer size
-   if (bufSize < value.size())
+   if (static_cast<size_t>(bufSize) < value.size())
    {
       return value.size() + 1;
    }
@@ -153,7 +160,9 @@ HRESULT ActivationContext::getFeatureValue(const PLATFORM_CHAR* name,
 
 std::string ActivationContextFile::getProductKey()
 {
-   return data_.productKey();
+   if (data_)
+      return data_->productKey();
+   return "";
 }
 
 uint32_t ActivationContextFile::obtainHandle()
@@ -174,9 +183,42 @@ int ActivationContextFile::dispatchCommand(const std::string& command, const std
    {
       return status();
    }
+   return EXIT_SUCCESS;
 }
 
+HRESULT ActivationContextFile::pdetsFromPath(const char* path)
+{
+   // no product details file needed for license files
+   return LF_OK;
 }
+
+void ActivationContextFile::setProxy(const std::string& proxy)
+{
+   // no proxy needed for license files
+}
+
+std::string ActivationContextFile::errorMessage(HRESULT status)
+{
+   switch(status)
+   {
+      case LF_E_OPEN:
+         return "The license file could not be opened. Please ensure that its permissions "
+                "are correct";
+
+      case LF_E_PARSE:
+         return "The contents of the license file could not be parsed. Please obtain an "
+                "up to date license file from RStudio.";
+
+      case LF_E_EXPIRED:
+         return "The license has expired. Please obtain a new license file from RStudio Customer "
+                "Support";
+
+      case LF_E_PRODUCT:
+         return "The license file does not apply to this RStudio product.";
+   }
+   return "Unknown error.";
+}
+
 
 } // namespace rstudio
 } // namespace activation

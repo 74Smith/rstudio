@@ -13,12 +13,17 @@
  *
  */
 
+#include "ActivationContextFile.hpp"
 #include "LicenseFile.hpp"
 
+#include <core/DateTime.hpp>
+#include <core/FileSerializer.hpp>
 #include <core/json/Json.hpp>
 #include <core/json/JsonRpc.hpp>
-#include <core/FileSerializer.hpp>
-#include <core/DateTime.hpp>
+#include <core/SafeConvert.hpp>
+#include <core/system/System.hpp>
+
+#include "limelm-config.h"
 
 using namespace rstudio::core;
 
@@ -29,7 +34,7 @@ HRESULT LicenseFile::loadLicenseFile(const FilePath& file)
 {
    // read the licensing data from the file
    std::string fileContents;
-   Error error = readStringFromFile(file, &contents);
+   Error error = readStringFromFile(file, &fileContents);
    if (error)
    {
       return LF_E_OPEN;
@@ -49,13 +54,13 @@ HRESULT LicenseFile::loadLicenseFile(const FilePath& file)
    // read all the license fields
    json::Object features;
    error = json::readObject(licenseData.get_obj(),
-         "product-name",    &productName_, 
-         "product-guid",    &productGuid_,
-         "issue-code",      &issueCode_,
-         "product-key",     &productKey_,
+         "product_name",    &productName_, 
+         "product_guid",    &productGuid_,
+         "issue_code",      &issueCode_,
+         "product_key",     &productKey_,
          "features",        &features,
-         "issue-date",      &issueDate_,
-         "expiration-date", &expirationDate_,
+         "issue_date",      &issueDate_,
+         "expiration_date", &expirationDate_,
          "licensee",        &licensee_);
 
    // read each feature
@@ -74,6 +79,8 @@ HRESULT LicenseFile::loadLicenseFile(const FilePath& file)
          // other types are currently ignored
       }
    }
+
+   return LF_OK;
 }
 
 HRESULT LicenseFile::isGenuine()
@@ -100,24 +107,25 @@ std::string errorMessage(HRESULT status)
    {
       case LF_E_OPEN:
          return "The license file could not be opened. Please ensure that its permissions "
-                "are correct".
+                "are correct";
 
       case LF_E_PARSE:
          return "The contents of the license file could not be parsed. Please obtain an "
-                "up to date license file from RStudio."
+                "up to date license file from RStudio.";
 
       case LF_E_EXPIRED:
          return "The license has expired. Please obtain a new license file from RStudio Customer "
-                "Support".
+                "Support";
 
       case LF_E_PRODUCT:
-         return "The license file does not apply to this RStudio product."
+         return "The license file does not apply to this RStudio product.";
    }
+   return "Unknown error.";
 }
 
 std::string LicenseFile::productName()
 {
-   return productName_
+   return productName_;
 }
 
 std::string LicenseFile::productGuid()
