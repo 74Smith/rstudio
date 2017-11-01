@@ -143,7 +143,7 @@ int main(int argc, char * const argv[])
          // report file status
          if (fileCtx.loadData(exePath.parent()))
          {
-            std::cout << "-- License file status --" << std::endl;
+            std::cout << "-- License file status --" << std::endl << std::endl;
             fileCtx.dispatchCommand(options.command(), options.argument());
          }
          

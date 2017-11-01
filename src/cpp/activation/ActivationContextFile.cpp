@@ -174,6 +174,17 @@ uint32_t ActivationContextFile::obtainHandle()
 
 int ActivationContextFile::status()
 {
+   HRESULT licenseStatus = loadStatus_;
+   if (licenseStatus == LF_OK)
+   {
+      licenseStatus = data_->isGenuine();
+   }
+   if (licenseStatus != LF_OK)
+   {
+      std::cerr << errorMessage(licenseStatus) << std::endl << std::endl;
+   }
+   printField("License-File", licenseFile_.absolutePath());
+   std::cout << std::endl;
    return EXIT_SUCCESS;
 }
 
@@ -203,7 +214,7 @@ std::string ActivationContextFile::errorMessage(HRESULT status)
    {
       case LF_E_OPEN:
          return "The license file could not be opened. Please ensure that its permissions "
-                "are correct";
+                "are correct.";
 
       case LF_E_PARSE:
          return "The contents of the license file could not be parsed. Please obtain an "
@@ -211,10 +222,16 @@ std::string ActivationContextFile::errorMessage(HRESULT status)
 
       case LF_E_EXPIRED:
          return "The license has expired. Please obtain a new license file from RStudio Customer "
-                "Support";
+                "Support.";
 
       case LF_E_PRODUCT:
          return "The license file does not apply to this RStudio product.";
+
+      case LF_E_FIELDS:
+         return "The license file does not contain the correct fields.";
+
+      case LF_E_DATES:
+         return "The license file does not specify valid dates.";
    }
    return "Unknown error.";
 }

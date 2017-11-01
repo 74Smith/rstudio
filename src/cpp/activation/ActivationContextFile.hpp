@@ -34,6 +34,8 @@
 #define LF_E_PARSE    ((HRESULT)0x00000003L)  // license file can't be parsed
 #define LF_E_EXPIRED  ((HRESULT)0x00000004L)  // license is expired
 #define LF_E_PRODUCT  ((HRESULT)0x00000005L)  // license is for wrong product
+#define LF_E_FIELDS   ((HRESULT)0x00000006L)  // license fields are incorrect
+#define LF_E_DATES    ((HRESULT)0x00000007L)  // license dates not recognized
 
 namespace rstudio {
 namespace activation {

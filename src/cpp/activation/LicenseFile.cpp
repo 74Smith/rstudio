@@ -51,17 +51,32 @@ HRESULT LicenseFile::loadLicenseFile(const FilePath& file)
       return LF_E_PARSE;
    }
 
-   // read all the license fields
+   // intermediate objects
+   std::string issueDate, expirationDate;
    json::Object features;
+
+   // read all the license fields
    error = json::readObject(licenseData.get_obj(),
          "product_name",    &productName_, 
          "product_guid",    &productGuid_,
          "issue_code",      &issueCode_,
          "product_key",     &productKey_,
          "features",        &features,
-         "issue_date",      &issueDate_,
-         "expiration_date", &expirationDate_,
+         "issue_date",      &issueDate,
+         "expiration_date", &expirationDate,
          "licensee",        &licensee_);
+
+   if (error)
+   {
+      return LF_E_FIELDS;
+   }
+
+   // parse the issue date and expiration date fields
+   if (!date_time::parseUtcTimeFromIsoString(issueDate, &issueDate_) ||
+       !date_time::parseUtcTimeFromIsoString(expirationDate, &expirationDate_))
+   {
+      return LF_E_DATES; 
+   }
 
    // read each feature
    for (json::Object::const_iterator it = features.begin(); it != features.end(); ++it)
@@ -101,28 +116,6 @@ HRESULT LicenseFile::isGenuine()
    return LF_OK;
 }
 
-std::string errorMessage(HRESULT status)
-{
-   switch(status)
-   {
-      case LF_E_OPEN:
-         return "The license file could not be opened. Please ensure that its permissions "
-                "are correct";
-
-      case LF_E_PARSE:
-         return "The contents of the license file could not be parsed. Please obtain an "
-                "up to date license file from RStudio.";
-
-      case LF_E_EXPIRED:
-         return "The license has expired. Please obtain a new license file from RStudio Customer "
-                "Support";
-
-      case LF_E_PRODUCT:
-         return "The license file does not apply to this RStudio product.";
-   }
-   return "Unknown error.";
-}
-
 std::string LicenseFile::productName()
 {
    return productName_;
@@ -155,12 +148,12 @@ std::string LicenseFile::featureValue(const std::string& feature)
    return it->second;
 }
 
-time_t LicenseFile::issueDate()
+boost::posix_time::ptime LicenseFile::issueDate()
 {
    return issueDate_;
 }
 
-time_t LicenseFile::expirationDate()
+boost::posix_time::ptime LicenseFile::expirationDate()
 {
    return expirationDate_;
 }

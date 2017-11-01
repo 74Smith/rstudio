@@ -18,6 +18,7 @@
 
 #include <core/FilePath.hpp>
 #include <map>
+#include <boost/date_time/posix_time/posix_time.hpp>
 
 namespace rstudio {
 namespace activation {
@@ -37,8 +38,8 @@ public:
    std::string issueCode();
    std::string productKey();
    std::string featureValue(const std::string& feature);
-   time_t issueDate();
-   time_t expirationDate();
+   boost::posix_time::ptime issueDate();
+   boost::posix_time::ptime expirationDate();
    std::string licensee();
 
 private:
@@ -47,8 +48,8 @@ private:
    std::string issueCode_;
    std::string productKey_;
    std::map<std::string, std::string> features_;
-   time_t issueDate_;
-   time_t expirationDate_;
+   boost::posix_time::ptime issueDate_;
+   boost::posix_time::ptime expirationDate_;
    std::string licensee_;
 };
 
