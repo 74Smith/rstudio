@@ -69,28 +69,19 @@ struct PluginFixture
             return;
 
          // send the cluster info response
-         std::string payload;
-         size_t size = boost::asio::detail::socket_ops::host_to_network_long(clusterInfoResponse.size());
-         payload.append(reinterpret_cast<char*>(&size), PluginMessageHandler::MESSAGE_HEADER_SIZE);
-         payload += clusterInfoResponse;
+         std::string payload = PluginMessageHandler::formatMessage(clusterInfoResponse);
          boost::static_pointer_cast<MemoryAsioChildProcess>(childProc)->writeStdout(payload);
       }
       else if (requestType == RequestType::Heartbeat && heartbeat)
       {
          // send a heartbeat
          std::string heartbeat = "{\"type\":0,\"requestId\":0,\"responseId\":0}";
-         std::string payload;
-         size_t size = boost::asio::detail::socket_ops::host_to_network_long(heartbeat.size());
-         payload.append(reinterpret_cast<char*>(&size), PluginMessageHandler::MESSAGE_HEADER_SIZE);
-         payload += heartbeat;
+         std::string payload = PluginMessageHandler::formatMessage(heartbeat);
          boost::static_pointer_cast<MemoryAsioChildProcess>(childProc)->writeStdout(payload);
       }
       else if (requestType == RequestType::JobStateRequest && !jobStateResponse.empty())
       {
-         std::string payload;
-         size_t size = boost::asio::detail::socket_ops::host_to_network_long(jobStateResponse.size());
-         payload.append(reinterpret_cast<char*>(&size), PluginMessageHandler::MESSAGE_HEADER_SIZE);
-         payload += jobStateResponse;
+         std::string payload = PluginMessageHandler::formatMessage(jobStateResponse);
          boost::static_pointer_cast<MemoryAsioChildProcess>(childProc)->writeStdout(payload);
       }
       else if (requestType == RequestType::JobStatusRequest && !jobStatusResponse.empty())
@@ -101,10 +92,7 @@ struct PluginFixture
             return;
          }
 
-         std::string payload;
-         size_t size = boost::asio::detail::socket_ops::host_to_network_long(jobStatusResponse.size());
-         payload.append(reinterpret_cast<char*>(&size), PluginMessageHandler::MESSAGE_HEADER_SIZE);
-         payload += jobStatusResponse;
+         std::string payload = PluginMessageHandler::formatMessage(jobStatusResponse);
          boost::static_pointer_cast<MemoryAsioChildProcess>(childProc)->writeStdout(payload);
       }
       else if (requestType == RequestType::JobStatusRequest && !jobStatusResponses.empty())
@@ -118,11 +106,7 @@ struct PluginFixture
          std::string buffer;
          BOOST_FOREACH(const std::string& response, jobStatusResponses)
          {
-            std::string payload;
-            size_t size = boost::asio::detail::socket_ops::host_to_network_long(response.size());
-            payload.append(reinterpret_cast<char*>(&size), PluginMessageHandler::MESSAGE_HEADER_SIZE);
-            payload += response;
-            buffer += payload;
+            buffer += PluginMessageHandler::formatMessage(response);
          }
          boost::static_pointer_cast<MemoryAsioChildProcess>(childProc)->writeStdout(buffer);
       }
@@ -137,11 +121,7 @@ struct PluginFixture
          std::string buffer;
          BOOST_FOREACH(const std::string& response, jobResourceUtilResponses)
          {
-            std::string payload;
-            size_t size = boost::asio::detail::socket_ops::host_to_network_long(response.size());
-            payload.append(reinterpret_cast<char*>(&size), PluginMessageHandler::MESSAGE_HEADER_SIZE);
-            payload += response;
-            buffer += payload;
+            buffer += PluginMessageHandler::formatMessage(response);
          }
          boost::static_pointer_cast<MemoryAsioChildProcess>(childProc)->writeStdout(buffer);
       }
@@ -156,11 +136,7 @@ struct PluginFixture
          std::string buffer;
          BOOST_FOREACH(const std::string& response, jobOutputResponses)
          {
-            std::string payload;
-            size_t size = boost::asio::detail::socket_ops::host_to_network_long(response.size());
-            payload.append(reinterpret_cast<char*>(&size), PluginMessageHandler::MESSAGE_HEADER_SIZE);
-            payload += response;
-            buffer += payload;
+            buffer += PluginMessageHandler::formatMessage(response);
          }
          boost::static_pointer_cast<MemoryAsioChildProcess>(childProc)->writeStdout(buffer);
       }

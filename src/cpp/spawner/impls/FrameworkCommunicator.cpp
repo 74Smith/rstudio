@@ -338,7 +338,60 @@ RequestHandlerCallbackVisitor::logEmptyRequestHandler(const std::string& type)
 
 void FrameworkCommunicator::sendResponse(const PluginResponse &response)
 {
+   // format the message
+   std::string message = json::write(response.data);
+   std::string payload = PluginMessageHandler::formatMessage(message);
 
+   // acquire mutex for writing (writes must not be interleaved)
+   boost::unique_lock<boost::mutex> lock(mutex_);
+
+   if (!running_) return;
+
+   bool beginWriting = writeBuffer_.empty();
+   writeBuffer_.push(payload);
+
+   if (beginWriting)
+      writeNext(lock);
+}
+
+void FrameworkCommunicator::writeNext(const boost::unique_lock<boost::mutex>& lock)
+{
+   // requires prior synchronization
+   BOOST_ASSERT(lock.owns_lock());
+
+   if (!running_ || writeBuffer_.empty()) return;
+
+   const std::string& dataStr = writeBuffer_.front();
+
+   std::vector<boost::asio::const_buffer> buffers;
+   buffers.emplace_back(dataStr.c_str(), dataStr.size());
+
+   boost::asio::async_write(stdoutStream_, buffers,
+                            boost::bind(&FrameworkCommunicator::onWrite,
+                                        shared_from_this(),
+                                        boost::asio::placeholders::error));
+}
+
+void FrameworkCommunicator::onWrite(const boost::system::error_code& ec)
+{
+   boost::unique_lock<boost::mutex> lock(mutex_);
+
+   if (ec == boost::asio::error::operation_aborted || !running_) return;
+
+   if (ec)
+   {
+      // could not write - something is wrong with the connection
+      reportError(systemError(ec.value(), "Could not write to stdout", ERROR_LOCATION));
+      return;
+   }
+
+   // free the message that was just written
+   // we do this here because the message has to exist in memory
+   // for the entire duration of the asynchronous write
+   writeBuffer_.pop();
+
+   // continue writing until our buffer is empty
+   writeNext(lock);
 }
 
 void FrameworkCommunicator::reportError(const Error& error)

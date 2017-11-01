@@ -39,6 +39,9 @@ public:
    core::Error handleBytes(const char* bufferPtr, size_t len,
                            std::vector<std::string>* pOutMessages);
 
+   // formats the given input message into the full bytes to be sent over the wire
+   static std::string formatMessage(const std::string& message);
+
    // max message size define
    // we set this explicitly to prevent buffer resizing
    // and to protect against reading garbage messages

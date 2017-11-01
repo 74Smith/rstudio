@@ -432,14 +432,9 @@ void Plugin::sendRequest(const PluginRequest& request)
 
 void Plugin::sendRequestImpl(const PluginRequest& request, bool updateHeartbeatTime)
 {
-   // serialize request to json
+   // format request
    std::string message = request.toJson();
-   size_t size = boost::asio::detail::socket_ops::host_to_network_long(message.size());
-
-   // write header and message to one buffer
-   std::string payload;
-   payload.append(reinterpret_cast<char*>(&size), PluginMessageHandler::MESSAGE_HEADER_SIZE);
-   payload += message;
+   std::string payload = PluginMessageHandler::formatMessage(message);
 
    // write the buffer to stdin of the process
    childProcess_->asyncWriteToStdin(payload);

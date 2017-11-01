@@ -16,6 +16,8 @@
 #ifndef SPAWNER_IMPLS_FRAMEWORK_COMMUNICATOR_HPP
 #define SPAWNER_IMPLS_FRAMEWORK_COMMUNICATOR_HPP
 
+#include <queue>
+
 #include <boost/asio/io_service.hpp>
 #include <boost/asio/posix/stream_descriptor.hpp>
 #include <boost/thread/thread.hpp>
@@ -98,6 +100,7 @@ private:
    boost::asio::posix::stream_descriptor stdinStream_;
    boost::asio::posix::stream_descriptor stdoutStream_;
    char stdinBuff_[1024];
+   std::queue<std::string> writeBuffer_;
 
    bool running_;
    boost::mutex mutex_;
@@ -115,6 +118,9 @@ private:
 
    void beginReadStdIn();
    void onStdin(const boost::system::error_code& error, size_t bytesRead);
+
+   void writeNext(const boost::unique_lock<boost::mutex>& lock);
+   void onWrite(const boost::system::error_code& ec);
 
    void onMessage(const std::string& message);
    core::Error parseMessage(const std::string& message,

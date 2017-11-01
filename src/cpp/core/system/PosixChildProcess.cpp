@@ -1042,11 +1042,11 @@ struct AsioAsyncChildProcess::Impl : public boost::enable_shared_from_this<AsioA
       std::string& input = writeData.first;
       bool eof = writeData.second;
 
-      stdInDescriptor_.async_write_some(boost::asio::buffer(input, input.size()),
-                                        boost::bind(&Impl::writeCallback,
-                                                    boost::weak_ptr<Impl>(shared_from_this()),
-                                                    boost::asio::placeholders::error,
-                                                    eof));
+      boost::asio::async_write(stdInDescriptor_, boost::asio::buffer(input, input.size()),
+                               boost::bind(&Impl::writeCallback,
+                                           boost::weak_ptr<Impl>(shared_from_this()),
+                                           boost::asio::placeholders::error,
+                                           eof));
    }
 
    static void stdOutCallback(const boost::weak_ptr<Impl>& instance,
