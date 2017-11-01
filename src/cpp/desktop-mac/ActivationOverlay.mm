@@ -107,10 +107,13 @@ boost::posix_time::ptime now()
    return core::activation::licenseStatus(licenseManager_);
 }
 
-- (BOOL) getInitialLicenseWithPath : (rstudio::core::FilePath&) installPath
-                           devMode : (BOOL) devMode
+- (BOOL) getInitialLicenseWithArguments : (NSArray*) arguments
+                                   path : (rstudio::core::FilePath&) installPath
+                                devMode : (BOOL) devMode;
 {
-   return [self getInitialLicenseWithPathImpl:installPath devMode:devMode];
+   return [self getInitialLicenseWithArgumentsImpl: arguments
+                                              path: installPath
+                                           devMode: devMode];
 }
 
 - (void) showLicenseDialog
@@ -121,10 +124,12 @@ boost::posix_time::ptime now()
 
 // Private implementation below here to simplify merging with Open Source
 /////////////////////////////////////////////////////////////////////////
-
-- (BOOL) getInitialLicenseWithPathImpl : (rstudio::core::FilePath&) installPath
-                               devMode : (BOOL) devMode
+- (BOOL) getInitialLicenseWithArgumentsImpl : (NSArray*) arguments
+                                       path : (rstudio::core::FilePath&) installPath
+                                    devMode : (BOOL) devMode;
 {
+   desktop::optionsPro().initFromCommandLine(arguments);
+   
    if (![self findLicenseManagerPathInInstall: installPath devMode: devMode])
    {
       core::activation::setLicenseExpired();
@@ -149,6 +154,11 @@ boost::posix_time::ptime now()
       }
    }
 
+   if (desktop::optionsPro().editLicense())
+   {
+      [self showLicenseDialog];
+   }
+   
    [self setLicenseManagerFromEnvironment];
 
    if (licenseManager_.mode == core::activation::LICENSE_UNKNOWN ||
