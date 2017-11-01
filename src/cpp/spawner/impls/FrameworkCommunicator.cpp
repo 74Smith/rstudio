@@ -20,11 +20,11 @@
 
 #include <core/json/JsonRpc.hpp>
 #include <core/Log.hpp>
+#include <core/SafeConvert.hpp>
 #include <core/Thread.hpp>
 
 #include <impls/FrameworkCommunicator.hpp>
-#include <spawner/plugins/PluginRequest.hpp>
-#include <spawner/plugins/PluginResponse.hpp>
+#include <spawner/Util.hpp>
 
 namespace rstudio {
 namespace spawner {
@@ -89,6 +89,9 @@ void FrameworkCommunicator::startHeartbeating()
 void FrameworkCommunicator::registerRequestHandler(RequestHandler handler)
 {
    BOOST_ASSERT(!running_);
+
+   int messageType = boost::apply_visitor(RequestHandlerTypeVisitor(), handler);
+   requestHandlers_.insert({messageType, handler});
 }
 
 void FrameworkCommunicator::stop()
@@ -116,8 +119,7 @@ void FrameworkCommunicator::stop()
 
 void FrameworkCommunicator::onSendHeartbeatTimer()
 {
-   //HeartbeatResponse hb;
-   //sendResponse(hb);
+   sendResponse(HeartbeatResponse());
 }
 
 void FrameworkCommunicator::beginReadStdIn()
@@ -226,6 +228,115 @@ Error FrameworkCommunicator::parseMessage(const std::string &message,
 }
 
 void FrameworkCommunicator::notifyRequestReceived(const boost::shared_ptr<PluginRequest>& request)
+{
+   int messageType = request->messageType();
+
+   // if this is a heartbeat, do nothing
+   // we do not care if the framework is properly heartbeating because our life
+   // is directly tied to its, and it is the master process
+   if (messageType == RequestType::Heartbeat)
+      return;
+
+   RequestHandlerMap::const_iterator iter = requestHandlers_.find(messageType);
+   if (iter == requestHandlers_.end())
+   {
+      // the request has no handler, thus it is not supported
+      // send back a RequestNotSupported error
+      util::debugLog([&](){ return "Received request for type " +
+                                  safe_convert::numberToString(messageType) +
+                                  " with no registered handler"; });
+
+      ErrorResponse errorResponse(ResponseError::RequestNotSupported, "Request not supported");
+      sendResponse(errorResponse);
+
+      return;
+   }
+
+   const RequestHandler& handler = iter->second;
+
+   // visit the handler with the correct request type
+   RequestHandlerCallbackVisitor visitor(request);
+   boost::apply_visitor(visitor, handler);
+}
+
+void
+FrameworkCommunicator::
+RequestHandlerCallbackVisitor::operator()(const ClusterInfoRequestHandler& handler)
+{
+   if (!handler)
+      logEmptyRequestHandler("ClusterInfoRequest");
+   else
+      handler(boost::static_pointer_cast<ClusterInfoRequest>(request));
+}
+
+void
+FrameworkCommunicator::
+RequestHandlerCallbackVisitor::operator()(const SubmitJobRequestHandler& handler)
+{
+   if (!handler)
+      logEmptyRequestHandler("ClusterInfoRequest");
+   else
+      handler(boost::static_pointer_cast<SubmitJobRequest>(request));
+}
+
+void
+FrameworkCommunicator::
+RequestHandlerCallbackVisitor::operator()(const JobStateRequestHandler& handler)
+{
+   if (!handler)
+      logEmptyRequestHandler("ClusterInfoRequest");
+   else
+      handler(boost::static_pointer_cast<JobStateRequest>(request));
+}
+
+void
+FrameworkCommunicator::
+RequestHandlerCallbackVisitor::operator()(const JobStatusRequestHandler& handler)
+{
+   if (!handler)
+      logEmptyRequestHandler("ClusterInfoRequest");
+   else
+      handler(boost::static_pointer_cast<JobStatusRequest>(request));
+}
+
+void
+FrameworkCommunicator::
+RequestHandlerCallbackVisitor::operator()(const JobControlRequestHandler& handler)
+{
+   if (!handler)
+      logEmptyRequestHandler("ClusterInfoRequest");
+   else
+      handler(boost::static_pointer_cast<JobControlRequest>(request));
+}
+
+void
+FrameworkCommunicator::
+RequestHandlerCallbackVisitor::operator()(const JobOutputRequestHandler& handler)
+{
+   if (!handler)
+      logEmptyRequestHandler("ClusterInfoRequest");
+   else
+      handler(boost::static_pointer_cast<JobOutputRequest>(request));
+}
+
+void
+FrameworkCommunicator::
+RequestHandlerCallbackVisitor::operator()(const JobResourceUtilizationRequestHandler& handler)
+{
+   if (!handler)
+      logEmptyRequestHandler("JobResourceUtilizationRequest");
+   else
+      handler(boost::static_pointer_cast<JobResourceUtilizationRequest>(request));
+}
+
+void FrameworkCommunicator::
+RequestHandlerCallbackVisitor::logEmptyRequestHandler(const std::string& type)
+{
+   util::debugLog([&](){ return "Received request of type " + type +
+                                " with empty registered handler"; });
+}
+
+void FrameworkCommunicator::sendResponse(const PluginResponse &response)
 {
 
 }

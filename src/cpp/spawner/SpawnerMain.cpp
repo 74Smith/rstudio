@@ -27,6 +27,7 @@
 #include <spawner/SpawnerConfig.hpp>
 #include <spawner/SpawnerMain.hpp>
 #include <spawner/SpawnerServer.hpp>
+#include <spawner/Util.hpp>
 
 using namespace rstudio;
 using namespace rstudio::core;
@@ -149,6 +150,8 @@ int main (int argc, char * const argv[])
                       new FileLogWriter("rstudio-spawner",
                                         kLogLevelDebug,
                                         config.scratchPath())));
+
+      spawner::util::enableDebugLogging(true);
    }
 
    // create and start plugin manager

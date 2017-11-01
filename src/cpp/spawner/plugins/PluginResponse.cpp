@@ -26,6 +26,12 @@ namespace plugins {
 
 using namespace rstudio::core;
 
+PluginResponse::PluginResponse(int messageType, uint64_t requestId, uint64_t responseId) :
+   requestId(requestId), responseId(responseId)
+{
+   type_ = messageType;
+}
+
 PluginResponse::PluginResponse(const json::Object& json)
 {
    data = json;
@@ -108,6 +114,10 @@ ErrorResponse::ErrorResponse(const json::Object& json) :
       default:
          errorCode = ResponseError::UnknownError;
    }
+}
+
+HeartbeatResponse::HeartbeatResponse() : PluginResponse(ResponseType::Heartbeat)
+{
 }
 
 HeartbeatResponse::HeartbeatResponse(const json::Object& json) :

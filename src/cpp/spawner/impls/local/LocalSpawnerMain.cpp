@@ -20,6 +20,7 @@
 #include <core/system/PosixSystem.hpp>
 
 #include <impls/FrameworkCommunicator.hpp>
+#include <spawner/Util.hpp>
 
 #include "Options.hpp"
 
@@ -143,6 +144,7 @@ int main(int argc, char** argv)
                       new FileLogWriter("rstudio-local-spawner",
                                         kLogLevelDebug,
                                         options.scratchPath())));
+      rstudio::spawner::util::enableDebugLogging(true);
    }
 
    // register signal handlers

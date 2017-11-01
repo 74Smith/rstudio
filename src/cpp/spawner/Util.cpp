@@ -16,7 +16,6 @@
 #include <boost/asio.hpp>
 #include <boost/format.hpp>
 
-#include <spawner/SpawnerConfig.hpp>
 #include <spawner/Routing.hpp>
 #include <spawner/Util.hpp>
 
@@ -24,11 +23,22 @@ namespace rstudio {
 namespace spawner {
 namespace util {
 
+namespace {
+
+bool s_debug = false;
+
+}
+
+void enableDebugLogging(bool enabled)
+{
+   s_debug = enabled;
+}
+
 // logs verbose debug statements
 // only builds the logging statement if debug logging is enabled
 void debugLog(boost::function<std::string()> func)
 {
-   if (!config().enableDebugLogging()) return;
+   if (!s_debug) return;
 
    LOG_DEBUG_MESSAGE(func());
 }
@@ -36,7 +46,7 @@ void debugLog(boost::function<std::string()> func)
 // helper debug log to automatically print important connection variables
 void debugLog(const boost::shared_ptr<ConnectionContext>& context, boost::function<std::string()> func)
 {
-   if (!config().enableDebugLogging()) return;
+   if (!s_debug) return;
 
    // construct context information to log
    std::string contextStr = (boost::format("[%1%][%2%]") % context->id() % context->user()).str();

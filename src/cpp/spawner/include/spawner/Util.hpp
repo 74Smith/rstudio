@@ -25,6 +25,8 @@ class ConnectionContext;
 
 namespace util {
 
+void enableDebugLogging(bool enabled);
+
 // logs verbose debug statements
 // only builds the logging statement if debug logging is enabled
 void debugLog(boost::function<std::string()>);

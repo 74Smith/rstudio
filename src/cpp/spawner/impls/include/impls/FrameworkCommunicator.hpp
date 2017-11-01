@@ -23,6 +23,7 @@
 #include <spawner/plugins/PluginHeartbeatTimer.hpp>
 #include <spawner/plugins/PluginMessageHandler.hpp>
 #include <spawner/plugins/PluginRequest.hpp>
+#include <spawner/plugins/PluginResponse.hpp>
 
 namespace rstudio {
 namespace spawner {
@@ -52,7 +53,40 @@ public:
    core::Error start();
    void stop();
 
+   void sendResponse(const PluginResponse& response);
+
 private:
+   struct RequestHandlerTypeVisitor : public boost::static_visitor<int>
+   {
+      int operator()(const ClusterInfoRequestHandler&) const { return RequestType::ClusterInfoRequest; }
+      int operator()(const SubmitJobRequestHandler&) const { return RequestType::SubmitJobRequest; }
+      int operator()(const JobStateRequestHandler&) const { return RequestType::JobStateRequest; }
+      int operator()(const JobStatusRequestHandler&) const { return RequestType::JobStatusRequest; }
+      int operator()(const JobControlRequestHandler&) const { return RequestType::JobControlRequest; }
+      int operator()(const JobOutputRequestHandler&) const { return RequestType::JobOutputRequest; }
+      int operator()(const JobResourceUtilizationRequestHandler&) const
+      {
+         return RequestType::JobResourceUtilizationRequest;
+      }
+   };
+
+   struct RequestHandlerCallbackVisitor : public boost::static_visitor<>
+   {
+      RequestHandlerCallbackVisitor(const boost::shared_ptr<PluginRequest>& request) :
+         request(request) {}
+
+      void operator()(const ClusterInfoRequestHandler&);
+      void operator()(const SubmitJobRequestHandler&);
+      void operator()(const JobStateRequestHandler&);
+      void operator()(const JobStatusRequestHandler&);
+      void operator()(const JobControlRequestHandler&);
+      void operator()(const JobOutputRequestHandler&);
+      void operator()(const JobResourceUtilizationRequestHandler&);
+      void logEmptyRequestHandler(const std::string& type);
+
+      boost::shared_ptr<PluginRequest> request;
+   };
+
    unsigned int numThreads_;
    boost::function<void(const core::Error& error)> onError_;
 
@@ -70,6 +104,9 @@ private:
 
    boost::shared_ptr<PluginHeartbeatTimer> heartbeatTimer_;
 
+   typedef std::map<int, RequestHandler> RequestHandlerMap;
+   RequestHandlerMap requestHandlers_;
+
    void startThreads();
    void runServiceThread();
    void startHeartbeating();
@@ -85,7 +122,6 @@ private:
    void notifyRequestReceived(const boost::shared_ptr<plugins::PluginRequest>& request);
 
    void reportError(const core::Error& error);
-
 };
 
 } // namespace impl

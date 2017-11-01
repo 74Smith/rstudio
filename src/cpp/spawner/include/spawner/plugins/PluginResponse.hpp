@@ -63,8 +63,8 @@ enum class ResponseError : int
 struct PluginResponse : public PluginMessage
 {
 public:
-   PluginResponse() :
-      requestId(0), responseId(0) {}
+   PluginResponse() : requestId(0), responseId(0) {}
+   PluginResponse(int messageType, uint64_t requestId = 0, uint64_t responseId = 0);
    PluginResponse(const core::json::Object& json);
 
    // helper method to deserialize from json
@@ -95,6 +95,7 @@ typedef boost::function<void(const boost::shared_ptr<ErrorResponse>&)> ErrorResp
 // used to receive heartbeats from a plugin
 struct HeartbeatResponse : public PluginResponse
 {
+   HeartbeatResponse();
    HeartbeatResponse(const core::json::Object& json);
    int messageType() const { return ResponseType::Heartbeat; }
 };
