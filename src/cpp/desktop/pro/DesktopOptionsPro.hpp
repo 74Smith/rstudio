@@ -20,7 +20,6 @@
 
 #include <QSettings>
 
-#include <core/FilePath.hpp>
 #include <core/activation/LicenseManager.hpp>
 
 #if defined(__APPLE__)

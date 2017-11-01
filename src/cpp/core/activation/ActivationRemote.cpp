@@ -82,7 +82,7 @@ void acquireLicense(const FilePath& licenseManagerPath,
    runProgram(licenseManagerPath.stem(), params, options, cb);
 }
 
-core::Error setLicenseServer(LicenseManager& licenseManager)
+core::Error setLicenseServer(const LicenseManager& licenseManager)
 {
    std::vector<std::string> args;
    args.push_back(licenseManager.licenseServer);

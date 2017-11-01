@@ -24,7 +24,7 @@
 #include <core/system/Process.hpp>
 #include <core/activation/LicenseManager.hpp>
 
-#include "DesktopOptionsPro.hpp"
+#include "pro/DesktopRemoteLicensePro.hpp"
 
 namespace rstudio {
 namespace core {
@@ -62,39 +62,24 @@ public:
    bool hasLicenseLostSignal() const;
 
 public slots:
-   void onLicenseManagerExited(int exitCode, QProcess::ExitStatus exitStatus);
-   void onReadyReadStdOut();
-   void onReadyReadStdErr();
-   void onLicenseManagerStarted();
    void onUpdateLicenseState();
-   void onCheckLicense();
 
 signals:
    void licenseLost(QString licenseMessage);
+
+public:
+   void emitLicenseLostSignal();
 
 private:
    bool getInitialLicenseImpl(const QStringList& arguments,
                               const core::FilePath& installPath,
                               bool devMode);
-   void acquireLicense();
    bool updateLicenseState();
-   bool findLicenseManagerPath(const core::FilePath& installPath, bool devMode);
-   void setLicenseManagerFromEnvironment();
-   void licenseLost();
-
-   core::Error runLicenseManager(
-      const std::string& exe,
-      const std::vector<std::string>& args,
-      const core::system::ProcessOptions& options,
-      const core::system::ProcessCallbacks& cb);
 
 private:
-   QProcess* pLicenseManagerProcess_;
    boost::scoped_ptr<QTimer> updateLicenseTimer_;
-   boost::scoped_ptr<QTimer> checkLicenseTimer_;
-   core::system::ProcessCallbacks cb_;
-
    core::activation::LicenseManager licenseManager_;
+   boost::scoped_ptr<rstudio::desktop::pro::DesktopRemoteLicense> remoteLicense_;
 };
 
 } // namespace activation
