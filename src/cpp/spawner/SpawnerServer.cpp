@@ -94,8 +94,6 @@ Server::Server(const std::string& ipAddr, const std::string& port, bool authEnab
    serverType_ = TCPServerType;
 
    LOG_DEBUG_MESSAGE("Created TcpIpAsyncServer");
-
-   registerTerminationSignals();
 }
 
 Server::Server(const std::string& unixSocketPath, bool authEnabled, const std::set<std::string>& adminUsers)
@@ -106,25 +104,6 @@ Server::Server(const std::string& unixSocketPath, bool authEnabled, const std::s
                                                       core::system::UserReadWriteMode));
    serverType_ = UnixServerType;
    LOG_DEBUG_MESSAGE("Created LocalStreamAsyncServer");
-
-   registerTerminationSignals();
-}
-
-void Server::registerTerminationSignals()
-{
-   // construct the signal set
-   terminationSignalSet_.reset(new boost::asio::signal_set(httpServer_->ioService()));
-
-   // wait for termination signals
-   addTerminationSignal(SIGINT);
-   addTerminationSignal(SIGTERM);
-   addTerminationSignal(SIGHUP);
-   addTerminationSignal(SIGQUIT);
-   addTerminationSignal(SIGUSR1);
-   addTerminationSignal(SIGUSR2);
-   terminationSignalSet_->async_wait(boost::bind(&Server::handleTerminationSignal,
-                                                 this, boost::asio::placeholders::error, _2));
-   LOG_DEBUG_MESSAGE("Registered termination signals");
 }
 
 Error Server::init()
@@ -284,39 +263,13 @@ Error Server::run(int threadPoolSize)
 
 void Server::stop()
 {
-   LOG_INFO_MESSAGE("Stopping server");
+   LOG_INFO_MESSAGE("Stopping http server");
    httpServer_->stop();
 }
 
 void Server::waitUntilStopped()
 {
    httpServer_->waitUntilStopped();
-}
-
-void Server::addTerminationSignal(int sig)
-{
-   boost::system::error_code ec;
-   terminationSignalSet_->add(sig, ec);
-   if (ec)
-   {
-      Error error(ec, ERROR_LOCATION);
-      error.addProperty("signal", sig);
-      LOG_ERROR(error);
-   }
-}
-
-void Server::handleTerminationSignal(const boost::system::error_code& ec, int signal)
-{
-   if (!ec)
-   {
-      std::string signalStr = safe_convert::numberToString<int>(signal);
-      LOG_INFO_MESSAGE("Received signal " + signalStr);
-      stop();
-   }
-   else
-   {
-      LOG_ERROR(Error(ec, ERROR_LOCATION));
-   }
 }
 
 boost::posix_time::ptime Server::startTime() const

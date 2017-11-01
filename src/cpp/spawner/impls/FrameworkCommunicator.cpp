@@ -390,6 +390,9 @@ void FrameworkCommunicator::onWrite(const boost::system::error_code& ec)
    // for the entire duration of the asynchronous write
    writeBuffer_.pop();
 
+   // reset outgoing heartbeat timer
+   heartbeatTimer_->sentHeartbeat();
+
    // continue writing until our buffer is empty
    writeNext(lock);
 }

@@ -22,6 +22,7 @@
 #include <impls/FrameworkCommunicator.hpp>
 #include <spawner/Util.hpp>
 
+#include "Api.hpp"
 #include "Options.hpp"
 
 using namespace rstudio::core;
@@ -51,9 +52,7 @@ void shutdown()
 void onSignal(int signal)
 {
    LOG_INFO_MESSAGE("Received signal " + safe_convert::numberToString(signal));
-
-   if (signal == SigTerm)
-      shutdown();
+   shutdown();
 }
 
 void onFrameworkError(const Error& error)
@@ -88,9 +87,9 @@ boost::shared_ptr<impls::FrameworkCommunicator> frameworkCommunicator()
 
 int main(int argc, char** argv)
 {
-   int i = 0;
-   while (i<1)
-      continue;
+   //int i = 0;
+   //while (i<1)
+   //   continue;
 
    // initialize system log so we capture all errors including ones which occur reading the config file
    addLogWriter(boost::shared_ptr<LogWriter>(
@@ -148,10 +147,22 @@ int main(int argc, char** argv)
    }
 
    // register signal handlers
+   handleSignal(SigInt, onSignal);
+   handleSignal(SigHup, onSignal);
    handleSignal(SigTerm, onSignal);
 
-   // start communication with Job Spawner framework
+   // register request handlers
    boost::shared_ptr<impls::FrameworkCommunicator> comms = impls::frameworkCommunicator();
+   comms->registerRequestHandler((plugins::ClusterInfoRequestHandler)&impls::local::api::getClusterInfo);
+   comms->registerRequestHandler((plugins::SubmitJobRequestHandler)&impls::local::api::submitJob);
+   comms->registerRequestHandler((plugins::JobStateRequestHandler)&impls::local::api::getJobState);
+   comms->registerRequestHandler((plugins::JobStatusRequestHandler)&impls::local::api::getJobStatus);
+   comms->registerRequestHandler((plugins::JobControlRequestHandler)&impls::local::api::controlJob);
+   comms->registerRequestHandler((plugins::JobOutputRequestHandler)&impls::local::api::getJobOutput);
+   comms->registerRequestHandler((plugins::JobResourceUtilizationRequestHandler)
+                                 &impls::local::api::getJobResourceUtilization);
+
+   // start communication with Job Spawner framework
    Error error = comms->start();
    if (error)
    {

@@ -38,7 +38,6 @@ context("PluginHeartbeatTimerTests")
       boost::mutex mutex;
       boost::condition_variable condition;
 
-
       auto onSendHeartbeat = [&]()
       {
          LOCK_MUTEX(mutex)

@@ -105,6 +105,9 @@ struct HeartbeatResponse : public PluginResponse
 struct ClusterInfoResponse : public PluginResponse
 {
 public:
+   ClusterInfoResponse(uint64_t requestId, uint64_t responseId, bool supportsContainers,
+                       const core::json::Array& queues, const core::json::Array& config,
+                       const core::json::Array& resourceLimits);
    ClusterInfoResponse(const core::json::Object& json);
    virtual int messageType() const { return ResponseType::ClusterInfoResponse; }
 };

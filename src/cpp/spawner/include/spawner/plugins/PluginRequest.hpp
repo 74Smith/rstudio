@@ -16,6 +16,7 @@
 #ifndef SPAWNER_PLUGINS_PLUGIN_REQUEST_HPP
 #define SPAWNER_PLUGINS_PLUGIN_REQUEST_HPP
 
+#include <boost/function.hpp>
 #include <boost/optional.hpp>
 
 #include <core/Error.hpp>

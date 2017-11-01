@@ -73,9 +73,7 @@ void shutdown()
 void onSignal(int signal)
 {
    LOG_INFO_MESSAGE("Received signal " + safe_convert::numberToString(signal));
-
-   if (signal == SigTerm)
-      shutdown();
+   shutdown();
 }
 
 void onTotalFailure()
@@ -175,6 +173,8 @@ int main (int argc, char * const argv[])
       return exitFailure(error, ERROR_LOCATION);
 
    // register signal handlers
+   handleSignal(SigInt, onSignal);
+   handleSignal(SigHup, onSignal);
    handleSignal(SigTerm, onSignal);
 
    // ignore SIGPIPE

@@ -30,6 +30,10 @@ PluginResponse::PluginResponse(int messageType, uint64_t requestId, uint64_t res
    requestId(requestId), responseId(responseId)
 {
    type_ = messageType;
+
+   data["type"] = type_;
+   data["requestId"] = requestId;
+   data["responseId"] = responseId;
 }
 
 PluginResponse::PluginResponse(const json::Object& json)
@@ -132,6 +136,17 @@ HeartbeatResponse::HeartbeatResponse(const json::Object& json) :
       LOG_ERROR(error);
       isValid_ = false;
    }
+}
+
+ClusterInfoResponse::ClusterInfoResponse(uint64_t requestId, uint64_t responseId, bool supportsContainers,
+                                         const core::json::Array& queues, const core::json::Array& config,
+                                         const core::json::Array& resourceLimits) :
+   PluginResponse(ResponseType::ClusterInfoResponse, requestId, responseId)
+{
+   data["supportsContainers"] = supportsContainers;
+   data["queues"] = queues;
+   data["config"] = config;
+   data["resourceLimits"] = resourceLimits;
 }
 
 ClusterInfoResponse::ClusterInfoResponse(const json::Object& json) :
