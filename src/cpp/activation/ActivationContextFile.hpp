@@ -30,12 +30,13 @@
 #define LF_FAIL ((HRESULT)1L)
 
 // Individual error codes
-#define LF_E_OPEN     ((HRESULT)0x00000002L)  // license file can't be opened
-#define LF_E_PARSE    ((HRESULT)0x00000003L)  // license file can't be parsed
-#define LF_E_EXPIRED  ((HRESULT)0x00000004L)  // license is expired
-#define LF_E_PRODUCT  ((HRESULT)0x00000005L)  // license is for wrong product
-#define LF_E_FIELDS   ((HRESULT)0x00000006L)  // license fields are incorrect
-#define LF_E_DATES    ((HRESULT)0x00000007L)  // license dates not recognized
+#define LF_E_OPEN        ((HRESULT)0x00000002L)  // license file can't be opened
+#define LF_E_PARSE       ((HRESULT)0x00000003L)  // license file can't be parsed
+#define LF_E_EXPIRED     ((HRESULT)0x00000004L)  // license is expired
+#define LF_E_PRODUCT     ((HRESULT)0x00000005L)  // license is for wrong product
+#define LF_E_FIELDS      ((HRESULT)0x00000006L)  // license fields are incorrect
+#define LF_E_DATES       ((HRESULT)0x00000007L)  // license dates not recognized
+#define LF_E_NOT_LICENSE ((HRESULT)0x00000008L)  // not actually a license file
 
 namespace rstudio {
 namespace activation {
@@ -59,6 +60,10 @@ public:
 private:
    static core::FilePath findLicenseFile(const core::FilePath& searchDir);
    int status();
+   int deactivate();
+   int verify();
+   int acquireLease();
+   int activateFile();
 
    // implement required methods from ActivationContext 
    uint32_t obtainHandle();

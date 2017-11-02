@@ -20,6 +20,9 @@
 #include <map>
 #include <boost/date_time/posix_time/posix_time.hpp>
 
+#define LICENSE_HEADER "-----BEGIN RSTUDIO LICENSE-----"
+#define LICENSE_FOOTER "-----END RSTUDIO LICENSE-----"
+
 namespace rstudio {
 namespace activation {
 
@@ -39,7 +42,6 @@ public:
    std::string productKey();
    std::string featureValue(const std::string& feature);
    boost::posix_time::ptime issueDate();
-   boost::posix_time::ptime expirationDate();
    std::string licensee();
 
 private:
@@ -47,9 +49,8 @@ private:
    std::string productGuid_;
    std::string issueCode_;
    std::string productKey_;
-   std::map<std::string, std::string> features_;
+   std::map<std::string, std::string> fields_;
    boost::posix_time::ptime issueDate_;
-   boost::posix_time::ptime expirationDate_;
    std::string licensee_;
 };
 

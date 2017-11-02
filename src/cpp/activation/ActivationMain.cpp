@@ -125,9 +125,6 @@ int main(int argc, char * const argv[])
          return EXIT_FAILURE;
       }
 
-      // always create file-based activation context
-      ActivationContextFile fileCtx;
-      
       // the LimeLM activation context to work with
       boost::shared_ptr<ActivationContext> pctx;
 
@@ -141,6 +138,7 @@ int main(int argc, char * const argv[])
                    << mode << std::endl << std::endl;
 
          // report file status
+         ActivationContextFile fileCtx;
          if (fileCtx.loadData(exePath.parent()))
          {
             std::cout << "-- License file status --" << std::endl << std::endl;
@@ -188,9 +186,33 @@ int main(int argc, char * const argv[])
             return pctx->dispatchCommand(options.command(), options.argument());
          }
 
+         // and with a license file
+         pctx = boost::shared_ptr<ActivationContext>(new ActivationContextFile());
+         if (pctx->loadData(exePath.parent()))
+         {
+            return pctx->dispatchCommand(options.command(), options.argument());
+         }
+
          // reset to release the remote activation context, triggering a
          // local activation context to be created below
          pctx.reset();
+      }
+      else if (options.command() == "verify" || 
+               options.command() == "acquire-lease" || 
+               options.command() == "activate-file")
+      {
+         // these commands have special behavior if a license file is present
+         pctx = boost::shared_ptr<ActivationContext>(new ActivationContextFile());
+         if (options.command() != "activate-file")
+         {
+            // this command doesn't require a license file
+            return pctx->dispatchCommand(options.command(), options.argument());
+         }
+         else if (pctx->loadData(exePath.parent()))
+         {
+            // we loaded a license file, so use it to invoke the command
+            return pctx->dispatchCommand(options.command(), options.argument());
+         }
       }
 
       if (!pctx)

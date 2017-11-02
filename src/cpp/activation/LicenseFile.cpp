@@ -21,6 +21,7 @@
 #include <core/json/Json.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/SafeConvert.hpp>
+#include <core/StringUtils.hpp>
 #include <core/system/System.hpp>
 
 #include "limelm-config.h"
@@ -40,6 +41,25 @@ HRESULT LicenseFile::loadLicenseFile(const FilePath& file)
       return LF_E_OPEN;
    }
 
+   // trim any leading/trailing space
+   fileContents = string_utils::trimWhitespace(fileContents);
+
+   // validate and remove the header
+   std::string expectedHeader(LICENSE_HEADER);
+   if (fileContents.substr(0, expectedHeader.length()) != expectedHeader)
+   {
+      return LF_E_NOT_LICENSE;
+   }
+   fileContents = fileContents.substr(expectedHeader.length());
+
+   // the footer is optional, but if present we can ignore the rest of the file
+   std::string expectedFooter(LICENSE_FOOTER);
+   std::size_t footerPos = fileContents.find(expectedFooter);
+   if (footerPos != std::string::npos)
+   {
+      fileContents = fileContents.substr(0, footerPos);
+   }
+
    // attempt to parse as JSON, and bail if unsuccessful or we didn't get an object back
    json::Value licenseData;
    if (!json::parse(fileContents, &licenseData))
@@ -53,7 +73,7 @@ HRESULT LicenseFile::loadLicenseFile(const FilePath& file)
 
    // intermediate objects
    std::string issueDate, expirationDate;
-   json::Object features;
+   json::Object fields;
 
    // read all the license fields
    error = json::readObject(licenseData.get_obj(),
@@ -61,9 +81,8 @@ HRESULT LicenseFile::loadLicenseFile(const FilePath& file)
          "product_guid",    &productGuid_,
          "issue_code",      &issueCode_,
          "product_key",     &productKey_,
-         "features",        &features,
+         "fields",          &fields,
          "issue_date",      &issueDate,
-         "expiration_date", &expirationDate,
          "licensee",        &licensee_);
 
    if (error)
@@ -72,22 +91,21 @@ HRESULT LicenseFile::loadLicenseFile(const FilePath& file)
    }
 
    // parse the issue date and expiration date fields
-   if (!date_time::parseUtcTimeFromIsoString(issueDate, &issueDate_) ||
-       !date_time::parseUtcTimeFromIsoString(expirationDate, &expirationDate_))
+   if (!date_time::parseUtcTimeFromIsoString(issueDate, &issueDate_))
    {
       return LF_E_DATES; 
    }
 
    // read each feature
-   for (json::Object::const_iterator it = features.begin(); it != features.end(); ++it)
+   for (json::Object::const_iterator it = fields.begin(); it != fields.end(); ++it)
    {
       if (it->second.type() == json::StringType)
       {
-         features_[it->first] = it->second.get_str();
+         fields_[it->first] = it->second.get_str();
       }
       else if (it->second.type() == json::IntegerType)
       {
-         features[it->first] = safe_convert::numberToString(it->second.get_int());
+         fields[it->first] = safe_convert::numberToString(it->second.get_int());
       }
       else
       {
@@ -106,13 +124,6 @@ HRESULT LicenseFile::isGenuine()
       return LF_E_PRODUCT;
    }
    
-   // check expiration date
-   if (date_time::millisecondsSinceEpoch() > 
-       date_time::millisecondsSinceEpoch(expirationDate()))
-   {
-      return LF_E_EXPIRED;
-   }
-
    return LF_OK;
 }
 
@@ -138,8 +149,8 @@ std::string LicenseFile::productKey()
 
 std::string LicenseFile::featureValue(const std::string& feature)
 {
-   std::map<std::string, std::string>::iterator it = features_.find(feature);
-   if (it == features_.end())
+   std::map<std::string, std::string>::iterator it = fields_.find(feature);
+   if (it == fields_.end())
    {
       // for symmetry with LimeLM, we just return an empty string when asked for a feature that
       // isn't defined
@@ -151,11 +162,6 @@ std::string LicenseFile::featureValue(const std::string& feature)
 boost::posix_time::ptime LicenseFile::issueDate()
 {
    return issueDate_;
-}
-
-boost::posix_time::ptime LicenseFile::expirationDate()
-{
-   return expirationDate_;
 }
 
 std::string LicenseFile::licensee()

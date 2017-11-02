@@ -144,7 +144,11 @@ HRESULT ActivationContextFile::getFeatureValue(const PLATFORM_CHAR* name,
                                            PLATFORM_CHAR* buffer,
                                            int bufSize)
 {
-   std::string value = data_->featureValue(name);
+   std::string value;
+   if (data_)
+   {
+      value = data_->featureValue(name);
+   }
 
    // if the buffer's too small to hold the value, return the required buffer size
    if (static_cast<size_t>(bufSize) < value.size())
@@ -183,8 +187,30 @@ int ActivationContextFile::status()
    {
       std::cerr << errorMessage(licenseStatus) << std::endl << std::endl;
    }
+   reportActivatedStatus();
    printField("License-File", licenseFile_.absolutePath());
    std::cout << std::endl;
+   return EXIT_SUCCESS;
+}
+
+int ActivationContextFile::deactivate()
+{
+   return EXIT_SUCCESS;
+}
+
+int ActivationContextFile::verify()
+{
+
+   return EXIT_SUCCESS;
+}
+
+int ActivationContextFile::acquireLease()
+{
+   return EXIT_SUCCESS;
+}
+
+int ActivationContextFile::activateFile()
+{
    return EXIT_SUCCESS;
 }
 
@@ -193,6 +219,22 @@ int ActivationContextFile::dispatchCommand(const std::string& command, const std
    if (command == "status")
    {
       return status();
+   }
+   else if (command == "verify")
+   {
+      return verify();
+   }
+   else if (command == "acquire-lease")
+   {
+      return acquireLease();
+   }
+   else if (command == "activate-file")
+   {
+      return activateFile();
+   }
+   else if (command == "deactivate")
+   {
+      return deactivate();
    }
    return EXIT_SUCCESS;
 }
@@ -232,6 +274,9 @@ std::string ActivationContextFile::errorMessage(HRESULT status)
 
       case LF_E_DATES:
          return "The license file does not specify valid dates.";
+
+      case LF_E_NOT_LICENSE:
+         return "The file specified does not appear to be an RStudio license file.";
    }
    return "Unknown error.";
 }

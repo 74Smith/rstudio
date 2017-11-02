@@ -16,6 +16,7 @@
 #include "ActivationContext.hpp"
 #include "ActivationContextLocal.hpp"
 #include "ActivationContextRemote.hpp"
+#include "ActivationContextFile.hpp"
 
 #include <boost/format.hpp>
 
@@ -286,6 +287,8 @@ boost::shared_ptr<ActivationContext> ActivationContext::createContext(
       return boost::shared_ptr<ActivationContext>(new ActivationContextLocal());
    else if (hasCommand(ActivationContextRemote::s_supportedCommands, command))
       return boost::shared_ptr<ActivationContext>(new ActivationContextRemote());
+   else if (hasCommand(ActivationContextFile::s_supportedCommands, command))
+      return boost::shared_ptr<ActivationContext>(new ActivationContextFile());
    return boost::shared_ptr<ActivationContext>();
 }
 
