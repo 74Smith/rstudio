@@ -30,6 +30,7 @@ set (SPAWNER_LIB_SOURCE_FILES
    ConfigParams.cpp
    Util.cpp
    plugins/Plugin.cpp
+   plugins/PluginHeartbeatTimer.cpp
    plugins/PluginMessage.cpp
    plugins/PluginMessageHandler.cpp
    plugins/PluginRequest.cpp
@@ -42,7 +43,6 @@ set (SPAWNER_EXE_SOURCE_FILES
    SpawnerApi.cpp
    SpawnerConfig.cpp
    SpawnerServer.cpp
-   plugins/PluginHeartbeatTimer.cpp
    plugins/PluginManager.cpp
 )
 

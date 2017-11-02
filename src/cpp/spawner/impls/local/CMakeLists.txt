@@ -28,11 +28,8 @@ file(GLOB_RECURSE LOCAL_SPAWNER_HEADER_FILES "*.h*")
 # source files
 set (LOCAL_SPAWNER_SOURCE_FILES
    Api.cpp
+   ${SPAWNER_IMPLS_SOURCE_DIR}/FrameworkCommunicator.cpp
    Options.cpp
-
-   # cannot be put in the shared library because our custom version of boost for some reason
-   # causes some funky things to happen with ASIO/threads when used in a library
-   ${SPAWNER_SOURCE_DIR}/plugins/PluginHeartbeatTimer.cpp
 )
 
 # include directories
@@ -55,7 +52,7 @@ set_target_properties(rstudio-local-spawner PROPERTIES COMPILE_FLAGS "-std=c++11
 target_link_libraries(rstudio-local-spawner
    rstudio-core
    rstudio-spawner-lib
-   rstudio-spawner-impl-lib
+   rstudio-spawner-impls-lib
 )
 
 # install binary

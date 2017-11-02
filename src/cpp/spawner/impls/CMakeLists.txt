@@ -13,7 +13,7 @@
 #
 #
 
-project (SPAWNER_IMPL)
+project (SPAWNER_IMPLS)
 
 # enable c++11
 include(CheckCXXCompilerFlag)
@@ -23,11 +23,10 @@ if(NOT COMPILER_SUPPORTS_CXX11)
 endif()
 
 # include files
-file(GLOB_RECURSE SPAWNER_IMPL_HEADER_FILES "include" "*.h*")
+file(GLOB_RECURSE SPAWNER_IMPLS_HEADER_FILES "include" "*.h*")
 
 # source files
-set (SPAWNER_IMPL_SOURCE_FILES
-   FrameworkCommunicator.cpp
+set (SPAWNER_IMPLS_SOURCE_FILES
 )
 
 # include directories
@@ -39,9 +38,9 @@ include_directories(
 )
 
 # define static library
-add_library(rstudio-spawner-impl-lib STATIC ${SPAWNER_IMPL_SOURCE_FILES} ${SPAWNER_IMPL_HEADER_FILES})
-set_target_properties(rstudio-spawner-impl-lib PROPERTIES COMPILE_FLAGS "-std=c++11")
-target_link_libraries(rstudio-spawner-impl-lib
+add_library(rstudio-spawner-impls-lib STATIC ${SPAWNER_IMPLS_SOURCE_FILES} ${SPAWNER_IMPLS_HEADER_FILES})
+set_target_properties(rstudio-spawner-impls-lib PROPERTIES COMPILE_FLAGS "-std=c++11")
+target_link_libraries(rstudio-spawner-impls-lib
    rstudio-core
    rstudio-spawner-lib
 )
@@ -49,7 +48,7 @@ target_link_libraries(rstudio-spawner-impl-lib
 # define executable (for running unit tests)
 if (RSTUDIO_UNIT_TESTS_ENABLED)
 
-   file(GLOB_RECURSE SPAWNER_IMPL_TEST_FILES "tests/*Tests.cpp")
+   file(GLOB_RECURSE SPAWNER_IMPLS_TEST_FILES "tests/*Tests.cpp")
 
    #add_executable(local-spawner-tests
    #   ${SPAWNER_SOURCE_FILES}
