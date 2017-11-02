@@ -81,8 +81,7 @@ void FrameworkCommunicator::startHeartbeating()
    heartbeatTimer_.reset(
             new PluginHeartbeatTimer(ioService_, DEFAULT_HEARTBEAT_INTERVAL_SECONDS,
                                      boost::bind(&FrameworkCommunicator::onSendHeartbeatTimer,
-                                                 shared_from_this()),
-                                     boost::none));
+                                                 shared_from_this())));
    heartbeatTimer_->start();
 }
 

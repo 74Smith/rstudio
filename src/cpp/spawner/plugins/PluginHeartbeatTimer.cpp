@@ -14,16 +14,13 @@
  */
 
 #include <boost/asio.hpp>
-
-#include <core/Thread.hpp>
+#include <boost/thread.hpp>
 
 #include <spawner/plugins/PluginHeartbeatTimer.hpp>
 
 namespace rstudio {
 namespace spawner {
 namespace plugins {
-
-using namespace core;
 
 PluginHeartbeatTimer::PluginHeartbeatTimer(rstudio_boost::asio::io_service &ioService,
                                            unsigned int heartbeatIntervalSeconds,
@@ -39,108 +36,121 @@ PluginHeartbeatTimer::PluginHeartbeatTimer(rstudio_boost::asio::io_service &ioSe
 
 void PluginHeartbeatTimer::start()
 {
-   boost::posix_time::ptime now = boost::posix_time::second_clock::universal_time();
-   lastSentHeartbeatTime_ = now;
-   lastReceivedHeartbeatTime_ = now;
-
-   heartbeatTimer_.reset(
+   sendHeartbeatTimer_.reset(
             new boost::asio::deadline_timer(ioService_,
                                             boost::posix_time::seconds(heartbeatIntervalSeconds_)));
 
-   heartbeatTimer_->async_wait(boost::bind(&PluginHeartbeatTimer::onHeartbeatTimer,
-                                           shared_from_this(),
-                                           boost::asio::placeholders::error));
+   sendHeartbeatTimer_->async_wait(boost::bind(&PluginHeartbeatTimer::onSendHeartbeatTimeout,
+                                               shared_from_this(),
+                                               boost::asio::placeholders::error));
+
+   if (maxMissedHeartbeats_ != boost::none)
+   {
+      receiveHeartbeatTimer_.reset(
+               new boost::asio::deadline_timer(ioService_,
+                                               boost::posix_time::seconds(heartbeatIntervalSeconds_)));
+
+      receiveHeartbeatTimer_->async_wait(boost::bind(&PluginHeartbeatTimer::onReceiveHeartbeatTimeout,
+                                                     shared_from_this(),
+                                                     boost::asio::placeholders::error));
+   }
 }
 
 void PluginHeartbeatTimer::stop()
 {
-   LOCK_MUTEX(mutex_)
-   {
-      stopped_ = true;
-      heartbeatTimer_->cancel();
-   }
-   END_LOCK_MUTEX
+   boost::unique_lock<boost::mutex> lock(mutex_);
+
+   stopped_ = true;
+
+   sendHeartbeatTimer_->cancel();
+
+   if (receiveHeartbeatTimer_)
+      receiveHeartbeatTimer_->cancel();
+
 }
 
-void PluginHeartbeatTimer::onHeartbeatTimer(const boost::system::error_code& ec)
+void PluginHeartbeatTimer::onSendHeartbeatTimeout(const boost::system::error_code& ec)
 {
-   using namespace boost::posix_time;
-
    if (ec == boost::asio::error::operation_aborted)
       return;
 
-   ptime now = second_clock::universal_time();
-   bool missedHeartbeats = false;
+   boost::unique_lock<boost::mutex> lock(mutex_);
 
-   LOCK_MUTEX(mutex_)
+   if (stopped_) return;
+
+   // outgoing heartbeat timeout expired - notify listener
+   if (onSendHeartbeatTimerElapsed_)
    {
-      if (stopped_) return;
-
-      // check the last received heartbeat time to determine if the remote side is heartbeating
-      if (maxMissedHeartbeats_ != boost::none)
-      {
-         if (now - lastReceivedHeartbeatTime_ > seconds(heartbeatIntervalSeconds_))
-         {
-            missedHeartbeats_ += 1;
-            if (missedHeartbeats_ == maxMissedHeartbeats_)
-               missedHeartbeats = true;
-         }
-
-         if (missedHeartbeats)
-         {
-            if (onMissedHeartbeats_)
-            {
-               // notify listener that we have missed heartbeats
-               // we do a function copy here so we do not depend on any member variables
-               // as it is possible that while invoking the callback, we are destroyed
-               const boost::function<void(void)>& onMissedHeartbeats = onMissedHeartbeats_;
-               ioService_.post([onMissedHeartbeats]{onMissedHeartbeats();});
-            }
-         }
-      }
-
-      // check to see if it's time to send an outgoing heartbeat
-      ptime lastHeartbeatTime = lastSentHeartbeatTime_;
-      int nextHeartbeatSec = (seconds(heartbeatIntervalSeconds_) - (now - lastHeartbeatTime)).total_seconds();
-      if (nextHeartbeatSec <= 0)
-      {
-         // outgoing heartbeat timeout expired - notify listener
-         if (onSendHeartbeatTimerElapsed_)
-         {
-            const boost::function<void(void)>& onHeartbeat = onSendHeartbeatTimerElapsed_;
-            ioService_.post([onHeartbeat]{onHeartbeat();});
-         }
-
-         nextHeartbeatSec = heartbeatIntervalSeconds_;
-      }
-
-      // reset timer
-      heartbeatTimer_.reset(new boost::asio::deadline_timer(ioService_,
-                                                            boost::posix_time::seconds(nextHeartbeatSec)));
-      heartbeatTimer_->async_wait(boost::bind(&PluginHeartbeatTimer::onHeartbeatTimer,
-                                              shared_from_this(),
-                                              boost::asio::placeholders::error));
+      const boost::function<void(void)>& onHeartbeat = onSendHeartbeatTimerElapsed_;
+      ioService_.post([onHeartbeat]{onHeartbeat();});
    }
-   END_LOCK_MUTEX
+
+   // reset timer
+   sendHeartbeatTimer_->expires_from_now(boost::posix_time::seconds(heartbeatIntervalSeconds_));
+   sendHeartbeatTimer_->async_wait(boost::bind(&PluginHeartbeatTimer::onSendHeartbeatTimeout,
+                                               shared_from_this(),
+                                               boost::asio::placeholders::error));
+}
+
+void PluginHeartbeatTimer::onReceiveHeartbeatTimeout(const boost::system::error_code& ec)
+{
+   if (ec == boost::asio::error::operation_aborted)
+      return;
+
+   boost::unique_lock<boost::mutex> lock(mutex_);
+
+   if (stopped_) return;
+
+   if (maxMissedHeartbeats_ == boost::none)
+      return;
+
+   // check if the remote side has missed the max amount of heartbeats
+   if (++missedHeartbeats_ == maxMissedHeartbeats_)
+   {
+      if (onMissedHeartbeats_)
+      {
+         // notify listener that we have missed heartbeats
+         // we do a function copy here so we do not depend on any member variables
+         // as it is possible that while invoking the callback, we are destroyed
+         const boost::function<void(void)>& onMissedHeartbeats = onMissedHeartbeats_;
+         ioService_.post([onMissedHeartbeats]{onMissedHeartbeats();});
+      }
+   }
+
+   // reset timer
+   receiveHeartbeatTimer_->expires_from_now(boost::posix_time::seconds(heartbeatIntervalSeconds_));
+   receiveHeartbeatTimer_->async_wait(boost::bind(&PluginHeartbeatTimer::onReceiveHeartbeatTimeout,
+                                                  shared_from_this(),
+                                                  boost::asio::placeholders::error));
+
 }
 
 void PluginHeartbeatTimer::receivedHeartbeat()
 {
-   LOCK_MUTEX(mutex_)
+   boost::unique_lock<boost::mutex> lock(mutex_);
+
+   missedHeartbeats_ = 0;
+
+   // reset timer
+   if (receiveHeartbeatTimer_->expires_from_now(boost::posix_time::seconds(heartbeatIntervalSeconds_)) > 0)
    {
-      lastReceivedHeartbeatTime_ = boost::posix_time::second_clock::universal_time();
-      missedHeartbeats_ = 0;
+      receiveHeartbeatTimer_->async_wait(boost::bind(&PluginHeartbeatTimer::onReceiveHeartbeatTimeout,
+                                                     shared_from_this(),
+                                                     boost::asio::placeholders::error));
    }
-   END_LOCK_MUTEX
 }
 
 void PluginHeartbeatTimer::sentHeartbeat()
 {
-   LOCK_MUTEX(mutex_)
+   boost::unique_lock<boost::mutex> lock(mutex_);
+
+   // reset timer
+   if (sendHeartbeatTimer_->expires_from_now(boost::posix_time::seconds(heartbeatIntervalSeconds_)) > 0)
    {
-      lastSentHeartbeatTime_ = boost::posix_time::second_clock::universal_time();
+      sendHeartbeatTimer_->async_wait(boost::bind(&PluginHeartbeatTimer::onSendHeartbeatTimeout,
+                                                  shared_from_this(),
+                                                  boost::asio::placeholders::error));
    }
-   END_LOCK_MUTEX
 }
 
 } // namespace plugins

@@ -57,13 +57,13 @@ private:
    boost::optional<unsigned int> maxMissedHeartbeats_;
    boost::function<void(void)> onMissedHeartbeats_;
    unsigned int missedHeartbeats_;
-   boost::posix_time::ptime lastSentHeartbeatTime_;
-   boost::posix_time::ptime lastReceivedHeartbeatTime_;
-   boost::shared_ptr<boost::asio::deadline_timer> heartbeatTimer_;
+   boost::shared_ptr<boost::asio::deadline_timer> sendHeartbeatTimer_;
+   boost::shared_ptr<boost::asio::deadline_timer> receiveHeartbeatTimer_;
    bool stopped_;
    boost::mutex mutex_;
 
-   void onHeartbeatTimer(const boost::system::error_code& ec);
+   void onSendHeartbeatTimeout(const boost::system::error_code& ec);
+   void onReceiveHeartbeatTimeout(const boost::system::error_code& ec);
 };
 
 } // namespace plugins

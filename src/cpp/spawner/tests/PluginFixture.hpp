@@ -20,6 +20,7 @@
 
 #include <core/json/JsonRpc.hpp>
 
+#include <spawner/plugins/PluginHeartbeatTimer.hpp>
 #include <spawner/plugins/PluginMessageHandler.hpp>
 #include <spawner/plugins/PluginRequest.hpp>
 
@@ -36,7 +37,29 @@ struct PluginFixture
    {
       childProc = boost::shared_ptr<core::system::IAsioAsyncChildProcess>(
                new MemoryAsioChildProcess(ioService, boost::bind(&PluginFixture::onChildInput, this, _1)));
+
+      // start heartbeating every second to make sure the plugin is happy
+      if (heartbeat)
+      {
+         heartbeatTimer.reset(
+                  new PluginHeartbeatTimer(ioService, 1,
+                                           boost::bind(&PluginFixture::onHeartbeatTimeout, this)));
+         heartbeatTimer->start();
+      }
+
       return childProc;
+   }
+
+   void onHeartbeatTimeout()
+   {
+      sendHeartbeat();
+   }
+
+   void sendHeartbeat()
+   {
+      std::string heartbeat = "{\"type\":0,\"requestId\":0,\"responseId\":0}";
+      std::string payload = PluginMessageHandler::formatMessage(heartbeat);
+      boost::static_pointer_cast<MemoryAsioChildProcess>(childProc)->writeStdout(payload);
    }
 
    void onChildInput(const std::string& input)
@@ -74,10 +97,7 @@ struct PluginFixture
       }
       else if (requestType == RequestType::Heartbeat && heartbeat)
       {
-         // send a heartbeat
-         std::string heartbeat = "{\"type\":0,\"requestId\":0,\"responseId\":0}";
-         std::string payload = PluginMessageHandler::formatMessage(heartbeat);
-         boost::static_pointer_cast<MemoryAsioChildProcess>(childProc)->writeStdout(payload);
+         sendHeartbeat();
       }
       else if (requestType == RequestType::JobStateRequest && !jobStateResponse.empty())
       {
@@ -156,6 +176,8 @@ struct PluginFixture
    std::vector<std::string> jobStatusResponses;
    std::vector<std::string> jobResourceUtilResponses;
    std::vector<std::string> jobOutputResponses;
+
+   boost::shared_ptr<PluginHeartbeatTimer> heartbeatTimer;
 
    bool isStreamCancel(json::Object& request)
    {
