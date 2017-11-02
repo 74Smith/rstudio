@@ -860,16 +860,9 @@ void PluginManager::onExit(int instanceCounter, const boost::shared_ptr<Cluster>
    }
    else
    {
-      // check to see if we are in the process of restarting this plugin
-      // if so, we don't need to do anything
-      // note we do not need to lock for plugin state map as it is NEVER written to after construction
-      boost::shared_ptr<PluginState> state = pluginState_[pluginName];
-      if (!state || !state->isRestarting.load())
-         return;
-
-      // check to make sure that this exit belongs to the current plugin instance
-      // if not, just ignore it as it is stale information
-      if (state->instanceCounter.load() != instanceCounter)
+      // check to make sure this callback comes from the lates plugin
+      // if not, we don't care about it (as it is stale)
+      if (!instanceCounterIsCurrent(pluginName, instanceCounter))
          return;
 
       // this is a legitimate premature exit, so restart the plugin
