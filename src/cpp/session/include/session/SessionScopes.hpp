@@ -390,7 +390,7 @@ inline bool isSharedProject(const core::FilePath& sharedStoragePath,
       return false;
 #else
    return false; // project sharing not supported on desktop
-#endif      
+#endif
 }
 
 

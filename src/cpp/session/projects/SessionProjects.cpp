@@ -91,7 +91,7 @@ Error validateProjectPath(const json::JsonRpcRequest& request,
       }
 
       pResponse->setResult(writeable);
-#endif   
+#endif
    }
    else
       pResponse->setResult(false);
