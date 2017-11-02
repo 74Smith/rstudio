@@ -15,6 +15,8 @@
 
 #include <atomic>
 
+#include <boost/asio.hpp>
+
 #include <core/FileLogWriter.hpp>
 #include <core/LogWriter.hpp>
 #include <core/http/SecureCookie.hpp>
@@ -173,9 +175,11 @@ int main (int argc, char * const argv[])
       return exitFailure(error, ERROR_LOCATION);
 
    // register signal handlers
-   handleSignal(SigInt, onSignal);
-   handleSignal(SigHup, onSignal);
-   handleSignal(SigTerm, onSignal);
+   boost::asio::signal_set signalSet(spawner::server().ioService());
+   signalSet.add(SIGINT);
+   signalSet.add(SIGHUP);
+   signalSet.add(SIGTERM);
+   signalSet.async_wait(boost::bind(&onSignal, _2));
 
    // ignore SIGPIPE
    error = ignoreSignal(SigPipe);

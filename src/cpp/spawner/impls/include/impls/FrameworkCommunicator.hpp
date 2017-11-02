@@ -55,6 +55,8 @@ public:
    core::Error start();
    void stop();
 
+   boost::asio::io_service& ioService() { return ioService_; }
+
    void sendResponse(const PluginResponse& response);
 
 private:

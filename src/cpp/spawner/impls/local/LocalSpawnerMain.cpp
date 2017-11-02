@@ -13,6 +13,8 @@
  *
  */
 
+#include <boost/asio.hpp>
+
 #include <core/FileLogWriter.hpp>
 #include <core/LogWriter.hpp>
 #include <core/SafeConvert.hpp>
@@ -146,13 +148,16 @@ int main(int argc, char** argv)
       rstudio::spawner::util::enableDebugLogging(true);
    }
 
+   boost::shared_ptr<impls::FrameworkCommunicator> comms = impls::frameworkCommunicator();
+
    // register signal handlers
-   handleSignal(SigInt, onSignal);
-   handleSignal(SigHup, onSignal);
-   handleSignal(SigTerm, onSignal);
+   boost::asio::signal_set signalSet(comms->ioService());
+   signalSet.add(SIGINT);
+   signalSet.add(SIGHUP);
+   signalSet.add(SIGTERM);
+   signalSet.async_wait(boost::bind(&onSignal, _2));
 
    // register request handlers
-   boost::shared_ptr<impls::FrameworkCommunicator> comms = impls::frameworkCommunicator();
    comms->registerRequestHandler((plugins::ClusterInfoRequestHandler)&impls::local::api::getClusterInfo);
    comms->registerRequestHandler((plugins::SubmitJobRequestHandler)&impls::local::api::submitJob);
    comms->registerRequestHandler((plugins::JobStateRequestHandler)&impls::local::api::getJobState);
