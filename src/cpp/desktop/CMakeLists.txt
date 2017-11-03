@@ -228,6 +228,7 @@ list(REMOVE_ITEM MOC_DESKTOP_HEADER_FILES
 # Pro source files
 set(DESKTOP_SOURCE_FILES ${DESKTOP_SOURCE_FILES}
    pro/DesktopLicenseDialogPro.cpp
+   pro/DesktopLocalLicensePro.cpp
    pro/DesktopOptionsPro.cpp
    pro/DesktopRemoteLicensePro.cpp
    pro/DesktopUtilsPro.cpp

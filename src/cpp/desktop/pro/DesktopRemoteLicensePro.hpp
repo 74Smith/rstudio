@@ -16,9 +16,13 @@
 #ifndef DESKTOP_REMOTE_LICENSE_PRO_HPP
 #define DESKTOP_REMOTE_LICENSE_PRO_HPP
 
+#include <QMessageBox>
 #include <QObject>
 #include <QProcess>
 #include <QTimer>
+#include <QElapsedTimer>
+
+#include <boost/scoped_ptr.hpp>
 
 #include <core/system/Process.hpp>
 
@@ -44,14 +48,18 @@ class DesktopRemoteLicense : public QObject
 public:
    DesktopRemoteLicense();
 
-   void acquireLicense(const core::activation::LicenseManager& licenseManager,
-                       int checkLicenseIntervalMS);
+   void acquireLicense(const core::activation::LicenseManager& licenseManager);
 
 public slots:
    void onLicenseManagerExited(int exitCode, QProcess::ExitStatus exitStatus);
    void onReadyReadStdOut();
    void onReadyReadStdErr();
    void onCheckLicense();
+   void onCheckForInitialLeaseResponse();
+   void onWaitingDialogFinished(int result);
+
+signals:
+   void checkForInitialLeaseResponse();
 
 private:
    core::Error runLicenseManager(
@@ -64,6 +72,8 @@ private:
    QProcess* pLicenseManagerProcess_;
    boost::scoped_ptr<QTimer> checkLicenseTimer_;
    core::system::ProcessCallbacks cb_;
+   QElapsedTimer startLeaseAcquisitionTime_;
+   boost::scoped_ptr<QMessageBox> waitingMsgBox_;
 };
 
 } // namespace pro

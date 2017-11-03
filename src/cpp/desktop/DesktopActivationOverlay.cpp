@@ -15,6 +15,8 @@
 
 #include "DesktopActivationOverlay.hpp"
 
+#include <QApplication>
+
 #include <core/activation/Activation.hpp>
 #include <core/Error.hpp>
 #include <core/FilePath.hpp>
@@ -35,18 +37,6 @@ namespace {
 
 const int kWarningWindowDays = 15;
 const int kGracePeriodDays = 30;
-
-// how often to revalidate local license key
-int localRefreshIntervalMS()
-{
-   return desktop::pro::timerValueMS(12 /*hours*/, 0 /*minutes*/, 30 /*seconds*/);
-}
-
-// how often to test known license status
-int checkLicenseIntervalMS()
-{
-   return desktop::pro::timerValueMS(0 /*hours*/, 0 /*minutes*/, 10 /*seconds*/);
-}
 
 } // anonymous namespace
 
@@ -75,11 +65,11 @@ std::string DesktopActivation::licenseStatus()
    return core::activation::licenseStatus(licenseManager_);
 }
 
-bool DesktopActivation::getInitialLicense(const QStringList& arguments,
+void DesktopActivation::getInitialLicense(const QStringList& arguments,
                                           const core::FilePath& installPath,
                                           bool devMode)
 {
-   return getInitialLicenseImpl(arguments, installPath, devMode);
+   getInitialLicenseImpl(arguments, installPath, devMode);
 }
 
 void DesktopActivation::showLicenseDialog()
@@ -88,16 +78,10 @@ void DesktopActivation::showLicenseDialog()
       desktop::activation::showLicenseDialog();
 }
 
-bool DesktopActivation::hasLicenseLostSignal() const
-{
-   return true;
-}
-
-
 // Private implementation below here to simplify merging with Open Source
 /////////////////////////////////////////////////////////////////////////
 
-bool DesktopActivation::getInitialLicenseImpl(const QStringList& arguments,
+void DesktopActivation::getInitialLicenseImpl(const QStringList& arguments,
                                               const core::FilePath& installPath,
                                               bool devMode)
 {
@@ -107,13 +91,11 @@ bool DesktopActivation::getInitialLicenseImpl(const QStringList& arguments,
    if (!licenseManager_.licenseManagerPath.exists())
    {
       core::activation::setLicenseExpired();
-      desktop::pro::showErrorMsg("Required product component not found.");
-      return false;
+      emitLaunchError(QString::fromUtf8("Required product component not found."));
+      return;
    }
 
-   licenseManager_.proxy = desktop::optionsPro().getLicenseProxy();
-   licenseManager_.mode = desktop::optionsPro().getLicenseMode();
-   if (licenseManager_.mode == core::activation::LICENSE_UNKNOWN)
+   if (desktop::optionsPro().getFirstRun())
    {
       // invoke "license-manager initialize --userspace"
       Error error = rstudio::core::activation::initialize(licenseManager_, true /*userspace*/);
@@ -121,10 +103,14 @@ bool DesktopActivation::getInitialLicenseImpl(const QStringList& arguments,
       {
          LOG_ERROR(error);
          core::activation::setLicenseExpired();
-         desktop::pro::showErrorMsg("Unable to initialize license system.");
-         return false;
+         emitLaunchError(QString::fromUtf8("Unable to initialize license system."));
+         return;
       }
+      desktop::optionsPro().setFirstRun(false);
    }
+
+   licenseManager_.proxy = desktop::optionsPro().getLicenseProxy();
+   licenseManager_.mode = desktop::optionsPro().getLicenseMode();
 
    if (desktop::optionsPro().editLicense())
    {
@@ -150,57 +136,36 @@ bool DesktopActivation::getInitialLicenseImpl(const QStringList& arguments,
       licenseManager_.mode = core::activation::LICENSE_LOCAL;
       desktop::optionsPro().setLicenseMode(licenseManager_.mode);
 
-      updateLicenseState();
-
-      // schedule periodic additional updates
-      updateLicenseTimer_.reset(new QTimer());
-      connect(updateLicenseTimer_.get(), SIGNAL(timeout()), this, SLOT(onUpdateLicenseState()));
-      updateLicenseTimer_->start(localRefreshIntervalMS());
+      localLicense_.reset(new pro::DesktopLocalLicense());
+      localLicense_->acquireLicense(licenseManager_);
    }
    else if (licenseManager_.mode == core::activation::LICENSE_REMOTE)
    {
       // acquire our initial lease on the floating license
       remoteLicense_.reset(new pro::DesktopRemoteLicense());
-      remoteLicense_->acquireLicense(licenseManager_, checkLicenseIntervalMS());
+      remoteLicense_->acquireLicense(licenseManager_);
    }
    else
    {
       core::activation::setLicenseExpired();
-      desktop::pro::showErrorMsg("Unsupported license type.");
-      return false;
-   }
-
-   if (!allowProductUsage())
-   {
-      // TODO (gary) show licensing dialog so user can enter product key,
-      // or licensing server, etc. After that, must restart.
-      std::string message = licenseStatus();
-      if (message.empty())
-         message = "No RStudio Pro License available.";
-      desktop::pro::showErrorMsg(message);
-      return false;
-   }
-   return true;
-}
-
-bool DesktopActivation::updateLicenseState()
-{
-   return core::activation::updateLicenseState(licenseManager_);
-}
-
-void DesktopActivation::onUpdateLicenseState()
-{
-   updateLicenseState();
-   if (!allowProductUsage())
-   {
-      updateLicenseTimer_->stop();
-      emitLicenseLostSignal();
+      emitLaunchError(QString::fromUtf8("Unsupported license type."));
+      return;
    }
 }
 
 void DesktopActivation::emitLicenseLostSignal()
 {
    emit licenseLost(QString::fromUtf8(currentLicenseStateMessage().c_str()));
+}
+
+void DesktopActivation::emitLaunchFirstSession()
+{
+   emit launchFirstSession();
+}
+
+void DesktopActivation::emitLaunchError(QString message)
+{
+   emit launchError(message);
 }
 
 } // namespace activation
