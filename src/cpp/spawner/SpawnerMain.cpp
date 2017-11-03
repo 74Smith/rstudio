@@ -90,7 +90,7 @@ int main (int argc, char * const argv[])
 {  
    // initialize system log so we capture all errors including ones which occur reading the config file
    addLogWriter(boost::shared_ptr<LogWriter>(
-                   new SyslogLogWriter("rstudio-spawner", core::system::kLogLevelWarning)));
+                   new SyslogLogWriter("rstudio-spawner", core::system::kLogLevelInfo)));
 
    // read program options
    spawner::Config& config = spawner::config();

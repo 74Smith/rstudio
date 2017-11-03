@@ -1164,7 +1164,7 @@ struct AsioAsyncChildProcess::Impl : public boost::enable_shared_from_this<AsioA
 
       // check to see if the process exited
       // if not, invoke error callback
-      if (!checkExited())
+      if (!checkExited(boost::posix_time::seconds(5)))
       {
          Error error = systemError(ec.value(), ec.message(), ERROR_LOCATION);
          if (callbacks_.onError)
@@ -1221,7 +1221,8 @@ struct AsioAsyncChildProcess::Impl : public boost::enable_shared_from_this<AsioA
       END_LOCK_MUTEX
    }
 
-   bool checkExited(bool wait = false)
+   bool checkExited(const boost::posix_time::time_duration& waitTime =
+                    boost::posix_time::time_duration(boost::posix_time::not_a_date_time))
    {
       bool transitioned = false;
 
@@ -1230,23 +1231,43 @@ struct AsioAsyncChildProcess::Impl : public boost::enable_shared_from_this<AsioA
          if (exited_) return exited_;
 
          // perform a wait on the pid to determine if we exited
-         // the wait parameter determines whether or not we should block
+         // the waitTime parameter determines how long we should wait for the process to exit
          // blocking is useful if we know we have killed the child ourselves as we will
          // want to make sure we get the notification when it finally goes down
-         int status = 0;
-         PidType result = posixCall<PidType>(boost::bind(::waitpid, parent_->pImpl_->pid, &status, wait ? 0 : WNOHANG));
-
-         if (result != 0)
+         // it is also useful because when processes go down, sometimes they take some time
+         // to register as being dead after closing their read/write pipes
+         boost::posix_time::ptime startTime = boost::posix_time::second_clock::universal_time();
+         while (true)
          {
-            exited_ = true;
-            transitioned = true;
+            int status = 0;
+            PidType result = posixCall<PidType>(boost::bind(::waitpid, parent_->pImpl_->pid, &status, WNOHANG));
 
-            cleanup();
+            if (result != 0)
+            {
+               exited_ = true;
+               transitioned = true;
 
-            if (result > 0)
-               exitCode_ = resolveExitStatus(status);
+               cleanup();
+
+               if (result > 0)
+                  exitCode_ = resolveExitStatus(status);
+               else
+                  exitCode_ = -1;
+
+               break;
+            }
             else
-               exitCode_ = -1;
+            {
+               // stop checking if we aren't supposed to wait or have passed the maximum wait time
+               if (waitTime == boost::posix_time::not_a_date_time ||
+                   boost::posix_time::second_clock::universal_time() - startTime > waitTime)
+                  break;
+
+               // sleep for 20 milliseconds - this is a short amount of time, but long enough
+               // to play nice with the rest of the system. in terms of process cleanup time,
+               // in most cases this should be a significant amount of time
+               boost::this_thread::sleep(boost::posix_time::milliseconds(20));
+            }
          }
       }
       END_LOCK_MUTEX
@@ -1268,13 +1289,15 @@ struct AsioAsyncChildProcess::Impl : public boost::enable_shared_from_this<AsioA
 
    void cleanup()
    {
-      // stop asynchronous operations
-      stdOutDescriptor_.cancel();
-      stdErrDescriptor_.cancel();
-      stdInDescriptor_.cancel();
+      // close descriptors and cancel outstanding io operations
+      boost::system::error_code ec;
 
-      // close all pipes
-      parent_->pImpl_->closeAll(ERROR_LOCATION);
+      // note: errors are swallowed - we do not care about errors when closing descriptors
+      // according to boost documentation, the descriptors are guaranteed to be closed
+      // even if an error occurs
+      stdOutDescriptor_.close(ec);
+      stdErrDescriptor_.close(ec);
+      stdInDescriptor_.close(ec);
    }
 
    AsioAsyncChildProcess* parent_;
@@ -1348,7 +1371,7 @@ Error AsioAsyncChildProcess::terminate()
 
    Error error = AsyncChildProcess::terminate();
    if (!error)
-      pAsioImpl_->checkExited(true);
+      pAsioImpl_->checkExited(boost::posix_time::time_duration(boost::posix_time::pos_infin));
 
    return error;
 }

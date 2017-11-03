@@ -19,6 +19,7 @@
 #include <boost/foreach.hpp>
 #include <boost/thread.hpp>
 
+#include <core/SafeConvert.hpp>
 #include <core/system/PosixProcess.hpp>
 #include <core/system/PosixChildProcess.hpp>
 #include <core/Thread.hpp>
@@ -227,6 +228,79 @@ context("ProcessTests")
       CHECK(!timedOut);
       CHECK(exitCode == 0);
       CHECK(output == expectedOutput);
+   }
+
+   test_that("Can spawn multiple sync processes and they all return correct results")
+   {
+      // create new supervisor
+      ProcessSupervisor supervisor;
+
+      int exitCodes[10];
+      std::string outputs[10];
+      for (int i = 0; i < 10; ++i)
+      {
+         // construct program arguments
+         std::vector<std::string> args;
+         args.push_back("Hello, " + safe_convert::numberToString(i));
+
+         // create process options and callbacks
+         ProcessOptions options;
+         ProcessCallbacks callbacks;
+
+         callbacks.onExit = boost::bind(&checkExitCode, _1, exitCodes + i);
+         callbacks.onStdout = boost::bind(&appendOutput, _2, outputs + i);
+
+         // run program
+         supervisor.runProgram("/bin/echo", args, options, callbacks);
+      }
+
+      // wait for processes to exit
+      bool success = supervisor.wait();
+
+      // verify correct exit statuses and outputs
+      for (int i = 0; i < 10; ++i)
+      {
+         CHECK(exitCodes[i] == 0);
+         CHECK(outputs[i] == "Hello, " + safe_convert::numberToString(i) + "\n");
+      }
+   }
+
+   test_that("Can spawn multiple async processes and they all return correct results")
+   {
+      IoServiceFixture fixture;
+
+      // create new supervisor
+      AsioProcessSupervisor supervisor(fixture.ioService);
+
+      int exitCodes[10];
+      std::string outputs[10];
+      for (int i = 0; i < 10; ++i)
+      {
+         // construct program arguments
+         std::vector<std::string> args;
+         args.push_back("Hello, " + safe_convert::numberToString(i));
+
+         // create process options and callbacks
+         ProcessOptions options;
+         ProcessCallbacks callbacks;
+
+         callbacks.onExit = boost::bind(&checkExitCode, _1, exitCodes + i);
+         callbacks.onStdout = boost::bind(&appendOutput, _2, outputs + i);
+
+         // run program
+         supervisor.runProgram("/bin/echo", args, options, callbacks);
+      }
+
+      // wait for processes to exit
+      bool success = supervisor.wait(boost::posix_time::seconds(5));
+      CHECK(success);
+
+      // verify correct exit statuses and outputs
+      for (int i = 0; i < 10; ++i)
+      {
+         CHECK(exitCodes[i] == 0);
+         CHECK(outputs[i] == "Hello, " + safe_convert::numberToString(i) + "\n");
+      }
    }
 }
 

@@ -38,13 +38,8 @@ bool s_exit = false;
 boost::mutex s_mutex;
 boost::condition_variable s_cond;
 
-void shutdown()
+void signalShutdown()
 {
-   LOG_INFO_MESSAGE("Stopping plugin...");
-
-   if (s_communicator)
-      s_communicator->stop();
-
    // signal that we are ready to exit
    boost::unique_lock<boost::mutex> lock(s_mutex);
    s_exit = true;
@@ -54,7 +49,7 @@ void shutdown()
 void onSignal(int signal)
 {
    LOG_INFO_MESSAGE("Received signal " + safe_convert::numberToString(signal));
-   shutdown();
+   signalShutdown();
 }
 
 void onFrameworkError(const Error& error)
@@ -62,7 +57,7 @@ void onFrameworkError(const Error& error)
    LOG_ERROR(error);
    LOG_ERROR_MESSAGE("Received fatal error while attempting to communicate with Job Spawner Framework.");
 
-   shutdown();
+   signalShutdown();
 }
 
 } // anonymous namespace
@@ -89,13 +84,14 @@ boost::shared_ptr<impls::FrameworkCommunicator> frameworkCommunicator()
 
 int main(int argc, char** argv)
 {
-   //int i = 0;
-   //while (i<1)
-   //   continue;
-
+   /*
+   int i = 0;
+   while (i<1)
+      continue;
+   */
    // initialize system log so we capture all errors including ones which occur reading the config file
    addLogWriter(boost::shared_ptr<LogWriter>(
-                   new SyslogLogWriter("rstudio-local-spawner", kLogLevelWarning)));
+                   new SyslogLogWriter("rstudio-local-spawner", kLogLevelInfo)));
 
    // read program options
    impls::local::Options& options = impls::local::options();
@@ -175,10 +171,15 @@ int main(int argc, char** argv)
       return EXIT_FAILURE;
    }
 
-   // wait for exit
+   // wait for exit signal
    boost::unique_lock<boost::mutex> lock(s_mutex);
    if (!s_exit)
       s_cond.wait(lock);
+
+   // stop communicator before exiting process
+   LOG_INFO_MESSAGE("Stopping plugin...");
+   if (s_communicator)
+      s_communicator->stop();
 
    return EXIT_SUCCESS;
 }

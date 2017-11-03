@@ -29,7 +29,6 @@ file(GLOB_RECURSE SPAWNER_HEADER_FILES "include" "*.h*")
 set (SPAWNER_LIB_SOURCE_FILES
    ConfigParams.cpp
    Util.cpp
-   plugins/Plugin.cpp
    plugins/PluginHeartbeatTimer.cpp
    plugins/PluginMessage.cpp
    plugins/PluginMessageHandler.cpp
@@ -43,6 +42,7 @@ set (SPAWNER_EXE_SOURCE_FILES
    SpawnerApi.cpp
    SpawnerConfig.cpp
    SpawnerServer.cpp
+   plugins/Plugin.cpp
    plugins/PluginManager.cpp
 )
 
