@@ -211,8 +211,6 @@ void DesktopRemoteLicense::onCheckForInitialLeaseResponse()
       {
          QMessageBox noLicenseMsg(safeMessageBoxIcon(QMessageBox::Critical),
                tr("RStudio Pro"), tr("Unable to obtain a license lease."), QMessageBox::Close);
-         noLicenseMsg.addButton(new QPushButton(QString::fromUtf8("Close")),
-                                QMessageBox::AcceptRole);
          noLicenseMsg.exec();
          qApp->exit(EXIT_FAILURE);
          // TODO (gary) retry or manage license
