@@ -89,6 +89,14 @@ void writeErrorResponse(const ApiError& error,
    writeJsonResponse(response, pContext, error.httpStatus);
 }
 
+json::Object& scrubResponseObject(json::Object& response)
+{
+   response.erase("requestId");
+   response.erase("responseId");
+   response.erase("type");
+   return response;
+}
+
 namespace v1 {
 
 bool encodeJobId(const std::string& cluster, const std::string& jobId, std::string* pEncoded)
@@ -234,7 +242,7 @@ void createJob(boost::shared_ptr<ConnectionContext> pContext)
          if (!replaceJobIdWithEncoded(update->cluster, &obj))
             LOG_ERROR_MESSAGE("Could not replace Job id from JobStateResponse: " + json::write(val));
 
-         writeJsonResponse(obj, pContext);
+         writeJsonResponse(scrubResponseObject(obj), pContext);
          return;
       }
    };
@@ -279,6 +287,7 @@ void getJobs(boost::shared_ptr<ConnectionContext> pContext)
       {
          // overwrite the job id with our encoded version
          json::Object& obj = val.get_obj();
+         scrubResponseObject(obj);
          if (!replaceJobIdWithEncoded(update->cluster, &obj))
             LOG_ERROR_MESSAGE("Could not replace Job id from JobStateResponse: " + json::write(val));
 
@@ -312,11 +321,12 @@ void getJobStatuses(boost::shared_ptr<ConnectionContext> pContext)
    {
       // remove sequence data from outgoing client data
       // this information is only used for routing and is irrelevant to clients
-      json::Object response = update->data;
+      json::Object& response = update->data;
       response.erase("sequences");
+      scrubResponseObject(response);
 
       // replace job id with our internal representation of it
-      if (!replaceJobIdWithEncoded(update->cluster, &update->data))
+      if (!replaceJobIdWithEncoded(update->cluster, &response))
          LOG_ERROR_MESSAGE("Could not replace Job id from JobStatusResponse: " + json::write(update->data));
 
       std::string output = json::write(response);
@@ -364,6 +374,7 @@ void getJob(boost::shared_ptr<ConnectionContext> pContext, const PathParams& par
          // return the first job in the array
          // there SHOULD only be one job in the array (since this request was for only one job)
          json::Object& obj = val.get_obj();
+         scrubResponseObject(obj);
          if (!replaceJobIdWithEncoded(update->cluster, &obj))
             LOG_ERROR_MESSAGE("Could not replace Job id from JobStateResponse: " + json::write(val));
 
@@ -397,11 +408,12 @@ void getJobStatus(boost::shared_ptr<ConnectionContext> pContext, const PathParam
    {
       // remove sequence data from outgoing client data
       // this information is only used for routing and is irrelevant to clients
-      json::Object response = update->data;
+      json::Object& response = update->data;
       response.erase("sequences");
+      scrubResponseObject(response);
 
       // replace job id with our internal representation of it
-      if (!replaceJobIdWithEncoded(update->cluster, &update->data))
+      if (!replaceJobIdWithEncoded(update->cluster, &response))
          LOG_ERROR_MESSAGE("Could not replace Job id from JobStatusResponse: " + json::write(update->data));
 
       pContext->writeStreamResponse(response, http::status::Ok);
@@ -476,7 +488,7 @@ void controlJob(boost::shared_ptr<ConnectionContext> pContext, const PathParams&
    // create response callback
    JobControlResponseHandler onResponse = [=](const boost::shared_ptr<JobControlResponse>& update)
    {
-      writeJsonResponse(update->data, pContext);
+      writeJsonResponse(scrubResponseObject(update->data), pContext);
    };
 
    JobControlRequest jobRequest(pContext->id(), pContext->user(), realJobId, jobOperation);
@@ -542,7 +554,7 @@ void getJobResourceUtilization(boost::shared_ptr<ConnectionContext> pContext, co
    JobResourceUtilizationResponseHandler onResponse =
    [=](const boost::shared_ptr<JobResourceUtilizationResponse>& update)
    {
-      pContext->writeStreamResponse(update->data, http::status::Ok);
+      pContext->writeStreamResponse(scrubResponseObject(update->data), http::status::Ok);
    };
 
    OnCompleteHandler onComplete = [=]()
@@ -577,7 +589,7 @@ void getClusters(boost::shared_ptr<ConnectionContext> pContext)
    const std::vector<boost::shared_ptr<ClusterInfoResponse> >& infos = pluginManager()->getClusterInfos();
    BOOST_FOREACH(const boost::shared_ptr<ClusterInfoResponse>& info, infos)
    {
-      infosArray.push_back(info->data);
+      infosArray.push_back(scrubResponseObject(info->data));
    }
 
    writeJsonResponse(infosArray, pContext);
@@ -607,7 +619,7 @@ void getInfo(boost::shared_ptr<ConnectionContext> pContext)
    const std::vector<boost::shared_ptr<ClusterInfoResponse> >& infos = pluginManager()->getClusterInfos();
    BOOST_FOREACH(const boost::shared_ptr<ClusterInfoResponse>& info, infos)
    {
-      infosArray.push_back(info->data);
+      infosArray.push_back(scrubResponseObject(info->data));
    }
    responseObj["clusters"] = infosArray;
 
