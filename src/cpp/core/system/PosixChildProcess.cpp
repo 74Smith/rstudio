@@ -1222,7 +1222,8 @@ struct AsioAsyncChildProcess::Impl : public boost::enable_shared_from_this<AsioA
    }
 
    bool checkExited(const boost::posix_time::time_duration& waitTime =
-                    boost::posix_time::time_duration(boost::posix_time::not_a_date_time))
+                    boost::posix_time::time_duration(boost::posix_time::not_a_date_time),
+                    bool forceExit = false)
    {
       bool transitioned = false;
 
@@ -1269,6 +1270,18 @@ struct AsioAsyncChildProcess::Impl : public boost::enable_shared_from_this<AsioA
                boost::this_thread::sleep(boost::posix_time::milliseconds(20));
             }
          }
+
+         if (forceExit && !exited_)
+         {
+            // act like this process exited, even if it didn't
+            // this ensures poorly behaved children don't cause us to wait forever
+            exited_ = true;
+            transitioned = true;
+
+            cleanup();
+
+            exitCode_ = -1;
+         }
       }
       END_LOCK_MUTEX
 
@@ -1298,6 +1311,14 @@ struct AsioAsyncChildProcess::Impl : public boost::enable_shared_from_this<AsioA
       stdOutDescriptor_.close(ec);
       stdErrDescriptor_.close(ec);
       stdInDescriptor_.close(ec);
+   }
+
+   Error forceKill()
+   {
+      if (::kill(parent_->pImpl_->pid, SIGKILL) == -1)
+         return systemError(errno, ERROR_LOCATION);
+
+      return Success();
    }
 
    AsioAsyncChildProcess* parent_;
@@ -1371,7 +1392,25 @@ Error AsioAsyncChildProcess::terminate()
 
    Error error = AsyncChildProcess::terminate();
    if (!error)
-      pAsioImpl_->checkExited(boost::posix_time::time_duration(boost::posix_time::pos_infin));
+   {
+      // wait for the process to exit
+      // we wait for a maximum of 30 seconds, which should be plenty of time for the process
+      // to exit gracefully - if it still has not exited after the timeout, forcefully kill it
+      bool exited = pAsioImpl_->checkExited(boost::posix_time::time_duration(
+                                               boost::posix_time::seconds(30)));
+      if (!exited)
+      {
+         pAsioImpl_->forceKill();
+         if (error)
+            LOG_ERROR(error);
+
+         // now that we've force killed the process, check again to ensure it has exited
+         // even if it doesn't actually exit, we will forcefully set its state to exited
+         // since there is something very wrong with this process and we want to continue on
+         // as if it has exited anyway
+         pAsioImpl_->checkExited(boost::posix_time::time_duration(boost::posix_time::seconds(5)), true);
+      }
+   }
 
    return error;
 }
