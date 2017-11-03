@@ -61,9 +61,10 @@ private:
    static core::FilePath findLicenseFile(const core::FilePath& searchDir);
    int status();
    int deactivate();
-   int verify();
+   int verify(bool verbose);
    int acquireLease();
    int activateFile();
+   HRESULT licenseStatus();
 
    // implement required methods from ActivationContext 
    uint32_t obtainHandle();

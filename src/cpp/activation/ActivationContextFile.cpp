@@ -175,20 +175,26 @@ uint32_t ActivationContextFile::obtainHandle()
    return 0;
 }
 
+HRESULT ActivationContextFile::licenseStatus()
+{
+   if (loadStatus_ == LF_OK && data_)
+      return data_->isGenuine();
+   return loadStatus_;
+}
+
 
 int ActivationContextFile::status()
 {
-   HRESULT licenseStatus = loadStatus_;
-   if (licenseStatus == LF_OK)
+   HRESULT status = licenseStatus();
+   if (status != LF_OK)
    {
-      licenseStatus = data_->isGenuine();
+      std::cerr << errorMessage(status) << std::endl << std::endl;
    }
-   if (licenseStatus != LF_OK)
+   else
    {
-      std::cerr << errorMessage(licenseStatus) << std::endl << std::endl;
+      reportActivatedStatus();
    }
-   reportActivatedStatus();
-   printField("License-File", licenseFile_.absolutePath());
+
    std::cout << std::endl;
    return EXIT_SUCCESS;
 }
@@ -198,10 +204,32 @@ int ActivationContextFile::deactivate()
    return EXIT_SUCCESS;
 }
 
-int ActivationContextFile::verify()
+int ActivationContextFile::verify(bool verbose)
 {
+   HRESULT status = licenseStatus();
+   json::Object statusJson;
+   if (status == LF_OK)
+   {
+      statusJson = buildActivatedStatus(verbose);
+   }
+   else
+   {
+      // see if we have a product key
+      bool hasProductKey = false;
+      if (data_)
+      {
+         hasProductKey = !data_->productKey().empty();
+      }
+      statusJson["status"] = "expired";
+      statusJson["has-key"] = hasProductKey;
+      statusJson["has-trial"] = false;
+   }
 
-   return EXIT_SUCCESS;
+   // add timestamp
+   statusJson["ts"] = date_time::millisecondsSinceEpoch();
+
+   // serialize the json into a message
+   return emitSignedJson(statusJson) ? EXIT_SUCCESS : EXIT_FAILURE;
 }
 
 int ActivationContextFile::acquireLease()
@@ -222,7 +250,7 @@ int ActivationContextFile::dispatchCommand(const std::string& command, const std
    }
    else if (command == "verify")
    {
-      return verify();
+      return verify(true);
    }
    else if (command == "acquire-lease")
    {
