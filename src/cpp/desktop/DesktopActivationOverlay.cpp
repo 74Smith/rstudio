@@ -91,7 +91,7 @@ void DesktopActivation::getInitialLicenseImpl(const QStringList& arguments,
    if (!licenseManager_.licenseManagerPath.exists())
    {
       core::activation::setLicenseExpired();
-      emitLaunchError(QString::fromUtf8("Required product component not found."));
+      emitLaunchError(tr("Required product component not found."));
       return;
    }
 
@@ -103,7 +103,7 @@ void DesktopActivation::getInitialLicenseImpl(const QStringList& arguments,
       {
          LOG_ERROR(error);
          core::activation::setLicenseExpired();
-         emitLaunchError(QString::fromUtf8("Unable to initialize license system."));
+         emitLaunchError(tr("Unable to initialize license system."));
          return;
       }
       desktop::optionsPro().setFirstRun(false);
@@ -148,7 +148,7 @@ void DesktopActivation::getInitialLicenseImpl(const QStringList& arguments,
    else
    {
       core::activation::setLicenseExpired();
-      emitLaunchError(QString::fromUtf8("Unsupported license type."));
+      emitLaunchError(tr("Unsupported license type."));
       return;
    }
 }

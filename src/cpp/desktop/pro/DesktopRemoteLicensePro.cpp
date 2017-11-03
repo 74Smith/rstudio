@@ -125,12 +125,10 @@ core::Error DesktopRemoteLicense::runLicenseManager(
    connect(pLicenseManagerProcess_,
                          SIGNAL(finished(int, QProcess::ExitStatus)),
                          this, SLOT(onLicenseManagerExited(int, QProcess::ExitStatus)));
-   connect(pLicenseManagerProcess_,
-                         SIGNAL(readyReadStandardOutput()),
-                         this, SLOT(onReadyReadStdOut()));
-   connect(pLicenseManagerProcess_,
-                         SIGNAL(readyReadStandardError()),
-                         this, SLOT(onReadyReadStdErr()));
+   connect(pLicenseManagerProcess_, &QProcess::readyReadStandardOutput,
+           this, &DesktopRemoteLicense::onReadyReadStdOut);
+   connect(pLicenseManagerProcess_, &QProcess::readyReadStandardError,
+           this, &DesktopRemoteLicense::onReadyReadStdErr);
 
    // Obtaining the response from the intial lease request can take a while if there
    // are network issues, or server is having issues, etc. Check via a timer, and after
@@ -140,7 +138,7 @@ core::Error DesktopRemoteLicense::runLicenseManager(
            this, &DesktopRemoteLicense::onCheckForInitialLeaseResponse);
    pCheckLicenseTimer_->start(0 /*fire when idle*/);
 
-   startLeaseAcquisitionTime_.start();
+   startLeaseAcquisitionTimer_.start();
    pLicenseManagerProcess_->start(QString::fromUtf8(fullExe.absolutePath().c_str()), argList);
 
    return Success();
@@ -222,7 +220,7 @@ void DesktopRemoteLicense::onCheckForInitialLeaseResponse()
    }
    else if (pWaitingMsgBox_)
    {
-      if (startLeaseAcquisitionTime_.hasExpired(1500 /*ms*/))
+      if (startLeaseAcquisitionTimer_.hasExpired(1500 /*ms*/))
       {
          qApp->setQuitOnLastWindowClosed(false);
          pWaitingMsgBox_.reset(new QMessageBox(safeMessageBoxIcon(QMessageBox::Information),

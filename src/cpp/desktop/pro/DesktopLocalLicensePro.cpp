@@ -51,9 +51,10 @@ void DesktopLocalLicense::acquireLicense(const core::activation::LicenseManager&
       return;
    }
 
-   updateLicenseTimer_.reset(new QTimer());
-   connect(updateLicenseTimer_.get(), SIGNAL(timeout()), this, SLOT(onUpdateLicenseState()));
-   updateLicenseTimer_->start(localRefreshIntervalMS());
+   pUpdateLicenseTimer_.reset(new QTimer());
+   connect(pUpdateLicenseTimer_.get(), &QTimer::timeout,
+           this, &DesktopLocalLicense::onUpdateLicenseState);
+   pUpdateLicenseTimer_->start(localRefreshIntervalMS());
    activation::activation().emitLaunchFirstSession();
 }
 
@@ -62,7 +63,9 @@ void DesktopLocalLicense::onUpdateLicenseState()
    updateLicenseState();
    if (!activation::activation().allowProductUsage())
    {
-      updateLicenseTimer_->stop();
+      pUpdateLicenseTimer_->stop();
+      disconnect(pUpdateLicenseTimer_.get(), &QTimer::timeout,
+                 this, &DesktopLocalLicense::onUpdateLicenseState);
       activation::activation().emitLicenseLostSignal();
    }
 }

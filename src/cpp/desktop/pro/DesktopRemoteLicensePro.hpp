@@ -83,7 +83,7 @@ private:
    QProcess* pLicenseManagerProcess_;
    boost::scoped_ptr<QTimer> pCheckLicenseTimer_;
    core::system::ProcessCallbacks cb_;
-   QElapsedTimer startLeaseAcquisitionTime_;
+   QElapsedTimer startLeaseAcquisitionTimer_;
    boost::scoped_ptr<QMessageBox> pWaitingMsgBox_;
 };
 

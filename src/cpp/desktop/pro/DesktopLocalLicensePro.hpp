@@ -27,6 +27,9 @@ namespace rstudio {
 namespace desktop {
 namespace pro {
 
+/**
+ * Validates a local (product-key based) license, and periodically rechecks it.
+ */
 class DesktopLocalLicense : public QObject
 {
    Q_OBJECT
@@ -35,7 +38,7 @@ public:
 
    void acquireLicense(const core::activation::LicenseManager& licenseManager);
 
-public slots:
+private slots:
    void onUpdateLicenseState();
 
 private:
@@ -43,7 +46,7 @@ private:
 
 private:
    core::activation::LicenseManager licenseManager_;
-   boost::scoped_ptr<QTimer> updateLicenseTimer_;
+   boost::scoped_ptr<QTimer> pUpdateLicenseTimer_;
 };
 
 } // namespace pro
