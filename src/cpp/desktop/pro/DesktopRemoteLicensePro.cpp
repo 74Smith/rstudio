@@ -70,8 +70,7 @@ private:
 
 } // anonymous namespace
 
-DesktopRemoteLicense::DesktopRemoteLicense() :
-   pLicenseManagerProcess_(NULL)
+DesktopRemoteLicense::DesktopRemoteLicense() : pLicenseManagerProcess_(NULL)
 {
 }
 
@@ -136,10 +135,10 @@ core::Error DesktopRemoteLicense::runLicenseManager(
    // Obtaining the response from the intial lease request can take a while if there
    // are network issues, or server is having issues, etc. Check via a timer, and after
    // a brief period, show a status dialog giving user the option to wait or cancel.
-   checkLicenseTimer_.reset(new QTimer());
-   connect(checkLicenseTimer_.get(), &QTimer::timeout,
+   pCheckLicenseTimer_.reset(new QTimer());
+   connect(pCheckLicenseTimer_.get(), &QTimer::timeout,
            this, &DesktopRemoteLicense::onCheckForInitialLeaseResponse);
-   checkLicenseTimer_->start(0 /*fire when idle*/);
+   pCheckLicenseTimer_->start(0 /*fire when idle*/);
 
    startLeaseAcquisitionTime_.start();
    pLicenseManagerProcess_->start(QString::fromUtf8(fullExe.absolutePath().c_str()), argList);
@@ -151,7 +150,7 @@ void DesktopRemoteLicense::onCheckLicense()
 {
    if (!activation::activation().allowProductUsage())
    {
-      checkLicenseTimer_->stop();
+      pCheckLicenseTimer_->stop();
       activation::activation().emitLicenseLostSignal();
    }
 }
@@ -190,15 +189,15 @@ void DesktopRemoteLicense::onCheckForInitialLeaseResponse()
 {
    if (core::activation::leaseResponse())
    {
-      checkLicenseTimer_->stop();
-      disconnect(checkLicenseTimer_.get(), &QTimer::timeout,
+      pCheckLicenseTimer_->stop();
+      disconnect(pCheckLicenseTimer_.get(), &QTimer::timeout,
                  this, &DesktopRemoteLicense::onCheckForInitialLeaseResponse);
-      checkLicenseTimer_.reset();
+      pCheckLicenseTimer_.reset();
 
-      if (waitingMsgBox_->isVisible())
+      if (pWaitingMsgBox_ && pWaitingMsgBox_->isVisible())
       {
-         waitingMsgBox_->close();
-         waitingMsgBox_.reset();
+         pWaitingMsgBox_->close();
+         pWaitingMsgBox_.reset();
       }
 
       if (activation::activation().allowProductUsage())
@@ -206,9 +205,9 @@ void DesktopRemoteLicense::onCheckForInitialLeaseResponse()
          activation::activation().emitLaunchFirstSession();
 
          // schedule periodic tests of license state (to catch losing the lease)
-         checkLicenseTimer_.reset(new QTimer());
-         connect(checkLicenseTimer_.get(), SIGNAL(timeout()), this, SLOT(onCheckLicense()));
-         checkLicenseTimer_->start(checkLicenseIntervalMS());
+         pCheckLicenseTimer_.reset(new QTimer());
+         connect(pCheckLicenseTimer_.get(), SIGNAL(timeout()), this, SLOT(onCheckLicense()));
+         pCheckLicenseTimer_->start(checkLicenseIntervalMS());
       }
       else
       {
@@ -221,18 +220,18 @@ void DesktopRemoteLicense::onCheckForInitialLeaseResponse()
          // TODO (gary) retry or manage license
       }
    }
-   else if (waitingMsgBox_ == 0)
+   else if (pWaitingMsgBox_)
    {
       if (startLeaseAcquisitionTime_.hasExpired(1500 /*ms*/))
       {
          qApp->setQuitOnLastWindowClosed(false);
-         waitingMsgBox_.reset(new QMessageBox(safeMessageBoxIcon(QMessageBox::Information),
+         pWaitingMsgBox_.reset(new QMessageBox(safeMessageBoxIcon(QMessageBox::Information),
             tr("RStudio Pro"),
             tr("Trying to obtain a license from license server..."),
             QMessageBox::Close));
-         connect(waitingMsgBox_.get(), &QDialog::finished,
+         connect(pWaitingMsgBox_.get(), &QDialog::finished,
                                  this, &DesktopRemoteLicense::onWaitingDialogFinished);
-         waitingMsgBox_->show();
+         pWaitingMsgBox_->show();
       }
    }
 }
@@ -250,9 +249,7 @@ void DesktopRemoteLicense::onWaitingDialogFinished(int result)
    default:
       if (!core::activation::leaseResponse())
       {
-         pLicenseManagerProcess_->close();
-         delete pLicenseManagerProcess_;
-         pLicenseManagerProcess_ = NULL;
+         pLicenseManagerProcess_->terminate();
       }
       qApp->exit(EXIT_FAILURE);
       break;

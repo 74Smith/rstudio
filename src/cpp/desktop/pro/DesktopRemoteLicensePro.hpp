@@ -42,6 +42,17 @@ namespace rstudio {
 namespace desktop {
 namespace pro {
 
+/**
+ * DesktopRemoteLicense class deals with floating licenses. Obtains an initial license
+ * from license-manager then keeps it running and watches for changes in license state.
+ *
+ * The acquireLicense call can take time due to network conditions, etc., so it will
+ * be performed asynchronously (requiring the main Qt event loop to be operating).
+ *
+ * If a response isn't received after a brief period of time, a dialog is displayed so user
+ * knows what's up, and gives them opportunity to cancel or bring up the license-management
+ * dialog if they get tired of waiting. This dialog goes away once a response is received.
+ */
 class DesktopRemoteLicense : public QObject
 {
    Q_OBJECT
@@ -70,10 +81,10 @@ private:
 
 private:
    QProcess* pLicenseManagerProcess_;
-   boost::scoped_ptr<QTimer> checkLicenseTimer_;
+   boost::scoped_ptr<QTimer> pCheckLicenseTimer_;
    core::system::ProcessCallbacks cb_;
    QElapsedTimer startLeaseAcquisitionTime_;
-   boost::scoped_ptr<QMessageBox> waitingMsgBox_;
+   boost::scoped_ptr<QMessageBox> pWaitingMsgBox_;
 };
 
 } // namespace pro
