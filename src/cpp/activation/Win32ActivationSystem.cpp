@@ -22,12 +22,6 @@ bool effectiveUserIsRoot()
    return false;
 }
 
-bool stderrIsTerminal()
-{
-   // TODO (gary) implement for Win32
-   return false;
-}
-
 PLATFORM_STR utf8ToPlatform(const std::string& value,
                             const std::string& context)
 {

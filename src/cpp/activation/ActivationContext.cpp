@@ -24,6 +24,7 @@
 #include <core/StringUtils.hpp>
 #include <core/json/Json.hpp>
 #include <core/activation/ActivationMessage.hpp>
+#include <core/system/System.hpp>
 
 #include "ActivationOptions.hpp"
 #include "ActivationVerifyConfig.hpp"
@@ -85,7 +86,7 @@ int ActivationContext::reportError(const std::string& action, HRESULT hr)
 {
    boost::format fmt ("Error %1%: (%2%): %3%");
    std::string msg = boost::str(fmt % action % hr % errorMessage(hr));
-   if (stderrIsTerminal())
+   if (core::system::stderrIsTerminal())
    {
       std::cerr << msg << std::endl;
    }
