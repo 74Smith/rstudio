@@ -15,9 +15,6 @@
 
 #include "DesktopUtilsPro.hpp"
 
-#include <QMessageBox>
-#include <QPushButton>
-
 #include <core/Error.hpp>
 #include <core/activation/LicenseManager.hpp>
 #include <core/system/Environment.hpp>
@@ -32,20 +29,6 @@ namespace desktop {
 namespace pro {
 
 using namespace rstudio::core;
-
-void showErrorMsg(const std::string& message)
-{
-   LOG_ERROR_MESSAGE(message);
-   if (desktop::options().runDiagnostics())
-      return;
-
-   QMessageBox errorMsg(safeMessageBoxIcon(QMessageBox::Critical),
-                        QString::fromUtf8("RStudio Pro"),
-                        QString::fromUtf8(message.c_str()));
-   errorMsg.addButton(new QPushButton(QString::fromUtf8("Close")),
-                      QMessageBox::AcceptRole);
-   errorMsg.exec();
-}
 
 int timerValueMS(int hours, int minutes, int seconds)
 {
@@ -123,7 +106,6 @@ void setLicenseManagerFromEnvironment(core::activation::LicenseManager* pLicense
       desktop::optionsPro().setLicenseProxy(pLicenseManager->proxy);
    }
 }
-
 
 } // namespace pro
 } // namespace desktop
