@@ -78,6 +78,21 @@ void DesktopActivation::showLicenseDialog()
       desktop::activation::showLicenseDialog();
 }
 
+void DesktopActivation::emitLicenseLostSignal()
+{
+   emit licenseLost(QString::fromUtf8(currentLicenseStateMessage().c_str()));
+}
+
+void DesktopActivation::emitLaunchFirstSession()
+{
+   emit launchFirstSession();
+}
+
+void DesktopActivation::emitLaunchError(QString message)
+{
+   emit launchError(message);
+}
+
 // Private implementation below here to simplify merging with Open Source
 /////////////////////////////////////////////////////////////////////////
 
@@ -151,21 +166,6 @@ void DesktopActivation::getInitialLicenseImpl(const QStringList& arguments,
       emitLaunchError(tr("Unsupported license type."));
       return;
    }
-}
-
-void DesktopActivation::emitLicenseLostSignal()
-{
-   emit licenseLost(QString::fromUtf8(currentLicenseStateMessage().c_str()));
-}
-
-void DesktopActivation::emitLaunchFirstSession()
-{
-   emit launchFirstSession();
-}
-
-void DesktopActivation::emitLaunchError(QString message)
-{
-   emit launchError(message);
 }
 
 } // namespace activation
