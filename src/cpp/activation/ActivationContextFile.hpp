@@ -37,6 +37,8 @@
 #define LF_E_FIELDS      ((HRESULT)0x00000006L)  // license fields are incorrect
 #define LF_E_DATES       ((HRESULT)0x00000007L)  // license dates not recognized
 #define LF_E_NOT_LICENSE ((HRESULT)0x00000008L)  // not actually a license file
+#define LF_E_HMAC        ((HRESULT)0x00000009L)  // couldn't compute hmac signature
+#define LF_E_SIGNATURE   ((HRESULT)0x0000000AL)  // incorrect signature
 
 namespace rstudio {
 namespace activation {

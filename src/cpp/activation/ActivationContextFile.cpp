@@ -305,6 +305,13 @@ std::string ActivationContextFile::errorMessage(HRESULT status)
 
       case LF_E_NOT_LICENSE:
          return "The file specified does not appear to be an RStudio license file.";
+
+      case LF_E_HMAC:
+           return "The license signature could not be computed.";
+
+      case LF_E_SIGNATURE:
+           return "The license signature is invalid.";
+
    }
    return "Unknown error.";
 }

@@ -23,6 +23,7 @@
 #include <core/SafeConvert.hpp>
 #include <core/StringUtils.hpp>
 #include <core/system/System.hpp>
+#include <core/system/Crypto.hpp>
 
 #include "limelm-config.h"
 
@@ -72,8 +73,8 @@ HRESULT LicenseFile::loadLicenseFile(const FilePath& file)
    }
 
    // intermediate objects
-   std::string issueDate, expirationDate;
-   json::Object fields;
+   std::string issueDate;
+   json::Array fields;
 
    // read all the license fields
    error = json::readObject(licenseData.get_obj(),
@@ -83,34 +84,34 @@ HRESULT LicenseFile::loadLicenseFile(const FilePath& file)
          "product_key",     &productKey_,
          "fields",          &fields,
          "issue_date",      &issueDate,
-         "licensee",        &licensee_);
+         "licensee",        &licensee_,
+         "signature",       &signature_);
 
    if (error)
    {
       return LF_E_FIELDS;
    }
 
-   // parse the issue date and expiration date fields
+   // parse the issue date
    if (!date_time::parseUtcTimeFromIsoString(issueDate, &issueDate_))
    {
       return LF_E_DATES; 
    }
 
-   // read each feature
-   for (json::Object::const_iterator it = fields.begin(); it != fields.end(); ++it)
+   // read each feature field; ignore anything that doesn't look like a feature
+   for (size_t i = 0; i < fields.size(); i++)
    {
-      if (it->second.type() == json::StringType)
-      {
-         fields_[it->first] = it->second.get_str();
-      }
-      else if (it->second.type() == json::IntegerType)
-      {
-         fields[it->first] = safe_convert::numberToString(it->second.get_int());
-      }
-      else
-      {
-         // other types are currently ignored
-      }
+      json::Value val = fields.at(i);
+      if (val.type() != json::ObjectType)
+         continue;
+      std::string name, value;
+      error = json::readObject(val.get_obj(), 
+         "name",  &name,
+         "value", &value);
+      if (error)
+         continue;
+
+      fields_[name] = value;
    }
 
    return LF_OK;
@@ -122,6 +123,26 @@ HRESULT LicenseFile::isGenuine()
    if (productGuid() != LIMELM_VERSION_GUID)
    {
       return LF_E_PRODUCT;
+   }
+
+   // check internal signature
+   std::string message(productGuid() + productKey() + licensee() + 
+         featureValue("expiration") + issueCode());
+   unsigned char k[] = { 18, 112, 186, 57,  219,  27, 62, 237, 
+                         99, 229, 254, 164, 206, 169, 43 };
+   std::vector<unsigned char> kv(k, k+15);
+   std::vector<unsigned char> s;
+   Error error = core::system::crypto::HMAC_SHA2(message, kv, &s);
+   if (error) 
+   {
+      return LF_E_HMAC;
+   }
+   std::string signature;
+   core::system::crypto::base64Encode(&s[0], s.size(), &signature);
+   std::cerr << "sig " << signature << " expected " << signature_ << std::endl;
+   if (signature != signature_)
+   {
+      return LF_E_SIGNATURE;
    }
    
    return LF_OK;

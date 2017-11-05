@@ -52,6 +52,7 @@ private:
    std::map<std::string, std::string> fields_;
    boost::posix_time::ptime issueDate_;
    std::string licensee_;
+   std::string signature_;
 };
 
 } // namespace rstudio
