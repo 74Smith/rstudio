@@ -179,6 +179,12 @@ std::string ActivationContext::computeActivatedStatus(bool toLower)
    return status;
 }
 
+int ActivationContext::computeDaysLeft()
+{
+   std::time_t msLeft = expirationTime() - date_time::millisecondsSinceEpoch();
+   return msLeft / (1000 * 60 * 60 * 24);
+}
+
 void ActivationContext::reportActivatedStatus()
 {
    if (options().quiet())
@@ -189,6 +195,7 @@ void ActivationContext::reportActivatedStatus()
    printField("Product-Key", getProductKey());
    printLicenseFields();
    printField("Expiration", getLicenseField("expiration"));
+   printField("Days-Left", computeDaysLeft());
    std::cout << std::endl;
 }
 
@@ -204,6 +211,8 @@ void ActivationContext::printLicenseFields()
    maybePrintLicenseField("User-Activity-Days");
    maybePrintLicenseField("Shiny-Users");
    maybePrintLicenseField("Allow-APIs");
+   maybePrintLicenseField("Licensee");
+   maybePrintLicenseField("License-File");
 }
 
 json::Object ActivationContext::buildActivatedStatus(bool verbose)
@@ -224,7 +233,10 @@ json::Object ActivationContext::buildActivatedStatus(bool verbose)
    maybeAddLicenseField("user-activity-days", &statusJson);
    maybeAddLicenseField("shiny-users", &statusJson);
    maybeAddLicenseField("allow-apis", &statusJson);
+   maybeAddLicenseField("license-file", &statusJson);
+   maybeAddLicenseField("licensee", &statusJson);
    statusJson["expiration"] = expirationTime();
+   statusJson["days-left"] = computeDaysLeft();
    return statusJson;
 }
 

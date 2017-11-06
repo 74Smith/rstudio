@@ -63,6 +63,7 @@ protected:
          const std::string& command, const std::string& arg);
    void updateVerifyConfig(bool offline);
    void printLicenseFields();
+   int computeDaysLeft();
 
    // manipulate custom licensing fields 
    template <typename T>

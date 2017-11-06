@@ -199,7 +199,9 @@ int main(int argc, char * const argv[])
       }
       else if (options.command() == "verify" || 
                options.command() == "acquire-lease" || 
-               options.command() == "activate-file")
+               options.command() == "activate-file" ||
+               options.command() == "status-local-json" ||
+               options.command() == "status-remote-json")
       {
          // these commands have special behavior if a license file is present
          pctx = boost::shared_ptr<ActivationContext>(new ActivationContextFile());

@@ -154,8 +154,13 @@ HRESULT ActivationContextFile::getFeatureValue(const PLATFORM_CHAR* name,
                                            PLATFORM_CHAR* buffer,
                                            int bufSize)
 {
+   std::string key(name);
    std::string value;
-   if (pLicenseData_)
+   if (key == "license-file")
+   {
+      value = licenseFile_.absolutePath();
+   }
+   else if (pLicenseData_)
    {
       value = pLicenseData_->featureValue(name);
    }
@@ -232,13 +237,20 @@ int ActivationContextFile::verify(bool verbose)
    {
       // see if we have a product key
       bool hasProductKey = false;
+      std::string licensee = "";
       if (pLicenseData_)
       {
          hasProductKey = !pLicenseData_->productKey().empty();
+         licensee = pLicenseData_->licensee();
       }
       statusJson["status"] = "expired";
       statusJson["has-key"] = hasProductKey;
       statusJson["has-trial"] = false;
+      statusJson["licensee"] = licensee;
+      if (licenseFile_.exists())
+      {
+         statusJson["license-file"] = licenseFile_.absolutePath();
+      }
    }
 
    // add timestamp
@@ -360,7 +372,7 @@ int ActivationContextFile::dispatchCommand(const std::string& command,
    }
    else if (command == "verify")
    {
-      return verify(true);
+      return verify(false /* verbose */);
    }
    else if (command == "acquire-lease")
    {
@@ -380,6 +392,14 @@ int ActivationContextFile::dispatchCommand(const std::string& command,
    else if (command == "deactivate")
    {
       return deactivate();
+   }
+   else if (command == "status-local-json")
+   {
+      return verify(true /* verbose */);
+   }
+   else if (command == "status-remote-json")
+   {
+      return verify(true /* verbose */);
    }
    return EXIT_SUCCESS;
 }
