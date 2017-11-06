@@ -132,6 +132,7 @@ FilePath ActivationContextFile::findLicenseFile(const FilePath& searchDir)
    {
       if (it->hasExtensionLowerCase(LICENSE_FILE_EXT))
       {
+         // TODO: if multiple exist, use the most recent
          return *it;
       }
    }
@@ -312,6 +313,11 @@ std::string ActivationContextFile::errorMessage(HRESULT status)
       case LF_E_SIGNATURE:
            return "The license signature is invalid.";
 
+      case LF_E_DECODE:
+           return "The content in the license file is not in the correct format.";
+
+      case LF_E_DECRYPT:
+           return "The license data could not be read.";
    }
    return "Unknown error.";
 }

@@ -39,6 +39,8 @@
 #define LF_E_NOT_LICENSE ((HRESULT)0x00000008L)  // not actually a license file
 #define LF_E_HMAC        ((HRESULT)0x00000009L)  // couldn't compute hmac signature
 #define LF_E_SIGNATURE   ((HRESULT)0x0000000AL)  // incorrect signature
+#define LF_E_DECODE      ((HRESULT)0x0000000BL)  // base64 license data invalid
+#define LF_E_DECRYPT     ((HRESULT)0x0000000CL)  // aes decryption failed
 
 namespace rstudio {
 namespace activation {
