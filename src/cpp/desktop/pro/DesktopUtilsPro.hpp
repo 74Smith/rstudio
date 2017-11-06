@@ -31,7 +31,6 @@ namespace rstudio {
 namespace desktop {
 namespace pro {
 
-void showErrorMsg(const std::string& message);
 int timerValueMS(int hours, int minutes, int seconds);
 core::FilePath findLicenseManagerPath(const core::FilePath& installPath, bool devMode);
 void setLicenseManagerFromEnvironment(core::activation::LicenseManager* pLicenseManager);

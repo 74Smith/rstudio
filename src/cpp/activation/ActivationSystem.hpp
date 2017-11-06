@@ -28,7 +28,6 @@ namespace activation {
 int setDeathSignal();
 
 bool effectiveUserIsRoot();
-bool stderrIsTerminal();
 
 // Does user have sufficient priviledges to invoke licensing APIs?
 bool effectiveUserHasSufficientPriv();

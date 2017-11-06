@@ -57,7 +57,7 @@ set(DESKTOP_MAC_SOURCE_FILES
 
 # Interface Builder files (.xib source files, generates .nib)
 set (DESKTOP_MAC_XIBS
-   WaitForLeasePro
+    #   WaitForLeasePro
 )
 
 # include directories

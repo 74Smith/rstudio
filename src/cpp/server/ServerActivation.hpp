@@ -27,7 +27,6 @@ namespace core {
 }
 
 #include <core/json/JsonRpc.hpp>
-#include <core/activation/LicenseState.hpp>
 
 namespace rstudio {
 namespace server {

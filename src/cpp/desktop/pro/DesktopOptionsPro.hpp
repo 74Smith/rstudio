@@ -49,6 +49,9 @@ public:
 
    bool editLicense() const;
 
+   void setFirstRun(bool firstRun);
+   bool getFirstRun() const;
+
 private:
    OptionsPro() : settings_(FORMAT, QSettings::UserScope,
                          QString::fromUtf8("RStudio"),
