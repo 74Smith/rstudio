@@ -21,6 +21,8 @@
 
 #include <boost/format.hpp>
 #include <boost/scope_exit.hpp>
+#include <boost/make_shared.hpp>
+#include <boost/asio/signal_set.hpp>
 
 #include <core/Error.hpp>
 #include <core/FilePath.hpp>
@@ -264,6 +266,17 @@ int ActivationContextFile::verify(bool verbose)
 
 int ActivationContextFile::acquireLease()
 {
+   // "acquire a lease" from the license file; this mimics the behavior of a
+   // license server so that it is isn't necessary to change license modes if
+   // you have a license file
+   json::Object statusJson = buildActivatedStatus(false /*verbose*/);
+   statusJson["ts"] = date_time::millisecondsSinceEpoch();
+   emitSignedJson(statusJson);
+
+   // run an IO service forever (aquire-lease doesn't return)
+   boost::asio::io_service service;
+   boost::asio::io_service::work work(service);
+   service.run();
    return EXIT_SUCCESS;
 }
 
