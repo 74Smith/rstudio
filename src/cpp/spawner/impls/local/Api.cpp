@@ -15,9 +15,14 @@
 
 #include <atomic>
 
+#include <boost/foreach.hpp>
+
 #include <core/json/JsonRpc.hpp>
+#include <core/r_util/RSessionLaunchProfile.hpp>
+#include <core/StringUtils.hpp>
 
 #include <impls/FrameworkCommunicator.hpp>
+#include <impls/Job.hpp>
 
 #include "Api.hpp"
 
@@ -45,13 +50,70 @@ void getClusterInfo(boost::shared_ptr<ClusterInfoRequest> request)
 {
    const boost::shared_ptr<FrameworkCommunicator>& comms = frameworkCommunicator();
 
+   json::Array configParams;
+   json::Object param;
+   param["name"] = "pamProfile";
+   param["valueType"] = "string";
+   configParams.push_back(param);
+
    ClusterInfoResponse response(request->requestId, nextResponseId(), false, core::json::Array(),
-                                core::json::Array(), core::json::Array());
+                                configParams, core::json::Array());
    comms->sendResponse(response);
 }
 
 void submitJob(boost::shared_ptr<SubmitJobRequest> request)
 {
+   const boost::shared_ptr<FrameworkCommunicator>& comms = frameworkCommunicator();
+
+   uint64_t requestId = request->requestId;
+   const json::Object& jobJson = request->job;
+
+   // parse the job
+   impls::Job job;
+   Error error = Job::fromJson(jobJson, &job);
+
+   if (error)
+   {
+      std::string errorMessage = "Invalid job object: " + error.getProperty("description");
+      comms->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                        ResponseError::InvalidRequest, errorMessage));
+      return;
+   }
+
+   const std::string& username = request->username;
+   if (username.empty())
+   {
+      comms->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                        ResponseError::InvalidRequest, "Username must not be empty"));
+      return;
+   }
+
+   std::string pamProfile;
+   BOOST_FOREACH(const JobConfig& param, job.config)
+   {
+      if (param.name == "pamProfile")
+      {
+         pamProfile = param.value;
+         break;
+      }
+   }
+
+   std::string mountOpts;
+   BOOST_FOREACH(const Mount& mount, job.mounts)
+   {
+      mountOpts += "--mount " + mount.source + ":" + mount.target;
+      if (mount.readOnly)
+         mountOpts += ":ro ";
+   }
+   string_utils::trimWhitespace(mountOpts);
+
+   // create an empty launch profile for invoking the sandbox
+   // the launch profile is needed to specify the standard input
+   // to specify to the sandbox process, but we do not support sending input directly
+   r_util::SessionLaunchProfile profile;
+   json::Object profileJson = r_util::sessionLaunchProfileToJson(profile);
+   std::string stdin = json::write(profileJson);
+
 
 }
 

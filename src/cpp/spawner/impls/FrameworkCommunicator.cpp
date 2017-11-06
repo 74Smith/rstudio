@@ -245,7 +245,8 @@ void FrameworkCommunicator::notifyRequestReceived(const boost::shared_ptr<Plugin
                                   safe_convert::numberToString(messageType) +
                                   " with no registered handler"; });
 
-      ErrorResponse errorResponse(ResponseError::RequestNotSupported, "Request not supported");
+      ErrorResponse errorResponse(request->requestId, 0,
+                                  ResponseError::RequestNotSupported, "Request not supported");
       sendResponse(errorResponse);
 
       return;

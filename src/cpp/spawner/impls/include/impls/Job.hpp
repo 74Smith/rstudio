@@ -1,0 +1,109 @@
+/*
+ * Job.hpp
+ *
+ * Copyright (C) 2017 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#ifndef SPAWNER_IMPLS_JOB_HPP
+#define SPAWNER_IMPLS_JOB_HPP
+
+#include <string>
+#include <vector>
+
+#include <core/Error.hpp>
+#include <core/json/JsonRpc.hpp>
+
+namespace rstudio {
+namespace spawner {
+namespace impls {
+
+struct ExposedPort
+{
+   ExposedPort(int targetPort = 0, int publishedPort = 0) :
+      targetPort(targetPort), publishedPort(publishedPort) {}
+
+   static core::Error fromJson(const core::json::Object& json,
+                               ExposedPort* pOut);
+
+   int targetPort;
+   int publishedPort;
+};
+
+struct Mount
+{
+   Mount(const std::string& source = std::string(),
+         const std::string& target = std::string(), bool readOnly = false) :
+      source(source), target(target), readOnly(readOnly) {}
+
+   static core::Error fromJson(const core::json::Object& json,
+                               Mount* pOut);
+
+   std::string source;
+   std::string target;
+   bool readOnly;
+};
+
+struct JobConfig
+{
+   JobConfig(const std::string& name = std::string(),
+             const std::string& valueType = std::string(),
+             const std::string& value = std::string()) :
+      name(name), valueType(valueType), value(value) {}
+
+   static core::Error fromJson(const core::json::Object& json,
+                               JobConfig* pOut);
+
+   std::string name;
+   std::string valueType;
+   std::string value;
+};
+
+struct ResourceLimit
+{
+   ResourceLimit(const std::string& limitType = std::string(),
+                 const std::string& value = std::string()) : type(limitType), value(value) {}
+
+   static core::Error fromJson(const core::json::Object& json,
+                               ResourceLimit* pOut);
+
+   std::string type;
+   std::string value;
+};
+
+struct Job
+{
+   Job() : exitCode(-1) {}
+   static core::Error fromJson(const core::json::Object& jobJson,
+                               Job* pOut);
+
+   std::string id;
+   std::string cluster;
+   std::string name;
+   std::string user;
+   std::vector<std::string> queues;
+   std::string workingDirectory;
+   std::string containerImage;
+   std::string host;
+   std::vector<ExposedPort> exposedPorts;
+   std::vector<Mount> mounts;
+   std::vector<JobConfig> config;
+   std::vector<ResourceLimit> resourceLimits;
+   std::string status;
+   int exitCode;
+   std::string command;
+};
+
+} // namespace impls
+} // namespace spawner
+} // namespace rstudio
+
+#endif

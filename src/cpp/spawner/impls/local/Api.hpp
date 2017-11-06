@@ -24,6 +24,8 @@ namespace impls {
 namespace local {
 namespace api {
 
+static const std::string kSandboxPath("/usr/lib/rstudio-server/bin/rsandbox");
+
 using namespace plugins;
 
 void getClusterInfo(boost::shared_ptr<ClusterInfoRequest> request);

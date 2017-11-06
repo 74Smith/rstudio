@@ -31,26 +31,6 @@ const JobOperation::NameToValueMap JobOperation::nameToValue =
    {"Kill", Kill}
 };
 
-template <typename T>
-bool getOptionalParam(const json::Object& json, const std::string& param, T* outParam)
-{
-   json::Object::const_iterator it = json.find(param);
-   if (it != json.end())
-   {
-      if (!json::isType<T>(it->second))
-      {
-         LOG_ERROR_MESSAGE("Request contains invalid type for " + param + " in message: " +
-                           json::write(json));
-         return false;
-      }
-
-      *outParam = (it->second).get_value<T>();
-      return true;
-   }
-
-   return true;
-}
-
 PluginRequest::PluginRequest(int messageType, uint64_t requestId, const std::string& username) :
    requestId(requestId), username(username)
 {
@@ -75,7 +55,8 @@ PluginRequest::PluginRequest(const json::Object& json)
       return;
    }
 
-   if (!getOptionalParam(json, "username", &username))
+   error = json::getOptionalParam(json, "username", std::string(), &username);
+   if (error)
    {
       isValid_ = false;
       return;
@@ -184,7 +165,9 @@ JobStateRequest::JobStateRequest(const json::Object& json) :
    }
 
    std::string st;
-   if (!getOptionalParam(json, "startTime", &st))
+
+   error = json::getOptionalParam(json, "startTime", std::string(), &st);
+   if (error)
    {
       isValid_ = false;
       return;
@@ -194,7 +177,9 @@ JobStateRequest::JobStateRequest(const json::Object& json) :
       startTime = st;
 
    std::string et;
-   if (!getOptionalParam(json, "endTime", &et))
+
+   error = json::getOptionalParam(json, "endTime", std::string(), &et);
+   if (error)
    {
       isValid_ = false;
       return;

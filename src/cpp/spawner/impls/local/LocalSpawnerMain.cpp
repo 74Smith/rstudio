@@ -84,11 +84,6 @@ boost::shared_ptr<impls::FrameworkCommunicator> frameworkCommunicator()
 
 int main(int argc, char** argv)
 {
-   /*
-   int i = 0;
-   while (i<1)
-      continue;
-   */
    // initialize system log so we capture all errors including ones which occur reading the config file
    addLogWriter(boost::shared_ptr<LogWriter>(
                    new SyslogLogWriter("rstudio-local-spawner", kLogLevelInfo)));
@@ -142,6 +137,14 @@ int main(int argc, char** argv)
                                         kLogLevelDebug,
                                         options.scratchPath())));
       rstudio::spawner::util::enableDebugLogging(true);
+   }
+
+   // ensure rsandbox is installed
+   if (!FilePath(impls::local::api::kSandboxPath).exists())
+   {
+      LOG_ERROR_MESSAGE("Sandbox executable not found at: " + impls::local::api::kSandboxPath +
+                        " - it must be installed to use the local spawner");
+      return EXIT_FAILURE;
    }
 
    boost::shared_ptr<impls::FrameworkCommunicator> comms = impls::frameworkCommunicator();

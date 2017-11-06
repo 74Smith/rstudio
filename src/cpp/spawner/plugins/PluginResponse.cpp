@@ -49,8 +49,6 @@ PluginResponse::PluginResponse(const json::Object& json)
       LOG_ERROR(error);
       isValid_ = false;
    }
-   else
-      isValid_ = true;
 }
 
 boost::shared_ptr<PluginResponse> PluginResponse::fromJson(const json::Object& json)
@@ -87,13 +85,11 @@ boost::shared_ptr<PluginResponse> PluginResponse::fromJson(const json::Object& j
    }
 }
 
-ErrorResponse::ErrorResponse(ResponseError error, const std::string& message) :
+ErrorResponse::ErrorResponse(uint64_t requestId, uint64_t responseId,
+                             ResponseError error, const std::string& message) :
+   PluginResponse(ResponseType::ErrorResponse, requestId, responseId),
    errorCode(error), errorMessage(message)
 {
-   requestId = 0;
-   responseId = 0;
-   messageType_ = ResponseType::ErrorResponse;
-   isValid_ = true;
 }
 
 ErrorResponse::ErrorResponse(const json::Object& json) :

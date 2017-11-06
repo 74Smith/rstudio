@@ -637,9 +637,8 @@ void PluginManager::CallbackVisitor::handleInvalidResponseError(int expectedResp
    LOG_ERROR(err);
 
    boost::shared_ptr<ErrorResponse> er(
-            new ErrorResponse(ResponseError::InvalidResponse, err.getProperty("description")));
-   er->requestId = requestId;
-   er->responseId = response->responseId;
+            new ErrorResponse(requestId, response->responseId, ResponseError::InvalidResponse,
+                              err.getProperty("description")));
 
    // notify listener of error
    if (callbackInfo->onError)
@@ -785,10 +784,9 @@ void PluginManager::onRequestTimer(const boost::system::error_code& ec, uint64_t
 
    // invoke the error callback to inform the requestor that the request timed out
    boost::shared_ptr<ErrorResponse> er(
-            new ErrorResponse(ResponseError::Timeout, "No response received from cluster " +
-                                                      cluster + " within timeout"));
-   er->requestId = requestId;
-   er->responseId = 0;
+            new ErrorResponse(requestId, 0, ResponseError::Timeout,
+                              "No response received from cluster " +
+                              cluster + " within timeout"));
 
    callbackInfo->onError(er);
 }
@@ -1143,7 +1141,8 @@ void PluginManager::cancelAllOutstandingRequests(const std::string& pluginName)
 
       ErrorResponseHandler handler = callbackInfo->onError;
       boost::shared_ptr<ErrorResponse> er(
-               new ErrorResponse(ResponseError::PluginRestarted, "The plugin is being restarted"));
+               new ErrorResponse(requestId, 0, ResponseError::PluginRestarted,
+                                 "The plugin is being restarted"));
       ioService_.post([er, handler]{handler(er);});
    }
 }

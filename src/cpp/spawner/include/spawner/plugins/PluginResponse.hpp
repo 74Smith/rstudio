@@ -51,11 +51,12 @@ struct ResponseType
 enum class ResponseError : int
 {
    InvalidResponse = -1,
-   RequestNotSupported = 0,
-   JobNotFound = 1,
-   PluginRestarted = 2,
-   Timeout = 3,
-   UnknownError = 4
+   InvalidRequest = 0,
+   RequestNotSupported = 1,
+   JobNotFound = 2,
+   PluginRestarted = 3,
+   Timeout = 4,
+   UnknownError = 5
 };
 
 // PluginResponse
@@ -81,7 +82,8 @@ public:
 // used to indicate when a request has failed
 struct ErrorResponse : public PluginResponse
 {
-   ErrorResponse(ResponseError errorCode, const std::string& message);
+   ErrorResponse(uint64_t requestId, uint64_t responseId,
+                 ResponseError errorCode, const std::string& message);
    ErrorResponse(const core::json::Object& json);
    virtual int messageType() const { return ResponseType::ErrorResponse; }
 

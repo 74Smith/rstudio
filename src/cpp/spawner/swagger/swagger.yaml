@@ -338,7 +338,7 @@ definitions:
       config:
         type: "array"
         items:
-          $ref: "#/definitions/JobConfigValue"
+          $ref: "#/definitions/JobConfig"
         description: "Additional job configuration only applicable to this cluster type. Possible values are exposed by the /clusters endpoint."
       resourceLimits:
         type: "array"
@@ -376,11 +376,6 @@ definitions:
         type: "string"
         enum: [string, int, float, enum]
         description: "Data type of the config value."
-  JobConfigValue:
-    type: "object"
-    properties:
-      parameter:
-        $ref: "#/definitions/JobConfig"
       value:
         type: "string"
         description: "Config value as the type specified in config.valueType encoded as a string."
