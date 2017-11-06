@@ -407,6 +407,12 @@ void Plugin::handleClusterInfo(const boost::shared_ptr<PluginResponse>& pInfo)
       bootstrapSuccess_ = true;
       bootstrapComplete_ = true;
       clusterInfo_ = boost::static_pointer_cast<ClusterInfoResponse>(pInfo);
+
+      // stamp additional cluster-related data on this clusterinfo
+      clusterInfo_->data["type"] = cluster_->type();
+      clusterInfo_->data["name"] = cluster_->name();
+
+      // notify bootstrap completion
       bootstrapSignal_.notify_all();
    }
    END_LOCK_MUTEX

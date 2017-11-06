@@ -51,11 +51,11 @@ bool getOptionalParam(const json::Object& json, const std::string& param, T* out
    return true;
 }
 
-PluginRequest::PluginRequest(int type, uint64_t requestId, const std::string& username) :
+PluginRequest::PluginRequest(int messageType, uint64_t requestId, const std::string& username) :
    requestId(requestId), username(username)
 {
-   type_ = type;
-   data["type"] = type;
+   messageType_ = messageType;
+   data["messageType"] = messageType;
    data["requestId"] = requestId;
    if (!username.empty())
       data["username"] = username;
@@ -66,7 +66,7 @@ PluginRequest::PluginRequest(const json::Object& json)
    data = json;
 
    Error error = json::readObject(data,
-                                  "type", &type_,
+                                  "messageType", &messageType_,
                                   "requestId", &requestId);
    if (error)
    {
@@ -84,16 +84,16 @@ PluginRequest::PluginRequest(const json::Object& json)
 
 boost::shared_ptr<PluginRequest> PluginRequest::fromJson(const json::Object& json)
 {
-   int type = 0;
+   int messageType = 0;
 
-   Error error = json::readObject(json, "type", &type);
+   Error error = json::readObject(json, "messageType", &messageType);
    if (error)
    {
       LOG_ERROR(error);
       return boost::shared_ptr<PluginRequest>();
    }
 
-   switch (type)
+   switch (messageType)
    {
       case static_cast<int>(RequestType::Heartbeat):
          return boost::shared_ptr<PluginRequest>(new HeartbeatRequest(json));
@@ -113,7 +113,7 @@ boost::shared_ptr<PluginRequest> PluginRequest::fromJson(const json::Object& jso
          return boost::shared_ptr<PluginRequest>(new SubmitJobRequest(json));
       default:
          LOG_ERROR_MESSAGE("Invalid message type received: " +
-                           safe_convert::numberToString<int>(type));
+                           safe_convert::numberToString<int>(messageType));
          return boost::shared_ptr<PluginRequest>();
    }
 }

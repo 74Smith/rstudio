@@ -35,12 +35,12 @@ bool PluginMessage::isValid()
 bool PluginMessage::isCorrectType() const
 {
    int type = messageType();
-   if (type != type_)
+   if (type != messageType_)
    {
       LOG_ERROR_MESSAGE("Attempted to construct message of type " +
                         safe_convert::numberToString<int>(type) +
                         " from message type: " +
-                        safe_convert::numberToString<int>(type_));
+                        safe_convert::numberToString<int>(messageType_));
       return false;
    }
 

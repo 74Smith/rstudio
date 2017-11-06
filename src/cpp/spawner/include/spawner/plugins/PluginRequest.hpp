@@ -74,7 +74,7 @@ struct JobOperation
 // encapsulates a request to a plugin
 struct PluginRequest : public PluginMessage
 {
-   PluginRequest(int type, uint64_t requestId, const std::string& username);
+   PluginRequest(int messageType, uint64_t requestId, const std::string& username);
    PluginRequest(const core::json::Object& object);
 
    // writes the request to JSON

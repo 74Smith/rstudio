@@ -34,7 +34,7 @@ context("PluginRequestTests")
       json::Object clusterInfoObj;
       clusterInfoObj["requestId"] = 1;
       clusterInfoObj["username"] = "bdole";
-      clusterInfoObj["type"] = RequestType::ClusterInfoRequest;
+      clusterInfoObj["messageType"] = RequestType::ClusterInfoRequest;
 
       boost::shared_ptr<PluginRequest> request = PluginRequest::fromJson(clusterInfoObj);
       boost::shared_ptr<ClusterInfoRequest> clusterInfoRequest = boost::static_pointer_cast<ClusterInfoRequest>(request);

@@ -51,7 +51,7 @@ context("PluginTests")
       // create cluster info response and fixture
       std::string clusterInfoType = safe_convert::numberToString(
                ResponseType::ClusterInfoResponse);
-      std::string clusterInfoResponse = "{\"type\":" + clusterInfoType +
+      std::string clusterInfoResponse = "{\"messageType\":" + clusterInfoType +
                                         ",\"requestId\":0, \"responseId\":0}";
       PluginFixture pluginFixture(clusterInfoResponse);
 
@@ -120,7 +120,7 @@ context("PluginTests")
       // create cluster info response and fixture
       std::string clusterInfoType = safe_convert::numberToString(
                ResponseType::ClusterInfoResponse);
-      std::string clusterInfoResponse = "{\"type\":" + clusterInfoType +
+      std::string clusterInfoResponse = "{\"messageType\":" + clusterInfoType +
                                         ",\"requestId\":0, \"responseId\":0}";
       PluginFixture pluginFixture(clusterInfoResponse, false);
 
@@ -165,7 +165,7 @@ context("PluginTests")
       // create cluster info response and fixture
       std::string clusterInfoType = safe_convert::numberToString(
                ResponseType::ClusterInfoResponse);
-      std::string clusterInfoResponse = "{\"type\":" + clusterInfoType +
+      std::string clusterInfoResponse = "{\"messageType\":" + clusterInfoType +
                                         ",\"requestId\":0, \"responseId\":0}";
       PluginFixture pluginFixture(clusterInfoResponse, true);
 

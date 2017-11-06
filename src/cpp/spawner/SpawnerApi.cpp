@@ -93,7 +93,7 @@ json::Object& scrubResponseObject(json::Object& response)
 {
    response.erase("requestId");
    response.erase("responseId");
-   response.erase("type");
+   response.erase("messageType");
    response.erase("sequences");
    return response;
 }

@@ -29,9 +29,9 @@ using namespace rstudio::core;
 PluginResponse::PluginResponse(int messageType, uint64_t requestId, uint64_t responseId) :
    requestId(requestId), responseId(responseId)
 {
-   type_ = messageType;
+   messageType_ = messageType;
 
-   data["type"] = type_;
+   data["messageType"] = messageType_;
    data["requestId"] = requestId;
    data["responseId"] = responseId;
 }
@@ -41,7 +41,7 @@ PluginResponse::PluginResponse(const json::Object& json)
    data = json;
 
    Error error = json::readObject(data,
-                                  "type", &type_,
+                                  "messageType", &messageType_,
                                   "requestId", &requestId,
                                   "responseId", &responseId);
    if (error)
@@ -55,16 +55,16 @@ PluginResponse::PluginResponse(const json::Object& json)
 
 boost::shared_ptr<PluginResponse> PluginResponse::fromJson(const json::Object& json)
 {
-   int type = 0;
+   int messageType = 0;
 
-   Error error = json::readObject(json, "type", &type);
+   Error error = json::readObject(json, "messageType", &messageType);
    if (error)
    {
       LOG_ERROR(error);
       return boost::shared_ptr<PluginResponse>();
    }
 
-   switch (type)
+   switch (messageType)
    {
       case ResponseType::Heartbeat:
          return boost::shared_ptr<PluginResponse>(new HeartbeatResponse(json));
@@ -82,7 +82,7 @@ boost::shared_ptr<PluginResponse> PluginResponse::fromJson(const json::Object& j
          return boost::shared_ptr<PluginResponse>(new JobResourceUtilizationResponse(json));
       default:
          LOG_ERROR_MESSAGE("Invalid message type received: " +
-                           safe_convert::numberToString<int>(type));
+                           safe_convert::numberToString<int>(messageType));
          return boost::shared_ptr<PluginResponse>();
    }
 }
@@ -92,7 +92,7 @@ ErrorResponse::ErrorResponse(ResponseError error, const std::string& message) :
 {
    requestId = 0;
    responseId = 0;
-   type_ = ResponseType::ErrorResponse;
+   messageType_ = ResponseType::ErrorResponse;
    isValid_ = true;
 }
 
@@ -130,7 +130,7 @@ HeartbeatResponse::HeartbeatResponse(const json::Object& json) :
    data = json;
 
    Error error = json::readObject(data,
-                                  "type", &type_);
+                                  "messageType", &messageType_);
    if (error)
    {
       LOG_ERROR(error);
@@ -211,7 +211,7 @@ JobStatusResponse::JobStatusResponse(const json::Object& json) :
                                   "id", &jobId,
                                   "name", &jobName,
                                   "status", &status,
-                                  "type", &type_,
+                                  "messageType", &messageType_,
                                   "responseId", &responseId,
                                   "sequences", &streamSequences);
    if (error)

@@ -29,7 +29,7 @@ namespace plugins {
 struct PluginMessage
 {
 public:
-   PluginMessage() : type_(0), isCorrectType_(boost::indeterminate), isValid_(true) {}
+   PluginMessage() : messageType_(0), isCorrectType_(boost::indeterminate), isValid_(true) {}
 
    virtual int messageType() const = 0;
    virtual bool isValid();
@@ -37,7 +37,7 @@ public:
    core::json::Object data;
 
 protected:
-   int type_;
+   int messageType_;
    boost::tribool isCorrectType_;
    bool isValid_;
 

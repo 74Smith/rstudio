@@ -57,7 +57,7 @@ struct PluginFixture
 
    void sendHeartbeat()
    {
-      std::string heartbeat = "{\"type\":0,\"requestId\":0,\"responseId\":0}";
+      std::string heartbeat = "{\"messageType\":0,\"requestId\":0,\"responseId\":0}";
       std::string payload = PluginMessageHandler::formatMessage(heartbeat);
       boost::static_pointer_cast<MemoryAsioChildProcess>(childProc)->writeStdout(payload);
    }
@@ -82,7 +82,7 @@ struct PluginFixture
       json::Object request = val.get_obj();
 
       int requestType = 0;
-      json::readObject(request, "type", &requestType);
+      json::readObject(request, "messageType", &requestType);
 
       ++messagesReceived;
 
@@ -186,7 +186,7 @@ struct PluginFixture
       return error ? false : cancel;
    }
 
-   PluginFixture(const std::string& response = "{\"type\":1,\"requestId\":0, \"responseId\":0}",
+   PluginFixture(const std::string& response = "{\"messageType\":1,\"requestId\":0, \"responseId\":0}",
                  bool hb = true) :
       factory(boost::bind(&PluginFixture::childProcFactory, this, _1, _2)),
       clusterInfoResponse(response), heartbeat(hb), messagesReceived(0), successfulRestart(true),
