@@ -41,6 +41,7 @@
 #define LF_E_SIGNATURE   ((HRESULT)0x0000000AL)  // incorrect signature
 #define LF_E_DECODE      ((HRESULT)0x0000000BL)  // base64 license data invalid
 #define LF_E_DECRYPT     ((HRESULT)0x0000000CL)  // aes decryption failed
+#define LF_E_LENGTH      ((HRESULT)0x0000000DL)  // not enough bytes in license file
 
 namespace rstudio {
 namespace activation {

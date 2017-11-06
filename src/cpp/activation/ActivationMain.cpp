@@ -141,7 +141,7 @@ int main(int argc, char * const argv[])
          ActivationContextFile fileCtx;
          if (fileCtx.loadData(exePath.parent()))
          {
-            std::cout << "-- License file status --" << std::endl << std::endl;
+            std::cout << "-- License file status --" << std::endl;
             fileCtx.dispatchCommand(options.command(), options.argument());
          }
          

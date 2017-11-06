@@ -74,9 +74,13 @@ HRESULT LicenseFile::loadLicenseFile(const FilePath& file)
       return LF_E_DECODE;
    }
 
-   // TODO: ensure sufficient bytes to avoid crashes
+   // ensure we have a reasonable-looking number of bytes left
+   if (decoded.size() < 128) 
+   {
+      return LF_E_LENGTH;
+   }
 
-   // use built-in key
+   // use pre-shared AES decryption key to perform the decryption
    unsigned char k[] = { 250, 247, 91, 191, 29,  76, 217, 184, 
                           22, 112, 30, 173, 229, 229, 81, 209 };
    std::vector<unsigned char> kv(k, k+16);

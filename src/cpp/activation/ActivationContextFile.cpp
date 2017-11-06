@@ -128,17 +128,22 @@ FilePath ActivationContextFile::findLicenseFile(const FilePath& searchDir)
       return FilePath();
       
    // enumerate children and check for one with the appropriate extension
+   FilePath candidate;
    for (std::vector<FilePath>::iterator it = children.begin(); it != children.end(); it++)
    {
       if (it->hasExtensionLowerCase(LICENSE_FILE_EXT))
       {
-         // TODO: if multiple exist, use the most recent
-         return *it;
+         // it'd be unusual to find two license files in the same directory,
+         // but if we do, select the most recent
+         if (!candidate.exists() || it->lastWriteTime() > candidate.lastWriteTime())
+         {
+            candidate = *it;
+         }
       }
    }
 
-   // nothing found
-   return FilePath();
+   // return candidate, if any
+   return candidate;
 }
 
 HRESULT ActivationContextFile::getFeatureValue(const PLATFORM_CHAR* name,
@@ -189,14 +194,16 @@ int ActivationContextFile::status()
    HRESULT status = licenseStatus();
    if (status != LF_OK)
    {
-      std::cerr << errorMessage(status) << std::endl << std::endl;
+      // most license file issues go through this codepath
+      std::cerr << errorMessage(status) << std::endl;
    }
    else
    {
+      // license file is OK (note that reportActivatedStatus validates
+      // expiration for us)
       reportActivatedStatus();
    }
 
-   std::cout << std::endl;
    return EXIT_SUCCESS;
 }
 
@@ -281,6 +288,8 @@ void ActivationContextFile::setProxy(const std::string& proxy)
 
 std::string ActivationContextFile::errorMessage(HRESULT status)
 {
+   // return an appropriate error message for the given error; they're somewhat
+   // vague as a light defense against forgery
    switch(status)
    {
       case LF_E_OPEN:
@@ -308,16 +317,19 @@ std::string ActivationContextFile::errorMessage(HRESULT status)
          return "The file specified does not appear to be an RStudio license file.";
 
       case LF_E_HMAC:
-           return "The license signature could not be computed.";
+           return "An error occurred while validating the license file.";
 
       case LF_E_SIGNATURE:
-           return "The license signature is invalid.";
+           return "The license file is invalid.";
 
       case LF_E_DECODE:
            return "The content in the license file is not in the correct format.";
 
       case LF_E_DECRYPT:
            return "The license data could not be read.";
+
+      case LF_E_LENGTH:
+           return "The license file is missing information.";
    }
    return "Unknown error.";
 }
