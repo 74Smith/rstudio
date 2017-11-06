@@ -203,12 +203,13 @@ int main(int argc, char * const argv[])
       {
          // these commands have special behavior if a license file is present
          pctx = boost::shared_ptr<ActivationContext>(new ActivationContextFile());
+         bool hasFile = pctx->loadData(exePath.parent());
          if (options.command() == "activate-file")
          {
             // this command doesn't require a license file
             return pctx->dispatchCommand(options.command(), options.argument());
          }
-         else if (pctx->loadData(exePath.parent()))
+         else if (hasFile)
          {
             // we loaded a license file, so use it to invoke the command
             return pctx->dispatchCommand(options.command(), options.argument());

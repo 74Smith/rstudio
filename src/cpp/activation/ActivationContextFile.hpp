@@ -68,7 +68,7 @@ private:
    int deactivate();
    int verify(bool verbose);
    int acquireLease();
-   int activateFile();
+   int activateFile(const std::string& path);
    HRESULT licenseStatus();
 
    // implement required methods from ActivationContext 
@@ -80,7 +80,7 @@ private:
                            int bufSize);
    std::string getProductKey();
 
-   boost::shared_ptr<LicenseFile> data_;
+   boost::shared_ptr<LicenseFile> pLicenseData_;
    HRESULT loadStatus_;
    core::FilePath licenseFile_;
 };

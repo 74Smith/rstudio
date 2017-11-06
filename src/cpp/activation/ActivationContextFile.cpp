@@ -31,8 +31,12 @@
 #include <core/http/Util.hpp>
 
 #include <core/json/Json.hpp>
+
 #include <core/system/Environment.hpp>
 #include <core/system/System.hpp>
+#ifndef _WIN32
+#include <core/system/FileMode.hpp>
+#endif
 
 #include "ActivationOptions.hpp"
 #include "ActivationVerifyConfig.hpp"
@@ -64,7 +68,7 @@ bool ActivationContextFile::loadData(const FilePath& dataDir)
    loadStatus_ = pLicenseFile->loadLicenseFile(licenseFile_);
    if (loadStatus_ == LF_OK)
    {
-      data_ = pLicenseFile;
+      pLicenseData_ = pLicenseFile;
    }
    return true;
 }
@@ -151,9 +155,9 @@ HRESULT ActivationContextFile::getFeatureValue(const PLATFORM_CHAR* name,
                                            int bufSize)
 {
    std::string value;
-   if (data_)
+   if (pLicenseData_)
    {
-      value = data_->featureValue(name);
+      value = pLicenseData_->featureValue(name);
    }
 
    // if the buffer's too small to hold the value, return the required buffer size
@@ -170,8 +174,8 @@ HRESULT ActivationContextFile::getFeatureValue(const PLATFORM_CHAR* name,
 
 std::string ActivationContextFile::getProductKey()
 {
-   if (data_)
-      return data_->productKey();
+   if (pLicenseData_)
+      return pLicenseData_->productKey();
    return "";
 }
 
@@ -183,8 +187,8 @@ uint32_t ActivationContextFile::obtainHandle()
 
 HRESULT ActivationContextFile::licenseStatus()
 {
-   if (loadStatus_ == LF_OK && data_)
-      return data_->isGenuine();
+   if (loadStatus_ == LF_OK && pLicenseData_)
+      return pLicenseData_->isGenuine();
    return loadStatus_;
 }
 
@@ -209,6 +213,10 @@ int ActivationContextFile::status()
 
 int ActivationContextFile::deactivate()
 {
+   std::cerr << "The 'deactivate' command cannot be used with a license file "
+                "(no deactivation is necessary). If you wish to deactivate a "
+                "traditional license, remove the license file at " <<
+                licenseFile_.absolutePath() << " first." << std::endl;
    return EXIT_SUCCESS;
 }
 
@@ -224,9 +232,9 @@ int ActivationContextFile::verify(bool verbose)
    {
       // see if we have a product key
       bool hasProductKey = false;
-      if (data_)
+      if (pLicenseData_)
       {
-         hasProductKey = !data_->productKey().empty();
+         hasProductKey = !pLicenseData_->productKey().empty();
       }
       statusJson["status"] = "expired";
       statusJson["has-key"] = hasProductKey;
@@ -245,12 +253,106 @@ int ActivationContextFile::acquireLease()
    return EXIT_SUCCESS;
 }
 
-int ActivationContextFile::activateFile()
+int ActivationContextFile::activateFile(const std::string& path)
 {
+   // ensure the given file exists
+   FilePath licenseFile(path);
+   if (!licenseFile.exists())
+   {
+      std::cerr << "The specified license file " << path << " does not exist." 
+                << std::endl;
+      return EXIT_FAILURE;
+   }
+
+   FilePath licenseDir;
+
+   // load licensing data from the file to be sure it's valid (installing an
+   // invalid license puts us in a bad spot!)
+   boost::shared_ptr<LicenseFile> pLicenseFile(new LicenseFile());
+   HRESULT hr = pLicenseFile->loadLicenseFile(licenseFile);
+   if (hr == LF_OK)
+   {
+      pLicenseData_ = pLicenseFile;
+   }
+   else
+   {
+      reportError("reading license file", hr);
+      return EXIT_FAILURE;
+   }
+
+   // did we find an existing file? if so, remove it first
+   if (licenseFile_.exists())
+   {
+      licenseDir = licenseFile.parent();
+      Error error = licenseFile_.remove();
+      if (error)
+      {
+         std::cerr << "The existing license file " << licenseFile_.absolutePath()
+                   << " could not be removed. Remove it manually and try again."
+                   << std::endl;
+         return EXIT_FAILURE;
+      }
+   }
+
+   // when replacing a license file, we default to whatever directory the old
+   // file existed in, but if we don't have a directory in which to store the
+   // license file yet, select the appropriate directory based on whether or
+   // not we're operating in user space
+   if (!licenseDir.exists())
+   {
+      if (options().userspace())
+      {
+         licenseDir = core::system::userSettingsPath(
+                            core::system::userHomePath("R_USER|HOME"),
+                            LICENSE_MANAGER_USER_VERIFY_CONFIG);
+      }
+      else
+      {
+         licenseDir = FilePath(LICENSE_MANAGER_VERIFY_CONFIG).parent();
+      }
+   }
+
+   if (!licenseDir.exists())
+   {
+      std::cerr << "The license file couldn't be placed in the directory "
+                << licenseDir << " because it doesn't exist. Create the "
+                << "directory and try again." << std::endl;
+      return EXIT_FAILURE;
+   }
+
+   // form the destination path and perform the copy
+   FilePath destFile = licenseDir.complete(licenseFile.stem() + 
+         LICENSE_FILE_EXT);
+   Error error = licenseFile.copy(destFile);
+   if (error)
+   {
+      std::cerr << "Could not install the license file to "
+                << destFile.absolutePath() << "; ensure that the permissions "
+                << "are correct." << std::endl;
+      return EXIT_FAILURE;
+   }
+
+#ifndef _WIN32
+   // on posix platforms, attempt to set file permissions; this may not be
+   // necessary depending on configuration, so don't fail hard if we can't
+   error = core::system::changeFileMode(
+            destFile, core::system::UserReadWriteGroupEveryoneReadMode);
+   if (error) 
+   {
+      std::cerr << "Warning: could not make the installed license file "
+                << destFile.absolutePath() << " readable by everyone; "
+                << "privilege may be required to read it." << std::endl;
+   }
+#endif
+
+   // remember new location and report the status with the new license
+   licenseFile_ = destFile;
+   reportActivatedStatus();
    return EXIT_SUCCESS;
 }
 
-int ActivationContextFile::dispatchCommand(const std::string& command, const std::string& argument)
+int ActivationContextFile::dispatchCommand(const std::string& command, 
+                                           const std::string& argument)
 {
    if (command == "status")
    {
@@ -266,7 +368,14 @@ int ActivationContextFile::dispatchCommand(const std::string& command, const std
    }
    else if (command == "activate-file")
    {
-      return activateFile();
+      if (verifyArgumentProvided("license file", command, argument))
+      {
+         return activateFile(argument);
+      }
+      else
+      {
+         return EXIT_FAILURE;
+      }
    }
    else if (command == "deactivate")
    {
