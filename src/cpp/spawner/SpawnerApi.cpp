@@ -94,6 +94,7 @@ json::Object& scrubResponseObject(json::Object& response)
    response.erase("requestId");
    response.erase("responseId");
    response.erase("type");
+   response.erase("sequences");
    return response;
 }
 
@@ -322,14 +323,12 @@ void getJobStatuses(boost::shared_ptr<ConnectionContext> pContext)
       // remove sequence data from outgoing client data
       // this information is only used for routing and is irrelevant to clients
       json::Object& response = update->data;
-      response.erase("sequences");
       scrubResponseObject(response);
 
       // replace job id with our internal representation of it
       if (!replaceJobIdWithEncoded(update->cluster, &response))
-         LOG_ERROR_MESSAGE("Could not replace Job id from JobStatusResponse: " + json::write(update->data));
+         LOG_ERROR_MESSAGE("Could not replace Job id from JobStatusResponse: " + json::write(response));
 
-      std::string output = json::write(response);
       pContext->writeStreamResponse(response, http::status::Ok);
    };
 
@@ -409,7 +408,6 @@ void getJobStatus(boost::shared_ptr<ConnectionContext> pContext, const PathParam
       // remove sequence data from outgoing client data
       // this information is only used for routing and is irrelevant to clients
       json::Object& response = update->data;
-      response.erase("sequences");
       scrubResponseObject(response);
 
       // replace job id with our internal representation of it

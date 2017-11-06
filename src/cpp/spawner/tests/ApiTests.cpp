@@ -451,7 +451,7 @@ context("ApiTests")
    {
       PluginFixture fixture1;
       PluginFixture fixture2;
-      int instanceCount = 0;
+      std::atomic<int> instanceCount(0);
 
       // create job status responses that will be sent from the fixtures
       json::Object responseJson;
@@ -461,6 +461,7 @@ context("ApiTests")
       sequence["seqId"] = 2;
       sequencesArray.push_back(sequence);
       responseJson["responseId"] = 2;
+      responseJson["TEST_responseId"] = 2;
       responseJson["type"] = ResponseType::JobStatusResponse;
       responseJson["sequences"] = sequencesArray;
       responseJson["id"] = "MyJobId";
@@ -472,6 +473,7 @@ context("ApiTests")
       sequencesArray.at(0) = sequence;
       responseJson["sequences"] = sequencesArray;
       responseJson["responseId"] = 1;
+      responseJson["TEST_responseId"] = 1;
       responseJson["status"] = "Pending";
       responseStr = json::write(responseJson);
       fixture1.jobStatusResponses.push_back(responseStr);
@@ -479,6 +481,7 @@ context("ApiTests")
       sequencesArray.at(0) = sequence;
       responseJson["sequences"] = sequencesArray;
       responseJson["responseId"] = 3;
+      responseJson["TEST_responseId"] = 3;
       responseJson["status"] = "Complete";
       responseStr = json::write(responseJson);
       fixture1.jobStatusResponses.push_back(responseStr);
@@ -489,6 +492,7 @@ context("ApiTests")
       responseJson["name"] = "My moonlight job";
       responseJson["status"] = "Running";
       responseJson["responseId"] = 1;
+      responseJson["TEST_responseId"] = 1;
       responseStr = json::write(responseJson);
       fixture2.jobStatusResponses.push_back(responseStr);
       responseJson["status"] = "Failed";
@@ -496,6 +500,7 @@ context("ApiTests")
       sequencesArray.at(0) = sequence;
       responseJson["sequences"] = sequencesArray;
       responseJson["responseId"] = 2;
+      responseJson["TEST_responseId"] = 2;
       responseStr = json::write(responseJson);
       fixture2.jobStatusResponses.push_back(responseStr);
 
@@ -507,9 +512,10 @@ context("ApiTests")
                          const boost::shared_ptr<Cluster>& cluster,
                          PluginCallbacks callbacks)
       {
-         return boost::shared_ptr<Plugin>(
-                  new Plugin(ioService, cluster, callbacks,
-                             instanceCount++ > 0 ? fixture1.factory : fixture2.factory, 1, 1, 3));
+         boost::shared_ptr<Plugin> plugin(new Plugin(ioService, cluster, callbacks,
+                                   instanceCount == 0 ? fixture1.factory : fixture2.factory, 1, 1, 3));
+         instanceCount.fetch_add(1);
+         return plugin;
       };
 
       // initialize plugin manager (so api layer can use PluginManager singleton)
@@ -524,7 +530,7 @@ context("ApiTests")
       CHECK (encodeJobId("Fake Cluster", "MyJobId", &jobId1));
 
       std::string jobId2;
-      CHECK (encodeJobId("Fake Cluster 2", "MyJobId", &jobId2));
+      CHECK (encodeJobId("Fake Cluster 2", "MyJobId2", &jobId2));
 
       boost::shared_ptr<http::LocalStreamAsyncClient> client =
             createClient(server->ioService(), "GET", "/jobs/status");
@@ -570,11 +576,11 @@ context("ApiTests")
          json::Object obj = val.get_obj();
 
          std::string id = obj["id"].get_value<std::string>();
-         CHECK((id == "MyJobId" || id == "MyJobId2"));
+         CHECK((id == jobId1 || id == jobId2));
 
-         int responseId = obj["responseId"].get_value<int>();
+         int responseId = obj["TEST_responseId"].get_value<int>();
 
-         if (id == "MyJobId")
+         if (id == jobId1)
             CHECK(responseId == expectedSeq1++);
          else
             CHECK(responseId == expectedSeq2++);

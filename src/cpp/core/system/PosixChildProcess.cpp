@@ -1162,30 +1162,7 @@ struct AsioAsyncChildProcess::Impl : public boost::enable_shared_from_this<AsioA
       // if we were aborted, we did this ourselves so do not propagate the error
       if (ec == boost::asio::error::operation_aborted) return;
 
-      // check to see if the process exited
-      // if not, invoke error callback
-      if (!checkExited(boost::posix_time::seconds(5)))
-      {
-         Error error = systemError(ec.value(), ec.message(), ERROR_LOCATION);
-         if (callbacks_.onError)
-         {
-            // copy members before posting the error to the thread pool
-            // we do this because this instance could be destroyed while in the
-            // io_service queue, and so we want to copy these variables
-            // to ensure we don't try to access any members
-            boost::function<void(void)> handler = boost::bind(&Impl::invokeErrorHandler,
-                                                              boost::weak_ptr<Impl>(shared_from_this()),
-                                                              error);
-            ioService_.post(handler);
-         }
-         else
-            LOG_ERROR(error);
-
-         // if we had an unexpected closure of the stream but no exit, terminate
-         error = parent_->terminate();
-         if (error)
-            LOG_ERROR(error);
-      }
+      checkExited(boost::posix_time::seconds(5), ec);
    }
 
    static void invokeErrorHandler(boost::weak_ptr<Impl> weak,
@@ -1221,15 +1198,39 @@ struct AsioAsyncChildProcess::Impl : public boost::enable_shared_from_this<AsioA
       END_LOCK_MUTEX
    }
 
-   bool checkExited(const boost::posix_time::time_duration& waitTime =
-                    boost::posix_time::time_duration(boost::posix_time::not_a_date_time),
-                    bool forceExit = false)
+   static void checkExitedTimer(const boost::weak_ptr<Impl>& instance,
+                                const boost::system::error_code& timerEc,
+                                const boost::posix_time::time_duration& waitTime,
+                                const boost::system::error_code& errorCode,
+                                bool forceExit,
+                                boost::posix_time::ptime startTime)
    {
+      if (timerEc == boost::asio::error::operation_aborted)
+         return;
+
+      // check to make sure the instance is still alive
+      // if not, we just ignore this callback as it is stale, with no object alive to service it
+      if (boost::shared_ptr<Impl> impl = instance.lock())
+      {
+         // invoke the actual method on the shared ptr
+         impl->checkExited(waitTime, errorCode, forceExit, startTime);
+      }
+   }
+
+   void checkExited(const boost::posix_time::time_duration& waitTime =
+                       boost::posix_time::time_duration(boost::posix_time::not_a_date_time),
+                    const boost::system::error_code& errorCode = boost::system::error_code(),
+                    bool forceExit = false,
+                    boost::posix_time::ptime startTime = boost::posix_time::second_clock::universal_time())
+   {
+      using namespace boost::posix_time;
+      using namespace boost::asio;
+
       bool transitioned = false;
 
       LOCK_MUTEX(mutex_)
       {
-         if (exited_) return exited_;
+         if (exited_) return;
 
          // perform a wait on the pid to determine if we exited
          // the waitTime parameter determines how long we should wait for the process to exit
@@ -1237,37 +1238,36 @@ struct AsioAsyncChildProcess::Impl : public boost::enable_shared_from_this<AsioA
          // want to make sure we get the notification when it finally goes down
          // it is also useful because when processes go down, sometimes they take some time
          // to register as being dead after closing their read/write pipes
-         boost::posix_time::ptime startTime = boost::posix_time::second_clock::universal_time();
-         while (true)
+         int status = 0;
+         PidType result = posixCall<PidType>(boost::bind(::waitpid, parent_->pImpl_->pid, &status, WNOHANG));
+
+         if (result != 0)
          {
-            int status = 0;
-            PidType result = posixCall<PidType>(boost::bind(::waitpid, parent_->pImpl_->pid, &status, WNOHANG));
+            exited_ = true;
+            transitioned = true;
 
-            if (result != 0)
-            {
-               exited_ = true;
-               transitioned = true;
+            cleanup();
 
-               cleanup();
-
-               if (result > 0)
-                  exitCode_ = resolveExitStatus(status);
-               else
-                  exitCode_ = -1;
-
-               break;
-            }
+            if (result > 0)
+               exitCode_ = resolveExitStatus(status);
             else
+               exitCode_ = -1;
+         }
+         else
+         {
+            // if we have not waited for the entire duration yet, keep checking for exit
+            if (waitTime != not_a_date_time &&
+                second_clock::universal_time() - startTime < waitTime)
             {
-               // stop checking if we aren't supposed to wait or have passed the maximum wait time
-               if (waitTime == boost::posix_time::not_a_date_time ||
-                   boost::posix_time::second_clock::universal_time() - startTime > waitTime)
-                  break;
-
-               // sleep for 20 milliseconds - this is a short amount of time, but long enough
+               // check again in 20 milliseconds - this is a short amount of time, but long enough
                // to play nice with the rest of the system. in terms of process cleanup time,
                // in most cases this should be a significant amount of time
-               boost::this_thread::sleep(boost::posix_time::milliseconds(20));
+               exitTimer_.reset(new deadline_timer(ioService_, milliseconds(20)));
+               exitTimer_->async_wait(boost::bind(&Impl::checkExitedTimer,
+                                                  boost::weak_ptr<Impl>(shared_from_this()),
+                                                  boost::asio::placeholders::error,
+                                                  waitTime, errorCode, forceExit, startTime));
+               return;
             }
          }
 
@@ -1296,8 +1296,29 @@ struct AsioAsyncChildProcess::Impl : public boost::enable_shared_from_this<AsioA
          boost::function<void(void)> handler = boost::bind(callbacks_.onExit, exitCode_);
          ioService_.post(handler);
       }
+      else if (errorCode)
+      {
+         // this was no exit, but a legitimate error
+         Error error = systemError(errorCode.value(), errorCode.message(), ERROR_LOCATION);
+         if (callbacks_.onError)
+         {
+            // copy members before posting the error to the thread pool
+            // we do this because this instance could be destroyed while in the
+            // io_service queue, and so we want to copy these variables
+            // to ensure we don't try to access any members
+            boost::function<void(void)> handler = boost::bind(&Impl::invokeErrorHandler,
+                                                              boost::weak_ptr<Impl>(shared_from_this()),
+                                                              error);
+            ioService_.post(handler);
+         }
+         else
+            LOG_ERROR(error);
 
-      return exited_;
+         // if we had an unexpected closure of the stream but no exit, terminate
+         error = parent_->terminate();
+         if (error)
+            LOG_ERROR(error);
+      }
    }
 
    void cleanup()
@@ -1328,6 +1349,8 @@ struct AsioAsyncChildProcess::Impl : public boost::enable_shared_from_this<AsioA
    boost::asio::posix::stream_descriptor stdInDescriptor_;
    bool exited_;
    int exitCode_;
+
+   boost::shared_ptr<boost::asio::deadline_timer> exitTimer_;
 
    ProcessCallbacks callbacks_;
 
@@ -1395,21 +1418,10 @@ Error AsioAsyncChildProcess::terminate()
    {
       // wait for the process to exit
       // we wait for a maximum of 30 seconds, which should be plenty of time for the process
-      // to exit gracefully - if it still has not exited after the timeout, forcefully kill it
-      bool exited = pAsioImpl_->checkExited(boost::posix_time::time_duration(
-                                               boost::posix_time::seconds(30)));
-      if (!exited)
-      {
-         pAsioImpl_->forceKill();
-         if (error)
-            LOG_ERROR(error);
-
-         // now that we've force killed the process, check again to ensure it has exited
-         // even if it doesn't actually exit, we will forcefully set its state to exited
-         // since there is something very wrong with this process and we want to continue on
-         // as if it has exited anyway
-         pAsioImpl_->checkExited(boost::posix_time::time_duration(boost::posix_time::seconds(5)), true);
-      }
+      // to exit gracefully - if it still has not exited after the timeout, invoke exit callback anyway
+      // as there is something wrong with the process and we want to continue as if it has exited
+      pAsioImpl_->checkExited(boost::posix_time::time_duration(boost::posix_time::seconds(30)),
+                              boost::system::error_code(), true);
    }
 
    return error;
