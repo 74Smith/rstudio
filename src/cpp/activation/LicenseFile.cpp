@@ -206,6 +206,17 @@ std::string LicenseFile::productKey()
 
 std::string LicenseFile::featureValue(const std::string& feature)
 {
+   // special treatment for built-in/non LimeLM fields
+   if (feature == "licensee")
+   {
+      return licensee();
+   }
+   else if (feature == "issue-code")
+   {
+      return issueCode();
+   }
+
+   // check LimeLM features
    std::map<std::string, std::string>::iterator it = fields_.find(feature);
    if (it == fields_.end())
    {

@@ -203,8 +203,10 @@ int ActivationContextFile::status()
    HRESULT status = licenseStatus();
    if (status != LF_OK)
    {
-      // most license file issues go through this codepath
-      std::cerr << errorMessage(status) << std::endl;
+      // most license file issues go through this codepath; output the error 
+      // and the location of the file we saw it in
+      std::cerr << std::endl << licenseFile_.absolutePath() << ": " 
+                << errorMessage(status) << std::endl << std::endl;
    }
    else
    {
@@ -276,7 +278,6 @@ int ActivationContextFile::activateFile(const std::string& path)
       return EXIT_FAILURE;
    }
 
-   FilePath licenseDir;
 
    // load licensing data from the file to be sure it's valid (installing an
    // invalid license puts us in a bad spot!)
@@ -292,10 +293,18 @@ int ActivationContextFile::activateFile(const std::string& path)
       return EXIT_FAILURE;
    }
 
+   hr = pLicenseData_->isGenuine();
+   if (hr != LF_OK)
+   {
+      reportError("validating license file", hr);
+      return EXIT_FAILURE;
+   }
+
    // did we find an existing file? if so, remove it first
+   FilePath licenseDir;
    if (licenseFile_.exists())
    {
-      licenseDir = licenseFile.parent();
+      licenseDir = licenseFile_.parent();
       Error error = licenseFile_.remove();
       if (error)
       {
