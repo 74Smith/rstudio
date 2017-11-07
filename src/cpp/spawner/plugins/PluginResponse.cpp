@@ -64,6 +64,8 @@ boost::shared_ptr<PluginResponse> PluginResponse::fromJson(const json::Object& j
 
    switch (messageType)
    {
+      case ResponseType::ErrorResponse:
+         return boost::shared_ptr<PluginResponse>(new ErrorResponse(json));
       case ResponseType::Heartbeat:
          return boost::shared_ptr<PluginResponse>(new HeartbeatResponse(json));
       case ResponseType::ClusterInfoResponse:
@@ -90,6 +92,8 @@ ErrorResponse::ErrorResponse(uint64_t requestId, uint64_t responseId,
    PluginResponse(ResponseType::ErrorResponse, requestId, responseId),
    errorCode(error), errorMessage(message)
 {
+   data["errorCode"] = static_cast<int>(errorCode);
+   data["errorMessage"] = errorMessage;
 }
 
 ErrorResponse::ErrorResponse(const json::Object& json) :
@@ -165,6 +169,13 @@ Job::Job(const json::Object& json)
    }
 
    valid = true;
+}
+
+JobStateResponse::JobStateResponse(uint64_t requestId, uint64_t responseId, const core::json::Object& job) :
+   PluginResponse(ResponseType::JobStateResponse, requestId, responseId)
+{
+   jobsJson.push_back(job);
+   data["jobs"] = jobsJson;
 }
 
 JobStateResponse::JobStateResponse(const json::Object& json) :

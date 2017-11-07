@@ -22,6 +22,7 @@
 #include <core/system/PosixSystem.hpp>
 
 #include <impls/FrameworkCommunicator.hpp>
+#include <impls/ProcessSupervisor.hpp>
 #include <spawner/Util.hpp>
 
 #include "Api.hpp"
@@ -166,6 +167,9 @@ int main(int argc, char** argv)
    comms->registerRequestHandler((plugins::JobResourceUtilizationRequestHandler)
                                  &impls::local::api::getJobResourceUtilization);
 
+   // initialize process supervisor
+   impls::process_supervisor::init(comms->ioService());
+
    // start communication with Job Spawner framework
    Error error = comms->start();
    if (error)
@@ -183,6 +187,10 @@ int main(int argc, char** argv)
    LOG_INFO_MESSAGE("Stopping plugin...");
    if (s_communicator)
       s_communicator->stop();
+
+   // kill all child processes, but don't bother waiting for them to exit
+   boost::shared_ptr<AsioProcessSupervisor> supervisor = impls::process_supervisor::get();
+   supervisor->terminateAll();
 
    return EXIT_SUCCESS;
 }

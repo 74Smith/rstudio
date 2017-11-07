@@ -34,6 +34,14 @@ Error ExposedPort::fromJson(const core::json::Object &json, ExposedPort* pOut)
    return Success();
 }
 
+core::json::Object ExposedPort::toJson() const
+{
+   json::Object object;
+   object["targetPort"] = targetPort;
+   object["publishedPort"] = publishedPort;
+   return object;
+}
+
 Error Mount::fromJson(const json::Object &json, Mount *pOut)
 {
    Error error = json::readObject(json,
@@ -50,6 +58,15 @@ Error Mount::fromJson(const json::Object &json, Mount *pOut)
    return Success();
 }
 
+core::json::Object Mount::toJson() const
+{
+   json::Object object;
+   object["source"] = source;
+   object["target"] = target;
+   object["readOnly"] = readOnly;
+   return object;
+}
+
 Error JobConfig::fromJson(const json::Object &json, JobConfig *pOut)
 {
    Error error = json::readObject(json,
@@ -62,6 +79,14 @@ Error JobConfig::fromJson(const json::Object &json, JobConfig *pOut)
    return Success();
 }
 
+core::json::Object JobConfig::toJson() const
+{
+   json::Object object;
+   object["name"] = name;
+   object["valueType"] = valueType;
+   return object;
+}
+
 Error ResourceLimit::fromJson(const json::Object &json, ResourceLimit *pOut)
 {
    Error error = json::readObject(json,
@@ -71,6 +96,14 @@ Error ResourceLimit::fromJson(const json::Object &json, ResourceLimit *pOut)
       return error;
 
    return Success();
+}
+
+core::json::Object ResourceLimit::toJson() const
+{
+   json::Object object;
+   object["type"] = type;
+   object["value"] = value;
+   return object;
 }
 
 Error Job::fromJson(const json::Object &jobJson, Job *pOut)
@@ -181,6 +214,53 @@ Error Job::fromJson(const json::Object &jobJson, Job *pOut)
    }
 
    return Success();
+}
+
+core::json::Object Job::toJson() const
+{
+   json::Object object;
+   object["id"] = id;
+   if (!cluster.empty())
+      object["cluster"] = cluster;
+   object["name"] = name;
+   object["user"] = user;
+   object["queues"] = json::toJsonArray(queues);
+   object["workingDirectory"] = workingDirectory;
+   object["containerImage"] = containerImage;
+   object["host"] = host;
+   object["status"] = status;
+   object["exitCode"] = exitCode;
+   object["command"] = command;
+
+   json::Array portsArray;
+   std::for_each(exposedPorts.begin(), exposedPorts.end(), [&](const ExposedPort& port)
+   {
+      portsArray.push_back(port.toJson());
+   });
+   object["exposedPorts"] = portsArray;
+
+   json::Array mountsArray;
+   std::for_each(mounts.begin(), mounts.end(), [&](const Mount& mount)
+   {
+      mountsArray.push_back(mount.toJson());
+   });
+   object["mounts"] = mountsArray;
+
+   json::Array configArray;
+   std::for_each(config.begin(), config.end(), [&](const JobConfig& config)
+   {
+      configArray.push_back(config.toJson());
+   });
+   object["config"] = configArray;
+
+   json::Array limitsArray;
+   std::for_each(resourceLimits.begin(), resourceLimits.end(), [&](const ResourceLimit& limit)
+   {
+      limitsArray.push_back(limit.toJson());
+   });
+   object["resourceLimits"] = limitsArray;
+
+   return object;
 }
 
 } // namespace impls

@@ -132,6 +132,7 @@ struct Job
 // returns the current state for the specified job
 struct JobStateResponse : public PluginResponse
 {
+   JobStateResponse(uint64_t requestId, uint64_t responseId, const core::json::Object& job);
    JobStateResponse(const core::json::Object& json);
    virtual int messageType() const { return ResponseType::JobStateResponse; }
 

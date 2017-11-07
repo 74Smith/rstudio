@@ -34,6 +34,8 @@ struct ExposedPort
    static core::Error fromJson(const core::json::Object& json,
                                ExposedPort* pOut);
 
+   core::json::Object toJson() const;
+
    int targetPort;
    int publishedPort;
 };
@@ -46,6 +48,8 @@ struct Mount
 
    static core::Error fromJson(const core::json::Object& json,
                                Mount* pOut);
+
+   core::json::Object toJson() const;
 
    std::string source;
    std::string target;
@@ -62,6 +66,8 @@ struct JobConfig
    static core::Error fromJson(const core::json::Object& json,
                                JobConfig* pOut);
 
+   core::json::Object toJson() const;
+
    std::string name;
    std::string valueType;
    std::string value;
@@ -75,6 +81,8 @@ struct ResourceLimit
    static core::Error fromJson(const core::json::Object& json,
                                ResourceLimit* pOut);
 
+   core::json::Object toJson() const;
+
    std::string type;
    std::string value;
 };
@@ -82,8 +90,11 @@ struct ResourceLimit
 struct Job
 {
    Job() : exitCode(-1) {}
+
    static core::Error fromJson(const core::json::Object& jobJson,
                                Job* pOut);
+
+   core::json::Object toJson() const;
 
    std::string id;
    std::string cluster;
