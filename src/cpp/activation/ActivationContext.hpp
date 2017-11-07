@@ -26,9 +26,9 @@ namespace activation {
 
 // ActivationContext 
 // -----------------
-// Abstract class representing a product activation system; implemented by
-// a local activator (using TurboActivate) and a remote activator (using
-// TurboFloat). Should not reference TA_* or TF_* APIs or constants. 
+// Abstract class representing a product activation system; implemented by a local activator (using
+// TurboActivate) and a remote activator (using TurboFloat), as well as independent file-based
+// activator. Should not reference TA_* or TF_* APIs or constants. 
 class ActivationContext : public boost::noncopyable 
 {
 public:
@@ -36,7 +36,7 @@ public:
 
    // load licensing data from a PDets file (this process is largely identical
    // on TurboActivate and TurboFloat)
-   bool loadData(const core::FilePath& dataDir);
+   virtual bool loadData(const core::FilePath& dataDir);
 
    // factory method: create context appropriate to license management command
    static boost::shared_ptr<ActivationContext> createContext(
@@ -63,6 +63,7 @@ protected:
          const std::string& command, const std::string& arg);
    void updateVerifyConfig(bool offline);
    void printLicenseFields();
+   int computeDaysLeft();
 
    // manipulate custom licensing fields 
    template <typename T>
