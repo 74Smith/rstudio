@@ -28,6 +28,7 @@ file(GLOB_RECURSE SPAWNER_IMPLS_HEADER_FILES "include" "*.h*")
 # source files
 set (SPAWNER_IMPLS_SOURCE_FILES
    Job.cpp
+   ProcessSupervisor.cpp
 )
 
 # include directories

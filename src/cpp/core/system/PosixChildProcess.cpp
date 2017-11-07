@@ -1334,14 +1334,6 @@ struct AsioAsyncChildProcess::Impl : public boost::enable_shared_from_this<AsioA
       stdInDescriptor_.close(ec);
    }
 
-   Error forceKill()
-   {
-      if (::kill(parent_->pImpl_->pid, SIGKILL) == -1)
-         return systemError(errno, ERROR_LOCATION);
-
-      return Success();
-   }
-
    AsioAsyncChildProcess* parent_;
    boost::asio::io_service& ioService_;
    boost::asio::posix::stream_descriptor stdOutDescriptor_;

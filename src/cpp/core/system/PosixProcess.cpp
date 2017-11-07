@@ -114,7 +114,7 @@ struct AsioProcessSupervisor::Impl
    {
       // remove exited children
       // we lock here because this method can potentially be invoked by multiple threads
-      // this is due to the fact that AsioAsyncChildProcess objects run on an io_serice
+      // this is due to the fact that AsioAsyncChildProcess objects run on an io_service
       LOCK_MUTEX(mutex_)
       {
          // upgrade this weak pointer to a shared pointer
@@ -122,8 +122,7 @@ struct AsioProcessSupervisor::Impl
          // this should always work because the actual child cannot die until we've erased it from
          // our collection. the weak pointer is used to ensure that the callbacks stored by the child
          // do not store a strong reference to itself, thus preventing the child from ever beeing freed
-         boost::shared_ptr<AsioAsyncChildProcess> child = pChild.lock();
-         if (child)
+         if (boost::shared_ptr<AsioAsyncChildProcess> child = pChild.lock())
             children_.erase(child);
       }
       END_LOCK_MUTEX
