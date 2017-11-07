@@ -156,15 +156,15 @@ HRESULT ActivationContextFile::getFeatureValue(const PLATFORM_CHAR* name,
                                            PLATFORM_CHAR* buffer,
                                            int bufSize)
 {
-   std::string key(name);
-   std::string value;
-   if (key == "license-file")
+   PLATFORM_STR key(name);
+   PLATFORM_STR value;
+   if (platformToUtf8(key) == "license-file")
    {
-      value = licenseFile_.absolutePath();
+      value = utf8ToPlatform(licenseFile_.absolutePath());
    }
    else if (pLicenseData_)
    {
-      value = pLicenseData_->featureValue(name);
+      value = utf8ToPlatform(pLicenseData_->featureValue(platformToUtf8(name)));
    }
 
    // if the buffer's too small to hold the value, return the required buffer size
