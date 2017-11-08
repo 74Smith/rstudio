@@ -216,6 +216,8 @@ int main(int argc, char * const argv[])
             // we loaded a license file, so use it to invoke the command
             return pctx->dispatchCommand(options.command(), options.argument());
          }
+         // reset to release the file activation context
+         pctx.reset();
       }
 
       if (!pctx)
