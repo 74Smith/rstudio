@@ -15,18 +15,12 @@
 
 project (SPAWNER_IMPLS)
 
-# enable c++11
-include(CheckCXXCompilerFlag)
-CHECK_CXX_COMPILER_FLAG("-std=c++11" COMPILER_SUPPORTS_CXX11)
-if(NOT COMPILER_SUPPORTS_CXX11)
-    message(FATAL_ERROR "The compiler ${CMAKE_CXX_COMPILER} has no C++11 support. Please use a different C++ compiler.")
-endif()
-
 # include files
 file(GLOB_RECURSE SPAWNER_IMPLS_HEADER_FILES "include" "*.h*")
 
 # source files
 set (SPAWNER_IMPLS_SOURCE_FILES
+   FrameworkCommunicator.cpp
    Job.cpp
    ProcessSupervisor.cpp
 )
@@ -41,7 +35,6 @@ include_directories(
 
 # define static library
 add_library(rstudio-spawner-impls-lib STATIC ${SPAWNER_IMPLS_SOURCE_FILES} ${SPAWNER_IMPLS_HEADER_FILES})
-set_target_properties(rstudio-spawner-impls-lib PROPERTIES COMPILE_FLAGS "-std=c++11")
 target_link_libraries(rstudio-spawner-impls-lib
    rstudio-core
    rstudio-spawner-lib

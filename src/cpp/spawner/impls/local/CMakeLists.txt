@@ -15,20 +15,12 @@
 
 project (LOCAL_SPAWNER)
 
-# enable c++11
-include(CheckCXXCompilerFlag)
-CHECK_CXX_COMPILER_FLAG("-std=c++11" COMPILER_SUPPORTS_CXX11)
-if(NOT COMPILER_SUPPORTS_CXX11)
-    message(FATAL_ERROR "The compiler ${CMAKE_CXX_COMPILER} has no C++11 support. Please use a different C++ compiler.")
-endif()
-
 # include files
 file(GLOB_RECURSE LOCAL_SPAWNER_HEADER_FILES "*.h*")
 
 # source files
 set (LOCAL_SPAWNER_SOURCE_FILES
    Api.cpp
-   ${SPAWNER_IMPLS_SOURCE_DIR}/FrameworkCommunicator.cpp
    Options.cpp
 )
 
@@ -46,7 +38,6 @@ add_executable(rstudio-local-spawner LocalSpawnerMain.cpp
    ${LOCAL_SPAWNER_SOURCE_FILES}
    ${LOCALSPAWNER_HEADER_FILES}
 )
-set_target_properties(rstudio-local-spawner PROPERTIES COMPILE_FLAGS "-std=c++11")
 
 # link dependencies
 target_link_libraries(rstudio-local-spawner

@@ -15,13 +15,6 @@
 
 project (SPAWNER)
 
-# enable c++11
-include(CheckCXXCompilerFlag)
-CHECK_CXX_COMPILER_FLAG("-std=c++11" COMPILER_SUPPORTS_CXX11)
-if(NOT COMPILER_SUPPORTS_CXX11)
-   message(FATAL_ERROR "The compiler ${CMAKE_CXX_COMPILER} has no C++11 support. Please use a different C++ compiler.")
-endif()
-
 # include files
 file(GLOB_RECURSE SPAWNER_HEADER_FILES "include" "*.h*")
 
@@ -56,7 +49,6 @@ include_directories(
 
 # define static library
 add_library(rstudio-spawner-lib STATIC ${SPAWNER_LIB_SOURCE_FILES} ${SPAWNER_HEADER_FILES})
-set_target_properties(rstudio-spawner-lib PROPERTIES COMPILE_FLAGS "-std=c++11")
 target_link_libraries(rstudio-spawner-lib
    rstudio-core
 )
@@ -66,7 +58,6 @@ add_executable(rstudio-spawner SpawnerMain.cpp
                                ${SPAWNER_EXE_SOURCE_FILES}
                                ${SPAWNER_HEADER_FILES}
 )
-set_target_properties(rstudio-spawner PROPERTIES COMPILE_FLAGS "-std=c++11")
 
 # link dependencies
 target_link_libraries(rstudio-spawner
@@ -89,7 +80,6 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
       ${SPAWNER_TEST_FILES}
       ${CORE_HEADER_FILES}
    )
-   set_target_properties(spawner-tests PROPERTIES COMPILE_FLAGS "-std=c++11")
 
    target_link_libraries(spawner-tests
       rstudio-core
