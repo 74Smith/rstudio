@@ -13,6 +13,16 @@ mkdir -p ${BUILD_FOLDER}/src/cpp
 cd ${BUILD_FOLDER}
 rm -f CMakeCache.txt
 
+# compiler override
+# on some systems, a newer compiler must be used (instead of the default compiler)
+if [ -d /opt/rh/devtoolset-2/root/usr/bin/ ]
+then
+   # centos6 compiler overrides
+   export CC=/opt/rh/devtoolset-2/root/usr/bin/gcc
+   export CXX=/opt/rh/devtoolset-2/root/usr/bin/c++
+   export CPP=/opt/rh/devtoolset-2/root/usr/bin/cpp
+fi
+
 # perform pre-compilation steps
 cmake ../../.. -DCMAKE_BUILD_TYPE=Release -DRSTUDIO_CONFIG_MONITOR_ONLY=1
 
