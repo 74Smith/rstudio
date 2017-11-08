@@ -4,7 +4,7 @@
 
 RStudio Tutorial API Demo 
 
-Copyright (C) 2009-15 by RStudio, Inc.
+Copyright (C) 2009-17 by RStudio, Inc.
 
 This file demonstrates using the RStudio Tutorial API to drive an
 instance of the RStudio IDE hosted inside an iframe. This demo
@@ -37,7 +37,6 @@ http://localhost:8080/demo.htm
 <html lang="en">
    
 <head>
-   
 <meta charset="utf-8">
 <title>RStudio Tutorial API Demo</title>
 
@@ -74,7 +73,7 @@ http://localhost:8080/demo.htm
    
    #content {
       position: absolute;
-      top: 100px;
+      top: 140px;
       left: 0px;
       right: 0px;
       bottom: 3px;
@@ -128,6 +127,13 @@ http://localhost:8080/demo.htm
       onkeydown="execOnEnter(event,this,rstudio.helpDoc);"/>
    </p>
    
+   <p>
+
+   <button onclick="rstudio.saveAllSourceDocs();">Save All Documents</button>
+   <button onclick="rstudio.quitSession()";>Quit Session</button>
+
+   </p>
+   
 </div>
 
 <div id="content">
@@ -152,7 +158,7 @@ window.rstudio = new RStudio(document.getElementById("rstudio"),
                                 status.innerHTML = "Ready";
                              });
 
-// Convenince onkeydown handler for text inputs that will 
+// Convenience onkeydown handler for text inputs that will 
 // pass their value to function when enter is pressed. We
 // use this with the text inputs below to exercise various
 // functions within the RStudio API

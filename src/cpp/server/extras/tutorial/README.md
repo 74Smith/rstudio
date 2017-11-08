@@ -66,6 +66,8 @@ The **RStudio** object supports the following methods:
 | `openFile(file, location)` | Open the specified source file and (optionally) navigate it to a specific location. The `location` parameter can either be a line number (e.g. `42`) or a regular expression delimited by `/` (e.g. `/foo/`). |
 | `helpTopic(topic)` | Navigate the help pane to a topic. The topic should be a namespace qualified reference to package documentation (e.g. `graphics::plot`). Note that help topics defined within the base package do not need qualification. |
 | `helpDoc(doc)` | Show a markdown (.md) or R Markdown (.Rmd) document within the help pane. |
+| `saveAllSourceDocs()`| Save all unsaved source documents. |
+| `quitSession()` | Quit session. User cannot cancel but is prompted to save files and workspace if needed. |
 
 ## Demo
 
@@ -80,9 +82,5 @@ The file [demo.htm](demo.htm) includes a fully functional demonstration of the T
     python -m SimpleHTTPServer 8080
 
 4. Loading the demo in a browser via the URL <http://localhost:8080>
-
-
-
-
 
 
