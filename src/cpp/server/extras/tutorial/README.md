@@ -28,6 +28,13 @@ Additionally, in order for RStudio to be hosted in an iframe, you must add the f
 ```ini
 www-frame-origin=localhost:8080
 ```
+
+The API may optionally notify the parent of certain events in the IDE. To enable these, pass a callback taking one argument to the **RStudio** object constructor and add the following to the config file at **/etc/rstudio/rsession.conf**:
+
+```ini
+tutorial-api-parent-notify-enabled=1
+```
+
 ## Interface
 
 You can access the Tutorial API by including [rstudio.js](rstudio.js) within your host page. This will enable you to instantiate an **RStudio** object that has a connection to the RStudio IDE within an iframe. For example, if the IDE were hosted in an iframe as follows:
@@ -41,8 +48,11 @@ Then you would instantiate an RStudio object as follows:
 ```js
 var RStudio = new RStudio(document.getElementById("rstudio"), 
                           "http://localhost:8787",
-                          function() {
-                             console.log("API is ready!")
+                          function() { // onReady callback
+                             console.log("API is ready!");
+                          },
+                          function(callbackEvent) { // parent-notify callback
+                             console.log(callbackEvent);
                           });
 ```
 
@@ -51,6 +61,8 @@ The third argument is a callback that will be invoked once the RStudio API is re
 1. Create the object immediately after defining the iframe within the host page; or
 
 2. More conservatively, create the iframe, then create the object, then provide the src to the iframe (this is however almost certainly not necessary and #1 should suffice). 
+
+The fourth argument is a callback that will be invoked when certain events described below in **Parent Callbacks** are emitted by the IDE. These are only emitted if `tutorial-api-parent-notify-enabled=1` was set as described earlier.
 
 ### Methods
 
@@ -69,11 +81,19 @@ The **RStudio** object supports the following methods:
 | `saveAllSourceDocs()`| Save all unsaved source documents. |
 | `quitSession()` | Quit session. User cannot cancel but is prompted to save files and workspace if needed. |
 
+### Parent Callbacks
+
+The single string argument passed to the callback is JSON of the form `{"message": "<METHOD>"}` where <METHOD> is one of the following strings:
+
+| Method | Description |
+|---|---|
+| fileSave | contents of a file loaded in RStudio IDE were saved (including auto-save) |
+
 ## Demo
 
 The file [demo.htm](demo.htm) includes a fully functional demonstration of the Tutorial API. Assuming you are running the RStudio IDE at <http://localhost:8787> you can try the demo by:
 
-1. Adding the `tutorial-api-enabled` and `tutorial-api-client-origin` options to the **/etc/rstudio/rsession.conf** file as described above.
+1. Adding the `tutorial-api-enabled`, `tutorial-api-client-origin`, and `tutorial-api-parent-notify-enabled` options to the **/etc/rstudio/rsession.conf** file as described above.
 
 2. Adding the `www-frame-origin` option to the **/etc/rstudio/rserver.conf** file as described above.
 
