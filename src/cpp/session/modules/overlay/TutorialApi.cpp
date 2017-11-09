@@ -26,6 +26,8 @@ void onSessionInfo(json::Object* pSessionInfo)
    json::Object& sessionInfo = *pSessionInfo;
    sessionInfo["tutorial_api_available"] =
         session::options().getBoolOverlayOption(kTutorialApiEnabled);
+   sessionInfo["tutorial_api_parent_notify_available"] =
+        session::options().getBoolOverlayOption(kTutorialApiParentNotifyEnabled);
    std::string clientOrigin =
          session::options().getOverlayOption(kTutorialApiClientOrigin);
    if (!clientOrigin.empty())

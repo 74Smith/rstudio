@@ -30,12 +30,12 @@ import org.rstudio.studio.client.server.VoidServerRequestCallback;
 import org.rstudio.studio.client.workbench.WorkbenchContext;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.events.SessionInitEvent;
-import org.rstudio.studio.client.workbench.events.SessionInitHandler;
 import org.rstudio.studio.client.workbench.model.Session;
 import org.rstudio.studio.client.workbench.model.SessionInfo;
 import org.rstudio.studio.client.workbench.model.WorkbenchServerOperations;
 import org.rstudio.studio.client.workbench.views.console.events.SendToConsoleEvent;
 import org.rstudio.studio.client.workbench.views.help.events.ShowHelpEvent;
+import org.rstudio.studio.client.workbench.views.source.events.SourceFileSavedEvent;
 
 import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.core.client.JsArrayString;
@@ -61,32 +61,52 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
       pWorkbenchContext_ = pWorkbenchContext;
       pFileTypeRegistry_ = pFileTypeRegistry;
       
-      eventBus_.addHandler(SessionInitEvent.TYPE, new SessionInitHandler(){
-         @Override
-         public void onSessionInit(SessionInitEvent sie)
+      eventBus_.addHandler(SessionInitEvent.TYPE, (SessionInitEvent) -> {
+         try
          {
-            try
+            // check for tutorial api
+            SessionInfo sessionInfo = session.getSessionInfo();
+            if (sessionInfo.getTutorialApiAvailable())
             {
-               // check for tutorial api
-               SessionInfo sessionInfo = session.getSessionInfo();
-               if (sessionInfo.getTutorialApiAvailable())
+               // if we have an origin defined then use postMessage API
+               String clientOrigin = sessionInfo.getTutorialApiClientOrigin();
+               if (clientOrigin != null)
                {
-                  // if we have an origin defined then use postMessage API
-                  String clientOrigin = sessionInfo.getTutorialApiClientOrigin();
-                  if (clientOrigin != null)
-                     exportPostMessageApi(clientOrigin);
-                  else 
-                     exportJsApi(); 
+                  exportPostMessageApi(clientOrigin);
+                  
+                  // Optional SendMessage to parent frame
+                  if (sessionInfo.getTutorialApiParentNotifyAvailable())
+                  {
+                     eventBus_.addHandler(ApplicationTutorialEvent.TYPE,
+                                          (ApplicationTutorialEvent event) -> {
+                        messageToParent(event.getData(), clientOrigin);
+                     });
+                     eventBus_.addHandler(SourceFileSavedEvent.TYPE, (SourceFileSavedEvent) -> {
+                        messageToParent(
+                              new ApplicationTutorialEvent(ApplicationTutorialEvent.FILE_SAVE).getData(),
+                              clientOrigin);
+                     });
+                  }
+               }
+               else 
+               {
+                  exportJsApi();
                }
             }
-            catch(Exception ex)
-            {
-               Debug.logException(ex);
-            }
-         }
          
+         }
+         catch(Exception ex)
+         {
+            Debug.logException(ex);
+         }
       });
    }
+   
+   private final native void messageToParent(ApplicationTutorialEvent.Data message,
+                                             String clientOrigin) /*-{
+      var str = JSON.stringify(message);
+      $wnd.parent.postMessage(str, clientOrigin);
+   }-*/;
    
    private final native void exportJsApi() /*-{
       

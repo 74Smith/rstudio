@@ -7,7 +7,7 @@
 
 var RStudio = (function () {
 
-   var RStudio = function(iframe, origin, onReady) {
+   var RStudio = function(iframe, origin, onReady, onCallback) {
       _iframe = iframe;
       _origin = origin;
       _ready = false;
@@ -15,11 +15,17 @@ var RStudio = (function () {
          var origin = event.origin || event.originalEvent.origin;
          if (origin !== _origin)
             return;
-         if (event.data !== "TutorialApiReady")
+         if (event.data === "TutorialApiReady") {
+            _ready = true;
+            if (onReady !== undefined)
+               onReady();
             return;
-         _ready = true;
-         if (onReady !== undefined)
-            onReady();
+         }
+         if (!_ready)
+            return;
+            
+         if (onCallback !== undefined)
+            onCallback(event.data);
       }, 
       false);
    };
