@@ -110,12 +110,14 @@ file(GLOB_RECURSE RSERVER_ACTIVATION_HEADER_FILES "*.h*")
 set(RSERVER_ACTIVATION_SOURCE_FILES
    ActivationMain.cpp
    ActivationContext.cpp
+   ActivationContextFile.cpp
    ActivationContextLocal.cpp
    ActivationContextRemote.cpp
    ActivationOptions.cpp
    ActivationVerifyConfig.cpp
    ActivationContext.cpp
    ActivationSystem.cpp
+   LicenseFile.cpp
 )
 
 if(UNIX)

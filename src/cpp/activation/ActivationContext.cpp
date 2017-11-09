@@ -16,6 +16,7 @@
 #include "ActivationContext.hpp"
 #include "ActivationContextLocal.hpp"
 #include "ActivationContextRemote.hpp"
+#include "ActivationContextFile.hpp"
 
 #include <boost/format.hpp>
 
@@ -24,6 +25,7 @@
 #include <core/StringUtils.hpp>
 #include <core/json/Json.hpp>
 #include <core/activation/ActivationMessage.hpp>
+#include <core/system/System.hpp>
 
 #include "ActivationOptions.hpp"
 #include "ActivationVerifyConfig.hpp"
@@ -85,7 +87,7 @@ int ActivationContext::reportError(const std::string& action, HRESULT hr)
 {
    boost::format fmt ("Error %1%: (%2%): %3%");
    std::string msg = boost::str(fmt % action % hr % errorMessage(hr));
-   if (stderrIsTerminal())
+   if (core::system::stderrIsTerminal())
    {
       std::cerr << msg << std::endl;
    }
@@ -177,6 +179,12 @@ std::string ActivationContext::computeActivatedStatus(bool toLower)
    return status;
 }
 
+int ActivationContext::computeDaysLeft()
+{
+   std::time_t msLeft = expirationTime() - date_time::millisecondsSinceEpoch();
+   return msLeft / (1000 * 60 * 60 * 24);
+}
+
 void ActivationContext::reportActivatedStatus()
 {
    if (options().quiet())
@@ -187,6 +195,7 @@ void ActivationContext::reportActivatedStatus()
    printField("Product-Key", getProductKey());
    printLicenseFields();
    printField("Expiration", getLicenseField("expiration"));
+   printField("Days-Left", computeDaysLeft());
    std::cout << std::endl;
 }
 
@@ -202,6 +211,8 @@ void ActivationContext::printLicenseFields()
    maybePrintLicenseField("User-Activity-Days");
    maybePrintLicenseField("Shiny-Users");
    maybePrintLicenseField("Allow-APIs");
+   maybePrintLicenseField("Licensee");
+   maybePrintLicenseField("License-File");
 }
 
 json::Object ActivationContext::buildActivatedStatus(bool verbose)
@@ -222,7 +233,10 @@ json::Object ActivationContext::buildActivatedStatus(bool verbose)
    maybeAddLicenseField("user-activity-days", &statusJson);
    maybeAddLicenseField("shiny-users", &statusJson);
    maybeAddLicenseField("allow-apis", &statusJson);
+   maybeAddLicenseField("license-file", &statusJson);
+   maybeAddLicenseField("licensee", &statusJson);
    statusJson["expiration"] = expirationTime();
+   statusJson["days-left"] = computeDaysLeft();
    return statusJson;
 }
 
@@ -286,6 +300,8 @@ boost::shared_ptr<ActivationContext> ActivationContext::createContext(
       return boost::shared_ptr<ActivationContext>(new ActivationContextLocal());
    else if (hasCommand(ActivationContextRemote::s_supportedCommands, command))
       return boost::shared_ptr<ActivationContext>(new ActivationContextRemote());
+   else if (hasCommand(ActivationContextFile::s_supportedCommands, command))
+      return boost::shared_ptr<ActivationContext>(new ActivationContextFile());
    return boost::shared_ptr<ActivationContext>();
 }
 

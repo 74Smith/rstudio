@@ -1,7 +1,7 @@
 /*
  * rstudio.js
  *
- * Copyright (C) 2009-15 by RStudio, Inc.
+ * Copyright (C) 2009-17 by RStudio, Inc.
  *
  */
 
@@ -55,7 +55,15 @@ var RStudio = (function () {
    function helpDoc(doc) {
       _invoke("helpDoc", [doc]);
    }
-  
+   
+   function saveAllSourceDocs() {
+      _invoke("saveAllSourceDocs", []);
+   }
+     
+   function quitSession(allowCancel) {
+      _invoke("quitSession", [allowCancel]);
+   }
+     
    function _invoke(method, params) {
       _iframe.contentWindow.postMessage({
            type: "TutorialApi",
@@ -78,7 +86,9 @@ var RStudio = (function () {
       executeR: executeR,
       openFile: openFile,
       helpTopic: helpTopic,
-      helpDoc: helpDoc
+      helpDoc: helpDoc,
+      saveAllSourceDocs: saveAllSourceDocs,
+      quitSession: quitSession
    };
 
    return RStudio;

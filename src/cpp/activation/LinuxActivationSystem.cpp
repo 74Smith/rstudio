@@ -25,11 +25,6 @@ bool effectiveUserIsRoot()
    return core::system::effectiveUserIsRoot();
 }
 
-bool stderrIsTerminal()
-{
-   return core::system::stderrIsTerminal();
-}
-
 PLATFORM_STR utf8ToPlatform(const std::string& value,
                             const std::string& /*context*/)
 {

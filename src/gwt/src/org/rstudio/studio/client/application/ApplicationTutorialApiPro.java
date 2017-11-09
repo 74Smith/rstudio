@@ -1,7 +1,7 @@
 /*
  * ApplicationTutorialApiPro.java
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-17 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -114,6 +114,12 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
             }),
             helpDoc: $entry(function(doc) {
                thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::helpDoc(Ljava/lang/String;)(doc);
+            }),
+            saveAllSourceDocs: $entry(function() {
+               thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::saveAllSourceDocs()();
+            }),
+            quitSession: $entry(function() {
+               thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::quitSession()();
             })
          };
       
@@ -162,9 +168,11 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
          helpTopic(params.get(0));
       else if (message.getMethod().equals("helpDoc"))
          helpDoc(params.get(0));
+      else if (message.getMethod().equals("saveAllSourceDocs"))
+         saveAllSourceDocs();
+      else if (message.getMethod().equals("quitSession"))
+         quitSession();
    }
-   
-  
    
    private void consoleInput(String code)
    {
@@ -233,6 +241,16 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
       doc = normalizePath(doc);
       String url = "help/presentation/?file=" + URL.encodeQueryString(doc);
       eventBus_.fireEvent(new ShowHelpEvent(url));  
+   }
+   
+   private void saveAllSourceDocs()
+   {
+      commands_.saveAllSourceDocs().execute();
+   }
+   
+   private void quitSession()
+   {
+      commands_.forceQuitSession().execute();
    }
    
    private String normalizePath(String path)

@@ -24,6 +24,7 @@
 #include <core/system/Process.hpp>
 #include <core/activation/LicenseManager.hpp>
 
+#include "pro/DesktopLocalLicensePro.hpp"
 #include "pro/DesktopRemoteLicensePro.hpp"
 
 namespace rstudio {
@@ -45,7 +46,7 @@ class DesktopActivation : public QObject
 public:
    DesktopActivation();
 
-   bool getInitialLicense(const QStringList& arguments,
+   void getInitialLicense(const QStringList& arguments,
                           const core::FilePath& installPath,
                           bool devMode);
    bool allowProductUsage();
@@ -59,26 +60,24 @@ public:
 
    void showLicenseDialog();
 
-   bool hasLicenseLostSignal() const;
-
-public slots:
-   void onUpdateLicenseState();
-
 signals:
    void licenseLost(QString licenseMessage);
+   void launchFirstSession();
+   void launchError(QString message);
 
 public:
    void emitLicenseLostSignal();
+   void emitLaunchFirstSession();
+   void emitLaunchError(QString message);
 
 private:
-   bool getInitialLicenseImpl(const QStringList& arguments,
+   void getInitialLicenseImpl(const QStringList& arguments,
                               const core::FilePath& installPath,
                               bool devMode);
-   bool updateLicenseState();
 
 private:
-   boost::scoped_ptr<QTimer> updateLicenseTimer_;
    core::activation::LicenseManager licenseManager_;
+   boost::scoped_ptr<rstudio::desktop::pro::DesktopLocalLicense> localLicense_;
    boost::scoped_ptr<rstudio::desktop::pro::DesktopRemoteLicense> remoteLicense_;
 };
 

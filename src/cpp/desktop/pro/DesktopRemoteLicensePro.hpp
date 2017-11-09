@@ -16,9 +16,13 @@
 #ifndef DESKTOP_REMOTE_LICENSE_PRO_HPP
 #define DESKTOP_REMOTE_LICENSE_PRO_HPP
 
+#include <QMessageBox>
 #include <QObject>
 #include <QProcess>
 #include <QTimer>
+#include <QElapsedTimer>
+
+#include <boost/scoped_ptr.hpp>
 
 #include <core/system/Process.hpp>
 
@@ -38,20 +42,35 @@ namespace rstudio {
 namespace desktop {
 namespace pro {
 
+/**
+ * DesktopRemoteLicense class deals with floating licenses. Obtains an initial license
+ * from license-manager then keeps it running and watches for changes in license state.
+ *
+ * The acquireLicense call can take time due to network conditions, etc., so it will
+ * be performed asynchronously (requiring the main Qt event loop to be operating).
+ *
+ * If a response isn't received after a brief period of time, a dialog is displayed so user
+ * knows what's up, and gives them opportunity to cancel or bring up the license-management
+ * dialog if they get tired of waiting. This dialog goes away once a response is received.
+ */
 class DesktopRemoteLicense : public QObject
 {
    Q_OBJECT
 public:
    DesktopRemoteLicense();
 
-   void acquireLicense(const core::activation::LicenseManager& licenseManager,
-                       int checkLicenseIntervalMS);
+   void acquireLicense(const core::activation::LicenseManager& licenseManager);
 
 public slots:
    void onLicenseManagerExited(int exitCode, QProcess::ExitStatus exitStatus);
    void onReadyReadStdOut();
    void onReadyReadStdErr();
    void onCheckLicense();
+   void onCheckForInitialLeaseResponse();
+   void onWaitingDialogFinished(int result);
+
+signals:
+   void checkForInitialLeaseResponse();
 
 private:
    core::Error runLicenseManager(
@@ -62,8 +81,10 @@ private:
 
 private:
    QProcess* pLicenseManagerProcess_;
-   boost::scoped_ptr<QTimer> checkLicenseTimer_;
+   boost::scoped_ptr<QTimer> pCheckLicenseTimer_;
    core::system::ProcessCallbacks cb_;
+   QElapsedTimer startLeaseAcquisitionTimer_;
+   boost::scoped_ptr<QMessageBox> pWaitingMsgBox_;
 };
 
 } // namespace pro
