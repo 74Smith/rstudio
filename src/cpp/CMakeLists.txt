@@ -29,10 +29,9 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/../../CMakeGlobals.txt")
 # global directives
 add_definitions(-DBOOST_ENABLE_ASSERT_HANDLER)
 
-# explicitly do not use new c++ 11 features
+# explicitly do not use new c++ 11 features for websocketpp
 # they currently do not work with our source
 add_definitions(-D_WEBSOCKETPP_NO_CPP11_MEMORY_=1)
-
 
 # the non-strict masking option was identified as a potentially crashing 
 # issue due to reliance on undefined C++ behavior, and was removed entirely in 
