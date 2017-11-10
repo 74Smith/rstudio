@@ -43,7 +43,6 @@ try {
         ]
         def containers = [
           [os: 'precise', arch: 'x86_64'],
-          [os: 'centos5', arch: 'x86_64'],
           [os: 'centos6', arch: 'x86_64']
         ]
         for (int i = 0; i < products.size(); i++) {
