@@ -141,7 +141,7 @@ int main(int argc, char** argv)
    impls::process_supervisor::init(comms->ioService());
 
    // initialize api to process requests from spawner framework
-   impls::local::Api api(comms);
+   impls::local::Api api(options.scratchPath(), comms);
    api.init();
 
    // start communication with Job Spawner framework

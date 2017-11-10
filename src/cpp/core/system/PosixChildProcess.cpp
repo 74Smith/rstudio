@@ -1334,6 +1334,11 @@ struct AsioAsyncChildProcess::Impl : public boost::enable_shared_from_this<AsioA
       stdInDescriptor_.close(ec);
    }
 
+   pid_t pid() const
+   {
+      return parent_->pImpl_->pid;
+   }
+
    AsioAsyncChildProcess* parent_;
    boost::asio::io_service& ioService_;
    boost::asio::posix::stream_descriptor stdOutDescriptor_;
@@ -1439,6 +1444,11 @@ bool AsioAsyncChildProcess::hasRecentOutput() const
 {
    // not relevant
    return false;
+}
+
+pid_t AsioAsyncChildProcess::pid() const
+{
+   return pAsioImpl_->pid();
 }
 
 } // namespace system

@@ -17,8 +17,12 @@
 #define SPAWNER_IMPLS_LOCAL_API_HPP
 
 #include <atomic>
+#include <map>
+
+#include <core/FilePath.hpp>
 
 #include <impls/FrameworkCommunicator.hpp>
+#include <impls/Job.hpp>
 #include <spawner/plugins/PluginRequest.hpp>
 
 namespace rstudio {
@@ -33,18 +37,19 @@ static const std::string kSandboxPath("/usr/lib/rstudio-server/bin/rsandbox");
 class Api
 {
 public:
-   Api(boost::shared_ptr<IFrameworkCommunicator> comms);
+   Api(const core::FilePath& scratchPath, boost::shared_ptr<IFrameworkCommunicator> comms);
 
    // gets the api ready to receive requests from the communicator
    // caller must ensure communicator is started afterwards
    void init();
 
 private:
+   core::FilePath scratchPath_;
    boost::shared_ptr<IFrameworkCommunicator> comms_;
-   std::atomic<uint64_t> s_responseId;
 
-   uint64_t nextResponseId() { return s_responseId.fetch_add(1) + 1; }
-   std::string generateId();
+   std::atomic<uint64_t> responseId_;
+   boost::mutex mutex_;
+   std::map<std::string, JobPtr> jobs_;
 
    void getClusterInfo(boost::shared_ptr<ClusterInfoRequest> request);
    void submitJob(boost::shared_ptr<SubmitJobRequest> request);
@@ -54,6 +59,11 @@ private:
    void getJobOutput(boost::shared_ptr<JobOutputRequest> request);
    void getJobResourceUtilization(boost::shared_ptr<JobResourceUtilizationRequest> request);
 
+   uint64_t nextResponseId() { return responseId_.fetch_add(1) + 1; }
+   std::string generateId();
+   void saveJob(JobPtr pJob);
+   void updateJob(JobPtr pJob);
+   void writeJobToFile(JobPtr pJob);
 };
 
 } // namespace local

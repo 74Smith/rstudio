@@ -36,7 +36,7 @@ namespace plugins {
 
 namespace {
 
-std::vector<std::string> buildProcessArgs()
+std::vector<std::string> buildProcessArgs(const std::string& pluginName)
 {
    spawner::Config& config = spawner::config();
 
@@ -47,7 +47,7 @@ std::vector<std::string> buildProcessArgs()
       kConfigOption kConfigEnableDebugLogging,
       config.enableDebugLogging() ? "1" : "0",
       kConfigOption kConfigScratchPath,
-      config.scratchPath().absolutePath()
+      config.scratchPath().childPath(pluginName).absolutePath()
    };
 
    return args;
@@ -224,7 +224,7 @@ void Plugin::onSendHeartbeatTimer()
 boost::shared_ptr<IAsioAsyncChildProcess>
 Plugin::createChildProcess(boost::asio::io_service& ioService, const std::string& exePath)
 {
-   std::vector<std::string> args = buildProcessArgs();
+   std::vector<std::string> args = buildProcessArgs(cluster_->name());
    ProcessOptions options;
    return boost::shared_ptr<IAsioAsyncChildProcess>(new AsioAsyncChildProcess(ioService, exePath, args, options));
 }

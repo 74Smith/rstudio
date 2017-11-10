@@ -13,8 +13,6 @@
  *
  */
 
-#include <boost/foreach.hpp>
-
 #include <impls/Job.hpp>
 
 namespace rstudio {
@@ -106,24 +104,35 @@ core::json::Object ResourceLimit::toJson() const
    return object;
 }
 
-Error Job::fromJson(const json::Object &jobJson, Job *pOut)
+Error Job::fromJson(const json::Object &jobJson, JobPtr *pOut)
 {
+   pOut->reset(new Job());
+   Job* const job = pOut->get();
+
    Error error = json::readObject(jobJson,
-                                  "name", &pOut->name,
-                                  "user", &pOut->user);
+                                  "name", &job->name,
+                                  "user", &job->user);
    if (error)
       return error;
 
    // read optional params
-   error = json::getOptionalParam(jobJson, "command", std::string(), &pOut->command);
+   error = json::getOptionalParam(jobJson, "exitCode", -1, &job->exitCode);
    if (error)
       return error;
 
-   error = json::getOptionalParam(jobJson, "exe", std::string(), &pOut->exe);
+   error = json::getOptionalParam(jobJson, "pid", -1, &job->pid);
    if (error)
       return error;
 
-   if (pOut->command.empty() && pOut->exe.empty())
+   error = json::getOptionalParam(jobJson, "command", std::string(), &job->command);
+   if (error)
+      return error;
+
+   error = json::getOptionalParam(jobJson, "exe", std::string(), &job->exe);
+   if (error)
+      return error;
+
+   if (job->command.empty() && job->exe.empty())
       return Error(json::errc::ParamMissing, ERROR_LOCATION);
 
    json::Array argsJson;
@@ -131,18 +140,18 @@ Error Job::fromJson(const json::Object &jobJson, Job *pOut)
    if (error)
       return error;
 
-   if (!json::fillVectorString(argsJson, &pOut->args))
+   if (!json::fillVectorString(argsJson, &job->args))
       return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
 
-   error = json::getOptionalParam(jobJson, "workingDirectory", std::string(), &pOut->workingDirectory);
+   error = json::getOptionalParam(jobJson, "workingDirectory", std::string(), &job->workingDirectory);
    if (error)
       return error;
 
-   error = json::getOptionalParam(jobJson, "containerImage", std::string(), &pOut->containerImage);
+   error = json::getOptionalParam(jobJson, "containerImage", std::string(), &job->containerImage);
    if (error)
       return error;
 
-   error = json::getOptionalParam(jobJson, "host", std::string(), &pOut->host);
+   error = json::getOptionalParam(jobJson, "host", std::string(), &job->host);
    if (error)
       return error;
 
@@ -151,12 +160,12 @@ Error Job::fromJson(const json::Object &jobJson, Job *pOut)
    if (error)
       return error;
 
-   BOOST_FOREACH(const json::Value& value, queuesJson)
+   for (const json::Value& value : queuesJson)
    {
       if (value.type() != json::StringType)
          return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
 
-      pOut->queues.push_back(value.get_str());
+      job->queues.push_back(value.get_str());
    }
 
    json::Array exposedPortsJson;
@@ -164,7 +173,7 @@ Error Job::fromJson(const json::Object &jobJson, Job *pOut)
    if (error)
       return error;
 
-   BOOST_FOREACH(const json::Value& value, exposedPortsJson)
+   for (const json::Value& value : exposedPortsJson)
    {
       if (value.type() != json::ObjectType)
          return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
@@ -174,7 +183,7 @@ Error Job::fromJson(const json::Object &jobJson, Job *pOut)
       if (error)
          return error;
 
-      pOut->exposedPorts.push_back(port);
+      job->exposedPorts.push_back(port);
    }
 
    json::Array mountsJson;
@@ -182,7 +191,7 @@ Error Job::fromJson(const json::Object &jobJson, Job *pOut)
    if (error)
       return error;
 
-   BOOST_FOREACH(const json::Value& value, mountsJson)
+   for (const json::Value& value : mountsJson)
    {
       if (value.type() != json::ObjectType)
          return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
@@ -192,7 +201,7 @@ Error Job::fromJson(const json::Object &jobJson, Job *pOut)
       if (error)
          return error;
 
-      pOut->mounts.push_back(mount);
+      job->mounts.push_back(mount);
    }
 
    json::Array configJson;
@@ -200,7 +209,7 @@ Error Job::fromJson(const json::Object &jobJson, Job *pOut)
    if (error)
       return error;
 
-   BOOST_FOREACH(const json::Value& value, configJson)
+   for (const json::Value& value : configJson)
    {
       if (value.type() != json::ObjectType)
          return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
@@ -210,7 +219,7 @@ Error Job::fromJson(const json::Object &jobJson, Job *pOut)
       if (error)
          return error;
 
-      pOut->config.push_back(config);
+      job->config.push_back(config);
    }
 
    json::Array resourceLimitsJson;
@@ -218,7 +227,7 @@ Error Job::fromJson(const json::Object &jobJson, Job *pOut)
    if (error)
       return error;
 
-   BOOST_FOREACH(const json::Value& value, resourceLimitsJson)
+   for (const json::Value& value : resourceLimitsJson)
    {
       if (value.type() != json::ObjectType)
          return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
@@ -228,7 +237,7 @@ Error Job::fromJson(const json::Object &jobJson, Job *pOut)
       if (error)
          return error;
 
-      pOut->resourceLimits.push_back(limit);
+      job->resourceLimits.push_back(limit);
    }
 
    return Success();
@@ -247,6 +256,7 @@ core::json::Object Job::toJson() const
    object["containerImage"] = containerImage;
    object["host"] = host;
    object["status"] = status;
+   object["pid"] = pid;
    object["exitCode"] = exitCode;
    object["command"] = command;
    object["exe"] = exe;
@@ -281,6 +291,12 @@ core::json::Object Job::toJson() const
    object["resourceLimits"] = limitsArray;
 
    return object;
+}
+
+boost::unique_lock<boost::mutex>
+Job::lock()
+{
+   return boost::unique_lock<boost::mutex>(mutex_);
 }
 
 } // namespace impls

@@ -19,6 +19,8 @@
 #include <string>
 #include <vector>
 
+#include <boost/thread.hpp>
+
 #include <core/Error.hpp>
 #include <core/json/JsonRpc.hpp>
 
@@ -87,14 +89,19 @@ struct ResourceLimit
    std::string value;
 };
 
+struct Job;
+typedef boost::shared_ptr<Job> JobPtr;
+
 struct Job
 {
-   Job() : exitCode(-1) {}
+public:
+   Job() : pid(-1), exitCode(-1) {}
 
    static core::Error fromJson(const core::json::Object& jobJson,
-                               Job* pOut);
+                               JobPtr* pOut);
 
    core::json::Object toJson() const;
+   boost::unique_lock<boost::mutex> lock();
 
    std::string id;
    std::string cluster;
@@ -109,11 +116,17 @@ struct Job
    std::vector<JobConfig> config;
    std::vector<ResourceLimit> resourceLimits;
    std::string status;
+   pid_t pid;
    int exitCode;
    std::string command;
    std::string exe;
    std::vector<std::string> args;
+
+private:
+   boost::mutex mutex_;
 };
+
+
 
 } // namespace impls
 } // namespace spawner

@@ -72,6 +72,8 @@ public:
    virtual core::FilePath getCwd() const;
    virtual bool hasRecentOutput() const;
 
+   pid_t pid() const;
+
 private:
    struct Impl;
    boost::shared_ptr<Impl> pAsioImpl_;

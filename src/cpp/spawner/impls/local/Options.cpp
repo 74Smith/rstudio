@@ -75,12 +75,11 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
       return status;
 
    // ensure scratch path exists
-   if (!scratchPath().exists())
+   Error error = scratchPath().ensureDirectory();
+   if (error)
    {
-      // if the scratch path does not exist, we consider that a failure
-      // we do not attempt to create the path ourselves as it should have
-      // been created by the job spawner itself unless specifically overridden,
-      // at which point we will defer to the user to set things right
+      // if the scratch path does not exist, fail out as it is a critical component
+      // of the local spawner implementation
       osWarnings << "Invalid scratch path - please ensure that it exists";
       return ProgramStatus(true, boost::system::errc::no_such_file_or_directory);
    }

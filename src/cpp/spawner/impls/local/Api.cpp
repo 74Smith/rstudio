@@ -14,13 +14,15 @@
  */
 
 #include <core/Algorithm.hpp>
+#include <core/FileSerializer.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/r_util/RSessionLaunchProfile.hpp>
+#include <core/SafeConvert.hpp>
 #include <core/StringUtils.hpp>
 #include <core/system/Crypto.hpp>
 
-#include <impls/Job.hpp>
 #include <impls/ProcessSupervisor.hpp>
+#include <spawner/Util.hpp>
 
 #include "Api.hpp"
 
@@ -33,8 +35,8 @@ using namespace core;
 using namespace core::system;
 using namespace plugins;
 
-Api::Api(boost::shared_ptr<IFrameworkCommunicator> comms) :
-   comms_(comms), s_responseId(0)
+Api::Api(const core::FilePath& scratchPath, boost::shared_ptr<IFrameworkCommunicator> comms) :
+   scratchPath_(scratchPath), comms_(comms), responseId_(0)
 {
 }
 
@@ -80,8 +82,8 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
    const json::Object& jobJson = request->job;
 
    // parse the job
-   impls::Job job;
-   Error error = Job::fromJson(jobJson, &job);
+   JobPtr pJob;
+   Error error = Job::fromJson(jobJson, &pJob);
 
    if (error)
    {
@@ -96,7 +98,7 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
    // if auth is turned off or the request was sent by a super user, request username will be "*"
    // in that case, we need to turn to the json payload to determine what user to launch the process as
    if (username == "*")
-      username = job.user;
+      username = pJob->user;
 
    if (username.empty())
    {
@@ -105,8 +107,8 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
       return;
    }
 
-   std::vector<std::string> jobArgs = job.args;
-   std::string command = job.exe;
+   std::vector<std::string> jobArgs = pJob->args;
+   std::string command = pJob->exe;
 
    if (command.empty())
    {
@@ -115,12 +117,12 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
 
       // rebuild the args since bash expects one quoted argument to be supplied
       std::string argsStr = algorithm::join(jobArgs, " ");
-      std::string bashCommand = job.command + " " + argsStr;
+      std::string bashCommand = pJob->command + " " + argsStr;
       jobArgs = {"-c", bashCommand};
    }
 
    std::string pamProfile;
-   for (const JobConfig& param : job.config)
+   for (const JobConfig& param : pJob->config)
    {
       if (param.name == "pamProfile")
       {
@@ -130,7 +132,7 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
    }
 
    std::string mountOpts;
-   for(const Mount& mount : job.mounts)
+   for(const Mount& mount : pJob->mounts)
    {
       mountOpts += "--mount " + mount.source + ":" + mount.target;
       if (mount.readOnly)
@@ -152,10 +154,10 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
       username
    };
 
-   if (!job.workingDirectory.empty())
+   if (!pJob->workingDirectory.empty())
    {
       args.push_back("--workingdir");
-      args.push_back(job.workingDirectory);
+      args.push_back(pJob->workingDirectory);
    }
 
    if (!pamProfile.empty())
@@ -169,36 +171,43 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
 
    args.push_back(command);
 
-   // append all program argument
+   // append all program arguments
    for(const std::string& arg : jobArgs)
    {
       args.push_back(arg);
    }
 
    // build process callbacks
+   boost::shared_ptr<AsioAsyncChildProcess> child;
    ProcessCallbacks callbacks;
-   callbacks.onExit = [&](int exitCode)
+   callbacks.onExit = [=](int exitCode)
    {
-      LOG_INFO_MESSAGE("Process exited");
-   };
+      // acquire write access to the job
+      boost::unique_lock<boost::mutex> lock = pJob->lock();
 
-   callbacks.onStdout = [](ProcessOperations&, const std::string& output)
-   {
-      LOG_INFO_MESSAGE(output);
-   };
+      spawner::util::debugLog([=]() {
+         std::string jobId = safe_convert::numberToString(pJob->id);
+         std::string jobPid = safe_convert::numberToString(pJob->pid);
+         std::string jobExitCode = safe_convert::numberToString(exitCode);
+         return "Job " + jobId + " (pid " + jobPid + ") exited with code " + jobExitCode;
+      });
 
-   callbacks.onStderr = [](ProcessOperations&, const std::string& output)
-   {
-      LOG_ERROR_MESSAGE(output);
+      // mark this job as exited
+      pJob->exitCode = exitCode;
+      pJob->status = "Finished";
+
+      writeJobToFile(pJob);
    };
 
    // build process options
    ProcessOptions options;
    options.runAsUser = "root"; // rsandbox must be run with root privilege
 
-   boost::shared_ptr<AsioProcessSupervisor> supervisor = process_supervisor::get();
+   // lock the job here to ensure that we are able to save its initial state
+   // before updates are made (such as if the job exits)
+   boost::unique_lock<boost::mutex> lock = pJob->lock();
 
-   boost::shared_ptr<AsioAsyncChildProcess> child;
+   boost::shared_ptr<AsioProcessSupervisor> supervisor = process_supervisor::get();
    error = supervisor->runProgram(kSandboxPath, args, options, callbacks, &child);
    if (error)
    {
@@ -212,11 +221,17 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
    // write launch profile into rsandbox's standard input
    child->writeToStdin(stdin, true);
 
-   // return running status
-   job.status = "Running";
-   job.id = generateId();
-   json::Object outJobJson = job.toJson();
+   // set running status
+   pJob->pid = child->pid();
+   pJob->status = "Running";
+   pJob->id = generateId();
 
+   // save initial job state
+   saveJob(pJob);
+   lock.unlock();
+
+   // send job state to client
+   json::Object outJobJson = pJob->toJson();
    comms_->sendResponse(JobStateResponse(requestId, nextResponseId(), outJobJson));
 }
 
@@ -243,6 +258,25 @@ void Api::getJobOutput(boost::shared_ptr<JobOutputRequest> request)
 void Api::getJobResourceUtilization(boost::shared_ptr<JobResourceUtilizationRequest> request)
 {
 
+}
+
+void Api::saveJob(JobPtr pJob)
+{
+   // store job in memory
+   boost::unique_lock<boost::mutex> lock(mutex_);
+   jobs_.insert({pJob->id, pJob});
+   lock.unlock();
+
+   // store job on disk
+   writeJobToFile(pJob);
+}
+
+void Api::writeJobToFile(JobPtr pJob)
+{
+   std::string jsonContents = json::write(pJob->toJson());
+   std::string filename = "proc." + safe_convert::numberToString(pJob->pid);
+   core::writeStringToFile(scratchPath_.childPath(filename), jsonContents,
+                           string_utils::LineEndingPosix);
 }
 
 } // namespace local
