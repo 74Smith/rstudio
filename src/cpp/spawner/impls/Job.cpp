@@ -110,12 +110,30 @@ Error Job::fromJson(const json::Object &jobJson, Job *pOut)
 {
    Error error = json::readObject(jobJson,
                                   "name", &pOut->name,
-                                  "user", &pOut->user,
-                                  "command", &pOut->command);
+                                  "user", &pOut->user);
    if (error)
       return error;
 
    // read optional params
+   error = json::getOptionalParam(jobJson, "command", std::string(), &pOut->command);
+   if (error)
+      return error;
+
+   error = json::getOptionalParam(jobJson, "exe", std::string(), &pOut->exe);
+   if (error)
+      return error;
+
+   if (pOut->command.empty() && pOut->exe.empty())
+      return Error(json::errc::ParamMissing, ERROR_LOCATION);
+
+   json::Array argsJson;
+   error = json::getOptionalParam(jobJson, "args", json::Array(), &argsJson);
+   if (error)
+      return error;
+
+   if (!json::fillVectorString(argsJson, &pOut->args))
+      return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
+
    error = json::getOptionalParam(jobJson, "workingDirectory", std::string(), &pOut->workingDirectory);
    if (error)
       return error;
@@ -231,6 +249,8 @@ core::json::Object Job::toJson() const
    object["status"] = status;
    object["exitCode"] = exitCode;
    object["command"] = command;
+   object["exe"] = exe;
+   object["args"] = json::toJsonArray(args);
 
    json::Array portsArray;
    std::for_each(exposedPorts.begin(), exposedPorts.end(), [&](const ExposedPort& port)

@@ -111,6 +111,8 @@ struct Job
    std::string status;
    int exitCode;
    std::string command;
+   std::string exe;
+   std::vector<std::string> args;
 };
 
 } // namespace impls

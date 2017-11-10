@@ -22,8 +22,6 @@
 #include <core/BoostThread.hpp>
 #include <core/Thread.hpp>
 
-#include <core/system/PosixChildProcess.hpp>
-
 namespace rstudio {
 namespace core {
 namespace system {
@@ -153,7 +151,8 @@ AsioProcessSupervisor::~AsioProcessSupervisor()
 Error AsioProcessSupervisor::runProgram(const std::string& executable,
                                         const std::vector<std::string>& args,
                                         const ProcessOptions& options,
-                                        const ProcessCallbacks& callbacks)
+                                        const ProcessCallbacks& callbacks,
+                                        boost::shared_ptr<AsioAsyncChildProcess>* pOutChild)
 {
    // create the child
    boost::shared_ptr<AsioAsyncChildProcess> pChild(
@@ -166,13 +165,17 @@ Error AsioProcessSupervisor::runProgram(const std::string& executable,
    ourCallbacks.onExit = boost::bind(&Impl::wrapExitCallback, pImpl_.get(),
                                      boost::weak_ptr<AsioAsyncChildProcess>(pChild), _1, callbacks.onExit);
 
+   if (pOutChild)
+      *pOutChild = pChild;
+
    // run the child
    return pImpl_->runChild(pChild, ourCallbacks);
 }
 
 Error AsioProcessSupervisor::runCommand(const std::string& command,
                                         const ProcessOptions& options,
-                                        const ProcessCallbacks& callbacks)
+                                        const ProcessCallbacks& callbacks,
+                                        boost::shared_ptr<AsioAsyncChildProcess>* pOutChild)
 {
    // create the child
    boost::shared_ptr<AsioAsyncChildProcess> pChild(
@@ -184,6 +187,9 @@ Error AsioProcessSupervisor::runCommand(const std::string& command,
    ProcessCallbacks ourCallbacks = callbacks;
    ourCallbacks.onExit = boost::bind(&Impl::wrapExitCallback, pImpl_.get(),
                                      boost::weak_ptr<AsioAsyncChildProcess>(pChild), _1, callbacks.onExit);
+
+   if (pOutChild)
+      *pOutChild = pChild;
 
    // run the child
    return pImpl_->runChild(pChild, ourCallbacks);

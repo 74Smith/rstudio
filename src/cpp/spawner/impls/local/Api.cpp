@@ -15,8 +15,7 @@
 
 #include <atomic>
 
-#include <boost/foreach.hpp>
-
+#include <core/Algorithm.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/r_util/RSessionLaunchProfile.hpp>
 #include <core/StringUtils.hpp>
@@ -93,7 +92,13 @@ void submitJob(boost::shared_ptr<SubmitJobRequest> request)
       return;
    }
 
-   const std::string& username = request->username;
+   std::string username = request->username;
+
+   // if auth is turned off or the request was sent by a super user, request username will be "*"
+   // in that case, we need to turn to the json payload to determine what user to launch the process as
+   if (username == "*")
+      username = job.user;
+
    if (username.empty())
    {
       comms->sendResponse(ErrorResponse(requestId, nextResponseId(),
@@ -101,16 +106,23 @@ void submitJob(boost::shared_ptr<SubmitJobRequest> request)
       return;
    }
 
-   const std::string& command = job.command;
+   std::vector<std::string> jobArgs = job.args;
+   std::string command = job.exe;
+
    if (command.empty())
    {
-      comms->sendResponse(ErrorResponse(requestId, nextResponseId(),
-                                        ResponseError::InvalidRequest, "Command must not be empty"));
-      return;
+      // run the command through bash
+      command = "/bin/bash";
+
+      // rebuild the args since bash expects one quoted argument to be supplied
+      std::string argsStr = algorithm::join(job.args, " ");
+      std::string bashCommand = job.command + " " + argsStr;
+      std::string quotedBashCommand = "\"" + bashCommand + "\"";
+      jobArgs = {"-c", quotedBashCommand};
    }
 
    std::string pamProfile;
-   BOOST_FOREACH(const JobConfig& param, job.config)
+   for (const JobConfig& param : job.config)
    {
       if (param.name == "pamProfile")
       {
@@ -120,7 +132,7 @@ void submitJob(boost::shared_ptr<SubmitJobRequest> request)
    }
 
    std::string mountOpts;
-   BOOST_FOREACH(const Mount& mount, job.mounts)
+   for(const Mount& mount : job.mounts)
    {
       mountOpts += "--mount " + mount.source + ":" + mount.target;
       if (mount.readOnly)
@@ -139,9 +151,7 @@ void submitJob(boost::shared_ptr<SubmitJobRequest> request)
    std::vector<std::string> args
    {
       "--username",
-      username,
-      "--command",
-      job.command
+      username
    };
 
    if (!job.workingDirectory.empty())
@@ -159,6 +169,14 @@ void submitJob(boost::shared_ptr<SubmitJobRequest> request)
    if (!mountOpts.empty())
       args.push_back(mountOpts);
 
+   args.push_back(command);
+
+   // append all program argument
+   for(const std::string& arg : jobArgs)
+   {
+      args.push_back(arg);
+   }
+
    // build process callbacks
    ProcessCallbacks callbacks;
    callbacks.onExit = [&](int exitCode)
@@ -166,18 +184,24 @@ void submitJob(boost::shared_ptr<SubmitJobRequest> request)
       LOG_INFO_MESSAGE("Process exited");
    };
 
-   callbacks.onStdout = [&](ProcessOperations& proc, const std::string& output)
+   callbacks.onStdout = [](ProcessOperations&, const std::string& output)
    {
       LOG_INFO_MESSAGE(output);
    };
 
-   callbacks.onStderr = [&](ProcessOperations& proc, const std::string& output)
+   callbacks.onStderr = [](ProcessOperations&, const std::string& output)
    {
       LOG_ERROR_MESSAGE(output);
    };
 
+   // build process options
+   ProcessOptions options;
+   options.runAsUser = "root"; // rsandbox must be run with root privilege
+
    boost::shared_ptr<AsioProcessSupervisor> supervisor = process_supervisor::get();
-   error = supervisor->runProgram(kSandboxPath, args, ProcessOptions(), callbacks);
+
+   boost::shared_ptr<AsioAsyncChildProcess> child;
+   error = supervisor->runProgram(kSandboxPath, args, options, callbacks, &child);
    if (error)
    {
       LOG_ERROR(error);
@@ -186,6 +210,9 @@ void submitJob(boost::shared_ptr<SubmitJobRequest> request)
                                         ResponseError::UnknownError, "Could not launch process"));
       return;
    }
+
+   // write launch profile into rsandbox's standard input
+   child->writeToStdin(stdin, true);
 
    // return running status
    job.status = "Running";
