@@ -52,6 +52,7 @@ import org.rstudio.studio.client.projects.events.RequestOpenProjectEvent;
 import org.rstudio.studio.client.projects.events.SwitchToProjectEvent;
 import org.rstudio.studio.client.projects.events.SwitchToProjectHandler;
 import org.rstudio.studio.client.projects.events.NewProjectEvent;
+import org.rstudio.studio.client.projects.events.NewProjectFromVcsEvent;
 import org.rstudio.studio.client.projects.events.OpenProjectEvent;
 import org.rstudio.studio.client.projects.model.NewProjectContext;
 import org.rstudio.studio.client.projects.model.NewProjectInput;
@@ -88,6 +89,7 @@ public class Projects implements OpenProjectFileHandler,
                                  OpenProjectErrorHandler,
                                  OpenProjectNewWindowHandler,
                                  NewProjectEvent.Handler,
+                                 NewProjectFromVcsEvent.Handler,
                                  OpenProjectEvent.Handler,
                                  RequestOpenProjectEvent.Handler
 {
@@ -134,6 +136,7 @@ public class Projects implements OpenProjectFileHandler,
       eventBus.addHandler(OpenProjectFileEvent.TYPE, this);
       eventBus.addHandler(OpenProjectNewWindowEvent.TYPE, this);
       eventBus.addHandler(NewProjectEvent.TYPE, this);
+      eventBus.addHandler(NewProjectFromVcsEvent.TYPE, this);
       eventBus.addHandler(OpenProjectEvent.TYPE, this);
       eventBus.addHandler(RequestOpenProjectEvent.TYPE, this);
       
@@ -270,6 +273,53 @@ public class Projects implements OpenProjectFileHandler,
       handleNewProject(event.getForceSaveAll(), 
                        event.getAllowOpenInNewWindow());
    }
+
+   @Override
+   public void onNewProjectFromVcsEvent(NewProjectFromVcsEvent event)
+   {
+      if (event.getVcsId() != VCSConstants.GIT_ID)
+      {
+         Debug.logWarning("Unsupported VCS type invoked through API");
+         return;
+      }
+
+      boolean saveChanges = false;
+      String url = event.getRepoUrl().trim();
+      String username = event.getUsername().trim();
+      String checkoutDir = event.getDirName().trim();
+      String dir = event.getDestDir().trim();
+      if (url.length() > 0 && checkoutDir.length() > 0 && dir.length() > 0)
+      {
+         String projFile = projFileFromDir(
+               FileSystemItem.createDir(dir).completePath(checkoutDir));
+         
+         VcsCloneOptions options = VcsCloneOptions.create(event.getVcsId(),
+                                                          url,
+                                                          username,
+                                                          checkoutDir,
+                                                          dir);
+         NewProjectResult newProject = new NewProjectResult(
+               projFile, 
+               false /*createGitRepo*/,
+               false /*usePackrat*/,
+               dir,
+               options,
+               null /*newPackageOptions*/,
+               null /*newShinyAppOptions*/,
+               null /*projectTemplateOptions*/);
+
+         // TODO (gary) error handling
+         createNewProject(newProject, saveChanges);
+      }
+   }
+
+   public static String projFileFromDir(String dir)
+   {
+      FileSystemItem dirItem = FileSystemItem.createDir(dir);
+      return FileSystemItem.createFile(
+        dirItem.completePath(dirItem.getName() + ".Rproj")).getPath();
+   }
+   
 
    private void createNewProject(final NewProjectResult newProject,
                                  final boolean saveChanges)
