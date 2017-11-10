@@ -16,27 +16,46 @@
 #ifndef SPAWNER_IMPLS_LOCAL_API_HPP
 #define SPAWNER_IMPLS_LOCAL_API_HPP
 
+#include <atomic>
+
+#include <impls/FrameworkCommunicator.hpp>
 #include <spawner/plugins/PluginRequest.hpp>
 
 namespace rstudio {
 namespace spawner {
 namespace impls {
 namespace local {
-namespace api {
-
-static const std::string kSandboxPath("/usr/lib/rstudio-server/bin/rsandbox");
 
 using namespace plugins;
 
-void getClusterInfo(boost::shared_ptr<ClusterInfoRequest> request);
-void submitJob(boost::shared_ptr<SubmitJobRequest> request);
-void getJobState(boost::shared_ptr<JobStateRequest> request);
-void getJobStatus(boost::shared_ptr<JobStatusRequest> request);
-void controlJob(boost::shared_ptr<JobControlRequest> request);
-void getJobOutput(boost::shared_ptr<JobOutputRequest> request);
-void getJobResourceUtilization(boost::shared_ptr<JobResourceUtilizationRequest> request);
+static const std::string kSandboxPath("/usr/lib/rstudio-server/bin/rsandbox");
 
-} // namespace api
+class Api
+{
+public:
+   Api(boost::shared_ptr<IFrameworkCommunicator> comms);
+
+   // gets the api ready to receive requests from the communicator
+   // caller must ensure communicator is started afterwards
+   void init();
+
+private:
+   boost::shared_ptr<IFrameworkCommunicator> comms_;
+   std::atomic<uint64_t> s_responseId;
+
+   uint64_t nextResponseId() { return s_responseId.fetch_add(1) + 1; }
+   std::string generateId();
+
+   void getClusterInfo(boost::shared_ptr<ClusterInfoRequest> request);
+   void submitJob(boost::shared_ptr<SubmitJobRequest> request);
+   void getJobState(boost::shared_ptr<JobStateRequest> request);
+   void getJobStatus(boost::shared_ptr<JobStatusRequest> request);
+   void controlJob(boost::shared_ptr<JobControlRequest> request);
+   void getJobOutput(boost::shared_ptr<JobOutputRequest> request);
+   void getJobResourceUtilization(boost::shared_ptr<JobResourceUtilizationRequest> request);
+
+};
+
 } // namespace local
 } // namespace impls
 } // namespace spawner

@@ -34,7 +34,6 @@ using namespace rstudio::spawner;
 
 namespace {
 
-boost::shared_ptr<impls::FrameworkCommunicator> s_communicator;
 bool s_exit = false;
 boost::mutex s_mutex;
 boost::condition_variable s_cond;
@@ -62,26 +61,6 @@ void onFrameworkError(const Error& error)
 }
 
 } // anonymous namespace
-
-namespace rstudio {
-namespace spawner {
-namespace impls {
-
-boost::shared_ptr<impls::FrameworkCommunicator> frameworkCommunicator()
-{
-   if (!s_communicator)
-   {
-      impls::local::Options& options = impls::local::options();
-      s_communicator.reset(new impls::FrameworkCommunicator(options.threadPoolSize(),
-                                                            onFrameworkError));
-   }
-
-   return s_communicator;
-}
-
-} // namespace impls
-} // namespace spawner
-} // namespace rstudio
 
 int main(int argc, char** argv)
 {
@@ -141,14 +120,15 @@ int main(int argc, char** argv)
    }
 
    // ensure rsandbox is installed
-   if (!FilePath(impls::local::api::kSandboxPath).exists())
+   if (!FilePath(impls::local::kSandboxPath).exists())
    {
-      LOG_ERROR_MESSAGE("Sandbox executable not found at: " + impls::local::api::kSandboxPath +
+      LOG_ERROR_MESSAGE("Sandbox executable not found at: " + impls::local::kSandboxPath +
                         " - it must be installed to use the local spawner");
       return EXIT_FAILURE;
    }
 
-   boost::shared_ptr<impls::FrameworkCommunicator> comms = impls::frameworkCommunicator();
+   boost::shared_ptr<impls::FrameworkCommunicator> comms(
+            new impls::FrameworkCommunicator(options.threadPoolSize(), onFrameworkError));
 
    // register signal handlers
    boost::asio::signal_set signalSet(comms->ioService());
@@ -157,18 +137,12 @@ int main(int argc, char** argv)
    signalSet.add(SIGTERM);
    signalSet.async_wait(boost::bind(&onSignal, _2));
 
-   // register request handlers
-   comms->registerRequestHandler((plugins::ClusterInfoRequestHandler)&impls::local::api::getClusterInfo);
-   comms->registerRequestHandler((plugins::SubmitJobRequestHandler)&impls::local::api::submitJob);
-   comms->registerRequestHandler((plugins::JobStateRequestHandler)&impls::local::api::getJobState);
-   comms->registerRequestHandler((plugins::JobStatusRequestHandler)&impls::local::api::getJobStatus);
-   comms->registerRequestHandler((plugins::JobControlRequestHandler)&impls::local::api::controlJob);
-   comms->registerRequestHandler((plugins::JobOutputRequestHandler)&impls::local::api::getJobOutput);
-   comms->registerRequestHandler((plugins::JobResourceUtilizationRequestHandler)
-                                 &impls::local::api::getJobResourceUtilization);
-
    // initialize process supervisor
    impls::process_supervisor::init(comms->ioService());
+
+   // initialize api to process requests from spawner framework
+   impls::local::Api api(comms);
+   api.init();
 
    // start communication with Job Spawner framework
    Error error = comms->start();
@@ -185,8 +159,7 @@ int main(int argc, char** argv)
 
    // stop communicator before exiting process
    LOG_INFO_MESSAGE("Stopping plugin...");
-   if (s_communicator)
-      s_communicator->stop();
+   comms->stop();
 
    // kill all child processes, but don't bother waiting for them to exit
    boost::shared_ptr<AsioProcessSupervisor> supervisor = impls::process_supervisor::get();

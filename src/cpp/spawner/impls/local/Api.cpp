@@ -13,15 +13,12 @@
  *
  */
 
-#include <atomic>
-
 #include <core/Algorithm.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/r_util/RSessionLaunchProfile.hpp>
 #include <core/StringUtils.hpp>
 #include <core/system/Crypto.hpp>
 
-#include <impls/FrameworkCommunicator.hpp>
 #include <impls/Job.hpp>
 #include <impls/ProcessSupervisor.hpp>
 
@@ -31,22 +28,30 @@ namespace rstudio {
 namespace spawner {
 namespace impls {
 namespace local {
-namespace api {
 
 using namespace core;
 using namespace core::system;
 using namespace plugins;
 
-namespace {
-
-std::atomic<uint64_t> s_responseId(0);
-
-uint64_t nextResponseId()
+Api::Api(boost::shared_ptr<IFrameworkCommunicator> comms) :
+   comms_(comms), s_responseId(0)
 {
-   return s_responseId.fetch_add(1) + 1;
 }
 
-std::string generateId()
+void Api::init()
+{
+   // register request handlers
+   comms_->registerRequestHandler((ClusterInfoRequestHandler)boost::bind(&Api::getClusterInfo, this, _1));
+   comms_->registerRequestHandler((SubmitJobRequestHandler)boost::bind(&Api::submitJob, this, _1));
+   comms_->registerRequestHandler((JobStateRequestHandler)boost::bind(&Api::getJobState, this, _1));
+   comms_->registerRequestHandler((JobStatusRequestHandler)boost::bind(&Api::getJobStatus, this, _1));
+   comms_->registerRequestHandler((JobControlRequestHandler)boost::bind(&Api::controlJob, this, _1));
+   comms_->registerRequestHandler((JobOutputRequestHandler)boost::bind(&Api::getJobOutput, this, _1));
+   comms_->registerRequestHandler((JobResourceUtilizationRequestHandler)
+                                  boost::bind(&Api::getJobResourceUtilization, this, _1));
+}
+
+std::string Api::generateId()
 {
    // generate random bytes
    std::vector<unsigned char> random;
@@ -59,24 +64,18 @@ std::string generateId()
    return id;
 }
 
-} // anyonymous namespace
-
-void getClusterInfo(boost::shared_ptr<ClusterInfoRequest> request)
+void Api::getClusterInfo(boost::shared_ptr<ClusterInfoRequest> request)
 {
-   const boost::shared_ptr<FrameworkCommunicator>& comms = frameworkCommunicator();
-
    json::Array configParams;
    configParams.push_back(JobConfig("pamProfile", "string").toJson());
 
    ClusterInfoResponse response(request->requestId, nextResponseId(), false, json::Array(),
                                 configParams, json::Array());
-   comms->sendResponse(response);
+   comms_->sendResponse(response);
 }
 
-void submitJob(boost::shared_ptr<SubmitJobRequest> request)
+void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
 {
-   const boost::shared_ptr<FrameworkCommunicator>& comms = frameworkCommunicator();
-
    uint64_t requestId = request->requestId;
    const json::Object& jobJson = request->job;
 
@@ -87,7 +86,7 @@ void submitJob(boost::shared_ptr<SubmitJobRequest> request)
    if (error)
    {
       std::string errorMessage = "Invalid job object: " + error.getProperty("description");
-      comms->sendResponse(ErrorResponse(requestId, nextResponseId(),
+      comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
                                         ResponseError::InvalidRequest, errorMessage));
       return;
    }
@@ -101,8 +100,8 @@ void submitJob(boost::shared_ptr<SubmitJobRequest> request)
 
    if (username.empty())
    {
-      comms->sendResponse(ErrorResponse(requestId, nextResponseId(),
-                                        ResponseError::InvalidRequest, "Username must not be empty"));
+      comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                         ResponseError::InvalidRequest, "Username must not be empty"));
       return;
    }
 
@@ -205,8 +204,8 @@ void submitJob(boost::shared_ptr<SubmitJobRequest> request)
    {
       LOG_ERROR(error);
 
-      comms->sendResponse(ErrorResponse(requestId, nextResponseId(),
-                                        ResponseError::UnknownError, "Could not launch process"));
+      comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                         ResponseError::UnknownError, "Could not launch process"));
       return;
    }
 
@@ -218,35 +217,34 @@ void submitJob(boost::shared_ptr<SubmitJobRequest> request)
    job.id = generateId();
    json::Object outJobJson = job.toJson();
 
-   comms->sendResponse(JobStateResponse(requestId, nextResponseId(), outJobJson));
+   comms_->sendResponse(JobStateResponse(requestId, nextResponseId(), outJobJson));
 }
 
-void getJobState(boost::shared_ptr<JobStateRequest> request)
+void Api::getJobState(boost::shared_ptr<JobStateRequest> request)
 {
 
 }
 
-void getJobStatus(boost::shared_ptr<JobStatusRequest> request)
+void Api::getJobStatus(boost::shared_ptr<JobStatusRequest> request)
 {
 
 }
 
-void controlJob(boost::shared_ptr<JobControlRequest> request)
+void Api::controlJob(boost::shared_ptr<JobControlRequest> request)
 {
 
 }
 
-void getJobOutput(boost::shared_ptr<JobOutputRequest> request)
+void Api::getJobOutput(boost::shared_ptr<JobOutputRequest> request)
 {
 
 }
 
-void getJobResourceUtilization(boost::shared_ptr<JobResourceUtilizationRequest> request)
+void Api::getJobResourceUtilization(boost::shared_ptr<JobResourceUtilizationRequest> request)
 {
 
 }
 
-} // namespace api
 } // namespace local
 } // namespace impls
 } // namespace spawner

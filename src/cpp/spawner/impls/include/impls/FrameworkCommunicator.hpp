@@ -38,26 +38,37 @@ typedef boost::variant<ClusterInfoRequestHandler, SubmitJobRequestHandler, JobSt
                        JobStatusRequestHandler, JobControlRequestHandler, JobOutputRequestHandler,
                        JobResourceUtilizationRequestHandler> RequestHandler;
 
-// singleton
-class FrameworkCommunicator;
-boost::shared_ptr<FrameworkCommunicator> frameworkCommunicator();
+class IFrameworkCommunicator
+{
+public:
+   virtual void registerRequestHandler(RequestHandler handler) = 0;
+   virtual void sendResponse(const PluginResponse& response) = 0;
 
-class FrameworkCommunicator :
-      boost::noncopyable, public boost::enable_shared_from_this<FrameworkCommunicator>
+   virtual core::Error start() = 0;
+   virtual void stop() = 0;
+};
+
+class FrameworkCommunicator : public boost::enable_shared_from_this<FrameworkCommunicator>,
+                              public IFrameworkCommunicator,
+                              public boost::noncopyable
 {
 public:
    FrameworkCommunicator(unsigned int numThreads,
                          boost::function<void(const core::Error& error)> onError);
 
+   virtual ~FrameworkCommunicator() {}
+
    // register a request handler - must be called before call to start()
-   void registerRequestHandler(RequestHandler handler);
+   virtual void registerRequestHandler(RequestHandler handler);
 
-   core::Error start();
-   void stop();
+   // write a response back to the framework
+   virtual void sendResponse(const PluginResponse& response);
 
-   boost::asio::io_service& ioService() { return ioService_; }
+   // start/stop communicator
+   virtual core::Error start();
+   virtual void stop();
 
-   void sendResponse(const PluginResponse& response);
+   boost::asio::io_service& ioService() { return ioService_; }   
 
 private:
    struct RequestHandlerTypeVisitor : public boost::static_visitor<int>
