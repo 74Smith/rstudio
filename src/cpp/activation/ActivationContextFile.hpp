@@ -43,6 +43,7 @@
 #define LF_E_DECRYPT      ((HRESULT)0x0000000CL)  // aes decryption failed
 #define LF_E_LENGTH       ((HRESULT)0x0000000DL)  // not enough bytes in license file
 #define LF_E_LICENSE_TYPE ((HRESULT)0x0000000EL)  // unknown license type
+#define LF_E_ACTIVATED    ((HRESULT)0x0000000FL)  // file already activated
 
 namespace rstudio {
 namespace activation {

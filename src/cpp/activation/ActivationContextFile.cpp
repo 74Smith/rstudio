@@ -334,6 +334,12 @@ int ActivationContextFile::activateFile(const std::string& path)
       return EXIT_FAILURE;
    }
 
+   // make sure we don't try to activate a file that's already activated
+   if (licenseFile_ == licenseFile)
+   {
+      reportError("moving license file", LF_E_ACTIVATED);
+   }
+
    // did we find an existing file? if so, remove it first
    FilePath licenseDir;
    if (licenseFile_.exists())
@@ -505,6 +511,9 @@ std::string ActivationContextFile::errorMessage(HRESULT status)
 
       case LF_E_LICENSE_TYPE:
            return "This type of license file is not supported.";
+
+      case LF_E_ACTIVATED:
+           return "This license file is already activated.";
    }
    return "Unknown error.";
 }
