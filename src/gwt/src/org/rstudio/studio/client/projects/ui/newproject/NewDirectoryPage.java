@@ -228,7 +228,8 @@ public class NewDirectoryPage extends NewProjectWizardPage
                                      null,
                                      getNewPackageOptions(),
                                      getNewShinyAppOptions(),
-                                     getProjectTemplateOptions());
+                                     getProjectTemplateOptions(),
+                                     null);
       }
       else
       {

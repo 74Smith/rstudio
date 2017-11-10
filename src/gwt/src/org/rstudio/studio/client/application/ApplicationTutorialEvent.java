@@ -28,7 +28,7 @@ public class ApplicationTutorialEvent extends CrossWindowEvent<Handler>
 {
    public interface Handler extends EventHandler
    {
-      void onApplicationTutorialNotifyEvent(ApplicationTutorialEvent event);
+      void onApplicationTutorialEvent(ApplicationTutorialEvent event);
    }
 
    // Supported values for Data.message
@@ -93,7 +93,7 @@ public class ApplicationTutorialEvent extends CrossWindowEvent<Handler>
    @Override
    protected void dispatch(Handler handler)
    {
-      handler.onApplicationTutorialNotifyEvent(this);
+      handler.onApplicationTutorialEvent(this);
    }
    
    public Data getData()
