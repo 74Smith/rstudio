@@ -41,6 +41,10 @@ void Options::addOverlayOptions(
        value<std::string>(&overlayOptions_[kTutorialApiEnabled])
                           ->default_value("0"),
        "tutorial api enabled")
+      (kTutorialApiParentNotifyEnabled,
+       value<std::string>(&overlayOptions_[kTutorialApiParentNotifyEnabled])
+                          ->default_value("0"),
+       "tutorial api parent notification enabled")
       (kTutorialApiClientOrigin,
        value<std::string>(&overlayOptions_[kTutorialApiClientOrigin])
                           ->default_value(""),
