@@ -601,6 +601,36 @@ int ActivationContextRemote::emitStatusJson()
    return emitSignedJson(statusJson) ? EXIT_SUCCESS : EXIT_FAILURE;
 }
 
+HRESULT ActivationContextRemote::trialDays(uint32_t* pDaysRemaining)
+{
+   // no trials in floating licensing mode
+   if (pDaysRemaining != NULL)
+   {
+      *pDaysRemaining = 0;
+   }
+   return TF_OK;
+}
+
+std::string ActivationContextRemote::trialType()
+{
+   return "";
+}
+
+bool ActivationContextRemote::hasTrial()
+{
+   return false;
+}
+
+double ActivationContextRemote::expirationTime()
+{
+   return expirationTimeFromField();
+}
+
+bool ActivationContextRemote::hasProductKey()
+{
+   return true;
+}
+
 } // namespace rstudio
 } // namespace activation
 

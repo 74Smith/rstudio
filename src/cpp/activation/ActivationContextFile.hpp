@@ -30,18 +30,19 @@
 #define LF_FAIL ((HRESULT)1L)
 
 // Individual error codes
-#define LF_E_OPEN        ((HRESULT)0x00000002L)  // license file can't be opened
-#define LF_E_PARSE       ((HRESULT)0x00000003L)  // license file can't be parsed
-#define LF_E_EXPIRED     ((HRESULT)0x00000004L)  // license is expired
-#define LF_E_PRODUCT     ((HRESULT)0x00000005L)  // license is for wrong product
-#define LF_E_FIELDS      ((HRESULT)0x00000006L)  // license fields are incorrect
-#define LF_E_DATES       ((HRESULT)0x00000007L)  // license dates not recognized
-#define LF_E_NOT_LICENSE ((HRESULT)0x00000008L)  // not actually a license file
-#define LF_E_HMAC        ((HRESULT)0x00000009L)  // couldn't compute hmac signature
-#define LF_E_SIGNATURE   ((HRESULT)0x0000000AL)  // incorrect signature
-#define LF_E_DECODE      ((HRESULT)0x0000000BL)  // base64 license data invalid
-#define LF_E_DECRYPT     ((HRESULT)0x0000000CL)  // aes decryption failed
-#define LF_E_LENGTH      ((HRESULT)0x0000000DL)  // not enough bytes in license file
+#define LF_E_OPEN         ((HRESULT)0x00000002L)  // license file can't be opened
+#define LF_E_PARSE        ((HRESULT)0x00000003L)  // license file can't be parsed
+#define LF_E_EXPIRED      ((HRESULT)0x00000004L)  // license is expired
+#define LF_E_PRODUCT      ((HRESULT)0x00000005L)  // license is for wrong product
+#define LF_E_FIELDS       ((HRESULT)0x00000006L)  // license fields are incorrect
+#define LF_E_DATES        ((HRESULT)0x00000007L)  // license dates not recognized
+#define LF_E_NOT_LICENSE  ((HRESULT)0x00000008L)  // not actually a license file
+#define LF_E_HMAC         ((HRESULT)0x00000009L)  // couldn't compute hmac signature
+#define LF_E_SIGNATURE    ((HRESULT)0x0000000AL)  // incorrect signature
+#define LF_E_DECODE       ((HRESULT)0x0000000BL)  // base64 license data invalid
+#define LF_E_DECRYPT      ((HRESULT)0x0000000CL)  // aes decryption failed
+#define LF_E_LENGTH       ((HRESULT)0x0000000DL)  // not enough bytes in license file
+#define LF_E_LICENSE_TYPE ((HRESULT)0x0000000EL)  // unknown license type
 
 namespace rstudio {
 namespace activation {
@@ -79,6 +80,11 @@ private:
                            PLATFORM_CHAR* buffer,
                            int bufSize);
    std::string getProductKey();
+   bool hasProductKey();
+   HRESULT trialDays(uint32_t* pDaysRemaining);
+   std::string trialType();
+   bool hasTrial();
+   double expirationTime();
 
    boost::shared_ptr<LicenseFile> pLicenseData_;
    HRESULT loadStatus_;
