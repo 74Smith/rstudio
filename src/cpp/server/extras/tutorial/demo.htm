@@ -17,6 +17,7 @@ it you should add the following entries to the config file at
 /etc/rstudio/rsession.conf:
 
 tutorial-api-enabled=1
+tutorial-api-parent-notify-enabled=1
 tutorial-api-client-origin=http://localhost:8080
 
 The tutorial-api-client-origin indicates the origin from which
@@ -73,7 +74,7 @@ http://localhost:8080/demo.htm
    
    #content {
       position: absolute;
-      top: 140px;
+      top: 130px;
       left: 0px;
       right: 0px;
       bottom: 3px;
@@ -131,6 +132,8 @@ http://localhost:8080/demo.htm
 
    <button onclick="rstudio.saveAllSourceDocs();">Save All Documents</button>
    <button onclick="rstudio.quitSession()";>Quit Session</button>
+   
+   Last Callback: <span id="callback">[none]</span>
 
    </p>
    
@@ -151,11 +154,19 @@ http://localhost:8080/demo.htm
 // that this object should be created *before* the RStudio iframe
 // is loaded so that don't miss the callback. As an alternative
 // to this you can just poll the isReady function of the API
+// A second optional function can be passed to receive callbacks 
+// from the IDE for specific events.
+var callBackCounter = 0;
+
 window.rstudio = new RStudio(document.getElementById("rstudio"), 
                              "http://localhost:8787",
                              function() {
                                 var status = document.getElementById("status");
                                 status.innerHTML = "Ready";
+                             },
+                             function(message) {
+                                var callback = document.getElementById("callback");
+                                callback.innerHTML = ++callBackCounter + ": " + message;
                              });
 
 // Convenience onkeydown handler for text inputs that will 
