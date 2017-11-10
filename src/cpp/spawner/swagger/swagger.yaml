@@ -352,7 +352,15 @@ definitions:
         description: "The exit code of the job. This is null until the job has run to completion."
       command:
         type: "string"
-        description: "The command to run within the job. This can either be the path to an executable or a self-contained script, like R or bash."
+        description: "The command to run within the job. This is executed via the system shell. Only one of command or exe should be specified."
+      exe:
+        type: "string"
+        description: "The (fully pathed) executable to run within the job. Only one of command or exe should be specified."
+      args:
+        type: "array"
+        items:
+          type: "string"
+        description: "Array of arguments to pass to the command or executable."
   JobControl:
     type: "object"
     properties:

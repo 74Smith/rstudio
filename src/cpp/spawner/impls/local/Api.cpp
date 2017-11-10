@@ -111,14 +111,13 @@ void submitJob(boost::shared_ptr<SubmitJobRequest> request)
 
    if (command.empty())
    {
-      // run the command through bash
-      command = "/bin/bash";
+      // run the command through the shell
+      command = "/bin/sh";
 
       // rebuild the args since bash expects one quoted argument to be supplied
-      std::string argsStr = algorithm::join(job.args, " ");
+      std::string argsStr = algorithm::join(jobArgs, " ");
       std::string bashCommand = job.command + " " + argsStr;
-      std::string quotedBashCommand = "\"" + bashCommand + "\"";
-      jobArgs = {"-c", quotedBashCommand};
+      jobArgs = {"-c", bashCommand};
    }
 
    std::string pamProfile;
