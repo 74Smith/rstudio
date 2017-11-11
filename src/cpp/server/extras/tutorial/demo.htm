@@ -74,7 +74,7 @@ http://localhost:8080/demo.htm
    
    #content {
       position: absolute;
-      top: 130px;
+      top: 156px;
       left: 0px;
       right: 0px;
       bottom: 3px;
@@ -129,14 +129,18 @@ http://localhost:8080/demo.htm
    </p>
    
    <p>
-
    <button onclick="rstudio.saveAllSourceDocs();">Save All Documents</button>
    <button onclick="rstudio.quitSession()";>Quit Session</button>
    
    Last Callback: <span id="callback">[none]</span>
-
    </p>
    
+   <p>
+   Repo Url: <input id="gitUrl" type="text">
+   Proj Dir: <input id="projDir" type="text">
+   Parent Dir: <input id="parentDir" type="text">
+   <button onclick="createProjFromGit();">Create Project from Repo</button>
+   </p>   
 </div>
 
 <div id="content">
@@ -187,6 +191,13 @@ function openFile() {
    rstudio.openFile(file.value, location.value);
 }
 
+// Utility function to create a project from Git repo
+function createProjFromGit() {
+   var repoUrl = document.getElementById("gitUrl");
+   var projDir = document.getElementById("projDir");
+   var parentDir = document.getElementById("parentDir");
+   rstudio.createProjFromGit(repoUrl.value, projDir.value, parentDir.value);
+}
 </script>
 
 </body>

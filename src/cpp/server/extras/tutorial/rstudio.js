@@ -69,6 +69,10 @@ var RStudio = (function () {
    function quitSession(allowCancel) {
       _invoke("quitSession", [allowCancel]);
    }
+   
+   function createProjFromGit(repoUrl, projDir, parentDir) {
+      _invoke("createProjFromGit", [repoUrl, projDir, parentDir]);
+   }
      
    function _invoke(method, params) {
       _iframe.contentWindow.postMessage({
@@ -94,7 +98,8 @@ var RStudio = (function () {
       helpTopic: helpTopic,
       helpDoc: helpDoc,
       saveAllSourceDocs: saveAllSourceDocs,
-      quitSession: quitSession
+      quitSession: quitSession,
+      createProjFromGit: createProjFromGit
    };
 
    return RStudio;

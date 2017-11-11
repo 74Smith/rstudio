@@ -26,6 +26,8 @@ import org.rstudio.studio.client.common.codetools.RCompletionType;
 import org.rstudio.studio.client.common.filetypes.FileTypeRegistry;
 import org.rstudio.studio.client.common.filetypes.TextFileType;
 import org.rstudio.studio.client.common.filetypes.events.OpenPresentationSourceFileEvent;
+import org.rstudio.studio.client.common.vcs.VCSConstants;
+import org.rstudio.studio.client.projects.events.NewProjectFromVcsEvent;
 import org.rstudio.studio.client.server.VoidServerRequestCallback;
 import org.rstudio.studio.client.workbench.WorkbenchContext;
 import org.rstudio.studio.client.workbench.commands.Commands;
@@ -140,7 +142,10 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
             }),
             quitSession: $entry(function() {
                thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::quitSession()();
-            })
+            }),
+            createProjFromGit: $entry(function(repoUrl, projDir, parentDir) {
+               thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::createProjFromGit(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)(repoUrl, projDir, parentDir);
+            }),
          };
       
       })();  
@@ -192,6 +197,8 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
          saveAllSourceDocs();
       else if (message.getMethod().equals("quitSession"))
          quitSession();
+      else if (message.getMethod().equals("createProjFromGit"))
+         createProjFromGit(params.get(0), params.get(1), params.get(2));
    }
    
    private void consoleInput(String code)
@@ -273,6 +280,17 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
       commands_.forceQuitSession().execute();
    }
    
+   private void createProjFromGit(String repoUrl, String projDir, String parentDir)
+   {
+      eventBus_.fireEvent(new NewProjectFromVcsEvent(
+            "createProjFromGit",
+            VCSConstants.GIT_ID,
+            repoUrl,
+            projDir,
+            parentDir,
+            "" /*username*/));
+   }
+
    private String normalizePath(String path)
    {
       return FilePathUtils.normalizePath(
