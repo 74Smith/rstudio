@@ -206,6 +206,18 @@ HRESULT ActivationContextFile::licenseStatus()
    return loadStatus_;
 }
 
+void ActivationContextFile::reportStatus()
+{
+   LicenseType type = pLicenseData_->licenseType();
+   if (type == LicenseTypeFull)
+   {
+      reportActivatedStatus();
+   }
+   else if (type == LicenseTypeTrial)
+   {
+      reportEvaluationStatus();
+   }
+}
 
 int ActivationContextFile::status()
 {
@@ -219,17 +231,9 @@ int ActivationContextFile::status()
    }
    else
    {
-      // license file is OK (note that reportActivatedStatus validates
+      // license file is OK (note that reportStatus validates
       // expiration for us)
-      LicenseType type = pLicenseData_->licenseType();
-      if (type == LicenseTypeFull)
-      {
-         reportActivatedStatus();
-      }
-      else if (type == LicenseTypeTrial)
-      {
-         reportEvaluationStatus();
-      }
+      reportStatus();
    }
 
    return EXIT_SUCCESS;
@@ -408,7 +412,7 @@ int ActivationContextFile::activateFile(const std::string& path)
 
    // remember new location and report the status with the new license
    licenseFile_ = destFile;
-   reportActivatedStatus();
+   reportStatus();
    return EXIT_SUCCESS;
 }
 
