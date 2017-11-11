@@ -67,6 +67,7 @@ public:
 private:
    static core::FilePath findLicenseFile(const core::FilePath& searchDir);
    int status();
+   int activate();
    int deactivate();
    int verify(bool verbose);
    int acquireLease();

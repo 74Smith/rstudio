@@ -243,7 +243,16 @@ int ActivationContextFile::deactivate()
 {
    std::cerr << "The 'deactivate' command cannot be used with a license file "
                 "(no deactivation is necessary). If you wish to deactivate a "
-                "traditional license, remove the license file at " <<
+                "license key, remove the license file at " <<
+                licenseFile_.absolutePath() << " first." << std::endl;
+   return EXIT_SUCCESS;
+}
+
+int ActivationContextFile::activate()
+{
+   std::cerr << "The 'activate' command cannot be used because a license file "
+                "is present. If you wish to wish to activate using a license " 
+                "key instead of a file, remove the license file at " <<
                 licenseFile_.absolutePath() << " first." << std::endl;
    return EXIT_SUCCESS;
 }
@@ -445,6 +454,10 @@ int ActivationContextFile::dispatchCommand(const std::string& command,
    else if (command == "deactivate")
    {
       return deactivate();
+   }
+   else if (command == "activate")
+   {
+      return activate();
    }
    else if (command == "status-local-json")
    {
