@@ -333,6 +333,8 @@ json::Object ActivationContext::buildEvaluationStatus(bool verbose)
       statusJson["has-key"] = hasProductKey();
       statusJson["has-trial"] = hasTrial();
    }
+   maybeAddLicenseField("license-file", &statusJson);
+   maybeAddLicenseField("licensee", &statusJson);
 
    return statusJson;
 }
@@ -364,6 +366,8 @@ void ActivationContext::reportEvaluationStatus()
       printField("Has-Key", hasKey ? "Yes" : "No");
       printField("Has-Trial", hasTrial());
    }
+   maybePrintLicenseField("Licensee");
+   maybePrintLicenseField("License-File");
    std::cout << std::endl;
 }
 
