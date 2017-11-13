@@ -117,6 +117,16 @@ Error Api::loadJobsFromFile()
          continue;
       }
 
+      if (pJob->status == "Running")
+      {
+         // check to make sure this job's process is still running - if not, simply discard it
+         if (!core::system::isProcessRunning(pJob->pid))
+         {
+            deleteJobFile(pJob->lock(), pJob);
+            continue;
+         }
+      }
+
       saveJob(pJob->lock(), pJob, false);
    }
 
