@@ -22,7 +22,6 @@
 #include <core/system/PosixSystem.hpp>
 
 #include <impls/FrameworkCommunicator.hpp>
-#include <impls/ProcessSupervisor.hpp>
 #include <spawner/Util.hpp>
 
 #include "Api.hpp"
@@ -137,12 +136,15 @@ int main(int argc, char** argv)
    signalSet.add(SIGTERM);
    signalSet.async_wait(boost::bind(&onSignal, _2));
 
-   // initialize process supervisor
-   impls::process_supervisor::init(comms->ioService());
+   // create a process supervisor to use for launching jobs
+   rstudio::core::system::AsioProcessSupervisor supervisor(comms->ioService());
 
    // initialize api to process requests from spawner framework
-   impls::local::Api api(options.scratchPath(), options.jobExpiryHours(), comms);
-   Error error = api.init();
+   boost::shared_ptr<impls::local::Api> api(new impls::local::Api(
+                                               options.scratchPath(),
+                                               boost::posix_time::hours(options.jobExpiryHours()),
+                                               boost::posix_time::hours(1), comms, supervisor));
+   Error error = api->init();
    if (error)
    {
       LOG_ERROR(error);
@@ -167,8 +169,7 @@ int main(int argc, char** argv)
    comms->stop();
 
    // kill all child processes, but don't bother waiting for them to exit
-   boost::shared_ptr<AsioProcessSupervisor> supervisor = impls::process_supervisor::get();
-   supervisor->terminateAll();
+   supervisor.terminateAll();
 
    return EXIT_SUCCESS;
 }

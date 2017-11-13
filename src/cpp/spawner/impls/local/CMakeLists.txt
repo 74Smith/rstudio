@@ -54,13 +54,16 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
 
    file(GLOB_RECURSE LOCAL_SPAWNER_TEST_FILES "tests/*Tests.cpp")
 
-   #add_executable(local-spawner-tests
-   #   ${SPAWNER_SOURCE_FILES}
-   #   ${SPAWNER_TEST_FILES}
-   #   ${CORE_HEADER_FILES}
-   #)
+   add_executable(local-spawner-tests
+      tests/TestMain.cpp
+      ${LOCAL_SPAWNER_SOURCE_FILES}
+      ${LOCAL_SPAWNER_TEST_FILES}
+      ${CORE_HEADER_FILES}
+   )
 
-   #target_link_libraries(local-spawner-tests
-   #   rstudio-core
-   #)
+   target_link_libraries(local-spawner-tests
+      rstudio-core
+      rstudio-spawner-lib
+      rstudio-spawner-impls-lib
+   )
 endif()

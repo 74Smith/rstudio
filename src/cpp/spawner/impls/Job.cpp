@@ -150,7 +150,7 @@ Error Job::fromJson(const json::Object &jobJson, JobPtr *pOut)
    if (error)
       return error;
 
-   if (updateMsSinceEpoch > 0)
+   if (updateMsSinceEpoch > 0 && updateMsSinceEpoch != boost::posix_time::not_a_date_time)
       job->lastUpdateTime = core::date_time::timeFromMillisecondsSinceEpoch(updateMsSinceEpoch);
 
    json::Array argsJson;
@@ -282,8 +282,11 @@ core::json::Object Job::toJson() const
    object["stderrFile"] = stderrFile;
    object["args"] = json::toJsonArray(args);
 
-   // cast to int64_t since that is what is expected in the other direction (deserialization)
-   object["lastUpdateTime"] = (int64_t)core::date_time::millisecondsSinceEpoch(lastUpdateTime);
+   if (lastUpdateTime != boost::posix_time::not_a_date_time)
+   {
+      // cast to int64_t since that is what is expected in the other direction (deserialization)
+      object["lastUpdateTime"] = (int64_t)core::date_time::millisecondsSinceEpoch(lastUpdateTime);
+   }
 
    json::Array portsArray;
    std::for_each(exposedPorts.begin(), exposedPorts.end(), [&](const ExposedPort& port)

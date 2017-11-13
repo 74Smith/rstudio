@@ -24,7 +24,6 @@
 #include <core/system/Crypto.hpp>
 #include <core/system/ShellUtils.hpp>
 
-#include <impls/ProcessSupervisor.hpp>
 #include <spawner/Util.hpp>
 
 #include "Api.hpp"
@@ -38,9 +37,13 @@ using namespace core;
 using namespace core::system;
 using namespace plugins;
 
-Api::Api(const core::FilePath& scratchPath, unsigned int jobExpirationHours,
-         boost::shared_ptr<IFrameworkCommunicator> comms) :
-   scratchPath_(scratchPath), jobExpirationHours_(jobExpirationHours), comms_(comms), responseId_(0)
+Api::Api(const FilePath& scratchPath,
+         const boost::posix_time::time_duration& jobExpirationTime,
+         const boost::posix_time::time_duration& jobPruneCheckTime,
+         boost::shared_ptr<IFrameworkCommunicator> comms,
+         core::system::AsioProcessSupervisor& supervisor) :
+   scratchPath_(scratchPath), jobExpirationTime_(jobExpirationTime),
+   jobPruneCheckTime_(jobPruneCheckTime), comms_(comms), supervisor_(supervisor), responseId_(0)
 {
 }
 
@@ -123,7 +126,7 @@ Error Api::loadJobsFromFile()
 void Api::restartPruneTimer()
 {
    pruneTimer_.reset(new boost::asio::deadline_timer(comms_->ioService(),
-                                                     boost::posix_time::hours(jobExpirationHours_)));
+                                                     jobPruneCheckTime_));
    pruneTimer_->async_wait(boost::bind(&Api::onPruneTimer, shared_from_this(),
                                        boost::asio::placeholders::error));
 }
@@ -153,8 +156,7 @@ void Api::pruneExpiredJobs()
       if (job->status == "Running")
          continue;
 
-      if ((now - job->lastUpdateTime) >
-          boost::posix_time::hours(jobExpirationHours_))
+      if ((now - job->lastUpdateTime) > jobExpirationTime_)
       {
          // mark this job for deletion
          iters.push_back(iter);
@@ -169,10 +171,12 @@ void Api::pruneExpiredJobs()
    // prune the expired jobs that met the pruning criteria
    for (const auto& iter : iters)
    {
-      JobPtr job = iter->second;
+      JobPtr pJob = iter->second;
+
+      util::debugLog([&]() { return "Pruning job " + pJob->id; });
 
       // erase file
-      deleteJobFile(job->lock(), job);
+      deleteJobFile(pJob->lock(), pJob);
 
       // erase from memory
       jobs_.erase(iter);
@@ -224,7 +228,7 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
    {
       std::string errorMessage = "Invalid job object: " + error.getProperty("description");
       comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
-                                        ResponseError::InvalidRequest, errorMessage));
+                                         ResponseError::InvalidRequest, errorMessage));
       return;
    }
 
@@ -359,8 +363,7 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
    // before updates are made (such as if the job exits)
    boost::unique_lock<boost::mutex> lock = pJob->lock();
 
-   boost::shared_ptr<AsioProcessSupervisor> supervisor = process_supervisor::get();
-   error = supervisor->runProgram(kSandboxPath, args, options, callbacks, &child);
+   error = supervisor_.runProgram(kSandboxPath, args, options, callbacks, &child);
    if (error)
    {
       LOG_ERROR(error);

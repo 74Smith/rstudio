@@ -22,6 +22,7 @@
 #include <boost/enable_shared_from_this.hpp>
 
 #include <core/FilePath.hpp>
+#include <core/system/PosixProcess.hpp>
 
 #include <impls/FrameworkCommunicator.hpp>
 #include <impls/Job.hpp>
@@ -39,25 +40,17 @@ static const std::string kSandboxPath("/usr/lib/rstudio-server/bin/rsandbox");
 class Api : public boost::enable_shared_from_this<Api>
 {
 public:
-   Api(const core::FilePath& scratchPath, unsigned int jobExpirationHours,
-       boost::shared_ptr<IFrameworkCommunicator> comms);
+   Api(const core::FilePath& scratchPath,
+       const boost::posix_time::time_duration& jobExpirationTime,
+       const boost::posix_time::time_duration& jobPruneCheckTime,
+       boost::shared_ptr<IFrameworkCommunicator> comms,
+       core::system::AsioProcessSupervisor& supervisor);
 
    // gets the api ready to receive requests from the communicator
    // caller must ensure communicator is started afterwards
    core::Error init();
 
-private:
-   core::FilePath scratchPath_;
-   unsigned int jobExpirationHours_;
-   boost::shared_ptr<IFrameworkCommunicator> comms_;
-
-   std::atomic<uint64_t> responseId_;
-   boost::shared_mutex mutex_;
-   typedef std::map<std::string, JobPtr> JobMap;
-   JobMap jobs_;
-
-   boost::shared_ptr<boost::asio::deadline_timer> pruneTimer_;
-
+   // request handler impls - public for easy test accessibility
    void getClusterInfo(boost::shared_ptr<ClusterInfoRequest> request);
    void submitJob(boost::shared_ptr<SubmitJobRequest> request);
    void getJobState(boost::shared_ptr<JobStateRequest> request);
@@ -65,6 +58,20 @@ private:
    void controlJob(boost::shared_ptr<JobControlRequest> request);
    void getJobOutput(boost::shared_ptr<JobOutputRequest> request);
    void getJobResourceUtilization(boost::shared_ptr<JobResourceUtilizationRequest> request);
+
+private:
+   core::FilePath scratchPath_;
+   boost::posix_time::time_duration jobExpirationTime_;
+   boost::posix_time::time_duration jobPruneCheckTime_;
+   boost::shared_ptr<IFrameworkCommunicator> comms_;
+   core::system::AsioProcessSupervisor& supervisor_;
+
+   std::atomic<uint64_t> responseId_;
+   boost::shared_mutex mutex_;
+   typedef std::map<std::string, JobPtr> JobMap;
+   JobMap jobs_;
+
+   boost::shared_ptr<boost::asio::deadline_timer> pruneTimer_;
 
    core::Error bootstrap();
    core::Error loadJobsFromFile();

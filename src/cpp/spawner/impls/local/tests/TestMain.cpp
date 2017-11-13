@@ -1,5 +1,5 @@
 /*
- * ProcessSupervisor.hpp
+ * TestMain.cpp
  *
  * Copyright (C) 2017 by RStudio, Inc.
  *
@@ -13,22 +13,5 @@
  *
  */
 
-#ifndef SPAWNER_IMPLS_PROCESS_SUPERVISOR_HPP
-#define SPAWNER_IMPLS_PROCESS_SUPERVISOR_HPP
+#include <tests/TestMain.hpp>
 
-#include <core/system/PosixProcess.hpp>
-
-namespace rstudio {
-namespace spawner {
-namespace impls {
-namespace process_supervisor {
-
-void init(boost::asio::io_service& ioService);
-boost::shared_ptr<core::system::AsioProcessSupervisor> get();
-
-} // namespace process_supervisor
-} // namespace impls
-} // namespace spawner
-} // namespace rstudio
-
-#endif // SPAWNER_IMPLS_PROCESS_SUPERVISOR_HPP
