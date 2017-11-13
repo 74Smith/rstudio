@@ -13,6 +13,8 @@
  *
  */
 
+#include <core/DateTime.hpp>
+
 #include <impls/Job.hpp>
 
 namespace rstudio {
@@ -134,6 +136,14 @@ Error Job::fromJson(const json::Object &jobJson, JobPtr *pOut)
 
    if (job->command.empty() && job->exe.empty())
       return Error(json::errc::ParamMissing, ERROR_LOCATION);
+
+   int64_t updateMsSinceEpoch;
+   error = json::getOptionalParam(jobJson, "lastUpdateTime", (int64_t)0, &updateMsSinceEpoch);
+   if (error)
+      return error;
+
+   if (updateMsSinceEpoch > 0)
+      job->lastUpdateTime = core::date_time::timeFromMillisecondsSinceEpoch(updateMsSinceEpoch);
 
    json::Array argsJson;
    error = json::getOptionalParam(jobJson, "args", json::Array(), &argsJson);
@@ -261,6 +271,9 @@ core::json::Object Job::toJson() const
    object["command"] = command;
    object["exe"] = exe;
    object["args"] = json::toJsonArray(args);
+
+   // cast to int64_t since that is what is expected in the other direction (deserialization)
+   object["lastUpdateTime"] = (int64_t)core::date_time::millisecondsSinceEpoch(lastUpdateTime);
 
    json::Array portsArray;
    std::for_each(exposedPorts.begin(), exposedPorts.end(), [&](const ExposedPort& port)

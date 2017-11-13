@@ -13,6 +13,8 @@
  *
  */
 
+#include <boost/asio.hpp>
+
 #include <core/Algorithm.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/json/JsonRpc.hpp>
@@ -35,14 +37,14 @@ using namespace core;
 using namespace core::system;
 using namespace plugins;
 
-Api::Api(const core::FilePath& scratchPath, boost::shared_ptr<IFrameworkCommunicator> comms) :
-   scratchPath_(scratchPath), comms_(comms), responseId_(0)
+Api::Api(const core::FilePath& scratchPath, unsigned int jobExpirationHours,
+         boost::shared_ptr<IFrameworkCommunicator> comms) :
+   scratchPath_(scratchPath), jobExpirationHours_(jobExpirationHours), comms_(comms), responseId_(0)
 {
 }
 
-void Api::init()
+Error Api::init()
 {
-   // register request handlers
    comms_->registerRequestHandler((ClusterInfoRequestHandler)boost::bind(&Api::getClusterInfo, this, _1));
    comms_->registerRequestHandler((SubmitJobRequestHandler)boost::bind(&Api::submitJob, this, _1));
    comms_->registerRequestHandler((JobStateRequestHandler)boost::bind(&Api::getJobState, this, _1));
@@ -51,6 +53,129 @@ void Api::init()
    comms_->registerRequestHandler((JobOutputRequestHandler)boost::bind(&Api::getJobOutput, this, _1));
    comms_->registerRequestHandler((JobResourceUtilizationRequestHandler)
                                   boost::bind(&Api::getJobResourceUtilization, this, _1));
+
+   Error error = bootstrap();
+   if (error)
+      return error;
+
+   restartPruneTimer();
+
+   return Success();
+}
+
+Error Api::bootstrap()
+{
+   Error error = loadJobsFromFile();
+   if (error)
+      return error;
+
+   // prune any jobs that may have expired while the program was not running
+   pruneExpiredJobs();
+
+   return Success();
+}
+
+Error Api::loadJobsFromFile()
+{
+   std::vector<FilePath> files;
+
+   Error error = scratchPath_.children(&files);
+   if (error)
+      return error;
+
+   for (const FilePath& file : files)
+   {
+      // only look at *.job files
+      if (file.absolutePath().find(".job") == std::string::npos)
+         continue;
+
+      // read the file contents from disk
+      std::string jobJson;
+      error = core::readStringFromFile(file, &jobJson, string_utils::LineEndingPosix);
+      if (error)
+         return error;
+
+      // deserialize the job from json to in-memory object
+      json::Value jobObject;
+      if (!json::parse(jobJson, &jobObject) || jobObject.type() != json::ObjectType)
+      {
+         // if we cannot parse the json, we don't consider this a hard failure,
+         // but we will log an error to inform the user that something is wrong
+         LOG_ERROR_MESSAGE("Could not deserialize job json for file " + file.absolutePath());
+         continue;
+      }
+
+      JobPtr pJob;
+      error = Job::fromJson(jobObject.get_obj(), &pJob);
+      if (error)
+      {
+         LOG_ERROR_MESSAGE("Could not read job json as job object for file " + file.absolutePath());
+         continue;
+      }
+
+      saveJob(pJob->lock(), pJob, false);
+   }
+
+   return Success();
+}
+
+void Api::restartPruneTimer()
+{
+   pruneTimer_.reset(new boost::asio::deadline_timer(comms_->ioService(),
+                                                     boost::posix_time::hours(jobExpirationHours_)));
+   pruneTimer_->async_wait(boost::bind(&Api::onPruneTimer, shared_from_this(),
+                                       boost::asio::placeholders::error));
+}
+
+void Api::onPruneTimer(const boost::system::error_code& ec)
+{
+   if (ec == boost::asio::error::operation_aborted)
+      return;
+
+   pruneExpiredJobs();
+
+   restartPruneTimer();
+}
+
+void Api::pruneExpiredJobs()
+{
+   boost::posix_time::ptime now = boost::posix_time::microsec_clock::universal_time();
+   std::vector<JobMap::const_iterator> iters;
+
+   boost::upgrade_lock<boost::shared_mutex> upgradeLock(mutex_);
+
+   // build a list of jobs that should be pruned
+   for (JobMap::const_iterator iter = jobs_.begin(); iter != jobs_.end(); ++iter)
+   {
+      JobPtr job = iter->second;
+
+      if (job->status == "Running")
+         continue;
+
+      if ((now - job->lastUpdateTime) >
+          boost::posix_time::hours(jobExpirationHours_))
+      {
+         // mark this job for deletion
+         iters.push_back(iter);
+      }
+   }
+
+   if (iters.size() == 0)
+      return;
+
+   boost::upgrade_to_unique_lock<boost::shared_mutex> uniqueLock(upgradeLock);
+
+   // prune the expired jobs that met the pruning criteria
+   for (const auto& iter : iters)
+   {
+      JobPtr job = iter->second;
+
+      // erase file
+      deleteJobFile(job->lock(), job);
+
+      // erase from memory
+      jobs_.erase(iter);
+   }
 }
 
 std::string Api::generateId()
@@ -64,6 +189,15 @@ std::string Api::generateId()
    crypto::base64Encode(random, &id);
 
    return id;
+}
+
+void Api::setLastUpdateTime(const boost::unique_lock<rstudio_boost::mutex> &jobLock, JobPtr pJob)
+{
+   // assert that job lock is held - the job lock MUST be acquired before calling this method
+   // otherwise, the job could be edited in-memory while attempting to be stored
+   BOOST_ASSERT(jobLock.owns_lock());
+
+   pJob->lastUpdateTime = boost::posix_time::microsec_clock::universal_time();
 }
 
 void Api::getClusterInfo(boost::shared_ptr<ClusterInfoRequest> request)
@@ -195,8 +329,9 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
       // mark this job as exited
       pJob->exitCode = exitCode;
       pJob->status = "Finished";
+      setLastUpdateTime(lock, pJob);
 
-      writeJobToFile(pJob);
+      writeJobToFile(lock, pJob);
    };
 
    // build process options
@@ -225,9 +360,10 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
    pJob->pid = child->pid();
    pJob->status = "Running";
    pJob->id = generateId();
+   setLastUpdateTime(lock, pJob);
 
    // save initial job state
-   saveJob(pJob);
+   saveJob(lock, pJob);
    lock.unlock();
 
    // send job state to client
@@ -260,23 +396,62 @@ void Api::getJobResourceUtilization(boost::shared_ptr<JobResourceUtilizationRequ
 
 }
 
-void Api::saveJob(JobPtr pJob)
+void Api::saveJob(const boost::unique_lock<boost::mutex>& jobLock,
+                  JobPtr pJob, bool persist)
 {
+   // assert that job lock is held - the job lock MUST be acquired before calling this method
+   // otherwise, the job could be edited in-memory while attempting to be stored
+   BOOST_ASSERT(jobLock.owns_lock());
+
    // store job in memory
-   boost::unique_lock<boost::mutex> lock(mutex_);
+   boost::unique_lock<boost::shared_mutex> lock(mutex_);
    jobs_.insert({pJob->id, pJob});
    lock.unlock();
 
-   // store job on disk
-   writeJobToFile(pJob);
+   if (persist)
+   {
+      // store job on disk
+      writeJobToFile(jobLock, pJob);
+   }
 }
 
-void Api::writeJobToFile(JobPtr pJob)
+std::string Api::getJobFilename(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob)
 {
+   // assert that job lock is held - the job lock MUST be acquired before calling this method
+   // otherwise, the job could be edited in-memory while attempting to be stored
+   BOOST_ASSERT(jobLock.owns_lock());
+
+   return safe_convert::numberToString(pJob->id) + ".job";
+}
+
+void Api::writeJobToFile(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob)
+{
+   // assert that job lock is held - the job lock MUST be acquired before calling this method
+   // otherwise, the job could be edited in-memory while attempting to be stored
+   BOOST_ASSERT(jobLock.owns_lock());
+
    std::string jsonContents = json::write(pJob->toJson());
-   std::string filename = "proc." + safe_convert::numberToString(pJob->pid);
-   core::writeStringToFile(scratchPath_.childPath(filename), jsonContents,
-                           string_utils::LineEndingPosix);
+   std::string filename = getJobFilename(jobLock, pJob);
+
+   Error error = core::writeStringToFile(scratchPath_.childPath(filename), jsonContents,
+                                         string_utils::LineEndingPosix);
+   if (error)
+      LOG_ERROR(error);
+}
+
+void Api::deleteJobFile(const boost::unique_lock<rstudio_boost::mutex> &jobLock, JobPtr pJob)
+{
+   // assert that job lock is held - the job lock MUST be acquired before calling this method
+   // otherwise, the job could be edited in-memory while attempting to be stored
+   BOOST_ASSERT(jobLock.owns_lock());
+
+   std::string filename = getJobFilename(jobLock, pJob);
+
+   FilePath file(filename);
+
+   Error error = file.removeIfExists();
+   if (error)
+      LOG_ERROR(error);
 }
 
 } // namespace local

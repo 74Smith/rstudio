@@ -44,8 +44,13 @@ public:
    virtual void registerRequestHandler(RequestHandler handler) = 0;
    virtual void sendResponse(const PluginResponse& response) = 0;
 
+   boost::asio::io_service& ioService() { return ioService_; }
+
    virtual core::Error start() = 0;
    virtual void stop() = 0;
+
+protected:
+   boost::asio::io_service ioService_;
 };
 
 class FrameworkCommunicator : public boost::enable_shared_from_this<FrameworkCommunicator>,
@@ -67,8 +72,6 @@ public:
    // start/stop communicator
    virtual core::Error start();
    virtual void stop();
-
-   boost::asio::io_service& ioService() { return ioService_; }   
 
 private:
    struct RequestHandlerTypeVisitor : public boost::static_visitor<int>
@@ -105,7 +108,6 @@ private:
    unsigned int numThreads_;
    boost::function<void(const core::Error& error)> onError_;
 
-   boost::asio::io_service ioService_;
    std::vector<boost::shared_ptr<boost::thread> > threads_;
 
    PluginMessageHandler messageHandler_;

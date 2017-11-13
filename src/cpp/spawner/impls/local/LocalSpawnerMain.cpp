@@ -141,11 +141,16 @@ int main(int argc, char** argv)
    impls::process_supervisor::init(comms->ioService());
 
    // initialize api to process requests from spawner framework
-   impls::local::Api api(options.scratchPath(), comms);
-   api.init();
+   impls::local::Api api(options.scratchPath(), options.jobExpiryHours(), comms);
+   Error error = api.init();
+   if (error)
+   {
+      LOG_ERROR(error);
+      return EXIT_FAILURE;
+   }
 
    // start communication with Job Spawner framework
-   Error error = comms->start();
+   error = comms->start();
    if (error)
    {
       LOG_ERROR(error);

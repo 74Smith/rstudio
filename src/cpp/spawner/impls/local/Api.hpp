@@ -19,6 +19,8 @@
 #include <atomic>
 #include <map>
 
+#include <boost/enable_shared_from_this.hpp>
+
 #include <core/FilePath.hpp>
 
 #include <impls/FrameworkCommunicator.hpp>
@@ -34,22 +36,27 @@ using namespace plugins;
 
 static const std::string kSandboxPath("/usr/lib/rstudio-server/bin/rsandbox");
 
-class Api
+class Api : public boost::enable_shared_from_this<Api>
 {
 public:
-   Api(const core::FilePath& scratchPath, boost::shared_ptr<IFrameworkCommunicator> comms);
+   Api(const core::FilePath& scratchPath, unsigned int jobExpirationHours,
+       boost::shared_ptr<IFrameworkCommunicator> comms);
 
    // gets the api ready to receive requests from the communicator
    // caller must ensure communicator is started afterwards
-   void init();
+   core::Error init();
 
 private:
    core::FilePath scratchPath_;
+   unsigned int jobExpirationHours_;
    boost::shared_ptr<IFrameworkCommunicator> comms_;
 
    std::atomic<uint64_t> responseId_;
-   boost::mutex mutex_;
-   std::map<std::string, JobPtr> jobs_;
+   boost::shared_mutex mutex_;
+   typedef std::map<std::string, JobPtr> JobMap;
+   JobMap jobs_;
+
+   boost::shared_ptr<boost::asio::deadline_timer> pruneTimer_;
 
    void getClusterInfo(boost::shared_ptr<ClusterInfoRequest> request);
    void submitJob(boost::shared_ptr<SubmitJobRequest> request);
@@ -59,11 +66,18 @@ private:
    void getJobOutput(boost::shared_ptr<JobOutputRequest> request);
    void getJobResourceUtilization(boost::shared_ptr<JobResourceUtilizationRequest> request);
 
+   core::Error bootstrap();
+   core::Error loadJobsFromFile();
+   void restartPruneTimer();
+   void pruneExpiredJobs();
+   void onPruneTimer(const boost::system::error_code& ec);
    uint64_t nextResponseId() { return responseId_.fetch_add(1) + 1; }
    std::string generateId();
-   void saveJob(JobPtr pJob);
-   void updateJob(JobPtr pJob);
-   void writeJobToFile(JobPtr pJob);
+   std::string getJobFilename(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob);
+   void saveJob(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob, bool persist = true);
+   void writeJobToFile(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob);
+   void deleteJobFile(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob);
+   void setLastUpdateTime(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob);
 };
 
 } // namespace local

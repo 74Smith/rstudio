@@ -121,6 +121,7 @@ public:
    std::string command;
    std::string exe;
    std::vector<std::string> args;
+   boost::posix_time::ptime lastUpdateTime;
 
 private:
    boost::mutex mutex_;
