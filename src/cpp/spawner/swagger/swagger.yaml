@@ -361,6 +361,12 @@ definitions:
         items:
           type: "string"
         description: "Array of arguments to pass to the command or executable."
+      stdoutFile:
+        type: "string"
+        description: "Filepath to store standard output of job to. Will be created if it doesn't exist."
+      stderrFile:
+        type: "string"
+        description: "Filepath to store standard error of job to. Will be created if it doesn't exist."
   JobControl:
     type: "object"
     properties:

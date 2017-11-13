@@ -121,6 +121,8 @@ public:
    std::string command;
    std::string exe;
    std::vector<std::string> args;
+   std::string stdoutFile;
+   std::string stderrFile;
    boost::posix_time::ptime lastUpdateTime;
 
 private:

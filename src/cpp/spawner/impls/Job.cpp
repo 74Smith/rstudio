@@ -137,6 +137,14 @@ Error Job::fromJson(const json::Object &jobJson, JobPtr *pOut)
    if (job->command.empty() && job->exe.empty())
       return Error(json::errc::ParamMissing, ERROR_LOCATION);
 
+   error = json::getOptionalParam(jobJson, "stdoutFile", std::string(), &job->stdoutFile);
+   if (error)
+      return error;
+
+   error = json::getOptionalParam(jobJson, "stderrFile", std::string(), &job->stderrFile);
+   if (error)
+      return error;
+
    int64_t updateMsSinceEpoch;
    error = json::getOptionalParam(jobJson, "lastUpdateTime", (int64_t)0, &updateMsSinceEpoch);
    if (error)
@@ -270,6 +278,8 @@ core::json::Object Job::toJson() const
    object["exitCode"] = exitCode;
    object["command"] = command;
    object["exe"] = exe;
+   object["stdoutFile"] = stdoutFile;
+   object["stderrFile"] = stderrFile;
    object["args"] = json::toJsonArray(args);
 
    // cast to int64_t since that is what is expected in the other direction (deserialization)

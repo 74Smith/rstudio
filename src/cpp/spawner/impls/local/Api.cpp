@@ -22,6 +22,7 @@
 #include <core/SafeConvert.hpp>
 #include <core/StringUtils.hpp>
 #include <core/system/Crypto.hpp>
+#include <core/system/ShellUtils.hpp>
 
 #include <impls/ProcessSupervisor.hpp>
 #include <spawner/Util.hpp>
@@ -251,8 +252,24 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
 
       // rebuild the args since bash expects one quoted argument to be supplied
       std::string argsStr = algorithm::join(jobArgs, " ");
-      std::string bashCommand = pJob->command + " " + argsStr;
-      jobArgs = {"-c", bashCommand};
+      std::string shellCommand = pJob->command + " " + argsStr;
+
+      if (!pJob->stdoutFile.empty())
+         shellCommand += " > " + shell_utils::escape(pJob->stdoutFile);
+      if (!pJob->stderrFile.empty())
+         shellCommand += " 2> " + shell_utils::escape(pJob->stderrFile);
+
+      jobArgs = {"-c", shellCommand};
+   }
+   else
+   {
+      if (!pJob->stdoutFile.empty() || !pJob->stderrFile.empty())
+      {
+         comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                            ResponseError::InvalidRequest,
+                                            "Stdout/Stderr file overrides cannot be used in exe mode"));
+         return;
+      }
    }
 
    std::string pamProfile;

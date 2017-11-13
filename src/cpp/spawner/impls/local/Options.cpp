@@ -46,7 +46,7 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
        "amount of hours before completed jobs are removed from the system")
       ("save-unspecified-output",
        value<bool>(&saveUnspecifiedOutput_)->default_value(true),
-       "whether or not to save output for jobs that don't an output path - saved in scratch path")
+       "whether or not to save output for jobs that don't specify an output path - saved in scratch path")
       (kConfigServerUser,
        value<std::string>(&serverUser_)->default_value("rstudio-server"),
        "server user to run as")
