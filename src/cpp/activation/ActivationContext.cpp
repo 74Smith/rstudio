@@ -122,7 +122,7 @@ std::string ActivationContext::getLicenseField(const std::string& name,
    }
 }
 
-double ActivationContext::expirationTime()
+double ActivationContext::expirationTimeFromField()
 {
    std::string expiration = getLicenseField("expiration");
    if (!expiration.empty())
@@ -182,7 +182,14 @@ std::string ActivationContext::computeActivatedStatus(bool toLower)
 int ActivationContext::computeDaysLeft()
 {
    std::time_t msLeft = expirationTime() - date_time::millisecondsSinceEpoch();
-   return msLeft / (1000 * 60 * 60 * 24);
+
+   // special case when we're exactly expired
+   if (msLeft == 0)
+      return 0;
+
+   // integer division returns the floor of the result; tweak a little to get
+   // the ceiling
+   return 1 + ((msLeft - 1) / (1000 * 60 * 60 * 24));
 }
 
 void ActivationContext::reportActivatedStatus()
@@ -303,6 +310,65 @@ boost::shared_ptr<ActivationContext> ActivationContext::createContext(
    else if (hasCommand(ActivationContextFile::s_supportedCommands, command))
       return boost::shared_ptr<ActivationContext>(new ActivationContextFile());
    return boost::shared_ptr<ActivationContext>();
+}
+
+json::Object ActivationContext::buildEvaluationStatus(bool verbose)
+{
+   json::Object statusJson;
+   uint32_t daysRemaining = 0;
+   trialDays(&daysRemaining);
+
+   if (daysRemaining > 0)
+   {
+      statusJson["status"] = "evaluation";
+      statusJson["days-left"] = static_cast<int>(daysRemaining);
+      if (verbose)
+      {
+         statusJson["trial-type"] = trialType();
+      }
+   }
+   else
+   {
+      statusJson["status"] = "expired";
+      statusJson["has-key"] = hasProductKey();
+      statusJson["has-trial"] = hasTrial();
+   }
+   maybeAddLicenseField("license-file", &statusJson);
+   maybeAddLicenseField("licensee", &statusJson);
+
+   return statusJson;
+}
+
+void ActivationContext::reportEvaluationStatus()
+{
+   if (options().quiet())
+      return;
+
+   uint32_t daysRemaining = 0;
+   trialDays(&daysRemaining);
+
+   std::cout << std::endl;
+   bool hasKey = hasProductKey();
+
+   // print trial type if we don't have a key
+   if (!hasKey)
+   {
+      printField("Trial-Type", trialType());
+   }
+   if (daysRemaining > 0)
+   {
+      printField("Status", "Evaluation");
+      printField("Days-Left", daysRemaining);
+   }
+   else
+   {
+      printField("Status", "Expired");
+      printField("Has-Key", hasKey ? "Yes" : "No");
+      printField("Has-Trial", hasTrial());
+   }
+   maybePrintLicenseField("Licensee");
+   maybePrintLicenseField("License-File");
+   std::cout << std::endl;
 }
 
 } // namespace rstudio

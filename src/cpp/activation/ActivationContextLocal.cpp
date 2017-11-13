@@ -442,62 +442,6 @@ int ActivationContextLocal::offlineAlreadyActivated()
    return EXIT_SUCCESS;
 }
 
-void ActivationContextLocal::reportEvaluationStatus()
-{
-   if (options().quiet())
-      return;
-
-   uint32_t daysRemaining = 0;
-   HRESULT hr = trialDaysRemaining(true /* retry */, &daysRemaining);
-
-   std::cout << std::endl;
-   bool hasKey = hasProductKey();
-
-   // print trial type if we don't have a key
-   if (!hasKey)
-   {
-      printField("Trial-Type", trialFlags_ == TA_VERIFIED_TRIAL ?
-            "Verified" : "Unverified");
-   }
-   if (daysRemaining > 0)
-   {
-      printField("Status", "Evaluation");
-      printField("Days-Left", daysRemaining);
-   }
-   else
-   {
-      printField("Status", "Expired");
-      printField("Has-Key", hasKey ? "Yes" : "No");
-      printField("Has-Trial", hr == TA_OK ? "Yes" : "No");
-   }
-   std::cout << std::endl;
-}
-
-json::Object ActivationContextLocal::buildEvaluationStatus(bool verbose)
-{
-   json::Object statusJson;
-   uint32_t daysRemaining = 0;
-   HRESULT hr = trialDaysRemaining(&daysRemaining);
-
-   if (daysRemaining > 0)
-   {
-      statusJson["status"] = "evaluation";
-      statusJson["days-left"] = static_cast<int>(daysRemaining);
-      if (verbose)
-      {
-         statusJson["trial-type"] = trialFlags_ == TA_VERIFIED_TRIAL ? "verified" : "unverified";
-      }
-   }
-   else
-   {
-      statusJson["status"] = "expired";
-      statusJson["has-key"] = hasProductKey();
-      statusJson["has-trial"] = hr != TA_E_MUST_USE_TRIAL;
-   }
-
-   return statusJson;
-}
-
 void ActivationContextLocal::printInternetWarning(std::ostream& os)
 {
    os << "The product is activated however the license manager "
@@ -713,6 +657,11 @@ int ActivationContextLocal::status()
          // show errors that aren't lack of activation
          if (hr != TA_E_ACTIVATE && hr != TA_FAIL)
             std::cerr << errorMessage(hr) << std::endl;
+         
+         // prefetch trial days remaining; triggers auto retry that starts an
+         // eval if one hasn't started yet
+         uint32_t days = 0;
+         trialDaysRemaining(true /* retry */, &days);
 
          reportEvaluationStatus();
       }
@@ -1062,6 +1011,27 @@ int ActivationContextLocal::dispatchCommand(const std::string& command,
    std::cerr << "Unknown command '" << command << "'." << std::endl;
 
    return EXIT_FAILURE;
+}
+
+HRESULT ActivationContextLocal::trialDays(uint32_t* pDaysRemaining)
+{
+   return trialDaysRemaining(pDaysRemaining);
+}
+
+std::string ActivationContextLocal::trialType()
+{
+   return trialFlags_ == TA_VERIFIED_TRIAL ?  "Verified" : "Unverified";
+}
+
+bool ActivationContextLocal::hasTrial()
+{
+   uint32_t daysRemaining = 0;
+   return trialDaysRemaining(&daysRemaining) != TA_E_MUST_USE_TRIAL;
+}
+
+double ActivationContextLocal::expirationTime()
+{
+   return expirationTimeFromField();
 }
 
 } // namespace rstudio

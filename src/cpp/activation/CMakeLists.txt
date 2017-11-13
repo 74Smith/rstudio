@@ -1,7 +1,7 @@
 #
 # CMakeLists.txt
 #
-# Copyright (C) 2009-16 by RStudio, Inc.
+# Copyright (C) 2009-17 by RStudio, Inc.
 #
 
 project (RSERVER_ACTIVATION)
@@ -118,6 +118,8 @@ set(RSERVER_ACTIVATION_SOURCE_FILES
    ActivationContext.cpp
    ActivationSystem.cpp
    LicenseFile.cpp
+   LicenseFileKey.cpp
+   LicenseFileTrial.cpp
 )
 
 if(UNIX)

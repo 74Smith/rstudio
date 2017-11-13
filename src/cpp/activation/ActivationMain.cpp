@@ -201,7 +201,8 @@ int main(int argc, char * const argv[])
                options.command() == "acquire-lease" || 
                options.command() == "activate-file" ||
                options.command() == "status-local-json" ||
-               options.command() == "status-remote-json")
+               options.command() == "status-remote-json" ||
+               options.command() == "activate")
       {
          // these commands have special behavior if a license file is present
          pctx = boost::shared_ptr<ActivationContext>(new ActivationContextFile());

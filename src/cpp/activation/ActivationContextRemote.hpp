@@ -65,6 +65,11 @@ private:
                            PLATFORM_CHAR* buffer,
                            int bufSize);
    std::string getProductKey();
+   bool hasProductKey();
+   HRESULT trialDays(uint32_t* pDaysRemaining);
+   std::string trialType();
+   bool hasTrial();
+   double expirationTime();
 
    // members
    bool haveLease_;

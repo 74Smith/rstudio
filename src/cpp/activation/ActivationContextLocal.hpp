@@ -61,10 +61,8 @@ private:
          const std::string& type,
          boost::function<HRESULT(const PLATFORM_CHAR*)> generator);
    int offlineAlreadyActivated();
-   void reportEvaluationStatus();
    uint32_t activationFlags();
    void printInternetWarning(std::ostream& os);
-   core::json::Object buildEvaluationStatus(bool verbose);
    bool hasProductKey();
    HRESULT trialDaysRemaining(uint32_t* pDaysRemaining);
    HRESULT trialDaysRemaining(bool retry, uint32_t* pDaysRemaining);
@@ -78,6 +76,10 @@ private:
                            PLATFORM_CHAR* buffer,
                            int bufSize);
    std::string getProductKey();
+   HRESULT trialDays(uint32_t* pDaysRemaining);
+   std::string trialType();
+   bool hasTrial();
+   double expirationTime();
 
    uint32_t trialFlags_;
 };

@@ -15,8 +15,11 @@
 
 #include "ActivationContextFile.hpp"
 #include "LicenseFile.hpp"
+#include "LicenseFileKey.hpp"
+#include "LicenseFileTrial.hpp"
 
 #include <boost/algorithm/string/replace.hpp>
+#include <boost/make_shared.hpp>
 
 #include <core/DateTime.hpp>
 #include <core/FileSerializer.hpp>
@@ -34,7 +37,8 @@ using namespace rstudio::core;
 namespace rstudio {
 namespace activation {
 
-HRESULT LicenseFile::loadLicenseFile(const FilePath& file)
+HRESULT LicenseFile::loadLicenseFile(const FilePath& file, 
+      boost::shared_ptr<LicenseFile>* pFile)
 {
    // read the licensing data from the file
    std::string fileContents;
@@ -109,49 +113,78 @@ HRESULT LicenseFile::loadLicenseFile(const FilePath& file)
       return LF_E_PARSE;
    }
 
+   // figure out what kind of license we're dealing with
+   std::string licenseType;
+   error = json::readObject(licenseData.get_obj(), "type", &licenseType);
+   if (error) 
+   {
+      return LF_E_FIELDS;
+   }
+
+   if (licenseType == LICENSE_TYPE_KEY)
+   {
+      *pFile = boost::make_shared<LicenseFileKey>();
+   }
+   else if (licenseType == LICENSE_TYPE_TRIAL)
+   {
+      *pFile = boost::make_shared<LicenseFileTrial>();
+   }
+   else
+   {
+      return LF_E_LICENSE_TYPE;
+   }
+
+   return (*pFile)->loadLicenseData(licenseData.get_obj());
+}
+
+HRESULT LicenseFile::loadLicenseData(const json::Object& data)
+{
    // intermediate objects
+   json::Object licenseContents;
    std::string issueDate;
-   json::Array fields;
+   std::string signature;
 
-   // read all the license fields
-   error = json::readObject(licenseData.get_obj(),
-         "product_name",    &productName_, 
-         "product_guid",    &productGuid_,
-         "issue_code",      &issueCode_,
-         "product_key",     &productKey_,
-         "fields",          &fields,
-         "issue_date",      &issueDate,
-         "licensee",        &licensee_,
-         "signature",       &signature_);
-
+   // extract the shared license object
+   Error error = json::readObject(data, 
+         "license",   &licenseContents,
+         "signature", &signature_);
    if (error)
    {
       return LF_E_FIELDS;
    }
 
-   // parse the issue date
-   if (!date_time::parseUtcTimeFromIsoString(issueDate, &issueDate_))
+   // read the top-level licensing fields
+   error = json::readObject(licenseContents,
+         "product_name",    &productName_, 
+         "product_guid",    &productGuid_,
+         "issue_code",      &issueCode_,
+         "issue_date",      &issueDate,
+         "expiration_date", &expirationString_,
+         "licensee",        &licensee_);
+   if (error)
+   {
+      return LF_E_FIELDS;
+   }
+
+   // parse the issue date and expiration date
+   if (!date_time::parseUtcTimeFromIsoString(issueDate, &issueDate_) ||
+       !date_time::parseUtcTimeFromIsoString(expirationString_, &expirationDate_))
    {
       return LF_E_DATES; 
    }
 
-   // read each feature field; ignore anything that doesn't look like a feature
-   for (size_t i = 0; i < fields.size(); i++)
-   {
-      json::Value val = fields.at(i);
-      if (val.type() != json::ObjectType)
-         continue;
-      std::string name, value;
-      error = json::readObject(val.get_obj(), 
-         "name",  &name,
-         "value", &value);
-      if (error)
-         continue;
-
-      fields_[name] = value;
-   }
-
    return LF_OK;
+}
+
+std::string LicenseFile::expirationString()
+{
+   // the text of the expiration date is preserved for use in the HMAC signature
+   return expirationString_;
+}
+
+boost::posix_time::ptime LicenseFile::expirationDate()
+{
+   return expirationDate_;
 }
 
 HRESULT LicenseFile::isGenuine()
@@ -163,13 +196,11 @@ HRESULT LicenseFile::isGenuine()
    }
 
    // check internal signature
-   std::string message(productGuid() + productKey() + licensee() + 
-         featureValue("expiration") + issueCode());
    unsigned char k[] = { 18, 112, 186, 57,  219,  27, 62, 237, 
                          99, 229, 254, 164, 206, 169, 43 };
    std::vector<unsigned char> kv(k, k+15);
    std::vector<unsigned char> s;
-   Error error = core::system::crypto::HMAC_SHA2(message, kv, &s);
+   Error error = core::system::crypto::HMAC_SHA2(signatureText(), kv, &s);
    if (error) 
    {
       return LF_E_HMAC;
@@ -199,12 +230,7 @@ std::string LicenseFile::issueCode()
    return issueCode_;
 }
 
-std::string LicenseFile::productKey()
-{
-   return productKey_;
-}
-
-std::string LicenseFile::featureValue(const std::string& feature)
+std::string LicenseFile::feature(const std::string& feature)
 {
    // special treatment for built-in/non LimeLM fields
    if (feature == "licensee")
@@ -215,16 +241,10 @@ std::string LicenseFile::featureValue(const std::string& feature)
    {
       return issueCode();
    }
-
-   // check LimeLM features
-   std::map<std::string, std::string>::iterator it = fields_.find(feature);
-   if (it == fields_.end())
+   else
    {
-      // for symmetry with LimeLM, we just return an empty string when asked for a feature that
-      // isn't defined
-      return std::string();
+      return featureValue(feature);
    }
-   return it->second;
 }
 
 boost::posix_time::ptime LicenseFile::issueDate()

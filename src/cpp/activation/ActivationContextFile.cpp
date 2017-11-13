@@ -14,6 +14,8 @@
  */
 
 #include "ActivationContextFile.hpp"
+#include "LicenseFileKey.hpp"
+#include "LicenseFileTrial.hpp"
 
 #include <cstdio>
 
@@ -66,8 +68,8 @@ bool ActivationContextFile::loadData(const FilePath& dataDir)
    licenseFile_ = licenseFile;
 
    // parse the file
-   boost::shared_ptr<LicenseFile> pLicenseFile(new LicenseFile());
-   loadStatus_ = pLicenseFile->loadLicenseFile(licenseFile_);
+   boost::shared_ptr<LicenseFile> pLicenseFile;
+   loadStatus_ = LicenseFile::loadLicenseFile(licenseFile_, &pLicenseFile);
    if (loadStatus_ == LF_OK)
    {
       pLicenseData_ = pLicenseFile;
@@ -164,7 +166,7 @@ HRESULT ActivationContextFile::getFeatureValue(const PLATFORM_CHAR* name,
    }
    else if (pLicenseData_)
    {
-      value = utf8ToPlatform(pLicenseData_->featureValue(platformToUtf8(name)));
+      value = utf8ToPlatform(pLicenseData_->feature(platformToUtf8(name)));
    }
 
    // if the buffer's too small to hold the value, return the required buffer size
@@ -181,8 +183,13 @@ HRESULT ActivationContextFile::getFeatureValue(const PLATFORM_CHAR* name,
 
 std::string ActivationContextFile::getProductKey()
 {
-   if (pLicenseData_)
-      return pLicenseData_->productKey();
+   // get product key from license file (if it's a key file)
+   boost::shared_ptr<LicenseFileKey> pKey = 
+      boost::dynamic_pointer_cast<LicenseFileKey>(pLicenseData_);
+   if (pKey)
+      return pKey->productKey();
+
+   // no product key
    return "";
 }
 
@@ -199,6 +206,18 @@ HRESULT ActivationContextFile::licenseStatus()
    return loadStatus_;
 }
 
+void ActivationContextFile::reportStatus()
+{
+   LicenseType type = pLicenseData_->licenseType();
+   if (type == LicenseTypeFull)
+   {
+      reportActivatedStatus();
+   }
+   else if (type == LicenseTypeTrial)
+   {
+      reportEvaluationStatus();
+   }
+}
 
 int ActivationContextFile::status()
 {
@@ -212,9 +231,9 @@ int ActivationContextFile::status()
    }
    else
    {
-      // license file is OK (note that reportActivatedStatus validates
+      // license file is OK (note that reportStatus validates
       // expiration for us)
-      reportActivatedStatus();
+      reportStatus();
    }
 
    return EXIT_SUCCESS;
@@ -224,7 +243,16 @@ int ActivationContextFile::deactivate()
 {
    std::cerr << "The 'deactivate' command cannot be used with a license file "
                 "(no deactivation is necessary). If you wish to deactivate a "
-                "traditional license, remove the license file at " <<
+                "license key, remove the license file at " <<
+                licenseFile_.absolutePath() << " first." << std::endl;
+   return EXIT_SUCCESS;
+}
+
+int ActivationContextFile::activate()
+{
+   std::cerr << "The 'activate' command cannot be used because a license file "
+                "is present. If you wish to wish to activate using a license " 
+                "key instead of a file, remove the license file at " <<
                 licenseFile_.absolutePath() << " first." << std::endl;
    return EXIT_SUCCESS;
 }
@@ -235,20 +263,26 @@ int ActivationContextFile::verify(bool verbose)
    json::Object statusJson;
    if (status == LF_OK)
    {
-      statusJson = buildActivatedStatus(verbose);
+      LicenseType type = pLicenseData_->licenseType();
+      if (type == LicenseTypeFull)
+      {
+         statusJson = buildActivatedStatus(verbose);
+      }
+      else if (type == LicenseTypeTrial)
+      {
+         statusJson = buildEvaluationStatus(verbose);
+      }
    }
    else
    {
       // see if we have a product key
-      bool hasProductKey = false;
       std::string licensee = "";
       if (pLicenseData_)
       {
-         hasProductKey = !pLicenseData_->productKey().empty();
          licensee = pLicenseData_->licensee();
       }
       statusJson["status"] = "expired";
-      statusJson["has-key"] = hasProductKey;
+      statusJson["has-key"] = hasProductKey();
       statusJson["has-trial"] = false;
       statusJson["licensee"] = licensee;
       if (licenseFile_.exists())
@@ -294,8 +328,8 @@ int ActivationContextFile::activateFile(const std::string& path)
 
    // load licensing data from the file to be sure it's valid (installing an
    // invalid license puts us in a bad spot!)
-   boost::shared_ptr<LicenseFile> pLicenseFile(new LicenseFile());
-   HRESULT hr = pLicenseFile->loadLicenseFile(licenseFile);
+   boost::shared_ptr<LicenseFile> pLicenseFile;
+   HRESULT hr = LicenseFile::loadLicenseFile(licenseFile, &pLicenseFile);
    if (hr == LF_OK)
    {
       pLicenseData_ = pLicenseFile;
@@ -311,6 +345,12 @@ int ActivationContextFile::activateFile(const std::string& path)
    {
       reportError("validating license file", hr);
       return EXIT_FAILURE;
+   }
+
+   // make sure we don't try to activate a file that's already activated
+   if (licenseFile_ == licenseFile)
+   {
+      reportError("moving license file", LF_E_ACTIVATED);
    }
 
    // did we find an existing file? if so, remove it first
@@ -381,7 +421,7 @@ int ActivationContextFile::activateFile(const std::string& path)
 
    // remember new location and report the status with the new license
    licenseFile_ = destFile;
-   reportActivatedStatus();
+   reportStatus();
    return EXIT_SUCCESS;
 }
 
@@ -414,6 +454,10 @@ int ActivationContextFile::dispatchCommand(const std::string& command,
    else if (command == "deactivate")
    {
       return deactivate();
+   }
+   else if (command == "activate")
+   {
+      return activate();
    }
    else if (command == "status-local-json")
    {
@@ -481,10 +525,48 @@ std::string ActivationContextFile::errorMessage(HRESULT status)
 
       case LF_E_LENGTH:
            return "The license file is missing information.";
+
+      case LF_E_LICENSE_TYPE:
+           return "This type of license file is not supported.";
+
+      case LF_E_ACTIVATED:
+           return "This license file is already activated.";
    }
    return "Unknown error.";
 }
 
+HRESULT ActivationContextFile::trialDays(uint32_t* pDaysRemaining)
+{
+   if (pDaysRemaining != NULL)
+      *pDaysRemaining = computeDaysLeft();
+   return LF_OK;
+}
+
+std::string ActivationContextFile::trialType()
+{
+   return "File";
+}
+
+bool ActivationContextFile::hasTrial()
+{
+   return pLicenseData_ && 
+          pLicenseData_->licenseType() == LicenseTypeTrial;
+}
+
+double ActivationContextFile::expirationTime()
+{
+   if (pLicenseData_)
+   {
+      return date_time::millisecondsSinceEpoch(pLicenseData_->expirationDate());
+   }
+   return 0;
+}
+
+bool ActivationContextFile::hasProductKey()
+{
+   return pLicenseData_ &&
+          pLicenseData_->licenseType() == LicenseTypeFull;
+}
 
 } // namespace rstudio
 } // namespace activation

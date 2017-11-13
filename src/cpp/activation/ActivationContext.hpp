@@ -54,16 +54,20 @@ protected:
    int reportError(const std::string& action, HRESULT hr);
    std::string getLicenseField(const std::string& name,
                                const std::string& defaultValue = std::string());
-   double expirationTime();
-   std::string computeActivatedStatus(bool toLower = false);
-   void reportActivatedStatus();
-   core::json::Object buildActivatedStatus(bool verbose);
+   double expirationTimeFromField();
    bool emitSignedJson(const core::json::Object& json);
    bool verifyArgumentProvided(const std::string& name, 
          const std::string& command, const std::string& arg);
    void updateVerifyConfig(bool offline);
    void printLicenseFields();
    int computeDaysLeft();
+
+   // status reporting
+   std::string computeActivatedStatus(bool toLower = false);
+   void reportActivatedStatus();
+   core::json::Object buildActivatedStatus(bool verbose);
+   void reportEvaluationStatus();
+   core::json::Object buildEvaluationStatus(bool verbose);
 
    // manipulate custom licensing fields 
    template <typename T>
@@ -83,6 +87,11 @@ protected:
                                    int bufSize) = 0;
    virtual std::string errorMessage(HRESULT status) = 0;
    virtual std::string getProductKey() = 0;
+   virtual bool hasProductKey() = 0;
+   virtual HRESULT trialDays(uint32_t* pDaysRemaining) = 0;
+   virtual std::string trialType() = 0;
+   virtual bool hasTrial() = 0;
+   virtual double expirationTime() = 0;
 
 private:
    uint32_t handle_;
