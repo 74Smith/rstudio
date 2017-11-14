@@ -41,6 +41,7 @@ class Api : public boost::enable_shared_from_this<Api>
 {
 public:
    Api(const core::FilePath& scratchPath,
+       bool saveUnspecifiedOutput,
        const boost::posix_time::time_duration& jobExpirationTime,
        const boost::posix_time::time_duration& jobPruneCheckTime,
        boost::shared_ptr<IFrameworkCommunicator> comms,
@@ -63,6 +64,7 @@ public:
 
 private:
    core::FilePath scratchPath_;
+   bool saveUnspecifiedOutput_;
    boost::posix_time::time_duration jobExpirationTime_;
    boost::posix_time::time_duration jobPruneCheckTime_;
    boost::shared_ptr<IFrameworkCommunicator> comms_;
@@ -86,7 +88,8 @@ private:
    void onPruneTimer(const boost::system::error_code& ec);
    uint64_t nextResponseId() { return responseId_.fetch_add(1) + 1; }
    std::string generateId();
-   std::string getJobFilename(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob);
+   std::string getJobFilename(JobPtr pJob);
+   void getJobOutputPaths(JobPtr pJob, std::string* pStdOut, std::string* pStdErr);
    void saveJob(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob, bool persist = true);
    void writeJobToFile(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob);
    void deleteJobFile(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob);

@@ -142,6 +142,7 @@ int main(int argc, char** argv)
    // initialize api to process requests from spawner framework
    boost::shared_ptr<impls::local::Api> api(new impls::local::Api(
                                                options.scratchPath(),
+                                               options.saveUnspecifiedOutput(),
                                                boost::posix_time::hours(options.jobExpiryHours()),
                                                boost::posix_time::hours(1), comms, supervisor));
    Error error = api->init();

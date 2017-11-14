@@ -117,7 +117,7 @@ context("LocalSpawnerApiTests")
       boost::shared_ptr<IFrameworkCommunicator> comms(new MemoryFrameworkCommunicator);
       core::system::AsioProcessSupervisor supervisor(comms->ioService());
 
-      boost::shared_ptr<Api> api(new Api(s_testDir, hours(1), hours(1), comms, supervisor));
+      boost::shared_ptr<Api> api(new Api(s_testDir, true, hours(1), hours(1), comms, supervisor));
       REQUIRE_FALSE(api->init());
    }
 
@@ -126,7 +126,7 @@ context("LocalSpawnerApiTests")
       boost::shared_ptr<IFrameworkCommunicator> comms(new MemoryFrameworkCommunicator);
       core::system::AsioProcessSupervisor supervisor(comms->ioService());
 
-      boost::shared_ptr<Api> api(new Api(s_testDir, hours(1), hours(1), comms, supervisor));
+      boost::shared_ptr<Api> api(new Api(s_testDir, true, hours(1), hours(1), comms, supervisor));
       REQUIRE_FALSE(api->init());
 
       Job job;
@@ -185,7 +185,7 @@ context("LocalSpawnerApiTests")
       writeStringToFile(s_testDir.childPath("testjob.job"), jobJson, string_utils::LineEndingPosix);
       writeStringToFile(s_testDir.childPath("testjob2.job"), jobJson2, string_utils::LineEndingPosix);
 
-      boost::shared_ptr<Api> api(new Api(s_testDir, seconds(2), seconds(1), comms, supervisor));
+      boost::shared_ptr<Api> api(new Api(s_testDir, true, seconds(2), seconds(1), comms, supervisor));
       CHECK_FALSE(api->init());
 
       // initial state should contain the jobs loaded from disk
@@ -224,7 +224,7 @@ context("LocalSpawnerApiTests")
       std::string jobJson = json::write(job.toJson());
       writeStringToFile(s_testDir.childPath("testjob3.job"), jobJson, string_utils::LineEndingPosix);
 
-      boost::shared_ptr<Api> api(new Api(s_testDir, seconds(2), seconds(1), comms, supervisor));
+      boost::shared_ptr<Api> api(new Api(s_testDir, true, seconds(2), seconds(1), comms, supervisor));
       CHECK_FALSE(api->init());
 
       // initial state should contain the job loaded from disk

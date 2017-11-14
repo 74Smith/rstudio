@@ -38,12 +38,14 @@ using namespace core::system;
 using namespace plugins;
 
 Api::Api(const FilePath& scratchPath,
+         bool saveUnspecifiedOutput,
          const boost::posix_time::time_duration& jobExpirationTime,
          const boost::posix_time::time_duration& jobPruneCheckTime,
          boost::shared_ptr<IFrameworkCommunicator> comms,
          core::system::AsioProcessSupervisor& supervisor) :
-   scratchPath_(scratchPath), jobExpirationTime_(jobExpirationTime),
-   jobPruneCheckTime_(jobPruneCheckTime), comms_(comms), supervisor_(supervisor), responseId_(0)
+   scratchPath_(scratchPath), saveUnspecifiedOutput_(saveUnspecifiedOutput),
+   jobExpirationTime_(jobExpirationTime), jobPruneCheckTime_(jobPruneCheckTime),
+   comms_(comms), supervisor_(supervisor), responseId_(0)
 {
 }
 
@@ -246,6 +248,10 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
       return;
    }
 
+   // assign a unique id to the job
+   pJob->id = generateId();
+
+   // get username to run the job as
    std::string username = request->username;
 
    // if auth is turned off or the request was sent by a super user, request username will be "*"
@@ -260,6 +266,7 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
       return;
    }
 
+   // parse job command and arguments
    std::vector<std::string> jobArgs = pJob->args;
    std::string command = pJob->exe;
 
@@ -272,10 +279,16 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
       std::string argsStr = algorithm::join(jobArgs, " ");
       std::string shellCommand = pJob->command + " " + argsStr;
 
-      if (!pJob->stdoutFile.empty())
-         shellCommand += " > " + shell_utils::escape(pJob->stdoutFile);
-      if (!pJob->stderrFile.empty())
-         shellCommand += " 2> " + shell_utils::escape(pJob->stderrFile);
+      // redirect stdout/stderr streams if requested
+      std::string stdoutFile;
+      std::string stderrFile;
+      getJobOutputPaths(pJob, &stdoutFile, &stderrFile);
+
+      if (!stdoutFile.empty())
+         shellCommand += " > " + shell_utils::escape(stdoutFile);
+
+      if (!stderrFile.empty())
+         shellCommand += " 2> " + shell_utils::escape(stderrFile);
 
       jobArgs = {"-c", shellCommand};
    }
@@ -393,7 +406,6 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
    // set running status
    pJob->pid = child->pid();
    pJob->status = impls::Job::Status::Running;
-   pJob->id = generateId();
    setLastUpdateTime(lock, pJob);
 
    // save initial job state
@@ -430,6 +442,25 @@ void Api::getJobResourceUtilization(boost::shared_ptr<JobResourceUtilizationRequ
 
 }
 
+std::string Api::getJobFilename(JobPtr pJob)
+{
+   return pJob->id + ".job";
+}
+
+void Api::getJobOutputPaths(JobPtr pJob, std::string* pStdOut, std::string* pStdErr)
+{
+   // note: default output paths are only returned if we are configured to save unspecified output
+   if (!pJob->stdoutFile.empty())
+      *pStdOut = pJob->stdoutFile;
+   else if (saveUnspecifiedOutput_)
+      *pStdOut = pJob->id + ".stdout";
+
+   if (!pJob->stderrFile.empty())
+      *pStdErr = pJob->stderrFile;
+   else if (saveUnspecifiedOutput_)
+      *pStdErr = pJob->id + ".stderr";
+}
+
 void Api::saveJob(const boost::unique_lock<boost::mutex>& jobLock,
                   JobPtr pJob, bool persist)
 {
@@ -449,15 +480,6 @@ void Api::saveJob(const boost::unique_lock<boost::mutex>& jobLock,
    }
 }
 
-std::string Api::getJobFilename(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob)
-{
-   // assert that job lock is held - the job lock MUST be acquired before calling this method
-   // otherwise, the job could be edited in-memory while attempting to be stored
-   BOOST_ASSERT(jobLock.owns_lock());
-
-   return safe_convert::numberToString(pJob->id) + ".job";
-}
-
 void Api::writeJobToFile(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob)
 {
    // assert that job lock is held - the job lock MUST be acquired before calling this method
@@ -465,7 +487,7 @@ void Api::writeJobToFile(const boost::unique_lock<boost::mutex>& jobLock, JobPtr
    BOOST_ASSERT(jobLock.owns_lock());
 
    std::string jsonContents = json::write(pJob->toJson());
-   std::string filename = getJobFilename(jobLock, pJob);
+   std::string filename = getJobFilename(pJob);
 
    Error error = core::writeStringToFile(scratchPath_.childPath(filename), jsonContents,
                                          string_utils::LineEndingPosix);
@@ -476,10 +498,10 @@ void Api::writeJobToFile(const boost::unique_lock<boost::mutex>& jobLock, JobPtr
 void Api::deleteJobFile(const boost::unique_lock<rstudio_boost::mutex> &jobLock, JobPtr pJob)
 {
    // assert that job lock is held - the job lock MUST be acquired before calling this method
-   // otherwise, the job could be edited in-memory while attempting to be stored
+   // otherwise, the job could be edited in-memory while attempting to determine which file to delete
    BOOST_ASSERT(jobLock.owns_lock());
 
-   std::string filename = getJobFilename(jobLock, pJob);
+   std::string filename = getJobFilename(pJob);
 
    FilePath file(filename);
 
