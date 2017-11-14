@@ -117,10 +117,10 @@ Error Api::loadJobsFromFile()
          continue;
       }
 
-      if (pJob->status == "Running")
+      if (pJob->status == impls::Job::Status::Running)
       {
          // check to make sure this job's process is still running - if not, simply discard it
-         if (!core::system::isProcessRunning(pJob->pid))
+         if (pJob->pid != boost::none && !core::system::isProcessRunning(pJob->pid.get()))
          {
             deleteJobFile(pJob->lock(), pJob);
             continue;
@@ -163,8 +163,12 @@ void Api::pruneExpiredJobs()
    {
       JobPtr job = iter->second;
 
-      if (job->status == "Running")
+      if (job->status == impls::Job::Status::Running)
          continue;
+
+      // make sure the last update time has been initialized
+      // all code paths dealing with a job should update this value
+      BOOST_ASSERT(job->lastUpdateTime != boost::posix_time::not_a_date_time);
 
       if ((now - job->lastUpdateTime) > jobExpirationTime_)
       {
@@ -359,7 +363,7 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
 
       // mark this job as exited
       pJob->exitCode = exitCode;
-      pJob->status = "Finished";
+      pJob->status = impls::Job::Status::Finished;
       setLastUpdateTime(lock, pJob);
 
       writeJobToFile(lock, pJob);
@@ -388,7 +392,7 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
 
    // set running status
    pJob->pid = child->pid();
-   pJob->status = "Running";
+   pJob->status = impls::Job::Status::Running;
    pJob->id = generateId();
    setLastUpdateTime(lock, pJob);
 
@@ -482,6 +486,12 @@ void Api::deleteJobFile(const boost::unique_lock<rstudio_boost::mutex> &jobLock,
    Error error = file.removeIfExists();
    if (error)
       LOG_ERROR(error);
+}
+
+size_t Api::numJobs() const
+{
+   boost::shared_lock<boost::shared_mutex> lock(mutex_);
+   return jobs_.size();
 }
 
 } // namespace local

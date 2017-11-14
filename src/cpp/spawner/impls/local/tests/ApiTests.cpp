@@ -32,6 +32,17 @@ namespace local {
 
 struct MemoryFrameworkCommunicator : IFrameworkCommunicator
 {
+   MemoryFrameworkCommunicator()
+   {
+      threads.push_back(boost::shared_ptr<boost::thread>(
+                           new boost::thread(&MemoryFrameworkCommunicator::workThread, this)));
+   }
+
+   ~MemoryFrameworkCommunicator()
+   {
+      stopThreads();
+   }
+
    void registerRequestHandler(RequestHandler handler)
    {
    }
@@ -47,16 +58,53 @@ struct MemoryFrameworkCommunicator : IFrameworkCommunicator
 
    void stop()
    {
+      stopThreads();
+   }
+
+   void workThread()
+   {
+      boost::asio::io_service::work work(ioService_);
+      ioService_.run();
+   }
+
+   void stopThreads()
+   {
+      ioService_.stop();
+
+      for (const boost::shared_ptr<boost::thread>& thread : threads)
+      {
+         thread->join();
+      }
    }
 
    std::vector<PluginResponse> responses;
+   std::vector<boost::shared_ptr<boost::thread> > threads;
 };
+
+namespace {
+
+FilePath s_testDir("/tmp/local-spawner-tests");
+std::string s_testUser = "kfeinauer";
+
+void cleanupJobs()
+{
+   std::vector<FilePath> files;
+   s_testDir.children(&files);
+
+   for (const FilePath& file : files)
+   {
+      if (file.absolutePath().find(".job") == std::string::npos)
+         continue;
+
+      // delete *.job files
+      file.remove();
+   }
+}
+
+}
 
 context("LocalSpawnerApiTests")
 {
-   FilePath s_testDir("/tmp/local-spawner-tests");
-   std::string s_testUser = "kfeinauer";
-
    test_that("init tests")
    {
       // this is not a test - just used to initialize state to begin testing
@@ -98,12 +146,95 @@ context("LocalSpawnerApiTests")
       boost::this_thread::sleep(seconds(1));
 
       // check to make sure the stdout file exists and contains the expected output
-      REQUIRE(stdoutFile.exists());
+      CHECK(stdoutFile.exists());
 
       std::string stdoutContents;
       readStringFromFile(stdoutFile, &stdoutContents, string_utils::LineEndingPosix);
 
-      REQUIRE(string_utils::trimWhitespace(stdoutContents) == s_testDir.absolutePath());
+      CHECK(string_utils::trimWhitespace(stdoutContents) == s_testDir.absolutePath());
+
+      cleanupJobs();
+   }
+
+   test_that("Expired jobs are pruned")
+   {
+      boost::shared_ptr<IFrameworkCommunicator> comms(new MemoryFrameworkCommunicator);
+      core::system::AsioProcessSupervisor supervisor(comms->ioService());
+
+      Job job;
+      job.id = "testjob";
+      job.name = "Fantastical Job";
+      job.user = s_testUser;
+      job.workingDirectory = "/tmp";
+      job.command = "pwd";
+      job.status = Job::Status::Finished;
+
+      Job job2;
+      job.id = "testjob2";
+      job2.name = "Fantastical Job 2";
+      job2.user = s_testUser;
+      job2.command = "printenv";
+      job2.status = Job::Status::Failed;
+
+      ptime now = microsec_clock::universal_time();
+      job.lastUpdateTime = now + seconds(1);
+      job2.lastUpdateTime = now + seconds(4);
+
+      std::string jobJson = json::write(job.toJson());
+      std::string jobJson2 = json::write(job2.toJson());
+      writeStringToFile(s_testDir.childPath("testjob.job"), jobJson, string_utils::LineEndingPosix);
+      writeStringToFile(s_testDir.childPath("testjob2.job"), jobJson2, string_utils::LineEndingPosix);
+
+      boost::shared_ptr<Api> api(new Api(s_testDir, seconds(2), seconds(1), comms, supervisor));
+      CHECK_FALSE(api->init());
+
+      // initial state should contain the jobs loaded from disk
+      CHECK(api->numJobs() == 2);
+
+      boost::this_thread::sleep(seconds(4));
+
+      // after pruning, first job should go away
+      CHECK(api->numJobs() == 1);
+
+      boost::this_thread::sleep(seconds(4));
+
+      // second pruning should remove second job
+      CHECK(api->numJobs() == 0);
+
+      cleanupJobs();
+   }
+
+   test_that("Unexpired jobs are not pruned")
+   {
+      boost::shared_ptr<IFrameworkCommunicator> comms(new MemoryFrameworkCommunicator);
+      core::system::AsioProcessSupervisor supervisor(comms->ioService());
+
+      Job job;
+      job.id = "testjob";
+      job.name = "Fantastical Job";
+      job.user = s_testUser;
+      job.workingDirectory = "/tmp";
+      job.command = "pwd";
+      job.status = Job::Status::Finished;
+
+      ptime now = microsec_clock::universal_time();
+      job.lastUpdateTime = now + hours(1);
+
+      std::string jobJson = json::write(job.toJson());
+      writeStringToFile(s_testDir.childPath("testjob.job"), jobJson, string_utils::LineEndingPosix);
+
+      boost::shared_ptr<Api> api(new Api(s_testDir, seconds(2), seconds(1), comms, supervisor));
+      CHECK_FALSE(api->init());
+
+      // initial state should contain the job loaded from disk
+      CHECK(api->numJobs() == 1);
+
+      boost::this_thread::sleep(seconds(5));
+
+      // job should not be pruned
+      CHECK(api->numJobs() == 1);
+
+      cleanupJobs();
    }
 
    test_that("cleanup tests")

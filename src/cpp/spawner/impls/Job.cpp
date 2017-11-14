@@ -118,13 +118,21 @@ Error Job::fromJson(const json::Object &jobJson, JobPtr *pOut)
       return error;
 
    // read optional params
+   error = json::getOptionalParam(jobJson, "id", std::string(), &job->id);
+   if (error)
+      return error;
+
    error = json::getOptionalParam(jobJson, "exitCode", -1, &job->exitCode);
    if (error)
       return error;
 
-   error = json::getOptionalParam(jobJson, "pid", -1, &job->pid);
+   pid_t pid;
+   error = json::getOptionalParam(jobJson, "pid", -1, &pid);
    if (error)
       return error;
+
+   if (pid >= 0)
+      job->pid = pid;
 
    error = json::getOptionalParam(jobJson, "command", std::string(), &job->command);
    if (error)
@@ -274,7 +282,10 @@ core::json::Object Job::toJson() const
    object["containerImage"] = containerImage;
    object["host"] = host;
    object["status"] = status;
-   object["pid"] = pid;
+
+   if (pid != boost::none)
+      object["pid"] = pid.get();
+
    object["exitCode"] = exitCode;
    object["command"] = command;
    object["exe"] = exe;

@@ -19,6 +19,7 @@
 #include <string>
 #include <vector>
 
+#include <boost/optional/optional_io.hpp>
 #include <boost/thread.hpp>
 
 #include <core/Error.hpp>
@@ -116,7 +117,7 @@ public:
    std::vector<JobConfig> config;
    std::vector<ResourceLimit> resourceLimits;
    std::string status;
-   pid_t pid;
+   boost::optional<pid_t> pid;
    int exitCode;
    std::string command;
    std::string exe;
@@ -124,6 +125,16 @@ public:
    std::string stdoutFile;
    std::string stderrFile;
    boost::posix_time::ptime lastUpdateTime;
+
+   struct Status
+   {
+      static constexpr const char* Pending = "Pending";
+      static constexpr const char* Running = "Running";
+      static constexpr const char* Suspended = "Suspended";
+      static constexpr const char* Failed = "Failed";
+      static constexpr const char* Finished = "Finished";
+      static constexpr const char* Killed = "Killed";
+   };
 
 private:
    boost::mutex mutex_;

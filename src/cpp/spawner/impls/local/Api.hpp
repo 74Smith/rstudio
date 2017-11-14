@@ -50,6 +50,8 @@ public:
    // caller must ensure communicator is started afterwards
    core::Error init();
 
+   size_t numJobs() const;
+
    // request handler impls - public for easy test accessibility
    void getClusterInfo(boost::shared_ptr<ClusterInfoRequest> request);
    void submitJob(boost::shared_ptr<SubmitJobRequest> request);
@@ -67,7 +69,11 @@ private:
    core::system::AsioProcessSupervisor& supervisor_;
 
    std::atomic<uint64_t> responseId_;
-   boost::shared_mutex mutex_;
+
+   // mutex is mutable because we have some const operations that acquire the lock in shared mode
+   // this technically means the mutex is not const, but we deem this an acceptable semantic
+   mutable boost::shared_mutex mutex_;
+
    typedef std::map<std::string, JobPtr> JobMap;
    JobMap jobs_;
 
