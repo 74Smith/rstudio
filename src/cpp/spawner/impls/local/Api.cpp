@@ -209,6 +209,10 @@ std::string Api::generateId()
    std::string id;
    crypto::base64Encode(random, &id);
 
+   // since job ids make up part of job filenames, change the base-64 '/' character
+   // to something that is more filesystem friendly
+   boost::replace_all(id, "/", "0");
+
    return id;
 }
 

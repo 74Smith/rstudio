@@ -14,9 +14,11 @@
  */
 
 #include <core/system/FileMode.hpp>
+#include <core/FileLogWriter.hpp>
 #include <core/FileSerializer.hpp>
 
 #include <impls/FrameworkCommunicator.hpp>
+#include <spawner/Util.hpp>
 
 #include <tests/TestThat.hpp>
 
@@ -110,6 +112,12 @@ context("LocalSpawnerApiTests")
       // this is not a test - just used to initialize state to begin testing
       REQUIRE_FALSE(s_testDir.ensureDirectory());
       REQUIRE_FALSE(core::system::changeFileMode(s_testDir, core::system::EveryoneReadWriteExecuteMode));
+
+      core::system::addLogWriter(boost::shared_ptr<LogWriter>(
+                                    new FileLogWriter("rstudio-local-spawner",
+                                        core::system::kLogLevelDebug,
+                                        s_testDir)));
+      spawner::util::enableDebugLogging(true);
    }
 
    test_that("Can initialize")
