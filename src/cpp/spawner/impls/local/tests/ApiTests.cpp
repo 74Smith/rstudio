@@ -201,7 +201,8 @@ context("LocalSpawnerApiTests")
       // second pruning should remove second job
       CHECK(api->numJobs() == 0);
 
-      cleanupJobs();
+      // call not necessary since pruner should delete file system entries for pruned jobs
+      //cleanupJobs();
    }
 
    test_that("Unexpired jobs are not pruned")
@@ -210,7 +211,7 @@ context("LocalSpawnerApiTests")
       core::system::AsioProcessSupervisor supervisor(comms->ioService());
 
       Job job;
-      job.id = "testjob";
+      job.id = "testjob3";
       job.name = "Fantastical Job";
       job.user = s_testUser;
       job.workingDirectory = "/tmp";
@@ -221,7 +222,7 @@ context("LocalSpawnerApiTests")
       job.lastUpdateTime = now + hours(1);
 
       std::string jobJson = json::write(job.toJson());
-      writeStringToFile(s_testDir.childPath("testjob.job"), jobJson, string_utils::LineEndingPosix);
+      writeStringToFile(s_testDir.childPath("testjob3.job"), jobJson, string_utils::LineEndingPosix);
 
       boost::shared_ptr<Api> api(new Api(s_testDir, seconds(2), seconds(1), comms, supervisor));
       CHECK_FALSE(api->init());
