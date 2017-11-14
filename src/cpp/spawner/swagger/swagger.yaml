@@ -52,12 +52,12 @@ paths:
       parameters:
       - name: "startTime"
         in: "query"
-        description: "Desired start submission time of jobs to filter on (ISO-8601 datetime)"
+        description: "Desired start submission time of jobs to filter on (ISO-8601 datetime, no timezone, must be in UTC)"
         type: "string"
         format: "date-time"
       - in: "query"
         name: "endTime"
-        description: "Desired end submission time of jobs to filter on (ISO-8601 datetime)"
+        description: "Desired end submission time of jobs to filter on (ISO-8601 datetime, no timezone, must be in UTC)"
         type: "string"
         format: "date-time"
       responses:
@@ -367,6 +367,12 @@ definitions:
       stderrFile:
         type: "string"
         description: "Filepath to store standard error of job to. Will be created if it doesn't exist."
+      lastUpdateTime:
+        type: "string"
+        description: "ISO-8601 datetime string of when the job was last updated/changed state."
+      submissionTime:
+        type: "string"
+        description: "ISO-8601 datetime string of when the job was submitted."
   JobControl:
     type: "object"
     properties:

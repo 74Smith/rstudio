@@ -125,6 +125,7 @@ public:
    std::string stdoutFile;
    std::string stderrFile;
    boost::posix_time::ptime lastUpdateTime;
+   boost::posix_time::ptime submissionTime;
 
    struct Status
    {
