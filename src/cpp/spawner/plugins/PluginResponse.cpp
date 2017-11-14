@@ -178,6 +178,13 @@ JobStateResponse::JobStateResponse(uint64_t requestId, uint64_t responseId, cons
    data["jobs"] = jobsJson;
 }
 
+JobStateResponse::JobStateResponse(uint64_t requestId, uint64_t responseId, const core::json::Array& jobs) :
+   PluginResponse(ResponseType::JobStateResponse, requestId, responseId)
+{
+   jobsJson = jobs;
+   data["jobs"] = jobsJson;
+}
+
 JobStateResponse::JobStateResponse(const json::Object& json) :
    PluginResponse(json)
 {

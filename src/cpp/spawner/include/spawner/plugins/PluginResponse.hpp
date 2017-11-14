@@ -133,6 +133,7 @@ struct Job
 struct JobStateResponse : public PluginResponse
 {
    JobStateResponse(uint64_t requestId, uint64_t responseId, const core::json::Object& job);
+   JobStateResponse(uint64_t requestId, uint64_t responseId, const core::json::Array& jobs);
    JobStateResponse(const core::json::Object& json);
    virtual int messageType() const { return ResponseType::JobStateResponse; }
 

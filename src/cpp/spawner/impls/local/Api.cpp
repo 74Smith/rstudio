@@ -16,6 +16,7 @@
 #include <boost/asio.hpp>
 
 #include <core/Algorithm.hpp>
+#include <core/DateTime.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/r_util/RSessionLaunchProfile.hpp>
@@ -423,7 +424,106 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
 
 void Api::getJobState(boost::shared_ptr<JobStateRequest> request)
 {
+   // parse date ranges
+   const boost::optional<std::string>& optionalStartTime = request->startTime;
+   const boost::optional<std::string>& optionalEndTime = request->endTime;
 
+   boost::posix_time::ptime startTime;
+   boost::posix_time::ptime endTime;
+
+   if (optionalStartTime)
+   {
+      if (!date_time::parseUtcTimeFromFormatString(optionalStartTime.get(),
+                                                   "%Y-%m-%dT%H:%M:%S%F",
+                                                   &startTime))
+      {
+         comms_->sendResponse(ErrorResponse(request->requestId, nextResponseId(),
+                                            ResponseError::InvalidRequest,
+                                            "Invalid start time"));
+         return;
+      }
+   }
+
+   if (optionalEndTime)
+   {
+      if (!date_time::parseUtcTimeFromFormatString(optionalEndTime.get(),
+                                                   "%Y-%m-%dT%H:%M:%S%F",
+                                                   &endTime))
+      {
+         comms_->sendResponse(ErrorResponse(request->requestId, nextResponseId(),
+                                            ResponseError::InvalidRequest,
+                                            "Invalid end time"));
+         return;
+      }
+   }
+
+   // check username
+   const std::string& user = request->username;
+   bool superUser = user == "*";
+
+   // determine which job the user wants an update for
+   // this can either be a single job or all jobs (*)
+   const std::string& jobId = request->jobId;
+   bool allJobs = jobId == "*";
+
+   std::vector<JobPtr> jobs;
+
+   if (allJobs)
+   {
+      // copy the map to a temporary - this is done for maximum speed
+      // since job state requests could be frequent
+      // this allows us to perform expensive comparisons on the map copy instead of keeping
+      // map locked, preventing new jobs from being submitted
+      boost::shared_lock<boost::shared_mutex> lock(mutex_);
+      JobMap mapCopy = jobs_;
+      lock.unlock();
+
+      for (JobMap::const_iterator iter = mapCopy.begin(); iter != mapCopy.end(); ++iter)
+      {
+         const JobPtr& job = iter->second;
+
+         if (superUser || job->user == user)
+         {
+            // filter out jobs based on time range
+            if (startTime != boost::posix_time::not_a_date_time &&
+                job->submissionTime < startTime)
+            {
+               continue;
+            }
+
+            if (endTime != boost::posix_time::not_a_date_time &&
+                job->submissionTime > endTime)
+            {
+               continue;
+            }
+
+            jobs.push_back(job);
+         }
+      }
+   }
+   else
+   {
+      boost::shared_lock<boost::shared_mutex> lock(mutex_);
+      JobMap::const_iterator iter = jobs_.find(jobId);
+      lock.unlock();
+
+      if (iter == jobs_.end())
+      {
+         comms_->sendResponse(ErrorResponse(request->requestId, nextResponseId(),
+                                            ResponseError::JobNotFound,
+                                            "Job not found"));
+         return;
+      }
+
+      jobs.push_back(iter->second);
+   }
+
+   // convert jobs to json array and send response
+   json::Array jobsJson;
+   for (const JobPtr& job : jobs)
+      jobsJson.push_back(job->toJson());
+
+   comms_->sendResponse(JobStateResponse(request->requestId, nextResponseId(), jobsJson));
 }
 
 void Api::getJobStatus(boost::shared_ptr<JobStatusRequest> request)
