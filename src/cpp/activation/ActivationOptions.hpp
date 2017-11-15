@@ -23,8 +23,10 @@ namespace activation {
 
 // singleton
 class Options ;
-Options& options();   
-   
+Options& options();
+
+enum class OutputFormat { AUTO, TEXT, JSON };
+
 class Options : boost::noncopyable
 {
 private:
@@ -36,17 +38,19 @@ public:
    core::ProgramStatus read(int argc, char * const argv[]);
 
    bool quiet() const { return quiet_; }
-   std::string proxy() const { return proxy_.c_str(); }
-   std::string command() const { return command_.c_str(); }
-   std::string argument() const { return argument_.c_str(); }
+   std::string proxy() const { return proxy_; }
+   std::string command() const { return command_; }
+   std::string argument() const { return argument_; }
    bool userspace() const { return userspace_; }
+   OutputFormat outputFormat() const { return outputFormat_; }
 
 private:
-   bool quiet_;
+   bool quiet_ = false;
    std::string proxy_;
    std::string command_;
    std::string argument_;
-   bool userspace_;
+   bool userspace_ = false;
+   OutputFormat outputFormat_ = OutputFormat::AUTO;
 };
 
 } // namespace activation
