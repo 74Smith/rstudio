@@ -122,7 +122,8 @@ ClusterInfoRequest::ClusterInfoRequest(const json::Object& json):
 
 SubmitJobRequest::SubmitJobRequest(uint64_t requestId, const std::string& username,
                                    const json::Object& job) :
-   PluginRequest(RequestType::SubmitJobRequest, requestId, username)
+   PluginRequest(RequestType::SubmitJobRequest, requestId, username),
+   job(job)
 {
    data["job"] = job;
 }

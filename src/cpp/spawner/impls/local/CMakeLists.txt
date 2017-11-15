@@ -36,7 +36,7 @@ include_directories(
 # define executable
 add_executable(rstudio-local-spawner LocalSpawnerMain.cpp
    ${LOCAL_SPAWNER_SOURCE_FILES}
-   ${LOCALSPAWNER_HEADER_FILES}
+   ${LOCAL_SPAWNER_HEADER_FILES}
 )
 
 # link dependencies

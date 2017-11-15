@@ -126,6 +126,10 @@ Error Job::fromJson(const json::Object &jobJson, JobPtr *pOut)
    if (error)
       return error;
 
+   error = json::getOptionalParam(jobJson, "status", std::string(), &job->status);
+   if (error)
+      return error;
+
    pid_t pid;
    error = json::getOptionalParam(jobJson, "pid", -1, &pid);
    if (error)
@@ -160,9 +164,9 @@ Error Job::fromJson(const json::Object &jobJson, JobPtr *pOut)
 
    if (!lastUpdateTimeIsoStr.empty())
    {
-      if (!core::date_time::parseUtcTimeFromFormatString(lastUpdateTimeIsoStr,
-                                                         "%Y-%m-%dT%H:%M:%S%F",
-                                                         &job->lastUpdateTime))
+      if (!date_time::parseUtcTimeFromFormatString(lastUpdateTimeIsoStr,
+                                                   "%Y-%m-%dT%H:%M:%S%F",
+                                                   &job->lastUpdateTime))
       {
          return Error(json::errc::ParseError, ERROR_LOCATION);
       }
@@ -175,9 +179,9 @@ Error Job::fromJson(const json::Object &jobJson, JobPtr *pOut)
 
    if (!submissionTimeIsoStr.empty())
    {
-      if (!core::date_time::parseUtcTimeFromFormatString(submissionTimeIsoStr,
-                                                         "%Y-%m-%dT%H:%M:%S%F",
-                                                         &job->submissionTime))
+      if (!date_time::parseUtcTimeFromFormatString(submissionTimeIsoStr,
+                                                   "%Y-%m-%dT%H:%M:%S%F",
+                                                   &job->submissionTime))
       {
          return Error(json::errc::ParseError, ERROR_LOCATION);
       }
@@ -357,6 +361,13 @@ Job::lock()
 {
    return boost::unique_lock<boost::mutex>(mutex_);
 }
+
+constexpr const char* Job::Status::Pending;
+constexpr const char* Job::Status::Running;
+constexpr const char* Job::Status::Suspended;
+constexpr const char* Job::Status::Failed;
+constexpr const char* Job::Status::Finished;
+constexpr const char* Job::Status::Killed;
 
 } // namespace impls
 } // namespace spawner

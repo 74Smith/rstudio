@@ -13,9 +13,10 @@
  *
  */
 
-#include <core/system/FileMode.hpp>
+#include <core/DateTime.hpp>
 #include <core/FileLogWriter.hpp>
 #include <core/FileSerializer.hpp>
+#include <core/system/FileMode.hpp>
 
 #include <impls/FrameworkCommunicator.hpp>
 #include <spawner/Util.hpp>
@@ -51,6 +52,8 @@ struct MemoryFrameworkCommunicator : IFrameworkCommunicator
 
    void sendResponse(const PluginResponse& response)
    {
+      if (onResponse)
+         onResponse(response);
    }
 
    Error start()
@@ -79,7 +82,7 @@ struct MemoryFrameworkCommunicator : IFrameworkCommunicator
       }
    }
 
-   std::vector<PluginResponse> responses;
+   boost::function<void(const PluginResponse&)> onResponse;
    std::vector<boost::shared_ptr<boost::thread> > threads;
 };
 
@@ -101,6 +104,19 @@ void cleanupJobs()
       // delete *.job files
       file.remove();
    }
+}
+
+void checkJobSize(const PluginResponse& response, int size)
+{
+   CHECK(response.messageType() == ResponseType::JobStateResponse);
+
+   if (response.messageType() != ResponseType::JobStateResponse)
+      return;
+
+   const JobStateResponse& jobState = dynamic_cast<const JobStateResponse&>(response);
+   const json::Array& jobArray = jobState.jobsJson;
+
+   CHECK(jobArray.size() == size);
 }
 
 }
@@ -147,7 +163,6 @@ context("LocalSpawnerApiTests")
       job.stdoutFile = stdoutFile.absolutePath();
 
       boost::shared_ptr<SubmitJobRequest> jobRequest(new SubmitJobRequest(1, s_testUser, job.toJson()));
-      jobRequest->job = job.toJson();
 
       api->submitJob(jobRequest);
 
@@ -242,6 +257,225 @@ context("LocalSpawnerApiTests")
 
       // job should not be pruned
       CHECK(api->numJobs() == 1);
+
+      cleanupJobs();
+   }
+
+   test_that("Can get job state for single job")
+   {
+      MemoryFrameworkCommunicator* communicator = new MemoryFrameworkCommunicator();
+      boost::shared_ptr<IFrameworkCommunicator> comms(communicator);
+      core::system::AsioProcessSupervisor supervisor(comms->ioService());
+
+      boost::shared_ptr<Api> api(new Api(s_testDir, true, hours(1), hours(1), comms, supervisor));
+      REQUIRE_FALSE(api->init());
+
+      Job job;
+      job.name = "Test Job";
+      job.user = s_testUser;
+      job.workingDirectory = s_testDir.absolutePath();
+      job.command = "pwd";
+
+      FilePath stdoutFile = s_testDir.childPath("test.out");
+      job.stdoutFile = stdoutFile.absolutePath();
+
+      boost::shared_ptr<SubmitJobRequest> jobRequest(new SubmitJobRequest(1, s_testUser, job.toJson()));
+
+      // set up callback to retrieve the job id from the returned newly created job
+      std::string jobId;
+      communicator->onResponse = [&](const PluginResponse& response)
+      {
+         CHECK(response.messageType() == ResponseType::JobStateResponse);
+
+         if (response.messageType() != ResponseType::JobStateResponse)
+            return;
+
+         const JobStateResponse& jobState = dynamic_cast<const JobStateResponse&>(response);
+         const json::Array& jobArray = jobState.jobsJson;
+
+         CHECK(jobArray.size() == 1);
+
+         JobPtr job;
+         Error error = Job::fromJson(jobArray.at(0).get_obj(), &job);
+         CHECK_FALSE(error);
+
+         CHECK(job->status == Job::Status::Running);
+
+         jobId = job->id;
+      };
+
+      // submit job - this will populate the id via callback specified above
+      api->submitJob(jobRequest);
+
+      // ensure process has time to exit
+      boost::this_thread::sleep(seconds(2));
+
+      // create new callback to ensure the job is retrieved
+      communicator->onResponse = [&](const PluginResponse& response)
+      {
+         CHECK(response.messageType() == ResponseType::JobStateResponse);
+
+         if (response.messageType() != ResponseType::JobStateResponse)
+            return;
+
+         const JobStateResponse& jobState = dynamic_cast<const JobStateResponse&>(response);
+         const json::Array& jobArray = jobState.jobsJson;
+
+         CHECK(jobArray.size() == 1);
+
+         JobPtr job;
+         Error error = Job::fromJson(jobArray.at(0).get_obj(), &job);
+         CHECK_FALSE(error);
+
+         CHECK(jobId == job->id);
+         CHECK(job->exitCode == 0);
+         CHECK(job->status == impls::Job::Status::Finished);
+      };
+
+      // query for the job specified by the returned job id
+      boost::shared_ptr<JobStateRequest> jobStateRequest(new JobStateRequest(1, s_testUser, jobId));
+      api->getJobState(jobStateRequest);
+
+      cleanupJobs();
+   }
+
+   test_that("Can get job state for all jobs")
+   {
+      MemoryFrameworkCommunicator* communicator = new MemoryFrameworkCommunicator();
+      boost::shared_ptr<IFrameworkCommunicator> comms(communicator);
+      core::system::AsioProcessSupervisor supervisor(comms->ioService());
+
+      boost::shared_ptr<Api> api(new Api(s_testDir, true, hours(1), hours(1), comms, supervisor));
+      REQUIRE_FALSE(api->init());
+
+      Job job;
+      job.name = "Test Job";
+      job.user = s_testUser;
+      job.workingDirectory = s_testDir.absolutePath();
+      job.command = "pwd";
+
+      Job job2;
+      job2.name = "Test Job 2";
+      job2.user = s_testUser;
+      job2.command = "pwd";
+
+      Job job3;
+      job3.name = "Another job";
+      job3.user = "bdylan";
+      job3.command = "echo";
+      job3.args = {"hello"};
+
+      // submit jobs
+      boost::shared_ptr<SubmitJobRequest> jobRequest(new SubmitJobRequest(1, s_testUser, job.toJson()));
+      boost::shared_ptr<SubmitJobRequest> jobRequest2(new SubmitJobRequest(2, s_testUser, job2.toJson()));
+      boost::shared_ptr<SubmitJobRequest> jobRequest3(new SubmitJobRequest(3, "bdylan", job3.toJson()));
+      api->submitJob(jobRequest);
+      api->submitJob(jobRequest2);
+      api->submitJob(jobRequest3);
+
+      // ensure processes have time to exit
+      boost::this_thread::sleep(seconds(2));
+
+      // create new callback to ensure 2 jobs are retrieved for the s_testUser case
+      communicator->onResponse = [&](const PluginResponse& response)
+      {
+         checkJobSize(response, 2);
+      };
+
+      // query for the all jobs for s_testUser
+      boost::shared_ptr<JobStateRequest> jobStateRequest2(new JobStateRequest(4, s_testUser, "*"));
+      api->getJobState(jobStateRequest2);
+
+      // query for all jobs for all users
+      communicator->onResponse = [&](const PluginResponse& response)
+      {
+         checkJobSize(response, 3);
+      };
+      boost::shared_ptr<JobStateRequest> jobStateRequest(new JobStateRequest(5, "*", "*"));
+      api->getJobState(jobStateRequest);
+
+      cleanupJobs();
+   }
+
+   test_that("Can get job states within date range")
+   {
+      MemoryFrameworkCommunicator* communicator = new MemoryFrameworkCommunicator();
+      boost::shared_ptr<IFrameworkCommunicator> comms(communicator);
+      core::system::AsioProcessSupervisor supervisor(comms->ioService());
+
+      ptime now = microsec_clock::universal_time();
+
+      // construct old jobs
+      Job job;
+      job.id = "testjob4";
+      job.name = "The Fourth Job";
+      job.user = s_testUser;
+      job.command = "pwd";
+      job.submissionTime = now - minutes(30);
+      job.lastUpdateTime =  now - minutes(28);
+      job.status = Job::Status::Finished;
+
+      Job job2;
+      job2.id = "testjob5";
+      job2.name = "The Fifth Job";
+      job2.user = s_testUser;
+      job2.command = "pwd";
+      job2.submissionTime = microsec_clock::universal_time() - minutes(5);
+      job2.lastUpdateTime =  microsec_clock::universal_time() - minutes(4);
+      job2.status = Job::Status::Finished;
+
+      // save them to file
+      std::string jobJson = json::write(job.toJson());
+      writeStringToFile(s_testDir.childPath("testjob4.job"), jobJson, string_utils::LineEndingPosix);
+      std::string jobJson2 = json::write(job2.toJson());
+      writeStringToFile(s_testDir.childPath("testjob5.job"), jobJson2, string_utils::LineEndingPosix);
+
+      // initialize Api
+      boost::shared_ptr<Api> api(new Api(s_testDir, true, hours(24), hours(1), comms, supervisor));
+      CHECK_FALSE(api->init());
+
+      // initial state should contain the jobs loaded from disk
+      CHECK(api->numJobs() == 2);
+
+      // attempt to get jobs within a date range too far in the past - should return 0 jobs
+      communicator->onResponse = [&](const PluginResponse& response)
+      {
+         checkJobSize(response, 0);
+      };
+      std::string startTime = date_time::format(now - hours(24), "%Y-%m-%dT%H:%M:%S%F");
+      std::string endTime = date_time::format(now - minutes(40), "%Y-%m-%dT%H:%M:%S%F");
+      boost::shared_ptr<JobStateRequest> jobStateRequest(new JobStateRequest(1, s_testUser, "*", startTime, endTime));
+      api->getJobState(jobStateRequest);
+
+      // attempt to get jobs that should only include the oldest of the two
+      communicator->onResponse = [&](const PluginResponse& response)
+      {
+         checkJobSize(response, 1);
+      };
+      startTime = date_time::format(now - hours(24), "%Y-%m-%dT%H:%M:%S%F");
+      endTime = date_time::format(now - minutes(25), "%Y-%m-%dT%H:%M:%S%F");
+      boost::shared_ptr<JobStateRequest> jobStateRequest2(new JobStateRequest(2, s_testUser, "*", startTime, endTime));
+      api->getJobState(jobStateRequest2);
+
+      // attempt to get jobs that should include both jobs
+      communicator->onResponse = [&](const PluginResponse& response)
+      {
+         checkJobSize(response, 2);
+      };
+
+      endTime = date_time::format(now, "%Y-%m-%dT%H:%M:%S%F");
+      boost::shared_ptr<JobStateRequest> jobStateRequest3(new JobStateRequest(3, s_testUser, "*", boost::none, endTime));
+      api->getJobState(jobStateRequest3);
+
+      // attempt to get jobs that should only include the newest job
+      communicator->onResponse = [&](const PluginResponse& response)
+      {
+         checkJobSize(response, 1);
+      };
+      startTime = date_time::format(now - minutes(10), "%Y-%m-%dT%H:%M:%S%F");
+      endTime = date_time::format(now - minutes(3), "%Y-%m-%dT%H:%M:%S%F");
+      boost::shared_ptr<JobStateRequest> jobStateRequest4(new JobStateRequest(1, s_testUser, "*", startTime, endTime));
+      api->getJobState(jobStateRequest4);
 
       cleanupJobs();
    }

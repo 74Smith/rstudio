@@ -125,7 +125,7 @@ Error Api::loadJobsFromFile()
          // check to make sure this job's process is still running - if not, simply discard it
          if (pJob->pid != boost::none && !core::system::isProcessRunning(pJob->pid.get()))
          {
-            deleteJobFile(pJob->lock(), pJob);
+            deleteJobFiles(pJob->lock(), pJob);
             continue;
          }
       }
@@ -192,8 +192,8 @@ void Api::pruneExpiredJobs()
 
       util::debugLog([&]() { return "Pruning job " + pJob->id; });
 
-      // erase file
-      deleteJobFile(pJob->lock(), pJob);
+      // erase job files
+      deleteJobFiles(pJob->lock(), pJob);
 
       // erase from memory
       jobs_.erase(iter);
@@ -285,15 +285,15 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
       std::string shellCommand = pJob->command + " " + argsStr;
 
       // redirect stdout/stderr streams if requested
-      std::string stdoutFile;
-      std::string stderrFile;
-      getJobOutputPaths(pJob, &stdoutFile, &stderrFile);
+      boost::array<core::FilePath, 2> outputPaths = getJobOutputPaths(pJob);
+      const FilePath& stdoutFile = outputPaths[0];
+      const FilePath& stderrFile = outputPaths[1];
 
       if (!stdoutFile.empty())
-         shellCommand += " > " + shell_utils::escape(stdoutFile);
+         shellCommand += " > " + shell_utils::escape(stdoutFile.absolutePath());
 
       if (!stderrFile.empty())
-         shellCommand += " 2> " + shell_utils::escape(stderrFile);
+         shellCommand += " 2> " + shell_utils::escape(stderrFile.absolutePath());
 
       jobArgs = {"-c", shellCommand};
    }
@@ -521,7 +521,10 @@ void Api::getJobState(boost::shared_ptr<JobStateRequest> request)
    // convert jobs to json array and send response
    json::Array jobsJson;
    for (const JobPtr& job : jobs)
+   {
+      boost::unique_lock<boost::mutex> lock = job->lock();
       jobsJson.push_back(job->toJson());
+   }
 
    comms_->sendResponse(JobStateResponse(request->requestId, nextResponseId(), jobsJson));
 }
@@ -546,23 +549,28 @@ void Api::getJobResourceUtilization(boost::shared_ptr<JobResourceUtilizationRequ
 
 }
 
-std::string Api::getJobFilename(JobPtr pJob)
+FilePath Api::getJobFilePath(JobPtr pJob)
 {
-   return pJob->id + ".job";
+   std::string filename = pJob->id + ".job";
+   return scratchPath_.childPath(filename);
 }
 
-void Api::getJobOutputPaths(JobPtr pJob, std::string* pStdOut, std::string* pStdErr)
+boost::array<FilePath, 2> Api::getJobOutputPaths(JobPtr pJob)
 {
    // note: default output paths are only returned if we are configured to save unspecified output
+   boost::array<FilePath, 2> outputPaths;
+
    if (!pJob->stdoutFile.empty())
-      *pStdOut = pJob->stdoutFile;
+      outputPaths[0] = FilePath(pJob->stdoutFile);
    else if (saveUnspecifiedOutput_)
-      *pStdOut = pJob->id + ".stdout";
+      outputPaths[0] = scratchPath_.childPath(pJob->id + ".stdout");
 
    if (!pJob->stderrFile.empty())
-      *pStdErr = pJob->stderrFile;
+      outputPaths[1] = FilePath(pJob->stderrFile);
    else if (saveUnspecifiedOutput_)
-      *pStdErr = pJob->id + ".stderr";
+      outputPaths[1] = scratchPath_.childPath(pJob->id + ".stderr");
+
+   return outputPaths;
 }
 
 void Api::saveJob(const boost::unique_lock<boost::mutex>& jobLock,
@@ -591,27 +599,45 @@ void Api::writeJobToFile(const boost::unique_lock<boost::mutex>& jobLock, JobPtr
    BOOST_ASSERT(jobLock.owns_lock());
 
    std::string jsonContents = json::write(pJob->toJson());
-   std::string filename = getJobFilename(pJob);
 
-   Error error = core::writeStringToFile(scratchPath_.childPath(filename), jsonContents,
+   Error error = core::writeStringToFile(getJobFilePath(pJob), jsonContents,
                                          string_utils::LineEndingPosix);
    if (error)
       LOG_ERROR(error);
 }
 
-void Api::deleteJobFile(const boost::unique_lock<rstudio_boost::mutex> &jobLock, JobPtr pJob)
+void Api::deleteJobFiles(const boost::unique_lock<rstudio_boost::mutex> &jobLock, JobPtr pJob)
 {
    // assert that job lock is held - the job lock MUST be acquired before calling this method
-   // otherwise, the job could be edited in-memory while attempting to determine which file to delete
+   // otherwise, the job could be edited in-memory while attempting to determine which files to delete
    BOOST_ASSERT(jobLock.owns_lock());
 
-   std::string filename = getJobFilename(pJob);
-
-   FilePath file(filename);
-
-   Error error = file.removeIfExists();
+   FilePath jobFile(getJobFilePath(pJob));
+   Error error = jobFile.removeIfExists();
    if (error)
       LOG_ERROR(error);
+
+   boost::array<FilePath, 2> outputPaths = getJobOutputPaths(pJob);
+
+   deleteJobOutputFile(FilePath(outputPaths[0]));
+   deleteJobOutputFile(FilePath(outputPaths[1]));
+}
+
+void Api::deleteJobOutputFile(const FilePath& outputFile)
+{
+   // only delete output files if they were automatically created by us
+   // this only happens if the configuration setting is enabled and the job creator
+   // does not specify output paths
+   // we can determine this is the case because the output will be stored in our scratch path
+   if (!outputFile.empty())
+   {
+      if (outputFile.parent() == scratchPath_)
+      {
+         Error error = outputFile.removeIfExists();
+         if (error)
+            LOG_ERROR(error);
+      }
+   }
 }
 
 size_t Api::numJobs() const
