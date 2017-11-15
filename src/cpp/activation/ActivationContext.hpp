@@ -18,6 +18,7 @@
 
 #include <string>
 #include <core/json/Json.hpp>
+#include <core/activation/LicenseError.hpp>
 
 #include "ActivationSystem.hpp"
 
@@ -85,7 +86,7 @@ protected:
    virtual HRESULT getFeatureValue(const PLATFORM_CHAR* name,
                                    PLATFORM_CHAR* buffer,
                                    int bufSize) = 0;
-   virtual std::string errorMessage(HRESULT status) = 0;
+   virtual core::activation::LicenseError licenseError(HRESULT status) = 0;
    virtual std::string getProductKey() = 0;
    virtual bool hasProductKey() = 0;
    virtual HRESULT trialDays(uint32_t* pDaysRemaining) = 0;

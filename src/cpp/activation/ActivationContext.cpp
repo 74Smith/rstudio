@@ -21,9 +21,6 @@
 #include <boost/format.hpp>
 
 #include <core/DateTime.hpp>
-#include <core/FilePath.hpp>
-#include <core/StringUtils.hpp>
-#include <core/json/Json.hpp>
 #include <core/activation/ActivationMessage.hpp>
 #include <core/system/System.hpp>
 
@@ -86,7 +83,7 @@ uint32_t ActivationContext::handle()
 int ActivationContext::reportError(const std::string& action, HRESULT hr)
 {
    boost::format fmt ("Error %1%: (%2%): %3%");
-   std::string msg = boost::str(fmt % action % hr % errorMessage(hr));
+   std::string msg = boost::str(fmt % action % hr % licenseError(hr).message);
    if (core::system::stderrIsTerminal())
    {
       std::cerr << msg << std::endl;

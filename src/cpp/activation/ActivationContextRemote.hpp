@@ -60,7 +60,7 @@ private:
    // implement required methods from ActivationContext 
    uint32_t obtainHandle();
    HRESULT pdetsFromPath(const char* path);
-   std::string errorMessage(HRESULT status);
+   core::activation::LicenseError licenseError(HRESULT status);
    HRESULT getFeatureValue(const PLATFORM_CHAR* name,
                            PLATFORM_CHAR* buffer,
                            int bufSize);

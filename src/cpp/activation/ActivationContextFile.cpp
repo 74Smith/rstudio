@@ -17,24 +17,15 @@
 #include "LicenseFileKey.hpp"
 #include "LicenseFileTrial.hpp"
 
-#include <cstdio>
-
-#include <iostream>
-
 #include <boost/format.hpp>
 #include <boost/scope_exit.hpp>
 #include <boost/make_shared.hpp>
 #include <boost/asio/signal_set.hpp>
 
-#include <core/Error.hpp>
-#include <core/FilePath.hpp>
-#include <core/StringUtils.hpp>
 #include <core/DateTime.hpp>
 #include <core/FileSerializer.hpp>
 
 #include <core/http/Util.hpp>
-
-#include <core/json/Json.hpp>
 
 #include <core/system/Environment.hpp>
 #include <core/system/System.hpp>
@@ -227,7 +218,7 @@ int ActivationContextFile::status()
       // most license file issues go through this codepath; output the error 
       // and the location of the file we saw it in
       std::cerr << std::endl << licenseFile_.absolutePath() << ": " 
-                << errorMessage(status) << std::endl << std::endl;
+                << licenseError(status).message << std::endl << std::endl;
    }
    else
    {
@@ -481,58 +472,72 @@ void ActivationContextFile::setProxy(const std::string& proxy)
    // no proxy needed for license files
 }
 
-std::string ActivationContextFile::errorMessage(HRESULT status)
+core::activation::LicenseError ActivationContextFile::licenseError(HRESULT status)
 {
    // return an appropriate error message for the given error; they're somewhat
    // vague as a light defense against forgery
    switch(status)
    {
       case LF_E_OPEN:
-         return "The license file could not be opened. Please ensure that its permissions "
-                "are correct.";
+         return core::activation::LicenseError(LICENSE_OPEN,
+                "The license file could not be opened. Please ensure that its permissions "
+                "are correct.");
 
       case LF_E_PARSE:
-         return "The contents of the license file could not be parsed. Please obtain an "
-                "up to date license file from RStudio.";
+         return core::activation::LicenseError(LICENSE_PARSE,
+                "The contents of the license file could not be parsed. Please obtain an "
+                "up to date license file from RStudio.");
 
       case LF_E_EXPIRED:
-         return "The license has expired. Please obtain a new license file from RStudio Customer "
-                "Support.";
+         return core::activation::LicenseError(LICENSE_EXPIRED,
+                "The license has expired. Please obtain a new license file from RStudio Customer "
+                "Support.");
 
       case LF_E_PRODUCT:
-         return "The license file does not apply to this RStudio product.";
+         return core::activation::LicenseError(LICENSE_PRODUCT,
+                "The license file does not apply to this RStudio product.");
 
       case LF_E_FIELDS:
-         return "The license file does not contain the correct fields.";
+         return core::activation::LicenseError(LICENSE_FIELDS,
+                "The license file does not contain the correct fields.");
 
       case LF_E_DATES:
-         return "The license file does not specify valid dates.";
+         return core::activation::LicenseError(LICENSE_DATES,
+                "The license file does not specify valid dates.");
 
       case LF_E_NOT_LICENSE:
-         return "The file specified does not appear to be an RStudio license file.";
+         return core::activation::LicenseError(LICENSE_NOT_LICENSE,
+                "The file specified does not appear to be an RStudio license file.");
 
       case LF_E_HMAC:
-           return "An error occurred while validating the license file.";
+           return core::activation::LicenseError(LICENSE_HMAC,
+                "An error occurred while validating the license file.");
 
       case LF_E_SIGNATURE:
-           return "The license file is invalid.";
+           return core::activation::LicenseError(LICENSE_SIGNATURE,
+                 "The license file is invalid.");
 
       case LF_E_DECODE:
-           return "The content in the license file is not in the correct format.";
+           return core::activation::LicenseError(LICENSE_DECODE,
+                 "The content in the license file is not in the correct format.");
 
       case LF_E_DECRYPT:
-           return "The license data could not be read.";
+           return core::activation::LicenseError(LICENSE_DECRYPT,
+                 "The license data could not be read.");
 
       case LF_E_LENGTH:
-           return "The license file is missing information.";
+           return core::activation::LicenseError(LICENSE_LENGTH,
+                 "The license file is missing information.");
 
       case LF_E_LICENSE_TYPE:
-           return "This type of license file is not supported.";
+           return core::activation::LicenseError(LICENSE_LICENSE_TYPE,
+                 "This type of license file is not supported.");
 
       case LF_E_ACTIVATED:
-           return "This license file is already activated.";
+           return core::activation::LicenseError(LICENSE_ACTIVATED,
+                 "This license file is already activated.");
    }
-   return "Unknown error.";
+   return core::activation::LicenseError(LICENSE_FAIL, "Unknown error.");
 }
 
 HRESULT ActivationContextFile::trialDays(uint32_t* pDaysRemaining)

@@ -16,7 +16,6 @@
 #include "ActivationContextRemote.hpp"
 
 #include <boost/bind.hpp>
-#include <boost/asio/signal_set.hpp>
 
 #include <limelm/TurboFloat.h>
 
@@ -126,39 +125,45 @@ void ActivationContextRemote::setProxy(const std::string& proxy)
    // customer's network
 }
 
-std::string ActivationContextRemote::errorMessage(HRESULT status)
+core::activation::LicenseError ActivationContextRemote::licenseError(HRESULT status)
 {
    switch(status)
    {
       case TF_FAIL:
-         return "Licensing operation failed.";
+         return core::activation::LicenseError(LICENSE_FAIL, "Licensing operation failed.");
 
       case TF_E_SERVER:
-         return "There's no server specified. You must use the "
+         return core::activation::LicenseError(LICENSE_NO_SERVER,
+                "There's no server specified. You must use the "
                 "license-server command at least once to set the "
-                "RStudio License Server from which to obtain licenses.";
+                "RStudio License Server from which to obtain licenses.");
 
       case TF_E_NO_CALLBACK:
-         return "You didn't specify a callback. Do so using the "
+         return core::activation::LicenseError(LICENSE_NO_CALLBACK,
+                "You didn't specify a callback. Do so using the "
                 "TF_SetLeaseCallback() or TF_SetLeaseCallbackEx() "
-                "function.";
+                "function.");
 
       case TF_E_INET:
-         return "Connection to the RStudio License Server failed.";
+         return core::activation::LicenseError(LICENSE_INET,
+                "Connection to the RStudio License Server failed.");
 
       case TF_E_NO_FREE_LEASES:
-         return "There are no more free leases available from the RStudio "
+         return core::activation::LicenseError(LICENSE_NO_FREE_LEASES,
+                "There are no more free leases available from the RStudio "
                 "License Server. Either increase the number of allowed "
                 "floating licenses for the server or wait for one of the "
-                "other leases to expire.";
+                "other leases to expire.");
 
       case TF_E_LEASE_EXISTS:
-         return "The lease has already been acquired. The lease is "
+         return core::activation::LicenseError(LICENSE_LEASE_EXISTS,
+                "The lease has already been acquired. The lease is "
                 "automatically renewed when it needs to be based on the "
-                "information the RStudio License Server provides.";
+                "information the RStudio License Server provides.");
 
       case TF_E_WRONG_TIME:
-         return "This computer's system time is more than 5 minutes "
+         return core::activation::LicenseError(LICENSE_WRONG_TIME,
+                "This computer's system time is more than 5 minutes "
                 "(before/after) different from the RStudio License Server's "
                 "system time. Make sure the server's Date, Time, and "
                 "Timezone are set correctly and make sure this computer's "
@@ -170,21 +175,24 @@ std::string ActivationContextRemote::errorMessage(HRESULT status)
                 "in France and have a client computer running in New York "
                 "(a 6 hour time difference) and everything will work fine "
                 "provided both server and computer have their date, time, "
-                "and timzones correctly configured.";
+                "and timzones correctly configured.");
 
       case TF_E_PDETS:
-         return "The product details file 'license-manager.conf' failed to "
-                "load.";
+         return core::activation::LicenseError(LICENSE_PDETS,
+                "The product details file 'license-manager.conf' failed to load.");
 
       case TF_E_INVALID_HANDLE:
-         return "The handle is not valid. To get a handle use TF_GetHandle().";
+         return core::activation::LicenseError(LICENSE_INVALID_HANDLE,
+                "The handle is not valid. To get a handle use TF_GetHandle().");
 
       case TF_E_NO_LEASE:
-         return "There's no lease. Your must first have a lease before you can "
-                "drop it or get information on it.";
+         return core::activation::LicenseError(LICENSE_NO_LEASE,
+                "There's no lease. You must first have a lease before you can "
+                "drop it or get information on it.");
 
       case TF_E_COM:
-         return "The hardware id couldn't be generated due to an error in "
+         return core::activation::LicenseError(LICENSE_COM,
+                "The hardware id couldn't be generated due to an error in "
                 "the COM setup.  Re-enable Windows Management "
                 "Instrumentation (WMI) in your group policy editor or reset "
                 "the local group policy to the default values. Contact your "
@@ -198,44 +206,51 @@ std::string ActivationContextRemote::errorMessage(HRESULT status)
                 "To further debug WMI problems open the 'Computer "
                 "Management' (compmgmt.msc), expand the 'Services and "
                 "Applications', right click 'WMI Control' click 'Properties' "
-                "and view the status of the WMI.";
+                "and view the status of the WMI.");
 
       case TF_E_INSUFFICIENT_BUFFER:
-         return "The the buffer size was too small. Create a larger buffer "
-                "and try again.";
+         return core::activation::LicenseError(LICENSE_INSUFFICIENT_BUFFER,
+                "The the buffer size was too small. Create a larger buffer and try again.");
 
       case TF_E_PERMISSION:
-         return "Insufficient system permission. Either start your process "
+         return core::activation::LicenseError(LICENSE_PERMISSION,
+                "Insufficient system permission. Either start your process "
                 "as an admin / elevated user or call the function again with "
-                "the TF_USER flag instead of the TF_SYSTEM flag.";
+                "the TF_USER flag instead of the TF_SYSTEM flag.");
 
       case TF_E_INVALID_FLAGS:
-         return "The flags you passed to SaveServer(...) were invalid or "
+         return core::activation::LicenseError(LICENSE_INVALID_FLAGS,
+                "The flags you passed to SaveServer(...) were invalid or "
                 "missing.  Flags like TF_SYSTEM and TF_USER are mutually "
-                "exclusive -- you can only use one or the other.";
+                "exclusive -- you can only use one or the other.");
 
       case TF_E_WRONG_SERVER_PRODUCT:
-         return "The RStudio License Server you're trying to contact can't "
-                "give license leases for this product version.";
+         return core::activation::LicenseError(LICENSE_WRONG_SERVER_PRODUCT,
+                "The RStudio License Server you're trying to contact can't "
+                "give license leases for this product version.");
 
       case TF_E_INET_TIMEOUT:
-         return "The connection to the server timed out because a long "
+         return core::activation::LicenseError(LICENSE_INET_TIMEOUT,
+                "The connection to the server timed out because a long "
                 "period of time elapsed since the last data was sent or "
-                "recieved.";
+                "recieved.");
 
       case TF_E_UPGRADE_LIBRARY:
-         return "The RStudio product you're currently using cannot be "
+         return core::activation::LicenseError(LICENSE_UPGRADE_LIBRARY,
+                "The RStudio product you're currently using cannot be "
                 "used to communicate with the RStudio License Server "
                 "instance. Make sure you're running matching product and "
-                "license server versions.";
+                "license server versions.");
 
       case TF_E_USERNAME_NOT_ALLOWED:
-         return "The current user cannot request a license lease from the "
+         return core::activation::LicenseError(LICENSE_USERNAME_NOT_ALLOWED,
+                "The current user cannot request a license lease from the "
                 "server because their username has not been added to the "
-                "whitelist of approved usernames.";
+                "whitelist of approved usernames.");
 
       case TF_E_ENABLE_NETWORK_ADAPTERS:
-         return "There are network adapters on the system that are disabled "
+         return core::activation::LicenseError(LICENSE_NETWORK_ADAPTERS,
+                "There are network adapters on the system that are disabled "
                 "and their properties could not be read.  (even after trying "
                 "and failing to enable the adapters automatically). Enable "
                 "the network adapters, re-run the function, and we will be "
@@ -250,10 +265,10 @@ std::string ActivationContextRemote::errorMessage(HRESULT status)
                 "On Linux you'll get this error if you don't have any real "
                 "network adapters attached.  For example if you have no "
                 "eth[x], wlan[x], en[x], wl[x], ww[x], or sl[x] "
-                "network interface devices.";
+                "network interface devices.");
 
       default:
-         return "Unknown error occurred.";
+         return core::activation::LicenseError(LICENSE_FAIL, "Unknown error occurred.");
    }
 }
 

@@ -30,6 +30,60 @@ enum LicenseStatus
    LicenseExpired
 };
 
+// license-manager maps TurboFloat, TurboActivate, and LicenseFile codes to this unified
+// set of result codes
+enum LicenseResult
+{
+   // General errors
+   LicenseOK, // general success
+   LicenseFail, // general failure
+   LicenseINET, // connection to server failed
+   LicenseNoPDET, // failed to load product details file
+   LicenseCOMSetup, // error in the COM setup (Windows only)
+   LicenseBuffer, // insufficient buffer size
+   LicensePermission, // insufficient system permission
+   LicenseFlags, // invalid flags
+   LicenseInvalidHandle, // invalid handle
+   LicenseEnableNetwork, // enable network adapters
+
+   // TurboFloat errors
+   LicenseNoServer, // no license server specified
+   LicenseNoCallback, // no lease callback specified
+   LicenseNoFreeLeases, // no more free leases
+   LicenseLeaseExists, // lease already acquired
+   LicenseWrongTime, // computer's time out of sync
+   LicenseNoLease, // no lease
+   LicenseWrongProduct, // wrong product for this license server
+   LicenseINETTimeout, // server connection timed out
+   LicenseUpgradeLibrary, // old TurboFloat library cannot talk to server
+   LicenseUsername, // username not on whitelist
+
+   // TurboActivate errors
+   LicenseInvalidPKEY, // invalid product key
+   LicenseActivate, // product needs to be activated
+   LicenseInUse, // all activations in use
+   LicenseRevoked, // product key revoked
+   LicenseTrialCorrupt, // trial data corrupted
+   LicenseTrialUsed, // trial extension already used
+   LicenseHasExpired, // activation expired or system time tampered with
+   LicenseVM, // running in a VM
+   LicenseSandbox, // running in sandbox
+   LicenseDataLength, // extra data too long
+   LicenseArgs, // invalid args
+   LicenseWrongKeyType, // key is for floating license not local license
+   LicenseINETDelayed, // waiting 5 hours before rechecking
+   LicenseFeaturesChanged, // features changed
+   LicenseAndroidNotInit, // Android
+   LicenseDeactivationsUsed, // all deactivations used
+   LicenseAccountCanceled, // LimeLM account canceled
+   LicenseAlreadyActivated, // app already activated with key
+   LicenseAlreadyVerified, // already a verified trial
+   LicenseTrialExpired, // trial expired
+   LicenseMustSpecifyType, // trial type not specified
+   LicenseMustUseTrial, // must call usetrial
+   LicenseNoMoreTrials // no more trials
+};
+
 struct LicenseState
 {
    // default state is unactivated

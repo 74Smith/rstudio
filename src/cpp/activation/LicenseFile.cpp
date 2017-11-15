@@ -14,19 +14,15 @@
  */
 
 #include "ActivationContextFile.hpp"
-#include "LicenseFile.hpp"
 #include "LicenseFileKey.hpp"
 #include "LicenseFileTrial.hpp"
 
-#include <boost/algorithm/string/replace.hpp>
 #include <boost/make_shared.hpp>
 
 #include <core/DateTime.hpp>
 #include <core/FileSerializer.hpp>
-#include <core/json/Json.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/SafeConvert.hpp>
-#include <core/StringUtils.hpp>
 #include <core/system/System.hpp>
 #include <core/system/Crypto.hpp>
 

@@ -35,7 +35,6 @@
 #include "limelm-config.h"
 
 using namespace rstudio;
-using namespace rstudio::core;
 using namespace rstudio::activation;
 
 namespace {
@@ -85,8 +84,8 @@ int main(int argc, char * const argv[])
    try
    {
       // initialize log based on executable name
-      FilePath exePath;
-      Error error = core::system::executablePath(argv[0], &exePath);
+      core::FilePath exePath;
+      core::Error error = core::system::executablePath(argv[0], &exePath);
       if (error)
       {
          std::cerr << error << std::endl;

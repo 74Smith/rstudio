@@ -15,22 +15,13 @@
 
 #include "ActivationContextLocal.hpp"
 
-#include <cstdio>
-
-#include <iostream>
-
 #include <boost/format.hpp>
 #include <boost/scope_exit.hpp>
 
-#include <core/Error.hpp>
-#include <core/FilePath.hpp>
-#include <core/StringUtils.hpp>
 #include <core/DateTime.hpp>
 #include <core/FileSerializer.hpp>
 
 #include <core/http/Util.hpp>
-
-#include <core/json/Json.hpp>
 
 #include <limelm/TurboActivate.h>
 
@@ -72,147 +63,167 @@ ActivationContextLocal::~ActivationContextLocal()
 {
 }
 
-std::string ActivationContextLocal::errorMessage(HRESULT status)
+core::activation::LicenseError ActivationContextLocal::licenseError(HRESULT status)
 {
    switch(status)
    {
       case TA_FAIL:
-         return "Licensing operation failed.";
+         return core::activation::LicenseError(LICENSE_FAIL, "Licensing operation failed.");
 
       case TA_E_PKEY:
-         return "Invalid product key.";
+         return core::activation::LicenseError(LICENSE_PKEY, "Invalid product key.");
 
       case TA_E_ACTIVATE:
-         return "The product needs to be activated.";
+         return core::activation::LicenseError(LICENSE_ACTIVATE,
+                "The product needs to be activated.");
 
       case TA_E_INET:
-         return "Connection to the server failed. Ensure that you have a working internet "
+         return core::activation::LicenseError(LICENSE_INET,
+                "Connection to the server failed. Ensure that you have a working internet "
                 "connection, you've configured any required proxies, and your system's root CA "
                 "certificate store is up to date; see https://rstudio.org/links/licensing_ssl for "
-                "more information.";
+                "more information.");
 
       case TA_E_INUSE:
-         return "The product key has already been activated with "
-                "the maximum number of computers.";
+         return core::activation::LicenseError(LICENSE_INUSE,
+                "The product key has already been activated with the maximum number of computers.");
 
       case TA_E_REVOKED:
-         return "The product key has been revoked.";
+         return core::activation::LicenseError(LICENSE_REVOKED, "The product key has been revoked.");
 
       case TA_E_PDETS:
-         return "The product details file \"TurboActivate.dat\" "
-                "failed to load.";
+         return core::activation::LicenseError(LICENSE_PDETS,
+                "The product details file \"TurboActivate.dat\" failed to load.");
 
       case TA_E_TRIAL:
-         return "The trial data has been corrupted, using the oldest "
-                "date possible.";
+         return core::activation::LicenseError(LICENSE_TRIAL,
+                "The trial data has been corrupted, using the oldest date possible.");
 
       case TA_E_TRIAL_EUSED:
-         return "The trial extension has already been used.";
+         return core::activation::LicenseError(LICENSE_TRIAL_EUSED,
+                "The trial extension has already been used.");
 
       case TA_E_EXPIRED: // same as TA_E_TRIAL_EEXP
-         return "The activation has expired or the system time has been "
+         return core::activation::LicenseError(LICENSE_EXPIRED,
+                "The activation has expired or the system time has been "
                 "tampered with. Ensure your time, timezone, and date "
-                "settings are correct.";
+                "settings are correct.");
 
       case TA_E_COM:
-         return "The hardware id couldn't be generated due to an error "
-                "in the COM setup.";
+         return core::activation::LicenseError(LICENSE_COM,
+                "The hardware id couldn't be generated due to an error in the COM setup.");
 
       case TA_E_INSUFFICIENT_BUFFER:
-         return "The buffer size was too small. Create a larger buffer "
-                "and try again.";
+         return core::activation::LicenseError(LICENSE_INSUFFICIENT_BUFFER,
+                "The buffer size was too small. Create a larger buffer and try again.");
 
       case TA_E_PERMISSION:
-         return "Insufficient system permission. Try again with sudo or "
-                "as the root user";
+         return core::activation::LicenseError(LICENSE_PERMISSION,
+                "Insufficient system permission. Try again with sudo or as the root user");
 
       case TA_E_INVALID_FLAGS:
-         return "Flags passed to a licensing function were invalid or missing.";
+         return core::activation::LicenseError(LICENSE_FLAGS,
+                "Flags passed to a licensing function were invalid or missing.");
 
       case TA_E_IN_VM:
-         return "Licensing failed because this program is running inside a "
+         return core::activation::LicenseError(LICENSE_VM,
+                "Licensing failed because this program is running inside a "
                 "virtual machine. Evaluation inside a virtual machine requires "
                 "either internet access or an offline evaluation key. Please "
                 "contact RStudio customer support to arrange for evaluation or "
-                "activation on this virtual machine.";
+                "activation on this virtual machine.");
 
       case TA_E_IN_SANDBOX:
-         return "The function failed because this instance of your program "
+         return core::activation::LicenseError(LICENSE_IN_SANDBOX,
+                "The function failed because this instance of your program "
                 "is running inside a Sandbox (e.g. Sandboxie, Docker, etc.). "
                 "Please contact RStudio customer support to arrange for "
-                "evaluation or activation in this sandbox.";
+                "evaluation or activation in this sandbox.");
 
       case TA_E_EDATA_LONG:
-         return "The \"extra data\" was too long. You're limited to 255 "
-                "UTF-8 characters.";
+         return core::activation::LicenseError(LICENSE_EDATA_LONG,
+                "The \"extra data\" was too long. You're limited to 255 UTF-8 characters.");
 
       case TA_E_INVALID_ARGS:
-         return "The arguments passed to the function are invalid.";
+         return core::activation::LicenseError(LICENSE_INVALID_ARGS,
+                "The arguments passed to the function are invalid.");
 
       case TA_E_KEY_FOR_TURBOFLOAT:
-         return "The product key used is for TurboFloat, not TurboActivate.";
+         return core::activation::LicenseError(LICENSE_KEY_FOR_TURBOFLOAT,
+                "The product key used is for TurboFloat, not TurboActivate.");
 
       case TA_E_INET_DELAYED:
-         return "TA_E_INET error previously, waiting 5 hours before "
-                "rechecking on the network.";
+         return core::activation::LicenseError(LICENSE_INET_DELAYED,
+                "TA_E_INET error previously, waiting 5 hours before rechecking on the network.");
 
       case TA_E_FEATURES_CHANGED:
-         return "Features changed after reactivation";
+         return core::activation::LicenseError(LICENSE_FEATURES_CHANGED,
+                "Features changed after reactivation");
 
       case TA_E_ANDROID_NOT_INIT:
-         return "Failed to call the TA_InitAndroid() function before using "
-                "the TurboActivate functions.";
+         return core::activation::LicenseError(LICENSE_ANDROID_NOT_INIT,
+                "Failed to call the TA_InitAndroid() function before using the TurboActivate functions.");
 
       case TA_E_NO_MORE_DEACTIVATIONS:
-         return "This product key had a limited number of allowed deactivations. "
+         return core::activation::LicenseError(LICENSE_NO_MORE_DEACTIVATIONS,
+                "This product key had a limited number of allowed deactivations. "
                 "No more deactivations are allowed for the product key. This product "
-                "is still activated on this computer.";
+                "is still activated on this computer.");
 
       case TA_E_ACCOUNT_CANCELED:
-         return "Can't activate because the LimeLM account is cancelled.";
+         return core::activation::LicenseError(LICENSE_ACCOUNT_CANCELED,
+                "Can't activate because the LimeLM account is cancelled.");
 
       case TA_E_ALREADY_ACTIVATED:
-         return "You can't use a product key because your app is already "
+         return core::activation::LicenseError(LICENSE_ALREADY_ACTIVATED,
+                "You can't use a product key because your app is already "
                 "activated with a product key. To use a new product key, first "
                 "deactivate using either the TA_Deactivate() or "
-                "TA_DeactivationRequestToFile().";
+                "TA_DeactivationRequestToFile().");
 
       case TA_E_INVALID_HANDLE:
-         return "The handle is not valid. To get a handle use TA_GetHandle().";
+         return core::activation::LicenseError(LICENSE_INVALID_HANDLE,
+                "The handle is not valid. To get a handle use TA_GetHandle().");
 
       case TA_E_ENABLE_NETWORK_ADAPTERS:
-         return "There are network adapters on the system that are disabled "
+         return core::activation::LicenseError(LICENSE_NETWORK_ADAPTERS,
+                "There are network adapters on the system that are disabled "
                 "and TurboActivate couldn't read their hardware properties "
                 "(even after trying and failing to enable the adapters "
                 "automatically). Enable the network adapters, re-run the "
                 "function, and TurboActivate will be able to remember the "
-                "adapters even if the adapters are disabled in the future.";
+                "adapters even if the adapters are disabled in the future.");
 
       case TA_E_ALREADY_VERIFIED_TRIAL:
-         return "The trial is already a verified trial. You need to use the "
+         return core::activation::LicenseError(LICENSE_ALREADY_VERIFIED_TRIAL,
+                "The trial is already a verified trial. You need to use the "
                 "TA_VERIFIED_TRIAL flag. Can't downgrade a verified trial to "
-                "an unverified trial.";
+                "an unverified trial.");
 
       case TA_E_TRIAL_EXPIRED:
-         return "The trial has expired. You must request a trial "
-                "extension from RStudio customer support.";
+         return core::activation::LicenseError(LICENSE_TRIAL_EXPIRED,
+                "The trial has expired. You must request a trial "
+                "extension from RStudio customer support.");
 
       case TA_E_MUST_SPECIFY_TRIAL_TYPE:
-         return "You must specify the trial type (TA_UNVERIFIED_TRIAL or "
+         return core::activation::LicenseError(LICENSE_MUST_SPECIFY_TRIAL_TYPE,
+                "You must specify the trial type (TA_UNVERIFIED_TRIAL or "
                 "TA_VERIFIED_TRIAL).  And you can't use both flags. Choose one "
-                "or the other. We recommend TA_VERIFIED_TRIAL.";
+                "or the other. We recommend TA_VERIFIED_TRIAL.");
 
       case TA_E_MUST_USE_TRIAL:
-         return "You must call TA_UseTrial() before you can get the number of "
-                "trial days remaining.";
+         return core::activation::LicenseError(LICENSE_MUST_USE_TRIAL,
+                "You must call TA_UseTrial() before you can get the number of "
+                "trial days remaining.");
 
       case TA_E_NO_MORE_TRIALS_ALLOWED:
-         return "In the LimeLM account either the trial days is set to 0, OR "
+         return core::activation::LicenseError(LICENSE_NO_MORE_TRIALS_ALLOWED,
+                "In the LimeLM account either the trial days is set to 0, OR "
                 "the account is set to not auto-upgrade and thus no more "
-                "verified trials can be made.";
+                "verified trials can be made.");
 
       default:
-         return "Unknown error occurred.";
+         return core::activation::LicenseError(LICENSE_FAIL, "Unknown error occurred.");
    }
 }
 
@@ -410,7 +421,7 @@ HRESULT ActivationContextLocal::trialDaysRemaining(bool retry, uint32_t* pDaysRe
    else if (hr != TA_OK && retry)
    {
       std::cerr << "Error checking trial days remaining ("
-                << errorMessage(hr) << ")" << std::endl;
+                << licenseError(hr).message << ")" << std::endl;
    }
    return hr;
 }
@@ -599,7 +610,7 @@ int ActivationContextLocal::verify(bool verbose)
          }
          // log errors that aren't lack of activation
          if (hr != TA_E_ACTIVATE && hr != TA_FAIL)
-            std::cerr << errorMessage(hr) << std::endl;
+            std::cerr << licenseError(hr).message << std::endl;
 
          statusJson = buildEvaluationStatus(verbose);
       }
@@ -656,7 +667,7 @@ int ActivationContextLocal::status()
 
          // show errors that aren't lack of activation
          if (hr != TA_E_ACTIVATE && hr != TA_FAIL)
-            std::cerr << errorMessage(hr) << std::endl;
+            std::cerr << licenseError(hr).message << std::endl;
          
          // prefetch trial days remaining; triggers auto retry that starts an
          // eval if one hasn't started yet

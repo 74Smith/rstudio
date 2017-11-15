@@ -7,8 +7,6 @@
 
 #include "ActivationVerifyConfig.hpp"
 
-#include <core/Error.hpp>
-#include <core/FilePath.hpp>
 #include <core/system/System.hpp>
 
 #include "limelm-config.h"

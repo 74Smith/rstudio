@@ -9,12 +9,12 @@
 #define ACTIVATION_SYSTEM_HPP
 
 #include <core/StringUtils.hpp>
+#include <core/activation/LicenseError.hpp>
 
 namespace rstudio {
 namespace activation {
 
 #ifndef _WIN32
-   typedef int32_t HRESULT;
    typedef unsigned int uint32_t;
    typedef char PLATFORM_CHAR;
    typedef std::string PLATFORM_STR;
