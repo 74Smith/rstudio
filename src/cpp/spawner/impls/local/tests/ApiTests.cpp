@@ -89,7 +89,7 @@ struct MemoryFrameworkCommunicator : IFrameworkCommunicator
 namespace {
 
 FilePath s_testDir("/tmp/local-spawner-tests");
-std::string s_testUser = "kfeinauer";
+std::string s_testUser;
 
 void cleanupJobs()
 {
@@ -126,6 +126,8 @@ context("LocalSpawnerApiTests")
    test_that("init tests")
    {
       // this is not a test - just used to initialize state to begin testing
+      s_testUser = core::system::username();
+
       REQUIRE_FALSE(s_testDir.ensureDirectory());
       REQUIRE_FALSE(core::system::changeFileMode(s_testDir, core::system::EveryoneReadWriteExecuteMode));
 
