@@ -41,7 +41,7 @@ namespace {
 
 bool hasCommand(const char **commands, const std::string& command)
 {
-   for (unsigned i = 0; commands[i] != NULL; i++)
+   for (unsigned i = 0; commands[i] != nullptr; i++)
    {
       if (command == commands[i])
          return true;
@@ -51,9 +51,7 @@ bool hasCommand(const char **commands, const std::string& command)
 
 } // anonymous namespace
 
-ActivationContext::~ActivationContext()
-{
-}
+ActivationContext::~ActivationContext() = default;
 
 bool ActivationContext::loadData(const core::FilePath& dataDir)
 {
@@ -111,7 +109,7 @@ std::string ActivationContext::getLicenseField(const std::string& name,
 {
    PLATFORM_STR featureName(utf8ToPlatform(name));
 
-   int bufferSize = getFeatureValue(featureName.c_str(), NULL, 0);
+   int bufferSize = getFeatureValue(featureName.c_str(), nullptr, 0);
    std::vector<PLATFORM_CHAR> buffer(bufferSize);
    HRESULT hr = getFeatureValue(featureName.c_str(), &(buffer[0]), buffer.size());
    if (hr == LIC_OK)

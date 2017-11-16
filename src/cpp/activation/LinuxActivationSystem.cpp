@@ -9,7 +9,7 @@
 
 #include <core/system/PosixSystem.hpp>
 
-#include <signal.h>
+#include <csignal>
 #include <sys/prctl.h>
 
 namespace rstudio {

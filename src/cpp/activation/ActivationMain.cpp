@@ -41,7 +41,7 @@ namespace {
 
 void fillCommands(const char** in, std::vector<std::string> *pOut)
 {
-   for (unsigned i = 0; in[i] != NULL; i++)
+   for (unsigned i = 0; in[i] != nullptr; i++)
    {
       pOut->push_back(in[i]);
    }

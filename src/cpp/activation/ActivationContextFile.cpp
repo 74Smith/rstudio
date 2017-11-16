@@ -46,7 +46,7 @@ namespace activation {
 
 const char* ActivationContextFile::s_supportedCommands[] = {
       "activate-file",
-      NULL
+      nullptr
 };
 
 bool ActivationContextFile::loadData(const FilePath& dataDir)
@@ -69,13 +69,9 @@ bool ActivationContextFile::loadData(const FilePath& dataDir)
    return true;
 }
 
-ActivationContextFile::ActivationContextFile()
-{
-}
+ActivationContextFile::ActivationContextFile() = default;
 
-ActivationContextFile::~ActivationContextFile()
-{
-}
+ActivationContextFile::~ActivationContextFile() = default;
 
 FilePath ActivationContextFile::locateLicenseFile(const FilePath& dataDir)
 {
@@ -129,15 +125,15 @@ FilePath ActivationContextFile::findLicenseFile(const FilePath& searchDir)
       
    // enumerate children and check for one with the appropriate extension
    FilePath candidate;
-   for (std::vector<FilePath>::iterator it = children.begin(); it != children.end(); it++)
+   for (auto &it : children)
    {
-      if (it->hasExtensionLowerCase(LICENSE_FILE_EXT))
+      if (it.hasExtensionLowerCase(LICENSE_FILE_EXT))
       {
          // it'd be unusual to find two license files in the same directory,
          // but if we do, select the most recent
-         if (!candidate.exists() || it->lastWriteTime() > candidate.lastWriteTime())
+         if (!candidate.exists() || it.lastWriteTime() > candidate.lastWriteTime())
          {
-            candidate = *it;
+            candidate = it;
          }
       }
    }
@@ -462,7 +458,7 @@ int ActivationContextFile::dispatchCommand(const std::string& command,
    return EXIT_SUCCESS;
 }
 
-HRESULT ActivationContextFile::pdetsFromPath(const char* path)
+HRESULT ActivationContextFile::pdetsFromPath(const char* /*path*/)
 {
    // no product details file needed for license files
    return LF_OK;
@@ -537,13 +533,17 @@ core::activation::LicenseError ActivationContextFile::getLicenseError(HRESULT st
       case LF_E_ACTIVATED:
            return core::activation::LicenseError(LICENSE_ACTIVATED,
                  "This license file is already activated.");
+
+      default:
+           return core::activation::LicenseError(LICENSE_FAIL, "Licensing operation failed.");
+
    }
    return core::activation::LicenseError(LICENSE_FAIL, "Unknown error.");
 }
 
 HRESULT ActivationContextFile::trialDays(uint32_t* pDaysRemaining)
 {
-   if (pDaysRemaining != NULL)
+   if (pDaysRemaining != nullptr)
       *pDaysRemaining = computeDaysLeft();
    return LF_OK;
 }

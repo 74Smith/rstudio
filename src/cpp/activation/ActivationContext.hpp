@@ -98,7 +98,7 @@ protected:
    virtual double expirationTime() = 0;
 
 private:
-   uint32_t handle_;
+   uint32_t handle_ = 0;
 };
 
 } // namespace rstudio

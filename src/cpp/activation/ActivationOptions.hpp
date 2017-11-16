@@ -30,7 +30,7 @@ enum class OutputFormat { AUTO, TEXT, JSON };
 class Options : boost::noncopyable
 {
 private:
-   Options() {}
+   Options() = default;
    friend Options& options();
    // COPYING: boost::noncopyable
    

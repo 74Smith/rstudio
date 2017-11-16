@@ -21,7 +21,7 @@ uint32_t licensingMode()
 
 bool effectiveUserHasSufficientPriv()
 {
-   return verifyConfig().userspace() ? true : effectiveUserIsRoot();
+   return verifyConfig().userspace() || effectiveUserIsRoot();
 }
 
 } // namespace activation

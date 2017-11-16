@@ -52,8 +52,8 @@ public:
    static const char* s_supportedCommands[];
    
 private:
-   bool isActivated(HRESULT* pHR = NULL);
-   bool isGenuine(HRESULT* pHR = NULL);
+   bool isActivated(HRESULT* pHR = nullptr);
+   bool isGenuine(HRESULT* pHR = nullptr);
    bool prepareForActivation(const std::string& key,
                              boost::function<int()> alreadyActivatedFunction,
                              int* pExitStatus);

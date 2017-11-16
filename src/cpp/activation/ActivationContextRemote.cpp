@@ -36,7 +36,7 @@ namespace {
 void leaseCallbackEx(uint32_t status, void* pCtx) 
 {
    // cast context pointer to activation context
-   if (pCtx == NULL)
+   if (pCtx == nullptr)
       return;
    auto pActCtx = static_cast<ActivationContextRemote*>(pCtx);
 
@@ -51,7 +51,7 @@ const char* ActivationContextRemote::s_supportedCommands[] = {
       "clear-license-server",
       "license-server",
       "status-remote-json",
-      NULL
+      nullptr
 };
 
 ActivationContextRemote::ActivationContextRemote():
@@ -63,9 +63,7 @@ ActivationContextRemote::ActivationContextRemote():
 {
 }
 
-ActivationContextRemote::~ActivationContextRemote()
-{
-}
+ActivationContextRemote::~ActivationContextRemote() = default;
 
 uint32_t ActivationContextRemote::obtainHandle()
 {
@@ -615,7 +613,7 @@ void ActivationContextRemote::emitStatusJson()
 HRESULT ActivationContextRemote::trialDays(uint32_t* pDaysRemaining)
 {
    // no trials in floating licensing mode
-   if (pDaysRemaining != NULL)
+   if (pDaysRemaining != nullptr)
    {
       *pDaysRemaining = 0;
    }

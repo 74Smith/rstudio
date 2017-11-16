@@ -52,7 +52,7 @@ const char* ActivationContextLocal::s_supportedCommands[] = {
       "status-local-json",
       "status-offline",
       "verify",
-      NULL
+      nullptr
 };
 
 ActivationContextLocal::ActivationContextLocal():
@@ -60,9 +60,7 @@ ActivationContextLocal::ActivationContextLocal():
 {
 }
 
-ActivationContextLocal::~ActivationContextLocal()
-{
-}
+ActivationContextLocal::~ActivationContextLocal() = default;
 
 core::activation::LicenseError ActivationContextLocal::getLicenseError(HRESULT status) const
 {
@@ -259,7 +257,7 @@ uint32_t ActivationContextLocal::activationFlags()
 std::string ActivationContextLocal::getProductKey()
 {
    PLATFORM_STR key;
-   int pkeySize = ::TA_GetPKey(handle(), NULL, 0);
+   int pkeySize = ::TA_GetPKey(handle(), nullptr, 0);
    std::vector<PLATFORM_CHAR> pkeyBuffer(pkeySize);
    HRESULT hr = ::TA_GetPKey(handle(), &(pkeyBuffer[0]), pkeyBuffer.size());
    if (hr == TA_OK)
@@ -432,7 +430,7 @@ HRESULT ActivationContextLocal::trialDaysRemaining(bool retry, uint32_t* pDaysRe
 bool ActivationContextLocal::isActivated(HRESULT* pHR)
 {
    HRESULT hr;
-   if (pHR == NULL)
+   if (pHR == nullptr)
       pHR = &hr;
 
    *pHR = ::TA_IsActivated(handle());
@@ -442,7 +440,7 @@ bool ActivationContextLocal::isActivated(HRESULT* pHR)
 bool ActivationContextLocal::isGenuine(HRESULT* pHR)
 {
    HRESULT hr;
-   if (pHR == NULL)
+   if (pHR == nullptr)
       pHR = &hr;
 
    *pHR = ::TA_IsGenuine(handle());
@@ -497,7 +495,7 @@ bool ActivationContextLocal::hasProductKey()
    // first, check to see if we're already initialized with a product key; if
    // we are, then don't try to start a trial
    std::string key;
-   int pkeySize = ::TA_GetPKey(handle(), NULL, 0);
+   int pkeySize = ::TA_GetPKey(handle(), nullptr, 0);
    if (pkeySize > 0)
    {
       std::vector<PLATFORM_CHAR> pkeyBuffer(pkeySize);
@@ -521,10 +519,10 @@ HRESULT ActivationContextLocal::beginTrial()
    // call check and save product key with an invalid key to initialize the
    // activation context (so subsequent calls don't require root). This will be
    // an error but will still initialize the context correctly
-   ::TA_CheckAndSavePKey(handle(), NULL, activationFlags());
+   ::TA_CheckAndSavePKey(handle(), nullptr, activationFlags());
 
    // initialize trial context; try for a verified trial
-   HRESULT hr = ::TA_UseTrial(handle(), flags | trialFlags_, NULL);
+   HRESULT hr = ::TA_UseTrial(handle(), flags | trialFlags_, nullptr);
 
    // if we failed due to network connectivity, fall back to an unverified
    // trial (note that this will fail if a verified trial was established
@@ -534,7 +532,7 @@ HRESULT ActivationContextLocal::beginTrial()
       trialFlags_ = TA_UNVERIFIED_TRIAL;
       hr = ::TA_UseTrial(handle(),
             flags | trialFlags_ | TA_DISALLOW_VM | TA_DISALLOW_SANDBOX,
-            NULL);
+            nullptr);
 
       // restore trial flags if not successful
       if (hr != TA_OK)
@@ -792,7 +790,7 @@ int ActivationContextLocal::extendEvaluationRequest()
    // verified trials (which can only be extended by starting a "new" trial over an expried one).
    return generateOfflineRequest("evaluation", boost::bind(
             ::TA_UseTrialVerifiedRequest, handle(), _1,
-            static_cast<STRCTYPE>(NULL)));
+            static_cast<STRCTYPE>(nullptr)));
 }
 
 int ActivationContextLocal::activate(const std::string& key)
@@ -803,7 +801,7 @@ int ActivationContextLocal::activate(const std::string& key)
       return exitStatus;
 
    // perform the activation
-   HRESULT hr = ::TA_Activate(handle(), NULL);
+   HRESULT hr = ::TA_Activate(handle(), nullptr);
    if (hr != TA_OK)
    {
       reportError("activating product key", hr);
@@ -823,7 +821,7 @@ int ActivationContextLocal::activateOfflineRequest(const std::string& key)
 
    return generateOfflineRequest("activation", boost::bind(
 				::TA_ActivationRequestToFile, handle(), _1,
-            static_cast<PACTIVATE_OPTIONS>(NULL)));
+            static_cast<PACTIVATE_OPTIONS>(nullptr)));
 }
 
 int ActivationContextLocal::beginEvaluationRequest()
@@ -835,7 +833,7 @@ int ActivationContextLocal::beginEvaluationRequest()
    {
       return generateOfflineRequest("evaluation", boost::bind(
                ::TA_UseTrialVerifiedRequest, handle(), _1,
-               static_cast<STRCTYPE>(NULL)));
+               static_cast<STRCTYPE>(nullptr)));
    }
    else
    {
