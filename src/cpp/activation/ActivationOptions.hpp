@@ -22,7 +22,7 @@ namespace rstudio {
 namespace activation {
 
 // singleton
-class Options ;
+class Options;
 Options& options();
 
 enum class OutputFormat { AUTO, TEXT, JSON };
@@ -30,8 +30,6 @@ enum class OutputFormat { AUTO, TEXT, JSON };
 class Options : boost::noncopyable
 {
 private:
-   Options() = default;
-   friend Options& options();
    // COPYING: boost::noncopyable
    
 public:

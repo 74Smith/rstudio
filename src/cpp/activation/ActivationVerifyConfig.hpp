@@ -23,8 +23,6 @@ VerifyConfig& verifyConfig();
 class VerifyConfig : boost::noncopyable
 {
 public:
-   VerifyConfig() : userspace_(false) {}
-
    // The verify-config file can be either in a location requiring admin access to modify,
    // or in a location under the user profile. The former is typically used by server products,
    // the latter by desktop products.
@@ -46,7 +44,7 @@ private:
    core::FilePath getVerifyConfigPath(bool userspaceInit);
    
 private:
-   bool userspace_;
+   bool userspace_ = false;
    core::Settings settings_;
 };
 

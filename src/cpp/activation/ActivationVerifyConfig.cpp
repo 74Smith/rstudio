@@ -33,7 +33,7 @@ core::Error VerifyConfig::init(bool userspaceInit)
    
    if (userspaceInit && userspace_)
    {
-      // intialized into userspace mode; write it so existence of config file triggers
+      // initialized into userspace mode; write it so existence of config file triggers
       // userspace mode for all subsequent commands
       settings_.set("userspace", true);
    }

@@ -51,7 +51,7 @@ private:
    void signalHandler(const boost::system::error_code error, int signal);
    void notifyExpired();
    void notifyActivated();
-   void retryLeaseAcquistion(const boost::system::error_code& error);
+   void retryLeaseAcquisition(const boost::system::error_code& error);
    void setRetryTimer(bool reset);
    std::string getSavedServer();
    int status();

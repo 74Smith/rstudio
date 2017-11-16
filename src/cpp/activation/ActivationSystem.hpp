@@ -29,7 +29,7 @@ int setDeathSignal();
 
 bool effectiveUserIsRoot();
 
-// Does user have sufficient priviledges to invoke licensing APIs?
+// Does user have sufficient privileges to invoke licensing APIs?
 bool effectiveUserHasSufficientPriv();
 
 // TA_USER or TA_SYSTEM licensing mode?

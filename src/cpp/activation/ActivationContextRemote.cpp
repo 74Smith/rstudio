@@ -173,7 +173,7 @@ core::activation::LicenseError ActivationContextRemote::getLicenseError(HRESULT 
                 "in France and have a client computer running in New York "
                 "(a 6 hour time difference) and everything will work fine "
                 "provided both server and computer have their date, time, "
-                "and timzones correctly configured.");
+                "and timezones correctly configured.");
 
       case TF_E_PDETS:
          return core::activation::LicenseError(LICENSE_PDETS,
@@ -231,7 +231,7 @@ core::activation::LicenseError ActivationContextRemote::getLicenseError(HRESULT 
          return core::activation::LicenseError(LICENSE_INET_TIMEOUT,
                 "The connection to the server timed out because a long "
                 "period of time elapsed since the last data was sent or "
-                "recieved.");
+                "received.");
 
       case TF_E_UPGRADE_LIBRARY:
          return core::activation::LicenseError(LICENSE_UPGRADE_LIBRARY,
@@ -308,10 +308,10 @@ void ActivationContextRemote::setRetryTimer(bool reset)
    // start the timer
    timer_.expires_from_now(boost::posix_time::seconds(retrySeconds_));
    timer_.async_wait(boost::bind(
-            &ActivationContextRemote::retryLeaseAcquistion, this, _1));
+            &ActivationContextRemote::retryLeaseAcquisition, this, _1));
 }
 
-void ActivationContextRemote::retryLeaseAcquistion(
+void ActivationContextRemote::retryLeaseAcquisition(
       const boost::system::error_code& error)
 {
    if (error)

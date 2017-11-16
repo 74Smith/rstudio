@@ -295,7 +295,7 @@ int ActivationContextFile::acquireLease()
    statusJson["ts"] = date_time::millisecondsSinceEpoch();
    emitSignedJson(statusJson);
 
-   // run an IO service forever (aquire-lease doesn't return)
+   // run an IO service forever (acquire-lease doesn't return)
    boost::asio::io_service service;
    boost::asio::io_service::work work(service);
    service.run();

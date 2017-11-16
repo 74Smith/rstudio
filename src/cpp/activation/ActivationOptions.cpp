@@ -11,15 +11,15 @@
 #include <core/ProgramOptions.hpp>
 
 
-using namespace rstudio::core ;
+using namespace rstudio::core;
 
 namespace rstudio {
 namespace activation {
 
 Options& options()
 {
-   static Options instance ;
-   return instance ;
+   static Options instance;
+   return instance;
 }
 
 std::istream& operator>>(std::istream& in, OutputFormat& format)
@@ -42,7 +42,7 @@ ProgramStatus Options::read(int argc, char * const argv[])
    // define options
    program_options::OptionsDescription optionsDesc("rserver-activation");
 
-   options_description activation("activation") ;
+   options_description activation("activation");
    activation.add_options()
       ("quiet",
        bool_switch(&quiet_)->default_value(false),
