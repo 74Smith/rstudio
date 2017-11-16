@@ -44,7 +44,7 @@ bool emitSignedJson(const core::json::Object& json)
    core::Error error = core::activation::sig(message, &signature);
    if (error)
    {
-      std::cerr << "Licensing error: " + error.summary() << std::endl;
+      reportError("Licensing error", LICENSE_FAIL, error.summary());
       return false;
    }
 

@@ -89,7 +89,7 @@ protected:
    virtual HRESULT getFeatureValue(const PLATFORM_CHAR* name,
                                    PLATFORM_CHAR* buffer,
                                    int bufSize) = 0;
-   virtual core::activation::LicenseError licenseError(HRESULT status) const = 0;
+   virtual core::activation::LicenseError getLicenseError(HRESULT status) const = 0;
    virtual std::string getProductKey() = 0;
    virtual bool hasProductKey() = 0;
    virtual HRESULT trialDays(uint32_t* pDaysRemaining) = 0;

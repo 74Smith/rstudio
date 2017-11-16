@@ -83,13 +83,13 @@ uint32_t ActivationContext::handle()
 
 void ActivationContext::reportError(const std::string& action, HRESULT hr) const
 {
-   core::activation::LicenseError error = licenseError(hr);
+   core::activation::LicenseError error = getLicenseError(hr);
    activation::reportError(action, error.hr, error.message);
 }
 
 int ActivationContext::reportFailed(const std::string& action, HRESULT hr) const
 {
-   core::activation::LicenseError error = licenseError(hr);
+   core::activation::LicenseError error = getLicenseError(hr);
    return reportFailed(action, error.hr, error.message);
 }
 

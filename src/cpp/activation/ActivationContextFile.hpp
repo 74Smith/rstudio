@@ -78,7 +78,7 @@ private:
    // implement required methods from ActivationContext 
    uint32_t obtainHandle();
    HRESULT pdetsFromPath(const char* path);
-   core::activation::LicenseError licenseError(HRESULT status) const;
+   core::activation::LicenseError getLicenseError(HRESULT status) const;
    HRESULT getFeatureValue(const PLATFORM_CHAR* name,
                            PLATFORM_CHAR* buffer,
                            int bufSize);

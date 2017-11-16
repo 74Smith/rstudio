@@ -219,7 +219,7 @@ int ActivationContextFile::status()
       // most license file issues go through this codepath; output the error 
       // and the location of the file we saw it in
       std::cerr << std::endl << licenseFile_.absolutePath() << ": " 
-                << licenseError(status).message << std::endl << std::endl;
+                << getLicenseError(status).message << std::endl << std::endl;
    }
    else
    {
@@ -473,7 +473,7 @@ void ActivationContextFile::setProxy(const std::string& proxy)
    // no proxy needed for license files
 }
 
-core::activation::LicenseError ActivationContextFile::licenseError(HRESULT status) const
+core::activation::LicenseError ActivationContextFile::getLicenseError(HRESULT status) const
 {
    // return an appropriate error message for the given error; they're somewhat
    // vague as a light defense against forgery

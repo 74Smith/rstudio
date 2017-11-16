@@ -125,7 +125,7 @@ void ActivationContextRemote::setProxy(const std::string& proxy)
    // customer's network
 }
 
-core::activation::LicenseError ActivationContextRemote::licenseError(HRESULT status) const
+core::activation::LicenseError ActivationContextRemote::getLicenseError(HRESULT status) const
 {
    switch(status)
    {

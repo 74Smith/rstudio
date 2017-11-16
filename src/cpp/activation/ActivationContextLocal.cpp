@@ -64,7 +64,7 @@ ActivationContextLocal::~ActivationContextLocal()
 {
 }
 
-core::activation::LicenseError ActivationContextLocal::licenseError(HRESULT status) const
+core::activation::LicenseError ActivationContextLocal::getLicenseError(HRESULT status) const
 {
    switch(status)
    {
@@ -423,7 +423,7 @@ HRESULT ActivationContextLocal::trialDaysRemaining(bool retry, uint32_t* pDaysRe
    else if (hr != TA_OK && retry)
    {
       std::cerr << "Error checking trial days remaining ("
-                << licenseError(hr).message << ")" << std::endl;
+                << getLicenseError(hr).message << ")" << std::endl;
    }
    return hr;
 }
@@ -615,7 +615,7 @@ int ActivationContextLocal::verify(bool verbose, bool sign)
          }
          // log errors that aren't lack of activation
          if (hr != TA_E_ACTIVATE && hr != TA_FAIL)
-            std::cerr << licenseError(hr).message << std::endl;
+            reportError("verify", hr);
 
          statusJson = buildEvaluationStatus(verbose);
       }
@@ -680,7 +680,7 @@ int ActivationContextLocal::status()
 
          // show errors that aren't lack of activation
          if (hr != TA_E_ACTIVATE && hr != TA_FAIL)
-            std::cerr << licenseError(hr).message << std::endl;
+            std::cerr << getLicenseError(hr).message << std::endl;
          
          // prefetch trial days remaining; triggers auto retry that starts an
          // eval if one hasn't started yet
