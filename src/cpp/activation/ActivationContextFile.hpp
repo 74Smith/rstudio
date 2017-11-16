@@ -55,14 +55,14 @@ class ActivationContextFile : public ActivationContext
 {
 public:
    ActivationContextFile();
-   ~ActivationContextFile();
+   ~ActivationContextFile() override;
 
    static core::FilePath locateLicenseFile(const core::FilePath& dataDir);
    static const char* s_supportedCommands[];
 
-   bool loadData(const core::FilePath& licenseFile);
-   int dispatchCommand(const std::string& command, const std::string& argument);
-   void setProxy(const std::string& proxy);
+   bool loadData(const core::FilePath& licenseFile) override;
+   int dispatchCommand(const std::string& command, const std::string& argument) override;
+   void setProxy(const std::string& proxy) override;
    
 private:
    static core::FilePath findLicenseFile(const core::FilePath& searchDir);
@@ -76,18 +76,18 @@ private:
    void reportStatus();
 
    // implement required methods from ActivationContext 
-   uint32_t obtainHandle();
-   HRESULT pdetsFromPath(const char* path);
-   core::activation::LicenseError getLicenseError(HRESULT status) const;
+   uint32_t obtainHandle() override;
+   HRESULT pdetsFromPath(const char* path) override;
+   core::activation::LicenseError getLicenseError(HRESULT status) const override;
    HRESULT getFeatureValue(const PLATFORM_CHAR* name,
                            PLATFORM_CHAR* buffer,
-                           int bufSize);
-   std::string getProductKey();
-   bool hasProductKey();
-   HRESULT trialDays(uint32_t* pDaysRemaining);
-   std::string trialType();
-   bool hasTrial();
-   double expirationTime();
+                           int bufSize) override;
+   std::string getProductKey() override;
+   bool hasProductKey() override;
+   HRESULT trialDays(uint32_t* pDaysRemaining) override;
+   std::string trialType() override;
+   bool hasTrial() override;
+   double expirationTime() override;
 
    boost::shared_ptr<LicenseFile> pLicenseData_;
    HRESULT loadStatus_;

@@ -35,11 +35,11 @@ class ActivationContextRemote : public ActivationContext
 {
 public:
    ActivationContextRemote();
-   ~ActivationContextRemote();
+   ~ActivationContextRemote() override;
    int saveServer(const std::string& address);
-   void setProxy(const std::string& proxy);
+   void setProxy(const std::string& proxy) override;
    int acquireLease(unsigned retrySeconds);
-   int dispatchCommand(const std::string& command, const std::string& argument);
+   int dispatchCommand(const std::string& command, const std::string& argument) override;
    bool hasSavedServer();
 
    static const char* s_supportedCommands[];
@@ -58,18 +58,18 @@ private:
    void emitStatusJson();
 
    // implement required methods from ActivationContext 
-   uint32_t obtainHandle();
-   HRESULT pdetsFromPath(const char* path);
-   core::activation::LicenseError getLicenseError(HRESULT status) const;
+   uint32_t obtainHandle() override;
+   HRESULT pdetsFromPath(const char* path) override;
+   core::activation::LicenseError getLicenseError(HRESULT status) const override;
    HRESULT getFeatureValue(const PLATFORM_CHAR* name,
                            PLATFORM_CHAR* buffer,
-                           int bufSize);
-   std::string getProductKey();
-   bool hasProductKey();
-   HRESULT trialDays(uint32_t* pDaysRemaining);
-   std::string trialType();
-   bool hasTrial();
-   double expirationTime();
+                           int bufSize) override;
+   std::string getProductKey() override;
+   bool hasProductKey() override;
+   HRESULT trialDays(uint32_t* pDaysRemaining) override;
+   std::string trialType() override;
+   bool hasTrial() override;
+   double expirationTime() override;
 
    // members
    bool haveLease_;
