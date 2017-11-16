@@ -83,17 +83,24 @@ private:
 
    core::Error bootstrap();
    core::Error loadJobsFromFile();
+
    void restartPruneTimer();
    void pruneExpiredJobs();
+   static void onPruneTimerCallback(const boost::weak_ptr<Api>& instance,
+                                    const boost::system::error_code& ec);
    void onPruneTimer(const boost::system::error_code& ec);
+
    uint64_t nextResponseId() { return responseId_.fetch_add(1) + 1; }
    std::string generateId();
+
    core::FilePath getJobFilePath(JobPtr pJob);
    boost::array<core::FilePath, 2> getJobOutputPaths(JobPtr pJob);
+
    void saveJob(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob, bool persist = true);
    void writeJobToFile(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob);
    void deleteJobFiles(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob);
    void deleteJobOutputFile(const core::FilePath& outputFile);
+
    void setLastUpdateTime(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob);
 };
 

@@ -140,8 +140,18 @@ void Api::restartPruneTimer()
 {
    pruneTimer_.reset(new boost::asio::deadline_timer(comms_->ioService(),
                                                      jobPruneCheckTime_));
-   pruneTimer_->async_wait(boost::bind(&Api::onPruneTimer, shared_from_this(),
+   pruneTimer_->async_wait(boost::bind(&Api::onPruneTimerCallback, boost::weak_ptr<Api>(shared_from_this()),
                                        boost::asio::placeholders::error));
+}
+
+void Api::onPruneTimerCallback(const boost::weak_ptr<Api>& instance, const boost::system::error_code& ec)
+{
+   // attempt to upgrade the weak pointer to a shared pointer
+   // if that fails, the instance that requested the callback has been freed, so do nothing
+   if (boost::shared_ptr<Api> impl = instance.lock())
+   {
+      impl->onPruneTimer(ec);
+   }
 }
 
 void Api::onPruneTimer(const boost::system::error_code& ec)
