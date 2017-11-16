@@ -435,9 +435,7 @@ void PluginManager::CallbackVisitor::handleStreamResponse(const HandlerType& han
    }
 }
 
-template<>
-void PluginManager::CallbackVisitor::handleStreamResponse(const JobStatusResponseHandler& handler,
-                                                          boost::shared_ptr<JobStatusResponse> response)
+int PluginManager::CallbackVisitor::getStreamSequence(boost::shared_ptr<MultiStreamResponse> response)
 {
    auto findPredicate = [&](const StreamSequence& seq)
    {
@@ -450,17 +448,48 @@ void PluginManager::CallbackVisitor::handleStreamResponse(const JobStatusRespons
 
    if (iter == response->sequences.end())
    {
-      // this should not happen, but if it does just log an error and return
+      // this should not happen, but if it does just log an error and return the minimum stream sequence
+      // this will cause this stream sequence to be discarded for this request
+      // this is desired behavior since somehow our request id is not in the sequences anyway
       LOG_ERROR_MESSAGE("Attempted to handle stream response that has no matching sequence for request " +
                         safe_convert::numberToString(requestId));
-      return;
+      return 0;
    }
 
-   int seqId = (*iter).seqId;
-   writeStreamResponse(seqId, handler, response);
+   return (*iter).seqId;
+}
 
-   // no cleanup is done as this stream type is only ever cancelled
+template<>
+void PluginManager::CallbackVisitor::handleStreamResponse(const JobStatusResponseHandler& handler,
+                                                          boost::shared_ptr<JobStatusResponse> response)
+{
+   writeStreamResponse(getStreamSequence(
+                          boost::static_pointer_cast<MultiStreamResponse>(response)), handler, response);
+
+   // no cleanup is done as this stream type is only ever canceled
    // due to the user stopping the stream
+}
+
+template<>
+void PluginManager::CallbackVisitor::
+handleStreamResponse(const JobResourceUtilizationResponseHandler& handler,
+                     boost::shared_ptr<JobResourceUtilizationResponse> response)
+{
+   boost::shared_ptr<JobResourceUtilizationResponse> lastWritten =
+         writeStreamResponse(getStreamSequence(
+                                boost::static_pointer_cast<MultiStreamResponse>(response)),
+                             handler, response);
+
+   if (lastWritten && lastWritten->complete)
+   {
+      // clean up callback/state information for the request
+      parent.removeOutstandingRequest(requestId, plugin);
+      parent.consumeCallbacks(requestId);
+
+      // notify listener that stream is complete
+      if (callbackInfo->onComplete)
+         callbackInfo->onComplete();
+   }
 }
 
 // returns the latest response message written
@@ -666,22 +695,22 @@ void PluginManager::onResponse(int instanceCounter,
       case ResponseType::JobStateResponse:
       case ResponseType::JobOutputResponse:
       case ResponseType::JobControlResponse:
-      case ResponseType::JobResourceUtilizationResponse:
       {
          requestIds.push_back(response->requestId);
          break;
       }
       case ResponseType::JobStatusResponse:
+      case ResponseType::JobResourceUtilizationResponse:
       {
-         boost::shared_ptr<JobStatusResponse> jobStatus =
-               boost::static_pointer_cast<JobStatusResponse>(response);
+         boost::shared_ptr<MultiStreamResponse> streamResponse =
+               boost::static_pointer_cast<MultiStreamResponse>(response);
 
          auto appendRequestIds = [&](StreamSequence sequence)
          {
             requestIds.push_back(sequence.requestId);
          };
 
-         std::for_each(jobStatus->sequences.begin(), jobStatus->sequences.end(), appendRequestIds);
+         std::for_each(streamResponse->sequences.begin(), streamResponse->sequences.end(), appendRequestIds);
          break;
       }
       case ResponseType::ErrorResponse:

@@ -169,7 +169,7 @@ void Api::pruneExpiredJobs()
    boost::posix_time::ptime now = boost::posix_time::microsec_clock::universal_time();
    std::vector<JobMap::const_iterator> iters;
 
-   boost::upgrade_lock<boost::shared_mutex> upgradeLock(mutex_);
+   boost::upgrade_lock<boost::shared_mutex> upgradeLock(jobsMutex_);
 
    // build a list of jobs that should be pruned
    for (JobMap::const_iterator iter = jobs_.begin(); iter != jobs_.end(); ++iter)
@@ -210,7 +210,7 @@ void Api::pruneExpiredJobs()
    }
 }
 
-std::string Api::generateId()
+std::string Api::generateId() const
 {
    // generate random bytes
    std::vector<unsigned char> random;
@@ -484,7 +484,7 @@ void Api::getJobState(boost::shared_ptr<JobStateRequest> request)
       // since job state requests could be frequent
       // this allows us to perform expensive comparisons on the map copy instead of keeping
       // map locked, preventing new jobs from being submitted
-      boost::shared_lock<boost::shared_mutex> lock(mutex_);
+      boost::shared_lock<boost::shared_mutex> lock(jobsMutex_);
       JobMap mapCopy = jobs_;
       lock.unlock();
 
@@ -513,7 +513,7 @@ void Api::getJobState(boost::shared_ptr<JobStateRequest> request)
    }
    else
    {
-      boost::shared_lock<boost::shared_mutex> lock(mutex_);
+      boost::shared_lock<boost::shared_mutex> lock(jobsMutex_);
       JobMap::const_iterator iter = jobs_.find(jobId);
       lock.unlock();
 
@@ -556,16 +556,108 @@ void Api::getJobOutput(boost::shared_ptr<JobOutputRequest> request)
 
 void Api::getJobResourceUtilization(boost::shared_ptr<JobResourceUtilizationRequest> request)
 {
+   const std::string& username = request->username;
+   const std::string& jobId = request->jobId;
+   bool cancel = request->cancel;
 
+   // stop the existing resource stream (if any)
+   if (cancel)
+   {
+      boost::shared_lock<boost::shared_mutex> lock(resourceStreamsMutex_);
+      ResourceUtilizationStreamMap::const_iterator iter = resourceStreams_.find(jobId);
+      lock.unlock();
+
+      if (iter == resourceStreams_.end())
+         return; // no stream active - do nothing
+
+      // remove this request id from the stream
+      // once the amount of streams listeners goes to 0, our cleanup callback will be invoked
+      // so we can free the stream object
+      iter->second->removeRequestId(request->requestId);
+
+      return;
+   }
+
+   // check to make sure the requested job exists and that the user has access to it
+   boost::shared_lock<boost::shared_mutex> lock(jobsMutex_);
+   JobMap::const_iterator iter = jobs_.find(jobId);
+   lock.unlock();
+
+   if (iter == jobs_.end() || (username != "*" && username != iter->second->user))
+   {
+      comms_->sendResponse(ErrorResponse(request->requestId, nextResponseId(),
+                                         ResponseError::JobNotFound,
+                                         "Job not found"));
+      return;
+   }
+
+   JobPtr pJob = iter->second;
+
+   // user has access to check this jobs' resource utilization
+   // check to see if a resource stream already exists for this job
+   // if so, just tack this request on the existing stream
+   // otherwise, create a new one entirely
+
+   // grab exclusive access to the stream mutex to ensure that
+   // it is impossible for a new stream to be created twice
+   boost::unique_lock<boost::shared_mutex> uniqueLock(resourceStreamsMutex_);
+   ResourceUtilizationStreamMap::iterator streamIter = resourceStreams_.find(jobId);
+   if (streamIter == resourceStreams_.end())
+   {
+      // check to make sure the job is running and has a valid pid before attempting to create the stream
+      boost::unique_lock<boost::mutex> jobLock = pJob->lock();
+      if (pJob->status != Job::Status::Running || !pJob->pid)
+      {
+         jobLock.unlock();
+         uniqueLock.unlock();
+
+         sendJobNotRunningError(request->requestId);
+
+         return;
+      }
+
+      boost::shared_ptr<ResourceUtilizationStream> stream(
+               new ResourceUtilizationStream(pJob->pid.get(), request->requestId,
+                                             boost::bind(&Api)));
+
+      // attempt to start the stream
+      Error error = stream->init();
+      if (error)
+      {
+         jobLock.unlock();
+         uniqueLock.unlock();
+
+         LOG_ERROR(error);
+
+         sendJobNotRunningError(request->requestId);
+
+         return;
+      }
+
+      // successfully created and initialized stream - save it
+      resourceStreams_.insert({jobId, stream});
+   }
+   else
+   {
+      // add request to existing stream
+      streamIter->second->addRequestId(request->requestId);
+   }
 }
 
-FilePath Api::getJobFilePath(JobPtr pJob)
+void Api::sendJobNotRunningError(uint64_t requestId)
+{
+   comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                      ResponseError::JobNotRunning,
+                                      "The job is not currently running"));
+}
+
+FilePath Api::getJobFilePath(JobPtr pJob) const
 {
    std::string filename = pJob->id + ".job";
    return scratchPath_.childPath(filename);
 }
 
-boost::array<FilePath, 2> Api::getJobOutputPaths(JobPtr pJob)
+boost::array<FilePath, 2> Api::getJobOutputPaths(JobPtr pJob) const
 {
    // note: default output paths are only returned if we are configured to save unspecified output
    boost::array<FilePath, 2> outputPaths;
@@ -591,7 +683,7 @@ void Api::saveJob(const boost::unique_lock<boost::mutex>& jobLock,
    BOOST_ASSERT(jobLock.owns_lock());
 
    // store job in memory
-   boost::unique_lock<boost::shared_mutex> lock(mutex_);
+   boost::unique_lock<boost::shared_mutex> lock(jobsMutex_);
    jobs_.insert({pJob->id, pJob});
    lock.unlock();
 
@@ -652,7 +744,7 @@ void Api::deleteJobOutputFile(const FilePath& outputFile)
 
 size_t Api::numJobs() const
 {
-   boost::shared_lock<boost::shared_mutex> lock(mutex_);
+   boost::shared_lock<boost::shared_mutex> lock(jobsMutex_);
    return jobs_.size();
 }
 

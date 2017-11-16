@@ -272,6 +272,7 @@ private:
       template<typename HandlerType, typename ResponseType>
       ResponseType writeStreamResponse(int seqId, HandlerType& handler, ResponseType response);
 
+      int getStreamSequence(boost::shared_ptr<MultiStreamResponse> response);
       void handleInvalidResponseError(int expectedResponseType);
 
    };

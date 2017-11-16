@@ -42,9 +42,11 @@ PluginResponse::PluginResponse(const json::Object& json)
 
    Error error = json::readObject(data,
                                   "messageType", &messageType_,
-                                  "requestId", &requestId,
                                   "responseId", &responseId);
-   if (error)
+
+   Error optionalError = json::getOptionalParam(data, "requestId", (uint64_t)0, &requestId);
+
+   if (error || optionalError)
    {
       LOG_ERROR(error);
       isValid_ = false;
@@ -125,7 +127,7 @@ HeartbeatResponse::HeartbeatResponse() : PluginResponse(ResponseType::Heartbeat)
 }
 
 HeartbeatResponse::HeartbeatResponse(const json::Object& json) :
-   PluginResponse()
+   PluginResponse() // do not pass json to base as heartbeat is a special case that misses "required" fields
 {
    data = json;
 
@@ -215,25 +217,13 @@ JobStateResponse::JobStateResponse(const json::Object& json) :
    }
 }
 
-JobStatusResponse::JobStatusResponse(const json::Object& json) :
-   PluginResponse()
+MultiStreamResponse::MultiStreamResponse(const json::Object &json) :
+   PluginResponse(json)
 {
-   data = json;
-
    json::Array streamSequences;
+
    Error error = json::readObject(data,
-                                  "id", &jobId,
-                                  "name", &jobName,
-                                  "status", &status,
-                                  "messageType", &messageType_,
-                                  "responseId", &responseId,
                                   "sequences", &streamSequences);
-   if (error)
-   {
-      LOG_ERROR(error);
-      isValid_ = false;
-      return;
-   }
 
    // parse out stream sequences
    BOOST_FOREACH(const json::Value& val, streamSequences)
@@ -259,6 +249,37 @@ JobStatusResponse::JobStatusResponse(const json::Object& json) :
       }
 
       sequences.push_back(sseq);
+   }
+}
+
+MultiStreamResponse::
+MultiStreamResponse(int messageType, uint64_t responseId, const std::vector<StreamSequence> &sequences) :
+   PluginResponse(messageType, 0, responseId), sequences(sequences)
+{
+   json::Array sequenceArray;
+   for (const StreamSequence& sequence : sequences)
+   {
+      json::Object sequenceObj;
+      sequenceObj["seqId"] = sequence.seqId;
+      sequenceObj["requestId"] = sequence.requestId;
+      sequenceArray.push_back(sequenceObj);
+   }
+
+   data["sequences"] = sequenceArray;
+}
+
+JobStatusResponse::JobStatusResponse(const json::Object& json) :
+   MultiStreamResponse(json)
+{
+   Error error = json::readObject(data,
+                                  "id", &jobId,
+                                  "name", &jobName,
+                                  "status", &status);
+   if (error)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+      return;
    }
 }
 
@@ -288,11 +309,25 @@ JobOutputResponse::JobOutputResponse(const json::Object& json) :
    }
 }
 
+JobResourceUtilizationResponse::JobResourceUtilizationResponse(uint64_t responseId, bool complete,
+                                                               const std::vector<StreamSequence>& sequences,
+                                                               const json::Object &resourcesJson) :
+   MultiStreamResponse(ResponseType::JobResourceUtilizationResponse, responseId, sequences),
+   complete(complete)
+{
+   // merge json object containing sequences with resources json object
+   data["complete"] = complete;
+
+   for (const auto& pair : resourcesJson)
+   {
+      data.insert(pair);
+   }
+}
+
 JobResourceUtilizationResponse::JobResourceUtilizationResponse(const json::Object& json) :
-   PluginResponse(json)
+   MultiStreamResponse(json)
 {
    Error error = json::readObject(data,
-                                  "seqId", &seqId,
                                   "complete", &complete);
    if (error)
    {

@@ -56,7 +56,8 @@ enum class ResponseError : int
    JobNotFound = 2,
    PluginRestarted = 3,
    Timeout = 4,
-   UnknownError = 5
+   JobNotRunning = 5,
+   UnknownError = 6
 };
 
 // PluginResponse
@@ -155,19 +156,25 @@ struct StreamSequence
    int seqId;
 };
 
-// JobStatusResponse
-// returns the status for the specified jobs matching the desired criteria
-// will return multiple responses until streaming is canceled
-struct JobStatusResponse : public PluginResponse
+struct MultiStreamResponse : public PluginResponse
 {
-   JobStatusResponse(const core::json::Object& json);
-   virtual int messageType() const { return ResponseType::JobStatusResponse; }
+   MultiStreamResponse(const core::json::Object& json);
+   MultiStreamResponse(int messageType, uint64_t responseId, const std::vector<StreamSequence>& sequences);
 
    // array of stream sequences this response satisfies
    // this is used to reduce traffic by sending only one update for each
    // "stream" that is listening for the same updates while providing total ordering
    // of the stream for each request
    std::vector<StreamSequence> sequences;
+};
+
+// JobStatusResponse
+// returns the status for the specified jobs matching the desired criteria
+// will return multiple responses until streaming is canceled
+struct JobStatusResponse : public MultiStreamResponse
+{
+   JobStatusResponse(const core::json::Object& json);
+   virtual int messageType() const { return ResponseType::JobStatusResponse; }
 
    // represents a small subset of an entire job object
    std::string jobId;
@@ -216,14 +223,14 @@ typedef boost::function<void(const boost::shared_ptr<JobOutputResponse>&)>
 // JobResourceUtilizationResponse
 // returns the latest snapshot of a job's resource utilization
 // will return multiple responses until streaming is canceled
-struct JobResourceUtilizationResponse : public PluginResponse
+struct JobResourceUtilizationResponse : public MultiStreamResponse
 {
    JobResourceUtilizationResponse(const core::json::Object& json);
-   virtual int messageType() const { return ResponseType::JobResourceUtilizationResponse; }
+   JobResourceUtilizationResponse(uint64_t responseId, bool complete,
+                                  const std::vector<StreamSequence>& sequences,
+                                  const core::json::Object& json);
 
-   // stream sequence id for ensuring proper ordering
-   // this should ALWAYS start at 1
-   int seqId;
+   virtual int messageType() const { return ResponseType::JobResourceUtilizationResponse; }
 
    bool complete;
 };

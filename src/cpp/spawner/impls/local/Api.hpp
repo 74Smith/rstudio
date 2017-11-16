@@ -28,6 +28,8 @@
 #include <impls/Job.hpp>
 #include <spawner/plugins/PluginRequest.hpp>
 
+#include "ResourceUtilizationStream.hpp"
+
 namespace rstudio {
 namespace spawner {
 namespace impls {
@@ -74,10 +76,14 @@ private:
 
    // mutex is mutable because we have some const operations that acquire the lock in shared mode
    // this technically means the mutex is not const, but we deem this an acceptable semantic
-   mutable boost::shared_mutex mutex_;
+   mutable boost::shared_mutex jobsMutex_;
 
    typedef std::map<std::string, JobPtr> JobMap;
    JobMap jobs_;
+
+   typedef std::map<std::string, boost::shared_ptr<ResourceUtilizationStream> > ResourceUtilizationStreamMap;
+   ResourceUtilizationStreamMap resourceStreams_;
+   boost::shared_mutex resourceStreamsMutex_;
 
    boost::shared_ptr<boost::asio::deadline_timer> pruneTimer_;
 
@@ -91,10 +97,10 @@ private:
    void onPruneTimer(const boost::system::error_code& ec);
 
    uint64_t nextResponseId() { return responseId_.fetch_add(1) + 1; }
-   std::string generateId();
+   std::string generateId() const;
 
-   core::FilePath getJobFilePath(JobPtr pJob);
-   boost::array<core::FilePath, 2> getJobOutputPaths(JobPtr pJob);
+   core::FilePath getJobFilePath(JobPtr pJob) const;
+   boost::array<core::FilePath, 2> getJobOutputPaths(JobPtr pJob) const;
 
    void saveJob(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob, bool persist = true);
    void writeJobToFile(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob);
@@ -102,6 +108,8 @@ private:
    void deleteJobOutputFile(const core::FilePath& outputFile);
 
    void setLastUpdateTime(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob);
+
+   void sendJobNotRunningError(uint64_t requestId);
 };
 
 } // namespace local

@@ -565,15 +565,15 @@ context("PluginManagerTests")
       std::vector<std::string> jobResourceUtils =
       {
          "{\"messageType\":" + responseTypeStr +
-         ",\"requestId\":1, \"seqId\": 2, \"responseId\":2, \"id\":\"JOB-ID-1\", \"name\":\"my job!\","
+         ",\"sequences\":[{\"requestId\":1,\"seqId\":2}], \"responseId\":2, \"name\":\"my job!\","
          "\"cpuUsage\": 50, \"complete\": false}",
 
          "{\"messageType\":" + responseTypeStr +
-         ",\"requestId\":1, \"seqId\": 3, \"responseId\":3, \"id\":\"JOB-ID-1\", \"name\":\"my job!\","
+         ",\"sequences\":[{\"requestId\":1,\"seqId\":3}], \"responseId\":3, \"name\":\"my job!\","
          "\"cpuUsage\": 5, \"complete\": true}",
 
          "{\"messageType\":" + responseTypeStr +
-         ",\"requestId\":1, \"seqId\": 1, \"responseId\":1, \"id\":\"JOB-ID-1\", \"name\":\"my job!\","
+         ",\"sequences\":[{\"requestId\":1,\"seqId\":1}], \"responseId\":1, \"name\":\"my job!\","
          "\"cpuUsage\": 100, \"complete\": false}"
       };
 
@@ -605,10 +605,12 @@ context("PluginManagerTests")
          END_LOCK_MUTEX
       };
 
+      int nextSeqId = 1;
       boost::function<void(const boost::shared_ptr<JobResourceUtilizationResponse>& update)> onResponse =
       [&](const boost::shared_ptr<JobResourceUtilizationResponse>& update) {
          LOCK_MUTEX(mutex)
          {
+            CHECK(update->sequences.at(0).seqId == nextSeqId++);
             responses.push_back(update->data);
          }
          END_LOCK_MUTEX
@@ -641,16 +643,6 @@ context("PluginManagerTests")
       CHECK_FALSE(errorOccurred);
       CHECK(complete);
       CHECK(responses.size() == 3);
-
-      int seqId;
-      CHECK_FALSE(json::readObject(responses.at(0), "seqId", &seqId));
-      CHECK(seqId == 1);
-
-      CHECK_FALSE(json::readObject(responses.at(1), "seqId", &seqId));
-      CHECK(seqId == 2);
-
-      CHECK_FALSE(json::readObject(responses.at(2), "seqId", &seqId));
-      CHECK(seqId == 3);
 
       manager->stop();
    }
