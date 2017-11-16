@@ -38,8 +38,7 @@ void leaseCallbackEx(uint32_t status, void* pCtx)
    // cast context pointer to activation context
    if (pCtx == NULL)
       return;
-   ActivationContextRemote* pActCtx =
-      static_cast<ActivationContextRemote*>(pCtx);
+   auto pActCtx = static_cast<ActivationContextRemote*>(pCtx);
 
    // pass along status
    pActCtx->leaseCallback(status);
@@ -394,7 +393,7 @@ std::string ActivationContextRemote::getProductKey()
 }
 
 void ActivationContextRemote::signalHandler(
-      const boost::system::error_code error, int signal) 
+      const boost::system::error_code error, int /*signal*/)
 {
    if (error) 
    {
@@ -422,16 +421,14 @@ int ActivationContextRemote::saveServer(const std::string& server)
    std::vector<std::string> host = core::algorithm::split(server, ":");
    short port = 8989;
    if (host.size() > 1)
-      port = static_cast<short>(safe_convert::stringTo<short>(host[1], port));
+      port = safe_convert::stringTo<short>(host[1], port);
    PLATFORM_STR hostStr(utf8ToPlatform(host[0]));
    HRESULT hr = ::TF_SaveServer(handle(), hostStr.c_str(), port, licensingMode());
    if (hr != TF_OK)
    {
-      reportFailed("saving licensing server", hr);
-      return EXIT_FAILURE;
+      return reportFailed("saving licensing server", hr);
    }
-   reportSuccess();
-   return EXIT_SUCCESS;
+   return reportSuccess();
 }
 
 int ActivationContextRemote::acquireLease(unsigned retrySeconds)
@@ -440,8 +437,7 @@ int ActivationContextRemote::acquireLease(unsigned retrySeconds)
          static_cast<void*>(this));
    if (hr != TF_OK)
    {
-      reportError("setting lease callback", hr);
-      return EXIT_FAILURE;
+      return reportFailed("setting lease callback", hr);
    }
 
    // remember the number of seconds to wait before retrying
@@ -464,8 +460,7 @@ int ActivationContextRemote::acquireLease(unsigned retrySeconds)
    }
    else if (hr != TF_OK)
    {
-      reportError("acquiring license lease", hr);
-      return EXIT_FAILURE;
+      return reportFailed("acquiring license lease", hr);
    }
    else 
    {
@@ -503,6 +498,8 @@ int ActivationContextRemote::acquireLease(unsigned retrySeconds)
 
 int ActivationContextRemote::status()
 {
+   // Note: status command is text-only, it does not output JSON
+
    HRESULT hr = ::TF_SetLeaseCallbackEx(handle(), leaseCallbackEx, 
          static_cast<void*>(this));
    if (hr != TF_OK)
@@ -592,7 +589,8 @@ int ActivationContextRemote::dispatchCommand(const std::string& command,
    }
    else if (command == "status-remote-json")
    {
-      return emitStatusJson();
+      emitStatusJson();
+      return EXIT_SUCCESS;
    }   
 
    // invalid command (should never happen as we test for valid commands 
@@ -602,7 +600,7 @@ int ActivationContextRemote::dispatchCommand(const std::string& command,
    return EXIT_FAILURE;
 }
 
-int ActivationContextRemote::emitStatusJson()
+void ActivationContextRemote::emitStatusJson()
 {
    json::Object statusJson;
    statusJson["license-server"] = getSavedServer();
@@ -610,12 +608,8 @@ int ActivationContextRemote::emitStatusJson()
    // don't grab another lease; this is intended to be invoked from a client that is currently
    // operating with an active lease
    statusJson["status"] = "activated";
-
-   // add timestamp
-   statusJson["ts"] = date_time::millisecondsSinceEpoch();
-
-   // serialize the json into a message
-   return emitSignedJson(statusJson) ? EXIT_SUCCESS : EXIT_FAILURE;
+   statusJson["result"] = LICENSE_OK;
+   emitJson(statusJson);
 }
 
 HRESULT ActivationContextRemote::trialDays(uint32_t* pDaysRemaining)

@@ -63,7 +63,7 @@ void emitJson(const core::json::Object& json)
    std::cout << ostr.str() << "\n";
 }
 
-int reportError(const std::string& action, HRESULT hr, const std::string& message)
+void reportError(const std::string& action, HRESULT hr, const std::string& message)
 {
    boost::format fmt("Error %1%: (%2%): %3%");
    std::string msg = boost::str(fmt % action % hr % message);
@@ -75,7 +75,6 @@ int reportError(const std::string& action, HRESULT hr, const std::string& messag
    {
       LOG_ERROR_MESSAGE(msg);
    }
-   return EXIT_FAILURE;
 }
 
 int reportFailed(const std::string& action, HRESULT hr, const std::string& message)
@@ -83,7 +82,7 @@ int reportFailed(const std::string& action, HRESULT hr, const std::string& messa
    OutputFormat format = getOutputFormat();
    if (format == OutputFormat::TEXT)
    {
-      return reportError(action, hr, message);
+      reportError(action, hr, message);
    }
    else if (format == OutputFormat::JSON)
    {

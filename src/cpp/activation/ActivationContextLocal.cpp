@@ -363,7 +363,8 @@ bool ActivationContextLocal::prepareForActivation(
                                       activationFlags());
    if (hr != TA_OK)
    {
-      *pExitStatus = reportError("validating product key", hr);
+      reportError("validating product key", hr);
+      *pExitStatus = EXIT_FAILURE;
       return false;
    }
    else
@@ -553,12 +554,15 @@ int ActivationContextLocal::initialize()
    HRESULT hr = beginTrial();
 
    if (hr != TA_OK)
-      return reportError("beginning a trial", hr);
+   {
+      reportError("beginning a trial", hr);
+      return EXIT_FAILURE;
+   }
    else
       return EXIT_SUCCESS;
 }
 
-int ActivationContextLocal::verify(bool verbose)
+int ActivationContextLocal::verify(bool verbose, bool sign)
 {
    bool connectivityIssue = false;
 
@@ -618,13 +622,21 @@ int ActivationContextLocal::verify(bool verbose)
    }
 
    if (verbose)
+   {
       statusJson["connection-problem"] = connectivityIssue;
-      
-   // add timestamp
-   statusJson["ts"] = date_time::millisecondsSinceEpoch();
+      statusJson["result"] = LICENSE_OK;
+   }
 
    // serialize the json into a message
-   return emitSignedJson(statusJson) ? EXIT_SUCCESS : EXIT_FAILURE;
+   if (sign)
+   {
+      // add timestamp
+      statusJson["ts"] = date_time::millisecondsSinceEpoch();
+      return emitSignedJson(statusJson) ? EXIT_SUCCESS : EXIT_FAILURE;
+   }
+
+   emitJson(statusJson);
+   return EXIT_SUCCESS;
 }
 
 int ActivationContextLocal::status()
@@ -797,7 +809,10 @@ int ActivationContextLocal::activate(const std::string& key)
    // perform the activation
    HRESULT hr = ::TA_Activate(handle(), NULL);
    if (hr != TA_OK)
-      return reportError("activating product key", hr);
+   {
+      reportError("activating product key", hr);
+      return EXIT_FAILURE;
+   }
 
    return status();
 }
@@ -852,7 +867,10 @@ int ActivationContextLocal::beginEvaluationOffline(const std::string& type,
             utf8ToPlatform(file).c_str(),
             TA_VERIFIED_TRIAL | activationFlags());
    if (hr != TA_OK)
-      return reportError(type, hr);
+   {
+      reportError(type, hr);
+      return EXIT_FAILURE;
+   }
 
    return status();
 }
@@ -868,7 +886,10 @@ int ActivationContextLocal::activateOffline(const std::string& file)
 
    HRESULT hr = ::TA_ActivateFromFile(handle(), utf8ToPlatform(file).c_str());
    if (hr != TA_OK)
-      return reportError("performing offline activation", hr);
+   {
+      reportError("performing offline activation", hr);
+      return EXIT_FAILURE;
+   }
 
    return status();
 }
@@ -880,7 +901,10 @@ int ActivationContextLocal::deactivate()
 
    HRESULT hr = ::TA_Deactivate(handle(), 1);
    if (hr != TA_OK)
-      return reportError("deactivating product key", hr);
+   {
+      reportError("deactivating product key", hr);
+      return EXIT_FAILURE;
+   }
 
    return status();
 }
@@ -898,7 +922,7 @@ int ActivationContextLocal::dispatchCommand(const std::string& command,
    // dispatch command
    if (command == "verify")
    {
-      return verify(false /*verbose*/);
+      return verify(false /*verbose*/, true /*sign*/);
    }
    if (command == "initialize")
    {
@@ -910,7 +934,7 @@ int ActivationContextLocal::dispatchCommand(const std::string& command,
    }
    else if (command == "status-local-json")
    {
-      return verify(true /*verbose*/);
+      return verify(true /*verbose*/, false /*sign*/);
    }
    else if (command == "status-offline")
    {

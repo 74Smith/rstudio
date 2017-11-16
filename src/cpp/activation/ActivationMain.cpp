@@ -131,6 +131,10 @@ int main(int argc, char * const argv[])
       // remote licensing systems
       if (options.command() == "status")
       {
+         // the status command is only for interactive use, and does not support
+         // outputting to JSON
+         options.setOutputFormat(OutputFormat::TEXT);
+
          // report license server version
          std::string mode = verifyConfig().userspace() ? " (Userspace)" : "";
          std::cout << "RStudio License Manager " PACKAGE_VERSION

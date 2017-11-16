@@ -52,7 +52,7 @@ protected:
    // return handle used to refer to product 
    uint32_t handle();
 
-   int reportError(const std::string& action, HRESULT hr) const;
+   void reportError(const std::string& action, HRESULT hr) const;
    int reportFailed(const std::string& action, HRESULT hr) const;
    int reportFailed(const std::string& action, HRESULT hr, const std::string& message) const;
    int reportSuccess() const;

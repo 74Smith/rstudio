@@ -36,7 +36,7 @@ public:
    ~ActivationContextLocal();
    void setProxy(const std::string& proxy);
    int initialize();
-   int verify(bool verbose);
+   int verify(bool verbose, bool sign);
    int extendEvaluation(const std::string& key, bool offline);
    int extendEvaluationRequest();
    int beginEvaluationRequest();

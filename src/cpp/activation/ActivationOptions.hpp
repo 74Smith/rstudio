@@ -43,6 +43,7 @@ public:
    std::string argument() const { return argument_; }
    bool userspace() const { return userspace_; }
    OutputFormat outputFormat() const { return outputFormat_; }
+   void setOutputFormat(OutputFormat format) { outputFormat_ = format; }
 
 private:
    bool quiet_ = false;
