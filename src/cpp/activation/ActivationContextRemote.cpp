@@ -290,7 +290,7 @@ void ActivationContextRemote::notifyActivated()
    haveLease_ = true;
 
    // send notification to licensing client
-   json::Object statusJson = buildActivatedStatus(false /*verbose*/);
+   json::Object statusJson = buildActivatedStatus();
    statusJson["ts"] = date_time::millisecondsSinceEpoch();
    emitSignedJson(statusJson);
 }

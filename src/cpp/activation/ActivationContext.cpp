@@ -23,6 +23,7 @@
 #include <core/DateTime.hpp>
 #include <core/activation/ActivationMessage.hpp>
 #include <core/system/System.hpp>
+#include <core/json/JsonRpc.hpp>
 
 #include "ActivationOptions.hpp"
 #include "ActivationVerifyConfig.hpp"
@@ -204,6 +205,12 @@ void ActivationContext::reportActivatedStatus()
    if (options().quiet())
       return;
 
+   if (getOutputFormat() == OutputFormat::JSON)
+   {
+      emitJson(buildActivatedStatus());
+      return;
+   }
+
    std::cout << std::endl;
    printField("Status", computeActivatedStatus());
    printField("Product-Key", getProductKey());
@@ -229,14 +236,11 @@ void ActivationContext::printLicenseFields()
    maybePrintLicenseField("License-File");
 }
 
-json::Object ActivationContext::buildActivatedStatus(bool verbose)
+json::Object ActivationContext::buildActivatedStatus()
 {
    json::Object statusJson;
    statusJson["status"] = computeActivatedStatus(true);
-   if (verbose)
-   {
-      statusJson["product-key"] = getProductKey();
-   }
+   statusJson["product-key"] = getProductKey();
    maybeAddLicenseField("edition", &statusJson);
    maybeAddLicenseField("cores", &statusJson);
    maybeAddLicenseField("connections", &statusJson);
@@ -251,6 +255,7 @@ json::Object ActivationContext::buildActivatedStatus(bool verbose)
    maybeAddLicenseField("licensee", &statusJson);
    statusJson["expiration"] = expirationTime();
    statusJson["days-left"] = computeDaysLeft();
+   statusJson["result"] = LICENSE_OK;
    return statusJson;
 }
 
@@ -262,7 +267,7 @@ bool ActivationContext::verifyArgumentProvided(const std::string& name,
       std::stringstream msg;
       msg << "'" << name << "' argument required for " << command
           << " command";
-      reportFailed(command, LICENSE_NO_SERVER, msg.str());
+      reportFailed(command, LICENSE_FAIL, msg.str());
       return false;
    }
    else
@@ -297,27 +302,30 @@ boost::shared_ptr<ActivationContext> ActivationContext::createContext(
    return boost::shared_ptr<ActivationContext>();
 }
 
-json::Object ActivationContext::buildEvaluationStatus(bool verbose)
+json::Object ActivationContext::buildEvaluationStatus()
 {
    json::Object statusJson;
    uint32_t daysRemaining = 0;
    trialDays(&daysRemaining);
 
+   bool hasKey = hasProductKey();
+
+   if (!hasKey)
+   {
+      statusJson["trial-type"] = trialType();
+   }
    if (daysRemaining > 0)
    {
       statusJson["status"] = "evaluation";
       statusJson["days-left"] = static_cast<int>(daysRemaining);
-      if (verbose)
-      {
-         statusJson["trial-type"] = trialType();
-      }
    }
    else
    {
       statusJson["status"] = "expired";
-      statusJson["has-key"] = hasProductKey();
+      statusJson["has-key"] = hasKey;
       statusJson["has-trial"] = hasTrial();
    }
+   statusJson["result"] = LICENSE_OK;
    maybeAddLicenseField("license-file", &statusJson);
    maybeAddLicenseField("licensee", &statusJson);
 
@@ -328,6 +336,12 @@ void ActivationContext::reportEvaluationStatus()
 {
    if (options().quiet())
       return;
+
+   if (getOutputFormat() == OutputFormat::JSON)
+   {
+      emitJson(buildEvaluationStatus());
+      return;
+   }
 
    uint32_t daysRemaining = 0;
    trialDays(&daysRemaining);

@@ -12,13 +12,9 @@
 #include <core/json/Json.hpp>
 #include <core/activation/ActivationMessage.hpp>
 #include "ActivationResult.hpp"
-#include "ActivationOptions.hpp"
-
 
 namespace rstudio {
 namespace activation {
-
-namespace {
 
 OutputFormat getOutputFormat()
 {
@@ -29,8 +25,6 @@ OutputFormat getOutputFormat()
    }
    return format;
 }
-
-} // anonymous namespace
 
 bool emitSignedJson(const core::json::Object& json)
 {

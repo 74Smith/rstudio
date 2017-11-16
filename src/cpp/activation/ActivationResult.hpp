@@ -8,9 +8,12 @@
 #ifndef ACTIVATION_RESULT_HPP
 #define ACTIVATION_RESULT_HPP
 
+#include "ActivationOptions.hpp"
 
 namespace rstudio {
 namespace activation {
+
+OutputFormat getOutputFormat();
 
 bool emitSignedJson(const core::json::Object& json);
 void emitJson(const core::json::Object& json);

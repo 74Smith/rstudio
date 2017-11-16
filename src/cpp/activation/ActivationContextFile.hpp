@@ -69,7 +69,7 @@ private:
    int status();
    int activate();
    int deactivate();
-   int verify(bool verbose);
+   int verify();
    int acquireLease();
    int activateFile(const std::string& path);
    HRESULT licenseStatus();

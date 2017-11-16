@@ -548,21 +548,20 @@ int ActivationContextLocal::initialize()
 {
    // short circuit if we already have a product key
    if (hasProductKey())
-      return EXIT_SUCCESS;
+      return reportSuccess();
 
    // attempt to begin a trial
    HRESULT hr = beginTrial();
 
    if (hr != TA_OK)
    {
-      reportError("beginning a trial", hr);
-      return EXIT_FAILURE;
+      return reportFailed("beginning a trial", hr);
    }
    else
-      return EXIT_SUCCESS;
+      return reportSuccess();
 }
 
-int ActivationContextLocal::verify(bool verbose, bool sign)
+int ActivationContextLocal::verify(bool sign)
 {
    bool connectivityIssue = false;
 
@@ -589,7 +588,7 @@ int ActivationContextLocal::verify(bool verbose, bool sign)
          connectivityIssue = true;
          printInternetWarning(std::cerr);
       }   
-      statusJson = buildActivatedStatus(verbose);
+      statusJson = buildActivatedStatus();
    }
    else
    {
@@ -603,7 +602,7 @@ int ActivationContextLocal::verify(bool verbose, bool sign)
       // to actually call the server back again)
       if (isActivated() && isGenuine(&hr))
       {
-         statusJson = buildActivatedStatus(verbose);
+         statusJson = buildActivatedStatus();
       }
       else
       {
@@ -617,15 +616,11 @@ int ActivationContextLocal::verify(bool verbose, bool sign)
          if (hr != TA_E_ACTIVATE && hr != TA_FAIL)
             reportError("verify", hr);
 
-         statusJson = buildEvaluationStatus(verbose);
+         statusJson = buildEvaluationStatus();
       }
    }
 
-   if (verbose)
-   {
-      statusJson["connection-problem"] = connectivityIssue;
-      statusJson["result"] = LICENSE_OK;
-   }
+   statusJson["connection-problem"] = connectivityIssue;
 
    // serialize the json into a message
    if (sign)
@@ -680,8 +675,8 @@ int ActivationContextLocal::status()
 
          // show errors that aren't lack of activation
          if (hr != TA_E_ACTIVATE && hr != TA_FAIL)
-            std::cerr << getLicenseError(hr).message << std::endl;
-         
+            reportError("status", hr);
+
          // prefetch trial days remaining; triggers auto retry that starts an
          // eval if one hasn't started yet
          uint32_t days = 0;
@@ -714,9 +709,9 @@ int ActivationContextLocal::extendEvaluation(
    // ensure there's a trial to extend
    if (hr == TA_E_MUST_USE_TRIAL)
    {
-      std::cerr << "There is currently no trial on this machine to extend. Run the 'initialize' "
-                   "command as a privileged user to create one." << std::endl;
-      return EXIT_FAILURE;
+      std::string msg = "There is currently no trial on this machine to extend. Run the 'initialize' "
+                        "command as a privileged user to create one.";
+      return reportFailed("extend evaluation", getLicenseError(hr).hr, msg);
    }
 
    if (offline)
@@ -726,9 +721,10 @@ int ActivationContextLocal::extendEvaluation(
          // can't extend a verified trial until it has expired
          if (daysRemaining > 0)
          {
-            std::cerr << "There are " << daysRemaining << " days left in the trial. You cannot "
-                         "extend this trial until it has expired." << std::endl;
-            return EXIT_FAILURE;
+            std::stringstream msg;
+            msg << "There are " << daysRemaining << " days left in the trial. You cannot "
+                   "extend this trial until it has expired.";
+            return reportFailed("extend offline evaluation", getLicenseError(hr).hr, msg.str());
          }
 
          // verified trials do not support offline extensions, but we can try to begin a new
@@ -856,9 +852,9 @@ int ActivationContextLocal::beginEvaluationOffline(const std::string& type,
 {
    if (!FilePath(file).exists())
    {
-      std::cerr << "Error: The specified offline evaluation file (" << file
-                << ") does not exist." << std::endl;
-      return EXIT_FAILURE;
+      std::stringstream msg;
+      msg << "Error: The specified offline evaluation file (" << file << ") does not exist.";
+      return reportFailed("begin offline evaluation", LICENSE_FAIL, msg.str());
    }
 
    // this operation is only relevant for verified trials
@@ -868,8 +864,7 @@ int ActivationContextLocal::beginEvaluationOffline(const std::string& type,
             TA_VERIFIED_TRIAL | activationFlags());
    if (hr != TA_OK)
    {
-      reportError(type, hr);
-      return EXIT_FAILURE;
+      return reportFailed("begin offline activation", hr);
    }
 
    return status();
@@ -922,7 +917,7 @@ int ActivationContextLocal::dispatchCommand(const std::string& command,
    // dispatch command
    if (command == "verify")
    {
-      return verify(false /*verbose*/, true /*sign*/);
+      return verify(true /*sign*/);
    }
    if (command == "initialize")
    {
@@ -934,7 +929,7 @@ int ActivationContextLocal::dispatchCommand(const std::string& command,
    }
    else if (command == "status-local-json")
    {
-      return verify(true /*verbose*/, false /*sign*/);
+      return verify(false /*sign*/);
    }
    else if (command == "status-offline")
    {
@@ -952,7 +947,10 @@ int ActivationContextLocal::dispatchCommand(const std::string& command,
 
          // update verify config for eval extension
          if (status == EXIT_SUCCESS)
+         {
             updateVerifyConfig(offline);
+            return reportSuccess();
+         }
 
          return status;
       }
@@ -1044,9 +1042,9 @@ int ActivationContextLocal::dispatchCommand(const std::string& command,
 
    // invalid command (should never happen as we test for valid commands
    // prior to dispatching)
-   std::cerr << "Unknown command '" << command << "'." << std::endl;
-
-   return EXIT_FAILURE;
+   std::stringstream msg;
+   msg << "Unknown command '" << command << "'.";
+   return reportFailed("license-manager", LICENSE_FAIL, msg.str());
 }
 
 HRESULT ActivationContextLocal::trialDays(uint32_t* pDaysRemaining)

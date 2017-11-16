@@ -69,9 +69,9 @@ protected:
    // status reporting
    std::string computeActivatedStatus(bool toLower = false);
    void reportActivatedStatus();
-   core::json::Object buildActivatedStatus(bool verbose);
+   core::json::Object buildActivatedStatus();
    void reportEvaluationStatus();
-   core::json::Object buildEvaluationStatus(bool verbose);
+   core::json::Object buildEvaluationStatus();
 
    // manipulate custom licensing fields 
    template <typename T>

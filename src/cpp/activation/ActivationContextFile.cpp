@@ -249,7 +249,7 @@ int ActivationContextFile::activate()
    return EXIT_SUCCESS;
 }
 
-int ActivationContextFile::verify(bool verbose)
+int ActivationContextFile::verify()
 {
    HRESULT status = licenseStatus();
    json::Object statusJson;
@@ -258,11 +258,11 @@ int ActivationContextFile::verify(bool verbose)
       LicenseType type = pLicenseData_->licenseType();
       if (type == LicenseTypeFull)
       {
-         statusJson = buildActivatedStatus(verbose);
+         statusJson = buildActivatedStatus();
       }
       else if (type == LicenseTypeTrial)
       {
-         statusJson = buildEvaluationStatus(verbose);
+         statusJson = buildEvaluationStatus();
       }
    }
    else
@@ -295,7 +295,7 @@ int ActivationContextFile::acquireLease()
    // "acquire a lease" from the license file; this mimics the behavior of a
    // license server so that it is isn't necessary to change license modes if
    // you have a license file
-   json::Object statusJson = buildActivatedStatus(false /*verbose*/);
+   json::Object statusJson = buildActivatedStatus();
    statusJson["ts"] = date_time::millisecondsSinceEpoch();
    emitSignedJson(statusJson);
 
@@ -426,7 +426,7 @@ int ActivationContextFile::dispatchCommand(const std::string& command,
    }
    else if (command == "verify")
    {
-      return verify(false /* verbose */);
+      return verify();
    }
    else if (command == "acquire-lease")
    {
@@ -453,11 +453,11 @@ int ActivationContextFile::dispatchCommand(const std::string& command,
    }
    else if (command == "status-local-json")
    {
-      return verify(true /* verbose */);
+      return verify();
    }
    else if (command == "status-remote-json")
    {
-      return verify(true /* verbose */);
+      return verify();
    }
    return EXIT_SUCCESS;
 }
