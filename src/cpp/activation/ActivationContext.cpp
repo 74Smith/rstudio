@@ -26,6 +26,7 @@
 
 #include "ActivationOptions.hpp"
 #include "ActivationVerifyConfig.hpp"
+#include "ActivationResult.hpp"
 
 // These values correspond to TA_OK/TA_FAIL and TF_OK/TF_FAIL
 #define LIC_OK   ((HRESULT)0L)
@@ -80,19 +81,28 @@ uint32_t ActivationContext::handle()
    return handle_;
 }
 
-int ActivationContext::reportError(const std::string& action, HRESULT hr)
+int ActivationContext::reportError(const std::string& action, HRESULT hr) const
 {
-   boost::format fmt ("Error %1%: (%2%): %3%");
-   std::string msg = boost::str(fmt % action % hr % licenseError(hr).message);
-   if (core::system::stderrIsTerminal())
-   {
-      std::cerr << msg << std::endl;
-   }
-   else
-   {
-      LOG_ERROR_MESSAGE(msg);
-   }
-   return EXIT_FAILURE;
+   core::activation::LicenseError error = licenseError(hr);
+   return activation::reportError(action, error.hr, error.message);
+}
+
+int ActivationContext::reportFailed(const std::string& action, HRESULT hr) const
+{
+   core::activation::LicenseError error = licenseError(hr);
+   return reportFailed(action, error.hr, error.message);
+}
+
+int ActivationContext::reportFailed(const std::string& action,
+                                    HRESULT hr,
+                                    const std::string& message) const
+{
+   return activation::reportFailed(action, hr, message);
+}
+
+int ActivationContext::reportSuccess() const
+{
+   return activation::reportSuccess();
 }
 
 std::string ActivationContext::getLicenseField(const std::string& name,
@@ -249,8 +259,10 @@ bool ActivationContext::verifyArgumentProvided(const std::string& name,
 {
    if (argument.empty())
    {
-      std::cerr << "'" << name << "' argument required for " << command
-                << " command" << std::endl;
+      std::stringstream msg;
+      msg << "'" << name << "' argument required for " << command
+          << " command";
+      reportFailed(command, LICENSE_NO_SERVER, msg.str());
       return false;
    }
    else
@@ -271,30 +283,6 @@ void ActivationContext::updateVerifyConfig(bool offline)
       else
          verifyConfig().update(options().proxy(), false);
    }
-}
-
-bool ActivationContext::emitSignedJson(const core::json::Object& json)
-{
-   // serialize the json into a message
-   std::ostringstream ostr;
-   json::write(json, ostr);
-   std::string message = ostr.str();
-
-   // get the message signature
-   std::string signature;
-   Error error = core::activation::sig(message, &signature);
-   if (error)
-   {
-      std::cerr << "Licensing error: " + error.summary() << std::endl;
-      return false;
-   }
-
-   // write the message signature and message; use "\n" instead of std::endl
-   // to prevent line-by-line flushing
-   std::cout << signature << "\n";
-   std::cout << message << "\n";
-   std::cout.flush();
-   return true;
 }
 
 boost::shared_ptr<ActivationContext> ActivationContext::createContext(

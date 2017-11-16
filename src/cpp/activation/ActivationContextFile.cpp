@@ -37,6 +37,7 @@
 #include "ActivationVerifyConfig.hpp"
 
 #include "limelm-config.h"
+#include "ActivationResult.hpp"
 
 using namespace rstudio::core;
 
@@ -267,7 +268,7 @@ int ActivationContextFile::verify(bool verbose)
    else
    {
       // see if we have a product key
-      std::string licensee = "";
+      std::string licensee;
       if (pLicenseData_)
       {
          licensee = pLicenseData_->licensee();
@@ -472,7 +473,7 @@ void ActivationContextFile::setProxy(const std::string& proxy)
    // no proxy needed for license files
 }
 
-core::activation::LicenseError ActivationContextFile::licenseError(HRESULT status)
+core::activation::LicenseError ActivationContextFile::licenseError(HRESULT status) const
 {
    // return an appropriate error message for the given error; they're somewhat
    // vague as a light defense against forgery

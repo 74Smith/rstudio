@@ -114,6 +114,7 @@ set(RSERVER_ACTIVATION_SOURCE_FILES
    ActivationContextLocal.cpp
    ActivationContextRemote.cpp
    ActivationOptions.cpp
+   ActivationResult.cpp
    ActivationVerifyConfig.cpp
    ActivationContext.cpp
    ActivationSystem.cpp

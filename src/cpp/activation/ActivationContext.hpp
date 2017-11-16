@@ -52,12 +52,15 @@ protected:
    // return handle used to refer to product 
    uint32_t handle();
 
-   int reportError(const std::string& action, HRESULT hr);
+   int reportError(const std::string& action, HRESULT hr) const;
+   int reportFailed(const std::string& action, HRESULT hr) const;
+   int reportFailed(const std::string& action, HRESULT hr, const std::string& message) const;
+   int reportSuccess() const;
+
    std::string getLicenseField(const std::string& name,
                                const std::string& defaultValue = std::string());
    double expirationTimeFromField();
-   bool emitSignedJson(const core::json::Object& json);
-   bool verifyArgumentProvided(const std::string& name, 
+   bool verifyArgumentProvided(const std::string& name,
          const std::string& command, const std::string& arg);
    void updateVerifyConfig(bool offline);
    void printLicenseFields();
@@ -86,7 +89,7 @@ protected:
    virtual HRESULT getFeatureValue(const PLATFORM_CHAR* name,
                                    PLATFORM_CHAR* buffer,
                                    int bufSize) = 0;
-   virtual core::activation::LicenseError licenseError(HRESULT status) = 0;
+   virtual core::activation::LicenseError licenseError(HRESULT status) const = 0;
    virtual std::string getProductKey() = 0;
    virtual bool hasProductKey() = 0;
    virtual HRESULT trialDays(uint32_t* pDaysRemaining) = 0;

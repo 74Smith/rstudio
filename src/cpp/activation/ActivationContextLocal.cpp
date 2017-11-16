@@ -29,6 +29,7 @@
 #include "ActivationVerifyConfig.hpp"
 
 #include "limelm-config.h"
+#include "ActivationResult.hpp"
 
 using namespace rstudio::core;
 
@@ -63,7 +64,7 @@ ActivationContextLocal::~ActivationContextLocal()
 {
 }
 
-core::activation::LicenseError ActivationContextLocal::licenseError(HRESULT status)
+core::activation::LicenseError ActivationContextLocal::licenseError(HRESULT status) const
 {
    switch(status)
    {

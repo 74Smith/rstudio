@@ -24,6 +24,7 @@
 #include <core/DateTime.hpp>
 
 #include "limelm-config.h"
+#include "ActivationResult.hpp"
 
 using namespace rstudio::core;
 
@@ -125,7 +126,7 @@ void ActivationContextRemote::setProxy(const std::string& proxy)
    // customer's network
 }
 
-core::activation::LicenseError ActivationContextRemote::licenseError(HRESULT status)
+core::activation::LicenseError ActivationContextRemote::licenseError(HRESULT status) const
 {
    switch(status)
    {
@@ -426,9 +427,10 @@ int ActivationContextRemote::saveServer(const std::string& server)
    HRESULT hr = ::TF_SaveServer(handle(), hostStr.c_str(), port, licensingMode());
    if (hr != TF_OK)
    {
-      reportError("saving licensing server", hr);
+      reportFailed("saving licensing server", hr);
       return EXIT_FAILURE;
    }
+   reportSuccess();
    return EXIT_SUCCESS;
 }
 
