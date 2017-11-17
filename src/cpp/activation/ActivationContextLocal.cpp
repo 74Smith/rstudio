@@ -290,8 +290,7 @@ int ActivationContextLocal::generateOfflineRequest(const std::string& type,
    Error error = FilePath::tempFilePath(&tempFilePath);
    if (error)
    {
-      std::cerr << "Error generating temporary file " + error.summary()
-                << std::endl;
+      reportError("generating temporary offline request file", LICENSE_FAIL, error.summary());
    }
 
    // remove on exit
@@ -311,8 +310,7 @@ int ActivationContextLocal::generateOfflineRequest(const std::string& type,
 #endif
    if (hr != TA_OK)
    {
-      reportError("generating offline " + type + " request", hr);
-      return EXIT_FAILURE;
+      return reportFailed("generating offline " + type + " request", hr);
    }
 
    // read the file back in
@@ -320,9 +318,19 @@ int ActivationContextLocal::generateOfflineRequest(const std::string& type,
    error = core::readStringFromFile(tempFilePath, &requestFile);
    if (error)
    {
-      std::cerr << "Error reading offline " + type + " request ("
-                << error.summary() << ")" << std::endl;
-      return EXIT_FAILURE;
+      std::stringstream msg;
+      msg << "Error reading offline " + type + " request ("
+          << error.summary() << ")";
+      return reportFailed("generating offline", LICENSE_FAIL, msg.str());
+   }
+
+   if (getOutputFormat() == OutputFormat::JSON)
+   {
+      json::Object offlineJson;
+      offlineJson["result"] = LICENSE_OK;
+      offlineJson["request"] = requestFile;
+      emitJson(offlineJson);
+      return EXIT_SUCCESS;
    }
 
    // write it to stdout
@@ -347,11 +355,12 @@ bool ActivationContextLocal::prepareForActivation(
       }
       else
       {
-         std::cerr << "Error: Already activated with another key ("
-                << getProductKey() << ")" << std::endl
-                << "You can use the license-manager deactivate command "
-                << "to remove the existing activation" << std::endl;
-         *pExitStatus = EXIT_FAILURE;
+         std::stringstream msg;
+         msg << "Error: Already activated with another key ("
+             << getProductKey() << ")" << std::endl
+             << "You can use the license-manager deactivate command "
+             << "to remove the existing activation";
+         *pExitStatus = reportFailed("activate", LICENSE_ALREADY_ACTIVATED, msg.str());
          return false;
       }
    }
@@ -361,13 +370,12 @@ bool ActivationContextLocal::prepareForActivation(
                                       activationFlags());
    if (hr != TA_OK)
    {
-      reportError("validating product key", hr);
-      *pExitStatus = EXIT_FAILURE;
+      *pExitStatus = reportFailed("validating product key", hr);
       return false;
    }
    else
    {
-      *pExitStatus = EXIT_SUCCESS; // not used since we return true
+      *pExitStatus = reportSuccess();
       return true;
    }
 }
@@ -872,16 +880,16 @@ int ActivationContextLocal::activateOffline(const std::string& file)
 {
    if (!FilePath(file).exists())
    {
-      std::cerr << "Error: The specified offline activation file (" << file
-                << ") does not exist." << std::endl;
-      return EXIT_FAILURE;
+      std::stringstream msg;
+      msg << "Error: The specified offline activation file (" << file
+          << ") does not exist.";
+      return reportFailed("offline activation", LICENSE_FAIL, msg.str());
    }
 
    HRESULT hr = ::TA_ActivateFromFile(handle(), utf8ToPlatform(file).c_str());
    if (hr != TA_OK)
    {
-      reportError("performing offline activation", hr);
-      return EXIT_FAILURE;
+      return reportFailed("offline activation", hr);
    }
 
    return status();
