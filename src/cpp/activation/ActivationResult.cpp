@@ -24,7 +24,13 @@
 namespace rstudio {
 namespace activation {
 
-OutputFormat getOutputFormat()
+Result& result()
+{
+   static Result instance;
+   return instance;
+}
+
+OutputFormat Result::getOutputFormat()
 {
    OutputFormat format = options().outputFormat();
    if (format == OutputFormat::AUTO)
@@ -34,38 +40,7 @@ OutputFormat getOutputFormat()
    return format;
 }
 
-bool emitSignedJson(const core::json::Object& json)
-{
-   // serialize the json into a message
-   std::ostringstream ostr;
-   core::json::write(json, ostr);
-   std::string message = ostr.str();
-
-   // get the message signature
-   std::string signature;
-   core::Error error = core::activation::sig(message, &signature);
-   if (error)
-   {
-      reportError("Licensing error", core::activation::LicError::FAIL, error.summary());
-      return false;
-   }
-
-   // write the message signature and message; use "\n" instead of std::endl
-   // to prevent line-by-line flushing
-   std::cout << signature << "\n";
-   std::cout << message << "\n";
-   std::cout.flush();
-   return true;
-}
-
-void emitJson(const core::json::Object& json)
-{
-   std::ostringstream ostr;
-   core::json::write(json, ostr);
-   std::cout << ostr.str() << "\n";
-}
-
-void reportError(const std::string& action,
+void Result::reportError(const std::string& action,
                  core::activation::LicError licError,
                  const std::string& message)
 {
@@ -81,10 +56,18 @@ void reportError(const std::string& action,
    }
 }
 
-int reportFailed(const std::string& action,
-                 core::activation::LicError licError,
-                 const std::string& message)
+void Result::reportFailed(const std::string& action,
+                         core::activation::LicError licError,
+                         const std::string& message)
 {
+   if (hasReported_)
+   {
+      reportError(action, licError, message);
+      return;
+   }
+
+   hasReported_ = true;
+
    OutputFormat format = getOutputFormat();
    if (format == OutputFormat::TEXT)
    {
@@ -98,19 +81,67 @@ int reportFailed(const std::string& action,
       statusJson["message"] = message;
       emitJson(statusJson);
    }
-   return EXIT_FAILURE;
 }
 
-int reportSuccess()
+void Result::reportSuccess()
 {
-   OutputFormat format = getOutputFormat();
+   if (hasReported_)
+   {
+      reportError("reportSuccess", core::activation::LicError::OK, "Duplicate success report");
+      return;
+   }
+
+   hasReported_ = true;
+    OutputFormat format = getOutputFormat();
    if (format == OutputFormat::JSON)
    {
       core::json::Object statusJson;
       statusJson["result"] = static_cast<int>(core::activation::LicError::OK);
       emitJson(statusJson);
    }
-   return EXIT_SUCCESS;
+}
+
+void Result::appendSuccess(core::json::Object* pJsonObject)
+{
+   if (hasReported_)
+   {
+      reportError("appendSuccess", core::activation::LicError::OK, "Duplicate success report");
+      return;
+   }
+
+   hasReported_ = true;
+   (*pJsonObject)["result"] = static_cast<int>(core::activation::LicError::OK);
+}
+
+bool Result::emitSignedJson(const core::json::Object& json)
+{
+   // serialize the json into a message
+   std::ostringstream ostr;
+   core::json::write(json, ostr);
+   std::string message = ostr.str();
+
+   // get the message signature
+   std::string signature;
+   core::Error error = core::activation::sig(message, &signature);
+   if (error)
+   {
+      result().reportError("Licensing error", core::activation::LicError::FAIL, error.summary());
+      return false;
+   }
+
+   // write the message signature and message; use "\n" instead of std::endl
+   // to prevent line-by-line flushing
+   std::cout << signature << "\n";
+   std::cout << message << "\n";
+   std::cout.flush();
+   return true;
+}
+
+void Result::emitJson(const core::json::Object& json)
+{
+   std::ostringstream ostr;
+   core::json::write(json, ostr);
+   std::cout << ostr.str() << "\n";
 }
 
 } // namespace activation

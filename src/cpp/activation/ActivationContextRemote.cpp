@@ -279,7 +279,7 @@ void ActivationContextRemote::notifyExpired()
    json::Object statusJson;
    statusJson["status"] = "expired";
    statusJson["ts"] = date_time::millisecondsSinceEpoch();
-   emitSignedJson(statusJson);
+   result().emitSignedJson(statusJson);
 }
 
 void ActivationContextRemote::notifyActivated()
@@ -290,7 +290,7 @@ void ActivationContextRemote::notifyActivated()
    // send notification to licensing client
    json::Object statusJson = buildActivatedStatus();
    statusJson["ts"] = date_time::millisecondsSinceEpoch();
-   emitSignedJson(statusJson);
+   result().emitSignedJson(statusJson);
 }
 
 void ActivationContextRemote::setRetryTimer(bool reset) 
@@ -424,9 +424,11 @@ int ActivationContextRemote::saveServer(const std::string& server)
    HRESULT hr = ::TF_SaveServer(handle(), hostStr.c_str(), port, licensingMode());
    if (hr != TF_OK)
    {
-      return reportFailed("saving licensing server", hr);
+      reportFailed("saving licensing server", hr);
+      return EXIT_FAILURE;
    }
-   return reportSuccess();
+   result().reportSuccess();
+   return EXIT_SUCCESS;
 }
 
 int ActivationContextRemote::acquireLease(unsigned retrySeconds)
@@ -435,7 +437,8 @@ int ActivationContextRemote::acquireLease(unsigned retrySeconds)
          static_cast<void*>(this));
    if (hr != TF_OK)
    {
-      return reportFailed("setting lease callback", hr);
+      reportFailed("setting lease callback", hr);
+      return EXIT_FAILURE;
    }
 
    // remember the number of seconds to wait before retrying
@@ -458,7 +461,8 @@ int ActivationContextRemote::acquireLease(unsigned retrySeconds)
    }
    else if (hr != TF_OK)
    {
-      return reportFailed("acquiring license lease", hr);
+      reportFailed("acquiring license lease", hr);
+      return EXIT_FAILURE;
    }
    else 
    {
@@ -595,7 +599,8 @@ int ActivationContextRemote::dispatchCommand(const std::string& command,
    // prior to dispatching)
    std::stringstream msg;
    msg << "Unknown command '" << command << "'.";
-   return reportFailed("license-manager", core::activation::LicError::FAIL, msg.str());
+   reportFailed("license-manager", core::activation::LicError::FAIL, msg.str());
+   return EXIT_FAILURE;
 }
 
 void ActivationContextRemote::reportStatus()
@@ -610,14 +615,13 @@ void ActivationContextRemote::reportStatus()
    if (server.empty())
       server = "<unknown>";
 
-   if (getOutputFormat() == OutputFormat::JSON)
+   if (result().getOutputFormat() == OutputFormat::JSON)
    {
       json::Object statusJson;
-      auto server = getSavedServer();
       statusJson["license-server"] = server;
       statusJson["status"] = status;
-      statusJson["result"] = static_cast<int>(core::activation::LicError::OK);
-      emitJson(statusJson);
+      result().appendSuccess(&statusJson);
+      result().emitJson(statusJson);
    }
    else
    {

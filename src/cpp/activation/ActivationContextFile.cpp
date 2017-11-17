@@ -207,7 +207,7 @@ int ActivationContextFile::reportStatus()
    }
    else
    {
-      reportSuccess();
+      result().reportSuccess();
    }
    return EXIT_SUCCESS;
 }
@@ -222,7 +222,8 @@ int ActivationContextFile::status()
       core::activation::LicenseError error = getLicenseError(hr);
       std::stringstream msg;
       msg << licenseFile_.absolutePath() << ": " << error.message;
-      return reportFailed("status", error.licError, msg.str());
+      reportFailed("status", error.licError, msg.str());
+      return EXIT_FAILURE;
    }
    else
    {
@@ -288,7 +289,7 @@ int ActivationContextFile::verify()
    statusJson["ts"] = date_time::millisecondsSinceEpoch();
 
    // serialize the json into a message
-   return emitSignedJson(statusJson) ? EXIT_SUCCESS : EXIT_FAILURE;
+   return result().emitSignedJson(statusJson) ? EXIT_SUCCESS : EXIT_FAILURE;
 }
 
 int ActivationContextFile::acquireLease()
@@ -298,7 +299,7 @@ int ActivationContextFile::acquireLease()
    // you have a license file
    json::Object statusJson = buildActivatedStatus();
    statusJson["ts"] = date_time::millisecondsSinceEpoch();
-   emitSignedJson(statusJson);
+   result().emitSignedJson(statusJson);
 
    // run an IO service forever (acquire-lease doesn't return)
    boost::asio::io_service service;
@@ -315,7 +316,8 @@ int ActivationContextFile::activateFile(const std::string& path)
    {
       std::stringstream msg;
       msg << "The specified license file " << path << " does not exist.";
-      return reportFailed("activate", core::activation::LicError::OPEN, msg.str());
+      reportFailed("activate", core::activation::LicError::OPEN, msg.str());
+      return EXIT_FAILURE;
    }
 
    // load licensing data from the file to be sure it's valid (installing an
@@ -328,13 +330,15 @@ int ActivationContextFile::activateFile(const std::string& path)
    }
    else
    {
-      return reportFailed("reading license file", hr);
+      reportFailed("reading license file", hr);
+      return EXIT_FAILURE;
    }
 
    hr = pLicenseData_->isGenuine();
    if (hr != LF_OK)
    {
-      return reportFailed("validating license file", hr);
+      reportFailed("validating license file", hr);
+      return EXIT_FAILURE;
    }
 
    // make sure we don't try to activate a file that's already activated
@@ -354,7 +358,8 @@ int ActivationContextFile::activateFile(const std::string& path)
          std::stringstream msg;
          msg << "The existing license file " << licenseFile_.absolutePath()
              << " could not be removed. Remove it manually and try again.";
-         return reportFailed("removing file", core::activation::LicError::FAIL, msg.str());
+         reportFailed("removing file", core::activation::LicError::FAIL, msg.str());
+         return EXIT_FAILURE;
       }
    }
 
@@ -382,7 +387,8 @@ int ActivationContextFile::activateFile(const std::string& path)
       msg << "The license file couldn't be placed in the directory "
           << licenseDir << " because it doesn't exist. Create the "
           << "directory and try again.";
-      return reportFailed("placing file", core::activation::LicError::FAIL, msg.str());
+      reportFailed("placing file", core::activation::LicError::FAIL, msg.str());
+      return EXIT_FAILURE;
    }
 
    // form the destination path and perform the copy
@@ -395,7 +401,8 @@ int ActivationContextFile::activateFile(const std::string& path)
       msg << "Could not install the license file to "
           << destFile.absolutePath() << "; ensure that the permissions "
           << "are correct.";
-      return reportFailed("install license file", core::activation::LicError::FAIL, msg.str());
+      reportFailed("install license file", core::activation::LicError::FAIL, msg.str());
+      return EXIT_FAILURE;
    }
 
 #ifndef _WIN32
@@ -452,11 +459,11 @@ int ActivationContextFile::dispatchCommand(const std::string& command,
    }
    else if (command == "status-offline")
    {
-      return verify();
+      return status();
    }
    else if (command == "status-remote")
    {
-      return verify();
+      return status();
    }
    return EXIT_SUCCESS;
 }

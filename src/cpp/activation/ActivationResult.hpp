@@ -24,60 +24,83 @@ namespace activation {
 // ********************************************************************************************
 // OUTPUT MODES, ERROR/SUCCESS REPORTING
 //
-// License-manager has two output modes; if stderr is a terminal, then unstructured
-// TEXT is used otherwise output is JSON.
+// If stderr is a terminal, then license-manager outputs plain text. Otherwise output is JSON.
 //
-// The default can be changed with --output=text or --output=json.
+// Default behavior can be overridden with --output=text or --output=json.
 //
-// Use getOutputFormat() to get the active mode.
+// ------------------
+//  ERROR REPORTING
+// ------------------
 //
-// For JSON, valid JSON is output to stdout for both success and failure.
+// Non-fatal/informational errors should be output via reportError() and will go to stderr or
+// LOG_* depending on if stderr is a terminal. It is not written as part of the JSON.
 //
-// Minimal success output is: {"result": 0}. For failure, a non-zero "result" is used; mapping
-// to values in the LicenseError enum defined in core.
+// Fatal errors are output with reportFailed(). Only the first invocation will generate output;
+// additional calls will be passed to reportError() so they don't cause multiple JSON objects
+// to be written to stdout.
 //
-// Additional information is also allowed in the output JSON for both success and failure.
+// ------------------
+//  SUCCESS REPORTING
+// ------------------
 //
-// Non-fatal errors should be output via reportError() and will go to stderr or LOG_* depending
-// on if stderr is a terminal.
+// Success is output either with reportSuccess(), or by invoking appendSuccess() for methods
+// that emit their own JSON output (such as "verify" and "status").
 //
-// Fatal errors are output with reportFailed(). This should only be invoked once, and the
-// program must exit with EXIT_FAILURE afterwards.
+// In TEXT mode, reportSuccess() is a no-op. Only the first call to one of appendSuccess() or
+// reportSuccess() will do anything, subsequent calls are ignored.
 //
-// Success is output either with reportSuccess(), or via custom JSON (including "result": 0) if
-// a method has additional output (such as "verify" and "status").
+// -----------------
+//  USAGE PATTERN
+// -----------------
 //
-// SPECIAL CASES
+// Ideally, there should be a single call to one of reportFailed(), reportSuccess(),
+// and appendSuccess(), but if that isn't the case, then the first call wins in terms of
+// generating output to stdout (whether text or json).
 //
-// The global "status" command is hardcoded to TEXT mode, but individual activation
-// contexts can output JSON or TEXT status via these:
+// ------------------
+//  SPECIAL CASES
+// ------------------
 //
-// Local (Product Key)    : status-offline
-// Remote (License Server): status-remote
-// File License           : status-file
+// The "status" command is hardcoded to TEXT mode, but individual activation contexts can output
+// JSON or text status via 'status-offline' or 'status-remote'.
 //
 // The "verify" and "acquire-license" commands sign their JSON output, and only these should
-// be trusted to validate permission to run the application.
+// be trusted when validating if user has permission to run the application.
+//
 // ********************************************************************************************
 
-OutputFormat getOutputFormat();
+// singleton
+class Result;
+Result& result();
 
-bool emitSignedJson(const core::json::Object& json);
-void emitJson(const core::json::Object& json);
+class Result : boost::noncopyable
+{
+public:
+   // Output success/failure as TEXT or JSON?
+   static OutputFormat getOutputFormat();
 
-// Reports an error. May be called multiple times.
-// Writes to stderr if running in a terminal, otherwise does LOG_ERROR.
-void reportError(const std::string& action,
-                 core::activation::LicError licError,
-                 const std::string& message);
+   // Reports a non-fatal error. May be called multiple times.
+   void reportError(const std::string& action,
+                    core::activation::LicError licError,
+                    const std::string& message);
 
-// Command was unsuccessful; call this once before exiting to report final result.
-int reportFailed(const std::string& action,
-                 core::activation::LicError licError,
-                 const std::string& message);
+   // Fatal error, unable to perform requested command
+   void reportFailed(const std::string& action,
+                    core::activation::LicError licError,
+                    const std::string& message);
 
-// Command was successful; call once before exiting, or include {"status": 0} in JSON.
-int reportSuccess();
+   // Command performed successfully
+   void reportSuccess();
+
+   // Command performed successfully, indicate using existing JSON object
+   void appendSuccess(core::json::Object* pJsonObject);
+
+   static bool emitSignedJson(const core::json::Object& json);
+   static void emitJson(const core::json::Object& json);
+
+private:
+   bool hasReported_ = false;
+};
 
 } // namespace activation
 } // namespace rstudio

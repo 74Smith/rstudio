@@ -311,7 +311,8 @@ int ActivationContextLocal::generateOfflineRequest(const std::string& type,
 #endif
    if (hr != TA_OK)
    {
-      return reportFailed("generating offline " + type + " request", hr);
+      reportFailed("generating offline " + type + " request", hr);
+      return EXIT_FAILURE;
    }
 
    // read the file back in
@@ -322,15 +323,16 @@ int ActivationContextLocal::generateOfflineRequest(const std::string& type,
       std::stringstream msg;
       msg << "Error reading offline " + type + " request ("
           << error.summary() << ")";
-      return reportFailed("generating offline", core::activation::LicError::FAIL, msg.str());
+      reportFailed("generating offline", core::activation::LicError::FAIL, msg.str());
+      return EXIT_FAILURE;
    }
 
-   if (getOutputFormat() == OutputFormat::JSON)
+   if (result().getOutputFormat() == OutputFormat::JSON)
    {
       json::Object offlineJson;
-      offlineJson["result"] = static_cast<int>(core::activation::LicError::OK);
+      result().appendSuccess(&offlineJson);
       offlineJson["request"] = requestFile;
-      emitJson(offlineJson);
+      result().emitJson(offlineJson);
       return EXIT_SUCCESS;
    }
 
@@ -361,9 +363,8 @@ bool ActivationContextLocal::prepareForActivation(
              << getProductKey() << ")" << std::endl
              << "You can use the license-manager deactivate command "
              << "to remove the existing activation";
-         *pExitStatus = reportFailed("activate",
-                                     core::activation::LicError::ALREADY_ACTIVATED,
-                                     msg.str());
+         reportFailed("activate", core::activation::LicError::ALREADY_ACTIVATED, msg.str());
+         *pExitStatus = EXIT_FAILURE;
          return false;
       }
    }
@@ -373,12 +374,14 @@ bool ActivationContextLocal::prepareForActivation(
                                       activationFlags());
    if (hr != TA_OK)
    {
-      *pExitStatus = reportFailed("validating product key", hr);
+      reportFailed("validating product key", hr);
+      *pExitStatus = EXIT_FAILURE;
       return false;
    }
    else
    {
-      *pExitStatus = reportSuccess();
+      // callers are responsible for reporting success
+      *pExitStatus = EXIT_SUCCESS;
       return true;
    }
 }
@@ -557,17 +560,24 @@ int ActivationContextLocal::initialize()
 {
    // short circuit if we already have a product key
    if (hasProductKey())
-      return reportSuccess();
+   {
+      result().reportSuccess();
+      return EXIT_SUCCESS;
+   }
 
    // attempt to begin a trial
    HRESULT hr = beginTrial();
 
    if (hr != TA_OK)
    {
-      return reportFailed("beginning a trial", hr);
+      reportFailed("beginning a trial", hr);
+      return EXIT_FAILURE;
    }
    else
-      return reportSuccess();
+   {
+      result().reportSuccess();
+      return EXIT_SUCCESS;
+   }
 }
 
 int ActivationContextLocal::verify(bool sign)
@@ -662,7 +672,8 @@ int ActivationContextLocal::extendEvaluation(
    {
       std::string msg = "There is currently no trial on this machine to extend. Run the 'initialize' "
                         "command as a privileged user to create one.";
-      return reportFailed("extend evaluation", getLicenseError(hr).licError, msg);
+      reportFailed("extend evaluation", getLicenseError(hr).licError, msg);
+      return EXIT_FAILURE;
    }
 
    if (offline)
@@ -675,7 +686,8 @@ int ActivationContextLocal::extendEvaluation(
             std::stringstream msg;
             msg << "There are " << daysRemaining << " days left in the trial. You cannot "
                    "extend this trial until it has expired.";
-            return reportFailed("extend offline evaluation", getLicenseError(hr).licError, msg.str());
+            reportFailed("extend offline evaluation", getLicenseError(hr).licError, msg.str());
+            return EXIT_FAILURE;
          }
 
          // verified trials do not support offline extensions, but we can try to begin a new
@@ -805,7 +817,8 @@ int ActivationContextLocal::beginEvaluationOffline(const std::string& type,
    {
       std::stringstream msg;
       msg << "Error: The specified offline evaluation file (" << file << ") does not exist.";
-      return reportFailed("begin offline evaluation", core::activation::LicError::FAIL, msg.str());
+      reportFailed("begin offline evaluation", core::activation::LicError::FAIL, msg.str());
+      return EXIT_FAILURE;
    }
 
    // this operation is only relevant for verified trials
@@ -815,7 +828,8 @@ int ActivationContextLocal::beginEvaluationOffline(const std::string& type,
             TA_VERIFIED_TRIAL | activationFlags());
    if (hr != TA_OK)
    {
-      return reportFailed("begin offline activation", hr);
+      reportFailed("begin offline activation", hr);
+      return EXIT_FAILURE;
    }
 
    return status();
@@ -828,13 +842,15 @@ int ActivationContextLocal::activateOffline(const std::string& file)
       std::stringstream msg;
       msg << "Error: The specified offline activation file (" << file
           << ") does not exist.";
-      return reportFailed("offline activation", core::activation::LicError::FAIL, msg.str());
+      reportFailed("offline activation", core::activation::LicError::FAIL, msg.str());
+      return EXIT_FAILURE;
    }
 
    HRESULT hr = ::TA_ActivateFromFile(handle(), utf8ToPlatform(file).c_str());
    if (hr != TA_OK)
    {
-      return reportFailed("offline activation", hr);
+      reportFailed("offline activation", hr);
+      return EXIT_FAILURE;
    }
 
    return status();
@@ -896,7 +912,8 @@ int ActivationContextLocal::dispatchCommand(const std::string& command,
          if (status == EXIT_SUCCESS)
          {
             updateVerifyConfig(offline);
-            return reportSuccess();
+            result().reportSuccess();
+            return EXIT_SUCCESS;
          }
 
          return status;
@@ -991,7 +1008,8 @@ int ActivationContextLocal::dispatchCommand(const std::string& command,
    // prior to dispatching)
    std::stringstream msg;
    msg << "Unknown command '" << command << "'.";
-   return reportFailed("license-manager", core::activation::LicError::FAIL, msg.str());
+   reportFailed("license-manager", core::activation::LicError::FAIL, msg.str());
+   return EXIT_FAILURE;
 }
 
 HRESULT ActivationContextLocal::trialDays(uint32_t* pDaysRemaining)

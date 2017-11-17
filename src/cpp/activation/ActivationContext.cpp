@@ -90,25 +90,20 @@ void ActivationContext::reportError(const std::string& action,
                                     core::activation::LicError licError,
                                     const std::string& message) const
 {
-   activation::reportError(action, licError, message);
+   activation::result().reportError(action, licError, message);
 }
 
-int ActivationContext::reportFailed(const std::string& action, HRESULT hr) const
+void ActivationContext::reportFailed(const std::string& action, HRESULT hr) const
 {
    core::activation::LicenseError error = getLicenseError(hr);
-   return reportFailed(action, error.licError, error.message);
+   reportFailed(action, error.licError, error.message);
 }
 
-int ActivationContext::reportFailed(const std::string& action,
+void ActivationContext::reportFailed(const std::string& action,
                                     core::activation::LicError licError,
                                     const std::string& message) const
 {
-   return activation::reportFailed(action, licError, message);
-}
-
-int ActivationContext::reportSuccess() const
-{
-   return activation::reportSuccess();
+   activation::result().reportFailed(action, licError, message);
 }
 
 std::string ActivationContext::getLicenseField(const std::string& name,
@@ -210,18 +205,18 @@ void ActivationContext::reportActivatedStatus(bool sign, bool connectivityIssue)
    if (options().quiet())
       return;
 
-   if (getOutputFormat() == OutputFormat::JSON)
+   if (result().getOutputFormat() == OutputFormat::JSON)
    {
       json::Object json = buildActivatedStatus();
       json["connection-problem"] = connectivityIssue;
       if (sign)
       {
          json["ts"] = date_time::millisecondsSinceEpoch();
-         emitSignedJson(json);
+         result().emitSignedJson(json);
       }
       else
       {
-         emitJson(json);
+         result().emitJson(json);
       }
       return;
    }
@@ -270,7 +265,7 @@ json::Object ActivationContext::buildActivatedStatus()
    maybeAddLicenseField("licensee", &statusJson);
    statusJson["expiration"] = expirationTime();
    statusJson["days-left"] = computeDaysLeft();
-   statusJson["result"] = static_cast<int>(core::activation::LicError::OK);
+   result().appendSuccess(&statusJson);
    return statusJson;
 }
 
@@ -340,7 +335,7 @@ json::Object ActivationContext::buildEvaluationStatus()
       statusJson["has-key"] = hasKey;
       statusJson["has-trial"] = hasTrial();
    }
-   statusJson["result"] = static_cast<int>(core::activation::LicError::OK);
+   result().appendSuccess(&statusJson);
    maybeAddLicenseField("license-file", &statusJson);
    maybeAddLicenseField("licensee", &statusJson);
 
@@ -352,18 +347,18 @@ void ActivationContext::reportEvaluationStatus(bool sign, bool connectivityIssue
    if (options().quiet())
       return;
 
-   if (getOutputFormat() == OutputFormat::JSON)
+   if (result().getOutputFormat() == OutputFormat::JSON)
    {
       json::Object json = buildEvaluationStatus();
       json["connection-problem"] = connectivityIssue;
       if (sign)
       {
          json["ts"] = date_time::millisecondsSinceEpoch();
-         emitSignedJson(json);
+         result().emitSignedJson(json);
       }
       else
       {
-         emitJson(json);
+         result().emitJson(json);
       }
       return;
    }
