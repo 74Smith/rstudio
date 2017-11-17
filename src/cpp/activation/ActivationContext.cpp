@@ -80,23 +80,30 @@ uint32_t ActivationContext::handle()
    return handle_;
 }
 
-void ActivationContext::reportError(const std::string& action, HRESULT hr) const
+void ActivationContext::reportError(const std::string& action, HRESULT hrInternal) const
 {
-   core::activation::LicenseError error = getLicenseError(hr);
-   activation::reportError(action, error.hr, error.message);
+   core::activation::LicenseError error = getLicenseError(hrInternal);
+   reportError(action, error.hr, error.message);
 }
 
-int ActivationContext::reportFailed(const std::string& action, HRESULT hr) const
+void ActivationContext::reportError(const std::string& action,
+                                    HRESULT hrExternal,
+                                    const std::string& message) const
 {
-   core::activation::LicenseError error = getLicenseError(hr);
+   activation::reportError(action, hrExternal, message);
+}
+
+int ActivationContext::reportFailed(const std::string& action, HRESULT hrInternal) const
+{
+   core::activation::LicenseError error = getLicenseError(hrInternal);
    return reportFailed(action, error.hr, error.message);
 }
 
 int ActivationContext::reportFailed(const std::string& action,
-                                    HRESULT hr,
+                                    HRESULT hrExternal,
                                     const std::string& message) const
 {
-   return activation::reportFailed(action, hr, message);
+   return activation::reportFailed(action, hrExternal, message);
 }
 
 int ActivationContext::reportSuccess() const
