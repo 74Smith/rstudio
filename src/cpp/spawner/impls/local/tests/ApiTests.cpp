@@ -13,6 +13,8 @@
  *
  */
 
+#include <numeric>
+
 #include <core/DateTime.hpp>
 #include <core/FileLogWriter.hpp>
 #include <core/FileSerializer.hpp>
@@ -478,6 +480,116 @@ context("LocalSpawnerApiTests")
       endTime = date_time::format(now - minutes(3), "%Y-%m-%dT%H:%M:%S%F");
       boost::shared_ptr<JobStateRequest> jobStateRequest4(new JobStateRequest(1, s_testUser, "*", startTime, endTime));
       api->getJobState(jobStateRequest4);
+
+      cleanupJobs();
+   }
+
+   test_that("can get resource utilization streams for jobs")
+   {
+      MemoryFrameworkCommunicator* communicator = new MemoryFrameworkCommunicator();
+      boost::shared_ptr<IFrameworkCommunicator> comms(communicator);
+      core::system::AsioProcessSupervisor supervisor(comms->ioService());
+
+      boost::shared_ptr<Api> api(new Api(s_testDir, true, hours(1), hours(1), comms, supervisor));
+      REQUIRE_FALSE(api->init());
+
+      Job job;
+      job.name = "Resource Job 1";
+      job.user = s_testUser;
+      job.command = "python";
+      job.args = {"-c", "\"import time\nstart = time.time()\nwhile time.time() - start < 10:\n   i=5+5\""};
+
+      Job job2;
+      job2.name = "Resource Job 1";
+      job2.user = s_testUser;
+      job2.command = "python";
+      job2.args = {"-c", "\"import time\nstart = time.time()\nwhile time.time() - start < 10:\n   i=100^3\n   time.sleep(1)\""};
+
+
+      boost::shared_ptr<SubmitJobRequest> jobRequest(new SubmitJobRequest(1, s_testUser, job.toJson()));
+      boost::shared_ptr<SubmitJobRequest> jobRequest2(new SubmitJobRequest(2, s_testUser, job2.toJson()));
+
+      std::string jobId1;
+      std::string jobId2;
+
+      communicator->onResponse = [&](const PluginResponse& response)
+      {
+         CHECK(response.messageType() == ResponseType::JobStateResponse);
+
+         if (response.messageType() != ResponseType::JobStateResponse)
+            return;
+
+         const JobStateResponse& jsResponse = dynamic_cast<const JobStateResponse&>(response);
+
+         JobPtr job;
+         Error error = Job::fromJson(jsResponse.jobsJson.at(0).get_obj(), &job);
+         CHECK_FALSE(error);
+
+         if (jobId1.empty())
+            jobId1 = job->id;
+         else
+            jobId2 = job->id;
+      };
+
+      // submit jobs / populate job ids
+      api->submitJob(jobRequest);
+      api->submitJob(jobRequest2);
+
+      // open three job resource util streams - 2 for the first request, 1 for the second
+      std::vector<double> cpuPercents1;
+      std::vector<double> cpuPercents2;
+      communicator->onResponse = [&](const PluginResponse& response)
+      {
+         CHECK(response.messageType() == ResponseType::JobResourceUtilizationResponse);
+
+         if (response.messageType() != ResponseType::JobResourceUtilizationResponse)
+            return;
+
+         const JobResourceUtilizationResponse& resourceResponse = dynamic_cast<const JobResourceUtilizationResponse&>(response);
+
+         CHECK((resourceResponse.sequences.size() == 1 || resourceResponse.sequences.size() == 2));
+
+         if (resourceResponse.sequences.size() == 1)
+         {
+            CHECK(resourceResponse.sequences.at(0).requestId == 5);
+
+            double cpuPercent;
+            CHECK_FALSE(json::readObject(resourceResponse.data, "cpuPercent", &cpuPercent));
+            cpuPercents2.push_back(cpuPercent);
+         }
+         else
+         {
+            int reqId1 = resourceResponse.sequences.at(0).requestId;
+            int reqId2 = resourceResponse.sequences.at(1).requestId;
+
+            CHECK((reqId1 == 3 || reqId1 == 4));
+            CHECK((reqId2 == 3 || reqId2 == 4));
+            CHECK(reqId1 != reqId2);
+
+            double cpuPercent;
+            CHECK_FALSE(json::readObject(resourceResponse.data, "cpuPercent", &cpuPercent));
+            cpuPercents1.push_back(cpuPercent);
+         }
+      };
+
+      boost::shared_ptr<JobResourceUtilizationRequest> resourceRequest(new JobResourceUtilizationRequest(3, s_testUser, jobId1));
+      boost::shared_ptr<JobResourceUtilizationRequest> resourceRequest2(new JobResourceUtilizationRequest(4, "*", jobId1));
+      boost::shared_ptr<JobResourceUtilizationRequest> resourceRequest3(new JobResourceUtilizationRequest(5, s_testUser, jobId2));
+
+      api->getJobResourceUtilization(resourceRequest);
+      api->getJobResourceUtilization(resourceRequest2);
+      api->getJobResourceUtilization(resourceRequest3);
+
+      boost::this_thread::sleep(seconds(10));
+
+      // compare resource utilization values
+      // on average, job2 should be significantly lower
+      double average1 = std::accumulate(cpuPercents1.begin(), cpuPercents1.end(), 0) /
+            (double)cpuPercents1.size();
+      double average2 = std::accumulate(cpuPercents2.begin(), cpuPercents2.end(), 0) /
+            (double)cpuPercents2.size();
+
+      CHECK(average1 > average2 * 2.0);
 
       cleanupJobs();
    }
