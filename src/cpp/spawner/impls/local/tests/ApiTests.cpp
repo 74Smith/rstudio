@@ -538,6 +538,11 @@ context("LocalSpawnerApiTests")
       // open three job resource util streams - 2 for the first request, 1 for the second
       std::vector<double> cpuPercents1;
       std::vector<double> cpuPercents2;
+      bool stream1Complete = false;
+      bool stream2Complete = false;
+      boost::condition_variable cond;
+      boost::mutex mutex;
+
       communicator->onResponse = [&](const PluginResponse& response)
       {
          CHECK(response.messageType() == ResponseType::JobResourceUtilizationResponse);
@@ -553,9 +558,13 @@ context("LocalSpawnerApiTests")
          {
             CHECK(resourceResponse.sequences.at(0).requestId == 5);
 
-            double cpuPercent;
-            CHECK_FALSE(json::readObject(resourceResponse.data, "cpuPercent", &cpuPercent));
-            cpuPercents2.push_back(cpuPercent);
+            CHECK_FALSE(json::readObject(resourceResponse.data, "complete", &stream2Complete));
+            if (!stream2Complete)
+            {
+               double cpuPercent;
+               CHECK_FALSE(json::readObject(resourceResponse.data, "cpuPercent", &cpuPercent));
+               cpuPercents2.push_back(cpuPercent);
+            }
          }
          else
          {
@@ -566,9 +575,19 @@ context("LocalSpawnerApiTests")
             CHECK((reqId2 == 3 || reqId2 == 4));
             CHECK(reqId1 != reqId2);
 
-            double cpuPercent;
-            CHECK_FALSE(json::readObject(resourceResponse.data, "cpuPercent", &cpuPercent));
-            cpuPercents1.push_back(cpuPercent);
+            CHECK_FALSE(json::readObject(resourceResponse.data, "complete", &stream1Complete));
+            if (!stream1Complete)
+            {
+               double cpuPercent;
+               CHECK_FALSE(json::readObject(resourceResponse.data, "cpuPercent", &cpuPercent));
+               cpuPercents1.push_back(cpuPercent);
+            }
+         }
+
+         if (stream1Complete && stream2Complete)
+         {
+            boost::unique_lock<boost::mutex> lock(mutex);
+            cond.notify_one();
          }
       };
 
@@ -580,7 +599,12 @@ context("LocalSpawnerApiTests")
       api->getJobResourceUtilization(resourceRequest2);
       api->getJobResourceUtilization(resourceRequest3);
 
-      boost::this_thread::sleep(seconds(10));
+      boost::unique_lock<boost::mutex> lock(mutex);
+      bool timedOut = !cond.timed_wait<seconds>(lock, seconds(20));
+
+      CHECK(!timedOut);
+      CHECK(stream1Complete);
+      CHECK(stream2Complete);
 
       // compare resource utilization values
       // on average, job2 should be significantly lower
