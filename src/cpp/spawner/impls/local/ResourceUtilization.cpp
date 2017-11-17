@@ -56,8 +56,13 @@ template<typename IndexType, typename StorageType, typename... Args>
 Error ResourceUtilization::readStatFields(const FilePath& statFile, IndexType index,
                                           StorageType store, Args... args)
 {
-   readStatFields(statFile, index, store);
-   readStatFields(statFile, args...);
+   Error error = readStatFields(statFile, index, store);
+   if (error)
+      return error;
+
+   error = readStatFields(statFile, args...);
+   if (error)
+      return error;
 
    return Success();
 }

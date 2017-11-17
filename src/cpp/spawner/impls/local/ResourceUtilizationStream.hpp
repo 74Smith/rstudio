@@ -47,7 +47,7 @@ public:
 
    core::Error init();
    void addRequestId(uint64_t requestId);
-   void removeRequestId(uint64_t requestId);
+   bool removeRequestId(uint64_t requestId);
 
 private:
    boost::asio::io_service& ioService_;
@@ -62,8 +62,7 @@ private:
    static void onTimerCallback(const boost::weak_ptr<ResourceUtilizationStream>& instance,
                                const boost::system::error_code& ec);
    void onTimer(const boost::system::error_code& ec);
-   void reportMetrics(double cpuPercent, double cpuSeconds, double virtualMemMb,
-                      double physicalMemMb, bool complete);
+   void reportMetrics(const core::json::Object& metrics, bool complete);
 
    std::vector<plugins::StreamSequence> sequencesVector() const;
 };

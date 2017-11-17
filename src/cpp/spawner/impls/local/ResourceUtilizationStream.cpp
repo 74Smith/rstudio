@@ -47,7 +47,7 @@ Error ResourceUtilizationStream::init()
 
 void ResourceUtilizationStream::startTimer()
 {
-   timer_.expires_from_now(boost::posix_time::seconds(1));
+   timer_.expires_from_now(boost::posix_time::seconds(3));
    timer_.async_wait(boost::bind(&ResourceUtilizationStream::onTimerCallback,
                                  boost::weak_ptr<ResourceUtilizationStream>(shared_from_this()),
                                  boost::asio::placeholders::error));
@@ -83,28 +83,26 @@ void ResourceUtilizationStream::onTimer(const boost::system::error_code& ec)
       // this likely means the process has exited
 
       // send a response indicating completion of the stream
-      reportMetrics(cpuPercent, cpuSeconds, virtualMemMb, physicalMemMb, true);
+      reportMetrics(json::Object(), true);
    }
    else
    {
       // stream collection was successful - write the response to the framework
-      reportMetrics(cpuPercent, cpuSeconds, virtualMemMb, physicalMemMb, false);
+      json::Object resourceUtilPayload;
+      resourceUtilPayload["cpuPercent"] = cpuPercent;
+      resourceUtilPayload["cpuTime"] = cpuSeconds;
+      resourceUtilPayload["virtualMemory"] = virtualMemMb;
+      resourceUtilPayload["residentMemory"] = physicalMemMb;
+
+      reportMetrics(resourceUtilPayload, false);
 
       // keep ticking the timer while this stream is active
       startTimer();
    }
 }
 
-void ResourceUtilizationStream::reportMetrics(double cpuPercent, double cpuSeconds,
-                                              double virtualMemMb, double physicalMemMb,
-                                              bool complete)
+void ResourceUtilizationStream::reportMetrics(const json::Object& metrics, bool complete)
 {
-   json::Object resourceUtilPayload;
-   resourceUtilPayload["cpuPercent"] = cpuPercent;
-   resourceUtilPayload["cpuTime"] = cpuSeconds;
-   resourceUtilPayload["virtualMemory"] = virtualMemMb;
-   resourceUtilPayload["residentMemory"] = physicalMemMb;
-
    boost::unique_lock<boost::mutex> lock(mutex_);
    std::vector<StreamSequence> sequences = sequencesVector();
 
@@ -115,7 +113,7 @@ void ResourceUtilizationStream::reportMetrics(double cpuPercent, double cpuSecon
    lock.unlock();
 
    // notify listener of latest data
-   ioService_.post(boost::bind(onData_, sequences, resourceUtilPayload, complete));
+   ioService_.post(boost::bind(onData_, sequences, metrics, complete));
 }
 
 std::vector<StreamSequence> ResourceUtilizationStream::sequencesVector() const
@@ -140,10 +138,18 @@ void ResourceUtilizationStream::addRequestId(uint64_t requestId)
    sequences_.insert({requestId, sequence});
 }
 
-void ResourceUtilizationStream::removeRequestId(uint64_t requestId)
+bool ResourceUtilizationStream::removeRequestId(uint64_t requestId)
 {
    boost::unique_lock<boost::mutex> lock(mutex_);
    sequences_.erase(requestId);
+
+   if (sequences_.empty())
+   {
+      timer_.cancel();
+      return true;
+   }
+
+   return false;
 }
 
 } // namespace local

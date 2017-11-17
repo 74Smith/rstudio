@@ -95,6 +95,7 @@ json::Object& scrubResponseObject(json::Object& response)
    response.erase("responseId");
    response.erase("messageType");
    response.erase("sequences");
+   response.erase("complete");
    return response;
 }
 
@@ -552,7 +553,9 @@ void getJobResourceUtilization(boost::shared_ptr<ConnectionContext> pContext, co
    JobResourceUtilizationResponseHandler onResponse =
    [=](const boost::shared_ptr<JobResourceUtilizationResponse>& update)
    {
-      pContext->writeStreamResponse(scrubResponseObject(update->data), http::status::Ok);
+      json::Object responseObject = scrubResponseObject(update->data);
+      if (!responseObject.empty())
+         pContext->writeStreamResponse(responseObject, http::status::Ok);
    };
 
    OnCompleteHandler onComplete = [=]()

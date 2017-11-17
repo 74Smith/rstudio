@@ -110,6 +110,15 @@ private:
    void setLastUpdateTime(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob);
 
    void sendJobNotRunningError(uint64_t requestId);
+
+   // stream data handler endpoints
+   static void onResourceDataCallback(const boost::weak_ptr<Api>& weak,
+                                      const std::string& jobId,
+                                      const std::vector<plugins::StreamSequence>& sequences,
+                                      core::json::Object& object, bool complete);
+   void onResourceData(const std::string& jobId,
+                       const std::vector<plugins::StreamSequence>&sequences,
+                       core::json::Object& object, bool complete);
 };
 
 } // namespace local

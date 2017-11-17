@@ -573,7 +573,16 @@ void Api::getJobResourceUtilization(boost::shared_ptr<JobResourceUtilizationRequ
       // remove this request id from the stream
       // once the amount of streams listeners goes to 0, our cleanup callback will be invoked
       // so we can free the stream object
-      iter->second->removeRequestId(request->requestId);
+      bool empty = iter->second->removeRequestId(request->requestId);
+      if (empty)
+      {
+         // no one is subscribed to the stream anymore - free it
+         util::debugLog([&]() { return "Final subscriber of resource utilization stream for job " + jobId +
+                                " has disconnected - freeing stream"; });
+
+         boost::unique_lock<boost::shared_mutex> uniqueLock(resourceStreamsMutex_);
+         resourceStreams_.erase(jobId);
+      }
 
       return;
    }
@@ -611,14 +620,21 @@ void Api::getJobResourceUtilization(boost::shared_ptr<JobResourceUtilizationRequ
          jobLock.unlock();
          uniqueLock.unlock();
 
+         util::debugLog([&]() { return "Not creating stream for job " + jobId +
+                                " - job is not running"; });
+
          sendJobNotRunningError(request->requestId);
 
          return;
       }
 
+      util::debugLog([&]() { return "Creating stream for job " + jobId; });
+
       boost::shared_ptr<ResourceUtilizationStream> stream(
-               new ResourceUtilizationStream(pJob->pid.get(), request->requestId,
-                                             boost::bind(&Api)));
+               new ResourceUtilizationStream(pJob->pid.get(), request->requestId, comms_->ioService(),
+                                             boost::bind(&Api::onResourceDataCallback,
+                                                         boost::weak_ptr<Api>(shared_from_this()),
+                                                         jobId, _1, _2, _3)));
 
       // attempt to start the stream
       Error error = stream->init();
@@ -640,7 +656,40 @@ void Api::getJobResourceUtilization(boost::shared_ptr<JobResourceUtilizationRequ
    else
    {
       // add request to existing stream
+      util::debugLog([&]() { return "Attaching request " + safe_convert::numberToString(request->requestId) +
+                             " to existing resource utilization stream"; });
+
       streamIter->second->addRequestId(request->requestId);
+   }
+}
+
+void Api::onResourceDataCallback(const boost::weak_ptr<Api>& weak,
+                                 const std::string& jobId,
+                                 const std::vector<plugins::StreamSequence>& sequences,
+                                 core::json::Object& object, bool complete)
+{
+   // only ivoke instance method if instance has not been freed
+   if (boost::shared_ptr<Api> instance = weak.lock())
+   {
+      instance->onResourceData(jobId, sequences, object, complete);
+   }
+}
+
+void Api::onResourceData(const std::string& jobId,const std::vector<StreamSequence>& sequences,
+                         json::Object &object, bool complete)
+{
+   // create a resource util response and send it to the framework
+   JobResourceUtilizationResponse response(nextResponseId(), complete, sequences, object);
+   comms_->sendResponse(response);
+
+   // if the stream is complete, remove it from the stream collection
+   if (complete)
+   {
+      util::debugLog([&]() { return "Resource utilization stream for job " + jobId +
+                             " has completed (process likely exited) - freeing stream"; });
+
+      boost::unique_lock<boost::shared_mutex> lock(resourceStreamsMutex_);
+      resourceStreams_.erase(jobId);
    }
 }
 
