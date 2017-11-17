@@ -26,70 +26,72 @@ namespace activation {
 
 // Licensing HRESULTs; mapped from internal LimeLM results by license-manager
 
-#define LICENSE_OK                        ((HRESULT)0x00000000L)
-#define LICENSE_FAIL                      ((HRESULT)0x00000001L)
-
-#define LICENSE_ACCOUNT_CANCELED          ((HRESULT)0x00000002L)
-#define LICENSE_ACTIVATE                  ((HRESULT)0x00000003L)
-#define LICENSE_ACTIVATED                 ((HRESULT)0x00000004L)
-#define LICENSE_ALREADY_ACTIVATED         ((HRESULT)0x00000005L)
-#define LICENSE_ALREADY_VERIFIED_TRIAL    ((HRESULT)0x00000006L)
-#define LICENSE_ANDROID_NOT_INIT          ((HRESULT)0x00000007L)
-#define LICENSE_COM                       ((HRESULT)0x00000008L)
-#define LICENSE_DATES                     ((HRESULT)0x00000009L)
-#define LICENSE_DECODE                    ((HRESULT)0x0000000AL)
-#define LICENSE_DECRYPT                   ((HRESULT)0x0000000BL)
-#define LICENSE_EDATA_LONG                ((HRESULT)0x0000000CL)
-#define LICENSE_EXPIRED                   ((HRESULT)0x0000000DL)
-#define LICENSE_FEATURES_CHANGED          ((HRESULT)0x0000000EL)
-#define LICENSE_FIELDS                    ((HRESULT)0x0000000FL)
-#define LICENSE_FLAGS                     ((HRESULT)0x00000010L)
-#define LICENSE_HMAC                      ((HRESULT)0x00000011L)
-#define LICENSE_IN_SANDBOX                ((HRESULT)0x00000012L)
-#define LICENSE_INET                      ((HRESULT)0x00000013L)
-#define LICENSE_INET_DELAYED              ((HRESULT)0x00000014L)
-#define LICENSE_INET_TIMEOUT              ((HRESULT)0x00000015L)
-#define LICENSE_INSUFFICIENT_BUFFER       ((HRESULT)0x00000016L)
-#define LICENSE_INUSE                     ((HRESULT)0x00000017L)
-#define LICENSE_INVALID_ARGS              ((HRESULT)0x00000018L)
-#define LICENSE_INVALID_FLAGS             ((HRESULT)0x00000019L)
-#define LICENSE_INVALID_HANDLE            ((HRESULT)0x0000001AL)
-#define LICENSE_KEY_FOR_TURBOFLOAT        ((HRESULT)0x0000001BL)
-#define LICENSE_LEASE_EXISTS              ((HRESULT)0x0000001CL)
-#define LICENSE_LENGTH                    ((HRESULT)0x0000001DL)
-#define LICENSE_LICENSE_TYPE              ((HRESULT)0x0000001EL)
-#define LICENSE_MUST_SPECIFY_TRIAL_TYPE   ((HRESULT)0x0000001FL)
-#define LICENSE_MUST_USE_TRIAL            ((HRESULT)0x00000020L)
-#define LICENSE_NETWORK_ADAPTERS          ((HRESULT)0x00000021L)
-#define LICENSE_NO_CALLBACK               ((HRESULT)0x00000022L)
-#define LICENSE_NO_FREE_LEASES            ((HRESULT)0x00000023L)
-#define LICENSE_NO_LEASE                  ((HRESULT)0x00000024L)
-#define LICENSE_NO_MORE_DEACTIVATIONS     ((HRESULT)0x00000025L)
-#define LICENSE_NO_MORE_TRIALS_ALLOWED    ((HRESULT)0x00000026L)
-#define LICENSE_NO_SERVER                 ((HRESULT)0x00000027L)
-#define LICENSE_NOT_LICENSE               ((HRESULT)0x00000028L)
-#define LICENSE_OPEN                      ((HRESULT)0x00000029L)
-#define LICENSE_PARSE                     ((HRESULT)0x0000002AL)
-#define LICENSE_PDETS                     ((HRESULT)0x0000002BL)
-#define LICENSE_PERMISSION                ((HRESULT)0x0000002CL)
-#define LICENSE_PKEY                      ((HRESULT)0x0000002DL)
-#define LICENSE_PRODUCT                   ((HRESULT)0x0000002EL)
-#define LICENSE_REVOKED                   ((HRESULT)0x0000002FL)
-#define LICENSE_SIGNATURE                 ((HRESULT)0x00000030L)
-#define LICENSE_TRIAL                     ((HRESULT)0x00000031L)
-#define LICENSE_TRIAL_EUSED               ((HRESULT)0x00000032L)
-#define LICENSE_TRIAL_EXPIRED             ((HRESULT)0x00000033L)
-#define LICENSE_UPGRADE_LIBRARY           ((HRESULT)0x00000034L)
-#define LICENSE_USERNAME_NOT_ALLOWED      ((HRESULT)0x00000035L)
-#define LICENSE_VM                        ((HRESULT)0x00000036L)
-#define LICENSE_WRONG_SERVER_PRODUCT      ((HRESULT)0x00000037L)
-#define LICENSE_WRONG_TIME                ((HRESULT)0x00000038L)
+enum class LicError
+{
+   OK                         = 0,
+   FAIL                       = 1,
+   ACCOUNT_CANCELED           = 2,
+   ACTIVATE                   = 3,
+   ACTIVATED                  = 4,
+   ALREADY_ACTIVATED          = 5,
+   ALREADY_VERIFIED_TRIAL     = 6,
+   ANDROID_NOT_INIT           = 7,
+   COM                        = 8,
+   DATES                      = 9,
+   DECODE                     = 9,
+   DECRYPT                    = 10,
+   EDATA_LONG                 = 11,
+   EXPIRED                    = 12,
+   FEATURES_CHANGED           = 13,
+   FIELDS                     = 14,
+   FLAGS                      = 15,
+   HMAC                       = 16,
+   IN_SANDBOX                 = 17,
+   INET                       = 18,
+   INET_DELAYED               = 19,
+   INET_TIMEOUT               = 20,
+   INSUFFICIENT_BUFFER        = 21,
+   INUSE                      = 22,
+   INVALID_ARGS               = 23,
+   INVALID_FLAGS              = 24,
+   INVALID_HANDLE             = 25,
+   KEY_FOR_TURBOFLOAT         = 26,
+   LEASE_EXISTS               = 27,
+   LENGTH                     = 28,
+   LICENSE_TYPE               = 29,
+   MUST_SPECIFY_TRIAL_TYPE    = 30,
+   MUST_USE_TRIAL             = 31,
+   NETWORK_ADAPTERS           = 32,
+   NO_CALLBACK                = 33,
+   NO_FREE_LEASES             = 34,
+   NO_LEASE                   = 35,
+   NO_MORE_DEACTIVATIONS      = 36,
+   NO_MORE_TRIALS_ALLOWED     = 37,
+   NO_SERVER                  = 38,
+   NOT_LICENSE                = 39,
+   OPEN                       = 40,
+   PARSE                      = 41,
+   PDETS                      = 42,
+   PERMISSION                 = 43,
+   PKEY                       = 44,
+   PRODUCT                    = 45,
+   REVOKED                    = 46,
+   SIGNATURE                  = 47,
+   TRIAL                      = 48,
+   TRIAL_EUSED                = 49,
+   TRIAL_EXPIRED              = 50,
+   UPGRADE_LIBRARY            = 51,
+   USERNAME_NOT_ALLOWED       = 52,
+   VM                         = 53,
+   WRONG_SERVER_PRODUCT       = 54,
+   WRONG_TIME                 = 55,
+};
 
 struct LicenseError
 {
-   LicenseError(HRESULT hr, const std::string& message) : hr(hr), message(message) {}
+   LicenseError(LicError error, const std::string& message) : licError(error), message(message) {}
 
-   HRESULT hr; // One of the above HRESULT values
+   LicError licError;
    std::string message; // Message produced by the activation context
 };
 

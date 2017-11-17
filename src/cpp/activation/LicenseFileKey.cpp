@@ -31,7 +31,7 @@ std::string LicenseFileKey::signatureText()
 
 LicenseType LicenseFileKey::licenseType()
 {
-   return LicenseTypeFull;
+   return LicenseType::LicenseTypeFull;
 }
 
 HRESULT LicenseFileKey::loadLicenseData(const json::Object& data)

@@ -46,7 +46,7 @@ bool emitSignedJson(const core::json::Object& json)
    core::Error error = core::activation::sig(message, &signature);
    if (error)
    {
-      reportError("Licensing error", LICENSE_FAIL, error.summary());
+      reportError("Licensing error", core::activation::LicError::FAIL, error.summary());
       return false;
    }
 
@@ -65,10 +65,12 @@ void emitJson(const core::json::Object& json)
    std::cout << ostr.str() << "\n";
 }
 
-void reportError(const std::string& action, HRESULT hr, const std::string& message)
+void reportError(const std::string& action,
+                 core::activation::LicError licError,
+                 const std::string& message)
 {
    boost::format fmt("Error %1%: (%2%): %3%");
-   std::string msg = boost::str(fmt % action % hr % message);
+   std::string msg = boost::str(fmt % action % static_cast<int>(licError) % message);
    if (core::system::stderrIsTerminal())
    {
       std::cerr << msg << std::endl;
@@ -79,17 +81,19 @@ void reportError(const std::string& action, HRESULT hr, const std::string& messa
    }
 }
 
-int reportFailed(const std::string& action, HRESULT hr, const std::string& message)
+int reportFailed(const std::string& action,
+                 core::activation::LicError licError,
+                 const std::string& message)
 {
    OutputFormat format = getOutputFormat();
    if (format == OutputFormat::TEXT)
    {
-      reportError(action, hr, message);
+      reportError(action, licError, message);
    }
    else if (format == OutputFormat::JSON)
    {
       core::json::Object statusJson;
-      statusJson["result"] = hr;
+      statusJson["result"] = static_cast<int>(licError);
       statusJson["action"] = action;
       statusJson["message"] = message;
       emitJson(statusJson);
@@ -103,7 +107,7 @@ int reportSuccess()
    if (format == OutputFormat::JSON)
    {
       core::json::Object statusJson;
-      statusJson["result"] = LICENSE_OK;
+      statusJson["result"] = static_cast<int>(core::activation::LicError::OK);
       emitJson(statusJson);
    }
    return EXIT_SUCCESS;

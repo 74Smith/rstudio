@@ -80,30 +80,30 @@ uint32_t ActivationContext::handle()
    return handle_;
 }
 
-void ActivationContext::reportError(const std::string& action, HRESULT hrInternal) const
+void ActivationContext::reportError(const std::string& action, HRESULT hr) const
 {
-   core::activation::LicenseError error = getLicenseError(hrInternal);
-   reportError(action, error.hr, error.message);
+   core::activation::LicenseError error = getLicenseError(hr);
+   reportError(action, error.licError, error.message);
 }
 
 void ActivationContext::reportError(const std::string& action,
-                                    HRESULT hrExternal,
+                                    core::activation::LicError licError,
                                     const std::string& message) const
 {
-   activation::reportError(action, hrExternal, message);
+   activation::reportError(action, licError, message);
 }
 
-int ActivationContext::reportFailed(const std::string& action, HRESULT hrInternal) const
+int ActivationContext::reportFailed(const std::string& action, HRESULT hr) const
 {
-   core::activation::LicenseError error = getLicenseError(hrInternal);
-   return reportFailed(action, error.hr, error.message);
+   core::activation::LicenseError error = getLicenseError(hr);
+   return reportFailed(action, error.licError, error.message);
 }
 
 int ActivationContext::reportFailed(const std::string& action,
-                                    HRESULT hrExternal,
+                                    core::activation::LicError licError,
                                     const std::string& message) const
 {
-   return activation::reportFailed(action, hrExternal, message);
+   return activation::reportFailed(action, licError, message);
 }
 
 int ActivationContext::reportSuccess() const
@@ -270,7 +270,7 @@ json::Object ActivationContext::buildActivatedStatus()
    maybeAddLicenseField("licensee", &statusJson);
    statusJson["expiration"] = expirationTime();
    statusJson["days-left"] = computeDaysLeft();
-   statusJson["result"] = LICENSE_OK;
+   statusJson["result"] = static_cast<int>(core::activation::LicError::OK);
    return statusJson;
 }
 
@@ -282,7 +282,7 @@ bool ActivationContext::verifyArgumentProvided(const std::string& name,
       std::stringstream msg;
       msg << "'" << name << "' argument required for " << command
           << " command";
-      reportFailed(command, LICENSE_FAIL, msg.str());
+      reportFailed(command, core::activation::LicError::FAIL, msg.str());
       return false;
    }
    else
@@ -340,7 +340,7 @@ json::Object ActivationContext::buildEvaluationStatus()
       statusJson["has-key"] = hasKey;
       statusJson["has-trial"] = hasTrial();
    }
-   statusJson["result"] = LICENSE_OK;
+   statusJson["result"] = static_cast<int>(core::activation::LicError::OK);
    maybeAddLicenseField("license-file", &statusJson);
    maybeAddLicenseField("licensee", &statusJson);
 

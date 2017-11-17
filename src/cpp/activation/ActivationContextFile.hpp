@@ -73,7 +73,7 @@ private:
    int acquireLease();
    int activateFile(const std::string& path);
    HRESULT licenseStatus();
-   void reportStatus();
+   int reportStatus();
 
    // implement required methods from ActivationContext 
    uint32_t obtainHandle() override;

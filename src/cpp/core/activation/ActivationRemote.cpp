@@ -104,17 +104,17 @@ core::Error setLicenseServer(const LicenseManager& licenseManager)
    if (error)
       return error;
 
-   HRESULT hr;
-   error = json::readObject(statusJson, "result", &hr);
+   int licResult;
+   error = json::readObject(statusJson, "result", &licResult);
    if (error)
       return error;
 
-   if (hr != LICENSE_OK)
+   if (static_cast<LicError>(licResult) != LicError::OK)
    {
-      std::stringstream message;
-      message << "Failed saving license server (" << licenseManager.licenseServer << ") (" << hr
-              << ")";
-      return systemError(boost::system::errc::invalid_argument, message.str(), ERROR_LOCATION);
+      std::stringstream msg;
+      msg << "Failed saving license server (" << licenseManager.licenseServer << ") (" << licResult
+          << ")";
+      return systemError(boost::system::errc::invalid_argument, msg.str(), ERROR_LOCATION);
    }
 
    return Success();
