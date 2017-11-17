@@ -50,7 +50,7 @@ const char* ActivationContextRemote::s_supportedCommands[] = {
       "acquire-lease",
       "clear-license-server",
       "license-server",
-      "status-remote-json",
+      "status-remote",
       nullptr
 };
 
@@ -585,29 +585,47 @@ int ActivationContextRemote::dispatchCommand(const std::string& command,
                    "command first." << std::endl;
       return EXIT_SUCCESS;
    }
-   else if (command == "status-remote-json")
+   else if (command == "status-remote")
    {
-      emitStatusJson();
+      reportStatus();
       return EXIT_SUCCESS;
    }   
 
    // invalid command (should never happen as we test for valid commands 
    // prior to dispatching)
-   std::cerr << "Unknown command '" << command << "'." << std::endl;
-
-   return EXIT_FAILURE;
+   std::stringstream msg;
+   msg << "Unknown command '" << command << "'.";
+   return reportFailed("license-manager", LICENSE_FAIL, msg.str());
 }
 
-void ActivationContextRemote::emitStatusJson()
+void ActivationContextRemote::reportStatus()
 {
-   json::Object statusJson;
-   statusJson["license-server"] = getSavedServer();
-   
-   // don't grab another lease; this is intended to be invoked from a client that is currently
-   // operating with an active lease
-   statusJson["status"] = "activated";
-   statusJson["result"] = LICENSE_OK;
-   emitJson(statusJson);
+   if (options().quiet())
+      return;
+
+   // don't grab another lease; this is intended to be invoked for informational purposes
+   // from a client that is currently operating with an active lease
+   std::string server = getSavedServer();
+   std::string status = server.empty() ? "<unknown>" : "activated";
+   if (server.empty())
+      server = "<unknown>";
+
+   if (getOutputFormat() == OutputFormat::JSON)
+   {
+      json::Object statusJson;
+      auto server = getSavedServer();
+      statusJson["license-server"] = server;
+      statusJson["status"] = status;
+      statusJson["result"] = LICENSE_OK;
+      emitJson(statusJson);
+   }
+   else
+   {
+      std::cout << std::endl;
+      printField("License-Server", server);
+      printField("Status", status);
+      std::cout << std::endl;
+   }
 }
 
 HRESULT ActivationContextRemote::trialDays(uint32_t* pDaysRemaining)

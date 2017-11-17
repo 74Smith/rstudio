@@ -204,8 +204,8 @@ int main(int argc, char * const argv[])
       else if (options.command() == "verify" || 
                options.command() == "acquire-lease" || 
                options.command() == "activate-file" ||
-               options.command() == "status-local-json" ||
-               options.command() == "status-remote-json" ||
+               options.command() == "status-offline" ||
+               options.command() == "status-remote" ||
                options.command() == "activate")
       {
          // these commands have special behavior if a license file is present

@@ -55,7 +55,7 @@ private:
    void setRetryTimer(bool reset);
    std::string getSavedServer();
    int status();
-   void emitStatusJson();
+   void reportStatus();
 
    // implement required methods from ActivationContext 
    uint32_t obtainHandle() override;

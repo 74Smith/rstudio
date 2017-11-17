@@ -49,7 +49,6 @@ const char* ActivationContextLocal::s_supportedCommands[] = {
       "extend-evaluation-request",
       "initialize",
       "status",
-      "status-local-json",
       "status-offline",
       "verify",
       nullptr
@@ -457,7 +456,7 @@ bool ActivationContextLocal::isGenuine(HRESULT* pHR)
 
 int ActivationContextLocal::offlineAlreadyActivated()
 {
-   reportActivatedStatus();
+   reportActivatedStatus(false);
    return EXIT_SUCCESS;
 }
 
@@ -584,8 +583,7 @@ int ActivationContextLocal::verify(bool sign)
    options.nGraceDaysOnInetErr = 14;
    HRESULT hr = ::TA_IsGenuineEx(handle(), &options);
 
-   // build json status to return
-   json::Object statusJson;
+   // report as necessary
    if (hr == TA_OK || hr == TA_E_FEATURES_CHANGED ||
        hr == TA_E_INET || hr == TA_E_INET_DELAYED)
    {
@@ -594,7 +592,7 @@ int ActivationContextLocal::verify(bool sign)
          connectivityIssue = true;
          printInternetWarning(std::cerr);
       }   
-      statusJson = buildActivatedStatus();
+      reportActivatedStatus(sign, connectivityIssue);
    }
    else
    {
@@ -608,7 +606,7 @@ int ActivationContextLocal::verify(bool sign)
       // to actually call the server back again)
       if (isActivated() && isGenuine(&hr))
       {
-         statusJson = buildActivatedStatus();
+         reportActivatedStatus(sign, connectivityIssue);
       }
       else
       {
@@ -622,77 +620,20 @@ int ActivationContextLocal::verify(bool sign)
          if (hr != TA_E_ACTIVATE && hr != TA_FAIL)
             reportError("verify", hr);
 
-         statusJson = buildEvaluationStatus();
-      }
-   }
-
-   statusJson["connection-problem"] = connectivityIssue;
-
-   // serialize the json into a message
-   if (sign)
-   {
-      // add timestamp
-      statusJson["ts"] = date_time::millisecondsSinceEpoch();
-      return emitSignedJson(statusJson) ? EXIT_SUCCESS : EXIT_FAILURE;
-   }
-
-   emitJson(statusJson);
-   return EXIT_SUCCESS;
-}
-
-int ActivationContextLocal::status()
-{
-   // check status (skip inet errors if offline)
-   GENUINE_OPTIONS options;
-   options.nLength = sizeof(GENUINE_OPTIONS);
-   options.flags = TA_SKIP_OFFLINE;
-   options.nDaysBetweenChecks = 90;
-   options.nGraceDaysOnInetErr = 14;
-   HRESULT hr = ::TA_IsGenuineEx(handle(), &options);
-
-   // report as necessary
-   if (hr == TA_OK || hr == TA_E_FEATURES_CHANGED ||
-       hr == TA_E_INET || hr == TA_E_INET_DELAYED)
-   {
-      if (hr == TA_E_INET || hr == TA_E_INET_DELAYED)
-         printInternetWarning(std::cerr);
-
-      reportActivatedStatus();
-   }
-   else
-   {
-      // There is still activation data on the computer and it's valid.
-      // This means that IsGenuineEx() is saying "not activated"
-      // (a.k.a. TA_FAIL) because the customer blocked connections to the
-      // activation servers (intentionally or not) for nDaysBetweenChecks +
-      // nGraceDaysOnInetErr days. In this case we call IsGenuine directly
-      // to ensure that we connect to the internet (just calling
-      // IsGenuineEx isn't enough because it waits 5 hours after a failure
-      // to actually call the server back again)
-      if (isActivated() && isGenuine(&hr))
-      {
-         reportActivatedStatus();
-      }
-      else
-      {
-          // if we are activated but can't connect to reverify let the user know
-          if (isActivated())
-              printInternetWarning(std::cerr);
-
-         // show errors that aren't lack of activation
-         if (hr != TA_E_ACTIVATE && hr != TA_FAIL)
-            reportError("status", hr);
-
          // prefetch trial days remaining; triggers auto retry that starts an
          // eval if one hasn't started yet
          uint32_t days = 0;
          trialDaysRemaining(true /* retry */, &days);
 
-         reportEvaluationStatus();
+         reportEvaluationStatus(sign, connectivityIssue);
       }
    }
-
    return EXIT_SUCCESS;
+}
+
+int ActivationContextLocal::status()
+{
+   return verify(false);
 }
 
 // There are several possible permutations for this function:
@@ -932,10 +873,6 @@ int ActivationContextLocal::dispatchCommand(const std::string& command,
    else if (command == "status")
    {
       return status();
-   }
-   else if (command == "status-local-json")
-   {
-      return verify(false /*sign*/);
    }
    else if (command == "status-offline")
    {

@@ -205,14 +205,24 @@ int ActivationContext::computeDaysLeft()
    return 1 + ((msLeft - 1) / (1000 * 60 * 60 * 24));
 }
 
-void ActivationContext::reportActivatedStatus()
+void ActivationContext::reportActivatedStatus(bool sign, bool connectivityIssue)
 {
    if (options().quiet())
       return;
 
    if (getOutputFormat() == OutputFormat::JSON)
    {
-      emitJson(buildActivatedStatus());
+      json::Object json = buildActivatedStatus();
+      json["connection-problem"] = connectivityIssue;
+      if (sign)
+      {
+         json["ts"] = date_time::millisecondsSinceEpoch();
+         emitSignedJson(json);
+      }
+      else
+      {
+         emitJson(json);
+      }
       return;
    }
 
@@ -337,14 +347,24 @@ json::Object ActivationContext::buildEvaluationStatus()
    return statusJson;
 }
 
-void ActivationContext::reportEvaluationStatus()
+void ActivationContext::reportEvaluationStatus(bool sign, bool connectivityIssue)
 {
    if (options().quiet())
       return;
 
    if (getOutputFormat() == OutputFormat::JSON)
    {
-      emitJson(buildEvaluationStatus());
+      json::Object json = buildEvaluationStatus();
+      json["connection-problem"] = connectivityIssue;
+      if (sign)
+      {
+         json["ts"] = date_time::millisecondsSinceEpoch();
+         emitSignedJson(json);
+      }
+      else
+      {
+         emitJson(json);
+      }
       return;
    }
 

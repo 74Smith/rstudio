@@ -199,11 +199,11 @@ void ActivationContextFile::reportStatus()
    LicenseType type = pLicenseData_->licenseType();
    if (type == LicenseTypeFull)
    {
-      reportActivatedStatus();
+      reportActivatedStatus(false);
    }
    else if (type == LicenseTypeTrial)
    {
-      reportEvaluationStatus();
+      reportEvaluationStatus(false);
    }
 }
 
@@ -447,11 +447,11 @@ int ActivationContextFile::dispatchCommand(const std::string& command,
    {
       return activate();
    }
-   else if (command == "status-local-json")
+   else if (command == "status-offline")
    {
       return verify();
    }
-   else if (command == "status-remote-json")
+   else if (command == "status-remote")
    {
       return verify();
    }
