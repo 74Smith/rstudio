@@ -239,18 +239,20 @@ int main(int argc, char * const argv[])
       {
          // if we were unable to determine the activation context based on
          // the command, then it isn't a command we recognize.
-         std::cerr << "Unrecognized command '" << options.command() << "'."
-                   << std::endl << std::endl
-                   << "Valid commands are: " << supportedCommands() << std::endl;
-
+         std::stringstream msg;
+         msg << "Unrecognized command '" << options.command() << "'."
+             << std::endl << std::endl
+             << "Valid commands are: " << supportedCommands();
+         result().reportFailed("license command", core::activation::LicError::FAIL, msg.str());
          return EXIT_FAILURE;
       }
 
       // load the licensing data into the activation context
       if (!pctx->loadData(exePath.parent()))
       {
-         std::cerr << "Failed to load licensing data from " << exePath.parent()
-                   << std::endl;
+         std::stringstream msg;
+         msg  << "Failed to load licensing data from " << exePath.parent();
+         result().reportFailed("loading license data", core::activation::LicError::PDETS, msg.str());
          return EXIT_FAILURE;
       }
 

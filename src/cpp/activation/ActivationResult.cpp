@@ -185,6 +185,7 @@ void Result::emitJson(const core::json::Object& json)
    std::ostringstream ostr;
    core::json::write(json, ostr);
    std::cout << ostr.str() << "\n";
+   std::cout.flush();
 }
 
 } // namespace activation

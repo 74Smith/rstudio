@@ -583,11 +583,12 @@ int ActivationContextRemote::dispatchCommand(const std::string& command,
    }
    else if (command == "deactivate")
    {
-      std::cerr << "The 'deactivate' command cannot be used in combination "
-                   "with a floating license server. If you wish to deactivate "
-                   "a traditional license, use the clear-license-server "
-                   "command first." << std::endl;
-      return EXIT_SUCCESS;
+      std::string msg =  "The 'deactivate' command cannot be used in combination "
+                         "with a floating license server. If you wish to deactivate "
+                         "a traditional license, use the clear-license-server "
+                         "command first.";
+      reportFailed("deactivate", core::activation::LicError::FAIL, msg);
+      return EXIT_FAILURE;
    }
    else if (command == "status-remote")
    {

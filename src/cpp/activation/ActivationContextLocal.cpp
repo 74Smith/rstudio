@@ -359,8 +359,7 @@ bool ActivationContextLocal::prepareForActivation(
       else
       {
          std::stringstream msg;
-         msg << "Error: Already activated with another key ("
-             << getProductKey() << ")" << std::endl
+         msg << "Error: Already activated with another key (" << getProductKey() << ")\n"
              << "You can use the license-manager deactivate command "
              << "to remove the existing activation";
          reportFailed("activate", core::activation::LicError::ALREADY_ACTIVATED, msg.str());
@@ -415,9 +414,10 @@ HRESULT ActivationContextLocal::trialDaysRemaining(bool retry, uint32_t* pDaysRe
       // initialize
       if (!effectiveUserHasSufficientPriv())
       {
-         std::cerr << "Licensing is not yet initialized. Run the 'initialize' "
-                      "command from a privileged account to initialize the "
-                      "license manager." << std::endl;
+         reportError("trial days", core::activation::LicError::PERMISSION,
+                     "Licensing is not yet initialized. Run the 'initialize' "
+                     "command from a privileged account to initialize the "
+                     "license manager.");
          return TA_FAIL;
       }
 
@@ -434,8 +434,10 @@ HRESULT ActivationContextLocal::trialDaysRemaining(bool retry, uint32_t* pDaysRe
    }
    else if (hr != TA_OK && retry)
    {
-      std::cerr << "Error checking trial days remaining ("
-                << getLicenseError(hr).message << ")" << std::endl;
+      std::stringstream msg;
+      msg << "Error checking trial days remaining ("
+          << getLicenseError(hr).message << ")";
+      reportError("trial days", core::activation::LicError::FAIL, msg.str());
    }
    return hr;
 }
@@ -479,8 +481,7 @@ void ActivationContextLocal::printInternetWarning(std::ostream& os)
    os << " If internet connections are permanently unavailable on this system "
       << "you should re-activate using an offline activation (see the "
       << "License Management chapter of the server Admin Guide for details "
-      << "on offline activation)."
-      << std::endl << std::endl;
+      << "on offline activation).";
 }
 
 void ActivationContextLocal::setProxy(const std::string& proxy)
@@ -488,19 +489,20 @@ void ActivationContextLocal::setProxy(const std::string& proxy)
    HRESULT hr = ::TA_SetCustomProxy(utf8ToPlatform(proxy).c_str());
    if (hr != TA_OK)
    {
-      std::cerr << "Error setting proxy to " << proxy
-                << std::endl << std::endl;
-      std::cerr << "Proxy should be specified in the form: "
-                << "http://username:password@host:port/"
-                << std::endl << std::endl
-                << "Example 1 (just a host): http://127.0.0.1/"
-                << std::endl
-                << "Example 2 (host and port): http://127.0.0.1:8080/"
-                << std::endl
-                << "Example 3 (all 3): http://user:pass@127.0.0.1:8080/"
-                << std::endl << std::endl
-                << "If the port is not specified it will default to 1080"
-                << std::endl;
+      std::stringstream msg;
+      msg << "Error setting proxy to " << proxy
+          << std::endl << std::endl
+          << "Proxy should be specified in the form: "
+          << "http://username:password@host:port/"
+          << std::endl << std::endl
+          << "Example 1 (just a host): http://127.0.0.1/"
+          << std::endl
+          << "Example 2 (host and port): http://127.0.0.1:8080/"
+          << std::endl
+          << "Example 3 (all 3): http://user:pass@127.0.0.1:8080/"
+          << std::endl << std::endl
+          << "If the port is not specified it will default to 1080";
+      reportError("set proxy", getLicenseError(hr).licError, msg.str());
    }
 }
 
@@ -604,7 +606,9 @@ int ActivationContextLocal::verify(bool sign)
       if (hr == TA_E_INET || hr == TA_E_INET_DELAYED)
       {
          connectivityIssue = true;
-         printInternetWarning(std::cerr);
+         std::stringstream msg;
+         printInternetWarning(msg);
+         reportError("verify", getLicenseError(hr).licError, msg.str());
       }   
       reportActivatedStatus(sign, connectivityIssue);
    }
@@ -628,7 +632,9 @@ int ActivationContextLocal::verify(bool sign)
          if (isActivated())
          {
             connectivityIssue = true;
-            printInternetWarning(std::cerr);
+            std::stringstream msg;
+            printInternetWarning(msg);
+            reportError("verify", core::activation::LicError::INET, msg.str());
          }
          // log errors that aren't lack of activation
          if (hr != TA_E_ACTIVATE && hr != TA_FAIL)
@@ -698,15 +704,17 @@ int ActivationContextLocal::extendEvaluation(
       // trials; validate key size
       if (key.length() < 35)
       {
-         std::cerr << "Invalid key for offline evaluation extension : "
-                   << key << std::endl;
+         std::stringstream msg;
+         msg << "Invalid key for offline evaluation extension : " << key;
+         reportFailed("extend evaluation", core::activation::LicError::PKEY, msg.str());
          return EXIT_FAILURE;
       }
    }
    if (!offline && (key.length() > 34))
    {
-      std::cerr << "Invalid key for online evaluation extension : "
-                << key << std::endl;
+      std::stringstream msg;
+      msg << "Invalid key for online evaluation extension : " << key;
+      reportFailed("extend evaluation", core::activation::LicError::PKEY, msg.str());
       return EXIT_FAILURE;
    }
 
@@ -718,7 +726,7 @@ int ActivationContextLocal::extendEvaluation(
    }
    else
    {
-      reportError("attempting to extend evaluation", hr);
+      reportFailed("attempting to extend evaluation", hr);
       return EXIT_FAILURE;
    }
 }
@@ -729,25 +737,28 @@ int ActivationContextLocal::extendEvaluationRequest()
    HRESULT hr = trialDaysRemaining(&daysRemaining);
    if (hr == TA_E_MUST_USE_TRIAL)
    {
-      std::cerr << "There is no trial on this machine to extend. You can begin one using the "
-                   "'initialize' command as a privileged user." << std::endl;
+      reportFailed("evaluation", getLicenseError(hr).licError,
+            "There is no trial on this machine to extend. You can begin one using the "
+            "'initialize' command as a privileged user.");
       return EXIT_FAILURE;
    }
    else if (hr == TA_OK)
    {
       if (trialFlags_ & TA_UNVERIFIED_TRIAL)
       {
-         std::cerr << "This type of trial can't be extended with the 'extend-evaluation-request' "
+         reportFailed("evaluation", core::activation::LicError::FAIL,
+                      "This type of trial can't be extended with the 'extend-evaluation-request' "
                       "command. Request an offline trial extension key from customer support and "
-                      "use the 'extend-evaluation-offline' command instead." << std::endl;
+                      "use the 'extend-evaluation-offline' command instead.");
          return EXIT_FAILURE;
       }
       if (daysRemaining > 0)
       {
-         std::cerr << "Warning: There are still " << daysRemaining << " days remaining in your "
-                      "trial. We will generate an extension request, but you will not be able to "
-                      "apply the response until your trial has fully expired." << std::endl
-                      << std::endl;
+         std::stringstream msg;
+         msg << "Warning: There are still " << daysRemaining << " days remaining in your "
+                "trial. We will generate an extension request, but you will not be able to "
+                "apply the response until your trial has fully expired.";
+         reportError("evaluation", core::activation::LicError::ALREADY_VERIFIED_TRIAL, msg.str());
       }
    }
    // This is similar to beginEvaluationRequest; the primary difference is that it doesn't refuse to
@@ -802,10 +813,12 @@ int ActivationContextLocal::beginEvaluationRequest()
    }
    else
    {
-      std::cerr << "Error: This machine has already had a trial; you cannot "
+      std::stringstream msg;
+      msg << "Error: This machine has already had a trial; you cannot "
          "begin a new trial. Use the extend-evaluation, extend-evaluation-request, and/or "
          "extend-evaluation-offline commands to extend the trial already on the "
-         "machine." << std::endl;
+         "machine.";
+      reportFailed("begin trial", core::activation::LicError::TRIAL, msg.str());
       return EXIT_FAILURE;
    }
 }

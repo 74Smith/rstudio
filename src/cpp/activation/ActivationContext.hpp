@@ -79,8 +79,9 @@ protected:
    // status reporting
    std::string computeActivatedStatus(bool toLower = false);
    void reportActivatedStatus(bool sign, bool connectivityIssue = false);
-   core::json::Object buildActivatedStatus();
    void reportEvaluationStatus(bool sign, bool connectivityIssue = false);
+
+   core::json::Object buildActivatedStatus();
    core::json::Object buildEvaluationStatus();
 
    // manipulate custom licensing fields 

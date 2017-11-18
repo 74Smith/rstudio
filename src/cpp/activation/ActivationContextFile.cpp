@@ -235,10 +235,12 @@ int ActivationContextFile::status()
 
 int ActivationContextFile::deactivate()
 {
-   std::cerr << "The 'deactivate' command cannot be used with a license file "
-                "(no deactivation is necessary). If you wish to deactivate a "
-                "license key, remove the license file at " <<
-                licenseFile_.absolutePath() << " first." << std::endl;
+   std::stringstream msg;
+   msg << "The 'deactivate' command cannot be used with a license file "
+          "(no deactivation is necessary). If you wish to deactivate a "
+          "license key, remove the license file at " <<
+          licenseFile_.absolutePath() << " first.";
+   reportFailed("deactivate", core::activation::LicError::FAIL, msg.str());
    return EXIT_SUCCESS;
 }
 
@@ -249,7 +251,7 @@ int ActivationContextFile::activate()
           "is present. If you wish to wish to activate using a license "
           "key instead of a file, remove the license file at " <<
           licenseFile_.absolutePath() << " first.";
-   result().reportFailed("activate", core::activation::LicError::ALREADY_ACTIVATED, msg.str());
+   reportFailed("activate", core::activation::LicError::ALREADY_ACTIVATED, msg.str());
    return EXIT_FAILURE;
 }
 
@@ -414,9 +416,11 @@ int ActivationContextFile::activateFile(const std::string& path)
             destFile, core::system::UserReadWriteGroupEveryoneReadMode);
    if (error) 
    {
-      std::cerr << "Warning: could not make the installed license file "
-                << destFile.absolutePath() << " readable by everyone; "
-                << "privilege may be required to read it." << std::endl;
+      std::stringstream msg;
+      msg << "Warning: could not make the installed license file "
+          << destFile.absolutePath() << " readable by everyone; "
+          << "privilege may be required to read it.";
+      reportError("activate file", core::activation::LicError::PERMISSION, msg.str());
    }
 #endif
 
