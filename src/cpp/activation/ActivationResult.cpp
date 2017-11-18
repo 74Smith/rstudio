@@ -42,7 +42,7 @@ OutputFormat Result::getOutputFormat()
 
 void Result::reportError(const std::string& action,
                  core::activation::LicError licError,
-                 const std::string& message)
+                 const std::string& message) const
 {
    boost::format fmt("Error %1%: (%2%): %3%");
    std::string msg = boost::str(fmt % action % static_cast<int>(licError) % message);
@@ -53,6 +53,22 @@ void Result::reportError(const std::string& action,
    else
    {
       LOG_ERROR_MESSAGE(msg);
+   }
+}
+
+void Result::reportError(const std::string& action,
+                    core::activation::LicError licError,
+                    const core::Error& error) const
+{
+   if (core::system::stderrIsTerminal())
+   {
+      boost::format fmt("Error %1%: (%2%): %3%");
+      std::string msg = boost::str(fmt % action % static_cast<int>(licError) % error.summary());
+      std::cerr << msg << std::endl;
+   }
+   else
+   {
+      LOG_ERROR(error);
    }
 }
 
@@ -79,6 +95,33 @@ void Result::reportFailed(const std::string& action,
       statusJson["result"] = static_cast<int>(licError);
       statusJson["action"] = action;
       statusJson["message"] = message;
+      emitJson(statusJson);
+   }
+}
+
+void Result::reportFailed(const std::string& action,
+                         core::activation::LicError licError,
+                         const core::Error& error)
+{
+   if (hasReported_)
+   {
+      reportError(action, licError, error);
+      return;
+   }
+
+   hasReported_ = true;
+
+   OutputFormat format = getOutputFormat();
+   if (format == OutputFormat::TEXT)
+   {
+      reportError(action, licError, error);
+   }
+   else if (format == OutputFormat::JSON)
+   {
+      core::json::Object statusJson;
+      statusJson["result"] = static_cast<int>(licError);
+      statusJson["action"] = action;
+      statusJson["message"] = error.summary();
       emitJson(statusJson);
    }
 }

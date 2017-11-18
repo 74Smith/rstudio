@@ -34,6 +34,7 @@
 #include "ActivationVerifyConfig.hpp"
 
 #include "limelm-config.h"
+#include "ActivationResult.hpp"
 
 using namespace rstudio;
 using namespace rstudio::activation;
@@ -89,7 +90,7 @@ int main(int argc, char * const argv[])
       core::Error error = core::system::executablePath(argv[0], &exePath);
       if (error)
       {
-         std::cerr << error << std::endl;
+         result().reportFailed("exe path", core::activation::LicError::FAIL, error);
          return EXIT_FAILURE;
       }
       initializeSystemLog(exePath.stem(), core::system::kLogLevelWarning);
@@ -97,7 +98,7 @@ int main(int argc, char * const argv[])
       // ignore SIGPIPE
       error = core::system::ignoreSignal(core::system::SigPipe);
       if (error)
-         LOG_ERROR(error);
+         result().reportError("SigPipe", core::activation::LicError::FAIL, error);
 
       // read program options
       activation::Options& options = activation::options();
@@ -120,8 +121,10 @@ int main(int argc, char * const argv[])
           options.command() != "acquire-lease" &&
           !effectiveUserHasSufficientPriv())
       {
-         std::cerr << "root privilege is required to execute the "
-                   << options.command() << " command" << std::endl;
+         std::stringstream msg;
+         msg << "root privilege is required to execute the "
+             << options.command() << " command";
+         result().reportFailed(options.command(), core::activation::LicError::PERMISSION, msg.str());
          return EXIT_FAILURE;
       }
 

@@ -244,11 +244,13 @@ int ActivationContextFile::deactivate()
 
 int ActivationContextFile::activate()
 {
-   std::cerr << "The 'activate' command cannot be used because a license file "
-                "is present. If you wish to wish to activate using a license " 
-                "key instead of a file, remove the license file at " <<
-                licenseFile_.absolutePath() << " first." << std::endl;
-   return EXIT_SUCCESS;
+   std::stringstream msg;
+   msg << "The 'activate' command cannot be used because a license file "
+          "is present. If you wish to wish to activate using a license "
+          "key instead of a file, remove the license file at " <<
+          licenseFile_.absolutePath() << " first.";
+   result().reportFailed("activate", core::activation::LicError::ALREADY_ACTIVATED, msg.str());
+   return EXIT_FAILURE;
 }
 
 int ActivationContextFile::verify()

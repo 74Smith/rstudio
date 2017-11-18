@@ -82,12 +82,22 @@ public:
    // Reports a non-fatal error. May be called multiple times.
    void reportError(const std::string& action,
                     core::activation::LicError licError,
-                    const std::string& message);
+                    const std::string& message) const;
+
+   // Reports a non-fatal core::Error
+   void reportError(const std::string& action,
+                    core::activation::LicError licError,
+                    const core::Error& error) const;
 
    // Fatal error, unable to perform requested command
    void reportFailed(const std::string& action,
                     core::activation::LicError licError,
                     const std::string& message);
+
+   // Fatal error, unable to perform requested command
+   void reportFailed(const std::string& action,
+                    core::activation::LicError licError,
+                    const core::Error& error);
 
    // Command performed successfully
    void reportSuccess();
