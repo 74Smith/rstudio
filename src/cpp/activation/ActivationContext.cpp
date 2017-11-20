@@ -259,6 +259,8 @@ json::Object ActivationContext::buildActivatedStatus()
    json::Object statusJson;
    statusJson["status"] = computeActivatedStatus(true);
    statusJson["product-key"] = getProductKey();
+   statusJson["has-key"] = true;
+   statusJson["has-trial"] = hasTrial();
    maybeAddLicenseField("edition", &statusJson);
    maybeAddLicenseField("cores", &statusJson);
    maybeAddLicenseField("connections", &statusJson);
