@@ -36,6 +36,7 @@
 #include <server/ServerErrorCategory.hpp>
 
 #include <server/auth/ServerValidateUser.hpp>
+#include <session/SessionOptionsOverlay.hpp>
 
 #include "ServerREnvironment.hpp"
 
@@ -85,6 +86,16 @@ core::system::ProcessConfig sessionProcessConfig(
    if (s_launcherToken.empty())
       s_launcherToken = core::system::generateShortenedUuid();
    args.push_back(std::make_pair("--launcher-token", s_launcherToken));
+
+   // pass along non-wildcard www-frame-origin as tutorial-api-client-origin
+   if (!options.wwwFrameOrigin().empty() &&
+        options.wwwFrameOrigin() != "none" &&
+        options.wwwFrameOrigin() != "same" &&
+        options.wwwFrameOrigin() != "any")
+   {
+      args.push_back(std::make_pair("--" kTutorialApiClientOrigin,
+                                    options.wwwFrameOrigin()));
+   }
 
    // allow session timeout to be overridden via environment variable
    std::string timeout = core::system::getenv("RSTUDIO_SESSION_TIMEOUT");
