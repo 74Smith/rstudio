@@ -105,7 +105,12 @@ core::activation::LicenseError ActivationContextLocal::getLicenseError(HRESULT s
          return core::activation::LicenseError(core::activation::LicError::EXPIRED,
                 "The activation has expired or the system time has been "
                 "tampered with. Ensure your time, timezone, and date "
-                "settings are correct.");
+                "settings are correct. If you're sure the license is not expired, try "
+                "performing the following steps, in order: \n\n"
+                "1. Fix the timezone on your system.\n"
+                "2. Fix the date on your system.\n"
+                "3. Fix the time on your system.\n"
+                "4. Perform a system restart (important!)");
 
       case TA_E_COM:
          return core::activation::LicenseError(core::activation::LicError::COM,
