@@ -17,7 +17,6 @@
 #include "ActivationHelpers.hpp"
 
 #include <core/activation/Activation.hpp>
-#include <core/system/Process.hpp>
 
 using namespace rstudio::core;
 

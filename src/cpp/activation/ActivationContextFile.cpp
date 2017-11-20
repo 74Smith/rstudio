@@ -17,24 +17,15 @@
 #include "LicenseFileKey.hpp"
 #include "LicenseFileTrial.hpp"
 
-#include <cstdio>
-
-#include <iostream>
-
 #include <boost/format.hpp>
 #include <boost/scope_exit.hpp>
 #include <boost/make_shared.hpp>
 #include <boost/asio/signal_set.hpp>
 
-#include <core/Error.hpp>
-#include <core/FilePath.hpp>
-#include <core/StringUtils.hpp>
 #include <core/DateTime.hpp>
 #include <core/FileSerializer.hpp>
 
 #include <core/http/Util.hpp>
-
-#include <core/json/Json.hpp>
 
 #include <core/system/Environment.hpp>
 #include <core/system/System.hpp>
@@ -46,6 +37,7 @@
 #include "ActivationVerifyConfig.hpp"
 
 #include "limelm-config.h"
+#include "ActivationResult.hpp"
 
 using namespace rstudio::core;
 
@@ -54,7 +46,7 @@ namespace activation {
 
 const char* ActivationContextFile::s_supportedCommands[] = {
       "activate-file",
-      NULL
+      nullptr
 };
 
 bool ActivationContextFile::loadData(const FilePath& dataDir)
@@ -77,13 +69,9 @@ bool ActivationContextFile::loadData(const FilePath& dataDir)
    return true;
 }
 
-ActivationContextFile::ActivationContextFile()
-{
-}
+ActivationContextFile::ActivationContextFile() = default;
 
-ActivationContextFile::~ActivationContextFile()
-{
-}
+ActivationContextFile::~ActivationContextFile() = default;
 
 FilePath ActivationContextFile::locateLicenseFile(const FilePath& dataDir)
 {
@@ -137,15 +125,15 @@ FilePath ActivationContextFile::findLicenseFile(const FilePath& searchDir)
       
    // enumerate children and check for one with the appropriate extension
    FilePath candidate;
-   for (std::vector<FilePath>::iterator it = children.begin(); it != children.end(); it++)
+   for (auto &it : children)
    {
-      if (it->hasExtensionLowerCase(LICENSE_FILE_EXT))
+      if (it.hasExtensionLowerCase(LICENSE_FILE_EXT))
       {
          // it'd be unusual to find two license files in the same directory,
          // but if we do, select the most recent
-         if (!candidate.exists() || it->lastWriteTime() > candidate.lastWriteTime())
+         if (!candidate.exists() || it.lastWriteTime() > candidate.lastWriteTime())
          {
-            candidate = *it;
+            candidate = it;
          }
       }
    }
@@ -206,77 +194,87 @@ HRESULT ActivationContextFile::licenseStatus()
    return loadStatus_;
 }
 
-void ActivationContextFile::reportStatus()
+int ActivationContextFile::reportStatus()
 {
    LicenseType type = pLicenseData_->licenseType();
-   if (type == LicenseTypeFull)
+   if (type == LicenseType::LicenseTypeFull)
    {
-      reportActivatedStatus();
+      reportActivatedStatus(false);
    }
-   else if (type == LicenseTypeTrial)
+   else if (type == LicenseType::LicenseTypeTrial)
    {
-      reportEvaluationStatus();
+      reportEvaluationStatus(false);
    }
+   else
+   {
+      result().reportSuccess();
+   }
+   return EXIT_SUCCESS;
 }
 
 int ActivationContextFile::status()
 {
-   HRESULT status = licenseStatus();
-   if (status != LF_OK)
+   HRESULT hr = licenseStatus();
+   if (hr != LF_OK)
    {
       // most license file issues go through this codepath; output the error 
       // and the location of the file we saw it in
-      std::cerr << std::endl << licenseFile_.absolutePath() << ": " 
-                << errorMessage(status) << std::endl << std::endl;
+      core::activation::LicenseError error = getLicenseError(hr);
+      std::stringstream msg;
+      msg << licenseFile_.absolutePath() << ": " << error.message;
+      reportFailed("status", error.licError, msg.str());
+      return EXIT_FAILURE;
    }
    else
    {
       // license file is OK (note that reportStatus validates
       // expiration for us)
-      reportStatus();
+      return reportStatus();
    }
-
-   return EXIT_SUCCESS;
 }
 
 int ActivationContextFile::deactivate()
 {
-   std::cerr << "The 'deactivate' command cannot be used with a license file "
-                "(no deactivation is necessary). If you wish to deactivate a "
-                "license key, remove the license file at " <<
-                licenseFile_.absolutePath() << " first." << std::endl;
+   std::stringstream msg;
+   msg << "The 'deactivate' command cannot be used with a license file "
+          "(no deactivation is necessary). If you wish to deactivate a "
+          "license key, remove the license file at " <<
+          licenseFile_.absolutePath() << " first.";
+   reportFailed("deactivate", core::activation::LicError::FAIL, msg.str());
    return EXIT_SUCCESS;
 }
 
 int ActivationContextFile::activate()
 {
-   std::cerr << "The 'activate' command cannot be used because a license file "
-                "is present. If you wish to wish to activate using a license " 
-                "key instead of a file, remove the license file at " <<
-                licenseFile_.absolutePath() << " first." << std::endl;
-   return EXIT_SUCCESS;
+   std::stringstream msg;
+   msg << "The 'activate' command cannot be used because a license file "
+          "is present. If you wish to wish to activate using a license "
+          "key instead of a file, remove the license file at " <<
+          licenseFile_.absolutePath() << " first.";
+   reportFailed("activate", core::activation::LicError::ALREADY_ACTIVATED, msg.str());
+   return EXIT_FAILURE;
 }
 
-int ActivationContextFile::verify(bool verbose)
+int ActivationContextFile::verify()
 {
    HRESULT status = licenseStatus();
    json::Object statusJson;
    if (status == LF_OK)
    {
       LicenseType type = pLicenseData_->licenseType();
-      if (type == LicenseTypeFull)
+      if (type == LicenseType::LicenseTypeFull)
       {
-         statusJson = buildActivatedStatus(verbose);
+         statusJson = buildActivatedStatus();
       }
-      else if (type == LicenseTypeTrial)
+      else if (type == LicenseType::LicenseTypeTrial)
       {
-         statusJson = buildEvaluationStatus(verbose);
+         statusJson = buildEvaluationStatus();
       }
    }
    else
    {
       // see if we have a product key
-      std::string licensee = "";
+      std::string licensee;
       if (pLicenseData_)
       {
          licensee = pLicenseData_->licensee();
@@ -295,7 +293,7 @@ int ActivationContextFile::verify(bool verbose)
    statusJson["ts"] = date_time::millisecondsSinceEpoch();
 
    // serialize the json into a message
-   return emitSignedJson(statusJson) ? EXIT_SUCCESS : EXIT_FAILURE;
+   return result().emitSignedJson(statusJson) ? EXIT_SUCCESS : EXIT_FAILURE;
 }
 
 int ActivationContextFile::acquireLease()
@@ -303,11 +301,11 @@ int ActivationContextFile::acquireLease()
    // "acquire a lease" from the license file; this mimics the behavior of a
    // license server so that it is isn't necessary to change license modes if
    // you have a license file
-   json::Object statusJson = buildActivatedStatus(false /*verbose*/);
+   json::Object statusJson = buildActivatedStatus();
    statusJson["ts"] = date_time::millisecondsSinceEpoch();
-   emitSignedJson(statusJson);
+   result().emitSignedJson(statusJson);
 
-   // run an IO service forever (aquire-lease doesn't return)
+   // run an IO service forever (acquire-lease doesn't return)
    boost::asio::io_service service;
    boost::asio::io_service::work work(service);
    service.run();
@@ -320,11 +318,11 @@ int ActivationContextFile::activateFile(const std::string& path)
    FilePath licenseFile(path);
    if (!licenseFile.exists())
    {
-      std::cerr << "The specified license file " << path << " does not exist." 
-                << std::endl;
+      std::stringstream msg;
+      msg << "The specified license file " << path << " does not exist.";
+      reportFailed("activate", core::activation::LicError::OPEN, msg.str());
       return EXIT_FAILURE;
    }
-
 
    // load licensing data from the file to be sure it's valid (installing an
    // invalid license puts us in a bad spot!)
@@ -336,14 +334,14 @@ int ActivationContextFile::activateFile(const std::string& path)
    }
    else
    {
-      reportError("reading license file", hr);
+      reportFailed("reading license file", hr);
       return EXIT_FAILURE;
    }
 
    hr = pLicenseData_->isGenuine();
    if (hr != LF_OK)
    {
-      reportError("validating license file", hr);
+      reportFailed("validating license file", hr);
       return EXIT_FAILURE;
    }
 
@@ -361,9 +359,10 @@ int ActivationContextFile::activateFile(const std::string& path)
       Error error = licenseFile_.remove();
       if (error)
       {
-         std::cerr << "The existing license file " << licenseFile_.absolutePath()
-                   << " could not be removed. Remove it manually and try again."
-                   << std::endl;
+         std::stringstream msg;
+         msg << "The existing license file " << licenseFile_.absolutePath()
+             << " could not be removed. Remove it manually and try again.";
+         reportFailed("removing file", core::activation::LicError::FAIL, msg.str());
          return EXIT_FAILURE;
       }
    }
@@ -388,9 +387,11 @@ int ActivationContextFile::activateFile(const std::string& path)
 
    if (!licenseDir.exists())
    {
-      std::cerr << "The license file couldn't be placed in the directory "
-                << licenseDir << " because it doesn't exist. Create the "
-                << "directory and try again." << std::endl;
+      std::stringstream msg;
+      msg << "The license file couldn't be placed in the directory "
+          << licenseDir << " because it doesn't exist. Create the "
+          << "directory and try again.";
+      reportFailed("placing file", core::activation::LicError::FAIL, msg.str());
       return EXIT_FAILURE;
    }
 
@@ -400,9 +401,11 @@ int ActivationContextFile::activateFile(const std::string& path)
    Error error = licenseFile.copy(destFile);
    if (error)
    {
-      std::cerr << "Could not install the license file to "
-                << destFile.absolutePath() << "; ensure that the permissions "
-                << "are correct." << std::endl;
+      std::stringstream msg;
+      msg << "Could not install the license file to "
+          << destFile.absolutePath() << "; ensure that the permissions "
+          << "are correct.";
+      reportFailed("install license file", core::activation::LicError::FAIL, msg.str());
       return EXIT_FAILURE;
    }
 
@@ -413,16 +416,17 @@ int ActivationContextFile::activateFile(const std::string& path)
             destFile, core::system::UserReadWriteGroupEveryoneReadMode);
    if (error) 
    {
-      std::cerr << "Warning: could not make the installed license file "
-                << destFile.absolutePath() << " readable by everyone; "
-                << "privilege may be required to read it." << std::endl;
+      std::stringstream msg;
+      msg << "Warning: could not make the installed license file "
+          << destFile.absolutePath() << " readable by everyone; "
+          << "privilege may be required to read it.";
+      reportError("activate file", core::activation::LicError::PERMISSION, msg.str());
    }
 #endif
 
    // remember new location and report the status with the new license
    licenseFile_ = destFile;
-   reportStatus();
-   return EXIT_SUCCESS;
+   return reportStatus();
 }
 
 int ActivationContextFile::dispatchCommand(const std::string& command, 
@@ -434,7 +438,7 @@ int ActivationContextFile::dispatchCommand(const std::string& command,
    }
    else if (command == "verify")
    {
-      return verify(false /* verbose */);
+      return verify();
    }
    else if (command == "acquire-lease")
    {
@@ -459,18 +463,18 @@ int ActivationContextFile::dispatchCommand(const std::string& command,
    {
       return activate();
    }
-   else if (command == "status-local-json")
+   else if (command == "status-offline")
    {
-      return verify(true /* verbose */);
+      return status();
    }
-   else if (command == "status-remote-json")
+   else if (command == "status-remote")
    {
-      return verify(true /* verbose */);
+      return status();
    }
    return EXIT_SUCCESS;
 }
 
-HRESULT ActivationContextFile::pdetsFromPath(const char* path)
+HRESULT ActivationContextFile::pdetsFromPath(const char* /*path*/)
 {
    // no product details file needed for license files
    return LF_OK;
@@ -481,63 +485,81 @@ void ActivationContextFile::setProxy(const std::string& proxy)
    // no proxy needed for license files
 }
 
-std::string ActivationContextFile::errorMessage(HRESULT status)
+core::activation::LicenseError ActivationContextFile::getLicenseError(HRESULT status) const
 {
    // return an appropriate error message for the given error; they're somewhat
    // vague as a light defense against forgery
    switch(status)
    {
       case LF_E_OPEN:
-         return "The license file could not be opened. Please ensure that its permissions "
-                "are correct.";
+         return core::activation::LicenseError(core::activation::LicError::OPEN,
+                "The license file could not be opened. Please ensure that its permissions "
+                "are correct.");
 
       case LF_E_PARSE:
-         return "The contents of the license file could not be parsed. Please obtain an "
-                "up to date license file from RStudio.";
+         return core::activation::LicenseError(core::activation::LicError::PARSE,
+                "The contents of the license file could not be parsed. Please obtain an "
+                "up to date license file from RStudio.");
 
       case LF_E_EXPIRED:
-         return "The license has expired. Please obtain a new license file from RStudio Customer "
-                "Support.";
+         return core::activation::LicenseError(core::activation::LicError::EXPIRED,
+                "The license has expired. Please obtain a new license file from RStudio Customer "
+                "Support.");
 
       case LF_E_PRODUCT:
-         return "The license file does not apply to this RStudio product.";
+         return core::activation::LicenseError(core::activation::LicError::PRODUCT,
+                "The license file does not apply to this RStudio product.");
 
       case LF_E_FIELDS:
-         return "The license file does not contain the correct fields.";
+         return core::activation::LicenseError(core::activation::LicError::FIELDS,
+                "The license file does not contain the correct fields.");
 
       case LF_E_DATES:
-         return "The license file does not specify valid dates.";
+         return core::activation::LicenseError(core::activation::LicError::DATES,
+                "The license file does not specify valid dates.");
 
       case LF_E_NOT_LICENSE:
-         return "The file specified does not appear to be an RStudio license file.";
+         return core::activation::LicenseError(core::activation::LicError::NOT_LICENSE,
+                "The file specified does not appear to be an RStudio license file.");
 
       case LF_E_HMAC:
-           return "An error occurred while validating the license file.";
+           return core::activation::LicenseError(core::activation::LicError::HMAC,
+                "An error occurred while validating the license file.");
 
       case LF_E_SIGNATURE:
-           return "The license file is invalid.";
+           return core::activation::LicenseError(core::activation::LicError::SIGNATURE,
+                 "The license file is invalid.");
 
       case LF_E_DECODE:
-           return "The content in the license file is not in the correct format.";
+           return core::activation::LicenseError(core::activation::LicError::DECODE,
+                 "The content in the license file is not in the correct format.");
 
       case LF_E_DECRYPT:
-           return "The license data could not be read.";
+           return core::activation::LicenseError(core::activation::LicError::DECRYPT,
+                 "The license data could not be read.");
 
       case LF_E_LENGTH:
-           return "The license file is missing information.";
+           return core::activation::LicenseError(core::activation::LicError::LENGTH,
+                 "The license file is missing information.");
 
       case LF_E_LICENSE_TYPE:
-           return "This type of license file is not supported.";
+           return core::activation::LicenseError(core::activation::LicError::LICENSE_TYPE,
+                 "This type of license file is not supported.");
 
       case LF_E_ACTIVATED:
-           return "This license file is already activated.";
+           return core::activation::LicenseError(core::activation::LicError::ACTIVATED,
+                 "This license file is already activated.");
+
+      default:
+           return core::activation::LicenseError(core::activation::LicError::FAIL, "Licensing operation failed.");
+
    }
-   return "Unknown error.";
+   return core::activation::LicenseError(core::activation::LicError::FAIL, "Unknown error.");
 }
 
 HRESULT ActivationContextFile::trialDays(uint32_t* pDaysRemaining)
 {
-   if (pDaysRemaining != NULL)
+   if (pDaysRemaining != nullptr)
       *pDaysRemaining = computeDaysLeft();
    return LF_OK;
 }
@@ -550,7 +572,7 @@ std::string ActivationContextFile::trialType()
 bool ActivationContextFile::hasTrial()
 {
    return pLicenseData_ && 
-          pLicenseData_->licenseType() == LicenseTypeTrial;
+          pLicenseData_->licenseType() == LicenseType::LicenseTypeTrial;
 }
 
 double ActivationContextFile::expirationTime()
@@ -565,7 +587,7 @@ double ActivationContextFile::expirationTime()
 bool ActivationContextFile::hasProductKey()
 {
    return pLicenseData_ &&
-          pLicenseData_->licenseType() == LicenseTypeFull;
+          pLicenseData_->licenseType() == LicenseType::LicenseTypeFull;
 }
 
 } // namespace rstudio

@@ -31,11 +31,11 @@ class LicenseFileTrial: public LicenseFile
 {
 public:
    HRESULT loadLicenseData(const core::json::Object& data); 
-   std::string featureValue(const std::string& feature);
-   LicenseType licenseType();
+   std::string featureValue(const std::string& feature) override;
+   LicenseType licenseType() override;
 
 private:
-   std::string signatureText();
+   std::string signatureText() override;
 };
 
 } // namespace rstudio

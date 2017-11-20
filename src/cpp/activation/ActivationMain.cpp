@@ -12,6 +12,7 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
+
 #include <iostream>
 
 #include <boost/algorithm/string/trim.hpp>
@@ -33,16 +34,16 @@
 #include "ActivationVerifyConfig.hpp"
 
 #include "limelm-config.h"
+#include "ActivationResult.hpp"
 
 using namespace rstudio;
-using namespace rstudio::core;
 using namespace rstudio::activation;
 
 namespace {
 
 void fillCommands(const char** in, std::vector<std::string> *pOut)
 {
-   for (unsigned i = 0; in[i] != NULL; i++)
+   for (unsigned i = 0; in[i] != nullptr; i++)
    {
       pOut->push_back(in[i]);
    }
@@ -85,11 +86,11 @@ int main(int argc, char * const argv[])
    try
    {
       // initialize log based on executable name
-      FilePath exePath;
-      Error error = core::system::executablePath(argv[0], &exePath);
+      core::FilePath exePath;
+      core::Error error = core::system::executablePath(argv[0], &exePath);
       if (error)
       {
-         std::cerr << error << std::endl;
+         result().reportFailed("exe path", core::activation::LicError::FAIL, error);
          return EXIT_FAILURE;
       }
       initializeSystemLog(exePath.stem(), core::system::kLogLevelWarning);
@@ -97,7 +98,7 @@ int main(int argc, char * const argv[])
       // ignore SIGPIPE
       error = core::system::ignoreSignal(core::system::SigPipe);
       if (error)
-         LOG_ERROR(error);
+         result().reportError("SigPipe", core::activation::LicError::FAIL, error);
 
       // read program options
       activation::Options& options = activation::options();
@@ -120,8 +121,10 @@ int main(int argc, char * const argv[])
           options.command() != "acquire-lease" &&
           !effectiveUserHasSufficientPriv())
       {
-         std::cerr << "root privilege is required to execute the "
-                   << options.command() << " command" << std::endl;
+         std::stringstream msg;
+         msg << "root privilege is required to execute the "
+             << options.command() << " command";
+         result().reportFailed(options.command(), core::activation::LicError::PERMISSION, msg.str());
          return EXIT_FAILURE;
       }
 
@@ -132,6 +135,10 @@ int main(int argc, char * const argv[])
       // remote licensing systems
       if (options.command() == "status")
       {
+         // the status command is only for interactive use, and does not support
+         // outputting to JSON
+         options.setOutputFormat(OutputFormat::TEXT);
+
          // report license server version
          std::string mode = verifyConfig().userspace() ? " (Userspace)" : "";
          std::cout << "RStudio License Manager " PACKAGE_VERSION
@@ -200,8 +207,8 @@ int main(int argc, char * const argv[])
       else if (options.command() == "verify" || 
                options.command() == "acquire-lease" || 
                options.command() == "activate-file" ||
-               options.command() == "status-local-json" ||
-               options.command() == "status-remote-json" ||
+               options.command() == "status-offline" ||
+               options.command() == "status-remote" ||
                options.command() == "activate")
       {
          // these commands have special behavior if a license file is present
@@ -232,18 +239,20 @@ int main(int argc, char * const argv[])
       {
          // if we were unable to determine the activation context based on
          // the command, then it isn't a command we recognize.
-         std::cerr << "Unrecognized command '" << options.command() << "'."
-                   << std::endl << std::endl
-                   << "Valid commands are: " << supportedCommands() << std::endl;
-
+         std::stringstream msg;
+         msg << "Unrecognized command '" << options.command() << "'."
+             << std::endl << std::endl
+             << "Valid commands are: " << supportedCommands();
+         result().reportFailed("license command", core::activation::LicError::FAIL, msg.str());
          return EXIT_FAILURE;
       }
 
       // load the licensing data into the activation context
       if (!pctx->loadData(exePath.parent()))
       {
-         std::cerr << "Failed to load licensing data from " << exePath.parent()
-                   << std::endl;
+         std::stringstream msg;
+         msg  << "Failed to load licensing data from " << exePath.parent();
+         result().reportFailed("loading license data", core::activation::LicError::PDETS, msg.str());
          return EXIT_FAILURE;
       }
 

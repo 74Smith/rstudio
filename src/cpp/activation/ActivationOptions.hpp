@@ -3,6 +3,14 @@
  *
  * Copyright (C) 2009-17 by RStudio, Inc.
  *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
  */
 
 #ifndef ACTIVATION_OPTIONS_HPP
@@ -22,31 +30,34 @@ namespace rstudio {
 namespace activation {
 
 // singleton
-class Options ;
-Options& options();   
-   
+class Options;
+Options& options();
+
+enum class OutputFormat { AUTO, TEXT, JSON };
+
 class Options : boost::noncopyable
 {
 private:
-   Options() {}
-   friend Options& options();
    // COPYING: boost::noncopyable
    
 public:
    core::ProgramStatus read(int argc, char * const argv[]);
 
    bool quiet() const { return quiet_; }
-   std::string proxy() const { return proxy_.c_str(); }
-   std::string command() const { return command_.c_str(); }
-   std::string argument() const { return argument_.c_str(); }
+   std::string proxy() const { return proxy_; }
+   std::string command() const { return command_; }
+   std::string argument() const { return argument_; }
    bool userspace() const { return userspace_; }
+   OutputFormat outputFormat() const { return outputFormat_; }
+   void setOutputFormat(OutputFormat format) { outputFormat_ = format; }
 
 private:
-   bool quiet_;
+   bool quiet_ = false;
    std::string proxy_;
    std::string command_;
    std::string argument_;
-   bool userspace_;
+   bool userspace_ = false;
+   OutputFormat outputFormat_ = OutputFormat::AUTO;
 };
 
 } // namespace activation

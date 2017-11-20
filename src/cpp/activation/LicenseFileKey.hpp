@@ -31,12 +31,12 @@ class LicenseFileKey: public LicenseFile
 {
 public:
    HRESULT loadLicenseData(const core::json::Object& data); 
-   std::string featureValue(const std::string& feature);
-   LicenseType licenseType();
+   std::string featureValue(const std::string& feature) override;
+   LicenseType licenseType() override;
    std::string productKey();
 
 private:
-   std::string signatureText();
+   std::string signatureText() override;
 
    std::string productKey_;
    std::string createdDate_;

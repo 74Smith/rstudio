@@ -16,7 +16,9 @@
 #include "ActivationRemote.hpp"
 #include "ActivationHelpers.hpp"
 
-#include <core/activation/Activation.hpp>
+#include <boost/algorithm/string.hpp>
+#include <core/StringUtils.hpp>
+#include <core/activation/LicenseError.hpp>
 
 using namespace rstudio::core;
 
@@ -45,7 +47,7 @@ void onStdout(const std::string& output,
    pLicenseState->set(state);
 }
 
-void onExit(int exitStatus,
+void onExit(int /*exitStatus*/,
             thread::ThreadsafeValue<LicenseState>* pLicenseState)
 {
    // the license manager stays running to keep the license lease alive; when
@@ -93,6 +95,28 @@ core::Error setLicenseServer(const LicenseManager& licenseManager)
    {
       return error;
    }
+
+   std::string output = boost::algorithm::trim_copy(result.stdOut);
+   string_utils::convertLineEndings(&output, string_utils::LineEndingNative);
+
+   json::Object statusJson;
+   error = validateMessage(output, &statusJson);
+   if (error)
+      return error;
+
+   int licResult;
+   error = json::readObject(statusJson, "result", &licResult);
+   if (error)
+      return error;
+
+   if (static_cast<LicError>(licResult) != LicError::OK)
+   {
+      std::stringstream msg;
+      msg << "Failed saving license server (" << licenseManager.licenseServer << ") (" << licResult
+          << ")";
+      return systemError(boost::system::errc::invalid_argument, msg.str(), ERROR_LOCATION);
+   }
+
    return Success();
 }
 

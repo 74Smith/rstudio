@@ -29,7 +29,7 @@ std::string LicenseFileTrial::signatureText()
 
 LicenseType LicenseFileTrial::licenseType()
 {
-   return LicenseTypeTrial;
+   return LicenseType::LicenseTypeTrial;
 }
 
 HRESULT LicenseFileTrial::loadLicenseData(const json::Object& data)

@@ -31,7 +31,7 @@ std::string LicenseFileKey::signatureText()
 
 LicenseType LicenseFileKey::licenseType()
 {
-   return LicenseTypeFull;
+   return LicenseType::LicenseTypeFull;
 }
 
 HRESULT LicenseFileKey::loadLicenseData(const json::Object& data)
@@ -56,9 +56,8 @@ HRESULT LicenseFileKey::loadLicenseData(const json::Object& data)
    }
 
    // read each feature field; ignore anything that doesn't look like a feature
-   for (size_t i = 0; i < fields.size(); i++)
+   for (auto val : fields)
    {
-      json::Value val = fields.at(i);
       if (val.type() != json::ObjectType)
          continue;
       std::string name, value;
@@ -76,7 +75,7 @@ HRESULT LicenseFileKey::loadLicenseData(const json::Object& data)
 std::string LicenseFileKey::featureValue(const std::string& feature)
 {
    // check LimeLM features
-   std::map<std::string, std::string>::iterator it = fields_.find(feature);
+   auto it = fields_.find(feature);
    if (it == fields_.end())
    {
       // for symmetry with LimeLM, we just return an empty string when asked for a feature that

@@ -30,7 +30,7 @@
 namespace rstudio {
 namespace activation {
 
-enum LicenseType 
+enum class LicenseType
 {
    LicenseTypeTrial,
    LicenseTypeFull

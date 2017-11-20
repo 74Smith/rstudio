@@ -20,20 +20,14 @@
 
 #include <boost/algorithm/string/trim.hpp>
 #include <boost/format.hpp>
-#include <boost/bind.hpp>
 
 #include <core/activation/ActivationMessage.hpp>
-#include <core/activation/Activation.hpp>
-#include <core/Error.hpp>
-#include <core/Thread.hpp>
 #include <core/DateTime.hpp>
 #include <core/PeriodicCommand.hpp>
 #include <core/SafeConvert.hpp>
 
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
-
-#include <core/json/JsonRpc.hpp>
 
 #include <core/system/ShellUtils.hpp>
 
@@ -117,6 +111,14 @@ core::Error validateSignedMessage(const std::string& output, json::Object* pJson
    }
 
    // parse the json and verify it's an object
+   return validateMessage(message, pJsonObject);
+}
+
+} // anonymous namespace
+
+core::Error validateMessage(const std::string& message, json::Object* pJsonObject)
+{
+   // parse the json and verify it's an object
    json::Value statusJsonValue;
    if (!json::parse(message, &statusJsonValue) ||
        !json::isType<json::Object>(statusJsonValue))
@@ -127,12 +129,8 @@ core::Error validateSignedMessage(const std::string& output, json::Object* pJson
 
    // convert to object
    *pJsonObject = statusJsonValue.get_obj();
-
    return Success();
 }
-
-
-} // anonymous namespace
 
 core::Error runLicenseManagerCommand(const LicenseManager& licenseManager,
                                      const std::string& command,
@@ -345,7 +343,7 @@ std::string licenseStatus(LicenseManager& licenseManager)
 {
    std::vector<std::string> args;
    core::system::ProcessResult result;
-   std::string command = licenseManager.mode == LICENSE_REMOTE ? "status-remote-json" : "status-local-json";
+   std::string command = licenseManager.mode == LICENSE_REMOTE ? "status-remote" : "status-offline";
    Error error = activation::runLicenseManagerCommand(licenseManager, command, args, true, &result);
    if (error)
    {
@@ -357,7 +355,7 @@ std::string licenseStatus(LicenseManager& licenseManager)
    string_utils::convertLineEndings(&output, string_utils::LineEndingNative);
    
    json::Object statusJson;
-   error = validateSignedMessage(output, &statusJson);
+   error = validateMessage(output, &statusJson);
    if (error)
    {
       return "Unable to obtain license status.";
