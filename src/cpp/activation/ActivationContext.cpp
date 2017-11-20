@@ -197,7 +197,15 @@ int ActivationContext::computeDaysLeft()
 
    // integer division returns the floor of the result; tweak a little to get
    // the ceiling
-   return 1 + ((msLeft - 1) / (1000 * 60 * 60 * 24));
+   int result = static_cast<int>(1 + ((msLeft - 1) / (1000 * 60 * 60 * 24)));
+
+   if (result < 0)
+   {
+      // don't indicate a negative number of days left
+      return 0;
+   }
+
+   return result;
 }
 
 void ActivationContext::reportActivatedStatus(bool sign, bool connectivityIssue)
