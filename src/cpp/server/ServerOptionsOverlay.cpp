@@ -746,5 +746,10 @@ void sessionProcessConfigOverlay(core::system::Options* pArgs,
    }
 }
 
+void sessionProcessConfigOverlay(core::system::Options* pArgs,
+                                 core::system::Options* pEnvironment)
+{
+}
+
 } // namespace server
 } // namespace rstudio
