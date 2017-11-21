@@ -1,7 +1,7 @@
 /*
  * ServerOptionsOverlay.cpp
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-17 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -28,6 +28,8 @@
 
 #include <server/ServerOptions.hpp>
 #include <server/ServerOptionsOverlay.hpp>
+
+#include <session/SessionOptionsOverlay.hpp>
 
 #include <monitor/audit/AuditConstants.hpp>
 
@@ -726,6 +728,22 @@ std::string Options::gwtPrefix() const
       return "../../";
    else
       return "";
+}
+
+void sessionProcessConfigOverlay(core::system::Options* pArgs,
+                                 core::system::Options* pEnvironment)
+{
+   server::Options& options = server::options();
+
+   // pass along non-wildcard www-frame-origin as tutorial-api-client-origin
+   if (!options.wwwFrameOrigin().empty() &&
+        options.wwwFrameOrigin() != "none" &&
+        options.wwwFrameOrigin() != "same" &&
+        options.wwwFrameOrigin() != "any")
+   {
+      pArgs->push_back(std::make_pair("--" kTutorialApiClientOrigin,
+                                    options.wwwFrameOrigin()));
+   }
 }
 
 } // namespace server

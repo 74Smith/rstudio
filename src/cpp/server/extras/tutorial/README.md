@@ -14,21 +14,22 @@ This document describes the basic workings of the Tutorial API. Note that the ex
 
 ## Configuration
 
+In order for RStudio to be hosted in an iframe, you must add the following to the server config file at **/etc/rstudio/rserver.conf**:
+
+```ini
+www-frame-origin=http://localhost:8080
+```
+If the `www-frame-origin` option is set to `none`, `same`, or `any` instead of a URI, you must add the following setting to **/etc/rstudio/rsession.conf**:
+
+```ini
+tutorial-api-client-origin=http://localhost:8080
+```
+
 The RStudio Tutorial API is not enabled by default. To enable it you should add the following entries to the config file at **/etc/rstudio/rsession.conf**:
 
 ```ini
 tutorial-api-enabled=1
-tutorial-api-client-origin=http://localhost:8080
 ```
-
-The value of the `tutorial-api-client-origin` option specifies the domain and port where your host page is served from (this is used by RStudio to validate that API calls are coming from an approved domain).
-
-Additionally, in order for RStudio to be hosted in an iframe, you must add the following to the server config file at **/etc/rstudio/rserver.conf**:
-
-```ini
-www-frame-origin=localhost:8080
-```
-
 The API may optionally notify the parent of certain events in the IDE. To enable these, pass a callback taking one argument to the **RStudio** object constructor and add the following to the config file at **/etc/rstudio/rsession.conf**:
 
 ```ini
@@ -98,7 +99,7 @@ The single string argument passed to the callback is JSON of the form `{"message
 
 The file [demo.htm](demo.htm) includes a fully functional demonstration of the Tutorial API. Assuming you are running the RStudio IDE at <http://localhost:8787> you can try the demo by:
 
-1. Adding the `tutorial-api-enabled`, `tutorial-api-client-origin`, and `tutorial-api-parent-notify-enabled` options to the **/etc/rstudio/rsession.conf** file as described above.
+1. Adding the `tutorial-api-enabled` and `tutorial-api-parent-notify-enabled` options to the **/etc/rstudio/rsession.conf** file as described above.
 
 2. Adding the `www-frame-origin` option to the **/etc/rstudio/rserver.conf** file as described above.
 
