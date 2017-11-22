@@ -21,14 +21,13 @@
 #include <boost/format.hpp>
 
 #include <core/DateTime.hpp>
-#include <core/FilePath.hpp>
-#include <core/StringUtils.hpp>
-#include <core/json/Json.hpp>
 #include <core/activation/ActivationMessage.hpp>
 #include <core/system/System.hpp>
+#include <core/json/JsonRpc.hpp>
 
 #include "ActivationOptions.hpp"
 #include "ActivationVerifyConfig.hpp"
+#include "ActivationResult.hpp"
 
 // These values correspond to TA_OK/TA_FAIL and TF_OK/TF_FAIL
 #define LIC_OK   ((HRESULT)0L)
@@ -42,7 +41,7 @@ namespace {
 
 bool hasCommand(const char **commands, const std::string& command)
 {
-   for (unsigned i = 0; commands[i] != NULL; i++)
+   for (unsigned i = 0; commands[i] != nullptr; i++)
    {
       if (command == commands[i])
          return true;
@@ -52,9 +51,7 @@ bool hasCommand(const char **commands, const std::string& command)
 
 } // anonymous namespace
 
-ActivationContext::~ActivationContext()
-{
-}
+ActivationContext::~ActivationContext() = default;
 
 bool ActivationContext::loadData(const core::FilePath& dataDir)
 {
@@ -83,19 +80,30 @@ uint32_t ActivationContext::handle()
    return handle_;
 }
 
-int ActivationContext::reportError(const std::string& action, HRESULT hr)
+void ActivationContext::reportError(const std::string& action, HRESULT hr) const
 {
-   boost::format fmt ("Error %1%: (%2%): %3%");
-   std::string msg = boost::str(fmt % action % hr % errorMessage(hr));
-   if (core::system::stderrIsTerminal())
-   {
-      std::cerr << msg << std::endl;
-   }
-   else
-   {
-      LOG_ERROR_MESSAGE(msg);
-   }
-   return EXIT_FAILURE;
+   core::activation::LicenseError error = getLicenseError(hr);
+   reportError(action, error.licError, error.message);
+}
+
+void ActivationContext::reportError(const std::string& action,
+                                    core::activation::LicError licError,
+                                    const std::string& message) const
+{
+   activation::result().reportError(action, licError, message);
+}
+
+void ActivationContext::reportFailed(const std::string& action, HRESULT hr) const
+{
+   core::activation::LicenseError error = getLicenseError(hr);
+   reportFailed(action, error.licError, error.message);
+}
+
+void ActivationContext::reportFailed(const std::string& action,
+                                    core::activation::LicError licError,
+                                    const std::string& message) const
+{
+   activation::result().reportFailed(action, licError, message);
 }
 
 std::string ActivationContext::getLicenseField(const std::string& name,
@@ -103,7 +111,7 @@ std::string ActivationContext::getLicenseField(const std::string& name,
 {
    PLATFORM_STR featureName(utf8ToPlatform(name));
 
-   int bufferSize = getFeatureValue(featureName.c_str(), NULL, 0);
+   int bufferSize = getFeatureValue(featureName.c_str(), nullptr, 0);
    std::vector<PLATFORM_CHAR> buffer(bufferSize);
    HRESULT hr = getFeatureValue(featureName.c_str(), &(buffer[0]), buffer.size());
    if (hr == LIC_OK)
@@ -122,7 +130,7 @@ std::string ActivationContext::getLicenseField(const std::string& name,
    }
 }
 
-double ActivationContext::expirationTime()
+double ActivationContext::expirationTimeFromField()
 {
    std::string expiration = getLicenseField("expiration");
    if (!expiration.empty())
@@ -182,13 +190,44 @@ std::string ActivationContext::computeActivatedStatus(bool toLower)
 int ActivationContext::computeDaysLeft()
 {
    std::time_t msLeft = expirationTime() - date_time::millisecondsSinceEpoch();
-   return msLeft / (1000 * 60 * 60 * 24);
+
+   // special case when we're exactly expired
+   if (msLeft == 0)
+      return 0;
+
+   // integer division returns the floor of the result; tweak a little to get
+   // the ceiling
+   int result = static_cast<int>(1 + ((msLeft - 1) / (1000 * 60 * 60 * 24)));
+
+   if (result < 0)
+   {
+      // don't indicate a negative number of days left
+      return 0;
+   }
+
+   return result;
 }
 
-void ActivationContext::reportActivatedStatus()
+void ActivationContext::reportActivatedStatus(bool sign, bool connectivityIssue)
 {
    if (options().quiet())
       return;
+
+   if (result().getOutputFormat() == OutputFormat::JSON)
+   {
+      json::Object json = buildActivatedStatus();
+      json["connection-problem"] = connectivityIssue;
+      if (sign)
+      {
+         json["ts"] = date_time::millisecondsSinceEpoch();
+         result().emitSignedJson(json);
+      }
+      else
+      {
+         result().emitJson(json);
+      }
+      return;
+   }
 
    std::cout << std::endl;
    printField("Status", computeActivatedStatus());
@@ -215,14 +254,13 @@ void ActivationContext::printLicenseFields()
    maybePrintLicenseField("License-File");
 }
 
-json::Object ActivationContext::buildActivatedStatus(bool verbose)
+json::Object ActivationContext::buildActivatedStatus()
 {
    json::Object statusJson;
    statusJson["status"] = computeActivatedStatus(true);
-   if (verbose)
-   {
-      statusJson["product-key"] = getProductKey();
-   }
+   statusJson["product-key"] = getProductKey();
+   statusJson["has-key"] = true;
+   statusJson["has-trial"] = hasTrial();
    maybeAddLicenseField("edition", &statusJson);
    maybeAddLicenseField("cores", &statusJson);
    maybeAddLicenseField("connections", &statusJson);
@@ -237,6 +275,7 @@ json::Object ActivationContext::buildActivatedStatus(bool verbose)
    maybeAddLicenseField("licensee", &statusJson);
    statusJson["expiration"] = expirationTime();
    statusJson["days-left"] = computeDaysLeft();
+   result().appendSuccess(&statusJson);
    return statusJson;
 }
 
@@ -245,8 +284,10 @@ bool ActivationContext::verifyArgumentProvided(const std::string& name,
 {
    if (argument.empty())
    {
-      std::cerr << "'" << name << "' argument required for " << command
-                << " command" << std::endl;
+      std::stringstream msg;
+      msg << "'" << name << "' argument required for " << command
+          << " command";
+      reportFailed(command, core::activation::LicError::FAIL, msg.str());
       return false;
    }
    else
@@ -269,30 +310,6 @@ void ActivationContext::updateVerifyConfig(bool offline)
    }
 }
 
-bool ActivationContext::emitSignedJson(const core::json::Object& json)
-{
-   // serialize the json into a message
-   std::ostringstream ostr;
-   json::write(json, ostr);
-   std::string message = ostr.str();
-
-   // get the message signature
-   std::string signature;
-   Error error = core::activation::sig(message, &signature);
-   if (error)
-   {
-      std::cerr << "Licensing error: " + error.summary() << std::endl;
-      return false;
-   }
-
-   // write the message signature and message; use "\n" instead of std::endl
-   // to prevent line-by-line flushing
-   std::cout << signature << "\n";
-   std::cout << message << "\n";
-   std::cout.flush();
-   return true;
-}
-
 boost::shared_ptr<ActivationContext> ActivationContext::createContext(
       const std::string& command)
 {
@@ -303,6 +320,84 @@ boost::shared_ptr<ActivationContext> ActivationContext::createContext(
    else if (hasCommand(ActivationContextFile::s_supportedCommands, command))
       return boost::shared_ptr<ActivationContext>(new ActivationContextFile());
    return boost::shared_ptr<ActivationContext>();
+}
+
+json::Object ActivationContext::buildEvaluationStatus()
+{
+   json::Object statusJson;
+   uint32_t daysRemaining = 0;
+   trialDays(&daysRemaining);
+
+   bool hasKey = hasProductKey();
+
+   if (!hasKey)
+   {
+      statusJson["trial-type"] = trialType();
+   }
+   if (daysRemaining > 0)
+   {
+      statusJson["status"] = "evaluation";
+      statusJson["days-left"] = static_cast<int>(daysRemaining);
+   }
+   else
+   {
+      statusJson["status"] = "expired";
+      statusJson["has-key"] = hasKey;
+      statusJson["has-trial"] = hasTrial();
+   }
+   result().appendSuccess(&statusJson);
+   maybeAddLicenseField("license-file", &statusJson);
+   maybeAddLicenseField("licensee", &statusJson);
+
+   return statusJson;
+}
+
+void ActivationContext::reportEvaluationStatus(bool sign, bool connectivityIssue)
+{
+   if (options().quiet())
+      return;
+
+   if (result().getOutputFormat() == OutputFormat::JSON)
+   {
+      json::Object json = buildEvaluationStatus();
+      json["connection-problem"] = connectivityIssue;
+      if (sign)
+      {
+         json["ts"] = date_time::millisecondsSinceEpoch();
+         result().emitSignedJson(json);
+      }
+      else
+      {
+         result().emitJson(json);
+      }
+      return;
+   }
+
+   uint32_t daysRemaining = 0;
+   trialDays(&daysRemaining);
+
+   std::cout << std::endl;
+   bool hasKey = hasProductKey();
+
+   // print trial type if we don't have a key
+   if (!hasKey)
+   {
+      printField("Trial-Type", trialType());
+   }
+   if (daysRemaining > 0)
+   {
+      printField("Status", "Evaluation");
+      printField("Days-Left", daysRemaining);
+   }
+   else
+   {
+      printField("Status", "Expired");
+      printField("Has-Key", hasKey ? "Yes" : "No");
+      printField("Has-Trial", hasTrial());
+   }
+   maybePrintLicenseField("Licensee");
+   maybePrintLicenseField("License-File");
+   std::cout << std::endl;
 }
 
 } // namespace rstudio

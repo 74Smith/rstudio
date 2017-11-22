@@ -33,10 +33,10 @@ class ActivationContextLocal : public ActivationContext
 {
 public:
    ActivationContextLocal();
-   ~ActivationContextLocal();
-   void setProxy(const std::string& proxy);
+   ~ActivationContextLocal() override;
+   void setProxy(const std::string& proxy) override;
    int initialize();
-   int verify(bool verbose);
+   int verify(bool sign);
    int extendEvaluation(const std::string& key, bool offline);
    int extendEvaluationRequest();
    int beginEvaluationRequest();
@@ -47,13 +47,13 @@ public:
    int deactivate();
    int deactivateOffline();
    int status();
-   int dispatchCommand(const std::string& command, const std::string& argument);
+   int dispatchCommand(const std::string& command, const std::string& argument) override;
 
    static const char* s_supportedCommands[];
    
 private:
-   bool isActivated(HRESULT* pHR = NULL);
-   bool isGenuine(HRESULT* pHR = NULL);
+   bool isActivated(HRESULT* pHR = nullptr);
+   bool isGenuine(HRESULT* pHR = nullptr);
    bool prepareForActivation(const std::string& key,
                              boost::function<int()> alreadyActivatedFunction,
                              int* pExitStatus);
@@ -61,23 +61,25 @@ private:
          const std::string& type,
          boost::function<HRESULT(const PLATFORM_CHAR*)> generator);
    int offlineAlreadyActivated();
-   void reportEvaluationStatus();
    uint32_t activationFlags();
    void printInternetWarning(std::ostream& os);
-   core::json::Object buildEvaluationStatus(bool verbose);
-   bool hasProductKey();
+   bool hasProductKey() override;
    HRESULT trialDaysRemaining(uint32_t* pDaysRemaining);
    HRESULT trialDaysRemaining(bool retry, uint32_t* pDaysRemaining);
    HRESULT beginTrial();
 
    // implement required methods from ActivationContext 
-   uint32_t obtainHandle();
-   HRESULT pdetsFromPath(const char* path);
-   std::string errorMessage(HRESULT status);
+   uint32_t obtainHandle() override;
+   HRESULT pdetsFromPath(const char* path) override;
+   core::activation::LicenseError getLicenseError(HRESULT status) const override;
    HRESULT getFeatureValue(const PLATFORM_CHAR* name,
                            PLATFORM_CHAR* buffer,
-                           int bufSize);
-   std::string getProductKey();
+                           int bufSize) override;
+   std::string getProductKey() override;
+   HRESULT trialDays(uint32_t* pDaysRemaining) override;
+   std::string trialType() override;
+   bool hasTrial() override;
+   double expirationTime() override;
 
    uint32_t trialFlags_;
 };

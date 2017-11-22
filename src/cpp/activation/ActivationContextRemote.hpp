@@ -35,11 +35,11 @@ class ActivationContextRemote : public ActivationContext
 {
 public:
    ActivationContextRemote();
-   ~ActivationContextRemote();
+   ~ActivationContextRemote() override;
    int saveServer(const std::string& address);
-   void setProxy(const std::string& proxy);
+   void setProxy(const std::string& proxy) override;
    int acquireLease(unsigned retrySeconds);
-   int dispatchCommand(const std::string& command, const std::string& argument);
+   int dispatchCommand(const std::string& command, const std::string& argument) override;
    bool hasSavedServer();
 
    static const char* s_supportedCommands[];
@@ -51,20 +51,25 @@ private:
    void signalHandler(const boost::system::error_code error, int signal);
    void notifyExpired();
    void notifyActivated();
-   void retryLeaseAcquistion(const boost::system::error_code& error);
+   void retryLeaseAcquisition(const boost::system::error_code& error);
    void setRetryTimer(bool reset);
    std::string getSavedServer();
    int status();
-   int emitStatusJson();
+   void reportStatus();
 
    // implement required methods from ActivationContext 
-   uint32_t obtainHandle();
-   HRESULT pdetsFromPath(const char* path);
-   std::string errorMessage(HRESULT status);
+   uint32_t obtainHandle() override;
+   HRESULT pdetsFromPath(const char* path) override;
+   core::activation::LicenseError getLicenseError(HRESULT status) const override;
    HRESULT getFeatureValue(const PLATFORM_CHAR* name,
                            PLATFORM_CHAR* buffer,
-                           int bufSize);
-   std::string getProductKey();
+                           int bufSize) override;
+   std::string getProductKey() override;
+   bool hasProductKey() override;
+   HRESULT trialDays(uint32_t* pDaysRemaining) override;
+   std::string trialType() override;
+   bool hasTrial() override;
+   double expirationTime() override;
 
    // members
    bool haveLease_;

@@ -18,6 +18,7 @@
 
 #include <string>
 #include <core/json/Json.hpp>
+#include <core/activation/LicenseError.hpp>
 
 #include "ActivationSystem.hpp"
 
@@ -51,19 +52,37 @@ protected:
    // return handle used to refer to product 
    uint32_t handle();
 
-   int reportError(const std::string& action, HRESULT hr);
+   // Report an intermediate or non-fatal error. Message is written to stderr (if it's a terminal)
+   // otherwise via LOG_*.
+   void reportError(const std::string& action, HRESULT hr) const;
+
+   void reportError(const std::string& action,
+                    core::activation::LicError licError,
+                    const std::string& message) const;
+
+   // The error that is reported by a failed license-manager command.
+   void reportFailed(const std::string& action, HRESULT hr) const;
+
+   void reportFailed(const std::string& action,
+                    core::activation::LicError licError,
+                    const std::string& message) const;
+
    std::string getLicenseField(const std::string& name,
                                const std::string& defaultValue = std::string());
-   double expirationTime();
-   std::string computeActivatedStatus(bool toLower = false);
-   void reportActivatedStatus();
-   core::json::Object buildActivatedStatus(bool verbose);
-   bool emitSignedJson(const core::json::Object& json);
-   bool verifyArgumentProvided(const std::string& name, 
+   double expirationTimeFromField();
+   bool verifyArgumentProvided(const std::string& name,
          const std::string& command, const std::string& arg);
    void updateVerifyConfig(bool offline);
    void printLicenseFields();
    int computeDaysLeft();
+
+   // status reporting
+   std::string computeActivatedStatus(bool toLower = false);
+   void reportActivatedStatus(bool sign, bool connectivityIssue = false);
+   void reportEvaluationStatus(bool sign, bool connectivityIssue = false);
+
+   core::json::Object buildActivatedStatus();
+   core::json::Object buildEvaluationStatus();
 
    // manipulate custom licensing fields 
    template <typename T>
@@ -81,11 +100,16 @@ protected:
    virtual HRESULT getFeatureValue(const PLATFORM_CHAR* name,
                                    PLATFORM_CHAR* buffer,
                                    int bufSize) = 0;
-   virtual std::string errorMessage(HRESULT status) = 0;
+   virtual core::activation::LicenseError getLicenseError(HRESULT status) const = 0;
    virtual std::string getProductKey() = 0;
+   virtual bool hasProductKey() = 0;
+   virtual HRESULT trialDays(uint32_t* pDaysRemaining) = 0;
+   virtual std::string trialType() = 0;
+   virtual bool hasTrial() = 0;
+   virtual double expirationTime() = 0;
 
 private:
-   uint32_t handle_;
+   uint32_t handle_ = 0;
 };
 
 } // namespace rstudio

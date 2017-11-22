@@ -3,6 +3,14 @@
  *
  * Copyright (C) 2009-17 by RStudio, Inc.
  *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
  */
 
 #ifndef ACTIVATION_VERIFY_CONFIG_HPP
@@ -23,8 +31,6 @@ VerifyConfig& verifyConfig();
 class VerifyConfig : boost::noncopyable
 {
 public:
-   VerifyConfig() : userspace_(false) {}
-
    // The verify-config file can be either in a location requiring admin access to modify,
    // or in a location under the user profile. The former is typically used by server products,
    // the latter by desktop products.
@@ -46,7 +52,7 @@ private:
    core::FilePath getVerifyConfigPath(bool userspaceInit);
    
 private:
-   bool userspace_;
+   bool userspace_ = false;
    core::Settings settings_;
 };
 

@@ -20,6 +20,7 @@
 #include <core/activation/LicenseManager.hpp>
 #include <core/Error.hpp>
 #include <core/system/Process.hpp>
+#include <core/json/Json.hpp>
 
 namespace rstudio {
 namespace core {
@@ -33,6 +34,8 @@ core::Error runLicenseManagerCommand(const LicenseManager& licenseManager,
                                      const std::vector<std::string>& args,
                                      bool logStdErr,
                                      core::system::ProcessResult* pResult);
+
+core::Error validateMessage(const std::string& message, json::Object* pJsonObject);
 
 } // namespace activation
 } // namespace core

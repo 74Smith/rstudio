@@ -16,7 +16,6 @@
 #include "ActivationContextRemote.hpp"
 
 #include <boost/bind.hpp>
-#include <boost/asio/signal_set.hpp>
 
 #include <limelm/TurboFloat.h>
 
@@ -25,6 +24,7 @@
 #include <core/DateTime.hpp>
 
 #include "limelm-config.h"
+#include "ActivationResult.hpp"
 
 using namespace rstudio::core;
 
@@ -36,10 +36,9 @@ namespace {
 void leaseCallbackEx(uint32_t status, void* pCtx) 
 {
    // cast context pointer to activation context
-   if (pCtx == NULL)
+   if (pCtx == nullptr)
       return;
-   ActivationContextRemote* pActCtx =
-      static_cast<ActivationContextRemote*>(pCtx);
+   auto pActCtx = static_cast<ActivationContextRemote*>(pCtx);
 
    // pass along status
    pActCtx->leaseCallback(status);
@@ -51,8 +50,8 @@ const char* ActivationContextRemote::s_supportedCommands[] = {
       "acquire-lease",
       "clear-license-server",
       "license-server",
-      "status-remote-json",
-      NULL
+      "status-remote",
+      nullptr
 };
 
 ActivationContextRemote::ActivationContextRemote():
@@ -64,9 +63,7 @@ ActivationContextRemote::ActivationContextRemote():
 {
 }
 
-ActivationContextRemote::~ActivationContextRemote()
-{
-}
+ActivationContextRemote::~ActivationContextRemote() = default;
 
 uint32_t ActivationContextRemote::obtainHandle()
 {
@@ -126,39 +123,45 @@ void ActivationContextRemote::setProxy(const std::string& proxy)
    // customer's network
 }
 
-std::string ActivationContextRemote::errorMessage(HRESULT status)
+core::activation::LicenseError ActivationContextRemote::getLicenseError(HRESULT status) const
 {
    switch(status)
    {
       case TF_FAIL:
-         return "Licensing operation failed.";
+         return core::activation::LicenseError(core::activation::LicError::FAIL, "Licensing operation failed.");
 
       case TF_E_SERVER:
-         return "There's no server specified. You must use the "
+         return core::activation::LicenseError(core::activation::LicError::NO_SERVER,
+                "There's no server specified. You must use the "
                 "license-server command at least once to set the "
-                "RStudio License Server from which to obtain licenses.";
+                "RStudio License Server from which to obtain licenses.");
 
       case TF_E_NO_CALLBACK:
-         return "You didn't specify a callback. Do so using the "
+         return core::activation::LicenseError(core::activation::LicError::NO_CALLBACK,
+                "You didn't specify a callback. Do so using the "
                 "TF_SetLeaseCallback() or TF_SetLeaseCallbackEx() "
-                "function.";
+                "function.");
 
       case TF_E_INET:
-         return "Connection to the RStudio License Server failed.";
+         return core::activation::LicenseError(core::activation::LicError::INET,
+                "Connection to the RStudio License Server failed.");
 
       case TF_E_NO_FREE_LEASES:
-         return "There are no more free leases available from the RStudio "
+         return core::activation::LicenseError(core::activation::LicError::NO_FREE_LEASES,
+                "There are no more free leases available from the RStudio "
                 "License Server. Either increase the number of allowed "
                 "floating licenses for the server or wait for one of the "
-                "other leases to expire.";
+                "other leases to expire.");
 
       case TF_E_LEASE_EXISTS:
-         return "The lease has already been acquired. The lease is "
+         return core::activation::LicenseError(core::activation::LicError::LEASE_EXISTS,
+                "The lease has already been acquired. The lease is "
                 "automatically renewed when it needs to be based on the "
-                "information the RStudio License Server provides.";
+                "information the RStudio License Server provides.");
 
       case TF_E_WRONG_TIME:
-         return "This computer's system time is more than 5 minutes "
+         return core::activation::LicenseError(core::activation::LicError::WRONG_TIME,
+                "This computer's system time is more than 5 minutes "
                 "(before/after) different from the RStudio License Server's "
                 "system time. Make sure the server's Date, Time, and "
                 "Timezone are set correctly and make sure this computer's "
@@ -170,21 +173,24 @@ std::string ActivationContextRemote::errorMessage(HRESULT status)
                 "in France and have a client computer running in New York "
                 "(a 6 hour time difference) and everything will work fine "
                 "provided both server and computer have their date, time, "
-                "and timzones correctly configured.";
+                "and timezones correctly configured.");
 
       case TF_E_PDETS:
-         return "The product details file 'license-manager.conf' failed to "
-                "load.";
+         return core::activation::LicenseError(core::activation::LicError::PDETS,
+                "The product details file 'license-manager.conf' failed to load.");
 
       case TF_E_INVALID_HANDLE:
-         return "The handle is not valid. To get a handle use TF_GetHandle().";
+         return core::activation::LicenseError(core::activation::LicError::INVALID_HANDLE,
+                "The handle is not valid. To get a handle use TF_GetHandle().");
 
       case TF_E_NO_LEASE:
-         return "There's no lease. Your must first have a lease before you can "
-                "drop it or get information on it.";
+         return core::activation::LicenseError(core::activation::LicError::NO_LEASE,
+                "There's no lease. You must first have a lease before you can "
+                "drop it or get information on it.");
 
       case TF_E_COM:
-         return "The hardware id couldn't be generated due to an error in "
+         return core::activation::LicenseError(core::activation::LicError::COM,
+                "The hardware id couldn't be generated due to an error in "
                 "the COM setup.  Re-enable Windows Management "
                 "Instrumentation (WMI) in your group policy editor or reset "
                 "the local group policy to the default values. Contact your "
@@ -198,44 +204,51 @@ std::string ActivationContextRemote::errorMessage(HRESULT status)
                 "To further debug WMI problems open the 'Computer "
                 "Management' (compmgmt.msc), expand the 'Services and "
                 "Applications', right click 'WMI Control' click 'Properties' "
-                "and view the status of the WMI.";
+                "and view the status of the WMI.");
 
       case TF_E_INSUFFICIENT_BUFFER:
-         return "The the buffer size was too small. Create a larger buffer "
-                "and try again.";
+         return core::activation::LicenseError(core::activation::LicError::INSUFFICIENT_BUFFER,
+                "The the buffer size was too small. Create a larger buffer and try again.");
 
       case TF_E_PERMISSION:
-         return "Insufficient system permission. Either start your process "
+         return core::activation::LicenseError(core::activation::LicError::PERMISSION,
+                "Insufficient system permission. Either start your process "
                 "as an admin / elevated user or call the function again with "
-                "the TF_USER flag instead of the TF_SYSTEM flag.";
+                "the TF_USER flag instead of the TF_SYSTEM flag.");
 
       case TF_E_INVALID_FLAGS:
-         return "The flags you passed to SaveServer(...) were invalid or "
+         return core::activation::LicenseError(core::activation::LicError::INVALID_FLAGS,
+                "The flags you passed to SaveServer(...) were invalid or "
                 "missing.  Flags like TF_SYSTEM and TF_USER are mutually "
-                "exclusive -- you can only use one or the other.";
+                "exclusive -- you can only use one or the other.");
 
       case TF_E_WRONG_SERVER_PRODUCT:
-         return "The RStudio License Server you're trying to contact can't "
-                "give license leases for this product version.";
+         return core::activation::LicenseError(core::activation::LicError::WRONG_SERVER_PRODUCT,
+                "The RStudio License Server you're trying to contact can't "
+                "give license leases for this product version.");
 
       case TF_E_INET_TIMEOUT:
-         return "The connection to the server timed out because a long "
+         return core::activation::LicenseError(core::activation::LicError::INET_TIMEOUT,
+                "The connection to the server timed out because a long "
                 "period of time elapsed since the last data was sent or "
-                "recieved.";
+                "received.");
 
       case TF_E_UPGRADE_LIBRARY:
-         return "The RStudio product you're currently using cannot be "
+         return core::activation::LicenseError(core::activation::LicError::UPGRADE_LIBRARY,
+                "The RStudio product you're currently using cannot be "
                 "used to communicate with the RStudio License Server "
                 "instance. Make sure you're running matching product and "
-                "license server versions.";
+                "license server versions.");
 
       case TF_E_USERNAME_NOT_ALLOWED:
-         return "The current user cannot request a license lease from the "
+         return core::activation::LicenseError(core::activation::LicError::USERNAME_NOT_ALLOWED,
+                "The current user cannot request a license lease from the "
                 "server because their username has not been added to the "
-                "whitelist of approved usernames.";
+                "whitelist of approved usernames.");
 
       case TF_E_ENABLE_NETWORK_ADAPTERS:
-         return "There are network adapters on the system that are disabled "
+         return core::activation::LicenseError(core::activation::LicError::NETWORK_ADAPTERS,
+                "There are network adapters on the system that are disabled "
                 "and their properties could not be read.  (even after trying "
                 "and failing to enable the adapters automatically). Enable "
                 "the network adapters, re-run the function, and we will be "
@@ -250,10 +263,10 @@ std::string ActivationContextRemote::errorMessage(HRESULT status)
                 "On Linux you'll get this error if you don't have any real "
                 "network adapters attached.  For example if you have no "
                 "eth[x], wlan[x], en[x], wl[x], ww[x], or sl[x] "
-                "network interface devices.";
+                "network interface devices.");
 
       default:
-         return "Unknown error occurred.";
+         return core::activation::LicenseError(core::activation::LicError::FAIL, "Unknown error occurred.");
    }
 }
 
@@ -266,7 +279,7 @@ void ActivationContextRemote::notifyExpired()
    json::Object statusJson;
    statusJson["status"] = "expired";
    statusJson["ts"] = date_time::millisecondsSinceEpoch();
-   emitSignedJson(statusJson);
+   result().emitSignedJson(statusJson);
 }
 
 void ActivationContextRemote::notifyActivated()
@@ -275,9 +288,9 @@ void ActivationContextRemote::notifyActivated()
    haveLease_ = true;
 
    // send notification to licensing client
-   json::Object statusJson = buildActivatedStatus(false /*verbose*/);
+   json::Object statusJson = buildActivatedStatus();
    statusJson["ts"] = date_time::millisecondsSinceEpoch();
-   emitSignedJson(statusJson);
+   result().emitSignedJson(statusJson);
 }
 
 void ActivationContextRemote::setRetryTimer(bool reset) 
@@ -295,10 +308,10 @@ void ActivationContextRemote::setRetryTimer(bool reset)
    // start the timer
    timer_.expires_from_now(boost::posix_time::seconds(retrySeconds_));
    timer_.async_wait(boost::bind(
-            &ActivationContextRemote::retryLeaseAcquistion, this, _1));
+            &ActivationContextRemote::retryLeaseAcquisition, this, _1));
 }
 
-void ActivationContextRemote::retryLeaseAcquistion(
+void ActivationContextRemote::retryLeaseAcquisition(
       const boost::system::error_code& error)
 {
    if (error)
@@ -378,7 +391,7 @@ std::string ActivationContextRemote::getProductKey()
 }
 
 void ActivationContextRemote::signalHandler(
-      const boost::system::error_code error, int signal) 
+      const boost::system::error_code error, int /*signal*/)
 {
    if (error) 
    {
@@ -406,14 +419,15 @@ int ActivationContextRemote::saveServer(const std::string& server)
    std::vector<std::string> host = core::algorithm::split(server, ":");
    short port = 8989;
    if (host.size() > 1)
-      port = static_cast<short>(safe_convert::stringTo<short>(host[1], port));
+      port = safe_convert::stringTo<short>(host[1], port);
    PLATFORM_STR hostStr(utf8ToPlatform(host[0]));
    HRESULT hr = ::TF_SaveServer(handle(), hostStr.c_str(), port, licensingMode());
    if (hr != TF_OK)
    {
-      reportError("saving licensing server", hr);
+      reportFailed("saving licensing server", hr);
       return EXIT_FAILURE;
    }
+   result().reportSuccess();
    return EXIT_SUCCESS;
 }
 
@@ -423,7 +437,7 @@ int ActivationContextRemote::acquireLease(unsigned retrySeconds)
          static_cast<void*>(this));
    if (hr != TF_OK)
    {
-      reportError("setting lease callback", hr);
+      reportFailed("setting lease callback", hr);
       return EXIT_FAILURE;
    }
 
@@ -447,7 +461,7 @@ int ActivationContextRemote::acquireLease(unsigned retrySeconds)
    }
    else if (hr != TF_OK)
    {
-      reportError("acquiring license lease", hr);
+      reportFailed("acquiring license lease", hr);
       return EXIT_FAILURE;
    }
    else 
@@ -486,6 +500,8 @@ int ActivationContextRemote::acquireLease(unsigned retrySeconds)
 
 int ActivationContextRemote::status()
 {
+   // Note: status command is text-only, it does not output JSON
+
    HRESULT hr = ::TF_SetLeaseCallbackEx(handle(), leaseCallbackEx, 
          static_cast<void*>(this));
    if (hr != TF_OK)
@@ -567,38 +583,84 @@ int ActivationContextRemote::dispatchCommand(const std::string& command,
    }
    else if (command == "deactivate")
    {
-      std::cerr << "The 'deactivate' command cannot be used in combination "
-                   "with a floating license server. If you wish to deactivate "
-                   "a traditional license, use the clear-license-server "
-                   "command first." << std::endl;
-      return EXIT_SUCCESS;
+      std::string msg =  "The 'deactivate' command cannot be used in combination "
+                         "with a floating license server. If you wish to deactivate "
+                         "a traditional license, use the clear-license-server "
+                         "command first.";
+      reportFailed("deactivate", core::activation::LicError::FAIL, msg);
+      return EXIT_FAILURE;
    }
-   else if (command == "status-remote-json")
+   else if (command == "status-remote")
    {
-      return emitStatusJson();
+      reportStatus();
+      return EXIT_SUCCESS;
    }   
 
    // invalid command (should never happen as we test for valid commands 
    // prior to dispatching)
-   std::cerr << "Unknown command '" << command << "'." << std::endl;
-
+   std::stringstream msg;
+   msg << "Unknown command '" << command << "'.";
+   reportFailed("license-manager", core::activation::LicError::FAIL, msg.str());
    return EXIT_FAILURE;
 }
 
-int ActivationContextRemote::emitStatusJson()
+void ActivationContextRemote::reportStatus()
 {
-   json::Object statusJson;
-   statusJson["license-server"] = getSavedServer();
-   
-   // don't grab another lease; this is intended to be invoked from a client that is currently
-   // operating with an active lease
-   statusJson["status"] = "activated";
+   if (options().quiet())
+      return;
 
-   // add timestamp
-   statusJson["ts"] = date_time::millisecondsSinceEpoch();
+   // don't grab another lease; this is intended to be invoked for informational purposes
+   // from a client that is currently operating with an active lease
+   std::string server = getSavedServer();
+   std::string status = server.empty() ? "<unknown>" : "activated";
+   if (server.empty())
+      server = "<unknown>";
 
-   // serialize the json into a message
-   return emitSignedJson(statusJson) ? EXIT_SUCCESS : EXIT_FAILURE;
+   if (result().getOutputFormat() == OutputFormat::JSON)
+   {
+      json::Object statusJson;
+      statusJson["license-server"] = server;
+      statusJson["status"] = status;
+      result().appendSuccess(&statusJson);
+      result().emitJson(statusJson);
+   }
+   else
+   {
+      std::cout << std::endl;
+      printField("License-Server", server);
+      printField("Status", status);
+      std::cout << std::endl;
+   }
+}
+
+HRESULT ActivationContextRemote::trialDays(uint32_t* pDaysRemaining)
+{
+   // no trials in floating licensing mode
+   if (pDaysRemaining != nullptr)
+   {
+      *pDaysRemaining = 0;
+   }
+   return TF_OK;
+}
+
+std::string ActivationContextRemote::trialType()
+{
+   return "";
+}
+
+bool ActivationContextRemote::hasTrial()
+{
+   return false;
+}
+
+double ActivationContextRemote::expirationTime()
+{
+   return expirationTimeFromField();
+}
+
+bool ActivationContextRemote::hasProductKey()
+{
+   return true;
 }
 
 } // namespace rstudio

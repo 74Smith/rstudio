@@ -15,22 +15,13 @@
 
 #include "ActivationContextLocal.hpp"
 
-#include <cstdio>
-
-#include <iostream>
-
 #include <boost/format.hpp>
 #include <boost/scope_exit.hpp>
 
-#include <core/Error.hpp>
-#include <core/FilePath.hpp>
-#include <core/StringUtils.hpp>
 #include <core/DateTime.hpp>
 #include <core/FileSerializer.hpp>
 
 #include <core/http/Util.hpp>
-
-#include <core/json/Json.hpp>
 
 #include <limelm/TurboActivate.h>
 
@@ -38,6 +29,7 @@
 #include "ActivationVerifyConfig.hpp"
 
 #include "limelm-config.h"
+#include "ActivationResult.hpp"
 
 using namespace rstudio::core;
 
@@ -57,10 +49,9 @@ const char* ActivationContextLocal::s_supportedCommands[] = {
       "extend-evaluation-request",
       "initialize",
       "status",
-      "status-local-json",
       "status-offline",
       "verify",
-      NULL
+      nullptr
 };
 
 ActivationContextLocal::ActivationContextLocal():
@@ -68,151 +59,174 @@ ActivationContextLocal::ActivationContextLocal():
 {
 }
 
-ActivationContextLocal::~ActivationContextLocal()
-{
-}
+ActivationContextLocal::~ActivationContextLocal() = default;
 
-std::string ActivationContextLocal::errorMessage(HRESULT status)
+core::activation::LicenseError ActivationContextLocal::getLicenseError(HRESULT status) const
 {
    switch(status)
    {
       case TA_FAIL:
-         return "Licensing operation failed.";
+         return core::activation::LicenseError(core::activation::LicError::FAIL, "Licensing operation failed.");
 
       case TA_E_PKEY:
-         return "Invalid product key.";
+         return core::activation::LicenseError(core::activation::LicError::PKEY, "Invalid product key.");
 
       case TA_E_ACTIVATE:
-         return "The product needs to be activated.";
+         return core::activation::LicenseError(core::activation::LicError::ACTIVATE,
+                "The product needs to be activated.");
 
       case TA_E_INET:
-         return "Connection to the server failed. Ensure that you have a working internet "
+         return core::activation::LicenseError(core::activation::LicError::INET,
+                "Connection to the server failed. Ensure that you have a working internet "
                 "connection, you've configured any required proxies, and your system's root CA "
                 "certificate store is up to date; see https://rstudio.org/links/licensing_ssl for "
-                "more information.";
+                "more information.");
 
       case TA_E_INUSE:
-         return "The product key has already been activated with "
-                "the maximum number of computers.";
+         return core::activation::LicenseError(core::activation::LicError::INUSE,
+                "The product key has already been activated with the maximum number of computers.");
 
       case TA_E_REVOKED:
-         return "The product key has been revoked.";
+         return core::activation::LicenseError(core::activation::LicError::REVOKED, "The product key has been revoked.");
 
       case TA_E_PDETS:
-         return "The product details file \"TurboActivate.dat\" "
-                "failed to load.";
+         return core::activation::LicenseError(core::activation::LicError::PDETS,
+                "The product details file \"TurboActivate.dat\" failed to load.");
 
       case TA_E_TRIAL:
-         return "The trial data has been corrupted, using the oldest "
-                "date possible.";
+         return core::activation::LicenseError(core::activation::LicError::TRIAL,
+                "The trial data has been corrupted, using the oldest date possible.");
 
       case TA_E_TRIAL_EUSED:
-         return "The trial extension has already been used.";
+         return core::activation::LicenseError(core::activation::LicError::TRIAL_EUSED,
+                "The trial extension has already been used.");
 
       case TA_E_EXPIRED: // same as TA_E_TRIAL_EEXP
-         return "The activation has expired or the system time has been "
+         return core::activation::LicenseError(core::activation::LicError::EXPIRED,
+                "The activation has expired or the system time has been "
                 "tampered with. Ensure your time, timezone, and date "
-                "settings are correct.";
+                "settings are correct. If you're sure the license is not expired, try "
+                "performing the following steps, in order: \n\n"
+                "1. Fix the timezone on your system.\n"
+                "2. Fix the date on your system.\n"
+                "3. Fix the time on your system.\n"
+                "4. Perform a system restart (important!)");
 
       case TA_E_COM:
-         return "The hardware id couldn't be generated due to an error "
-                "in the COM setup.";
+         return core::activation::LicenseError(core::activation::LicError::COM,
+                "The hardware id couldn't be generated due to an error in the COM setup.");
 
       case TA_E_INSUFFICIENT_BUFFER:
-         return "The buffer size was too small. Create a larger buffer "
-                "and try again.";
+         return core::activation::LicenseError(core::activation::LicError::INSUFFICIENT_BUFFER,
+                "The buffer size was too small. Create a larger buffer and try again.");
 
       case TA_E_PERMISSION:
-         return "Insufficient system permission. Try again with sudo or "
-                "as the root user";
+         return core::activation::LicenseError(core::activation::LicError::PERMISSION,
+                "Insufficient system permission. Try again with sudo or as the root user");
 
       case TA_E_INVALID_FLAGS:
-         return "Flags passed to a licensing function were invalid or missing.";
+         return core::activation::LicenseError(core::activation::LicError::FLAGS,
+                "Flags passed to a licensing function were invalid or missing.");
 
       case TA_E_IN_VM:
-         return "Licensing failed because this program is running inside a "
+         return core::activation::LicenseError(core::activation::LicError::VM,
+                "Licensing failed because this program is running inside a "
                 "virtual machine. Evaluation inside a virtual machine requires "
                 "either internet access or an offline evaluation key. Please "
                 "contact RStudio customer support to arrange for evaluation or "
-                "activation on this virtual machine.";
+                "activation on this virtual machine.");
 
       case TA_E_IN_SANDBOX:
-         return "The function failed because this instance of your program "
+         return core::activation::LicenseError(core::activation::LicError::IN_SANDBOX,
+                "The function failed because this instance of your program "
                 "is running inside a Sandbox (e.g. Sandboxie, Docker, etc.). "
                 "Please contact RStudio customer support to arrange for "
-                "evaluation or activation in this sandbox.";
+                "evaluation or activation in this sandbox.");
 
       case TA_E_EDATA_LONG:
-         return "The \"extra data\" was too long. You're limited to 255 "
-                "UTF-8 characters.";
+         return core::activation::LicenseError(core::activation::LicError::EDATA_LONG,
+                "The \"extra data\" was too long. You're limited to 255 UTF-8 characters.");
 
       case TA_E_INVALID_ARGS:
-         return "The arguments passed to the function are invalid.";
+         return core::activation::LicenseError(core::activation::LicError::INVALID_ARGS,
+                "The arguments passed to the function are invalid.");
 
       case TA_E_KEY_FOR_TURBOFLOAT:
-         return "The product key used is for TurboFloat, not TurboActivate.";
+         return core::activation::LicenseError(core::activation::LicError::KEY_FOR_TURBOFLOAT,
+                "The product key used is for TurboFloat, not TurboActivate.");
 
       case TA_E_INET_DELAYED:
-         return "TA_E_INET error previously, waiting 5 hours before "
-                "rechecking on the network.";
+         return core::activation::LicenseError(core::activation::LicError::INET_DELAYED,
+                "TA_E_INET error previously, waiting 5 hours before rechecking on the network.");
 
       case TA_E_FEATURES_CHANGED:
-         return "Features changed after reactivation";
+         return core::activation::LicenseError(core::activation::LicError::FEATURES_CHANGED,
+                "Features changed after reactivation");
 
       case TA_E_ANDROID_NOT_INIT:
-         return "Failed to call the TA_InitAndroid() function before using "
-                "the TurboActivate functions.";
+         return core::activation::LicenseError(core::activation::LicError::ANDROID_NOT_INIT,
+                "Failed to call the TA_InitAndroid() function before using the TurboActivate functions.");
 
       case TA_E_NO_MORE_DEACTIVATIONS:
-         return "This product key had a limited number of allowed deactivations. "
+         return core::activation::LicenseError(core::activation::LicError::NO_MORE_DEACTIVATIONS,
+                "This product key had a limited number of allowed deactivations. "
                 "No more deactivations are allowed for the product key. This product "
-                "is still activated on this computer.";
+                "is still activated on this computer.");
 
       case TA_E_ACCOUNT_CANCELED:
-         return "Can't activate because the LimeLM account is cancelled.";
+         return core::activation::LicenseError(core::activation::LicError::ACCOUNT_CANCELED,
+                "Can't activate because the LimeLM account is cancelled.");
 
       case TA_E_ALREADY_ACTIVATED:
-         return "You can't use a product key because your app is already "
+         return core::activation::LicenseError(core::activation::LicError::ALREADY_ACTIVATED,
+                "You can't use a product key because your app is already "
                 "activated with a product key. To use a new product key, first "
                 "deactivate using either the TA_Deactivate() or "
-                "TA_DeactivationRequestToFile().";
+                "TA_DeactivationRequestToFile().");
 
       case TA_E_INVALID_HANDLE:
-         return "The handle is not valid. To get a handle use TA_GetHandle().";
+         return core::activation::LicenseError(core::activation::LicError::INVALID_HANDLE,
+                "The handle is not valid. To get a handle use TA_GetHandle().");
 
       case TA_E_ENABLE_NETWORK_ADAPTERS:
-         return "There are network adapters on the system that are disabled "
+         return core::activation::LicenseError(core::activation::LicError::NETWORK_ADAPTERS,
+                "There are network adapters on the system that are disabled "
                 "and TurboActivate couldn't read their hardware properties "
                 "(even after trying and failing to enable the adapters "
                 "automatically). Enable the network adapters, re-run the "
                 "function, and TurboActivate will be able to remember the "
-                "adapters even if the adapters are disabled in the future.";
+                "adapters even if the adapters are disabled in the future.");
 
       case TA_E_ALREADY_VERIFIED_TRIAL:
-         return "The trial is already a verified trial. You need to use the "
+         return core::activation::LicenseError(core::activation::LicError::ALREADY_VERIFIED_TRIAL,
+                "The trial is already a verified trial. You need to use the "
                 "TA_VERIFIED_TRIAL flag. Can't downgrade a verified trial to "
-                "an unverified trial.";
+                "an unverified trial.");
 
       case TA_E_TRIAL_EXPIRED:
-         return "The trial has expired. You must request a trial "
-                "extension from RStudio customer support.";
+         return core::activation::LicenseError(core::activation::LicError::TRIAL_EXPIRED,
+                "The trial has expired. You must request a trial "
+                "extension from RStudio customer support.");
 
       case TA_E_MUST_SPECIFY_TRIAL_TYPE:
-         return "You must specify the trial type (TA_UNVERIFIED_TRIAL or "
+         return core::activation::LicenseError(core::activation::LicError::MUST_SPECIFY_TRIAL_TYPE,
+                "You must specify the trial type (TA_UNVERIFIED_TRIAL or "
                 "TA_VERIFIED_TRIAL).  And you can't use both flags. Choose one "
-                "or the other. We recommend TA_VERIFIED_TRIAL.";
+                "or the other. We recommend TA_VERIFIED_TRIAL.");
 
       case TA_E_MUST_USE_TRIAL:
-         return "You must call TA_UseTrial() before you can get the number of "
-                "trial days remaining.";
+         return core::activation::LicenseError(core::activation::LicError::MUST_USE_TRIAL,
+                "You must call TA_UseTrial() before you can get the number of "
+                "trial days remaining.");
 
       case TA_E_NO_MORE_TRIALS_ALLOWED:
-         return "In the LimeLM account either the trial days is set to 0, OR "
+         return core::activation::LicenseError(core::activation::LicError::NO_MORE_TRIALS_ALLOWED,
+                "In the LimeLM account either the trial days is set to 0, OR "
                 "the account is set to not auto-upgrade and thus no more "
-                "verified trials can be made.";
+                "verified trials can be made.");
 
       default:
-         return "Unknown error occurred.";
+         return core::activation::LicenseError(core::activation::LicError::FAIL, "Unknown error occurred.");
    }
 }
 
@@ -247,7 +261,7 @@ uint32_t ActivationContextLocal::activationFlags()
 std::string ActivationContextLocal::getProductKey()
 {
    PLATFORM_STR key;
-   int pkeySize = ::TA_GetPKey(handle(), NULL, 0);
+   int pkeySize = ::TA_GetPKey(handle(), nullptr, 0);
    std::vector<PLATFORM_CHAR> pkeyBuffer(pkeySize);
    HRESULT hr = ::TA_GetPKey(handle(), &(pkeyBuffer[0]), pkeyBuffer.size());
    if (hr == TA_OK)
@@ -280,8 +294,9 @@ int ActivationContextLocal::generateOfflineRequest(const std::string& type,
    Error error = FilePath::tempFilePath(&tempFilePath);
    if (error)
    {
-      std::cerr << "Error generating temporary file " + error.summary()
-                << std::endl;
+      reportError("generating temporary offline request file",
+                  core::activation::LicError::FAIL,
+                  error.summary());
    }
 
    // remove on exit
@@ -301,7 +316,7 @@ int ActivationContextLocal::generateOfflineRequest(const std::string& type,
 #endif
    if (hr != TA_OK)
    {
-      reportError("generating offline " + type + " request", hr);
+      reportFailed("generating offline " + type + " request", hr);
       return EXIT_FAILURE;
    }
 
@@ -310,9 +325,20 @@ int ActivationContextLocal::generateOfflineRequest(const std::string& type,
    error = core::readStringFromFile(tempFilePath, &requestFile);
    if (error)
    {
-      std::cerr << "Error reading offline " + type + " request ("
-                << error.summary() << ")" << std::endl;
+      std::stringstream msg;
+      msg << "Error reading offline " + type + " request ("
+          << error.summary() << ")";
+      reportFailed("generating offline", core::activation::LicError::FAIL, msg.str());
       return EXIT_FAILURE;
+   }
+
+   if (result().getOutputFormat() == OutputFormat::JSON)
+   {
+      json::Object offlineJson;
+      result().appendSuccess(&offlineJson);
+      offlineJson["request"] = requestFile;
+      result().emitJson(offlineJson);
+      return EXIT_SUCCESS;
    }
 
    // write it to stdout
@@ -337,10 +363,11 @@ bool ActivationContextLocal::prepareForActivation(
       }
       else
       {
-         std::cerr << "Error: Already activated with another key ("
-                << getProductKey() << ")" << std::endl
-                << "You can use the license-manager deactivate command "
-                << "to remove the existing activation" << std::endl;
+         std::stringstream msg;
+         msg << "Error: Already activated with another key (" << getProductKey() << ")\n"
+             << "You can use the license-manager deactivate command "
+             << "to remove the existing activation";
+         reportFailed("activate", core::activation::LicError::ALREADY_ACTIVATED, msg.str());
          *pExitStatus = EXIT_FAILURE;
          return false;
       }
@@ -351,12 +378,14 @@ bool ActivationContextLocal::prepareForActivation(
                                       activationFlags());
    if (hr != TA_OK)
    {
-      *pExitStatus = reportError("validating product key", hr);
+      reportFailed("validating product key", hr);
+      *pExitStatus = EXIT_FAILURE;
       return false;
    }
    else
    {
-      *pExitStatus = EXIT_SUCCESS; // not used since we return true
+      // callers are responsible for reporting success
+      *pExitStatus = EXIT_SUCCESS;
       return true;
    }
 }
@@ -390,9 +419,10 @@ HRESULT ActivationContextLocal::trialDaysRemaining(bool retry, uint32_t* pDaysRe
       // initialize
       if (!effectiveUserHasSufficientPriv())
       {
-         std::cerr << "Licensing is not yet initialized. Run the 'initialize' "
-                      "command from a privileged account to initialize the "
-                      "license manager." << std::endl;
+         reportError("trial days", core::activation::LicError::PERMISSION,
+                     "Licensing is not yet initialized. Run the 'initialize' "
+                     "command from a privileged account to initialize the "
+                     "license manager.");
          return TA_FAIL;
       }
 
@@ -409,8 +439,10 @@ HRESULT ActivationContextLocal::trialDaysRemaining(bool retry, uint32_t* pDaysRe
    }
    else if (hr != TA_OK && retry)
    {
-      std::cerr << "Error checking trial days remaining ("
-                << errorMessage(hr) << ")" << std::endl;
+      std::stringstream msg;
+      msg << "Error checking trial days remaining ("
+          << getLicenseError(hr).message << ")";
+      reportError("trial days", core::activation::LicError::FAIL, msg.str());
    }
    return hr;
 }
@@ -419,7 +451,7 @@ HRESULT ActivationContextLocal::trialDaysRemaining(bool retry, uint32_t* pDaysRe
 bool ActivationContextLocal::isActivated(HRESULT* pHR)
 {
    HRESULT hr;
-   if (pHR == NULL)
+   if (pHR == nullptr)
       pHR = &hr;
 
    *pHR = ::TA_IsActivated(handle());
@@ -429,7 +461,7 @@ bool ActivationContextLocal::isActivated(HRESULT* pHR)
 bool ActivationContextLocal::isGenuine(HRESULT* pHR)
 {
    HRESULT hr;
-   if (pHR == NULL)
+   if (pHR == nullptr)
       pHR = &hr;
 
    *pHR = ::TA_IsGenuine(handle());
@@ -438,64 +470,8 @@ bool ActivationContextLocal::isGenuine(HRESULT* pHR)
 
 int ActivationContextLocal::offlineAlreadyActivated()
 {
-   reportActivatedStatus();
+   reportActivatedStatus(false);
    return EXIT_SUCCESS;
-}
-
-void ActivationContextLocal::reportEvaluationStatus()
-{
-   if (options().quiet())
-      return;
-
-   uint32_t daysRemaining = 0;
-   HRESULT hr = trialDaysRemaining(true /* retry */, &daysRemaining);
-
-   std::cout << std::endl;
-   bool hasKey = hasProductKey();
-
-   // print trial type if we don't have a key
-   if (!hasKey)
-   {
-      printField("Trial-Type", trialFlags_ == TA_VERIFIED_TRIAL ?
-            "Verified" : "Unverified");
-   }
-   if (daysRemaining > 0)
-   {
-      printField("Status", "Evaluation");
-      printField("Days-Left", daysRemaining);
-   }
-   else
-   {
-      printField("Status", "Expired");
-      printField("Has-Key", hasKey ? "Yes" : "No");
-      printField("Has-Trial", hr == TA_OK ? "Yes" : "No");
-   }
-   std::cout << std::endl;
-}
-
-json::Object ActivationContextLocal::buildEvaluationStatus(bool verbose)
-{
-   json::Object statusJson;
-   uint32_t daysRemaining = 0;
-   HRESULT hr = trialDaysRemaining(&daysRemaining);
-
-   if (daysRemaining > 0)
-   {
-      statusJson["status"] = "evaluation";
-      statusJson["days-left"] = static_cast<int>(daysRemaining);
-      if (verbose)
-      {
-         statusJson["trial-type"] = trialFlags_ == TA_VERIFIED_TRIAL ? "verified" : "unverified";
-      }
-   }
-   else
-   {
-      statusJson["status"] = "expired";
-      statusJson["has-key"] = hasProductKey();
-      statusJson["has-trial"] = hr != TA_E_MUST_USE_TRIAL;
-   }
-
-   return statusJson;
 }
 
 void ActivationContextLocal::printInternetWarning(std::ostream& os)
@@ -510,8 +486,7 @@ void ActivationContextLocal::printInternetWarning(std::ostream& os)
    os << " If internet connections are permanently unavailable on this system "
       << "you should re-activate using an offline activation (see the "
       << "License Management chapter of the server Admin Guide for details "
-      << "on offline activation)."
-      << std::endl << std::endl;
+      << "on offline activation).";
 }
 
 void ActivationContextLocal::setProxy(const std::string& proxy)
@@ -519,19 +494,20 @@ void ActivationContextLocal::setProxy(const std::string& proxy)
    HRESULT hr = ::TA_SetCustomProxy(utf8ToPlatform(proxy).c_str());
    if (hr != TA_OK)
    {
-      std::cerr << "Error setting proxy to " << proxy
-                << std::endl << std::endl;
-      std::cerr << "Proxy should be specified in the form: "
-                << "http://username:password@host:port/"
-                << std::endl << std::endl
-                << "Example 1 (just a host): http://127.0.0.1/"
-                << std::endl
-                << "Example 2 (host and port): http://127.0.0.1:8080/"
-                << std::endl
-                << "Example 3 (all 3): http://user:pass@127.0.0.1:8080/"
-                << std::endl << std::endl
-                << "If the port is not specified it will default to 1080"
-                << std::endl;
+      std::stringstream msg;
+      msg << "Error setting proxy to " << proxy
+          << std::endl << std::endl
+          << "Proxy should be specified in the form: "
+          << "http://username:password@host:port/"
+          << std::endl << std::endl
+          << "Example 1 (just a host): http://127.0.0.1/"
+          << std::endl
+          << "Example 2 (host and port): http://127.0.0.1:8080/"
+          << std::endl
+          << "Example 3 (all 3): http://user:pass@127.0.0.1:8080/"
+          << std::endl << std::endl
+          << "If the port is not specified it will default to 1080";
+      reportError("set proxy", getLicenseError(hr).licError, msg.str());
    }
 }
 
@@ -540,7 +516,7 @@ bool ActivationContextLocal::hasProductKey()
    // first, check to see if we're already initialized with a product key; if
    // we are, then don't try to start a trial
    std::string key;
-   int pkeySize = ::TA_GetPKey(handle(), NULL, 0);
+   int pkeySize = ::TA_GetPKey(handle(), nullptr, 0);
    if (pkeySize > 0)
    {
       std::vector<PLATFORM_CHAR> pkeyBuffer(pkeySize);
@@ -564,10 +540,10 @@ HRESULT ActivationContextLocal::beginTrial()
    // call check and save product key with an invalid key to initialize the
    // activation context (so subsequent calls don't require root). This will be
    // an error but will still initialize the context correctly
-   ::TA_CheckAndSavePKey(handle(), NULL, activationFlags());
+   ::TA_CheckAndSavePKey(handle(), nullptr, activationFlags());
 
    // initialize trial context; try for a verified trial
-   HRESULT hr = ::TA_UseTrial(handle(), flags | trialFlags_, NULL);
+   HRESULT hr = ::TA_UseTrial(handle(), flags | trialFlags_, nullptr);
 
    // if we failed due to network connectivity, fall back to an unverified
    // trial (note that this will fail if a verified trial was established
@@ -577,7 +553,7 @@ HRESULT ActivationContextLocal::beginTrial()
       trialFlags_ = TA_UNVERIFIED_TRIAL;
       hr = ::TA_UseTrial(handle(),
             flags | trialFlags_ | TA_DISALLOW_VM | TA_DISALLOW_SANDBOX,
-            NULL);
+            nullptr);
 
       // restore trial flags if not successful
       if (hr != TA_OK)
@@ -591,18 +567,27 @@ int ActivationContextLocal::initialize()
 {
    // short circuit if we already have a product key
    if (hasProductKey())
+   {
+      result().reportSuccess();
       return EXIT_SUCCESS;
+   }
 
    // attempt to begin a trial
    HRESULT hr = beginTrial();
 
    if (hr != TA_OK)
-      return reportError("beginning a trial", hr);
+   {
+      reportFailed("beginning a trial", hr);
+      return EXIT_FAILURE;
+   }
    else
+   {
+      result().reportSuccess();
       return EXIT_SUCCESS;
+   }
 }
 
-int ActivationContextLocal::verify(bool verbose)
+int ActivationContextLocal::verify(bool sign)
 {
    bool connectivityIssue = false;
 
@@ -619,17 +604,18 @@ int ActivationContextLocal::verify(bool verbose)
    options.nGraceDaysOnInetErr = 14;
    HRESULT hr = ::TA_IsGenuineEx(handle(), &options);
 
-   // build json status to return
-   json::Object statusJson;
+   // report as necessary
    if (hr == TA_OK || hr == TA_E_FEATURES_CHANGED ||
        hr == TA_E_INET || hr == TA_E_INET_DELAYED)
    {
       if (hr == TA_E_INET || hr == TA_E_INET_DELAYED)
       {
          connectivityIssue = true;
-         printInternetWarning(std::cerr);
+         std::stringstream msg;
+         printInternetWarning(msg);
+         reportError("verify", getLicenseError(hr).licError, msg.str());
       }   
-      statusJson = buildActivatedStatus(verbose);
+      reportActivatedStatus(sign, connectivityIssue);
    }
    else
    {
@@ -643,7 +629,7 @@ int ActivationContextLocal::verify(bool verbose)
       // to actually call the server back again)
       if (isActivated() && isGenuine(&hr))
       {
-         statusJson = buildActivatedStatus(verbose);
+         reportActivatedStatus(sign, connectivityIssue);
       }
       else
       {
@@ -651,74 +637,28 @@ int ActivationContextLocal::verify(bool verbose)
          if (isActivated())
          {
             connectivityIssue = true;
-            printInternetWarning(std::cerr);
+            std::stringstream msg;
+            printInternetWarning(msg);
+            reportError("verify", core::activation::LicError::INET, msg.str());
          }
          // log errors that aren't lack of activation
          if (hr != TA_E_ACTIVATE && hr != TA_FAIL)
-            std::cerr << errorMessage(hr) << std::endl;
+            reportError("verify", hr);
 
-         statusJson = buildEvaluationStatus(verbose);
+         // prefetch trial days remaining; triggers auto retry that starts an
+         // eval if one hasn't started yet
+         uint32_t days = 0;
+         trialDaysRemaining(true /* retry */, &days);
+
+         reportEvaluationStatus(sign, connectivityIssue);
       }
    }
-
-   if (verbose)
-      statusJson["connection-problem"] = connectivityIssue;
-      
-   // add timestamp
-   statusJson["ts"] = date_time::millisecondsSinceEpoch();
-
-   // serialize the json into a message
-   return emitSignedJson(statusJson) ? EXIT_SUCCESS : EXIT_FAILURE;
+   return EXIT_SUCCESS;
 }
 
 int ActivationContextLocal::status()
 {
-   // check status (skip inet errors if offline)
-   GENUINE_OPTIONS options;
-   options.nLength = sizeof(GENUINE_OPTIONS);
-   options.flags = TA_SKIP_OFFLINE;
-   options.nDaysBetweenChecks = 90;
-   options.nGraceDaysOnInetErr = 14;
-   HRESULT hr = ::TA_IsGenuineEx(handle(), &options);
-
-   // report as necessary
-   if (hr == TA_OK || hr == TA_E_FEATURES_CHANGED ||
-       hr == TA_E_INET || hr == TA_E_INET_DELAYED)
-   {
-      if (hr == TA_E_INET || hr == TA_E_INET_DELAYED)
-         printInternetWarning(std::cerr);
-
-      reportActivatedStatus();
-   }
-   else
-   {
-      // There is still activation data on the computer and it's valid.
-      // This means that IsGenuineEx() is saying "not activated"
-      // (a.k.a. TA_FAIL) because the customer blocked connections to the
-      // activation servers (intentionally or not) for nDaysBetweenChecks +
-      // nGraceDaysOnInetErr days. In this case we call IsGenuine directly
-      // to ensure that we connect to the internet (just calling
-      // IsGenuineEx isn't enough because it waits 5 hours after a failure
-      // to actually call the server back again)
-      if (isActivated() && isGenuine(&hr))
-      {
-         reportActivatedStatus();
-      }
-      else
-      {
-          // if we are activated but can't connect to reverify let the user know
-          if (isActivated())
-              printInternetWarning(std::cerr);
-
-         // show errors that aren't lack of activation
-         if (hr != TA_E_ACTIVATE && hr != TA_FAIL)
-            std::cerr << errorMessage(hr) << std::endl;
-
-         reportEvaluationStatus();
-      }
-   }
-
-   return EXIT_SUCCESS;
+   return verify(false);
 }
 
 // There are several possible permutations for this function:
@@ -741,8 +681,9 @@ int ActivationContextLocal::extendEvaluation(
    // ensure there's a trial to extend
    if (hr == TA_E_MUST_USE_TRIAL)
    {
-      std::cerr << "There is currently no trial on this machine to extend. Run the 'initialize' "
-                   "command as a privileged user to create one." << std::endl;
+      std::string msg = "There is currently no trial on this machine to extend. Run the 'initialize' "
+                        "command as a privileged user to create one.";
+      reportFailed("extend evaluation", getLicenseError(hr).licError, msg);
       return EXIT_FAILURE;
    }
 
@@ -753,8 +694,10 @@ int ActivationContextLocal::extendEvaluation(
          // can't extend a verified trial until it has expired
          if (daysRemaining > 0)
          {
-            std::cerr << "There are " << daysRemaining << " days left in the trial. You cannot "
-                         "extend this trial until it has expired." << std::endl;
+            std::stringstream msg;
+            msg << "There are " << daysRemaining << " days left in the trial. You cannot "
+                   "extend this trial until it has expired.";
+            reportFailed("extend offline evaluation", getLicenseError(hr).licError, msg.str());
             return EXIT_FAILURE;
          }
 
@@ -766,15 +709,17 @@ int ActivationContextLocal::extendEvaluation(
       // trials; validate key size
       if (key.length() < 35)
       {
-         std::cerr << "Invalid key for offline evaluation extension : "
-                   << key << std::endl;
+         std::stringstream msg;
+         msg << "Invalid key for offline evaluation extension : " << key;
+         reportFailed("extend evaluation", core::activation::LicError::PKEY, msg.str());
          return EXIT_FAILURE;
       }
    }
    if (!offline && (key.length() > 34))
    {
-      std::cerr << "Invalid key for online evaluation extension : "
-                << key << std::endl;
+      std::stringstream msg;
+      msg << "Invalid key for online evaluation extension : " << key;
+      reportFailed("extend evaluation", core::activation::LicError::PKEY, msg.str());
       return EXIT_FAILURE;
    }
 
@@ -786,7 +731,7 @@ int ActivationContextLocal::extendEvaluation(
    }
    else
    {
-      reportError("attempting to extend evaluation", hr);
+      reportFailed("attempting to extend evaluation", hr);
       return EXIT_FAILURE;
    }
 }
@@ -797,25 +742,28 @@ int ActivationContextLocal::extendEvaluationRequest()
    HRESULT hr = trialDaysRemaining(&daysRemaining);
    if (hr == TA_E_MUST_USE_TRIAL)
    {
-      std::cerr << "There is no trial on this machine to extend. You can begin one using the "
-                   "'initialize' command as a privileged user." << std::endl;
+      reportFailed("evaluation", getLicenseError(hr).licError,
+            "There is no trial on this machine to extend. You can begin one using the "
+            "'initialize' command as a privileged user.");
       return EXIT_FAILURE;
    }
    else if (hr == TA_OK)
    {
       if (trialFlags_ & TA_UNVERIFIED_TRIAL)
       {
-         std::cerr << "This type of trial can't be extended with the 'extend-evaluation-request' "
+         reportFailed("evaluation", core::activation::LicError::FAIL,
+                      "This type of trial can't be extended with the 'extend-evaluation-request' "
                       "command. Request an offline trial extension key from customer support and "
-                      "use the 'extend-evaluation-offline' command instead." << std::endl;
+                      "use the 'extend-evaluation-offline' command instead.");
          return EXIT_FAILURE;
       }
       if (daysRemaining > 0)
       {
-         std::cerr << "Warning: There are still " << daysRemaining << " days remaining in your "
-                      "trial. We will generate an extension request, but you will not be able to "
-                      "apply the response until your trial has fully expired." << std::endl
-                      << std::endl;
+         std::stringstream msg;
+         msg << "Warning: There are still " << daysRemaining << " days remaining in your "
+                "trial. We will generate an extension request, but you will not be able to "
+                "apply the response until your trial has fully expired.";
+         reportError("evaluation", core::activation::LicError::ALREADY_VERIFIED_TRIAL, msg.str());
       }
    }
    // This is similar to beginEvaluationRequest; the primary difference is that it doesn't refuse to
@@ -823,7 +771,7 @@ int ActivationContextLocal::extendEvaluationRequest()
    // verified trials (which can only be extended by starting a "new" trial over an expried one).
    return generateOfflineRequest("evaluation", boost::bind(
             ::TA_UseTrialVerifiedRequest, handle(), _1,
-            static_cast<STRCTYPE>(NULL)));
+            static_cast<STRCTYPE>(nullptr)));
 }
 
 int ActivationContextLocal::activate(const std::string& key)
@@ -834,9 +782,12 @@ int ActivationContextLocal::activate(const std::string& key)
       return exitStatus;
 
    // perform the activation
-   HRESULT hr = ::TA_Activate(handle(), NULL);
+   HRESULT hr = ::TA_Activate(handle(), nullptr);
    if (hr != TA_OK)
-      return reportError("activating product key", hr);
+   {
+      reportError("activating product key", hr);
+      return EXIT_FAILURE;
+   }
 
    return status();
 }
@@ -851,7 +802,7 @@ int ActivationContextLocal::activateOfflineRequest(const std::string& key)
 
    return generateOfflineRequest("activation", boost::bind(
 				::TA_ActivationRequestToFile, handle(), _1,
-            static_cast<PACTIVATE_OPTIONS>(NULL)));
+            static_cast<PACTIVATE_OPTIONS>(nullptr)));
 }
 
 int ActivationContextLocal::beginEvaluationRequest()
@@ -863,14 +814,16 @@ int ActivationContextLocal::beginEvaluationRequest()
    {
       return generateOfflineRequest("evaluation", boost::bind(
                ::TA_UseTrialVerifiedRequest, handle(), _1,
-               static_cast<STRCTYPE>(NULL)));
+               static_cast<STRCTYPE>(nullptr)));
    }
    else
    {
-      std::cerr << "Error: This machine has already had a trial; you cannot "
+      std::stringstream msg;
+      msg << "Error: This machine has already had a trial; you cannot "
          "begin a new trial. Use the extend-evaluation, extend-evaluation-request, and/or "
          "extend-evaluation-offline commands to extend the trial already on the "
-         "machine." << std::endl;
+         "machine.";
+      reportFailed("begin trial", core::activation::LicError::TRIAL, msg.str());
       return EXIT_FAILURE;
    }
 }
@@ -880,8 +833,9 @@ int ActivationContextLocal::beginEvaluationOffline(const std::string& type,
 {
    if (!FilePath(file).exists())
    {
-      std::cerr << "Error: The specified offline evaluation file (" << file
-                << ") does not exist." << std::endl;
+      std::stringstream msg;
+      msg << "Error: The specified offline evaluation file (" << file << ") does not exist.";
+      reportFailed("begin offline evaluation", core::activation::LicError::FAIL, msg.str());
       return EXIT_FAILURE;
    }
 
@@ -891,7 +845,10 @@ int ActivationContextLocal::beginEvaluationOffline(const std::string& type,
             utf8ToPlatform(file).c_str(),
             TA_VERIFIED_TRIAL | activationFlags());
    if (hr != TA_OK)
-      return reportError(type, hr);
+   {
+      reportFailed("begin offline activation", hr);
+      return EXIT_FAILURE;
+   }
 
    return status();
 }
@@ -900,14 +857,19 @@ int ActivationContextLocal::activateOffline(const std::string& file)
 {
    if (!FilePath(file).exists())
    {
-      std::cerr << "Error: The specified offline activation file (" << file
-                << ") does not exist." << std::endl;
+      std::stringstream msg;
+      msg << "Error: The specified offline activation file (" << file
+          << ") does not exist.";
+      reportFailed("offline activation", core::activation::LicError::FAIL, msg.str());
       return EXIT_FAILURE;
    }
 
    HRESULT hr = ::TA_ActivateFromFile(handle(), utf8ToPlatform(file).c_str());
    if (hr != TA_OK)
-      return reportError("performing offline activation", hr);
+   {
+      reportFailed("offline activation", hr);
+      return EXIT_FAILURE;
+   }
 
    return status();
 }
@@ -919,7 +881,10 @@ int ActivationContextLocal::deactivate()
 
    HRESULT hr = ::TA_Deactivate(handle(), 1);
    if (hr != TA_OK)
-      return reportError("deactivating product key", hr);
+   {
+      reportError("deactivating product key", hr);
+      return EXIT_FAILURE;
+   }
 
    return status();
 }
@@ -937,7 +902,7 @@ int ActivationContextLocal::dispatchCommand(const std::string& command,
    // dispatch command
    if (command == "verify")
    {
-      return verify(false /*verbose*/);
+      return verify(true /*sign*/);
    }
    if (command == "initialize")
    {
@@ -946,10 +911,6 @@ int ActivationContextLocal::dispatchCommand(const std::string& command,
    else if (command == "status")
    {
       return status();
-   }
-   else if (command == "status-local-json")
-   {
-      return verify(true /*verbose*/);
    }
    else if (command == "status-offline")
    {
@@ -967,7 +928,11 @@ int ActivationContextLocal::dispatchCommand(const std::string& command,
 
          // update verify config for eval extension
          if (status == EXIT_SUCCESS)
+         {
             updateVerifyConfig(offline);
+            result().reportSuccess();
+            return EXIT_SUCCESS;
+         }
 
          return status;
       }
@@ -1059,9 +1024,31 @@ int ActivationContextLocal::dispatchCommand(const std::string& command,
 
    // invalid command (should never happen as we test for valid commands
    // prior to dispatching)
-   std::cerr << "Unknown command '" << command << "'." << std::endl;
-
+   std::stringstream msg;
+   msg << "Unknown command '" << command << "'.";
+   reportFailed("license-manager", core::activation::LicError::FAIL, msg.str());
    return EXIT_FAILURE;
+}
+
+HRESULT ActivationContextLocal::trialDays(uint32_t* pDaysRemaining)
+{
+   return trialDaysRemaining(pDaysRemaining);
+}
+
+std::string ActivationContextLocal::trialType()
+{
+   return trialFlags_ == TA_VERIFIED_TRIAL ?  "Verified" : "Unverified";
+}
+
+bool ActivationContextLocal::hasTrial()
+{
+   uint32_t daysRemaining = 0;
+   return trialDaysRemaining(&daysRemaining) != TA_E_MUST_USE_TRIAL;
+}
+
+double ActivationContextLocal::expirationTime()
+{
+   return expirationTimeFromField();
 }
 
 } // namespace rstudio

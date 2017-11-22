@@ -3,18 +3,26 @@
  *
  * Copyright (C) 2009-17 by RStudio, Inc.
  *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
  */
 
 #ifndef ACTIVATION_SYSTEM_HPP
 #define ACTIVATION_SYSTEM_HPP
 
 #include <core/StringUtils.hpp>
+#include <core/activation/LicenseError.hpp>
 
 namespace rstudio {
 namespace activation {
 
 #ifndef _WIN32
-   typedef int32_t HRESULT;
    typedef unsigned int uint32_t;
    typedef char PLATFORM_CHAR;
    typedef std::string PLATFORM_STR;
@@ -29,7 +37,7 @@ int setDeathSignal();
 
 bool effectiveUserIsRoot();
 
-// Does user have sufficient priviledges to invoke licensing APIs?
+// Does user have sufficient privileges to invoke licensing APIs?
 bool effectiveUserHasSufficientPriv();
 
 // TA_USER or TA_SYSTEM licensing mode?
