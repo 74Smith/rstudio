@@ -23,12 +23,11 @@
 
 namespace rstudio {
 namespace desktop {
-namespace activation {
 
 void showLicenseDialog()
 {
    // TODO (gary) replace this placeholder with real licensing dialog
-   std::string message = rstudio::desktop::activation::activation().licenseStatus();
+   std::string message = activation().licenseStatus();
    QMessageBox errorMsg(safeMessageBoxIcon(QMessageBox::Information),
                         QString::fromUtf8("RStudio Pro"),
                         QString::fromUtf8(message.c_str()));
@@ -37,6 +36,5 @@ void showLicenseDialog()
    errorMsg.exec();
 }
 
-} // namespace activation
 } // namespace desktop
 } // namespace rstudio

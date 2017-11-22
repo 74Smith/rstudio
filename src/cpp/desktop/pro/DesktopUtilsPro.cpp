@@ -26,7 +26,6 @@
 
 namespace rstudio {
 namespace desktop {
-namespace pro {
 
 using namespace rstudio::core;
 
@@ -59,6 +58,12 @@ FilePath findLicenseManagerPath(const core::FilePath& installPath, bool devMode)
    }
    core::system::fixupExecutablePath(&activationPath);
    return activationPath;
+}
+
+void setProxyFromEnvironment(core::activation::LicenseManager* pLicenseManager)
+{
+   pLicenseManager->proxy = desktop::optionsPro().getLicenseProxy();
+   pLicenseManager->mode = desktop::optionsPro().getLicenseMode();
 }
 
 void setLicenseManagerFromEnvironment(core::activation::LicenseManager* pLicenseManager)
@@ -107,6 +112,5 @@ void setLicenseManagerFromEnvironment(core::activation::LicenseManager* pLicense
    }
 }
 
-} // namespace pro
 } // namespace desktop
 } // namespace rstudio

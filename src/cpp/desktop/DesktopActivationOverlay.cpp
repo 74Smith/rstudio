@@ -31,7 +31,6 @@ using namespace rstudio::core;
 
 namespace rstudio {
 namespace desktop {
-namespace activation {
 
 namespace {
 
@@ -75,7 +74,7 @@ void DesktopActivation::getInitialLicense(const QStringList& arguments,
 void DesktopActivation::showLicenseDialog()
 {
    if (!desktop::options().runDiagnostics())
-      desktop::activation::showLicenseDialog();
+      desktop::showLicenseDialog();
 }
 
 void DesktopActivation::emitLicenseLostSignal()
@@ -102,13 +101,15 @@ void DesktopActivation::getInitialLicenseImpl(const QStringList& arguments,
 {
    desktop::optionsPro().initFromCommandLine(arguments);
 
-   licenseManager_.licenseManagerPath = desktop::pro::findLicenseManagerPath(installPath, devMode);
+   licenseManager_.licenseManagerPath = findLicenseManagerPath(installPath, devMode);
    if (!licenseManager_.licenseManagerPath.exists())
    {
       core::activation::setLicenseExpired();
       emitLaunchError(tr("Required product component not found."));
       return;
    }
+
+   desktop::setProxyFromEnvironment(&licenseManager_);
 
    if (desktop::optionsPro().getFirstRun())
    {
@@ -124,16 +125,14 @@ void DesktopActivation::getInitialLicenseImpl(const QStringList& arguments,
       desktop::optionsPro().setFirstRun(false);
    }
 
-   licenseManager_.proxy = desktop::optionsPro().getLicenseProxy();
-   licenseManager_.mode = desktop::optionsPro().getLicenseMode();
 
    if (desktop::optionsPro().editLicense())
    {
       if (!desktop::options().runDiagnostics())
-         desktop::activation::showLicenseDialog();
+         desktop::showLicenseDialog();
    }
 
-   desktop::pro::setLicenseManagerFromEnvironment(&licenseManager_);
+   setLicenseManagerFromEnvironment(&licenseManager_);
    if (licenseManager_.mode == core::activation::LICENSE_UNKNOWN ||
       (licenseManager_.mode == core::activation::LICENSE_REMOTE &&
          licenseManager_.licenseServer.empty()))
@@ -151,13 +150,13 @@ void DesktopActivation::getInitialLicenseImpl(const QStringList& arguments,
       licenseManager_.mode = core::activation::LICENSE_LOCAL;
       desktop::optionsPro().setLicenseMode(licenseManager_.mode);
 
-      localLicense_.reset(new pro::DesktopLocalLicense());
+      localLicense_.reset(new DesktopLocalLicense());
       localLicense_->acquireLicense(licenseManager_);
    }
    else if (licenseManager_.mode == core::activation::LICENSE_REMOTE)
    {
       // acquire our initial lease on the floating license
-      remoteLicense_.reset(new pro::DesktopRemoteLicense());
+      remoteLicense_.reset(new DesktopRemoteLicense());
       remoteLicense_->acquireLicense(licenseManager_);
    }
    else
@@ -168,6 +167,5 @@ void DesktopActivation::getInitialLicenseImpl(const QStringList& arguments,
    }
 }
 
-} // namespace activation
 } // namespace desktop
 } // namespace rstudio
