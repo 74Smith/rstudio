@@ -25,7 +25,6 @@
 
 namespace rstudio {
 namespace desktop {
-namespace pro {
 
 /**
  * Validates a local (product-key based) license, and periodically rechecks it.
@@ -49,7 +48,6 @@ private:
    boost::scoped_ptr<QTimer> pUpdateLicenseTimer_;
 };
 
-} // namespace pro
 } // namespace desktop
 } // namespace rstudio
 

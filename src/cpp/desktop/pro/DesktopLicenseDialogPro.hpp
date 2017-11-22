@@ -20,11 +20,9 @@
 
 namespace rstudio {
 namespace desktop {
-namespace activation {
 
 void showLicenseDialog();
 
-} // namespace activation
 } // namespace desktop
 } // namespace rstudio
 
