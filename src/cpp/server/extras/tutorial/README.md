@@ -84,6 +84,7 @@ The **RStudio** object supports the following methods:
 | `saveAllSourceDocs()`| Save all unsaved source documents. | No |
 | `quitSession()` | Quit session. User cannot cancel but is prompted to save files and workspace if needed. | No |
 | `createProjFromGit(repoUrl, projDir, parentDir)` | Clone a project from Git and open it. | Yes |
+| `createNewProj(projDir, parentDir, createRepo)` | Create and open a new project. | Yes |
 
 ### Parent Callbacks
 
