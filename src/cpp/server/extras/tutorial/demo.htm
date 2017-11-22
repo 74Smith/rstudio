@@ -42,7 +42,12 @@ http://localhost:8080/demo.htm
 <style type="text/css">
    body {
       padding: 0px;
-   } 
+   }
+   
+   p {
+      margin-top: 6px;
+      margin-bottom: 5px;
+   }
 
    #header {
       padding-left: 10px;
@@ -72,7 +77,7 @@ http://localhost:8080/demo.htm
    
    #content {
       position: absolute;
-      top: 185px;
+      top: 230px;
       left: 0px;
       right: 0px;
       bottom: 3px;
@@ -105,7 +110,7 @@ http://localhost:8080/demo.htm
    
    <button onclick="rstudio.consoleClear();">Clear Console</button>  
    
-   <button onclick="rstudio.consoleMaximize();">Maximize Console</button>  
+   <button onclick="rstudio.consoleMaximize();">Maximize Console</button>
    
    Execute R: <input type="text" 
       onkeydown="execOnEnter(event,this,rstudio.executeR);"/>
@@ -132,10 +137,16 @@ http://localhost:8080/demo.htm
    </p>
    
    <p>
-   Repo Url: <input id="gitUrl" type="text">
    Proj Dir: <input id="projDir" type="text">
    Parent Dir: <input id="parentDir" type="text">
+   </p>
+   <p>
+   Repo Url: <input id="gitUrl" type="text">
    <button onclick="createProjFromGit();">Create Project from Repo</button>
+   </p>
+   <p>
+   Create Git Repo: <input id="createRepo" type="checkbox"/>
+   <button onclick="createNewProj();">Create New Project</button>
    </p>   
 </div>
 
@@ -193,6 +204,13 @@ function createProjFromGit() {
    var projDir = document.getElementById("projDir");
    var parentDir = document.getElementById("parentDir");
    rstudio.createProjFromGit(repoUrl.value, projDir.value, parentDir.value);
+}
+
+function createNewProj() {
+   var projDir = document.getElementById("projDir");
+   var parentDir = document.getElementById("parentDir");
+   var createRepo = document.getElementById("createRepo");
+   rstudio.createNewProj(projDir.value, parentDir.value, createRepo.checked);
 }
 </script>
 
