@@ -52,11 +52,11 @@ Error ResourceUtilization::init()
    return Success();
 }
 
-template<typename IndexType, typename StorageType, typename... Args>
-Error ResourceUtilization::readStatFields(const FilePath& statFile, IndexType index,
-                                          StorageType store, Args... args)
+template<typename... Args>
+Error ResourceUtilization::readStatFields(const FilePath& statFile, unsigned int index,
+                                          std::string* pStore, Args... args)
 {
-   Error error = readStatFields(statFile, index, store);
+   Error error = readStatFields(statFile, index, pStore);
    if (error)
       return error;
 
@@ -67,8 +67,7 @@ Error ResourceUtilization::readStatFields(const FilePath& statFile, IndexType in
    return Success();
 }
 
-template<typename IndexType, typename StorageType>
-Error ResourceUtilization::readStatFields(const FilePath& statFile, IndexType index, StorageType store)
+Error ResourceUtilization::readStatFields(const FilePath& statFile, unsigned int index, std::string* pStore)
 {
    // check to see if we can read from the file
    if (!statFile.exists())
@@ -117,7 +116,7 @@ Error ResourceUtilization::readStatFields(const FilePath& statFile, IndexType in
    }
 
    // store the result
-   *store = statOutput[index];
+   *pStore = statOutput[index];
 
    return Success();
 }
@@ -188,7 +187,8 @@ Error ResourceUtilization::getProcessTicks(clock_t *pTicks)
 
 Error ResourceUtilization::getCpuPercent(double *pPercent)
 {
-   while (true)
+   int count = 0;
+   while (count++ < 10) // upper-bound to ensure we do not lock the cpu
    {
       // get the latest process ticks
       clock_t procTicks = 0;
@@ -218,6 +218,13 @@ Error ResourceUtilization::getCpuPercent(double *pPercent)
 
       return Success();
    }
+
+   // if we got here, that means for 10 iterations we could not get updated metrics
+   // no error occurred, but either the system ticks did not change or the process ticks did not change
+   // regardless, something is horribly wrong, so return an error
+   return systemError(boost::system::errc::timed_out,
+                      "Could not update process or system ticks",
+                      ERROR_LOCATION);
 }
 
 Error ResourceUtilization::getCpuElapsedTimeSeconds(double* pElapsed)

@@ -53,12 +53,11 @@ private:
    long clockTicksPerSecond_;
    long bytesPerPage_;
 
-   template<typename IndexType, typename StorageType, typename... Args>
-   core::Error readStatFields(const core::FilePath& statFile, IndexType index,
-                              StorageType store, Args... args);
+   template<typename... Args>
+   core::Error readStatFields(const core::FilePath& statFile, unsigned int index,
+                              std::string* pStore, Args... args);
 
-   template<typename IndexType, typename StorageType>
-   core::Error readStatFields(const core::FilePath& statFile, IndexType index, StorageType store);
+   core::Error readStatFields(const core::FilePath& statFile, unsigned int index, std::string* pStore);
 
    core::Error getSystemTicks(clock_t* pTicks);
    core::Error getProcessTicks(clock_t *pTicks);

@@ -397,6 +397,11 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
       writeJobToFile(lock, pJob);
    };
 
+   callbacks.onStderr = [=](ProcessOperations&, const std::string& output)
+   {
+      spawner::util::debugLog([=]() {return output;});
+   };
+
    // build process options
    ProcessOptions options;
    options.runAsUser = "root"; // rsandbox must be run with root privilege
