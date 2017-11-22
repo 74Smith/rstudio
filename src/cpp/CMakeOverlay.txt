@@ -14,7 +14,7 @@
 #
 
 # acl shared data
-if(NOT RSTUDIO_DESKTOP)
+if(RSTUDIO_SERVER)
    add_subdirectory(acls)
 endif()
 
