@@ -72,6 +72,9 @@ private:
    boost::shared_ptr<IFrameworkCommunicator> comms_;
    core::system::AsioProcessSupervisor& supervisor_;
 
+   core::FilePath jobsPath_;
+   core::FilePath outputPath_;
+
    std::atomic<uint64_t> responseId_;
 
    // mutex is mutable because we have some const operations that acquire the lock in shared mode
@@ -86,6 +89,9 @@ private:
    boost::shared_mutex resourceStreamsMutex_;
 
    boost::shared_ptr<boost::asio::deadline_timer> pruneTimer_;
+
+   core::Error createJobsDirectory();
+   core::Error createOutputDirectory();
 
    core::Error bootstrap();
    core::Error loadJobsFromFile();

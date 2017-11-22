@@ -91,12 +91,15 @@ struct MemoryFrameworkCommunicator : IFrameworkCommunicator
 namespace {
 
 FilePath s_testDir("/tmp/local-spawner-tests");
+FilePath s_jobsDir("/tmp/local-spawner-tests/jobs");
+FilePath s_outputDir("/tmp/local-spawner-tests/output");
+
 std::string s_testUser;
 
 void cleanupJobs()
 {
    std::vector<FilePath> files;
-   s_testDir.children(&files);
+   s_testDir.childPath("jobs").children(&files);
 
    for (const FilePath& file : files)
    {
@@ -128,7 +131,7 @@ context("LocalSpawnerApiTests")
    test_that("init tests")
    {
       // this is not a test - just used to initialize state to begin testing
-      s_testUser = core::system::username();
+      s_testUser = "root";
 
       REQUIRE_FALSE(s_testDir.ensureDirectory());
       REQUIRE_FALSE(core::system::changeFileMode(s_testDir, core::system::EveryoneReadWriteExecuteMode));
@@ -209,8 +212,8 @@ context("LocalSpawnerApiTests")
 
       std::string jobJson = json::write(job.toJson());
       std::string jobJson2 = json::write(job2.toJson());
-      writeStringToFile(s_testDir.childPath("testjob.job"), jobJson, string_utils::LineEndingPosix);
-      writeStringToFile(s_testDir.childPath("testjob2.job"), jobJson2, string_utils::LineEndingPosix);
+      writeStringToFile(s_jobsDir.childPath("testjob.job"), jobJson, string_utils::LineEndingPosix);
+      writeStringToFile(s_jobsDir.childPath("testjob2.job"), jobJson2, string_utils::LineEndingPosix);
 
       boost::shared_ptr<Api> api(new Api(s_testDir, true, seconds(2), seconds(1), comms, supervisor));
       CHECK_FALSE(api->init());
@@ -249,7 +252,7 @@ context("LocalSpawnerApiTests")
       job.lastUpdateTime = now + hours(1);
 
       std::string jobJson = json::write(job.toJson());
-      writeStringToFile(s_testDir.childPath("testjob3.job"), jobJson, string_utils::LineEndingPosix);
+      writeStringToFile(s_jobsDir.childPath("testjob3.job"), jobJson, string_utils::LineEndingPosix);
 
       boost::shared_ptr<Api> api(new Api(s_testDir, true, seconds(2), seconds(1), comms, supervisor));
       CHECK_FALSE(api->init());
@@ -430,9 +433,9 @@ context("LocalSpawnerApiTests")
 
       // save them to file
       std::string jobJson = json::write(job.toJson());
-      writeStringToFile(s_testDir.childPath("testjob4.job"), jobJson, string_utils::LineEndingPosix);
+      writeStringToFile(s_jobsDir.childPath("testjob4.job"), jobJson, string_utils::LineEndingPosix);
       std::string jobJson2 = json::write(job2.toJson());
-      writeStringToFile(s_testDir.childPath("testjob5.job"), jobJson2, string_utils::LineEndingPosix);
+      writeStringToFile(s_jobsDir.childPath("testjob5.job"), jobJson2, string_utils::LineEndingPosix);
 
       // initialize Api
       boost::shared_ptr<Api> api(new Api(s_testDir, true, hours(24), hours(1), comms, supervisor));

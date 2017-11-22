@@ -23,6 +23,8 @@
 #include <core/SafeConvert.hpp>
 #include <core/StringUtils.hpp>
 #include <core/system/Crypto.hpp>
+#include <core/system/FileMode.hpp>
+#include <core/system/PosixUser.hpp>
 #include <core/system/ShellUtils.hpp>
 
 #include <spawner/Util.hpp>
@@ -61,11 +63,54 @@ Error Api::init()
    comms_->registerRequestHandler((JobResourceUtilizationRequestHandler)
                                   boost::bind(&Api::getJobResourceUtilization, this, _1));
 
+   // setup jobs directory
+   createJobsDirectory();
+
+   // setup output path if necessary
+   if (saveUnspecifiedOutput_)
+      createOutputDirectory();
+
    Error error = bootstrap();
    if (error)
       return error;
 
    restartPruneTimer();
+
+   return Success();
+}
+
+Error Api::createJobsDirectory()
+{
+   jobsPath_ = FilePath(scratchPath_.childPath("jobs").absolutePath());
+
+   // ensure path exists
+   Error error = jobsPath_.ensureDirectory();
+   if (error)
+      return error;
+
+   // change its file permissions so that only the current user has access
+   // this will prevent users of the system for peeking/modifying others' jobs
+   error = core::system::changeFileMode(jobsPath_, core::system::UserReadWriteExecuteMode);
+   if (error)
+      return error;
+
+   return Success();
+}
+
+Error Api::createOutputDirectory()
+{
+   outputPath_ = FilePath(scratchPath_.childPath("output").absolutePath());
+
+   // ensure path exists
+   Error error = outputPath_.ensureDirectory();
+   if (error)
+      return error;
+
+   // change its file permissions so that only the executing user has full access
+   // automatically saved output should be unviewable by other users
+   error = core::system::changeFileMode(outputPath_, core::system::UserReadWriteExecuteMode);
+   if (error)
+      return error;
 
    return Success();
 }
@@ -86,7 +131,7 @@ Error Api::loadJobsFromFile()
 {
    std::vector<FilePath> files;
 
-   Error error = scratchPath_.children(&files);
+   Error error = jobsPath_.children(&files);
    if (error)
       return error;
 
@@ -295,9 +340,8 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
       std::string shellCommand = pJob->command + " " + argsStr;
 
       // redirect stdout/stderr streams if requested
-      boost::array<core::FilePath, 2> outputPaths = getJobOutputPaths(pJob);
-      const FilePath& stdoutFile = outputPaths[0];
-      const FilePath& stderrFile = outputPaths[1];
+      FilePath stdoutFile(pJob->stdoutFile);
+      FilePath stderrFile(pJob->stderrFile);
 
       if (!stdoutFile.empty())
          shellCommand += " > " + shell_utils::escape(stdoutFile.absolutePath());
@@ -708,7 +752,7 @@ void Api::sendJobNotRunningError(uint64_t requestId)
 FilePath Api::getJobFilePath(JobPtr pJob) const
 {
    std::string filename = pJob->id + ".job";
-   return scratchPath_.childPath(filename);
+   return jobsPath_.childPath(filename);
 }
 
 boost::array<FilePath, 2> Api::getJobOutputPaths(JobPtr pJob) const
@@ -719,12 +763,12 @@ boost::array<FilePath, 2> Api::getJobOutputPaths(JobPtr pJob) const
    if (!pJob->stdoutFile.empty())
       outputPaths[0] = FilePath(pJob->stdoutFile);
    else if (saveUnspecifiedOutput_)
-      outputPaths[0] = scratchPath_.childPath(pJob->id + ".stdout");
+      outputPaths[0] = outputPath_.childPath(pJob->id + ".stdout");
 
    if (!pJob->stderrFile.empty())
       outputPaths[1] = FilePath(pJob->stderrFile);
    else if (saveUnspecifiedOutput_)
-      outputPaths[1] = scratchPath_.childPath(pJob->id + ".stderr");
+      outputPaths[1] = outputPath_.childPath(pJob->id + ".stderr");
 
    return outputPaths;
 }
@@ -784,10 +828,10 @@ void Api::deleteJobOutputFile(const FilePath& outputFile)
    // only delete output files if they were automatically created by us
    // this only happens if the configuration setting is enabled and the job creator
    // does not specify output paths
-   // we can determine this is the case because the output will be stored in our scratch path
+   // we can determine this is the case because the output will be stored within our scratch path
    if (!outputFile.empty())
    {
-      if (outputFile.parent() == scratchPath_)
+      if (outputFile.parent() == outputPath_)
       {
          Error error = outputFile.removeIfExists();
          if (error)
