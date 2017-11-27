@@ -28,7 +28,7 @@ using namespace plugins;
 
 ResourceUtilizationStream::ResourceUtilizationStream(pid_t pid, uint64_t requestId,
                                                      boost::asio::io_service& ioService,
-                                                     OnStreamDataFunc onData) :
+                                                     OnResourceStreamDataFunc onData) :
    ioService_(ioService), onData_(onData), resourceUtilization_(pid), timer_(ioService)
 {
    addRequestId(requestId);

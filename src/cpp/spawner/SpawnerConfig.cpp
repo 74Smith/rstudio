@@ -215,10 +215,14 @@ private:
          // create the directory
          Error error = scratchPath.ensureDirectory();
          if (error)
+         {
+            LOG_ERROR_MESSAGE("Could not create scratch path: " + scratchPath.absolutePath() + ". "
+                              "Please create it and ensure the server user has full (rwx) access.");
             return error;
+         }
 
          // set strict default permissions
-         error = core::system::changeFileMode(scratchPath, core::system::UserReadWriteMode);
+         error = core::system::changeFileMode(scratchPath, core::system::UserReadWriteExecuteMode);
          if (error)
             return error;
       }

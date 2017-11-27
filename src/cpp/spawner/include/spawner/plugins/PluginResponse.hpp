@@ -57,7 +57,8 @@ enum class ResponseError : int
    PluginRestarted = 3,
    Timeout = 4,
    JobNotRunning = 5,
-   UnknownError = 6
+   JobOutputNotFound = 6,
+   UnknownError = 7
 };
 
 // PluginResponse
@@ -207,6 +208,7 @@ typedef boost::function<void(const boost::shared_ptr<JobControlResponse>&)> JobC
 struct JobOutputResponse : public PluginResponse
 {
    JobOutputResponse(const core::json::Object& json);
+   JobOutputResponse(uint64_t requestId, uint64_t responseId, const core::json::Object& output, bool complete);
    virtual int messageType() const { return ResponseType::JobOutputResponse; }
 
    // stream sequence id for ensuring proper ordering
@@ -214,6 +216,7 @@ struct JobOutputResponse : public PluginResponse
    int seqId;
 
    std::string output;
+   std::string outputType;
    bool complete;
 };
 

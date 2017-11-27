@@ -36,14 +36,14 @@ namespace impls {
 namespace local {
 
 typedef boost::function<void(const std::vector<plugins::StreamSequence>&,
-                             core::json::Object& object, bool complete)> OnStreamDataFunc;
+                             core::json::Object& object, bool complete)> OnResourceStreamDataFunc;
 
 class ResourceUtilizationStream : public boost::enable_shared_from_this<ResourceUtilizationStream>
 {
 public:
    ResourceUtilizationStream(pid_t pid, uint64_t requestId,
                              boost::asio::io_service& ioService,
-                             OnStreamDataFunc onData);
+                             OnResourceStreamDataFunc onData);
 
    core::Error init();
    void addRequestId(uint64_t requestId);
@@ -51,7 +51,7 @@ public:
 
 private:
    boost::asio::io_service& ioService_;
-   OnStreamDataFunc onData_;
+   OnResourceStreamDataFunc onData_;
    ResourceUtilization resourceUtilization_;
    boost::asio::deadline_timer timer_;
    std::map<uint64_t, plugins::StreamSequence> sequences_;

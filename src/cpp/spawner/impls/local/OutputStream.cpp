@@ -1,0 +1,231 @@
+/*
+ * OutputStream.cpp
+ *
+ * Copyright (C) 2017 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#include <boost/asio.hpp>
+#include <boost/bind.hpp>
+
+#include <core/SafeConvert.hpp>
+
+#include "OutputStream.hpp"
+
+namespace rstudio {
+namespace spawner {
+namespace impls {
+namespace local {
+
+using namespace core;
+using namespace core::system;
+
+OutputStream::OutputStream(AsioProcessSupervisor& supervisor, const FilePath& stdoutFile,
+                           const FilePath& stderrFile, OnOutputStreamDataFunc onData) :
+   supervisor_(supervisor), stdoutFile_(stdoutFile), stderrFile_(stderrFile), onData_(onData),
+   nextSeqId_(1)
+{
+}
+
+Error OutputStream::init()
+{
+   if (!stdoutFile_.empty() && !stdoutFile_.exists())
+   {
+      return systemError(boost::system::errc::no_such_file_or_directory,
+                         "No standard output file for job exists at " + stdoutFile_.absolutePath(),
+                         ERROR_LOCATION);
+   }
+
+   if (!stderrFile_.empty() && !stderrFile_.exists())
+   {
+      return systemError(boost::system::errc::no_such_file_or_directory,
+                         "No standard error file for job exists at " + stderrFile_.absolutePath(),
+                         ERROR_LOCATION);
+   }
+
+   if (stdoutFile_ == stderrFile_)
+   {
+      ProcessCallbacks callbacks;
+
+      callbacks.onExit = boost::bind(&OutputStream::onExitCallback,
+                                     boost::weak_ptr<OutputStream>(shared_from_this()),
+                                     OutputProcessType::Mixed, _1);
+
+      // specify mixed output since we cannot determine if the data read from tail
+      // is standard out or standard err
+      callbacks.onStdout = boost::bind(&OutputStream::reportOutputCallback,
+                                       boost::weak_ptr<OutputStream>(shared_from_this()),
+                                       "mixed", _2);
+
+      // launch tail to get the stdout/stderr
+      supervisor_.runCommand("tail -n +1 -f " + stdoutFile_.absolutePath(),
+                             ProcessOptions(), callbacks, &stdoutChild_);
+   }
+   else
+   {
+      if (!stdoutFile_.empty())
+      {
+         // launch tail process to receive standard output data
+         ProcessCallbacks stdoutCallbacks;
+         stdoutCallbacks.onExit = boost::bind(&OutputStream::onExitCallback,
+                                              boost::weak_ptr<OutputStream>(shared_from_this()),
+                                              OutputProcessType::Stdout, _1);
+
+         stdoutCallbacks.onStdout = boost::bind(&OutputStream::reportOutputCallback,
+                                                boost::weak_ptr<OutputStream>(shared_from_this()),
+                                                "stdout", _2);
+
+         supervisor_.runCommand("tail -n +1 -f " + stdoutFile_.absolutePath(),
+                                ProcessOptions(), stdoutCallbacks, &stdoutChild_);
+      }
+
+      if (!stderrFile_.empty())
+      {
+
+         ProcessCallbacks stderrCallbacks;
+         stderrCallbacks.onExit = boost::bind(&OutputStream::onExitCallback,
+                                              boost::weak_ptr<OutputStream>(shared_from_this()),
+                                              OutputProcessType::Stderr, _1);
+
+         stderrCallbacks.onStdout = boost::bind(&OutputStream::reportOutputCallback,
+                                                boost::weak_ptr<OutputStream>(shared_from_this()),
+                                                "stderr", _2);
+
+         // launch tail process to receive standard error data
+         supervisor_.runCommand("tail -n +1 -f " + stderrFile_.absolutePath(),
+                                ProcessOptions(), stderrCallbacks, &stderrChild_);
+      }
+   }
+
+   return Success();
+}
+
+void OutputStream::reportOutputCallback(const boost::weak_ptr<OutputStream>& weak,
+                                        const std::string& outputType, const std::string& output)
+{
+   // invoke method if instance is still alive
+   if (boost::shared_ptr<OutputStream> instance = weak.lock())
+   {
+      instance->reportOutput(outputType, output);
+   }
+}
+
+void OutputStream::reportOutput(const std::string& outputType, const std::string& output)
+{
+   json::Object response;
+   response["outputType"] = "mixed";
+   response["output"] = output;
+   response["seqId"] = getNextSeqId();
+
+   onData_(response, false);
+}
+
+void OutputStream::onExitCallback(const boost::weak_ptr<OutputStream>& weak,
+                                  OutputProcessType whichExited, int exitCode)
+{
+   // invoke method if instance is still alive
+   if (boost::shared_ptr<OutputStream> instance = weak.lock())
+   {
+      instance->onExit(whichExited, exitCode);
+   }
+}
+
+void OutputStream::onExit(OutputProcessType whichExited, int exitCode)
+{
+   boost::unique_lock<boost::mutex> lock(mutex_);
+
+   // if we are gracefully stopping, we don't care that our children exited
+   if (stopping_)
+      return;
+
+   // however, if we didn't stop the process ourselves, something is wrong
+   LOG_WARNING_MESSAGE("OutputStream tail process exited with code: " +
+                       safe_convert::numberToString(exitCode));
+
+   // stop the stream if all of our collection processes have exited
+   bool bothExited = false;
+
+   if (whichExited == OutputProcessType::Stdout)
+   {
+      stdoutExited_ = true;
+      bothExited = stderrFile_.empty() || stderrExited_;
+   }
+   else if (whichExited == OutputProcessType::Stderr)
+   {
+      stderrExited_ = true;
+      bothExited = stdoutFile_.empty() || stdoutExited_;
+   }
+   else
+   {
+      // both exited since they were the same process
+      bothExited = true;
+   }
+
+   if (bothExited)
+   {
+      completeStream(true);
+   }
+}
+
+bool OutputStream::removeRequestId(uint64_t requestId)
+{
+   // OutputStream is not a multi-stream, meaning it can only have one request associated with it
+   // this is because each stream needs to start from the beginning of the file output, therefore
+   // streams cannot be aggregated (since every request starts at a different period in time)
+   // this method is left here for generic stream canceling capability -
+   // invoking this method simply stops this stream completely
+
+   stopChildProcesses();
+   completeStream(false);
+
+   // return to indicate that we can be freed
+   return true;
+}
+
+void OutputStream::stopChildProcesses()
+{
+   boost::unique_lock<boost::mutex> lock(mutex_);
+   stopping_ = true;
+
+   if (stdoutChild_)
+   {
+      Error error = stdoutChild_->terminate();
+      if (error)
+         LOG_ERROR(error);
+   }
+
+   if (stderrChild_)
+   {
+      Error error = stderrChild_->terminate();
+      if (error)
+         LOG_ERROR(error);
+   }
+}
+
+void OutputStream::completeStream(bool sendCancel)
+{
+   // report with an empty object (no output or type)
+   json::Object response;
+   response["seqId"] = getNextSeqId();
+
+   if (sendCancel)
+      onData_(response, true);
+}
+
+uint64_t OutputStream::getNextSeqId()
+{
+   return nextSeqId_.fetch_add(1);
+}
+
+} // namespace local
+} // namespace impls
+} // namespace spawner
+} // namespace rstudio

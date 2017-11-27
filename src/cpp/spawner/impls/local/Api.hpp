@@ -28,6 +28,7 @@
 #include <impls/Job.hpp>
 #include <spawner/plugins/PluginRequest.hpp>
 
+#include "OutputStream.hpp"
 #include "ResourceUtilizationStream.hpp"
 
 namespace rstudio {
@@ -88,8 +89,20 @@ private:
    ResourceUtilizationStreamMap resourceStreams_;
    boost::shared_mutex resourceStreamsMutex_;
 
+   typedef std::map<std::string, boost::shared_ptr<OutputStream> > OutputStreamMap;
+   OutputStreamMap outputStreams_;
+   boost::shared_mutex outputStreamsMutex_;
+
    boost::shared_ptr<boost::asio::deadline_timer> pruneTimer_;
 
+   template <typename T>
+   void cancelStream(uint64_t requestId, const std::string& jobId,
+                     boost::shared_mutex& streamMutex, std::map<std::string, boost::shared_ptr<T>>& streamMap);
+
+   template <typename T>
+   void logStreamFree(const std::string& jobId);
+
+   bool authUserForJob(uint64_t requestId, const std::string& username, const std::string& jobId, JobPtr* ppJob);
    core::Error createJobsDirectory();
    core::Error createOutputDirectory();
 
@@ -125,6 +138,10 @@ private:
    void onResourceData(const std::string& jobId,
                        const std::vector<plugins::StreamSequence>&sequences,
                        core::json::Object& object, bool complete);
+   static void onOutputDataCallback(boost::weak_ptr<Api> weak, uint64_t requestId,
+                                    const std::string& jobId, core::json::Object& outputObj, bool complete);
+   void onOutputData(uint64_t requestId, const std::string& jobId,
+                     core::json::Object& outputObj, bool complete);
 };
 
 } // namespace local

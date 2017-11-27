@@ -300,12 +300,39 @@ JobOutputResponse::JobOutputResponse(const json::Object& json) :
 {
    Error error = json::readObject(data,
                                   "seqId", &seqId,
-                                  "output", &output,
                                   "complete", &complete);
    if (error)
    {
       LOG_ERROR(error);
       isValid_ = false;
+   }
+
+   Error optionalError = json::getOptionalParam(data, "output", std::string(), &output);
+   if (optionalError)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+   }
+
+   optionalError = json::getOptionalParam(data, "outputType", std::string(), &outputType);
+   if (optionalError)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+   }
+}
+
+JobOutputResponse::JobOutputResponse(uint64_t requestId, uint64_t responseId, const json::Object& output,
+                                     bool complete) :
+   PluginResponse(ResponseType::JobOutputResponse, requestId, responseId),
+   complete(complete)
+{
+   data["complete"] = complete;
+
+   // merge output json into encapsulating payload
+   for (const auto& pair : output)
+   {
+      data.insert(pair);
    }
 }
 
@@ -315,9 +342,9 @@ JobResourceUtilizationResponse::JobResourceUtilizationResponse(uint64_t response
    MultiStreamResponse(ResponseType::JobResourceUtilizationResponse, responseId, sequences),
    complete(complete)
 {
-   // merge json object containing sequences with resources json object
    data["complete"] = complete;
 
+   // merge json object containing sequences with resources json object
    for (const auto& pair : resourcesJson)
    {
       data.insert(pair);

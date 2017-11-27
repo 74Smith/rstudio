@@ -95,6 +95,7 @@ json::Object& scrubResponseObject(json::Object& response)
    response.erase("responseId");
    response.erase("messageType");
    response.erase("sequences");
+   response.erase("seqId");
    response.erase("complete");
    return response;
 }
@@ -117,14 +118,23 @@ bool encodeJobId(const std::string& cluster, const std::string& jobId, std::stri
       return false;
    }
 
+   // change the base-64 character '/'
+   // to something that is URL friendly
+   boost::replace_all(*pEncoded, "/", "-");
+
    return true;
 }
 
 bool decodeJobId(const std::string& jobId, std::string* pCluster, std::string* pRealId)
 {
+   // convert any occurrences of - to / since to reverse the construction of the original encoding
+   // the - character is used instead of / to make it usable in URLs
+   std::string jobIdCopy = jobId;
+   boost::replace_all(jobIdCopy, "-", "/");
+
    // base-64 decode the job ID
    std::vector<unsigned char> decoded;
-   Error error = core::system::crypto::base64Decode(jobId, &decoded);
+   Error error = core::system::crypto::base64Decode(jobIdCopy, &decoded);
    if (error)
    {
       LOG_ERROR(error);
@@ -513,7 +523,9 @@ void getJobOutput(boost::shared_ptr<ConnectionContext> pContext, const PathParam
    JobOutputResponseHandler onResponse =
    [=](const boost::shared_ptr<JobOutputResponse>& update)
    {
-      pContext->writeStreamResponse(update->output, http::status::Ok);
+      json::Object responseObject = scrubResponseObject(update->data);
+      if (!responseObject.empty())
+         pContext->writeStreamResponse(responseObject, http::status::Ok);
    };
 
    OnCompleteHandler onComplete = [=]()

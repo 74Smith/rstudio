@@ -267,7 +267,7 @@ std::string Api::generateId() const
 
    // since job ids make up part of job filenames, change the base-64 '/' character
    // to something that is more filesystem friendly
-   boost::replace_all(id, "/", "0");
+   boost::replace_all(id, "/", "-");
 
    return id;
 }
@@ -598,9 +598,142 @@ void Api::controlJob(boost::shared_ptr<JobControlRequest> request)
 
 }
 
+template <typename T>
+void Api::cancelStream(uint64_t requestId, const std::string& jobId,
+                       boost::shared_mutex& streamMutex, std::map<std::string, boost::shared_ptr<T>>& streamMap)
+{
+   boost::shared_lock<boost::shared_mutex> lock(streamMutex);
+   const auto iter = streamMap.find(jobId);
+   lock.unlock();
+
+   if (iter == streamMap.end())
+      return; // no stream active - do nothing
+
+   // remove this request id from the stream
+   // once the amount of streams listeners goes to 0, our cleanup callback will be invoked
+   // so we can free the stream object
+   bool empty = iter->second->removeRequestId(requestId);
+   if (empty)
+   {
+      // no one is subscribed to the stream anymore - free it
+      logStreamFree<T>(jobId);
+
+      boost::unique_lock<boost::shared_mutex> uniqueLock(streamMutex);
+      streamMap.erase(jobId);
+   }
+}
+
+template <typename T>
+void Api::logStreamFree(const std::string& jobId)
+{
+   util::debugLog([&]() { return "Final subscriber of unknown stream for job " + jobId +
+                                 " has disconnected - freeing stream"; });
+}
+
+template <>
+void Api::logStreamFree<ResourceUtilizationStream>(const std::string& jobId)
+{
+   util::debugLog([&]() { return "Final subscriber of resource utilization stream for job " + jobId +
+                                 " has disconnected - freeing stream"; });
+}
+
+template <>
+void Api::logStreamFree<OutputStream>(const std::string& jobId)
+{
+   util::debugLog([&]() { return "Final subscriber of output stream for job " + jobId +
+                                 " has disconnected - freeing stream"; });
+}
+
+bool Api::authUserForJob(uint64_t requestId, const std::string& username,
+                         const std::string& jobId, JobPtr* ppJob)
+{
+   boost::shared_lock<boost::shared_mutex> lock(jobsMutex_);
+   JobMap::const_iterator iter = jobs_.find(jobId);
+   lock.unlock();
+
+   if (iter == jobs_.end() || (username != "*" && username != iter->second->user))
+   {
+      comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                         ResponseError::JobNotFound,
+                                         "Job not found"));
+      return false;
+   }
+
+   *ppJob = iter->second;
+   return true;
+}
+
 void Api::getJobOutput(boost::shared_ptr<JobOutputRequest> request)
 {
+   const std::string& username = request->username;
+   const std::string& jobId = request->jobId;
+   bool cancel = request->cancel;
 
+   // stop the existing output stream (if any)
+   if (cancel)
+   {
+      cancelStream<OutputStream>(request->requestId, jobId, outputStreamsMutex_, outputStreams_);
+      return;
+   }
+
+   // check to make sure the requested job exists and that the user has access to it
+   JobPtr pJob;
+   if (!authUserForJob(request->requestId, username, jobId, &pJob))
+      return;
+
+   // user has access to check this job's output
+   // create a new stream
+   boost::array<FilePath, 2> outputPaths = getJobOutputPaths(pJob);
+   boost::shared_ptr<OutputStream> stream(
+            new OutputStream(supervisor_, outputPaths.at(0), outputPaths.at(1),
+                             boost::bind(&Api::onOutputDataCallback,
+                                         boost::weak_ptr<Api>(shared_from_this()),
+                                         request->requestId, jobId, _1, _2)));
+
+   // attempt to start the stream
+   Error error = stream->init();
+   if (error)
+   {
+      LOG_ERROR(error);
+
+      // let user know that the output could not be found
+      comms_->sendResponse(ErrorResponse(request->requestId, nextResponseId(),
+                                         ResponseError::JobOutputNotFound,
+                                         "The job output could not be found"));
+
+      return;
+   }
+
+   // successfully created and initialized stream - save it
+   boost::unique_lock<boost::shared_mutex> lock(outputStreamsMutex_);
+   outputStreams_.insert({jobId, stream});
+}
+
+void Api::onOutputDataCallback(boost::weak_ptr<Api> weak, uint64_t requestId, const std::string& jobId,
+                               json::Object& outputObj, bool complete)
+{
+   // only ivoke instance method if instance has not been freed
+   if (boost::shared_ptr<Api> instance = weak.lock())
+   {
+      instance->onOutputData(requestId, jobId, outputObj, complete);
+   }
+}
+
+void Api::onOutputData(uint64_t requestId, const std::string& jobId, json::Object& outputObj, bool complete)
+{
+   // create an output response and send it to the framework
+   JobOutputResponse response(requestId, nextResponseId(), outputObj, complete);
+   comms_->sendResponse(response);
+
+   // if the stream is complete, remove it from the stream collection
+   if (complete)
+   {
+      util::debugLog([&]() { return "Output stream for job " + jobId +
+                             " has completed - freeing stream"; });
+
+      boost::unique_lock<boost::shared_mutex> lock(outputStreamsMutex_);
+      outputStreams_.erase(jobId);
+   }
 }
 
 void Api::getJobResourceUtilization(boost::shared_ptr<JobResourceUtilizationRequest> request)
@@ -612,44 +745,15 @@ void Api::getJobResourceUtilization(boost::shared_ptr<JobResourceUtilizationRequ
    // stop the existing resource stream (if any)
    if (cancel)
    {
-      boost::shared_lock<boost::shared_mutex> lock(resourceStreamsMutex_);
-      ResourceUtilizationStreamMap::const_iterator iter = resourceStreams_.find(jobId);
-      lock.unlock();
-
-      if (iter == resourceStreams_.end())
-         return; // no stream active - do nothing
-
-      // remove this request id from the stream
-      // once the amount of streams listeners goes to 0, our cleanup callback will be invoked
-      // so we can free the stream object
-      bool empty = iter->second->removeRequestId(request->requestId);
-      if (empty)
-      {
-         // no one is subscribed to the stream anymore - free it
-         util::debugLog([&]() { return "Final subscriber of resource utilization stream for job " + jobId +
-                                " has disconnected - freeing stream"; });
-
-         boost::unique_lock<boost::shared_mutex> uniqueLock(resourceStreamsMutex_);
-         resourceStreams_.erase(jobId);
-      }
-
+      cancelStream<ResourceUtilizationStream>(request->requestId, jobId,
+                                              resourceStreamsMutex_, resourceStreams_);
       return;
    }
 
    // check to make sure the requested job exists and that the user has access to it
-   boost::shared_lock<boost::shared_mutex> lock(jobsMutex_);
-   JobMap::const_iterator iter = jobs_.find(jobId);
-   lock.unlock();
-
-   if (iter == jobs_.end() || (username != "*" && username != iter->second->user))
-   {
-      comms_->sendResponse(ErrorResponse(request->requestId, nextResponseId(),
-                                         ResponseError::JobNotFound,
-                                         "Job not found"));
+   JobPtr pJob;
+   if (!authUserForJob(request->requestId, username, jobId, &pJob))
       return;
-   }
-
-   JobPtr pJob = iter->second;
 
    // user has access to check this jobs' resource utilization
    // check to see if a resource stream already exists for this job
