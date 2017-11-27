@@ -53,7 +53,7 @@ struct MemoryAsioChildProcess : public core::system::IAsioAsyncChildProcess
       return hasExited;
    }
 
-   Error terminate()
+   Error terminate(bool)
    {
       hasExited = true;
       if (callbacks.onExit)

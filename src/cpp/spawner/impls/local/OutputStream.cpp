@@ -197,14 +197,14 @@ void OutputStream::stopChildProcesses()
 
    if (stdoutChild_)
    {
-      Error error = stdoutChild_->terminate();
+      Error error = stdoutChild_->terminate(true);
       if (error)
          LOG_ERROR(error);
    }
 
    if (stderrChild_)
    {
-      Error error = stderrChild_->terminate();
+      Error error = stderrChild_->terminate(true);
       if (error)
          LOG_ERROR(error);
    }

@@ -1406,9 +1406,19 @@ bool AsioAsyncChildProcess::exited()
    return pAsioImpl_->exited();
 }
 
-Error AsioAsyncChildProcess::terminate()
+Error AsioAsyncChildProcess::terminate(bool terminateChildren)
 {
    if (exited()) return Success();
+
+   // terminate children first - otherwise, we would not be able to the list of children
+   // since the parent would be dead and gone
+   if (terminateChildren)
+   {
+      pid_t childPid = pAsioImpl_->pid();
+      Error error = core::system::terminateChildProcesses(childPid, SIGKILL);
+      if (error)
+         LOG_ERROR(error);
+   }
 
    Error error = AsyncChildProcess::terminate();
    if (!error)

@@ -603,6 +603,7 @@ context("ApiTests")
       responseJson["responseId"] = 2;
       responseJson["messageType"] = ResponseType::JobOutputResponse;
       responseJson["output"] = output2;
+      responseJson["outputType"] = "mixed";
       responseJson["seqId"] = 2;
       responseJson["complete"] = true;
       std::string responseStr = json::write(responseJson);
@@ -610,6 +611,7 @@ context("ApiTests")
       responseJson["responseId"] = 1;
       responseJson["seqId"] = 1;
       responseJson["output"] = output1;
+      responseJson["outputType"] = "mixed";
       responseJson["complete"] = false;
       responseStr = json::write(responseJson);
       pluginFixture.jobOutputResponses.push_back(responseStr);
@@ -662,8 +664,22 @@ context("ApiTests")
       CHECK(chunks.size() == 2);
 
       // verify that the chunks are ordered properly
-      CHECK(chunks.at(0) == output1);
-      CHECK(chunks.at(1) == output2);
+      json::Value chunk1;
+      CHECK(json::parse(chunks.at(0), &chunk1));
+      json::Object obj1;
+      CHECK(chunk1.type() == json::ObjectType);
+      obj1 = chunk1.get_obj();
+      std::string receivedOutput1 = obj1["output"].get_str();
+
+      json::Value chunk2;
+      CHECK(json::parse(chunks.at(1), &chunk2));
+      json::Object obj2;
+      CHECK(chunk2.type() == json::ObjectType);
+      obj2 = chunk2.get_obj();
+      std::string receivedOutput2 = obj2["output"].get_str();
+
+      CHECK(receivedOutput1 == output1);
+      CHECK(receivedOutput2 == output2);
 
       server->stop();
       server->waitUntilStopped();

@@ -42,7 +42,7 @@ public:
    virtual bool exited() = 0;
 
    // terminates the process gracefully by sending SIGTERM
-   virtual Error terminate() = 0;
+   virtual Error terminate(bool terminateChildren = false) = 0;
 };
 
 // AsioAsyncChildProcess
@@ -65,7 +65,7 @@ public:
 
    virtual bool exited();
 
-   virtual Error terminate();
+   virtual Error terminate(bool terminateChildren = false);
 
    virtual bool hasNonWhitelistSubprocess() const;
    virtual bool hasWhitelistSubprocess() const;
