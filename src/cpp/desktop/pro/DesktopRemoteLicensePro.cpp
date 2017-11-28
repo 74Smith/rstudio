@@ -34,14 +34,13 @@ using namespace rstudio::core;
 
 namespace rstudio {
 namespace desktop {
-namespace pro {
 
 namespace {
 
 // how often to test floating license status
 int checkLicenseIntervalMS()
 {
-   return desktop::pro::timerValueMS(0 /*hours*/, 0 /*minutes*/, 10 /*seconds*/);
+   return timerValueMS(0 /*hours*/, 0 /*minutes*/, 10 /*seconds*/);
 }
 
 class ProcessOps : boost::noncopyable, public core::system::ProcessOperations
@@ -123,8 +122,8 @@ core::Error DesktopRemoteLicense::runLicenseManager(
    core::FilePath fullExe = options.workingDir.complete(exe);
 
    connect(pLicenseManagerProcess_,
-                         SIGNAL(finished(int, QProcess::ExitStatus)),
-                         this, SLOT(onLicenseManagerExited(int, QProcess::ExitStatus)));
+           SIGNAL(finished(int, QProcess::ExitStatus)),
+           this, SLOT(onLicenseManagerExited(int, QProcess::ExitStatus)));
    connect(pLicenseManagerProcess_, &QProcess::readyReadStandardOutput,
            this, &DesktopRemoteLicense::onReadyReadStdOut);
    connect(pLicenseManagerProcess_, &QProcess::readyReadStandardError,
@@ -146,10 +145,10 @@ core::Error DesktopRemoteLicense::runLicenseManager(
 
 void DesktopRemoteLicense::onCheckLicense()
 {
-   if (!activation::activation().allowProductUsage())
+   if (!activation().allowProductUsage())
    {
       pCheckLicenseTimer_->stop();
-      activation::activation().emitLicenseLostSignal();
+      activation().emitLicenseLostSignal();
    }
 }
 
@@ -198,9 +197,9 @@ void DesktopRemoteLicense::onCheckForInitialLeaseResponse()
          pWaitingMsgBox_.reset();
       }
 
-      if (activation::activation().allowProductUsage())
+      if (activation().allowProductUsage())
       {
-         activation::activation().emitLaunchFirstSession();
+         activation().emitLaunchFirstSession();
 
          // schedule periodic tests of license state (to catch losing the lease)
          pCheckLicenseTimer_.reset(new QTimer());
@@ -252,6 +251,5 @@ void DesktopRemoteLicense::onWaitingDialogFinished(int result)
    }
 }
 
-} // namespace pro
 } // namespace desktop
 } // namespace rstudio

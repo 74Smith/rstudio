@@ -24,14 +24,13 @@ using namespace rstudio::core;
 
 namespace rstudio {
 namespace desktop {
-namespace pro {
 
 namespace {
 
 // how often to revalidate local license key
 int localRefreshIntervalMS()
 {
-   return desktop::pro::timerValueMS(12 /*hours*/, 0 /*minutes*/, 30 /*seconds*/);
+   return timerValueMS(12 /*hours*/, 0 /*minutes*/, 30 /*seconds*/);
 }
 
 } // anonymous namespace
@@ -45,9 +44,9 @@ void DesktopLocalLicense::acquireLicense(const core::activation::LicenseManager&
    licenseManager_ = licenseManager;
    updateLicenseState();
 
-   if (!activation::activation().allowProductUsage())
+   if (!activation().allowProductUsage())
    {
-      activation::activation().showLicenseDialog();
+      activation().showLicenseDialog();
       return;
    }
 
@@ -55,18 +54,18 @@ void DesktopLocalLicense::acquireLicense(const core::activation::LicenseManager&
    connect(pUpdateLicenseTimer_.get(), &QTimer::timeout,
            this, &DesktopLocalLicense::onUpdateLicenseState);
    pUpdateLicenseTimer_->start(localRefreshIntervalMS());
-   activation::activation().emitLaunchFirstSession();
+   activation().emitLaunchFirstSession();
 }
 
 void DesktopLocalLicense::onUpdateLicenseState()
 {
    updateLicenseState();
-   if (!activation::activation().allowProductUsage())
+   if (!activation().allowProductUsage())
    {
       pUpdateLicenseTimer_->stop();
       disconnect(pUpdateLicenseTimer_.get(), &QTimer::timeout,
                  this, &DesktopLocalLicense::onUpdateLicenseState);
-      activation::activation().emitLicenseLostSignal();
+      activation().emitLicenseLostSignal();
    }
 }
 
@@ -76,6 +75,5 @@ bool DesktopLocalLicense::updateLicenseState()
 }
 
 
-} // namespace pro
 } // namespace desktop
 } // namespace rstudio

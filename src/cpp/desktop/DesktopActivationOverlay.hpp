@@ -35,7 +35,6 @@ namespace core {
 
 namespace rstudio {
 namespace desktop {
-namespace activation {
 
 class DesktopActivation;
 DesktopActivation& activation();
@@ -77,11 +76,10 @@ private:
 
 private:
    core::activation::LicenseManager licenseManager_;
-   boost::scoped_ptr<rstudio::desktop::pro::DesktopLocalLicense> localLicense_;
-   boost::scoped_ptr<rstudio::desktop::pro::DesktopRemoteLicense> remoteLicense_;
+   boost::scoped_ptr<DesktopLocalLicense> localLicense_;
+   boost::scoped_ptr<DesktopRemoteLicense> remoteLicense_;
 };
 
-} // namespace activation
 } // namespace desktop
 } // namespace rstudio
 

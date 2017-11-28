@@ -346,9 +346,10 @@ int ActivationContextFile::activateFile(const std::string& path)
    }
 
    // make sure we don't try to activate a file that's already activated
-   if (licenseFile_ == licenseFile)
+   if (licenseFile.isEquivalentTo(licenseFile_))
    {
-      reportError("moving license file", LF_E_ACTIVATED);
+      reportFailed("moving license file", LF_E_ACTIVATED);
+      return EXIT_FAILURE;
    }
 
    // did we find an existing file? if so, remove it first

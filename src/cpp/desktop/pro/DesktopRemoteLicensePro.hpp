@@ -40,7 +40,6 @@ namespace activation {
 
 namespace rstudio {
 namespace desktop {
-namespace pro {
 
 /**
  * DesktopRemoteLicense class deals with floating licenses. Obtains an initial license
@@ -87,7 +86,6 @@ private:
    boost::scoped_ptr<QMessageBox> pWaitingMsgBox_;
 };
 
-} // namespace pro
 } // namespace desktop
 } // namespace rstudio
 
