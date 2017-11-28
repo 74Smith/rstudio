@@ -30,6 +30,7 @@
 #include <core/ProgramOptions.hpp>
 #include <core/system/FileMode.hpp>
 #include <core/system/PosixSystem.hpp>
+#include <core/system/PosixUser.hpp>
 
 #include <spawner/ConfigConstants.hpp>
 #include <spawner/ConfigParams.hpp>
@@ -208,12 +209,18 @@ private:
          }
       }
 
+      // ensure that the server user exists
+      core::system::user::User serverUser;
+      Error error = core::system::user::userFromUsername(serverUser_, &serverUser);
+      if (error)
+         return error;
+
       // ensure that our scratch path exists
       FilePath scratchPath(scratchPath_);
       if (!scratchPath.exists())
       {
          // create the directory
-         Error error = scratchPath.ensureDirectory();
+         error = scratchPath.ensureDirectory();
          if (error)
          {
             LOG_ERROR_MESSAGE("Could not create scratch path: " + scratchPath.absolutePath() + ". "
@@ -221,8 +228,23 @@ private:
             return error;
          }
 
-         // set strict default permissions
-         error = core::system::changeFileMode(scratchPath, core::system::UserReadWriteExecuteMode);
+         // change the owner of the directory to the server user
+         // we only attempt to do this if we are root, otherwise the command would fail
+         if (core::system::effectiveUserIsRoot())
+         {
+            int res = ::chown(scratchPath.absolutePath().c_str(), serverUser.userId, serverUser.groupId);
+            if (res == -1)
+            {
+               error = systemError(errno, ERROR_LOCATION);
+               error.addProperty("path", scratchPath.absolutePath());
+               return error;
+            }
+         }
+
+         // set default permissions to rwxr-xr-x to allow everyone to read/traverse
+         // but give full access to the server user
+         error = core::system::changeFileMode(
+                  scratchPath, core::system::UserReadWriteExecuteGroupEveryoneReadExecuteMode);
          if (error)
             return error;
       }

@@ -101,6 +101,14 @@ int main (int argc, char * const argv[])
       return EXIT_FAILURE;
    }
 
+   // perform more stringent config validation
+   error = config.validate();
+   if (error)
+   {
+      LOG_ERROR(error);
+      return EXIT_FAILURE;
+   }
+
    // initialize secure cookie
    error = http::secure_cookie::initialize();
    if (error)
@@ -133,14 +141,6 @@ int main (int argc, char * const argv[])
             return EXIT_FAILURE;
          }
       }
-   }
-
-   // perform more stringent config validation
-   error = config.validate();
-   if (error)
-   {
-      LOG_ERROR(error);
-      return EXIT_FAILURE;
    }
 
    // initialize debug logging if requested

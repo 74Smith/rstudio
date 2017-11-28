@@ -37,8 +37,9 @@ typedef boost::function<void(core::json::Object& object, bool complete)> OnOutpu
 class OutputStream : public boost::enable_shared_from_this<OutputStream>
 {
 public:
-   OutputStream(core::system::AsioProcessSupervisor& supervisor, const core::FilePath& stdoutFile,
-                const core::FilePath& stderrFile, OnOutputStreamDataFunc onData);
+   OutputStream(core::system::AsioProcessSupervisor& supervisor, const std::string& user,
+                const core::FilePath& stdoutFile, const core::FilePath& stderrFile,
+                OnOutputStreamDataFunc onData);
 
    core::Error init();
    bool removeRequestId(uint64_t requestId);
@@ -52,6 +53,7 @@ private:
    };
 
    core::system::AsioProcessSupervisor& supervisor_;
+   std::string user_;
    core::FilePath stdoutFile_;
    core::FilePath stderrFile_;
    OnOutputStreamDataFunc onData_;

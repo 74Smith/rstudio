@@ -28,28 +28,18 @@ namespace local {
 using namespace core;
 using namespace core::system;
 
-OutputStream::OutputStream(AsioProcessSupervisor& supervisor, const FilePath& stdoutFile,
-                           const FilePath& stderrFile, OnOutputStreamDataFunc onData) :
-   supervisor_(supervisor), stdoutFile_(stdoutFile), stderrFile_(stderrFile), onData_(onData),
-   nextSeqId_(1)
+OutputStream::OutputStream(AsioProcessSupervisor& supervisor, const std::string& user,
+                           const FilePath& stdoutFile, const FilePath& stderrFile,
+                           OnOutputStreamDataFunc onData) :
+   supervisor_(supervisor), user_(user), stdoutFile_(stdoutFile), stderrFile_(stderrFile),
+   onData_(onData), nextSeqId_(1)
 {
 }
 
 Error OutputStream::init()
 {
-   if (!stdoutFile_.empty() && !stdoutFile_.exists())
-   {
-      return systemError(boost::system::errc::no_such_file_or_directory,
-                         "No standard output file for job exists at " + stdoutFile_.absolutePath(),
-                         ERROR_LOCATION);
-   }
-
-   if (!stderrFile_.empty() && !stderrFile_.exists())
-   {
-      return systemError(boost::system::errc::no_such_file_or_directory,
-                         "No standard error file for job exists at " + stderrFile_.absolutePath(),
-                         ERROR_LOCATION);
-   }
+   ProcessOptions options;
+   options.runAsUser = user_;
 
    if (stdoutFile_ == stderrFile_)
    {
@@ -67,7 +57,7 @@ Error OutputStream::init()
 
       // launch tail to get the stdout/stderr
       supervisor_.runCommand("tail -n +1 -f " + stdoutFile_.absolutePath(),
-                             ProcessOptions(), callbacks, &stdoutChild_);
+                             options, callbacks, &stdoutChild_);
    }
    else
    {
@@ -84,7 +74,7 @@ Error OutputStream::init()
                                                 "stdout", _2);
 
          supervisor_.runCommand("tail -n +1 -f " + stdoutFile_.absolutePath(),
-                                ProcessOptions(), stdoutCallbacks, &stdoutChild_);
+                                options, stdoutCallbacks, &stdoutChild_);
       }
 
       if (!stderrFile_.empty())
@@ -101,7 +91,7 @@ Error OutputStream::init()
 
          // launch tail process to receive standard error data
          supervisor_.runCommand("tail -n +1 -f " + stderrFile_.absolutePath(),
-                                ProcessOptions(), stderrCallbacks, &stderrChild_);
+                                options, stderrCallbacks, &stderrChild_);
       }
    }
 
@@ -121,7 +111,7 @@ void OutputStream::reportOutputCallback(const boost::weak_ptr<OutputStream>& wea
 void OutputStream::reportOutput(const std::string& outputType, const std::string& output)
 {
    json::Object response;
-   response["outputType"] = "mixed";
+   response["outputType"] = outputType;
    response["output"] = output;
    response["seqId"] = getNextSeqId();
 

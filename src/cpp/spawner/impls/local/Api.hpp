@@ -105,6 +105,8 @@ private:
    bool authUserForJob(uint64_t requestId, const std::string& username, const std::string& jobId, JobPtr* ppJob);
    core::Error createJobsDirectory();
    core::Error createOutputDirectory();
+   core::Error ensureUserOutputDirectory(const std::string& username);
+   core::FilePath getUserOutputDirectory(const std::string& username);
 
    core::Error bootstrap();
    core::Error loadJobsFromFile();
@@ -119,7 +121,9 @@ private:
    std::string generateId() const;
 
    core::FilePath getJobFilePath(JobPtr pJob) const;
-   boost::array<core::FilePath, 2> getJobOutputPaths(JobPtr pJob) const;
+   core::FilePath getJobOutputPath(const std::string& user, const std::string& jobId,
+                                   const std::string& outputPath, const std::string& suffix);
+   boost::array<core::FilePath, 2> getJobOutputPaths(JobPtr pJob);
 
    void saveJob(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob, bool persist = true);
    void writeJobToFile(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob);

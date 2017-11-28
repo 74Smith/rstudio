@@ -106,11 +106,59 @@ Error Api::createOutputDirectory()
    if (error)
       return error;
 
-   // change its file permissions so that only the executing user has full access
-   // automatically saved output should be unviewable by other users
-   error = core::system::changeFileMode(outputPath_, core::system::UserReadWriteExecuteMode);
+   // change its file permissions so that everyone has full access
+   // this will allow users to create their own output directories, but keep their output
+   // hidden from other users
+   error = core::system::changeFileMode(outputPath_, core::system::EveryoneReadWriteExecuteMode);
    if (error)
       return error;
+
+   return Success();
+}
+
+FilePath Api::getUserOutputDirectory(const std::string &username)
+{
+   return outputPath_.complete(username);
+}
+
+Error Api::ensureUserOutputDirectory(const std::string& username)
+{
+   FilePath userOutputPath = getUserOutputDirectory(username);
+   if (userOutputPath.exists())
+      return Success();
+
+   // spawn a process impersonating the user to create the directory
+   ProcessOptions options;
+   options.runAsUser = username;
+
+   ProcessResult result;
+   Error error = core::system::runCommand("mkdir " + userOutputPath.absolutePath() +
+                                          " && chmod 700 " + userOutputPath.absolutePath(),
+                                          options, &result);
+   if (error)
+   {
+      LOG_ERROR_MESSAGE("Could not create output directory " + userOutputPath.absolutePath() +
+                        " for user " + username);
+      return error;
+   }
+
+   if (result.exitStatus != 0)
+   {
+      LOG_ERROR_MESSAGE("Creating output directory " + userOutputPath.absolutePath() +
+                        " for user " + username + " exited with non-zero code " +
+                        safe_convert::numberToString(result.exitStatus));
+
+      util::debugLog([&]() { return "Create directory stdout: " + result.stdOut + "\n "
+                                    "Create directory stderr: " + result.stdErr; });
+   }
+
+   // check if the directory exists - if it does, we'll consider this a success
+   if (!userOutputPath.exists())
+   {
+      return systemError(boost::system::errc::no_such_file_or_directory,
+                         "Could not create output directory " + userOutputPath.absolutePath() +
+                         " for user " + username, ERROR_LOCATION);
+   }
 
    return Success();
 }
@@ -326,6 +374,15 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
       return;
    }
 
+   // guard against the user specifying the super-user - this should only be used on the requests
+   // from the framework for indicating special permissions - it is not usable on the actual job object
+   if (username == "*")
+   {
+      comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                         ResponseError::InvalidRequest, "Username invalid - wildcard not supported"));
+      return;
+   }
+
    // parse job command and arguments
    std::vector<std::string> jobArgs = pJob->args;
    std::string command = pJob->exe;
@@ -339,9 +396,10 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
       std::string argsStr = algorithm::join(jobArgs, " ");
       std::string shellCommand = pJob->command + " " + argsStr;
 
-      // redirect stdout/stderr streams if requested
-      FilePath stdoutFile(pJob->stdoutFile);
-      FilePath stderrFile(pJob->stderrFile);
+      // redirect stdout/stderr streams
+      boost::array<FilePath, 2> outputPaths = getJobOutputPaths(pJob);
+      FilePath stdoutFile = outputPaths[0];
+      FilePath stderrFile = outputPaths[1];
 
       if (!stdoutFile.empty())
          shellCommand += " > " + shell_utils::escape(stdoutFile.absolutePath());
@@ -685,7 +743,7 @@ void Api::getJobOutput(boost::shared_ptr<JobOutputRequest> request)
    // create a new stream
    boost::array<FilePath, 2> outputPaths = getJobOutputPaths(pJob);
    boost::shared_ptr<OutputStream> stream(
-            new OutputStream(supervisor_, outputPaths.at(0), outputPaths.at(1),
+            new OutputStream(supervisor_, username, outputPaths.at(0), outputPaths.at(1),
                              boost::bind(&Api::onOutputDataCallback,
                                          boost::weak_ptr<Api>(shared_from_this()),
                                          request->requestId, jobId, _1, _2)));
@@ -859,20 +917,32 @@ FilePath Api::getJobFilePath(JobPtr pJob) const
    return jobsPath_.childPath(filename);
 }
 
-boost::array<FilePath, 2> Api::getJobOutputPaths(JobPtr pJob) const
+FilePath Api::getJobOutputPath(const std::string& user, const std::string& jobId,
+                               const std::string& outputPath, const std::string& suffix)
 {
    // note: default output paths are only returned if we are configured to save unspecified output
+   if (!outputPath.empty())
+      return FilePath(outputPath);
+   else if (saveUnspecifiedOutput_)
+   {
+      Error error = ensureUserOutputDirectory(user);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return FilePath();
+      }
+      else
+         return getUserOutputDirectory(user).childPath(jobId + "." + suffix);
+   }
+   else
+      return FilePath();
+}
+
+boost::array<FilePath, 2> Api::getJobOutputPaths(JobPtr pJob)
+{
    boost::array<FilePath, 2> outputPaths;
-
-   if (!pJob->stdoutFile.empty())
-      outputPaths[0] = FilePath(pJob->stdoutFile);
-   else if (saveUnspecifiedOutput_)
-      outputPaths[0] = outputPath_.childPath(pJob->id + ".stdout");
-
-   if (!pJob->stderrFile.empty())
-      outputPaths[1] = FilePath(pJob->stderrFile);
-   else if (saveUnspecifiedOutput_)
-      outputPaths[1] = outputPath_.childPath(pJob->id + ".stderr");
+   outputPaths[0] = getJobOutputPath(pJob->user, pJob->id, pJob->stdoutFile, "stdout");
+   outputPaths[1] = getJobOutputPath(pJob->user, pJob->id, pJob->stderrFile, "stderr");
 
    return outputPaths;
 }

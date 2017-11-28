@@ -15,6 +15,8 @@
 
 #include <boost/thread.hpp>
 
+#include <core/system/FileMode.hpp>
+
 #include <spawner/ConfigConstants.hpp>
 
 #include "Options.hpp"
@@ -74,17 +76,30 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
    if (status.exit())
       return status;
 
-   // ensure scratch path exists
-   Error error = scratchPath().ensureDirectory();
-   if (error)
+   if (!scratchPath().exists())
    {
-      // if the scratch path does not exist, fail out as it is a critical component
-      // of the local spawner implementation
-      osWarnings << "Invalid scratch path - please ensure that it exists";
-      return ProgramStatus(true, boost::system::errc::no_such_file_or_directory);
+      // ensure scratch path exists
+      Error error = scratchPath().ensureDirectory();
+      if (error)
+      {
+         // if the scratch path does not exist, fail out as it is a critical component
+         // of the local spawner implementation
+         osWarnings << "Invalid scratch path - please ensure that it exists ";
+         return ProgramStatus(true, boost::system::errc::no_such_file_or_directory);
+      }
+
+      // set default permissions to rwxr-xr-x to allow everyone to read/traverse
+      // but give full access to the server user
+      error = core::system::changeFileMode(
+               scratchPath(), core::system::UserReadWriteExecuteGroupEveryoneReadExecuteMode);
+      if (error)
+      {
+         osWarnings << "Could not set permissions on scratch path - "
+                       "it is recommended to set them to rwxr-xr-x";
+         return ProgramStatus(true, error.code().value());
+      }
    }
 
-   // return status
    return status;
 }
 
