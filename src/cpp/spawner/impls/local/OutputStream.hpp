@@ -33,13 +33,14 @@ namespace impls {
 namespace local {
 
 typedef boost::function<void(core::json::Object& object, bool complete)> OnOutputStreamDataFunc;
+typedef boost::function<void()> OnOutputStreamErrorFunc;
 
 class OutputStream : public boost::enable_shared_from_this<OutputStream>
 {
 public:
    OutputStream(core::system::AsioProcessSupervisor& supervisor, const std::string& user,
                 const core::FilePath& stdoutFile, const core::FilePath& stderrFile,
-                OnOutputStreamDataFunc onData);
+                OnOutputStreamDataFunc onData, OnOutputStreamErrorFunc onError);
 
    core::Error init();
    bool removeRequestId(uint64_t requestId);
@@ -57,6 +58,7 @@ private:
    core::FilePath stdoutFile_;
    core::FilePath stderrFile_;
    OnOutputStreamDataFunc onData_;
+   OnOutputStreamErrorFunc onError_;
 
    std::atomic<uint64_t> nextSeqId_;
 
@@ -67,6 +69,7 @@ private:
    bool stopping_;
    bool stdoutExited_;
    bool stderrExited_;
+   std::atomic<bool> outputWritten_;
 
    static void reportOutputCallback(const boost::weak_ptr<OutputStream>& weak,
                                     const std::string& outputType, const std::string& output);

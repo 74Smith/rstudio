@@ -30,9 +30,10 @@ using namespace core::system;
 
 OutputStream::OutputStream(AsioProcessSupervisor& supervisor, const std::string& user,
                            const FilePath& stdoutFile, const FilePath& stderrFile,
-                           OnOutputStreamDataFunc onData) :
+                           OnOutputStreamDataFunc onData, OnOutputStreamErrorFunc onError) :
    supervisor_(supervisor), user_(user), stdoutFile_(stdoutFile), stderrFile_(stderrFile),
-   onData_(onData), nextSeqId_(1)
+   onData_(onData), onError_(onError), nextSeqId_(1), stopping_(false), stdoutExited_(false),
+   stderrExited_(false), outputWritten_(false)
 {
 }
 
@@ -115,6 +116,7 @@ void OutputStream::reportOutput(const std::string& outputType, const std::string
    response["output"] = output;
    response["seqId"] = getNextSeqId();
 
+   outputWritten_ = true;
    onData_(response, false);
 }
 
@@ -161,7 +163,15 @@ void OutputStream::onExit(OutputProcessType whichExited, int exitCode)
 
    if (bothExited)
    {
-      completeStream(true);
+      if (!outputWritten_)
+      {
+         // we have not written any output, meaning the tail processes exited on initial invocation
+         // this indicates that we were not able to read the output, almost certainly due to permissions
+         // or missing output files - send an error
+         onError_();
+      }
+      else
+         completeStream(true);
    }
 }
 

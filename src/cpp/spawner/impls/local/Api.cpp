@@ -177,6 +177,8 @@ Error Api::bootstrap()
 
 Error Api::loadJobsFromFile()
 {
+   LOG_INFO_MESSAGE("Loading jobs from file...");
+
    std::vector<FilePath> files;
 
    Error error = jobsPath_.children(&files);
@@ -218,6 +220,8 @@ Error Api::loadJobsFromFile()
          // check to make sure this job's process is still running - if not, simply discard it
          if (pJob->pid != boost::none && !core::system::isProcessRunning(pJob->pid.get()))
          {
+            util::debugLog([&]() { return "Deleting job data for finished job: " + pJob->id; });
+
             deleteJobFiles(pJob->lock(), pJob);
             continue;
          }
@@ -225,6 +229,8 @@ Error Api::loadJobsFromFile()
 
       saveJob(pJob->lock(), pJob, false);
    }
+
+   LOG_INFO_MESSAGE("Loaded " + safe_convert::numberToString(numJobs()) + " jobs from file");
 
    return Success();
 }
@@ -358,6 +364,9 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
 
    // assign a unique id to the job
    pJob->id = generateId();
+
+   // set the submission time of the job
+   pJob->submissionTime = boost::posix_time::microsec_clock::universal_time();
 
    // get username to run the job as
    std::string username = request->username;
@@ -746,25 +755,30 @@ void Api::getJobOutput(boost::shared_ptr<JobOutputRequest> request)
             new OutputStream(supervisor_, username, outputPaths.at(0), outputPaths.at(1),
                              boost::bind(&Api::onOutputDataCallback,
                                          boost::weak_ptr<Api>(shared_from_this()),
-                                         request->requestId, jobId, _1, _2)));
+                                         request->requestId, jobId, _1, _2),
+                             boost::bind(&Api::onOutputErrorCallback,
+                                         boost::weak_ptr<Api>(shared_from_this()),
+                                         request->requestId)));
 
    // attempt to start the stream
    Error error = stream->init();
    if (error)
    {
       LOG_ERROR(error);
-
-      // let user know that the output could not be found
-      comms_->sendResponse(ErrorResponse(request->requestId, nextResponseId(),
-                                         ResponseError::JobOutputNotFound,
-                                         "The job output could not be found"));
-
+      sendJobOutputNotFoundError(request->requestId);
       return;
    }
 
    // successfully created and initialized stream - save it
    boost::unique_lock<boost::shared_mutex> lock(outputStreamsMutex_);
    outputStreams_.insert({jobId, stream});
+}
+
+void Api::sendJobOutputNotFoundError(uint64_t requestId)
+{
+   comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                      ResponseError::JobOutputNotFound,
+                                      "The job output could not be found"));
 }
 
 void Api::onOutputDataCallback(boost::weak_ptr<Api> weak, uint64_t requestId, const std::string& jobId,
@@ -794,6 +808,15 @@ void Api::onOutputData(uint64_t requestId, const std::string& jobId, json::Objec
    }
 }
 
+void Api::onOutputErrorCallback(boost::weak_ptr<Api> weak, uint64_t requestId)
+{
+   // only ivoke instance method if instance has not been freed
+   if (boost::shared_ptr<Api> instance = weak.lock())
+   {
+      // error means the output could not be found - let user know
+      instance->sendJobOutputNotFoundError(requestId);
+   }
+}
 void Api::getJobResourceUtilization(boost::shared_ptr<JobResourceUtilizationRequest> request)
 {
    const std::string& username = request->username;
@@ -986,6 +1009,8 @@ void Api::deleteJobFiles(const boost::unique_lock<rstudio_boost::mutex> &jobLock
    // otherwise, the job could be edited in-memory while attempting to determine which files to delete
    BOOST_ASSERT(jobLock.owns_lock());
 
+   util::debugLog([&]() { return "Deleting job files for job: " + pJob->id; });
+
    FilePath jobFile(getJobFilePath(pJob));
    Error error = jobFile.removeIfExists();
    if (error)
@@ -993,23 +1018,53 @@ void Api::deleteJobFiles(const boost::unique_lock<rstudio_boost::mutex> &jobLock
 
    boost::array<FilePath, 2> outputPaths = getJobOutputPaths(pJob);
 
-   deleteJobOutputFile(FilePath(outputPaths[0]));
-   deleteJobOutputFile(FilePath(outputPaths[1]));
+   deleteJobOutputFile(pJob->user, FilePath(outputPaths[0]));
+   deleteJobOutputFile(pJob->user, FilePath(outputPaths[1]));
 }
 
-void Api::deleteJobOutputFile(const FilePath& outputFile)
+void Api::deleteJobOutputFile(const std::string& user, const FilePath& outputFile)
 {
    // only delete output files if they were automatically created by us
    // this only happens if the configuration setting is enabled and the job creator
    // does not specify output paths
-   // we can determine this is the case because the output will be stored within our scratch path
+   // we can determine this is the case because the output will be stored underneath our output path
    if (!outputFile.empty())
    {
-      if (outputFile.parent() == outputPath_)
+      if (outputFile.isWithin(outputPath_))
       {
-         Error error = outputFile.removeIfExists();
+         util::debugLog([&]() { return "Deleting job file: " + outputFile.absolutePath(); });
+
+         // spawn a process impersonating the user to remove the file
+         ProcessOptions options;
+         options.runAsUser = user;
+
+         ProcessResult result;
+         Error error = core::system::runCommand("rm -f " + outputFile.absolutePath(),
+                                                options, &result);
          if (error)
+         {
+            LOG_ERROR_MESSAGE("Could not delete output file " + outputFile.absolutePath());
             LOG_ERROR(error);
+            return;
+         }
+
+         if (result.exitStatus != 0)
+         {
+            LOG_ERROR_MESSAGE("Deleting output file " + outputFile.absolutePath() +
+                              " exited with non-zero code " +
+                              safe_convert::numberToString(result.exitStatus));
+
+            util::debugLog([&]() { return "Delete output file stdout: " + result.stdOut + "\n "
+                                          "Delete output file stderr: " + result.stdErr; });
+         }
+
+         // check if the file exists - if it does, we'll consider it an error
+         if (outputFile.exists())
+         {
+            LOG_ERROR(systemError(boost::system::errc::permission_denied,
+                                  "Could not delete output file " + outputFile.absolutePath(),
+                                  ERROR_LOCATION));
+         }
       }
    }
 }

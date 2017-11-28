@@ -128,11 +128,13 @@ private:
    void saveJob(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob, bool persist = true);
    void writeJobToFile(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob);
    void deleteJobFiles(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob);
-   void deleteJobOutputFile(const core::FilePath& outputFile);
+   void deleteJobOutputFile(const std::string& user, const core::FilePath& outputFile);
 
    void setLastUpdateTime(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob);
 
+   // error helpers
    void sendJobNotRunningError(uint64_t requestId);
+   void sendJobOutputNotFoundError(uint64_t requestId);
 
    // stream data handler endpoints
    static void onResourceDataCallback(const boost::weak_ptr<Api>& weak,
@@ -146,6 +148,7 @@ private:
                                     const std::string& jobId, core::json::Object& outputObj, bool complete);
    void onOutputData(uint64_t requestId, const std::string& jobId,
                      core::json::Object& outputObj, bool complete);
+   static void onOutputErrorCallback(boost::weak_ptr<Api> weak, uint64_t requestId);
 };
 
 } // namespace local

@@ -79,33 +79,30 @@ int main(int argc, char** argv)
    if (status.exit())
       return status.exitCode() ;
 
-   if (realUserIsRoot())
+   if (!realUserIsRoot())
    {
-      // restore effective root privilege
-      // this primes us to be able to effectively change users later
-      // this is necessary because the dropPriv and restorePriv functions maintain state
-      // and expect the effective user to start as root - in this case, our effective user
-      // is whatever the spawner framework launched as us, so we need to set it to root first
-      // before using the other privilege functions
-      Error error = restoreRoot();
-      if (error)
-      {
-         LOG_ERROR(error);
-         return EXIT_FAILURE;
-      }
+      // we require root privilege since we have a dependency on rsandbox which require root to run
+      return exitFailure("Local spawner requires root privilege to run", ERROR_LOCATION);
+   }
 
-      // give up root privilige if requested
-      std::string runAsUser = options.serverUser();
-      if (runAsUser != "root")
-      {
-         // drop root priv
-         Error error = temporarilyDropPriv(runAsUser);
-         if (error)
-         {
-            LOG_ERROR(error);
-            return EXIT_FAILURE;
-         }
-      }
+   // restore effective root privilege
+   // this primes us to be able to effectively change users later
+   // this is necessary because the dropPriv and restorePriv functions maintain state
+   // and expect the effective user to start as root - in this case, our effective user
+   // is whatever the spawner framework launched as us, so we need to set it to root first
+   // before using the other privilege functions
+   Error error = restoreRoot();
+   if (error)
+      return exitFailure(error, ERROR_LOCATION);
+
+   // give up root privilige if requested
+   std::string runAsUser = options.serverUser();
+   if (runAsUser != "root")
+   {
+      // drop root priv
+      Error error = temporarilyDropPriv(runAsUser);
+      if (error)
+         return exitFailure(error, ERROR_LOCATION);
    }
 
    // initialize debug logging if requested
@@ -121,9 +118,8 @@ int main(int argc, char** argv)
    // ensure rsandbox is installed
    if (!FilePath(impls::local::kSandboxPath).exists())
    {
-      LOG_ERROR_MESSAGE("Sandbox executable not found at: " + impls::local::kSandboxPath +
-                        " - it must be installed to use the local spawner");
-      return EXIT_FAILURE;
+      return exitFailure("Sandbox executable not found at: " + impls::local::kSandboxPath +
+                         " - it must be installed to use the local spawner", ERROR_LOCATION);
    }
 
    boost::shared_ptr<impls::FrameworkCommunicator> comms(
@@ -145,20 +141,14 @@ int main(int argc, char** argv)
                                                options.saveUnspecifiedOutput(),
                                                boost::posix_time::hours(options.jobExpiryHours()),
                                                boost::posix_time::hours(1), comms, supervisor));
-   Error error = api->init();
+   error = api->init();
    if (error)
-   {
-      LOG_ERROR(error);
-      return EXIT_FAILURE;
-   }
+      return exitFailure(error, ERROR_LOCATION);
 
    // start communication with Job Spawner framework
    error = comms->start();
    if (error)
-   {
-      LOG_ERROR(error);
-      return EXIT_FAILURE;
-   }
+      return exitFailure(error, ERROR_LOCATION);
 
    // wait for exit signal
    boost::unique_lock<boost::mutex> lock(s_mutex);
