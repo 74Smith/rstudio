@@ -82,7 +82,10 @@ context("ResourceUtilizationTests")
          exited = true;
       };
 
-      supervisor->runCommand(command, ProcessOptions(), callbacks, &proc);
+      ProcessOptions options;
+      options.threadSafe = true;
+
+      supervisor->runCommand(command, options, callbacks, &proc);
 
       ResourceUtilization resources(proc->pid());
       Error error = resources.init();
@@ -138,7 +141,10 @@ context("ResourceUtilizationTests")
          exited = true;
       };
 
-      supervisor->runCommand(command, ProcessOptions(), callbacks, &proc);
+      ProcessOptions options;
+      options.threadSafe = true;
+
+      supervisor->runCommand(command, options, callbacks, &proc);
 
       ResourceUtilization resources(proc->pid());
       Error error = resources.init();

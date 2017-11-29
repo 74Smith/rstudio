@@ -515,7 +515,7 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
 
    // build process options
    ProcessOptions options;
-   options.runAsUser = "root"; // rsandbox must be run with root privilege
+   options.threadSafe = true;
 
    // lock the job here to ensure that we are able to save its initial state
    // before updates are made (such as if the job exits)

@@ -68,6 +68,10 @@ const boost::posix_time::milliseconds kCheckSubprocDelay =
 const boost::posix_time::milliseconds kCheckCwdDelay =
                                          boost::posix_time::milliseconds(2000);
 
+// exit code for when a thread-safe spawn fails - chosen to be something "unique" enough to identify
+// since thread-safe forks cannot actually log effectively
+const int kThreadSafeForkErrorExit = 111;
+
 int resolveExitStatus(int status)
 {
    return WIFEXITED(status) ? WEXITSTATUS(status) : status;
@@ -431,6 +435,37 @@ Error ChildProcess::run()
    int fdError[2] = {0,0};
    int fdMaster = 0;
 
+   // build args (on heap so they stay around after exec)
+   // create set of args to pass (needs to include the cmd)
+   // this is done before calling fork as it is unsafe to use fork in multithreaded programs
+   // as any calls to malloc could potentially deadlock the child
+   std::vector<std::string> args;
+   args.push_back(exe_);
+   args.insert(args.end(), args_.begin(), args_.end());
+   using core::system::ProcessArgs;
+   ProcessArgs* pProcessArgs = new ProcessArgs(args);
+   ProcessArgs* pEnvironment = NULL;
+
+   if (options_.environment)
+   {
+      // build env (on heap, see comment above)
+      std::vector<std::string> env;
+      const Options& options = options_.environment.get();
+      for (Options::const_iterator
+               it = options.begin(); it != options.end(); ++it)
+      {
+         env.push_back(it->first + "=" + it->second);
+      }
+      pEnvironment = new ProcessArgs(env);
+   }
+
+   if (options_.threadSafe && options_.pseudoterminal)
+   {
+      return systemError(boost::system::errc::operation_not_supported,
+                         "Usage of threadSafe and pseudoterminal options together is not supported",
+                         ERROR_LOCATION);
+   }
+
    // pseudoterminal mode: fork using the special forkpty call
    if (options_.pseudoterminal)
    {
@@ -494,173 +529,194 @@ Error ChildProcess::run()
       // and continue rather than calling ::exit (we do this to avoid
       // strange error conditions related to global c++ objects being
       // torn down in a non-standard sequence).
-
-      // change user here if requested
-      if (!options_.runAsUser.empty())
+      if (!options_.threadSafe)
       {
-         // restore root
-         Error error = core::system::restorePriv();
-         if (error)
-            LOG_ERROR(error);
+         // note: forking is dangerous in a multithreaded environment
+         // the following code uses functions that are not async signal-safe
+         // (see http://man7.org/linux/man-pages/man7/signal-safety.7.html)
+         // if you spawn children within a multithreaded process, you MUST
+         // set threadSafe to true on process options, which provides much less
+         // functionality but guarantees that the child will not hang
 
-         // switch user
-         error = core::system::permanentlyDropPriv(options_.runAsUser);
-         if (error)
-            LOG_ERROR(error);
-      }
-
-      // check for an onAfterFork function
-       if (options_.onAfterFork)
-          options_.onAfterFork();
-
-      // if we didn't create a pseudoterminal then check the detachSession
-      // and terminateChildren options to see whether we need to setsid
-      // or setpgid(0,0). we skip the check for pseudoterminals because
-      // forkpty calls setsid internally
-      if (!options_.pseudoterminal)
-      {
-         // If options.detachSession is requested then separate.
-         if (options_.detachSession)
+         // change user here if requested
+         if (!options_.runAsUser.empty())
          {
-            if (::setsid() == -1)
+            // restore root
+            Error error = core::system::restorePriv();
+            if (error)
+               LOG_ERROR(error);
+
+            // switch user
+            error = core::system::permanentlyDropPriv(options_.runAsUser);
+            if (error)
+               LOG_ERROR(error);
+         }
+
+         // check for an onAfterFork function
+          if (options_.onAfterFork)
+             options_.onAfterFork();
+
+         // if we didn't create a pseudoterminal then check the detachSession
+         // and terminateChildren options to see whether we need to setsid
+         // or setpgid(0,0). we skip the check for pseudoterminals because
+         // forkpty calls setsid internally
+         if (!options_.pseudoterminal)
+         {
+            // If options.detachSession is requested then separate.
+            if (options_.detachSession)
             {
-               LOG_ERROR(systemError(errno, ERROR_LOCATION));
-               // intentionally fail forward (see note above)
+               if (::setsid() == -1)
+               {
+                  LOG_ERROR(systemError(errno, ERROR_LOCATION));
+                  // intentionally fail forward (see note above)
+               }
+            }
+            else if (options_.terminateChildren)
+            {
+               // No need to call ::setpgid(0,0) if ::setsid() was already called
+
+               // if options.terminateChildren is requested then obtain a new
+               // process group (using our own process id). this enables terminate
+               // to specify -pid to kill which will kill this process and all of
+               // its children. note that another side-effect is that this process
+               // will not automatically die with its parent, so the parent
+               // may want to kill all children from the processSupervisor on exit
+               if (::setpgid(0,0) == -1)
+               {
+                  LOG_ERROR(systemError(errno, ERROR_LOCATION));
+                  // intentionally fail forward (see note above)
+               }
             }
          }
-         else if (options_.terminateChildren)
-         {
-            // No need to call ::setpgid(0,0) if ::setsid() was already called
 
-            // if options.terminateChildren is requested then obtain a new
-            // process group (using our own process id). this enables terminate
-            // to specify -pid to kill which will kill this process and all of
-            // its children. note that another side-effect is that this process
-            // will not automatically die with its parent, so the parent
-            // may want to kill all children from the processSupervisor on exit
-            if (::setpgid(0,0) == -1)
-            {
-               LOG_ERROR(systemError(errno, ERROR_LOCATION));
-               // intentionally fail forward (see note above)
-            }
+         // clear the child signal mask
+         Error error = core::system::clearSignalMask();
+         if (error)
+         {
+            LOG_ERROR(error);
+            // intentionally fail forward (see note above)
          }
-      }
 
-      // clear the child signal mask
-      Error error = core::system::clearSignalMask();
-      if (error)
-      {
-         LOG_ERROR(error);
-         // intentionally fail forward (see note above)
-      }  
-
-      // pseudoterminal mode: file descriptor work is already handled
-      // by forkpty, all we need to do is configure terminal behavior
-      if (options_.pseudoterminal)
-      {
-         // get current attributes
-         struct termios termp;
-         Error error = posixCall<int>(
-            boost::bind(::tcgetattr, STDIN_FILENO, &termp),
-            ERROR_LOCATION);
-         if (!error)
+         // pseudoterminal mode: file descriptor work is already handled
+         // by forkpty, all we need to do is configure terminal behavior
+         if (options_.pseudoterminal)
          {
-            if (!options_.smartTerminal)
+            // get current attributes
+            struct termios termp;
+            Error error = posixCall<int>(
+               boost::bind(::tcgetattr, STDIN_FILENO, &termp),
+               ERROR_LOCATION);
+            if (!error)
             {
-               // Specify raw mode; not doing this for terminal (versus dumb
-               // shell) because on Linux, it broke things like "passwd"
-               // command's ability to collect passwords).
-               ::cfmakeraw(&termp);
+               if (!options_.smartTerminal)
+               {
+                  // Specify raw mode; not doing this for terminal (versus dumb
+                  // shell) because on Linux, it broke things like "passwd"
+                  // command's ability to collect passwords).
+                  ::cfmakeraw(&termp);
+               }
+               else
+               {
+                  // for smart terminals we need to echo back the user input
+                  termp.c_lflag |= ECHO;
+                  termp.c_oflag |= OPOST|ONLCR;
+
+                  // Turn off XON/XOFF flow control so Ctrl+S can be used by
+                  // the shell command-line editing instead of suspending output.
+                  termp.c_iflag &= ~(IXON|IXOFF);
+               }
+
+               // Don't ignore signals -- this is done
+               // so we can send Ctrl-C for interrupts
+               termp.c_lflag |= ISIG;
+
+               // set attribs
+               safePosixCall<int>(
+                     boost::bind(::tcsetattr, STDIN_FILENO, TCSANOW, &termp),
+                     ERROR_LOCATION);
+
+               // save the VINTR character
+               pImpl_->ctrlC = termp.c_cc[VINTR];
             }
             else
             {
-               // for smart terminals we need to echo back the user input
-               termp.c_lflag |= ECHO;
-               termp.c_oflag |= OPOST|ONLCR;
-
-               // Turn off XON/XOFF flow control so Ctrl+S can be used by
-               // the shell command-line editing instead of suspending output.
-               termp.c_iflag &= ~(IXON|IXOFF);
+               LOG_ERROR(error);
             }
-
-            // Don't ignore signals -- this is done
-            // so we can send Ctrl-C for interrupts
-            termp.c_lflag |= ISIG;
-
-            // set attribs
-            safePosixCall<int>(
-                  boost::bind(::tcsetattr, STDIN_FILENO, TCSANOW, &termp),
-                  ERROR_LOCATION);
-
-            // save the VINTR character
-            pImpl_->ctrlC = termp.c_cc[VINTR];
          }
+
+         // standard mode: close/redirect pipes
          else
          {
+            // close unused pipes -- intentionally fail forward (see note above)
+            closePipe(fdInput[WRITE], ERROR_LOCATION);
+            closePipe(fdOutput[READ], ERROR_LOCATION);
+            closePipe(fdError[READ], ERROR_LOCATION);
+
+            // wire standard streams (intentionally fail forward)
+            safePosixCall<int>(boost::bind(::dup2, fdInput[READ], STDIN_FILENO),
+                               ERROR_LOCATION);
+            safePosixCall<int>(boost::bind(::dup2, fdOutput[WRITE], STDOUT_FILENO),
+                               ERROR_LOCATION);
+            safePosixCall<int>(
+                  boost::bind(::dup2,
+                              options_.redirectStdErrToStdOut ? fdOutput[WRITE]
+                                                              : fdError[WRITE],
+                              STDERR_FILENO),
+                  ERROR_LOCATION);
+         }
+
+         // close all open file descriptors other than std streams
+         error = core::system::closeNonStdFileDescriptors();
+         if (error)
+         {
             LOG_ERROR(error);
+            // intentionally fail forward (see note above)
+         }
+
+         if (!options_.workingDir.empty())
+         {
+            if (::chdir(options_.workingDir.absolutePath().c_str()))
+            {
+               std::string message = "Error changing directory: '";
+               message += options_.workingDir.absolutePath().c_str();
+               message += "'";
+               LOG_ERROR(systemError(errno, message.c_str(), ERROR_LOCATION));
+            }
          }
       }
-
-      // standard mode: close/redirect pipes
       else
       {
-         // close unused pipes -- intentionally fail forward (see note above)
-         closePipe(fdInput[WRITE], ERROR_LOCATION);
-         closePipe(fdOutput[READ], ERROR_LOCATION);
-         closePipe(fdError[READ], ERROR_LOCATION);
+         // note: forking is dangerous in a multithreaded environment (see note above)
+         // this block must ONLY use async signal-safe functions and CANNOT
+         // dynamically allocate ANY memory or take locks of any kind
 
-         // wire standard streams (intentionally fail forward)
-         safePosixCall<int>(boost::bind(::dup2, fdInput[READ], STDIN_FILENO),
-                            ERROR_LOCATION);
-         safePosixCall<int>(boost::bind(::dup2, fdOutput[WRITE], STDOUT_FILENO),
-                            ERROR_LOCATION);
-         safePosixCall<int>(
-               boost::bind(::dup2,
-                           options_.redirectStdErrToStdOut ? fdOutput[WRITE]
-                                                           : fdError[WRITE],
-                           STDERR_FILENO),
-               ERROR_LOCATION);
+         // close pipe end that we do not need
+         // this is not critical and as such, is best effort
+         // no error checking is done as a result
+         ::close(fdInput[WRITE]);
+         ::close(fdOutput[READ]);
+         ::close(fdError[READ]);
+
+         // wire standard streams
+         // if an error occurs, we exit immediately as this is a critical error
+         // we use the form of exit, _exit, which forcefully tears down the process
+         // and does not attempt to run c++ cleanup code (as noted problematic above)
+         int result = ::dup2(fdInput[READ], STDIN_FILENO);
+         if (result == -1)
+            ::_exit(kThreadSafeForkErrorExit);
+
+         result = ::dup2(fdOutput[WRITE], STDOUT_FILENO);
+         if (result == -1)
+            ::_exit(kThreadSafeForkErrorExit);
+
+         result = ::dup2(options_.redirectStdErrToStdOut ? fdOutput[WRITE] : fdError[WRITE],
+                             STDERR_FILENO);
+         if (result == -1)
+            ::_exit(kThreadSafeForkErrorExit);
       }
-
-      // close all open file descriptors other than std streams
-      error = core::system::closeNonStdFileDescriptors();
-      if (error)
-      {
-         LOG_ERROR(error);
-         // intentionally fail forward (see note above)
-      }
-
-      if (!options_.workingDir.empty())
-      {
-         if (::chdir(options_.workingDir.absolutePath().c_str()))
-         {
-            std::string message = "Error changing directory: '";
-            message += options_.workingDir.absolutePath().c_str();
-            message += "'";
-            LOG_ERROR(systemError(errno, message.c_str(), ERROR_LOCATION));
-         }
-      }
-
-      // build args (on heap so they stay around after exec)
-      // create set of args to pass (needs to include the cmd)
-      std::vector<std::string> args;
-      args.push_back(exe_);
-      args.insert(args.end(), args_.begin(), args_.end());
-      using core::system::ProcessArgs;
-      ProcessArgs* pProcessArgs = new ProcessArgs(args);
 
       if (options_.environment)
       {
-         // build env (on heap, see comment above)
-         std::vector<std::string> env;
-         const Options& options = options_.environment.get();
-         for (Options::const_iterator
-                  it = options.begin(); it != options.end(); ++it)
-         {
-            env.push_back(it->first + "=" + it->second);
-         }
-         ProcessArgs* pEnvironment = new ProcessArgs(env);
-
          // execute
          ::execve(exe_.c_str(), pProcessArgs->args(), pEnvironment->args());
       }
@@ -670,13 +726,18 @@ Error ChildProcess::run()
          ::execv(exe_.c_str(), pProcessArgs->args()) ;
       }
 
-      // in the normal case control should never return from execv (it starts
-      // anew at main of the process pointed to by path). therefore, if we get
-      // here then there was an error
-      error = systemError(errno, ERROR_LOCATION);
-      error.addProperty("exe", exe_);
-      LOG_ERROR(error);
-      ::exit(EXIT_FAILURE);
+      if (!options_.threadSafe)
+      {
+         // in the normal case control should never return from execv (it starts
+         // anew at main of the process pointed to by path). therefore, if we get
+         // here then there was an error
+         Error error = systemError(errno, ERROR_LOCATION);
+         error.addProperty("exe", exe_);
+         LOG_ERROR(error);
+         ::exit(EXIT_FAILURE);
+      }
+      else
+         ::_exit(kThreadSafeForkErrorExit);
    }
 
    // parent
@@ -1406,19 +1467,9 @@ bool AsioAsyncChildProcess::exited()
    return pAsioImpl_->exited();
 }
 
-Error AsioAsyncChildProcess::terminate(bool terminateChildren)
+Error AsioAsyncChildProcess::terminate()
 {
    if (exited()) return Success();
-
-   // terminate children first - otherwise, we would not be able to the list of children
-   // since the parent would be dead and gone
-   if (terminateChildren)
-   {
-      pid_t childPid = pAsioImpl_->pid();
-      Error error = core::system::terminateChildProcesses(childPid, SIGKILL);
-      if (error)
-         LOG_ERROR(error);
-   }
 
    Error error = AsyncChildProcess::terminate();
    if (!error)

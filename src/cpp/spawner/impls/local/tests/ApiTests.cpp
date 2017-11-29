@@ -68,6 +68,11 @@ struct MemoryFrameworkCommunicator : IFrameworkCommunicator
       stopThreads();
    }
 
+   void waitForExit()
+   {
+      stopThreads();
+   }
+
    void workThread()
    {
       boost::asio::io_service::work work(ioService_);

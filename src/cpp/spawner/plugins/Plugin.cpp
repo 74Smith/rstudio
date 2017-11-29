@@ -225,7 +225,10 @@ boost::shared_ptr<IAsioAsyncChildProcess>
 Plugin::createChildProcess(boost::asio::io_service& ioService, const std::string& exePath)
 {
    std::vector<std::string> args = buildProcessArgs(cluster_->name());
+
    ProcessOptions options;
+   options.threadSafe = true;
+
    return boost::shared_ptr<IAsioAsyncChildProcess>(new AsioAsyncChildProcess(ioService, exePath, args, options));
 }
 

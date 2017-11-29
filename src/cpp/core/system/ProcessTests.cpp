@@ -87,6 +87,8 @@ context("ProcessTests")
 
       // create process options and callbacks
       ProcessOptions options;
+      options.threadSafe = true;
+
       ProcessCallbacks callbacks;
       int exitCode = -1;
       callbacks.onExit = boost::bind(&checkExitCode, _1, &exitCode);
@@ -115,6 +117,8 @@ context("ProcessTests")
 
       // create process options and callbacks
       ProcessOptions options;
+      options.threadSafe = true;
+
       ProcessCallbacks callbacks;
 
       int exitCode = -1;
@@ -181,6 +185,8 @@ context("ProcessTests")
 
       // create process options and callbacks
       ProcessOptions options;
+      options.threadSafe = true;
+
       ProcessCallbacks callbacks;
 
       int exitCode = -1;
@@ -204,6 +210,10 @@ context("ProcessTests")
       IoServiceFixture fixture;
 
       ProcessOptions options;
+      options.threadSafe = true;
+
+      options.threadSafe = true;
+
       ProcessCallbacks callbacks;
 
       int exitCode = -1;
@@ -245,6 +255,8 @@ context("ProcessTests")
 
          // create process options and callbacks
          ProcessOptions options;
+         options.threadSafe = true;
+
          ProcessCallbacks callbacks;
 
          callbacks.onExit = boost::bind(&checkExitCode, _1, exitCodes + i);
@@ -282,6 +294,8 @@ context("ProcessTests")
 
          // create process options and callbacks
          ProcessOptions options;
+         options.threadSafe = true;
+
          ProcessCallbacks callbacks;
 
          callbacks.onExit = boost::bind(&checkExitCode, _1, exitCodes + i);

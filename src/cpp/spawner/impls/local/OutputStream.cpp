@@ -40,7 +40,7 @@ OutputStream::OutputStream(AsioProcessSupervisor& supervisor, const std::string&
 Error OutputStream::init()
 {
    ProcessOptions options;
-   options.runAsUser = user_;
+   options.threadSafe = true;
 
    if (stdoutFile_ == stderrFile_)
    {
@@ -197,14 +197,14 @@ void OutputStream::stopChildProcesses()
 
    if (stdoutChild_)
    {
-      Error error = stdoutChild_->terminate(true);
+      Error error = stdoutChild_->terminate();
       if (error)
          LOG_ERROR(error);
    }
 
    if (stderrChild_)
    {
-      Error error = stderrChild_->terminate(true);
+      Error error = stderrChild_->terminate();
       if (error)
          LOG_ERROR(error);
    }

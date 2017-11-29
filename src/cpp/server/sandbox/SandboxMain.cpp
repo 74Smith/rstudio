@@ -123,7 +123,17 @@ int main(int argc, char * const argv[])
          return status.exitCode();
 
       // must have priv to run
-      if (!rstudio::core::system::effectiveUserIsRoot())
+      if (rstudio::core::system::realUserIsRoot())
+      {
+         if (!rstudio::core::system::effectiveUserIsRoot())
+         {
+            // restore effective root privilege
+            Error error = rstudio::core::system::restoreRoot();
+            if (error)
+               return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
+         }
+      }
+      else
       {
          Error error = systemError(permission_denied, ERROR_LOCATION);
          return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
