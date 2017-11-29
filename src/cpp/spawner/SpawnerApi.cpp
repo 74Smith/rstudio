@@ -519,6 +519,21 @@ void getJobOutput(boost::shared_ptr<ConnectionContext> pContext, const PathParam
    if (!getJobIdAndClusterFromPathParams(params, pContext, &cluster, &realJobId))
       return;
 
+   // get query parameters which indicate the type of output to read (if specified)
+   std::string outputType = pContext->connection()->request().queryParamValue("type");
+   if (outputType.empty())
+      outputType = "both";
+
+   if (outputType != "stdout" && outputType != "stderr" && outputType != "both")
+   {
+      // invalid output type specified - send an error
+      writeErrorResponse(
+               ApiError(http::status::BadRequest, 1,
+                        "Invalid query string parameter type: must be one of stdout, stderr, or both"),
+                         pContext);
+      return;
+   }
+
    // create response callback
    JobOutputResponseHandler onResponse =
    [=](const boost::shared_ptr<JobOutputResponse>& update)
@@ -535,7 +550,7 @@ void getJobOutput(boost::shared_ptr<ConnectionContext> pContext, const PathParam
 
    // construct request with a cancellation handle
    StreamCancellationHandle cancelHandle;
-   JobOutputRequest request(pContext->id(), pContext->user(), realJobId);
+   JobOutputRequest request(pContext->id(), pContext->user(), realJobId, outputType);
 
    // send request
    Error error = pluginManager()->sendRequest(cluster, request, &cancelHandle, onResponse,

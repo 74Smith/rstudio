@@ -242,6 +242,14 @@ JobOutputRequest::JobOutputRequest(uint64_t requestId, const std::string& userna
    data["cancel"] = cancel;
 }
 
+JobOutputRequest::JobOutputRequest(uint64_t requestId, const std::string& username,
+                                   const std::string& jobId, const std::string& outType) :
+   JobOutputRequest(requestId, username, jobId, false)
+{
+   outputType = outType;
+   data["outputType"] = outputType;
+}
+
 JobOutputRequest::JobOutputRequest(const json::Object& json) :
    PluginRequest(json)
 {
@@ -249,6 +257,13 @@ JobOutputRequest::JobOutputRequest(const json::Object& json) :
    if (error)
    {
       LOG_ERROR(error);
+      isValid_ = false;
+      return;
+   }
+
+   error = json::getOptionalParam(json, "outputType", std::string(), &outputType);
+   if (error)
+   {
       isValid_ = false;
       return;
    }

@@ -734,6 +734,7 @@ void Api::getJobOutput(boost::shared_ptr<JobOutputRequest> request)
 {
    const std::string& username = request->username;
    const std::string& jobId = request->jobId;
+   const std::string& outputType = request->outputType;
    bool cancel = request->cancel;
 
    // stop the existing output stream (if any)
@@ -749,10 +750,17 @@ void Api::getJobOutput(boost::shared_ptr<JobOutputRequest> request)
       return;
 
    // user has access to check this job's output
-   // create a new stream
+   // get the file paths of the job's output, specifying an empty path if it should be filtered out
+   // based on outputType parameter in the request
    boost::array<FilePath, 2> outputPaths = getJobOutputPaths(pJob);
+   FilePath stdout = (outputType.empty() || outputType == "stdout" || outputType == "both") ?
+            outputPaths.at(0) : FilePath();
+   FilePath stderr = (outputType.empty() || outputType == "stderr" || outputType == "both") ?
+            outputPaths.at(1) : FilePath();
+
+   // create a new stream
    boost::shared_ptr<OutputStream> stream(
-            new OutputStream(supervisor_, username, outputPaths.at(0), outputPaths.at(1),
+            new OutputStream(supervisor_, pJob->user, outputPaths.at(0), outputPaths.at(1),
                              boost::bind(&Api::onOutputDataCallback,
                                          boost::weak_ptr<Api>(shared_from_this()),
                                          request->requestId, jobId, _1, _2),

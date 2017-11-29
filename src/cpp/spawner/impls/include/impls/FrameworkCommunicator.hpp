@@ -48,6 +48,7 @@ public:
 
    virtual core::Error start() = 0;
    virtual void stop() = 0;
+   virtual void waitForExit() = 0;
 
 protected:
    boost::asio::io_service ioService_;
@@ -72,6 +73,7 @@ public:
    // start/stop communicator
    virtual core::Error start();
    virtual void stop();
+   virtual void waitForExit();
 
 private:
    struct RequestHandlerTypeVisitor : public boost::static_visitor<int>

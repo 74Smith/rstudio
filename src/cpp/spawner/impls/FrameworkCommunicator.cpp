@@ -95,25 +95,30 @@ void FrameworkCommunicator::registerRequestHandler(RequestHandler handler)
 
 void FrameworkCommunicator::stop()
 {
-   LOG_INFO_MESSAGE("Stopping FrameworkCommunicator");
-
    LOCK_MUTEX(mutex_)
    {
+      if (!running_)
+         return;
+
+      LOG_INFO_MESSAGE("Stopping FrameworkCommunicator");
+
       // stop heartbeating
       heartbeatTimer_->stop();
 
       // stop our io_service
       ioService_.stop();
 
-      // wait for all of our threads to exit
-      BOOST_FOREACH(const boost::shared_ptr<boost::thread>& thread, threads_)
-      {
-         thread->join();
-      }
-
       running_ = false;
    }
    END_LOCK_MUTEX
+}
+
+void FrameworkCommunicator::waitForExit()
+{
+   BOOST_FOREACH(const boost::shared_ptr<boost::thread>& thread, threads_)
+   {
+      thread->join();
+   }
 }
 
 void FrameworkCommunicator::onSendHeartbeatTimer()

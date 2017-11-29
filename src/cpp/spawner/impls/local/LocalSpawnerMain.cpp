@@ -158,6 +158,7 @@ int main(int argc, char** argv)
    // stop communicator before exiting process
    LOG_INFO_MESSAGE("Stopping plugin...");
    comms->stop();
+   comms->waitForExit();
 
    // kill all child processes, but don't bother waiting for them to exit
    supervisor.terminateAll();

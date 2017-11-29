@@ -197,11 +197,14 @@ struct JobOutputRequest : public PluginRequest
 {
    JobOutputRequest(uint64_t requestId, const std::string& username, const std::string& jobId,
                     bool cancel = false);
+   JobOutputRequest(uint64_t requestId, const std::string& username, const std::string& jobId,
+                    const std::string& outputType);
    JobOutputRequest(const core::json::Object& json);
 
    virtual int messageType() const { return RequestType::JobOutputRequest; }
 
    std::string jobId;
+   std::string outputType;
 
    // flag used to indicate whether or not to cancel the outstanding operation
    // this can be used to stop streaming updates when they are no longer needed
