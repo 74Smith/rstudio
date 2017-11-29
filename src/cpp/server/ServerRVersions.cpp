@@ -259,10 +259,13 @@ Error initialize()
    // override the system version with the closest match of enumerated versions
    // this allows the system default version to pick up any environment overrides
    // specified in the r versions file
-   r_util::RVersion overrideVersion = r_util::selectVersion(sysVersion.number(),
-                                                            sysVersion.homeDir().absolutePath(),
-                                                            versions);
-   server::r_environment::overrideSystemRVersion(overrideVersion);
+   if (!sysVersion.empty())
+   {
+      r_util::RVersion overrideVersion = r_util::selectVersion(sysVersion.number(),
+                                                               sysVersion.homeDir().absolutePath(),
+                                                               versions);
+      server::r_environment::overrideSystemRVersion(overrideVersion);
+   }
 
    // set fallback R version
    setFallbackRVersion(versions);
