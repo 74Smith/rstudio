@@ -101,6 +101,9 @@ private:
    template <typename T>
    void logStreamFree(const std::string& jobId);
 
+   template <typename T>
+   std::string getStreamKey(uint64_t requestId, const std::string& jobId);
+
    bool authUserForJob(uint64_t requestId, const std::string& username, const std::string& jobId, JobPtr* ppJob);
    core::Error createJobsDirectory();
    core::Error createOutputDirectory();
@@ -137,10 +140,11 @@ private:
 
    // stream data handler endpoints
    static void onResourceDataCallback(const boost::weak_ptr<Api>& weak,
+                                      uint64_t requestId,
                                       const std::string& jobId,
                                       const std::vector<plugins::StreamSequence>& sequences,
                                       core::json::Object& object, bool complete);
-   void onResourceData(const std::string& jobId,
+   void onResourceData(uint64_t requestId, const std::string& jobId,
                        const std::vector<plugins::StreamSequence>&sequences,
                        core::json::Object& object, bool complete);
    static void onOutputDataCallback(boost::weak_ptr<Api> weak, uint64_t requestId,

@@ -356,6 +356,20 @@ core::json::Object Job::toJson() const
    return object;
 }
 
+bool Job::getJobConfig(const std::string& configOption, std::string* pValue)
+{
+   for (const JobConfig& param : config)
+   {
+      if (param.name == configOption)
+      {
+         *pValue = param.value;
+         return true;
+      }
+   }
+
+   return false;
+}
+
 boost::unique_lock<boost::mutex>
 Job::lock()
 {

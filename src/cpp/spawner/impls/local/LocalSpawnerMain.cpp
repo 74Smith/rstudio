@@ -16,6 +16,7 @@
 #include <boost/asio.hpp>
 
 #include <core/FileLogWriter.hpp>
+#include <core/http/SecureCookie.hpp>
 #include <core/LogWriter.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/SyslogLogWriter.hpp>
@@ -95,6 +96,14 @@ int main(int argc, char** argv)
    Error error = restoreRoot();
    if (error)
       return exitFailure(error, ERROR_LOCATION);
+
+   // initialize secure cookie
+   error = http::secure_cookie::initialize();
+   if (error)
+   {
+      LOG_ERROR(error);
+      return EXIT_FAILURE;
+   }
 
    // give up root privilige if requested
    std::string runAsUser = options.serverUser();

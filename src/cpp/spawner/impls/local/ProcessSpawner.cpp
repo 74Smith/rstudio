@@ -15,7 +15,6 @@
 
 #include <boost/algorithm/string.hpp>
 
-#include <core/r_util/RSessionLaunchProfile.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/system/ShellUtils.hpp>
 #include <core/StringUtils.hpp>
@@ -31,12 +30,16 @@ namespace local {
 using namespace core;
 using namespace core::system;
 
-std::string ProcessSpawner::createSandboxLaunchProfile()
+std::string ProcessSpawner::createSandboxLaunchProfile(const std::string& username,
+                                                       const std::string& password)
 {
-   // create an empty launch profile for invoking the sandbox
-   // the launch profile is needed to specify the standard input
-   // to specify to the sandbox process, but we do not support sending input directly
+   // create a launch profile for invoking the sandbox
+   // the launch profile is needed to specify various options to rsandbox
    r_util::SessionLaunchProfile profile;
+   profile.context.username = username;
+   profile.password = password;
+
+   // serialize to json
    json::Object profileJson = r_util::sessionLaunchProfileToJson(profile);
    return json::write(profileJson);
 }
@@ -117,9 +120,9 @@ Error ProcessSpawner::runCommand(const std::string& command, const std::vector<s
    // format the command and arguments how rsandbox expects them
    std::vector<std::string> sandboxArgs = buildSandboxArgs(command, args, username);
 
-   // create a launch profile, which is required by rsandbox to deliver stdin to the child
-   // however, we do not support sending input to the child
-   std::string launchProfile = createSandboxLaunchProfile();
+   // create a launch profile, which is required by rsandbox to supply various options
+   // since we are not using pam profiles for running a simple command, use an empty password
+   std::string launchProfile = createSandboxLaunchProfile(username, std::string());
 
    // spawn a synchronous rsandbox child process
    ProcessOptions options;
@@ -144,17 +147,16 @@ Error ProcessSpawner::runCommandAsync(AsioProcessSupervisor& supervisor,
                                       const std::string& command, const std::vector<std::string>& args,
                                       const std::string& username, const std::string& stdoutFile,
                                       const std::string& stderrFile, const std::string& workingDirectory,
-                                      const std::string& pamProfile, const std::vector<Mount>& mounts,
-                                      const ProcessCallbacks& callbacks,
+                                      const std::string& pamProfile, const std::string& password,
+                                      const std::vector<Mount>& mounts, const ProcessCallbacks& callbacks,
                                       boost::shared_ptr<AsioAsyncChildProcess>* pChild)
 {
    // format the command and arguments how rsandbox expects them
    std::vector<std::string> sandboxArgs = buildSandboxArgs(command, args, username, stdoutFile, stderrFile,
                                                            workingDirectory, pamProfile, mounts);
 
-   // create a launch profile, which is required by rsandbox to deliver stdin to the child
-   // however, we do not support sending input to the child
-   std::string launchProfile = createSandboxLaunchProfile();
+   // create a launch profile, which is required by rsandbox to supply various options
+   std::string launchProfile = createSandboxLaunchProfile(username, password);
 
    // spawn an asynchronous rsandbox child process
    ProcessOptions options;
@@ -184,7 +186,7 @@ Error ProcessSpawner::runCommandAsync(AsioProcessSupervisor& supervisor,
 {
    std::string empty;
    return runCommandAsync(supervisor, command, std::vector<std::string>(), username, empty, empty, empty,
-                          empty, std::vector<Mount>(), callbacks, pChild);
+                          empty, empty, std::vector<Mount>(), callbacks, pChild);
 }
 
 Error ProcessSpawner::terminateAsyncChild(const std::string &username,

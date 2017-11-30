@@ -18,6 +18,7 @@
 #include <core/Algorithm.hpp>
 #include <core/DateTime.hpp>
 #include <core/FileSerializer.hpp>
+#include <core/http/SecureCookie.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/r_util/RSessionLaunchProfile.hpp>
 #include <core/SafeConvert.hpp>
@@ -338,6 +339,7 @@ void Api::getClusterInfo(boost::shared_ptr<ClusterInfoRequest> request)
 {
    json::Array configParams;
    configParams.push_back(JobConfig("pamProfile", "string").toJson());
+   configParams.push_back(JobConfig("encryptedPassword", "string").toJson());
 
    ClusterInfoResponse response(request->requestId, nextResponseId(), false, json::Array(),
                                 configParams, json::Array());
@@ -427,14 +429,42 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
    FilePath stdoutFile = outputPaths[0];
    FilePath stderrFile = outputPaths[1];
 
-   // extract pam profile from config options
+   // extract additional config options
    std::string pamProfile;
-   for (const JobConfig& param : pJob->config)
+   pJob->getJobConfig("pamProfile", &pamProfile);
+
+   std::string decryptedPassword;
+   std::string encryptedPassword;
+   if (pJob->getJobConfig("encryptedPassword", &encryptedPassword) &&!pamProfile.empty())
    {
-      if (param.name == "pamProfile")
+      // ensure that an initialization vector was supplied with the
+      // request for additional security - the IV will prevent same passwords
+      // from being detected if someone is eavesdropping on these requests
+      std::string iv;
+      if (!pJob->getJobConfig("initializationVetor", &iv))
       {
-         pamProfile = param.value;
-         break;
+         comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                            ResponseError::InvalidRequest, "initializationVector required"));
+         return;
+      }
+
+      if (iv.length() < 8)
+      {
+         comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                            ResponseError::InvalidRequest, "initializationVector too small "
+                                            "- must be at least 8 bytes"));
+         return;
+      }
+
+      // attempt to decrypt the password to forward on to rsandbox
+      Error error = crypto::decryptBase64EncodedString(encryptedPassword, http::secure_cookie::getKey(),
+                                                       iv, &decryptedPassword);
+      if (error)
+      {
+         comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
+                                            ResponseError::InvalidRequest, "Password or initializationVector"
+                                            " format is invalid"));
+         return;
       }
    }
 
@@ -443,8 +473,8 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
    boost::unique_lock<boost::mutex> lock = pJob->lock();
    boost::shared_ptr<AsioAsyncChildProcess> child;
    error = ProcessSpawner::runCommandAsync(supervisor_, command, jobArgs, username, stdoutFile.absolutePath(),
-                                           stderrFile.absolutePath(), workingDirectory, pamProfile, mounts,
-                                           callbacks, &child);
+                                           stderrFile.absolutePath(), workingDirectory, pamProfile,
+                                           decryptedPassword, mounts, callbacks, &child);
    if (error)
    {
       LOG_ERROR(error);
@@ -589,8 +619,10 @@ template <typename T>
 void Api::cancelStream(uint64_t requestId, const std::string& jobId,
                        boost::shared_mutex& streamMutex, std::map<std::string, boost::shared_ptr<T>>& streamMap)
 {
+   std::string streamKey = getStreamKey<T>(requestId, jobId);
+
    boost::shared_lock<boost::shared_mutex> lock(streamMutex);
-   const auto iter = streamMap.find(jobId);
+   const auto iter = streamMap.find(streamKey);
    lock.unlock();
 
    if (iter == streamMap.end())
@@ -606,8 +638,21 @@ void Api::cancelStream(uint64_t requestId, const std::string& jobId,
       logStreamFree<T>(jobId);
 
       boost::unique_lock<boost::shared_mutex> uniqueLock(streamMutex);
-      streamMap.erase(jobId);
+      streamMap.erase(streamKey);
    }
+}
+
+template <typename T>
+std::string Api::getStreamKey(uint64_t requestId, const std::string& jobId)
+{
+   return jobId;
+}
+
+template <>
+std::string Api::getStreamKey<OutputStream>(uint64_t requestId, const std::string& jobId)
+{
+   std::string mapKey = safe_convert::numberToString(requestId) + "." + jobId;
+   return mapKey;
 }
 
 template <typename T>
@@ -699,7 +744,7 @@ void Api::getJobOutput(boost::shared_ptr<JobOutputRequest> request)
 
    // successfully created and initialized stream - save it
    boost::unique_lock<boost::shared_mutex> lock(outputStreamsMutex_);
-   outputStreams_.insert({jobId, stream});
+   outputStreams_.insert({getStreamKey<OutputStream>(request->requestId, jobId), stream});
 }
 
 void Api::sendJobOutputNotFoundError(uint64_t requestId)
@@ -731,8 +776,9 @@ void Api::onOutputData(uint64_t requestId, const std::string& jobId, json::Objec
       util::debugLog([&]() { return "Output stream for job " + jobId +
                              " has completed - freeing stream"; });
 
+      std::string mapKey = getStreamKey<OutputStream>(requestId, jobId);
       boost::unique_lock<boost::shared_mutex> lock(outputStreamsMutex_);
-      outputStreams_.erase(jobId);
+      outputStreams_.erase(mapKey);
    }
 }
 
@@ -796,7 +842,7 @@ void Api::getJobResourceUtilization(boost::shared_ptr<JobResourceUtilizationRequ
                new ResourceUtilizationStream(pJob->pid.get(), request->requestId, comms_->ioService(),
                                              boost::bind(&Api::onResourceDataCallback,
                                                          boost::weak_ptr<Api>(shared_from_this()),
-                                                         jobId, _1, _2, _3)));
+                                                         request->requestId, jobId, _1, _2, _3)));
 
       // attempt to start the stream
       Error error = stream->init();
@@ -813,7 +859,8 @@ void Api::getJobResourceUtilization(boost::shared_ptr<JobResourceUtilizationRequ
       }
 
       // successfully created and initialized stream - save it
-      resourceStreams_.insert({jobId, stream});
+      std::string mapkey = getStreamKey<ResourceUtilizationStream>(request->requestId, jobId);
+      resourceStreams_.insert({mapkey, stream});
    }
    else
    {
@@ -826,6 +873,7 @@ void Api::getJobResourceUtilization(boost::shared_ptr<JobResourceUtilizationRequ
 }
 
 void Api::onResourceDataCallback(const boost::weak_ptr<Api>& weak,
+                                 uint64_t requestId,
                                  const std::string& jobId,
                                  const std::vector<plugins::StreamSequence>& sequences,
                                  core::json::Object& object, bool complete)
@@ -833,11 +881,12 @@ void Api::onResourceDataCallback(const boost::weak_ptr<Api>& weak,
    // only ivoke instance method if instance has not been freed
    if (boost::shared_ptr<Api> instance = weak.lock())
    {
-      instance->onResourceData(jobId, sequences, object, complete);
+      instance->onResourceData(requestId, jobId, sequences, object, complete);
    }
 }
 
-void Api::onResourceData(const std::string& jobId,const std::vector<StreamSequence>& sequences,
+void Api::onResourceData(uint64_t requestId, const std::string& jobId,
+                         const std::vector<StreamSequence>& sequences,
                          json::Object &object, bool complete)
 {
    // create a resource util response and send it to the framework
@@ -850,8 +899,9 @@ void Api::onResourceData(const std::string& jobId,const std::vector<StreamSequen
       util::debugLog([&]() { return "Resource utilization stream for job " + jobId +
                              " has completed (process likely exited) - freeing stream"; });
 
+      std::string mapKey = getStreamKey<ResourceUtilizationStream>(requestId, jobId);
       boost::unique_lock<boost::shared_mutex> lock(resourceStreamsMutex_);
-      resourceStreams_.erase(jobId);
+      resourceStreams_.erase(mapKey);
    }
 }
 

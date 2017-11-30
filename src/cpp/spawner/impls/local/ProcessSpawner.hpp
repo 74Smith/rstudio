@@ -15,6 +15,7 @@
 
 #include <boost/shared_ptr.hpp>
 
+#include <core/r_util/RSessionLaunchProfile.hpp>
 #include <core/system/PosixChildProcess.hpp>
 #include <core/system/PosixProcess.hpp>
 
@@ -50,8 +51,8 @@ public:
                    const std::string& command, const std::vector<std::string>& args,
                    const std::string& username, const std::string& stdoutFile,
                    const std::string& stderrFile, const std::string& workingDirectory,
-                   const std::string& pamProfile, const std::vector<Mount>& mounts,
-                   const core::system::ProcessCallbacks& callbacks,
+                   const std::string& pamProfile, const std::string& password,
+                   const std::vector<Mount>& mounts, const core::system::ProcessCallbacks& callbacks,
                    boost::shared_ptr<core::system::AsioAsyncChildProcess>* pChild = nullptr);
 
    static core::Error
@@ -59,7 +60,7 @@ public:
                        const boost::shared_ptr<core::system::AsioAsyncChildProcess>& child);
 
 private:
-   static std::string createSandboxLaunchProfile();
+   static std::string createSandboxLaunchProfile(const std::string& username, const std::string& password);
 
    static std::vector<std::string> buildSandboxArgs(const std::string& command,
                                                     const std::vector<std::string>& args,

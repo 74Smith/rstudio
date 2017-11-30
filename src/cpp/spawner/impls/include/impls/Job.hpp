@@ -127,6 +127,8 @@ public:
    boost::posix_time::ptime lastUpdateTime;
    boost::posix_time::ptime submissionTime;
 
+   bool getJobConfig(const std::string& configOption, std::string* pValue);
+
    struct Status
    {
       static constexpr const char* Pending = "Pending";
