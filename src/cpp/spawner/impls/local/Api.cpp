@@ -17,16 +17,12 @@
 
 #include <core/Algorithm.hpp>
 #include <core/DateTime.hpp>
-#include <core/FileSerializer.hpp>
 #include <core/http/SecureCookie.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/r_util/RSessionLaunchProfile.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/StringUtils.hpp>
 #include <core/system/Crypto.hpp>
-#include <core/system/FileMode.hpp>
-#include <core/system/PosixUser.hpp>
-#include <core/system/ShellUtils.hpp>
 
 #include <spawner/Util.hpp>
 
@@ -48,7 +44,7 @@ Api::Api(const FilePath& scratchPath,
          const boost::posix_time::time_duration& jobPruneCheckTime,
          boost::shared_ptr<IFrameworkCommunicator> comms,
          core::system::AsioProcessSupervisor& supervisor) :
-   scratchPath_(scratchPath), saveUnspecifiedOutput_(saveUnspecifiedOutput),
+   fileUtils_(scratchPath, saveUnspecifiedOutput),
    jobExpirationTime_(jobExpirationTime), jobPruneCheckTime_(jobPruneCheckTime),
    comms_(comms), supervisor_(supervisor), responseId_(0)
 {
@@ -65,14 +61,11 @@ Error Api::init()
    comms_->registerRequestHandler((JobResourceUtilizationRequestHandler)
                                   boost::bind(&Api::getJobResourceUtilization, this, _1));
 
-   // setup jobs directory
-   createJobsDirectory();
+   Error error = fileUtils_.init();
+   if (error)
+      return error;
 
-   // setup output path if necessary
-   if (saveUnspecifiedOutput_)
-      createOutputDirectory();
-
-   Error error = bootstrap();
+   error = bootstrap();
    if (error)
       return error;
 
@@ -81,156 +74,32 @@ Error Api::init()
    return Success();
 }
 
-Error Api::createJobsDirectory()
-{
-   jobsPath_ = FilePath(scratchPath_.childPath("jobs").absolutePath());
-
-   // ensure path exists
-   Error error = jobsPath_.ensureDirectory();
-   if (error)
-      return error;
-
-   // change its file permissions so that only the current user has access
-   // this will prevent users of the system for peeking/modifying others' jobs
-   error = core::system::changeFileMode(jobsPath_, core::system::UserReadWriteExecuteMode);
-   if (error)
-      return error;
-
-   return Success();
-}
-
-Error Api::createOutputDirectory()
-{
-   outputPath_ = FilePath(scratchPath_.childPath("output").absolutePath());
-
-   // ensure path exists
-   Error error = outputPath_.ensureDirectory();
-   if (error)
-      return error;
-
-   // change its file permissions so that everyone has full access
-   // this will allow users to create their own output directories, but keep their output
-   // hidden from other users
-   error = core::system::changeFileMode(outputPath_, core::system::EveryoneReadWriteExecuteMode);
-   if (error)
-      return error;
-
-   return Success();
-}
-
-FilePath Api::getUserOutputDirectory(const std::string &username)
-{
-   return outputPath_.complete(username);
-}
-
-Error Api::ensureUserOutputDirectory(const std::string& username)
-{
-   FilePath userOutputPath = getUserOutputDirectory(username);
-   if (userOutputPath.exists())
-      return Success();
-
-   // spawn a process impersonating the user to create the directory
-   ProcessResult result;
-   Error error = ProcessSpawner::runCommand("mkdir " + userOutputPath.absolutePath() +
-                                            " && chmod 700 " + userOutputPath.absolutePath(),
-                                            username, &result);
-
-   if (error)
-   {
-      LOG_ERROR_MESSAGE("Could not create output directory " + userOutputPath.absolutePath() +
-                        " for user " + username);
-      return error;
-   }
-
-   if (result.exitStatus != 0)
-   {
-      LOG_ERROR_MESSAGE("Creating output directory " + userOutputPath.absolutePath() +
-                        " for user " + username + " exited with non-zero code " +
-                        safe_convert::numberToString(result.exitStatus));
-
-      util::debugLog([&]() { return "Create directory stdout: " + result.stdOut + "\n "
-                                    "Create directory stderr: " + result.stdErr; });
-   }
-
-   // check if the directory exists - if it does, we'll consider this a success
-   if (!userOutputPath.exists())
-   {
-      return systemError(boost::system::errc::no_such_file_or_directory,
-                         "Could not create output directory " + userOutputPath.absolutePath() +
-                         " for user " + username, ERROR_LOCATION);
-   }
-
-   return Success();
-}
-
 Error Api::bootstrap()
 {
-   Error error = loadJobsFromFile();
+   // load jobs from file
+   std::vector<JobPtr> jobs;
+   Error error = fileUtils_.loadJobsFromFile(&jobs);
    if (error)
       return error;
 
-   // prune any jobs that may have expired while the program was not running
-   pruneExpiredJobs();
-
-   return Success();
-}
-
-Error Api::loadJobsFromFile()
-{
-   LOG_INFO_MESSAGE("Loading jobs from file...");
-
-   std::vector<FilePath> files;
-
-   Error error = jobsPath_.children(&files);
-   if (error)
-      return error;
-
-   for (const FilePath& file : files)
+   // save jobs in memory
+   for (const JobPtr& pJob : jobs)
    {
-      // only look at *.job files
-      if (file.absolutePath().find(".job") == std::string::npos)
-         continue;
-
-      // read the file contents from disk
-      std::string jobJson;
-      error = core::readStringFromFile(file, &jobJson, string_utils::LineEndingPosix);
-      if (error)
-         return error;
-
-      // deserialize the job from json to in-memory object
-      json::Value jobObject;
-      if (!json::parse(jobJson, &jobObject) || jobObject.type() != json::ObjectType)
-      {
-         // if we cannot parse the json, we don't consider this a hard failure,
-         // but we will log an error to inform the user that something is wrong
-         LOG_ERROR_MESSAGE("Could not deserialize job json for file " + file.absolutePath());
-         continue;
-      }
-
-      JobPtr pJob;
-      error = Job::fromJson(jobObject.get_obj(), &pJob);
-      if (error)
-      {
-         LOG_ERROR_MESSAGE("Could not read job json as job object for file " + file.absolutePath());
-         continue;
-      }
-
       if (pJob->status == impls::Job::Status::Running)
       {
-         // check to make sure this job's process is still running - if not, simply discard it
+         // check to make sure this job's process is still running - if not, change its state to Finished
          if (pJob->pid != boost::none && !core::system::isProcessRunning(pJob->pid.get()))
          {
-            util::debugLog([&]() { return "Deleting job data for finished job: " + pJob->id; });
-
-            deleteJobFiles(pJob->lock(), pJob);
-            continue;
+            util::debugLog([&]() { return "Marking no longer running job finished: " + pJob->id; });
+            pJob->status = impls::Job::Status::Finished;
          }
       }
 
       saveJob(pJob->lock(), pJob, false);
    }
 
-   LOG_INFO_MESSAGE("Loaded " + safe_convert::numberToString(numJobs()) + " jobs from file");
+   // prune any jobs that may have expired while the program was not running
+   pruneExpiredJobs();
 
    return Success();
 }
@@ -302,7 +171,7 @@ void Api::pruneExpiredJobs()
       util::debugLog([&]() { return "Pruning job " + pJob->id; });
 
       // erase job files
-      deleteJobFiles(pJob->lock(), pJob);
+      fileUtils_.deleteJobFiles(pJob->lock(), pJob);
 
       // erase from memory
       jobs_.erase(iter);
@@ -412,7 +281,7 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
       pJob->status = impls::Job::Status::Finished;
       setLastUpdateTime(lock, pJob);
 
-      writeJobToFile(lock, pJob);
+      fileUtils_.writeJobToFile(lock, pJob);
    };
 
    callbacks.onStderr = [=](ProcessOperations&, const std::string& output)
@@ -425,7 +294,7 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
    const std::string& workingDirectory = pJob->workingDirectory;
    const std::vector<Mount>& mounts = pJob->mounts;
 
-   boost::array<FilePath, 2> outputPaths = getJobOutputPaths(pJob);
+   boost::array<FilePath, 2> outputPaths = fileUtils_.getJobOutputPaths(pJob);
    FilePath stdoutFile = outputPaths[0];
    FilePath stderrFile = outputPaths[1];
 
@@ -717,7 +586,7 @@ void Api::getJobOutput(boost::shared_ptr<JobOutputRequest> request)
    // user has access to check this job's output
    // get the file paths of the job's output, specifying an empty path if it should be filtered out
    // based on outputType parameter in the request
-   boost::array<FilePath, 2> outputPaths = getJobOutputPaths(pJob);
+   boost::array<FilePath, 2> outputPaths = fileUtils_.getJobOutputPaths(pJob);
    FilePath stdout = (outputType.empty() || outputType == "stdout" || outputType == "both") ?
             outputPaths.at(0) : FilePath();
    FilePath stderr = (outputType.empty() || outputType == "stderr" || outputType == "both") ?
@@ -791,6 +660,7 @@ void Api::onOutputErrorCallback(boost::weak_ptr<Api> weak, uint64_t requestId)
       instance->sendJobOutputNotFoundError(requestId);
    }
 }
+
 void Api::getJobResourceUtilization(boost::shared_ptr<JobResourceUtilizationRequest> request)
 {
    const std::string& username = request->username;
@@ -912,42 +782,6 @@ void Api::sendJobNotRunningError(uint64_t requestId)
                                       "The job is not currently running"));
 }
 
-FilePath Api::getJobFilePath(JobPtr pJob) const
-{
-   std::string filename = pJob->id + ".job";
-   return jobsPath_.childPath(filename);
-}
-
-FilePath Api::getJobOutputPath(const std::string& user, const std::string& jobId,
-                               const std::string& outputPath, const std::string& suffix)
-{
-   // note: default output paths are only returned if we are configured to save unspecified output
-   if (!outputPath.empty())
-      return FilePath(outputPath);
-   else if (saveUnspecifiedOutput_)
-   {
-      Error error = ensureUserOutputDirectory(user);
-      if (error)
-      {
-         LOG_ERROR(error);
-         return FilePath();
-      }
-      else
-         return getUserOutputDirectory(user).childPath(jobId + "." + suffix);
-   }
-   else
-      return FilePath();
-}
-
-boost::array<FilePath, 2> Api::getJobOutputPaths(JobPtr pJob)
-{
-   boost::array<FilePath, 2> outputPaths;
-   outputPaths[0] = getJobOutputPath(pJob->user, pJob->id, pJob->stdoutFile, "stdout");
-   outputPaths[1] = getJobOutputPath(pJob->user, pJob->id, pJob->stderrFile, "stderr");
-
-   return outputPaths;
-}
-
 void Api::saveJob(const boost::unique_lock<boost::mutex>& jobLock,
                   JobPtr pJob, bool persist)
 {
@@ -963,84 +797,7 @@ void Api::saveJob(const boost::unique_lock<boost::mutex>& jobLock,
    if (persist)
    {
       // store job on disk
-      writeJobToFile(jobLock, pJob);
-   }
-}
-
-void Api::writeJobToFile(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob)
-{
-   // assert that job lock is held - the job lock MUST be acquired before calling this method
-   // otherwise, the job could be edited in-memory while attempting to be stored
-   BOOST_ASSERT(jobLock.owns_lock());
-
-   std::string jsonContents = json::write(pJob->toJson());
-
-   Error error = core::writeStringToFile(getJobFilePath(pJob), jsonContents,
-                                         string_utils::LineEndingPosix);
-   if (error)
-      LOG_ERROR(error);
-}
-
-void Api::deleteJobFiles(const boost::unique_lock<rstudio_boost::mutex> &jobLock, JobPtr pJob)
-{
-   // assert that job lock is held - the job lock MUST be acquired before calling this method
-   // otherwise, the job could be edited in-memory while attempting to determine which files to delete
-   BOOST_ASSERT(jobLock.owns_lock());
-
-   util::debugLog([&]() { return "Deleting job files for job: " + pJob->id; });
-
-   FilePath jobFile(getJobFilePath(pJob));
-   Error error = jobFile.removeIfExists();
-   if (error)
-      LOG_ERROR(error);
-
-   boost::array<FilePath, 2> outputPaths = getJobOutputPaths(pJob);
-
-   deleteJobOutputFile(pJob->user, FilePath(outputPaths[0]));
-   deleteJobOutputFile(pJob->user, FilePath(outputPaths[1]));
-}
-
-void Api::deleteJobOutputFile(const std::string& user, const FilePath& outputFile)
-{
-   // only delete output files if they were automatically created by us
-   // this only happens if the configuration setting is enabled and the job creator
-   // does not specify output paths
-   // we can determine this is the case because the output will be stored underneath our output path
-   if (!outputFile.empty())
-   {
-      if (outputFile.isWithin(outputPath_))
-      {
-         util::debugLog([&]() { return "Deleting job file: " + outputFile.absolutePath(); });
-
-         // spawn a process impersonating the user to remove the file
-         ProcessResult result;
-         Error error = ProcessSpawner::runCommand("rm -f " + outputFile.absolutePath(),
-                                                  user, &result);
-         if (error)
-         {
-            LOG_ERROR_MESSAGE("Could not delete output file " + outputFile.absolutePath());
-            LOG_ERROR(error);
-            return;
-         }
-
-         if (result.exitStatus != 0)
-         {
-            LOG_ERROR_MESSAGE("Deleting output file " + outputFile.absolutePath() +
-                              " exited with non-zero code " +
-                              safe_convert::numberToString(result.exitStatus));
-
-            util::debugLog([&]() { return "Delete output file stdout: " + result.stdOut + "\n "
-                                          "Delete output file stderr: " + result.stdErr; });
-         }
-
-         // check if the file exists - if it does, we'll consider it an error
-         if (outputFile.exists())
-         {
-            LOG_ERROR(systemError(boost::system::errc::permission_denied,
-                                  "Could not delete output file " + outputFile.absolutePath(),
-                                  ERROR_LOCATION));
-         }
-      }
+      fileUtils_.writeJobToFile(jobLock, pJob);
    }
 }
 

@@ -29,6 +29,7 @@
 #include <spawner/plugins/PluginRequest.hpp>
 
 #include "Constants.hpp"
+#include "FileUtils.hpp"
 #include "OutputStream.hpp"
 #include "ResourceUtilizationStream.hpp"
 
@@ -65,15 +66,11 @@ public:
    void getJobResourceUtilization(boost::shared_ptr<JobResourceUtilizationRequest> request);
 
 private:
-   core::FilePath scratchPath_;
-   bool saveUnspecifiedOutput_;
+   FileUtils fileUtils_;
    boost::posix_time::time_duration jobExpirationTime_;
    boost::posix_time::time_duration jobPruneCheckTime_;
    boost::shared_ptr<IFrameworkCommunicator> comms_;
    core::system::AsioProcessSupervisor& supervisor_;
-
-   core::FilePath jobsPath_;
-   core::FilePath outputPath_;
 
    std::atomic<uint64_t> responseId_;
 
@@ -105,13 +102,9 @@ private:
    std::string getStreamKey(uint64_t requestId, const std::string& jobId);
 
    bool authUserForJob(uint64_t requestId, const std::string& username, const std::string& jobId, JobPtr* ppJob);
-   core::Error createJobsDirectory();
-   core::Error createOutputDirectory();
-   core::Error ensureUserOutputDirectory(const std::string& username);
-   core::FilePath getUserOutputDirectory(const std::string& username);
+   void saveJob(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob, bool persist = true);
 
    core::Error bootstrap();
-   core::Error loadJobsFromFile();
 
    void restartPruneTimer();
    void pruneExpiredJobs();
@@ -121,16 +114,6 @@ private:
 
    uint64_t nextResponseId() { return responseId_.fetch_add(1) + 1; }
    std::string generateId() const;
-
-   core::FilePath getJobFilePath(JobPtr pJob) const;
-   core::FilePath getJobOutputPath(const std::string& user, const std::string& jobId,
-                                   const std::string& outputPath, const std::string& suffix);
-   boost::array<core::FilePath, 2> getJobOutputPaths(JobPtr pJob);
-
-   void saveJob(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob, bool persist = true);
-   void writeJobToFile(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob);
-   void deleteJobFiles(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob);
-   void deleteJobOutputFile(const std::string& user, const core::FilePath& outputFile);
 
    void setLastUpdateTime(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob);
 

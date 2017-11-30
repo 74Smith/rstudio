@@ -1,0 +1,298 @@
+/*
+ * FileUtils.cpp
+ *
+ * Copyright (C) 2017 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#include <core/FileSerializer.hpp>
+#include <core/SafeConvert.hpp>
+#include <core/system/FileMode.hpp>
+#include <core/system/PosixUser.hpp>
+
+#include <spawner/Util.hpp>
+
+#include "FileUtils.hpp"
+#include "ProcessSpawner.hpp"
+
+namespace rstudio {
+namespace spawner {
+namespace impls {
+namespace local {
+
+using namespace core;
+using namespace core::system;
+
+FileUtils::FileUtils(const FilePath& scratchPath, bool saveUnspecifiedOutput) :
+   scratchPath_(scratchPath), saveUnspecifiedOutput_(saveUnspecifiedOutput)
+{
+   jobsPath_ = scratchPath_.childPath("jobs");
+   outputPath_ = scratchPath_.childPath("output");
+}
+
+Error FileUtils::init()
+{
+   // setup jobs directory
+   Error error = createJobsDirectory();
+   if (error)
+      return error;
+
+   // setup output path
+   error = createOutputDirectory();
+   if (error)
+      return error;
+
+   return Success();
+}
+
+Error FileUtils::createJobsDirectory()
+{
+   // ensure path exists
+   Error error = jobsPath_.ensureDirectory();
+   if (error)
+      return error;
+
+   // change its file permissions so that only the current user has access
+   // this will prevent users of the system for peeking/modifying others' jobs
+   error = core::system::changeFileMode(jobsPath_, core::system::UserReadWriteExecuteMode);
+   if (error)
+      return error;
+
+   return Success();
+}
+
+Error FileUtils::createOutputDirectory()
+{
+   // ensure path exists
+   Error error = outputPath_.ensureDirectory();
+   if (error)
+      return error;
+
+   // change its file permissions so that everyone has full access
+   // this will allow users to create their own output directories, but keep their output
+   // hidden from other users
+   error = core::system::changeFileMode(outputPath_, core::system::EveryoneReadWriteExecuteMode);
+   if (error)
+      return error;
+
+   return Success();
+}
+
+FilePath FileUtils::getUserOutputDirectory(const std::string &username)
+{
+   return outputPath_.complete(username);
+}
+
+Error FileUtils::ensureUserOutputDirectory(const std::string& username)
+{
+   FilePath userOutputPath = getUserOutputDirectory(username);
+   if (userOutputPath.exists())
+      return Success();
+
+   // spawn a process impersonating the user to create the directory
+   ProcessResult result;
+   Error error = ProcessSpawner::runCommand("mkdir " + userOutputPath.absolutePath() +
+                                            " && chmod 700 " + userOutputPath.absolutePath(),
+                                            username, &result);
+
+   if (error)
+   {
+      LOG_ERROR_MESSAGE("Could not create output directory " + userOutputPath.absolutePath() +
+                        " for user " + username);
+      return error;
+   }
+
+   if (result.exitStatus != 0)
+   {
+      LOG_ERROR_MESSAGE("Creating output directory " + userOutputPath.absolutePath() +
+                        " for user " + username + " exited with non-zero code " +
+                        safe_convert::numberToString(result.exitStatus));
+
+      util::debugLog([&]() { return "Create directory stdout: " + result.stdOut + "\n "
+                                    "Create directory stderr: " + result.stdErr; });
+   }
+
+   // check if the directory exists - if it does, we'll consider this a success
+   if (!userOutputPath.exists())
+   {
+      return systemError(boost::system::errc::no_such_file_or_directory,
+                         "Could not create output directory " + userOutputPath.absolutePath() +
+                         " for user " + username, ERROR_LOCATION);
+   }
+
+   return Success();
+}
+
+FilePath FileUtils::getJobFilePath(JobPtr pJob) const
+{
+   std::string filename = pJob->id + ".job";
+   return jobsPath_.childPath(filename);
+}
+
+FilePath FileUtils::getJobOutputPath(const std::string& user, const std::string& jobId,
+                                     const std::string& outputPath, const std::string& suffix)
+{
+   // note: default output paths are only returned if we are configured to save unspecified output
+   if (!outputPath.empty())
+      return FilePath(outputPath);
+   else if (saveUnspecifiedOutput_)
+   {
+      Error error = ensureUserOutputDirectory(user);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return FilePath();
+      }
+      else
+         return getUserOutputDirectory(user).childPath(jobId + "." + suffix);
+   }
+   else
+      return FilePath();
+}
+
+boost::array<FilePath, 2> FileUtils::getJobOutputPaths(JobPtr pJob)
+{
+   boost::array<FilePath, 2> outputPaths;
+   outputPaths[0] = getJobOutputPath(pJob->user, pJob->id, pJob->stdoutFile, "stdout");
+   outputPaths[1] = getJobOutputPath(pJob->user, pJob->id, pJob->stderrFile, "stderr");
+
+   return outputPaths;
+}
+
+void FileUtils::writeJobToFile(const boost::unique_lock<boost::mutex>& jobLock, JobPtr pJob)
+{
+   // assert that job lock is held - the job lock MUST be acquired before calling this method
+   // otherwise, the job could be edited in-memory while attempting to be stored
+   BOOST_ASSERT(jobLock.owns_lock());
+
+   std::string jsonContents = json::write(pJob->toJson());
+
+   Error error = core::writeStringToFile(getJobFilePath(pJob), jsonContents,
+                                         string_utils::LineEndingPosix);
+   if (error)
+      LOG_ERROR(error);
+}
+
+void FileUtils::deleteJobFiles(const boost::unique_lock<rstudio_boost::mutex> &jobLock, JobPtr pJob)
+{
+   // assert that job lock is held - the job lock MUST be acquired before calling this method
+   // otherwise, the job could be edited in-memory while attempting to determine which files to delete
+   BOOST_ASSERT(jobLock.owns_lock());
+
+   util::debugLog([&]() { return "Deleting job files for job: " + pJob->id; });
+
+   FilePath jobFile(getJobFilePath(pJob));
+   Error error = jobFile.removeIfExists();
+   if (error)
+      LOG_ERROR(error);
+
+   boost::array<FilePath, 2> outputPaths = getJobOutputPaths(pJob);
+
+   deleteJobOutputFile(pJob->user, FilePath(outputPaths[0]));
+   deleteJobOutputFile(pJob->user, FilePath(outputPaths[1]));
+}
+
+void FileUtils::deleteJobOutputFile(const std::string& user, const FilePath& outputFile)
+{
+   // only delete output files if they were automatically created by us
+   // this only happens if the configuration setting is enabled and the job creator
+   // does not specify output paths
+   // we can determine this is the case because the output will be stored underneath our output path
+   if (!outputFile.empty())
+   {
+      if (outputFile.isWithin(outputPath_))
+      {
+         util::debugLog([&]() { return "Deleting job file: " + outputFile.absolutePath(); });
+
+         // spawn a process impersonating the user to remove the file
+         ProcessResult result;
+         Error error = ProcessSpawner::runCommand("rm -f " + outputFile.absolutePath(),
+                                                  user, &result);
+         if (error)
+         {
+            LOG_ERROR_MESSAGE("Could not delete output file " + outputFile.absolutePath());
+            LOG_ERROR(error);
+            return;
+         }
+
+         if (result.exitStatus != 0)
+         {
+            LOG_ERROR_MESSAGE("Deleting output file " + outputFile.absolutePath() +
+                              " exited with non-zero code " +
+                              safe_convert::numberToString(result.exitStatus));
+
+            util::debugLog([&]() { return "Delete output file stdout: " + result.stdOut + "\n "
+                                          "Delete output file stderr: " + result.stdErr; });
+         }
+
+         // check if the file exists - if it does, we'll consider it an error
+         if (outputFile.exists())
+         {
+            LOG_ERROR(systemError(boost::system::errc::permission_denied,
+                                  "Could not delete output file " + outputFile.absolutePath(),
+                                  ERROR_LOCATION));
+         }
+      }
+   }
+}
+
+Error FileUtils::loadJobsFromFile(std::vector<JobPtr>* pJobs)
+{
+   LOG_INFO_MESSAGE("Loading jobs from file...");
+
+   std::vector<FilePath> files;
+
+   Error error = jobsPath_.children(&files);
+   if (error)
+      return error;
+
+   for (const FilePath& file : files)
+   {
+      // only look at *.job files
+      if (file.absolutePath().find(".job") == std::string::npos)
+         continue;
+
+      // read the file contents from disk
+      std::string jobJson;
+      error = core::readStringFromFile(file, &jobJson, string_utils::LineEndingPosix);
+      if (error)
+         return error;
+
+      // deserialize the job from json to in-memory object
+      json::Value jobObject;
+      if (!json::parse(jobJson, &jobObject) || jobObject.type() != json::ObjectType)
+      {
+         // if we cannot parse the json, we don't consider this a hard failure,
+         // but we will log an error to inform the user that something is wrong
+         LOG_ERROR_MESSAGE("Could not deserialize job json for file " + file.absolutePath());
+         continue;
+      }
+
+      JobPtr pJob;
+      error = Job::fromJson(jobObject.get_obj(), &pJob);
+      if (error)
+      {
+         LOG_ERROR_MESSAGE("Could not read job json as job object for file " + file.absolutePath());
+         continue;
+      }
+
+      pJobs->push_back(pJob);
+   }
+
+   LOG_INFO_MESSAGE("Loaded " + safe_convert::numberToString(pJobs->size()) + " jobs from file");
+
+   return Success();
+}
+
+} // namespace local
+} // namespace impls
+} // namespace spawner
+} // namespace rstudio

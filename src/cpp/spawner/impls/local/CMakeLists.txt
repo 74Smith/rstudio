@@ -21,6 +21,7 @@ file(GLOB_RECURSE LOCAL_SPAWNER_HEADER_FILES "*.h*")
 # source files
 set (LOCAL_SPAWNER_SOURCE_FILES
    Api.cpp
+   FileUtils.cpp
    Options.cpp
    OutputStream.cpp
    ProcessSpawner.cpp
