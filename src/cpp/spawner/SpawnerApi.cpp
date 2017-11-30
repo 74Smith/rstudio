@@ -629,7 +629,7 @@ void getInfo(boost::shared_ptr<ConnectionContext> pContext)
    json::Object responseObj;
 
    boost::posix_time::time_duration runTime =
-         spawner::server().startTime() - boost::posix_time::second_clock::universal_time();
+         boost::posix_time::second_clock::universal_time() - spawner::server().startTime();
 
    // get version
    json::Object versionObj;
