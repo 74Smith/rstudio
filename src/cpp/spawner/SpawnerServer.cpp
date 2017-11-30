@@ -193,7 +193,10 @@ void Server::onApiRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
    const http::Request& request = pConnection->request();
 
    const std::string& method = request.method();
-   std::string path = request.uri();
+
+   // the path should be the request uri without any query string
+   // as the query string (if any) is irrelevant to routing
+   std::string path = removeQueryString(request.uri());
 
    // pop the version off of the requested path
    int requestedVersion = 0;
@@ -234,7 +237,18 @@ void Server::onApiRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
    func(context);
 }
 
-std::string Server::getRequestUser(const http::Request& request)
+std::string Server::removeQueryString(const std::string& uri) const
+{
+   size_t queryPos = uri.find('?');
+   if (queryPos != std::string::npos)
+   {
+      return uri.substr(0, queryPos);
+   }
+
+   return uri;
+}
+
+std::string Server::getRequestUser(const http::Request& request) const
 {
    std::string user = core::http::secure_cookie::readSecureCookie(request, "user-id");
    if (user.empty())

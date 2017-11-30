@@ -71,7 +71,10 @@ private:
 
    // gets the user from the secure_cookie contained in the request
    // or empty string if not available
-   std::string getRequestUser(const core::http::Request& request);
+   std::string getRequestUser(const core::http::Request& request) const;
+
+   // removes query string portion of the uri
+   std::string removeQueryString(const std::string& uri) const;
 
 private:
    enum ServerType { UnixServerType, TCPServerType };

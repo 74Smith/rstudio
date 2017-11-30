@@ -725,7 +725,7 @@ void Api::getJobOutput(boost::shared_ptr<JobOutputRequest> request)
 
    // create a new stream
    boost::shared_ptr<OutputStream> stream(
-            new OutputStream(supervisor_, pJob->user, outputPaths.at(0), outputPaths.at(1),
+            new OutputStream(supervisor_, pJob->user, stdout, stderr,
                              boost::bind(&Api::onOutputDataCallback,
                                          boost::weak_ptr<Api>(shared_from_this()),
                                          request->requestId, jobId, _1, _2),
