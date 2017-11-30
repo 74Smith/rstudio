@@ -142,6 +142,11 @@ int main(int argc, char** argv)
    signalSet.add(SIGTERM);
    signalSet.async_wait(boost::bind(&onSignal, _2));
 
+   // ignore SIGPIPE
+   error = ignoreSignal(SigPipe);
+   if (error)
+      LOG_ERROR(error);
+
    // create a process supervisor to use for launching jobs
    rstudio::core::system::AsioProcessSupervisor supervisor(comms->ioService());
 

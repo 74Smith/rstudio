@@ -86,7 +86,11 @@ struct MemoryFrameworkCommunicator : IFrameworkCommunicator
 
       for (const boost::shared_ptr<boost::thread>& thread : threads)
       {
-         thread->join();
+         // lazy check to make sure we don't attempt to join ourselves
+         // this is possible because callbacks in the Api can keep this object alive
+         // and therefore can be responsible for destroying the MemoryCommunicator on a threadpool thread
+         if (thread->get_id() != boost::this_thread::get_id())
+            thread->join();
       }
    }
 
@@ -101,6 +105,7 @@ FilePath s_jobsDir("/tmp/local-spawner-tests/jobs");
 FilePath s_outputDir("/tmp/local-spawner-tests/output");
 
 std::string s_testUser;
+std::string s_testUser2;
 
 void cleanupJobs()
 {
@@ -140,12 +145,18 @@ context("LocalSpawnerApiTests")
       // ensure the test is run with root privilege - this is necessary because
       // we test the entire functionality of the local spawner, which needs root privilege
       // to spawn processes as another user (and rsandbox requires root)
-      bool isRoot = core::system::realUserIsRoot();
+      bool isRoot = core::system::effectiveUserIsRoot();
       CHECK(isRoot);
       if (!isRoot)
          ::_exit(1);
 
       s_testUser = "root";
+
+      // create a second test user
+      core::system::ProcessResult result;
+      REQUIRE_FALSE(core::system::runCommand("useradd local-spawner-test-user",
+                                             core::system::ProcessOptions(), &result));
+      s_testUser2 = "local-spawner-test-user";
 
       REQUIRE_FALSE(s_testDir.ensureDirectory());
       REQUIRE_FALSE(core::system::changeFileMode(s_testDir, core::system::EveryoneReadWriteExecuteMode));
@@ -382,14 +393,14 @@ context("LocalSpawnerApiTests")
 
       Job job3;
       job3.name = "Another job";
-      job3.user = "bdylan";
+      job3.user = s_testUser2;
       job3.command = "echo";
       job3.args = {"hello"};
 
       // submit jobs
       boost::shared_ptr<SubmitJobRequest> jobRequest(new SubmitJobRequest(1, s_testUser, job.toJson()));
       boost::shared_ptr<SubmitJobRequest> jobRequest2(new SubmitJobRequest(2, s_testUser, job2.toJson()));
-      boost::shared_ptr<SubmitJobRequest> jobRequest3(new SubmitJobRequest(3, "bdylan", job3.toJson()));
+      boost::shared_ptr<SubmitJobRequest> jobRequest3(new SubmitJobRequest(3, s_testUser2, job3.toJson()));
       api->submitJob(jobRequest);
       api->submitJob(jobRequest2);
       api->submitJob(jobRequest3);
@@ -631,6 +642,93 @@ context("LocalSpawnerApiTests")
             (double)cpuPercents2.size();
 
       CHECK(average1 > average2 * 2.0);
+
+      cleanupJobs();
+   }
+
+   test_that("Can get output streams for job")
+   {
+      MemoryFrameworkCommunicator* communicator = new MemoryFrameworkCommunicator();
+      boost::shared_ptr<IFrameworkCommunicator> comms(communicator);
+      core::system::AsioProcessSupervisor supervisor(comms->ioService());
+
+      boost::shared_ptr<Api> api(new Api(s_testDir, true, hours(1), hours(1), comms, supervisor));
+      REQUIRE_FALSE(api->init());
+
+      Job job;
+      job.name = "Output Job";
+      job.user = s_testUser;
+      job.command = "python";
+      job.args = {"-c", "\"import time\nimport sys\ni=0\nstart = time.time()\nwhile time.time() - start < 10:\n"
+                  "   print i\n   sys.stderr.write('{}'.format(i))\n   i=i+1\n   sys.stdout.flush()\n"
+                  "   sys.stderr.flush()\n   time.sleep(1)\""};
+
+      boost::shared_ptr<SubmitJobRequest> jobRequest(new SubmitJobRequest(1, s_testUser, job.toJson()));
+
+      std::string jobId;
+
+      communicator->onResponse = [&](const PluginResponse& response)
+      {
+         CHECK(response.messageType() == ResponseType::JobStateResponse);
+
+         if (response.messageType() != ResponseType::JobStateResponse)
+            return;
+
+         const JobStateResponse& jsResponse = dynamic_cast<const JobStateResponse&>(response);
+
+         JobPtr job;
+         Error error = Job::fromJson(jsResponse.jobsJson.at(0).get_obj(), &job);
+         CHECK_FALSE(error);
+
+         jobId = job->id;
+      };
+
+      // submit jobs / populate job ids
+      api->submitJob(jobRequest);
+
+      // open two output streams - one for stdout, one for stderr
+      std::string stdout;
+      std::string stderr;
+      boost::condition_variable cond;
+      boost::mutex mutex;
+
+      communicator->onResponse = [&](const PluginResponse& response)
+      {
+         CHECK(response.messageType() == ResponseType::JobOutputResponse);
+
+         if (response.messageType() != ResponseType::JobOutputResponse)
+            return;
+
+         const JobOutputResponse& outputResponse = dynamic_cast<const JobOutputResponse&>(response);
+
+         std::string outputType;
+         std::string output;
+         CHECK_FALSE(json::readObject(outputResponse.data, "outputType", &outputType, "output", &output));
+
+         CHECK((outputType == "stdout" || outputType == "stderr"));
+
+         boost::unique_lock<boost::mutex> lock(mutex);
+
+         if (outputType == "stdout")
+            stdout.append(output);
+         else if (outputType == "stderr")
+            stderr.append(output);
+      };
+
+      boost::shared_ptr<JobOutputRequest> outputRequest(new JobOutputRequest(2, s_testUser, jobId, std::string("stdout")));
+      boost::shared_ptr<JobOutputRequest> outputRequest2(new JobOutputRequest(3, s_testUser, jobId, std::string("stderr")));
+
+      api->getJobOutput(outputRequest);
+      api->getJobOutput(outputRequest2);
+
+      boost::unique_lock<boost::mutex> lock(mutex);
+      cond.timed_wait<seconds>(lock, seconds(10));
+
+      // check that output matches what we expect
+      std::string expectedStdout = "0\n1\n2\n3\n4\n5\n6\n7\n8\n9\n";
+      std::string expectedStderr = "0123456789";
+      CHECK(stdout == expectedStdout);
+      CHECK(stderr == expectedStderr);
 
       cleanupJobs();
    }

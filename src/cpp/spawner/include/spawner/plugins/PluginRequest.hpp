@@ -195,11 +195,11 @@ typedef boost::function<void(boost::shared_ptr<JobControlRequest>)> JobControlRe
 // used to get output (stdout/stderr) of the job
 struct JobOutputRequest : public PluginRequest
 {
-   JobOutputRequest(uint64_t requestId, const std::string& username, const std::string& jobId,
-                    bool cancel = false);
-   JobOutputRequest(uint64_t requestId, const std::string& username, const std::string& jobId,
-                    const std::string& outputType);
-   JobOutputRequest(const core::json::Object& json);
+   explicit JobOutputRequest(uint64_t requestId, const std::string& username, const std::string& jobId,
+                             bool cancel = false);
+   explicit JobOutputRequest(uint64_t requestId, const std::string& username, const std::string& jobId,
+                             const std::string& outputType);
+   explicit JobOutputRequest(const core::json::Object& json);
 
    virtual int messageType() const { return RequestType::JobOutputRequest; }
 
