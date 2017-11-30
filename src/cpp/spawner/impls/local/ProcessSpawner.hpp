@@ -32,9 +32,19 @@ class ProcessSpawner
 {
 public:
    static core::Error
+   runCommand(const std::string& command, const std::string& username,
+              core::system::ProcessResult* pResult);
+
+   static core::Error
    runCommand(const std::string& command, const std::vector<std::string>& args,
               const std::string& user, core::system::ProcessResult* pResult);
 
+   static core::Error
+   runCommandAsync(core::system::AsioProcessSupervisor& supervisor,
+                   const std::string& command,
+                   const std::string& username,
+                   const core::system::ProcessCallbacks& callbacks,
+                   boost::shared_ptr<core::system::AsioAsyncChildProcess>* pChild);
    static core::Error
    runCommandAsync(core::system::AsioProcessSupervisor& supervisor,
                    const std::string& command, const std::vector<std::string>& args,
@@ -43,6 +53,10 @@ public:
                    const std::string& pamProfile, const std::vector<Mount>& mounts,
                    const core::system::ProcessCallbacks& callbacks,
                    boost::shared_ptr<core::system::AsioAsyncChildProcess>* pChild = nullptr);
+
+   static core::Error
+   terminateAsyncChild(const std::string& username,
+                       const boost::shared_ptr<core::system::AsioAsyncChildProcess>& child);
 
 private:
    static std::string createSandboxLaunchProfile();

@@ -19,6 +19,7 @@
 #include <core/FileLogWriter.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/system/FileMode.hpp>
+#include <core/system/PosixSystem.hpp>
 
 #include <impls/FrameworkCommunicator.hpp>
 #include <spawner/Util.hpp>
@@ -136,7 +137,15 @@ context("LocalSpawnerApiTests")
    test_that("init tests")
    {
       // this is not a test - just used to initialize state to begin testing
-      s_testUser = core::system::username();
+      // ensure the test is run with root privilege - this is necessary because
+      // we test the entire functionality of the local spawner, which needs root privilege
+      // to spawn processes as another user (and rsandbox requires root)
+      bool isRoot = core::system::realUserIsRoot();
+      CHECK(isRoot);
+      if (!isRoot)
+         ::_exit(1);
+
+      s_testUser = "root";
 
       REQUIRE_FALSE(s_testDir.ensureDirectory());
       REQUIRE_FALSE(core::system::changeFileMode(s_testDir, core::system::EveryoneReadWriteExecuteMode));

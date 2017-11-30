@@ -19,6 +19,7 @@
 #include <core/SafeConvert.hpp>
 
 #include "OutputStream.hpp"
+#include "ProcessSpawner.hpp"
 
 namespace rstudio {
 namespace spawner {
@@ -57,8 +58,11 @@ Error OutputStream::init()
                                        "mixed", _2);
 
       // launch tail to get the stdout/stderr
-      supervisor_.runCommand("tail -n +1 -f " + stdoutFile_.absolutePath(),
-                             options, callbacks, &stdoutChild_);
+      Error error = ProcessSpawner::runCommandAsync(supervisor_,
+                                                    "tail -n +1 -f " + stdoutFile_.absolutePath(),
+                                                    user_, callbacks, &stdoutChild_);
+      if (error)
+         return error;
    }
    else
    {
@@ -74,8 +78,12 @@ Error OutputStream::init()
                                                 boost::weak_ptr<OutputStream>(shared_from_this()),
                                                 "stdout", _2);
 
-         supervisor_.runCommand("tail -n +1 -f " + stdoutFile_.absolutePath(),
-                                options, stdoutCallbacks, &stdoutChild_);
+         // launc htail process to get stdout data
+         Error error = ProcessSpawner::runCommandAsync(supervisor_,
+                                                       "tail -n +1 -f " + stdoutFile_.absolutePath(),
+                                                       user_, stdoutCallbacks, &stdoutChild_);
+         if (error)
+            return error;
       }
 
       if (!stderrFile_.empty())
@@ -91,8 +99,11 @@ Error OutputStream::init()
                                                 "stderr", _2);
 
          // launch tail process to receive standard error data
-         supervisor_.runCommand("tail -n +1 -f " + stderrFile_.absolutePath(),
-                                options, stderrCallbacks, &stderrChild_);
+         Error error = ProcessSpawner::runCommandAsync(supervisor_,
+                                                       "tail -n +1 -f " + stderrFile_.absolutePath(),
+                                                       user_, stderrCallbacks, &stderrChild_);
+         if (error)
+            return error;
       }
    }
 
@@ -197,14 +208,14 @@ void OutputStream::stopChildProcesses()
 
    if (stdoutChild_)
    {
-      Error error = stdoutChild_->terminate();
+      Error error = ProcessSpawner::terminateAsyncChild(user_, stdoutChild_);
       if (error)
          LOG_ERROR(error);
    }
 
    if (stderrChild_)
    {
-      Error error = stderrChild_->terminate();
+      Error error = ProcessSpawner::terminateAsyncChild(user_, stderrChild_);
       if (error)
          LOG_ERROR(error);
    }

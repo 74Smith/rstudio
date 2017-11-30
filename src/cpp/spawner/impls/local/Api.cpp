@@ -129,13 +129,11 @@ Error Api::ensureUserOutputDirectory(const std::string& username)
       return Success();
 
    // spawn a process impersonating the user to create the directory
-   ProcessOptions options;
-   options.runAsUser = username;
-
    ProcessResult result;
-   Error error = core::system::runCommand("mkdir " + userOutputPath.absolutePath() +
-                                          " && chmod 700 " + userOutputPath.absolutePath(),
-                                          options, &result);
+   Error error = ProcessSpawner::runCommand("mkdir " + userOutputPath.absolutePath() +
+                                            " && chmod 700 " + userOutputPath.absolutePath(),
+                                            username, &result);
+
    if (error)
    {
       LOG_ERROR_MESSAGE("Could not create output directory " + userOutputPath.absolutePath() +
@@ -429,6 +427,7 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
    FilePath stdoutFile = outputPaths[0];
    FilePath stderrFile = outputPaths[1];
 
+   // extract pam profile from config options
    std::string pamProfile;
    for (const JobConfig& param : pJob->config)
    {
@@ -964,12 +963,9 @@ void Api::deleteJobOutputFile(const std::string& user, const FilePath& outputFil
          util::debugLog([&]() { return "Deleting job file: " + outputFile.absolutePath(); });
 
          // spawn a process impersonating the user to remove the file
-         ProcessOptions options;
-         options.runAsUser = user;
-
          ProcessResult result;
-         Error error = core::system::runCommand("rm -f " + outputFile.absolutePath(),
-                                                options, &result);
+         Error error = ProcessSpawner::runCommand("rm -f " + outputFile.absolutePath(),
+                                                  user, &result);
          if (error)
          {
             LOG_ERROR_MESSAGE("Could not delete output file " + outputFile.absolutePath());

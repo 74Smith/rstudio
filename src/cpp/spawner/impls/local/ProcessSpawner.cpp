@@ -16,7 +16,9 @@
 #include <boost/algorithm/string.hpp>
 
 #include <core/r_util/RSessionLaunchProfile.hpp>
+#include <core/SafeConvert.hpp>
 #include <core/system/ShellUtils.hpp>
+#include <core/StringUtils.hpp>
 
 #include "Constants.hpp"
 #include "ProcessSpawner.hpp"
@@ -80,7 +82,7 @@ std::vector<std::string> ProcessSpawner::buildSandboxArgs(const std::string& com
 
    if (!workingDirectory.empty())
    {
-      sandboxArgs.push_back("-workingdir");
+      sandboxArgs.push_back("--workingdir");
       sandboxArgs.push_back(workingDirectory);
    }
 
@@ -132,6 +134,12 @@ Error ProcessSpawner::runCommand(const std::string& command, const std::vector<s
    return Success();
 }
 
+Error ProcessSpawner::runCommand(const std::string& command, const std::string& username,
+                                 ProcessResult* pResult)
+{
+   return runCommand(command, std::vector<std::string>(), username, pResult);
+}
+
 Error ProcessSpawner::runCommandAsync(AsioProcessSupervisor& supervisor,
                                       const std::string& command, const std::vector<std::string>& args,
                                       const std::string& username, const std::string& stdoutFile,
@@ -164,6 +172,52 @@ Error ProcessSpawner::runCommandAsync(AsioProcessSupervisor& supervisor,
 
    if (pChild)
       *pChild = child;
+
+   return Success();
+}
+
+Error ProcessSpawner::runCommandAsync(AsioProcessSupervisor& supervisor,
+                                      const std::string& command,
+                                      const std::string& username,
+                                      const ProcessCallbacks& callbacks,
+                                      boost::shared_ptr<AsioAsyncChildProcess>* pChild)
+{
+   std::string empty;
+   return runCommandAsync(supervisor, command, std::vector<std::string>(), username, empty, empty, empty,
+                          empty, std::vector<Mount>(), callbacks, pChild);
+}
+
+Error ProcessSpawner::terminateAsyncChild(const std::string &username,
+                                          const boost::shared_ptr<AsioAsyncChildProcess> &child)
+{
+   // terminate the child by shelling out and invoking the kill command
+   // this must be done instead of simply calling terminate on the child object
+   // because we are running as an unprivileged user and the child process(es)
+   // are running as the impersonated user - on must Posix implementations,
+   // the parent is not allowed to send the kill command directly
+   // unless the real user ids match, which they do not in this case
+
+   std::vector<ProcessInfo> children;
+   Error error = core::system::getChildProcesses(child->pid(), &children);
+   if (error)
+      return error;
+
+   // build a string of pids to kill
+   std::string pids = safe_convert::numberToString(child->pid()) + " ";
+   for (const ProcessInfo& info : children)
+   {
+      pids += safe_convert::numberToString(info.pid) + " ";
+   }
+   pids = string_utils::trimWhitespace(pids);
+
+   // kill them
+   ProcessResult result;
+   error = runCommand("kill " + pids, username, &result);
+   if (error)
+      return error;
+
+   if (result.exitStatus != 0)
+      return systemError(result.exitStatus, "Could not kill processes: " + pids, ERROR_LOCATION);
 
    return Success();
 }
