@@ -30,6 +30,7 @@
 #include <spawner/Util.hpp>
 
 #include "Api.hpp"
+#include "ProcessSpawner.hpp"
 
 namespace rstudio {
 namespace spawner {
@@ -392,101 +393,7 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
       return;
    }
 
-   // parse job command and arguments
-   std::vector<std::string> jobArgs = pJob->args;
-   std::string command = pJob->exe;
-
-   if (command.empty())
-   {
-      // run the command through the shell
-      command = "/bin/sh";
-
-      // rebuild the args since bash expects one quoted argument to be supplied
-      std::string argsStr = algorithm::join(jobArgs, " ");
-      std::string shellCommand = pJob->command + " " + argsStr;
-
-      // redirect stdout/stderr streams
-      boost::array<FilePath, 2> outputPaths = getJobOutputPaths(pJob);
-      FilePath stdoutFile = outputPaths[0];
-      FilePath stderrFile = outputPaths[1];
-
-      if (!stdoutFile.empty())
-         shellCommand += " > " + shell_utils::escape(stdoutFile.absolutePath());
-
-      if (!stderrFile.empty())
-         shellCommand += " 2> " + shell_utils::escape(stderrFile.absolutePath());
-
-      jobArgs = {"-c", shellCommand};
-   }
-   else
-   {
-      if (!pJob->stdoutFile.empty() || !pJob->stderrFile.empty())
-      {
-         comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
-                                            ResponseError::InvalidRequest,
-                                            "Stdout/Stderr file overrides cannot be used in exe mode"));
-         return;
-      }
-   }
-
-   std::string pamProfile;
-   for (const JobConfig& param : pJob->config)
-   {
-      if (param.name == "pamProfile")
-      {
-         pamProfile = param.value;
-         break;
-      }
-   }
-
-   std::string mountOpts;
-   for(const Mount& mount : pJob->mounts)
-   {
-      mountOpts += "--mount " + mount.source + ":" + mount.target;
-      if (mount.readOnly)
-         mountOpts += ":ro ";
-   }
-   string_utils::trimWhitespace(mountOpts);
-
-   // create an empty launch profile for invoking the sandbox
-   // the launch profile is needed to specify the standard input
-   // to specify to the sandbox process, but we do not support sending input directly
-   r_util::SessionLaunchProfile profile;
-   json::Object profileJson = r_util::sessionLaunchProfileToJson(profile);
-   std::string stdin = json::write(profileJson);
-
-   // build process args
-   std::vector<std::string> args
-   {
-      "--username",
-      username
-   };
-
-   if (!pJob->workingDirectory.empty())
-   {
-      args.push_back("--workingdir");
-      args.push_back(pJob->workingDirectory);
-   }
-
-   if (!pamProfile.empty())
-   {
-      args.push_back("--pam-profile");
-      args.push_back(pamProfile);
-   }
-
-   if (!mountOpts.empty())
-      args.push_back(mountOpts);
-
-   args.push_back(command);
-
-   // append all program arguments
-   for(const std::string& arg : jobArgs)
-   {
-      args.push_back(arg);
-   }
-
    // build process callbacks
-   boost::shared_ptr<AsioAsyncChildProcess> child;
    ProcessCallbacks callbacks;
    callbacks.onExit = [=](int exitCode)
    {
@@ -513,15 +420,32 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
       spawner::util::debugLog([=]() {return output;});
    };
 
-   // build process options
-   ProcessOptions options;
-   options.threadSafe = true;
+   std::string command = !pJob->command.empty() ? pJob->command : pJob->exe;
+   const std::vector<std::string>& jobArgs = pJob->args;
+   const std::string& workingDirectory = pJob->workingDirectory;
+   const std::vector<Mount>& mounts = pJob->mounts;
+
+   boost::array<FilePath, 2> outputPaths = getJobOutputPaths(pJob);
+   FilePath stdoutFile = outputPaths[0];
+   FilePath stderrFile = outputPaths[1];
+
+   std::string pamProfile;
+   for (const JobConfig& param : pJob->config)
+   {
+      if (param.name == "pamProfile")
+      {
+         pamProfile = param.value;
+         break;
+      }
+   }
 
    // lock the job here to ensure that we are able to save its initial state
    // before updates are made (such as if the job exits)
    boost::unique_lock<boost::mutex> lock = pJob->lock();
-
-   error = supervisor_.runProgram(kSandboxPath, args, options, callbacks, &child);
+   boost::shared_ptr<AsioAsyncChildProcess> child;
+   error = ProcessSpawner::runCommandAsync(supervisor_, command, jobArgs, username, stdoutFile.absolutePath(),
+                                           stderrFile.absolutePath(), workingDirectory, pamProfile, mounts,
+                                           callbacks, &child);
    if (error)
    {
       LOG_ERROR(error);
@@ -530,9 +454,6 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
                                          ResponseError::UnknownError, "Could not launch process"));
       return;
    }
-
-   // write launch profile into rsandbox's standard input
-   child->writeToStdin(stdin, true);
 
    // set running status
    pJob->pid = child->pid();

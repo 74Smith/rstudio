@@ -28,6 +28,7 @@
 #include <impls/Job.hpp>
 #include <spawner/plugins/PluginRequest.hpp>
 
+#include "Constants.hpp"
 #include "OutputStream.hpp"
 #include "ResourceUtilizationStream.hpp"
 
@@ -37,8 +38,6 @@ namespace impls {
 namespace local {
 
 using namespace plugins;
-
-static const std::string kSandboxPath("/usr/lib/rstudio-server/bin/rsandbox");
 
 class Api : public boost::enable_shared_from_this<Api>
 {

@@ -23,6 +23,7 @@ set (LOCAL_SPAWNER_SOURCE_FILES
    Api.cpp
    Options.cpp
    OutputStream.cpp
+   ProcessSpawner.cpp
    ResourceUtilization.cpp
    ResourceUtilizationStream.cpp
 )

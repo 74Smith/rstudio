@@ -1,0 +1,174 @@
+/*
+ * ProcessSpawner.cpp
+ *
+ * Copyright (C) 2017 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#include <boost/algorithm/string.hpp>
+
+#include <core/r_util/RSessionLaunchProfile.hpp>
+#include <core/system/ShellUtils.hpp>
+
+#include "Constants.hpp"
+#include "ProcessSpawner.hpp"
+
+namespace rstudio {
+namespace spawner {
+namespace impls {
+namespace local {
+
+using namespace core;
+using namespace core::system;
+
+std::string ProcessSpawner::createSandboxLaunchProfile()
+{
+   // create an empty launch profile for invoking the sandbox
+   // the launch profile is needed to specify the standard input
+   // to specify to the sandbox process, but we do not support sending input directly
+   r_util::SessionLaunchProfile profile;
+   json::Object profileJson = r_util::sessionLaunchProfileToJson(profile);
+   return json::write(profileJson);
+}
+
+std::vector<std::string> ProcessSpawner::buildSandboxArgs(const std::string& command,
+                                                          const std::vector<std::string>& args,
+                                                          const std::string& username)
+{
+   std::string empty;
+   return buildSandboxArgs(command, args, username, empty, empty, empty, empty, std::vector<Mount>());
+}
+
+std::vector<std::string> ProcessSpawner::buildSandboxArgs(const std::string& command,
+                                                          const std::vector<std::string>& args,
+                                                          const std::string& username,
+                                                          const std::string& stdoutFile,
+                                                          const std::string& stderrFile,
+                                                          const std::string& workingDirectory,
+                                                          const std::string& pamProfile,
+                                                          const std::vector<Mount>& mounts)
+{
+   // run the command through the shell
+   std::string sandboxCommand = "/bin/sh";
+
+   // rebuild the args since bash expects one quoted argument to be supplied
+   std::string argsStr = boost::algorithm::join(args, " ");
+   std::string shellCommand = command + " " + argsStr;
+
+   // redirect stdout/stderr streams
+   if (!stdoutFile.empty())
+      shellCommand += " > " + shell_utils::escape(stdoutFile);
+
+   if (!stderrFile.empty())
+      shellCommand += " 2> " + shell_utils::escape(stderrFile);
+
+   // construct all sandbox options
+   std::vector<std::string> sandboxArgs;
+   if (!username.empty())
+   {
+      sandboxArgs.push_back("--username");
+      sandboxArgs.push_back(username);
+   }
+
+   if (!workingDirectory.empty())
+   {
+      sandboxArgs.push_back("-workingdir");
+      sandboxArgs.push_back(workingDirectory);
+   }
+
+   if (!pamProfile.empty())
+   {
+      sandboxArgs.push_back("--pam-profile");
+      sandboxArgs.push_back(pamProfile);
+   }
+
+   std::string mountOpts;
+   for(const Mount& mount : mounts)
+   {
+      mountOpts += "--mount " + mount.source + ":" + mount.target;
+      if (mount.readOnly)
+         mountOpts += ":ro ";
+   }
+
+   if (!mountOpts.empty())
+      sandboxArgs.push_back(mountOpts);
+
+   // add shell command and args to sandbox args
+   sandboxArgs.push_back(sandboxCommand);
+   sandboxArgs.push_back("-c");
+   sandboxArgs.push_back(shellCommand);
+
+   return sandboxArgs;
+}
+
+Error ProcessSpawner::runCommand(const std::string& command, const std::vector<std::string>& args,
+                                 const std::string& username, ProcessResult* pResult)
+{
+   // format the command and arguments how rsandbox expects them
+   std::vector<std::string> sandboxArgs = buildSandboxArgs(command, args, username);
+
+   // create a launch profile, which is required by rsandbox to deliver stdin to the child
+   // however, we do not support sending input to the child
+   std::string launchProfile = createSandboxLaunchProfile();
+
+   // spawn a synchronous rsandbox child process
+   ProcessOptions options;
+   options.threadSafe = true;
+   core::system::SyncChildProcess child(kSandboxPath, sandboxArgs, options);
+
+   // run the child and write the launch profile to stdin
+   Error error = child.run(launchProfile, pResult);
+   if (error)
+      return error;
+
+   return Success();
+}
+
+Error ProcessSpawner::runCommandAsync(AsioProcessSupervisor& supervisor,
+                                      const std::string& command, const std::vector<std::string>& args,
+                                      const std::string& username, const std::string& stdoutFile,
+                                      const std::string& stderrFile, const std::string& workingDirectory,
+                                      const std::string& pamProfile, const std::vector<Mount>& mounts,
+                                      const ProcessCallbacks& callbacks,
+                                      boost::shared_ptr<AsioAsyncChildProcess>* pChild)
+{
+   // format the command and arguments how rsandbox expects them
+   std::vector<std::string> sandboxArgs = buildSandboxArgs(command, args, username, stdoutFile, stderrFile,
+                                                           workingDirectory, pamProfile, mounts);
+
+   // create a launch profile, which is required by rsandbox to deliver stdin to the child
+   // however, we do not support sending input to the child
+   std::string launchProfile = createSandboxLaunchProfile();
+
+   // spawn an asynchronous rsandbox child process
+   ProcessOptions options;
+   options.threadSafe = true;
+
+   boost::shared_ptr<AsioAsyncChildProcess> child;
+   Error error = supervisor.runProgram(kSandboxPath, sandboxArgs, options, callbacks, &child);
+   if (error)
+      return error;
+
+   // write launch profile to stdin
+   error = child->writeToStdin(launchProfile, true);
+   if (error)
+      return error;
+
+   if (pChild)
+      *pChild = child;
+
+   return Success();
+}
+
+} // namespace local
+} // namespace impls
+} // namespace spawner
+} // namespace rstudio

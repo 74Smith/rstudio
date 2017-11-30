@@ -25,6 +25,7 @@
 #include <spawner/Util.hpp>
 
 #include "Api.hpp"
+#include "Constants.hpp"
 #include "Options.hpp"
 
 using namespace rstudio::core;
@@ -116,9 +117,9 @@ int main(int argc, char** argv)
    }
 
    // ensure rsandbox is installed
-   if (!FilePath(impls::local::kSandboxPath).exists())
+   if (!FilePath(kSandboxPath).exists())
    {
-      return exitFailure("Sandbox executable not found at: " + impls::local::kSandboxPath +
+      return exitFailure(std::string() + "Sandbox executable not found at: " + kSandboxPath +
                          " - it must be installed to use the local spawner", ERROR_LOCATION);
    }
 
