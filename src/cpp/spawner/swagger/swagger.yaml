@@ -166,22 +166,27 @@ paths:
     get:
       tags:
       - "jobs"
-      summary: "Gets the output (stdout and stderr) of the job"
+      summary: "Gets the output (stdout and/or stderr) of the job"
       description: "This endpoint prints all currently received output from the job, then streams new output of the job as it occurs. The stream does not finish until the job either finishes, fails, or is killed."
       operationId: "getOutput"
       produces:
-      - "text/plain"
+      - "application/json"
       parameters:
       - name: "jobId"
         in: "path"
         description: "ID of job"
         required: true
         type: "string"
+      - name: "type"
+        in: "query"
+        description: "Desired output type. Can be one of stdout, stderr, or both"
+        required: false
+        type: "string"
       responses:
         200:
-          description: "Text output of the job. Updates are streamed in real-time."
+          description: "Job output objects as output is collected, one per line."
           schema:
-            type: "string"
+            $ref: "#/definitions/JobOutput"
         404:
           description: "Job not found"
           schema:
@@ -399,6 +404,16 @@ definitions:
       value:
         type: "string"
         description: "Config value as the type specified in config.valueType encoded as a string."
+  JobOutput:
+    type: "object"
+    properties:
+      outputType:
+        type: "string"
+        enum: [stdout, stderr, mixed]
+        description: "Type of output. Note that if stdout and stderr are redirected to the same file, it will be impossible to determine what the type of output is and it will be returned as mixed."
+      output:
+        type: "string"
+        description: "The next chunk of output for the given type."
   JobStatus:
     type: "string"
     enum: [Pending, Running, Suspended, Failed, Finished, Killed]
