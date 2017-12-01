@@ -287,12 +287,22 @@ JobControlResponse::JobControlResponse(const json::Object& json) :
    PluginResponse(json)
 {
    Error error = json::readObject(data,
-                                  "statusMessage", &statusMessage);
+                                  "statusMessage", &statusMessage,
+                                  "operationComplete", &operationComplete);
    if (error)
    {
       LOG_ERROR(error);
       isValid_ = false;
    }
+}
+
+JobControlResponse::JobControlResponse(uint64_t requestId, uint64_t responseId,
+                                       const std::string& statusMessage, bool complete) :
+   PluginResponse(ResponseType::JobControlResponse, requestId, responseId),
+   statusMessage(statusMessage), operationComplete(complete)
+{
+   data["statusMessage"] = statusMessage;
+   data["operationComplete"] = complete;
 }
 
 JobOutputResponse::JobOutputResponse(const json::Object& json) :

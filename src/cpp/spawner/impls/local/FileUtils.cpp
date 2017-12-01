@@ -21,7 +21,7 @@
 #include <spawner/Util.hpp>
 
 #include "FileUtils.hpp"
-#include "ProcessSpawner.hpp"
+#include "ProcessSpawning.hpp"
 
 namespace rstudio {
 namespace spawner {
@@ -99,9 +99,9 @@ Error FileUtils::ensureUserOutputDirectory(const std::string& username)
 
    // spawn a process impersonating the user to create the directory
    ProcessResult result;
-   Error error = ProcessSpawner::runCommand("mkdir " + userOutputPath.absolutePath() +
-                                            " && chmod 700 " + userOutputPath.absolutePath(),
-                                            username, &result);
+   Error error = process_spawning::runCommand("mkdir " + userOutputPath.absolutePath() +
+                                              " && chmod 700 " + userOutputPath.absolutePath(),
+                                              username, &result);
 
    if (error)
    {
@@ -214,8 +214,8 @@ void FileUtils::deleteJobOutputFile(const std::string& user, const FilePath& out
 
          // spawn a process impersonating the user to remove the file
          ProcessResult result;
-         Error error = ProcessSpawner::runCommand("rm -f " + outputFile.absolutePath(),
-                                                  user, &result);
+         Error error = process_spawning::runCommand("rm -f " + outputFile.absolutePath(),
+                                                    user, &result);
          if (error)
          {
             LOG_ERROR_MESSAGE("Could not delete output file " + outputFile.absolutePath());

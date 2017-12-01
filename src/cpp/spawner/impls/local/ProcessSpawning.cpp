@@ -1,5 +1,5 @@
 /*
- * ProcessSpawner.cpp
+ * ProcessSpawning.cpp
  *
  * Copyright (C) 2017 by RStudio, Inc.
  *
@@ -13,6 +13,8 @@
  *
  */
 
+#include <signal.h>
+
 #include <boost/algorithm/string.hpp>
 
 #include <core/SafeConvert.hpp>
@@ -20,18 +22,21 @@
 #include <core/StringUtils.hpp>
 
 #include "Constants.hpp"
-#include "ProcessSpawner.hpp"
+#include "ProcessSpawning.hpp"
 
 namespace rstudio {
 namespace spawner {
 namespace impls {
 namespace local {
+namespace process_spawning {
 
 using namespace core;
 using namespace core::system;
 
-std::string ProcessSpawner::createSandboxLaunchProfile(const std::string& username,
-                                                       const std::string& password)
+namespace {
+
+std::string createSandboxLaunchProfile(const std::string& username,
+                                       const std::string& password)
 {
    // create a launch profile for invoking the sandbox
    // the launch profile is needed to specify various options to rsandbox
@@ -44,22 +49,14 @@ std::string ProcessSpawner::createSandboxLaunchProfile(const std::string& userna
    return json::write(profileJson);
 }
 
-std::vector<std::string> ProcessSpawner::buildSandboxArgs(const std::string& command,
-                                                          const std::vector<std::string>& args,
-                                                          const std::string& username)
-{
-   std::string empty;
-   return buildSandboxArgs(command, args, username, empty, empty, empty, empty, std::vector<Mount>());
-}
-
-std::vector<std::string> ProcessSpawner::buildSandboxArgs(const std::string& command,
-                                                          const std::vector<std::string>& args,
-                                                          const std::string& username,
-                                                          const std::string& stdoutFile,
-                                                          const std::string& stderrFile,
-                                                          const std::string& workingDirectory,
-                                                          const std::string& pamProfile,
-                                                          const std::vector<Mount>& mounts)
+std::vector<std::string> buildSandboxArgs(const std::string& command,
+                                          const std::vector<std::string>& args,
+                                          const std::string& username,
+                                          const std::string& stdoutFile,
+                                          const std::string& stderrFile,
+                                          const std::string& workingDirectory,
+                                          const std::string& pamProfile,
+                                          const std::vector<Mount>& mounts)
 {
    // run the command through the shell
    std::string sandboxCommand = "/bin/sh";
@@ -114,8 +111,18 @@ std::vector<std::string> ProcessSpawner::buildSandboxArgs(const std::string& com
    return sandboxArgs;
 }
 
-Error ProcessSpawner::runCommand(const std::string& command, const std::vector<std::string>& args,
-                                 const std::string& username, ProcessResult* pResult)
+std::vector<std::string> buildSandboxArgs(const std::string& command,
+                                          const std::vector<std::string>& args,
+                                          const std::string& username)
+{
+   std::string empty;
+   return buildSandboxArgs(command, args, username, empty, empty, empty, empty, std::vector<Mount>());
+}
+
+} // anonymous namespace
+
+Error runCommand(const std::string& command, const std::vector<std::string>& args,
+                 const std::string& username, ProcessResult* pResult)
 {
    // format the command and arguments how rsandbox expects them
    std::vector<std::string> sandboxArgs = buildSandboxArgs(command, args, username);
@@ -137,19 +144,19 @@ Error ProcessSpawner::runCommand(const std::string& command, const std::vector<s
    return Success();
 }
 
-Error ProcessSpawner::runCommand(const std::string& command, const std::string& username,
-                                 ProcessResult* pResult)
+Error runCommand(const std::string& command, const std::string& username,
+                 ProcessResult* pResult)
 {
    return runCommand(command, std::vector<std::string>(), username, pResult);
 }
 
-Error ProcessSpawner::runCommandAsync(AsioProcessSupervisor& supervisor,
-                                      const std::string& command, const std::vector<std::string>& args,
-                                      const std::string& username, const std::string& stdoutFile,
-                                      const std::string& stderrFile, const std::string& workingDirectory,
-                                      const std::string& pamProfile, const std::string& password,
-                                      const std::vector<Mount>& mounts, const ProcessCallbacks& callbacks,
-                                      boost::shared_ptr<AsioAsyncChildProcess>* pChild)
+Error runCommandAsync(AsioProcessSupervisor& supervisor,
+                      const std::string& command, const std::vector<std::string>& args,
+                      const std::string& username, const std::string& stdoutFile,
+                      const std::string& stderrFile, const std::string& workingDirectory,
+                      const std::string& pamProfile, const std::string& password,
+                      const std::vector<Mount>& mounts, const ProcessCallbacks& callbacks,
+                      boost::shared_ptr<AsioAsyncChildProcess>* pChild)
 {
    // format the command and arguments how rsandbox expects them
    std::vector<std::string> sandboxArgs = buildSandboxArgs(command, args, username, stdoutFile, stderrFile,
@@ -178,34 +185,41 @@ Error ProcessSpawner::runCommandAsync(AsioProcessSupervisor& supervisor,
    return Success();
 }
 
-Error ProcessSpawner::runCommandAsync(AsioProcessSupervisor& supervisor,
-                                      const std::string& command,
-                                      const std::string& username,
-                                      const ProcessCallbacks& callbacks,
-                                      boost::shared_ptr<AsioAsyncChildProcess>* pChild)
+Error runCommandAsync(AsioProcessSupervisor& supervisor,
+                      const std::string& command,
+                      const std::string& username,
+                      const ProcessCallbacks& callbacks,
+                      boost::shared_ptr<AsioAsyncChildProcess>* pChild)
 {
    std::string empty;
    return runCommandAsync(supervisor, command, std::vector<std::string>(), username, empty, empty, empty,
                           empty, empty, std::vector<Mount>(), callbacks, pChild);
 }
 
-Error ProcessSpawner::terminateAsyncChild(const std::string &username,
-                                          const boost::shared_ptr<AsioAsyncChildProcess> &child)
+Error terminateAsyncChild(const std::string& username,
+                          const boost::shared_ptr<AsioAsyncChildProcess> &child)
 {
-   // terminate the child by shelling out and invoking the kill command
-   // this must be done instead of simply calling terminate on the child object
+
+
+   return killProcess(child->pid(), username, SIGTERM);
+}
+
+Error killProcess(pid_t pid, const std::string& username, int signal)
+{
+   // terminate the process by shelling out and invoking the kill command
+   // this must be done instead of simply calling terminate on the process object
    // because we are running as an unprivileged user and the child process(es)
-   // are running as the impersonated user - on must Posix implementations,
+   // are running as the impersonated user - on most Posix implementations,
    // the parent is not allowed to send the kill command directly
    // unless the real user ids match, which they do not in this case
 
    std::vector<ProcessInfo> children;
-   Error error = core::system::getChildProcesses(child->pid(), &children);
+   Error error = core::system::getChildProcesses(pid, &children);
    if (error)
       return error;
 
    // build a string of pids to kill
-   std::string pids = safe_convert::numberToString(child->pid()) + " ";
+   std::string pids = safe_convert::numberToString(pid) + " ";
    for (const ProcessInfo& info : children)
    {
       pids += safe_convert::numberToString(info.pid) + " ";
@@ -214,7 +228,8 @@ Error ProcessSpawner::terminateAsyncChild(const std::string &username,
 
    // kill them
    ProcessResult result;
-   error = runCommand("kill " + pids, username, &result);
+   error = runCommand("kill -s " + safe_convert::numberToString(signal) +
+                      " " + pids, username, &result);
    if (error)
       return error;
 
@@ -224,6 +239,7 @@ Error ProcessSpawner::terminateAsyncChild(const std::string &username,
    return Success();
 }
 
+} // namespace process_spawning
 } // namespace local
 } // namespace impls
 } // namespace spawner

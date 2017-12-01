@@ -27,7 +27,7 @@
 #include <spawner/Util.hpp>
 
 #include "Api.hpp"
-#include "ProcessSpawner.hpp"
+#include "ProcessSpawning.hpp"
 
 namespace rstudio {
 namespace spawner {
@@ -278,7 +278,11 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
 
       // mark this job as exited
       pJob->exitCode = exitCode;
-      pJob->status = impls::Job::Status::Finished;
+
+      // only update the status if the job was not explicitly killed
+      if (pJob->status != Job::Status::Killed)
+         pJob->status = impls::Job::Status::Finished;
+
       setLastUpdateTime(lock, pJob);
 
       fileUtils_.writeJobToFile(lock, pJob);
@@ -341,9 +345,10 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
    // before updates are made (such as if the job exits)
    boost::unique_lock<boost::mutex> lock = pJob->lock();
    boost::shared_ptr<AsioAsyncChildProcess> child;
-   error = ProcessSpawner::runCommandAsync(supervisor_, command, jobArgs, username, stdoutFile.absolutePath(),
-                                           stderrFile.absolutePath(), workingDirectory, pamProfile,
-                                           decryptedPassword, mounts, callbacks, &child);
+   error = process_spawning::runCommandAsync(supervisor_, command, jobArgs, username,
+                                             stdoutFile.absolutePath(), stderrFile.absolutePath(),
+                                             workingDirectory, pamProfile, decryptedPassword,
+                                             mounts, callbacks, &child);
    if (error)
    {
       LOG_ERROR(error);
@@ -474,7 +479,119 @@ void Api::getJobStatus(boost::shared_ptr<JobStatusRequest> request)
 
 void Api::controlJob(boost::shared_ptr<JobControlRequest> request)
 {
+   // read request parameters
+   const std::string& username = request->username;
+   const std::string& jobId = request->jobId;
+   int operation = request->operation;
 
+   // verify user can access job
+   JobPtr pJob;
+   if (!authUserForJob(request->requestId, username, jobId, &pJob))
+      return;
+
+   // lock the state of the job while we attempt to change its state
+   boost::unique_lock<boost::mutex> jobLock = pJob->lock();
+
+   // ensure the job has a pid
+   if (!pJob->pid)
+   {
+      comms_->sendResponse(ErrorResponse(request->requestId, nextResponseId(),
+                                         ResponseError::JobControlFailure,
+                                         "Job pid unknown"));
+      return;
+   }
+
+   // get pid of job to control
+   pid_t pid = pJob->pid.get();
+
+   // perform control operation if the job is in the correct state
+   Error error;
+   switch (operation)
+   {
+      case JobOperation::Suspend:
+      {
+         if (pJob->status != Job::Status::Running)
+         {
+            comms_->sendResponse(ErrorResponse(request->requestId, nextResponseId(),
+                                               ResponseError::InvalidJobState,
+                                               "Job must be running to suspend it"));
+            return;
+         }
+
+         error = process_spawning::killProcess(pid, pJob->user, SIGSTOP);
+         if (!error)
+            pJob->status = Job::Status::Suspended;
+
+         break;
+      }
+      case JobOperation::Stop:
+      {
+         if (pJob->status != Job::Status::Running)
+         {
+            comms_->sendResponse(ErrorResponse(request->requestId, nextResponseId(),
+                                               ResponseError::InvalidJobState,
+                                               "Job must be running to stop it"));
+            return;
+         }
+
+         error = process_spawning::killProcess(pid, pJob->user, SIGTERM);
+
+         // do not update the job status here - when it exits it will be updated
+         break;
+      }
+      case JobOperation::Kill:
+      {
+         if (pJob->status != Job::Status::Running && pJob->status != Job::Status::Suspended)
+         {
+            comms_->sendResponse(ErrorResponse(request->requestId, nextResponseId(),
+                                               ResponseError::InvalidJobState,
+                                               "Job must be running or suspended to kill it"));
+            return;
+         }
+
+         error = process_spawning::killProcess(pid, pJob->user, SIGKILL);
+         if (!error)
+            pJob->status = Job::Status::Killed;
+
+         break;
+      }
+      case JobOperation::Resume:
+      {
+         if (pJob->status != Job::Status::Suspended)
+         {
+            comms_->sendResponse(ErrorResponse(request->requestId, nextResponseId(),
+                                               ResponseError::InvalidJobState,
+                                               "Job must be suspended to resume it"));
+            return;
+         }
+
+         error = process_spawning::killProcess(pid, pJob->user, SIGCONT);
+         if (!error)
+            pJob->status = Job::Status::Running;
+
+         break;
+      }
+      default:
+      {
+         // unsupported operation
+         comms_->sendResponse(ErrorResponse(request->requestId, nextResponseId(),
+                                            ResponseError::InvalidRequest,
+                                            "Operation not supported"));
+         return;
+      }
+   }
+
+   if (error)
+   {
+      LOG_ERROR(error);
+      comms_->sendResponse(ErrorResponse(request->requestId, nextResponseId(),
+                                         ResponseError::JobControlFailure,
+                                         "Failed to change job state"));
+      return;
+   }
+
+   comms_->sendResponse(JobControlResponse(request->requestId, nextResponseId(),
+                                           "Job command completed successfully", true));
 }
 
 template <typename T>

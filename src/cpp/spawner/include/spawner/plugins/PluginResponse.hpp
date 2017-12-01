@@ -51,14 +51,16 @@ struct ResponseType
 enum class ResponseError : int
 {
    InvalidResponse = -1,
-   InvalidRequest = 0,
+   UnknownError = 0,
    RequestNotSupported = 1,
-   JobNotFound = 2,
-   PluginRestarted = 3,
-   Timeout = 4,
-   JobNotRunning = 5,
-   JobOutputNotFound = 6,
-   UnknownError = 7
+   InvalidRequest = 2,
+   JobNotFound = 3,
+   PluginRestarted = 4,
+   Timeout = 5,
+   JobNotRunning = 6,
+   JobOutputNotFound = 7,
+   InvalidJobState = 8,
+   JobControlFailure = 9
 };
 
 // PluginResponse
@@ -188,15 +190,20 @@ typedef boost::function<void(const boost::shared_ptr<JobStatusResponse>&)> JobSt
 
 // JobControlResponse
 // returns whether or not a JobControlRequest was successfully delivered to the underlying cluster
-// this does not return whether or not the operation completed successfully, as that is all asynchronous
+// this may not return whether or not the operation completed successfully, as that is usually asynchronous
+// if the operation was performed immediately and was successful, operationComplete will be set to true
+// if the operation was performed immediately and failed, an ErrorResponse will be returned
 // it is recommended to stream updates for the job in question to ensure the actual control
-// command completed successfully
+// command completed successfully in the async case
 struct JobControlResponse : public PluginResponse
 {
    JobControlResponse(const core::json::Object& json);
+   JobControlResponse(uint64_t requestId, uint64_t responseId,
+                      const std::string& statusMessage, bool complete);
    virtual int messageType() const { return ResponseType::JobControlResponse; }
 
    std::string statusMessage;
+   bool operationComplete;
 };
 
 typedef boost::function<void(const boost::shared_ptr<JobControlResponse>&)> JobControlResponseHandler;

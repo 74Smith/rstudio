@@ -279,7 +279,7 @@ FrameworkCommunicator::
 RequestHandlerCallbackVisitor::operator()(const SubmitJobRequestHandler& handler)
 {
    if (!handler)
-      logEmptyRequestHandler("ClusterInfoRequest");
+      logEmptyRequestHandler("SubmitJobRequest");
    else
       handler(boost::static_pointer_cast<SubmitJobRequest>(request));
 }
@@ -289,7 +289,7 @@ FrameworkCommunicator::
 RequestHandlerCallbackVisitor::operator()(const JobStateRequestHandler& handler)
 {
    if (!handler)
-      logEmptyRequestHandler("ClusterInfoRequest");
+      logEmptyRequestHandler("JobStateRequest");
    else
       handler(boost::static_pointer_cast<JobStateRequest>(request));
 }
@@ -299,7 +299,7 @@ FrameworkCommunicator::
 RequestHandlerCallbackVisitor::operator()(const JobStatusRequestHandler& handler)
 {
    if (!handler)
-      logEmptyRequestHandler("ClusterInfoRequest");
+      logEmptyRequestHandler("JobStatusRequest");
    else
       handler(boost::static_pointer_cast<JobStatusRequest>(request));
 }
@@ -309,7 +309,7 @@ FrameworkCommunicator::
 RequestHandlerCallbackVisitor::operator()(const JobControlRequestHandler& handler)
 {
    if (!handler)
-      logEmptyRequestHandler("ClusterInfoRequest");
+      logEmptyRequestHandler("JobControlRequest");
    else
       handler(boost::static_pointer_cast<JobControlRequest>(request));
 }
@@ -319,7 +319,7 @@ FrameworkCommunicator::
 RequestHandlerCallbackVisitor::operator()(const JobOutputRequestHandler& handler)
 {
    if (!handler)
-      logEmptyRequestHandler("ClusterInfoRequest");
+      logEmptyRequestHandler("JobOutputRequest");
    else
       handler(boost::static_pointer_cast<JobOutputRequest>(request));
 }

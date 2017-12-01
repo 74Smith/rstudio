@@ -26,9 +26,10 @@ using namespace core;
 
 const NameToValueMap JobOperation::nameToValue =
 {
-   {"Suspend", Suspend},
-   {"Resume", Resume},
-   {"Kill", Kill}
+   {"suspend", Suspend},
+   {"resume", Resume},
+   {"stop", Stop},
+   {"kill", Kill}
 };
 
 const NameToValueMap JobOutputType::nameToValue =

@@ -480,6 +480,9 @@ void controlJob(boost::shared_ptr<ConnectionContext> pContext, const PathParams&
       return;
    }
 
+   // lowercase the operation string
+   std::transform(op.begin(), op.end(), op.begin(), ::tolower);
+
    int jobOperation;
    if (!JobOperation::fromString(op, &jobOperation))
    {

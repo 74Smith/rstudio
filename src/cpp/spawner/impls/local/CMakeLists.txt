@@ -24,7 +24,7 @@ set (LOCAL_SPAWNER_SOURCE_FILES
    FileUtils.cpp
    Options.cpp
    OutputStream.cpp
-   ProcessSpawner.cpp
+   ProcessSpawning.cpp
    ResourceUtilization.cpp
    ResourceUtilizationStream.cpp
 )
