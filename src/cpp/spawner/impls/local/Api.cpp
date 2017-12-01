@@ -448,19 +448,12 @@ void Api::getJobState(boost::shared_ptr<JobStateRequest> request)
    }
    else
    {
-      boost::shared_lock<boost::shared_mutex> lock(jobsMutex_);
-      JobMap::const_iterator iter = jobs_.find(jobId);
-      lock.unlock();
-
-      if (iter == jobs_.end())
-      {
-         comms_->sendResponse(ErrorResponse(request->requestId, nextResponseId(),
-                                            ResponseError::JobNotFound,
-                                            "Job not found"));
+      // check to make sure the requested job exists and that the user has access to it
+      JobPtr pJob;
+      if (!authUserForJob(request->requestId, user, jobId, &pJob))
          return;
-      }
 
-      jobs.push_back(iter->second);
+      jobs.push_back(pJob);
    }
 
    // convert jobs to json array and send response
