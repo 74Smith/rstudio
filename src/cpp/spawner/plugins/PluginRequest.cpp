@@ -24,11 +24,18 @@ namespace plugins {
 
 using namespace core;
 
-const JobOperation::NameToValueMap JobOperation::nameToValue =
+const NameToValueMap JobOperation::nameToValue =
 {
    {"Suspend", Suspend},
    {"Resume", Resume},
    {"Kill", Kill}
+};
+
+const NameToValueMap JobOutputType::nameToValue =
+{
+   {"stdout", Stdout},
+   {"stderr", Stderr},
+   {"both", Both}
 };
 
 PluginRequest::PluginRequest(int messageType, uint64_t requestId, const std::string& username) :
@@ -243,7 +250,7 @@ JobOutputRequest::JobOutputRequest(uint64_t requestId, const std::string& userna
 }
 
 JobOutputRequest::JobOutputRequest(uint64_t requestId, const std::string& username,
-                                   const std::string& jobId, const std::string& outType) :
+                                   const std::string& jobId, int outType) :
    JobOutputRequest(requestId, username, jobId, false)
 {
    outputType = outType;
@@ -261,9 +268,10 @@ JobOutputRequest::JobOutputRequest(const json::Object& json) :
       return;
    }
 
-   error = json::getOptionalParam(json, "outputType", std::string(), &outputType);
+   error = json::getOptionalParam(json, "outputType", (int)JobOutputType::Both, &outputType);
    if (error)
    {
+      LOG_ERROR(error);
       isValid_ = false;
       return;
    }

@@ -465,6 +465,11 @@ void Plugin::sendRequestImpl(const PluginRequest& request, bool updateHeartbeatT
    END_LOCK_MUTEX
 }
 
+std::string Plugin::name() const
+{
+   return cluster_->name();
+}
+
 } // namespace plugins
 } // namespace spawner
 } // namespace rstudio

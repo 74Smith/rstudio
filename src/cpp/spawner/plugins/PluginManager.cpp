@@ -275,7 +275,7 @@ void PluginManager::sendCancelRequest(const std::string& cluster, const PluginRe
    else
    {
       // get specific plugin
-      boost::shared_ptr<Plugin> plugin = getPlugin(cluster);
+      boost::shared_ptr<Plugin> plugin = getPlugin(sharedLock, cluster);
       if (!plugin)
       {
          util::debugLog([&]{return "Canceling of stream for request " +
@@ -297,6 +297,12 @@ void PluginManager::sendCancelRequest(const std::string& cluster, const PluginRe
 
    // remove original callbacks as they are no longer needed
    consumeCallbacks(request.requestId);
+
+   // remove request from outstanding requests
+   BOOST_FOREACH(const boost::shared_ptr<Plugin>& plugin, plugins)
+   {
+      removeOutstandingRequest(request.requestId, plugin->name());
+   }
 }
 
 Error PluginManager::sendRequestImpl(const std::string& cluster, const PluginRequest& request,
@@ -1008,8 +1014,15 @@ bool PluginManager::restartPlugin(const boost::shared_ptr<Cluster>& cluster)
 boost::shared_ptr<Plugin> PluginManager::getPlugin(const std::string& name)
 {
    boost::shared_lock<boost::shared_mutex> sharedLock(mutex_);
+   return getPlugin(sharedLock, name);
+}
+
+boost::shared_ptr<Plugin> PluginManager::getPlugin(const boost::shared_lock<boost::shared_mutex>& sharedLock,
+                                                   const std::string& name)
+{
+   BOOST_ASSERT(sharedLock.owns_lock());
+
    PluginMap::iterator iter = plugins_.find(name);
-   sharedLock.unlock();
 
    if (iter == plugins_.end())
       return boost::shared_ptr<Plugin>();

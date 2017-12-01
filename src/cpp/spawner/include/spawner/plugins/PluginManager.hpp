@@ -216,6 +216,8 @@ private:
    boost::shared_ptr<Plugin> createPlugin(const boost::shared_ptr<Cluster>& cluster);
    bool restartPlugin(const boost::shared_ptr<Cluster>& cluster);
    boost::shared_ptr<Plugin> getPlugin(const std::string& name);
+   boost::shared_ptr<Plugin> getPlugin(const boost::shared_lock<boost::shared_mutex>& sharedLock,
+                                       const std::string& name);
    void insertPlugin(const std::string& name, const boost::shared_ptr<Plugin>& plugin);
    void removePlugin(const std::string& name);
    bool hasNoPlugins();

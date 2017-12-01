@@ -87,6 +87,8 @@ public:
    // constants
    static const int DEFAULT_BOOTSTRAP_TIMEOUT_SECONDS = 120;
 
+   std::string name() const;
+
 private:
    boost::shared_ptr<core::system::IAsioAsyncChildProcess> childProcess_;
    boost::asio::io_service& ioService_;

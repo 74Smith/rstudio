@@ -686,6 +686,9 @@ context("LocalSpawnerApiTests")
       // submit jobs / populate job ids
       api->submitJob(jobRequest);
 
+      // sleep for a second to make sure the job has had enough time to start
+      boost::this_thread::sleep(seconds(1));
+
       // open two output streams - one for stdout, one for stderr
       std::string stdout;
       std::string stderr;
@@ -715,8 +718,10 @@ context("LocalSpawnerApiTests")
             stderr.append(output);
       };
 
-      boost::shared_ptr<JobOutputRequest> outputRequest(new JobOutputRequest(2, s_testUser, jobId, std::string("stdout")));
-      boost::shared_ptr<JobOutputRequest> outputRequest2(new JobOutputRequest(3, s_testUser, jobId, std::string("stderr")));
+      boost::shared_ptr<JobOutputRequest> outputRequest(
+               new JobOutputRequest(2, s_testUser, jobId, JobOutputType::Stdout));
+      boost::shared_ptr<JobOutputRequest> outputRequest2(
+               new JobOutputRequest(3, s_testUser, jobId, JobOutputType::Stderr));
 
       api->getJobOutput(outputRequest);
       api->getJobOutput(outputRequest2);
@@ -730,13 +735,22 @@ context("LocalSpawnerApiTests")
       CHECK(stdout == expectedStdout);
       CHECK(stderr == expectedStderr);
 
+      // cleanup output streams
+      boost::shared_ptr<JobOutputRequest> cleanupOutputRequest(
+               new JobOutputRequest(2, s_testUser, jobId, true));
+      boost::shared_ptr<JobOutputRequest> cleanupOutputRequest2(
+               new JobOutputRequest(3, s_testUser, jobId, true));
+
+      api->getJobOutput(cleanupOutputRequest);
+      api->getJobOutput(cleanupOutputRequest2);
+
       cleanupJobs();
    }
 
    test_that("cleanup tests")
    {
       // this is not a test - just used to cleanup state used while testing
-      REQUIRE_FALSE(s_testDir.removeIfExists());
+      //REQUIRE_FALSE(s_testDir.removeIfExists());
    }
 }
 

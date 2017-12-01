@@ -520,11 +520,13 @@ void getJobOutput(boost::shared_ptr<ConnectionContext> pContext, const PathParam
       return;
 
    // get query parameters which indicate the type of output to read (if specified)
-   std::string outputType = pContext->connection()->request().queryParamValue("type");
-   if (outputType.empty())
-      outputType = "both";
+   std::string outputTypeStr = pContext->connection()->request().queryParamValue("type");
+   std::transform(outputTypeStr.begin(), outputTypeStr.end(), outputTypeStr.begin(), ::tolower);
+   if (outputTypeStr.empty())
+      outputTypeStr = "both";
 
-   if (outputType != "stdout" && outputType != "stderr" && outputType != "both")
+   int outputType;
+   if (!JobOutputType::fromString(outputTypeStr, &outputType))
    {
       // invalid output type specified - send an error
       writeErrorResponse(

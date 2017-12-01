@@ -45,6 +45,17 @@ struct RequestType
    };
 };
 
+typedef std::map<std::string, int> NameToValueMap;
+static bool enumStringToValue(const NameToValueMap& map, const std::string& operation, int* pOut)
+{
+   NameToValueMap::const_iterator iter = map.find(operation);
+   if (iter == map.end())
+      return false;
+
+   *pOut = iter->second;
+   return true;
+}
+
 // JobOperation enum
 // used to specify an action to perform on a job to control its state
 struct JobOperation
@@ -56,17 +67,28 @@ struct JobOperation
       Kill = 2
    };
 
-   typedef std::map<std::string, int> NameToValueMap;
    static const NameToValueMap nameToValue;
-
    static bool fromString(const std::string& operation, int* pOut)
    {
-      NameToValueMap::const_iterator iter = nameToValue.find(operation);
-      if (iter == nameToValue.end())
-         return false;
+      return enumStringToValue(nameToValue, operation, pOut);
+   }
+};
 
-      *pOut = iter->second;
-      return true;
+// JobOutputType enum
+// used to specify filter type when getting job output
+struct JobOutputType
+{
+   enum outputTypes
+   {
+      Stdout = 0,
+      Stderr = 1,
+      Both = 2
+   };
+
+   static const NameToValueMap nameToValue;
+   static bool fromString(const std::string& operation, int* pOut)
+   {
+      return enumStringToValue(nameToValue, operation, pOut);
    }
 };
 
@@ -198,13 +220,13 @@ struct JobOutputRequest : public PluginRequest
    explicit JobOutputRequest(uint64_t requestId, const std::string& username, const std::string& jobId,
                              bool cancel = false);
    explicit JobOutputRequest(uint64_t requestId, const std::string& username, const std::string& jobId,
-                             const std::string& outputType);
+                             int outputType);
    explicit JobOutputRequest(const core::json::Object& json);
 
    virtual int messageType() const { return RequestType::JobOutputRequest; }
 
    std::string jobId;
-   std::string outputType;
+   int outputType;
 
    // flag used to indicate whether or not to cancel the outstanding operation
    // this can be used to stop streaming updates when they are no longer needed
