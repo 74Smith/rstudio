@@ -383,14 +383,17 @@ definitions:
     properties:
       operation:
         type: "string"
-        enum: [Suspend, Resume, Kill]
-        description: "The desired operation to perform on a job."
+        enum: [Suspend, Resume, Stop, Kill]
+        description: "The desired operation to perform on a job. Suspend and resume are used to pause/resume execution of the processes without stopping them. Stop is used to gracefully stop a process (think SIGTERM) whereas kill is used to forcefully stop a process (think SIGKILL)."
   JobControlStatus:
     type: "object"
     properties:
       statusMessage:
         type: "string"
         description: "Status message indicating detailed information about the processing of the submitted control request."
+      operationComplete:
+        type: "boolean"
+        description: "Indicates whether or not the job control operation completed immediately. A value of false indicates that processing is occurring asynchronously."
   JobConfig:
     type: "object"
     properties:
