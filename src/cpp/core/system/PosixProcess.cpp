@@ -106,9 +106,24 @@ struct AsioProcessSupervisor::Impl
          return noChildrenSignal_.timed_wait(lock, maxWait) && children_.empty();
    }
 
-   void wrapExitCallback(boost::weak_ptr<AsioAsyncChildProcess> pChild,
-                         int exitCode,
-                         boost::function<void(int)> onExit)
+   static void wrapExitCallback(boost::weak_ptr<Impl> weak,
+                                boost::weak_ptr<AsioAsyncChildProcess> pChild,
+                                int exitCode,
+                                boost::function<void(int)> onExit)
+   {
+      // invoke exit callback only if we still exist
+      // it is possible that the child outlived the lifetime of the supervisor itself
+      // attempting to lock the weak pointer ensures we do not invoke the exit handler
+      // if the supervisor has already been freed, which would result in a crash
+      if (boost::shared_ptr<Impl> instance = weak.lock())
+      {
+         instance->onExit(pChild, exitCode, onExit);
+      }
+   }
+
+   void onExit(boost::weak_ptr<AsioAsyncChildProcess> pChild,
+               int exitCode,
+               boost::function<void(int)> onExit)
    {
       // remove exited children
       // we lock here because this method can potentially be invoked by multiple threads
@@ -162,7 +177,7 @@ Error AsioProcessSupervisor::runProgram(const std::string& executable,
    // note the use of the weak_ptr to ensure that the child's copy of the process callbacks
    // will not store a strong reference to itself, thus making it impossible to free
    ProcessCallbacks ourCallbacks = callbacks;
-   ourCallbacks.onExit = boost::bind(&Impl::wrapExitCallback, pImpl_.get(),
+   ourCallbacks.onExit = boost::bind(&Impl::wrapExitCallback, boost::weak_ptr<Impl>(pImpl_),
                                      boost::weak_ptr<AsioAsyncChildProcess>(pChild), _1, callbacks.onExit);
 
    if (pOutChild)
@@ -185,7 +200,7 @@ Error AsioProcessSupervisor::runCommand(const std::string& command,
    // note the use of the weak_ptr to ensure that the child's copy of the process callbacks
    // will not store a strong reference to itself, thus making it impossible to free
    ProcessCallbacks ourCallbacks = callbacks;
-   ourCallbacks.onExit = boost::bind(&Impl::wrapExitCallback, pImpl_.get(),
+   ourCallbacks.onExit = boost::bind(&Impl::wrapExitCallback, boost::weak_ptr<Impl>(pImpl_),
                                      boost::weak_ptr<AsioAsyncChildProcess>(pChild), _1, callbacks.onExit);
 
    if (pOutChild)

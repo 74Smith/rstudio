@@ -59,7 +59,7 @@ public:
 private:
    struct Impl;
    friend struct Impl;
-   boost::scoped_ptr<Impl> pImpl_;
+   boost::shared_ptr<Impl> pImpl_;
 };
 
 } // namespace system
