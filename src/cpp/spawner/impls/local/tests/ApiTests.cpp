@@ -135,6 +135,42 @@ void checkJobSize(const PluginResponse& response, int size)
    CHECK(jobArray.size() == size);
 }
 
+void checkJobStatus(const PluginResponse& response, const std::string& jobId, const char* jobStatus)
+{
+   CHECK(response.messageType() == ResponseType::JobStateResponse);
+
+   if (response.messageType() != ResponseType::JobStateResponse)
+      return;
+
+   const JobStateResponse& jobState = dynamic_cast<const JobStateResponse&>(response);
+   const json::Array& jobArray = jobState.jobsJson;
+
+   CHECK(jobArray.size() == 1);
+
+   JobPtr job;
+   Error error = Job::fromJson(jobArray.at(0).get_obj(), &job);
+   CHECK_FALSE(error);
+
+   CHECK(jobId == jobId);
+   CHECK(job->status == jobStatus);
+}
+
+void checkSuccessfulControlOperation(const PluginResponse& response)
+{
+   CHECK(response.messageType() == ResponseType::JobControlResponse);
+
+   if (response.messageType() != ResponseType::JobControlResponse)
+      return;
+
+   const JobControlResponse& controlResponse = dynamic_cast<const JobControlResponse&>(response);
+
+   bool completed = false;
+   Error error = json::readObject(response.data, "operationComplete", &completed);
+   CHECK_FALSE(error);
+
+   CHECK(completed);
+}
+
 }
 
 context("LocalSpawnerApiTests")
@@ -743,6 +779,96 @@ context("LocalSpawnerApiTests")
 
       api->getJobOutput(cleanupOutputRequest);
       api->getJobOutput(cleanupOutputRequest2);
+
+      cleanupJobs();
+   }
+
+   test_that("Can change job state")
+   {
+      MemoryFrameworkCommunicator* communicator = new MemoryFrameworkCommunicator();
+      boost::shared_ptr<IFrameworkCommunicator> comms(communicator);
+      core::system::AsioProcessSupervisor supervisor(comms->ioService());
+
+      boost::shared_ptr<Api> api(new Api(s_testDir, true, hours(1), hours(1), comms, supervisor));
+      REQUIRE_FALSE(api->init());
+
+      Job job;
+      job.name = "Output Job";
+      job.user = s_testUser;
+      job.command = "python";
+      job.args = {"-c", "\"import time\nimport sys\ni=0\nstart = time.time()\nwhile time.time() - start < 100:\n"
+                  "   print i\n   sys.stderr.write('{}'.format(i))\n   i=i+1\n   sys.stdout.flush()\n"
+                  "   sys.stderr.flush()\n   time.sleep(1)\""};
+
+      boost::shared_ptr<SubmitJobRequest> jobRequest(new SubmitJobRequest(1, s_testUser, job.toJson()));
+
+      std::string jobId;
+
+      communicator->onResponse = [&](const PluginResponse& response)
+      {
+         CHECK(response.messageType() == ResponseType::JobStateResponse);
+
+         if (response.messageType() != ResponseType::JobStateResponse)
+            return;
+
+         const JobStateResponse& jsResponse = dynamic_cast<const JobStateResponse&>(response);
+
+         JobPtr job;
+         Error error = Job::fromJson(jsResponse.jobsJson.at(0).get_obj(), &job);
+         CHECK_FALSE(error);
+
+         jobId = job->id;
+      };
+
+      // submit jobs / populate job ids
+      api->submitJob(jobRequest);
+
+      // sleep for a second to make sure the job has had enough time to start
+      boost::this_thread::sleep(seconds(1));
+
+      // create new callback to ensure the job is retrieved
+      communicator->onResponse = [&](const PluginResponse& response)
+      {
+         checkJobStatus(response, jobId, impls::Job::Status::Running);
+      };
+
+      // query for the job specified by the returned job id
+      boost::shared_ptr<JobStateRequest> jobStateRequest(new JobStateRequest(2, s_testUser, jobId));
+      api->getJobState(jobStateRequest);
+
+      // suspend the job
+      communicator->onResponse = [&](const PluginResponse& response)
+      {
+         checkSuccessfulControlOperation(response);
+      };
+      boost::shared_ptr<JobControlRequest> controlRequest(new JobControlRequest(
+                                                             3, s_testUser, jobId, JobOperation::Suspend));
+      api->controlJob(controlRequest);
+
+      // ensure suspended
+      communicator->onResponse = [&](const PluginResponse& response)
+      {
+         checkJobStatus(response, jobId, impls::Job::Status::Suspended);
+      };
+      boost::shared_ptr<JobStateRequest> jobStateRequest2(new JobStateRequest(4, s_testUser, jobId));
+      api->getJobState(jobStateRequest2);
+
+      // kill the job
+      communicator->onResponse = [&](const PluginResponse& response)
+      {
+         checkSuccessfulControlOperation(response);
+      };
+      boost::shared_ptr<JobControlRequest> controlRequest2(new JobControlRequest(
+                                                             5, s_testUser, jobId, JobOperation::Kill));
+      api->controlJob(controlRequest2);
+
+      // ensure killed
+      communicator->onResponse = [&](const PluginResponse& response)
+      {
+         checkJobStatus(response, jobId, impls::Job::Status::Killed);
+      };
+      boost::shared_ptr<JobStateRequest> jobStateRequest3(new JobStateRequest(5, s_testUser, jobId));
+      api->getJobState(jobStateRequest3);
 
       cleanupJobs();
    }
