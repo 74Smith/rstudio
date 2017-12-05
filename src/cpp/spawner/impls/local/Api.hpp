@@ -31,6 +31,7 @@
 #include "Constants.hpp"
 #include "FileUtils.hpp"
 #include "JobStatusNotifier.hpp"
+#include "JobStatusStream.hpp"
 #include "OutputStream.hpp"
 #include "ResourceUtilizationStream.hpp"
 
@@ -75,7 +76,7 @@ private:
 
    std::atomic<uint64_t> responseId_;
 
-   JobStatusNotifier notifier_;
+   boost::shared_ptr<JobStatusNotifier> notifier_;
 
    // mutex is mutable because we have some const operations that acquire the lock in shared mode
    // this technically means the mutex is not const, but we deem this an acceptable semantic
@@ -83,6 +84,8 @@ private:
 
    typedef std::map<std::string, JobPtr> JobMap;
    JobMap jobs_;
+
+   boost::shared_ptr<JobStatusStream> jobStatusStream_;
 
    typedef std::map<std::string, boost::shared_ptr<ResourceUtilizationStream> > ResourceUtilizationStreamMap;
    ResourceUtilizationStreamMap resourceStreams_;
@@ -125,6 +128,11 @@ private:
    void sendJobOutputNotFoundError(uint64_t requestId);
 
    // stream data handler endpoints
+   static void onJobStatusDataCallback(const boost::weak_ptr<Api>& weak,
+                                       const std::vector<plugins::StreamSequence>& sequences,
+                                       core::json::Object& object);
+   void onJobStatusData(const std::vector<plugins::StreamSequence>&sequences,
+                        core::json::Object& object);
    static void onResourceDataCallback(const boost::weak_ptr<Api>& weak,
                                       uint64_t requestId,
                                       const std::string& jobId,

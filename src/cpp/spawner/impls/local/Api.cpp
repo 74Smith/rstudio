@@ -46,8 +46,7 @@ Api::Api(const FilePath& scratchPath,
          core::system::AsioProcessSupervisor& supervisor) :
    fileUtils_(scratchPath, saveUnspecifiedOutput),
    jobExpirationTime_(jobExpirationTime), jobPruneCheckTime_(jobPruneCheckTime),
-   comms_(comms), supervisor_(supervisor), responseId_(0),
-   notifier_(boost::bind(&FileUtils::writeJobToFile, &fileUtils_, _1, _2))
+   comms_(comms), supervisor_(supervisor), responseId_(0)
 {
 }
 
@@ -69,6 +68,15 @@ Error Api::init()
    error = bootstrap();
    if (error)
       return error;
+
+   // create job status notifier
+   notifier_.reset(new JobStatusNotifier(boost::bind(&FileUtils::writeJobToFile, &fileUtils_, _1, _2)));
+
+   // create job status stream
+   jobStatusStream_.reset(new JobStatusStream(notifier_,
+                                              boost::bind(&Api::onJobStatusDataCallback,
+                                                          boost::weak_ptr<Api>(shared_from_this()),
+                                                          _1, _2)));
 
    restartPruneTimer();
 
@@ -285,7 +293,7 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
       // only update the status if the job was not explicitly killed
       // in that case, listeners have already been notified
       if (!wasKilled)
-         notifier_.updateJobStatus(lock, pJob, Job::Status::Finished);
+         notifier_->updateJobStatus(lock, pJob, Job::Status::Finished);
       else
       {
          // we are not notifying since the job status did not update
@@ -375,7 +383,7 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
    saveJob(lock, pJob, false);
 
    // notify listeners that this new job has been started
-   notifier_.updateJobStatus(lock, pJob, Job::Status::Running, true, invocationTime);
+   notifier_->updateJobStatus(lock, pJob, Job::Status::Running, true, invocationTime);
 
    lock.unlock();
 
@@ -486,7 +494,51 @@ void Api::getJobState(boost::shared_ptr<JobStateRequest> request)
 
 void Api::getJobStatus(boost::shared_ptr<JobStatusRequest> request)
 {
+   const std::string& username = request->username;
+   const std::string& jobId = request->jobId;
+   bool cancel = request->cancel;
 
+   // remove this request from the stream
+   if (cancel)
+   {
+      util::debugLog([&]{return "Removing request id " + safe_convert::numberToString(request->requestId) +
+                                " from job status stream";});
+
+      jobStatusStream_->removeRequestId(request->requestId);
+
+      return;
+   }
+
+   // check to make sure the requested job exists and that the user has access to it
+   if (jobId != "*")
+   {
+      JobPtr pJob;
+      if (!authUserForJob(request->requestId, username, jobId, &pJob))
+         return;
+   }
+
+   util::debugLog([&]{return "Adding request id " + safe_convert::numberToString(request->requestId) +
+                             " to job status stream for job " + jobId;});
+
+   jobStatusStream_->addRequestId(request->requestId, jobId);
+}
+
+void Api::onJobStatusDataCallback(const boost::weak_ptr<Api>& weak,
+                                  const std::vector<plugins::StreamSequence>& sequences,
+                                  json::Object& object)
+{
+   // only invoke callback if the instance is still alive
+   if (boost::shared_ptr<Api> instance = weak.lock())
+   {
+      instance->onJobStatusData(sequences, object);
+   }
+}
+
+void Api::onJobStatusData(const std::vector<plugins::StreamSequence>& sequences, json::Object& object)
+{
+   // create a JobStatus response and send it to the framework
+   JobStatusResponse response(nextResponseId(), sequences, object);
+   comms_->sendResponse(response);
 }
 
 void Api::controlJob(boost::shared_ptr<JobControlRequest> request)
@@ -532,7 +584,7 @@ void Api::controlJob(boost::shared_ptr<JobControlRequest> request)
 
          error = process_spawning::killProcess(pid, pJob->user, SIGSTOP);
          if (!error)
-            notifier_.updateJobStatus(jobLock, pJob, Job::Status::Suspended);
+            notifier_->updateJobStatus(jobLock, pJob, Job::Status::Suspended);
 
          break;
       }
@@ -563,7 +615,7 @@ void Api::controlJob(boost::shared_ptr<JobControlRequest> request)
 
          error = process_spawning::killProcess(pid, pJob->user, SIGKILL);
          if (!error)
-            notifier_.updateJobStatus(jobLock, pJob, Job::Status::Killed);
+            notifier_->updateJobStatus(jobLock, pJob, Job::Status::Killed);
 
          break;
       }
@@ -579,7 +631,7 @@ void Api::controlJob(boost::shared_ptr<JobControlRequest> request)
 
          error = process_spawning::killProcess(pid, pJob->user, SIGCONT);
          if (!error)
-            notifier_.updateJobStatus(jobLock, pJob, Job::Status::Running);
+            notifier_->updateJobStatus(jobLock, pJob, Job::Status::Running);
 
          break;
       }

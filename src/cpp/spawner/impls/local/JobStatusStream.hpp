@@ -41,13 +41,13 @@ typedef boost::function<void(const std::vector<plugins::StreamSequence>&,
 class JobStatusStream
 {
 public:
-   JobStatusStream(JobStatusNotifier& notifier, OnJobStatusStreamDataFunc onData);
+   JobStatusStream(const boost::shared_ptr<JobStatusNotifier>& notifier, OnJobStatusStreamDataFunc onData);
 
    void addRequestId(uint64_t requestId, const std::string& jobId);
    void removeRequestId(uint64_t requestId);
 
 private:
-   JobStatusNotifier& notifier_;
+   boost::shared_ptr<JobStatusNotifier> notifier_;
    OnJobStatusStreamDataFunc onData_;
 
    typedef std::atomic<uint64_t> SeqId;

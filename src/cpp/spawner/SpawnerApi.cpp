@@ -333,7 +333,7 @@ void getJobStatuses(boost::shared_ptr<ConnectionContext> pContext)
    {
       // remove sequence data from outgoing client data
       // this information is only used for routing and is irrelevant to clients
-      json::Object& response = update->data;
+      json::Object response = update->data;
       scrubResponseObject(response);
 
       // replace job id with our internal representation of it
@@ -418,7 +418,7 @@ void getJobStatus(boost::shared_ptr<ConnectionContext> pContext, const PathParam
    {
       // remove sequence data from outgoing client data
       // this information is only used for routing and is irrelevant to clients
-      json::Object& response = update->data;
+      json::Object response = update->data;
       scrubResponseObject(response);
 
       // replace job id with our internal representation of it

@@ -23,10 +23,10 @@ namespace local {
 using namespace core;
 using namespace plugins;
 
-JobStatusStream::JobStatusStream(JobStatusNotifier &notifier, OnJobStatusStreamDataFunc onData) :
+JobStatusStream::JobStatusStream(const boost::shared_ptr<JobStatusNotifier>& notifier, OnJobStatusStreamDataFunc onData) :
    notifier_(notifier), onData_(onData)
 {
-   handle_ = notifier_.subscribeToAll(boost::bind(&JobStatusStream::onJobStatus, this, _1));
+   handle_ = notifier_->subscribeToAll(boost::bind(&JobStatusStream::onJobStatus, this, _1));
 }
 
 void JobStatusStream::addRequestId(uint64_t requestId, const std::string& jobId)
