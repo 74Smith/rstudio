@@ -23,6 +23,7 @@ set (LOCAL_SPAWNER_SOURCE_FILES
    Api.cpp
    FileUtils.cpp
    JobStatusNotifier.cpp
+   JobStatusStream.cpp
    Options.cpp
    OutputStream.cpp
    ProcessSpawning.cpp

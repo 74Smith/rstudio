@@ -32,7 +32,7 @@ namespace local {
 typedef boost::function<void(JobPtr)> JobStatusNotificationFunc;
 typedef boost::function<void(const boost::unique_lock<boost::mutex>&, JobPtr)> JobPersistenceFunc;
 
-class JobStatusNotifier
+class JobStatusNotifier : public boost::enable_shared_from_this<JobStatusNotifier>
 {
 public:
    JobStatusNotifier(JobPersistenceFunc func) : persistenceFunc_(func) {}
@@ -42,11 +42,11 @@ public:
    public:
       virtual ~SubscriptionHandle();
    private:
-      SubscriptionHandle(JobStatusNotifier& parent,
+      SubscriptionHandle(const boost::weak_ptr<JobStatusNotifier>& parent,
                          const std::string& jobId,
                          const boost::signals2::connection& con) :
          parent_(parent), jobId_(jobId), connection_(con) {}
-      JobStatusNotifier& parent_;
+      boost::weak_ptr<JobStatusNotifier> parent_;
       std::string jobId_;
       boost::signals2::connection connection_;
 
@@ -64,7 +64,7 @@ public:
          boost::posix_time::ptime invocationTime = boost::posix_time::microsec_clock::universal_time());
 
 private:
-   JobStatusNotifier& me() { return const_cast<JobStatusNotifier&>(*this); }
+   boost::weak_ptr<JobStatusNotifier> me() { return boost::weak_ptr<JobStatusNotifier>(shared_from_this()); }
 
    JobPersistenceFunc persistenceFunc_;
 

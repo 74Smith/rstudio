@@ -22,28 +22,33 @@ namespace local {
 
 JobStatusNotifier::SubscriptionHandle::~SubscriptionHandle()
 {
-   if (jobId_.empty())
+   // attempt to lock the instance to prevent its desruction
+   // if it is already dead, then do nothing
+   if (boost::shared_ptr<JobStatusNotifier> parent = parent_.lock())
    {
-      // remove the "subscribe all" subscription
-      parent_.subscribeAllSignal_.disconnect(connection_);
-   }
-   else
-   {
-      boost::unique_lock<boost::mutex> lock(parent_.mutex_);
-
-      // find the signal belonging to the job in the map of subscriptions
-      JobSignalMap::iterator iter = parent_.jobSignalMap_.find(jobId_);
-      if (iter == parent_.jobSignalMap_.end())
-         return;
-
-      // remove the "subscribe to job" subscription
-      JobStatusSignal& signal = iter->second;
-      signal.disconnect(connection_);
-
-      if (signal.empty())
+      if (jobId_.empty())
       {
-         // no more connections to the signal - remove the entry from the map
-         parent_.jobSignalMap_.erase(iter);
+         // remove the "subscribe all" subscription
+         parent->subscribeAllSignal_.disconnect(connection_);
+      }
+      else
+      {
+         boost::unique_lock<boost::mutex> lock(parent->mutex_);
+
+         // find the signal belonging to the job in the map of subscriptions
+         JobSignalMap::iterator iter = parent->jobSignalMap_.find(jobId_);
+         if (iter == parent->jobSignalMap_.end())
+            return;
+
+         // remove the "subscribe to job" subscription
+         JobStatusSignal& signal = iter->second;
+         signal.disconnect(connection_);
+
+         if (signal.empty())
+         {
+            // no more connections to the signal - remove the entry from the map
+            parent->jobSignalMap_.erase(iter);
+         }
       }
    }
 }
@@ -124,6 +129,7 @@ void JobStatusNotifier::updateJobStatus(boost::unique_lock<boost::mutex>& jobLoc
    // get signal for this job
    boost::unique_lock<boost::mutex> lock(mutex_);
    JobSignalMap::iterator iter = jobSignalMap_.find(jobId);
+   lock.unlock();
    if (iter == jobSignalMap_.end())
    {
       // re-acquire the job lock before exiting so the lock is still held once controller
@@ -131,7 +137,6 @@ void JobStatusNotifier::updateJobStatus(boost::unique_lock<boost::mutex>& jobLoc
       jobLock.lock();
       return;
    }
-   lock.unlock();
    JobStatusSignal& signal = iter->second;
 
    // notify all listeners for this job

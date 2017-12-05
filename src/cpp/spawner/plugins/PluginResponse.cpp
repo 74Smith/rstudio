@@ -283,6 +283,18 @@ JobStatusResponse::JobStatusResponse(const json::Object& json) :
    }
 }
 
+JobStatusResponse::JobStatusResponse(uint64_t responseId,
+                                     const std::vector<StreamSequence>& sequences,
+                                     const json::Object& jobStatusJson) :
+   MultiStreamResponse(ResponseType::JobStatusResponse, responseId, sequences)
+{
+   // merge json object containing sequences with status object
+   for (const auto& pair : jobStatusJson)
+   {
+      data.insert(pair);
+   }
+}
+
 JobControlResponse::JobControlResponse(const json::Object& json) :
    PluginResponse(json)
 {

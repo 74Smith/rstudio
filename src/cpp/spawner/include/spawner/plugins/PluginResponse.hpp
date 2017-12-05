@@ -89,6 +89,7 @@ struct ErrorResponse : public PluginResponse
    ErrorResponse(uint64_t requestId, uint64_t responseId,
                  ResponseError errorCode, const std::string& message);
    ErrorResponse(const core::json::Object& json);
+
    virtual int messageType() const { return ResponseType::ErrorResponse; }
 
    ResponseError errorCode;
@@ -115,6 +116,7 @@ public:
                        const core::json::Array& queues, const core::json::Array& config,
                        const core::json::Array& resourceLimits);
    ClusterInfoResponse(const core::json::Object& json);
+
    virtual int messageType() const { return ResponseType::ClusterInfoResponse; }
 };
 
@@ -139,6 +141,7 @@ struct JobStateResponse : public PluginResponse
    JobStateResponse(uint64_t requestId, uint64_t responseId, const core::json::Object& job);
    JobStateResponse(uint64_t requestId, uint64_t responseId, const core::json::Array& jobs);
    JobStateResponse(const core::json::Object& json);
+
    virtual int messageType() const { return ResponseType::JobStateResponse; }
 
    // vector of jobs to return that satisfy the request
@@ -154,9 +157,10 @@ typedef boost::function<void(const boost::shared_ptr<JobStateResponse>&)> JobSta
 struct StreamSequence
 {
    StreamSequence() : requestId(0), seqId(0) {}
+   StreamSequence(uint64_t requestId, uint64_t seqId) : requestId(requestId), seqId(seqId) {}
 
    uint64_t requestId;
-   int seqId;
+   uint64_t seqId;
 };
 
 struct MultiStreamResponse : public PluginResponse
@@ -177,6 +181,9 @@ struct MultiStreamResponse : public PluginResponse
 struct JobStatusResponse : public MultiStreamResponse
 {
    JobStatusResponse(const core::json::Object& json);
+   JobStatusResponse(uint64_t responseId, const std::vector<StreamSequence>& sequences,
+                     const core::json::Object& jobStatusJson);
+
    virtual int messageType() const { return ResponseType::JobStatusResponse; }
 
    // represents a small subset of an entire job object
@@ -200,6 +207,7 @@ struct JobControlResponse : public PluginResponse
    JobControlResponse(const core::json::Object& json);
    JobControlResponse(uint64_t requestId, uint64_t responseId,
                       const std::string& statusMessage, bool complete);
+
    virtual int messageType() const { return ResponseType::JobControlResponse; }
 
    std::string statusMessage;
@@ -216,6 +224,7 @@ struct JobOutputResponse : public PluginResponse
 {
    JobOutputResponse(const core::json::Object& json);
    JobOutputResponse(uint64_t requestId, uint64_t responseId, const core::json::Object& output, bool complete);
+
    virtual int messageType() const { return ResponseType::JobOutputResponse; }
 
    // stream sequence id for ensuring proper ordering
