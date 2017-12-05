@@ -30,11 +30,12 @@ namespace impls {
 namespace local {
 
 typedef boost::function<void(JobPtr)> JobStatusNotificationFunc;
+typedef boost::function<void(const boost::unique_lock<boost::mutex>&, JobPtr)> JobPersistenceFunc;
 
 class JobStatusNotifier
 {
 public:
-   JobStatusNotifier() {}
+   JobStatusNotifier(JobPersistenceFunc func) : persistenceFunc_(func) {}
 
    class SubscriptionHandle
    {
@@ -56,12 +57,16 @@ public:
    boost::shared_ptr<SubscriptionHandle> subscribeToJob(const std::string& jobId,
                                                         const JobStatusNotificationFunc& func);
 
-   // callers of this method must ensure the job lock is not owned before invocation
-   // that could cause deadlock of any registerd subscribers if they need to acquire the lock
-   void updateJobStatus(JobPtr job, const char* jobStatus);
+   void updateJobStatus(
+         boost::unique_lock<boost::mutex>& jobLock,
+         JobPtr job, const char* jobStatus,
+         bool persist = true,
+         boost::posix_time::ptime invocationTime = boost::posix_time::microsec_clock::universal_time());
 
 private:
-   JobStatusNotifier& me();
+   JobStatusNotifier& me() { return const_cast<JobStatusNotifier&>(*this); }
+
+   JobPersistenceFunc persistenceFunc_;
 
    // note: signals2 is thread-safe, so invocations on the signals do not need to be locked
    typedef boost::signals2::signal<void(JobPtr)> JobStatusSignal;

@@ -31,7 +31,7 @@ JobStatusNotifier::SubscriptionHandle::~SubscriptionHandle()
    {
       boost::unique_lock<boost::mutex> lock(parent_.mutex_);
 
-      // find the job id in the list of subscriptions
+      // find the signal belonging to the job in the map of subscriptions
       JobSignalMap::iterator iter = parent_.jobSignalMap_.find(jobId_);
       if (iter == parent_.jobSignalMap_.end())
          return;
@@ -48,11 +48,6 @@ JobStatusNotifier::SubscriptionHandle::~SubscriptionHandle()
    }
 }
 
-JobStatusNotifier& JobStatusNotifier::me()
-{
-   return const_cast<JobStatusNotifier&>(*this);
-}
-
 boost::shared_ptr<JobStatusNotifier::SubscriptionHandle>
 JobStatusNotifier::subscribeToAll(const JobStatusNotificationFunc& func)
 {
@@ -67,9 +62,9 @@ JobStatusNotifier::subscribeToAll(const JobStatusNotificationFunc& func)
 boost::shared_ptr<JobStatusNotifier::SubscriptionHandle>
 JobStatusNotifier::subscribeToJob(const std::string& jobId, const JobStatusNotificationFunc& func)
 {
-   boost::unique_lock<boost::mutex> lock(mutex_);
-
    boost::signals2::connection con;
+
+   boost::unique_lock<boost::mutex> lock(mutex_);
 
    // check to see if an entry/signal already exists for this job
    JobSignalMap::iterator iter = jobSignalMap_.find(jobId);
@@ -98,26 +93,29 @@ JobStatusNotifier::subscribeToJob(const std::string& jobId, const JobStatusNotif
    return handle;
 }
 
-void JobStatusNotifier::updateJobStatus(JobPtr job, const char* jobStatus)
+void JobStatusNotifier::updateJobStatus(boost::unique_lock<boost::mutex>& jobLock,
+                                        JobPtr job, const char* jobStatus,
+                                        bool persist, boost::posix_time::ptime invocationTime)
 {
-   boost::posix_time::ptime now = boost::posix_time::microsec_clock::universal_time();
+   BOOST_ASSERT(jobLock.owns_lock());
+
    std::string jobId;
 
-   // acquire access to the job lock to ensure we can access its fields exclusively
-   boost::unique_lock<boost::mutex> jobLock = job->lock();
-
    // if this status is old, do nothing
-   if (job->lastUpdateTime > now)
+   if (job->lastUpdateTime > invocationTime && job->lastUpdateTime != boost::posix_time::not_a_date_time)
       return;
 
    // update job fields
-   job->lastUpdateTime = now;
+   job->lastUpdateTime = invocationTime;
    job->status = jobStatus;
+
+   if (persist && persistenceFunc_)
+      persistenceFunc_(jobLock, job);
 
    // copy job id for signal lookup
    jobId = job->id;
 
-   // release job mutex so others can modify it
+   // release job mutex so listeners can modify/read the job safely
    jobLock.unlock();
 
    // notify all "subscribe all" listeners
@@ -127,12 +125,19 @@ void JobStatusNotifier::updateJobStatus(JobPtr job, const char* jobStatus)
    boost::unique_lock<boost::mutex> lock(mutex_);
    JobSignalMap::iterator iter = jobSignalMap_.find(jobId);
    if (iter == jobSignalMap_.end())
+   {
+      // re-acquire the job lock before exiting so the lock is still held once controller
+      // returns to the caller
+      jobLock.lock();
       return;
+   }
    lock.unlock();
    JobStatusSignal& signal = iter->second;
 
    // notify all listeners for this job
    signal(job);
+
+   jobLock.lock();
 }
 
 

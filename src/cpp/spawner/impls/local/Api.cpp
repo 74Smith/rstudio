@@ -46,7 +46,8 @@ Api::Api(const FilePath& scratchPath,
          core::system::AsioProcessSupervisor& supervisor) :
    fileUtils_(scratchPath, saveUnspecifiedOutput),
    jobExpirationTime_(jobExpirationTime), jobPruneCheckTime_(jobPruneCheckTime),
-   comms_(comms), supervisor_(supervisor), responseId_(0)
+   comms_(comms), supervisor_(supervisor), responseId_(0),
+   notifier_(boost::bind(&FileUtils::writeJobToFile, &fileUtils_, _1, _2))
 {
 }
 
@@ -279,13 +280,19 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
       // mark this job as exited
       pJob->exitCode = exitCode;
 
+      bool wasKilled = pJob->status == Job::Status::Killed;
+
       // only update the status if the job was not explicitly killed
-      if (pJob->status != Job::Status::Killed)
-         pJob->status = impls::Job::Status::Finished;
-
-      setLastUpdateTime(lock, pJob);
-
-      fileUtils_.writeJobToFile(lock, pJob);
+      // in that case, listeners have already been notified
+      if (!wasKilled)
+         notifier_.updateJobStatus(lock, pJob, Job::Status::Finished);
+      else
+      {
+         // we are not notifying since the job status did not update
+         // do persistence ourselves - normally notifier would take care of this for us
+         setLastUpdateTime(lock, pJob);
+         fileUtils_.writeJobToFile(lock, pJob);
+      }
    };
 
    callbacks.onStderr = [=](ProcessOperations&, const std::string& output)
@@ -342,8 +349,11 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
    }
 
    // lock the job here to ensure that we are able to save its initial state
-   // before updates are made (such as if the job exits)
+   // before updates are made (such as if the job exits) - also capture the update time
+   // to ensure that the running job status is overwritten properly if it exits immediately
    boost::unique_lock<boost::mutex> lock = pJob->lock();
+   boost::posix_time::ptime invocationTime = boost::posix_time::microsec_clock::universal_time();
+
    boost::shared_ptr<AsioAsyncChildProcess> child;
    error = process_spawning::runCommandAsync(supervisor_, command, jobArgs, username,
                                              stdoutFile.absolutePath(), stderrFile.absolutePath(),
@@ -358,13 +368,15 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
       return;
    }
 
-   // set running status
+   // set initial running status
    pJob->pid = child->pid();
-   pJob->status = impls::Job::Status::Running;
-   setLastUpdateTime(lock, pJob);
 
-   // save initial job state
-   saveJob(lock, pJob);
+   // save job in memory
+   saveJob(lock, pJob, false);
+
+   // notify listeners that this new job has been started
+   notifier_.updateJobStatus(lock, pJob, Job::Status::Running, true, invocationTime);
+
    lock.unlock();
 
    // send job state to client
@@ -520,7 +532,7 @@ void Api::controlJob(boost::shared_ptr<JobControlRequest> request)
 
          error = process_spawning::killProcess(pid, pJob->user, SIGSTOP);
          if (!error)
-            pJob->status = Job::Status::Suspended;
+            notifier_.updateJobStatus(jobLock, pJob, Job::Status::Suspended);
 
          break;
       }
@@ -551,7 +563,7 @@ void Api::controlJob(boost::shared_ptr<JobControlRequest> request)
 
          error = process_spawning::killProcess(pid, pJob->user, SIGKILL);
          if (!error)
-            pJob->status = Job::Status::Killed;
+            notifier_.updateJobStatus(jobLock, pJob, Job::Status::Killed);
 
          break;
       }
@@ -567,7 +579,7 @@ void Api::controlJob(boost::shared_ptr<JobControlRequest> request)
 
          error = process_spawning::killProcess(pid, pJob->user, SIGCONT);
          if (!error)
-            pJob->status = Job::Status::Running;
+            notifier_.updateJobStatus(jobLock, pJob, Job::Status::Running);
 
          break;
       }

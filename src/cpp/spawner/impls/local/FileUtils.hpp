@@ -28,7 +28,6 @@ namespace spawner {
 namespace impls {
 namespace local {
 
-
 class FileUtils : public boost::noncopyable
 {
 public:

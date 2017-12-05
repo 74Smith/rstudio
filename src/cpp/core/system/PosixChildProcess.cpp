@@ -763,6 +763,8 @@ Error ChildProcess::run()
          pImpl_->init(pid, fdInput[WRITE], fdOutput[READ], fdError[READ]);
       }
 
+      delete pProcessArgs;
+
       return Success();
    }
 
