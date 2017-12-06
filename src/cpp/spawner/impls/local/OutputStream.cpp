@@ -29,10 +29,10 @@ namespace local {
 using namespace core;
 using namespace core::system;
 
-OutputStream::OutputStream(AsioProcessSupervisor& supervisor, const std::string& user,
-                           const FilePath& stdoutFile, const FilePath& stderrFile,
+OutputStream::OutputStream(AsioProcessSupervisor& supervisor, bool stream,
+                           const std::string& user, const FilePath& stdoutFile, const FilePath& stderrFile,
                            OnOutputStreamDataFunc onData, OnOutputStreamErrorFunc onError) :
-   supervisor_(supervisor), user_(user), stdoutFile_(stdoutFile), stderrFile_(stderrFile),
+   supervisor_(supervisor), stream_(stream), user_(user), stdoutFile_(stdoutFile), stderrFile_(stderrFile),
    onData_(onData), onError_(onError), nextSeqId_(1), stopping_(false), stdoutExited_(false),
    stderrExited_(false), outputWritten_(false)
 {
@@ -42,6 +42,8 @@ Error OutputStream::init()
 {
    ProcessOptions options;
    options.threadSafe = true;
+
+   std::string followStr = stream_ ? " -f " : " ";
 
    if (stdoutFile_ == stderrFile_)
    {
@@ -59,7 +61,7 @@ Error OutputStream::init()
 
       // launch tail to get the stdout/stderr
       Error error = process_spawning::runCommandAsync(supervisor_,
-                                                      "tail -n +1 -f " + stdoutFile_.absolutePath(),
+                                                      "tail -n +1" + followStr + stdoutFile_.absolutePath(),
                                                       user_, callbacks, &stdoutChild_);
       if (error)
          return error;
@@ -78,9 +80,9 @@ Error OutputStream::init()
                                                 boost::weak_ptr<OutputStream>(shared_from_this()),
                                                 "stdout", _2);
 
-         // launc htail process to get stdout data
+         // launch tail process to get stdout data
          Error error = process_spawning::runCommandAsync(supervisor_,
-                                                         "tail -n +1 -f " + stdoutFile_.absolutePath(),
+                                                         "tail -n +1" + followStr + stdoutFile_.absolutePath(),
                                                          user_, stdoutCallbacks, &stdoutChild_);
          if (error)
             return error;
@@ -100,7 +102,7 @@ Error OutputStream::init()
 
          // launch tail process to receive standard error data
          Error error = process_spawning::runCommandAsync(supervisor_,
-                                                         "tail -n +1 -f " + stderrFile_.absolutePath(),
+                                                         "tail -n +1" + followStr + stderrFile_.absolutePath(),
                                                          user_, stderrCallbacks, &stderrChild_);
          if (error)
             return error;
@@ -150,8 +152,14 @@ void OutputStream::onExit(OutputProcessType whichExited, int exitCode)
       return;
 
    // however, if we didn't stop the process ourselves, something is wrong
-   LOG_WARNING_MESSAGE("OutputStream tail process exited with code: " +
-                       safe_convert::numberToString(exitCode));
+   if (stream_)
+   {
+      // we only log in stream mode because if we are simply reading all output
+      // for a finished job, it's not an error that the process will exit after
+      // the output is written
+      LOG_WARNING_MESSAGE("OutputStream tail process exited with code: " +
+                          safe_convert::numberToString(exitCode));
+   }
 
    // stop the stream if all of our collection processes have exited
    bool bothExited = false;
@@ -201,6 +209,12 @@ bool OutputStream::removeRequestId(uint64_t requestId)
    return true;
 }
 
+void OutputStream::endStream()
+{
+   stopChildProcesses();
+   completeStream(true);
+}
+
 void OutputStream::stopChildProcesses()
 {
    boost::unique_lock<boost::mutex> lock(mutex_);
@@ -211,6 +225,9 @@ void OutputStream::stopChildProcesses()
       Error error = process_spawning::terminateAsyncChild(user_, stdoutChild_);
       if (error)
          LOG_ERROR(error);
+
+      // empty pointer so we do not attempt to stop process more than once
+      stdoutChild_.reset();
    }
 
    if (stderrChild_)
@@ -218,6 +235,9 @@ void OutputStream::stopChildProcesses()
       Error error = process_spawning::terminateAsyncChild(user_, stderrChild_);
       if (error)
          LOG_ERROR(error);
+
+      // empty pointer so we do not attempt to stop process more than once
+      stderrChild_.reset();
    }
 }
 

@@ -93,6 +93,7 @@ private:
 
    typedef std::map<std::string, boost::shared_ptr<OutputStream> > OutputStreamMap;
    OutputStreamMap outputStreams_;
+   std::map<std::string, boost::shared_ptr<JobStatusNotifier::SubscriptionHandle> > outputStreamHandles_;
    boost::shared_mutex outputStreamsMutex_;
 
    boost::shared_ptr<boost::asio::deadline_timer> pruneTimer_;

@@ -272,6 +272,7 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
    }
 
    // build process callbacks
+   boost::weak_ptr<JobStatusNotifier> notifier(notifier_);
    ProcessCallbacks callbacks;
    callbacks.onExit = [=](int exitCode)
    {
@@ -293,7 +294,13 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
       // only update the status if the job was not explicitly killed
       // in that case, listeners have already been notified
       if (!wasKilled)
-         notifier_->updateJobStatus(lock, pJob, Job::Status::Finished);
+      {
+         // work off a weak ptr for the notifier so it can actually be freed when the api is destructed
+         // otherwise, using the shared ptr directly would prevent the notifier from being freed as a strong
+         // reference would be contained by any child jobs
+         if (boost::shared_ptr<JobStatusNotifier> instance = notifier.lock())
+            notifier_->updateJobStatus(lock, pJob, Job::Status::Finished);
+      }
       else
       {
          // we are not notifying since the job status did not update
@@ -749,6 +756,12 @@ void Api::getJobOutput(boost::shared_ptr<JobOutputRequest> request)
    if (cancel)
    {
       cancelStream<OutputStream>(request->requestId, jobId, outputStreamsMutex_, outputStreams_);
+
+      // destroy pending job status stream handle for this particular stream (if any)
+      // which will cause this destroyed stream to stop listening for status updates
+      boost::unique_lock<boost::shared_mutex> lock(outputStreamsMutex_);
+      outputStreamHandles_.erase(getStreamKey<OutputStream>(request->requestId, jobId));
+
       return;
    }
 
@@ -756,6 +769,8 @@ void Api::getJobOutput(boost::shared_ptr<JobOutputRequest> request)
    JobPtr pJob;
    if (!authUserForJob(request->requestId, username, jobId, &pJob))
       return;
+
+   boost::unique_lock<boost::mutex> jobLock = pJob->lock();
 
    // user has access to check this job's output
    // get the file paths of the job's output, specifying an empty path if it should be filtered out
@@ -766,9 +781,13 @@ void Api::getJobOutput(boost::shared_ptr<JobOutputRequest> request)
    FilePath stderr = (outputType == JobOutputType::Stderr || outputType == JobOutputType::Both) ?
             outputPaths.at(1) : FilePath();
 
+   // only stream output updates if the job is not in a terminal state
+   // if stream is false, the output stream will only flush the existing job output and then stop
+   bool streamingMode = (pJob->status != Job::Status::Finished && pJob->status != Job::Status::Killed);
+
    // create a new stream
    boost::shared_ptr<OutputStream> stream(
-            new OutputStream(supervisor_, pJob->user, stdout, stderr,
+            new OutputStream(supervisor_, streamingMode, pJob->user, stdout, stderr,
                              boost::bind(&Api::onOutputDataCallback,
                                          boost::weak_ptr<Api>(shared_from_this()),
                                          request->requestId, jobId, _1, _2),
@@ -788,6 +807,46 @@ void Api::getJobOutput(boost::shared_ptr<JobOutputRequest> request)
    // successfully created and initialized stream - save it
    boost::unique_lock<boost::shared_mutex> lock(outputStreamsMutex_);
    outputStreams_.insert({getStreamKey<OutputStream>(request->requestId, jobId), stream});
+
+   if (streamingMode)
+   {
+      uint64_t requestId = request->requestId;
+
+      // listen for job status changes for this job
+      // if the job transitions to a terminal state, stop the stream
+      boost::shared_ptr<JobStatusNotifier::SubscriptionHandle> handle =
+            notifier_->subscribeToJob(jobId, [this, requestId, jobId] (JobPtr job)
+      {
+         boost::unique_lock<boost::mutex> jobLock = job->lock();
+
+         if (job->status == Job::Status::Finished ||
+             job->status == Job::Status::Killed)
+         {
+            std::string streamKey = getStreamKey<OutputStream>(requestId, jobId);
+
+            boost::unique_lock<boost::shared_mutex> lock(outputStreamsMutex_);
+
+            // destroy the job status stream handle so this callback is never invoked again
+            // for this particular output stream for the job
+            outputStreamHandles_.erase(getStreamKey<OutputStream>(requestId, jobId));
+
+            // cancel the output stream itself
+            const auto iter = outputStreams_.find(streamKey);
+            if (iter == outputStreams_.end())
+               return; // stream was already freed - do nothing
+
+            boost::shared_ptr<OutputStream> stream = iter->second;
+
+            outputStreams_.erase(iter);
+            lock.unlock();
+
+            stream->endStream();
+         }
+      });
+
+      // save the job status stream handle to be canceled when the main stream is canceled
+      outputStreamHandles_.insert({getStreamKey<OutputStream>(request->requestId, jobId), handle});
+   }
 }
 
 void Api::sendJobOutputNotFoundError(uint64_t requestId)

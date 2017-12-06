@@ -38,12 +38,13 @@ typedef boost::function<void()> OnOutputStreamErrorFunc;
 class OutputStream : public boost::enable_shared_from_this<OutputStream>
 {
 public:
-   OutputStream(core::system::AsioProcessSupervisor& supervisor, const std::string& user,
-                const core::FilePath& stdoutFile, const core::FilePath& stderrFile,
+   OutputStream(core::system::AsioProcessSupervisor& supervisor, bool stream,
+                const std::string& user, const core::FilePath& stdoutFile, const core::FilePath& stderrFile,
                 OnOutputStreamDataFunc onData, OnOutputStreamErrorFunc onError);
 
    core::Error init();
    bool removeRequestId(uint64_t requestId);
+   void endStream();
 
 private:
    enum class OutputProcessType
@@ -54,6 +55,7 @@ private:
    };
 
    core::system::AsioProcessSupervisor& supervisor_;
+   bool stream_;
    std::string user_;
    core::FilePath stdoutFile_;
    core::FilePath stderrFile_;
