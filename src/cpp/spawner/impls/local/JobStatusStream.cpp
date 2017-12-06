@@ -125,7 +125,8 @@ void JobStatusStream::onJobStatus(JobPtr job)
       }
    }
 
-   onData_(sequences, jobObj);
+   if (!sequences.empty())
+      onData_(sequences, jobObj);
 }
 
 bool JobStatusStream::getSequence(uint64_t requestId, StreamSequence* pSequence)

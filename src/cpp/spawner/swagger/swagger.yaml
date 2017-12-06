@@ -72,7 +72,7 @@ paths:
       tags:
       - "jobs"
       summary: "Returns a stream of changing job statuses"
-      description: "This endpoint can be used to stream all job statuses for the user in real-time. Initially, an array of current job statuses is emitted. Then, whenever a job changes status, it is emitted in real-time, allowing you to get updates on every job for the user."
+      description: "This endpoint can be used to stream all job statuses for the user in real-time. Whenever a job changes status, it is emitted in real-time, allowing you to get updates on every job for the user."
       operationId: "streamJobStatuses"
       produces:
       - "application/json"
@@ -108,7 +108,7 @@ paths:
     get:
       tags:
       - "jobs"
-      summary: "Gets a stream returning the current status of the job as it changes in real-time. This stream continues until it is canceled by the calller."
+      summary: "Gets a stream which signals the current status of the job when it changes in real-time. This stream continues until it is canceled by the calller."
       operationId: "getJobStatus"
       produces:
       - "application/json"
@@ -120,7 +120,7 @@ paths:
         type: "string"
       responses:
         200:
-          description: "Job status"
+          description: "Newline-separated list of job status objects. This endpoint never completes and streams data indefinitely."
           schema:
             $ref: "#/definitions/JobStatusObject"
         404:

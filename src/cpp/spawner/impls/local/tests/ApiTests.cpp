@@ -730,6 +730,7 @@ context("LocalSpawnerApiTests")
       std::string stderr;
       boost::condition_variable cond;
       boost::mutex mutex;
+      int streamsComplete = 0;
 
       communicator->onResponse = [&](const PluginResponse& response)
       {
@@ -739,6 +740,17 @@ context("LocalSpawnerApiTests")
             return;
 
          const JobOutputResponse& outputResponse = dynamic_cast<const JobOutputResponse&>(response);
+         bool complete;
+         CHECK_FALSE(json::readObject(outputResponse.data, "complete", &complete));
+
+         if (complete)
+         {
+            boost::unique_lock<boost::mutex> lock(mutex);
+            streamsComplete++;
+            if (streamsComplete == 2)
+               cond.notify_all();
+            return;
+         }
 
          std::string outputType;
          std::string output;
@@ -763,7 +775,9 @@ context("LocalSpawnerApiTests")
       api->getJobOutput(outputRequest2);
 
       boost::unique_lock<boost::mutex> lock(mutex);
-      cond.timed_wait<seconds>(lock, seconds(10));
+      bool timedOut = !cond.timed_wait<seconds>(lock, seconds(15));
+      CHECK(!timedOut);
+      CHECK(streamsComplete == 2);
 
       // check that output matches what we expect
       std::string expectedStdout = "0\n1\n2\n3\n4\n5\n6\n7\n8\n9\n";
