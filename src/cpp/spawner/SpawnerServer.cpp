@@ -199,6 +199,9 @@ void Server::onApiRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
    // as the query string (if any) is irrelevant to routing
    std::string path = removeQueryString(request.uri());
 
+   // strip off any trailing slashes
+   boost::trim_right_if(path, boost::is_any_of("/"));
+
    // pop the version off of the requested path
    int requestedVersion = 0;
    popVersionFromRequestPath(&path, &requestedVersion);
