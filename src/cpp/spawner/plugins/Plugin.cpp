@@ -330,6 +330,8 @@ void Plugin::parseMessage(const boost::weak_ptr<Plugin>& instance, const std::st
 
 void Plugin::parseMessage(const std::string& message)
 {
+   util::debugLog([&] { return "Received message from plugin " + name() + ": " + message; });
+
    json::Value val;
    if (!json::parse(message, &val) || (val.type() != json::ObjectType))
    {

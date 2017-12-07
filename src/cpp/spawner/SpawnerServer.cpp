@@ -34,12 +34,13 @@ using namespace rstudio::core ;
 namespace rstudio {
 namespace spawner {
 
+// regex statically initialized because init is expensive
+boost::regex s_versionRegex("(\\/v([\\d]+))(\\/?[\\S]*)");
 bool popVersionFromRequestPath(std::string* pRequestPath, int* pOutVersion)
 {
    // check path for form /vX/resource
-   boost::regex re("(\\/v([\\d]+))(\\/?[\\S]*)");
    boost::smatch matches ;
-   if (boost::regex_match(*pRequestPath, matches, re))
+   if (boost::regex_match(*pRequestPath, matches, s_versionRegex))
    {
       std::string versionStr = matches[1];
       std::string versionNum = matches[2];
