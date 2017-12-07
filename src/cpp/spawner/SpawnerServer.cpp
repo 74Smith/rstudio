@@ -79,9 +79,9 @@ Server& server()
    // parse the URI we are supposed to listen on and determine what type of server to use
    const std::string& address = config.address();
    if (util::isIpAddress(address))
-      s_instance = new Server(address, config.port(), config.authEnabled());
+      s_instance = new Server(address, config.port(), config.authEnabled(), config.adminUsers());
    else
-      s_instance = new Server(address, config.authEnabled());
+      s_instance = new Server(address, config.authEnabled(), config.adminUsers());
 
    return *s_instance;
 }

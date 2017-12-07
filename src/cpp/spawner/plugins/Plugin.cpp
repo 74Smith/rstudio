@@ -447,6 +447,8 @@ void Plugin::sendRequestImpl(const PluginRequest& request, bool updateHeartbeatT
    std::string message = request.toJson();
    std::string payload = PluginMessageHandler::formatMessage(message);
 
+   util::debugLog([&] { return "Sending message to plugin " + name() + ": " + message; });
+
    // write the buffer to stdin of the process
    childProcess_->asyncWriteToStdin(payload);
 
