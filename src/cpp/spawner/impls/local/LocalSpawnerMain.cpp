@@ -176,6 +176,9 @@ int main(int argc, char** argv)
    comms->waitForExit();
 
    // kill all child processes, but don't bother waiting for them to exit
+   error = restorePriv();
+   if (error)
+      LOG_ERROR(error);
    supervisor.terminateAll();
 
    return EXIT_SUCCESS;

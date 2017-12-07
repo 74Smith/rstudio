@@ -13,6 +13,9 @@
  *
  */
 
+#include <core/SafeConvert.hpp>
+
+#include <spawner/Util.hpp>
 #include "JobStatusStream.hpp"
 
 namespace rstudio {
@@ -29,7 +32,7 @@ JobStatusStream::JobStatusStream(const boost::shared_ptr<JobStatusNotifier>& not
    handle_ = notifier_->subscribeToAll(boost::bind(&JobStatusStream::onJobStatus, this, _1));
 }
 
-void JobStatusStream::addRequestId(uint64_t requestId, const std::string& jobId)
+void JobStatusStream::addRequestId(uint64_t requestId, const std::string& user, const std::string& jobId)
 {
    boost::unique_lock<boost::shared_mutex> uniqueLock(mutex_);
 
@@ -45,6 +48,7 @@ void JobStatusStream::addRequestId(uint64_t requestId, const std::string& jobId)
 
    if (jobId == "*")
    {
+      subscribeAllUsers_.insert({requestId, user});
       subscribeAllListeners_.insert(requestId);
    }
    else
@@ -78,6 +82,7 @@ void JobStatusStream::removeRequestId(uint64_t requestId)
    sequences_.erase(requestId);
 
    // remove subscribe all (if it exists)
+   subscribeAllUsers_.erase(requestId);
    subscribeAllListeners_.erase(requestId);
 
    // remove specific job id mapping (if it exists)
@@ -108,9 +113,16 @@ void JobStatusStream::onJobStatus(JobPtr job)
    // construct stream sequences for all "subscribe all" listeners
    for (uint64_t requestId : subscribeAllListeners_)
    {
-      StreamSequence seq;
-      if (getSequence(requestId, &seq))
-         sequences.push_back(seq);
+      std::string user;
+      if (getSubscribeAllUser(lock, requestId, &user))
+      {
+         if (job->userCanAccess(user))
+         {
+            StreamSequence seq;
+            if (getSequence(requestId, &seq))
+               sequences.push_back(seq);
+         }
+      }
    }
 
    // construct stream sequences for the listeners of just this job
@@ -127,6 +139,24 @@ void JobStatusStream::onJobStatus(JobPtr job)
 
    if (!sequences.empty())
       onData_(sequences, jobObj);
+}
+
+bool JobStatusStream::getSubscribeAllUser(const boost::shared_lock<boost::shared_mutex>& lock,
+                                          uint64_t requestId, std::string* pUser)
+{
+   // must have a shared lock before invoking this function
+   BOOST_ASSERT(lock.owns_lock());
+
+   SubscribeAllUsersMap::iterator iter = subscribeAllUsers_.find(requestId);
+   if (iter == subscribeAllUsers_.end())
+   {
+      util::debugLog([requestId]{ return "Could not find subscribe all user for request id " +
+                                  safe_convert::numberToString(requestId); });
+      return false;
+   }
+
+   *pUser = iter->second;
+   return true;
 }
 
 bool JobStatusStream::getSequence(uint64_t requestId, StreamSequence* pSequence)

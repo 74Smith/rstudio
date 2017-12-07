@@ -254,6 +254,12 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
    // in that case, we need to turn to the json payload to determine what user to launch the process as
    if (username == "*")
       username = pJob->user;
+   else
+   {
+      // force the username on the job to be that of the submitting user
+      // otherwise, users could tag jobs as whoever they want
+      pJob->user = username;
+   }
 
    if (username.empty())
    {
@@ -527,7 +533,7 @@ void Api::getJobStatus(boost::shared_ptr<JobStatusRequest> request)
    util::debugLog([&]{return "Adding request id " + safe_convert::numberToString(request->requestId) +
                              " to job status stream for job " + jobId;});
 
-   jobStatusStream_->addRequestId(request->requestId, jobId);
+   jobStatusStream_->addRequestId(request->requestId, username, jobId);
 }
 
 void Api::onJobStatusDataCallback(const boost::weak_ptr<Api>& weak,
@@ -733,7 +739,7 @@ bool Api::authUserForJob(uint64_t requestId, const std::string& username,
    JobMap::const_iterator iter = jobs_.find(jobId);
    lock.unlock();
 
-   if (iter == jobs_.end() || (username != "*" && username != iter->second->user))
+   if (iter == jobs_.end() || !iter->second->userCanAccess(username))
    {
       comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
                                          ResponseError::JobNotFound,

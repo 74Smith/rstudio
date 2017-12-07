@@ -128,6 +128,7 @@ public:
    boost::posix_time::ptime submissionTime;
 
    bool getJobConfig(const std::string& configOption, std::string* pValue);
+   bool userCanAccess(const std::string& username);
 
    struct Status
    {

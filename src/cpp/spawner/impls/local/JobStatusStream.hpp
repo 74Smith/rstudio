@@ -43,7 +43,7 @@ class JobStatusStream
 public:
    JobStatusStream(const boost::shared_ptr<JobStatusNotifier>& notifier, OnJobStatusStreamDataFunc onData);
 
-   void addRequestId(uint64_t requestId, const std::string& jobId);
+   void addRequestId(uint64_t requestId, const std::string& user, const std::string& jobId);
    void removeRequestId(uint64_t requestId);
 
 private:
@@ -57,15 +57,20 @@ private:
    typedef std::set<uint64_t> SubscriberList;
    typedef std::map<std::string, SubscriberList> JobSubscribersMap;
    typedef std::map<uint64_t, std::string> RequestJobIdMap;
+   typedef std::map<uint64_t, std::string> SubscribeAllUsersMap;
+
    SubscriberList subscribeAllListeners_;
    JobSubscribersMap subscribeJobListeners_;
    RequestJobIdMap jobListenersReverseLookup_;
+   SubscribeAllUsersMap subscribeAllUsers_;
 
    boost::shared_ptr<JobStatusNotifier::SubscriptionHandle> handle_;
 
    boost::shared_mutex mutex_;
 
    void onJobStatus(JobPtr job);
+   bool getSubscribeAllUser(const boost::shared_lock<boost::shared_mutex>& lock,
+                            uint64_t requestId, std::string* pUser);
    bool getSequence(uint64_t requestId, plugins::StreamSequence* pSequence);
 };
 

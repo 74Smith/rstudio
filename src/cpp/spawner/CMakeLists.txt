@@ -89,3 +89,6 @@ endif()
 
 # impls project
 add_subdirectory(impls)
+
+# utilities
+add_subdirectory(utils)

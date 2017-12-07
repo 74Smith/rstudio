@@ -370,6 +370,11 @@ bool Job::getJobConfig(const std::string& configOption, std::string* pValue)
    return false;
 }
 
+bool Job::userCanAccess(const std::string& username)
+{
+   return (username == "*" || username == user);
+}
+
 boost::unique_lock<boost::mutex>
 Job::lock()
 {
