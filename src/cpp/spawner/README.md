@@ -1,5 +1,5 @@
 # Job Spawner
-The Job Spawner provides the capability to launch executables on cluster or containerization software via a REST API, allowing you to easily distribute workloads. For more information on the motiviations behind the project and discussion of the Spawner's various desired features, see https://docs.google.com/document/d/1JDCURc7uYgob2OqwVTfldjcd__iQQFoB1Z8r3WZFt0M.
+The Job Spawner provides the capability to launch executables on cluster or containerization software via a REST API, allowing you to easily distribute workloads. For more information on the motivations behind the project and discussion of the Spawner's various desired features, see https://docs.google.com/document/d/1JDCURc7uYgob2OqwVTfldjcd__iQQFoB1Z8r3WZFt0M.
 
 ## Running the Spawner
 
@@ -33,11 +33,74 @@ Coming soon! For now, please build from source.
 ### Configuration
 Before the Job Spawner can be run, it must be properly configured via the config file `/etc/rstudio/spawner.conf`. The following table lists the supported configuration options.
 
+#### Configuration Options
+
 **Server Options** 
 
-Config option | Value type 
---- | --- 
-address | IPv4 or IPv6 address, or path to unix domain socket
-port | Port number (0-65535)
-server-user | User to run the exectuable as. The Spawner should be started as root, and will lower its privilege to this user for normal execution.
-admin-users | Comma-separated list of users that are able to see/control all jobs in the system of other users.
+There should be one [server] section in the configuration file (see sample config below).
+
+Config Option | Description | Required (Y/N) | Default Value
+--- | --- | --- | ---
+address | IPv4 or IPv6 address, or path to Unix domain socket | **Y** | 
+port | Port number (0-65535) | **Y** (when using IP Address) |
+server-user | User to run the executable as. The Spawner should be started as root, and will lower its privilege to this user for normal execution. | **N** | rstudio-server
+authorization-enabled | Enables/disables authorization - this is required for all but test systems. Can be 1 (enabled) or 0 (disabled) | **N** | 1
+admin-users | Comma-separated list of users that are able to see/control all jobs in the system of other users. | **N** | Empty
+thread-pool-size | Size of the thread pools used by the spawner | **N** | Number of CPUs * 2
+request-timeout-seconds | Number of seconds a plugin has to process a request before it is considered timed out | **N** | 120
+enable-debug-logging | Enables/disables verbose debug logging. Can be 1 (enabled) or 0 (disabled) | **N** | 0
+scratch-path | Scratch directory where the spawner and its plugins write temporary state | **N** | /var/lib/rstudio-spawner
+
+**Cluster Options**
+
+There should be one [cluster] section in the configuration file per cluster to connect to / plugin to load (see sample config below).
+
+Config Option | Description | Required (Y/N) | Default Value
+--- | --- | --- | ---
+name | Friendly name of the cluster | **Y** | 
+type | Type of the cluster (currently unused) | **Y** |
+exe | Path to the plugin executable for this cluster | **Y** |
+
+#### Sample Configuration
+
+```
+[server]
+address=127.0.0.1
+port=5559
+server-user=rstudio-server
+admin-users=bdylan
+authorization-enabled=1
+thread-pool-size=4
+enable-debug-logging=1
+
+[cluster]
+name=Local
+type=Local
+exe=/rstudio-pro/src/cpp-build/spawner/impls/local/rstudio-local-spawner
+```
+
+### Launching the Spawner Exectuable
+Currently, there is no daemon for the Job Spawner, so it must be run from the command line manually. To do so, locate the `rstudio-spawner` executable under the `spawner` subdirectory in your build output and invoke the following command:
+
+```
+sudo ./rstudio-spawner
+```
+
+It is recommended the Spawner be run as root (and is required for running the local spawner plugin). This is necessary to spawn processes as other users on the system. The executable immediately drops privilege to run as the server user specified in the configuration file, and never runs as root during normal execution. This is similar to rserver's permission model.
+
+
+## Using the Spawner
+
+### REST API
+
+All interaction with the Job Spawner is done through its REST API, available at `http://[address]:[port]/v1/`, where address and port are specified in the spawner configuration file. 
+
+The REST API is very detailed and too lengthy to cover here. It is documented using Swagger / OpenAPI, and can be found under the source at `swagger/swagger.yaml`. Copy/paste the contents of the swagger file into https://editor.swagger.io to see a human-friendly representation of the file where you can easily see the various endpoints available and what they return.
+
+#### Authentication / Authorization
+
+
+
+#### Streaming Endpoints
+
+A few of the API endpoints, such as **/jobs/{jobId}/ouput** or **/jobs/status** are streaming endpoins that only return data is it is generated. The data is delivered using HTTP chunked transfer encoding. You can read more about chunked transfer encoding at https://en.wikipedia.org/wiki/Chunked_transfer_encoding.
