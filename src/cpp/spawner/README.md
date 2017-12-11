@@ -110,6 +110,17 @@ The key is located at either `/etc/rstudio/secure-cookie-key` or `/var/lib/rstud
 
 This key is protected and only accessible by the root user. It is assumed that it will be kept secret from users, and is thus safe enough to use for authorization purposes. 
 
+To generate the cookie, use the following forumlas:
+```
+expiration = HTTP date format of desired expiration (ex: Fri, 07 Dec 2018 18:32:48 GMT)
+signature = base64( hmac_sha256( <user-id><expiration>, secure-cookie-key ) )`
+cookie value = url_encode( <user-id> )|url_encode( <expiration> )|url_encode( signature )
+```
+
+To generate cookies, you can also run the *mkcookie* utility located under the *utils* directory.
+
+If testing with the browser, you can use an extension, such as *Modify Headers* and add the cookie to the headers your browser will send. This will let you change your username fairly easy by generating cookies using the *mkcookie* utility and modifying the headers to contain the desired user's credentials.
+
 #### Streaming Endpoints
 
 A few of the API endpoints, such as **/jobs/{jobId}/ouput** or **/jobs/status** are streaming endpoins that only return data is it is generated. The data is delivered using HTTP chunked transfer encoding. You can read more about chunked transfer encoding at https://en.wikipedia.org/wiki/Chunked_transfer_encoding.
