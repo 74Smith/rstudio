@@ -248,7 +248,7 @@ int ActivationContextFile::activate()
 {
    std::stringstream msg;
    msg << "The 'activate' command cannot be used because a license file "
-          "is present. If you wish to wish to activate using a license "
+          "is present. If you wish to activate using a license "
           "key instead of a file, remove the license file at " <<
           licenseFile_.absolutePath() << " first.";
    reportFailed("activate", core::activation::LicError::ALREADY_ACTIVATED, msg.str());
