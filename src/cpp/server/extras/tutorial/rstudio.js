@@ -41,60 +41,59 @@ var RStudio = (function () {
 
       window.addEventListener("message", _event_handler, false);
    };
-
+   
    function isReady() {
       return _ready;
    }
-
+   
    function cleanup() {
      window.removeEventListener("message", _event_handler, false);
    }
-
-
+   
    function consoleInput(code) {
       _invoke("consoleInput", [code]);
    }
-
+   
    function consoleClear() {
       _invoke("consoleClear", []);
    }
-
+   
    function consoleMaximize() {
       _invoke("consoleMaximize", []);
    }
-
+   
    function executeR(code) {
       _invoke("executeR", [code]);
    }
-
+   
    function openFile(file, location) {
       _invoke("openFile", [file, location]);
    }
-
+   
    function helpTopic(topic) {
       _invoke("helpTopic", [topic]);
    }
-
+   
    function helpDoc(doc) {
       _invoke("helpDoc", [doc]);
    }
-
+   
    function saveAllSourceDocs() {
       _invoke("saveAllSourceDocs", []);
    }
-
+   
    function quitSession(allowCancel) {
       _invoke("quitSession", [allowCancel]);
    }
-
+   
    function createProjFromGit(repoUrl, projDir, parentDir) {
       _invoke("createProjFromGit", [repoUrl, projDir, parentDir]);
    }
-
+   
    function createNewProj(projDir, parentDir, createRepo) {
       _invoke("createNewProj", [projDir, parentDir, createRepo ? "true" : "false"]);
    }
-
+   
    function _invoke(method, params) {
       _iframe.contentWindow.postMessage({
          type: "TutorialApi",
@@ -106,7 +105,8 @@ var RStudio = (function () {
    var _iframe = null;
    var _origin = null;
    var _ready = false;
-
+   var _event_handler = null;
+   
    RStudio.prototype = {
       constructor: RStudio,
       consoleInput: consoleInput,
@@ -121,7 +121,7 @@ var RStudio = (function () {
       createProjFromGit: createProjFromGit,
       createNewProj: createNewProj
    };
-
+   
    return RStudio;
 
 })();
