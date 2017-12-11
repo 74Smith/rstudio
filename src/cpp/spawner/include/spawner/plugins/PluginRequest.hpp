@@ -16,10 +16,13 @@
 #ifndef SPAWNER_PLUGINS_PLUGIN_REQUEST_HPP
 #define SPAWNER_PLUGINS_PLUGIN_REQUEST_HPP
 
+#include <boost/function.hpp>
 #include <boost/optional.hpp>
 
 #include <core/Error.hpp>
 #include <core/json/Json.hpp>
+
+#include <spawner/plugins/PluginMessage.hpp>
 
 namespace rstudio {
 namespace spawner {
@@ -27,17 +30,31 @@ namespace plugins {
 
 // RequestType enum
 // used to inform the plugin of the request type
-enum class RequestType
+struct RequestType
 {
-   Heartbeat = 0,
-   ClusterInfoRequest = 1,
-   SubmitJobRequest = 2,
-   JobStateRequest = 3,
-   JobStatusRequest = 4,
-   JobControlRequest = 5,
-   JobOutputRequest = 6,
-   JobResourceUtilizationRequest = 7
+   enum rt
+   {
+      Heartbeat = 0,
+      ClusterInfoRequest = 1,
+      SubmitJobRequest = 2,
+      JobStateRequest = 3,
+      JobStatusRequest = 4,
+      JobControlRequest = 5,
+      JobOutputRequest = 6,
+      JobResourceUtilizationRequest = 7
+   };
 };
+
+typedef std::map<std::string, int> NameToValueMap;
+static bool enumStringToValue(const NameToValueMap& map, const std::string& operation, int* pOut)
+{
+   NameToValueMap::const_iterator iter = map.find(operation);
+   if (iter == map.end())
+      return false;
+
+   *pOut = iter->second;
+   return true;
+}
 
 // JobOperation enum
 // used to specify an action to perform on a job to control its state
@@ -47,28 +64,41 @@ struct JobOperation
    {
       Suspend = 0,
       Resume = 1,
-      Kill = 2
+      Stop = 2,
+      Kill = 3
    };
 
-   typedef std::map<std::string, int> NameToValueMap;
    static const NameToValueMap nameToValue;
-
    static bool fromString(const std::string& operation, int* pOut)
    {
-      NameToValueMap::const_iterator iter = nameToValue.find(operation);
-      if (iter == nameToValue.end())
-         return false;
+      return enumStringToValue(nameToValue, operation, pOut);
+   }
+};
 
-      *pOut = iter->second;
-      return true;
+// JobOutputType enum
+// used to specify filter type when getting job output
+struct JobOutputType
+{
+   enum outputTypes
+   {
+      Stdout = 0,
+      Stderr = 1,
+      Both = 2
+   };
+
+   static const NameToValueMap nameToValue;
+   static bool fromString(const std::string& operation, int* pOut)
+   {
+      return enumStringToValue(nameToValue, operation, pOut);
    }
 };
 
 // PluginRequest
 // encapsulates a request to a plugin
-struct PluginRequest
+struct PluginRequest : public PluginMessage
 {
-   PluginRequest(RequestType type, uint64_t requestId, const std::string& username);
+   PluginRequest(int messageType, uint64_t requestId, const std::string& username);
+   PluginRequest(const core::json::Object& object);
 
    // writes the request to JSON
    std::string toJson() const
@@ -78,12 +108,11 @@ struct PluginRequest
       return stream.str();
    }
 
-   RequestType type;
+   // helper method to deserialize from json
+   static boost::shared_ptr<PluginRequest> fromJson(const core::json::Object& json);
+
    uint64_t requestId;
    std::string username;
-
-   // json object that stores the request data
-   core::json::Object data;
 };
 
 // HeartbeatRequest
@@ -91,6 +120,9 @@ struct PluginRequest
 struct HeartbeatRequest : public PluginRequest
 {
    HeartbeatRequest();
+   HeartbeatRequest(const core::json::Object& json);
+
+   virtual int messageType() const { return RequestType::Heartbeat; }
 };
 
 // ClusterInfoRequest
@@ -98,17 +130,27 @@ struct HeartbeatRequest : public PluginRequest
 struct ClusterInfoRequest : public PluginRequest
 {
    ClusterInfoRequest();
+   ClusterInfoRequest(const core::json::Object& json);
+
+   virtual int messageType() const { return RequestType::ClusterInfoRequest; }
 };
+
+typedef boost::function<void(boost::shared_ptr<ClusterInfoRequest>)> ClusterInfoRequestHandler;
 
 // SubmitJobRequest
 // used to submit a new job to the cluster
 struct SubmitJobRequest : public PluginRequest
 {
    SubmitJobRequest(uint64_t requestId, const std::string& username, const core::json::Object& job);
+   SubmitJobRequest(const core::json::Object& json);
+
+   virtual int messageType() const { return RequestType::SubmitJobRequest; }
 
    // json object which represents the job
    core::json::Object job;
 };
+
+typedef boost::function<void(boost::shared_ptr<SubmitJobRequest>)> SubmitJobRequestHandler;
 
 // SubmitStateRequest
 // used to get current state of a job
@@ -118,6 +160,9 @@ struct JobStateRequest : public PluginRequest
                    const std::string& jobId,
                    const boost::optional<std::string>& startTime = boost::none,
                    const boost::optional<std::string>& endTime = boost::none);
+   JobStateRequest(const core::json::Object& json);
+
+   virtual int messageType() const { return RequestType::JobStateRequest; }
 
    // job to get state for
    // a * represents all jobs for the particular user
@@ -129,12 +174,17 @@ struct JobStateRequest : public PluginRequest
    boost::optional<std::string> endTime;
 };
 
+typedef boost::function<void(boost::shared_ptr<JobStateRequest>)> JobStateRequestHandler;
+
 // JobStatusRequest
 // used to get the status updates for a job or multiple jobs at once
 struct JobStatusRequest : public PluginRequest
 {
    JobStatusRequest(uint64_t requestId, const std::string& username,
                     const std::string& jobId, bool cancel = false);
+   JobStatusRequest(const core::json::Object& json);
+
+   virtual int messageType() const { return RequestType::JobStatusRequest; }
 
    // specific job to get status for
    // a * represents all jobs for the particular user
@@ -146,32 +196,46 @@ struct JobStatusRequest : public PluginRequest
    bool cancel;
 };
 
+typedef boost::function<void(boost::shared_ptr<JobStatusRequest>)> JobStatusRequestHandler;
+
 // JobControlRequest
 // used to request a job be controlled in some way, such as to suspend/stop/resume it
 struct JobControlRequest : public PluginRequest
 {
    JobControlRequest(uint64_t requestId, const std::string& username,
                      const std::string& jobId, int operation);
+   JobControlRequest(const core::json::Object& json);
+
+   virtual int messageType() const { return RequestType::JobControlRequest; }
 
    std::string jobId;
    int operation;
 };
 
+typedef boost::function<void(boost::shared_ptr<JobControlRequest>)> JobControlRequestHandler;
 
 // JobOutputRequest
 // used to get output (stdout/stderr) of the job
 struct JobOutputRequest : public PluginRequest
 {
-   JobOutputRequest(uint64_t requestId, const std::string& username, const std::string& jobId,
-                    bool cancel = false);
+   explicit JobOutputRequest(uint64_t requestId, const std::string& username, const std::string& jobId,
+                             bool cancel = false);
+   explicit JobOutputRequest(uint64_t requestId, const std::string& username, const std::string& jobId,
+                             int outputType);
+   explicit JobOutputRequest(const core::json::Object& json);
+
+   virtual int messageType() const { return RequestType::JobOutputRequest; }
 
    std::string jobId;
+   int outputType;
 
    // flag used to indicate whether or not to cancel the outstanding operation
    // this can be used to stop streaming updates when they are no longer needed
    // when canceling a stream, you must specify the original request ID used to make the request
    bool cancel;
 };
+
+typedef boost::function<void(boost::shared_ptr<JobOutputRequest>)> JobOutputRequestHandler;
 
 // JobResourceUtilizationRequest
 // used to get continuous updates about a job's resource utilization
@@ -179,6 +243,9 @@ struct JobResourceUtilizationRequest : public PluginRequest
 {
    JobResourceUtilizationRequest(uint64_t requestId, const std::string& username, const std::string& jobId,
                                  bool cancel = false);
+   JobResourceUtilizationRequest(const core::json::Object& json);
+
+   virtual int messageType() const { return RequestType::JobResourceUtilizationRequest; }
 
    std::string jobId;
 
@@ -187,6 +254,9 @@ struct JobResourceUtilizationRequest : public PluginRequest
    // when canceling a stream, you must specify the original request ID used to make the request
    bool cancel;
 };
+
+typedef boost::function<void(boost::shared_ptr<JobResourceUtilizationRequest>)>
+JobResourceUtilizationRequestHandler;
 
 } // namespace plugins
 } // namespace spawner

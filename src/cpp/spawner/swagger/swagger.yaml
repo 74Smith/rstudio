@@ -52,12 +52,12 @@ paths:
       parameters:
       - name: "startTime"
         in: "query"
-        description: "Desired start submission time of jobs to filter on (ISO-8601 datetime)"
+        description: "Desired start submission time of jobs to filter on (ISO-8601 datetime, no timezone, must be in UTC)"
         type: "string"
         format: "date-time"
       - in: "query"
         name: "endTime"
-        description: "Desired end submission time of jobs to filter on (ISO-8601 datetime)"
+        description: "Desired end submission time of jobs to filter on (ISO-8601 datetime, no timezone, must be in UTC)"
         type: "string"
         format: "date-time"
       responses:
@@ -72,7 +72,7 @@ paths:
       tags:
       - "jobs"
       summary: "Returns a stream of changing job statuses"
-      description: "This endpoint can be used to stream all job statuses for the user in real-time. Initially, an array of current job statuses is emitted. Then, whenever a job changes status, it is emitted in real-time, allowing you to get updates on every job for the user."
+      description: "This endpoint can be used to stream all job statuses for the user in real-time. Whenever a job changes status, it is emitted in real-time, allowing you to get updates on every job for the user."
       operationId: "streamJobStatuses"
       produces:
       - "application/json"
@@ -108,7 +108,7 @@ paths:
     get:
       tags:
       - "jobs"
-      summary: "Gets a stream returning the current status of the job as it changes in real-time. This stream continues until it is canceled by the calller."
+      summary: "Gets a stream which signals the current status of the job when it changes in real-time. This stream continues until it is canceled by the calller."
       operationId: "getJobStatus"
       produces:
       - "application/json"
@@ -120,7 +120,7 @@ paths:
         type: "string"
       responses:
         200:
-          description: "Job status"
+          description: "Newline-separated list of job status objects. This endpoint never completes and streams data indefinitely."
           schema:
             $ref: "#/definitions/JobStatusObject"
         404:
@@ -166,22 +166,27 @@ paths:
     get:
       tags:
       - "jobs"
-      summary: "Gets the output (stdout and stderr) of the job"
+      summary: "Gets the output (stdout and/or stderr) of the job"
       description: "This endpoint prints all currently received output from the job, then streams new output of the job as it occurs. The stream does not finish until the job either finishes, fails, or is killed."
       operationId: "getOutput"
       produces:
-      - "text/plain"
+      - "application/json"
       parameters:
       - name: "jobId"
         in: "path"
         description: "ID of job"
         required: true
         type: "string"
+      - name: "type"
+        in: "query"
+        description: "Desired output type. Can be one of stdout, stderr, or both"
+        required: false
+        type: "string"
       responses:
         200:
-          description: "Text output of the job. Updates are streamed in real-time."
+          description: "Job output objects as output is collected, one per line."
           schema:
-            type: "string"
+            $ref: "#/definitions/JobOutput"
         404:
           description: "Job not found"
           schema:
@@ -338,7 +343,7 @@ definitions:
       config:
         type: "array"
         items:
-          $ref: "#/definitions/JobConfigValue"
+          $ref: "#/definitions/JobConfig"
         description: "Additional job configuration only applicable to this cluster type. Possible values are exposed by the /clusters endpoint."
       resourceLimits:
         type: "array"
@@ -352,20 +357,43 @@ definitions:
         description: "The exit code of the job. This is null until the job has run to completion."
       command:
         type: "string"
-        description: "The command to run within the job. This can either be the path to an executable or a self-contained script, like R or bash."
+        description: "The command to run within the job. This is executed via the system shell. Only one of command or exe should be specified."
+      exe:
+        type: "string"
+        description: "The (fully pathed) executable to run within the job. Only one of command or exe should be specified."
+      args:
+        type: "array"
+        items:
+          type: "string"
+        description: "Array of arguments to pass to the command or executable."
+      stdoutFile:
+        type: "string"
+        description: "Filepath to store standard output of job to. Will be created if it doesn't exist."
+      stderrFile:
+        type: "string"
+        description: "Filepath to store standard error of job to. Will be created if it doesn't exist."
+      lastUpdateTime:
+        type: "string"
+        description: "ISO-8601 datetime string of when the job was last updated/changed state."
+      submissionTime:
+        type: "string"
+        description: "ISO-8601 datetime string of when the job was submitted."
   JobControl:
     type: "object"
     properties:
       operation:
         type: "string"
-        enum: [Suspend, Resume, Kill]
-        description: "The desired operation to perform on a job."
+        enum: [Suspend, Resume, Stop, Kill]
+        description: "The desired operation to perform on a job. Suspend and resume are used to pause/resume execution of the processes without stopping them. Stop is used to gracefully stop a process (think SIGTERM) whereas kill is used to forcefully stop a process (think SIGKILL)."
   JobControlStatus:
     type: "object"
     properties:
       statusMessage:
         type: "string"
         description: "Status message indicating detailed information about the processing of the submitted control request."
+      operationComplete:
+        type: "boolean"
+        description: "Indicates whether or not the job control operation completed immediately. A value of false indicates that processing is occurring asynchronously."
   JobConfig:
     type: "object"
     properties:
@@ -376,14 +404,19 @@ definitions:
         type: "string"
         enum: [string, int, float, enum]
         description: "Data type of the config value."
-  JobConfigValue:
-    type: "object"
-    properties:
-      parameter:
-        $ref: "#/definitions/JobConfig"
       value:
         type: "string"
         description: "Config value as the type specified in config.valueType encoded as a string."
+  JobOutput:
+    type: "object"
+    properties:
+      outputType:
+        type: "string"
+        enum: [stdout, stderr, mixed]
+        description: "Type of output. Note that if stdout and stderr are redirected to the same file, it will be impossible to determine what the type of output is and it will be returned as mixed."
+      output:
+        type: "string"
+        description: "The next chunk of output for the given type."
   JobStatus:
     type: "string"
     enum: [Pending, Running, Suspended, Failed, Finished, Killed]

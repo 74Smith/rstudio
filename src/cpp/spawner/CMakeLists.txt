@@ -16,40 +16,53 @@
 project (SPAWNER)
 
 # include files
-file(GLOB_RECURSE SPAWNER_HEADER_FILES "*.h*")
+file(GLOB_RECURSE SPAWNER_HEADER_FILES "include" "*.h*")
 
-# source files
-set (SPAWNER_SOURCE_FILES
+# lib source files
+set (SPAWNER_LIB_SOURCE_FILES
    ConfigParams.cpp
-   Routing.cpp
-   SpawnerApi.cpp
-   SpawnerConfig.cpp
-   SpawnerServer.cpp
    Util.cpp
-   plugins/Plugin.cpp
-   plugins/PluginManager.cpp
+   plugins/PluginHeartbeatTimer.cpp
+   plugins/PluginMessage.cpp
    plugins/PluginMessageHandler.cpp
    plugins/PluginRequest.cpp
    plugins/PluginResponse.cpp
 )
 
+# exe source files
+set (SPAWNER_EXE_SOURCE_FILES
+   Routing.cpp
+   SpawnerApi.cpp
+   SpawnerConfig.cpp
+   SpawnerServer.cpp
+   plugins/Plugin.cpp
+   plugins/PluginManager.cpp
+)
+
 # include directories
 include_directories(
-   include
+   ${SPAWNER_SOURCE_DIR}/include
    ${TESTS_INCLUDE_DIR}
    ${CMAKE_CURRENT_BINARY_DIR}
    ${CORE_SOURCE_DIR}/include
 )
 
+# define static library
+add_library(rstudio-spawner-lib STATIC ${SPAWNER_LIB_SOURCE_FILES} ${SPAWNER_HEADER_FILES})
+target_link_libraries(rstudio-spawner-lib
+   rstudio-core
+)
+
 # define executable
 add_executable(rstudio-spawner SpawnerMain.cpp
-                               ${SPAWNER_SOURCE_FILES}
+                               ${SPAWNER_EXE_SOURCE_FILES}
                                ${SPAWNER_HEADER_FILES}
 )
 
 # link dependencies
 target_link_libraries(rstudio-spawner
    rstudio-core
+   rstudio-spawner-lib
 )
 
 # install binary
@@ -63,12 +76,19 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
    add_executable(spawner-tests
       tests/TestMain.cpp
       tests/PluginManagerSingleton.cpp
-      ${SPAWNER_SOURCE_FILES}
+      ${SPAWNER_EXE_SOURCE_FILES}
       ${SPAWNER_TEST_FILES}
       ${CORE_HEADER_FILES}
    )
 
    target_link_libraries(spawner-tests
       rstudio-core
+      rstudio-spawner-lib
    )
 endif()
+
+# impls project
+add_subdirectory(impls)
+
+# utilities
+add_subdirectory(utils)

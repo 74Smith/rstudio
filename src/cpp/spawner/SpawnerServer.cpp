@@ -34,12 +34,13 @@ using namespace rstudio::core ;
 namespace rstudio {
 namespace spawner {
 
+// regex statically initialized because init is expensive
+boost::regex s_versionRegex("(\\/v([\\d]+))(\\/?[\\S]*)");
 bool popVersionFromRequestPath(std::string* pRequestPath, int* pOutVersion)
 {
    // check path for form /vX/resource
-   boost::regex re("(\\/v([\\d]+))(\\/?[\\S]*)");
    boost::smatch matches ;
-   if (boost::regex_match(*pRequestPath, matches, re))
+   if (boost::regex_match(*pRequestPath, matches, s_versionRegex))
    {
       std::string versionStr = matches[1];
       std::string versionNum = matches[2];
@@ -78,9 +79,9 @@ Server& server()
    // parse the URI we are supposed to listen on and determine what type of server to use
    const std::string& address = config.address();
    if (util::isIpAddress(address))
-      s_instance = new Server(address, config.port(), config.authEnabled());
+      s_instance = new Server(address, config.port(), config.authEnabled(), config.adminUsers());
    else
-      s_instance = new Server(address, config.authEnabled());
+      s_instance = new Server(address, config.authEnabled(), config.adminUsers());
 
    return *s_instance;
 }
@@ -94,8 +95,6 @@ Server::Server(const std::string& ipAddr, const std::string& port, bool authEnab
    serverType_ = TCPServerType;
 
    LOG_DEBUG_MESSAGE("Created TcpIpAsyncServer");
-
-   registerTerminationSignals();
 }
 
 Server::Server(const std::string& unixSocketPath, bool authEnabled, const std::set<std::string>& adminUsers)
@@ -106,25 +105,6 @@ Server::Server(const std::string& unixSocketPath, bool authEnabled, const std::s
                                                       core::system::UserReadWriteMode));
    serverType_ = UnixServerType;
    LOG_DEBUG_MESSAGE("Created LocalStreamAsyncServer");
-
-   registerTerminationSignals();
-}
-
-void Server::registerTerminationSignals()
-{
-   // construct the signal set
-   terminationSignalSet_.reset(new boost::asio::signal_set(httpServer_->ioService()));
-
-   // wait for termination signals
-   addTerminationSignal(SIGINT);
-   addTerminationSignal(SIGTERM);
-   addTerminationSignal(SIGHUP);
-   addTerminationSignal(SIGQUIT);
-   addTerminationSignal(SIGUSR1);
-   addTerminationSignal(SIGUSR2);
-   terminationSignalSet_->async_wait(boost::bind(&Server::handleTerminationSignal,
-                                                 this, boost::asio::placeholders::error, _2));
-   LOG_DEBUG_MESSAGE("Registered termination signals");
 }
 
 Error Server::init()
@@ -214,7 +194,13 @@ void Server::onApiRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
    const http::Request& request = pConnection->request();
 
    const std::string& method = request.method();
-   std::string path = request.uri();
+
+   // the path should be the request uri without any query string
+   // as the query string (if any) is irrelevant to routing
+   std::string path = removeQueryString(request.uri());
+
+   // strip off any trailing slashes
+   boost::trim_right_if(path, boost::is_any_of("/"));
 
    // pop the version off of the requested path
    int requestedVersion = 0;
@@ -255,7 +241,18 @@ void Server::onApiRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
    func(context);
 }
 
-std::string Server::getRequestUser(const http::Request& request)
+std::string Server::removeQueryString(const std::string& uri) const
+{
+   size_t queryPos = uri.find('?');
+   if (queryPos != std::string::npos)
+   {
+      return uri.substr(0, queryPos);
+   }
+
+   return uri;
+}
+
+std::string Server::getRequestUser(const http::Request& request) const
 {
    std::string user = core::http::secure_cookie::readSecureCookie(request, "user-id");
    if (user.empty())
@@ -284,39 +281,13 @@ Error Server::run(int threadPoolSize)
 
 void Server::stop()
 {
-   LOG_INFO_MESSAGE("Stopping server");
+   LOG_INFO_MESSAGE("Stopping http server");
    httpServer_->stop();
 }
 
 void Server::waitUntilStopped()
 {
    httpServer_->waitUntilStopped();
-}
-
-void Server::addTerminationSignal(int sig)
-{
-   boost::system::error_code ec;
-   terminationSignalSet_->add(sig, ec);
-   if (ec)
-   {
-      Error error(ec, ERROR_LOCATION);
-      error.addProperty("signal", sig);
-      LOG_ERROR(error);
-   }
-}
-
-void Server::handleTerminationSignal(const boost::system::error_code& ec, int signal)
-{
-   if (!ec)
-   {
-      std::string signalStr = safe_convert::numberToString<int>(signal);
-      LOG_INFO_MESSAGE("Received signal " + signalStr);
-      stop();
-   }
-   else
-   {
-      LOG_ERROR(Error(ec, ERROR_LOCATION));
-   }
 }
 
 boost::posix_time::ptime Server::startTime() const

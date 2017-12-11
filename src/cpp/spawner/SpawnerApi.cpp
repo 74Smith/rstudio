@@ -89,6 +89,17 @@ void writeErrorResponse(const ApiError& error,
    writeJsonResponse(response, pContext, error.httpStatus);
 }
 
+json::Object& scrubResponseObject(json::Object& response)
+{
+   response.erase("requestId");
+   response.erase("responseId");
+   response.erase("messageType");
+   response.erase("sequences");
+   response.erase("seqId");
+   response.erase("complete");
+   return response;
+}
+
 namespace v1 {
 
 bool encodeJobId(const std::string& cluster, const std::string& jobId, std::string* pEncoded)
@@ -107,14 +118,23 @@ bool encodeJobId(const std::string& cluster, const std::string& jobId, std::stri
       return false;
    }
 
+   // change the base-64 character '/'
+   // to something that is URL friendly
+   boost::replace_all(*pEncoded, "/", "-");
+
    return true;
 }
 
 bool decodeJobId(const std::string& jobId, std::string* pCluster, std::string* pRealId)
 {
+   // convert any occurrences of - to / since to reverse the construction of the original encoding
+   // the - character is used instead of / to make it usable in URLs
+   std::string jobIdCopy = jobId;
+   boost::replace_all(jobIdCopy, "-", "/");
+
    // base-64 decode the job ID
    std::vector<unsigned char> decoded;
-   Error error = core::system::crypto::base64Decode(jobId, &decoded);
+   Error error = core::system::crypto::base64Decode(jobIdCopy, &decoded);
    if (error)
    {
       LOG_ERROR(error);
@@ -234,7 +254,7 @@ void createJob(boost::shared_ptr<ConnectionContext> pContext)
          if (!replaceJobIdWithEncoded(update->cluster, &obj))
             LOG_ERROR_MESSAGE("Could not replace Job id from JobStateResponse: " + json::write(val));
 
-         writeJsonResponse(obj, pContext);
+         writeJsonResponse(scrubResponseObject(obj), pContext);
          return;
       }
    };
@@ -279,6 +299,7 @@ void getJobs(boost::shared_ptr<ConnectionContext> pContext)
       {
          // overwrite the job id with our encoded version
          json::Object& obj = val.get_obj();
+         scrubResponseObject(obj);
          if (!replaceJobIdWithEncoded(update->cluster, &obj))
             LOG_ERROR_MESSAGE("Could not replace Job id from JobStateResponse: " + json::write(val));
 
@@ -313,13 +334,12 @@ void getJobStatuses(boost::shared_ptr<ConnectionContext> pContext)
       // remove sequence data from outgoing client data
       // this information is only used for routing and is irrelevant to clients
       json::Object response = update->data;
-      response.erase("sequences");
+      scrubResponseObject(response);
 
       // replace job id with our internal representation of it
-      if (!replaceJobIdWithEncoded(update->cluster, &update->data))
-         LOG_ERROR_MESSAGE("Could not replace Job id from JobStatusResponse: " + json::write(update->data));
+      if (!replaceJobIdWithEncoded(update->cluster, &response))
+         LOG_ERROR_MESSAGE("Could not replace Job id from JobStatusResponse: " + json::write(response));
 
-      std::string output = json::write(response);
       pContext->writeStreamResponse(response, http::status::Ok);
    };
 
@@ -364,6 +384,7 @@ void getJob(boost::shared_ptr<ConnectionContext> pContext, const PathParams& par
          // return the first job in the array
          // there SHOULD only be one job in the array (since this request was for only one job)
          json::Object& obj = val.get_obj();
+         scrubResponseObject(obj);
          if (!replaceJobIdWithEncoded(update->cluster, &obj))
             LOG_ERROR_MESSAGE("Could not replace Job id from JobStateResponse: " + json::write(val));
 
@@ -398,10 +419,10 @@ void getJobStatus(boost::shared_ptr<ConnectionContext> pContext, const PathParam
       // remove sequence data from outgoing client data
       // this information is only used for routing and is irrelevant to clients
       json::Object response = update->data;
-      response.erase("sequences");
+      scrubResponseObject(response);
 
       // replace job id with our internal representation of it
-      if (!replaceJobIdWithEncoded(update->cluster, &update->data))
+      if (!replaceJobIdWithEncoded(update->cluster, &response))
          LOG_ERROR_MESSAGE("Could not replace Job id from JobStatusResponse: " + json::write(update->data));
 
       pContext->writeStreamResponse(response, http::status::Ok);
@@ -459,6 +480,9 @@ void controlJob(boost::shared_ptr<ConnectionContext> pContext, const PathParams&
       return;
    }
 
+   // lowercase the operation string
+   std::transform(op.begin(), op.end(), op.begin(), ::tolower);
+
    int jobOperation;
    if (!JobOperation::fromString(op, &jobOperation))
    {
@@ -476,7 +500,7 @@ void controlJob(boost::shared_ptr<ConnectionContext> pContext, const PathParams&
    // create response callback
    JobControlResponseHandler onResponse = [=](const boost::shared_ptr<JobControlResponse>& update)
    {
-      writeJsonResponse(update->data, pContext);
+      writeJsonResponse(scrubResponseObject(update->data), pContext);
    };
 
    JobControlRequest jobRequest(pContext->id(), pContext->user(), realJobId, jobOperation);
@@ -498,11 +522,30 @@ void getJobOutput(boost::shared_ptr<ConnectionContext> pContext, const PathParam
    if (!getJobIdAndClusterFromPathParams(params, pContext, &cluster, &realJobId))
       return;
 
+   // get query parameters which indicate the type of output to read (if specified)
+   std::string outputTypeStr = pContext->connection()->request().queryParamValue("type");
+   std::transform(outputTypeStr.begin(), outputTypeStr.end(), outputTypeStr.begin(), ::tolower);
+   if (outputTypeStr.empty())
+      outputTypeStr = "both";
+
+   int outputType;
+   if (!JobOutputType::fromString(outputTypeStr, &outputType))
+   {
+      // invalid output type specified - send an error
+      writeErrorResponse(
+               ApiError(http::status::BadRequest, 1,
+                        "Invalid query string parameter type: must be one of stdout, stderr, or both"),
+                         pContext);
+      return;
+   }
+
    // create response callback
    JobOutputResponseHandler onResponse =
    [=](const boost::shared_ptr<JobOutputResponse>& update)
    {
-      pContext->writeStreamResponse(update->output, http::status::Ok);
+      json::Object responseObject = scrubResponseObject(update->data);
+      if (!responseObject.empty())
+         pContext->writeStreamResponse(responseObject, http::status::Ok);
    };
 
    OnCompleteHandler onComplete = [=]()
@@ -512,7 +555,7 @@ void getJobOutput(boost::shared_ptr<ConnectionContext> pContext, const PathParam
 
    // construct request with a cancellation handle
    StreamCancellationHandle cancelHandle;
-   JobOutputRequest request(pContext->id(), pContext->user(), realJobId);
+   JobOutputRequest request(pContext->id(), pContext->user(), realJobId, outputType);
 
    // send request
    Error error = pluginManager()->sendRequest(cluster, request, &cancelHandle, onResponse,
@@ -542,7 +585,9 @@ void getJobResourceUtilization(boost::shared_ptr<ConnectionContext> pContext, co
    JobResourceUtilizationResponseHandler onResponse =
    [=](const boost::shared_ptr<JobResourceUtilizationResponse>& update)
    {
-      pContext->writeStreamResponse(update->data, http::status::Ok);
+      json::Object responseObject = scrubResponseObject(update->data);
+      if (!responseObject.empty())
+         pContext->writeStreamResponse(responseObject, http::status::Ok);
    };
 
    OnCompleteHandler onComplete = [=]()
@@ -577,7 +622,7 @@ void getClusters(boost::shared_ptr<ConnectionContext> pContext)
    const std::vector<boost::shared_ptr<ClusterInfoResponse> >& infos = pluginManager()->getClusterInfos();
    BOOST_FOREACH(const boost::shared_ptr<ClusterInfoResponse>& info, infos)
    {
-      infosArray.push_back(info->data);
+      infosArray.push_back(scrubResponseObject(info->data));
    }
 
    writeJsonResponse(infosArray, pContext);
@@ -589,7 +634,7 @@ void getInfo(boost::shared_ptr<ConnectionContext> pContext)
    json::Object responseObj;
 
    boost::posix_time::time_duration runTime =
-         spawner::server().startTime() - boost::posix_time::second_clock::universal_time();
+         boost::posix_time::second_clock::universal_time() - spawner::server().startTime();
 
    // get version
    json::Object versionObj;
@@ -607,7 +652,7 @@ void getInfo(boost::shared_ptr<ConnectionContext> pContext)
    const std::vector<boost::shared_ptr<ClusterInfoResponse> >& infos = pluginManager()->getClusterInfos();
    BOOST_FOREACH(const boost::shared_ptr<ClusterInfoResponse>& info, infos)
    {
-      infosArray.push_back(info->data);
+      infosArray.push_back(scrubResponseObject(info->data));
    }
    responseObj["clusters"] = infosArray;
 

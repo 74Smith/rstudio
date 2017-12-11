@@ -28,6 +28,7 @@
 #include <core/system/PosixChildProcess.hpp>
 
 #include <spawner/Cluster.hpp>
+#include <spawner/plugins/PluginHeartbeatTimer.hpp>
 #include <spawner/plugins/PluginMessageHandler.hpp>
 #include <spawner/plugins/PluginResponse.hpp>
 
@@ -85,8 +86,8 @@ public:
 
    // constants
    static const int DEFAULT_BOOTSTRAP_TIMEOUT_SECONDS = 120;
-   static const int DEFAULT_HEARTBEAT_INTERVAL_SECONDS = 30;
-   static const int DEFAULT_MAX_MISSED_HEARTBEATS = 3;
+
+   std::string name() const;
 
 private:
    boost::shared_ptr<core::system::IAsioAsyncChildProcess> childProcess_;
@@ -106,16 +107,14 @@ private:
    // variables to track if we are finished bootstrapping
    const int BOOTSTRAP_TIMEOUT_SECONDS;
    boost::condition_variable bootstrapSignal_;
-   std::atomic<bool> bootstrapped_;
+   bool bootstrapSuccess_;
+   std::atomic<bool> bootstrapComplete_;
    boost::shared_ptr<ClusterInfoResponse> clusterInfo_;
 
    // heartbeat tracking
-   const int HEARTBEAT_INTERVAL_SECONDS;
-   const int MAX_MISSED_HEARTBEATS;
-   int missedHeartbeats_;
-   boost::posix_time::ptime lastSentHeartbeatTime_;
-   boost::posix_time::ptime lastReceivedHeartbeatTime_;
-   boost::shared_ptr<boost::asio::deadline_timer> heartbeatTimer_;
+   unsigned int heartbeatIntervalSec_;
+   unsigned int maxMissedHeartbeats_;
+   boost::shared_ptr<PluginHeartbeatTimer> heartbeatTimer_;
 
    // internal callbacks
    static void onExitCallback(const boost::weak_ptr<Plugin>& instance, int exitCode);
@@ -124,17 +123,18 @@ private:
    static void onStdoutCallback(const boost::weak_ptr<Plugin>& instance, const std::string& outPut);
    void onStdout(const std::string& output);
 
+   static void onSendHeartbeatTimerCallback(const boost::weak_ptr<Plugin>& instance);
+   void onSendHeartbeatTimer();
+
    static void parseMessage(const boost::weak_ptr<Plugin>& instance, const std::string& message);
    void parseMessage(const std::string& message);
-
-   void onHeartbeatTimer(const boost::system::error_code& ec);
 
    // private methods
    core::Error bootstrap();
    void handleClusterInfo(const boost::shared_ptr<PluginResponse>& pInfo);
-   void startHeartbeating();
    boost::shared_ptr<core::system::IAsioAsyncChildProcess>
       createChildProcess(boost::asio::io_service& ioService, const std::string& exePath);
+   void startHeartbeating();
    void handleError(const core::Error& error);
    void sendHeartbeat(const PluginRequest& hb);
    void sendRequestImpl(const PluginRequest& request, bool updateHearteatTime = true);

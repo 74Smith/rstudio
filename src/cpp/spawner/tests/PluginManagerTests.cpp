@@ -121,9 +121,9 @@ context("PluginManagerTests")
    test_that("PluginManager invokes error handler when invalid response type is received for a request")
    {
       PluginFixture pluginFixture;
-      int responseType = static_cast<int>(ResponseType::JobStatusResponse);
+      int responseType = ResponseType::JobStatusResponse;
       std::string responseTypeStr = safe_convert::numberToString(responseType);
-      pluginFixture.jobStateResponse = "{\"type\":" + responseTypeStr +
+      pluginFixture.jobStateResponse = "{\"messageType\":" + responseTypeStr +
             ",\"sequences\":[{\"requestId\":1,\"seqId\":1}], \"responseId\":1, \"id\":\"JOB-ID-1\", \"name\":\"my job!\","
             "\"status\":\"success\", \"exitCode\": -1}";
 
@@ -283,8 +283,8 @@ context("PluginManagerTests")
    test_that("PluginManager invokes correct request callback for streaming responses")
    {
       PluginFixture pluginFixture;
-      std::string responseTypeStr = safe_convert::numberToString(static_cast<int>(ResponseType::JobStatusResponse));
-      pluginFixture.jobStatusResponse = "{\"type\":" + responseTypeStr +
+      std::string responseTypeStr = safe_convert::numberToString(ResponseType::JobStatusResponse);
+      pluginFixture.jobStatusResponse = "{\"messageType\":" + responseTypeStr +
                   ",\"sequences\":[{\"requestId\":1,\"seqId\":1}], \"responseId\":1, \"id\":\"JOB-ID-1\", \"name\":\"my job!\","
                   "\"status\":\"success\", \"exitCode\": -1}";
 
@@ -451,19 +451,19 @@ context("PluginManagerTests")
    test_that("PluginManager correctly buffers and reorders stream messages")
    {
       PluginFixture pluginFixture;
-      std::string responseTypeStr = safe_convert::numberToString(static_cast<int>(ResponseType::JobStatusResponse));
+      std::string responseTypeStr = safe_convert::numberToString(ResponseType::JobStatusResponse);
 
       std::vector<std::string> jobStatuses =
       {
-         "{\"type\":" + responseTypeStr +
+         "{\"messageType\":" + responseTypeStr +
          ",\"sequences\":[{\"requestId\":1,\"seqId\":2}], \"responseId\":2, \"id\":\"JOB-ID-1\", \"name\":\"my job!\","
          "\"status\":\"pending\", \"exitCode\": -1}",
 
-         "{\"type\":" + responseTypeStr +
+         "{\"messageType\":" + responseTypeStr +
          ",\"sequences\":[{\"requestId\":1,\"seqId\":3}], \"responseId\":3, \"id\":\"JOB-ID-1\", \"name\":\"my job!\","
          "\"status\":\"complete\", \"exitCode\": 0}",
 
-         "{\"type\":" + responseTypeStr +
+         "{\"messageType\":" + responseTypeStr +
          ",\"sequences\":[{\"requestId\":1,\"seqId\":1}], \"responseId\":1, \"id\":\"JOB-ID-1\", \"name\":\"my job!\","
          "\"status\":\"running\", \"exitCode\": -1}"
       };
@@ -560,20 +560,20 @@ context("PluginManagerTests")
    {
       PluginFixture pluginFixture;
       std::string responseTypeStr = safe_convert::numberToString(
-               static_cast<int>(ResponseType::JobResourceUtilizationResponse));
+               ResponseType::JobResourceUtilizationResponse);
 
       std::vector<std::string> jobResourceUtils =
       {
-         "{\"type\":" + responseTypeStr +
-         ",\"requestId\":1, \"seqId\": 2, \"responseId\":2, \"id\":\"JOB-ID-1\", \"name\":\"my job!\","
+         "{\"messageType\":" + responseTypeStr +
+         ",\"sequences\":[{\"requestId\":1,\"seqId\":2}], \"responseId\":2, \"name\":\"my job!\","
          "\"cpuUsage\": 50, \"complete\": false}",
 
-         "{\"type\":" + responseTypeStr +
-         ",\"requestId\":1, \"seqId\": 3, \"responseId\":3, \"id\":\"JOB-ID-1\", \"name\":\"my job!\","
+         "{\"messageType\":" + responseTypeStr +
+         ",\"sequences\":[{\"requestId\":1,\"seqId\":3}], \"responseId\":3, \"name\":\"my job!\","
          "\"cpuUsage\": 5, \"complete\": true}",
 
-         "{\"type\":" + responseTypeStr +
-         ",\"requestId\":1, \"seqId\": 1, \"responseId\":1, \"id\":\"JOB-ID-1\", \"name\":\"my job!\","
+         "{\"messageType\":" + responseTypeStr +
+         ",\"sequences\":[{\"requestId\":1,\"seqId\":1}], \"responseId\":1, \"name\":\"my job!\","
          "\"cpuUsage\": 100, \"complete\": false}"
       };
 
@@ -605,10 +605,12 @@ context("PluginManagerTests")
          END_LOCK_MUTEX
       };
 
+      int nextSeqId = 1;
       boost::function<void(const boost::shared_ptr<JobResourceUtilizationResponse>& update)> onResponse =
       [&](const boost::shared_ptr<JobResourceUtilizationResponse>& update) {
          LOCK_MUTEX(mutex)
          {
+            CHECK(update->sequences.at(0).seqId == nextSeqId++);
             responses.push_back(update->data);
          }
          END_LOCK_MUTEX
@@ -642,35 +644,25 @@ context("PluginManagerTests")
       CHECK(complete);
       CHECK(responses.size() == 3);
 
-      int seqId;
-      CHECK_FALSE(json::readObject(responses.at(0), "seqId", &seqId));
-      CHECK(seqId == 1);
-
-      CHECK_FALSE(json::readObject(responses.at(1), "seqId", &seqId));
-      CHECK(seqId == 2);
-
-      CHECK_FALSE(json::readObject(responses.at(2), "seqId", &seqId));
-      CHECK(seqId == 3);
-
       manager->stop();
    }
 
    test_that("PluginManager correctly sends cancel request when cancellation handle is destroyed")
    {
       PluginFixture pluginFixture;
-      std::string responseTypeStr = safe_convert::numberToString(static_cast<int>(ResponseType::JobStatusResponse));
+      std::string responseTypeStr = safe_convert::numberToString(ResponseType::JobStatusResponse);
 
       std::vector<std::string> jobStatuses =
       {
-         "{\"type\":" + responseTypeStr +
+         "{\"messageType\":" + responseTypeStr +
          ",\"sequences\":[{\"requestId\":1,\"seqId\":2}], \"responseId\":2, \"id\":\"JOB-ID-1\", \"name\":\"my job!\","
          "\"status\":\"pending\", \"exitCode\": -1}",
 
-         "{\"type\":" + responseTypeStr +
+         "{\"messageType\":" + responseTypeStr +
          ",\"sequences\":[{\"requestId\":1,\"seqId\":3}], \"responseId\":3, \"id\":\"JOB-ID-1\", \"name\":\"my job!\","
          "\"status\":\"complete\", \"exitCode\": 0}",
 
-         "{\"type\":" + responseTypeStr +
+         "{\"messageType\":" + responseTypeStr +
          ",\"sequences\":[{\"requestId\":1,\"seqId\":1}], \"responseId\":1, \"id\":\"JOB-ID-1\", \"name\":\"my job!\","
          "\"status\":\"running\", \"exitCode\": -1}"
       };

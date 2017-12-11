@@ -44,6 +44,9 @@ cp src/cpp/server/monitor/rserver-monitor ${OUTPUT_FOLDER}
 cp src/cpp/server/pam-session/pam-session ${OUTPUT_FOLDER}
 cp src/cpp/server/pam/rserver-pam ${OUTPUT_FOLDER}
 cp src/cpp/server/sandbox/rsandbox ${OUTPUT_FOLDER}
+cp src/cpp/spawner/rstudio-spawner ${OUTPUT_FOLDER}
+cp src/cpp/spawner/utils/mkcookie ${OUTPUT_FOLDER}
+cp src/cpp/spawner/impls/local/rstudio-local-spawner ${OUTPUT_FOLDER}
 
 mkdir -p ${OUTPUT_FOLDER}/activation
 cp src/cpp/activation/license-manager ${OUTPUT_FOLDER}/activation

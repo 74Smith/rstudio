@@ -20,6 +20,7 @@
 
 #include <core/json/JsonRpc.hpp>
 
+#include <spawner/plugins/PluginHeartbeatTimer.hpp>
 #include <spawner/plugins/PluginMessageHandler.hpp>
 #include <spawner/plugins/PluginRequest.hpp>
 
@@ -36,7 +37,29 @@ struct PluginFixture
    {
       childProc = boost::shared_ptr<core::system::IAsioAsyncChildProcess>(
                new MemoryAsioChildProcess(ioService, boost::bind(&PluginFixture::onChildInput, this, _1)));
+
+      // start heartbeating every second to make sure the plugin is happy
+      if (heartbeat)
+      {
+         heartbeatTimer.reset(
+                  new PluginHeartbeatTimer(ioService, 1,
+                                           boost::bind(&PluginFixture::onHeartbeatTimeout, this)));
+         heartbeatTimer->start();
+      }
+
       return childProc;
+   }
+
+   void onHeartbeatTimeout()
+   {
+      sendHeartbeat();
+   }
+
+   void sendHeartbeat()
+   {
+      std::string heartbeat = "{\"messageType\":0,\"requestId\":0,\"responseId\":0}";
+      std::string payload = PluginMessageHandler::formatMessage(heartbeat);
+      boost::static_pointer_cast<MemoryAsioChildProcess>(childProc)->writeStdout(payload);
    }
 
    void onChildInput(const std::string& input)
@@ -58,9 +81,8 @@ struct PluginFixture
 
       json::Object request = val.get_obj();
 
-      int type = 0;
-      json::readObject(request, "type", &type);
-      RequestType requestType = static_cast<RequestType>(type);
+      int requestType = 0;
+      json::readObject(request, "messageType", &requestType);
 
       ++messagesReceived;
 
@@ -70,28 +92,16 @@ struct PluginFixture
             return;
 
          // send the cluster info response
-         std::string payload;
-         size_t size = boost::asio::detail::socket_ops::host_to_network_long(clusterInfoResponse.size());
-         payload.append(reinterpret_cast<char*>(&size), PluginMessageHandler::MESSAGE_HEADER_SIZE);
-         payload += clusterInfoResponse;
+         std::string payload = PluginMessageHandler::formatMessage(clusterInfoResponse);
          boost::static_pointer_cast<MemoryAsioChildProcess>(childProc)->writeStdout(payload);
       }
       else if (requestType == RequestType::Heartbeat && heartbeat)
       {
-         // send a heartbeat
-         std::string heartbeat = "{\"type\":0,\"requestId\":0,\"responseId\":0}";
-         std::string payload;
-         size_t size = boost::asio::detail::socket_ops::host_to_network_long(heartbeat.size());
-         payload.append(reinterpret_cast<char*>(&size), PluginMessageHandler::MESSAGE_HEADER_SIZE);
-         payload += heartbeat;
-         boost::static_pointer_cast<MemoryAsioChildProcess>(childProc)->writeStdout(payload);
+         sendHeartbeat();
       }
       else if (requestType == RequestType::JobStateRequest && !jobStateResponse.empty())
       {
-         std::string payload;
-         size_t size = boost::asio::detail::socket_ops::host_to_network_long(jobStateResponse.size());
-         payload.append(reinterpret_cast<char*>(&size), PluginMessageHandler::MESSAGE_HEADER_SIZE);
-         payload += jobStateResponse;
+         std::string payload = PluginMessageHandler::formatMessage(jobStateResponse);
          boost::static_pointer_cast<MemoryAsioChildProcess>(childProc)->writeStdout(payload);
       }
       else if (requestType == RequestType::JobStatusRequest && !jobStatusResponse.empty())
@@ -102,10 +112,7 @@ struct PluginFixture
             return;
          }
 
-         std::string payload;
-         size_t size = boost::asio::detail::socket_ops::host_to_network_long(jobStatusResponse.size());
-         payload.append(reinterpret_cast<char*>(&size), PluginMessageHandler::MESSAGE_HEADER_SIZE);
-         payload += jobStatusResponse;
+         std::string payload = PluginMessageHandler::formatMessage(jobStatusResponse);
          boost::static_pointer_cast<MemoryAsioChildProcess>(childProc)->writeStdout(payload);
       }
       else if (requestType == RequestType::JobStatusRequest && !jobStatusResponses.empty())
@@ -119,11 +126,7 @@ struct PluginFixture
          std::string buffer;
          BOOST_FOREACH(const std::string& response, jobStatusResponses)
          {
-            std::string payload;
-            size_t size = boost::asio::detail::socket_ops::host_to_network_long(response.size());
-            payload.append(reinterpret_cast<char*>(&size), PluginMessageHandler::MESSAGE_HEADER_SIZE);
-            payload += response;
-            buffer += payload;
+            buffer += PluginMessageHandler::formatMessage(response);
          }
          boost::static_pointer_cast<MemoryAsioChildProcess>(childProc)->writeStdout(buffer);
       }
@@ -138,11 +141,7 @@ struct PluginFixture
          std::string buffer;
          BOOST_FOREACH(const std::string& response, jobResourceUtilResponses)
          {
-            std::string payload;
-            size_t size = boost::asio::detail::socket_ops::host_to_network_long(response.size());
-            payload.append(reinterpret_cast<char*>(&size), PluginMessageHandler::MESSAGE_HEADER_SIZE);
-            payload += response;
-            buffer += payload;
+            buffer += PluginMessageHandler::formatMessage(response);
          }
          boost::static_pointer_cast<MemoryAsioChildProcess>(childProc)->writeStdout(buffer);
       }
@@ -157,11 +156,7 @@ struct PluginFixture
          std::string buffer;
          BOOST_FOREACH(const std::string& response, jobOutputResponses)
          {
-            std::string payload;
-            size_t size = boost::asio::detail::socket_ops::host_to_network_long(response.size());
-            payload.append(reinterpret_cast<char*>(&size), PluginMessageHandler::MESSAGE_HEADER_SIZE);
-            payload += response;
-            buffer += payload;
+            buffer += PluginMessageHandler::formatMessage(response);
          }
          boost::static_pointer_cast<MemoryAsioChildProcess>(childProc)->writeStdout(buffer);
       }
@@ -182,6 +177,8 @@ struct PluginFixture
    std::vector<std::string> jobResourceUtilResponses;
    std::vector<std::string> jobOutputResponses;
 
+   boost::shared_ptr<PluginHeartbeatTimer> heartbeatTimer;
+
    bool isStreamCancel(json::Object& request)
    {
       bool cancel = false;
@@ -189,7 +186,7 @@ struct PluginFixture
       return error ? false : cancel;
    }
 
-   PluginFixture(const std::string& response = "{\"type\":1,\"requestId\":0, \"responseId\":0}",
+   PluginFixture(const std::string& response = "{\"messageType\":1,\"requestId\":0, \"responseId\":0}",
                  bool hb = true) :
       factory(boost::bind(&PluginFixture::childProcFactory, this, _1, _2)),
       clusterInfoResponse(response), heartbeat(hb), messagesReceived(0), successfulRestart(true),

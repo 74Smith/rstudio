@@ -13,30 +13,107 @@
  *
  */
 
+#include <core/json/JsonRpc.hpp>
+#include <core/SafeConvert.hpp>
+
 #include <spawner/plugins/PluginRequest.hpp>
 
 namespace rstudio {
 namespace spawner {
 namespace plugins {
 
-const JobOperation::NameToValueMap JobOperation::nameToValue =
+using namespace core;
+
+const NameToValueMap JobOperation::nameToValue =
 {
-   {"Suspend", Suspend},
-   {"Resume", Resume},
-   {"Kill", Kill}
+   {"suspend", Suspend},
+   {"resume", Resume},
+   {"stop", Stop},
+   {"kill", Kill}
 };
 
-PluginRequest::PluginRequest(RequestType type, uint64_t requestId, const std::string& username) :
-   type(type), requestId(requestId), username(username)
+const NameToValueMap JobOutputType::nameToValue =
 {
-   data["type"] = static_cast<int>(type);
+   {"stdout", Stdout},
+   {"stderr", Stderr},
+   {"both", Both}
+};
+
+PluginRequest::PluginRequest(int messageType, uint64_t requestId, const std::string& username) :
+   requestId(requestId), username(username)
+{
+   messageType_ = messageType;
+   data["messageType"] = messageType;
    data["requestId"] = requestId;
    if (!username.empty())
       data["username"] = username;
 }
 
+PluginRequest::PluginRequest(const json::Object& json)
+{
+   data = json;
+
+   Error error = json::readObject(data,
+                                  "messageType", &messageType_,
+                                  "requestId", &requestId);
+   if (error)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+      return;
+   }
+
+   error = json::getOptionalParam(json, "username", std::string(), &username);
+   if (error)
+   {
+      isValid_ = false;
+      return;
+   }
+}
+
+boost::shared_ptr<PluginRequest> PluginRequest::fromJson(const json::Object& json)
+{
+   int messageType = 0;
+
+   Error error = json::readObject(json, "messageType", &messageType);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return boost::shared_ptr<PluginRequest>();
+   }
+
+   switch (messageType)
+   {
+      case static_cast<int>(RequestType::Heartbeat):
+         return boost::shared_ptr<PluginRequest>(new HeartbeatRequest(json));
+      case static_cast<int>(RequestType::ClusterInfoRequest):
+         return boost::shared_ptr<PluginRequest>(new ClusterInfoRequest(json));
+      case static_cast<int>(RequestType::JobControlRequest):
+         return boost::shared_ptr<PluginRequest>(new JobControlRequest(json));
+      case static_cast<int>(RequestType::JobOutputRequest):
+         return boost::shared_ptr<PluginRequest>(new JobOutputRequest(json));
+      case static_cast<int>(RequestType::JobResourceUtilizationRequest):
+         return boost::shared_ptr<PluginRequest>(new JobResourceUtilizationRequest(json));
+      case static_cast<int>(RequestType::JobStateRequest):
+         return boost::shared_ptr<PluginRequest>(new JobStateRequest(json));
+      case static_cast<int>(RequestType::JobStatusRequest):
+         return boost::shared_ptr<PluginRequest>(new JobStatusRequest(json));
+      case static_cast<int>(RequestType::SubmitJobRequest):
+         return boost::shared_ptr<PluginRequest>(new SubmitJobRequest(json));
+      default:
+         LOG_ERROR_MESSAGE("Invalid message type received: " +
+                           safe_convert::numberToString<int>(messageType));
+         return boost::shared_ptr<PluginRequest>();
+   }
+}
+
 HeartbeatRequest::HeartbeatRequest() :
    PluginRequest(RequestType::Heartbeat, 0, "")
+{
+}
+
+HeartbeatRequest::HeartbeatRequest(const json::Object& json) :
+   PluginRequest(json)
 {
 }
 
@@ -45,11 +122,29 @@ ClusterInfoRequest::ClusterInfoRequest():
 {
 }
 
-SubmitJobRequest::SubmitJobRequest(uint64_t requestId, const std::string& username,
-                                   const core::json::Object& job) :
-   PluginRequest(RequestType::SubmitJobRequest, requestId, username)
+ClusterInfoRequest::ClusterInfoRequest(const json::Object& json):
+   PluginRequest(json)
 {
-   data = job;
+}
+
+
+SubmitJobRequest::SubmitJobRequest(uint64_t requestId, const std::string& username,
+                                   const json::Object& job) :
+   PluginRequest(RequestType::SubmitJobRequest, requestId, username),
+   job(job)
+{
+   data["job"] = job;
+}
+
+SubmitJobRequest::SubmitJobRequest(const json::Object& json) :
+   PluginRequest(json)
+{
+   Error error = json::readObject(json, "job", &job);
+   if (error)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+   }
 }
 
 JobStateRequest::JobStateRequest(uint64_t requestId, const std::string& username,
@@ -67,6 +162,42 @@ JobStateRequest::JobStateRequest(uint64_t requestId, const std::string& username
       data["endTime"] = endTime.get();
 }
 
+JobStateRequest::JobStateRequest(const json::Object& json) :
+   PluginRequest(json)
+{
+   Error error = json::readObject(json, "jobId", &jobId);
+   if (error)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+      return;
+   }
+
+   std::string st;
+
+   error = json::getOptionalParam(json, "startTime", std::string(), &st);
+   if (error)
+   {
+      isValid_ = false;
+      return;
+   }
+
+   if (!st.empty())
+      startTime = st;
+
+   std::string et;
+
+   error = json::getOptionalParam(json, "endTime", std::string(), &et);
+   if (error)
+   {
+      isValid_ = false;
+      return;
+   }
+
+   if (!et.empty())
+      endTime = et;
+}
+
 JobStatusRequest::JobStatusRequest(uint64_t requestId, const std::string& username,
                                    const std::string& jobId,
                                    bool cancel) :
@@ -75,6 +206,18 @@ JobStatusRequest::JobStatusRequest(uint64_t requestId, const std::string& userna
 {
    data["jobId"] = jobId;
    data["cancel"] = cancel;
+}
+
+JobStatusRequest::JobStatusRequest(const json::Object& json) :
+   PluginRequest(json)
+{
+   Error error = json::readObject(json, "jobId", &jobId, "cancel", &cancel);
+   if (error)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+      return;
+   }
 }
 
 JobControlRequest::JobControlRequest(uint64_t requestId, const std::string& username,
@@ -86,6 +229,18 @@ JobControlRequest::JobControlRequest(uint64_t requestId, const std::string& user
    data["operation"] = operation;
 }
 
+JobControlRequest::JobControlRequest(const json::Object& json) :
+   PluginRequest(json)
+{
+   Error error = json::readObject(json, "jobId", &jobId, "operation", &operation);
+   if (error)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+      return;
+   }
+}
+
 JobOutputRequest::JobOutputRequest(uint64_t requestId, const std::string& username,
                                    const std::string& jobId, bool cancel) :
    PluginRequest(RequestType::JobOutputRequest, requestId, username),
@@ -95,6 +250,34 @@ JobOutputRequest::JobOutputRequest(uint64_t requestId, const std::string& userna
    data["cancel"] = cancel;
 }
 
+JobOutputRequest::JobOutputRequest(uint64_t requestId, const std::string& username,
+                                   const std::string& jobId, int outType) :
+   JobOutputRequest(requestId, username, jobId, false)
+{
+   outputType = outType;
+   data["outputType"] = outputType;
+}
+
+JobOutputRequest::JobOutputRequest(const json::Object& json) :
+   PluginRequest(json)
+{
+   Error error = json::readObject(json, "jobId", &jobId, "cancel", &cancel);
+   if (error)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+      return;
+   }
+
+   error = json::getOptionalParam(json, "outputType", (int)JobOutputType::Both, &outputType);
+   if (error)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+      return;
+   }
+}
+
 JobResourceUtilizationRequest::JobResourceUtilizationRequest(uint64_t requestId, const std::string& username,
                                                              const std::string& jobId, bool cancel) :
    PluginRequest(RequestType::JobResourceUtilizationRequest, requestId, username),
@@ -102,6 +285,18 @@ JobResourceUtilizationRequest::JobResourceUtilizationRequest(uint64_t requestId,
 {
    data["jobId"] = jobId;
    data["cancel"] = cancel;
+}
+
+JobResourceUtilizationRequest::JobResourceUtilizationRequest(const json::Object& json) :
+   PluginRequest(json)
+{
+   Error error = json::readObject(json, "jobId", &jobId, "cancel", &cancel);
+   if (error)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+      return;
+   }
 }
 
 } // namespace plugins

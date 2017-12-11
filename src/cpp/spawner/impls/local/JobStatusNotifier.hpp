@@ -1,0 +1,88 @@
+/*
+ * JobStatusNotifier.hpp
+ *
+ * Copyright (C) 2017 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#ifndef SPAWNER_IMPLS_LOCAL_JOB_STATUS_NOTIFIER_HPP
+#define SPAWNER_IMPLS_LOCAL_JOB_STATUS_NOTIFIER_HPP
+
+#include <map>
+
+#include <boost/function.hpp>
+#include <boost/thread/mutex.hpp>
+#include <boost/signals2/signal.hpp>
+
+#include <impls/Job.hpp>
+
+namespace rstudio {
+namespace spawner {
+namespace impls {
+namespace local {
+
+typedef boost::function<void(JobPtr)> JobStatusNotificationFunc;
+typedef boost::function<void(const boost::unique_lock<boost::mutex>&, JobPtr)> JobPersistenceFunc;
+
+class JobStatusNotifier : public boost::enable_shared_from_this<JobStatusNotifier>
+{
+public:
+   JobStatusNotifier(JobPersistenceFunc func) : persistenceFunc_(func) {}
+
+   class SubscriptionHandle
+   {
+   public:
+      virtual ~SubscriptionHandle();
+   private:
+      SubscriptionHandle(const boost::weak_ptr<JobStatusNotifier>& parent,
+                         const std::string& jobId,
+                         const boost::signals2::connection& con) :
+         parent_(parent), jobId_(jobId), connection_(con) {}
+      boost::weak_ptr<JobStatusNotifier> parent_;
+      std::string jobId_;
+      boost::signals2::connection connection_;
+
+      friend class JobStatusNotifier;
+   };
+
+   boost::shared_ptr<SubscriptionHandle> subscribeToAll(const JobStatusNotificationFunc& func);
+   boost::shared_ptr<SubscriptionHandle> subscribeToJob(const std::string& jobId,
+                                                        const JobStatusNotificationFunc& func);
+
+   void updateJobStatus(
+         boost::unique_lock<boost::mutex>& jobLock,
+         JobPtr job, const char* jobStatus,
+         bool persist = true,
+         boost::posix_time::ptime invocationTime = boost::posix_time::microsec_clock::universal_time());
+
+private:
+   boost::weak_ptr<JobStatusNotifier> me() { return boost::weak_ptr<JobStatusNotifier>(shared_from_this()); }
+
+   JobPersistenceFunc persistenceFunc_;
+
+   // note: signals2 is thread-safe, so invocations on the signals do not need to be locked
+   typedef boost::signals2::signal<void(JobPtr)> JobStatusSignal;
+   typedef std::map<std::string, JobStatusSignal> JobSignalMap;
+
+   JobStatusSignal subscribeAllSignal_;
+   JobSignalMap jobSignalMap_;
+
+   boost::mutex mutex_;
+
+   friend class SubscriptionHandle;
+};
+
+} // namespace local
+} // namespace impls
+} // namespace spawner
+} // namespace rstudio
+
+#endif // SPAWNER_IMPLS_LOCAL_JOB_STATUS_NOTIFIER_HPP

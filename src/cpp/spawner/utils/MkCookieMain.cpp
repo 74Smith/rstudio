@@ -1,0 +1,46 @@
+#include <core/http/Cookie.hpp>
+#include <core/http/SecureCookie.hpp>
+#include <core/http/Request.hpp>
+#include <core/SafeConvert.hpp>
+#include <core/system/PosixSystem.hpp>
+
+using namespace rstudio::core;
+using namespace system;
+
+int main(int argc, char** argv)
+{
+   initializeStderrLog("mkcookie", kLogLevelInfo);
+
+   if (argc < 2)
+      return exitFailure("No user-id specified", ERROR_LOCATION);
+
+   if (!realUserIsRoot())
+   {
+      // strongly recommend root privilege, otherwise secure-cookie-key might be misread
+      // or fail to initialize completely
+      LOG_WARNING_MESSAGE("mkcookie should be run as root. Without privilege, the cookie "
+                          "may be read incorrectly, or fail to initialize. Only run without root "
+                          "if you really know what you're doing!");
+   }
+
+   Error error = http::secure_cookie::initialize();
+   if (error)
+      return exitFailure(error, ERROR_LOCATION);
+
+   std::string userId = argv[1];
+   int expireHours = (argc > 2) ? (safe_convert::stringTo(argv[2], 1)) : 24;
+
+   http::Cookie authCookie =
+         http::secure_cookie::createSecureCookie("user-id", userId, http::Request(),
+                                                  boost::posix_time::time_duration(expireHours, 0, 0, 0),
+                                                  "/", false);
+
+   std::string cookieValue = authCookie.cookieHeaderValue();
+
+   // trim off excess fields on the cookie output that are not needed (path, HttpOnly)
+   size_t endPos = cookieValue.find(';');
+   if (endPos != std::string::npos)
+      cookieValue = cookieValue.substr(0, endPos + 1);
+
+   std::cout << cookieValue << std::endl;
+}

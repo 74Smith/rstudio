@@ -26,86 +26,76 @@ namespace plugins {
 
 using namespace rstudio::core;
 
-PluginResponse::PluginResponse(const json::Object& json) :
-   data(json), isCorrectType_(boost::indeterminate)
+PluginResponse::PluginResponse(int messageType, uint64_t requestId, uint64_t responseId) :
+   requestId(requestId), responseId(responseId)
 {
+   messageType_ = messageType;
+
+   data["messageType"] = messageType_;
+   data["requestId"] = requestId;
+   data["responseId"] = responseId;
+}
+
+PluginResponse::PluginResponse(const json::Object& json)
+{
+   data = json;
+
    Error error = json::readObject(data,
-                                  "type", &type_,
-                                  "requestId", &requestId,
+                                  "messageType", &messageType_,
                                   "responseId", &responseId);
-   if (error)
+
+   Error optionalError = json::getOptionalParam(data, "requestId", (uint64_t)0, &requestId);
+
+   if (error || optionalError)
    {
       LOG_ERROR(error);
       isValid_ = false;
    }
-   else
-      isValid_ = true;
 }
 
 boost::shared_ptr<PluginResponse> PluginResponse::fromJson(const json::Object& json)
 {
-   int type = 0;
+   int messageType = 0;
 
-   Error error = json::readObject(json, "type", &type);
+   Error error = json::readObject(json, "messageType", &messageType);
    if (error)
    {
       LOG_ERROR(error);
       return boost::shared_ptr<PluginResponse>();
    }
 
-   switch (type)
+   switch (messageType)
    {
-      case static_cast<int>(ResponseType::Heartbeat):
+      case ResponseType::ErrorResponse:
+         return boost::shared_ptr<PluginResponse>(new ErrorResponse(json));
+      case ResponseType::Heartbeat:
          return boost::shared_ptr<PluginResponse>(new HeartbeatResponse(json));
-      case static_cast<int>(ResponseType::ClusterInfoResponse):
+      case ResponseType::ClusterInfoResponse:
          return boost::shared_ptr<PluginResponse>(new ClusterInfoResponse(json));
-      case static_cast<int>(ResponseType::JobStateResponse):
+      case ResponseType::JobStateResponse:
          return boost::shared_ptr<PluginResponse>(new JobStateResponse(json));
-      case static_cast<int>(ResponseType::JobStatusResponse):
+      case ResponseType::JobStatusResponse:
          return boost::shared_ptr<PluginResponse>(new JobStatusResponse(json));
-      case static_cast<int>(ResponseType::JobControlResponse):
+      case ResponseType::JobControlResponse:
          return boost::shared_ptr<PluginResponse>(new JobControlResponse(json));
-      case static_cast<int>(ResponseType::JobOutputResponse):
+      case ResponseType::JobOutputResponse:
          return boost::shared_ptr<PluginResponse>(new JobOutputResponse(json));
-      case static_cast<int>(ResponseType::JobResourceUtilizationResponse):
+      case ResponseType::JobResourceUtilizationResponse:
          return boost::shared_ptr<PluginResponse>(new JobResourceUtilizationResponse(json));
       default:
          LOG_ERROR_MESSAGE("Invalid message type received: " +
-                           safe_convert::numberToString<int>(type));
+                           safe_convert::numberToString<int>(messageType));
          return boost::shared_ptr<PluginResponse>();
    }
 }
 
-bool PluginResponse::isValid()
-{
-   if (boost::indeterminate(isCorrectType_))
-      isCorrectType_ = isCorrectType();
-
-   return isValid_ && isCorrectType_;
-}
-
-bool PluginResponse::isCorrectType() const
-{
-   int type = static_cast<int>(responseType());
-   if (type != type_)
-   {
-      LOG_ERROR_MESSAGE("Attempted to construct message of type " +
-                        safe_convert::numberToString<int>(type) +
-                        " from message type: " +
-                        safe_convert::numberToString<int>(type_));
-      return false;
-   }
-
-   return true;
-}
-
-ErrorResponse::ErrorResponse(ResponseError error, const std::string& message) :
+ErrorResponse::ErrorResponse(uint64_t requestId, uint64_t responseId,
+                             ResponseError error, const std::string& message) :
+   PluginResponse(ResponseType::ErrorResponse, requestId, responseId),
    errorCode(error), errorMessage(message)
 {
-   requestId = 0;
-   responseId = 0;
-   type_ = static_cast<int>(ResponseType::ErrorResponse);
-   isValid_ = true;
+   data["errorCode"] = static_cast<int>(errorCode);
+   data["errorMessage"] = errorMessage;
 }
 
 ErrorResponse::ErrorResponse(const json::Object& json) :
@@ -132,18 +122,33 @@ ErrorResponse::ErrorResponse(const json::Object& json) :
    }
 }
 
+HeartbeatResponse::HeartbeatResponse() : PluginResponse(ResponseType::Heartbeat)
+{
+}
+
 HeartbeatResponse::HeartbeatResponse(const json::Object& json) :
-   PluginResponse()
+   PluginResponse() // do not pass json to base as heartbeat is a special case that misses "required" fields
 {
    data = json;
 
    Error error = json::readObject(data,
-                                  "type", &type_);
+                                  "messageType", &messageType_);
    if (error)
    {
       LOG_ERROR(error);
       isValid_ = false;
    }
+}
+
+ClusterInfoResponse::ClusterInfoResponse(uint64_t requestId, uint64_t responseId, bool supportsContainers,
+                                         const core::json::Array& queues, const core::json::Array& config,
+                                         const core::json::Array& resourceLimits) :
+   PluginResponse(ResponseType::ClusterInfoResponse, requestId, responseId)
+{
+   data["supportsContainers"] = supportsContainers;
+   data["queues"] = queues;
+   data["config"] = config;
+   data["resourceLimits"] = resourceLimits;
 }
 
 ClusterInfoResponse::ClusterInfoResponse(const json::Object& json) :
@@ -166,6 +171,20 @@ Job::Job(const json::Object& json)
    }
 
    valid = true;
+}
+
+JobStateResponse::JobStateResponse(uint64_t requestId, uint64_t responseId, const core::json::Object& job) :
+   PluginResponse(ResponseType::JobStateResponse, requestId, responseId)
+{
+   jobsJson.push_back(job);
+   data["jobs"] = jobsJson;
+}
+
+JobStateResponse::JobStateResponse(uint64_t requestId, uint64_t responseId, const core::json::Array& jobs) :
+   PluginResponse(ResponseType::JobStateResponse, requestId, responseId)
+{
+   jobsJson = jobs;
+   data["jobs"] = jobsJson;
 }
 
 JobStateResponse::JobStateResponse(const json::Object& json) :
@@ -198,25 +217,13 @@ JobStateResponse::JobStateResponse(const json::Object& json) :
    }
 }
 
-JobStatusResponse::JobStatusResponse(const json::Object& json) :
-   PluginResponse()
+MultiStreamResponse::MultiStreamResponse(const json::Object &json) :
+   PluginResponse(json)
 {
-   data = json;
-
    json::Array streamSequences;
+
    Error error = json::readObject(data,
-                                  "id", &jobId,
-                                  "name", &jobName,
-                                  "status", &status,
-                                  "type", &type_,
-                                  "responseId", &responseId,
                                   "sequences", &streamSequences);
-   if (error)
-   {
-      LOG_ERROR(error);
-      isValid_ = false;
-      return;
-   }
 
    // parse out stream sequences
    BOOST_FOREACH(const json::Value& val, streamSequences)
@@ -245,16 +252,69 @@ JobStatusResponse::JobStatusResponse(const json::Object& json) :
    }
 }
 
+MultiStreamResponse::
+MultiStreamResponse(int messageType, uint64_t responseId, const std::vector<StreamSequence> &sequences) :
+   PluginResponse(messageType, 0, responseId), sequences(sequences)
+{
+   json::Array sequenceArray;
+   for (const StreamSequence& sequence : sequences)
+   {
+      json::Object sequenceObj;
+      sequenceObj["seqId"] = sequence.seqId;
+      sequenceObj["requestId"] = sequence.requestId;
+      sequenceArray.push_back(sequenceObj);
+   }
+
+   data["sequences"] = sequenceArray;
+}
+
+JobStatusResponse::JobStatusResponse(const json::Object& json) :
+   MultiStreamResponse(json)
+{
+   Error error = json::readObject(data,
+                                  "id", &jobId,
+                                  "name", &jobName,
+                                  "status", &status);
+   if (error)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+      return;
+   }
+}
+
+JobStatusResponse::JobStatusResponse(uint64_t responseId,
+                                     const std::vector<StreamSequence>& sequences,
+                                     const json::Object& jobStatusJson) :
+   MultiStreamResponse(ResponseType::JobStatusResponse, responseId, sequences)
+{
+   // merge json object containing sequences with status object
+   for (const auto& pair : jobStatusJson)
+   {
+      data.insert(pair);
+   }
+}
+
 JobControlResponse::JobControlResponse(const json::Object& json) :
    PluginResponse(json)
 {
    Error error = json::readObject(data,
-                                  "statusMessage", &statusMessage);
+                                  "statusMessage", &statusMessage,
+                                  "operationComplete", &operationComplete);
    if (error)
    {
       LOG_ERROR(error);
       isValid_ = false;
    }
+}
+
+JobControlResponse::JobControlResponse(uint64_t requestId, uint64_t responseId,
+                                       const std::string& statusMessage, bool complete) :
+   PluginResponse(ResponseType::JobControlResponse, requestId, responseId),
+   statusMessage(statusMessage), operationComplete(complete)
+{
+   data["statusMessage"] = statusMessage;
+   data["operationComplete"] = complete;
 }
 
 JobOutputResponse::JobOutputResponse(const json::Object& json) :
@@ -262,20 +322,61 @@ JobOutputResponse::JobOutputResponse(const json::Object& json) :
 {
    Error error = json::readObject(data,
                                   "seqId", &seqId,
-                                  "output", &output,
                                   "complete", &complete);
    if (error)
    {
       LOG_ERROR(error);
       isValid_ = false;
    }
+
+   Error optionalError = json::getOptionalParam(data, "output", std::string(), &output);
+   if (optionalError)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+   }
+
+   optionalError = json::getOptionalParam(data, "outputType", std::string(), &outputType);
+   if (optionalError)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+   }
+}
+
+JobOutputResponse::JobOutputResponse(uint64_t requestId, uint64_t responseId, const json::Object& output,
+                                     bool complete) :
+   PluginResponse(ResponseType::JobOutputResponse, requestId, responseId),
+   complete(complete)
+{
+   data["complete"] = complete;
+
+   // merge output json into encapsulating payload
+   for (const auto& pair : output)
+   {
+      data.insert(pair);
+   }
+}
+
+JobResourceUtilizationResponse::JobResourceUtilizationResponse(uint64_t responseId, bool complete,
+                                                               const std::vector<StreamSequence>& sequences,
+                                                               const json::Object &resourcesJson) :
+   MultiStreamResponse(ResponseType::JobResourceUtilizationResponse, responseId, sequences),
+   complete(complete)
+{
+   data["complete"] = complete;
+
+   // merge json object containing sequences with resources json object
+   for (const auto& pair : resourcesJson)
+   {
+      data.insert(pair);
+   }
 }
 
 JobResourceUtilizationResponse::JobResourceUtilizationResponse(const json::Object& json) :
-   PluginResponse(json)
+   MultiStreamResponse(json)
 {
    Error error = json::readObject(data,
-                                  "seqId", &seqId,
                                   "complete", &complete);
    if (error)
    {

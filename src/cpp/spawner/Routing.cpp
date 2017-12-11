@@ -136,7 +136,7 @@ void ConnectionContext::writeStreamResponseImpl(const std::string& rawData, int 
       writeNext(lock);
 }
 
-void ConnectionContext::onWrite(boost::system::error_code ec)
+void ConnectionContext::onWrite(const boost::system::error_code& ec)
 {
    boost::unique_lock<boost::mutex> lock(mutex_);
 
@@ -175,11 +175,9 @@ void ConnectionContext::writeNext(const boost::unique_lock<boost::mutex>& lock)
    // requires prior synchronization
    BOOST_ASSERT(lock.owns_lock());
 
-   if (closed_) return;
+   if (closed_ || writeBuffer_.empty()) return;
 
-   if (writeBuffer_.empty()) return;
-
-   std::string& dataStr = writeBuffer_.front();
+   const std::string& dataStr = writeBuffer_.front();
    if (dataStr.empty())
       writeState_ = WriteState::SendingLastChunk;
 

@@ -1,0 +1,185 @@
+/*
+ * LocalSpawnerMain.cpp
+ *
+ * Copyright (C) 2017 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#include <boost/asio.hpp>
+
+#include <core/FileLogWriter.hpp>
+#include <core/http/SecureCookie.hpp>
+#include <core/LogWriter.hpp>
+#include <core/SafeConvert.hpp>
+#include <core/SyslogLogWriter.hpp>
+#include <core/system/PosixSystem.hpp>
+
+#include <impls/FrameworkCommunicator.hpp>
+#include <spawner/Util.hpp>
+
+#include "Api.hpp"
+#include "Constants.hpp"
+#include "Options.hpp"
+
+using namespace rstudio::core;
+using namespace rstudio::core::system;
+using namespace rstudio::spawner;
+
+namespace {
+
+bool s_exit = false;
+boost::mutex s_mutex;
+boost::condition_variable s_cond;
+
+void signalShutdown()
+{
+   // signal that we are ready to exit
+   boost::unique_lock<boost::mutex> lock(s_mutex);
+   s_exit = true;
+   s_cond.notify_all();
+}
+
+void onSignal(int signal)
+{
+   LOG_INFO_MESSAGE("Received signal " + safe_convert::numberToString(signal));
+   signalShutdown();
+}
+
+void onFrameworkError(const Error& error)
+{
+   LOG_ERROR(error);
+   LOG_ERROR_MESSAGE("Received fatal error while attempting to communicate with Job Spawner Framework.");
+
+   signalShutdown();
+}
+
+} // anonymous namespace
+
+int main(int argc, char** argv)
+{
+   // initialize system log so we capture all errors including ones which occur reading the config file
+   addLogWriter(boost::shared_ptr<LogWriter>(
+                   new SyslogLogWriter("rstudio-local-spawner", kLogLevelInfo)));
+
+   // read program options
+   impls::local::Options& options = impls::local::options();
+   std::ostringstream osWarnings;
+   ProgramStatus status = options.read(argc, argv, osWarnings) ;
+   std::string optionsWarnings = osWarnings.str();
+
+   if (!optionsWarnings.empty())
+      program_options::reportWarnings(optionsWarnings, ERROR_LOCATION);
+
+   if (status.exit())
+      return status.exitCode() ;
+
+   if (!realUserIsRoot())
+   {
+      // we require root privilege since we have a dependency on rsandbox which require root to run
+      return exitFailure("Local spawner requires root privilege to run", ERROR_LOCATION);
+   }
+
+   // restore effective root privilege
+   // this primes us to be able to effectively change users later
+   // this is necessary because the dropPriv and restorePriv functions maintain state
+   // and expect the effective user to start as root - in this case, our effective user
+   // is whatever the spawner framework launched as us, so we need to set it to root first
+   // before using the other privilege functions
+   Error error = restoreRoot();
+   if (error)
+      return exitFailure(error, ERROR_LOCATION);
+
+   // initialize secure cookie
+   error = http::secure_cookie::initialize();
+   if (error)
+   {
+      LOG_ERROR(error);
+      return EXIT_FAILURE;
+   }
+
+   // give up root privilige if requested
+   std::string runAsUser = options.serverUser();
+   if (runAsUser != "root")
+   {
+      // drop root priv
+      Error error = temporarilyDropPriv(runAsUser);
+      if (error)
+         return exitFailure(error, ERROR_LOCATION);
+   }
+
+   // initialize debug logging if requested
+   if (options.enableDebugLogging())
+   {
+      addLogWriter(boost::shared_ptr<LogWriter>(
+                      new FileLogWriter("rstudio-local-spawner",
+                                        kLogLevelDebug,
+                                        options.scratchPath())));
+      rstudio::spawner::util::enableDebugLogging(true);
+   }
+
+   // ensure rsandbox is installed
+   if (!FilePath(kSandboxPath).exists())
+   {
+      return exitFailure(std::string() + "Sandbox executable not found at: " + kSandboxPath +
+                         " - it must be installed to use the local spawner", ERROR_LOCATION);
+   }
+
+   boost::shared_ptr<impls::FrameworkCommunicator> comms(
+            new impls::FrameworkCommunicator(options.threadPoolSize(), onFrameworkError));
+
+   // register signal handlers
+   boost::asio::signal_set signalSet(comms->ioService());
+   signalSet.add(SIGINT);
+   signalSet.add(SIGHUP);
+   signalSet.add(SIGTERM);
+   signalSet.async_wait(boost::bind(&onSignal, _2));
+
+   // ignore SIGPIPE
+   error = ignoreSignal(SigPipe);
+   if (error)
+      LOG_ERROR(error);
+
+   // create a process supervisor to use for launching jobs
+   rstudio::core::system::AsioProcessSupervisor supervisor(comms->ioService());
+
+   // initialize api to process requests from spawner framework
+   boost::shared_ptr<impls::local::Api> api(new impls::local::Api(
+                                               options.scratchPath(),
+                                               options.saveUnspecifiedOutput(),
+                                               boost::posix_time::hours(options.jobExpiryHours()),
+                                               boost::posix_time::hours(1), comms, supervisor));
+   error = api->init();
+   if (error)
+      return exitFailure(error, ERROR_LOCATION);
+
+   // start communication with Job Spawner framework
+   error = comms->start();
+   if (error)
+      return exitFailure(error, ERROR_LOCATION);
+
+   // wait for exit signal
+   boost::unique_lock<boost::mutex> lock(s_mutex);
+   if (!s_exit)
+      s_cond.wait(lock);
+
+   // stop communicator before exiting process
+   LOG_INFO_MESSAGE("Stopping plugin...");
+   comms->stop();
+   comms->waitForExit();
+
+   // kill all child processes, but don't bother waiting for them to exit
+   error = restorePriv();
+   if (error)
+      LOG_ERROR(error);
+   supervisor.terminateAll();
+
+   return EXIT_SUCCESS;
+}

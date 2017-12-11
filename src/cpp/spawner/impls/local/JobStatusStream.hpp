@@ -1,0 +1,82 @@
+/*
+ * JobStatusStream.hpp
+ *
+ * Copyright (C) 2017 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#ifndef SPAWNER_IMPLS_LOCAL_JOB_STATUS_STREAM_HPP
+#define SPAWNER_IMPLS_LOCAL_JOB_STATUS_STREAM_HPP
+
+#include <atomic>
+#include <map>
+#include <set>
+
+#include <boost/function.hpp>
+#include <boost/thread/shared_mutex.hpp>
+
+#include <core/Error.hpp>
+#include <core/json/JsonRpc.hpp>
+
+#include <impls/Job.hpp>
+#include <spawner/plugins/PluginResponse.hpp>
+#include "JobStatusNotifier.hpp"
+
+namespace rstudio {
+namespace spawner {
+namespace impls {
+namespace local {
+
+typedef boost::function<void(const std::vector<plugins::StreamSequence>&,
+                             core::json::Object& object)> OnJobStatusStreamDataFunc;
+
+class JobStatusStream
+{
+public:
+   JobStatusStream(const boost::shared_ptr<JobStatusNotifier>& notifier, OnJobStatusStreamDataFunc onData);
+
+   void addRequestId(uint64_t requestId, const std::string& user, const std::string& jobId);
+   void removeRequestId(uint64_t requestId);
+
+private:
+   boost::shared_ptr<JobStatusNotifier> notifier_;
+   OnJobStatusStreamDataFunc onData_;
+
+   typedef std::atomic<uint64_t> SeqId;
+   typedef std::map<uint64_t, SeqId> SequenceMap;
+   SequenceMap sequences_;
+
+   typedef std::set<uint64_t> SubscriberList;
+   typedef std::map<std::string, SubscriberList> JobSubscribersMap;
+   typedef std::map<uint64_t, std::string> RequestJobIdMap;
+   typedef std::map<uint64_t, std::string> SubscribeAllUsersMap;
+
+   SubscriberList subscribeAllListeners_;
+   JobSubscribersMap subscribeJobListeners_;
+   RequestJobIdMap jobListenersReverseLookup_;
+   SubscribeAllUsersMap subscribeAllUsers_;
+
+   boost::shared_ptr<JobStatusNotifier::SubscriptionHandle> handle_;
+
+   boost::shared_mutex mutex_;
+
+   void onJobStatus(JobPtr job);
+   bool getSubscribeAllUser(const boost::shared_lock<boost::shared_mutex>& lock,
+                            uint64_t requestId, std::string* pUser);
+   bool getSequence(uint64_t requestId, plugins::StreamSequence* pSequence);
+};
+
+} // namespace local
+} // namespace impls
+} // namespace spawner
+} // namespace rstudio
+
+#endif // SPAWNER_IMPLS_LOCAL_JOB_STATUS_STREAM_HPP

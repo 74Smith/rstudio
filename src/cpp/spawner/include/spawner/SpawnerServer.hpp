@@ -59,10 +59,6 @@ public:
    unsigned int connectionCount() const;
 
 private:
-   void registerTerminationSignals();
-   void addTerminationSignal(int sig);
-   void handleTerminationSignal(const boost::system::error_code& ec, int signal);
-
    // used to register new REST API endpoints
    core::Error registerStaticEndpoint(const std::string& method, const std::string& endpoint,
                                       AsyncRestUriHandlerFunction handler, int versionNumber = 1);
@@ -75,7 +71,10 @@ private:
 
    // gets the user from the secure_cookie contained in the request
    // or empty string if not available
-   std::string getRequestUser(const core::http::Request& request);
+   std::string getRequestUser(const core::http::Request& request) const;
+
+   // removes query string portion of the uri
+   std::string removeQueryString(const std::string& uri) const;
 
 private:
    enum ServerType { UnixServerType, TCPServerType };
@@ -100,7 +99,6 @@ private:
    // other private members
    boost::posix_time::ptime startTime_;
    boost::shared_ptr<core::http::AsyncServer> httpServer_;
-   boost::shared_ptr<boost::asio::signal_set> terminationSignalSet_;
    enum ServerType serverType_;
    RestUriHandlers uriHandlers_;
 };

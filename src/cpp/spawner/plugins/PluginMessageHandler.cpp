@@ -37,6 +37,18 @@ PluginMessageHandler::~PluginMessageHandler()
    delete[] messageBuffer_;
 }
 
+std::string PluginMessageHandler::formatMessage(const std::string &message)
+{
+   size_t size = boost::asio::detail::socket_ops::host_to_network_long(message.size());
+
+   // write header and message to one buffer
+   std::string payload;
+   payload.append(reinterpret_cast<char*>(&size), MESSAGE_HEADER_SIZE);
+   payload += message;
+
+   return payload;
+}
+
 int PluginMessageHandler::appendHeaderBytes(const char* buff, size_t maxSize)
 {
    // clamp max size at maximum size of header

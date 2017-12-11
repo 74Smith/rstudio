@@ -23,22 +23,27 @@
 #include <core/Error.hpp>
 #include <core/json/Json.hpp>
 
+#include <spawner/plugins/PluginMessage.hpp>
+
 namespace rstudio {
 namespace spawner {
 namespace plugins {
 
 // ResponseType enum
 // used to deserialize responses into their correct type
-enum class ResponseType : int
+struct ResponseType
 {
-   ErrorResponse = -1,
-   Heartbeat = 0,
-   ClusterInfoResponse = 1,
-   JobStateResponse = 2,
-   JobStatusResponse = 3,
-   JobControlResponse = 4,
-   JobOutputResponse = 5,
-   JobResourceUtilizationResponse = 6
+   enum rt
+   {
+      ErrorResponse = -1,
+      Heartbeat = 0,
+      ClusterInfoResponse = 1,
+      JobStateResponse = 2,
+      JobStatusResponse = 3,
+      JobControlResponse = 4,
+      JobOutputResponse = 5,
+      JobResourceUtilizationResponse = 6
+   };
 };
 
 // ResponseError enum
@@ -46,20 +51,25 @@ enum class ResponseType : int
 enum class ResponseError : int
 {
    InvalidResponse = -1,
-   RequestNotSupported = 0,
-   JobNotFound = 1,
-   PluginRestarted = 2,
-   Timeout = 3,
-   UnknownError = 4
+   UnknownError = 0,
+   RequestNotSupported = 1,
+   InvalidRequest = 2,
+   JobNotFound = 3,
+   PluginRestarted = 4,
+   Timeout = 5,
+   JobNotRunning = 6,
+   JobOutputNotFound = 7,
+   InvalidJobState = 8,
+   JobControlFailure = 9
 };
 
 // PluginResponse
 // encapsulates a response from a plugin
-struct PluginResponse
+struct PluginResponse : public PluginMessage
 {
 public:
-   PluginResponse() :
-      requestId(0), responseId(0), type_(0), isCorrectType_(boost::indeterminate), isValid_(true){}
+   PluginResponse() : requestId(0), responseId(0) {}
+   PluginResponse(int messageType, uint64_t requestId = 0, uint64_t responseId = 0);
    PluginResponse(const core::json::Object& json);
 
    // helper method to deserialize from json
@@ -67,37 +77,20 @@ public:
    // because this method can automatically determine the type of the response
    static boost::shared_ptr<PluginResponse> fromJson(const core::json::Object& json);
 
-   // used to get the underlying response type of the instance
-   virtual ResponseType responseType() const = 0;
-
-   // determines whether or not the response is valid
-   // children should only overwrite isValid_ if they are not valid
-   // otherwise if they are, leave the field alone to use the base's value
-   bool isValid();
-
    uint64_t requestId;
    uint64_t responseId;
    std::string cluster;
-   core::json::Object data;
-
-protected:
-   // note we use the underlying integral type instead of the enum
-   // this is so the JSON parser can properly deserialize for us
-   int type_;
-   boost::tribool isCorrectType_;
-   bool isValid_;
-
-private:
-   bool isCorrectType() const;
 };
 
 // ErrorResponse
 // used to indicate when a request has failed
 struct ErrorResponse : public PluginResponse
 {
-   ErrorResponse(ResponseError errorCode, const std::string& message);
+   ErrorResponse(uint64_t requestId, uint64_t responseId,
+                 ResponseError errorCode, const std::string& message);
    ErrorResponse(const core::json::Object& json);
-   ResponseType responseType() const { return ResponseType::ErrorResponse; }
+
+   virtual int messageType() const { return ResponseType::ErrorResponse; }
 
    ResponseError errorCode;
    std::string errorMessage;
@@ -109,8 +102,9 @@ typedef boost::function<void(const boost::shared_ptr<ErrorResponse>&)> ErrorResp
 // used to receive heartbeats from a plugin
 struct HeartbeatResponse : public PluginResponse
 {
+   HeartbeatResponse();
    HeartbeatResponse(const core::json::Object& json);
-   ResponseType responseType() const { return ResponseType::Heartbeat; }
+   int messageType() const { return ResponseType::Heartbeat; }
 };
 
 // ClusterInfoResponse
@@ -118,8 +112,12 @@ struct HeartbeatResponse : public PluginResponse
 struct ClusterInfoResponse : public PluginResponse
 {
 public:
+   ClusterInfoResponse(uint64_t requestId, uint64_t responseId, bool supportsContainers,
+                       const core::json::Array& queues, const core::json::Array& config,
+                       const core::json::Array& resourceLimits);
    ClusterInfoResponse(const core::json::Object& json);
-   ResponseType responseType() const { return ResponseType::ClusterInfoResponse; }
+
+   virtual int messageType() const { return ResponseType::ClusterInfoResponse; }
 };
 
 typedef boost::function<void(const boost::shared_ptr<ClusterInfoResponse>&)> ClusterInfoResponseHandler;
@@ -140,8 +138,11 @@ struct Job
 // returns the current state for the specified job
 struct JobStateResponse : public PluginResponse
 {
+   JobStateResponse(uint64_t requestId, uint64_t responseId, const core::json::Object& job);
+   JobStateResponse(uint64_t requestId, uint64_t responseId, const core::json::Array& jobs);
    JobStateResponse(const core::json::Object& json);
-   ResponseType responseType() const { return ResponseType::JobStateResponse; }
+
+   virtual int messageType() const { return ResponseType::JobStateResponse; }
 
    // vector of jobs to return that satisfy the request
    // this is an array because the request may specify wildcards
@@ -156,24 +157,34 @@ typedef boost::function<void(const boost::shared_ptr<JobStateResponse>&)> JobSta
 struct StreamSequence
 {
    StreamSequence() : requestId(0), seqId(0) {}
+   StreamSequence(uint64_t requestId, uint64_t seqId) : requestId(requestId), seqId(seqId) {}
 
    uint64_t requestId;
-   int seqId;
+   uint64_t seqId;
 };
 
-// JobStatusResponse
-// returns the status for the specified jobs matching the desired criteria
-// will return multiple responses until streaming is canceled
-struct JobStatusResponse : public PluginResponse
+struct MultiStreamResponse : public PluginResponse
 {
-   JobStatusResponse(const core::json::Object& json);
-   ResponseType responseType() const { return ResponseType::JobStatusResponse; }
+   MultiStreamResponse(const core::json::Object& json);
+   MultiStreamResponse(int messageType, uint64_t responseId, const std::vector<StreamSequence>& sequences);
 
    // array of stream sequences this response satisfies
    // this is used to reduce traffic by sending only one update for each
    // "stream" that is listening for the same updates while providing total ordering
    // of the stream for each request
    std::vector<StreamSequence> sequences;
+};
+
+// JobStatusResponse
+// returns the status for the specified jobs matching the desired criteria
+// will return multiple responses until streaming is canceled
+struct JobStatusResponse : public MultiStreamResponse
+{
+   JobStatusResponse(const core::json::Object& json);
+   JobStatusResponse(uint64_t responseId, const std::vector<StreamSequence>& sequences,
+                     const core::json::Object& jobStatusJson);
+
+   virtual int messageType() const { return ResponseType::JobStatusResponse; }
 
    // represents a small subset of an entire job object
    std::string jobId;
@@ -186,15 +197,21 @@ typedef boost::function<void(const boost::shared_ptr<JobStatusResponse>&)> JobSt
 
 // JobControlResponse
 // returns whether or not a JobControlRequest was successfully delivered to the underlying cluster
-// this does not return whether or not the operation completed successfully, as that is all asynchronous
+// this may not return whether or not the operation completed successfully, as that is usually asynchronous
+// if the operation was performed immediately and was successful, operationComplete will be set to true
+// if the operation was performed immediately and failed, an ErrorResponse will be returned
 // it is recommended to stream updates for the job in question to ensure the actual control
-// command completed successfully
+// command completed successfully in the async case
 struct JobControlResponse : public PluginResponse
 {
    JobControlResponse(const core::json::Object& json);
-   ResponseType responseType() const { return ResponseType::JobControlResponse; }
+   JobControlResponse(uint64_t requestId, uint64_t responseId,
+                      const std::string& statusMessage, bool complete);
+
+   virtual int messageType() const { return ResponseType::JobControlResponse; }
 
    std::string statusMessage;
+   bool operationComplete;
 };
 
 typedef boost::function<void(const boost::shared_ptr<JobControlResponse>&)> JobControlResponseHandler;
@@ -206,13 +223,16 @@ typedef boost::function<void(const boost::shared_ptr<JobControlResponse>&)> JobC
 struct JobOutputResponse : public PluginResponse
 {
    JobOutputResponse(const core::json::Object& json);
-   ResponseType responseType() const { return ResponseType::JobOutputResponse; }
+   JobOutputResponse(uint64_t requestId, uint64_t responseId, const core::json::Object& output, bool complete);
+
+   virtual int messageType() const { return ResponseType::JobOutputResponse; }
 
    // stream sequence id for ensuring proper ordering
    // this should ALWAYS start at 1
    int seqId;
 
    std::string output;
+   std::string outputType;
    bool complete;
 };
 
@@ -222,14 +242,14 @@ typedef boost::function<void(const boost::shared_ptr<JobOutputResponse>&)>
 // JobResourceUtilizationResponse
 // returns the latest snapshot of a job's resource utilization
 // will return multiple responses until streaming is canceled
-struct JobResourceUtilizationResponse : public PluginResponse
+struct JobResourceUtilizationResponse : public MultiStreamResponse
 {
    JobResourceUtilizationResponse(const core::json::Object& json);
-   ResponseType responseType() const { return ResponseType::JobResourceUtilizationResponse; }
+   JobResourceUtilizationResponse(uint64_t responseId, bool complete,
+                                  const std::vector<StreamSequence>& sequences,
+                                  const core::json::Object& json);
 
-   // stream sequence id for ensuring proper ordering
-   // this should ALWAYS start at 1
-   int seqId;
+   virtual int messageType() const { return ResponseType::JobResourceUtilizationResponse; }
 
    bool complete;
 };

@@ -41,7 +41,7 @@ context("PluginResponseTests")
       jobsArray.push_back(jobObj);
       responseJson["requestId"] = 1;
       responseJson["responseId"] = 1;
-      responseJson["type"] = static_cast<int>(ResponseType::JobStateResponse);
+      responseJson["messageType"] = ResponseType::JobStateResponse;
       responseJson["jobs"] = jobsArray;
 
       boost::shared_ptr<PluginResponse> response = PluginResponse::fromJson(responseJson);
@@ -64,7 +64,7 @@ context("PluginResponseTests")
       sequence["seqId"] = 2;
       sequencesArray.push_back(sequence);
       responseJson["responseId"] = 2;
-      responseJson["type"] = static_cast<int>(ResponseType::JobStatusResponse);
+      responseJson["messageType"] = ResponseType::JobStatusResponse;
       responseJson["sequences"] = sequencesArray;
       responseJson["id"] = "MyJobId";
       responseJson["name"] = "Happy little job";

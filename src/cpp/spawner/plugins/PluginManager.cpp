@@ -275,7 +275,7 @@ void PluginManager::sendCancelRequest(const std::string& cluster, const PluginRe
    else
    {
       // get specific plugin
-      boost::shared_ptr<Plugin> plugin = getPlugin(cluster);
+      boost::shared_ptr<Plugin> plugin = getPlugin(sharedLock, cluster);
       if (!plugin)
       {
          util::debugLog([&]{return "Canceling of stream for request " +
@@ -297,6 +297,12 @@ void PluginManager::sendCancelRequest(const std::string& cluster, const PluginRe
 
    // remove original callbacks as they are no longer needed
    consumeCallbacks(request.requestId);
+
+   // remove request from outstanding requests
+   BOOST_FOREACH(const boost::shared_ptr<Plugin>& plugin, plugins)
+   {
+      removeOutstandingRequest(request.requestId, plugin->name());
+   }
 }
 
 Error PluginManager::sendRequestImpl(const std::string& cluster, const PluginRequest& request,
@@ -435,9 +441,7 @@ void PluginManager::CallbackVisitor::handleStreamResponse(const HandlerType& han
    }
 }
 
-template<>
-void PluginManager::CallbackVisitor::handleStreamResponse(const JobStatusResponseHandler& handler,
-                                                          boost::shared_ptr<JobStatusResponse> response)
+int PluginManager::CallbackVisitor::getStreamSequence(boost::shared_ptr<MultiStreamResponse> response)
 {
    auto findPredicate = [&](const StreamSequence& seq)
    {
@@ -450,17 +454,48 @@ void PluginManager::CallbackVisitor::handleStreamResponse(const JobStatusRespons
 
    if (iter == response->sequences.end())
    {
-      // this should not happen, but if it does just log an error and return
+      // this should not happen, but if it does just log an error and return the minimum stream sequence
+      // this will cause this stream sequence to be discarded for this request
+      // this is desired behavior since somehow our request id is not in the sequences anyway
       LOG_ERROR_MESSAGE("Attempted to handle stream response that has no matching sequence for request " +
                         safe_convert::numberToString(requestId));
-      return;
+      return 0;
    }
 
-   int seqId = (*iter).seqId;
-   writeStreamResponse(seqId, handler, response);
+   return (*iter).seqId;
+}
 
-   // no cleanup is done as this stream type is only ever cancelled
+template<>
+void PluginManager::CallbackVisitor::handleStreamResponse(const JobStatusResponseHandler& handler,
+                                                          boost::shared_ptr<JobStatusResponse> response)
+{
+   writeStreamResponse(getStreamSequence(
+                          boost::static_pointer_cast<MultiStreamResponse>(response)), handler, response);
+
+   // no cleanup is done as this stream type is only ever canceled
    // due to the user stopping the stream
+}
+
+template<>
+void PluginManager::CallbackVisitor::
+handleStreamResponse(const JobResourceUtilizationResponseHandler& handler,
+                     boost::shared_ptr<JobResourceUtilizationResponse> response)
+{
+   boost::shared_ptr<JobResourceUtilizationResponse> lastWritten =
+         writeStreamResponse(getStreamSequence(
+                                boost::static_pointer_cast<MultiStreamResponse>(response)),
+                             handler, response);
+
+   if (lastWritten && lastWritten->complete)
+   {
+      // clean up callback/state information for the request
+      parent.removeOutstandingRequest(requestId, plugin);
+      parent.consumeCallbacks(requestId);
+
+      // notify listener that stream is complete
+      if (callbackInfo->onComplete)
+         callbackInfo->onComplete();
+   }
 }
 
 // returns the latest response message written
@@ -553,7 +588,7 @@ ResponseType PluginManager::CallbackVisitor::writeStreamResponse(int seqId,
 
 void PluginManager::CallbackVisitor::operator()(JobStateResponseHandler handler)
 {
-   if(response->responseType() != ResponseType::JobStateResponse)
+   if(response->messageType() != ResponseType::JobStateResponse)
    {
       handleInvalidResponseError(ResponseType::JobStateResponse);
       return;
@@ -565,7 +600,7 @@ void PluginManager::CallbackVisitor::operator()(JobStateResponseHandler handler)
 
 void PluginManager::CallbackVisitor::operator()(JobStatusResponseHandler handler)
 {
-   if(response->responseType() != ResponseType::JobStatusResponse)
+   if(response->messageType() != ResponseType::JobStatusResponse)
    {
       handleInvalidResponseError(ResponseType::JobStatusResponse);
       return;
@@ -581,7 +616,7 @@ void PluginManager::CallbackVisitor::operator()(JobStatusResponseHandler handler
 
 void PluginManager::CallbackVisitor::operator()(JobControlResponseHandler handler)
 {
-   if(response->responseType() != ResponseType::JobControlResponse)
+   if(response->messageType() != ResponseType::JobControlResponse)
    {
       handleInvalidResponseError(ResponseType::JobControlResponse);
       return;
@@ -593,7 +628,7 @@ void PluginManager::CallbackVisitor::operator()(JobControlResponseHandler handle
 
 void PluginManager::CallbackVisitor::operator()(JobOutputResponseHandler handler)
 {
-   if(response->responseType() != ResponseType::JobOutputResponse)
+   if(response->messageType() != ResponseType::JobOutputResponse)
    {
       handleInvalidResponseError(ResponseType::JobOutputResponse);
       return;
@@ -607,7 +642,7 @@ void PluginManager::CallbackVisitor::operator()(JobOutputResponseHandler handler
 
 void PluginManager::CallbackVisitor::operator()(JobResourceUtilizationResponseHandler handler)
 {
-   if(response->responseType() != ResponseType::JobResourceUtilizationResponse)
+   if(response->messageType() != ResponseType::JobResourceUtilizationResponse)
    {
       handleInvalidResponseError(ResponseType::JobResourceUtilizationResponse);
       return;
@@ -619,27 +654,26 @@ void PluginManager::CallbackVisitor::operator()(JobResourceUtilizationResponseHa
    handleStreamResponse(handler, streamResponse);
 }
 
-void PluginManager::CallbackVisitor::handleInvalidResponseError(ResponseType expectedResponseType)
+void PluginManager::CallbackVisitor::handleInvalidResponseError(int expectedResponseType)
 {
    parent.cancelTimers(callbackInfo->requestTimers);
    parent.removeOutstandingRequest(requestId, plugin);
    parent.consumeCallbacks(requestId);
 
-   int messageType = static_cast<int>(response->responseType());
+   int messageType = response->messageType();
    Error err = systemError(boost::system::errc::protocol_error,
                            "Invalid message type " +
                            safe_convert::numberToString(messageType) +
                            " received for request " +
                            safe_convert::numberToString(requestId) +
                            " but expected message type " +
-                           safe_convert::numberToString(static_cast<int>(expectedResponseType)),
+                           safe_convert::numberToString(expectedResponseType),
                            ERROR_LOCATION);
    LOG_ERROR(err);
 
    boost::shared_ptr<ErrorResponse> er(
-            new ErrorResponse(ResponseError::InvalidResponse, err.getProperty("description")));
-   er->requestId = requestId;
-   er->responseId = response->responseId;
+            new ErrorResponse(requestId, response->responseId, ResponseError::InvalidResponse,
+                              err.getProperty("description")));
 
    // notify listener of error
    if (callbackInfo->onError)
@@ -662,27 +696,27 @@ void PluginManager::onResponse(int instanceCounter,
 
    // determine which request callbacks correspond to this response
    std::vector<uint64_t> requestIds;
-   switch(response->responseType())
+   switch(response->messageType())
    {
       case ResponseType::JobStateResponse:
       case ResponseType::JobOutputResponse:
       case ResponseType::JobControlResponse:
-      case ResponseType::JobResourceUtilizationResponse:
       {
          requestIds.push_back(response->requestId);
          break;
       }
       case ResponseType::JobStatusResponse:
+      case ResponseType::JobResourceUtilizationResponse:
       {
-         boost::shared_ptr<JobStatusResponse> jobStatus =
-               boost::static_pointer_cast<JobStatusResponse>(response);
+         boost::shared_ptr<MultiStreamResponse> streamResponse =
+               boost::static_pointer_cast<MultiStreamResponse>(response);
 
          auto appendRequestIds = [&](StreamSequence sequence)
          {
             requestIds.push_back(sequence.requestId);
          };
 
-         std::for_each(jobStatus->sequences.begin(), jobStatus->sequences.end(), appendRequestIds);
+         std::for_each(streamResponse->sequences.begin(), streamResponse->sequences.end(), appendRequestIds);
          break;
       }
       case ResponseType::ErrorResponse:
@@ -709,7 +743,7 @@ void PluginManager::onResponse(int instanceCounter,
          break;
       }
       default:
-         int messageType = static_cast<int>(response->responseType());
+         int messageType = response->messageType();
          LOG_ERROR_MESSAGE("Invalid message type received: " +
                            safe_convert::numberToString(messageType));
          return;
@@ -785,10 +819,9 @@ void PluginManager::onRequestTimer(const boost::system::error_code& ec, uint64_t
 
    // invoke the error callback to inform the requestor that the request timed out
    boost::shared_ptr<ErrorResponse> er(
-            new ErrorResponse(ResponseError::Timeout, "No response received from cluster " +
-                                                      cluster + " within timeout"));
-   er->requestId = requestId;
-   er->responseId = 0;
+            new ErrorResponse(requestId, 0, ResponseError::Timeout,
+                              "No response received from cluster " +
+                              cluster + " within timeout"));
 
    callbackInfo->onError(er);
 }
@@ -860,16 +893,9 @@ void PluginManager::onExit(int instanceCounter, const boost::shared_ptr<Cluster>
    }
    else
    {
-      // check to see if we are in the process of restarting this plugin
-      // if so, we don't need to do anything
-      // note we do not need to lock for plugin state map as it is NEVER written to after construction
-      boost::shared_ptr<PluginState> state = pluginState_[pluginName];
-      if (!state || !state->isRestarting.load())
-         return;
-
-      // check to make sure that this exit belongs to the current plugin instance
-      // if not, just ignore it as it is stale information
-      if (state->instanceCounter.load() != instanceCounter)
+      // check to make sure this callback comes from the lates plugin
+      // if not, we don't care about it (as it is stale)
+      if (!instanceCounterIsCurrent(pluginName, instanceCounter))
          return;
 
       // this is a legitimate premature exit, so restart the plugin
@@ -988,8 +1014,15 @@ bool PluginManager::restartPlugin(const boost::shared_ptr<Cluster>& cluster)
 boost::shared_ptr<Plugin> PluginManager::getPlugin(const std::string& name)
 {
    boost::shared_lock<boost::shared_mutex> sharedLock(mutex_);
+   return getPlugin(sharedLock, name);
+}
+
+boost::shared_ptr<Plugin> PluginManager::getPlugin(const boost::shared_lock<boost::shared_mutex>& sharedLock,
+                                                   const std::string& name)
+{
+   BOOST_ASSERT(sharedLock.owns_lock());
+
    PluginMap::iterator iter = plugins_.find(name);
-   sharedLock.unlock();
 
    if (iter == plugins_.end())
       return boost::shared_ptr<Plugin>();
@@ -1150,7 +1183,8 @@ void PluginManager::cancelAllOutstandingRequests(const std::string& pluginName)
 
       ErrorResponseHandler handler = callbackInfo->onError;
       boost::shared_ptr<ErrorResponse> er(
-               new ErrorResponse(ResponseError::PluginRestarted, "The plugin is being restarted"));
+               new ErrorResponse(requestId, 0, ResponseError::PluginRestarted,
+                                 "The plugin is being restarted"));
       ioService_.post([er, handler]{handler(er);});
    }
 }

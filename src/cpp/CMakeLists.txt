@@ -266,6 +266,8 @@ else()
       include(CMakeOverlay.txt)
    endif()
 
+   add_subdirectory(spawner)
+
    # proceed if we aren't building rstudio monitor-only
    if(NOT RSTUDIO_CONFIG_MONITOR_ONLY)
 
@@ -321,7 +323,6 @@ else()
       # add server subprojects if we aren't building in desktop only mode
       if(RSTUDIO_SERVER)
 
-         add_subdirectory(spawner)
          add_subdirectory(server)
          configure_file(rserver-dev.in ${CMAKE_CURRENT_BINARY_DIR}/rserver-dev)
          configure_file(rserver-test.in ${CMAKE_CURRENT_BINARY_DIR}/rserver-test)

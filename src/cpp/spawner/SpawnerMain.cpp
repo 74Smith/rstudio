@@ -15,6 +15,8 @@
 
 #include <atomic>
 
+#include <boost/asio.hpp>
+
 #include <core/FileLogWriter.hpp>
 #include <core/LogWriter.hpp>
 #include <core/http/SecureCookie.hpp>
@@ -27,6 +29,7 @@
 #include <spawner/SpawnerConfig.hpp>
 #include <spawner/SpawnerMain.hpp>
 #include <spawner/SpawnerServer.hpp>
+#include <spawner/Util.hpp>
 
 using namespace rstudio;
 using namespace rstudio::core;
@@ -72,9 +75,7 @@ void shutdown()
 void onSignal(int signal)
 {
    LOG_INFO_MESSAGE("Received signal " + safe_convert::numberToString(signal));
-
-   if (signal == SigTerm)
-      shutdown();
+   shutdown();
 }
 
 void onTotalFailure()
@@ -83,17 +84,25 @@ void onTotalFailure()
    shutdown();
 }
 
-} // anyonymouse namespace
+} // anyonymous namespace
 
 int main (int argc, char * const argv[])
 {  
    // initialize system log so we capture all errors including ones which occur reading the config file
    addLogWriter(boost::shared_ptr<LogWriter>(
-                   new SyslogLogWriter("rstudio-spawner", core::system::kLogLevelWarning)));
+                   new SyslogLogWriter("rstudio-spawner", core::system::kLogLevelInfo)));
 
    // read program options
    spawner::Config& config = spawner::config();
    Error error = config.read();
+   if (error)
+   {
+      LOG_ERROR(error);
+      return EXIT_FAILURE;
+   }
+
+   // perform more stringent config validation
+   error = config.validate();
    if (error)
    {
       LOG_ERROR(error);
@@ -134,14 +143,6 @@ int main (int argc, char * const argv[])
       }
    }
 
-   // perform more stringent config validation
-   error = config.validate();
-   if (error)
-   {
-      LOG_ERROR(error);
-      return EXIT_FAILURE;
-   }
-
    // initialize debug logging if requested
    if (config.enableDebugLogging())
    {
@@ -149,6 +150,8 @@ int main (int argc, char * const argv[])
                       new FileLogWriter("rstudio-spawner",
                                         kLogLevelDebug,
                                         config.scratchPath())));
+
+      spawner::util::enableDebugLogging(true);
    }
 
    // create and start plugin manager
@@ -172,7 +175,16 @@ int main (int argc, char * const argv[])
       return exitFailure(error, ERROR_LOCATION);
 
    // register signal handlers
-   handleSignal(SigTerm, onSignal);
+   boost::asio::signal_set signalSet(spawner::server().ioService());
+   signalSet.add(SIGINT);
+   signalSet.add(SIGHUP);
+   signalSet.add(SIGTERM);
+   signalSet.async_wait(boost::bind(&onSignal, _2));
+
+   // ignore SIGPIPE
+   error = ignoreSignal(SigPipe);
+   if (error)
+      LOG_ERROR(error);
 
    // wait until we are told to exit
    boost::unique_lock<boost::mutex> lock(s_mutex);
