@@ -76,7 +76,7 @@ Error ResourceUtilization::readStatFields(const FilePath& statFile, unsigned int
                          "Cannot read stat file: " + statFile.absolutePath(), ERROR_LOCATION);
    }
 
-   bool readable;
+   bool readable = false;
    Error error = core::system::isFileReadable(statFile, &readable);
    if (error)
       return error;

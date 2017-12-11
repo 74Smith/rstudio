@@ -9,8 +9,19 @@ using namespace system;
 
 int main(int argc, char** argv)
 {
+   initializeStderrLog("mkcookie", kLogLevelInfo);
+
    if (argc < 2)
       return exitFailure("No user-id specified", ERROR_LOCATION);
+
+   if (!realUserIsRoot())
+   {
+      // strongly recommend root privilege, otherwise secure-cookie-key might be misread
+      // or fail to initialize completely
+      LOG_WARNING_MESSAGE("mkcookie should be run as root. Without privilege, the cookie "
+                          "may be read incorrectly, or fail to initialize. Only run without root "
+                          "if you really know what you're doing!");
+   }
 
    Error error = http::secure_cookie::initialize();
    if (error)
@@ -24,5 +35,12 @@ int main(int argc, char** argv)
                                                   boost::posix_time::time_duration(expireHours, 0, 0, 0),
                                                   "/", false);
 
-   std::cout << authCookie.cookieHeaderValue() << std::endl;
+   std::string cookieValue = authCookie.cookieHeaderValue();
+
+   // trim off excess fields on the cookie output that are not needed (path, HttpOnly)
+   size_t endPos = cookieValue.find(';');
+   if (endPos != std::string::npos)
+      cookieValue = cookieValue.substr(0, endPos + 1);
+
+   std::cout << cookieValue << std::endl;
 }
