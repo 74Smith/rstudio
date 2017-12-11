@@ -34,6 +34,7 @@ namespace spawner {
 #define kConfigClusterType             "type"
 #define kConfigClusterExe              "exe"
 #define kConfigClusterName             "name"
+#define kConfigClusterAllowedGroups    "allowed-groups"
 
 } // namespace spawner
 } // namespace rstudio

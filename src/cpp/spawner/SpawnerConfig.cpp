@@ -115,7 +115,7 @@ private:
       params.addConfigParam<std::string>(kConfigClusterType, &cluster->type_, "type of the cluster");
       params.addConfigParam<std::string>(kConfigClusterExe, &cluster->pluginFile_, "location of plugin executable");
       params.addConfigParam<std::string>(kConfigClusterName, &cluster->name_, "friendly name of the cluster");
-      params.addConfigParam<std::set<std::string > >("allowed-groups", &cluster->allowedGroups_,
+      params.addConfigParam<std::set<std::string > >(kConfigClusterAllowedGroups, &cluster->allowedGroups_,
                                          "list of groups allowed to access the cluster",
                                          std::set<std::string>());
 
