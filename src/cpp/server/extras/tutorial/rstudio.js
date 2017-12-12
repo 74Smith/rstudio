@@ -46,7 +46,7 @@ var RStudio = (function () {
       return _ready;
    }
    
-   function cleanup() {
+   function cleanUp() {
      window.removeEventListener("message", _event_handler, false);
    }
    
@@ -89,11 +89,11 @@ var RStudio = (function () {
    function createProjFromGit(repoUrl, projDir, parentDir) {
       _invoke("createProjFromGit", [repoUrl, projDir, parentDir]);
    }
-   
+
    function createNewProj(projDir, parentDir, createRepo) {
       _invoke("createNewProj", [projDir, parentDir, createRepo ? "true" : "false"]);
    }
-   
+
    function _invoke(method, params) {
       _iframe.contentWindow.postMessage({
          type: "TutorialApi",
@@ -101,7 +101,7 @@ var RStudio = (function () {
          params: params
       }, _origin );
    }
-
+  
    var _iframe = null;
    var _origin = null;
    var _ready = false;
@@ -121,7 +121,7 @@ var RStudio = (function () {
       createProjFromGit: createProjFromGit,
       createNewProj: createNewProj
    };
-   
+
    return RStudio;
 
 })();
