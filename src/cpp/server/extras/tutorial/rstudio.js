@@ -119,7 +119,8 @@ var RStudio = (function () {
       saveAllSourceDocs: saveAllSourceDocs,
       quitSession: quitSession,
       createProjFromGit: createProjFromGit,
-      createNewProj: createNewProj
+      createNewProj: createNewProj,
+      cleanUp: cleanUp
    };
 
    return RStudio;
