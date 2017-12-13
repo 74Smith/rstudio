@@ -323,6 +323,7 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
 
    std::string command = !pJob->command.empty() ? pJob->command : pJob->exe;
    const std::vector<std::string>& jobArgs = pJob->args;
+   const std::vector<std::pair<std::string, std::string> >& environment = pJob->environment;
    const std::string& workingDirectory = pJob->workingDirectory;
    const std::vector<Mount>& mounts = pJob->mounts;
 
@@ -342,7 +343,7 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
       // request for additional security - the IV will prevent same passwords
       // from being detected if someone is eavesdropping on these requests
       std::string iv;
-      if (!pJob->getJobConfig("initializationVetor", &iv))
+      if (!pJob->getJobConfig("initializationVector", &iv))
       {
          comms_->sendResponse(ErrorResponse(requestId, nextResponseId(),
                                             ResponseError::InvalidRequest, "initializationVector required"));
@@ -376,7 +377,7 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
    boost::posix_time::ptime invocationTime = boost::posix_time::microsec_clock::universal_time();
 
    boost::shared_ptr<AsioAsyncChildProcess> child;
-   error = process_spawning::runCommandAsync(supervisor_, command, jobArgs, username,
+   error = process_spawning::runCommandAsync(supervisor_, command, jobArgs, environment, username,
                                              stdoutFile.absolutePath(), stderrFile.absolutePath(),
                                              workingDirectory, pamProfile, decryptedPassword,
                                              mounts, callbacks, &child);

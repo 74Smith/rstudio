@@ -282,6 +282,15 @@ definitions:
         items:
           $ref: "#/definitions/ResourceLimitType"
         description: "Resource limits configurable for the cluster. Only some of the resource limits are applicable to each type of cluster."
+  EnvironmentValue:
+    type: "object"
+    properties:
+      name:
+        type: "string"
+        description: "Name of the environment variable"
+      value:
+        type: "string"
+        description: "Value of the environment variable"
   ExposedPort:
     type: "object"
     properties:
@@ -366,6 +375,10 @@ definitions:
         items:
           type: "string"
         description: "Array of arguments to pass to the command or executable."
+      environment:
+        type: "array"
+        items:
+          $ref: "#/definitions/EnvironmentValue"
       stdoutFile:
         type: "string"
         description: "Filepath to store standard output of job to. Will be created if it doesn't exist."
