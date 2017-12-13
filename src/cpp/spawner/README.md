@@ -141,7 +141,11 @@ For example, to specify a PAM profile to run when submitted jobs to the local sp
 },
 {
    "name": "encryptedPassword",
-   "value": "..."
+   "value": <encrypted password>
+},
+{
+   "name": "initializationVector",
+   "value": <At least 8 bytes of randomly generated text in base-64 encoded format>
 }
 ]
 ```
