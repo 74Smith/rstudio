@@ -27,9 +27,16 @@ fi
 # stop and remove service under systemd
 if test "$INIT_SYSTEM" = "systemd"
 then
+   # rstudio-server
    systemctl stop rstudio-server.service 2>/dev/null
    systemctl disable rstudio-server.service 2>/dev/null
    rm -rf /etc/systemd/system/rstudio-server.service
+
+   # rstudio-spawner
+   systemctl stop rstudio-spawner.service 2>/dev/null
+   systemctl disable rstudio-spawner.service 2>/dev/null
+   rm -rf /etc/systemd/system/rstudio-spawner.service
+
    systemctl daemon-reload
 fi
 
