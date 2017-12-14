@@ -28,7 +28,13 @@ make
 Once the code is built, the spawner can be run from `spawner/rstudio-spawner` in the build directory.
 
 ### Installing from binary package
-The Job Spawner is shipped with both the RStudio and Monitor packages. Simply install the DEB/RPM RStudio package or unzip the Monitor package to */usr/lib/rstudio-server/bin* and run *rstudio-spawner* as root. Service control for the Job Spawner coming soon.
+The Job Spawner is shipped with both the RStudio and Monitor packages. Simply install the DEB/RPM RStudio package or unzip the Monitor package to */usr/lib/rstudio-server/bin* and run *rstudio-spawner* as root. 
+
+If installed via the RStudio DEB/RPM package, you can start the spawner as a service with the following command:
+
+```
+sudo rstudio-spawner start
+```
 
 ### Configuration
 Before the Job Spawner can be run, it must be properly configured via the config file `/etc/rstudio/spawner.conf`. The following table lists the supported configuration options.
@@ -58,7 +64,7 @@ There should be one [cluster] section in the configuration file per cluster to c
 Config Option | Description | Required (Y/N) | Default Value
 --- | --- | --- | ---
 name | Friendly name of the cluster | **Y** | 
-type | Type of the cluster (currently unused) | **Y** |
+type | Type of the cluster (for human consumption, display purposes) | **Y** |
 exe | Path to the plugin executable for this cluster | **Y** |
 
 #### Sample Configuration
