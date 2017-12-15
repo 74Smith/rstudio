@@ -18,6 +18,8 @@ package org.rstudio.studio.client.application.ui.impl;
 import org.rstudio.core.client.BrowseCap;
 import org.rstudio.core.client.widget.ToolbarButton;
 import org.rstudio.core.client.command.AppMenuBar;
+import org.rstudio.core.client.dom.WindowEx;
+import org.rstudio.core.client.resources.ImageResource2x;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.ApplicationVisibilityChangedEvent;
 import org.rstudio.studio.client.application.events.EventBus;
@@ -36,6 +38,8 @@ import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.JsArray;
 import com.google.gwt.dom.client.Style;
 import com.google.gwt.dom.client.Style.Unit;
+import com.google.gwt.resources.client.ClientBundle;
+import com.google.gwt.resources.client.ClientBundle.Source;
 import com.google.gwt.resources.client.ImageResource;
 import com.google.gwt.user.client.ui.MenuItem;
 import com.google.gwt.user.client.ui.Widget;
@@ -63,6 +67,12 @@ public class WebApplicationHeaderOverlay
    public WebApplicationHeaderOverlay()
    {  
       RStudioGinjector.INSTANCE.injectMembers(this);
+   }
+   
+   interface Resources extends ClientBundle
+   {
+      @Source("serverHome_2x.png")
+      ImageResource serverHome2x();
    }
    
    @Inject
@@ -170,6 +180,13 @@ public class WebApplicationHeaderOverlay
       else
          btnStyle.setMarginTop(2, Unit.PX);
       context.addRightCommand(altButton);
+      
+      // Homepage link
+      ToolbarButton homeButton = new ToolbarButton(
+       		  new ImageResource2x(RESOURCES.serverHome2x()),
+              (event) -> WindowEx.get().setLocationHref(sessionInfo.getUserHomePageUrl()));
+      homeButton.setTitle("RStudio Server Home");
+      context.addUserCommand(homeButton);
 
       context.addLeftCommand(userList_, "100%");
    }
@@ -206,6 +223,10 @@ public class WebApplicationHeaderOverlay
       else
          sessionsButton_.setInfoText(null);
    }
+
+   private static final Resources RESOURCES =  
+                              (Resources) GWT.create(Resources.class);
+  
    
    private Commands commands_;
    
