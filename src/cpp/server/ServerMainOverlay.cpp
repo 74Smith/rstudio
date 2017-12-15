@@ -116,6 +116,8 @@ bool deleteStaleSessions()
    args.push_back(activeSessionsDir.absolutePath());
    args.push_back("--shared-storage-path");
    args.push_back(options().getOverlayOption(kSessionSharedStoragePath));
+   args.push_back("--server-multiple-sessions");
+   args.push_back(options().getOverlayOption(kServerMultiSession));
 
    system::ProcessOptions processOptions;
    system::ProcessCallbacks callbacks;
