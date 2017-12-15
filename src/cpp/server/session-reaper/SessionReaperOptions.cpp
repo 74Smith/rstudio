@@ -41,7 +41,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
        "root directory where global sessions are stored")
       ("shared-storage-path",
        value<std::string>(&sharedStoragePath_),
-       "shared storage path");
+       "shared storage path")
+      ("server-multiple-sessions",
+       value<bool>(&multiSession_),
+       "multi session mode");
    
    // define program options (allow positional specification)
    program_options::OptionsDescription optionsDesc("rserver-session-reaper");

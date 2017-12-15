@@ -52,9 +52,15 @@ public:
       return sharedStoragePath_;
    }
 
+   bool multiSession() const
+   {
+      return multiSession_;
+   }
+
 private:
    std::string globalSessionsDir_;
    std::string sharedStoragePath_;
+   bool multiSession_;
 };
 
 } // namespace launcher
