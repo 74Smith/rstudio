@@ -62,7 +62,12 @@ private:
    bool stopped_;
    boost::mutex mutex_;
 
+   static void onSendHeartbeatTimeoutCallback(const boost::weak_ptr<PluginHeartbeatTimer>& instance,
+                                              const boost::system::error_code& ec);
    void onSendHeartbeatTimeout(const boost::system::error_code& ec);
+
+   static void onReceiveHeartbeatTimeoutCallback(const boost::weak_ptr<PluginHeartbeatTimer>& instance,
+                                                 const boost::system::error_code& ec);
    void onReceiveHeartbeatTimeout(const boost::system::error_code& ec);
 };
 

@@ -13,6 +13,7 @@
  *
  */
 
+
 #include <boost/thread.hpp>
 
 #include <core/system/PosixChildProcess.hpp>
@@ -68,8 +69,8 @@ context("ResourceUtilizationTests")
       IoServiceFixture fixture;
       boost::shared_ptr<AsioProcessSupervisor> supervisor(new AsioProcessSupervisor(fixture.ioService));
 
-      std::string command = "bash -c \"python -c $'import time\n\nwhile True:\n   for i in range(10):\n"
-                            "      print(i)'\"";
+      std::string command = "python -c \"import time\n\nwhile True:\n   for i in range(10):\n"
+                            "      print(i)\"";
 
       boost::shared_ptr<AsioAsyncChildProcess> proc;
       boost::mutex mutex;
@@ -118,7 +119,7 @@ context("ResourceUtilizationTests")
          boost::this_thread::sleep(boost::posix_time::seconds(3));
       }
 
-      proc->terminate();
+      CHECK_FALSE(proc->terminate());
       supervisor->wait();
    }
 
@@ -127,8 +128,8 @@ context("ResourceUtilizationTests")
       IoServiceFixture fixture;
       boost::shared_ptr<AsioProcessSupervisor> supervisor(new AsioProcessSupervisor(fixture.ioService));
 
-      std::string command = "bash -c \"python -c $'import time\n\nwhile True:\n   for i in range(10):\n"
-                            "      print(i)'\"";
+      std::string command = "python -c \"import time\n\nwhile True:\n   for i in range(10):\n"
+                            "      print(i)\"";
 
       boost::shared_ptr<AsioAsyncChildProcess> proc;
       boost::mutex mutex;
@@ -174,7 +175,7 @@ context("ResourceUtilizationTests")
          boost::this_thread::sleep(boost::posix_time::seconds(3));
       }
 
-      proc->terminate();
+      CHECK_FALSE(proc->terminate());
       supervisor->wait();
    }
 }

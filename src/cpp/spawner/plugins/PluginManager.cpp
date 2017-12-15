@@ -172,6 +172,9 @@ void PluginManager::stop()
          LOG_ERROR_MESSAGE("Timed out waiting for all plugins to exit gracefully");
    }
 
+   // clear the plugins, allowing us to properly free any that did not exit
+   plugins_.clear();
+
    lock.unlock();
 
    // stop our io_service

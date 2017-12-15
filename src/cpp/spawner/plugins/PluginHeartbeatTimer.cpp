@@ -40,8 +40,8 @@ void PluginHeartbeatTimer::start()
             new boost::asio::deadline_timer(ioService_,
                                             boost::posix_time::seconds(heartbeatIntervalSeconds_)));
 
-   sendHeartbeatTimer_->async_wait(boost::bind(&PluginHeartbeatTimer::onSendHeartbeatTimeout,
-                                               shared_from_this(),
+   sendHeartbeatTimer_->async_wait(boost::bind(&PluginHeartbeatTimer::onSendHeartbeatTimeoutCallback,
+                                               boost::weak_ptr<PluginHeartbeatTimer>(shared_from_this()),
                                                boost::asio::placeholders::error));
 
    if (maxMissedHeartbeats_ != boost::none)
@@ -50,8 +50,8 @@ void PluginHeartbeatTimer::start()
                new boost::asio::deadline_timer(ioService_,
                                                boost::posix_time::seconds(heartbeatIntervalSeconds_)));
 
-      receiveHeartbeatTimer_->async_wait(boost::bind(&PluginHeartbeatTimer::onReceiveHeartbeatTimeout,
-                                                     shared_from_this(),
+      receiveHeartbeatTimer_->async_wait(boost::bind(&PluginHeartbeatTimer::onReceiveHeartbeatTimeoutCallback,
+                                                     boost::weak_ptr<PluginHeartbeatTimer>(shared_from_this()),
                                                      boost::asio::placeholders::error));
    }
 }
@@ -67,6 +67,16 @@ void PluginHeartbeatTimer::stop()
    if (receiveHeartbeatTimer_)
       receiveHeartbeatTimer_->cancel();
 
+}
+
+void PluginHeartbeatTimer::
+onSendHeartbeatTimeoutCallback(const boost::weak_ptr<PluginHeartbeatTimer>& instance,
+                               const boost::system::error_code& ec)
+{
+   if (boost::shared_ptr<PluginHeartbeatTimer> timer = instance.lock())
+   {
+      timer->onSendHeartbeatTimeout(ec);
+   }
 }
 
 void PluginHeartbeatTimer::onSendHeartbeatTimeout(const boost::system::error_code& ec)
@@ -87,9 +97,19 @@ void PluginHeartbeatTimer::onSendHeartbeatTimeout(const boost::system::error_cod
 
    // reset timer
    sendHeartbeatTimer_->expires_from_now(boost::posix_time::seconds(heartbeatIntervalSeconds_));
-   sendHeartbeatTimer_->async_wait(boost::bind(&PluginHeartbeatTimer::onSendHeartbeatTimeout,
-                                               shared_from_this(),
+   sendHeartbeatTimer_->async_wait(boost::bind(&PluginHeartbeatTimer::onSendHeartbeatTimeoutCallback,
+                                               boost::weak_ptr<PluginHeartbeatTimer>(shared_from_this()),
                                                boost::asio::placeholders::error));
+}
+
+void PluginHeartbeatTimer::
+onReceiveHeartbeatTimeoutCallback(const boost::weak_ptr<PluginHeartbeatTimer>& instance,
+                                  const boost::system::error_code& ec)
+{
+   if (boost::shared_ptr<PluginHeartbeatTimer> timer = instance.lock())
+   {
+      timer->onReceiveHeartbeatTimeout(ec);
+   }
 }
 
 void PluginHeartbeatTimer::onReceiveHeartbeatTimeout(const boost::system::error_code& ec)
@@ -119,8 +139,8 @@ void PluginHeartbeatTimer::onReceiveHeartbeatTimeout(const boost::system::error_
 
    // reset timer
    receiveHeartbeatTimer_->expires_from_now(boost::posix_time::seconds(heartbeatIntervalSeconds_));
-   receiveHeartbeatTimer_->async_wait(boost::bind(&PluginHeartbeatTimer::onReceiveHeartbeatTimeout,
-                                                  shared_from_this(),
+   receiveHeartbeatTimer_->async_wait(boost::bind(&PluginHeartbeatTimer::onReceiveHeartbeatTimeoutCallback,
+                                                  boost::weak_ptr<PluginHeartbeatTimer>(shared_from_this()),
                                                   boost::asio::placeholders::error));
 
 }
