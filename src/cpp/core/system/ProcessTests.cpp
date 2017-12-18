@@ -15,6 +15,8 @@
 
 #ifndef _WIN32
 
+#include <atomic>
+
 #include <boost/bind.hpp>
 #include <boost/foreach.hpp>
 #include <boost/thread.hpp>
@@ -294,7 +296,7 @@ context("ProcessTests")
 
       int exitCodes[numProcs];
       std::string outputs[numProcs];
-      int numExited = 0;
+      std::atomic<int> numExited(0);
       for (int i = 0; i < numProcs; ++i)
       {
          // set exit code to some initial bad value to ensure it is properly set when
