@@ -16,30 +16,38 @@
 var RStudio = (function () {
 
    var RStudio = function(iframe, origin, onReady, onCallback) {
+
+     function event_handler(event) {
+        var origin = event.origin || event.originalEvent.origin;
+        if (origin !== _origin)
+          return;
+        if (event.data === "TutorialApiReady") {
+          _ready = true;
+          if (onReady !== undefined)
+            onReady();
+          return;
+        }
+        if (!_ready)
+          return;
+
+        if (onCallback !== undefined)
+          onCallback(event.data);
+      }
+
       _iframe = iframe;
       _origin = origin;
       _ready = false;
-      window.addEventListener("message", function(event) {
-         var origin = event.origin || event.originalEvent.origin;
-         if (origin !== _origin)
-            return;
-         if (event.data === "TutorialApiReady") {
-            _ready = true;
-            if (onReady !== undefined)
-               onReady();
-            return;
-         }
-         if (!_ready)
-            return;
-            
-         if (onCallback !== undefined)
-            onCallback(event.data);
-      }, 
-      false);
-   };
+      _event_handler = event_handler;
 
+      window.addEventListener("message", _event_handler, false);
+   };
+   
    function isReady() {
       return _ready;
+   }
+   
+   function cleanUp() {
+     window.removeEventListener("message", _event_handler, false);
    }
    
    function consoleInput(code) {
@@ -73,7 +81,7 @@ var RStudio = (function () {
    function saveAllSourceDocs() {
       _invoke("saveAllSourceDocs", []);
    }
-     
+   
    function quitSession(allowCancel) {
       _invoke("quitSession", [allowCancel]);
    }
@@ -97,6 +105,7 @@ var RStudio = (function () {
    var _iframe = null;
    var _origin = null;
    var _ready = false;
+   var _event_handler = null;
    
    RStudio.prototype = {
       constructor: RStudio,
@@ -110,10 +119,10 @@ var RStudio = (function () {
       saveAllSourceDocs: saveAllSourceDocs,
       quitSession: quitSession,
       createProjFromGit: createProjFromGit,
-      createNewProj: createNewProj
+      createNewProj: createNewProj,
+      cleanUp: cleanUp
    };
 
    return RStudio;
 
 })();
-

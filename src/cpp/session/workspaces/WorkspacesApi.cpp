@@ -193,35 +193,17 @@ Error getActiveSessionObjects(const std::string& username, std::vector<SessionIn
                                                         session->project());
 
       // get the pid for the session
-      // depending on how the session was launched,
-      // its pid file can be in two separate locations
-      // the first case is for empty projects, otherwise form 2 is used
-      FilePath pidFile(std::string(kSessionTmpDir) + "/" + systemUsername + "-ds/" + projectId.id() + "/" + session->id() + ".pid");
-      FilePath pidFile2(std::string(kSessionTmpDir) + "/" + systemUsername + "-ds/" + projectId.asString() + "/" + session->id() + ".pid");
-      if (pidFile.exists() || pidFile2.exists())
-      {
-         FilePath existingPidFile = pidFile.exists() ? pidFile : pidFile2;
+      pid_t pid = findSessionPid(session->id(), systemUsername);
+      if (pid > 0 )
+         sessionInfo.pid = pid;
+      else
+         sessionInfo.pid = boost::none;
 
-         sessionInfo.pidStr = readPid(existingPidFile);
-         pid_t pid = safe_convert::stringTo<pid_t>(sessionInfo.pidStr, 0);
-         if (pid != 0)
-         {
-            sessionInfo.pid = pid;
-         }
-         else
-         {
-            LOG_WARNING_MESSAGE("Pid read from file " + existingPidFile.absolutePath() + " was invalid: " + sessionInfo.pidStr);
-            return systemError(ESRCH, ERROR_LOCATION);
-         }
-
-         // verify that the process exists
-         // it is possible that it has gone down
-         // but the pid file was not cleaned up
-         if (!core::system::isProcessRunning(sessionInfo.pid.get()))
-         {
-            sessionInfo.pid = boost::none;
-         }
-      }
+      // verify that the process exists
+      // it is possible that it has gone down
+      // but the pid file was not cleaned up
+      if (sessionInfo.pid && !core::system::isProcessRunning(sessionInfo.pid.get()))
+         sessionInfo.pid = boost::none;
 
       outSessions.push_back(sessionInfo);
    }

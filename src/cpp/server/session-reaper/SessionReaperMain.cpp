@@ -32,6 +32,8 @@
 #include <core/r_util/RActiveSessions.hpp>
 #include <core/r_util/RUserData.hpp>
 
+#include <session/SessionPidToContext.hpp>
+
 #include "SessionReaperOptions.hpp"
 
 using namespace rstudio;
@@ -41,22 +43,6 @@ using namespace r_util;
 using namespace boost::posix_time;
 
 const char * const kProgramIdentity = "rserver-session-reaper";
-
-#define kSessionTmpDir     "/tmp/rstudio-rsession"
-
-bool findPidFile(int level,
-                 const FilePath& file,
-                 const std::string& fileToFind,
-                 boost::shared_ptr<FilePath> *pPath)
-{
-   if (file.filename() == fileToFind)
-   {
-      (*pPath).reset(new FilePath(file.absolutePath()));
-      return false;
-   }
-
-   return true;
-}
 
 Error dropCaps()
 {
@@ -101,18 +87,6 @@ Error dropCaps()
       return systemError(errno, ERROR_LOCATION);
 
    return Success();
-}
-
-std::string readPid(const core::FilePath& pidFilePath)
-{
-   using namespace rstudio::core;
-
-   std::string pid;
-   Error error = core::readStringFromFile(pidFilePath, &pid);
-   if (error)
-      LOG_ERROR(error);
-
-   return boost::algorithm::trim_copy(pid);
 }
 
 bool waitForProcessToExit(pid_t pid)
@@ -220,51 +194,33 @@ int main(int argc, char * const argv[])
             if (killTime <= now)
             {
                // check to see if the session is still running
-               // by finding the .pid file that matches the session id
-               FilePath pidDir(std::string(kSessionTmpDir) + "/" + username + "-ds");
-               if (pidDir.exists())
+               // by checking the .pid file that matches the session id (muti-session)
+               // or checking the single-session pid file
+               pid_t pid = options.multiSession() ? session::findSessionPid(activeSession->id(), username) :
+                                                    session::readSingleSessionPid(username);
+
+               // if the session is still running, kill it
+               if (pid > 0 && system::isProcessRunning(pid))
                {
-                  boost::shared_ptr<FilePath> filePath;
-                  pidDir.childrenRecursive(boost::bind(findPidFile,
-                                                       _1,
-                                                       _2,
-                                                       activeSession->id() + ".pid",
-                                                       &filePath));
+                  // kill the process's children first
+                  Error error = system::terminateChildProcesses(pid, SIGKILL);
+                  if (error)
+                     LOG_ERROR(error);
 
-                  if (filePath)
+                  if (::kill(pid, SIGTERM) == -1)
                   {
-                     std::string pidStr = readPid(*filePath);
-                     pid_t pid = safe_convert::stringTo<pid_t>(pidStr, 0);
+                     LOG_ERROR(systemError(errno, ERROR_LOCATION));
+                  }
 
-                     // if the session is still running, kill it
-                     if (pid != 0)
+                  // wait for the session to finish gracefully coming down
+                  // if it does not, forcefully kill it
+                  if (!waitForProcessToExit(pid))
+                  {
+                     if (::kill(pid, SIGKILL) == -1)
                      {
-                        if (system::isProcessRunning(pid))
-                        {
-                           if (::kill(pid, SIGTERM) == -1)
-                           {
-                              LOG_ERROR(systemError(errno, ERROR_LOCATION));
-                           }
-
-                           // wait for the process to finish gracefully coming down
-                           // if it does not, forcefully kill it
-                           if (!waitForProcessToExit(pid))
-                           {
-                              if (::kill(pid, SIGKILL) == -1)
-                              {
-                                 LOG_ERROR(systemError(errno, ERROR_LOCATION));
-                              }
-                           }
-
-                           // kill the process's children
-                           Error error = system::terminateChildProcesses(pid);
-                           if (error)
-                              LOG_ERROR(error);
-                        }
+                        LOG_ERROR(systemError(errno, ERROR_LOCATION));
                      }
                   }
-                  else
-                     performCleanup = false;
                }
                else
                   performCleanup = false;

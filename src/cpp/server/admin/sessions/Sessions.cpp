@@ -127,31 +127,17 @@ Error getActiveSessions(
       if (!success)
       {
          // could not get project or session value so we cannot determine if this is a child process
-         // report it just in case it is not
+         // report it just in case it is not - this also occurs in single session mode as the session
+         // is not started with a session id or project id
          sessions.push_back(sessionInfo);
          continue;
       }
 
-      // check for the existence of the session pid file
-      // the file is found in the full project directory or the empty project directory
-      // if the file is there but the pids do not match, this is a child session
-      // do not report child sessions
-      FilePath pidFile1(std::string(kSessionTmpDir) + "/" + sessionInfo.username + "-ds/" + sessionInfo.project + "/" + sessionInfo.sessionId + ".pid");
-      FilePath pidFile2(std::string(kSessionTmpDir) + "/" + sessionInfo.username + "-ds/" + kProjectNoneId + "/" + sessionInfo.sessionId + ".pid");
-      if (pidFile1.exists() || pidFile2.exists())
-      {
-         FilePath existingPidFile = pidFile1.exists() ? pidFile1 : pidFile2;
-
-         std::string pidStr = session::readPid(existingPidFile);
-         pid_t pid = safe_convert::stringTo<pid_t>(pidStr, 0);
-         if (pid != 0)
-         {
-            if (pid == sessionInfo.pid)
-            {
-               sessions.push_back(sessionInfo);
-            }
-         }
-      }
+      // get the pid for this (multi) session
+      // if the pid does not match that of this process, do not report it as it is a child
+      pid_t pid = session::findSessionPid(sessionInfo.sessionId, sessionInfo.username);
+      if (pid == sessionInfo.pid)
+         sessions.push_back(sessionInfo);
    }
 
    onCompleted(sessions);

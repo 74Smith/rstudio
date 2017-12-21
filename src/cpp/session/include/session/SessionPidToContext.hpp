@@ -38,7 +38,7 @@
 namespace rstudio {
 namespace session {
 
-inline std::string readPid(const core::FilePath& pidFilePath)
+inline std::string readPidStr(const core::FilePath& pidFilePath)
 {
    using namespace rstudio::core;
 
@@ -48,6 +48,13 @@ inline std::string readPid(const core::FilePath& pidFilePath)
       LOG_ERROR(error);
 
    return boost::algorithm::trim_copy(pid);
+}
+
+inline pid_t readPid(const core::FilePath& pidFilePath)
+{
+   std::string pidStr = readPidStr(pidFilePath);
+   pid_t pid = core::safe_convert::stringTo<pid_t>(pidStr, -1);
+   return pid;
 }
 
 inline bool findPidFile(int level,
@@ -80,10 +87,21 @@ inline pid_t findSessionPid(const std::string& sessionId,
 
       if (filePath)
       {
-         std::string pidStr = readPid(*filePath);
-         pid_t pid = core::safe_convert::stringTo<pid_t>(pidStr, -1);
+         pid_t pid = readPid(*filePath);
          return pid;
       }
+   }
+
+   return -1;
+}
+
+inline pid_t readSingleSessionPid(const std::string& username)
+{
+   core::FilePath pidFile(std::string(kSessionTmpDir) + "/" + username + "-d.pid");
+   if (pidFile.exists())
+   {
+      pid_t pid = readPid(pidFile);
+      return pid;
    }
 
    return -1;
@@ -97,7 +115,7 @@ inline bool streamForPidIterator(const core::FilePath& filePath,
 
    if (!filePath.isDirectory() && filePath.extensionLowerCase() == ".pid")
    {
-      if (readPid(filePath) == pid)
+      if (readPidStr(filePath) == pid)
       {
          *pStreamFile = filePath.parent().childPath(filePath.stem());
          return false; // halt ieration
@@ -124,7 +142,7 @@ inline core::r_util::SessionContext sessionContextForPid(
                           r_util::sessionScopePrefix(username) + ".pid");
    if (userStreamPidPath.exists())
    {
-      if (readPid(userStreamPidPath) == pid)
+      if (readPidStr(userStreamPidPath) == pid)
          return r_util::SessionContext(username);
       else
          return r_util::SessionContext();
