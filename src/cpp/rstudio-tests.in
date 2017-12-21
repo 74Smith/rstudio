@@ -48,8 +48,8 @@ if [ -e ${CMAKE_CURRENT_BINARY_DIR}/server/filebase ]
 then
     echo Running 'filebase' tests...
     $VALGRIND ${CMAKE_CURRENT_BINARY_DIR}/server/filebase/filebase-tests
+    checkUnitTestFailure
 fi
-checkUnitTestFailure
 
 if [ -e ${CMAKE_CURRENT_BINARY_DIR}/spawner ]
 then
