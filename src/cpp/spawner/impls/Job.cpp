@@ -195,6 +195,25 @@ Error Job::fromJson(const json::Object &jobJson, JobPtr *pOut)
    if (!json::fillVectorString(argsJson, &job->args))
       return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
 
+   json::Array environmentJson;
+   error = json::getOptionalParam(jobJson, "environment", json::Array(), &environmentJson);
+   if (error)
+      return error;
+
+   for (const json::Value& val : environmentJson)
+   {
+      const json::Object& obj = val.get_obj();
+
+      std::string name;
+      std::string value;
+
+      error = json::readObject(obj, "name", &name, "value", &value);
+      if (error)
+         return error;
+
+      job->environment.emplace_back(name, value);
+   }
+
    error = json::getOptionalParam(jobJson, "workingDirectory", std::string(), &job->workingDirectory);
    if (error)
       return error;
@@ -318,6 +337,16 @@ core::json::Object Job::toJson() const
    object["stdoutFile"] = stdoutFile;
    object["stderrFile"] = stderrFile;
    object["args"] = json::toJsonArray(args);
+
+   json::Array environmentArray;
+   for (const std::pair<std::string, std::string>& env : environment)
+   {
+      json::Object envObj;
+      envObj["name"] = env.first;
+      envObj["value"] = env.second;
+      environmentArray.push_back(envObj);
+   }
+   object["environment"] = environmentArray;
 
    if (lastUpdateTime != boost::posix_time::not_a_date_time)
       object["lastUpdateTime"] = date_time::format(lastUpdateTime, "%Y-%m-%dT%H:%M:%S%F");

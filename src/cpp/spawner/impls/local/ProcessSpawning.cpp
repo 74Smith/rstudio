@@ -36,7 +36,7 @@ using namespace core::system;
 namespace {
 
 std::string createSandboxLaunchProfile(const std::string& username,
-                                       const std::string& password)
+                                       const std::string& password = std::string())
 {
    // create a launch profile for invoking the sandbox
    // the launch profile is needed to specify various options to rsandbox
@@ -128,8 +128,7 @@ Error runCommand(const std::string& command, const std::vector<std::string>& arg
    std::vector<std::string> sandboxArgs = buildSandboxArgs(command, args, username);
 
    // create a launch profile, which is required by rsandbox to supply various options
-   // since we are not using pam profiles for running a simple command, use an empty password
-   std::string launchProfile = createSandboxLaunchProfile(username, std::string());
+   std::string launchProfile = createSandboxLaunchProfile(username);
 
    // spawn a synchronous rsandbox child process
    ProcessOptions options;
@@ -152,6 +151,7 @@ Error runCommand(const std::string& command, const std::string& username,
 
 Error runCommandAsync(AsioProcessSupervisor& supervisor,
                       const std::string& command, const std::vector<std::string>& args,
+                      const std::vector<std::pair<std::string, std::string> >& environment,
                       const std::string& username, const std::string& stdoutFile,
                       const std::string& stderrFile, const std::string& workingDirectory,
                       const std::string& pamProfile, const std::string& password,
@@ -168,6 +168,7 @@ Error runCommandAsync(AsioProcessSupervisor& supervisor,
    // spawn an asynchronous rsandbox child process
    ProcessOptions options;
    options.threadSafe = true;
+   options.environment = environment;
 
    boost::shared_ptr<AsioAsyncChildProcess> child;
    Error error = supervisor.runProgram(kSandboxPath, sandboxArgs, options, callbacks, &child);
@@ -192,8 +193,8 @@ Error runCommandAsync(AsioProcessSupervisor& supervisor,
                       boost::shared_ptr<AsioAsyncChildProcess>* pChild)
 {
    std::string empty;
-   return runCommandAsync(supervisor, command, std::vector<std::string>(), username, empty, empty, empty,
-                          empty, empty, std::vector<Mount>(), callbacks, pChild);
+   return runCommandAsync(supervisor, command, std::vector<std::string>(), Options(), username,
+                          empty, empty, empty, empty, empty, std::vector<Mount>(), callbacks, pChild);
 }
 
 Error terminateAsyncChild(const std::string& username,

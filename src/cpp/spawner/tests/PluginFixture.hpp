@@ -25,6 +25,7 @@
 #include <spawner/plugins/PluginRequest.hpp>
 
 #include "MemoryAsioChildProcess.hpp"
+#include "IoServiceFixture.hpp"
 
 namespace rstudio {
 namespace spawner {
@@ -42,7 +43,7 @@ struct PluginFixture
       if (heartbeat)
       {
          heartbeatTimer.reset(
-                  new PluginHeartbeatTimer(ioService, 1,
+                  new PluginHeartbeatTimer(ioServiceFixture.ioService, 1,
                                            boost::bind(&PluginFixture::onHeartbeatTimeout, this)));
          heartbeatTimer->start();
       }
@@ -176,6 +177,8 @@ struct PluginFixture
    std::vector<std::string> jobStatusResponses;
    std::vector<std::string> jobResourceUtilResponses;
    std::vector<std::string> jobOutputResponses;
+
+   IoServiceFixture ioServiceFixture;
 
    boost::shared_ptr<PluginHeartbeatTimer> heartbeatTimer;
 

@@ -55,7 +55,7 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
       (kConfigEnableDebugLogging,
        value<bool>(&enableDebugLogging_)->default_value(false),
        "whether or not to enable verbose debug logging")
-      ("thread-pool-size",
+      (kConfigThreadPoolSize,
        value<unsigned int>(&threadPoolSize_)->default_value(
           std::max<unsigned int>(4, boost::thread::hardware_concurrency())),
        "total number of threads to use for thread pool");

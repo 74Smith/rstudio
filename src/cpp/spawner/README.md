@@ -28,7 +28,13 @@ make
 Once the code is built, the spawner can be run from `spawner/rstudio-spawner` in the build directory.
 
 ### Installing from binary package
-Coming soon! For now, please build from source.
+The Job Spawner is shipped with both the RStudio and Monitor packages. Simply install the DEB/RPM RStudio package or unzip the Monitor package to */usr/lib/rstudio-server/bin* and run *rstudio-spawner* as root. 
+
+If installed via the RStudio DEB/RPM package, you can start the spawner as a service with the following command:
+
+```
+sudo rstudio-spawner start
+```
 
 ### Configuration
 Before the Job Spawner can be run, it must be properly configured via the config file `/etc/rstudio/spawner.conf`. The following table lists the supported configuration options.
@@ -58,7 +64,7 @@ There should be one [cluster] section in the configuration file per cluster to c
 Config Option | Description | Required (Y/N) | Default Value
 --- | --- | --- | ---
 name | Friendly name of the cluster | **Y** | 
-type | Type of the cluster (currently unused) | **Y** |
+type | Type of the cluster (for human consumption, display purposes) | **Y** |
 exe | Path to the plugin executable for this cluster | **Y** |
 
 #### Sample Configuration
@@ -124,3 +130,30 @@ If testing with the browser, you can use an extension, such as *Modify Headers* 
 #### Streaming Endpoints
 
 A few of the API endpoints, such as **/jobs/{jobId}/ouput** or **/jobs/status** are streaming endpoins that only return data is it is generated. The data is delivered using HTTP chunked transfer encoding. You can read more about chunked transfer encoding at https://en.wikipedia.org/wiki/Chunked_transfer_encoding.
+
+#### Plugin Specific Job Configuration
+
+Each plugin can expose its own configuration overrides for submitting jobs that pertain to just that cluster type. For example, the local spawner allows you to specify a PAM profile to execute when the job is started. 
+
+In order to determine which configuration options are available for each plugin, hit the *v1/info* endpoint. 
+
+For example, to specify a PAM profile to run when submitted jobs to the local spawner, you'd add the following json to the job object:
+
+```
+"config": [ 
+{
+   "name": "pamProfile",
+   "value": "MyPamProfile"
+},
+{
+   "name": "encryptedPassword",
+   "value": <encrypted password>
+},
+{
+   "name": "initializationVector",
+   "value": <At least 8 bytes of randomly generated text in base-64 encoded format>
+}
+]
+```
+
+For more information on using specific configuration for a plugin, see the README associated with that plugin.

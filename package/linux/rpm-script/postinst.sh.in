@@ -9,6 +9,7 @@ groupadd -r rstudio-server
 
 # create softlink to admin script in /usr/sbin
 ln -f -s ${CMAKE_INSTALL_PREFIX}/bin/rstudio-server /usr/sbin/rstudio-server
+ln -f -s ${CMAKE_INSTALL_PREFIX}/bin/rstudio-spawner.sh /usr/bin/rstudio-spawner
 
 # create config directory and default config files
 mkdir -p /etc/rstudio
@@ -27,6 +28,10 @@ fi
 if ! test -f /etc/rstudio/r-versions
 then
   cp ${CMAKE_INSTALL_PREFIX}/extras/conf/r-versions /etc/rstudio/
+fi
+if ! test -f /etc/rstudio/spawner.conf
+then
+  cp ${CMAKE_INSTALL_PREFIX}/extras/conf/spawner.conf /etc/rstudio/
 fi
 
 
@@ -89,13 +94,23 @@ then
    # remove any previously existing init.d based scheme
    service rstudio-server stop 2>/dev/null
    rm -f /etc/init.d/rstudio-server
+   service rstudio-spawner stop 2>/dev/null
+   rm -f /etc/init.d/rstudio-spawner
    
    systemctl stop rstudio-server.service 2>/dev/null
    systemctl disable rstudio-server.service 2>/dev/null
+   systemctl stop rstudio-spawner.service 2>/dev/null
+   systemctl disable rstudio-spawner.service 2>/dev/null
+
    cp ${CMAKE_INSTALL_PREFIX}/extras/systemd/rstudio-server.redhat.service /etc/systemd/system/rstudio-server.service
+   cp ${CMAKE_INSTALL_PREFIX}/extras/systemd/rstudio-spawner.redhat.service /etc/systemd/system/rstudio-spawner.service
+
    systemctl daemon-reload
+
    systemctl enable rstudio-server.service
    systemctl start rstudio-server.service
+   # note: we do not automatically enable/start the spawner as most configurations will not use it
+
    sleep 1
    systemctl --no-pager status rstudio-server.service
 elif test "$INIT_SYSTEM" = "upstart"
@@ -103,23 +118,32 @@ then
    # remove any previously existing init.d based scheme
    service rstudio-server stop 2>/dev/null
    rm -f /etc/init.d/rstudio-server
+   service rstudio-spawner stop 2>/dev/null
+   rm -f /etc/init.d/rstudio-spawner
 
    cp ${CMAKE_INSTALL_PREFIX}/extras/upstart/rstudio-server.redhat.conf /etc/init/rstudio-server.conf
+   cp ${CMAKE_INSTALL_PREFIX}/extras/upstart/rstudio-spawner.redhat.conf /etc/init/rstudio-spawner.conf
+
    initctl reload-configuration
    initctl stop rstudio-server 2>/dev/null
    initctl start rstudio-server
+   # note: we do not automatically enable/start the spawner as most configurations will not use it
 else
    if test -f /etc/SuSE-release
    then
       cp ${CMAKE_INSTALL_PREFIX}/extras/init.d/suse/rstudio-server /etc/init.d/
+      cp ${CMAKE_INSTALL_PREFIX}/extras/init.d/suse/rstudio-spawner /etc/init.d/
    else
       cp ${CMAKE_INSTALL_PREFIX}/extras/init.d/redhat/rstudio-server /etc/init.d/
+      cp ${CMAKE_INSTALL_PREFIX}/extras/init.d/redhat/rstudio-spawner /etc/init.d/
    fi
    chmod +x /etc/init.d/rstudio-server
+   chmod +x /etc/init.d/rstudio-spawner
    chkconfig --add rstudio-server
    service rstudio-server stop 2>/dev/null
    killall rrdtool 2>/dev/null
    service rstudio-server start
+   # note: we do not automatically enable/start the spawner as most configurations will not use it
 fi
 
 # add pam profile
