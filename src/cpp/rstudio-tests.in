@@ -47,18 +47,18 @@ checkUnitTestFailure
 if [ -e ${CMAKE_CURRENT_BINARY_DIR}/server/filebase ]
 then
     echo Running 'filebase' tests...
-    $VALGRIND ${CMAKE_CURRENT_BINARY_DIR}/server/filebase/filebase-tests
+    $VALGRIND ${CMAKE_CURRENT_BINARY_DIR}/server/filebase/filebase-tests -s
     checkUnitTestFailure
 fi
 
 if [ -e ${CMAKE_CURRENT_BINARY_DIR}/spawner ]
 then
    echo Running 'spawner' tests...
-   sudo $VALGRIND ${CMAKE_CURRENT_BINARY_DIR}/spawner/spawner-tests
+   sudo $VALGRIND ${CMAKE_CURRENT_BINARY_DIR}/spawner/spawner-tests -s
    checkUnitTestFailure
 
    echo Running 'local spawner' tests
-   sudo $VALGRIND ${CMAKE_CURRENT_BINARY_DIR}/spawner/impls/local/local-spawner-tests
+   sudo $VALGRIND ${CMAKE_CURRENT_BINARY_DIR}/spawner/impls/local/local-spawner-tests -s
    checkUnitTestFailure
 fi
 
