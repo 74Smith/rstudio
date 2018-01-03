@@ -1,0 +1,91 @@
+/*
+ * ServerLoginPages.cpp
+ *
+ * Copyright (C) 2009-18 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#include "ServerLoginPages.hpp"
+
+#include <map>
+#include <string>
+
+#include <core/SafeConvert.hpp>
+
+#include <core/activation/Activation.hpp>
+
+#include <server/ServerOptionsOverlay.hpp>
+
+const char * const kLicensee = "licensee";
+const char * const kLicensePrefix = "licensePrefix";
+const char * const kLicensedTo = "Licensed To";
+
+namespace rstudio {
+namespace server {
+
+std::string loginErrorMessage(ErrorType error)
+{
+   switch (error)
+   {
+      case kErrorNone:
+         return "";
+      case kErrorInvalidLogin: 
+         return "Incorrect or invalid username/password";
+      case kErrorServer:
+         return "Temporary server error, please try again";
+      case kErrorUserUnauthorized:
+         return "Unauthorized user.";
+      case kErrorGoogleInvalid:
+         return "Invalid response returned from Google.";
+      case kErrorGoogleCommunication:
+         return "Error communicating with Google.";
+      case kErrorGoogleStatus:
+         return "Unexpected HTTP status returned from Google.";
+      case kErrorGoogleAuthResponse:
+         return "Unexpected authentication resonse from Google.";
+   }
+   return "";
+}
+
+void fillLoginFields(const core::http::Request& request,
+                     std::map<std::string, std::string>* pVars)
+{
+   std::map<std::string, std::string>& variables = *pVars;
+
+   // fill error
+   std::string error = request.queryParamValue(kErrorParam);
+   variables[kErrorMessage] = loginErrorMessage(static_cast<ErrorType>(
+            core::safe_convert::stringTo<unsigned>(error, kErrorNone)));
+   variables[kErrorDisplay] = error.empty() ? "none" : "block";
+
+   // show licensee information if known
+   std::string licensee = core::activation::licensee();
+   if (licensee.length() > 0)
+   {
+      variables[kLicensee] = licensee;
+      variables[kLicensePrefix] = kLicensedTo;
+   }
+   else
+   {
+      variables[kLicensee] = "";
+      variables[kLicensePrefix] = "";
+   }
+
+   // get the application uri the user was on the way to (default to
+   // root location if it isn't specified)
+   variables[kAppUri] = request.queryParamValue(kAppUri);
+
+   // include custom login page html
+   variables[kLoginPageHtml] = server::options().authLoginPageHtml();
+}
+
+} // namespace server
+} // namespace rstudio

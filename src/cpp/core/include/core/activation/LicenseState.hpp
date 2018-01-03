@@ -17,6 +17,7 @@
 #define CORE_LICENSE_STATE_HPP
 
 #include <ctime>
+#include <string>
 #include <boost/date_time/posix_time/posix_time.hpp>
 
 namespace rstudio {
@@ -40,28 +41,39 @@ struct LicenseState
 
    // some creation helpers
 
-   static LicenseState evaluation(int daysLeft)
+   static LicenseState evaluation(int daysLeft, 
+         const std::string& licensee = "")
    {
       LicenseState state;
       state.status = LicenseEvaluation;
       state.daysLeft = daysLeft;
+      state.licensee = licensee;
       return state;
    }
 
-   static LicenseState activated(boost::posix_time::ptime expiration)
+   static LicenseState activated(boost::posix_time::ptime expiration,
+         const std::string& licensee = "")
    {
       LicenseState state;
       state.status = LicenseActivated;
       state.expiration = expiration;
+      state.licensee = licensee;
       return state;
    }
 
+   static LicenseState expired(const std::string& licensee)
+   {
+      return expired(boost::posix_time::ptime(), licensee);
+   }
+
    static LicenseState expired(boost::posix_time::ptime expiration =
-                                                boost::posix_time::ptime())
+                                                boost::posix_time::ptime(),
+                               const std::string& licensee = "")
    {
       LicenseState state;
       state.status = LicenseExpired;
       state.expiration = expiration;
+      state.licensee = licensee;
       return state;
    }
 
@@ -78,6 +90,9 @@ struct LicenseState
    
    // set to true after a lease-request has completed, whether or not successfully
    bool leaseResponse;
+
+   // the entity to whom the license belongs, if known
+   std::string licensee;
 };
 
 } // namespace activation

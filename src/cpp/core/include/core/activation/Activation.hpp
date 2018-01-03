@@ -43,6 +43,9 @@ core::Error setLicenseServer(const LicenseManager& licenseManager);
 // Does current license state allow product usage (local or remote modes)?
 bool allowProductUsage(int gracePeriodDays);
 
+// To whom does the current license belong (if known)?
+std::string licensee();
+
 // Invokes "license-manager verify", parses the result, and updates the cached license state.
 // This is for local (product-key) licenses.
 bool updateLicenseState(const LicenseManager& licenseManager);
