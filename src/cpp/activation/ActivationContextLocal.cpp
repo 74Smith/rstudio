@@ -768,7 +768,7 @@ int ActivationContextLocal::extendEvaluationRequest()
    }
    // This is similar to beginEvaluationRequest; the primary difference is that it doesn't refuse to
    // run if a trial is already on the machine. This is required to support offline extensions for
-   // verified trials (which can only be extended by starting a "new" trial over an expried one).
+   // verified trials (which can only be extended by starting a "new" trial over an expired one).
    return generateOfflineRequest("evaluation", boost::bind(
             ::TA_UseTrialVerifiedRequest, handle(), _1,
             static_cast<STRCTYPE>(nullptr)));
