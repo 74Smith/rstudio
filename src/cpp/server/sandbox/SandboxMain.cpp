@@ -139,33 +139,40 @@ int main(int argc, char * const argv[])
          return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
       }
 
-      // unshare filesystem namespace (makes subsequent mounts process private)
-      int res = ::unshare(CLONE_NEWNS);
-      if (res == -1)
+      // only change namespacing/bind mounts if we are not running in "unprivileged" mode
+      // unprivileged mode is used when running in systems where we do not have certain system capabilities,
+      // most notable while running in a docker container - in that case, these methods would fail
+      // in most cases, they are not needed, so this flag lets us skip them if desired
+      if (!options.unprivileged())
       {
-         Error error = systemError(errno, ERROR_LOCATION);
-         return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
-      }
-
-      // If there are mounts that are MS_SHARED, then mount operations we make
-      // in this process can affect the global mount namespace, despite having
-      // called unshare(CLONE_NEWNS). Using MS_SLAVE|MS_REC ensures that we
-      // don't propagate namespace changes back to the parent. See this URL
-      // for more information about the four different mount types:
-      // https://access.redhat.com/documentation/en-US/Red_Hat_Enterprise_Linux/6/html/Storage_Administration_Guide/sect-Using_the_mount_Command-Mounting-Bind.html
-      // From the command line, you can cat /proc/self/mountinfo to see if any
-      // mounts are shared.
-      if (mount("none", "/", NULL, MS_SLAVE | MS_REC , NULL) < 0) {
-         Error error = systemError(errno, ERROR_LOCATION);
-         return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
-      }
-
-      // perform the mounts
-      BOOST_FOREACH(const rstudio::sandbox::Mount& mount, options.mounts())
-      {
-         Error error = bindMount(mount);
-         if (error)
+         // unshare filesystem namespace (makes subsequent mounts process private)
+         int res = ::unshare(CLONE_NEWNS);
+         if (res == -1)
+         {
+            Error error = systemError(errno, ERROR_LOCATION);
             return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
+         }
+
+         // If there are mounts that are MS_SHARED, then mount operations we make
+         // in this process can affect the global mount namespace, despite having
+         // called unshare(CLONE_NEWNS). Using MS_SLAVE|MS_REC ensures that we
+         // don't propagate namespace changes back to the parent. See this URL
+         // for more information about the four different mount types:
+         // https://access.redhat.com/documentation/en-US/Red_Hat_Enterprise_Linux/6/html/Storage_Administration_Guide/sect-Using_the_mount_Command-Mounting-Bind.html
+         // From the command line, you can cat /proc/self/mountinfo to see if any
+         // mounts are shared.
+         if (mount("none", "/", NULL, MS_SLAVE | MS_REC , NULL) < 0) {
+            Error error = systemError(errno, ERROR_LOCATION);
+            return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
+         }
+
+         // perform the mounts
+         BOOST_FOREACH(const rstudio::sandbox::Mount& mount, options.mounts())
+         {
+            Error error = bindMount(mount);
+            if (error)
+               return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
+         }
       }
 
       // set USER environment variables
@@ -312,7 +319,7 @@ int main(int argc, char * const argv[])
          // NOTE: Inherit environment from session.
 
          rstudio::core::system::ProcessArgs processArgs(options.commandArgs());
-         res = ::execvp(options.command().c_str(), processArgs.args());
+         int res = ::execvp(options.command().c_str(), processArgs.args());
          if (res == -1) {
             Error error = systemError(errno, ERROR_LOCATION);
             return rstudio::core::system::exitFailure(error, ERROR_LOCATION);

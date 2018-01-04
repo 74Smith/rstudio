@@ -40,6 +40,9 @@ ProgramStatus Options::read(int argc, char * const argv[])
           value<std::string>(&pamProfile_)
                      ->default_value(""),
           "name of PAM profile (optional)")
+         ("unprivileged,u",
+          bool_switch(&unprivileged_),
+          "name of PAM profile (optional)")
          ("mount,M",
           value<std::vector<std::string> >(&mounts)
                      ->default_value(std::vector<std::string>(), "")
