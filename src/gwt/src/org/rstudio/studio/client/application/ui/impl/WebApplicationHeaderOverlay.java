@@ -1,7 +1,7 @@
 /*
  * WebApplicationHeaderOverlay.java
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -39,7 +39,6 @@ import com.google.gwt.core.client.JsArray;
 import com.google.gwt.dom.client.Style;
 import com.google.gwt.dom.client.Style.Unit;
 import com.google.gwt.resources.client.ClientBundle;
-import com.google.gwt.resources.client.ClientBundle.Source;
 import com.google.gwt.resources.client.ImageResource;
 import com.google.gwt.user.client.ui.MenuItem;
 import com.google.gwt.user.client.ui.Widget;
@@ -181,12 +180,15 @@ public class WebApplicationHeaderOverlay
          btnStyle.setMarginTop(2, Unit.PX);
       context.addRightCommand(altButton);
       
-      // Homepage link
-      ToolbarButton homeButton = new ToolbarButton(
-       		  new ImageResource2x(RESOURCES.serverHome2x()),
-              (event) -> WindowEx.get().setLocationHref(sessionInfo.getUserHomePageUrl()));
-      homeButton.setTitle("RStudio Server Home");
-      context.addUserCommand(homeButton);
+      // Homepage link (only for full UI)
+      if (sessionInfo.getAllowFullUI())
+      {
+          ToolbarButton homeButton = new ToolbarButton(
+                     new ImageResource2x(RESOURCES.serverHome2x()),
+                  (event) -> WindowEx.get().setLocationHref(sessionInfo.getUserHomePageUrl()));
+          homeButton.setTitle("RStudio Server Home");
+          context.addUserCommand(homeButton);
+      }
 
       context.addLeftCommand(userList_, "100%");
    }

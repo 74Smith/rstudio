@@ -1,7 +1,7 @@
 /*
  * ServerPAMAuth.cpp
  *
- * Copyright (C) 2009-16 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -42,6 +42,8 @@
 #include <server/ServerUriHandlers.hpp>
 #include <server/ServerSessionProxy.hpp>
 
+#include "ServerLoginPages.hpp"
+
 namespace rstudio {
 namespace server {
 namespace pam_auth {
@@ -81,38 +83,9 @@ const char * const kUserId = "user-id";
 const char * const kDoSignIn = "/auth-do-sign-in";
 const char * const kPublicKey = "/auth-public-key";
 
-const char * const kAppUri = "appUri";
-
-const char * const kErrorParam = "error";
-const char * const kErrorDisplay = "errorDisplay";
-const char * const kErrorMessage = "errorMessage";
-
 const char * const kFormAction = "formAction";
 
 const char * const kStaySignedInDisplay = "staySignedInDisplay";
-
-const char * const kLoginPageHtml = "loginPageHtml";
-
-enum ErrorType 
-{
-   kErrorNone,
-   kErrorInvalidLogin,
-   kErrorServer 
-};
-
-std::string errorMessage(ErrorType error)
-{
-   switch (error)
-   {
-      case kErrorNone:
-         return "";
-      case kErrorInvalidLogin: 
-         return "Incorrect or invalid username/password";
-      case kErrorServer:
-         return "Temporary server error, please try again";
-   }
-   return "";
-}
 
 std::string applicationURL(const http::Request& request,
                            const std::string& path = std::string())
@@ -234,14 +207,11 @@ void signIn(const http::Request& request,
                                      pResponse);
 
    std::map<std::string,std::string> variables;
+   fillLoginFields(request, &variables);
+
    variables["action"] = applicationURL(request, kDoSignIn);
    variables["publicKeyUrl"] = applicationURL(request, kPublicKey);
-
-   // setup template variables
-   std::string error = request.queryParamValue(kErrorParam);
-   variables[kErrorMessage] = errorMessage(static_cast<ErrorType>(
-            safe_convert::stringTo<unsigned>(error, kErrorNone)));
-   variables[kErrorDisplay] = error.empty() ? "none" : "block";
+   
    variables[kStaySignedInDisplay] = canStaySignedIn() ? "block" : "none";
    if (server::options().authEncryptPassword())
       variables[kFormAction] = "action=\"javascript:void\" "
@@ -250,11 +220,6 @@ void signIn(const http::Request& request,
       variables[kFormAction] = "action=\"" + variables["action"] + "\" "
                                "onsubmit=\"return verifyMe()\"";
 
-
-   variables[kAppUri] = request.queryParamValue(kAppUri);
-
-   // include custom login page html
-   variables[kLoginPageHtml] = server::options().authLoginPageHtml();
 
    // get the path to the JS file
    Options& options = server::options();

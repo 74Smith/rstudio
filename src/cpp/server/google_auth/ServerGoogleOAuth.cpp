@@ -1,10 +1,16 @@
 /*
  * ServerGoogleOAuth.cpp
- * 
- * Created by J.J. Allaire.
- * 
- * Copyright 2009 RStudio Inc. All rights reserved.
- * 
+ *
+ * Copyright (C) 2009-18 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
  */
 
 #include "ServerGoogleOAuth.hpp"
@@ -33,6 +39,7 @@
 #include <server/auth/ServerCSRFToken.hpp>
 
 #include "AccountsMapping.hpp"
+#include "../ServerLoginPages.hpp"
 
 #define kAuthGoogleSignIn "auth-google-sign-in"
 #define kAuthGoogleCallback "auth-google-callback"
@@ -46,11 +53,7 @@ namespace oauth {
 
 namespace {
 
-const char * const kErrorParam = "error";
-const char * const kErrorDisplay = "errorDisplay";
-const char * const kErrorMessage = "errorMessage";
 const char * const kAppUri = "appUri";
-const char * const kLoginPageHtml = "loginPageHtml";
 
 const char * const kUserIdentifier = "RSUserID_Google";
 
@@ -93,13 +96,13 @@ std::string buildReturnToUrl(const http::Request& request,
 
 
 std::string applicationSignInPath(const std::string& appUri,
-                                  const std::string& errMessage = std::string())
+                                  ErrorType error = kErrorNone)
 {
    // build fields
    http::Fields fields ;
    fields.push_back(std::make_pair(kAppUri, appUri));
-   if (!errMessage.empty())
-     fields.push_back(std::make_pair(kErrorMessage, errMessage));
+   if (error != kErrorNone)
+     fields.push_back(std::make_pair(kErrorParam, safe_convert::numberToString(error)));
 
    // build query string
    std::string queryString ;
@@ -159,12 +162,12 @@ ClientSecret& clientSecret()
 
 void redirectToLoginPage(const http::Request& request,
                          const std::string& appUri,
-                         const std::string& errorMessage,
+                         ErrorType error,
                          http::Response* pResponse)
 {
    pResponse->setMovedTemporarily(
                          request,
-                         applicationSignInPath(appUri, errorMessage));
+                         applicationSignInPath(appUri, error));
 }
 
 std::string getUserIdentifier(const http::Request& request)
@@ -248,7 +251,7 @@ void signOut(const core::http::Request& request,
    // redirect to login page
    redirectToLoginPage(request,
                        "", // default app uri
-                       "", // no error message
+                       kErrorNone,
                        pResponse);
 }
 
@@ -273,10 +276,10 @@ AuthState parseState(const std::string& state)
 
 void writeError(boost::shared_ptr<core::http::AsyncConnection> pConn,
                 const AuthState& authState,
-                const std::string& msg)
+                ErrorType error)
 {
    http::Response response;
-   redirectToLoginPage(pConn->request(), authState.appUri, msg, &response);
+   redirectToLoginPage(pConn->request(), authState.appUri, error, &response);
    pConn->writeResponse(response);
 }
 
@@ -285,9 +288,9 @@ void writeInvalidResponse(boost::shared_ptr<core::http::AsyncConnection> pConn,
                           const http::Response& response,
                           const ErrorLocation& errorLocation)
 {
-   std::string msg = "Invalid response returned from Google";
-   core::log::logErrorMessage(msg + " " + response.body(), errorLocation);
-   writeError(pConn, authState, msg);
+   core::log::logErrorMessage(
+         loginErrorMessage(kErrorGoogleInvalid) + ": " + response.body(), errorLocation);
+   writeError(pConn, authState, kErrorGoogleInvalid);
 }
 
 void handleGoogleError(boost::shared_ptr<core::http::AsyncConnection> pConn,
@@ -295,8 +298,7 @@ void handleGoogleError(boost::shared_ptr<core::http::AsyncConnection> pConn,
                        Error error)
 {
    LOG_ERROR(error);
-   std::string msg = "Error communicating with Google: " + error.summary();
-   writeError(pConn, authState, msg);
+   writeError(pConn, authState, kErrorGoogleCommunication);
 }
 
 typedef boost::function<void(
@@ -325,10 +327,10 @@ void handleGoogleJsonResponse(
    }
    else
    {
-      boost::format fmt("Unexpected status (%1%) returned from Google");
-      std::string msg = boost::str(fmt % response.statusCode());
-      LOG_ERROR_MESSAGE(msg + ": " + response.body());
-      writeError(pConn, authState, msg);
+      LOG_ERROR_MESSAGE(loginErrorMessage(kErrorGoogleStatus) + " "
+                        "(" + safe_convert::numberToString(response.statusCode()) + ")" +
+                        ": " + response.body());
+      writeError(pConn, authState, kErrorGoogleStatus);
    }
 }
 
@@ -403,13 +405,13 @@ void handleGoogleUserEmailResponse(
                                  "",
                                  localUsername));
 
-         writeError(pConn, authState, "Unauthorized user: " + email);
+         writeError(pConn, authState, kErrorUserUnauthorized);
       }
    }
    else
    {
       LOG_ERROR(error);
-      writeError(pConn, authState, "Invalid response from Google");
+      writeError(pConn, authState, kErrorGoogleInvalid);
    }
 }
 
@@ -443,7 +445,7 @@ void handleGoogleAccessTokenResponse(
    else
    {
       LOG_ERROR(error);
-      writeError(pConn, authState, "Invalid response from Google");
+      writeError(pConn, authState, kErrorGoogleInvalid);
    }
 }
 
@@ -498,14 +500,13 @@ void googleOAuthCallback(boost::shared_ptr<core::http::AsyncConnection> pConn)
    // user cancelled
    else if (!error.empty())
    {
-      writeError(pConn, authState, "");
+      writeError(pConn, authState, kErrorNone);
    }
    // unexpected reply
    else
    {
-      std::string msg = "Unexpected authentication response from Google";
-      LOG_ERROR_MESSAGE(msg + ": " + request.uri());
-      writeError(pConn, authState, msg);
+      LOG_ERROR_MESSAGE(loginErrorMessage(kErrorGoogleAuthResponse) + ": " + request.uri());
+      writeError(pConn, authState, kErrorGoogleAuthResponse);
    }
 }
 
@@ -557,25 +558,8 @@ void signIn(const core::http::Request& request,
                                     "templates/google-oauth-sign-in.htm");
 
    // setup template variables
-   std::string error = request.queryParamValue(kErrorMessage);
-   std::map<std::string,std::string> variables ;
-   if (!error.empty())
-   {
-      variables[kErrorDisplay] = "block";
-      variables[kErrorMessage] = error ;
-   }
-   else
-   {
-      variables[kErrorDisplay] = "none";
-      variables[kErrorMessage] = "";
-   }
-
-   // get the application uri the user was on the way to (default to
-   // root location if it isn't specified)
-   variables[kAppUri] = request.queryParamValue(kAppUri);
-
-   // include custom login page html
-   variables[kLoginPageHtml] = server::options().authLoginPageHtml();
+   std::map<std::string,std::string> variables;
+   fillLoginFields(request, &variables); 
 
    // return login (processing template)
    pResponse->setNoCacheHeaders();

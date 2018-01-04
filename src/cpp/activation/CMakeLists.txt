@@ -1,7 +1,7 @@
 #
 # CMakeLists.txt
 #
-# Copyright (C) 2009-17 by RStudio, Inc.
+# Copyright (C) 2009-18 by RStudio, Inc.
 #
 
 project (RSERVER_ACTIVATION)
@@ -65,7 +65,11 @@ else()
   set(LIMELM_VERSION_GUID $ENV{LIMELM_VERSION_GUID})
 endif()
 if("$ENV{LICENSE_MANAGER_VERIFY_CONFIG}" STREQUAL "")
-  set(LICENSE_MANAGER_VERIFY_CONFIG "/var/lib/rstudio-server/verify")
+    if(RSTUDIO_SERVER)
+      set(LICENSE_MANAGER_VERIFY_CONFIG "/var/lib/rstudio-server/verify")
+    else()
+      set(LICENSE_MANAGER_VERIFY_CONFIG "/var/lib/rstudio-desktop/verify")
+    endif()
 else()
   set(LICENSE_MANAGER_VERIFY_CONFIG $ENV{LICENSE_MANAGER_VERIFY_CONFIG})
 endif()
