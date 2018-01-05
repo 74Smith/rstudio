@@ -733,7 +733,7 @@ context("LocalSpawnerApiTests")
       job.user = s_testUser;
       job.command = "python";
       job.args = {"-c", "\"import time\nimport sys\ni=0\nstart = time.time()\nwhile time.time() - start < 10:\n"
-                  "   print i\n   sys.stderr.write('{}'.format(i))\n   i=i+1\n   sys.stdout.flush()\n"
+                  "   print i\n   sys.stderr.write('{0}'.format(i))\n   i=i+1\n   sys.stdout.flush()\n"
                   "   sys.stderr.flush()\n   time.sleep(1)\""};
 
       boost::shared_ptr<SubmitJobRequest> jobRequest(new SubmitJobRequest(1, s_testUser, job.toJson()));
@@ -850,7 +850,7 @@ context("LocalSpawnerApiTests")
       job.user = s_testUser;
       job.command = "python";
       job.args = {"-c", "\"import time\nimport sys\ni=0\nstart = time.time()\nwhile time.time() - start < 100:\n"
-                  "   print i\n   sys.stderr.write('{}'.format(i))\n   i=i+1\n   sys.stdout.flush()\n"
+                  "   print i\n   sys.stderr.write('{0}'.format(i))\n   i=i+1\n   sys.stdout.flush()\n"
                   "   sys.stderr.flush()\n   time.sleep(1)\""};
 
       boost::shared_ptr<SubmitJobRequest> jobRequest(new SubmitJobRequest(1, s_testUser, job.toJson()));
@@ -980,7 +980,7 @@ context("LocalSpawnerApiTests")
       job.user = s_testUser;
       job.command = "python";
       job.args = {"-c", "\"import time\nimport sys\ni=0\nstart = time.time()\nwhile time.time() - start < 10:\n"
-                  "   print i\n   sys.stderr.write('{}'.format(i))\n   i=i+1\n   sys.stdout.flush()\n"
+                  "   print i\n   sys.stderr.write('{0}'.format(i))\n   i=i+1\n   sys.stdout.flush()\n"
                   "   sys.stderr.flush()\n   time.sleep(1)\""};
 
       boost::shared_ptr<SubmitJobRequest> jobRequest(new SubmitJobRequest(2, s_testUser, job.toJson()));
