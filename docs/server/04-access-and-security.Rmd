@@ -149,7 +149,7 @@ For example, to shutdown the server, cleanup files owned by the previous rstudio
 ```bash
 sudo rstudio-server stop
 sudo rm -rf /var/log/rstudio-server
-sudo rm -rf /var/log/rstudio-server
+sudo rm -rf /var/lib/rstudio-server
 sudo useradd --system rs-user
 ```
 
