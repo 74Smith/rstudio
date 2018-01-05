@@ -642,25 +642,6 @@ PidType currentProcessId()
    return ::getpid();
 }
 
-Error executablePath(FilePath* pExecutablePath)
-{
-   char linkPath[PATH_MAX + 1];
-
-   ssize_t res = readlink("/proc/self/exe", linkPath, PATH_MAX);
-   if (res == -1)
-      return systemError(errno, ERROR_LOCATION);
-
-   // readlink does not null terminate, so explicitly do so
-   linkPath[res] = '\0';
-
-   FilePath path(linkPath);
-   if (!path.exists())
-      return systemError(boost::system::errc::no_such_file_or_directory, ERROR_LOCATION);
-
-   *pExecutablePath = path;
-   return Success();
-}
-
 Error executablePath(int argc, char * const argv[],
                      FilePath* pExecutablePath)
 {

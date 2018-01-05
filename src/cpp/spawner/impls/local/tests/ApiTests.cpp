@@ -201,7 +201,7 @@ context("LocalSpawnerApiTests")
 
       // set path of rsandbox to point to the locally built rsandbox (if we can find it)
       FilePath executablePath;
-      core::Error error = core::system::executablePath(&executablePath);
+      core::Error error = core::system::executablePath("", &executablePath);
       if (!error)
       {
          // expected test directory layout:

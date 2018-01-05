@@ -246,9 +246,6 @@ FilePath currentWorkingDirViaLsof(PidType pid);
 FilePath currentWorkingDirViaProcFs(PidType pid);
 #endif // !__APPLE__
 
-// Determine current executable's path - POSIX specific
-core::Error executablePath(FilePath* pExecutablePath);
-
 } // namespace system
 } // namespace core
 } // namespace rstudio
