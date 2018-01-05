@@ -61,6 +61,16 @@ terminateAsyncChild(const std::string& username,
 core::Error
 killProcess(pid_t pid, const std::string& username, int signal);
 
+// controls whether or not to launch rsandbox in unprivileged mode
+// necessary for running within docker containers
+// call this method once to set it before invoking the runCommand methods
+void setUnprivilegedMode(bool unprivileged);
+
+// controls the location of rsandbox
+// this should be called prior to invocation of the runCommand methods
+// to override the default hard-coded path
+void setRsandboxPath(const std::string& path);
+
 } // namespace process_spawning
 } // namespace local
 } // namespace impls

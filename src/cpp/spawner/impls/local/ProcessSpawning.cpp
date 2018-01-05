@@ -35,6 +35,9 @@ using namespace core::system;
 
 namespace {
 
+bool s_unprivilegedMode = false;
+std::string s_sandboxPath = kSandboxPath;
+
 std::string createSandboxLaunchProfile(const std::string& username,
                                        const std::string& password = std::string())
 {
@@ -103,6 +106,9 @@ std::vector<std::string> buildSandboxArgs(const std::string& command,
    if (!mountOpts.empty())
       sandboxArgs.push_back(mountOpts);
 
+   if (s_unprivilegedMode)
+      sandboxArgs.push_back("--unprivileged");
+
    // add shell command and args to sandbox args
    sandboxArgs.push_back(sandboxCommand);
    sandboxArgs.push_back("-c");
@@ -133,7 +139,7 @@ Error runCommand(const std::string& command, const std::vector<std::string>& arg
    // spawn a synchronous rsandbox child process
    ProcessOptions options;
    options.threadSafe = true;
-   core::system::SyncChildProcess child(kSandboxPath, sandboxArgs, options);
+   core::system::SyncChildProcess child(s_sandboxPath, sandboxArgs, options);
 
    // run the child and write the launch profile to stdin
    Error error = child.run(launchProfile, pResult);
@@ -171,7 +177,7 @@ Error runCommandAsync(AsioProcessSupervisor& supervisor,
    options.environment = environment;
 
    boost::shared_ptr<AsioAsyncChildProcess> child;
-   Error error = supervisor.runProgram(kSandboxPath, sandboxArgs, options, callbacks, &child);
+   Error error = supervisor.runProgram(s_sandboxPath, sandboxArgs, options, callbacks, &child);
    if (error)
       return error;
 
@@ -238,6 +244,16 @@ Error killProcess(pid_t pid, const std::string& username, int signal)
       return systemError(result.exitStatus, "Could not kill processes: " + pids, ERROR_LOCATION);
 
    return Success();
+}
+
+void setUnprivilegedMode(bool unprivileged)
+{
+   s_unprivilegedMode = unprivileged;
+}
+
+void setRsandboxPath(const std::string& path)
+{
+   s_sandboxPath = path;
 }
 
 } // namespace process_spawning

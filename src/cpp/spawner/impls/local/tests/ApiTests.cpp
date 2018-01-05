@@ -27,6 +27,7 @@
 #include <tests/TestThat.hpp>
 
 #include "../Api.hpp"
+#include "../ProcessSpawning.hpp"
 
 using namespace rstudio::core;
 using namespace boost::posix_time;
@@ -194,9 +195,31 @@ context("LocalSpawnerApiTests")
                                              core::system::ProcessOptions(), &result));
       s_testUser2 = "local-spawner-test-user";
 
+      // create a directory to store data for the tests
       REQUIRE_FALSE(s_testDir.ensureDirectory());
       REQUIRE_FALSE(core::system::changeFileMode(s_testDir, core::system::EveryoneReadWriteExecuteMode));
 
+      // set path of rsandbox to point to the locally built rsandbox (if we can find it)
+      FilePath executablePath;
+      core::Error error = core::system::executablePath("", &executablePath);
+      if (!error)
+      {
+         // expected test directory layout:
+         // server/sandbox/rsandbox
+         // spawner/impls/local/local-spawner-tests
+         FilePath rsandboxPath = executablePath.parent().parent().parent().parent().complete("server/sandbox/rsandbox");
+         if (rsandboxPath.exists())
+            process_spawning::setRsandboxPath(rsandboxPath.absolutePath());
+         else
+            std::cerr << "rsandbox path cannot be determined - using default path" << std::endl;
+      }
+      else
+         std::cerr << "Test executable path cannot be determined - using default rsandbox path" << std::endl;
+
+      // set process spawning to use unprivileged mode (as we are likely running within a docker container)
+      process_spawning::setUnprivilegedMode(true);
+
+      // enable diagnostic logging
       core::system::addLogWriter(boost::shared_ptr<LogWriter>(
                                     new FileLogWriter("rstudio-local-spawner",
                                         core::system::kLogLevelDebug,

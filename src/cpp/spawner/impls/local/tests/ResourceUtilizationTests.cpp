@@ -95,6 +95,8 @@ context("ResourceUtilizationTests")
       int numPasses = 0;
       double lastCpuSeconds = 0.0;
 
+      double totalCpuUsage = 0.0;
+
       while (true)
       {
          boost::unique_lock<boost::mutex> lock(mutex);
@@ -110,7 +112,8 @@ context("ResourceUtilizationTests")
          REQUIRE_FALSE(error);
 
          CHECK((cpuUsage >= 0.0 && cpuUsage <= 100.0));
-         CHECK(cpuSeconds > 0.0);
+         totalCpuUsage += cpuUsage;
+
          CHECK(cpuSeconds >= lastCpuSeconds);
          CHECK(cpuSeconds < 10.0);
 
@@ -118,6 +121,9 @@ context("ResourceUtilizationTests")
          if (++numPasses == 3) break;
          boost::this_thread::sleep(boost::posix_time::seconds(3));
       }
+
+      double avgCpuUsage = totalCpuUsage / 3.0;
+      CHECK((avgCpuUsage > 0.0 && avgCpuUsage <= 100.0));
 
       CHECK_FALSE(proc->terminate());
       supervisor->wait();

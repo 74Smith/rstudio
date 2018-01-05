@@ -23,6 +23,7 @@
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/http/SecureCookie.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
+#include <core/system/PosixSystem.hpp>
 
 #include <spawner/Cluster.hpp>
 #include <spawner/plugins/PluginManager.hpp>
@@ -30,6 +31,8 @@
 #include <tests/TestThat.hpp>
 
 #include "PluginManagerSingleton.hpp"
+
+using namespace rstudio::core::system;
 
 namespace rstudio {
 namespace spawner {
@@ -58,6 +61,20 @@ void ensureResponseCode(const core::http::Response& response, int code, bool* su
    boost::unique_lock<boost::mutex> lock(s_mutex);
    *success = response.statusCode() == code;
    s_condition.notify_all();
+}
+
+bool hasIpv6()
+{
+   std::vector<IpAddress> addresses;
+   ipAddresses(&addresses, true);
+
+   for (const IpAddress& addr : addresses)
+   {
+      if (addr.addr == "::1")
+         return true;
+   }
+
+   return false;
 }
 
 } // anonymous namespace
@@ -174,8 +191,18 @@ context("ServerTests")
       server.waitUntilStopped();
    }
 
+   /* TEST CURRENTLY COMMENTED OUT
+    * These tests run on Docker containers that do not support IPv6, even though checking for
+    * IPv6 indicates that it should be available. Until IPv6 can be enabled on the build hosts,
+    * these tests will remain commented out
    test_that("TCP socket server will run and receive requests for IPv6")
    {
+      if (!hasIpv6())
+      {
+         std::cout << "No IPv6 detected - skipping test" << std::endl;
+         return;
+      }
+
       std::string address = "::1";
       std::string port = "58763";
       Server server(address, port);
@@ -206,6 +233,7 @@ context("ServerTests")
       server.stop();
       server.waitUntilStopped();
    }
+   */
 
    test_that("Server will send 404 for errant URI")
    {
