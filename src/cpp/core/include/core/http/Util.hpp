@@ -164,6 +164,9 @@ void fileRequestHandler(const std::string& wwwLocalPath,
 
 std::string formatMessageAsHttpChunk(const std::string& message);
 
+// determines if the given string is a well-formed IP address
+bool isIpAddress(const std::string& addr);
+
 } // namespace util
 
 } // namespace http

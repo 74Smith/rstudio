@@ -66,7 +66,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
        value<std::string>(&sharedStoragePath_)->default_value(""))
       (kServerProjectSharing,
        value<bool>(&projectSharingEnabled_),
-       "allow project sharing");
+       "allow project sharing")
+      (kLauncherStdinMode,
+       bool_switch(&stdinMode_),
+       "read from stdin instead of socket");
    
    // define program options (allow positional specification)
    program_options::OptionsDescription optionsDesc("rserver-launcher");

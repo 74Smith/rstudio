@@ -187,6 +187,10 @@ Error Job::fromJson(const json::Object &jobJson, JobPtr *pOut)
       }
    }
 
+   error = json::getOptionalParam(jobJson, "stdin", std::string(), &job->stdin);
+   if (error)
+      return error;
+
    json::Array argsJson;
    error = json::getOptionalParam(jobJson, "args", json::Array(), &argsJson);
    if (error)
@@ -336,6 +340,7 @@ core::json::Object Job::toJson() const
    object["exe"] = exe;
    object["stdoutFile"] = stdoutFile;
    object["stderrFile"] = stderrFile;
+   object["stdin"] = stdin;
    object["args"] = json::toJsonArray(args);
 
    json::Array environmentArray;

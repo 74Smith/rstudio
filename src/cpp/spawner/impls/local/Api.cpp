@@ -323,6 +323,7 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
 
    std::string command = !pJob->command.empty() ? pJob->command : pJob->exe;
    const std::vector<std::string>& jobArgs = pJob->args;
+   const std::string& stdin = pJob->stdin;
    const std::vector<std::pair<std::string, std::string> >& environment = pJob->environment;
    const std::string& workingDirectory = pJob->workingDirectory;
    const std::vector<Mount>& mounts = pJob->mounts;
@@ -377,7 +378,7 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
    boost::posix_time::ptime invocationTime = boost::posix_time::microsec_clock::universal_time();
 
    boost::shared_ptr<AsioAsyncChildProcess> child;
-   error = process_spawning::runCommandAsync(supervisor_, command, jobArgs, environment, username,
+   error = process_spawning::runCommandAsync(supervisor_, command, jobArgs, stdin, environment, username,
                                              stdoutFile.absolutePath(), stderrFile.absolutePath(),
                                              workingDirectory, pamProfile, decryptedPassword,
                                              mounts, callbacks, &child);

@@ -95,22 +95,20 @@ std::vector<core::r_util::RVersion> readRVersions()
    return versions;
 }
 
-void launchSession(r_util::SessionLaunchProfile& profile,
-      const std::vector<core::r_util::RVersion>& rVersions,
-      rstudio::core::system::ChildProcessTracker* pChildTracker)
+Error setupSession(r_util::SessionLaunchProfile& profile,
+                  const std::vector<core::r_util::RVersion>& rVersions,
+                  boost::shared_ptr<PAMSession>& pPAM,
+                  core::system::ProcessConfigFilter* pProcessConfigFilter)
 {
    // initiate a PAM session -- create as shared_ptr so that we
    // can bind it into the child process exit handler
-   boost::shared_ptr<PAMSession> pPAM =
-         boost::make_shared<PAMSession>(options().pamProfile(),
-                                        false,
-                                        options().pamSessionsClose());
+   pPAM.reset(new PAMSession(options().pamProfile(), false, options().pamSessionsClose()));
 
    // login (assume priv first)
    executePrivileged(boost::bind(&PAMSession::login, pPAM,
                                  profile.context.username, profile.password));
    if (pPAM->status() != PAM_SUCCESS)
-      return;
+      return systemError(pPAM->status(), ERROR_LOCATION);
 
    // append PAM environment to config
    for (core::system::Options::const_iterator
@@ -122,19 +120,34 @@ void launchSession(r_util::SessionLaunchProfile& profile,
    }
 
    // add process config filter if we aren't in development mode
-   core::system::ProcessConfigFilter processConfigFilter;
-   processConfigFilter = session::processConfigFilter(rVersions,
+   *pProcessConfigFilter = session::processConfigFilter(rVersions,
                                                 options().projectSharingEnabled(),
                                                 options().sharedStoragePath());
 
-   // launch the process
+   return Success();
+}
+
+void launchSessionChild(r_util::SessionLaunchProfile& profile,
+                        const std::vector<core::r_util::RVersion>& rVersions,
+                        rstudio::core::system::ChildProcessTracker* pChildTracker)
+{
+   boost::shared_ptr<PAMSession> pPAM;
+   core::system::ProcessConfigFilter processConfigFilter;
+
+   Error error = setupSession(profile, rVersions, pPAM, &processConfigFilter);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   // launch session as a child process
    PidType pid = -1;
-   Error error = core::system::launchChildProcess(
-                                profile.executablePath,
-                                pPAM->user(),
-                                profile.config,
-                                processConfigFilter,
-                                &pid);
+   error = core::system::launchChildProcess(profile.executablePath,
+                                            pPAM->user(),
+                                            profile.config,
+                                            processConfigFilter,
+                                            &pid);
    if (error)
    {
       LOG_ERROR(error);
@@ -143,6 +156,29 @@ void launchSession(r_util::SessionLaunchProfile& profile,
 
    // track process and hookup onSessionExit handler
    pChildTracker->addProcess(pid, boost::bind(onSessionExit, _2, pPAM));
+}
+
+Error launchSessionInProc(r_util::SessionLaunchProfile& profile,
+                          const std::vector<r_util::RVersion>& rVersions)
+{
+   boost::shared_ptr<PAMSession> pPAM;
+   core::system::ProcessConfigFilter processConfigFilter;
+
+   Error error = setupSession(profile, rVersions, pPAM, &processConfigFilter);
+   if (error)
+      return error;
+
+   // replace this executable with the session itself
+   // there is no point in keeping this process around as the parent of the session
+   // since the role of this Launcher process in the Job Spawning pipeline is simply
+   // to properly setup the session environment
+
+   error = core::system::runProcess(profile.executablePath,
+                                    pPAM->user(), profile.config,
+                                    processConfigFilter);
+
+   // runProcess only returns if there is an error
+   return error;
 }
 
 } // anonymous namespace
@@ -183,26 +219,68 @@ int main(int argc, char * const argv[])
       if (error)
          return core::system::exitFailure(error, ERROR_LOCATION);
 
-      // create a child process tracker
-      using namespace core::system;
-      ChildProcessTracker childTracker;
+      if (!options.stdinMode())
+      {
+         // default mode - this launcher process runs as a service that launches all rsession processes
 
-      // setup event service
-      launcher::Server server(
-          boost::bind(launchSession, _1, readRVersions(), &childTracker),
-          boost::bind(&ChildProcessTracker::notifySIGCHILD, &childTracker));
+         // create a child process tracker
+         using namespace core::system;
+         ChildProcessTracker childTracker;
 
-      // register async log handler
-      monitor::initializeMonitorClient(kMonitorSocketPath,
-                                       options.monitorSharedSecret(),
-                                       server.ioService());
-      core::system::addLogWriter(monitor::client().createLogWriter(
-                                                            kProgramIdentity));
+         // setup event service
+         launcher::Server server(
+             boost::bind(launchSessionChild, _1, readRVersions(), &childTracker),
+             boost::bind(&ChildProcessTracker::notifySIGCHILD, &childTracker));
 
-      // run single threaded HTTP server
-      error = server.run();
-      if (error)
-         return core::system::exitFailure(error, ERROR_LOCATION);
+         // register async log handler
+         monitor::initializeMonitorClient(kMonitorSocketPath,
+                                          options.monitorSharedSecret(),
+                                          server.ioService());
+         core::system::addLogWriter(monitor::client().createLogWriter(
+                                                               kProgramIdentity));
+
+         // run single threaded HTTP server
+         error = server.run();
+         if (error)
+            return core::system::exitFailure(error, ERROR_LOCATION);
+      }
+      else
+      {
+         // stdin mode - used when spawning sessions through the Job Spawner
+         // this current Launcher executable has been launched on some node in a cluster by the Job Spawner
+         // spawn the rsession process from information obtained via stdin
+
+         // read profile json from stdin
+         std::string input;
+         char ch;
+         while((ch = ::fgetc(stdin)) != EOF)
+            input.push_back(ch);
+
+         // parse input to json object
+         json::Value inputJsonValue;
+         if (!json::parse(input, &inputJsonValue))
+         {
+            LOG_ERROR_MESSAGE("Unable to parse input: " + input);
+            return EXIT_FAILURE;
+         }
+         if (inputJsonValue.type() != json::ObjectType)
+         {
+            LOG_ERROR_MESSAGE("Input json was not a json object: " + input);
+            return EXIT_FAILURE;
+         }
+
+         // convert json to launch profile
+         json::Object inputJson = inputJsonValue.get_obj();
+         r_util::SessionLaunchProfile profile =
+                           r_util::sessionLaunchProfileFromJson(inputJson);
+
+         error = launchSessionInProc(profile, readRVersions());
+         if (error)
+         {
+            LOG_ERROR(error);
+            return EXIT_FAILURE;
+         }
+      }
 
       return EXIT_SUCCESS;
    }

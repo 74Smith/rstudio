@@ -89,6 +89,11 @@ public:
       return projectSharingEnabled_;
    }
 
+   bool stdinMode() const
+   {
+      return stdinMode_;
+   }
+
 private:
    std::string serverUser_;
    std::string pamProfile_;
@@ -97,6 +102,7 @@ private:
    core::FilePath rVersionsPath_;
    std::string sharedStoragePath_;
    bool projectSharingEnabled_;
+   bool stdinMode_;
 };
 
 } // namespace launcher

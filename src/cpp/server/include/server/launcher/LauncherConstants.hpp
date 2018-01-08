@@ -13,8 +13,9 @@
  *
  */
 
-#define kLauncherSocketPath         "/tmp/rstudio-rserver/rserver-launcher.socket"
-#define kLauncherSharedSecretEnvVar "RS_LAUNCHER_SHARED_SECRET"
-#define kLauncherSharedSecretHeader "X-RS-Launcher-Secret"
-#define kLaunchEndpoint             "/launch-session"
-
+#define kLauncherSocketPath          "/tmp/rstudio-rserver/rserver-launcher.socket"
+#define kLauncherSharedSecretEnvVar  "RS_LAUNCHER_SHARED_SECRET"
+#define kLauncherEncryptedPasswordIv "LAUNCHER_ENCRYPTED_PASSWORD_IV"
+#define kLauncherSharedSecretHeader  "X-RS-Launcher-Secret"
+#define kLaunchEndpoint              "/launch-session"
+#define kLauncherStdinMode           "--stdin"

@@ -24,6 +24,10 @@
 #include <core/r_util/RSessionLaunchProfile.hpp>
 
 #include <core/http/LocalStreamAsyncClient.hpp>
+#include <core/http/SecureCookie.hpp>
+#include <core/http/TcpIpAsyncClient.hpp>
+
+#include <core/system/Crypto.hpp>
 
 #include <monitor/MonitorConstants.hpp>
 
@@ -38,6 +42,8 @@
 
 #include <server/ServerSessionManager.hpp>
 
+#include <impls/Job.hpp>
+
 #include "ServerPAMAuth.hpp"
 
 using namespace rstudio::core;
@@ -47,6 +53,18 @@ namespace server {
 namespace launcher {
 
 namespace {
+
+bool usePamSessions()
+{
+   return getServerBoolOption(kAuthPamSessionsEnabled) &&
+          server::license::isProfessionalEdition();
+}
+
+bool useSpawner()
+{
+   return getServerBoolOption(kSpawnerSessionsEnabled) &&
+         server::license::isProfessionalEdition();
+}
 
 void handleLaunchResponse(const http::Response& response)
 {
@@ -60,7 +78,8 @@ void handleLaunchError(const Error& error)
       LOG_ERROR(error);
 }
 
-Error addCredentials(r_util::SessionLaunchProfile* pProfile)
+Error addCredentials(r_util::SessionLaunchProfile* pProfile,
+                     bool encryptPassword)
 {
    if (passwordManager().isActive())
    {
@@ -74,23 +93,34 @@ Error addCredentials(r_util::SessionLaunchProfile* pProfile)
          return Error(errc::AuthenticationError, ERROR_LOCATION);
 
       // okay, add it to the profile
-      pProfile->password = std::string(pw);
+      if (!encryptPassword)
+         pProfile->password = std::string(pw);
+      else
+      {
+         // encrypt password using secure-cookie-key and random iv
+         std::string iv;
+         std::string encryptedPassword;
+         core::system::crypto::encryptDataAsBase64EncodedString(std::string(pw),
+                                                                http::secure_cookie::getKey(),
+                                                                &iv,
+                                                                &encryptedPassword);
+         pProfile->password = encryptedPassword;
+         pProfile->config.environment.push_back(std::make_pair(kLauncherEncryptedPasswordIv, iv));
+      }
    }
 
    return Success();
 }
 
-Error enqueueSessionLaunch(
-      boost::shared_ptr<secure_dictionary::SecureDictionary> ptrSecrets,
-      UidType serverUserUid,
-      boost::asio::io_service& ioService,
-      const r_util::SessionLaunchProfile& profile)
+core::Error writeSessionLaunchProfile(const r_util::SessionLaunchProfile& profile,
+                                      std::string* pStr,
+                                      bool encryptPassword = false)
 {
    // make a copy of the profile so we can modify it
    r_util::SessionLaunchProfile launchProfile = profile;
 
    // add credentials if necessary
-   Error error = addCredentials(&launchProfile);
+   Error error = addCredentials(&launchProfile, encryptPassword);
    if (error)
       return error;
 
@@ -99,6 +129,55 @@ Error enqueueSessionLaunch(
    json::Object profileJson = sessionLaunchProfileToJson(launchProfile);
    std::ostringstream ostr;
    json::write(profileJson, ostr);
+
+   *pStr = ostr.str();
+   return Success();
+}
+
+std::vector<std::string> getLauncherArgs()
+{
+   std::vector<std::string> args;
+   args.push_back("--server-user");
+   args.push_back(server::options().serverUser());
+   args.push_back("--" kServerProjectSharing);
+   args.push_back(server::getServerStringOption(kServerProjectSharing));
+   args.push_back("--" kSharedStoragePath);
+   args.push_back(server::options().getOverlayOption(kSharedStoragePath));
+
+   if (usePamSessions())
+   {
+      args.push_back("--pam-profile");
+      args.push_back(server::getServerStringOption(kAuthPamSessionsProfile));
+      args.push_back("--pam-sessions-close");
+      args.push_back(server::getServerStringOption(kAuthPamSessionsClose));
+   }
+
+   return args;
+}
+
+std::vector<std::string> getSpawnerLauncherArgs()
+{
+   std::vector<std::string> args = getLauncherArgs();
+
+   // spawner mode uses rserver-launcher in "stdin" mode
+   // this causes the executable to receive its command from stdin instead of reading from a socket
+   // this is done so that rserver-launcher can set up the session executable
+   // on the host picked by the spawner
+   args.push_back(kLauncherStdinMode);
+
+   return args;
+}
+
+Error enqueueSessionLaunch(
+      boost::shared_ptr<secure_dictionary::SecureDictionary> ptrSecrets,
+      UidType serverUserUid,
+      boost::asio::io_service& ioService,
+      const r_util::SessionLaunchProfile& profile)
+{
+   std::string profileStr;
+   Error error = writeSessionLaunchProfile(profile, &profileStr);
+   if (error)
+      return error;
 
    // emit launch request
    boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
@@ -109,7 +188,7 @@ Error enqueueSessionLaunch(
    http::Request& req = pClient->request();
    req.setMethod("POST"); 
    req.setUri(kLaunchEndpoint);
-   req.setBody(ostr.str());
+   req.setBody(profileStr);
    req.addHeader(http::Header(kLauncherSharedSecretHeader, 
             ptrSecrets->get(kLauncherSharedSecretEnvVar)));
    pClient->execute(handleLaunchResponse, handleLaunchError);
@@ -117,19 +196,58 @@ Error enqueueSessionLaunch(
    return Success();
 }
 
-bool usePamSessions()
+Error spawnerSessionLaunch(boost::asio::io_service& ioService,
+                           const r_util::SessionLaunchProfile& profile)
 {
-   return getServerBoolOption(kAuthPamSessionsEnabled) &&
-          server::license::isProfessionalEdition();
+   std::string profileStr;
+   Error error = writeSessionLaunchProfile(profile, &profileStr, true);
+   if (error)
+      return error;
+
+   boost::shared_ptr<http::IAsyncClient> pClient;
+   std::string addr = getServerStringOption(kSpawnerAddress);
+
+   FilePath socketPath(addr);
+   if (socketPath.exists())
+   {
+      // the address is a file - connect via unix domain socket
+      pClient.reset(new http::LocalStreamAsyncClient(ioService, socketPath));
+   }
+   else
+   {
+      std::string port = getServerStringOption(kSpawnerPort);
+      pClient.reset(new http::TcpIpAsyncClient(ioService, addr, port));
+   }
+
+   spawner::impls::Job job;
+   job.name = profile.context.scope.id();
+   job.user = profile.context.username;
+   job.exe = getServerStringOption(kLauncherPath);
+   job.args = getSpawnerLauncherArgs();
+   job.stdin = profileStr;
+
+   http::Request& req = pClient->request();
+   req.setMethod("POST");
+   req.setUri("v1/jobs");
+   req.setBody(json::write(job.toJson()));
+   pClient->execute(handleLaunchResponse, handleLaunchError);
+
+   return Success();
 }
 
 } // anonymous namespace
 
 Error initialize()
 {
-   // only use the supervisor when pam sessions are enabled
-   bool pamSessionsEnabled = usePamSessions();
-   if (pamSessionsEnabled)
+   // Only use the supervisor when pam sessions are enabled OR the spawner is used.
+   // In the case of the spawner, a slightly different launch path is used as
+   // rserver-launcher is spawned on-demand instead of one process servicing
+   // all launch requests.
+   if (useSpawner())
+   {
+      sessionManager().setSessionLaunchFunction(boost::bind(spawnerSessionLaunch, _1, _2));
+   }
+   else if (usePamSessions())
    {
       // generate a unique secret for the launcher 
       boost::shared_ptr<secure_dictionary::SecureDictionary> ptrSecrets = 
@@ -148,21 +266,9 @@ Error initialize()
 
       // install a custom handler for session launching
       sessionManager().setSessionLaunchFunction(
-            boost::bind(enqueueSessionLaunch, ptrSecrets, serverUser.userId, 
-                        _1, _2));
+               boost::bind(enqueueSessionLaunch, ptrSecrets, serverUser.userId, _1, _2));
 
-      // pass server-user
-      std::vector<std::string> args;
-      args.push_back("--server-user");
-      args.push_back(server::options().serverUser());
-      args.push_back("--pam-profile");
-      args.push_back(server::getServerStringOption(kAuthPamSessionsProfile));
-      args.push_back("--pam-sessions-close");
-      args.push_back(server::getServerStringOption(kAuthPamSessionsClose));
-      args.push_back("--" kServerProjectSharing);
-      args.push_back(server::getServerStringOption(kServerProjectSharing));
-      args.push_back("--" kSharedStoragePath);
-      args.push_back(server::options().getOverlayOption(kSharedStoragePath));
+      std::vector<std::string> args = getLauncherArgs();
 
       // environment
       core::system::Options environment;

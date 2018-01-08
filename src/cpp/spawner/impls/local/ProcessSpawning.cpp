@@ -36,13 +36,15 @@ using namespace core::system;
 namespace {
 
 std::string createSandboxLaunchProfile(const std::string& username,
-                                       const std::string& password = std::string())
+                                       const std::string& password = std::string(),
+                                       const std::string& stdin = std::string())
 {
    // create a launch profile for invoking the sandbox
    // the launch profile is needed to specify various options to rsandbox
    r_util::SessionLaunchProfile profile;
    profile.context.username = username;
    profile.password = password;
+   profile.config.stdInput = stdin;
 
    // serialize to json
    json::Object profileJson = r_util::sessionLaunchProfileToJson(profile);
@@ -151,6 +153,7 @@ Error runCommand(const std::string& command, const std::string& username,
 
 Error runCommandAsync(AsioProcessSupervisor& supervisor,
                       const std::string& command, const std::vector<std::string>& args,
+                      const std::string& stdin,
                       const std::vector<std::pair<std::string, std::string> >& environment,
                       const std::string& username, const std::string& stdoutFile,
                       const std::string& stderrFile, const std::string& workingDirectory,
@@ -163,7 +166,7 @@ Error runCommandAsync(AsioProcessSupervisor& supervisor,
                                                            workingDirectory, pamProfile, mounts);
 
    // create a launch profile, which is required by rsandbox to supply various options
-   std::string launchProfile = createSandboxLaunchProfile(username, password);
+   std::string launchProfile = createSandboxLaunchProfile(username, password, stdin);
 
    // spawn an asynchronous rsandbox child process
    ProcessOptions options;
@@ -193,7 +196,7 @@ Error runCommandAsync(AsioProcessSupervisor& supervisor,
                       boost::shared_ptr<AsioAsyncChildProcess>* pChild)
 {
    std::string empty;
-   return runCommandAsync(supervisor, command, std::vector<std::string>(), Options(), username,
+   return runCommandAsync(supervisor, command, std::vector<std::string>(), empty, Options(), username,
                           empty, empty, empty, empty, empty, std::vector<Mount>(), callbacks, pChild);
 }
 

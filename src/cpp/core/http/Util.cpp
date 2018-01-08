@@ -21,6 +21,7 @@
 #include <sstream>
 #include <algorithm>
 
+#include <boost/asio.hpp>
 #include <boost/tokenizer.hpp>
 #include <boost/algorithm/string/trim.hpp>
 #include <boost/regex.hpp>
@@ -474,6 +475,13 @@ std::string formatMessageAsHttpChunk(const std::string& message)
    std::stringstream sstr;
    sstr << std::hex << message.size() << "\r\n" << message << "\r\n";
    return sstr.str();
+}
+
+bool isIpAddress(const std::string& str)
+{
+   boost::system::error_code err;
+   boost::asio::ip::address::from_string(str, err);
+   return !err;
 }
 
 

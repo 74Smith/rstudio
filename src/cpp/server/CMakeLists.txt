@@ -152,6 +152,7 @@ include_directories(
    ${MONITOR_SOURCE_DIR}/include
    ${ACLS_SOURCE_DIR}/include
    ${SESSION_SOURCE_DIR}/include
+   ${SPAWNER_IMPLS_SOURCE_DIR}/include
 )
 
 # define executable
@@ -168,6 +169,7 @@ endif()
 target_link_libraries(rserver
    rstudio-core
    rstudio-monitor
+   rstudio-spawner-impls-lib
    ${SERVER_SYSTEM_LIBRARIES}
 )
 
