@@ -28,7 +28,7 @@ fi
 
 
 echo Running 'core' tests...
-$VALGRIND ${CMAKE_CURRENT_BINARY_DIR}/core/$RSTUDIO_CORETEST_BIN
+$VALGRIND ${CMAKE_CURRENT_BINARY_DIR}/core/$RSTUDIO_CORETEST_BIN -s
 checkUnitTestFailure
 
 echo Running 'rsession' tests...
@@ -36,6 +36,10 @@ if [ -e ${CMAKE_CURRENT_BINARY_DIR}/conf/rdesktop-dev.conf ]
 then
    SESSION_CONF_FILE=${CMAKE_CURRENT_BINARY_DIR}/conf/rdesktop-dev.conf
 else
+   # set R environment variables needed by rsession tests
+   export R_HOME=$(R --slave --vanilla -e "cat(paste(R.home('home'),sep=':'))")
+   export R_DOC_DIR=$(R --slave --vanilla -e "cat(paste(R.home('doc'),sep=':'))")
+
    SESSION_CONF_FILE=${CMAKE_CURRENT_BINARY_DIR}/conf/rsession-dev.conf
 fi
    
@@ -47,18 +51,18 @@ checkUnitTestFailure
 if [ -e ${CMAKE_CURRENT_BINARY_DIR}/server/filebase ]
 then
     echo Running 'filebase' tests...
-    $VALGRIND ${CMAKE_CURRENT_BINARY_DIR}/server/filebase/filebase-tests
+    $VALGRIND ${CMAKE_CURRENT_BINARY_DIR}/server/filebase/filebase-tests -s
     checkUnitTestFailure
 fi
 
 if [ -e ${CMAKE_CURRENT_BINARY_DIR}/spawner ]
 then
    echo Running 'spawner' tests...
-   sudo $VALGRIND ${CMAKE_CURRENT_BINARY_DIR}/spawner/spawner-tests
+   sudo $VALGRIND ${CMAKE_CURRENT_BINARY_DIR}/spawner/spawner-tests -s
    checkUnitTestFailure
 
    echo Running 'local spawner' tests
-   sudo $VALGRIND ${CMAKE_CURRENT_BINARY_DIR}/spawner/impls/local/local-spawner-tests
+   sudo $VALGRIND ${CMAKE_CURRENT_BINARY_DIR}/spawner/impls/local/local-spawner-tests -s
    checkUnitTestFailure
 fi
 

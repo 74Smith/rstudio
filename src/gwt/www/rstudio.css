@@ -1,7 +1,7 @@
 /*
  * rstudio.css
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * This program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
@@ -27,6 +27,21 @@ body, td {
   padding: 8px;
   -moz-border-radius: 5px;
   -webkit-border-radius: 5px;
+  overflow: hidden;
+}
+#logo {
+  width: 50%;
+  float: left;
+}
+#licensed-to {
+  width: 50%;
+  float: right;
+  margin-top: 0.5em;
+  text-align: right;
+}
+#license-prefix {
+  opacity: 0.5;
+  font-weight: normal;
 }
 #border {
   width: 300px;

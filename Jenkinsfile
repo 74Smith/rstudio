@@ -58,7 +58,6 @@ def run_tests(type, flavor, variant) {
   } catch(err) {
     currentBuild.result = "UNSTABLE"
   }
-
 }
 
 def s3_upload(type, flavor, os, arch) {
