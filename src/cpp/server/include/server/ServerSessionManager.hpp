@@ -23,6 +23,7 @@
 #include <boost/signals.hpp>
 #include <boost/asio/io_service.hpp>
 
+#include <core/http/Request.hpp>
 #include <core/Thread.hpp>
 
 #include <core/system/PosixSystem.hpp>
@@ -59,13 +60,15 @@ private:
 public:
    // launching
    core::Error launchSession(boost::asio::io_service& ioService,
-                             const core::r_util::SessionContext& context);
+                             const core::r_util::SessionContext& context,
+                             const core::http::Request& request);
    void removePendingLaunch(const core::r_util::SessionContext& context);
 
    // set a custom session launcher
    typedef boost::function<core::Error(
                            boost::asio::io_service&,
-                           const core::r_util::SessionLaunchProfile&)>
+                           const core::r_util::SessionLaunchProfile&,
+                           const core::http::Request&)>
                                                   SessionLaunchFunction;
    void setSessionLaunchFunction(const SessionLaunchFunction& launchFunction);
 

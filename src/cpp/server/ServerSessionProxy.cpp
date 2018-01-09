@@ -106,7 +106,7 @@ Error launchSessionRecovery(
    // attempt to launch the session only if this is the first recovery attempt
    if (firstAttempt)
       return sessionManager().launchSession(ptrConnection->ioService(), 
-            context);
+            context, request);
    else
       return Success();
 }

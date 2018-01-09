@@ -23,6 +23,8 @@
 #include <core/r_util/RVersionsPosix.hpp>
 #include <core/r_util/RSessionLaunchProfile.hpp>
 
+
+#include <core/http/Cookie.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/http/SecureCookie.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
@@ -159,45 +161,35 @@ std::vector<std::string> getSpawnerLauncherArgs()
 {
    std::vector<std::string> args = getLauncherArgs();
 
+   if (!usePamSessions())
+   {
+      // disable PAM sessions when launching rserver-launcher if the setting is disabled
+      args.push_back("--pam-sessions-enabled");
+      args.push_back("0");
+   }
+
    // spawner mode uses rserver-launcher in "stdin" mode
    // this causes the executable to receive its command from stdin instead of reading from a socket
    // this is done so that rserver-launcher can set up the session executable
    // on the host picked by the spawner
-   args.push_back(kLauncherStdinMode);
+   args.push_back("--" kLauncherStdinMode);
 
    return args;
 }
 
-Error enqueueSessionLaunch(
-      boost::shared_ptr<secure_dictionary::SecureDictionary> ptrSecrets,
-      UidType serverUserUid,
-      boost::asio::io_service& ioService,
-      const r_util::SessionLaunchProfile& profile)
+std::string createSpawnerAuthCookie(const std::string& username, const http::Request& request)
 {
-   std::string profileStr;
-   Error error = writeSessionLaunchProfile(profile, &profileStr);
-   if (error)
-      return error;
+   http::Cookie authCookie =
+         http::secure_cookie::createSecureCookie("user-id", username, request,
+                                                 boost::posix_time::time_duration(1, 0, 0, 0),
+                                                 "/", false);
 
-   // emit launch request
-   boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
-    new http::LocalStreamAsyncClient(ioService, 
-         FilePath(std::string(kLauncherSocketPath)),
-         false, // log to stderr
-         serverUserUid));
-   http::Request& req = pClient->request();
-   req.setMethod("POST"); 
-   req.setUri(kLaunchEndpoint);
-   req.setBody(profileStr);
-   req.addHeader(http::Header(kLauncherSharedSecretHeader, 
-            ptrSecrets->get(kLauncherSharedSecretEnvVar)));
-   pClient->execute(handleLaunchResponse, handleLaunchError);
-
-   return Success();
+   return authCookie.cookieHeaderValue();
 }
 
 Error spawnerSessionLaunch(boost::asio::io_service& ioService,
-                           const r_util::SessionLaunchProfile& profile)
+                           const r_util::SessionLaunchProfile& profile,
+                           const http::Request& request)
 {
    std::string profileStr;
    Error error = writeSessionLaunchProfile(profile, &profileStr, true);
@@ -225,11 +217,48 @@ Error spawnerSessionLaunch(boost::asio::io_service& ioService,
    job.exe = getServerStringOption(kLauncherPath);
    job.args = getSpawnerLauncherArgs();
    job.stdin = profileStr;
+   job.cluster = getServerStringOption(kSpawnerDefaultCluster);
 
    http::Request& req = pClient->request();
    req.setMethod("POST");
-   req.setUri("v1/jobs");
+   req.setUri("/v1/jobs");
    req.setBody(json::write(job.toJson()));
+   req.setHeader("Cookie", createSpawnerAuthCookie(profile.context.username, request));
+   pClient->execute(handleLaunchResponse, handleLaunchError);
+
+   return Success();
+}
+
+Error enqueueSessionLaunch(
+      boost::shared_ptr<secure_dictionary::SecureDictionary> ptrSecrets,
+      UidType serverUserUid,
+      boost::asio::io_service& ioService,
+      const r_util::SessionLaunchProfile& profile,
+      const http::Request& request)
+{
+   // short circuit - if we are in Spawner mode and this is a request to launch an actual session
+   // use the spawnerSessionLaunch function to route this request through the Job Spawner
+   if (useSpawner() && profile.executablePath.find("rsession") != std::string::npos)
+      return spawnerSessionLaunch(ioService, profile, request);
+
+   // otherwise, use the traditional launching mechanism
+   std::string profileStr;
+   Error error = writeSessionLaunchProfile(profile, &profileStr);
+   if (error)
+      return error;
+
+   // emit launch request
+   boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
+    new http::LocalStreamAsyncClient(ioService, 
+         FilePath(std::string(kLauncherSocketPath)),
+         false, // log to stderr
+         serverUserUid));
+   http::Request& req = pClient->request();
+   req.setMethod("POST"); 
+   req.setUri(kLaunchEndpoint);
+   req.setBody(profileStr);
+   req.addHeader(http::Header(kLauncherSharedSecretHeader, 
+            ptrSecrets->get(kLauncherSharedSecretEnvVar)));
    pClient->execute(handleLaunchResponse, handleLaunchError);
 
    return Success();
@@ -239,60 +268,49 @@ Error spawnerSessionLaunch(boost::asio::io_service& ioService,
 
 Error initialize()
 {
-   // Only use the supervisor when pam sessions are enabled OR the spawner is used.
-   // In the case of the spawner, a slightly different launch path is used as
-   // rserver-launcher is spawned on-demand instead of one process servicing
-   // all launch requests.
-   if (useSpawner())
+   // generate a unique secret for the launcher
+   boost::shared_ptr<secure_dictionary::SecureDictionary> ptrSecrets =
+      boost::make_shared<secure_dictionary::SecureDictionary>();
+   ptrSecrets->allocate();
+   ptrSecrets->set(kLauncherSharedSecretEnvVar,
+                   core::system::generateUuid());
+
+   // look up the user ID for the server user (we expect the socket to be
+   // owned by this user)
+   core::system::user::User serverUser;
+   Error error = core::system::user::userFromUsername(
+         options().serverUser(), &serverUser);
+   if (error)
+      return error;
+
+   // install a custom handler for session launching
+   sessionManager().setSessionLaunchFunction(
+            boost::bind(enqueueSessionLaunch, ptrSecrets, serverUser.userId, _1, _2, _3));
+
+   std::vector<std::string> args = getLauncherArgs();
+
+   // environment
+   core::system::Options environment;
+   environment.push_back(std::make_pair(
+                              kMonitorSharedSecretEnvVar,
+                              server::options().monitorSharedSecret()));
+   environment.push_back(std::make_pair(
+                              kLauncherSharedSecretEnvVar,
+                              ptrSecrets->get(kLauncherSharedSecretEnvVar)));
+   if (getServerBoolOption(kServerRVersionsMultiple))
    {
-      sessionManager().setSessionLaunchFunction(boost::bind(spawnerSessionLaunch, _1, _2));
-   }
-   else if (usePamSessions())
-   {
-      // generate a unique secret for the launcher 
-      boost::shared_ptr<secure_dictionary::SecureDictionary> ptrSecrets = 
-         boost::make_shared<secure_dictionary::SecureDictionary>();
-      ptrSecrets->allocate();
-      ptrSecrets->set(kLauncherSharedSecretEnvVar, 
-                      core::system::generateUuid());
-
-      // look up the user ID for the server user (we expect the socket to be
-      // owned by this user)
-      core::system::user::User serverUser;
-      Error error = core::system::user::userFromUsername(
-            options().serverUser(), &serverUser);
-      if (error)
-         return error;
-
-      // install a custom handler for session launching
-      sessionManager().setSessionLaunchFunction(
-               boost::bind(enqueueSessionLaunch, ptrSecrets, serverUser.userId, _1, _2));
-
-      std::vector<std::string> args = getLauncherArgs();
-
-      // environment
-      core::system::Options environment;
       environment.push_back(std::make_pair(
-                                 kMonitorSharedSecretEnvVar,
-                                 server::options().monitorSharedSecret()));
-      environment.push_back(std::make_pair(
-                                 kLauncherSharedSecretEnvVar,
-                                 ptrSecrets->get(kLauncherSharedSecretEnvVar)));
-      if (getServerBoolOption(kServerRVersionsMultiple))
-      {
-         environment.push_back(std::make_pair(
-                                 kRStudioRVersionsPath,
-                                 server::getServerPathOption(kRVersionsPath)
-                                                             .absolutePath()));
-      }
-
-      // register the launcher executable with the process monitor
-      processMonitor().registerProcess(
-        getServerPathOption(kLauncherPath),
-        args,
-        environment,
-        true);
+                              kRStudioRVersionsPath,
+                              server::getServerPathOption(kRVersionsPath)
+                                                          .absolutePath()));
    }
+
+   // register the launcher executable with the process monitor
+   processMonitor().registerProcess(
+     getServerPathOption(kLauncherPath),
+     args,
+     environment,
+     true);
 
    return Success();
 }

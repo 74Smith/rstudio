@@ -56,15 +56,25 @@ const char * const kProgramIdentity = "rserver-launcher";
 void executePrivileged(boost::function<void()> func)
 {
    using namespace rstudio::core::system;
-   Error error = restorePriv();
-   if (error)
-      LOG_ERROR(error);
+
+   // only assume privilege if we are not in stdin mode
+   // stdin mode (used for the Job Spawner), runs this process as the session user
+   // and is not privileged
+   if (!options().stdinMode())
+   {
+      Error error = restorePriv();
+      if (error)
+         LOG_ERROR(error);
+   }
 
    func();
 
-   error = temporarilyDropPriv(rstudio::launcher::options().serverUser());
-   if (error)
-      LOG_ERROR(error);
+   if (!options().stdinMode())
+   {
+      Error error = temporarilyDropPriv(rstudio::launcher::options().serverUser());
+      if (error)
+         LOG_ERROR(error);
+   }
 }
 
 void onSessionExit(int exitStatus,
@@ -100,29 +110,32 @@ Error setupSession(r_util::SessionLaunchProfile& profile,
                   boost::shared_ptr<PAMSession>& pPAM,
                   core::system::ProcessConfigFilter* pProcessConfigFilter)
 {
-   // initiate a PAM session -- create as shared_ptr so that we
-   // can bind it into the child process exit handler
-   pPAM.reset(new PAMSession(options().pamProfile(), false, options().pamSessionsClose()));
-
-   // login (assume priv first)
-   executePrivileged(boost::bind(&PAMSession::login, pPAM,
-                                 profile.context.username, profile.password));
-   if (pPAM->status() != PAM_SUCCESS)
-      return systemError(pPAM->status(), ERROR_LOCATION);
-
-   // append PAM environment to config
-   for (core::system::Options::const_iterator
-          it = pPAM->environment().begin();
-          it != pPAM->environment().end();
-          ++it)
-   {
-      core::system::setenv(&profile.config.environment, it->first, it->second);
-   }
-
    // add process config filter if we aren't in development mode
    *pProcessConfigFilter = session::processConfigFilter(rVersions,
                                                 options().projectSharingEnabled(),
                                                 options().sharedStoragePath());
+
+   if (options().pamSessionsEnabled())
+   {
+      // initiate a PAM session -- create as shared_ptr so that we
+      // can bind it into the child process exit handler
+      pPAM.reset(new PAMSession(options().pamProfile(), false, options().pamSessionsClose()));
+
+      // login (assume priv first)
+      executePrivileged(boost::bind(&PAMSession::login, pPAM,
+                                    profile.context.username, profile.password));
+      if (pPAM->status() != PAM_SUCCESS)
+         return systemError(pPAM->status(), ERROR_LOCATION);
+
+      // append PAM environment to config
+      for (core::system::Options::const_iterator
+             it = pPAM->environment().begin();
+             it != pPAM->environment().end();
+             ++it)
+      {
+         core::system::setenv(&profile.config.environment, it->first, it->second);
+      }
+   }
 
    return Success();
 }
@@ -166,16 +179,20 @@ Error launchSessionInProc(r_util::SessionLaunchProfile& profile,
 
    Error error = setupSession(profile, rVersions, pPAM, &processConfigFilter);
    if (error)
-      return error;
+   {
+      // if PAM initialization fails, continue anyway (we consider it best effort for the Job Spawner)
+      LOG_ERROR(error);
+   }
 
    // replace this executable with the session itself
    // there is no point in keeping this process around as the parent of the session
    // since the role of this Launcher process in the Job Spawning pipeline is simply
    // to properly setup the session environment
 
-   error = core::system::runProcess(profile.executablePath,
-                                    pPAM->user(), profile.config,
-                                    processConfigFilter);
+   // if PAM is enabled, use whatever user was obtained from the PAM context
+   // (in case it overrides the launch context username)
+   std::string user = pPAM ? pPAM->user() : profile.context.username;
+   error = core::system::runProcess(profile.executablePath, "", profile.config, processConfigFilter);
 
    // runProcess only returns if there is an error
    return error;
@@ -187,7 +204,7 @@ Error launchSessionInProc(r_util::SessionLaunchProfile& profile,
 int main(int argc, char * const argv[]) 
 {
    try
-   { 
+   {
       // initialize log
       initializeSystemLog(kProgramIdentity, core::system::kLogLevelWarning);
 
@@ -195,13 +212,6 @@ int main(int argc, char * const argv[])
       Error error = core::system::ignoreSignal(core::system::SigPipe);
       if (error)
          LOG_ERROR(error);
-
-      // must have priv to run
-      if (!core::system::realUserIsRoot())
-      {
-         LOG_ERROR_MESSAGE("Must run rserver-launcher as root");
-         return EXIT_FAILURE;
-      }
 
       // restrict core dumps (shared secret in memory)
       error = core::system::restrictCoreDumps();
@@ -214,14 +224,21 @@ int main(int argc, char * const argv[])
       if ( status.exit() )
          return status.exitCode() ;
 
-      // drop priv
-      error = core::system::temporarilyDropPriv(options.serverUser());
-      if (error)
-         return core::system::exitFailure(error, ERROR_LOCATION);
-
       if (!options.stdinMode())
       {
          // default mode - this launcher process runs as a service that launches all rsession processes
+
+         // must have priv to run
+         if (!core::system::realUserIsRoot())
+         {
+            LOG_ERROR_MESSAGE("Must run rserver-launcher as root");
+            return EXIT_FAILURE;
+         }
+
+         // drop priv
+         error = core::system::temporarilyDropPriv(options.serverUser());
+         if (error)
+            return core::system::exitFailure(error, ERROR_LOCATION);
 
          // create a child process tracker
          using namespace core::system;
@@ -263,6 +280,7 @@ int main(int argc, char * const argv[])
             LOG_ERROR_MESSAGE("Unable to parse input: " + input);
             return EXIT_FAILURE;
          }
+
          if (inputJsonValue.type() != json::ObjectType)
          {
             LOG_ERROR_MESSAGE("Input json was not a json object: " + input);

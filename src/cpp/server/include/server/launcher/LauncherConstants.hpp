@@ -18,4 +18,4 @@
 #define kLauncherEncryptedPasswordIv "LAUNCHER_ENCRYPTED_PASSWORD_IV"
 #define kLauncherSharedSecretHeader  "X-RS-Launcher-Secret"
 #define kLaunchEndpoint              "/launch-session"
-#define kLauncherStdinMode           "--stdin"
+#define kLauncherStdinMode           "stdin"

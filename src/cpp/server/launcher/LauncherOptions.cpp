@@ -62,13 +62,16 @@ ProgramStatus Options::read(int argc, char * const argv[])
       ("pam-sessions-close",
        value<bool>(&pamSessionsClose_),
        "close PAM session when R session exits")
+      ("pam-sessions-enabled",
+       value<bool>(&pamSessionsEnabled_)->default_value(true),
+       "whether or not to use PAM sessions (only used for Spawner launching)")
       (kSharedStoragePath,
        value<std::string>(&sharedStoragePath_)->default_value(""))
       (kServerProjectSharing,
        value<bool>(&projectSharingEnabled_),
        "allow project sharing")
       (kLauncherStdinMode,
-       bool_switch(&stdinMode_),
+       bool_switch(&stdinMode_)->default_value(false),
        "read from stdin instead of socket");
    
    // define program options (allow positional specification)
