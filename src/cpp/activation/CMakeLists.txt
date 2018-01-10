@@ -57,8 +57,10 @@ endif()
 # configuration
 if("$ENV{LIMELM_VERSION_GUID}" STREQUAL "")
   if(RSTUDIO_SERVER)
+    # RStudio Server Pro
     set(LIMELM_VERSION_GUID "2c36f365521e038cd9e659.78188028")
   else()
+    # RStudio Desktop Pro
     set(LIMELM_VERSION_GUID "7a02c7d59b05923defeb1.71432532")
   endif()
 else()
@@ -82,6 +84,13 @@ if("$ENV{LICENSE_MANAGER_INSTALL_BIN}" STREQUAL "")
   set(LICENSE_MANAGER_INSTALL_BIN "${RSTUDIO_INSTALL_BIN}")
 else()
   set(LICENSE_MANAGER_INSTALL_BIN $ENV{LICENSE_MANAGER_INSTALL_BIN})
+endif()
+if("$ENV{LICENSE_MANAGER_DEFAULT_PORT}" STREQUAL "")
+  # default license server port for RStudio Server
+  set(LICENSE_MANAGER_DEFAULT_PORT "8989")
+else()
+  # used when building a license manager for another RStudio product
+  set(LICENSE_MANAGER_DEFAULT_PORT $ENV{LICENSE_MANAGER_DEFAULT_PORT})
 endif()
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/limelm-config.h.in
                ${CMAKE_CURRENT_BINARY_DIR}/limelm-config.h)
