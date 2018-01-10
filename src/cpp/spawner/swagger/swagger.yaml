@@ -375,6 +375,9 @@ definitions:
         items:
           type: "string"
         description: "Array of arguments to pass to the command or executable."
+      stdin:
+        type: "string"
+        description: "Data to be written to stdin when the job process is launched."
       environment:
         type: "array"
         items:
