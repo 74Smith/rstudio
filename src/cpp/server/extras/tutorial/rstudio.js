@@ -1,7 +1,7 @@
 /*
  * rstudio.js
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -94,6 +94,10 @@ var RStudio = (function () {
       _invoke("createNewProj", [projDir, parentDir, createRepo ? "true" : "false"]);
    }
 
+   function openProj(projFile) {
+      _invoke("openProj", [projFile]);
+   }
+
    function _invoke(method, params) {
       _iframe.contentWindow.postMessage({
          type: "TutorialApi",
@@ -120,6 +124,7 @@ var RStudio = (function () {
       quitSession: quitSession,
       createProjFromGit: createProjFromGit,
       createNewProj: createNewProj,
+      openProj: openProj,
       cleanUp: cleanUp
    };
 

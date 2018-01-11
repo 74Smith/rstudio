@@ -1,7 +1,7 @@
 /*
  * ApplicationTutorialApiPro.java
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -29,6 +29,7 @@ import org.rstudio.studio.client.common.filetypes.events.OpenPresentationSourceF
 import org.rstudio.studio.client.common.vcs.VCSConstants;
 import org.rstudio.studio.client.projects.events.NewProjectFolderEvent;
 import org.rstudio.studio.client.projects.events.NewProjectFromVcsEvent;
+import org.rstudio.studio.client.projects.events.SwitchToProjectEvent;
 import org.rstudio.studio.client.server.VoidServerRequestCallback;
 import org.rstudio.studio.client.workbench.WorkbenchContext;
 import org.rstudio.studio.client.workbench.commands.Commands;
@@ -150,6 +151,9 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
             createNewProj: $entry(function(projDir, parentDir, createRepo) {
                thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::createNewProj(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)(projDir, parentDir, createRepo);
             }),
+            openProj: $entry(function(projFile) {
+               thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::openProj(Ljava/lang/String;)(projFile);
+            })
          };
       
       })();  
@@ -205,6 +209,8 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
          createProjFromGit(params.get(0), params.get(1), params.get(2));
       else if (message.getMethod().equals("createNewProj"))
          createNewProj(params.get(0), params.get(1), params.get(2));
+      else if (message.getMethod().equals("openProj"))
+         openProj(params.get(0));
    }
    
    private void consoleInput(String code)
@@ -304,6 +310,11 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
             projDir,
             parentDir,
             Boolean.parseBoolean(createRepo.trim())));
+   }
+   
+   private void openProj(String projFile)
+   {
+      eventBus_.fireEvent(new SwitchToProjectEvent(projFile, true, "openProj"));
    }
 
    private String normalizePath(String path)
