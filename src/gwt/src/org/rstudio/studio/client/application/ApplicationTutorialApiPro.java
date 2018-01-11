@@ -21,7 +21,9 @@ import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.dom.PostMessageEvent;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.studio.client.application.events.EventBus;
+import org.rstudio.studio.client.application.model.ApplicationServerOperations;
 import org.rstudio.studio.client.common.FilePathUtils;
+import org.rstudio.studio.client.common.SimpleRequestCallback;
 import org.rstudio.studio.client.common.codetools.RCompletionType;
 import org.rstudio.studio.client.common.filetypes.FileTypeRegistry;
 import org.rstudio.studio.client.common.filetypes.TextFileType;
@@ -56,6 +58,7 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
                              EventBus eventBus, 
                              Commands commands,
                              WorkbenchServerOperations server,
+                             ApplicationServerOperations appServer,
                              Provider<WorkbenchContext> pWorkbenchContext,
                              Provider<FileTypeRegistry> pFileTypeRegistry)
    {
@@ -64,6 +67,7 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
       server_ = server;
       pWorkbenchContext_ = pWorkbenchContext;
       pFileTypeRegistry_ = pFileTypeRegistry;
+      appServer_ = appServer;
       
       eventBus_.addHandler(SessionInitEvent.TYPE, (SessionInitEvent) -> {
          try
@@ -106,13 +110,13 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
       });
    }
    
-   private final native void messageToParent(ApplicationTutorialEvent.Data message,
+   private native void messageToParent(ApplicationTutorialEvent.Data message,
                                              String clientOrigin) /*-{
       var str = JSON.stringify(message);
       $wnd.parent.postMessage(str, clientOrigin);
    }-*/;
    
-   private final native void exportJsApi() /*-{
+   private native void exportJsApi() /*-{
       
       var thiz = this;
         
@@ -160,7 +164,7 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
      
    }-*/;
    
-   private final native void exportPostMessageApi(String clientOrigin) /*-{
+   private native void exportPostMessageApi(String clientOrigin) /*-{
    
       var thiz = this;
    
@@ -312,9 +316,26 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
             Boolean.parseBoolean(createRepo.trim())));
    }
    
-   private void openProj(String projFile)
+   private void openProj(final String projFolder)
    {
-      eventBus_.fireEvent(new SwitchToProjectEvent(projFile, true, "openProj"));
+      appServer_.findProjectInFolder(projFolder, new SimpleRequestCallback<String>() {
+
+         @Override
+         public void onResponseReceived(String foundProjFile)
+         {
+            final String api = "openProj";
+            if (StringUtil.isNullOrEmpty(foundProjFile))
+            {
+               eventBus_.fireEvent(new ApplicationTutorialEvent(
+                     ApplicationTutorialEvent.API_ERROR, api,
+                     "Unable to find .Rproj file in [" + projFolder + "]"));
+            }
+            else
+            {
+               eventBus_.fireEvent(new SwitchToProjectEvent(foundProjFile, true, api));
+            }
+         }
+      });
    }
 
    private String normalizePath(String path)
@@ -341,5 +362,6 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
    private final Provider<WorkbenchContext> pWorkbenchContext_;
    private final Provider<FileTypeRegistry> pFileTypeRegistry_;
    private final WorkbenchServerOperations server_;
+   private final ApplicationServerOperations appServer_;
    
 }
