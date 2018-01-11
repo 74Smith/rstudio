@@ -89,7 +89,7 @@ The **RStudio** object supports the following methods:
 
 ### Parent Callbacks
 
-The single string argument passed to the callback is JSON of the form `{"message": "<METHOD>"}` where <METHOD> is one of the following strings:
+The single string argument passed to the callback is JSON of the form `{"message": "<METHOD>"}` where `<METHOD>` is one of the following strings:
 
 | Method | Description | Example payload |
 |---|---|---|

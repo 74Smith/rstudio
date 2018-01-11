@@ -1,7 +1,7 @@
 /*
  * SharedProjectPro.java
  *
- * Copyright (C) 2009-15 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -263,7 +263,7 @@ public class SharedProjectPro extends SharedProject
          @Override
          public void execute()
          {
-            pAppQuit_.get().performQuit(false);
+            pAppQuit_.get().performQuit(null, false);
          }
       });
       RStudioGinjector.INSTANCE.getGlobalDisplay().showGenericDialog(
