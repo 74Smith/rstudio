@@ -1,7 +1,7 @@
 /*
  * ActivationContextRemote.cpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -417,7 +417,7 @@ void ActivationContextRemote::signalHandler(
 int ActivationContextRemote::saveServer(const std::string& server)
 {
    std::vector<std::string> host = core::algorithm::split(server, ":");
-   short port = 8989;
+   short port = LICENSE_MANAGER_DEFAULT_PORT;
    if (host.size() > 1)
       port = safe_convert::stringTo<short>(host[1], port);
    PLATFORM_STR hostStr(utf8ToPlatform(host[0]));
