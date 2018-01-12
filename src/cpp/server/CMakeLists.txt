@@ -67,6 +67,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerSessionRpc.cpp
    ServerSharedStorage.cpp
    ServerUserProfiles.cpp
+   ServerSpawner.cpp
    google_auth/AccountsMapping.cpp
    google_auth/ServerGoogleOAuth.cpp
    load_balancer/CityHash.cpp

@@ -44,9 +44,8 @@
 
 #include <server/ServerSessionManager.hpp>
 
-#include <impls/Job.hpp>
-
 #include "ServerPAMAuth.hpp"
+#include "ServerSpawner.hpp"
 
 using namespace rstudio::core;
 
@@ -68,6 +67,12 @@ bool useSpawner()
          server::license::isProfessionalEdition();
 }
 
+bool spawnerSsl()
+{
+   // TO-DO: Implement
+   return false;
+}
+
 void handleLaunchResponse(const http::Response& response)
 {
    // no action necessary here (this just lets us know that the session
@@ -80,11 +85,18 @@ void handleLaunchError(const Error& error)
       LOG_ERROR(error);
 }
 
-Error addCredentials(r_util::SessionLaunchProfile* pProfile,
-                     bool encryptPassword)
+Error addCredentials(r_util::SessionLaunchProfile* pProfile)
 {
    if (passwordManager().isActive())
    {
+      if (useSpawner() && !spawnerSsl())
+      {
+         // if we are launching sessions through the spawner, we can only safely forward
+         // the user's password over an SSL connection, otherwise it could be sniffed
+         // if SSL is not enabled, do not forward the password
+         return Success();
+      }
+
       // do we have a password?
       const char * pw = passwordManager().get(pProfile->context.username);
       if (pw == NULL)
@@ -95,34 +107,20 @@ Error addCredentials(r_util::SessionLaunchProfile* pProfile,
          return Error(errc::AuthenticationError, ERROR_LOCATION);
 
       // okay, add it to the profile
-      if (!encryptPassword)
-         pProfile->password = std::string(pw);
-      else
-      {
-         // encrypt password using secure-cookie-key and random iv
-         std::string iv;
-         std::string encryptedPassword;
-         core::system::crypto::encryptDataAsBase64EncodedString(std::string(pw),
-                                                                http::secure_cookie::getKey(),
-                                                                &iv,
-                                                                &encryptedPassword);
-         pProfile->password = encryptedPassword;
-         pProfile->config.environment.push_back(std::make_pair(kLauncherEncryptedPasswordIv, iv));
-      }
+      pProfile->password = std::string(pw);
    }
 
    return Success();
 }
 
 core::Error writeSessionLaunchProfile(const r_util::SessionLaunchProfile& profile,
-                                      std::string* pStr,
-                                      bool encryptPassword = false)
+                                      std::string* pStr)
 {
    // make a copy of the profile so we can modify it
    r_util::SessionLaunchProfile launchProfile = profile;
 
    // add credentials if necessary
-   Error error = addCredentials(&launchProfile, encryptPassword);
+   Error error = addCredentials(&launchProfile);
    if (error)
       return error;
 
@@ -177,56 +175,19 @@ std::vector<std::string> getSpawnerLauncherArgs()
    return args;
 }
 
-std::string createSpawnerAuthCookie(const std::string& username, const http::Request& request)
-{
-   http::Cookie authCookie =
-         http::secure_cookie::createSecureCookie("user-id", username, request,
-                                                 boost::posix_time::time_duration(1, 0, 0, 0),
-                                                 "/", false);
-
-   return authCookie.cookieHeaderValue();
-}
-
 Error spawnerSessionLaunch(boost::asio::io_service& ioService,
                            const r_util::SessionLaunchProfile& profile,
                            const http::Request& request)
 {
-   std::string profileStr;
-   Error error = writeSessionLaunchProfile(profile, &profileStr, true);
+   // add credentials (if possible) to the launch profile
+   r_util::SessionLaunchProfile launchProfile = profile;
+
+   Error error = addCredentials(&launchProfile);
    if (error)
       return error;
 
-   boost::shared_ptr<http::IAsyncClient> pClient;
-   std::string addr = getServerStringOption(kSpawnerAddress);
-
-   FilePath socketPath(addr);
-   if (socketPath.exists())
-   {
-      // the address is a file - connect via unix domain socket
-      pClient.reset(new http::LocalStreamAsyncClient(ioService, socketPath));
-   }
-   else
-   {
-      std::string port = getServerStringOption(kSpawnerPort);
-      pClient.reset(new http::TcpIpAsyncClient(ioService, addr, port));
-   }
-
-   spawner::impls::Job job;
-   job.name = profile.context.scope.id();
-   job.user = profile.context.username;
-   job.exe = getServerStringOption(kLauncherPath);
-   job.args = getSpawnerLauncherArgs();
-   job.stdin = profileStr;
-   job.cluster = getServerStringOption(kSpawnerDefaultCluster);
-
-   http::Request& req = pClient->request();
-   req.setMethod("POST");
-   req.setUri("/v1/jobs");
-   req.setBody(json::write(job.toJson()));
-   req.setHeader("Cookie", createSpawnerAuthCookie(profile.context.username, request));
-   pClient->execute(handleLaunchResponse, handleLaunchError);
-
-   return Success();
+   return spawner::launchSession(ioService, launchProfile, getSpawnerLauncherArgs(),
+                                 request, handleLaunchResponse, handleLaunchError);
 }
 
 Error enqueueSessionLaunch(

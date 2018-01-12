@@ -61,12 +61,15 @@
 #include <server/auth/ServerAuthHandler.hpp>
 
 #include <server/ServerOptions.hpp>
+#include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerErrorCategory.hpp>
 
 #include <server/ServerSessionManager.hpp>
 #include "ServerActivation.hpp"
 
 #include <server/ServerConstants.hpp>
+
+#include "ServerSpawner.hpp"
 
 using namespace rstudio::core ;
 
@@ -565,55 +568,77 @@ void proxyRequest(
    if (applyProxyFilter(ptrConnection, context))
       return;
 
-   // determine path to user stream
-   std::string streamFile = r_util::sessionContextFile(context);
-   FilePath streamPath = session::local_streams::streamPath(streamFile);
-
-   // determine the uid for the username (for validation)
-   UidType uid;
-   boost::optional<UidType> validateUid;
-   Error error = userIdForUsername(context.username, &uid);
-   if (!error)
+   boost::shared_ptr<http::IAsyncClient> pClient;
+   if (!getServerBoolOption(kSpawnerSessionsEnabled))
    {
-      // if the user exists on the system, do uid validation
-      validateUid = uid;
+      // launching sessions locally (no Spawner)
+
+      // determine path to user stream
+      std::string streamFile = r_util::sessionContextFile(context);
+      FilePath streamPath = session::local_streams::streamPath(streamFile);
+
+      // determine the uid for the username (for validation)
+      UidType uid;
+      boost::optional<UidType> validateUid;
+      Error error = userIdForUsername(context.username, &uid);
+      if (!error)
+      {
+         // if the user exists on the system, do uid validation
+         validateUid = uid;
+      }
+      else
+      {
+         if (error.code() != boost::system::errc::permission_denied)
+         {
+            // if the error returned was permission_denied then no user was found
+            // we consider user not found to be an acceptable error as it should
+            // be created later by PAM profiles
+            //
+            // other errors indicate potential issues enumerating the passwd file
+            // so reject access since we cannot verify the identity of the user
+            Error permissionError(boost::system::error_code(
+                                     boost::system::errc::permission_denied,
+                                     boost::system::system_category()),
+                                  error,
+                                  ERROR_LOCATION);
+            errorHandler(permissionError);
+            return;
+         }
+      }
+
+      // create client
+      // if the user is available on the system pass in the uid for validation to ensure
+      // that we only connect to the socket if it was created by the user
+       pClient.reset(new http::LocalStreamAsyncClient(ptrConnection->ioService(),
+                                                      streamPath, false, validateUid));
+
+       // add username
+       pClient->request().setHeader(kRStudioUserIdentityDisplay,
+                                    context.username);
    }
    else
    {
-      if (error.code() != boost::system::errc::permission_denied)
+      // launching/routing sessions remotely through the Job Spawner
+
+      // find the job information for the requested session
+      std::string project = http::util::urlEncode(context.scope.projectId().asString());
+      std::string sessionIdentifier = project + context.scope.id();
+
+      std::string ipAddress;
+      Error error = spawner::getSessionIp(sessionIdentifier, &ipAddress);
+      if (error)
       {
-         // if the error returned was permission_denied then no user was found
-         // we consider user not found to be an acceptable error as it should
-         // be created later by PAM profiles
-         //
-         // other errors indicate potential issues enumerating the passwd file
-         // so reject access since we cannot verify the identity of the user
-         Error permissionError(boost::system::error_code(
-                                  boost::system::errc::permission_denied,
-                                  boost::system::system_category()),
-                               error,
-                               ERROR_LOCATION);
-         errorHandler(permissionError);
+         LOG_ERROR(error);
          return;
       }
    }
-
-   // create client
-   // if the user is available on the system pass in the uid for validation to ensure
-   // that we only connect to the socket if it was created by the user
-   boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
-    new http::LocalStreamAsyncClient(ptrConnection->ioService(), streamPath, false, validateUid));
 
    // setup retry context
    if (!connectionRetryProfile.empty())
       pClient->setConnectionRetryProfile(connectionRetryProfile);
 
    // assign request
-   pClient->request().assign(ptrConnection->request());
-
-   // add username
-   pClient->request().setHeader(kRStudioUserIdentityDisplay,
-                                context.username);
+   pClient->request().assign(ptrConnection->request());  
 
    // call request filter if we have one
    if (s_proxyRequestFilter)

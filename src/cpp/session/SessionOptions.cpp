@@ -166,7 +166,7 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
          "port to listen on")
       ("www-address",
          value<std::string>(&wwwAddress_)->default_value("127.0.0.1"),
-         "port to listen on")
+         "address to listen on")
       ("standalone",
          value<bool>(&standalone_)->default_value(false),
          "run standalone");

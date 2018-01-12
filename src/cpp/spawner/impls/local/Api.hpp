@@ -98,6 +98,11 @@ private:
 
    boost::shared_ptr<boost::asio::deadline_timer> pruneTimer_;
 
+   // cached hostname (so we don't need to look it up every time a new job is submitted)
+   std::string hostname_;
+
+   core::Error populateHost();
+
    template <typename T>
    void cancelStream(uint64_t requestId, const std::string& jobId,
                      boost::shared_mutex& streamMutex, std::map<std::string, boost::shared_ptr<T>>& streamMap);

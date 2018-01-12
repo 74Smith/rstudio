@@ -76,6 +76,7 @@ namespace {
 
 std::string userIdentityDisplay(const http::Request& request)
 {
+   // TO-DO ... NEED A SECURE PLACE TO GET THIS ...
    std::string userIdentity = request.headerValue(kRStudioUserIdentityDisplay);
    if (!userIdentity.empty())
       return userIdentity;

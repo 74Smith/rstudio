@@ -30,6 +30,7 @@
 #define kRStudioSessionRoute              "RSTUDIO_SESSION_ROUTE"
 #define kRStudioRequiredUserGroup         "RSTUDIO_REQUIRED_USER_GROUP"
 #define kRStudioMinimumUserId             "RSTUDIO_MINIMUM_USER_ID"
+#define kRStudioSigningKey                "RSTUDIO_SIGNING_KEY"
 
 #define kRStudioDefaultRVersion           "RSTUDIO_DEFAULT_R_VERSION"
 #define kRStudioDefaultRVersionHome       "RSTUDIO_DEFAULT_R_VERSION_HOME"

@@ -61,7 +61,11 @@ Error Api::init()
    comms_->registerRequestHandler((JobResourceUtilizationRequestHandler)
                                   boost::bind(&Api::getJobResourceUtilization, this, _1));
 
-   Error error = fileUtils_.init();
+   Error error = populateHost();
+   if (error)
+      return error;
+
+   error = fileUtils_.init();
    if (error)
       return error;
 
@@ -80,6 +84,18 @@ Error Api::init()
 
    restartPruneTimer();
 
+   return Success();
+}
+
+Error Api::populateHost()
+{
+   char hostname[HOST_NAME_MAX + 1];
+
+   int res = gethostname(hostname, HOST_NAME_MAX + 1);
+   if (res != 0)
+      return systemError(errno, ERROR_LOCATION);
+
+   hostname_ = std::string(hostname);
    return Success();
 }
 
@@ -246,6 +262,9 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
 
    // set the submission time of the job
    pJob->submissionTime = boost::posix_time::microsec_clock::universal_time();
+
+   // set the host that the job will be running on
+   pJob->host = hostname_;
 
    // get username to run the job as
    std::string username = request->username;

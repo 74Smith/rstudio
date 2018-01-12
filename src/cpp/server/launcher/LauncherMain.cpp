@@ -112,8 +112,8 @@ Error setupSession(r_util::SessionLaunchProfile& profile,
 {
    // add process config filter if we aren't in development mode
    *pProcessConfigFilter = session::processConfigFilter(rVersions,
-                                                options().projectSharingEnabled(),
-                                                options().sharedStoragePath());
+                                                        options().projectSharingEnabled(),
+                                                        options().sharedStoragePath());
 
    if (options().pamSessionsEnabled())
    {
@@ -183,6 +183,12 @@ Error launchSessionInProc(r_util::SessionLaunchProfile& profile,
       // if PAM initialization fails, continue anyway (we consider it best effort for the Job Spawner)
       LOG_ERROR(error);
    }
+
+   // launch rsession in standalone mode and tell it to bind on all interfaces with whatever port it can get
+   // this ensures that out-of-proc rserver instances can connect to it via TCP/IP
+   profile.config.args.push_back(std::make_pair("--standalone", "1"));
+   profile.config.args.push_back(std::make_pair("--www-address", "0.0.0.0"));
+   profile.config.args.push_back(std::make_pair("--www-port", "0"));
 
    // replace this executable with the session itself
    // there is no point in keeping this process around as the parent of the session
