@@ -32,21 +32,7 @@ public class AppStateTutorialEvent extends CrossWindowEvent<Handler>
    {
       void onAppStateTutorialEvent(AppStateTutorialEvent event);
    }
-
-   // Supported values for Data.message
-   
-   // API request failed
-   // {"message": "error": "api": "<APINAME>", "result": "<API-SPECIFIC>"}
-   public static final String API_ERROR = "error";
-   
-   // API request succeeded
-   // {"message": "success": "api": "<APINAME>"}
-   public static final String API_SUCCESS = "success";
-
-   // Some type of file save operation was initiated. Doesn't guarantee it was successful.
-   // {"message": "fileSave"}
-   public static final String FILE_SAVE = "fileSave";
-   
+  
    @JsType(isNative = true, namespace = JsPackage.GLOBAL, name = "Object")
    public static class Data
    {
