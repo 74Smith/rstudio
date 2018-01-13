@@ -86,6 +86,7 @@ The **RStudio** object supports the following methods:
 | `createProjFromGit(repoUrl, projDir, parentDir)` | Clone a project from Git and open it. | Yes |
 | `createNewProj(projDir, parentDir, createRepo)` | Create and open a new project. | Yes |
 | `openProj(projFile)` | Open an existing project. | Yes |
+| `getState()` | Request info on current RStudio IDE state. | Yes |
 
 ### Parent Callbacks
 
@@ -94,8 +95,56 @@ The single string argument passed to the callback is JSON of the form `{"message
 | Method | Description | Example payload |
 |---|---|---|
 | fileSave | contents of a file loaded in RStudio IDE were saved (including auto-save of content and/or metadata) | {"message": "fileSave"} |
+| state | response from `getState` | {"message": "getState" } |
 | error | a prior API call failed | {"message": "error", "api": "createProjFromGit", "result": "access denied"} |
 | success | a prior API call succeeded | {"message": "success", "api": "createProjFromGit"} |
+
+### getState
+
+The `getState()` method returns the path to the currently loaded .Rproj (if any) and any git remotes.
+
+The results come via the callback. Here are examples with various combinations of project/no project, and remotes/no-remotes.
+
+####Project and remotes:
+
+```
+{
+  "message": "getState",
+  "project": "~/aaa/aaa.Rproj",
+  "remotes": [
+    {
+      "active": true,
+      "remote": "origin",
+      "type": "fetch",
+      "url": "https://github.com/gtritchie/aaa"
+    },
+    {
+      "active": true,
+      "remote": "origin",
+      "type": "push",
+      "url": "https://github.com/gtritchie/aaa"
+    }
+  ]
+}
+
+```
+####Project and no remotes:
+```
+{
+  "message": "getState",
+  "project": "~/localproj/localproj.Rproj",
+  "remotes": []
+}
+```
+
+####No project and no remotes:
+```
+{
+  "message": "getState",
+  "project": null,
+  "remotes": []
+}
+```
 
 ## Demo
 

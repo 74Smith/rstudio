@@ -98,6 +98,10 @@ var RStudio = (function () {
       _invoke("openProj", [projFile]);
    }
 
+   function getState() {
+      _invoke("getState", []);
+   }
+
    function _invoke(method, params) {
       _iframe.contentWindow.postMessage({
          type: "TutorialApi",
@@ -125,6 +129,7 @@ var RStudio = (function () {
       createProjFromGit: createProjFromGit,
       createNewProj: createNewProj,
       openProj: openProj,
+      getState: getState,
       cleanUp: cleanUp
    };
 
