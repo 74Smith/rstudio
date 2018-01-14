@@ -1,5 +1,5 @@
 /*
- * AppStateTutorialEvent.java
+ * AppStateTutorialEventPro.java
  *
  * Copyright (C) 2009-18 by RStudio, Inc.
  *
@@ -17,7 +17,7 @@ package org.rstudio.studio.client.application;
 
 import com.google.gwt.core.client.JsArray;
 import org.rstudio.core.client.js.JavaScriptSerializable;
-import org.rstudio.studio.client.application.AppStateTutorialEvent.Handler;
+import org.rstudio.studio.client.application.AppStateTutorialEventPro.Handler;
 import org.rstudio.studio.client.application.events.CrossWindowEvent;
 import jsinterop.annotations.JsType;
 import jsinterop.annotations.JsPackage;
@@ -26,11 +26,11 @@ import com.google.gwt.event.shared.EventHandler;
 import org.rstudio.studio.client.common.vcs.RemotesInfo;
 
 @JavaScriptSerializable
-public class AppStateTutorialEvent extends CrossWindowEvent<Handler>
+public class AppStateTutorialEventPro extends CrossWindowEvent<Handler>
 {
    public interface Handler extends EventHandler
    {
-      void onAppStateTutorialEvent(AppStateTutorialEvent event);
+      void onAppStateTutorialEvent(AppStateTutorialEventPro event);
    }
   
    @JsType(isNative = true, namespace = JsPackage.GLOBAL, name = "Object")
@@ -41,17 +41,17 @@ public class AppStateTutorialEvent extends CrossWindowEvent<Handler>
       JsArray<RemotesInfo> remotes;
    }
 
-   public AppStateTutorialEvent()
+   public AppStateTutorialEventPro()
    {
       data_ = new Data();
    }
 
-   public AppStateTutorialEvent(Data data)
+   public AppStateTutorialEventPro(Data data)
    {
       data_ = data;
    }
 
-   public AppStateTutorialEvent(String project, JsArray<RemotesInfo> remotes)
+   public AppStateTutorialEventPro(String project, JsArray<RemotesInfo> remotes)
    {
       data_ = new Data();
       data_.message = "getState";

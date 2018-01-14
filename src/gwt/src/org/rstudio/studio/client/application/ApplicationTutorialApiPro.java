@@ -97,8 +97,8 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
                                           (ApplicationTutorialEvent event) -> {
                         messageToParent(event.getData(), clientOrigin);
                      });
-                     eventBus_.addHandler(AppStateTutorialEvent.TYPE,
-                           (AppStateTutorialEvent event) -> {
+                     eventBus_.addHandler(AppStateTutorialEventPro.TYPE,
+                           (AppStateTutorialEventPro event) -> {
                               messageToParent(event.getData(), clientOrigin);
                            });
                      eventBus_.addHandler(SourceFileSavedEvent.TYPE, (SourceFileSavedEvent) -> {
@@ -128,7 +128,7 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
       $wnd.parent.postMessage(str, clientOrigin);
    }-*/;
    
-   private native void messageToParent(AppStateTutorialEvent.Data message,
+   private native void messageToParent(AppStateTutorialEventPro.Data message,
                                              String clientOrigin) /*-{
       var str = JSON.stringify(message);
       $wnd.parent.postMessage(str, clientOrigin);
@@ -369,7 +369,7 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
          public void onResponseReceived(JsArray<RemotesInfo> remotes)
          {
             SessionInfo sessionInfo = session_.getSessionInfo();
-            eventBus_.fireEvent(new AppStateTutorialEvent(sessionInfo.getActiveProjectFile(), remotes));
+            eventBus_.fireEvent(new AppStateTutorialEventPro(sessionInfo.getActiveProjectFile(), remotes));
          }
 
          @Override
