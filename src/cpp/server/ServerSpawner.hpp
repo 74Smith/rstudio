@@ -20,9 +20,14 @@
 #include <core/http/AsyncClient.hpp>
 #include <core/r_util/RSessionLaunchProfile.hpp>
 
+#include <impls/Job.hpp>
+
 namespace rstudio {
 namespace server {
 namespace spawner {
+
+typedef boost::function<void(const std::vector<rstudio::spawner::impls::JobPtr>&)> GetJobsCompletionHandler;
+typedef boost::function<void(const std::vector<std::string>&)> GetJobNetworkCompletionHandler;
 
 core::Error launchSession(boost::asio::io_service& ioService,
                           core::r_util::SessionLaunchProfile profile,
@@ -30,6 +35,12 @@ core::Error launchSession(boost::asio::io_service& ioService,
                           const core::http::Request& request,
                           const core::http::ResponseHandler& responseHandler,
                           const core::http::ErrorHandler& errorHandler);
+
+void getSessionIps(boost::asio::io_service& ioService,
+                   const std::string& sessionIdentifier,
+                   const std::string& username,
+                   const GetJobNetworkCompletionHandler& onComplete,
+                   const core::http::ErrorHandler& errorHandler);
 
 core::Error initialize();
 

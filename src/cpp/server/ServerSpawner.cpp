@@ -17,6 +17,7 @@
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/http/SecureCookie.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
+#include <core/json/JsonRpc.hpp>
 #include <core/SecureDictionary.hpp>
 #include <core/SecureKeyFile.hpp>
 #include <core/system/Crypto.hpp>
@@ -25,8 +26,6 @@
 #include <server/ServerOptionsOverlay.hpp>
 
 #include <session/SessionConstants.hpp>
-
-#include <impls/Job.hpp>
 
 #include "ServerSpawner.hpp"
 
@@ -71,14 +70,7 @@ std::string createSpawnerAuthCookie(const std::string& username, const http::Req
    return authCookie.cookieHeaderValue();
 }
 
-} // anonymous namespace
-
-Error launchSession(boost::asio::io_service& ioService,
-                    r_util::SessionLaunchProfile profile,
-                    const std::vector<std::string>& args,
-                    const http::Request& request,
-                    const http::ResponseHandler& responseHandler,
-                    const http::ErrorHandler& errorHandler)
+boost::shared_ptr<http::IAsyncClient> spawnerClient(boost::asio::io_service& ioService)
 {
    boost::shared_ptr<http::IAsyncClient> pClient;
    std::string addr = getServerStringOption(kSpawnerAddress);
@@ -94,6 +86,161 @@ Error launchSession(boost::asio::io_service& ioService,
       std::string port = getServerStringOption(kSpawnerPort);
       pClient.reset(new http::TcpIpAsyncClient(ioService, addr, port));
    }
+
+   return pClient;
+}
+
+void handleGetJobNetworkResponse(const http::Response& response,
+                                 const GetJobNetworkCompletionHandler& onComplete)
+{
+   json::Value val;
+   if (!json::parse(response.body(), &val))
+   {
+      LOG_ERROR_MESSAGE("Spawner job network endpoint returned invalid response: " + response.body());
+      onComplete(std::vector<std::string>());
+      return;
+   }
+
+   if (val.type() != json::ObjectType)
+   {
+      LOG_ERROR_MESSAGE("Spawner job network endpoint returned invalid response: " + response.body());
+      onComplete(std::vector<std::string>());
+      return;
+   }
+
+   const json::Object& responseJson = val.get_obj();
+
+   auto iter = responseJson.find("ipAddresses");
+   if (iter == responseJson.end())
+   {
+      LOG_ERROR_MESSAGE("Spawner job network endpoint returned invalid response: " + response.body());
+      onComplete(std::vector<std::string>());
+      return;
+   }
+
+   const json::Value& ipVal = iter->second;
+   if (ipVal.type() != json::ArrayType)
+   {
+      LOG_ERROR_MESSAGE("Spawner job network endpoint ipAddresses field is not an array: " +
+                        json::write(ipVal));
+      onComplete(std::vector<std::string>());
+      return;
+   }
+
+   std::vector<std::string> ipAddresses;
+
+   const json::Array& ipVals = ipVal.get_array();
+   BOOST_FOREACH(const json::Value& ipAddr, ipVals)
+   {
+      if (ipAddr.type() == json::StringType)
+         ipAddresses.push_back(ipAddr.get_str());
+   }
+
+   onComplete(ipAddresses);
+}
+
+// gets IP addresses / host info for a running job
+void getJobNetwork(boost::asio::io_service& ioService,
+                   const std::string& jobId,
+                   const std::string& username,
+                   const GetJobNetworkCompletionHandler& onComplete,
+                   const http::ErrorHandler& errorHandler)
+{
+   boost::shared_ptr<http::IAsyncClient> pClient = spawnerClient(ioService);
+
+   std::string requestUri = "/v1/jobs/" + jobId + "/network";
+
+   http::Request& req = pClient->request();
+   req.setMethod("GET");
+   req.setUri(requestUri);
+   req.setHeader("Cookie", createSpawnerAuthCookie(username, req));
+
+   pClient->execute(boost::bind(handleGetJobNetworkResponse, _1, onComplete), errorHandler);
+}
+
+void handleGetJobsResponse(const http::Response& response,
+                           const GetJobsCompletionHandler& onComplete)
+{
+   json::Value val;
+   if (!json::parse(response.body(), &val))
+   {
+      LOG_ERROR_MESSAGE("Spawner get jobs endpoint returned invalid response: " + response.body());
+      onComplete(std::vector<rstudio::spawner::impls::JobPtr>());
+      return;
+   }
+
+   if (val.type() != json::ArrayType)
+   {
+      LOG_ERROR_MESSAGE("Spawner get jobs endpoint returned invalid response: " + response.body());
+      onComplete(std::vector<rstudio::spawner::impls::JobPtr>());
+      return;
+   }
+
+   std::vector<rstudio::spawner::impls::JobPtr> jobs;
+
+   const json::Array& jobsArray = val.get_array();
+   BOOST_FOREACH(const json::Value& jobVal, jobsArray)
+   {
+      if (jobVal.type() != json::ObjectType)
+      {
+         LOG_ERROR_MESSAGE("Spawner get jobs endpoint response contained invalid job " +
+                           json::write(jobVal));
+         continue;
+      }
+
+      const json::Object& jobObj = jobVal.get_obj();
+      rstudio::spawner::impls::JobPtr job;
+
+      Error error = rstudio::spawner::impls::Job::fromJson(jobObj, &job);
+      if (error)
+      {
+         LOG_ERROR_MESSAGE("Spawner get jobs endpoint response contained invalid job " +
+                           json::write(jobVal));
+         LOG_ERROR(error);
+         continue;
+      }
+
+      jobs.push_back(job);
+   }
+
+   onComplete(jobs);
+}
+
+void getJobsWithTags(boost::asio::io_service& ioService,
+                     const std::vector<std::string>& tags,
+                     const std::string& username,
+                     const GetJobsCompletionHandler& onComplete,
+                     const http::ErrorHandler& errorHandler)
+{
+   boost::shared_ptr<http::IAsyncClient> pClient = spawnerClient(ioService);
+
+   std::string requestUri = "/v1/jobs?";
+   BOOST_FOREACH(const std::string& tag, tags)
+   {
+      requestUri += "tag=" + tag + "&";
+   }
+
+   // strip off trailing &
+   boost::trim_right_if(requestUri, boost::is_any_of("&"));
+
+   http::Request& req = pClient->request();
+   req.setMethod("GET");
+   req.setUri(requestUri);
+   req.setHeader("Cookie", createSpawnerAuthCookie(username, req));
+
+   pClient->execute(boost::bind(handleGetJobsResponse, _1, onComplete), errorHandler);
+}
+
+} // anonymous namespace
+
+Error launchSession(boost::asio::io_service& ioService,
+                    r_util::SessionLaunchProfile profile,
+                    const std::vector<std::string>& args,
+                    const http::Request& request,
+                    const http::ResponseHandler& responseHandler,
+                    const http::ErrorHandler& errorHandler)
+{
+   boost::shared_ptr<http::IAsyncClient> pClient = spawnerClient(ioService);
 
    // add the public key to the launcher executable environment
    // this will be forwarded to rsession when it is launched, which will allow it
@@ -117,9 +264,47 @@ Error launchSession(boost::asio::io_service& ioService,
    req.setUri("/v1/jobs");
    req.setBody(json::write(job.toJson()));
    req.setHeader("Cookie", createSpawnerAuthCookie(profile.context.username, request));
-   pClient->execute(responseHandler, errorHandler);
 
+   pClient->execute(responseHandler, errorHandler);
    return Success();
+}
+
+void getSessionIps(boost::asio::io_service& ioService,
+                   const std::string& sessionIdentifier,
+                   const std::string& username,
+                   const GetJobNetworkCompletionHandler& onComplete,
+                   const http::ErrorHandler& errorHandler)
+{
+   using namespace rstudio::spawner::impls;
+
+   std::vector<std::string> tags { sessionIdentifier };
+
+   // get all jobs associated with the session
+   getJobsWithTags(ioService, tags, username,
+    [&ioService, onComplete, errorHandler, sessionIdentifier, username](const std::vector<JobPtr>& jobs)
+    {
+       std::vector<JobPtr> jobCopies = jobs;
+
+       if (jobCopies.size() == 0)
+       {
+          // no jobs found for the session
+          LOG_ERROR_MESSAGE("No Spawner jobs found for session " + sessionIdentifier);
+          onComplete(std::vector<std::string>());
+          return;
+       }
+
+       // get the latest job
+       std::sort(jobCopies.begin(), jobCopies.end(),
+        [](const JobPtr& left, const JobPtr& right) -> bool
+        {
+           return left->submissionTime < right->submissionTime;
+        });
+       const JobPtr& job = jobCopies.front();
+
+       // get the network information (IP address) for the session's job
+       getJobNetwork(ioService, job->id, username, onComplete, errorHandler);
+
+    }, errorHandler);
 }
 
 Error initialize()

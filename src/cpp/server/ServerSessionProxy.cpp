@@ -558,6 +558,36 @@ Error userIdForUsername(const std::string& username, UidType* pUID)
    return Success();
 }
 
+typedef std::map<std::string, std::pair<std::string, std::string> > EndpointCache;
+EndpointCache s_endpointCache;
+boost::mutex s_mutex;
+
+bool getCachedSessionEndpoint(const std::string& sessionId,
+                              std::pair<std::string, std::string>* pOutEndpoint)
+{
+   EndpointCache::iterator iter;
+   LOCK_MUTEX(s_mutex)
+   {
+     iter = s_endpointCache.find(sessionId);
+     if (iter == s_endpointCache.end())
+        return false;
+   }
+   END_LOCK_MUTEX
+
+   *pOutEndpoint = iter->second;
+   return true;
+}
+
+void cacheSessionEndpoint(const std::string& sessionId,
+                          const std::pair<std::string, std::string>& endpoint)
+{
+   LOCK_MUTEX(s_mutex)
+   {
+      s_endpointCache.insert({sessionId, endpoint});
+   }
+   END_LOCK_MUTEX
+}
+
 void proxyRequest(
       const r_util::SessionContext& context,
       boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
@@ -615,6 +645,20 @@ void proxyRequest(
        // add username
        pClient->request().setHeader(kRStudioUserIdentityDisplay,
                                     context.username);
+
+       // setup retry context
+       if (!connectionRetryProfile.empty())
+          pClient->setConnectionRetryProfile(connectionRetryProfile);
+
+       // assign request
+       pClient->request().assign(ptrConnection->request());
+
+       // call request filter if we have one
+       if (s_proxyRequestFilter)
+          s_proxyRequestFilter(&(pClient->request()));
+
+       pClient->execute(boost::bind(handleProxyResponse, ptrConnection, context, _1),
+                        errorHandler);
    }
    else
    {
@@ -624,30 +668,24 @@ void proxyRequest(
       std::string project = http::util::urlEncode(context.scope.projectId().asString());
       std::string sessionIdentifier = project + context.scope.id();
 
-      std::string ipAddress;
-      Error error = spawner::getSessionIp(sessionIdentifier, &ipAddress);
-      if (error)
+      std::pair<std::string, std::string> sessionEndpoint;
+      if (getCachedSessionEndpoint(sessionIdentifier, &sessionEndpoint))
       {
-         LOG_ERROR(error);
-         return;
+         // we have a cached session endpoint (we've proxied to the session before)
+         // attempt to proxy to it again
+         pClient.reset(new http::TcpIpAsyncClient(ptrConnection->ioService(),
+                                                  sessionEndpoint.first, sessionEndpoint.second));
+      }
+      else
+      {
+         // no cached endpoint available - fetch the available ip addresses for the session
+         spawner::getSessionIps(ptrConnection->ioService(), sessionIdentifier, context.username,
+          [](const std::vector<std::string>& ipAddresses)
+          {
+
+          }, errorHandler);
       }
    }
-
-   // setup retry context
-   if (!connectionRetryProfile.empty())
-      pClient->setConnectionRetryProfile(connectionRetryProfile);
-
-   // assign request
-   pClient->request().assign(ptrConnection->request());  
-
-   // call request filter if we have one
-   if (s_proxyRequestFilter)
-      s_proxyRequestFilter(&(pClient->request()));
-
-   // execute
-   pClient->execute(
-         boost::bind(handleProxyResponse, ptrConnection, context, _1),
-         errorHandler);
 }
 
 // function used to periodically validate that the user is valid (has an
