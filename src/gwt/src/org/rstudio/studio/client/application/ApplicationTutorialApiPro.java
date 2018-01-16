@@ -15,6 +15,7 @@
 
 package org.rstudio.studio.client.application;
 
+import com.google.gwt.core.client.JsArray;
 import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.FilePosition;
 import org.rstudio.core.client.StringUtil;
@@ -28,10 +29,14 @@ import org.rstudio.studio.client.common.codetools.RCompletionType;
 import org.rstudio.studio.client.common.filetypes.FileTypeRegistry;
 import org.rstudio.studio.client.common.filetypes.TextFileType;
 import org.rstudio.studio.client.common.filetypes.events.OpenPresentationSourceFileEvent;
+import org.rstudio.studio.client.common.vcs.GitServerOperations;
+import org.rstudio.studio.client.common.vcs.RemotesInfo;
 import org.rstudio.studio.client.common.vcs.VCSConstants;
 import org.rstudio.studio.client.projects.events.NewProjectFolderEvent;
 import org.rstudio.studio.client.projects.events.NewProjectFromVcsEvent;
 import org.rstudio.studio.client.projects.events.SwitchToProjectEvent;
+import org.rstudio.studio.client.server.ServerError;
+import org.rstudio.studio.client.server.ServerRequestCallback;
 import org.rstudio.studio.client.server.VoidServerRequestCallback;
 import org.rstudio.studio.client.workbench.WorkbenchContext;
 import org.rstudio.studio.client.workbench.commands.Commands;
@@ -59,15 +64,18 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
                              Commands commands,
                              WorkbenchServerOperations server,
                              ApplicationServerOperations appServer,
+                             GitServerOperations gitServer,
                              Provider<WorkbenchContext> pWorkbenchContext,
                              Provider<FileTypeRegistry> pFileTypeRegistry)
    {
+      session_ = session;
       eventBus_ = eventBus;
       commands_ = commands;
       server_ = server;
       pWorkbenchContext_ = pWorkbenchContext;
       pFileTypeRegistry_ = pFileTypeRegistry;
       appServer_ = appServer;
+      gitServer_ = gitServer;
       
       eventBus_.addHandler(SessionInitEvent.TYPE, (SessionInitEvent) -> {
          try
@@ -89,6 +97,10 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
                                           (ApplicationTutorialEvent event) -> {
                         messageToParent(event.getData(), clientOrigin);
                      });
+                     eventBus_.addHandler(AppStateTutorialEventPro.TYPE,
+                           (AppStateTutorialEventPro event) -> {
+                              messageToParent(event.getData(), clientOrigin);
+                           });
                      eventBus_.addHandler(SourceFileSavedEvent.TYPE, (SourceFileSavedEvent) -> {
                         messageToParent(
                               new ApplicationTutorialEvent(ApplicationTutorialEvent.FILE_SAVE).getData(),
@@ -111,6 +123,12 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
    }
    
    private native void messageToParent(ApplicationTutorialEvent.Data message,
+                                             String clientOrigin) /*-{
+      var str = JSON.stringify(message);
+      $wnd.parent.postMessage(str, clientOrigin);
+   }-*/;
+   
+   private native void messageToParent(AppStateTutorialEventPro.Data message,
                                              String clientOrigin) /*-{
       var str = JSON.stringify(message);
       $wnd.parent.postMessage(str, clientOrigin);
@@ -157,6 +175,9 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
             }),
             openProj: $entry(function(projFile) {
                thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::openProj(Ljava/lang/String;)(projFile);
+            }),
+            getState: $entry(function() {
+               thiz.@org.rstudio.studio.client.application.ApplicationTutorialApiPro::getState()();
             })
          };
       
@@ -215,6 +236,8 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
          createNewProj(params.get(0), params.get(1), params.get(2));
       else if (message.getMethod().equals("openProj"))
          openProj(params.get(0));
+      else if (message.getMethod().equals("getState"))
+         getState();
    }
    
    private void consoleInput(String code)
@@ -337,6 +360,28 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
          }
       });
    }
+   
+   private void getState()
+   {
+      gitServer_.gitListRemotes(new ServerRequestCallback<JsArray<RemotesInfo>>()
+      {
+         @Override
+         public void onResponseReceived(JsArray<RemotesInfo> remotes)
+         {
+            SessionInfo sessionInfo = session_.getSessionInfo();
+            eventBus_.fireEvent(new AppStateTutorialEventPro(sessionInfo.getActiveProjectFile(), remotes));
+         }
+
+         @Override
+         public void onError(ServerError error)
+         {
+            Debug.logError(error);
+            eventBus_.fireEvent(new ApplicationTutorialEvent(
+                  ApplicationTutorialEvent.API_ERROR, "getState",
+                  error.getMessage()));
+         }
+      });
+   }
 
    private String normalizePath(String path)
    {
@@ -357,11 +402,12 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
       }-*/;
    }
    
+   private final Session session_;
    private final EventBus eventBus_;
    private final Commands commands_;
    private final Provider<WorkbenchContext> pWorkbenchContext_;
    private final Provider<FileTypeRegistry> pFileTypeRegistry_;
    private final WorkbenchServerOperations server_;
    private final ApplicationServerOperations appServer_;
-   
+   private final GitServerOperations gitServer_;
 }
