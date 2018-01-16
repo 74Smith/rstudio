@@ -95,7 +95,7 @@ The single string argument passed to the callback is JSON of the form `{"message
 | Method | Description | Example payload |
 |---|---|---|
 | fileSave | contents of a file loaded in RStudio IDE were saved (including auto-save of content and/or metadata) | {"message": "fileSave"} |
-| getState | response from `getState` | See examples below } |
+| getState | response from `getState` | See examples below |
 | error | a prior API call failed | {"message": "error", "api": "createProjFromGit", "result": "access denied"} |
 | success | a prior API call succeeded | {"message": "success", "api": "createProjFromGit"} |
 
