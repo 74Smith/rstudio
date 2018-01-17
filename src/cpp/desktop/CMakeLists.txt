@@ -17,6 +17,10 @@ cmake_minimum_required(VERSION 2.8.8)
 
 project(DESKTOP)
 
+if(CMAKE_VERSION VERSION_GREATER "3.0.0")
+   cmake_policy(SET CMP0043 NEW)
+endif()
+
 set(QT_VERSION_SUBDIR "5.9.2")
 
 # on unix prefer qtsdk installs over system-level libraries. note this
@@ -79,8 +83,8 @@ else()
    endif()
 endif()
 
-if(QMAKE_QT50_SDK)
-   message(STATUS "Found Qt: ${QMAKE_QT50_SDK}")
+if(QT_QMAKE_EXECUTABLE)
+   message(STATUS "Found Qt: ${QT_QMAKE_EXECUTABLE}")
 endif()
 
 # set the cmake prefix path based on the location of the qmake executable
@@ -145,6 +149,7 @@ list(REMOVE_ITEM MOC_DESKTOP_HEADER_FILES
   ${CMAKE_CURRENT_SOURCE_DIR}/DesktopUtils.hpp
   ${CMAKE_CURRENT_SOURCE_DIR}/DesktopWordViewer.hpp
   ${CMAKE_CURRENT_SOURCE_DIR}/desktop-config.h.in
+  ${CMAKE_CURRENT_SOURCE_DIR}/DockTileView.hpp
 )
 
 if(WIN32)
@@ -230,6 +235,11 @@ endif(WIN32)
 if(APPLE)
   set(DESKTOP_SOURCE_FILES ${DESKTOP_SOURCE_FILES}
     DesktopUtilsMac.mm
+    DockTileView.mm
+  )
+else()
+  set(DESKTOP_SOURCE_FILES ${DESKTOP_SOURCE_FILES}
+    DockTileView.cpp
   )
 endif()
 
