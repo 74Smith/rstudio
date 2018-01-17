@@ -558,12 +558,12 @@ Error userIdForUsername(const std::string& username, UidType* pUID)
    return Success();
 }
 
-typedef std::map<std::string, std::pair<std::string, std::string> > EndpointCache;
+typedef std::map<std::string, spawner::SessionEndpoint> EndpointCache;
 EndpointCache s_endpointCache;
 boost::mutex s_mutex;
 
 bool getCachedSessionEndpoint(const std::string& sessionId,
-                              std::pair<std::string, std::string>* pOutEndpoint)
+                              spawner::SessionEndpoint* pOutEndpoint)
 {
    EndpointCache::iterator iter;
    LOCK_MUTEX(s_mutex)
@@ -579,13 +579,92 @@ bool getCachedSessionEndpoint(const std::string& sessionId,
 }
 
 void cacheSessionEndpoint(const std::string& sessionId,
-                          const std::pair<std::string, std::string>& endpoint)
+                          const spawner::SessionEndpoint& endpoint)
 {
    LOCK_MUTEX(s_mutex)
    {
+      // poor man's cache invalidation - simply make sure
+      // that the cache does not get too big (TODO: make this more intelligent?)
+      if (s_endpointCache.size() >= 1000)
+         s_endpointCache.clear();
+
       s_endpointCache.insert({sessionId, endpoint});
    }
    END_LOCK_MUTEX
+}
+
+void handleSpawnerProxyResponse(const boost::shared_ptr<core::http::AsyncConnection>& ptrConnection,
+                                const r_util::SessionContext& context,
+                                const http::Response& response,
+                                const std::string& sessionId,
+                                const spawner::SessionEndpoint& endpoint)
+{
+   // cache the endpoint for this particular session so future requests
+   // can be proxied immediately instead of going through the spawner APIs to get the address information
+   cacheSessionEndpoint(sessionId, endpoint);
+
+   // now that the endpoint is cached, actually handle the response
+   handleProxyResponse(ptrConnection, context, response);
+}
+
+void proxyToSpawnerSession(const r_util::SessionContext& context,
+                           const boost::shared_ptr<core::http::AsyncConnection>& ptrConnection,
+                           const boost::shared_ptr<spawner::SessionEndpoints>& pSessionEndpoints,
+                           const std::string& sessionIdentifier,
+                           const http::ErrorHandler& errorHandler)
+
+{
+   spawner::SessionEndpoint endpoint = pSessionEndpoints->back();
+   pSessionEndpoints->pop_back();
+
+   boost::shared_ptr<http::IAsyncClient> pClient(new http::TcpIpAsyncClient(
+                                                    ptrConnection->ioService(),
+                                                    endpoint.first, endpoint.second));
+   // add username
+   pClient->request().setHeader(kRStudioUserIdentityDisplay, context.username);
+
+   // assign request
+   pClient->request().assign(ptrConnection->request());
+
+   // call request filter if we have one
+   if (s_proxyRequestFilter)
+      s_proxyRequestFilter(&(pClient->request()));
+
+   // proxy the request
+   pClient->execute(boost::bind(handleSpawnerProxyResponse, ptrConnection, context, _1,
+                                sessionIdentifier, endpoint),
+    [=](const Error& error)
+    {
+       // try all endpoints before invoking error handler
+       if (pSessionEndpoints->size() != 0)
+         proxyToSpawnerSession(context, ptrConnection, pSessionEndpoints, sessionIdentifier, errorHandler);
+       else
+          errorHandler(error);
+    });
+}
+
+void proxyToSpawnerSession(const r_util::SessionContext& context,
+                           const boost::shared_ptr<core::http::AsyncConnection>& ptrConnection,
+                           const std::string& sessionIdentifier,
+                           const http::ErrorHandler& errorHandler)
+{
+   // fetch the available endpoints for the session
+   spawner::getSessionEndpoints(ptrConnection->ioService(), sessionIdentifier, context.username,
+    [=](const spawner::SessionEndpoints& endpoints)
+    {
+       if (endpoints.size() == 0)
+       {
+          errorHandler(Error(server::errc::SessionUnavailableError, ERROR_LOCATION));
+          return;
+       }
+
+       boost::shared_ptr<spawner::SessionEndpoints> pSessionEndpoints(new spawner::SessionEndpoints());
+       *pSessionEndpoints = endpoints;
+
+       // attempt to proxy to the session endpoints (one at a time)
+       // failing out if all of them fail
+       proxyToSpawnerSession(context, ptrConnection, pSessionEndpoints, sessionIdentifier, errorHandler);
+    }, errorHandler);
 }
 
 void proxyRequest(
@@ -598,7 +677,6 @@ void proxyRequest(
    if (applyProxyFilter(ptrConnection, context))
       return;
 
-   boost::shared_ptr<http::IAsyncClient> pClient;
    if (!getServerBoolOption(kSpawnerSessionsEnabled))
    {
       // launching sessions locally (no Spawner)
@@ -639,8 +717,9 @@ void proxyRequest(
       // create client
       // if the user is available on the system pass in the uid for validation to ensure
       // that we only connect to the socket if it was created by the user
-       pClient.reset(new http::LocalStreamAsyncClient(ptrConnection->ioService(),
-                                                      streamPath, false, validateUid));
+       boost::shared_ptr<http::IAsyncClient> pClient(new http::LocalStreamAsyncClient(
+                                                        ptrConnection->ioService(),
+                                                        streamPath, false, validateUid));
 
        // add username
        pClient->request().setHeader(kRStudioUserIdentityDisplay,
@@ -668,22 +747,27 @@ void proxyRequest(
       std::string project = http::util::urlEncode(context.scope.projectId().asString());
       std::string sessionIdentifier = project + context.scope.id();
 
-      std::pair<std::string, std::string> sessionEndpoint;
+      spawner::SessionEndpoint sessionEndpoint;
       if (getCachedSessionEndpoint(sessionIdentifier, &sessionEndpoint))
       {
-         // we have a cached session endpoint (we've proxied to the session before)
-         // attempt to proxy to it again
-         pClient.reset(new http::TcpIpAsyncClient(ptrConnection->ioService(),
-                                                  sessionEndpoint.first, sessionEndpoint.second));
+         boost::shared_ptr<spawner::SessionEndpoints> pSessionEndpoints(
+                  new spawner::SessionEndpoints{sessionEndpoint});
+
+         proxyToSpawnerSession(context, ptrConnection, pSessionEndpoints, sessionIdentifier,
+          [=](const Error& error)
+          {
+             LOG_ERROR_MESSAGE("Cached endpoint " + sessionEndpoint.first + ":" + sessionEndpoint.second +
+                               " unavailable");
+
+             // could not connect to the cached endpoint
+             // involve the spawner APIs and fetch the other available endpoints
+             // and attempt to proxy to them
+             proxyToSpawnerSession(context, ptrConnection, sessionIdentifier, errorHandler);
+          });
       }
       else
       {
-         // no cached endpoint available - fetch the available ip addresses for the session
-         spawner::getSessionIps(ptrConnection->ioService(), sessionIdentifier, context.username,
-          [](const std::vector<std::string>& ipAddresses)
-          {
-
-          }, errorHandler);
+         proxyToSpawnerSession(context, ptrConnection, sessionIdentifier, errorHandler);
       }
    }
 }

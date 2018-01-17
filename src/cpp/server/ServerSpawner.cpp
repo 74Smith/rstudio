@@ -40,6 +40,10 @@ namespace spawner {
 
 namespace {
 
+typedef boost::function<void(const std::vector<rstudio::spawner::impls::JobPtr>&)> GetJobsCompletionHandler;
+typedef boost::function<void(const std::vector<std::string>&)> GetJobNetworkCompletionHandler;
+typedef boost::function<void(const std::string&)> GetSessionPortCompletionHandler;
+
 std::string s_publicKey;
 boost::shared_ptr<secure_dictionary::SecureDictionary> s_secureDict;
 
@@ -130,7 +134,7 @@ void handleGetJobNetworkResponse(const http::Response& response,
    std::vector<std::string> ipAddresses;
 
    const json::Array& ipVals = ipVal.get_array();
-   BOOST_FOREACH(const json::Value& ipAddr, ipVals)
+   for (const json::Value& ipAddr : ipVals)
    {
       if (ipAddr.type() == json::StringType)
          ipAddresses.push_back(ipAddr.get_str());
@@ -179,7 +183,7 @@ void handleGetJobsResponse(const http::Response& response,
    std::vector<rstudio::spawner::impls::JobPtr> jobs;
 
    const json::Array& jobsArray = val.get_array();
-   BOOST_FOREACH(const json::Value& jobVal, jobsArray)
+   for (const json::Value& jobVal : jobsArray)
    {
       if (jobVal.type() != json::ObjectType)
       {
@@ -215,7 +219,7 @@ void getJobsWithTags(boost::asio::io_service& ioService,
    boost::shared_ptr<http::IAsyncClient> pClient = spawnerClient(ioService);
 
    std::string requestUri = "/v1/jobs?";
-   BOOST_FOREACH(const std::string& tag, tags)
+   for (const std::string& tag : tags)
    {
       requestUri += "tag=" + tag + "&";
    }
@@ -229,6 +233,69 @@ void getJobsWithTags(boost::asio::io_service& ioService,
    req.setHeader("Cookie", createSpawnerAuthCookie(username, req));
 
    pClient->execute(boost::bind(handleGetJobsResponse, _1, onComplete), errorHandler);
+}
+
+boost::regex s_portRegex("port ([\\d]+)");
+void getSessionPort(boost::asio::io_service& ioService,
+                    const std::string& jobId,
+                    const std::string& username,
+                    const GetSessionPortCompletionHandler& onComplete,
+                    const http::ErrorHandler& errorHandler)
+{
+   boost::shared_ptr<http::IAsyncClient> pClient = spawnerClient(ioService);
+
+   std::string requestUri = "/v1/jobs/" + jobId + "/output";
+
+   http::Request& req = pClient->request();
+   req.setMethod("GET");
+   req.setUri(requestUri);
+   req.setHeader("Cookie", createSpawnerAuthCookie(username, req));
+
+   // create tracking variables on the heap so they can be accessed from the lambda
+   boost::shared_ptr<std::string> pOutput(new std::string());
+   boost::shared_ptr<bool> pComplete(new bool());
+   *pComplete = false;
+
+   pClient->execute(
+    [=](const http::Response& response)
+    {
+       // if this response handler is called, we did not receive a chunked encoding response
+       // this means that something went wrong, so log an error
+       LOG_ERROR_MESSAGE("Output stream for job " + jobId + " returned non-chunked response: " +
+                         response.statusMessage() + ": " + response.body());
+       onComplete("");
+    }, errorHandler,
+    [=](const http::Response& resp, const std::string& chunk)
+    {
+       if (resp.statusCode() != http::status::Ok)
+       {
+         LOG_ERROR_MESSAGE("Output stream for job " + jobId + " returned invalid status: " +
+                           resp.statusMessage());
+         onComplete("");
+         return;
+       }
+
+       if (chunk.empty() && !*pComplete)
+       {
+          LOG_ERROR_MESSAGE("Output stream for job " + jobId + " completed, but did not contain a port");
+          onComplete("");
+          return;
+       }
+       else
+       {
+          (*pOutput) += chunk;
+
+          boost::smatch matches ;
+          if (boost::regex_match(chunk, matches, s_portRegex))
+          {
+             std::string port = matches[1];
+
+             *pComplete = true;
+             onComplete(port);
+             return;
+          }
+       }
+    });
 }
 
 } // anonymous namespace
@@ -269,11 +336,11 @@ Error launchSession(boost::asio::io_service& ioService,
    return Success();
 }
 
-void getSessionIps(boost::asio::io_service& ioService,
-                   const std::string& sessionIdentifier,
-                   const std::string& username,
-                   const GetJobNetworkCompletionHandler& onComplete,
-                   const http::ErrorHandler& errorHandler)
+void getSessionEndpoints(boost::asio::io_service& ioService,
+                         const std::string& sessionIdentifier,
+                         const std::string& username,
+                         const GetSessionEndpointsCompletionHandler& onComplete,
+                         const http::ErrorHandler& errorHandler)
 {
    using namespace rstudio::spawner::impls;
 
@@ -289,7 +356,7 @@ void getSessionIps(boost::asio::io_service& ioService,
        {
           // no jobs found for the session
           LOG_ERROR_MESSAGE("No Spawner jobs found for session " + sessionIdentifier);
-          onComplete(std::vector<std::string>());
+          onComplete(SessionEndpoints());
           return;
        }
 
@@ -302,7 +369,36 @@ void getSessionIps(boost::asio::io_service& ioService,
        const JobPtr& job = jobCopies.front();
 
        // get the network information (IP address) for the session's job
-       getJobNetwork(ioService, job->id, username, onComplete, errorHandler);
+       getJobNetwork(ioService, job->id, username,
+        [job, onComplete, errorHandler, username, &ioService](const std::vector<std::string>& ipAddresses)
+        {
+           if (ipAddresses.size() == 0)
+           {
+              LOG_ERROR_MESSAGE("Job spawner returned no IP addresses for job id " + job->id);
+              onComplete(SessionEndpoints());
+              return;
+           }
+
+           // get the port that the session has bound to
+           getSessionPort(ioService, job->id, username,
+           [=](const std::string& port)
+           {
+              if (port.empty())
+              {
+                 LOG_ERROR_MESSAGE("Job spawner returned no port for job id " + job->id);
+                 onComplete(SessionEndpoints());
+                 return;
+              }
+
+              SessionEndpoints endpoints;
+              for (const std::string& ipAddress : ipAddresses)
+              {
+                 endpoints.push_back(std::make_pair(ipAddress, port));
+              }
+
+              onComplete(endpoints);
+           }, errorHandler);
+        }, errorHandler);
 
     }, errorHandler);
 }
