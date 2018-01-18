@@ -82,6 +82,8 @@ boost::shared_ptr<PluginResponse> PluginResponse::fromJson(const json::Object& j
          return boost::shared_ptr<PluginResponse>(new JobOutputResponse(json));
       case ResponseType::JobResourceUtilizationResponse:
          return boost::shared_ptr<PluginResponse>(new JobResourceUtilizationResponse(json));
+      case ResponseType::JobNetworkResponse:
+         return boost::shared_ptr<PluginResponse>(new JobNetworkResponse(json));
       default:
          LOG_ERROR_MESSAGE("Invalid message type received: " +
                            safe_convert::numberToString<int>(messageType));
@@ -383,6 +385,46 @@ JobResourceUtilizationResponse::JobResourceUtilizationResponse(const json::Objec
       LOG_ERROR(error);
       isValid_ = false;
    }
+}
+
+JobNetworkResponse::JobNetworkResponse(const json::Object& json) :
+   PluginResponse(json)
+{
+   json::Array ipAddrs;
+   Error error = json::readObject(data,
+                                  "ipAddresses", &ipAddrs,
+                                  "host", &host);
+   if (error)
+   {
+      LOG_ERROR(error);
+      isValid_ = false;
+      return;
+   }
+
+   for (const json::Value& val : ipAddrs)
+   {
+      if (val.type() != json::StringType)
+      {
+         LOG_ERROR(Error(json::errc::ParamTypeMismatch, ERROR_LOCATION));
+         isValid_ = false;
+         return;
+      }
+   }
+
+   if (!core::json::fillVectorString(ipAddrs, &ipAddresses))
+   {
+      LOG_ERROR(Error(json::errc::ParamInvalid, ERROR_LOCATION));
+      isValid_ = false;
+   }
+}
+
+JobNetworkResponse::JobNetworkResponse(uint64_t requestId, uint64_t responseId,
+                                       const std::string& host, const std::vector<std::string>& ipAddrs) :
+   PluginResponse(ResponseType::JobNetworkResponse, requestId, responseId),
+   host(host), ipAddresses(ipAddrs)
+{
+   data["host"] = host;
+   data["ipAddresses"] = json::toJsonArray(ipAddrs);
 }
 
 } // namespace plugins

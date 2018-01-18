@@ -623,6 +623,9 @@ void proxyToSpawnerSession(const r_util::SessionContext& context,
    // add username
    pClient->request().setHeader(kRStudioUserIdentityDisplay, context.username);
 
+   // setup retry context
+   pClient->setConnectionRetryProfile(sessionRetryProfile(ptrConnection, context));
+
    // assign request
    pClient->request().assign(ptrConnection->request());
 
@@ -646,24 +649,55 @@ void proxyToSpawnerSession(const r_util::SessionContext& context,
 void proxyToSpawnerSession(const r_util::SessionContext& context,
                            const boost::shared_ptr<core::http::AsyncConnection>& ptrConnection,
                            const std::string& sessionIdentifier,
-                           const http::ErrorHandler& errorHandler)
+                           const http::ErrorHandler& errorHandler,
+                           boost::shared_ptr<int> numTries = boost::make_shared<int>(0))
 {
    // fetch the available endpoints for the session
    spawner::getSessionEndpoints(ptrConnection->ioService(), sessionIdentifier, context.username,
     [=](const spawner::SessionEndpoints& endpoints)
     {
+       ++(*numTries);
+
        if (endpoints.size() == 0)
        {
-          errorHandler(Error(server::errc::SessionUnavailableError, ERROR_LOCATION));
-          return;
+          if (*numTries == 10)
+          {
+             errorHandler(Error(server::errc::SessionUnavailableError, ERROR_LOCATION));
+             return;
+          }
+
+          if (*numTries == 1)
+          {
+             // no endpoints available for the session - the session has likely not been started
+             // launch the session
+             sessionManager().launchSession(ptrConnection->ioService(), context, ptrConnection->request());
+          }
+
+          // keep retrying to get the session endpoints until max tries
+          boost::shared_ptr<boost::asio::deadline_timer> timer =
+                boost::make_shared<boost::asio::deadline_timer>(ptrConnection->ioService(), boost::posix_time::seconds(1));
+
+          timer->async_wait([=](const boost::system::error_code& error) mutable
+          {
+             // timer expired - explicitly free it
+             // capturing the timer pointer must be done here in order to keep it alive
+             // if it were not captured, it would go out of scope and the callback would not
+             // fire properly
+             timer.reset();
+
+             // attempt to up to max tries
+             proxyToSpawnerSession(context, ptrConnection, sessionIdentifier, errorHandler, numTries);
+          });
        }
+       else
+       {
+          boost::shared_ptr<spawner::SessionEndpoints> pSessionEndpoints(new spawner::SessionEndpoints());
+          *pSessionEndpoints = endpoints;
 
-       boost::shared_ptr<spawner::SessionEndpoints> pSessionEndpoints(new spawner::SessionEndpoints());
-       *pSessionEndpoints = endpoints;
-
-       // attempt to proxy to the session endpoints (one at a time)
-       // failing out if all of them fail
-       proxyToSpawnerSession(context, ptrConnection, pSessionEndpoints, sessionIdentifier, errorHandler);
+          // attempt to proxy to the session endpoints (one at a time)
+          // failing out if all of them fail
+          proxyToSpawnerSession(context, ptrConnection, pSessionEndpoints, sessionIdentifier, errorHandler);
+       }
     }, errorHandler);
 }
 
@@ -677,7 +711,8 @@ void proxyRequest(
    if (applyProxyFilter(ptrConnection, context))
       return;
 
-   if (!getServerBoolOption(kSpawnerSessionsEnabled))
+   if (!getServerBoolOption(kSpawnerSessionsEnabled) ||
+       ptrConnection->request().uri().find("workspaces") != std::string::npos)
    {
       // launching sessions locally (no Spawner)
 

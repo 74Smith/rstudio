@@ -42,7 +42,8 @@ struct ResponseType
       JobStatusResponse = 3,
       JobControlResponse = 4,
       JobOutputResponse = 5,
-      JobResourceUtilizationResponse = 6
+      JobResourceUtilizationResponse = 6,
+      JobNetworkResponse = 7
    };
 };
 
@@ -256,6 +257,23 @@ struct JobResourceUtilizationResponse : public MultiStreamResponse
 
 typedef boost::function<void(const boost::shared_ptr<JobResourceUtilizationResponse>&)>
         JobResourceUtilizationResponseHandler;
+
+// JobNetworkResponse
+// returns the network information of the host running a job
+struct JobNetworkResponse : public PluginResponse
+{
+   JobNetworkResponse(const core::json::Object& json);
+   JobNetworkResponse(uint64_t requestId, uint64_t responseId,
+                      const std::string& host, const std::vector<std::string>& ipAddrs);
+
+   virtual int messageType() const { return ResponseType::JobNetworkResponse; }
+
+   std::string host;
+   std::vector<std::string> ipAddresses;
+};
+
+typedef boost::function<void(const boost::shared_ptr<JobNetworkResponse>&)>
+        JobNetworkResponseHandler;
 
 } // namespace plugins
 } // namespace spawner

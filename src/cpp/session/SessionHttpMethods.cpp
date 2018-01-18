@@ -22,6 +22,7 @@
 #include "SessionUriHandlers.hpp"
 #include "SessionDirs.hpp"
 #include "SessionRpc.hpp"
+#include "http/SessionTcpIpHttpConnectionListener.hpp"
 
 #include "session-config.h"
 
@@ -158,7 +159,22 @@ bool isMethod(boost::shared_ptr<HttpConnection> ptrConnection,
 Error startHttpConnectionListener()
 {
    initializeHttpConnectionListener();
-   return httpConnectionListener().start();
+   Error error = httpConnectionListener().start();
+   if (error)
+      return error;
+
+   if (options().standalone())
+   {
+      // log the endpoint to which we have bound to so other services can discover us
+      TcpIpHttpConnectionListener& listener =
+            static_cast<TcpIpHttpConnectionListener&>(httpConnectionListener());
+
+      boost::asio::ip::tcp::endpoint endpoint = listener.getLocalEndpoint();
+      std::cout << "Listener bound to address " << endpoint.address().to_string()
+                << " port " << endpoint.port() << std::endl;
+   }
+
+   return Success();
 }
 
 bool isTimedOut(const boost::posix_time::ptime& timeoutTime)

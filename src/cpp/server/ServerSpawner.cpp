@@ -271,6 +271,7 @@ void getSessionPort(boost::asio::io_service& ioService,
        {
          LOG_ERROR_MESSAGE("Output stream for job " + jobId + " returned invalid status: " +
                            resp.statusMessage());
+         pClient->close();
          onComplete("");
          return;
        }
@@ -278,6 +279,7 @@ void getSessionPort(boost::asio::io_service& ioService,
        if (chunk.empty() && !*pComplete)
        {
           LOG_ERROR_MESSAGE("Output stream for job " + jobId + " completed, but did not contain a port");
+          pClient->close();
           onComplete("");
           return;
        }
@@ -286,10 +288,11 @@ void getSessionPort(boost::asio::io_service& ioService,
           (*pOutput) += chunk;
 
           boost::smatch matches ;
-          if (boost::regex_match(chunk, matches, s_portRegex))
+          if (boost::regex_search(*pOutput, matches, s_portRegex))
           {
              std::string port = matches[1];
 
+             pClient->close();
              *pComplete = true;
              onComplete(port);
              return;
@@ -318,8 +321,12 @@ Error launchSession(boost::asio::io_service& ioService,
    // write the profile to a string, which will be written to the launcher process via stdin
    std::string profileStr = json::write(r_util::sessionLaunchProfileToJson(profile));
 
+   std::string project = http::util::urlEncode(profile.context.scope.projectId().asString());
+   std::string sessionIdentifier = project + profile.context.scope.id();
+
    rstudio::spawner::impls::Job job;
-   job.name = profile.context.scope.id();
+   job.name = "Session " + sessionIdentifier;
+   job.tags = {sessionIdentifier};
    job.user = profile.context.username;
    job.exe = getServerStringOption(kLauncherPath);
    job.args = args;

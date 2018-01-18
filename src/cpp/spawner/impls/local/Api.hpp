@@ -66,6 +66,7 @@ public:
    void controlJob(boost::shared_ptr<JobControlRequest> request);
    void getJobOutput(boost::shared_ptr<JobOutputRequest> request);
    void getJobResourceUtilization(boost::shared_ptr<JobResourceUtilizationRequest> request);
+   void getJobNetwork(boost::shared_ptr<JobNetworkRequest> request);
 
 private:
    FileUtils fileUtils_;
@@ -98,10 +99,13 @@ private:
 
    boost::shared_ptr<boost::asio::deadline_timer> pruneTimer_;
 
-   // cached hostname (so we don't need to look it up every time a new job is submitted)
+   // cached network info (so we don't need to look it up every time a new job is submitted
+   // or when a network request comes in)
    std::string hostname_;
+   std::vector<std::string> ipAddresses_;
 
    core::Error populateHost();
+   core::Error populateIpAddresses();
 
    template <typename T>
    void cancelStream(uint64_t requestId, const std::string& jobId,

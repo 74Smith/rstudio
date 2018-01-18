@@ -254,6 +254,13 @@ Error PluginManager::sendRequest(const std::string& cluster, const JobResourceUt
    return sendRequestImpl(cluster, request, onResponse, onError, onComplete, false);
 }
 
+Error PluginManager::sendRequest(const std::string& cluster, const JobNetworkRequest& request,
+                                 JobNetworkResponseHandler onResponse, ErrorResponseHandler onError,
+                                 OnCompleteHandler onComplete)
+{
+   return sendRequestImpl(cluster, request, onResponse, onError, onComplete, true);
+}
+
 void PluginManager::sendCancelRequest(const std::string& cluster, const PluginRequest& request)
 {
    util::debugLog([&]{return "Canceling stream for request " +
@@ -657,6 +664,18 @@ void PluginManager::CallbackVisitor::operator()(JobResourceUtilizationResponseHa
    handleStreamResponse(handler, streamResponse);
 }
 
+void PluginManager::CallbackVisitor::operator()(JobNetworkResponseHandler handler)
+{
+   if(response->messageType() != ResponseType::JobNetworkResponse)
+   {
+      handleInvalidResponseError(ResponseType::JobNetworkResponse);
+      return;
+   }
+
+   parent.removeOutstandingRequest(requestId, plugin);
+   handler(boost::static_pointer_cast<JobNetworkResponse>(response));
+}
+
 void PluginManager::CallbackVisitor::handleInvalidResponseError(int expectedResponseType)
 {
    parent.cancelTimers(callbackInfo->requestTimers);
@@ -704,6 +723,7 @@ void PluginManager::onResponse(int instanceCounter,
       case ResponseType::JobStateResponse:
       case ResponseType::JobOutputResponse:
       case ResponseType::JobControlResponse:
+      case ResponseType::JobNetworkResponse:
       {
          requestIds.push_back(response->requestId);
          break;

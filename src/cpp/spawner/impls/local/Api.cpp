@@ -60,8 +60,13 @@ Error Api::init()
    comms_->registerRequestHandler((JobOutputRequestHandler)boost::bind(&Api::getJobOutput, this, _1));
    comms_->registerRequestHandler((JobResourceUtilizationRequestHandler)
                                   boost::bind(&Api::getJobResourceUtilization, this, _1));
+   comms_->registerRequestHandler((JobNetworkRequestHandler)boost::bind(&Api::getJobNetwork, this, _1));
 
    Error error = populateHost();
+   if (error)
+      return error;
+
+   error = populateIpAddresses();
    if (error)
       return error;
 
@@ -96,6 +101,24 @@ Error Api::populateHost()
       return systemError(errno, ERROR_LOCATION);
 
    hostname_ = std::string(hostname);
+   return Success();
+}
+
+Error Api::populateIpAddresses()
+{
+   std::vector<IpAddress> addrs;
+   Error error = core::system::ipAddresses(&addrs);
+   if (error)
+      return error;
+
+   // copy addresses to ip address list
+   for (const IpAddress& addr : addrs)
+   {
+      // remove loop-back addresses
+      if (addr.addr.find("127") != 0)
+         ipAddresses_.push_back(addr.addr);
+   }
+
    return Success();
 }
 
@@ -482,6 +505,8 @@ void Api::getJobState(boost::shared_ptr<JobStateRequest> request)
       JobMap mapCopy = jobs_;
       lock.unlock();
 
+      const boost::optional<std::vector<std::string> >& optionalTags = request->tags;
+
       for (JobMap::const_iterator iter = mapCopy.begin(); iter != mapCopy.end(); ++iter)
       {
          const JobPtr& job = iter->second;
@@ -499,6 +524,15 @@ void Api::getJobState(boost::shared_ptr<JobStateRequest> request)
                 job->submissionTime > endTime)
             {
                continue;
+            }
+
+            // filter out job if it does not match all requested tags
+            if (optionalTags)
+            {
+               if (!job->matchesTags(optionalTags.get()))
+               {
+                  continue;
+               }
             }
 
             jobs.push_back(job);
@@ -1033,6 +1067,12 @@ void Api::onResourceData(uint64_t requestId, const std::string& jobId,
       boost::unique_lock<boost::shared_mutex> lock(resourceStreamsMutex_);
       resourceStreams_.erase(mapKey);
    }
+}
+
+void Api::getJobNetwork(boost::shared_ptr<JobNetworkRequest> request)
+{
+   JobNetworkResponse response(request->requestId, nextResponseId(), hostname_, ipAddresses_);
+   comms_->sendResponse(response);
 }
 
 void Api::sendJobNotRunningError(uint64_t requestId)

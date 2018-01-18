@@ -315,6 +315,19 @@ Error Job::fromJson(const json::Object &jobJson, JobPtr *pOut)
       job->resourceLimits.push_back(limit);
    }
 
+   json::Array tagsJson;
+   error = json::getOptionalParam(jobJson, "tags", json::Array(), &tagsJson);
+   if (error)
+      return error;
+
+   for (const json::Value& value : tagsJson)
+   {
+      if (value.type() != json::StringType)
+         return Error(json::errc::ParamTypeMismatch, ERROR_LOCATION);
+
+      job->tags.push_back(value.get_str());
+   }
+
    return Success();
 }
 
@@ -387,7 +400,42 @@ core::json::Object Job::toJson() const
    });
    object["resourceLimits"] = limitsArray;
 
+   json::Array tagsArray;
+   std::for_each(tags.begin(), tags.end(), [&](const std::string& tag)
+   {
+      tagsArray.push_back(tag);
+   });
+   object["tags"] = tagsArray;
+
    return object;
+}
+
+bool Job::matchesTags(const std::vector<std::string>& expectedTags)
+{
+   if (expectedTags.size() == 0)
+      return true;
+
+   if (expectedTags.size() > tags.size())
+      return false; // we cannot possibly have all expected tags if we have less tags
+
+   for (const std::string& expectedTag : expectedTags)
+   {
+      bool hasTag = false;
+
+      for (const std::string& actualTag : tags)
+      {
+         if (actualTag == expectedTag)
+         {
+            hasTag = true;
+            break;
+         }
+      }
+
+      if (!hasTag)
+         return false;
+   }
+
+   return true;
 }
 
 bool Job::getJobConfig(const std::string& configOption, std::string* pValue)

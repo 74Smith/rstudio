@@ -334,6 +334,16 @@ RequestHandlerCallbackVisitor::operator()(const JobResourceUtilizationRequestHan
       handler(boost::static_pointer_cast<JobResourceUtilizationRequest>(request));
 }
 
+void
+FrameworkCommunicator::
+RequestHandlerCallbackVisitor::operator()(const JobNetworkRequestHandler& handler)
+{
+   if (!handler)
+      logEmptyRequestHandler("JobNetworkRequestHandler");
+   else
+      handler(boost::static_pointer_cast<JobNetworkRequest>(request));
+}
+
 void FrameworkCommunicator::
 RequestHandlerCallbackVisitor::logEmptyRequestHandler(const std::string& type)
 {

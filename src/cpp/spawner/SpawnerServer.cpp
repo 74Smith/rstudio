@@ -143,6 +143,7 @@ Error Server::init()
    registerDynamicEndpoint("POST", "/jobs/{jobId}/control", api::v1::controlJob);
    registerDynamicEndpoint("GET", "/jobs/{jobId}/output", api::v1::getJobOutput);
    registerDynamicEndpoint("GET", "/jobs/{jobId}/resourceUtilization", api::v1::getJobResourceUtilization);
+   registerDynamicEndpoint("GET", "/jobs/{jobId}/network", api::v1::getJobNetwork);
 
    // cluster endpoints
    registerStaticEndpoint("GET", "/clusters", api::v1::getClusters);

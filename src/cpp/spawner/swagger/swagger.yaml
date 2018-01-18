@@ -50,6 +50,10 @@ paths:
       produces:
       - "application/json"
       parameters:
+      - name: "tag"
+        in: "query"
+        type: "string"
+        description: "Required tag(s) to filter on. Only jobs that match the specified tag(s) will be returned"
       - name: "startTime"
         in: "query"
         description: "Desired start submission time of jobs to filter on (ISO-8601 datetime, no timezone, must be in UTC)"
@@ -215,6 +219,30 @@ paths:
           description: "Job not found"
           schema:
             $ref: "#/definitions/ErrorResponse"
+  /jobs/{jobId}/network:
+    get:
+      tags:
+      - "jobs"
+      summary: "Gets the network information for the host running the specified job"
+      description: "This endpoint returns the network information of the host that is running the specified job, allowing a means to discover endpoints to connect to the services exposed by the job."
+      operationId: "getNetwork"
+      produces:
+      - "application/json"
+      parameters:
+      - name: "jobId"
+        in: "path"
+        description: "ID of job"
+        required: true
+        type: "string"
+      responses:
+        200:
+          description: "Network object representing the network info for the host running the job."
+          schema:
+            $ref: "#/definitions/NetworkInfo"
+        404:
+          description: "Job not found"
+          schema:
+            $ref: "#/definitions/ErrorResponse"
   /clusters:
     get:
       tags:
@@ -375,6 +403,11 @@ definitions:
         items:
           type: "string"
         description: "Array of arguments to pass to the command or executable."
+      tags:
+        type: "array"
+        items:
+          type: "string"
+        description: "Array of user-defined tags to label and aid in searching for this job."
       stdin:
         type: "string"
         description: "Data to be written to stdin when the job process is launched."
@@ -460,6 +493,17 @@ definitions:
       target:
         type: "string"
         description: "Path on the container where the source path should be mounted."
+  NetworkInfo:
+    type: "object"
+    properties:
+      host:
+        type: "string"
+        description: "Hosname of the host that the job is running on."
+      ipAddresses:
+        type: "array"
+        items:
+          type: "string"
+        description: "The IP Addresses of the host (excluding local addresses)"
   ResourceLimit:
     type: "object"
     properties:
