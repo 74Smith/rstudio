@@ -620,14 +620,15 @@ void proxyToSpawnerSession(const r_util::SessionContext& context,
    boost::shared_ptr<http::IAsyncClient> pClient(new http::TcpIpAsyncClient(
                                                     ptrConnection->ioService(),
                                                     endpoint.first, endpoint.second));
-   // add username
-   pClient->request().setHeader(kRStudioUserIdentityDisplay, context.username);
 
    // setup retry context
    pClient->setConnectionRetryProfile(sessionRetryProfile(ptrConnection, context));
 
    // assign request
    pClient->request().assign(ptrConnection->request());
+
+   // add username
+   pClient->request().setHeader(kRStudioUserIdentityDisplay, context.username);
 
    // call request filter if we have one
    if (s_proxyRequestFilter)
@@ -756,16 +757,16 @@ void proxyRequest(
                                                         ptrConnection->ioService(),
                                                         streamPath, false, validateUid));
 
-       // add username
-       pClient->request().setHeader(kRStudioUserIdentityDisplay,
-                                    context.username);
-
        // setup retry context
        if (!connectionRetryProfile.empty())
           pClient->setConnectionRetryProfile(connectionRetryProfile);
 
        // assign request
        pClient->request().assign(ptrConnection->request());
+
+       // add username
+       pClient->request().setHeader(kRStudioUserIdentityDisplay,
+                                    context.username);       
 
        // call request filter if we have one
        if (s_proxyRequestFilter)
