@@ -203,7 +203,7 @@ bool getJobIdAndClusterFromPathParams(const PathParams& params,
 void errorCallback(const boost::shared_ptr<ErrorResponse>& error,
                    boost::shared_ptr<ConnectionContext> pContext)
 {
-   writeErrorResponse(ApiError(http::status::InternalServerError, static_cast<int>(error->errorCode),
+   writeErrorResponse(ApiError(http::status::BadRequest, static_cast<int>(error->errorCode),
                                error->errorMessage), pContext);
 }
 
