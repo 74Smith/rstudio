@@ -146,10 +146,18 @@ std::vector<std::string> getLauncherArgs()
 
    if (usePamSessions())
    {
+      args.push_back("--pam-sessions-enabled");
+      args.push_back("1");
+
       args.push_back("--pam-profile");
       args.push_back(server::getServerStringOption(kAuthPamSessionsProfile));
       args.push_back("--pam-sessions-close");
       args.push_back(server::getServerStringOption(kAuthPamSessionsClose));
+   }
+   else
+   {
+      args.push_back("--pam-sessions-enabled");
+      args.push_back("0");
    }
 
    return args;
@@ -158,13 +166,6 @@ std::vector<std::string> getLauncherArgs()
 std::vector<std::string> getSpawnerLauncherArgs()
 {
    std::vector<std::string> args = getLauncherArgs();
-
-   if (!usePamSessions())
-   {
-      // disable PAM sessions when launching rserver-launcher if the setting is disabled
-      args.push_back("--pam-sessions-enabled");
-      args.push_back("0");
-   }
 
    // spawner mode uses rserver-launcher in "stdin" mode
    // this causes the executable to receive its command from stdin instead of reading from a socket

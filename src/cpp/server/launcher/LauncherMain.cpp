@@ -154,10 +154,13 @@ void launchSessionChild(r_util::SessionLaunchProfile& profile,
       return;
    }
 
+   // (in case it overrides the launch context username)
+   std::string user = pPAM ? pPAM->user() : profile.context.username;
+
    // launch session as a child process
    PidType pid = -1;
    error = core::system::launchChildProcess(profile.executablePath,
-                                            pPAM->user(),
+                                            user,
                                             profile.config,
                                             processConfigFilter,
                                             &pid);

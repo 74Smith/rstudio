@@ -57,10 +57,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
        value<std::string>(&serverUser_),
        "user to run server as")
       ("pam-profile",
-       value<std::string>(&pamProfile_),
+       value<std::string>(&pamProfile_)->default_value(""),
        "pam profile to use for sessions")
       ("pam-sessions-close",
-       value<bool>(&pamSessionsClose_),
+       value<bool>(&pamSessionsClose_)->default_value(true),
        "close PAM session when R session exits")
       ("pam-sessions-enabled",
        value<bool>(&pamSessionsEnabled_)->default_value(true),

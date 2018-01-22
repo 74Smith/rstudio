@@ -672,8 +672,10 @@ void proxyToSpawnerSession(const r_util::SessionContext& context,
           }
 
           // keep retrying to get the session endpoints until max tries
+          // double the time out each time we wait (capping out at 25 seconds for a total of approx 50 sec)
+          boost::posix_time::milliseconds timeout(50 * std::pow(2, *numTries));
           boost::shared_ptr<boost::asio::deadline_timer> timer =
-                boost::make_shared<boost::asio::deadline_timer>(ptrConnection->ioService(), boost::posix_time::seconds(1));
+                boost::make_shared<boost::asio::deadline_timer>(ptrConnection->ioService(), timeout);
 
           timer->async_wait([=](const boost::system::error_code& error) mutable
           {
