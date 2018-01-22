@@ -621,9 +621,6 @@ void proxyToSpawnerSession(const r_util::SessionContext& context,
                                                     ptrConnection->ioService(),
                                                     endpoint.first, endpoint.second));
 
-   // setup retry context
-   pClient->setConnectionRetryProfile(sessionRetryProfile(ptrConnection, context));
-
    // assign request
    pClient->request().assign(ptrConnection->request());
 

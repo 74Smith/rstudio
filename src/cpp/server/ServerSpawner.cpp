@@ -235,6 +235,11 @@ void getJobsWithTags(boost::asio::io_service& ioService,
    pClient->execute(boost::bind(handleGetJobsResponse, _1, onComplete), errorHandler);
 }
 
+void cleanupClient(boost::shared_ptr<http::IAsyncClient> pClient)
+{
+   pClient->close();
+}
+
 boost::regex s_portRegex("port ([\\d]+)");
 void getSessionPort(boost::asio::io_service& ioService,
                     const std::string& jobId,
@@ -253,8 +258,7 @@ void getSessionPort(boost::asio::io_service& ioService,
 
    // create tracking variables on the heap so they can be accessed from the lambda
    boost::shared_ptr<std::string> pOutput(new std::string());
-   boost::shared_ptr<bool> pComplete(new bool());
-   *pComplete = false;
+   boost::shared_ptr<bool> pComplete(new bool(false));
 
    pClient->execute(
     [=](const http::Response& response)
@@ -264,22 +268,28 @@ void getSessionPort(boost::asio::io_service& ioService,
        LOG_ERROR_MESSAGE("Output stream for job " + jobId + " returned non-chunked response: " +
                          response.statusMessage() + ": " + response.body());
        onComplete("");
-    }, errorHandler,
-    [=](const http::Response& resp, const std::string& chunk)
+    },
+    [=](const Error& error)
+    {
+       // only consider this an error if we were unable to extract the port information
+       if (!*pComplete)
+          errorHandler(error);
+    },
+    [=](const http::Response& resp, const std::string& chunk) mutable
     {
        if (resp.statusCode() != http::status::Ok)
        {
          LOG_ERROR_MESSAGE("Output stream for job " + jobId + " returned invalid status: " +
                            resp.statusMessage());
-         pClient->close();
+         cleanupClient(pClient);
          onComplete("");
          return;
        }
 
-       if (chunk.empty() && !*pComplete)
+       if (chunk.empty())
        {
           LOG_ERROR_MESSAGE("Output stream for job " + jobId + " completed, but did not contain a port");
-          pClient->close();
+          cleanupClient(pClient);
           onComplete("");
           return;
        }
@@ -292,8 +302,8 @@ void getSessionPort(boost::asio::io_service& ioService,
           {
              std::string port = matches[1];
 
-             pClient->close();
              *pComplete = true;
+             cleanupClient(pClient);
              onComplete(port);
              return;
           }
@@ -362,7 +372,6 @@ void getSessionEndpoints(boost::asio::io_service& ioService,
        if (jobCopies.size() == 0)
        {
           // no jobs found for the session
-          LOG_ERROR_MESSAGE("No Spawner jobs found for session " + sessionIdentifier);
           onComplete(SessionEndpoints());
           return;
        }
