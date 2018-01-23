@@ -60,7 +60,7 @@ try {
            userspace: 'shiny-server',
            install: 'shiny-server/bin'],
           [product: 'rstudio-pm',
-           port: '8969'
+           port: '8969',
            guid: 'c377c155981f38032a617.51222781',
            verify: '/var/lib/rstudio-pm/verify',
            userspace: 'rstudio-pm',
