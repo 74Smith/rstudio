@@ -450,7 +450,7 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
 }
 
 void Api::getJobState(boost::shared_ptr<JobStateRequest> request)
-{
+{  
    // parse date ranges
    const boost::optional<std::string>& optionalStartTime = request->startTime;
    const boost::optional<std::string>& optionalEndTime = request->endTime;
@@ -495,6 +495,12 @@ void Api::getJobState(boost::shared_ptr<JobStateRequest> request)
    // this can either be a single job or all jobs (*)
    const std::string& jobId = request->jobId;
    bool allJobs = jobId == "*";
+
+   util::debugLog([&]{return "Received getJobState request for " + user +
+                             ": jobID: " + jobId +
+                             " startTime: " + (optionalStartTime ? optionalStartTime.get() : "none") +
+                             " endTime: " + (optionalEndTime ? optionalEndTime.get() : "none") +
+                             " status: " + (optionalStatus ? optionalStatus.get() : "none");});
 
    std::vector<JobPtr> jobs;
 
@@ -578,6 +584,9 @@ void Api::getJobStatus(boost::shared_ptr<JobStatusRequest> request)
    const std::string& jobId = request->jobId;
    bool cancel = request->cancel;
 
+   util::debugLog([&]{return "Received getJobStatus request for " + username +
+                             ": jobID: " + jobId + " cancel: " + (cancel ? "true" : "false");});
+
    // remove this request from the stream
    if (cancel)
    {
@@ -627,6 +636,9 @@ void Api::controlJob(boost::shared_ptr<JobControlRequest> request)
    const std::string& username = request->username;
    const std::string& jobId = request->jobId;
    int operation = request->operation;
+
+   util::debugLog([&]{return "Received controlJob request for " + username +
+                             ": jobID: " + jobId + " operation " + safe_convert::numberToString(operation);});
 
    // verify user can access job
    JobPtr pJob;
@@ -825,6 +837,10 @@ void Api::getJobOutput(boost::shared_ptr<JobOutputRequest> request)
    int outputType = request->outputType;
    bool cancel = request->cancel;
 
+   util::debugLog([&]{return "Received getJobOutput request for " + username +
+                             ": jobID: " + jobId + " outputType: " + safe_convert::numberToString(outputType) +
+                             " cancel: " + (cancel ? "true" : "false");});
+
    // stop the existing output stream (if any)
    if (cancel)
    {
@@ -973,6 +989,9 @@ void Api::getJobResourceUtilization(boost::shared_ptr<JobResourceUtilizationRequ
    const std::string& jobId = request->jobId;
    bool cancel = request->cancel;
 
+   util::debugLog([&]{return "Received getJobResourceUtilization request for " + username +
+                             ": jobID: " + jobId + " cancel: " + (cancel ? "true" : "false");});
+
    // stop the existing resource stream (if any)
    if (cancel)
    {
@@ -1083,6 +1102,9 @@ void Api::onResourceData(uint64_t requestId, const std::string& jobId,
 
 void Api::getJobNetwork(boost::shared_ptr<JobNetworkRequest> request)
 {
+   util::debugLog([&]{return "Received getJobNetwork request for " + request->username +
+                             ": jobID: " + safe_convert::numberToString(request->jobId);});
+
    JobNetworkResponse response(request->requestId, nextResponseId(), hostname_, ipAddresses_);
    comms_->sendResponse(response);
 }
