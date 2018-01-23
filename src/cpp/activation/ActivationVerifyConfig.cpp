@@ -1,7 +1,7 @@
 /*
  * ActivationVerifyConfig.cpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -30,8 +30,15 @@ VerifyConfig& verifyConfig()
    return instance;
 }
 
-core::Error VerifyConfig::init(bool userspaceInit)
+core::Error VerifyConfig::init(bool initialize, bool userspaceInit)
 {
+   if (userspaceInit && !initialize)
+   {
+      userspaceInit = false;
+   }
+
+   // Side effect of following call: sets userspace_ to reflect actual determination on whether
+   // licensing is running in userspace mode or regular mode.
    Error error = settings_.initialize(getVerifyConfigPath(userspaceInit));
    if (error)
    {
@@ -39,12 +46,12 @@ core::Error VerifyConfig::init(bool userspaceInit)
       return error;
    }
    
-   if (userspaceInit && userspace_)
+   if (initialize)
    {
-      // initialized into userspace mode; write it so existence of config file triggers
-      // userspace mode for all subsequent commands
-      settings_.set("userspace", true);
+      // initialize command; write determined userspace mode
+      settings_.set("userspace", userspace_);
    }
+
    return Success();
 }
 

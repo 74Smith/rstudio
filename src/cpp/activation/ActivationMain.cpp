@@ -106,13 +106,18 @@ int main(int argc, char * const argv[])
       if ( status.exit() )
          return status.exitCode() ;
 
-      bool userSpaceInit = (options.command() == "initialize" && options.userspace());
-      error = verifyConfig().init(userSpaceInit);
+      error = verifyConfig().init(options.command() == "initialize",
+                                  options.userspace());
       if (error)
       {
          LOG_ERROR(error);
          return EXIT_FAILURE;
       }
+
+      // The --userspace command-line switch is only a suggestion, and not a reliable way
+      // to know if we're in userspace mode. Now that we know, set it to match the actual
+      // value in case someone tries to use it down the road.
+      options.setUserspace(verifyConfig().userspace());
 
       // commands other than verify require priv unless we are in user-only mode
       // (they don't technically require priv, however we enforce this so that
