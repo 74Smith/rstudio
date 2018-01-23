@@ -349,8 +349,9 @@ void onRrdDumpCompleted(
 {
    if (result.exitStatus != EXIT_SUCCESS)
    {
+      LOG_ERROR_MESSAGE("Rrd dump error: " + result.stdErr);
       pConnection->response().setError(http::status::InternalServerError,
-                                       result.stdErr);
+                                       "Internal Server Error");
       pConnection->writeResponse();
       return;
    }
@@ -424,8 +425,9 @@ void onRrdGraphCompleted(
 {
    if (result.exitStatus != EXIT_SUCCESS)
    {
+      LOG_ERROR_MESSAGE("Rrd Graph error: " + result.stdErr);
       pConnection->response().setError(http::status::InternalServerError,
-                                       result.stdErr);
+                                       "Internal Server Error");
       pConnection->writeResponse();
    }
    else
