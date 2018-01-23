@@ -588,7 +588,7 @@ void cacheSessionEndpoint(const std::string& sessionId,
       if (s_endpointCache.size() >= 1000)
          s_endpointCache.clear();
 
-      s_endpointCache.insert({sessionId, endpoint});
+      s_endpointCache[sessionId] = endpoint;
    }
    END_LOCK_MUTEX
 }

@@ -18,6 +18,7 @@
 #include <core/http/SecureCookie.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/json/JsonRpc.hpp>
+#include <core/r_util/RVersionsPosix.hpp>
 #include <core/SecureDictionary.hpp>
 #include <core/SecureKeyFile.hpp>
 #include <core/system/Crypto.hpp>
@@ -218,7 +219,7 @@ void getJobsWithTags(boost::asio::io_service& ioService,
 {
    boost::shared_ptr<http::IAsyncClient> pClient = spawnerClient(ioService);
 
-   std::string requestUri = "/v1/jobs?";
+   std::string requestUri = "/v1/jobs?status=Running&";
    for (const std::string& tag : tags)
    {
       requestUri += "tag=" + tag + "&";
@@ -334,6 +335,7 @@ Error launchSession(boost::asio::io_service& ioService,
    std::string project = http::util::urlEncode(profile.context.scope.projectId().asString());
    std::string sessionIdentifier = project + profile.context.scope.id();
 
+   // set up job
    rstudio::spawner::impls::Job job;
    job.name = "Session " + sessionIdentifier;
    job.tags = {sessionIdentifier};
@@ -343,12 +345,19 @@ Error launchSession(boost::asio::io_service& ioService,
    job.stdin = profileStr;
    job.cluster = getServerStringOption(kSpawnerDefaultCluster);
 
+   // set special r versions path env var so multiple r versions
+   // can be resolved
+   job.environment.push_back(std::make_pair(kRStudioRVersionsPath,
+                                            server::getServerPathOption(kRVersionsPath).absolutePath()));
+
+   // set up spawner http request
    http::Request& req = pClient->request();
    req.setMethod("POST");
    req.setUri("/v1/jobs");
    req.setBody(json::write(job.toJson()));
    req.setHeader("Cookie", createSpawnerAuthCookie(profile.context.username, request));
 
+   // launch the session
    pClient->execute(responseHandler, errorHandler);
    return Success();
 }

@@ -484,6 +484,9 @@ void Api::getJobState(boost::shared_ptr<JobStateRequest> request)
       }
    }
 
+   // get optional status filter
+   const boost::optional<std::string>& optionalStatus = request->status;
+
    // check username
    const std::string& user = request->username;
    bool superUser = user == "*";
@@ -530,6 +533,15 @@ void Api::getJobState(boost::shared_ptr<JobStateRequest> request)
             if (optionalTags)
             {
                if (!job->matchesTags(optionalTags.get()))
+               {
+                  continue;
+               }
+            }
+
+            // filter out jobs that don't match required status
+            if (optionalStatus)
+            {
+               if (!boost::iequals(job->status, optionalStatus.get()))
                {
                   continue;
                }

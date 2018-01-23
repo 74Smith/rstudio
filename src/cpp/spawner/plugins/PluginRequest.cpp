@@ -153,9 +153,10 @@ JobStateRequest::JobStateRequest(uint64_t requestId, const std::string& username
                                  const std::string& jobId,
                                  const boost::optional<std::vector<std::string> >& tags,
                                  const boost::optional<std::string>& startTime,
-                                 const boost::optional<std::string>& endTime) :
+                                 const boost::optional<std::string>& endTime,
+                                 const boost::optional<std::string>& status) :
    PluginRequest(RequestType::JobStateRequest, requestId, username),
-   jobId(jobId), startTime(startTime), endTime(endTime)
+   jobId(jobId), startTime(startTime), endTime(endTime), status(status)
 {
    data["jobId"] = jobId;
 
@@ -169,6 +170,8 @@ JobStateRequest::JobStateRequest(uint64_t requestId, const std::string& username
       data["startTime"] = startTime.get();
    if (endTime)
       data["endTime"] = endTime.get();
+   if (status)
+      data["status"] = status.get();
 }
 
 JobStateRequest::JobStateRequest(const json::Object& json) :
@@ -218,6 +221,17 @@ JobStateRequest::JobStateRequest(const json::Object& json) :
 
    if (!et.empty())
       endTime = et;
+
+   std::string stat;
+   error = json::getOptionalParam(json, "status", std::string(), &stat);
+   if (error)
+   {
+      isValid_ = false;
+      return;
+   }
+
+   if (!stat.empty())
+      status = stat;
 }
 
 JobStatusRequest::JobStatusRequest(uint64_t requestId, const std::string& username,
