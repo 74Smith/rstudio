@@ -119,9 +119,10 @@ if(UNIX AND NOT APPLE)
    find_package(Qt5DBus REQUIRED)
 endif()
 
-set(QT_BINARY_PATH "${QT_BIN_DIR}" CACHE INTERNAL "")
-set(QT_PLUGIN_PATH "${QT_BIN_DIR}/../plugins" CACHE INTERNAL "")
-set(QT_LIBRARY_PATH "${QT_BIN_DIR}/../lib" CACHE INTERNAL "")
+get_filename_component(QT_BINARY_PATH  "${QT_BIN_DIR}"            ABSOLUTE CACHE)
+get_filename_component(QT_PLUGIN_PATH  "${QT_BIN_DIR}/../plugins" ABSOLUTE CACHE)
+get_filename_component(QT_LIBRARY_PATH "${QT_BIN_DIR}/../lib"     ABSOLUTE CACHE)
+get_filename_component(QT_INSTALL_PATH "${QT_BIN_DIR}/.."         ABSOLUTE CACHE)
 
 # disable clang warnings for qt sources
 if(APPLE)
@@ -169,6 +170,11 @@ endif()
 if(NOT WIN32)
    list(REMOVE_ITEM MOC_DESKTOP_HEADER_FILES
      ${CMAKE_CURRENT_SOURCE_DIR}/synctex/sumatra/SumatraSynctex.hpp
+   )
+endif()
+if(NOT APPLE)
+   list(REMOVE_ITEM MOC_DESKTOP_HEADER_FILES
+      ${CMAKE_CURRENT_SOURCE_DIR}/DockMenu.hpp
    )
 endif()
 
@@ -238,6 +244,7 @@ endif(WIN32)
 if(APPLE)
   set(DESKTOP_SOURCE_FILES ${DESKTOP_SOURCE_FILES}
     DesktopUtilsMac.mm
+    DockMenu.cpp
     DockTileView.mm
   )
 else()
@@ -516,12 +523,6 @@ if(RSTUDIO_BUNDLE_QT)
       endforeach()
       target_link_libraries(rstudio ${ICU_LIBRARIES})
 
-      # download linuxdeployqt tool
-      set(LINUXDEPLOYQT_BIN "$ENV{HOME}/rstudio-tools/linuxdeployqt")
-      set(LINUXDEPLOYQT_URL "http://s3.amazonaws.com/rstudio-buildtools/linuxdeployqt")
-      download("${LINUXDEPLOYQT_URL}" "${LINUXDEPLOYQT_BIN}")
-      execute_process(COMMAND chmod 755 "${LINUXDEPLOYQT_BIN}")
-
       # configure and install qt
       configure_file(
          "${CMAKE_CURRENT_SOURCE_DIR}/install/LinuxInstallQt.sh.in"
@@ -529,10 +530,7 @@ if(RSTUDIO_BUNDLE_QT)
          @ONLY)
 
       install_process(
-         COMMAND
-         "${CMAKE_CURRENT_BINARY_DIR}/install/LinuxInstallQt.sh"
-         "${LINUXDEPLOYQT_BIN}"
-         "${QT_QMAKE_EXECUTABLE}")
+         "${CMAKE_CURRENT_BINARY_DIR}/install/LinuxInstallQt.sh")
 
    endif()
           

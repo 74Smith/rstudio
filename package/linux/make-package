@@ -33,7 +33,7 @@ if [ "$3" == "clean" ]
 then
    # remove existing build dir
    rm -rf $BUILD_DIR
-   
+
    # clean out ant build
    cd ../../src/gwt
    ant clean
@@ -64,12 +64,7 @@ make ${MAKEFLAGS}
 
 if [ "$2" != "DEB" ]
 then
-  # fakeroot can cause issues when not run as root
-  if [ "$(id -u)" = "0" ]; then
-    cpack -G $2
-  else
-    fakeroot cpack -G $2
-  fi
+  fakeroot cpack -G "$2"
 else
   cpack -G $2
   ../fix-debian-permissions `ls *.deb`
