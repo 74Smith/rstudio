@@ -1,7 +1,7 @@
 /*
  * ActivationVerifyConfig.hpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -40,7 +40,7 @@ public:
    // the file in userspace, and subsequent commands will find it and operate in user-space mode.
    //
    // If there is already a admin-space file, the "userspaceInit" flag will be ignored.
-   core::Error init(bool userspaceInit);
+   core::Error init(bool initialize, bool userspaceInit);
 
    void update(const std::string& proxy, bool offline);
 

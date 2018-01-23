@@ -1,7 +1,7 @@
 /*
  * ActivationContextLocal.cpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -248,15 +248,6 @@ uint32_t ActivationContextLocal::obtainHandle()
    return handle;
 }
 
-uint32_t ActivationContextLocal::activationFlags()
-{
-#if RSTUDIO_SERVER
-   return TA_SYSTEM;
-#else
-   return TA_USER;
-#endif
-}
-
 // read the current product key (returns <unknown> if it can't be ascertained)
 std::string ActivationContextLocal::getProductKey()
 {
@@ -375,7 +366,7 @@ bool ActivationContextLocal::prepareForActivation(
 
    // verify and store key
    HRESULT hr = ::TA_CheckAndSavePKey(handle(), utf8ToPlatform(key).c_str(),
-                                      activationFlags());
+                                      licensingMode());
    if (hr != TA_OK)
    {
       reportFailed("validating product key", hr);
@@ -535,12 +526,12 @@ bool ActivationContextLocal::hasProductKey()
 HRESULT ActivationContextLocal::beginTrial()
 {
    // determine activation context
-   uint32_t flags = activationFlags();
+   uint32_t flags = licensingMode();
 
    // call check and save product key with an invalid key to initialize the
    // activation context (so subsequent calls don't require root). This will be
    // an error but will still initialize the context correctly
-   ::TA_CheckAndSavePKey(handle(), nullptr, activationFlags());
+   ::TA_CheckAndSavePKey(handle(), nullptr, flags);
 
    // initialize trial context; try for a verified trial
    HRESULT hr = ::TA_UseTrial(handle(), flags | trialFlags_, nullptr);
@@ -843,7 +834,7 @@ int ActivationContextLocal::beginEvaluationOffline(const std::string& type,
    HRESULT hr = ::TA_UseTrialVerifiedFromFile(
             handle(),
             utf8ToPlatform(file).c_str(),
-            TA_VERIFIED_TRIAL | activationFlags());
+            TA_VERIFIED_TRIAL | licensingMode());
    if (hr != TA_OK)
    {
       reportFailed("begin offline activation", hr);

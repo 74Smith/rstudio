@@ -47,6 +47,7 @@ public:
    std::string proxy() const { return proxy_; }
    std::string command() const { return command_; }
    std::string argument() const { return argument_; }
+   void setUserspace(bool userspace) { userspace_ = userspace; }
    bool userspace() const { return userspace_; }
    OutputFormat outputFormat() const { return outputFormat_; }
    void setOutputFormat(OutputFormat format) { outputFormat_ = format; }
