@@ -65,6 +65,11 @@ Error keyFileNotFoundError(const FilePath& keyFile)
       ERROR_LOCATION);
 }
 
+std::string getPrivateKey()
+{
+   return s_secureDict->get(kPrivateKey);
+}
+
 std::string createSpawnerAuthCookie(const std::string& username, const http::Request& request)
 {
    http::Cookie authCookie =
@@ -426,6 +431,44 @@ void getSessionEndpoints(boost::asio::io_service& ioService,
         }, errorHandler);
 
     }, errorHandler);
+}
+
+Error signRequest(http::Request& request)
+{
+   // get request username - this MUST be set
+   std::string username = request.headerValue(kRStudioUserIdentityDisplay);
+   if (username.empty())
+      return systemError(boost::system::errc::permission_denied, "No user specified", ERROR_LOCATION);
+
+   // get request date - stamp our own if it is not present
+   // including the date in message signatures prevents replay attacks
+   std::string date = request.headerValue("Date");
+   if (date.empty())
+   {
+      date = http::util::httpDate();
+      request.setHeader("Date", date);
+   }
+
+   std::string payload = username + "\n" + date + "\n" + request.body();
+
+   // calculate message signature
+   std::string signature;
+   Error error = crypto::rsaSign(payload, getPrivateKey(), &signature);
+   if (error)
+      return error;
+
+   // base-64 encode the signature so it can be put on the HTTP request
+   std::vector<unsigned char> signatureData;
+   std::copy(signature.begin(), signature.end(), std::back_inserter(signatureData));
+
+   std::string signatureHeader;
+   error = crypto::base64Encode(signatureData, &signatureHeader);
+   if (error)
+      return error;
+
+   // stamp signature on the reuqest
+   request.setHeader(kRStudioMessageSignature, signatureHeader);
+   return Success();
 }
 
 Error initialize()

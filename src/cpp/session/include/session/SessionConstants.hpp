@@ -31,6 +31,7 @@
 #define kRStudioRequiredUserGroup         "RSTUDIO_REQUIRED_USER_GROUP"
 #define kRStudioMinimumUserId             "RSTUDIO_MINIMUM_USER_ID"
 #define kRStudioSigningKey                "RSTUDIO_SIGNING_KEY"
+#define kRStudioMessageSignature          "RSTUDIO_MESSAGE_SIGNATURE"
 
 #define kRStudioDefaultRVersion           "RSTUDIO_DEFAULT_R_VERSION"
 #define kRStudioDefaultRVersionHome       "RSTUDIO_DEFAULT_R_VERSION_HOME"
@@ -57,6 +58,11 @@
 
 #define kTimeoutSessionOption             "session-timeout-minutes"
 #define kDisconnectedTimeoutSessionOption "session-disconnected-timeout-minutes"
+
+#define kVerifySignaturesSessionOption    "verify-signatures"
+#define kStandaloneSessionOption          "standalone"
+#define kWwwAddressSessionOption          "www-address"
+#define kWwwPortSessionOption             "www-port"
 
 // NOTE: literal versions of these are depended upon by the desktop/rsinverse
 // project so they should be updated there as well if they are changed

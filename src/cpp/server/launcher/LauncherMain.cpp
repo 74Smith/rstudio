@@ -140,7 +140,7 @@ Error setupSession(r_util::SessionLaunchProfile& profile,
    return Success();
 }
 
-void launchSessionChild(r_util::SessionLaunchProfile& profile,
+void launchSession(r_util::SessionLaunchProfile& profile,
                         const std::vector<core::r_util::RVersion>& rVersions,
                         rstudio::core::system::ChildProcessTracker* pChildTracker)
 {
@@ -174,8 +174,8 @@ void launchSessionChild(r_util::SessionLaunchProfile& profile,
    pChildTracker->addProcess(pid, boost::bind(onSessionExit, _2, pPAM));
 }
 
-Error launchSessionInProc(r_util::SessionLaunchProfile& profile,
-                          const std::vector<r_util::RVersion>& rVersions)
+Error launchSpawnerSession(r_util::SessionLaunchProfile& profile,
+                           const std::vector<r_util::RVersion>& rVersions)
 {
    boost::shared_ptr<PAMSession> pPAM;
    core::system::ProcessConfigFilter processConfigFilter;
@@ -189,9 +189,10 @@ Error launchSessionInProc(r_util::SessionLaunchProfile& profile,
 
    // launch rsession in standalone mode and tell it to bind on all interfaces with whatever port it can get
    // this ensures that out-of-proc rserver instances can connect to it via TCP/IP
-   profile.config.args.push_back(std::make_pair("--standalone", "1"));
-   profile.config.args.push_back(std::make_pair("--www-address", "0.0.0.0"));
-   profile.config.args.push_back(std::make_pair("--www-port", "0"));
+   profile.config.args.push_back(std::make_pair("--" kVerifySignaturesSessionOption, "1"));
+   profile.config.args.push_back(std::make_pair("--" kStandaloneSessionOption, "1"));
+   profile.config.args.push_back(std::make_pair("--" kWwwAddressSessionOption, "0.0.0.0"));
+   profile.config.args.push_back(std::make_pair("--" kWwwPortSessionOption, "0"));
 
    // replace this executable with the session itself
    // there is no point in keeping this process around as the parent of the session
@@ -255,7 +256,7 @@ int main(int argc, char * const argv[])
 
          // setup event service
          launcher::Server server(
-             boost::bind(launchSessionChild, _1, readRVersions(), &childTracker),
+             boost::bind(launchSession, _1, readRVersions(), &childTracker),
              boost::bind(&ChildProcessTracker::notifySIGCHILD, &childTracker));
 
          // register async log handler
@@ -301,7 +302,7 @@ int main(int argc, char * const argv[])
          r_util::SessionLaunchProfile profile =
                            r_util::sessionLaunchProfileFromJson(inputJson);
 
-         error = launchSessionInProc(profile, readRVersions());
+         error = launchSpawnerSession(profile, readRVersions());
          if (error)
          {
             LOG_ERROR(error);

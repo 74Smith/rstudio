@@ -631,6 +631,15 @@ void proxyToSpawnerSession(const r_util::SessionContext& context,
    if (s_proxyRequestFilter)
       s_proxyRequestFilter(&(pClient->request()));
 
+   // sign the request - will be verified by the session process that the message belongs to the user
+   // and that it is reputable
+   Error error = spawner::signRequest(pClient->request());
+   if (error)
+   {
+      errorHandler(error);
+      return;
+   }
+
    // proxy the request
    pClient->execute(boost::bind(handleSpawnerProxyResponse, ptrConnection, context, _1,
                                 sessionIdentifier, endpoint),
@@ -791,8 +800,8 @@ void proxyRequest(
          proxyToSpawnerSession(context, ptrConnection, pSessionEndpoints, sessionIdentifier,
           [=](const Error& error)
           {
-             LOG_ERROR_MESSAGE("Cached endpoint " + sessionEndpoint.first + ":" + sessionEndpoint.second +
-                               " unavailable");
+             LOG_WARNING_MESSAGE("Cached endpoint " + sessionEndpoint.first + ":" + sessionEndpoint.second +
+                                 " unavailable");
 
              // could not connect to the cached endpoint
              // involve the spawner APIs and fetch the other available endpoints

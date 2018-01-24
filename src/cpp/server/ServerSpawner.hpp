@@ -44,6 +44,8 @@ void getSessionEndpoints(boost::asio::io_service& ioService,
                          const GetSessionEndpointsCompletionHandler& onComplete,
                          const core::http::ErrorHandler& errorHandler);
 
+core::Error signRequest(core::http::Request& request);
+
 core::Error initialize();
 
 } // namespace spawner
