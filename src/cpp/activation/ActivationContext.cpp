@@ -1,7 +1,7 @@
 /*
  * ActivationContext.cpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -393,7 +393,7 @@ void ActivationContext::reportEvaluationStatus(bool sign, bool connectivityIssue
    {
       printField("Status", "Expired");
       printField("Has-Key", hasKey ? "Yes" : "No");
-      printField("Has-Trial", hasTrial());
+      printField("Has-Trial", hasTrial() ? "Yes" : "No");
    }
    maybePrintLicenseField("Licensee");
    maybePrintLicenseField("License-File");
