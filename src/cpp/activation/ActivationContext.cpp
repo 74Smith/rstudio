@@ -232,6 +232,8 @@ void ActivationContext::reportActivatedStatus(bool sign, bool connectivityIssue)
    std::cout << std::endl;
    printField("Status", computeActivatedStatus());
    printField("Product-Key", getProductKey());
+   printField("Has-Key", "Yes");
+   printField("Has-Trial", hasTrial() ? "Yes" : "No");
    printLicenseFields();
    printField("Expiration", getLicenseField("expiration"));
    printField("Days-Left", computeDaysLeft());
