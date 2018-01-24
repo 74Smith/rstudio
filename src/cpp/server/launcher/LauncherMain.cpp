@@ -82,7 +82,7 @@ void onSessionExit(int exitStatus,
 {
    // close the session if dictated by our options or if the session exited
    // due to SIGUSR2 (the signal we use for force-suspend)
-   if (options().pamSessionsClose() || (exitStatus == EX_FORCE))
+   if ((options().pamSessionsClose() || (exitStatus == EX_FORCE)) && pPAM)
    {
       boost::function<void()> closePAM = boost::bind(&PAMSession::close, pPAM);
       executePrivileged(closePAM);
