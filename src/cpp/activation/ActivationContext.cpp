@@ -1,7 +1,7 @@
 /*
  * ActivationContext.cpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -232,9 +232,12 @@ void ActivationContext::reportActivatedStatus(bool sign, bool connectivityIssue)
    std::cout << std::endl;
    printField("Status", computeActivatedStatus());
    printField("Product-Key", getProductKey());
+   printField("Has-Key", "Yes");
+   printField("Has-Trial", hasTrial() ? "Yes" : "No");
    printLicenseFields();
    printField("Expiration", getLicenseField("expiration"));
    printField("Days-Left", computeDaysLeft());
+   printField("Userspace", verifyConfig().userspace() ? "Yes" : "No");
    std::cout << std::endl;
 }
 
@@ -275,6 +278,7 @@ json::Object ActivationContext::buildActivatedStatus()
    maybeAddLicenseField("licensee", &statusJson);
    statusJson["expiration"] = expirationTime();
    statusJson["days-left"] = computeDaysLeft();
+   statusJson["userspace"] = verifyConfig().userspace();
    result().appendSuccess(&statusJson);
    return statusJson;
 }
@@ -345,6 +349,7 @@ json::Object ActivationContext::buildEvaluationStatus()
       statusJson["has-key"] = hasKey;
       statusJson["has-trial"] = hasTrial();
    }
+   statusJson["userspace"] = verifyConfig().userspace();
    result().appendSuccess(&statusJson);
    maybeAddLicenseField("license-file", &statusJson);
    maybeAddLicenseField("licensee", &statusJson);
@@ -393,8 +398,9 @@ void ActivationContext::reportEvaluationStatus(bool sign, bool connectivityIssue
    {
       printField("Status", "Expired");
       printField("Has-Key", hasKey ? "Yes" : "No");
-      printField("Has-Trial", hasTrial());
+      printField("Has-Trial", hasTrial() ? "Yes" : "No");
    }
+   printField("Userspace", verifyConfig().userspace() ? "Yes" : "No");
    maybePrintLicenseField("Licensee");
    maybePrintLicenseField("License-File");
    std::cout << std::endl;

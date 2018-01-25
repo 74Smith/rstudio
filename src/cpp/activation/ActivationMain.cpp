@@ -1,7 +1,7 @@
 /*
  * ActivationMain.cpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -145,9 +145,7 @@ int main(int argc, char * const argv[])
          options.setOutputFormat(OutputFormat::TEXT);
 
          // report license server version
-         std::string mode = verifyConfig().userspace() ? " (Userspace)" : "";
-         std::cout << "RStudio License Manager " PACKAGE_VERSION
-                   << mode << std::endl << std::endl;
+         std::cout << "RStudio License Manager " PACKAGE_VERSION << std::endl << std::endl;
 
          // report file status
          ActivationContextFile fileCtx;
