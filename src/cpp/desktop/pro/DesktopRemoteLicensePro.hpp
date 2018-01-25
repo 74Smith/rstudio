@@ -33,7 +33,7 @@ namespace core {
    class Error;
 
 namespace activation {
-   class LicenseManager;
+   struct LicenseManager;
 }
 }
 }

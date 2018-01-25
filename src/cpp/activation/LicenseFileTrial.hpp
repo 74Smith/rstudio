@@ -1,7 +1,7 @@
 /*
  * LicenseFileTrial.hpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -30,7 +30,7 @@ namespace activation {
 class LicenseFileTrial: public LicenseFile
 {
 public:
-   HRESULT loadLicenseData(const core::json::Object& data); 
+   HRESULT loadLicenseData(const core::json::Object& data) override;
    std::string featureValue(const std::string& feature) override;
    LicenseType licenseType() override;
 
