@@ -56,11 +56,7 @@ ActivationContext::~ActivationContext() = default;
 bool ActivationContext::loadData(const core::FilePath& dataDir)
 {
    // read PDets file (product-specific licensing data)
-#if defined __APPLE__ && !defined NDEBUG
-   std::string path = dataDir.parent().childPath("license-manager.conf").absolutePathNative();
-#else
    std::string path = dataDir.childPath("license-manager.conf").absolutePathNative();
-#endif
    HRESULT hr = pdetsFromPath(path.c_str());
    if (hr != LIC_OK)
    {
