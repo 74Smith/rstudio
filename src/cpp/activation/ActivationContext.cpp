@@ -237,6 +237,7 @@ void ActivationContext::reportActivatedStatus(bool sign, bool connectivityIssue)
    printLicenseFields();
    printField("Expiration", getLicenseField("expiration"));
    printField("Days-Left", computeDaysLeft());
+   printField("Userspace", verifyConfig().userspace() ? "Yes" : "No");
    std::cout << std::endl;
 }
 
@@ -277,6 +278,7 @@ json::Object ActivationContext::buildActivatedStatus()
    maybeAddLicenseField("licensee", &statusJson);
    statusJson["expiration"] = expirationTime();
    statusJson["days-left"] = computeDaysLeft();
+   statusJson["userspace"] = verifyConfig().userspace();
    result().appendSuccess(&statusJson);
    return statusJson;
 }
@@ -347,6 +349,7 @@ json::Object ActivationContext::buildEvaluationStatus()
       statusJson["has-key"] = hasKey;
       statusJson["has-trial"] = hasTrial();
    }
+   statusJson["userspace"] = verifyConfig().userspace();
    result().appendSuccess(&statusJson);
    maybeAddLicenseField("license-file", &statusJson);
    maybeAddLicenseField("licensee", &statusJson);
@@ -397,6 +400,7 @@ void ActivationContext::reportEvaluationStatus(bool sign, bool connectivityIssue
       printField("Has-Key", hasKey ? "Yes" : "No");
       printField("Has-Trial", hasTrial() ? "Yes" : "No");
    }
+   printField("Userspace", verifyConfig().userspace() ? "Yes" : "No");
    maybePrintLicenseField("Licensee");
    maybePrintLicenseField("License-File");
    std::cout << std::endl;
