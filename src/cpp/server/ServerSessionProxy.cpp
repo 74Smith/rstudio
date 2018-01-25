@@ -210,11 +210,12 @@ private:
 void rewriteLocalhostAddressHeader(const std::string& headerName,
                                    const http::Request& originalRequest,
                                    const std::string& port,
+                                   const std::string& baseAddress,
                                    http::Response* pResponse)
 {
    // get the address and the proxied address
    std::string address = pResponse->headerValue(headerName);
-   std::string proxiedAddress = "http://localhost:" + port;
+   std::string proxiedAddress = "http://" + baseAddress + ":" + port;
    std::string portPath = "/p/" + port;
 
    // relative address, just prepend port
@@ -278,8 +279,9 @@ void sendSparkUIResponse(
 
 void handleLocalhostResponse(
       boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
-      boost::shared_ptr<LocalhostAsyncClient> ptrLocalhost,
+      boost::shared_ptr<http::IAsyncClient> ptrLocalhost,
       const std::string& port,
+      const std::string& baseAddress,
       const http::Response& response)
 {
    // check for upgrade to websockets
@@ -317,6 +319,7 @@ void handleLocalhostResponse(
             rewriteLocalhostAddressHeader(kLocation,
                                           ptrConnection->request(),
                                           port,
+                                          baseAddress,
                                           &redirectResponse);
          }
 
@@ -326,6 +329,7 @@ void handleLocalhostResponse(
             rewriteLocalhostAddressHeader(kRefresh,
                                           ptrConnection->request(),
                                           port,
+                                          baseAddress,
                                           &redirectResponse);
          }
 
@@ -593,7 +597,7 @@ void cacheSessionEndpoint(const std::string& sessionId,
    END_LOCK_MUTEX
 }
 
-void handleSpawnerProxyResponse(const boost::shared_ptr<core::http::AsyncConnection>& ptrConnection,
+void handleSpawnerProxyResponse(const boost::shared_ptr<http::AsyncConnection>& ptrConnection,
                                 const r_util::SessionContext& context,
                                 const http::Response& response,
                                 const std::string& sessionId,
@@ -608,7 +612,7 @@ void handleSpawnerProxyResponse(const boost::shared_ptr<core::http::AsyncConnect
 }
 
 void proxyToSpawnerSession(const r_util::SessionContext& context,
-                           const boost::shared_ptr<core::http::AsyncConnection>& ptrConnection,
+                           const boost::shared_ptr<http::AsyncConnection>& ptrConnection,
                            const boost::shared_ptr<spawner::SessionEndpoints>& pSessionEndpoints,
                            const std::string& sessionIdentifier,
                            const http::ErrorHandler& errorHandler)
@@ -654,7 +658,7 @@ void proxyToSpawnerSession(const r_util::SessionContext& context,
 }
 
 void proxyToSpawnerSession(const r_util::SessionContext& context,
-                           const boost::shared_ptr<core::http::AsyncConnection>& ptrConnection,
+                           const boost::shared_ptr<http::AsyncConnection>& ptrConnection,
                            const std::string& sessionIdentifier,
                            const http::ErrorHandler& errorHandler,
                            boost::shared_ptr<int> numTries = boost::make_shared<int>(0))
@@ -1026,9 +1030,6 @@ void proxyLocalhostRequest(
    std::string uri = replace_first_copy(request.uri(), portPath, "/");
    request.setUri(uri);
 
-   // set the host
-   request.setHost("localhost:" + port);
-
    // remove headers to be a correctly behaving proxy
    request.removeHeader("Keep-Alive");
    request.removeHeader("Proxy-Authenticate");
@@ -1049,15 +1050,53 @@ void proxyLocalhostRequest(
    if (!boost::algorithm::iequals(request.headerValue("Connection"), "Upgrade"))
       request.setHeader("Connection", "close");
 
-   // create async tcp/ip client and assign request
-   boost::shared_ptr<LocalhostAsyncClient> pClient(
-      new LocalhostAsyncClient(ptrConnection->ioService(), "localhost", port));
-   pClient->request().assign(request);
+   if (!getServerBoolOption(kSpawnerSessionsEnabled))
+   {
+      // set the host
+      request.setHost("localhost:" + port);
 
-   // execute request
-   pClient->execute(
-         boost::bind(handleLocalhostResponse, ptrConnection, pClient, port, _1),
-         boost::bind(handleLocalhostError, ptrConnection, _1));
+      // create async tcp/ip client and assign request
+      boost::shared_ptr<http::IAsyncClient> pClient(
+         new LocalhostAsyncClient(ptrConnection->ioService(), "localhost", port));
+      pClient->request().assign(request);
+
+      // execute request
+      pClient->execute(
+            boost::bind(handleLocalhostResponse, ptrConnection, pClient, port, "localhost", _1),
+            boost::bind(handleLocalhostError, ptrConnection, _1));
+   }
+   else
+   {
+      // find the job information for the requested session
+      std::string project = http::util::urlEncode(context.scope.projectId().asString());
+      std::string sessionIdentifier = project + context.scope.id();
+
+      spawner::SessionEndpoint sessionEndpoint;
+      if (getCachedSessionEndpoint(sessionIdentifier, &sessionEndpoint))
+      {
+         // set the host
+         request.setHost(sessionEndpoint.first + ":" + port);
+
+         // forward this request to the desired port, but to the IP address of the host
+         // that is running this particular session
+         boost::shared_ptr<spawner::SessionEndpoints> pSessionEndpoints(
+                  new spawner::SessionEndpoints{sessionEndpoint});
+         boost::shared_ptr<http::IAsyncClient> pClient(
+                  new LocalhostAsyncClient(ptrConnection->ioService(), sessionEndpoint.first, port));
+         pClient->request().assign(request);
+
+         // execute request
+         const std::string& baseAddress= sessionEndpoint.first;
+         pClient->execute(
+                  boost::bind(handleLocalhostResponse, ptrConnection, pClient, port, baseAddress, _1),
+                  boost::bind(handleLocalhostError, ptrConnection, _1));
+      }
+      else
+      {
+         LOG_ERROR_MESSAGE("No proxy endpoint available for session id " + sessionIdentifier);
+         handleLocalhostError(ptrConnection, systemError(boost::system::errc::connection_refused, ERROR_LOCATION));
+      }
+   }
 }
 
 bool requiresSession(const http::Request& request)

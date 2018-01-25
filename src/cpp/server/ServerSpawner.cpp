@@ -146,6 +146,26 @@ void handleGetJobNetworkResponse(const http::Response& response,
          ipAddresses.push_back(ipAddr.get_str());
    }
 
+   // sort the IP addresses to ensure IPv4 comes first (prefer IPv4)
+   std::sort(ipAddresses.begin(), ipAddresses.end(), [](const std::string& ip1, const std::string& ip2)
+   {
+      boost::system::error_code err;
+      boost::asio::ip::address addr = boost::asio::ip::address::from_string(ip1, err);
+      if (err)
+         return false; // put invalid IPs at the back (shouldn't happen)
+
+      boost::asio::ip::address addr2 = boost::asio::ip::address::from_string(ip2, err);
+      if (err)
+         return true; // put invalid IPs at the back
+
+      if (addr.is_v4() && addr2.is_v6())
+         return true;
+      else if (addr.is_v6() && addr.is_v4())
+         return false;
+      else // they are both ipv4 or ipv6
+         return ip1 < ip2;
+   });
+
    onComplete(ipAddresses);
 }
 

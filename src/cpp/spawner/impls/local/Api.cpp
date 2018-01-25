@@ -107,16 +107,20 @@ Error Api::populateHost()
 Error Api::populateIpAddresses()
 {
    std::vector<IpAddress> addrs;
-   Error error = core::system::ipAddresses(&addrs);
+   Error error = core::system::ipAddresses(&addrs, true);
    if (error)
       return error;
 
    // copy addresses to ip address list
    for (const IpAddress& addr : addrs)
    {
-      // remove loop-back addresses
-      if (addr.addr.find("127") != 0)
+      // remove loop-back and link local addresses
+      if (addr.addr.find("127") != 0 &&
+          addr.addr.find("::1") != 0 &&
+          addr.addr.find("%") == std::string::npos)
+      {
          ipAddresses_.push_back(addr.addr);
+      }
    }
 
    return Success();
