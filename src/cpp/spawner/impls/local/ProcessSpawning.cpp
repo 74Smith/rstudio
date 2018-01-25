@@ -18,8 +18,9 @@
 #include <boost/algorithm/string.hpp>
 
 #include <core/SafeConvert.hpp>
-#include <core/system/ShellUtils.hpp>
 #include <core/StringUtils.hpp>
+#include <core/system/Environment.hpp>
+#include <core/system/ShellUtils.hpp>
 
 #include "Constants.hpp"
 #include "ProcessSpawning.hpp"
@@ -174,11 +175,35 @@ Error runCommandAsync(AsioProcessSupervisor& supervisor,
    // create a launch profile, which is required by rsandbox to supply various options
    std::string launchProfile = createSandboxLaunchProfile(username, password, stdin);
 
-   // spawn an asynchronous rsandbox child process
+   // set up process options
    ProcessOptions options;
    options.threadSafe = true;
-   options.environment = environment;
 
+   // add current PATH to environment if it is not explicitly set
+   // users would assume that they have some sort of default PATH to work with
+   // if they do not specify it, so we should provide it here
+   bool pathSet = false;
+   for (const std::pair<std::string, std::string>& pair : environment)
+   {
+      if (pair.first == "PATH")
+      {
+         pathSet = true;
+         break;
+      }
+   }
+
+   if (!pathSet)
+   {
+      std::vector<std::pair<std::string, std::string> > envCopy = environment;
+      envCopy.push_back(std::make_pair("PATH", core::system::getenv("PATH")));
+      options.environment = envCopy;
+   }
+   else
+   {
+      options.environment = environment;
+   }
+
+   // spawn an asynchronous rsandbox child process
    boost::shared_ptr<AsioAsyncChildProcess> child;
    Error error = supervisor.runProgram(s_sandboxPath, sandboxArgs, options, callbacks, &child);
    if (error)

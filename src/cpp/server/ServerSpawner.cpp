@@ -350,8 +350,7 @@ Error launchSession(boost::asio::io_service& ioService,
    job.stdin = profileStr;
    job.cluster = getServerStringOption(kSpawnerDefaultCluster);
 
-   // set special r versions path env var so multiple r versions
-   // can be resolved
+   // set special r versions path env var so multiple r versions can be resolved
    job.environment.push_back(std::make_pair(kRStudioRVersionsPath,
                                             server::getServerPathOption(kRVersionsPath).absolutePath()));
 

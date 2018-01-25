@@ -267,6 +267,18 @@ Error initialize()
                                                           .absolutePath()));
    }
 
+   if (!usePamSessions())
+   {
+      // if we are not using PAM sessions, we need to copy over the PATH variable
+      // this is important for sessions, where things like the terminal depend on some sort
+      // of path to find bash
+      //
+      // normally this would be picked up when logging into PAM, but since PAM won't be used
+      // we will take the PATH of this currently running process as a fallback
+      // this is the same mechanism that used to be used in ServerSessionManager::launchAndTrackSession
+      environment.push_back(std::make_pair("PATH", core::system::getenv("PATH")));
+   }
+
    // register the launcher executable with the process monitor
    processMonitor().registerProcess(
      getServerPathOption(kLauncherPath),
