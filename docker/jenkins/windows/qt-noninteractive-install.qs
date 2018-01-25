@@ -25,12 +25,16 @@ Controller.prototype.TargetDirectoryPageCallback = function()
 Controller.prototype.ComponentSelectionPageCallback = function() {
     var widget = gui.currentPageWidget();
     widget.deselectAll();
-    widget.selectComponent("qt.592.win32_msvc2015");
-    widget.selectComponent("qt.592.win64_msvc2015_64");
-    widget.selectComponent("qt.592.qtwebengine");
-    widget.deselectComponent("qt.592.doc");
-    widget.deselectComponent("qt.592.src");
-    widget.deselectComponent("qt.592.examples");
+    widget.selectComponent("qt.qt5.5100.win32_msvc2015");
+    widget.selectComponent("qt.qt5.5100.win64_msvc2015_64");
+    widget.selectComponent("qt.qt5.5100.qtwebengine");
+    widget.selectComponent("qt.qt5.5100.qtwebengine.win32_msvc2015");
+    widget.selectComponent("qt.qt5.5100.qtwebengine.win64_msvc2015_64");
+    widget.deselectComponent("qt.qt5.5100.src");
+    widget.deselectComponent("qt.qt5.5100.doc");
+    widget.deselectComponent("qt.qt5.5100.examples");
+    widget.deselectComponent("qt.qt5.5100.doc.qtwebengine");
+    widget.deselectComponent("qt.qt5.5100.examples.qtwebengine");
     widget.deselectComponent("qt.tools.qtcreator");
     gui.clickButton(buttons.NextButton);
 }
