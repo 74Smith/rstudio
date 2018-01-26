@@ -60,7 +60,8 @@ bool isNearToExpiration(boost::posix_time::ptime expiration, int warningWindowDa
    if (timeUntilExpires < hours(warningWindowDays * 24))
    {
       // ensure fractional days below 1 are reported as 1
-      *pDaysLeft = std::max(timeUntilExpires.hours() / 24, 1);
+      int daysLeft = timeUntilExpires.hours() / 24;
+      *pDaysLeft = std::max(daysLeft, 1);
       return true;
    }
    else

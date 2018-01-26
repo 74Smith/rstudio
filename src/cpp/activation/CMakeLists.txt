@@ -111,9 +111,15 @@ if(UNIX)
    endif()
 else()
    find_library(LIB_TURBO_ACTIVATE REQUIRED NAMES TurboActivate
-                HINTS ${CMAKE_CURRENT_BINARY_DIR})
+                HINTS ${CMAKE_CURRENT_SOURCE_DIR}/limelm/${TARGET_PLATFORM}/)
    find_library(LIB_TURBO_FLOAT REQUIRED NAMES TurboFloat
-                HINTS ${CMAKE_CURRENT_BINARY_DIR})
+                HINTS ${CMAKE_CURRENT_SOURCE_DIR}/limelm/${TARGET_PLATFORM}/)
+endif()
+if (LIB_TURBO_ACTIVATE)
+   message(STATUS "TurboActivate lib: ${LIB_TURBO_ACTIVATE}")
+endif()
+if (LIB_TURBO_FLOAT)
+   message(STATUS "TurboFloat lib: ${LIB_TURBO_FLOAT}")
 endif()
 
 # include files
