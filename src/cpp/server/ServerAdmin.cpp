@@ -222,6 +222,10 @@ void handleAdminDisabled(const std::string& username,
 
 Error initialize()
 {
+   // admin functionality disabled when server is in offline mode
+   if (server::options().serverOffline())
+      return Success();
+
    if (getServerBoolOption(kAdminEnabled))
    {
       // validate license requirements (just prints a warning)
