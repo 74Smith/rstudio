@@ -1,7 +1,7 @@
 /*
  * Activation.cpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -402,11 +402,11 @@ std::string licenseStatus(LicenseManager& licenseManager)
             LOG_ERROR(error);
             message << "Unknown ";
          }
-         else if (trialType == "verified")
+         else if (trialType == "Verified")
          {
             message << "Verified ";
          }
-         else if (trialType == "unverified")
+         else if (trialType == "Unverified")
          {
             message << "Unverified ";
          }
