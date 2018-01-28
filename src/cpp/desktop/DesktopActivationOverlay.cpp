@@ -1,7 +1,7 @@
 /*
  * DesktopActivationOverlay.cpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -72,7 +72,7 @@ void DesktopActivation::getInitialLicense(const QStringList& arguments,
 void DesktopActivation::showLicenseDialog()
 {
    if (!desktop::options().runDiagnostics())
-      desktop::showLicenseDialog();
+      desktop::showLicenseDialog(nullptr /*pParent*/);
 }
 
 void DesktopActivation::emitLicenseLostSignal()
@@ -127,7 +127,7 @@ void DesktopActivation::getInitialLicenseImpl(const QStringList& arguments,
    if (desktop::optionsPro().editLicense())
    {
       if (!desktop::options().runDiagnostics())
-         desktop::showLicenseDialog();
+         desktop::showLicenseDialog(nullptr/*pParent*/);
    }
 
    setLicenseManagerFromEnvironment(&licenseManager_);

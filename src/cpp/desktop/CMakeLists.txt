@@ -261,7 +261,6 @@ endif()
 
 # Pro headers to remove from MOC compiler
 list(REMOVE_ITEM MOC_DESKTOP_HEADER_FILES
-  ${CMAKE_CURRENT_SOURCE_DIR}/pro/DesktopLicenseDialogPro.hpp
   ${CMAKE_CURRENT_SOURCE_DIR}/pro/DesktopOptionsPro.hpp
   ${CMAKE_CURRENT_SOURCE_DIR}/pro/DesktopUtilsPro.hpp
 )
@@ -289,6 +288,7 @@ qt5_wrap_cpp(MOC_DESKTOP_SOURCE_FILES ${MOC_DESKTOP_HEADER_FILES})
 qt5_wrap_ui(DESKTOP_UI_SOURCES
    DesktopChooseRHome.ui
    DesktopInputDialog.ui
+   pro/DesktopLicenseDialogPro.ui
 )
 
 set(DESKTOP_RESOURCES_FILES desktop.qrc)

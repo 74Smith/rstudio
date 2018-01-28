@@ -30,7 +30,7 @@ namespace {
 // how often to revalidate local license key
 int localRefreshIntervalMS()
 {
-   return timerValueMS(12 /*hours*/, 0 /*minutes*/, 30 /*seconds*/);
+   return timerValueMS(0 /*hours*/, 0 /*minutes*/, 30 /*seconds*/);
 }
 
 } // anonymous namespace
