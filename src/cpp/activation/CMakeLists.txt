@@ -85,6 +85,12 @@ if("$ENV{LICENSE_MANAGER_INSTALL_BIN}" STREQUAL "")
 else()
   set(LICENSE_MANAGER_INSTALL_BIN $ENV{LICENSE_MANAGER_INSTALL_BIN})
 endif()
+if(APPLE AND RSTUDIO_PACKAGE_BUILD)
+  # Gatekeeper requires that .dylib files go into Frameworks
+  set(LICENSE_MANAGER_INSTALL_LIBS "${LICENSE_MANAGER_INSTALL_BIN}/../Frameworks")
+else()
+  set(LICENSE_MANAGER_INSTALL_LIBS "${LICENSE_MANAGER_INSTALL_BIN}")
+endif()
 if("$ENV{LICENSE_MANAGER_DEFAULT_PORT}" STREQUAL "")
   # default license server port for RStudio Server
   set(LICENSE_MANAGER_DEFAULT_PORT "8989")
@@ -173,11 +179,15 @@ add_executable(license-manager ${RSERVER_ACTIVATION_INCLUDE_FILES}
                                ${RSERVER_ACTIVATION_SOURCE_FILES})
 
 # set run path after install so the library can be located
-if(NOT APPLE)
+if(APPLE)
+   if(RSTUDIO_PACKAGE_BUILD)
+      set(LINK_FLAGS -Wl,-rpath,@executable_path/../Frameworks)
+   else()
+      set(LINK_FLAGS -Wl,-rpath,@executable_path)
+   endif()
+else()
    set_target_properties(license-manager PROPERTIES
                          INSTALL_RPATH ${CMAKE_INSTALL_PREFIX}/${LICENSE_MANAGER_INSTALL_BIN})
-else()
-   set(LINK_FLAGS -Wl,-rpath,@executable_path/.)
 endif()
 
 # set link dependencies
@@ -191,8 +201,9 @@ target_link_libraries(license-manager
 # installation rules
 install(TARGETS license-manager DESTINATION ${LICENSE_MANAGER_INSTALL_BIN})
 install(PROGRAMS ${TURBO_ACTIVATE_LIB}
-        DESTINATION ${LICENSE_MANAGER_INSTALL_BIN})
+        DESTINATION ${LICENSE_MANAGER_INSTALL_LIBS})
 install(PROGRAMS ${TURBO_FLOAT_LIB}
-        DESTINATION ${LICENSE_MANAGER_INSTALL_BIN})
+        DESTINATION ${LICENSE_MANAGER_INSTALL_LIBS})
 install(FILES ${TURBO_ACTIVATE_DAT}
         DESTINATION ${LICENSE_MANAGER_INSTALL_BIN})
+
