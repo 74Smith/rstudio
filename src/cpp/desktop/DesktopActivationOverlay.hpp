@@ -68,7 +68,14 @@ public:
    void emitLicenseLostSignal();
    void emitLaunchFirstSession();
    void emitLaunchError(QString message);
-
+   
+// Pro-only code below here to simplify merging
+/////////////////////////////////////////////////////////////////////////
+   
+public:
+   // Dialog shown when no license is found. Option to quit or manage license.
+   void showNoLicenseDialog();
+   
 private:
    void getInitialLicenseImpl(const QStringList& arguments,
                               const core::FilePath& installPath,
