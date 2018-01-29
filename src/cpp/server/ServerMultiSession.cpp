@@ -358,7 +358,8 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
 
 Error initialize()
 {
-   if (getServerBoolOption(kServerMultiSession))
+   // multi session disabled when server is in offline mode
+   if (!server::options().serverOffline() && getServerBoolOption(kServerMultiSession))
    {
       // set session context source
       session_proxy::setSessionContextSource(sessionContextForRequest);
