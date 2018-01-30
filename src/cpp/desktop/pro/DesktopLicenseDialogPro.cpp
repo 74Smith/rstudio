@@ -45,5 +45,5 @@ DesktopLicenseDialogPro::~DesktopLicenseDialogPro()
 
 void DesktopLicenseDialogPro::setLicenseStatus(const QString& status)
 {
-   ui->licenseStatus->setPlainText(status);
+   ui->diagnosticsText->setPlainText(status);
 }
