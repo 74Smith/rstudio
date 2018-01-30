@@ -57,7 +57,7 @@ public:
    // Description of license state
    std::string licenseStatus();
 
-   void showLicenseDialog();
+   void showLicenseDialog(QWidget* pParent = nullptr);
 
 Q_SIGNALS:
    void licenseLost(QString licenseMessage);
@@ -74,7 +74,7 @@ public:
    
 public:
    // Dialog shown when no license is found. Option to quit or manage license.
-   void showNoLicenseDialog();
+   void showNoLicenseDialog(QWidget* pParent = nullptr);
    
 private:
    void getInitialLicenseImpl(const QStringList& arguments,

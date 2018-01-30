@@ -70,10 +70,10 @@ void DesktopActivation::getInitialLicense(const QStringList& arguments,
    getInitialLicenseImpl(arguments, installPath, devMode);
 }
 
-void DesktopActivation::showLicenseDialog()
+void DesktopActivation::showLicenseDialog(QWidget* pParent)
 {
    if (!desktop::options().runDiagnostics())
-      desktop::showLicenseDialog(nullptr /*pParent*/);
+      desktop::showLicenseDialog(pParent);
 }
 
 void DesktopActivation::emitLicenseLostSignal()
@@ -165,15 +165,14 @@ void DesktopActivation::getInitialLicenseImpl(const QStringList& arguments,
    }
 }
 
-void DesktopActivation::showNoLicenseDialog()
+void DesktopActivation::showNoLicenseDialog(QWidget* pParent)
 {
    // Make sure we've entered the main event loop before showing this dialog. Impacts how we
    // exit the program if that's what user selects, and don't want to stipulate that this
    // dialog can only be used before or during main loop.
-   QTimer::singleShot(1000, [this]() {
+   QTimer::singleShot(0, [this, pParent]() {
 
-      QMessageBox msgBox;
-      
+      QMessageBox msgBox(pParent);
       msgBox.setWindowTitle(tr("RStudio Pro"));
       msgBox.setIcon(safeMessageBoxIcon(QMessageBox::Critical));
       msgBox.setText(QString::fromStdString(activation().licenseStatus()));
@@ -185,7 +184,7 @@ void DesktopActivation::showNoLicenseDialog()
       
       if (msgBox.clickedButton() == manageButton)
       {
-         showLicenseDialog();
+         showLicenseDialog(pParent);
          
          // TODO (gary) remove this once the license-management dialog is implemented; it will
          // will take care of invoking the next action, but for now always exit
