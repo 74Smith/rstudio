@@ -153,7 +153,7 @@ bool pollIdleSessions()
 {
    // count the number of active rsession processes -- this is relatively 
    // inexpensive as it only reads /proc
-   int sessions = monitor::metrics::getProcesses("rsession").size();
+   int sessions = monitor::metrics::getActiveSessions().size();
    if (sessions == 0 && s_idleTime == 0) {
       // no sessions, start idle timer
       s_idleTime = std::time(NULL);

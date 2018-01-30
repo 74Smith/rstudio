@@ -59,6 +59,10 @@ include_directories(
    include
    ${CMAKE_CURRENT_BINARY_DIR}
    ${CORE_SOURCE_DIR}/include
+   #
+   # session include dir only seems to work properly when used as a relative path
+   # ${SESSION_SOURCE_DIR} does not work properly
+   ../session/include
 )
 
 # define library

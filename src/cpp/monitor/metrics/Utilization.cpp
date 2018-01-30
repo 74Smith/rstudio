@@ -15,8 +15,10 @@
 
 #include <core/system/PosixSystem.hpp>
 
-#include <monitor/metrics/ProcessInfo.hpp>
 #include <monitor/metrics/Collector.hpp>
+#include <monitor/metrics/ProcessInfo.hpp>
+
+#include <session/SessionPidToContext.hpp>
 
 using namespace rstudio::core;
 using namespace rstudio::monitor::metrics;
@@ -25,13 +27,68 @@ namespace rstudio {
 namespace monitor {
 namespace metrics {
 
+namespace {
+
+bool isActiveSession(const monitor::metrics::ProcessInfo& proc)
+{
+   // filter out processes that are not rsession
+   if (proc.name() != "rsession")
+      return false;
+
+   // filter out zombies, indicating that the process has terminated
+   // but its parent has not waited on it for some reason
+   if (proc.state() == "Z")
+      return false;
+
+   // get the process username - if it can not be obtained
+   // do not report the session as it is not valid
+   std::string username;
+   Error error = proc.username(&username);
+   if (error)
+      return false;
+
+   // filter out child/derivative sessions
+   std::vector<std::string> arguments = proc.arguments();
+   std::string sessionId;
+   bool success = getProcessArgument(arguments, "-s", &sessionId);
+
+   if (!success)
+   {
+      // could not get project or session value
+      // this should only occur in single session mode as the session
+      // is not started with a session id or project id
+      // this process is only an active session if the pids match
+     pid_t pid = session::readSingleSessionPid(username);
+     if (pid != proc.pid())
+        return false;
+   }
+   else
+   {
+      // get the pid for this (multi) session
+      // if the pid does not match that of this process, it is not an active session
+      pid_t pid = session::findSessionPid(sessionId, username);
+      if (pid != proc.pid())
+         return false;
+   }
+
+   return true;
+}
+
+} // anonymous namespace
+
+std::vector<monitor::metrics::ProcessInfo> getActiveSessions()
+{
+   // get process info
+   return getProcessesByFilter(isActiveSession);
+}
+
 SystemUtilization getSystemUtilization()
 {
    // struct to return
    SystemUtilization util;
 
    // active sessions
-   util.activeSessions = getProcesses("rsession").size();
+   util.activeSessions = getActiveSessions().size();
 
    // load average and number of cpus
    core::system::SysInfo sysInfo;
