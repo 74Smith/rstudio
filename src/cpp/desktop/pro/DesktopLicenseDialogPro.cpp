@@ -1,7 +1,7 @@
 /*
  * DesktopLicenseDialogPro.cpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -14,27 +14,36 @@
  */
 
 #include "DesktopLicenseDialogPro.hpp"
-
-#include <QMessageBox>
-#include <QPushButton>
-
+#include "ui_DesktopLicenseDialogPro.h"
 #include "DesktopActivationOverlay.hpp"
-#include "DesktopUtils.hpp"
 
 namespace rstudio {
 namespace desktop {
 
-void showLicenseDialog()
+void showLicenseDialog(QWidget* pParent)
 {
-   // TODO (gary) replace this placeholder with real licensing dialog
-   std::string message = activation().licenseStatus();
-   QMessageBox errorMsg(safeMessageBoxIcon(QMessageBox::Information),
-                        QString::fromUtf8("RStudio Pro"),
-                        QString::fromUtf8(message.c_str()));
-   errorMsg.addButton(new QPushButton(QString::fromUtf8("OK")),
-                      QMessageBox::AcceptRole);
-   errorMsg.exec();
+   DesktopLicenseDialogPro dialog(pParent);
+   
+   dialog.setLicenseStatus(QString::fromStdString(activation().licenseStatus()));
+   dialog.exec();
 }
 
-} // namespace desktop
-} // namespace rstudio
+} // desktop
+} // rstudio
+
+DesktopLicenseDialogPro::DesktopLicenseDialogPro(QWidget *parent) :
+   QDialog(parent),
+   ui(new Ui::DesktopLicenseDialogPro)
+{
+   ui->setupUi(this);
+}
+
+DesktopLicenseDialogPro::~DesktopLicenseDialogPro()
+{
+   delete ui;
+}
+
+void DesktopLicenseDialogPro::setLicenseStatus(const QString& status)
+{
+   ui->licenseStatus->setPlainText(status);
+}

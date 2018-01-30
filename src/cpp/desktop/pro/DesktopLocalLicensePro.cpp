@@ -1,7 +1,7 @@
 /*
  * DesktopLocalLicensePro.cpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -30,7 +30,7 @@ namespace {
 // how often to revalidate local license key
 int localRefreshIntervalMS()
 {
-   return timerValueMS(12 /*hours*/, 0 /*minutes*/, 30 /*seconds*/);
+   return timerValueMS(0 /*hours*/, 0 /*minutes*/, 30 /*seconds*/);
 }
 
 } // anonymous namespace
@@ -46,7 +46,10 @@ void DesktopLocalLicense::acquireLicense(const core::activation::LicenseManager&
 
    if (!activation().allowProductUsage())
    {
-      activation().showLicenseDialog();
+      // If we cannot acquire the initial license, give user the option to manage the license or
+      // quit. At this stage the main window and session have not loaded, so if the user can
+      // resolve the situation here they can proceed to start RStudio.
+      activation().showNoLicenseDialog();
       return;
    }
 
@@ -65,6 +68,10 @@ void DesktopLocalLicense::onUpdateLicenseState()
       pUpdateLicenseTimer_->stop();
       disconnect(pUpdateLicenseTimer_.get(), &QTimer::timeout,
                  this, &DesktopLocalLicense::onUpdateLicenseState);
+      
+      // License was lost while using the product. We give an error message and then the
+      // application is exited. Upon restart, the user will have the option to manage the
+      // license. Overall this will be a rare occurence.
       activation().emitLicenseLostSignal();
    }
 }

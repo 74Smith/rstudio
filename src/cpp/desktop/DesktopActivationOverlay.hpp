@@ -1,7 +1,7 @@
 /*
  * DesktopActivationOverlay.hpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -57,7 +57,7 @@ public:
    // Description of license state
    std::string licenseStatus();
 
-   void showLicenseDialog();
+   void showLicenseDialog(QWidget* pParent = nullptr);
 
 Q_SIGNALS:
    void licenseLost(QString licenseMessage);
@@ -68,7 +68,14 @@ public:
    void emitLicenseLostSignal();
    void emitLaunchFirstSession();
    void emitLaunchError(QString message);
-
+   
+// Pro-only code below here to simplify merging
+/////////////////////////////////////////////////////////////////////////
+   
+public:
+   // Dialog shown when no license is found. Option to quit or manage license.
+   void showNoLicenseDialog(QWidget* pParent = nullptr);
+   
 private:
    void getInitialLicenseImpl(const QStringList& arguments,
                               const core::FilePath& installPath,
