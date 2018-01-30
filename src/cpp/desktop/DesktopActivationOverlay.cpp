@@ -175,7 +175,7 @@ void DesktopActivation::showNoLicenseDialog(QWidget* pParent)
       QMessageBox msgBox(pParent);
       msgBox.setWindowTitle(tr("RStudio Pro"));
       msgBox.setIcon(safeMessageBoxIcon(QMessageBox::Critical));
-      msgBox.setText(QString::fromStdString(activation().licenseStatus()));
+      msgBox.setText(QString::fromStdString(desktop::activation().licenseStatus()));
       msgBox.setInformativeText(tr("Click <b>Manage License</b> if you are ready to enter RStudio Pro licensing information now."));
       QPushButton *manageButton = msgBox.addButton(tr("Manage License"), QMessageBox::ActionRole);
       msgBox.addButton(QMessageBox::Close);
