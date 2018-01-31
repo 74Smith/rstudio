@@ -16,15 +16,11 @@
 #include "DesktopLicenseCommandPro.hpp"
 
 #include <QApplication>
-#include <QPushButton>
 
 #include <boost/bind.hpp>
-#include <boost/foreach.hpp>
 
 #include <core/activation/Activation.hpp>
-#include <core/Error.hpp>
 #include <core/SafeConvert.hpp>
-#include <core/activation/LicenseManager.hpp>
 
 #include "DesktopActivationOverlay.hpp"
 #include "DesktopUtils.hpp"
@@ -37,7 +33,7 @@ namespace desktop {
 
 namespace {
 
-const int kShowDialogDelayMs = 1500;
+const int kShowDialogDelayMs = 1200;
 
 }
 
@@ -54,14 +50,19 @@ DesktopLicenseCommand::DesktopLicenseCommand()
            this, &DesktopLicenseCommand::onReadyReadStdOut);
    connect(&licenseManagerProcess_, &QProcess::readyReadStandardError,
            this, &DesktopLicenseCommand::onReadyReadStdErr);
- }
+}
+
+DesktopLicenseCommand::~DesktopLicenseCommand()
+{
+   abort();
+}
 
 core::Error DesktopLicenseCommand::runCommand(
-      const core::activation::LicenseManager& licenseManager,
-      const std::string& command,
-      const std::vector<std::string>& args,
-      const std::string& title,
-      const std::string& message,
+      QWidget* pParent,
+      const QString& command,
+      const QStringList& args,
+      const QString& title,
+      const QString& message,
       std::function<void(const std::string&)> onDone,
       std::function<void()> onCancel)
 {
@@ -70,53 +71,63 @@ core::Error DesktopLicenseCommand::runCommand(
       LOG_ERROR_MESSAGE("Trying to start simultaneous license-manager command");
       return systemError(boost::system::errc::invalid_argument, ERROR_LOCATION);
    }
-   
+
+   pParentWidget_ = pParent;
    title_ = title;
    message_ = message;
    onDone_ = onDone;
    onCancel_ = onCancel;
    response_.clear();
    commandFinished_ = false;
-   cancel_ = false;
+   abort_ = false;
+
+   QStringList argList = args;
+   argList.push_front(command);
    
-   QStringList argList;
-   argList.push_back(QString::fromStdString(command));
-   for (auto arg : args)
-   {
-      argList.push_back(QString::fromStdString(arg));
-   }
-   
-   if (!licenseManager.proxy.empty())
+   std::string proxy = desktop::activation().getLicenseManager().proxy;
+   if (!proxy.empty())
    {
       std::string proxyOpt = "--proxy=";
-      proxyOpt += licenseManager.proxy;
+      proxyOpt += proxy;
       argList.push_back(QString::fromStdString(proxyOpt));
    }
-   
+
+   FilePath licenseManagerPath = desktop::activation().getLicenseManager().licenseManagerPath;
    licenseManagerProcess_.setWorkingDirectory(
-            QString::fromStdString(licenseManager.licenseManagerPath.parent().absolutePath()));
-   
+            QString::fromStdString(licenseManagerPath.parent().absolutePath()));
+
    stalledTimer_.start(kShowDialogDelayMs);
    licenseManagerProcess_.start(
-            QString::fromStdString(licenseManager.licenseManagerPath.absolutePath()),
+            QString::fromStdString(licenseManagerPath.absolutePath()),
             argList);
 
    return Success();
 }
 
+bool DesktopLicenseCommand::isRunning() const
+{
+   return licenseManagerProcess_.state() != QProcess::NotRunning;
+}
+
 void DesktopLicenseCommand::onLicenseManagerExited(int exitCode, QProcess::ExitStatus exitStatus)
 {
-   if (cancel_)
-      return;
-   
+   Q_UNUSED(exitCode);
+   Q_UNUSED(exitStatus);
+
    commandFinished_ = true;
    stalledTimer_.stop();
+
    if (pWaitingMsgBox_ && pWaitingMsgBox_->isVisible())
    {
       pWaitingMsgBox_->close();
       pWaitingMsgBox_.reset();
    }
-   onDone_(response_);
+   
+   if (!abort_)
+   {
+      // don't fire callback if cancelled by user or aborted
+      onDone_(response_);
+   }
 }
 
 void DesktopLicenseCommand::onReadyReadStdOut()
@@ -132,11 +143,12 @@ void DesktopLicenseCommand::onReadyReadStdErr()
 
 void DesktopLicenseCommand::onStalled()
 {
-   pWaitingMsgBox_.reset(new QMessageBox(safeMessageBoxIcon(QMessageBox::Information),
-                                         QString::fromStdString(title_),
-                                         QString::fromStdString(message_),
-                                         QMessageBox::Close));
-   
+   pWaitingMsgBox_.reset(new QMessageBox(pParentWidget_));
+   pWaitingMsgBox_->setIcon(safeMessageBoxIcon(QMessageBox::Information));
+   pWaitingMsgBox_->setWindowTitle(title_);
+   pWaitingMsgBox_->setText(message_);
+   pWaitingMsgBox_->setStandardButtons(QMessageBox::Cancel);
+
    connect(pWaitingMsgBox_.get(), &QDialog::finished,
            this, &DesktopLicenseCommand::onWaitingDialogFinished);
    pWaitingMsgBox_->show();
@@ -144,9 +156,9 @@ void DesktopLicenseCommand::onStalled()
 
 void DesktopLicenseCommand::onWaitingDialogFinished(int result)
 {
-   if (commandFinished_)
+   if (commandFinished_ || abort_)
    {
-      // closed because we got a response, not by user action
+      // closed because we got a response or programmatically aborted
       return;
    }
 
@@ -154,10 +166,38 @@ void DesktopLicenseCommand::onWaitingDialogFinished(int result)
    {
    case QMessageBox::Rejected:
    default:
-      cancel_ = true;
-      licenseManagerProcess_.terminate();
+      abort();
       onCancel_();
       break;
+   }
+}
+
+void DesktopLicenseCommand::abort()
+{
+   abort_ = true;
+   stalledTimer_.stop();
+
+   if (pWaitingMsgBox_ && pWaitingMsgBox_->isVisible())
+   {
+      pWaitingMsgBox_->close();
+      pWaitingMsgBox_.reset();
+   }
+
+    if (licenseManagerProcess_.state() != QProcess::NotRunning)
+   {
+#if Q_OS_WIN
+      // terminate is gentler, but on Windows it sends WM_CLOSE and license-manager isn't
+      // a GUI application
+      licenseManagerProcess_.kill();
+#else
+      licenseManagerProcess_.terminate();
+#endif
+      licenseManagerProcess_.waitForFinished(100/*1/10th second*/);
+      if (licenseManagerProcess_.state() != QProcess::NotRunning)
+      {
+         // We tried to be nice.
+         licenseManagerProcess_.kill();
+      }
    }
 }
 

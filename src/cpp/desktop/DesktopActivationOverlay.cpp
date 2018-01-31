@@ -197,5 +197,10 @@ void DesktopActivation::showNoLicenseDialog(QWidget* pParent)
    });
 }
 
+const core::activation::LicenseManager& DesktopActivation::getLicenseManager() const
+{
+   return licenseManager_;
+}
+
 } // namespace desktop
 } // namespace rstudio

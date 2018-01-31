@@ -20,22 +20,15 @@
 #include <QObject>
 #include <QProcess>
 #include <QTimer>
-
-#include <boost/scoped_ptr.hpp>
+#include <functional>
 
 #include <core/system/Process.hpp>
-
-#include <functional>
 
 #include "DesktopOptionsPro.hpp"
 
 namespace rstudio {
 namespace core {
    class Error;
-
-namespace activation {
-   struct LicenseManager;
-}
 }
 }
 
@@ -43,7 +36,7 @@ namespace rstudio {
 namespace desktop {
 
 /**
- * Runs license-manager, waits for completion, and invokes a callback with the response. 
+ * Runs license-manager, waits for completion, and invokes a callback with the response.
  * Shows a modal dialog with option to cancel after a brief delay (so user can stop a
  * stalled license-manager operation).
  */
@@ -52,14 +45,21 @@ class DesktopLicenseCommand : public QObject
    Q_OBJECT
 public:
    DesktopLicenseCommand();
+   ~DesktopLicenseCommand() override;
    
-   core::Error runCommand(const core::activation::LicenseManager& licenseManager,
-                          const std::string& command,
-                          const std::vector<std::string>& args,
-                          const std::string& title,
-                          const std::string& message,
+   core::Error runCommand(QWidget* pParent,
+                          const QString& command,
+                          const QStringList& args,
+                          const QString& title,
+                          const QString& message,
                           std::function<void(const std::string&)> onDone,
                           std::function<void()> onCancel);
+
+   bool isRunning() const; // license-manager still running?
+   
+   // kill license-manager, take down-ui if visible, don't fire callbacks; safe to fire even if
+   // not currently running a command
+   void abort();
 
 public Q_SLOTS:
    void onLicenseManagerExited(int exitCode, QProcess::ExitStatus exitStatus);
@@ -72,24 +72,17 @@ Q_SIGNALS:
    void checkForStalled();
 
 private:
-   core::Error runLicenseManager(
-      const std::string& exe,
-      const std::vector<std::string>& args,
-      const core::system::ProcessOptions& options,
-      const core::system::ProcessCallbacks& cb);
-
-private:
-   core::activation::LicenseManager licenseManager_;
-   std::string title_;
-   std::string message_;
+   QWidget* pParentWidget_ = nullptr;
+   QString title_;
+   QString message_;
    std::function<void(const std::string&)> onDone_;
    std::function<void()> onCancel_;
    QProcess licenseManagerProcess_;
    QTimer stalledTimer_;
-   boost::scoped_ptr<QMessageBox> pWaitingMsgBox_;
+   std::unique_ptr<QMessageBox> pWaitingMsgBox_;
    std::string response_;
    bool commandFinished_ = false;
-   bool cancel_ = false;
+   bool abort_ = false;
 };
 
 } // namespace desktop

@@ -197,6 +197,9 @@
             <bool>true</bool>
            </property>
            <property name="plainText">
+            <string/>
+           </property>
+           <property name="placeholderText">
             <string>Loading...</string>
            </property>
           </widget>

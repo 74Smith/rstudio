@@ -75,6 +75,7 @@ public:
 public:
    // Dialog shown when no license is found. Option to quit or manage license.
    void showNoLicenseDialog(QWidget* pParent = nullptr);
+   const core::activation::LicenseManager& getLicenseManager() const;
    
 private:
    void getInitialLicenseImpl(const QStringList& arguments,

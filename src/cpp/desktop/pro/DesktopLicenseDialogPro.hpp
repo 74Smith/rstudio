@@ -18,6 +18,8 @@
 
 #include <QDialog>
 
+#include "pro/DesktopLicenseCommandPro.hpp"
+
 namespace rstudio {
 namespace desktop {
 
@@ -33,15 +35,19 @@ class DesktopLicenseDialogPro;
 class DesktopLicenseDialogPro : public QDialog
 {
    Q_OBJECT
-   
+
 public:
    explicit DesktopLicenseDialogPro(QWidget* pParent = nullptr);
-   ~DesktopLicenseDialogPro();
-   
-   void setLicenseStatus(const QString& status);
-   
+   ~DesktopLicenseDialogPro() override;
+
+public Q_SLOTS:
+   void currentTabChanged(int index);
+
+Q_SIGNALS:
+
 private:
    Ui::DesktopLicenseDialogPro *ui;
+   rstudio::desktop::DesktopLicenseCommand licenseInvoker_;
 };
 
 #endif // DESKTOP_LICENSE_DIALOG_PRO_HPP

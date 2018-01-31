@@ -23,8 +23,6 @@ namespace desktop {
 void showLicenseDialog(QWidget* pParent)
 {
    DesktopLicenseDialogPro dialog(pParent);
-   
-   dialog.setLicenseStatus(QString::fromStdString(activation().licenseStatus()));
    dialog.exec();
 }
 
@@ -36,6 +34,9 @@ DesktopLicenseDialogPro::DesktopLicenseDialogPro(QWidget *parent) :
    ui(new Ui::DesktopLicenseDialogPro)
 {
    ui->setupUi(this);
+
+   connect(ui->licenseTypeTab, &QTabWidget::currentChanged,
+           this, &DesktopLicenseDialogPro::currentTabChanged);
 }
 
 DesktopLicenseDialogPro::~DesktopLicenseDialogPro()
@@ -43,7 +44,37 @@ DesktopLicenseDialogPro::~DesktopLicenseDialogPro()
    delete ui;
 }
 
-void DesktopLicenseDialogPro::setLicenseStatus(const QString& status)
+void DesktopLicenseDialogPro::currentTabChanged(int index)
 {
-   ui->diagnosticsText->setPlainText(status);
+   Q_UNUSED(index);
+   QWidget* pCurrentTab = ui->licenseTypeTab->currentWidget();
+   if (!pCurrentTab)
+   {
+      // Qt docs say this is rare but not entirely impossible, so let's be careful
+      return;
+   }
+
+   licenseInvoker_.abort();
+
+   std::string currentTabName = pCurrentTab->objectName().toStdString();
+   if (currentTabName == "diagnosticsTab")
+   {
+      licenseInvoker_.runCommand(
+               this,
+               QString::fromUtf8("status"), // license-manager command, not translated
+               QStringList(),
+               tr("RStudio Pro"),
+               tr("Loading license diagnostics..."),
+               [this] (const std::string& result) {
+                  ui->diagnosticsText->setPlainText(QString::fromStdString(result));
+               },
+               [this] {
+                  ui->diagnosticsText->setPlainText(tr("Cancelled"));
+               });
+   }
+   else
+   {
+      // we reload the diagnostics text every time it is shown
+      ui->diagnosticsText->setPlainText(tr(""));
+   }
 }
