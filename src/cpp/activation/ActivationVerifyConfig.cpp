@@ -34,7 +34,7 @@ std::tuple<std::string/*path*/, bool/*userspace*/> getExistingVerifyConfigPath()
    FilePath adminConfig = FilePath(LICENSE_MANAGER_VERIFY_CONFIG);
    if (adminConfig.exists())
    {
-      return {adminConfig.absolutePathNative(), false};
+      return std::make_tuple(adminConfig.absolutePathNative(), false);
    }
    
    FilePath userConfig = core::system::userSettingsPath(
@@ -42,10 +42,10 @@ std::tuple<std::string/*path*/, bool/*userspace*/> getExistingVerifyConfigPath()
                                          LICENSE_MANAGER_USER_VERIFY_CONFIG).complete("verify");
    if (userConfig.exists())
    {
-      return {userConfig.absolutePathNative(), true };
+      return std::make_tuple(userConfig.absolutePathNative(), true );
    }
    
-   return {"", false};
+   return std::make_tuple(std::string(), false);
 }
 
 } // anonymous namespace
@@ -138,7 +138,7 @@ void VerifyConfig::reportVerifyPath()
    json["userspace"] = std::get<1>(pathInfo);
    json["initialized"] = !path.empty();
    json["result"] = static_cast<int>(core::activation::LicError::OK);
-         
+
    std::ostringstream ostr;
    core::json::write(json, ostr);
    std::cout << ostr.str() << "\n";
