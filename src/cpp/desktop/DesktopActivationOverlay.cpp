@@ -115,6 +115,7 @@ void DesktopActivation::initializeLicenseSystem(const QStringList& arguments,
 
    if (!desktop::optionsPro().getFirstRun())
    {
+      licenseManager_.userspace_ = true;
       afterInitialized();
       return;
    }
@@ -134,6 +135,7 @@ void DesktopActivation::initializeLicenseSystem(const QStringList& arguments,
                       result, tr("RStudio Pro"), tr("Initializing RStudio license system")))
                {
                   desktop::optionsPro().setFirstRun(false);
+                  licenseManager_.userspace_ = true;
                   afterInitialized();
                }
                else

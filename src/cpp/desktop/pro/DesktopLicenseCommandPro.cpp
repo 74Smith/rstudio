@@ -180,9 +180,9 @@ void DesktopLicenseCommand::onReadyReadStdErr()
 
 void DesktopLicenseCommand::onStalled()
 {
-   // during startup, we don't have the main window yet, so dismissing this 
-   // messagebox will terminate the app; caller needs to decide if app should
-   // close or not after cancelling a licensing operation
+   // During startup, we don't have the main window yet, so prevent dismissing this
+   // messagebox from terminating the app so caller can decide if app should
+   // close or not after cancelling a licensing operation.
    qApp->setQuitOnLastWindowClosed(false);
 
    pWaitingMsgBox_.reset(new QMessageBox(pParentWidget_));
