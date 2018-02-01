@@ -16,6 +16,8 @@
 #include "ActivationVerifyConfig.hpp"
 
 #include <core/system/System.hpp>
+#include <core/json/Json.hpp>
+#include <tuple>
 
 #include "limelm-config.h"
 
@@ -23,6 +25,29 @@ using namespace rstudio::core;
 
 namespace rstudio {
 namespace activation {
+
+namespace {
+
+std::tuple<std::string/*path*/, bool/*userspace*/> getExistingVerifyConfigPath()
+{
+   FilePath adminConfig = FilePath(LICENSE_MANAGER_VERIFY_CONFIG);
+   if (adminConfig.exists())
+   {
+      return {adminConfig.absolutePathNative(), false};
+   }
+   
+   FilePath userConfig = core::system::userSettingsPath(
+                                         core::system::userHomePath("R_USER|HOME"),
+                                         LICENSE_MANAGER_USER_VERIFY_CONFIG).complete("verify");
+   if (userConfig.exists())
+   {
+      return {userConfig.absolutePathNative(), true };
+   }
+   
+   return {"", false};
+}
+
+} // anonymous namespace
 
 VerifyConfig& verifyConfig()
 {
@@ -100,6 +125,23 @@ FilePath VerifyConfig::getVerifyConfigPath(bool userspaceInit)
    // default to admin mode
    return adminConfig;
 }
+
+/*static*/
+void VerifyConfig::reportVerifyPath()
+{
+   auto pathInfo = getExistingVerifyConfigPath();
+   json::Object json;
    
+   std::string path = std::get<0>(pathInfo);
+   json["path"] = path;
+   json["userspace"] = std::get<1>(pathInfo);
+   json["initialized"] = path.empty() ? false : true;
+         
+   std::ostringstream ostr;
+   core::json::write(json, ostr);
+   std::cout << ostr.str() << "\n";
+   std::cout.flush();
+}
+
 } // namespace activation
 } // namespace rstudio
