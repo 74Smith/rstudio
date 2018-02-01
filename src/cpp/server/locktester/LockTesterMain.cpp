@@ -16,6 +16,7 @@
 #include <core/FileLock.hpp>
 #include <core/Thread.hpp>
 
+#include <core/system/Environment.hpp>
 #include <core/system/System.hpp>
 #include <core/system/PosixUser.hpp>
 
@@ -25,7 +26,18 @@
 
 using namespace rstudio::core;
 
+// borrowed from SessionConstants.hpp
+#define kRStudioSessionRoute "RSTUDIO_SESSION_ROUTE"
+
+// borrowed from SessionOptionsOverlay.cpp
+#define kLoadBalancerConfig "/etc/rstudio/load-balancer"
+
 namespace {
+
+bool isLoadBalanced()
+{
+   return FilePath(kLoadBalancerConfig).exists();
+}
 
 FileLock& testerLock()
 {
@@ -55,6 +67,12 @@ int main(int argc, char * const argv[])
       Error error = rstudio::core::system::ignoreSignal(rstudio::core::system::SigPipe);
       if (error)
          LOG_ERROR(error);
+
+      // pretend that we're a load-balanced rsession
+      if (isLoadBalanced())
+      {
+         system::setenv(kRStudioSessionRoute, "1");
+      }
 
       // determine user directories
       r_util::UserDirectories userDirs = r_util::userDirectories(
