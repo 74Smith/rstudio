@@ -67,7 +67,7 @@ void DesktopActivation::getInitialLicense(const QStringList& arguments,
                                           const core::FilePath& installPath,
                                           bool devMode)
 {
-   initializeLicenseSystem(arguments, installPath, devMode, [this]() {
+   detectLicenseSystem(arguments, installPath, devMode, [this]() {
       configureLicense();
    });
 }
@@ -90,72 +90,113 @@ void DesktopActivation::emitLaunchFirstSession()
 
 void DesktopActivation::emitLaunchError(QString message, bool showMessage)
 {
+   core::activation::setLicenseExpired();
    emit launchError(message, showMessage);
 }
 
 // Private implementation below here to simplify merging with Open Source
 /////////////////////////////////////////////////////////////////////////
 
-void DesktopActivation::initializeLicenseSystem(const QStringList& arguments,
-                                                const core::FilePath& installPath,
-                                                bool devMode,
-                                                std::function<void()> afterInitialized)
+void DesktopActivation::detectLicenseSystem(const QStringList& arguments,
+                                            const core::FilePath& installPath,
+                                            bool devMode,
+                                            std::function<void()> afterDetected)
 {
+   // Determine if licensing is initialized. If not, then go initialize it. Otherwise,
+   // detect if we're in userspace or elevated licensing mode and proceed with startup.
+   
    desktop::optionsPro().initFromCommandLine(arguments);
 
    licenseManager_.licenseManagerPath = findLicenseManagerPath(installPath, devMode);
    if (!licenseManager_.licenseManagerPath.exists())
    {
-      core::activation::setLicenseExpired();
       emitLaunchError(tr("Required product component not found."), true);
       return;
    }
-
+   
+   QString title = tr("RStudio Pro");
    desktop::setProxyFromEnvironment(&licenseManager_);
 
-   if (!desktop::optionsPro().getFirstRun())
-   {
-      licenseManager_.userspace_ = true;
-      afterInitialized();
-      return;
-   }
-   
-   // invoke "license-manager initialize --userspace"
    QStringList args;
-   args.push_back(QString::fromUtf8("--userspace"));
+   QString message = tr("Detecting RStudio license system.");
    Error error = licenseInvoker_.runCommand(
-            nullptr /*pParentWidget*/,
-            QString::fromUtf8("initialize"),
-            args,
-            tr("RStudio Pro"),
-            tr("Initializing RStudio license system. Please wait..."),
-            [this, afterInitialized](const std::string& result) {
-               if (DesktopLicenseCommand::commandSucceeded(
-                      nullptr /*pParentWidget*/,
-                      result, tr("RStudio Pro"), tr("Initializing RStudio license system")))
-               {
-                  desktop::optionsPro().setFirstRun(false);
-                  licenseManager_.userspace_ = true;
-                  afterInitialized();
-               }
-               else
-               {
-                  // already displayed an error message to user
-                  core::activation::setLicenseExpired();
-                  emitLaunchError(QString(), false);
-                  exit(EXIT_FAILURE);
-               }
-            },
-            [this]() {
-               // user hit cancel
-               core::activation::setLicenseExpired();
-               emitLaunchError(QString(), false);
-               exit(EXIT_FAILURE);
-            });
+         nullptr, QString::fromUtf8("get-verify"), args, title, message,
+         [this, afterDetected](const std::string& result) {
+            json::Object json;
+            Error error = DesktopLicenseCommand::parseJsonResponse(result, &json);
+            if (error)
+            {
+               emitLaunchError(tr("Unable to determine initial licensing mode"), true);
+               return;
+            }
+      
+            bool initialized = false;
+            error = json::readObject(json, "initialized", &initialized);
+            if (error)
+            {
+               emitLaunchError(tr("Unable to determine if licensing is configured."), true);
+               return;
+            }
+
+            if (!initialized)
+            {
+               initializeLicenseSystem(afterDetected);
+               return;
+            }
+            
+            bool userspace;
+            error = json::readObject(json, "userspace", &userspace);
+            if (error)
+            {
+               emitLaunchError(tr("Unable to determine initial licensing mode"), true);
+               return;
+            }
+            
+            // All good, carry on to next stage of startup
+            licenseManager_.userspace_ = userspace;
+            afterDetected();
+         },
+         [this]() {
+            // user hit cancel
+            emitLaunchError(QString(), false);
+         });
    if (error)
    {
       LOG_ERROR(error);
-      core::activation::setLicenseExpired();
+      emitLaunchError(tr("Unable to detect license system."), true);
+   }
+}
+   
+void DesktopActivation::initializeLicenseSystem(std::function<void()> afterInitialized)
+{
+   // "license-manager initialize --userspace"
+   QString title = tr("RStudio Pro");
+   QString msg = tr("Initializing RStudio license system.");
+   QStringList args;
+   args.push_back(QString::fromUtf8("--userspace"));
+   Error error = licenseInvoker_.runCommand(
+         nullptr,
+         QString::fromUtf8("initialize"), 
+         args, title, msg,
+         [this, title, msg, afterInitialized](const std::string& result) {
+            if (DesktopLicenseCommand::commandSucceeded(nullptr, result, title, msg))
+            {
+               licenseManager_.userspace_ = true;
+               afterInitialized();
+            }
+            else
+            {
+               // already displayed an error message to user
+               emitLaunchError(QString(), false);
+            }
+         },
+         [this]() {
+            // user hit cancel
+            emitLaunchError(QString(), false);
+         });
+   if (error)
+   {
+      LOG_ERROR(error);
       emitLaunchError(tr("Unable to initialize license system."), true);
    }
 }
@@ -197,11 +238,9 @@ void DesktopActivation::configureLicense()
    }
    else
    {
-      core::activation::setLicenseExpired();
       emitLaunchError(tr("Unsupported license type."), true);
       return;
    }
-
 }
 
 void DesktopActivation::showNoLicenseDialog(QWidget* pParent)

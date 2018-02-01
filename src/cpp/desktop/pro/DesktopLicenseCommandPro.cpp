@@ -189,6 +189,7 @@ void DesktopLicenseCommand::onStalled()
    pWaitingMsgBox_->setIcon(safeMessageBoxIcon(QMessageBox::Information));
    pWaitingMsgBox_->setWindowTitle(title_);
    pWaitingMsgBox_->setText(message_);
+   pWaitingMsgBox_->setInformativeText(tr("Please wait..."));
    pWaitingMsgBox_->setStandardButtons(QMessageBox::Cancel);
 
    connect(pWaitingMsgBox_.get(), &QDialog::finished,
@@ -288,8 +289,8 @@ bool DesktopLicenseCommand::commandSucceeded(
                                 tr(": invalid JSON response from license-manager"));
       return false;
    }
-   
-   core::activation::LicError code = static_cast<core::activation::LicError>(licResult);
+
+   auto code = static_cast<core::activation::LicError>(licResult);
    if (code != core::activation::LicError::OK)
    {
       // extract the detailed error message, if any

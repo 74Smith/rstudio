@@ -15,6 +15,7 @@
 
 #include "ActivationVerifyConfig.hpp"
 
+#include <core/activation/LicenseError.hpp>
 #include <core/system/System.hpp>
 #include <core/json/Json.hpp>
 #include <tuple>
@@ -135,7 +136,8 @@ void VerifyConfig::reportVerifyPath()
    std::string path = std::get<0>(pathInfo);
    json["path"] = path;
    json["userspace"] = std::get<1>(pathInfo);
-   json["initialized"] = path.empty() ? false : true;
+   json["initialized"] = !path.empty();
+   json["result"] = static_cast<int>(core::activation::LicError::OK);
          
    std::ostringstream ostr;
    core::json::write(json, ostr);

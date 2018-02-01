@@ -79,10 +79,12 @@ public:
    const core::activation::LicenseManager& getLicenseManager() const;
    
 private:
-   void initializeLicenseSystem(const QStringList& arguments,
-                                const core::FilePath& installPath,
-                                bool devMode,
-                                std::function<void()> afterInitialized);
+   void detectLicenseSystem(const QStringList& arguments,
+                            const core::FilePath& installPath,
+                            bool devMode,
+                            std::function<void()> afterDetected);
+   
+   void initializeLicenseSystem(std::function<void()> afterInitialized);
    void configureLicense();
 
 private:

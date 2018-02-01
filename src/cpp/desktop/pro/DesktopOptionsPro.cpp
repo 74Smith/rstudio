@@ -26,7 +26,6 @@ const int kServerLicenseRetrySeconds = 0;
 #define kLicenseMode "license.mode"
 #define kServerLicenseRetry "license.retry"
 #define kProxy "license.proxy"
-#define kFirstRun "license.firstrun"
 #define kEditLicense "--edit-license"
 
 } // anonymous namespace
@@ -82,16 +81,6 @@ void OptionsPro::setLicenseProxy(const std::string& proxy)
 std::string OptionsPro::getLicenseProxy() const
 {
    return settings_.value(QString::fromUtf8(kProxy)).toString().toUtf8().constData();
-}
-
-void OptionsPro::setFirstRun(bool firstRun)
-{
-   settings_.setValue(QString::fromUtf8(kFirstRun), firstRun);
-}
-
-bool OptionsPro::getFirstRun() const
-{
-   return settings_.value(QString::fromUtf8(kFirstRun), true).toBool();
 }
 
 bool OptionsPro::editLicense() const
