@@ -16,11 +16,15 @@
 #include "DesktopLicenseCommandPro.hpp"
 
 #include <QApplication>
+#include <QString>
 
 #include <boost/bind.hpp>
+#include <boost/algorithm/string/trim.hpp>
 
 #include <core/activation/Activation.hpp>
+#include <core/activation/LicenseError.hpp>
 #include <core/SafeConvert.hpp>
+#include <core/StringUtils.hpp>
 
 #include "DesktopActivationOverlay.hpp"
 #include "DesktopUtils.hpp"
@@ -33,9 +37,42 @@ namespace desktop {
 
 namespace {
 
-const int kShowDialogDelayMs = 1200;
+const int kShowDialogDelayMs = 1000;
 
+void showInvalidResponseMsgBox(QWidget* pParent,
+                               const std::string& response,
+                               const QString& title,
+                               const QString& operation,
+                               const QString& errorMsg)
+{
+   QString msg = operation;
+   msg.append(errorMsg);
+   QMessageBox msgBox(pParent);
+   msgBox.setWindowTitle(title);
+   msgBox.setIcon(safeMessageBoxIcon(QMessageBox::Critical));
+   msgBox.setText(msg);
+   msgBox.setInformativeText(QString::fromStdString(response));
+   msgBox.addButton(QMessageBox::Close);
+   msgBox.setDefaultButton(QMessageBox::Close);
+   msgBox.exec();
 }
+
+void showErrorResponseMsgBox(QWidget* pParent,
+                             const QString& title,
+                             const QString& operation,
+                             const QString& errorMsg)
+{
+   QMessageBox msgBox(pParent);
+   msgBox.setWindowTitle(title);
+   msgBox.setIcon(safeMessageBoxIcon(QMessageBox::Critical));
+   msgBox.setText(operation);
+   msgBox.setInformativeText(errorMsg);
+   msgBox.addButton(QMessageBox::Close);
+   msgBox.setDefaultButton(QMessageBox::Close);
+   msgBox.exec();
+}
+
+} // anonymous namespace
 
 DesktopLicenseCommand::DesktopLicenseCommand()
 {
@@ -143,6 +180,11 @@ void DesktopLicenseCommand::onReadyReadStdErr()
 
 void DesktopLicenseCommand::onStalled()
 {
+   // during startup, we don't have the main window yet, so dismissing this 
+   // messagebox will terminate the app; caller needs to decide if app should
+   // close or not after cancelling a licensing operation
+   qApp->setQuitOnLastWindowClosed(false);
+
    pWaitingMsgBox_.reset(new QMessageBox(pParentWidget_));
    pWaitingMsgBox_->setIcon(safeMessageBoxIcon(QMessageBox::Information));
    pWaitingMsgBox_->setWindowTitle(title_);
@@ -199,6 +241,70 @@ void DesktopLicenseCommand::abort()
          licenseManagerProcess_.kill();
       }
    }
+}
+
+/*static*/
+core::Error DesktopLicenseCommand::parseJsonResponse(const std::string& response,
+                                                     json::Object* pJsonObject)
+{
+   std::string output = boost::algorithm::trim_copy(response);
+   string_utils::convertLineEndings(&output, string_utils::LineEndingNative);
+   
+   // parse the json and verify it's an object
+   json::Value statusJsonValue;
+   if (!json::parse(output, &statusJsonValue) ||
+       !json::isType<json::Object>(statusJsonValue))
+   {
+      LOG_ERROR_MESSAGE("Invalid license-manager response: [" + output + "]");
+      return systemError(boost::system::errc::wrong_protocol_type, ERROR_LOCATION);
+   }
+
+   // convert to object
+   *pJsonObject = statusJsonValue.get_obj();
+   return Success();
+}
+
+/*static*/
+bool DesktopLicenseCommand::commandSucceeded(
+      QWidget* pParent,
+      const std::string& response,
+      const QString& title,
+      const QString& message)
+{
+   json::Object statusJson;
+   Error error = parseJsonResponse(response, &statusJson);
+   if (error)
+   {
+      showInvalidResponseMsgBox(pParent, response, title, message,
+                                tr(": non-JSON response from license-manager"));
+      return false;
+   }
+   
+   int licResult;
+   error = json::readObject(statusJson, "result", &licResult);
+   if (error)
+   {
+      showInvalidResponseMsgBox(pParent, response, title, message,
+                                tr(": invalid JSON response from license-manager"));
+      return false;
+   }
+   
+   core::activation::LicError code = static_cast<core::activation::LicError>(licResult);
+   if (code != core::activation::LicError::OK)
+   {
+      // extract the detailed error message, if any
+      std::string errorMessage;
+      json::readObject(statusJson, "message", &errorMessage);
+      if (errorMessage.empty())
+      {
+         std::stringstream msgStream;
+         msgStream << "Licensing error code: " << licResult;
+         errorMessage = msgStream.str();
+      }
+      showErrorResponseMsgBox(pParent, title, message, QString::fromStdString(errorMessage));
+      return false;
+   }
+   return true;
 }
 
 } // namespace desktop

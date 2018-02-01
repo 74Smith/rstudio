@@ -33,10 +33,6 @@ typedef boost::function<core::Error(
    const system::ProcessOptions& options,
    const system::ProcessCallbacks& cb)> RunProgramFunction;
 
-// Invokes "license-manager initialize --userspace". Call at least once when product is
-// starting up in local or remote license modes.
-core::Error initialize(const LicenseManager& licenseManager, bool userspace);
-
 // Invokes "license-manager license-server <server-hostname-or-ip>
 core::Error setLicenseServer(const LicenseManager& licenseManager);
 

@@ -20,17 +20,14 @@
 
 #include "pro/DesktopLicenseCommandPro.hpp"
 
+namespace Ui {
+class DesktopLicenseDialogPro;
+}
+
 namespace rstudio {
 namespace desktop {
 
 void showLicenseDialog(QWidget* pParent);
-
-} // desktop
-} // rstudio
-
-namespace Ui {
-class DesktopLicenseDialogPro;
-}
 
 class DesktopLicenseDialogPro : public QDialog
 {
@@ -47,7 +44,10 @@ Q_SIGNALS:
 
 private:
    Ui::DesktopLicenseDialogPro *ui;
-   rstudio::desktop::DesktopLicenseCommand licenseInvoker_;
+   DesktopLicenseCommand licenseInvoker_;
 };
+
+} // desktop
+} // rstudio
 
 #endif // DESKTOP_LICENSE_DIALOG_PRO_HPP

@@ -14,6 +14,7 @@
  */
 
 #include "DesktopLicenseDialogPro.hpp"
+
 #include "ui_DesktopLicenseDialogPro.h"
 #include "DesktopActivationOverlay.hpp"
 
@@ -25,9 +26,6 @@ void showLicenseDialog(QWidget* pParent)
    DesktopLicenseDialogPro dialog(pParent);
    dialog.exec();
 }
-
-} // desktop
-} // rstudio
 
 DesktopLicenseDialogPro::DesktopLicenseDialogPro(QWidget *parent) :
    QDialog(parent),
@@ -59,18 +57,23 @@ void DesktopLicenseDialogPro::currentTabChanged(int index)
    std::string currentTabName = pCurrentTab->objectName().toStdString();
    if (currentTabName == "diagnosticsTab")
    {
-      licenseInvoker_.runCommand(
-               this,
-               QString::fromUtf8("status"), // license-manager command, not translated
-               QStringList(),
-               tr("RStudio Pro"),
-               tr("Loading license diagnostics..."),
-               [this] (const std::string& result) {
-                  ui->diagnosticsText->setPlainText(QString::fromStdString(result));
-               },
-               [this] {
-                  ui->diagnosticsText->setPlainText(tr("Cancelled"));
-               });
+      core::Error error = licenseInvoker_.runCommand(
+            this,
+            QString::fromUtf8("status"), // license-manager command, not translated
+            QStringList(),
+            tr("RStudio Pro"),
+            tr("Loading license diagnostics. Please wait..."),
+            [this] (const std::string& result) {
+               ui->diagnosticsText->setPlainText(QString::fromStdString(result));
+            },
+            [this] {
+               ui->diagnosticsText->setPlainText(tr("Cancelled"));
+            });
+      if (error)
+      {
+         LOG_ERROR(error);
+         licenseInvoker_.abort();
+      }
    }
    else
    {
@@ -78,3 +81,7 @@ void DesktopLicenseDialogPro::currentTabChanged(int index)
       ui->diagnosticsText->setPlainText(tr(""));
    }
 }
+
+} // desktop
+} // rstudio
+

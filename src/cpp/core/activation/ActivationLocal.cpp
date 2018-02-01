@@ -1,7 +1,7 @@
 /*
  * ActivationLocal.cpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -43,20 +43,6 @@ bool updateLicenseState(const LicenseManager& licenseManager,
 
    // for scheduler to indicate that we want to get called again
    return true;
-}
-
-core::Error initialize(const LicenseManager& licenseManager, bool userspace)
-{
-   std::vector<std::string> args;
-   if (userspace)
-      args.push_back("--userspace");
-   core::system::ProcessResult result;
-   Error error = activation::runLicenseManagerCommand(licenseManager, "initialize", args, true, &result);
-   if (error)
-   {
-      return error;
-   }
-   return Success();
 }
 
 } // namespace activation

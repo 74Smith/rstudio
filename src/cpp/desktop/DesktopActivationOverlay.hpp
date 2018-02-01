@@ -26,6 +26,7 @@
 
 #include "pro/DesktopLocalLicensePro.hpp"
 #include "pro/DesktopRemoteLicensePro.hpp"
+#include "pro/DesktopLicenseCommandPro.hpp"
 
 namespace rstudio {
 namespace core {
@@ -62,12 +63,12 @@ public:
 Q_SIGNALS:
    void licenseLost(QString licenseMessage);
    void launchFirstSession();
-   void launchError(QString message);
+   void launchError(QString message, bool showError);
 
 public:
    void emitLicenseLostSignal();
    void emitLaunchFirstSession();
-   void emitLaunchError(QString message);
+   void emitLaunchError(QString message, bool showError);
    
 // Pro-only code below here to simplify merging
 /////////////////////////////////////////////////////////////////////////
@@ -78,14 +79,17 @@ public:
    const core::activation::LicenseManager& getLicenseManager() const;
    
 private:
-   void getInitialLicenseImpl(const QStringList& arguments,
-                              const core::FilePath& installPath,
-                              bool devMode);
+   void initializeLicenseSystem(const QStringList& arguments,
+                                const core::FilePath& installPath,
+                                bool devMode,
+                                std::function<void()> afterInitialized);
+   void configureLicense();
 
 private:
    core::activation::LicenseManager licenseManager_;
    boost::scoped_ptr<DesktopLocalLicense> localLicense_;
    boost::scoped_ptr<DesktopRemoteLicense> remoteLicense_;
+   DesktopLicenseCommand licenseInvoker_;
 };
 
 } // namespace desktop

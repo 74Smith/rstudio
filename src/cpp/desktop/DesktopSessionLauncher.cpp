@@ -320,7 +320,7 @@ void SessionLauncher::onLaunchFirstSession()
    if (error)
    {
       LOG_ERROR(error);
-      activation().emitLaunchError(launchFailedErrorMessage());
+      activation().emitLaunchError(launchFailedErrorMessage(), true);
    }
 }
 
@@ -339,14 +339,15 @@ Error SessionLauncher::launchSession(const QStringList& argList,
                      ppRSessionProcess));
 }
 
-void SessionLauncher::onLaunchError(QString message)
+void SessionLauncher::onLaunchError(QString message, bool showError)
 {
-  QMessageBox errorMsg(safeMessageBoxIcon(QMessageBox::Critical),
-      QString::fromUtf8("RStudio"),
-      message);
-  errorMsg.addButton(new QPushButton(QString::fromUtf8("OK")),
-      QMessageBox::AcceptRole);
-  errorMsg.exec();
+   if (showError)
+   {
+      QMessageBox errorMsg(safeMessageBoxIcon(QMessageBox::Critical),
+                           tr("RStudio Pro"), message);
+      errorMsg.addButton(QMessageBox::Close);
+      errorMsg.exec();
+   }
   qApp->exit(EXIT_FAILURE);
 }
 
