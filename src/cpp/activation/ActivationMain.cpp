@@ -105,6 +105,16 @@ int main(int argc, char * const argv[])
       core::ProgramStatus status = options.read(argc, argv);
       if ( status.exit() )
          return status.exitCode() ;
+      
+      // "get-verify" is an informational command to obtain location of verify-config file, 
+      // if any, and whether it is userspace location or machine location.
+      // Used by desktop program to determine if licensing has been initialized and if
+      // elevation will be needed. Does not need elevation. Always outputs JSON.
+      if (options.command() == "get-verify")
+      {
+         verifyConfig().reportVerifyPath();
+         return EXIT_SUCCESS;
+      }
 
       error = verifyConfig().init(options.command() == "initialize",
                                   options.userspace());
