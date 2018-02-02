@@ -975,11 +975,11 @@ An example `notifications.conf` file is shown below. For more information on the
 */etc/rstudio/notifications.conf*
 
 ```ini
-StartTime: 2017-08-30 12:00:00 -5:00
+StartTime: 2017-08-30 09:00:00 -5:00
 EndTime: 2017-08-30 20:00:00 -05:00
 Message: Please remember to shut down your computers at the end of the day.
 
-StartTime: 2017-05-30 13:55
+StartTime: 2017-05-30 05:55
 EndTime: 2017-06-13
 Message: This is a test notification. Notifications can span
    multiple lines by indenting the next line's message text.
@@ -1019,11 +1019,11 @@ For example, this is okay:
 */etc/rstudio/notifications.conf*
 
 ```ini
-StartTime: 2017-08-30 12:00:00 -5:00
+StartTime: 2017-08-30 08:00:00 -5:00
 EndTime: 2017-08-30 20:00:00 -05:00
 Message: Please remember to shut down your computers at the end of the day.
 
-StartTime: 2017-08-30 12:00:00 -5:00
+StartTime: 2017-08-30 08:00:00 -5:00
 EndTime: 2017-08-30 20:00:00 -05:00
 Message: Remember to drop off any borrowed equipment at Grace's office today only.
 ```
@@ -1080,7 +1080,7 @@ The following table shows some example dates and how they would be formatted.
 | January 1st, 2020 at 6:00 PM in the server's time zone                                    | 2020-01-01 18:00 |
 | July 31st, 2018 at midnight in the server's time zone (for a start time)                  | 2018-07-31 |
 | September 23rd, 2019 at 23:59:59 in the server's time zone (for an end time)              | 2019-09-23 |
-| November 30th, 2020 at 15:14:12 in Pacific Standard Time                                  | 2020-11-30 15:14:12 -08:00 |
+| November 30th, 2020 at 9:14:12 in Pacific Standard Time                                   | 2020-11-30 09:14:12 -08:00 |
 
 
 
