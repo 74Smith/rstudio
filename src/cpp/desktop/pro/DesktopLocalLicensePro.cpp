@@ -46,10 +46,9 @@ void DesktopLocalLicense::acquireLicense(const core::activation::LicenseManager&
 
    if (!activation().allowProductUsage())
    {
-      // If we cannot acquire the initial license, give user the option to manage the license or
-      // quit. At this stage the main window and session have not loaded, so if the user can
-      // resolve the situation here they can proceed to start RStudio.
-      activation().showNoLicenseDialog();
+      activation().showLicenseDialog();
+      // TODO (gary) handle restarting after changing license info
+      activation().emitLaunchError(QString(), false);
       return;
    }
 

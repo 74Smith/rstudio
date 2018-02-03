@@ -334,38 +334,6 @@ void DesktopActivation::checkLicenseStatus()
    }
 }
 
-void DesktopActivation::showNoLicenseDialog(QWidget* pParent)
-{
-   // Make sure we've entered the main event loop before showing this dialog. Impacts how we
-   // exit the program if that's what user selects, and don't want to stipulate that this
-   // dialog can only be used before or during main loop.
-   QTimer::singleShot(0, [this, pParent]() {
-
-      QMessageBox msgBox(pParent);
-      msgBox.setWindowTitle(tr("RStudio Pro"));
-      msgBox.setIcon(safeMessageBoxIcon(QMessageBox::Critical));
-      msgBox.setText(QString::fromStdString(desktop::activation().licenseStatus()));
-      msgBox.setInformativeText(tr("Click <b>Manage License</b> if you are ready to enter RStudio Pro licensing information now."));
-      QPushButton *manageButton = msgBox.addButton(tr("Manage License"), QMessageBox::ActionRole);
-      msgBox.addButton(QMessageBox::Close);
-      msgBox.setDefaultButton(QMessageBox::Close);
-      msgBox.exec();
-      
-      if (msgBox.clickedButton() == manageButton)
-      {
-         showLicenseDialog(pParent);
-         
-         // TODO (gary) remove this once the license-management dialog is implemented; it will
-         // will take care of invoking the next action, but for now always exit
-         qApp->exit(EXIT_FAILURE);
-      }
-      else
-      {
-         qApp->exit(EXIT_FAILURE);
-      }
-   });
-}
-
 const core::activation::LicenseManager& DesktopActivation::getLicenseManager() const
 {
    return licenseManager_;

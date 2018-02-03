@@ -354,7 +354,21 @@ std::string licenseStatus(LicenseManager& licenseManager)
 {
    std::vector<std::string> args;
    core::system::ProcessResult result;
-   std::string command = licenseManager.mode == LICENSE_REMOTE ? "status-remote" : "status-offline";
+   std::string command;
+   switch (licenseManager.mode)
+   {
+   case core::activation::LICENSE_TRIAL:
+   case core::activation::LICENSE_LOCAL:
+   default:
+      command = "status-offline";
+      break;
+
+   case core::activation::LICENSE_REMOTE:
+   case core::activation::LICENSE_REMOTE_ENV:
+   case core::activation::LICENSE_REMOTE_AUTO:
+      command = "status-remote";
+      break;
+   }
    Error error = activation::runLicenseManagerCommand(licenseManager, command, args, true, &result);
    if (error)
    {
@@ -373,7 +387,7 @@ std::string licenseStatus(LicenseManager& licenseManager)
    }
    
    std::stringstream message;
-   if (licenseManager.mode == LICENSE_REMOTE)
+   if (command == "status-remote")
    {
       std::string licenseServer;
       error = json::readObject(statusJson, "license-server", &licenseServer);

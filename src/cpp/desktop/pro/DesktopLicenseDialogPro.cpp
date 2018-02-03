@@ -32,6 +32,7 @@ DesktopLicenseDialogPro::DesktopLicenseDialogPro(QWidget *parent) :
    ui(new Ui::DesktopLicenseDialogPro)
 {
    ui->setupUi(this);
+   ui->statusText->setPlainText(QString::fromStdString(desktop::activation().licenseStatus()));
 
    connect(ui->licenseTypeTab, &QTabWidget::currentChanged,
            this, &DesktopLicenseDialogPro::currentTabChanged);
