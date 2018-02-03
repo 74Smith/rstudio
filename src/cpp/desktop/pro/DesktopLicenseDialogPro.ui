@@ -9,7 +9,7 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>535</width>
+    <width>523</width>
     <height>375</height>
    </rect>
   </property>
@@ -23,6 +23,16 @@
    <string>RStudio License</string>
   </property>
   <layout class="QGridLayout" name="gridLayout">
+   <item row="1" column="0">
+    <widget class="QDialogButtonBox" name="buttonBox">
+     <property name="orientation">
+      <enum>Qt::Horizontal</enum>
+     </property>
+     <property name="standardButtons">
+      <set>QDialogButtonBox::Close</set>
+     </property>
+    </widget>
+   </item>
    <item row="0" column="0">
     <widget class="QTabWidget" name="licenseTypeTab">
      <property name="minimumSize">
@@ -34,125 +44,142 @@
      <property name="currentIndex">
       <number>0</number>
      </property>
-     <widget class="QWidget" name="trialTab">
+     <widget class="QWidget" name="licenseTab">
       <attribute name="title">
-       <string>Trial</string>
+       <string>License</string>
       </attribute>
-      <layout class="QFormLayout" name="formLayout_3">
-       <item row="0" column="0">
-        <layout class="QFormLayout" name="trialFormLayout">
-         <item row="0" column="0">
-          <widget class="QLabel" name="trialTypeLabel">
-           <property name="text">
-            <string>Trial Type</string>
+      <layout class="QGridLayout" name="_2">
+       <item row="0" column="1">
+        <widget class="QStackedWidget" name="licenseStackedWidget">
+         <property name="currentIndex">
+          <number>0</number>
+         </property>
+         <widget class="QWidget" name="trialPage">
+          <widget class="QWidget" name="formLayoutWidget">
+           <property name="geometry">
+            <rect>
+             <x>13</x>
+             <y>13</y>
+             <width>226</width>
+             <height>54</height>
+            </rect>
            </property>
+           <layout class="QFormLayout" name="formLayout_2">
+            <item row="0" column="0">
+             <widget class="QLabel" name="trialTypeLabel">
+              <property name="text">
+               <string>Trial Type</string>
+              </property>
+             </widget>
+            </item>
+            <item row="0" column="1">
+             <widget class="QLineEdit" name="trialTypeLineEdit">
+              <property name="enabled">
+               <bool>false</bool>
+              </property>
+             </widget>
+            </item>
+            <item row="1" column="0">
+             <widget class="QLabel" name="dayRemainingLabel">
+              <property name="text">
+               <string>Day Remaining</string>
+              </property>
+             </widget>
+            </item>
+            <item row="1" column="1">
+             <widget class="QLineEdit" name="dayRemainingLineEdit">
+              <property name="enabled">
+               <bool>false</bool>
+              </property>
+             </widget>
+            </item>
+           </layout>
           </widget>
-         </item>
-         <item row="0" column="1">
-          <widget class="QLineEdit" name="trialTypeLineEdit">
-           <property name="minimumSize">
-            <size>
-             <width>350</width>
-             <height>0</height>
-            </size>
-           </property>
-           <property name="text">
-            <string/>
-           </property>
-           <property name="readOnly">
-            <bool>true</bool>
-           </property>
-          </widget>
-         </item>
-         <item row="1" column="0">
-          <widget class="QLabel" name="daysRemainingLabel">
-           <property name="text">
-            <string>Days Remaining</string>
-           </property>
-          </widget>
-         </item>
-         <item row="1" column="1">
-          <widget class="QLineEdit" name="daysRemainingLineEdit">
-           <property name="minimumSize">
-            <size>
-             <width>350</width>
-             <height>0</height>
-            </size>
-           </property>
-           <property name="text">
-            <string/>
-           </property>
-           <property name="readOnly">
-            <bool>true</bool>
-           </property>
-          </widget>
-         </item>
-        </layout>
-       </item>
-      </layout>
-     </widget>
-     <widget class="QWidget" name="localTab">
-      <attribute name="title">
-       <string>License Key</string>
-      </attribute>
-      <layout class="QFormLayout" name="formLayout_2">
-       <item row="0" column="0">
-        <layout class="QFormLayout" name="localFormLayout">
-         <item row="0" column="0">
-          <widget class="QLabel" name="licenseKeyLabel">
-           <property name="text">
-            <string>License Key</string>
-           </property>
-          </widget>
-         </item>
-         <item row="0" column="1">
-          <widget class="QLineEdit" name="licenseKeyLineEdit">
-           <property name="minimumSize">
-            <size>
-             <width>350</width>
-             <height>0</height>
-            </size>
-           </property>
-           <property name="toolTip">
-            <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;RStudio Pro License Key&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
-           </property>
-           <property name="whatsThis">
-            <string/>
+          <widget class="QPushButton" name="pushButton_4">
+           <property name="geometry">
+            <rect>
+             <x>250</x>
+             <y>10</y>
+             <width>151</width>
+             <height>32</height>
+            </rect>
            </property>
            <property name="text">
-            <string/>
+            <string>Extend trial...</string>
            </property>
           </widget>
-         </item>
-        </layout>
-       </item>
-      </layout>
-     </widget>
-     <widget class="QWidget" name="remoteTab">
-      <attribute name="title">
-       <string>License Server</string>
-      </attribute>
-      <layout class="QFormLayout" name="formLayout_4">
-       <item row="0" column="0">
-        <layout class="QFormLayout" name="remoteFormLayout">
-         <item row="0" column="0">
-          <widget class="QLabel" name="licenseServerLabel">
+          <widget class="QWidget" name="">
+           <property name="geometry">
+            <rect>
+             <x>9</x>
+             <y>90</y>
+             <width>290</width>
+             <height>123</height>
+            </rect>
+           </property>
+           <layout class="QVBoxLayout" name="verticalLayout">
+            <item>
+             <widget class="QLabel" name="label">
+              <property name="text">
+               <string>Activate with an RStudio license key:</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QPushButton" name="pushButton">
+              <property name="text">
+               <string>Activate...</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QLabel" name="label_2">
+              <property name="text">
+               <string>Connect to your organization's license server:</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QPushButton" name="pushButton_5">
+              <property name="text">
+               <string>License Server...</string>
+              </property>
+             </widget>
+            </item>
+           </layout>
+          </widget>
+         </widget>
+         <widget class="QWidget" name="keyPage">
+          <widget class="QPushButton" name="pushButton_2">
+           <property name="geometry">
+            <rect>
+             <x>20</x>
+             <y>50</y>
+             <width>113</width>
+             <height>32</height>
+            </rect>
+           </property>
            <property name="text">
-            <string>License Server</string>
+            <string>Key Page</string>
            </property>
           </widget>
-         </item>
-         <item row="0" column="1">
-          <widget class="QLineEdit" name="licenseServerLineEdit">
-           <property name="minimumSize">
-            <size>
-             <width>300</width>
-             <height>0</height>
-            </size>
+         </widget>
+         <widget class="QWidget" name="serverPage">
+          <widget class="QPushButton" name="pushButton_3">
+           <property name="geometry">
+            <rect>
+             <x>90</x>
+             <y>60</y>
+             <width>113</width>
+             <height>32</height>
+            </rect>
+           </property>
+           <property name="text">
+            <string>Server Page</string>
            </property>
           </widget>
-         </item>
-        </layout>
+         </widget>
+        </widget>
        </item>
       </layout>
      </widget>
@@ -172,6 +199,9 @@
          </item>
          <item row="0" column="1">
           <widget class="QLineEdit" name="proxyLineEdit">
+           <property name="enabled">
+            <bool>false</bool>
+           </property>
            <property name="minimumSize">
             <size>
              <width>400</width>
@@ -208,16 +238,6 @@
        </item>
       </layout>
      </widget>
-    </widget>
-   </item>
-   <item row="1" column="0">
-    <widget class="QDialogButtonBox" name="buttonBox">
-     <property name="orientation">
-      <enum>Qt::Horizontal</enum>
-     </property>
-     <property name="standardButtons">
-      <set>QDialogButtonBox::Close</set>
-     </property>
     </widget>
    </item>
   </layout>

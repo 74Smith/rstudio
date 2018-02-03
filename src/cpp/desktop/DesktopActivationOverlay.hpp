@@ -78,20 +78,23 @@ public:
    void showNoLicenseDialog(QWidget* pParent = nullptr);
    const core::activation::LicenseManager& getLicenseManager() const;
    
-private:
-   void detectLicenseSystem(const QStringList& arguments,
-                            const core::FilePath& installPath,
-                            bool devMode,
-                            std::function<void()> afterDetected);
+   // Utility object for running license-manager commands asynchronously; only one
+   // at a time is supported
+   std::shared_ptr<DesktopLicenseCommand> getLicenseInvoker();
    
-   void initializeLicenseSystem(std::function<void()> afterInitialized);
-   void configureLicense();
+private:
+   void detectLicenseSystem(const QStringList& arguments, const core::FilePath& installPath, bool devMode);
+   void initializeLicenseSystem();
+   void checkForLicenseKey();
+   void checkServerAdminConfig();
+   void autodetectServer();
+   void checkLicenseStatus();
 
 private:
    core::activation::LicenseManager licenseManager_;
    boost::scoped_ptr<DesktopLocalLicense> localLicense_;
    boost::scoped_ptr<DesktopRemoteLicense> remoteLicense_;
-   DesktopLicenseCommand licenseInvoker_;
+   std::shared_ptr<DesktopLicenseCommand> pLicenseInvoker_;
 };
 
 } // namespace desktop

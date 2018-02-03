@@ -16,11 +16,16 @@
 #ifndef DESKTOP_UTILS_PRO_HPP
 #define DESKTOP_UTILS_PRO_HPP
 
+#include <QString>
+
 #include <string>
 #include <core/FilePath.hpp>
+#include <core/Error.hpp>
+#include "pro/DesktopLicenseCommandPro.hpp"
 
 namespace rstudio {
 namespace core {
+
 namespace activation {
    struct LicenseManager;
 }
@@ -32,8 +37,12 @@ namespace desktop {
 
 int timerValueMS(int hours, int minutes, int seconds);
 core::FilePath findLicenseManagerPath(const core::FilePath& installPath, bool devMode);
-void setProxyFromEnvironment(core::activation::LicenseManager* pLicenseManager);
-void setLicenseManagerFromEnvironment(core::activation::LicenseManager* pLicenseManager);
+
+void setProxy(core::activation::LicenseManager* pLicenseManager);
+
+core::Error getSavedLicenseServer(const QString& title, const QString& message,
+                                  std::function<void(const std::string& server)> gotServer,
+                                  std::function<void()> cancelled);
 
 } // namespace desktop
 } // namespace rstudio

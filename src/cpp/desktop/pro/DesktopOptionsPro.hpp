@@ -38,8 +38,6 @@ class OptionsPro : boost::noncopyable
 {
 public:
    void initFromCommandLine(const QStringList& arguments);
-   void setLicenseMode(core::activation::LicenseMode mode);
-   core::activation::LicenseMode getLicenseMode() const;
 
    void setLicenseServerRetrySeconds(int seconds);
    int getLicenseServerRetrySeconds() const;

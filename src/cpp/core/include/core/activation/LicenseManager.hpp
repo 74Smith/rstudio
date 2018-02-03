@@ -25,8 +25,11 @@ namespace activation {
 enum LicenseMode
 {
    LICENSE_UNKNOWN = 0, // licensing mode not known
-   LICENSE_LOCAL, // local (license key)
-   LICENSE_REMOTE, // remote (floating)
+   LICENSE_LOCAL, // activated with license key, may be expired
+   LICENSE_REMOTE, // manually configured license-server
+   LICENSE_REMOTE_ENV, // license-server configured via environment variable
+   LICENSE_REMOTE_AUTO, // auto-detected license-server
+   LICENSE_TRIAL, // free trial, may be expired
    LICENSE_MAX
 };
 

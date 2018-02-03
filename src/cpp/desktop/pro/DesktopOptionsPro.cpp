@@ -1,7 +1,7 @@
 /*
  * DesktopOptionsPro.cpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -23,7 +23,6 @@ namespace {
 // seconds to wait between floating license server retries; zero for no retries
 const int kServerLicenseRetrySeconds = 0;
 
-#define kLicenseMode "license.mode"
 #define kServerLicenseRetry "license.retry"
 #define kProxy "license.proxy"
 #define kEditLicense "--edit-license"
@@ -46,20 +45,6 @@ void OptionsPro::initFromCommandLine(const QStringList& arguments)
       if (arg == QString::fromUtf8(kEditLicense))
          editLicense_ = true;
    }
-}
-
-void OptionsPro::setLicenseMode(activation::LicenseMode mode)
-{
-   settings_.setValue(QString::fromUtf8(kLicenseMode), static_cast<int>(mode));
-}
-
-activation::LicenseMode OptionsPro::getLicenseMode() const
-{
-   int mode = settings_.value(QString::fromUtf8(kLicenseMode),
-                              static_cast<int>(activation::LICENSE_UNKNOWN)).toInt();
-   if (mode < 0 || mode >= static_cast<int>(activation::LICENSE_MAX))
-      mode = static_cast<int>(activation::LICENSE_UNKNOWN);
-   return static_cast<activation::LicenseMode>(mode);
 }
 
 void OptionsPro::setLicenseServerRetrySeconds(int seconds)
