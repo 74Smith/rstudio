@@ -199,18 +199,29 @@ void DesktopLicenseManager::checkServerAdminConfig()
             boost::algorithm::trim(licenseServer);
             if (!licenseServer.empty())
             {
+               QString errMsg = tr("Unable to save license server specified\nby RSTUDIO_PRO_LICENSE_SERVER environment variable.");
+
                // License-server set via environment variable overrides manual setting and prevents
                // auto-detect.
                licenseManager_.mode = core::activation::LICENSE_REMOTE_ENV;
                licenseManager_.licenseServer = licenseServer;
                if (licenseServer != savedServer)
                {
-                  Error error = rstudio::core::activation::setLicenseServer(licenseManager_);
+                  Error error = setLicenseServer(licenseServer,
+                        []() { // onSet
+                        },
+                        [this, errMsg]() { // onError
+                           emitLaunchError(errMsg);
+                           return;
+                        },
+                        [this]() { // onCancel
+                           emitLaunchError();
+                           return;
+                        });
                   if (error)
                   {
                      LOG_ERROR(error);
-                     emitLaunchError(
-                        tr("Unable to save license server specified\nby RSTUDIO_PRO_LICENSE_SERVER environment variable."));
+                     emitLaunchError(errMsg);
                      return;
                   }
                }
@@ -314,20 +325,21 @@ core::FilePath DesktopLicenseManager::licenseManagerPath() const
 }
 
 Error DesktopLicenseManager::getSavedLicenseServer(
-      std::function<void(const std::string& server)> gotServer,
-      std::function<void()> cancelled)
+      std::function<void(const std::string& server)> onGotServer,
+      std::function<void()> onCancel)
 {
    QStringList args;
    Error error = pLicenseInvoker_->runCommand(
          nullptr, QString::fromUtf8("status-remote"),
          args, tr("RStudio Pro"), tr("Loading current license-server setting."),
-         [gotServer](const std::string& result) {
+         [onGotServer](const std::string& result) {
             std::string server;
             json::Object json;
             Error error = DesktopLicenseCommand::parseJsonResponse(result, &json);
             if (error)
             {
-               gotServer(server);
+               LOG_ERROR(error);
+               onGotServer(server);
                return;
             }
 
@@ -337,10 +349,10 @@ Error DesktopLicenseManager::getSavedLicenseServer(
             {
                server.clear();
             }
-            gotServer(server);
+            onGotServer(server);
          },
-         [cancelled]() {
-            cancelled();
+         [onCancel]() {
+            onCancel();
          });
    if (error)
    {
@@ -349,6 +361,39 @@ Error DesktopLicenseManager::getSavedLicenseServer(
    return Success();
 }
 
+Error DesktopLicenseManager::setLicenseServer(const std::string& licenseServer,
+      std::function<void()> onSet,
+      std::function<void()> onError,
+      std::function<void()> onCancel)
+{
+   QString title = tr("RStudio Pro");
+   QString msg = tr("Saving license server setting.");
+
+   QStringList args;
+   args.push_back(QString::fromStdString(licenseServer));
+   Error error = pLicenseInvoker_->runCommand(
+         nullptr, QString::fromUtf8("license-server"),
+         args, title, msg,
+         [onSet, onError, title, msg](const std::string& result) {
+            if (DesktopLicenseCommand::commandSucceeded(nullptr, result, title, msg))
+            {
+               onSet();
+            }
+            else
+            {
+               onError();
+            }
+         },
+         [onCancel]() {
+            onCancel();
+         });
+   if (error)
+   {
+      LOG_ERROR(error);
+      return error;
+   }
+   return Success();
+}
 
 } // namespace desktop
 } // namespace rstudio

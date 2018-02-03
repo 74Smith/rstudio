@@ -27,7 +27,7 @@ namespace desktop {
 
 /**
  * DesktopLicenseManager: responsible for detecting and monitoring license status by launching
- * launching license-manager and parsing the results.
+ * license-manager and parsing the results.
  */
 class DesktopLicenseManager : public QObject
 {
@@ -49,8 +49,15 @@ public:
 
    // Query license-manager for the saved license server. Returns an empty string if no
    // license server is set.
-   core::Error getSavedLicenseServer(std::function<void(const std::string& server)> gotServer,
-                                     std::function<void()> cancelled);
+   core::Error getSavedLicenseServer(
+         std::function<void(const std::string& server)> onGotServer,
+         std::function<void()> onCancel);
+
+   core::Error setLicenseServer(
+         const std::string& licenseServer,
+         std::function<void()> onSet,
+         std::function<void()> onError,
+         std::function<void()> onCancel);
 
 private:
    // steps performed to initialize license system and check for a license

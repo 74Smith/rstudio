@@ -1,7 +1,7 @@
 /*
  * Activation.hpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -33,9 +33,6 @@ typedef boost::function<core::Error(
    const system::ProcessOptions& options,
    const system::ProcessCallbacks& cb)> RunProgramFunction;
 
-// Invokes "license-manager license-server <server-hostname-or-ip>
-core::Error setLicenseServer(const LicenseManager& licenseManager);
-
 // Does current license state allow product usage (local or remote modes)?
 bool allowProductUsage(int gracePeriodDays);
 
@@ -54,7 +51,7 @@ void setLicenseExpired();
 void acquireLicense(const LicenseManager& licenseManager,
                     const std::string& retrySeconds,
                     RunProgramFunction runProgram);
-                    
+
 // Did acquireLicense receive a response from License Server?
 bool leaseResponse();
 
