@@ -48,7 +48,7 @@ void DesktopLocalLicense::acquireLicense(const core::activation::LicenseManager&
    {
       activation().showLicenseDialog();
       // TODO (gary) handle restarting after changing license info
-      activation().emitLaunchError(QString(), false);
+      activation().emitLaunchError();
       return;
    }
 
@@ -67,7 +67,7 @@ void DesktopLocalLicense::onUpdateLicenseState()
       pUpdateLicenseTimer_->stop();
       disconnect(pUpdateLicenseTimer_.get(), &QTimer::timeout,
                  this, &DesktopLocalLicense::onUpdateLicenseState);
-      
+
       // License was lost while using the product. We give an error message and then the
       // application is exited. Upon restart, the user will have the option to manage the
       // license. Overall this will be a rare occurence.

@@ -16,9 +16,7 @@
 #include "DesktopLicenseCommandPro.hpp"
 
 #include <QApplication>
-#include <QString>
 
-#include <boost/bind.hpp>
 #include <boost/algorithm/string/trim.hpp>
 
 #include <core/activation/Activation.hpp>
@@ -78,7 +76,7 @@ DesktopLicenseCommand::DesktopLicenseCommand()
 {
    connect(&stalledTimer_, &QTimer::timeout, this, &DesktopLicenseCommand::onStalled);
    stalledTimer_.setSingleShot(true);
-   
+
    licenseManagerProcess_.setProcessChannelMode(QProcess::SeparateChannels);
    connect(&licenseManagerProcess_,
            SIGNAL(finished(int, QProcess::ExitStatus)),
@@ -120,8 +118,8 @@ core::Error DesktopLicenseCommand::runCommand(
 
    QStringList argList = args;
    argList.push_front(command);
-   
-   std::string proxy = desktop::activation().getLicenseManager().proxy;
+
+   std::string proxy = desktop::optionsPro().getLicenseProxy();
    if (!proxy.empty())
    {
       std::string proxyOpt = "--proxy=";
@@ -129,7 +127,7 @@ core::Error DesktopLicenseCommand::runCommand(
       argList.push_back(QString::fromStdString(proxyOpt));
    }
 
-   FilePath licenseManagerPath = desktop::activation().getLicenseManager().licenseManagerPath;
+   FilePath licenseManagerPath = desktop::activation().getLicenseManager().licenseManagerPath();
    licenseManagerProcess_.setWorkingDirectory(
             QString::fromStdString(licenseManagerPath.parent().absolutePath()));
 
@@ -159,7 +157,7 @@ void DesktopLicenseCommand::onLicenseManagerExited(int exitCode, QProcess::ExitS
       pWaitingMsgBox_->close();
       pWaitingMsgBox_.reset();
    }
-   
+
    if (!abort_)
    {
       // don't fire callback if cancelled by user or aborted
@@ -250,7 +248,7 @@ core::Error DesktopLicenseCommand::parseJsonResponse(const std::string& response
 {
    std::string output = boost::algorithm::trim_copy(response);
    string_utils::convertLineEndings(&output, string_utils::LineEndingNative);
-   
+
    // parse the json and verify it's an object
    json::Value statusJsonValue;
    if (!json::parse(output, &statusJsonValue) ||
@@ -280,7 +278,7 @@ bool DesktopLicenseCommand::commandSucceeded(
                                 tr(": non-JSON response from license-manager"));
       return false;
    }
-   
+
    int licResult;
    error = json::readObject(statusJson, "result", &licResult);
    if (error)

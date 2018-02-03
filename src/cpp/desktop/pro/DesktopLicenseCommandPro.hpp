@@ -47,7 +47,7 @@ class DesktopLicenseCommand : public QObject
 public:
    DesktopLicenseCommand();
    ~DesktopLicenseCommand() override;
-   
+
    core::Error runCommand(QWidget* pParent,
                           const QString& command,
                           const QStringList& args,
@@ -57,11 +57,11 @@ public:
                           std::function<void()> onCancel);
 
    bool isRunning() const; // license-manager still running?
-   
+
    // kill license-manager, take down ui if visible, don't fire callbacks; safe to call even if
    // not currently running a command or showing ui
    void abort();
-   
+
    // parse a string into JSON; returns error if not valid JSON
    static core::Error parseJsonResponse(const std::string& response, core::json::Object* pJsonObject);
 

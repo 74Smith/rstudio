@@ -320,7 +320,7 @@ void SessionLauncher::onLaunchFirstSession()
    if (error)
    {
       LOG_ERROR(error);
-      activation().emitLaunchError(launchFailedErrorMessage(), true);
+      activation().emitLaunchError(launchFailedErrorMessage());
    }
 }
 
@@ -339,9 +339,9 @@ Error SessionLauncher::launchSession(const QStringList& argList,
                      ppRSessionProcess));
 }
 
-void SessionLauncher::onLaunchError(QString message, bool showError)
+void SessionLauncher::onLaunchError(QString message)
 {
-   if (showError)
+   if (!message.isEmpty())
    {
       QMessageBox errorMsg(safeMessageBoxIcon(QMessageBox::Critical),
                            tr("RStudio Pro"), message);

@@ -58,7 +58,7 @@ public Q_SLOTS:
    void onRSessionExited(int exitCode, QProcess::ExitStatus exitStatus);
    void onReloadFrameForNextSession();
    void onLaunchFirstSession();
-   void onLaunchError(QString message, bool showError);
+   void onLaunchError(QString message);
 
 private:
    core::Error launchFirstSession();

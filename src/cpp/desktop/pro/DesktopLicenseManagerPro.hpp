@@ -1,0 +1,90 @@
+/*
+ * DesktopLicenseManagerPro.hpp
+ *
+ * Copyright (C) 2009-18 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#ifndef DESKTOP_LICENSE_MANAGER_PRO_HPP
+#define DESKTOP_LICENSE_MANAGER_PRO_HPP
+
+#include <core/activation/LicenseManager.hpp>
+
+#include "pro/DesktopLicenseCommandPro.hpp"
+#include "pro/DesktopLocalLicensePro.hpp"
+#include "pro/DesktopRemoteLicensePro.hpp"
+
+namespace rstudio {
+namespace desktop {
+
+/**
+ * DesktopLicenseManager: responsible for detecting and monitoring license status by launching
+ * launching license-manager and parsing the results.
+ */
+class DesktopLicenseManager : public QObject
+{
+   Q_OBJECT
+public:
+   DesktopLicenseManager();
+   ~DesktopLicenseManager() override;
+
+   // Initialize and validate license system.
+   void detectLicense(
+         const QStringList& arguments,
+         const core::FilePath& installPath,
+         bool devMode);
+
+   bool allowProductUsage();
+   std::string currentLicenseStateMessage();
+   std::string licenseStatus();
+   core::FilePath licenseManagerPath() const;
+
+   // Query license-manager for the saved license server. Returns an empty string if no
+   // license server is set.
+   core::Error getSavedLicenseServer(std::function<void(const std::string& server)> gotServer,
+                                     std::function<void()> cancelled);
+
+private:
+   // steps performed to initialize license system and check for a license
+
+   // license-manager initialize (if needed)
+   void initializeLicenseSystem();
+
+   // look for a license key
+   void checkForLicenseKey();
+
+   // look for license-server configured by administrator
+   void checkServerAdminConfig();
+
+   // auto-detect a license-server
+   void autodetectServer();
+
+   // finally, see if we have a valid license based on detected configuration
+   void checkLicenseStatus();
+
+   // show a messagebox then exit the program
+   void emitLaunchError(QString message);
+
+   // exit the program
+   void emitLaunchError();
+
+private:
+   core::activation::LicenseManager licenseManager_;
+   std::shared_ptr<DesktopLicenseCommand> pLicenseInvoker_;
+
+   boost::scoped_ptr<DesktopLocalLicense> localLicense_;
+   boost::scoped_ptr<DesktopRemoteLicense> remoteLicense_;
+};
+
+} // namespace desktop
+} // namespace rstudio
+
+#endif // DESKTOP_LICENSE_MANAGER_PRO_HPP

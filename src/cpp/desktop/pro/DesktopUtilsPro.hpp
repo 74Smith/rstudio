@@ -36,13 +36,10 @@ namespace rstudio {
 namespace desktop {
 
 int timerValueMS(int hours, int minutes, int seconds);
+
 core::FilePath findLicenseManagerPath(const core::FilePath& installPath, bool devMode);
 
 void setProxy(core::activation::LicenseManager* pLicenseManager);
-
-core::Error getSavedLicenseServer(const QString& title, const QString& message,
-                                  std::function<void(const std::string& server)> gotServer,
-                                  std::function<void()> cancelled);
 
 } // namespace desktop
 } // namespace rstudio

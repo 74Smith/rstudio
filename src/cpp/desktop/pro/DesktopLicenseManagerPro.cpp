@@ -1,0 +1,354 @@
+/*
+ * DesktopLicenseManagerPro.cpp
+ *
+ * Copyright (C) 2009-18 by RStudio, Inc.
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#include "DesktopLicenseManagerPro.hpp"
+
+#include <core/system/Environment.hpp>
+#include <core/activation/Activation.hpp>
+
+#include <boost/algorithm/string/trim.hpp>
+
+#include "DesktopOptions.hpp"
+#include "DesktopActivationOverlay.hpp"
+#include "pro/DesktopLicenseDialogPro.hpp"
+#include "pro/DesktopUtilsPro.hpp"
+
+using namespace rstudio::core;
+
+namespace rstudio {
+namespace desktop {
+
+namespace {
+
+const int kWarningWindowDays = 15;
+const int kGracePeriodDays = 30;
+
+} // anonymous namespace
+
+DesktopLicenseManager::DesktopLicenseManager()
+{
+   pLicenseInvoker_ = std::make_shared<DesktopLicenseCommand>();
+}
+
+DesktopLicenseManager::~DesktopLicenseManager()
+{
+}
+
+void DesktopLicenseManager::detectLicense(
+      const QStringList& arguments,
+      const core::FilePath& installPath,
+      bool devMode)
+{
+   desktop::optionsPro().initFromCommandLine(arguments);
+
+   // populate licenseManager values
+   licenseManager_.mode = core::activation::LICENSE_UNKNOWN;
+   licenseManager_.licenseManagerPath = findLicenseManagerPath(installPath, devMode);
+   if (!licenseManager_.licenseManagerPath.exists())
+   {
+      emitLaunchError(tr("Required product component not found."));
+      return;
+   }
+   desktop::setProxy(&licenseManager_);
+
+   QString title = tr("RStudio Pro");
+   QStringList args;
+   QString message = tr("Detecting RStudio license system.");
+   Error error = pLicenseInvoker_->runCommand(
+         nullptr, QString::fromUtf8("get-verify"), args, title, message,
+         [this](const std::string& result) {
+            json::Object json;
+            Error error = DesktopLicenseCommand::parseJsonResponse(result, &json);
+            if (error)
+            {
+               emitLaunchError(tr("Unable to determine initial licensing mode"));
+               return;
+            }
+
+            bool initialized = false;
+            error = core::json::readObject(json, "initialized", &initialized);
+            if (error)
+            {
+               emitLaunchError(tr("Unable to determine if licensing is configured."));
+               return;
+            }
+
+            if (!initialized)
+            {
+               initializeLicenseSystem();
+               return;
+            }
+
+            bool userspace;
+            error = json::readObject(json, "userspace", &userspace);
+            if (error)
+            {
+               emitLaunchError(tr("Unable to determine initial licensing mode"));
+               return;
+            }
+
+            // All good, carry on to next stage of startup
+            licenseManager_.userspace_ = userspace;
+            checkForLicenseKey();
+         },
+         [this]() {
+            // user hit cancel
+            emitLaunchError();
+         });
+   if (error)
+   {
+      LOG_ERROR(error);
+      emitLaunchError(tr("Unable to detect license system."));
+   }
+}
+
+void DesktopLicenseManager::initializeLicenseSystem()
+{
+   // "license-manager initialize --userspace"
+   QString title = tr("RStudio Pro");
+   QString msg = tr("Initializing RStudio license system.");
+   QStringList args;
+   args.push_back(QString::fromUtf8("--userspace"));
+   Error error = pLicenseInvoker_->runCommand(
+         nullptr,
+         QString::fromUtf8("initialize"),
+         args, title, msg,
+         [this, title, msg](const std::string& result) {
+            if (DesktopLicenseCommand::commandSucceeded(nullptr, result, title, msg))
+            {
+               licenseManager_.userspace_ = true;
+               checkForLicenseKey();
+            }
+            else
+            {
+               // already displayed an error message to user
+               emitLaunchError();
+            }
+         },
+         [this]() {
+            // user hit cancel
+            emitLaunchError();
+         });
+   if (error)
+   {
+      LOG_ERROR(error);
+      emitLaunchError(tr("Unable to initialize license system."));
+   }
+}
+
+void DesktopLicenseManager::checkForLicenseKey()
+{
+   QString title = tr("RStudio Pro");
+   QStringList args;
+   QString message = tr("Checking for license key.");
+   Error error = pLicenseInvoker_->runCommand(
+         nullptr,
+         QString::fromUtf8("status-offline"), args, title, message,
+         [this](const std::string& result) {
+            json::Object json;
+            Error error = DesktopLicenseCommand::parseJsonResponse(result, &json);
+            if (error)
+            {
+               emitLaunchError(tr("Unable to check if there is a license key"));
+               return;
+            }
+
+            // product-key won't be there if there isn't a key, so ignore error return
+            std::string key;
+            (void)json::readObject(json, "product-key", &key);
+            boost::algorithm::trim(key);
+            if (!key.empty())
+            {
+               licenseManager_.mode = core::activation::LICENSE_LOCAL;
+               checkLicenseStatus();
+               return;
+            }
+
+            checkServerAdminConfig();
+         },
+         [this]() {
+            // user hit cancel
+            emitLaunchError();
+         });
+   if (error)
+   {
+      LOG_ERROR(error);
+      emitLaunchError(tr("Unable to check if there is a license key."));
+   }
+}
+
+void DesktopLicenseManager::checkServerAdminConfig()
+{
+   // Get currently saved license-server, if any
+   Error error = getSavedLicenseServer(
+         [this](const std::string& savedServer) {
+
+            std::string licenseServer = system::getenv("RSTUDIO_PRO_LICENSE_SERVER");
+            boost::algorithm::trim(licenseServer);
+            if (!licenseServer.empty())
+            {
+               // License-server set via environment variable overrides manual setting and prevents
+               // auto-detect.
+               licenseManager_.mode = core::activation::LICENSE_REMOTE_ENV;
+               licenseManager_.licenseServer = licenseServer;
+               if (licenseServer != savedServer)
+               {
+                  Error error = rstudio::core::activation::setLicenseServer(licenseManager_);
+                  if (error)
+                  {
+                     LOG_ERROR(error);
+                     emitLaunchError(
+                        tr("Unable to save license server specified\nby RSTUDIO_PRO_LICENSE_SERVER environment variable."));
+                     return;
+                  }
+               }
+               checkLicenseStatus();
+            }
+            else
+            {
+               licenseManager_.licenseServer = savedServer;
+               autodetectServer();
+            }
+         },
+      [this]() {
+         // user hit cancel
+         emitLaunchError();
+      });
+   if (error)
+   {
+      LOG_ERROR(error);
+      emitLaunchError(tr("Unable to determine currently saved license server."));
+   }
+}
+
+void DesktopLicenseManager::autodetectServer()
+{
+   // TODO (gary)
+   // - see if autodetect is disabled via environment variable and/or a setting
+   // - if we have no server or the auto-detected one has expired, perform auto-detect
+   // - if auto-detect successful (or using previously cached server, set type to
+   //   LICENSE_REMOTE_AUTO and persist it
+   if (licenseManager_.licenseServer.empty())
+   {
+      licenseManager_.mode = core::activation::LICENSE_TRIAL;
+   }
+   else
+   {
+      licenseManager_.mode = core::activation::LICENSE_REMOTE;
+   }
+   checkLicenseStatus();
+}
+
+void DesktopLicenseManager::checkLicenseStatus()
+{
+   if (desktop::optionsPro().editLicense())
+   {
+      if (!desktop::options().runDiagnostics())
+         desktop::showLicenseDialog(nullptr/*pParent*/);
+   }
+
+   switch (licenseManager_.mode)
+   {
+   case core::activation::LICENSE_TRIAL:
+   case core::activation::LICENSE_LOCAL:
+      localLicense_.reset(new DesktopLocalLicense());
+      localLicense_->acquireLicense(licenseManager_);
+      break;
+
+   case core::activation::LICENSE_REMOTE:
+   case core::activation::LICENSE_REMOTE_ENV:
+   case core::activation::LICENSE_REMOTE_AUTO:
+      // acquire our initial lease on the floating license
+      remoteLicense_.reset(new DesktopRemoteLicense());
+      remoteLicense_->acquireLicense(licenseManager_);
+      break;
+
+   case core::activation::LICENSE_UNKNOWN:
+   default:
+      emitLaunchError(tr("Unsupported license type."));
+      break;
+   }
+}
+
+void DesktopLicenseManager::emitLaunchError(QString message)
+{
+   desktop::activation().emitLaunchError(message);
+
+}
+
+void DesktopLicenseManager::emitLaunchError()
+{
+   desktop::activation().emitLaunchError();
+}
+
+bool DesktopLicenseManager::allowProductUsage()
+{
+   return core::activation::allowProductUsage(kGracePeriodDays);
+}
+
+std::string DesktopLicenseManager::currentLicenseStateMessage()
+{
+   return core::activation::currentLicenseStateMessage(kGracePeriodDays, kWarningWindowDays);
+}
+
+std::string DesktopLicenseManager::licenseStatus()
+{
+   return core::activation::licenseStatus(licenseManager_);
+}
+
+core::FilePath DesktopLicenseManager::licenseManagerPath() const
+{
+   return licenseManager_.licenseManagerPath;
+}
+
+Error DesktopLicenseManager::getSavedLicenseServer(
+      std::function<void(const std::string& server)> gotServer,
+      std::function<void()> cancelled)
+{
+   QStringList args;
+   Error error = pLicenseInvoker_->runCommand(
+         nullptr, QString::fromUtf8("status-remote"),
+         args, tr("RStudio Pro"), tr("Loading current license-server setting."),
+         [gotServer](const std::string& result) {
+            std::string server;
+            json::Object json;
+            Error error = DesktopLicenseCommand::parseJsonResponse(result, &json);
+            if (error)
+            {
+               gotServer(server);
+               return;
+            }
+
+            json::readObject(json, "license-server", &server);
+            boost::algorithm::trim(server);
+            if (server == "<unknown>")
+            {
+               server.clear();
+            }
+            gotServer(server);
+         },
+         [cancelled]() {
+            cancelled();
+         });
+   if (error)
+   {
+      return error;
+   }
+   return Success();
+}
+
+
+} // namespace desktop
+} // namespace rstudio

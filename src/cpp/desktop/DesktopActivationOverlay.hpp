@@ -17,16 +17,10 @@
 #define DESKTOP_ACTIVATION_HPP
 
 #include <QObject>
-#include <QProcess>
-#include <QTimer>
 
 #include <core/FilePath.hpp>
-#include <core/system/Process.hpp>
-#include <core/activation/LicenseManager.hpp>
 
-#include "pro/DesktopLocalLicensePro.hpp"
-#include "pro/DesktopRemoteLicensePro.hpp"
-#include "pro/DesktopLicenseCommandPro.hpp"
+#include "pro/DesktopLicenseManagerPro.hpp"
 
 namespace rstudio {
 namespace core {
@@ -63,36 +57,30 @@ public:
 Q_SIGNALS:
    void licenseLost(QString licenseMessage);
    void launchFirstSession();
-   void launchError(QString message, bool showError);
+   void launchError(QString message);
 
 public:
+
+   // license has been lost while using the program
    void emitLicenseLostSignal();
+
+   // start a session after validating initial license
    void emitLaunchFirstSession();
-   void emitLaunchError(QString message, bool showError);
-   
+
+   // show a messagebox then exit the program
+   void emitLaunchError(QString message);
+
+   // exit the program
+   void emitLaunchError();
+
 // Pro-only code below here to simplify merging
 /////////////////////////////////////////////////////////////////////////
-   
+
 public:
-   const core::activation::LicenseManager& getLicenseManager() const;
-   
-   // Utility object for running license-manager commands asynchronously; only one
-   // at a time is supported
-   std::shared_ptr<DesktopLicenseCommand> getLicenseInvoker();
-   
-private:
-   void detectLicenseSystem(const QStringList& arguments, const core::FilePath& installPath, bool devMode);
-   void initializeLicenseSystem();
-   void checkForLicenseKey();
-   void checkServerAdminConfig();
-   void autodetectServer();
-   void checkLicenseStatus();
+   const DesktopLicenseManager& getLicenseManager() const;
 
 private:
-   core::activation::LicenseManager licenseManager_;
-   boost::scoped_ptr<DesktopLocalLicense> localLicense_;
-   boost::scoped_ptr<DesktopRemoteLicense> remoteLicense_;
-   std::shared_ptr<DesktopLicenseCommand> pLicenseInvoker_;
+   DesktopLicenseManager licenseManager_;
 };
 
 } // namespace desktop
