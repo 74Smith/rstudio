@@ -316,8 +316,21 @@ std::string DesktopLicenseManager::currentLicenseStateMessage()
 
 std::string DesktopLicenseManager::licenseStatus()
 {
-   return core::activation::licenseStatus(licenseManager_);
-}
+   std::string msg;
+   switch (licenseManager_.mode)
+   {
+   case core::activation::LICENSE_REMOTE:
+   case core::activation::LICENSE_REMOTE_ENV:
+   case core::activation::LICENSE_REMOTE_AUTO:
+      msg = std::string("Floating License (") + licenseManager_.licenseServer + "): ";
+      break;
+
+   default:
+      break;
+   }
+   return msg + core::activation::currentLicenseStateMessage(
+         kGracePeriodDays, kWarningWindowDays, true /*includeNonAlert*/);
+ }
 
 core::FilePath DesktopLicenseManager::licenseManagerPath() const
 {

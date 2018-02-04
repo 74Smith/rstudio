@@ -57,11 +57,8 @@ bool leaseResponse();
 
 // Obtain a one-line alert message for current license state; empty string if nothing
 // to alert user about wrt to license state. Example would be if license or trial is
-// expiring soon.
-std::string currentLicenseStateMessage(int gracePeriodDays, int warningWindowDays);
-
-// Obtain brief status description of current license mode.
-std::string licenseStatus(LicenseManager& licenseManager);
+// expiring soon. If "includeNonAlert" is true, then non-warning states are also returned.
+std::string currentLicenseStateMessage(int gracePeriodDays, int warningWindowDays, bool includeNonAlert = false);
 
 } // namespace activation
 } // namespace core

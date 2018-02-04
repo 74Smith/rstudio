@@ -57,17 +57,13 @@ bool isNearToExpiration(boost::posix_time::ptime expiration, int warningWindowDa
    using namespace boost::posix_time;
    ptime now = microsec_clock::universal_time();
    boost::posix_time::time_duration timeUntilExpires = expiration - now;
-   if (timeUntilExpires < hours(warningWindowDays * 24))
-   {
-      // ensure fractional days below 1 are reported as 1
-      int daysLeft = timeUntilExpires.hours() / 24;
-      *pDaysLeft = std::max(daysLeft, 1);
-      return true;
-   }
-   else
-   {
-      return false;
-   }
+   bool nearToExpiration = (timeUntilExpires < hours(warningWindowDays * 24));
+
+   // ensure fractional days below 1 are reported as 1
+   int daysLeft = timeUntilExpires.hours() / 24;
+   *pDaysLeft = std::max(daysLeft, 1);
+
+   return nearToExpiration;
 }
 
 std::string formatDays(int days)
@@ -171,7 +167,7 @@ core::Error runLicenseManagerCommand(const LicenseManager& licenseManager,
       errMsg << ")";
       return core::systemError(boost::system::errc::invalid_argument, errMsg.str(), ERROR_LOCATION);
    }
-   
+
    if (logStdErr)
    {
       std::string stdErr = boost::algorithm::trim_copy(pResult->stdErr);
@@ -192,7 +188,7 @@ LicenseState parseLicenseState(const std::string& output)
    // error
    std::string licensee;
    json::readObject(statusJson, "licensee", &licensee);
-      
+
    // read the timestamp
    double ts;
    error = json::readObject(statusJson, "ts", &ts);
@@ -284,7 +280,7 @@ std::string licensee()
    return s_licenseState.get().licensee;
 }
 
-std::string currentLicenseStateMessage(int gracePeriodDays, int warningWindowDays)
+std::string currentLicenseStateMessage(int gracePeriodDays, int warningWindowDays, bool includeNonAlert)
 {
    std::string message;
 
@@ -294,7 +290,7 @@ std::string currentLicenseStateMessage(int gracePeriodDays, int warningWindowDay
    // check for eval and inside warning window
    if (state.status == LicenseEvaluation)
    {
-      if (state.daysLeft <= warningWindowDays)
+      if (state.daysLeft <= warningWindowDays || includeNonAlert)
       {
          message += "Evaluation period ends in ";
          message += formatDays(state.daysLeft);
@@ -306,7 +302,7 @@ std::string currentLicenseStateMessage(int gracePeriodDays, int warningWindowDay
    else if (state.status == LicenseActivated)
    {
       int daysLeft;
-      if (isNearToExpiration(state.expiration, warningWindowDays, &daysLeft))
+      if (isNearToExpiration(state.expiration, warningWindowDays, &daysLeft) || includeNonAlert)
       {
          message += "Your license will expire in ";
          message += formatDays(daysLeft);
@@ -321,6 +317,11 @@ std::string currentLicenseStateMessage(int gracePeriodDays, int warningWindowDay
       {
          message += "Your license has expired. Please obtain an ";
          message += "updated license to continue using the product.";
+      }
+      else
+      {
+         message += "Your license has expired. Please obtain an updated ";
+         message += "license to resume using the product.";
       }
    }
 
@@ -348,171 +349,6 @@ bool leaseResponse()
 {
    LicenseState state = s_licenseState.get();
    return state.leaseResponse;
-}
-
-std::string licenseStatus(LicenseManager& licenseManager)
-{
-   std::vector<std::string> args;
-   core::system::ProcessResult result;
-   std::string command;
-   switch (licenseManager.mode)
-   {
-   case core::activation::LICENSE_TRIAL:
-   case core::activation::LICENSE_LOCAL:
-   default:
-      command = "status-offline";
-      break;
-
-   case core::activation::LICENSE_REMOTE:
-   case core::activation::LICENSE_REMOTE_ENV:
-   case core::activation::LICENSE_REMOTE_AUTO:
-      command = "status-remote";
-      break;
-   }
-   Error error = activation::runLicenseManagerCommand(licenseManager, command, args, true, &result);
-   if (error)
-   {
-      LOG_ERROR(error);
-      return "Unable to obtain license status.";
-   }
-   
-   std::string output = boost::algorithm::trim_copy(result.stdOut);
-   string_utils::convertLineEndings(&output, string_utils::LineEndingNative);
-   
-   json::Object statusJson;
-   error = validateMessage(output, &statusJson);
-   if (error)
-   {
-      return "Unable to obtain license status.";
-   }
-   
-   std::stringstream message;
-   if (command == "status-remote")
-   {
-      std::string licenseServer;
-      error = json::readObject(statusJson, "license-server", &licenseServer);
-      if (error)
-      {
-         LOG_ERROR(error);
-         licenseServer = "unknown";
-      }
-      message << "Active lease from server: '" << licenseServer << "'";
-   }
-   else
-   {
-      std::string status;
-      error = json::readObject(statusJson, "status", &status);
-      if (error)
-      {
-         LOG_ERROR(error);
-         return "Unable to determine license status.";
-      }
-      if (status == "evaluation")
-      {
-         std::string trialType;
-         error = json::readObject(statusJson, "trial-type", &trialType);
-         if (error)
-         {
-            LOG_ERROR(error);
-            message << "Unknown ";
-         }
-         else if (trialType == "Verified")
-         {
-            message << "Verified ";
-         }
-         else if (trialType == "Unverified")
-         {
-            message << "Unverified ";
-         }
-         else
-         {
-            message << "Unknown ";
-         }
-         
-         int daysLeft = 0;
-         error = json::readObject(statusJson, "days-left", &daysLeft);
-         if (error)
-         {
-            LOG_ERROR(error);
-         }
-         message << "trial (" << daysLeft << " days remaining)";
-      }
-      else if (status == "activated")
-      {
-         std::string key;
-         error = json::readObject(statusJson, "product-key", &key);
-         if (error)
-         {
-            LOG_ERROR(error);
-            key = "unknown";
-         }
-         message << "Activated with key: " << key << "\n";
-         
-         boost::posix_time::ptime expiration;
-         double exp;
-         error = json::readObject(statusJson, "expiration", &exp);
-         if (error)
-         {
-            LOG_ERROR(error);
-         }
-         else
-         {
-            expiration = date_time::timeFromMillisecondsSinceEpoch(exp);
-         }
-         
-         if (expiration.is_not_a_date_time())
-         {
-            const char* pMsg = "Activated status did not include expiration";
-            LOG_ERROR_MESSAGE(pMsg);
-            message << pMsg;
-         }
-         else
-         {
-            message << "Your license will expire in ";
-            
-            // compute days left (provide a very long warning window so it 
-            // always computes daysLeft
-            int daysLeft = 0;
-            if (isNearToExpiration(expiration, 32000, &daysLeft))
-            {
-               message << formatDays(daysLeft) << ".";
-            }
-            else
-            {
-               message << "[unable to determine] days.";
-            }
-         }
-      }
-      else if (status == "expired")
-      {
-         message << "Your license has expired. Please obtain an ";
-         message << "updated license to continue using the product.";
-      }
-      else
-      {
-         message << "Unable to determine license status.";
-      }
-
-      bool connectionProblem = false;
-      error = json::readObject(statusJson, "connection-problem", &connectionProblem);
-      if (error)
-      {
-         LOG_ERROR(error);
-      }
-      else if (connectionProblem)
-      {
-         message << "\n\nThe license manager is currently unable to connect to the license server\n"
-                 << "to verify the activation.\n\n";
-
-         message << "Please ensure that you can make a connection to the activation server and\n"
-                 << "then re-activate the product.\n\n";
-
-         message << "If Internet connections are permanently unavailable on this system you\n"
-                 << "should re-activate using an offline activation (click the Manage License\n"
-                 << "button for details on offline activation).";
-      }
-   }
-   return message.str();
 }
 
 } // namespace activation
