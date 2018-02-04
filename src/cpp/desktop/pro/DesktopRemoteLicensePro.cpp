@@ -1,7 +1,7 @@
 /*
  * DesktopRemoteLicensePro.cpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -19,7 +19,6 @@
 #include <QPushButton>
 
 #include <boost/bind.hpp>
-#include <boost/foreach.hpp>
 
 #include <core/activation/Activation.hpp>
 #include <core/Error.hpp>
@@ -69,8 +68,34 @@ private:
 
 } // anonymous namespace
 
-DesktopRemoteLicense::DesktopRemoteLicense() : pLicenseManagerProcess_(NULL)
+DesktopRemoteLicense::DesktopRemoteLicense()
 {
+}
+
+DesktopRemoteLicense::~DesktopRemoteLicense()
+{
+   checkInitialLicenseTimer_.stop();
+   recheckLicenseTimer_.stop();
+   if (pLicenseManagerProcess_)
+   {
+      // shut down the license-manager so our lease is released
+      if (pLicenseManagerProcess_->state() != QProcess::NotRunning)
+      {
+#if Q_OS_WIN
+         // terminate is gentler, but on Windows it sends WM_CLOSE and license-manager isn't
+         // a GUI application
+         pLicenseManagerProcess_->kill();
+#else
+         pLicenseManagerProcess_->terminate();
+#endif
+         pLicenseManagerProcess_->waitForFinished(100/*1/10th second*/);
+         if (pLicenseManagerProcess_->state() != QProcess::NotRunning)
+         {
+            // We tried to be nice.
+            pLicenseManagerProcess_->kill();
+         }
+      }
+   }
 }
 
 void DesktopRemoteLicense::acquireLicense(const core::activation::LicenseManager& licenseManager)
@@ -97,14 +122,14 @@ core::Error DesktopRemoteLicense::runLicenseManager(
       LOG_ERROR_MESSAGE("Trying to start duplicate activation utility");
       return systemError(boost::system::errc::invalid_argument, ERROR_LOCATION);
    }
-   pLicenseManagerProcess_ = new QProcess();
+   pLicenseManagerProcess_.reset(new QProcess());
    pLicenseManagerProcess_->setProcessChannelMode(QProcess::SeparateChannels);
    cb_ = cb;
 
    QStringList argList;
-   BOOST_FOREACH(const std::string& arg, args)
+   for (auto arg : args)
    {
-      argList.push_back(QString::fromUtf8(arg.c_str()));
+      argList.push_back(QString::fromStdString(arg));
    }
 
    if (options.workingDir.empty())
@@ -115,30 +140,29 @@ core::Error DesktopRemoteLicense::runLicenseManager(
    }
 
    pLicenseManagerProcess_->setWorkingDirectory(
-      QString::fromUtf8(options.workingDir.absolutePath().c_str()));
+      QString::fromStdString(options.workingDir.absolutePath()));
 
    // QProcess doesn't find the program with just the executable name, even in the same
    // path we tell it to use as working-dir
    core::FilePath fullExe = options.workingDir.complete(exe);
 
-   connect(pLicenseManagerProcess_,
+   connect(pLicenseManagerProcess_.get(),
            SIGNAL(finished(int, QProcess::ExitStatus)),
            this, SLOT(onLicenseManagerExited(int, QProcess::ExitStatus)));
-   connect(pLicenseManagerProcess_, &QProcess::readyReadStandardOutput,
+   connect(pLicenseManagerProcess_.get(), &QProcess::readyReadStandardOutput,
            this, &DesktopRemoteLicense::onReadyReadStdOut);
-   connect(pLicenseManagerProcess_, &QProcess::readyReadStandardError,
+   connect(pLicenseManagerProcess_.get(), &QProcess::readyReadStandardError,
            this, &DesktopRemoteLicense::onReadyReadStdErr);
 
    // Obtaining the response from the intial lease request can take a while if there
    // are network issues, or server is having issues, etc. Check via a timer, and after
    // a brief period, show a status dialog giving user the option to wait or cancel.
-   pCheckLicenseTimer_.reset(new QTimer());
-   connect(pCheckLicenseTimer_.get(), &QTimer::timeout,
+   connect(&checkInitialLicenseTimer_, &QTimer::timeout,
            this, &DesktopRemoteLicense::onCheckForInitialLeaseResponse);
-   pCheckLicenseTimer_->start(0 /*fire when idle*/);
+   checkInitialLicenseTimer_.start(0 /*fire when idle*/);
 
-   startLeaseAcquisitionTimer_.start();
-   pLicenseManagerProcess_->start(QString::fromUtf8(fullExe.absolutePath().c_str()), argList);
+   startLeaseAcquisitionTimer_.restart();
+   pLicenseManagerProcess_->start(QString::fromStdString(fullExe.absolutePath()), argList);
 
    return Success();
 }
@@ -147,13 +171,15 @@ void DesktopRemoteLicense::onCheckLicense()
 {
    if (!activation().allowProductUsage())
    {
-      pCheckLicenseTimer_->stop();
+      checkInitialLicenseTimer_.stop();
       activation().emitLicenseLostSignal();
    }
 }
 
 void DesktopRemoteLicense::onLicenseManagerExited(int exitCode, QProcess::ExitStatus exitStatus)
 {
+   checkInitialLicenseTimer_.stop();
+   recheckLicenseTimer_.stop();
    LOG_INFO_MESSAGE("license-manager exited");
    if (cb_.onExit)
    {
@@ -186,11 +212,7 @@ void DesktopRemoteLicense::onCheckForInitialLeaseResponse()
 {
    if (core::activation::leaseResponse())
    {
-      pCheckLicenseTimer_->stop();
-      disconnect(pCheckLicenseTimer_.get(), &QTimer::timeout,
-                 this, &DesktopRemoteLicense::onCheckForInitialLeaseResponse);
-      pCheckLicenseTimer_.reset();
-
+      checkInitialLicenseTimer_.stop();
       if (pWaitingMsgBox_ && pWaitingMsgBox_->isVisible())
       {
          pWaitingMsgBox_->close();
@@ -202,9 +224,8 @@ void DesktopRemoteLicense::onCheckForInitialLeaseResponse()
          activation().emitLaunchFirstSession();
 
          // schedule periodic tests of license state (to catch losing the lease)
-         pCheckLicenseTimer_.reset(new QTimer());
-         connect(pCheckLicenseTimer_.get(), SIGNAL(timeout()), this, SLOT(onCheckLicense()));
-         pCheckLicenseTimer_->start(checkLicenseIntervalMS());
+         connect(&recheckLicenseTimer_, SIGNAL(timeout()), this, SLOT(onCheckLicense()));
+         recheckLicenseTimer_.start(checkLicenseIntervalMS());
       }
       else
       {
@@ -215,19 +236,18 @@ void DesktopRemoteLicense::onCheckForInitialLeaseResponse()
          // TODO (gary) retry or manage license
       }
    }
-   else if (pWaitingMsgBox_)
+   else if (!pWaitingMsgBox_ && startLeaseAcquisitionTimer_.hasExpired(1000 /*ms*/))
    {
-      if (startLeaseAcquisitionTimer_.hasExpired(1500 /*ms*/))
-      {
-         qApp->setQuitOnLastWindowClosed(false);
-         pWaitingMsgBox_.reset(new QMessageBox(safeMessageBoxIcon(QMessageBox::Information),
-            tr("RStudio Pro"),
-            tr("Trying to obtain a license from license server..."),
-            QMessageBox::Close));
-         connect(pWaitingMsgBox_.get(), &QDialog::finished,
-                                 this, &DesktopRemoteLicense::onWaitingDialogFinished);
-         pWaitingMsgBox_->show();
-      }
+      qApp->setQuitOnLastWindowClosed(false);
+      pWaitingMsgBox_.reset(new QMessageBox());
+      pWaitingMsgBox_->setIcon(safeMessageBoxIcon(QMessageBox::Information));
+      pWaitingMsgBox_->setWindowTitle(tr("RStudio Pro"));
+      pWaitingMsgBox_->setText(tr("Trying to obtain a license from license server."));
+      pWaitingMsgBox_->setInformativeText(tr("Please wait..."));
+      pWaitingMsgBox_->setStandardButtons(QMessageBox::Cancel);
+      connect(pWaitingMsgBox_.get(), &QDialog::finished,
+                              this, &DesktopRemoteLicense::onWaitingDialogFinished);
+      pWaitingMsgBox_->show();
    }
 }
 

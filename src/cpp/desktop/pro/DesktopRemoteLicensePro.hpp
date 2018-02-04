@@ -57,6 +57,7 @@ class DesktopRemoteLicense : public QObject
    Q_OBJECT
 public:
    DesktopRemoteLicense();
+   ~DesktopRemoteLicense() override;
 
    void acquireLicense(const core::activation::LicenseManager& licenseManager);
 
@@ -79,8 +80,9 @@ private:
       const core::system::ProcessCallbacks& cb);
 
 private:
-   QProcess* pLicenseManagerProcess_;
-   boost::scoped_ptr<QTimer> pCheckLicenseTimer_;
+   std::unique_ptr<QProcess> pLicenseManagerProcess_;
+   QTimer checkInitialLicenseTimer_;
+   QTimer recheckLicenseTimer_;
    core::system::ProcessCallbacks cb_;
    QElapsedTimer startLeaseAcquisitionTimer_;
    boost::scoped_ptr<QMessageBox> pWaitingMsgBox_;
