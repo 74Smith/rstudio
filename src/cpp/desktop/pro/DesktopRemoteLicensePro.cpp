@@ -81,7 +81,7 @@ DesktopRemoteLicense::~DesktopRemoteLicense()
       // shut down the license-manager so our lease is released
       if (pLicenseManagerProcess_->state() != QProcess::NotRunning)
       {
-#if Q_OS_WIN
+#ifdef Q_OS_WIN
          // terminate is gentler, but on Windows it sends WM_CLOSE and license-manager isn't
          // a GUI application
          pLicenseManagerProcess_->kill();

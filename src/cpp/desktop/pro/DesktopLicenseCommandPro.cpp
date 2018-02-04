@@ -226,7 +226,7 @@ void DesktopLicenseCommand::abort()
 
     if (licenseManagerProcess_.state() != QProcess::NotRunning)
    {
-#if Q_OS_WIN
+#ifdef Q_OS_WIN
       // terminate is gentler, but on Windows it sends WM_CLOSE and license-manager isn't
       // a GUI application
       licenseManagerProcess_.kill();
