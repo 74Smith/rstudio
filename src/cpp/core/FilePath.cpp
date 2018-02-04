@@ -1076,7 +1076,8 @@ Error FilePath::open_r(boost::shared_ptr<std::istream>* pStream) const
                                    NULL);
       if (hFile == INVALID_HANDLE_VALUE)
       {
-         Error error = systemError(::GetLastError(), ERROR_LOCATION);
+         DWORD dwError = ::GetLastError();
+         Error error = systemError(dwError, ERROR_LOCATION);
          error.addProperty("path", absolutePath());
          return error;
       }
