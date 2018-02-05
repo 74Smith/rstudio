@@ -166,6 +166,7 @@ Error SessionLauncher::launchFirstSession()
    {
       finalPlatformInitialize(pMainWindow_);
       pMainWindow_->show();
+      desktop::activation().setMainWindow(pMainWindow_);
       pAppLaunch_->activateWindow();
       pMainWindow_->loadUrl(url);
    }

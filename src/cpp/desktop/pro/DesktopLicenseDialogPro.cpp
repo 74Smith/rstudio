@@ -24,12 +24,6 @@
 namespace rstudio {
 namespace desktop {
 
-void showLicenseDialog(QWidget* pParent)
-{
-   DesktopLicenseDialogPro dialog(pParent);
-   dialog.exec();
-}
-
 DesktopLicenseDialogPro::DesktopLicenseDialogPro(QWidget *parent) :
    QDialog(parent),
    ui(new Ui::DesktopLicenseDialogPro)
@@ -67,9 +61,9 @@ void DesktopLicenseDialogPro::currentTabChanged(int index)
    std::string currentTabName = pCurrentTab->objectName().toStdString();
    if (currentTabName == "diagnosticsTab")
    {
-      core::Error error = licenseInvoker_.runCommand(
+      core::Error error = licenseInvoker_.runLicenseCommand(
             this,
-            QString::fromUtf8("status"), // license-manager command, not translated
+            QString::fromUtf8("status"),
             QStringList(),
             tr("RStudio Pro"),
             tr("Loading license diagnostics. Please wait..."),

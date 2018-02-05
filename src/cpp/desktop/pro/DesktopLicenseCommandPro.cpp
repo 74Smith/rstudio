@@ -58,7 +58,7 @@ DesktopLicenseCommand::~DesktopLicenseCommand()
    abort();
 }
 
-core::Error DesktopLicenseCommand::runCommand(
+core::Error DesktopLicenseCommand::runLicenseCommand(
       QWidget* pParent,
       const QString& command,
       const QStringList& args,
@@ -105,7 +105,7 @@ core::Error DesktopLicenseCommand::runCommand(
    return Success();
 }
 
-core::Error DesktopLicenseCommand::runCommand(
+core::Error DesktopLicenseCommand::runLicenseCommand(
       QWidget* pParentWidget,
       const QString& command,
       const QStringList& args,
@@ -118,7 +118,7 @@ core::Error DesktopLicenseCommand::runCommand(
       std::function<void()> onError,
       std::function<void()> onCancel)
 {
-   return runCommand(
+   return runLicenseCommand(
       pParentWidget, command, args, title, msg,
       [this, pParentWidget, title, msg, showMsgOnError, onDone, onError](const std::string& result) {
          json::Object statusJson;

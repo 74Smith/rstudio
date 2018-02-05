@@ -46,15 +46,18 @@ public:
    std::string currentLicenseStateMessage();
    std::string licenseStatus();
    core::FilePath licenseManagerPath() const;
+   void setMainWindow(QWidget* pMainWindow);
 
    // Query license-manager for the saved license server. Returns an empty string if no
    // license server is set.
    core::Error getSavedLicenseServer(
+         QWidget* pParentWidget,
          std::function<void(const std::string& server)> onGotServer,
          std::function<void()> onCancel);
 
    // Set the server used to get a floating-license.
    core::Error setLicenseServer(
+         QWidget* pParentWidget,
          const std::string& licenseServer,
          std::function<void()> onSet,
          std::function<void()> onError,
@@ -67,6 +70,8 @@ public:
          std::function<void()> onSet,
          std::function<void()> onError,
          std::function<void()> onCancel);
+
+   void showLicenseDialog();
 
 private:
    // steps performed to initialize license system and check for a license
@@ -98,6 +103,8 @@ private:
 
    boost::scoped_ptr<DesktopLocalLicense> localLicense_;
    boost::scoped_ptr<DesktopRemoteLicense> remoteLicense_;
+
+   QWidget* pMainWindow_ = nullptr;
 };
 
 } // namespace desktop

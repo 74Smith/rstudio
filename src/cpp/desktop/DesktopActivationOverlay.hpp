@@ -52,7 +52,10 @@ public:
    // Description of license state
    std::string licenseStatus();
 
-   void showLicenseDialog(QWidget* pParent = nullptr);
+   // Set main window, so we can supply it as default parent of message boxes
+   void setMainWindow(QWidget* pWidget);
+
+   void showLicenseDialog();
 
 Q_SIGNALS:
    void licenseLost(QString licenseMessage);

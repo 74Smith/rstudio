@@ -27,8 +27,6 @@ class DesktopLicenseDialogPro;
 namespace rstudio {
 namespace desktop {
 
-void showLicenseDialog(QWidget* pParent);
-
 class DesktopLicenseDialogPro : public QDialog
 {
    Q_OBJECT

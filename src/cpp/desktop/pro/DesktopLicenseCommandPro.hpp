@@ -50,28 +50,30 @@ public:
    ~DesktopLicenseCommand() override;
 
    // Run command, get raw response text
-   core::Error runCommand(QWidget* pParent,
-                          const QString& command,
-                          const QStringList& args,
-                          const QString& title,
-                          const QString& message,
-                          std::function<void(const std::string&)> onDone,
-                          std::function<void()> onCancel);
+   core::Error runLicenseCommand(
+         QWidget* pParent,
+         const QString& command,
+         const QStringList& args,
+         const QString& title,
+         const QString& message,
+         std::function<void(const std::string&)> onDone,
+         std::function<void()> onCancel);
 
    // Run command, get JSON response; this will show an error dialog if the response
    // isn't valid JSON (at a minimum, must be JSON, must have a "result" code). Optionally
    // shows an error dialog when JSON result is non-success.
-   core::Error runCommand(QWidget* pParent,
-                          const QString& command,
-                          const QStringList& args,
-                          const QString& title,
-                          const QString& message,
-                          bool showMsgOnError,
-                          std::function<void(const core::json::Object& json,
-                                             core::activation::LicError code,
-                                             const QString& errorMsg)> onDone,
-                          std::function<void()> onError,
-                          std::function<void()> onCancel);
+   core::Error runLicenseCommand(
+         QWidget* pParent,
+         const QString& command,
+         const QStringList& args,
+         const QString& title,
+         const QString& message,
+         bool showMsgOnError,
+         std::function<void(const core::json::Object& json,
+                            core::activation::LicError code,
+                            const QString& errorMsg)> onDone,
+         std::function<void()> onError,
+         std::function<void()> onCancel);
 
    bool isRunning() const; // license-manager still running?
 

@@ -66,10 +66,15 @@ void DesktopActivation::getInitialLicense(const QStringList& arguments,
    licenseManager_.detectLicense(arguments, installPath, devMode);
 }
 
-void DesktopActivation::showLicenseDialog(QWidget* pParent)
+void DesktopActivation::setMainWindow(QWidget* pWidget)
+{
+   licenseManager_.setMainWindow(pWidget);
+}
+
+void DesktopActivation::showLicenseDialog()
 {
    if (!rstudio::desktop::options().runDiagnostics())
-      desktop::showLicenseDialog(pParent);
+      licenseManager_.showLicenseDialog();
 }
 
 void DesktopActivation::emitLicenseLostSignal()

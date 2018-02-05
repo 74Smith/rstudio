@@ -67,8 +67,8 @@ void DesktopLicenseManager::detectLicense(
    QString title = tr("RStudio Pro");
    QStringList args;
    QString message = tr("Detecting RStudio license system.");
-   Error error = pLicenseInvoker_->runCommand(
-         nullptr, QString::fromUtf8("get-verify"), args, title, message,
+   Error error = pLicenseInvoker_->runLicenseCommand(
+         pMainWindow_, QString::fromUtf8("get-verify"), args, title, message,
          [this](const std::string& result) {
             json::Object json;
             Error error = DesktopLicenseCommand::parseJsonResponse(result, &json);
@@ -122,7 +122,7 @@ void DesktopLicenseManager::initializeLicenseSystem()
    QString msg = tr("Initializing RStudio license system.");
    QStringList args;
    args.push_back(QString::fromUtf8("--userspace"));
-   Error error = pLicenseInvoker_->runCommand(
+   Error error = pLicenseInvoker_->runLicenseCommand(
          nullptr,
          QString::fromUtf8("initialize"),
          args, title, msg,
@@ -154,7 +154,7 @@ void DesktopLicenseManager::checkForLicenseKey()
    QString title = tr("RStudio Pro");
    QStringList args;
    QString message = tr("Checking for license key.");
-   Error error = pLicenseInvoker_->runCommand(
+   Error error = pLicenseInvoker_->runLicenseCommand(
          nullptr,
          QString::fromUtf8("status-offline"), args, title, message,
          [this](const std::string& result) {
@@ -193,7 +193,7 @@ void DesktopLicenseManager::checkForLicenseKey()
 void DesktopLicenseManager::checkServerAdminConfig()
 {
    // Get currently saved license-server, if any
-   Error error = getSavedLicenseServer(
+   Error error = getSavedLicenseServer(pMainWindow_,
          [this](const std::string& savedServer) {
 
             std::string licenseServer = system::getenv("RSTUDIO_PRO_LICENSE_SERVER");
@@ -208,7 +208,7 @@ void DesktopLicenseManager::checkServerAdminConfig()
                licenseManager_.licenseServer = licenseServer;
                if (licenseServer != savedServer)
                {
-                  Error error = setLicenseServer(licenseServer,
+                  Error error = setLicenseServer(pMainWindow_, licenseServer,
                         []() { // onSet
                         },
                         [this, errMsg]() { // onError
@@ -267,8 +267,7 @@ void DesktopLicenseManager::checkLicenseStatus()
 {
    if (desktop::optionsPro().editLicense())
    {
-      if (!desktop::options().runDiagnostics())
-         desktop::showLicenseDialog(nullptr/*pParent*/);
+      showLicenseDialog();
    }
 
    switch (licenseManager_.mode)
@@ -338,13 +337,19 @@ core::FilePath DesktopLicenseManager::licenseManagerPath() const
    return licenseManager_.licenseManagerPath;
 }
 
+void DesktopLicenseManager::setMainWindow(QWidget* pMainWindow)
+{
+   pMainWindow_ = pMainWindow;
+}
+
 Error DesktopLicenseManager::getSavedLicenseServer(
+      QWidget* pParentWidget,
       std::function<void(const std::string& server)> onGotServer,
       std::function<void()> onCancel)
 {
    QStringList args;
-   Error error = pLicenseInvoker_->runCommand(
-         nullptr, QString::fromUtf8("status-remote"),
+   Error error = pLicenseInvoker_->runLicenseCommand(
+         pParentWidget, QString::fromUtf8("status-remote"),
          args, tr("RStudio Pro"), tr("Loading current license-server setting."),
          [onGotServer](const std::string& result) {
             std::string server;
@@ -376,6 +381,7 @@ Error DesktopLicenseManager::getSavedLicenseServer(
 }
 
 Error DesktopLicenseManager::setLicenseServer(
+      QWidget* pParentWidget,
       const std::string& licenseServer,
       std::function<void()> onSet,
       std::function<void()> onError,
@@ -386,11 +392,11 @@ Error DesktopLicenseManager::setLicenseServer(
 
    QStringList args;
    args.push_back(QString::fromStdString(licenseServer));
-   Error error = pLicenseInvoker_->runCommand(
-         nullptr, QString::fromUtf8("license-server"),
+   Error error = pLicenseInvoker_->runLicenseCommand(
+         pParentWidget, QString::fromUtf8("license-server"),
          args, title, msg,
-         [onSet, onError, title, msg](const std::string& result) {
-            if (DesktopLicenseCommand::commandSucceeded(nullptr, result, title, msg))
+         [onSet, onError, title, msg, pParentWidget](const std::string& result) {
+            if (DesktopLicenseCommand::commandSucceeded(pParentWidget, result, title, msg))
             {
                onSet();
             }
@@ -423,7 +429,7 @@ Error DesktopLicenseManager::activateLicenseKey(
    QStringList args;
    args.push_back(QString::fromStdString(licenseKey));
 
-   return pLicenseInvoker_->runCommand(
+   return pLicenseInvoker_->runLicenseCommand(
          pParentWidget, QString::fromUtf8("activate"),
          args, title, msg, true,
          [this, pParentWidget, onSet, onError, onCancel, title, msg](
@@ -444,6 +450,12 @@ Error DesktopLicenseManager::activateLicenseKey(
          [onCancel]() {
             onCancel();
          });
+}
+
+void DesktopLicenseManager::showLicenseDialog()
+{
+   DesktopLicenseDialogPro dialog(pMainWindow_);
+   dialog.exec();
 }
 
 } // namespace desktop
