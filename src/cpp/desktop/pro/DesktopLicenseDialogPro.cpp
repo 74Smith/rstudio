@@ -17,6 +17,9 @@
 
 #include "ui_DesktopLicenseDialogPro.h"
 #include "DesktopActivationOverlay.hpp"
+#include "pro/DesktopActivateDialogPro.hpp"
+#include "pro/DesktopExtendTrialDialogPro.hpp"
+#include "pro/DesktopLicenseServerDialogPro.hpp"
 
 namespace rstudio {
 namespace desktop {
@@ -32,13 +35,14 @@ DesktopLicenseDialogPro::DesktopLicenseDialogPro(QWidget *parent) :
    ui(new Ui::DesktopLicenseDialogPro)
 {
    ui->setupUi(this);
+   ui->statusText->setPlainText(QString::fromStdString(desktop::activation().licenseStatus()));
 
-   std::string stateMsg = desktop::activation().currentLicenseStateMessage();
-   if (!stateMsg.empty())
-   {
-      ui->statusText->setPlainText(QString::fromStdString(stateMsg));
-   }
-
+   connect(ui->extendTrialButton, &QPushButton::clicked,
+           this, &DesktopLicenseDialogPro::extendTrial);
+   connect(ui->activateButton, &QPushButton::clicked,
+           this, &DesktopLicenseDialogPro::activate);
+   connect(ui->serverButton, &QPushButton::clicked,
+           this, &DesktopLicenseDialogPro::licenseServer);
    connect(ui->licenseTypeTab, &QTabWidget::currentChanged,
            this, &DesktopLicenseDialogPro::currentTabChanged);
 }
@@ -86,6 +90,21 @@ void DesktopLicenseDialogPro::currentTabChanged(int index)
       // we reload the diagnostics text every time it is shown
       ui->diagnosticsText->setPlainText(tr(""));
    }
+}
+
+void DesktopLicenseDialogPro::extendTrial()
+{
+   showExtendTrialDialog(this);
+}
+
+void DesktopLicenseDialogPro::activate()
+{
+   showActivateDialog(this);
+}
+
+void DesktopLicenseDialogPro::licenseServer()
+{
+   showLicenseServerDialog(this);
 }
 
 } // desktop

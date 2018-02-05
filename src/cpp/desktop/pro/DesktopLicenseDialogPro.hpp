@@ -39,6 +39,9 @@ public:
 
 public Q_SLOTS:
    void currentTabChanged(int index);
+   void extendTrial();
+   void activate();
+   void licenseServer();
 
 Q_SIGNALS:
 
