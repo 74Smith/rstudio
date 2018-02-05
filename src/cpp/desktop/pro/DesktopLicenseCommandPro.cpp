@@ -20,7 +20,6 @@
 #include <boost/algorithm/string/trim.hpp>
 
 #include <core/activation/Activation.hpp>
-#include <core/activation/LicenseError.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/StringUtils.hpp>
 
@@ -36,39 +35,6 @@ namespace desktop {
 namespace {
 
 const int kShowDialogDelayMs = 1000;
-
-void showInvalidResponseMsgBox(QWidget* pParent,
-                               const std::string& response,
-                               const QString& title,
-                               const QString& operation,
-                               const QString& errorMsg)
-{
-   QString msg = operation;
-   msg.append(errorMsg);
-   QMessageBox msgBox(pParent);
-   msgBox.setWindowTitle(title);
-   msgBox.setIcon(safeMessageBoxIcon(QMessageBox::Critical));
-   msgBox.setText(msg);
-   msgBox.setInformativeText(QString::fromStdString(response));
-   msgBox.addButton(QMessageBox::Close);
-   msgBox.setDefaultButton(QMessageBox::Close);
-   msgBox.exec();
-}
-
-void showErrorResponseMsgBox(QWidget* pParent,
-                             const QString& title,
-                             const QString& operation,
-                             const QString& errorMsg)
-{
-   QMessageBox msgBox(pParent);
-   msgBox.setWindowTitle(title);
-   msgBox.setIcon(safeMessageBoxIcon(QMessageBox::Critical));
-   msgBox.setText(operation);
-   msgBox.setInformativeText(errorMsg);
-   msgBox.addButton(QMessageBox::Close);
-   msgBox.setDefaultButton(QMessageBox::Close);
-   msgBox.exec();
-}
 
 } // anonymous namespace
 
@@ -137,6 +103,75 @@ core::Error DesktopLicenseCommand::runCommand(
             argList);
 
    return Success();
+}
+
+core::Error DesktopLicenseCommand::runCommand(
+      QWidget* pParentWidget,
+      const QString& command,
+      const QStringList& args,
+      const QString& title,
+      const QString& msg,
+      bool showMsgOnError,
+      std::function<void(const core::json::Object& json,
+                         core::activation::LicError code,
+                         const QString& errorMsg)> onDone,
+      std::function<void()> onError,
+      std::function<void()> onCancel)
+{
+   return runCommand(
+      pParentWidget, command, args, title, msg,
+      [this, pParentWidget, title, msg, showMsgOnError, onDone, onError](const std::string& result) {
+         json::Object statusJson;
+         Error error = parseJsonResponse(result, &statusJson);
+         if (error)
+         {
+            showInvalidResponseMsgBox(pParentWidget, result, title, msg,
+                                      tr("Non-JSON response from license-manager"));
+            onError();
+            return;
+         }
+
+         int licResult;
+         error = json::readObject(statusJson, "result", &licResult);
+         if (error)
+         {
+            showInvalidResponseMsgBox(pParentWidget, result, title, msg,
+                                      tr("Invalid JSON response from license-manager"));
+            onError();
+            return;
+         }
+
+         QString errorMessage;
+         auto code = static_cast<core::activation::LicError>(licResult);
+         switch (code)
+         {
+         case core::activation::LicError::OK:
+            break;
+         default:
+            // extract the detailed error message, if any
+            std::string rawErrMsg;
+            json::readObject(statusJson, "message", &rawErrMsg);
+            std::stringstream msgStream;
+            if (rawErrMsg.empty())
+            {
+               msgStream << "Licensing error code: " << licResult;
+            }
+            else
+            {
+               msgStream << "(" << licResult << ") " << rawErrMsg;
+            }
+            errorMessage = QString::fromStdString(msgStream.str());
+            if (showMsgOnError)
+            {
+               showErrorResponseMsgBox(pParentWidget, title, msg, errorMessage);
+            }
+            break;
+         }
+         onDone(statusJson, code, errorMessage);
+      },
+      [onCancel]() {
+         onCancel();
+      });
 }
 
 bool DesktopLicenseCommand::isRunning() const
@@ -275,7 +310,7 @@ bool DesktopLicenseCommand::commandSucceeded(
    if (error)
    {
       showInvalidResponseMsgBox(pParent, response, title, message,
-                                tr(": non-JSON response from license-manager"));
+                                tr("non-JSON response from license-manager"));
       return false;
    }
 
@@ -284,7 +319,7 @@ bool DesktopLicenseCommand::commandSucceeded(
    if (error)
    {
       showInvalidResponseMsgBox(pParent, response, title, message,
-                                tr(": invalid JSON response from license-manager"));
+                                tr("invalid JSON response from license-manager"));
       return false;
    }
 
@@ -304,6 +339,51 @@ bool DesktopLicenseCommand::commandSucceeded(
       return false;
    }
    return true;
+}
+
+/* static */
+void DesktopLicenseCommand::showInvalidResponseMsgBox(
+      QWidget* pParent,
+      const std::string& response,
+      const QString& title,
+      const QString& operation,
+      const QString& errorMsg)
+{
+   QString msg = operation;
+   msg.append(tr("\n"));
+   msg.append(errorMsg);
+   QMessageBox msgBox(pParent);
+   msgBox.setWindowTitle(title);
+   msgBox.setIcon(safeMessageBoxIcon(QMessageBox::Critical));
+   msgBox.setText(msg);
+
+   // show something if empty response from license-manager command
+   std::string infoText;
+   if (response.empty())
+      infoText = "[empty response from license-manager]";
+   else
+      infoText = response;
+   msgBox.setInformativeText(QString::fromStdString(infoText));
+   msgBox.addButton(QMessageBox::Close);
+   msgBox.setDefaultButton(QMessageBox::Close);
+   msgBox.exec();
+}
+
+/* static */
+void DesktopLicenseCommand::showErrorResponseMsgBox(
+      QWidget* pParent,
+      const QString& title,
+      const QString& operation,
+      const QString& errorMsg)
+{
+   QMessageBox msgBox(pParent);
+   msgBox.setWindowTitle(title);
+   msgBox.setIcon(safeMessageBoxIcon(QMessageBox::Critical));
+   msgBox.setText(operation);
+   msgBox.setInformativeText(errorMsg);
+   msgBox.addButton(QMessageBox::Close);
+   msgBox.setDefaultButton(QMessageBox::Close);
+   msgBox.exec();
 }
 
 } // namespace desktop

@@ -17,6 +17,7 @@
 
 #include <core/system/Environment.hpp>
 #include <core/activation/Activation.hpp>
+#include <core/activation/LicenseError.hpp>
 
 #include <boost/algorithm/string/trim.hpp>
 
@@ -374,7 +375,8 @@ Error DesktopLicenseManager::getSavedLicenseServer(
    return Success();
 }
 
-Error DesktopLicenseManager::setLicenseServer(const std::string& licenseServer,
+Error DesktopLicenseManager::setLicenseServer(
+      const std::string& licenseServer,
       std::function<void()> onSet,
       std::function<void()> onError,
       std::function<void()> onCancel)
@@ -406,6 +408,42 @@ Error DesktopLicenseManager::setLicenseServer(const std::string& licenseServer,
       return error;
    }
    return Success();
+}
+
+Error DesktopLicenseManager::activateLicenseKey(
+      QWidget* pParentWidget,
+      const std::string& licenseKey,
+      std::function<void()> onSet,
+      std::function<void()> onError,
+      std::function<void()> onCancel)
+{
+   QString title = tr("RStudio Pro");
+   QString msg = tr("Activating license key");
+
+   QStringList args;
+   args.push_back(QString::fromStdString(licenseKey));
+
+   return pLicenseInvoker_->runCommand(
+         pParentWidget, QString::fromUtf8("activate"),
+         args, title, msg, true,
+         [this, pParentWidget, onSet, onError, onCancel, title, msg](
+            const json::Object& json, core::activation::LicError code, const QString& errorMsg) {
+            switch (code)
+            {
+            case core::activation::LicError::OK:
+               onSet();
+               break;
+            default:
+               onError();
+               break;
+            }
+         },
+         [onError]() {
+            onError();
+         },
+         [onCancel]() {
+            onCancel();
+         });
 }
 
 } // namespace desktop

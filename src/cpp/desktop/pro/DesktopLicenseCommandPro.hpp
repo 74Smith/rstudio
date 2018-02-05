@@ -24,6 +24,7 @@
 
 #include <core/system/Process.hpp>
 #include <core/json/Json.hpp>
+#include <core/activation/LicenseError.hpp>
 
 #include "DesktopOptionsPro.hpp"
 
@@ -48,12 +49,28 @@ public:
    DesktopLicenseCommand();
    ~DesktopLicenseCommand() override;
 
+   // Run command, get raw response text
    core::Error runCommand(QWidget* pParent,
                           const QString& command,
                           const QStringList& args,
                           const QString& title,
                           const QString& message,
                           std::function<void(const std::string&)> onDone,
+                          std::function<void()> onCancel);
+
+   // Run command, get JSON response; this will show an error dialog if the response
+   // isn't valid JSON (at a minimum, must be JSON, must have a "result" code). Optionally
+   // shows an error dialog when JSON result is non-success.
+   core::Error runCommand(QWidget* pParent,
+                          const QString& command,
+                          const QStringList& args,
+                          const QString& title,
+                          const QString& message,
+                          bool showMsgOnError,
+                          std::function<void(const core::json::Object& json,
+                                             core::activation::LicError code,
+                                             const QString& errorMsg)> onDone,
+                          std::function<void()> onError,
                           std::function<void()> onCancel);
 
    bool isRunning() const; // license-manager still running?
@@ -72,6 +89,21 @@ public:
          const std::string& response, // string returned from license-manager command
          const QString& title, // title of error dialog
          const QString& message); // message to include with error details
+
+   // Show error message for un-parsable responds from license-manager
+   static void showInvalidResponseMsgBox(
+         QWidget* pParent,
+         const std::string& response,
+         const QString& title,
+         const QString& operation,
+         const QString& errorMsg);
+
+   // Show error message for error response from license-manager
+   static void showErrorResponseMsgBox(
+      QWidget* pParent,
+      const QString& title,
+      const QString& operation,
+      const QString& errorMsg);
 
 public Q_SLOTS:
    void onLicenseManagerExited(int exitCode, QProcess::ExitStatus exitStatus);

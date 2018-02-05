@@ -96,7 +96,7 @@ void DesktopActivation::emitLaunchError()
 // Private implementation below here to simplify merging with Open Source
 /////////////////////////////////////////////////////////////////////////
 
-const DesktopLicenseManager& DesktopActivation::getLicenseManager() const
+DesktopLicenseManager& DesktopActivation::getLicenseManager()
 {
    return licenseManager_;
 }

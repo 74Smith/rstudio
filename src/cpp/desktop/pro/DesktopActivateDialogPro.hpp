@@ -35,6 +35,12 @@ public:
    explicit DesktopActivateDialogPro(QWidget *parent = 0);
    ~DesktopActivateDialogPro();
 
+public Q_SLOTS:
+   void accept();
+   void textEdited(const QString& text);
+
+Q_SIGNALS:
+
 private:
    Ui::DesktopActivateDialogPro *ui;
 };

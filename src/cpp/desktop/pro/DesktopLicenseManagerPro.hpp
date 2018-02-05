@@ -53,8 +53,17 @@ public:
          std::function<void(const std::string& server)> onGotServer,
          std::function<void()> onCancel);
 
+   // Set the server used to get a floating-license.
    core::Error setLicenseServer(
          const std::string& licenseServer,
+         std::function<void()> onSet,
+         std::function<void()> onError,
+         std::function<void()> onCancel);
+
+   // Activate with a license key
+   core::Error activateLicenseKey(
+         QWidget* pParentWidget,
+         const std::string& licenseKey,
          std::function<void()> onSet,
          std::function<void()> onError,
          std::function<void()> onCancel);

@@ -77,7 +77,7 @@ public:
 /////////////////////////////////////////////////////////////////////////
 
 public:
-   const DesktopLicenseManager& getLicenseManager() const;
+   DesktopLicenseManager& getLicenseManager();
 
 private:
    DesktopLicenseManager licenseManager_;

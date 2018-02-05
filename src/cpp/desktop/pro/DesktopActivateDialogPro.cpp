@@ -16,6 +16,9 @@
 #include "DesktopActivateDialogPro.hpp"
 #include "ui_DesktopActivateDialogPro.h"
 
+#include <QPushButton>
+#include "DesktopActivationOverlay.hpp"
+
 namespace rstudio {
 namespace desktop {
 
@@ -30,11 +33,34 @@ DesktopActivateDialogPro::DesktopActivateDialogPro(QWidget *parent) :
    ui(new Ui::DesktopActivateDialogPro)
 {
    ui->setupUi(this);
+   ui->buttonBox->button(QDialogButtonBox::Ok)->setEnabled(false);
+   connect(ui->licenseKeyLineEdit, &QLineEdit::textEdited,
+           this, &DesktopActivateDialogPro::textEdited);
 }
 
 DesktopActivateDialogPro::~DesktopActivateDialogPro()
 {
    delete ui;
+}
+
+void DesktopActivateDialogPro::accept()
+{
+   core::Error error = desktop::activation().getLicenseManager().activateLicenseKey(
+         this,
+         ui->licenseKeyLineEdit->text().toUtf8().constData(),
+         [this] () { // onSet
+            close();
+         },
+         [] () { // onError
+         },
+         [] () { // onCancel
+         });
+}
+
+void DesktopActivateDialogPro::textEdited(const QString& text)
+{
+   bool haveText = ui->licenseKeyLineEdit->text().length() > 0;
+   ui->buttonBox->button(QDialogButtonBox::Ok)->setEnabled(haveText);
 }
 
 } // desktop
