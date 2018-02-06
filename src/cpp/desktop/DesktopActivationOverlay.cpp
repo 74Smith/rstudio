@@ -79,7 +79,7 @@ void DesktopActivation::showLicenseDialog()
 
 void DesktopActivation::emitLicenseLostSignal()
 {
-   emit licenseLost(QString::fromUtf8(currentLicenseStateMessage().c_str()));
+   emit licenseLost(QString::fromStdString(currentLicenseStateMessage()));
 }
 
 void DesktopActivation::emitLaunchFirstSession()

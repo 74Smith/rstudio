@@ -68,7 +68,7 @@ void DesktopLicenseManager::detectLicense(
    QStringList args;
    QString message = tr("Detecting RStudio license system.");
    Error error = pLicenseInvoker_->runLicenseCommand(
-         pMainWindow_, QString::fromUtf8("get-verify"), args, title, message,
+         pMainWindow_, QStringLiteral("get-verify"), args, title, message,
          [this](const std::string& result) {
             json::Object json;
             Error error = DesktopLicenseCommand::parseJsonResponse(result, &json);
@@ -121,10 +121,10 @@ void DesktopLicenseManager::initializeLicenseSystem()
    QString title = tr("RStudio Pro");
    QString msg = tr("Initializing RStudio license system.");
    QStringList args;
-   args.push_back(QString::fromUtf8("--userspace"));
+   args.push_back(QStringLiteral("--userspace"));
    Error error = pLicenseInvoker_->runLicenseCommand(
          nullptr,
-         QString::fromUtf8("initialize"),
+         QStringLiteral("initialize"),
          args, title, msg,
          [this, title, msg](const std::string& result) {
             if (DesktopLicenseCommand::commandSucceeded(nullptr, result, title, msg))
@@ -156,7 +156,7 @@ void DesktopLicenseManager::checkForLicenseKey()
    QString message = tr("Checking for license key.");
    Error error = pLicenseInvoker_->runLicenseCommand(
          nullptr,
-         QString::fromUtf8("status-offline"), args, title, message,
+         QStringLiteral("status-offline"), args, title, message,
          [this](const std::string& result) {
             json::Object json;
             Error error = DesktopLicenseCommand::parseJsonResponse(result, &json);
@@ -349,7 +349,7 @@ Error DesktopLicenseManager::getSavedLicenseServer(
 {
    QStringList args;
    Error error = pLicenseInvoker_->runLicenseCommand(
-         pParentWidget, QString::fromUtf8("status-remote"),
+         pParentWidget, QStringLiteral("status-remote"),
          args, tr("RStudio Pro"), tr("Loading current license-server setting."),
          [onGotServer](const std::string& result) {
             std::string server;
@@ -393,7 +393,7 @@ Error DesktopLicenseManager::setLicenseServer(
    QStringList args;
    args.push_back(QString::fromStdString(licenseServer));
    Error error = pLicenseInvoker_->runLicenseCommand(
-         pParentWidget, QString::fromUtf8("license-server"),
+         pParentWidget, QStringLiteral("license-server"),
          args, title, msg,
          [onSet, onError, title, msg, pParentWidget](const std::string& result) {
             if (DesktopLicenseCommand::commandSucceeded(pParentWidget, result, title, msg))
@@ -430,7 +430,7 @@ Error DesktopLicenseManager::activateLicenseKey(
    args.push_back(QString::fromStdString(licenseKey));
 
    return pLicenseInvoker_->runLicenseCommand(
-         pParentWidget, QString::fromUtf8("activate"),
+         pParentWidget, QStringLiteral("activate"),
          args, title, msg, true,
          [this, pParentWidget, onSet, onError, onCancel, title, msg](
             const json::Object& json, core::activation::LicError code, const QString& errorMsg) {

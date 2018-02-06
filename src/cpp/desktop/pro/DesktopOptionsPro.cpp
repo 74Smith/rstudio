@@ -42,30 +42,30 @@ void OptionsPro::initFromCommandLine(const QStringList& arguments)
    for (int i = 1; i < arguments.size(); i++)
    {
       QString arg = arguments.at(i);
-      if (arg == QString::fromUtf8(kEditLicense))
+      if (arg == QLatin1Literal(kEditLicense))
          editLicense_ = true;
    }
 }
 
 void OptionsPro::setLicenseServerRetrySeconds(int seconds)
 {
-   settings_.setValue(QString::fromUtf8(kServerLicenseRetry), seconds);
+   settings_.setValue(QLatin1Literal(kServerLicenseRetry), seconds);
 }
 
 int OptionsPro::getLicenseServerRetrySeconds() const
 {
-   return settings_.value(QString::fromUtf8(kServerLicenseRetry),
+   return settings_.value(QLatin1Literal(kServerLicenseRetry),
                           kServerLicenseRetrySeconds).toInt();
 }
 
 void OptionsPro::setLicenseProxy(const std::string& proxy)
 {
-   settings_.setValue(QString::fromUtf8(kProxy), QString::fromUtf8(proxy.c_str()));
+   settings_.setValue(QLatin1Literal(kProxy), QString::fromStdString(proxy));
 }
 
 std::string OptionsPro::getLicenseProxy() const
 {
-   return settings_.value(QString::fromUtf8(kProxy)).toString().toUtf8().constData();
+   return settings_.value(QLatin1String(kProxy)).toString().toUtf8().constData();
 }
 
 bool OptionsPro::editLicense() const

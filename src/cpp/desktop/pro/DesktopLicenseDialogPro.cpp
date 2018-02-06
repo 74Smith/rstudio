@@ -63,7 +63,7 @@ void DesktopLicenseDialogPro::currentTabChanged(int index)
    {
       core::Error error = licenseInvoker_.runLicenseCommand(
             this,
-            QString::fromUtf8("status"),
+            QStringLiteral("status"),
             QStringList(),
             tr("RStudio Pro"),
             tr("Loading license diagnostics. Please wait..."),
