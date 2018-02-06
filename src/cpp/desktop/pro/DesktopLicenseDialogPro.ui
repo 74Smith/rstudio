@@ -278,17 +278,6 @@
    </item>
   </layout>
  </widget>
- <tabstops>
-  <tabstop>extendTrialButton</tabstop>
-  <tabstop>activateButton</tabstop>
-  <tabstop>serverButton</tabstop>
-  <tabstop>proxyLineEdit</tabstop>
-  <tabstop>statusText</tabstop>
-  <tabstop>licenseTypeTab</tabstop>
-  <tabstop>pushButton_2</tabstop>
-  <tabstop>diagnosticsText</tabstop>
-  <tabstop>pushButton_3</tabstop>
- </tabstops>
  <resources/>
  <connections>
   <connection>
