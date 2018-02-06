@@ -56,7 +56,7 @@ void DesktopLicenseDialogPro::updateDisplay()
    case core::activation::LICENSE_LOCAL:
    case core::activation::LICENSE_LOCAL_FILE:
       subtabName = QStringLiteral("keyPage");
-      //ui->licenseKeyLineEdit->setText(desktop::activation().getLicenseManager().getLicenseKey());
+      ui->licenseKeyLineEdit->setText(desktop::activation().getLicenseManager().getLicenseKey());
       break;
 
    case core::activation::LICENSE_REMOTE:
