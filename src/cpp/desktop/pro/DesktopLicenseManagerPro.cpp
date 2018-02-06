@@ -151,6 +151,7 @@ void DesktopLicenseManager::initializeLicenseSystem()
 
 void DesktopLicenseManager::checkForLicenseKey()
 {
+   // TODO (gary) also detect if we're using LICENSE_LOCAL_FILE
    QString title = tr("RStudio Pro");
    QStringList args;
    QString message = tr("Checking for license key.");
@@ -274,6 +275,7 @@ void DesktopLicenseManager::checkLicenseStatus()
    {
    case core::activation::LICENSE_TRIAL:
    case core::activation::LICENSE_LOCAL:
+   case core::activation::LICENSE_LOCAL_FILE:
       localLicense_.reset(new DesktopLocalLicense());
       localLicense_->acquireLicense(licenseManager_);
       break;

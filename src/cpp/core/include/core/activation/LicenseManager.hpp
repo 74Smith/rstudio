@@ -26,6 +26,7 @@ enum LicenseMode
 {
    LICENSE_UNKNOWN = 0, // licensing mode not known
    LICENSE_LOCAL, // activated with license key, may be expired
+   LICENSE_LOCAL_FILE, // license-file
    LICENSE_REMOTE, // manually configured license-server
    LICENSE_REMOTE_ENV, // license-server configured via environment variable
    LICENSE_REMOTE_AUTO, // auto-detected license-server
