@@ -69,6 +69,7 @@ void DesktopLicenseDialogPro::updateDisplay()
    case core::activation::LICENSE_REMOTE_AUTO:
    case core::activation::LICENSE_REMOTE_ENV:
       subtabName = QStringLiteral("serverPage");
+      ui->licenseServerLineEdit->setText(desktop::activation().getLicenseManager().getLicenseServer());
       break;
 
    case core::activation::LICENSE_TRIAL:
@@ -148,7 +149,8 @@ void DesktopLicenseDialogPro::activate()
 
 void DesktopLicenseDialogPro::licenseServer()
 {
-   showLicenseServerDialog(this);
+   DesktopLicenseServerDialogPro dialog(this);
+   dialog.exec();
 }
 
 void DesktopLicenseDialogPro::deactivate()

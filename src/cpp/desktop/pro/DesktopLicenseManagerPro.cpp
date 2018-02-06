@@ -324,19 +324,18 @@ std::string DesktopLicenseManager::currentLicenseStateMessage()
 
 std::string DesktopLicenseManager::licenseStatus()
 {
-   std::string msg;
    switch (licenseManager_.mode)
    {
    case core::activation::LICENSE_REMOTE:
    case core::activation::LICENSE_REMOTE_ENV:
    case core::activation::LICENSE_REMOTE_AUTO:
-      msg = std::string("Floating License (") + licenseManager_.licenseServer + "): ";
+      return std::string("Floating License Server (") + licenseManager_.licenseServer + ")";
       break;
 
    default:
       break;
    }
-   return msg + core::activation::currentLicenseStateMessage(
+   return core::activation::currentLicenseStateMessage(
          kGracePeriodDays, kWarningWindowDays, true /*includeNonAlert*/);
  }
 
@@ -353,6 +352,11 @@ void DesktopLicenseManager::setMainWindow(QWidget* pMainWindow)
 core::activation::LicenseMode DesktopLicenseManager::getLicenseMode() const
 {
    return licenseManager_.mode;
+}
+
+QString DesktopLicenseManager::getLicenseServer() const
+{
+   return QString::fromStdString(licenseManager_.licenseServer);
 }
 
 QString DesktopLicenseManager::getLicenseKey() const

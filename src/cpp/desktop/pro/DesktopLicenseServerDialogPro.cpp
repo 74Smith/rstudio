@@ -18,12 +18,6 @@
 namespace rstudio {
 namespace desktop {
 
-void showLicenseServerDialog(QWidget* pParent)
-{
-   DesktopLicenseServerDialogPro dialog(pParent);
-   dialog.exec();
-}
-
 DesktopLicenseServerDialogPro::DesktopLicenseServerDialogPro(QWidget *parent) :
    QDialog(parent),
    ui(new Ui::DesktopLicenseServerDialogPro)

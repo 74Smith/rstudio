@@ -53,6 +53,7 @@ public:
    void setMainWindow(QWidget* pMainWindow);
    core::activation::LicenseMode getLicenseMode() const;
    QString getLicenseKey() const;
+   QString getLicenseServer() const;
 
    // Query license-manager for the saved license server. Returns an empty string if no
    // license server is set.
