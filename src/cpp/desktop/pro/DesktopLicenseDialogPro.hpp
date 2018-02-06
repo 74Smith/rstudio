@@ -44,6 +44,9 @@ public Q_SLOTS:
 Q_SIGNALS:
 
 private:
+   void updateDisplay();
+
+private:
    Ui::DesktopLicenseDialogPro *ui;
    DesktopLicenseCommand licenseInvoker_;
 };

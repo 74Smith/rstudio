@@ -29,7 +29,7 @@ DesktopLicenseDialogPro::DesktopLicenseDialogPro(QWidget *parent) :
    ui(new Ui::DesktopLicenseDialogPro)
 {
    ui->setupUi(this);
-   ui->statusText->setPlainText(QString::fromStdString(desktop::activation().licenseStatus()));
+   updateDisplay();
 
    connect(ui->extendTrialButton, &QPushButton::clicked,
            this, &DesktopLicenseDialogPro::extendTrial);
@@ -44,6 +44,44 @@ DesktopLicenseDialogPro::DesktopLicenseDialogPro(QWidget *parent) :
 DesktopLicenseDialogPro::~DesktopLicenseDialogPro()
 {
    delete ui;
+}
+
+void DesktopLicenseDialogPro::updateDisplay()
+{
+   ui->statusText->setPlainText(QString::fromStdString(desktop::activation().licenseStatus()));
+
+   QString subtabName;
+   switch (desktop::activation().getLicenseManager().getLicenseMode())
+   {
+   case core::activation::LICENSE_LOCAL:
+   case core::activation::LICENSE_LOCAL_FILE:
+      subtabName = QStringLiteral("keyPage");
+      //ui->licenseKeyLineEdit->setText(desktop::activation().getLicenseManager().getLicenseKey());
+      break;
+
+   case core::activation::LICENSE_REMOTE:
+   case core::activation::LICENSE_REMOTE_AUTO:
+   case core::activation::LICENSE_REMOTE_ENV:
+      subtabName = QStringLiteral("serverPage");
+      break;
+
+   case core::activation::LICENSE_TRIAL:
+      subtabName = QStringLiteral("trialPage");
+      break;
+
+   default:
+      LOG_ERROR_MESSAGE("Unexpected license mode");
+      subtabName = QStringLiteral("trialPage");
+      break;
+   }
+   for (int i = 0; i < ui->licenseStackedWidget->count(); i++)
+   {
+      if (ui->licenseStackedWidget->widget(i)->objectName() == subtabName)
+      {
+         ui->licenseStackedWidget->setCurrentIndex(i);
+         break;
+      }
+   }
 }
 
 void DesktopLicenseDialogPro::currentTabChanged(int index)

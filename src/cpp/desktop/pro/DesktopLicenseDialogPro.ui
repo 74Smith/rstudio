@@ -219,7 +219,7 @@
        </item>
       </layout>
      </widget>
-     <widget class="QWidget" name="tab">
+     <widget class="QWidget" name="proxyTab">
       <attribute name="title">
        <string>Proxy</string>
       </attribute>
