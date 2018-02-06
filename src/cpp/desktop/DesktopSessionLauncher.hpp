@@ -40,8 +40,8 @@ public:
       : confPath_(confPath),
         sessionPath_(sessionPath),
         pAppLaunch_(pAppLaunch),
-        pMainWindow_(NULL),
-        pRSessionProcess_(NULL),
+        pMainWindow_(nullptr),
+        pRSessionProcess_(nullptr),
         filename_(filename)
 {
 }
@@ -54,9 +54,7 @@ public:
 
    QString launchFailedErrorMessage() const;
 
-   void cleanupAtExit();
-
-public slots:
+public Q_SLOTS:
    void onRSessionExited(int exitCode, QProcess::ExitStatus exitStatus);
    void onReloadFrameForNextSession();
    void onLaunchFirstSession();

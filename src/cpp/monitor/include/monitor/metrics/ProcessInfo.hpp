@@ -73,7 +73,9 @@ public:
    bool empty() const { return name_.empty(); }
 
    PidType pid() const { return pid_; }
+   PidType ppid() const { return ppid_; }
    std::string name() const { return name_; }
+   std::string state() const { return state_; }
    std::vector<std::string> arguments() const { return arguments_; }
 
    core::Error userIds(UserIds* pUserIds) const;
@@ -91,10 +93,15 @@ public:
 private:
    core::FilePath procDir_;
    PidType pid_;
+   PidType ppid_;
    std::string name_;
+   std::string state_;
    std::vector<std::string> arguments_;
 };
 
+typedef boost::function<bool(const ProcessInfo&)> ProcessFilter;
+
+std::vector<ProcessInfo> getProcessesByFilter(ProcessFilter filter);
 
 std::vector<ProcessInfo> getProcesses(const std::string& named = std::string());
 
@@ -103,7 +110,9 @@ std::vector<ProcessInfo> getProcesses(const std::vector<PidType>& pids);
 typedef std::map<std::string,std::vector<ProcessInfo> > ProcessesByUser;
 ProcessesByUser getProcessesByUser(const std::string& named = std::string());
 
-
+bool getProcessArgument(const std::vector<std::string>& args,
+                        const std::string& whichArg,
+                        std::string *pOutValue);
 
 } // namespace metrics
 } // namespace monitor

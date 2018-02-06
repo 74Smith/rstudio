@@ -1,7 +1,7 @@
 /*
  * AceEditor.java
  *
- * Copyright (C) 2009-16 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -493,7 +493,7 @@ public class AceEditor implements DocDisplay,
       if (Desktop.isDesktop() && isEmacsModeOn())
       {
          String text = getTextForRange(yankRange);
-         Desktop.getFrame().setClipboardText(text);
+         Desktop.getFrame().setClipboardText(StringUtil.notNull(text));
          replaceRange(yankRange, "");
          clearEmacsMark();
       }
@@ -535,7 +535,7 @@ public class AceEditor implements DocDisplay,
       if (Desktop.isDesktop() && isEmacsModeOn())
       {
          String text = getTextForRange(yankRange);
-         Desktop.getFrame().setClipboardText(text);
+         Desktop.getFrame().setClipboardText(StringUtil.notNull(text));
          replaceRange(yankRange, "");
          clearEmacsMark();
       }
@@ -1178,10 +1178,20 @@ public class AceEditor implements DocDisplay,
 
    public void print()
    {
-      PrintIFrame printIFrame = new PrintIFrame(
-            getCode(),
-            RStudioGinjector.INSTANCE.getUIPrefs().fontSize().getValue());
-      RootPanel.get().add(printIFrame);
+      if (Desktop.isDesktop())
+      {
+         // the desktop frame prints the code directly
+         Desktop.getFrame().printText(StringUtil.notNull(getCode()));
+      }
+      else
+      {
+         // in server mode, we render the code to an IFrame and then print
+         // the frame using the browser
+         PrintIFrame printIFrame = new PrintIFrame(
+               getCode(),
+               RStudioGinjector.INSTANCE.getUIPrefs().fontSize().getValue());
+         RootPanel.get().add(printIFrame);
+      }
    }
 
    public String getText()
@@ -1941,6 +1951,11 @@ public class AceEditor implements DocDisplay,
    {
       widget_.getEditor().getRenderer().setShowGutter(on);
    }
+   
+   public boolean getUseSoftTabs()
+   {
+      return getSession().getUseSoftTabs();
+   }
 
    public void setUseSoftTabs(boolean on)
    {
@@ -2001,6 +2016,20 @@ public class AceEditor implements DocDisplay,
    public void setTabSize(int tabSize)
    {
       getSession().setTabSize(tabSize);
+   }
+   
+   public void autoDetectIndentation(boolean on)
+   {
+      if (!on)
+         return;
+      
+      JsArrayString lines = getLines();
+      if (lines.length() < 5)
+         return;
+
+      int indentSize = StringUtil.detectIndent(lines);
+      if (indentSize > 0)
+         setTabSize(indentSize);
    }
 
    public void setShowInvisibles(boolean show)

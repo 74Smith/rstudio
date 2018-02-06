@@ -19,13 +19,10 @@
 #include <core/system/Environment.hpp>
 
 #include <monitor/metrics/ProcessInfo.hpp>
+#include <monitor/metrics/Utilization.hpp>
 
 #include <admin/AdminOptions.hpp>
 #include <admin/AdminUtils.hpp>
-
-#include <session/SessionPidToContext.hpp>
-
-#define kSessionTmpDir "/tmp/rstudio-rsession"
 
 using namespace rstudio::core;
 
@@ -33,38 +30,12 @@ namespace rstudio {
 namespace admin {
 namespace sessions {
 
-namespace {
-
-} // anonymous namespace
-
 using namespace monitor::metrics;
 
-bool getProcessArgument(const std::vector<std::string>& args, const std::string& whichArg, std::string *pOutValue)
-{
-   if (args.empty() || whichArg.empty() || !pOutValue)
-      return false;
-
-   for (size_t i = 0; i < args.size(); ++i)
-   {
-      if (args.at(i) == whichArg)
-      {
-         // the value that we seek should be in the next array element
-         if (i + 1 < args.size())
-         {
-            *pOutValue = args.at(i+1);
-            return true;
-         }
-      }
-   }
-
-   return false;
-}
-
-Error getActiveSessions(
-   boost::function<void(const std::vector<SessionInfo>&)> onCompleted)
+Error getActiveSessions(boost::function<void(const std::vector<SessionInfo>&)> onCompleted)
 {
    // get process info
-   std::vector<ProcessInfo> processes = getProcesses("rsession");
+   std::vector<ProcessInfo> processes = monitor::metrics::getActiveSessions();
    std::vector<SessionInfo> sessions;
    BOOST_FOREACH(const ProcessInfo& proc, processes)
    {
@@ -119,25 +90,10 @@ Error getActiveSessions(
       }
 
       std::vector<std::string> arguments = proc.arguments();
+      getProcessArgument(arguments, "-p", &sessionInfo.project);
+      getProcessArgument(arguments, "-s", &sessionInfo.sessionId);
 
-      bool success = true;
-      success = getProcessArgument(arguments, "-p", &sessionInfo.project);
-      success = success && getProcessArgument(arguments, "-s", &sessionInfo.sessionId);
-
-      if (!success)
-      {
-         // could not get project or session value so we cannot determine if this is a child process
-         // report it just in case it is not - this also occurs in single session mode as the session
-         // is not started with a session id or project id
-         sessions.push_back(sessionInfo);
-         continue;
-      }
-
-      // get the pid for this (multi) session
-      // if the pid does not match that of this process, do not report it as it is a child
-      pid_t pid = session::findSessionPid(sessionInfo.sessionId, sessionInfo.username);
-      if (pid == sessionInfo.pid)
-         sessions.push_back(sessionInfo);
+      sessions.push_back(sessionInfo);
    }
 
    onCompleted(sessions);
@@ -148,6 +104,3 @@ Error getActiveSessions(
 } // namesapce sessions
 } // namespace admin
 } // namespace rstudio
-
-
-

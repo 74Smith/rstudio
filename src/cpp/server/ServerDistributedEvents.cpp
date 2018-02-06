@@ -386,6 +386,7 @@ void handleSessionEventRequest(
            pRequest->body() + timestamp, &expectedChecksum);
    if (error)
    {
+      LOG_ERROR(error);
       pConnection->writeError(error);
       return;
    }
@@ -421,6 +422,7 @@ void handleSessionEventRequest(
    error = proxySessionEventRequest(pConnection, pConnection->request());
    if (error)
    {
+      LOG_ERROR(error);
       pConnection->writeError(error);
    }
    else
@@ -448,6 +450,7 @@ void eventRequestHandler(
    Error error = proxySessionEventRequest(pConnection, req, true);
    if (error)
    {
+      LOG_ERROR(error);
       pConnection->writeError(error);
       return;
    }

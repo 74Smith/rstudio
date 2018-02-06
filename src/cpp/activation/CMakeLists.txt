@@ -57,8 +57,10 @@ endif()
 # configuration
 if("$ENV{LIMELM_VERSION_GUID}" STREQUAL "")
   if(RSTUDIO_SERVER)
+    # RStudio Server Pro
     set(LIMELM_VERSION_GUID "2c36f365521e038cd9e659.78188028")
   else()
+    # RStudio Desktop Pro
     set(LIMELM_VERSION_GUID "7a02c7d59b05923defeb1.71432532")
   endif()
 else()
@@ -83,6 +85,19 @@ if("$ENV{LICENSE_MANAGER_INSTALL_BIN}" STREQUAL "")
 else()
   set(LICENSE_MANAGER_INSTALL_BIN $ENV{LICENSE_MANAGER_INSTALL_BIN})
 endif()
+if(APPLE AND RSTUDIO_PACKAGE_BUILD)
+  # Gatekeeper requires that .dylib files go into Frameworks
+  set(LICENSE_MANAGER_INSTALL_LIBS "${LICENSE_MANAGER_INSTALL_BIN}/../Frameworks")
+else()
+  set(LICENSE_MANAGER_INSTALL_LIBS "${LICENSE_MANAGER_INSTALL_BIN}")
+endif()
+if("$ENV{LICENSE_MANAGER_DEFAULT_PORT}" STREQUAL "")
+  # default license server port for RStudio Server
+  set(LICENSE_MANAGER_DEFAULT_PORT "8989")
+else()
+  # used when building a license manager for another RStudio product
+  set(LICENSE_MANAGER_DEFAULT_PORT $ENV{LICENSE_MANAGER_DEFAULT_PORT})
+endif()
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/limelm-config.h.in
                ${CMAKE_CURRENT_BINARY_DIR}/limelm-config.h)
 
@@ -102,9 +117,15 @@ if(UNIX)
    endif()
 else()
    find_library(LIB_TURBO_ACTIVATE REQUIRED NAMES TurboActivate
-                HINTS ${CMAKE_CURRENT_BINARY_DIR})
+                HINTS ${CMAKE_CURRENT_SOURCE_DIR}/limelm/${TARGET_PLATFORM}/)
    find_library(LIB_TURBO_FLOAT REQUIRED NAMES TurboFloat
-                HINTS ${CMAKE_CURRENT_BINARY_DIR})
+                HINTS ${CMAKE_CURRENT_SOURCE_DIR}/limelm/${TARGET_PLATFORM}/)
+endif()
+if (LIB_TURBO_ACTIVATE)
+   message(STATUS "TurboActivate lib: ${LIB_TURBO_ACTIVATE}")
+endif()
+if (LIB_TURBO_FLOAT)
+   message(STATUS "TurboFloat lib: ${LIB_TURBO_FLOAT}")
 endif()
 
 # include files
@@ -158,11 +179,15 @@ add_executable(license-manager ${RSERVER_ACTIVATION_INCLUDE_FILES}
                                ${RSERVER_ACTIVATION_SOURCE_FILES})
 
 # set run path after install so the library can be located
-if(NOT APPLE)
+if(APPLE)
+   if(RSTUDIO_PACKAGE_BUILD)
+      set(LINK_FLAGS -Wl,-rpath,@executable_path/../Frameworks)
+   else()
+      set(LINK_FLAGS -Wl,-rpath,@executable_path)
+   endif()
+else()
    set_target_properties(license-manager PROPERTIES
                          INSTALL_RPATH ${CMAKE_INSTALL_PREFIX}/${LICENSE_MANAGER_INSTALL_BIN})
-else()
-   set(LINK_FLAGS -Wl,-rpath,@executable_path/.)
 endif()
 
 # set link dependencies
@@ -176,8 +201,9 @@ target_link_libraries(license-manager
 # installation rules
 install(TARGETS license-manager DESTINATION ${LICENSE_MANAGER_INSTALL_BIN})
 install(PROGRAMS ${TURBO_ACTIVATE_LIB}
-        DESTINATION ${LICENSE_MANAGER_INSTALL_BIN})
+        DESTINATION ${LICENSE_MANAGER_INSTALL_LIBS})
 install(PROGRAMS ${TURBO_FLOAT_LIB}
-        DESTINATION ${LICENSE_MANAGER_INSTALL_BIN})
+        DESTINATION ${LICENSE_MANAGER_INSTALL_LIBS})
 install(FILES ${TURBO_ACTIVATE_DAT}
         DESTINATION ${LICENSE_MANAGER_INSTALL_BIN})
+

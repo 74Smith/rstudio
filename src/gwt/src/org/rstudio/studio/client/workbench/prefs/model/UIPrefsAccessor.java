@@ -21,6 +21,7 @@ import org.rstudio.core.client.JsArrayUtil;
 import org.rstudio.core.client.VirtualConsole;
 import org.rstudio.core.client.js.JsObject;
 import org.rstudio.studio.client.application.Desktop;
+import org.rstudio.studio.client.application.DesktopInfo;
 import org.rstudio.studio.client.notebook.CompileNotebookPrefs;
 import org.rstudio.studio.client.notebookv2.CompileNotebookv2Prefs;
 import org.rstudio.studio.client.rmarkdown.RmdOutput;
@@ -76,6 +77,11 @@ public class UIPrefsAccessor extends Prefs
    public PrefValue<Integer> numSpacesForTab()
    {
       return integer("num_spaces_for_tab", 2);
+   }
+   
+   public PrefValue<Boolean> autoDetectIndentation()
+   {
+      return bool("auto_detect_indentation", true);
    }
 
    public PrefValue<Boolean> showMargin()
@@ -695,7 +701,7 @@ public class UIPrefsAccessor extends Prefs
       if (Desktop.isDesktop())
       {
          // if there is a desktop synctex viewer available then default to it
-         if (Desktop.getFrame().getDesktopSynctexViewer().length() > 0)
+         if (DesktopInfo.getDesktopSynctexViewer().length() > 0)
          {
             return PDF_PREVIEW_DESKTOP_SYNCTEX;
          }

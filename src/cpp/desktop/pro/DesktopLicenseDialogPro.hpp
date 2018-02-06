@@ -1,7 +1,7 @@
 /*
  * DesktopLicenseDialogPro.hpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -16,14 +16,32 @@
 #ifndef DESKTOP_LICENSE_DIALOG_PRO_HPP
 #define DESKTOP_LICENSE_DIALOG_PRO_HPP
 
-#include <QObject>
+#include <QDialog>
 
 namespace rstudio {
 namespace desktop {
 
-void showLicenseDialog();
+void showLicenseDialog(QWidget* pParent);
 
-} // namespace desktop
-} // namespace rstudio
+} // desktop
+} // rstudio
+
+namespace Ui {
+class DesktopLicenseDialogPro;
+}
+
+class DesktopLicenseDialogPro : public QDialog
+{
+   Q_OBJECT
+   
+public:
+   explicit DesktopLicenseDialogPro(QWidget* pParent = nullptr);
+   ~DesktopLicenseDialogPro();
+   
+   void setLicenseStatus(const QString& status);
+   
+private:
+   Ui::DesktopLicenseDialogPro *ui;
+};
 
 #endif // DESKTOP_LICENSE_DIALOG_PRO_HPP

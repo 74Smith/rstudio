@@ -118,6 +118,13 @@ ProcessInfo::ProcessInfo(PidType pid)
    boost::algorithm::replace_all(name, ")", "");
    name_ = name;
 
+   // get state
+   state_ = fields[2];
+
+   // get parent process id
+   std::string ppidStr = fields[3];
+   ppid_ = safe_convert::stringTo<PidType>(ppidStr, 0);
+
    //get process arguments
    error = readArguments(procDir_.childPath("cmdline"), &arguments_);
    if (error)
@@ -344,11 +351,7 @@ void ProcessInfo::logErrorIfNecessary(const Error& error,
       core::log::logError(error, location);
 }
 
-namespace {
-
-typedef boost::function<bool(const ProcessInfo&)> ProcessFilter;
-
-std::vector<ProcessInfo> getProcesses(ProcessFilter filter)
+std::vector<ProcessInfo> getProcessesByFilter(ProcessFilter filter)
 {
    // processes to return
    std::vector<ProcessInfo> procs;
@@ -380,6 +383,8 @@ std::vector<ProcessInfo> getProcesses(ProcessFilter filter)
    return procs;
 }
 
+namespace {
+
 bool namedProcessFilter(const ProcessInfo& procInfo, const std::string& named)
 {
    return named.empty() || (named == procInfo.name());
@@ -397,12 +402,12 @@ bool pidListProcessFilter(const ProcessInfo& procInfo,
 
 std::vector<ProcessInfo> getProcesses(const std::string& named)
 {
-   return getProcesses(boost::bind(namedProcessFilter, _1, named));
+   return getProcessesByFilter(boost::bind(namedProcessFilter, _1, named));
 }
 
 std::vector<ProcessInfo> getProcesses(const std::vector<PidType>& pids)
 {
-   return getProcesses(boost::bind(pidListProcessFilter, _1, pids));
+   return getProcessesByFilter(boost::bind(pidListProcessFilter, _1, pids));
 }
 
 ProcessesByUser getProcessesByUser(const std::string& named)
@@ -425,7 +430,28 @@ ProcessesByUser getProcessesByUser(const std::string& named)
    return processesByUser;
 }
 
+bool getProcessArgument(const std::vector<std::string>& args,
+                        const std::string& whichArg,
+                        std::string *pOutValue)
+{
+   if (args.empty() || whichArg.empty() || !pOutValue)
+      return false;
 
+   for (size_t i = 0; i < args.size(); ++i)
+   {
+      if (args.at(i) == whichArg)
+      {
+         // the value that we seek should be in the next array element
+         if (i + 1 < args.size())
+         {
+            *pOutValue = args.at(i+1);
+            return true;
+         }
+      }
+   }
+
+   return false;
+}
 
 } // namespace metrics
 } // namespace monitor

@@ -1,7 +1,7 @@
 /*
  * SessionProjects.cpp
  *
- * Copyright (C) 2009-12 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -15,23 +15,16 @@
 
 #include <session/projects/SessionProjects.hpp>
 
-#include <boost/algorithm/string/trim.hpp>
 
-#include <core/FilePath.hpp>
-#include <core/Settings.hpp>
 #include <core/Exec.hpp>
 #include <core/FileSerializer.hpp>
-#include <core/system/System.hpp>
 #include <core/http/URL.hpp>
-#include <core/r_util/RProjectFile.hpp>
 #include <core/r_util/RSessionContext.hpp>
 
 #include <session/SessionModuleContext.hpp>
 #include <session/SessionUserSettings.hpp>
 #include <session/SessionProjectTemplate.hpp>
 #include <session/SessionScopes.hpp>
-
-#include <session/projects/ProjectsSettings.hpp>
 
 #include <r/RExec.hpp>
 #include <r/RRoutines.hpp>
@@ -54,8 +47,8 @@ ProjectContext s_projectContext;
 void onSuspend(Settings*)
 {
    // on suspend write out current project path as the one to use
-   // on resume. we read this back in initalize (rather than in
-   // the onResume handler) becuase we need it very early in the
+   // on resume. we read this back in initialize (rather than in
+   // the onResume handler) because we need it very early in the
    // processes lifetime and onResume happens too late
    projects::ProjectsSettings(options().userScratchPath()).
          setNextSessionProject(s_projectContext.file().absolutePath());
@@ -74,11 +67,11 @@ Error validateProjectPath(const json::JsonRpcRequest& request,
    FilePath projectFilePath = module_context::resolveAliasedPath(projectFile);
    if (projectFilePath.exists())
    {
-#ifdef _WIN32
-      pResponse->setResult(true);
-#else
       // ensure that the project directory and project file are writeable
-      bool writeable = false;
+      bool writeable = true;
+
+// TODO: how to handle on Windows?
+#ifndef _WIN32
       error = core::system::isFileWriteable(projectFilePath, &writeable);
       if (error)
          return error;
@@ -89,12 +82,14 @@ Error validateProjectPath(const json::JsonRpcRequest& request,
          if (error)
             return error;
       }
+#endif
 
       pResponse->setResult(writeable);
-#endif
    }
    else
+   {
       pResponse->setResult(false);
+   }
 
    return Success();
 }
@@ -132,6 +127,65 @@ Error getProjectFilePath(const json::JsonRpcRequest& request,
    return Success();
 }
 
+bool findProjectFile(const std::string& path, std::string* pResult)
+{
+   // Tries to find an EXISTING .Rproj file in the input path. If found, sets the
+   // path in pResult and return true. Otherwise returns false.
+   //
+   // If input specifies an existing .Rproj file, e.g. (/home/gary/foo/existing.Rproj),
+   // sets that as the result and returns true.
+   //
+   // Otherwise, looks for an .Rproj file in the specified path as follows:
+   // 
+   // 1. If it finds an .Rproj with same name as folder, returns it:
+   //          /home/gary/foo -> /home/gary/foo/foo.Rproj
+   //
+   // 2. If it finds a single .Rproj in the folder, returns it:
+   //
+   // 3. If there are multiple .Rproj's in the folder, returns the most recently modified.
+   //
+   // 4. If none are found, returns false.
+   std::string folder = path;
+   boost::algorithm::trim(folder);
+   FilePath projectFilePath = module_context::resolveAliasedPath(folder);
+   if (!projectFilePath.exists())
+   {
+      return false;
+   }
+   if (!projectFilePath.isDirectory())
+   {
+      // handle being passed full path to an existing .Rproj file
+      if (projectFilePath.extensionLowerCase() == ".rproj")
+      {
+         *pResult = folder;
+         return true;
+      }
+      else
+      {
+         return false; 
+      }
+   }
+
+   FilePath resultPath = r_util::projectFromDirectory(projectFilePath);
+   *pResult = module_context::createAliasedPath(resultPath);
+   return true;
+}
+
+// Find an existing .Rproj in a folder, return its full path. Returns empty
+// string if none found.
+Error findProjectInFolder(const json::JsonRpcRequest& request,
+                          json::JsonRpcResponse* pResponse)
+{
+   std::string folder;
+   Error error = json::readParams(request.params, &folder);
+   if (error)
+      return error;
+   
+   std::string result;
+   findProjectFile(folder, &result);
+   pResponse->setResult(result);
+   return Success();
+}
 
 Error getNewProjectContext(const json::JsonRpcRequest& request,
                            json::JsonRpcResponse* pResponse)
@@ -217,10 +271,20 @@ Error createProject(const json::JsonRpcRequest& request,
       // add first run actions for the source files
       addFirstRunDoc(projectFilePath, "app.R");
 
-      // create the project file
-      return r_util::writeProjectFile(projectFilePath,
-                                      ProjectContext::buildDefaults(),
-                                      ProjectContext::defaultConfig());
+      std::string existingProjectFilePath;
+      if (!findProjectFile(projectFilePath.parent().absolutePath(), &existingProjectFilePath))
+      {
+         // create the project file
+         return r_util::writeProjectFile(projectFilePath,
+                                         ProjectContext::buildDefaults(),
+                                         ProjectContext::defaultConfig());
+      }
+      else
+      {
+         pResponse->setResult(existingProjectFilePath);
+         return Success();
+      }
+      
    }
    
    // if we have a custom project template, call that first
@@ -237,17 +301,23 @@ Error createProject(const json::JsonRpcRequest& request,
    if (error)
       return error;
 
-   // create the project file
-   if (!projectFilePath.exists())
+   std::string existingProjectFilePath;
+   if (!findProjectFile(projectFilePath.parent().absolutePath(), &existingProjectFilePath))
    {
+      // create the project file
       error = r_util::writeProjectFile(projectFilePath,
                                        ProjectContext::buildDefaults(),
                                        ProjectContext::defaultConfig());
       if (error)
          return error;
-   }
    
-   return Success();
+      return Success();
+   }
+   else
+   {
+      pResponse->setResult(existingProjectFilePath);
+      return Success();
+   }
 }
 
 Error createProjectFile(const json::JsonRpcRequest& request,
@@ -464,7 +534,7 @@ Error rProjectVcsOptionsFromJson(const json::Object& optionsJson,
 }
 
 Error writeProjectOptions(const json::JsonRpcRequest& request,
-                         json::JsonRpcResponse* pResponse)
+                         json::JsonRpcResponse* /*pResponse*/)
 {
    // get the project config, vcs options, and build options
    json::Object configJson, vcsOptionsJson, buildOptionsJson;
@@ -564,7 +634,7 @@ Error writeProjectOptions(const json::JsonRpcRequest& request,
    if (error)
       return error;
 
-   // read the buld options
+   // read the build options
    RProjectBuildOptions buildOptions;
    error = rProjectBuildOptionsFromJson(buildOptionsJson, &buildOptions);
    if (error)
@@ -594,7 +664,7 @@ Error writeProjectOptions(const json::JsonRpcRequest& request,
 }
 
 Error writeProjectVcsOptions(const json::JsonRpcRequest& request,
-                             json::JsonRpcResponse* pResponse)
+                             json::JsonRpcResponse* /*pResponse*/)
 {
    // read the vcs options
    json::Object vcsOptionsJson;
@@ -648,7 +718,7 @@ void onMonitoringDisabled()
 {
    // NOTE: if monitoring is disabled then we can't sync changes to the
    // project file -- we could poll for this however since it is only
-   // a conveninece to have these synced we don't do this
+   // a convenience to have these synced we don't do this
 }
 
 FilePath resolveProjectSwitch(const std::string& projectPath)
@@ -656,7 +726,7 @@ FilePath resolveProjectSwitch(const std::string& projectPath)
    FilePath projectFilePath;
 
    // clear any initial context settings which may be leftover
-   // by a re-instatiation of rsession by desktop
+   // by a re-instantiation of rsession by desktop
    session::options().clearInitialContextSettings();
 
    // check for special "none" value (used for close project)
@@ -902,6 +972,7 @@ Error initialize()
       (bind(registerRpcMethod, "read_project_options", readProjectOptions))
       (bind(registerRpcMethod, "write_project_options", writeProjectOptions))
       (bind(registerRpcMethod, "write_project_vcs_options", writeProjectVcsOptions))
+      (bind(registerRpcMethod, "find_project_in_folder", findProjectInFolder))
    ;
    return initBlock.execute();
 }

@@ -80,7 +80,8 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
 
 Error initialize()
 {
-   if (getServerBoolOption(kServerMultiSession))
+   // workspaces functionality disabled in server offline mode
+   if (!server::options().serverOffline() && getServerBoolOption(kServerMultiSession))
    {
       // proxy /workspaces through to user owned rworkspaces executable
       uri_handlers::add(

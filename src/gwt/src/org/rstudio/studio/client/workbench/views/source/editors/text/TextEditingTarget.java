@@ -6352,6 +6352,12 @@ public class TextEditingTarget implements
                   if (projectConfig == null)
                      docDisplay.setTabSize(arg);
                }}));
+      releaseOnDismiss.add(prefs.autoDetectIndentation().bind(
+            new CommandWithArg<Boolean>() {
+               public void execute(Boolean arg) {
+                  if (projectConfig == null)
+                     docDisplay.autoDetectIndentation(arg);
+               }}));
       releaseOnDismiss.add(prefs.showMargin().bind(
             new CommandWithArg<Boolean>() {
                public void execute(Boolean arg) {
@@ -6671,6 +6677,17 @@ public class TextEditingTarget implements
             notebook_.onNotebookClearAllOutput();
          docDisplay_.removeAllLineWidgets();
       }
+   }
+   
+   public void setIntendedAsReadOnly(String alternative)
+   {
+      String msg = "This file is read only.";
+      if (!StringUtil.isNullOrEmpty(alternative))
+      {
+         msg += " Consider editing the file at '" + alternative + "' instead.";
+      }
+      
+      view_.showWarningBar(msg);
    }
    
    private StatusBar statusBar_;

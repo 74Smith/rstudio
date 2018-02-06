@@ -85,16 +85,66 @@ The **RStudio** object supports the following methods:
 | `quitSession()` | Quit session. User cannot cancel but is prompted to save files and workspace if needed. | No |
 | `createProjFromGit(repoUrl, projDir, parentDir)` | Clone a project from Git and open it. | Yes |
 | `createNewProj(projDir, parentDir, createRepo)` | Create and open a new project. | Yes |
+| `openProj(projFile)` | Open an existing project. | Yes |
+| `getState()` | Request info on current RStudio IDE state. | Yes |
 
 ### Parent Callbacks
 
-The single string argument passed to the callback is JSON of the form `{"message": "<METHOD>"}` where <METHOD> is one of the following strings:
+The single string argument passed to the callback is JSON of the form `{"message": "<METHOD>"}` where `<METHOD>` is one of the following strings:
 
 | Method | Description | Example payload |
 |---|---|---|
 | fileSave | contents of a file loaded in RStudio IDE were saved (including auto-save of content and/or metadata) | {"message": "fileSave"} |
+| getState | response from `getState` | See examples below |
 | error | a prior API call failed | {"message": "error", "api": "createProjFromGit", "result": "access denied"} |
 | success | a prior API call succeeded | {"message": "success", "api": "createProjFromGit"} |
+
+### getState
+
+The `getState()` method returns the path to the currently loaded .Rproj (if any) and any git remotes.
+
+The results come via the callback. Here are examples with various combinations of project/no project, and remotes/no-remotes.
+
+####Project and remotes:
+
+```
+{
+  "message": "getState",
+  "project": "~/aaa/aaa.Rproj",
+  "remotes": [
+    {
+      "active": true,
+      "remote": "origin",
+      "type": "fetch",
+      "url": "https://github.com/gtritchie/aaa"
+    },
+    {
+      "active": true,
+      "remote": "origin",
+      "type": "push",
+      "url": "https://github.com/gtritchie/aaa"
+    }
+  ]
+}
+
+```
+####Project and no remotes:
+```
+{
+  "message": "getState",
+  "project": "~/localproj/localproj.Rproj",
+  "remotes": []
+}
+```
+
+####No project and no remotes:
+```
+{
+  "message": "getState",
+  "project": null,
+  "remotes": []
+}
+```
 
 ## Demo
 
@@ -109,5 +159,4 @@ The file [demo.htm](demo.htm) includes a fully functional demonstration of the T
     python -m SimpleHTTPServer 8080
 
 4. Loading the demo in a browser via the URL <http://localhost:8080>
-
 

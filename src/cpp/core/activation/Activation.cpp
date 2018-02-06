@@ -1,7 +1,7 @@
 /*
  * Activation.cpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -60,7 +60,8 @@ bool isNearToExpiration(boost::posix_time::ptime expiration, int warningWindowDa
    if (timeUntilExpires < hours(warningWindowDays * 24))
    {
       // ensure fractional days below 1 are reported as 1
-      *pDaysLeft = std::max(timeUntilExpires.hours() / 24, 1);
+      int daysLeft = timeUntilExpires.hours() / 24;
+      *pDaysLeft = std::max(daysLeft, 1);
       return true;
    }
    else
@@ -401,11 +402,11 @@ std::string licenseStatus(LicenseManager& licenseManager)
             LOG_ERROR(error);
             message << "Unknown ";
          }
-         else if (trialType == "verified")
+         else if (trialType == "Verified")
          {
             message << "Verified ";
          }
-         else if (trialType == "unverified")
+         else if (trialType == "Unverified")
          {
             message << "Unverified ";
          }

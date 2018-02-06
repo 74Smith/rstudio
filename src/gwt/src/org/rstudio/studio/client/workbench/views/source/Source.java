@@ -1090,7 +1090,7 @@ public class Source implements InsertSourceHandler,
       for (int idx = 0; idx < editors_.size(); idx++)
       {
          String path = editors_.get(idx).getPath();
-         if (path != null && profilePath.equals(path))
+         if (path != null && path == profilePath)
          {
             ensureVisible(false);
             view_.selectTab(idx);
@@ -3261,6 +3261,11 @@ public class Source implements InsertSourceHandler,
       
       events_.fireEvent(new SourceDocAddedEvent(doc, mode));
       
+      if (target instanceof TextEditingTarget && doc.isReadOnly())
+      {
+         ((TextEditingTarget) target).setIntendedAsReadOnly(doc.getReadOnlyAlternative());
+      }
+      
       // adding a tab may enable commands that are only available when 
       // multiple documents are open; if this is the second document, go check
       if (editors_.size() == 2)
@@ -3482,7 +3487,11 @@ public class Source implements InsertSourceHandler,
          paths[i] = target.getPath();
       }
 
-      events_.fireEvent(new DocTabsChangedEvent(ids, icons, names, paths));
+      String activeId = (activeEditor_ != null)
+            ? activeEditor_.getId()
+            : null;
+            
+      events_.fireEvent(new DocTabsChangedEvent(activeId, ids, icons, names, paths));
 
       view_.manageChevronVisibility();
    }

@@ -34,6 +34,12 @@ def compile_package(type, flavor, variant) {
   if (rstudioVersionSuffix != 0) {
    env = "${env} RSTUDIO_VERSION_SUFFIX=${rstudioVersionSuffix}" 
   }
+
+  // currently our nodes have access to 4 cores, so spread out the compile job
+  // a little (currently using up all 4 cores causes problems)
+  env = "${env} MAKEFLAGS=-j3"
+
+  // perform the compilation
   sh "cd package/linux && ${env} ./make-${flavor}-package ${type} clean ${variant} && cd ../.."
 
   // sign the new package
@@ -52,12 +58,14 @@ def run_tests(type, flavor, variant) {
     currentBuild.result = "UNSTABLE"
   }
 
+  /*
   try {
     // attempt to run cpp unit tests
     sh "cd package/linux/build-${flavor.capitalize()}-${type}/src/cpp && ./rstudio-tests"
   } catch(err) {
     currentBuild.result = "UNSTABLE"
   }
+  */
 }
 
 def s3_upload(type, flavor, os, arch) {
@@ -140,13 +148,11 @@ messagePrefix = "Jenkins ${env.JOB_NAME} build: <${env.BUILD_URL}display/redirec
 try {
     timestamps {
         def containers = [
-          [os: 'precise',  arch: 'amd64',  flavor: 'desktop', variant: 'trusty'],
           [os: 'precise',  arch: 'amd64',  flavor: 'server',  variant: ''],
           [os: 'centos6',  arch: 'x86_64', flavor: 'server',  variant: ''],
           [os: 'centos6',  arch: 'x86_64', flavor: 'server',  variant: 'SLES'],
           [os: 'centos7',  arch: 'x86_64', flavor: 'desktop', variant: ''],
-          [os: 'xenial',   arch: 'amd64',  flavor: 'desktop', variant: 'xenial'],
-          [os: 'xenial',   arch: 'amd64',  flavor: 'server', variant: 'xenial'],
+          [os: 'trusty',   arch: 'amd64',  flavor: 'desktop', variant: ''],
           [os: 'debian9',  arch: 'x86_64', flavor: 'server', variant: 'stretch']
         ]
         containers = limit_builds(containers)

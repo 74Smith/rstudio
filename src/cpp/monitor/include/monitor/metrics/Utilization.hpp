@@ -8,9 +8,13 @@
 #ifndef MONITOR_METRICS_UTILIZATION_HPP
 #define MONITOR_METRICS_UTILIZATION_HPP
 
+#include <vector>
+
 namespace rstudio {
 namespace monitor {
 namespace metrics {
+
+class ProcessInfo;
 
 struct SystemUtilization
 {
@@ -33,6 +37,8 @@ struct SystemUtilization
    int numCpus;
    double totalMemory;
 };
+
+std::vector<monitor::metrics::ProcessInfo> getActiveSessions();
 
 SystemUtilization getSystemUtilization();
 

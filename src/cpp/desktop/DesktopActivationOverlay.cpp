@@ -1,7 +1,7 @@
 /*
  * DesktopActivationOverlay.cpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -16,6 +16,7 @@
 #include "DesktopActivationOverlay.hpp"
 
 #include <QApplication>
+#include <QPushButton>
 
 #include <core/activation/Activation.hpp>
 #include <core/Error.hpp>
@@ -45,9 +46,7 @@ DesktopActivation& activation()
    return singleton;
 }
 
-DesktopActivation::DesktopActivation()
-{
-}
+DesktopActivation::DesktopActivation() = default;
 
 bool DesktopActivation::allowProductUsage()
 {
@@ -71,10 +70,10 @@ void DesktopActivation::getInitialLicense(const QStringList& arguments,
    getInitialLicenseImpl(arguments, installPath, devMode);
 }
 
-void DesktopActivation::showLicenseDialog()
+void DesktopActivation::showLicenseDialog(QWidget* pParent)
 {
    if (!desktop::options().runDiagnostics())
-      desktop::showLicenseDialog();
+      desktop::showLicenseDialog(pParent);
 }
 
 void DesktopActivation::emitLicenseLostSignal()
@@ -125,11 +124,10 @@ void DesktopActivation::getInitialLicenseImpl(const QStringList& arguments,
       desktop::optionsPro().setFirstRun(false);
    }
 
-
    if (desktop::optionsPro().editLicense())
    {
       if (!desktop::options().runDiagnostics())
-         desktop::showLicenseDialog();
+         desktop::showLicenseDialog(nullptr/*pParent*/);
    }
 
    setLicenseManagerFromEnvironment(&licenseManager_);
@@ -165,6 +163,38 @@ void DesktopActivation::getInitialLicenseImpl(const QStringList& arguments,
       emitLaunchError(tr("Unsupported license type."));
       return;
    }
+}
+
+void DesktopActivation::showNoLicenseDialog(QWidget* pParent)
+{
+   // Make sure we've entered the main event loop before showing this dialog. Impacts how we
+   // exit the program if that's what user selects, and don't want to stipulate that this
+   // dialog can only be used before or during main loop.
+   QTimer::singleShot(0, [this, pParent]() {
+
+      QMessageBox msgBox(pParent);
+      msgBox.setWindowTitle(tr("RStudio Pro"));
+      msgBox.setIcon(safeMessageBoxIcon(QMessageBox::Critical));
+      msgBox.setText(QString::fromStdString(desktop::activation().licenseStatus()));
+      msgBox.setInformativeText(tr("Click <b>Manage License</b> if you are ready to enter RStudio Pro licensing information now."));
+      QPushButton *manageButton = msgBox.addButton(tr("Manage License"), QMessageBox::ActionRole);
+      msgBox.addButton(QMessageBox::Close);
+      msgBox.setDefaultButton(QMessageBox::Close);
+      msgBox.exec();
+      
+      if (msgBox.clickedButton() == manageButton)
+      {
+         showLicenseDialog(pParent);
+         
+         // TODO (gary) remove this once the license-management dialog is implemented; it will
+         // will take care of invoking the next action, but for now always exit
+         qApp->exit(EXIT_FAILURE);
+      }
+      else
+      {
+         qApp->exit(EXIT_FAILURE);
+      }
+   });
 }
 
 } // namespace desktop

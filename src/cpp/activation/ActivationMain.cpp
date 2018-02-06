@@ -1,7 +1,7 @@
 /*
  * ActivationMain.cpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -106,13 +106,18 @@ int main(int argc, char * const argv[])
       if ( status.exit() )
          return status.exitCode() ;
 
-      bool userSpaceInit = (options.command() == "initialize" && options.userspace());
-      error = verifyConfig().init(userSpaceInit);
+      error = verifyConfig().init(options.command() == "initialize",
+                                  options.userspace());
       if (error)
       {
          LOG_ERROR(error);
          return EXIT_FAILURE;
       }
+
+      // The --userspace command-line switch is only a suggestion, and not a reliable way
+      // to know if we're in userspace mode. Now that we know, set it to match the actual
+      // value in case someone tries to use it down the road.
+      options.setUserspace(verifyConfig().userspace());
 
       // commands other than verify require priv unless we are in user-only mode
       // (they don't technically require priv, however we enforce this so that
@@ -140,9 +145,7 @@ int main(int argc, char * const argv[])
          options.setOutputFormat(OutputFormat::TEXT);
 
          // report license server version
-         std::string mode = verifyConfig().userspace() ? " (Userspace)" : "";
-         std::cout << "RStudio License Manager " PACKAGE_VERSION
-                   << mode << std::endl << std::endl;
+         std::cout << "RStudio License Manager " PACKAGE_VERSION << std::endl << std::endl;
 
          // report file status
          ActivationContextFile fileCtx;
