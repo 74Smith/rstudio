@@ -100,6 +100,8 @@ void DesktopLicenseDialogPro::updateDisplay()
       break;
 
    case core::activation::LICENSE_TRIAL:
+      ui->trialStatusLabel->setText(
+               QString::fromStdString(desktop::activation().getLicenseManager().licenseStatus()));
       subtabName = QStringLiteral("trialPage");
       break;
 
