@@ -174,6 +174,7 @@ void DesktopLicenseManager::checkForLicenseKey()
             if (!key.empty())
             {
                licenseManager_.mode = core::activation::LICENSE_LOCAL;
+               licenseKey_ = QString::fromStdString(key);
                checkLicenseStatus();
                return;
             }
@@ -342,6 +343,16 @@ core::FilePath DesktopLicenseManager::licenseManagerPath() const
 void DesktopLicenseManager::setMainWindow(QWidget* pMainWindow)
 {
    pMainWindow_ = pMainWindow;
+}
+
+core::activation::LicenseMode DesktopLicenseManager::getLicenseMode() const
+{
+   return licenseManager_.mode;
+}
+
+QString DesktopLicenseManager::getLicenseKey() const
+{
+   return licenseKey_;
 }
 
 Error DesktopLicenseManager::getSavedLicenseServer(

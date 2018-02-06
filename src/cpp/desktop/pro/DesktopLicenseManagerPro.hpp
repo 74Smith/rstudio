@@ -47,6 +47,8 @@ public:
    std::string licenseStatus();
    core::FilePath licenseManagerPath() const;
    void setMainWindow(QWidget* pMainWindow);
+   core::activation::LicenseMode getLicenseMode() const;
+   QString getLicenseKey() const;
 
    // Query license-manager for the saved license server. Returns an empty string if no
    // license server is set.
@@ -103,6 +105,8 @@ private:
 
    boost::scoped_ptr<DesktopLocalLicense> localLicense_;
    boost::scoped_ptr<DesktopRemoteLicense> remoteLicense_;
+
+   QString licenseKey_;
 
    QWidget* pMainWindow_ = nullptr;
 };
