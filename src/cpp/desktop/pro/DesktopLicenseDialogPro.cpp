@@ -63,6 +63,8 @@ void DesktopLicenseDialogPro::updateDisplay()
    case core::activation::LICENSE_LOCAL:
    case core::activation::LICENSE_LOCAL_FILE:
       subtabName = QStringLiteral("keyPage");
+      ui->licenseKeyStatusLabel->setText(
+               QString::fromStdString(desktop::activation().getLicenseManager().licenseStatus()));
       ui->licenseKeyLineEdit->setText(desktop::activation().getLicenseManager().getLicenseKey());
       ui->deactivateButton->setVisible(mode != core::activation::LICENSE_LOCAL_FILE);
       break;
