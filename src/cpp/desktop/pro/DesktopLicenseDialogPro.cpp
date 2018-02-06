@@ -17,6 +17,7 @@
 
 #include "ui_DesktopLicenseDialogPro.h"
 #include "DesktopActivationOverlay.hpp"
+#include "DesktopUtils.hpp"
 #include "pro/DesktopActivateDialogPro.hpp"
 #include "pro/DesktopExtendTrialDialogPro.hpp"
 #include "pro/DesktopLicenseServerDialogPro.hpp"
@@ -37,6 +38,9 @@ DesktopLicenseDialogPro::DesktopLicenseDialogPro(QWidget *parent) :
            this, &DesktopLicenseDialogPro::activate);
    connect(ui->serverButton, &QPushButton::clicked,
            this, &DesktopLicenseDialogPro::licenseServer);
+   connect(ui->deactivateButton, &QPushButton::clicked,
+           this, &DesktopLicenseDialogPro::deactivate);
+
    connect(ui->licenseTypeTab, &QTabWidget::currentChanged,
            this, &DesktopLicenseDialogPro::currentTabChanged);
 }
@@ -51,12 +55,14 @@ void DesktopLicenseDialogPro::updateDisplay()
    ui->statusText->setPlainText(QString::fromStdString(desktop::activation().licenseStatus()));
 
    QString subtabName;
-   switch (desktop::activation().getLicenseManager().getLicenseMode())
+   auto mode = desktop::activation().getLicenseManager().getLicenseMode();
+   switch (mode)
    {
    case core::activation::LICENSE_LOCAL:
    case core::activation::LICENSE_LOCAL_FILE:
       subtabName = QStringLiteral("keyPage");
       ui->licenseKeyLineEdit->setText(desktop::activation().getLicenseManager().getLicenseKey());
+      ui->deactivateButton->setVisible(mode != core::activation::LICENSE_LOCAL_FILE);
       break;
 
    case core::activation::LICENSE_REMOTE:
@@ -137,6 +143,32 @@ void DesktopLicenseDialogPro::activate()
 void DesktopLicenseDialogPro::licenseServer()
 {
    showLicenseServerDialog(this);
+}
+
+void DesktopLicenseDialogPro::deactivate()
+{
+   if (showYesNoDialog(
+          QMessageBox::Question,
+          this,
+          tr("Deactivate RStudio License Key"),
+          tr("Are you sure you want to deactivate your license key?"),
+          desktop::activation().getLicenseManager().getLicenseKey(),
+          false))
+   {
+      core::Error error = desktop::activation().getLicenseManager().deactivateLicenseKey(
+         this,
+         [this]() { // onDeactivated
+            showInfo(this, tr("Request Completed"), tr("License key was deactivated."));
+         },
+         []() { // onError
+         },
+         []() { // onCancel
+         });
+      if (error)
+      {
+         LOG_ERROR(error);
+      }
+   }
 }
 
 } // desktop

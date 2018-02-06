@@ -175,25 +175,28 @@ QMessageBox::Icon safeMessageBoxIcon(QMessageBox::Icon icon)
 #endif
 }
 
-
 bool showYesNoDialog(QMessageBox::Icon icon,
                      QWidget *parent,
                      const QString &title,
-                     const QString& text)
+                     const QString& text,
+                     const QString& informationalText,
+                     bool yesDefault)
 {
    // basic message box attributes
-   QMessageBox messageBox(safeMessageBoxIcon(icon),
-                          title,
-                          text,
-                          QMessageBox::NoButton,
-                          parent);
+   QMessageBox messageBox(parent);
+   messageBox.setIcon(safeMessageBoxIcon(icon));
+   messageBox.setWindowTitle(title);
+   messageBox.setText(text);
+   messageBox.setInformativeText(informationalText);
    messageBox.setWindowModality(Qt::WindowModal);
 
    // initialize buttons
-   QPushButton* pYes = new QPushButton(QString::fromUtf8("Yes"));
-   messageBox.addButton(pYes, QMessageBox::YesRole);
-   messageBox.addButton(new QPushButton(QString::fromUtf8("No")), QMessageBox::NoRole);
-   messageBox.setDefaultButton(pYes);
+   QPushButton* pYes = messageBox.addButton(QMessageBox::Yes);
+   QPushButton* pNo = messageBox.addButton(QMessageBox::No);
+   if (yesDefault)
+      messageBox.setDefaultButton(pYes);
+   else
+      messageBox.setDefaultButton(pNo);
 
    // show the dialog modally
    messageBox.exec();

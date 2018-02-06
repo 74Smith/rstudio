@@ -73,6 +73,13 @@ public:
          std::function<void()> onError,
          std::function<void()> onCancel);
 
+   // Deactivate current license key
+   core::Error deactivateLicenseKey(
+         QWidget* pParentWidget,
+         std::function<void()> onDeactivated,
+         std::function<void()> onError,
+         std::function<void()> onCancel);
+
    void showLicenseDialog();
 
 private:

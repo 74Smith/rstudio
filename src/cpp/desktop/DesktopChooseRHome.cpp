@@ -1,7 +1,7 @@
 /*
  * DesktopChooseRHome.cpp
  *
- * Copyright (C) 2009-17 by RStudio, Inc.
+ * Copyright (C) 2009-18 by RStudio, Inc.
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -231,7 +231,9 @@ void ChooseRHome::done(int r)
                      QString::fromUtf8("R does not appear to be installed. Please "
                                        "install R before using RStudio.\n\n"
                                        "You can download R from the official R Project "
-                                       "website. Would you like to go there now?")))
+                                       "website. Would you like to go there now?"),
+                     QString(),
+                     true /*yesDefault*/))
                {
                   rstudio::desktop::openUrl(QUrl(QString::fromUtf8("https://www.rstudio.org/links/r-project")));
                }

@@ -18,6 +18,7 @@
 
 #include <QPushButton>
 #include "DesktopActivationOverlay.hpp"
+#include "DesktopUtils.hpp"
 
 namespace rstudio {
 namespace desktop {
@@ -49,6 +50,7 @@ void DesktopActivateDialogPro::accept()
          this,
          ui->licenseKeyLineEdit->text().toUtf8().constData(),
          [this] () { // onSet
+            showInfo(this, tr("Request Completed"), tr("RStudio Pro successfully activated."));
             close();
          },
          [] () { // onError

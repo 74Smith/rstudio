@@ -55,7 +55,9 @@ QMessageBox::Icon safeMessageBoxIcon(QMessageBox::Icon icon);
 bool showYesNoDialog(QMessageBox::Icon icon,
                      QWidget *parent,
                      const QString &title,
-                     const QString& text);
+                     const QString& text,
+                     const QString& informationalText,
+                     bool yesDefault);
 
 void showMessageBox(QMessageBox::Icon icon,
                     QWidget *parent,

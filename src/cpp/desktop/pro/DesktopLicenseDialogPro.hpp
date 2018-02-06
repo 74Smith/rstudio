@@ -40,6 +40,7 @@ public Q_SLOTS:
    void extendTrial();
    void activate();
    void licenseServer();
+   void deactivate();
 
 Q_SIGNALS:
 
