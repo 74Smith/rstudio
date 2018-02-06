@@ -23,12 +23,6 @@
 namespace rstudio {
 namespace desktop {
 
-void showActivateDialog(QWidget* pParent)
-{
-   DesktopActivateDialogPro dialog(pParent);
-   dialog.exec();
-}
-
 DesktopActivateDialogPro::DesktopActivateDialogPro(QWidget *parent) :
    QDialog(parent),
    ui(new Ui::DesktopActivateDialogPro)
@@ -46,11 +40,13 @@ DesktopActivateDialogPro::~DesktopActivateDialogPro()
 
 void DesktopActivateDialogPro::accept()
 {
+   QString key = ui->licenseKeyLineEdit->text().trimmed();
    core::Error error = desktop::activation().getLicenseManager().activateLicenseKey(
          this,
-         ui->licenseKeyLineEdit->text().toUtf8().constData(),
+         key.toUtf8().constData(),
          [this] () { // onSet
             showInfo(this, tr("Request Completed"), tr("RStudio Pro successfully activated."));
+            didActivate_ = true;
             close();
          },
          [] () { // onError
@@ -61,8 +57,14 @@ void DesktopActivateDialogPro::accept()
 
 void DesktopActivateDialogPro::textEdited(const QString& text)
 {
-   bool haveText = ui->licenseKeyLineEdit->text().length() > 0;
+   QString key = ui->licenseKeyLineEdit->text().trimmed();
+   bool haveText = key.length() > 0;
    ui->buttonBox->button(QDialogButtonBox::Ok)->setEnabled(haveText);
+}
+
+bool DesktopActivateDialogPro::didActivate() const
+{
+   return didActivate_;
 }
 
 } // desktop

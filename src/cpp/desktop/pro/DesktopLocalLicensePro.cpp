@@ -39,7 +39,9 @@ DesktopLocalLicense::DesktopLocalLicense()
 {
 }
 
-void DesktopLocalLicense::acquireLicense(const core::activation::LicenseManager& licenseManager)
+void DesktopLocalLicense::acquireLicense(
+      const core::activation::LicenseManager& licenseManager,
+      bool firstSession)
 {
    licenseManager_ = licenseManager;
    updateLicenseState();
@@ -56,7 +58,8 @@ void DesktopLocalLicense::acquireLicense(const core::activation::LicenseManager&
    connect(pUpdateLicenseTimer_.get(), &QTimer::timeout,
            this, &DesktopLocalLicense::onUpdateLicenseState);
    pUpdateLicenseTimer_->start(localRefreshIntervalMS());
-   activation().emitLaunchFirstSession();
+   if (firstSession)
+      activation().emitLaunchFirstSession();
 }
 
 void DesktopLocalLicense::onUpdateLicenseState()

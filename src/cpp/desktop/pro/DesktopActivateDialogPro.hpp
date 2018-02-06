@@ -25,8 +25,6 @@ class DesktopActivateDialogPro;
 namespace rstudio {
 namespace desktop {
 
-void showActivateDialog(QWidget* pParent);
-
 class DesktopActivateDialogPro : public QDialog
 {
    Q_OBJECT
@@ -34,6 +32,8 @@ class DesktopActivateDialogPro : public QDialog
 public:
    explicit DesktopActivateDialogPro(QWidget *parent = 0);
    ~DesktopActivateDialogPro();
+
+   bool didActivate() const;
 
 public Q_SLOTS:
    void accept();
@@ -43,6 +43,7 @@ Q_SIGNALS:
 
 private:
    Ui::DesktopActivateDialogPro *ui;
+   bool didActivate_ = false;
 };
 
 } // desktop

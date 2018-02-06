@@ -98,8 +98,12 @@ DesktopRemoteLicense::~DesktopRemoteLicense()
    }
 }
 
-void DesktopRemoteLicense::acquireLicense(const core::activation::LicenseManager& licenseManager)
+void DesktopRemoteLicense::acquireLicense(
+      const core::activation::LicenseManager& licenseManager,
+      bool firstSession)
 {
+   firstSession_ = firstSession;
+
    // Floating license server keeps running once started. We supply a function to
    // perform the startup.
    core::activation::acquireLicense(
@@ -221,7 +225,11 @@ void DesktopRemoteLicense::onCheckForInitialLeaseResponse()
 
       if (activation().allowProductUsage())
       {
-         activation().emitLaunchFirstSession();
+         if (firstSession_)
+         {
+            activation().emitLaunchFirstSession();
+            firstSession_ = false;
+         }
 
          // schedule periodic tests of license state (to catch losing the lease)
          connect(&recheckLicenseTimer_, SIGNAL(timeout()), this, SLOT(onCheckLicense()));

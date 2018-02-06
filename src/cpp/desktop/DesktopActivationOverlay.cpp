@@ -63,7 +63,13 @@ void DesktopActivation::getInitialLicense(const QStringList& arguments,
                                           const core::FilePath& installPath,
                                           bool devMode)
 {
-   licenseManager_.detectLicense(arguments, installPath, devMode);
+   connect(this, &DesktopActivation::detectLicense,
+           &licenseManager_, &DesktopLicenseManager::detectLicense);
+
+   if (licenseManager_.locateLicenseManager(arguments, installPath, devMode))
+   {
+      emit detectLicense();
+   }
 }
 
 void DesktopActivation::setMainWindow(QWidget* pWidget)
@@ -96,6 +102,11 @@ void DesktopActivation::emitLaunchError(QString message)
 void DesktopActivation::emitLaunchError()
 {
    emitLaunchError(QString());
+}
+
+void DesktopActivation::emitDetectLicense()
+{
+   emit detectLicense();
 }
 
 // Private implementation below here to simplify merging with Open Source

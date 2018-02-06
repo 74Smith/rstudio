@@ -59,7 +59,9 @@ public:
    DesktopRemoteLicense();
    ~DesktopRemoteLicense() override;
 
-   void acquireLicense(const core::activation::LicenseManager& licenseManager);
+   void acquireLicense(
+         const core::activation::LicenseManager& licenseManager,
+         bool firstSession);
 
 public Q_SLOTS:
    void onLicenseManagerExited(int exitCode, QProcess::ExitStatus exitStatus);
@@ -86,6 +88,7 @@ private:
    core::system::ProcessCallbacks cb_;
    QElapsedTimer startLeaseAcquisitionTimer_;
    boost::scoped_ptr<QMessageBox> pWaitingMsgBox_;
+   bool firstSession_ = true;
 };
 
 } // namespace desktop

@@ -35,7 +35,8 @@ class DesktopLocalLicense : public QObject
 public:
    DesktopLocalLicense();
 
-   void acquireLicense(const core::activation::LicenseManager& licenseManager);
+   void acquireLicense(const core::activation::LicenseManager& licenseManager,
+                       bool firstSession);
 
 private Q_SLOTS:
    void onUpdateLicenseState();

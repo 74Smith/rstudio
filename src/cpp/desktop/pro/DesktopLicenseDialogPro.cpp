@@ -137,7 +137,13 @@ void DesktopLicenseDialogPro::extendTrial()
 
 void DesktopLicenseDialogPro::activate()
 {
-   showActivateDialog(this);
+   DesktopActivateDialogPro dialog(this);
+   dialog.exec();
+   if (dialog.didActivate())
+   {
+      close();
+      desktop::activation().emitDetectLicense();
+   }
 }
 
 void DesktopLicenseDialogPro::licenseServer()
@@ -159,6 +165,8 @@ void DesktopLicenseDialogPro::deactivate()
          this,
          [this]() { // onDeactivated
             showInfo(this, tr("Request Completed"), tr("License key was deactivated."));
+            close();
+            desktop::activation().emitDetectLicense();
          },
          []() { // onError
          },

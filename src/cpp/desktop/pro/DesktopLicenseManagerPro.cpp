@@ -47,7 +47,7 @@ DesktopLicenseManager::~DesktopLicenseManager()
 {
 }
 
-void DesktopLicenseManager::detectLicense(
+bool DesktopLicenseManager::locateLicenseManager(
       const QStringList& arguments,
       const core::FilePath& installPath,
       bool devMode)
@@ -60,8 +60,13 @@ void DesktopLicenseManager::detectLicense(
    if (!licenseManager_.licenseManagerPath.exists())
    {
       emitLaunchError(tr("Required product component not found."));
-      return;
+      return false;
    }
+   return true;
+}
+
+void DesktopLicenseManager::detectLicense()
+{
    desktop::setProxy(&licenseManager_);
 
    QString title = tr("RStudio Pro");
@@ -278,7 +283,7 @@ void DesktopLicenseManager::checkLicenseStatus()
    case core::activation::LICENSE_LOCAL:
    case core::activation::LICENSE_LOCAL_FILE:
       localLicense_.reset(new DesktopLocalLicense());
-      localLicense_->acquireLicense(licenseManager_);
+      localLicense_->acquireLicense(licenseManager_, pMainWindow_ == nullptr);
       break;
 
    case core::activation::LICENSE_REMOTE:
@@ -286,7 +291,7 @@ void DesktopLicenseManager::checkLicenseStatus()
    case core::activation::LICENSE_REMOTE_AUTO:
       // acquire our initial lease on the floating license
       remoteLicense_.reset(new DesktopRemoteLicense());
-      remoteLicense_->acquireLicense(licenseManager_);
+      remoteLicense_->acquireLicense(licenseManager_, pMainWindow_ == nullptr);
       break;
 
    case core::activation::LICENSE_UNKNOWN:

@@ -32,12 +32,16 @@ namespace desktop {
 class DesktopLicenseManager : public QObject
 {
    Q_OBJECT
+
+public Q_SLOTS:
+   void detectLicense();
+
 public:
    DesktopLicenseManager();
    ~DesktopLicenseManager() override;
 
-   // Initialize and validate license system.
-   void detectLicense(
+   // Locate license manager
+   bool locateLicenseManager(
          const QStringList& arguments,
          const core::FilePath& installPath,
          bool devMode);

@@ -61,6 +61,7 @@ Q_SIGNALS:
    void licenseLost(QString licenseMessage);
    void launchFirstSession();
    void launchError(QString message);
+   void detectLicense();
 
 public:
 
@@ -75,6 +76,9 @@ public:
 
    // exit the program
    void emitLaunchError();
+
+   // detect (or re-detect) license status
+   void emitDetectLicense();
 
 // Pro-only code below here to simplify merging
 /////////////////////////////////////////////////////////////////////////
