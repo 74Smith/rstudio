@@ -29,12 +29,20 @@ class DesktopLicenseServerDialogPro : public QDialog
 {
    Q_OBJECT
 
+public Q_SLOTS:
+   void accept();
+   void textEdited(const QString& text);
+
 public:
    explicit DesktopLicenseServerDialogPro(QWidget *parent = 0);
    ~DesktopLicenseServerDialogPro();
 
+   bool didChangeServer() const;
+
 private:
    Ui::DesktopLicenseServerDialogPro *ui;
+   bool didChange_ = false;
+   QString originalServer_;
 };
 
 } // desktop

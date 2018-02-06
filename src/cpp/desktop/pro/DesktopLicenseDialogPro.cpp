@@ -37,7 +37,7 @@ DesktopLicenseDialogPro::DesktopLicenseDialogPro(QWidget *parent) :
    connect(ui->activateButton, &QPushButton::clicked,
            this, &DesktopLicenseDialogPro::activate);
    connect(ui->serverButton, &QPushButton::clicked,
-           this, &DesktopLicenseDialogPro::licenseServer);
+           this, &DesktopLicenseDialogPro::editServer);
    connect(ui->deactivateButton, &QPushButton::clicked,
            this, &DesktopLicenseDialogPro::deactivate);
    connect(ui->editServerButton, &QPushButton::clicked,
@@ -174,12 +174,6 @@ void DesktopLicenseDialogPro::activate()
    }
 }
 
-void DesktopLicenseDialogPro::licenseServer()
-{
-   DesktopLicenseServerDialogPro dialog(this);
-   dialog.exec();
-}
-
 void DesktopLicenseDialogPro::deactivate()
 {
    if (showYesNoDialog(
@@ -210,7 +204,13 @@ void DesktopLicenseDialogPro::deactivate()
 
 void DesktopLicenseDialogPro::editServer()
 {
-
+   DesktopLicenseServerDialogPro dialog(this);
+   dialog.exec();
+   if (dialog.didChangeServer())
+   {
+      close();
+      desktop::activation().emitDetectLicense();
+   }
 }
 
 void DesktopLicenseDialogPro::clearServer()
