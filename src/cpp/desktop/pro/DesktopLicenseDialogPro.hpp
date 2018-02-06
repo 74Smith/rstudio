@@ -41,6 +41,8 @@ public Q_SLOTS:
    void activate();
    void licenseServer();
    void deactivate();
+   void editServer();
+   void clearServer();
 
 Q_SIGNALS:
 

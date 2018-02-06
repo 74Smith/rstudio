@@ -508,6 +508,40 @@ Error DesktopLicenseManager::deactivateLicenseKey(
          });
 }
 
+Error DesktopLicenseManager::clearLicenseServer(
+      QWidget* pParentWidget,
+      std::function<void()> onServerCleared,
+      std::function<void()> onError,
+      std::function<void()> onCancel)
+{
+   QString title = tr("RStudio Pro");
+   QString msg = tr("Clearing license server");
+
+   QStringList args;
+
+   return pLicenseInvoker_->runLicenseCommand(
+         pParentWidget, QStringLiteral("clear-license-server"),
+         args, title, msg, true,
+         [this, pParentWidget, onServerCleared, onError, onCancel, title, msg](
+            const json::Object& json, core::activation::LicError code, const QString& errorMsg) {
+            switch (code)
+            {
+            case core::activation::LicError::OK:
+               onServerCleared();
+               break;
+            default:
+               onError();
+               break;
+            }
+         },
+         [onError]() {
+            onError();
+         },
+         [onCancel]() {
+            onCancel();
+         });
+}
+
 void DesktopLicenseManager::showLicenseDialog()
 {
    DesktopLicenseDialogPro dialog(pMainWindow_);

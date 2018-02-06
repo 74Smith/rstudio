@@ -9,8 +9,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>535</width>
-    <height>387</height>
+    <width>569</width>
+    <height>375</height>
    </rect>
   </property>
   <property name="minimumSize">
@@ -23,7 +23,7 @@
    <string>Manage RStudio License</string>
   </property>
   <layout class="QGridLayout" name="gridLayout">
-   <item row="2" column="0">
+   <item row="1" column="0">
     <widget class="QDialogButtonBox" name="buttonBox">
      <property name="orientation">
       <enum>Qt::Horizontal</enum>
@@ -34,53 +34,6 @@
     </widget>
    </item>
    <item row="0" column="0">
-    <widget class="QGroupBox" name="statusGroupBox">
-     <property name="sizePolicy">
-      <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
-       <horstretch>0</horstretch>
-       <verstretch>0</verstretch>
-      </sizepolicy>
-     </property>
-     <property name="minimumSize">
-      <size>
-       <width>0</width>
-       <height>40</height>
-      </size>
-     </property>
-     <property name="title">
-      <string>License Status</string>
-     </property>
-     <layout class="QGridLayout" name="gridLayout_3">
-      <item row="0" column="0">
-       <layout class="QGridLayout" name="statusGridLayout">
-        <item row="0" column="0">
-         <widget class="QTextEdit" name="statusText">
-          <property name="enabled">
-           <bool>true</bool>
-          </property>
-          <property name="sizePolicy">
-           <sizepolicy hsizetype="Expanding" vsizetype="Minimum">
-            <horstretch>0</horstretch>
-            <verstretch>0</verstretch>
-           </sizepolicy>
-          </property>
-          <property name="minimumSize">
-           <size>
-            <width>0</width>
-            <height>40</height>
-           </size>
-          </property>
-          <property name="readOnly">
-           <bool>true</bool>
-          </property>
-         </widget>
-        </item>
-       </layout>
-      </item>
-     </layout>
-    </widget>
-   </item>
-   <item row="1" column="0">
     <widget class="QTabWidget" name="licenseTypeTab">
      <property name="sizePolicy">
       <sizepolicy hsizetype="Expanding" vsizetype="MinimumExpanding">
@@ -200,7 +153,7 @@
              <item row="1" column="1">
               <widget class="QPushButton" name="deactivateButton">
                <property name="text">
-                <string>Deactivate License</string>
+                <string>Deactivate License...</string>
                </property>
               </widget>
              </item>
@@ -238,7 +191,46 @@
                </property>
               </widget>
              </item>
+             <item row="1" column="1">
+              <widget class="QPushButton" name="editServerButton">
+               <property name="text">
+                <string>Change License Server...</string>
+               </property>
+              </widget>
+             </item>
+             <item row="2" column="1">
+              <widget class="QPushButton" name="clearServerButton">
+               <property name="text">
+                <string>Clear License Server...</string>
+               </property>
+              </widget>
+             </item>
             </layout>
+           </item>
+           <item row="1" column="0">
+            <widget class="QLabel" name="serverMsgLabel">
+             <property name="sizePolicy">
+              <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
+               <horstretch>0</horstretch>
+               <verstretch>0</verstretch>
+              </sizepolicy>
+             </property>
+             <property name="minimumSize">
+              <size>
+               <width>400</width>
+               <height>50</height>
+              </size>
+             </property>
+             <property name="text">
+              <string>License Server Message</string>
+             </property>
+             <property name="textFormat">
+              <enum>Qt::RichText</enum>
+             </property>
+             <property name="wordWrap">
+              <bool>true</bool>
+             </property>
+            </widget>
            </item>
           </layout>
          </widget>
@@ -286,6 +278,12 @@
         <layout class="QVBoxLayout" name="diagnosticsVerticalLayout">
          <item>
           <widget class="QPlainTextEdit" name="diagnosticsText">
+           <property name="minimumSize">
+            <size>
+             <width>0</width>
+             <height>0</height>
+            </size>
+           </property>
            <property name="readOnly">
             <bool>true</bool>
            </property>

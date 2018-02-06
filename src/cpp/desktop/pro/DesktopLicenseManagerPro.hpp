@@ -85,6 +85,13 @@ public:
          std::function<void()> onError,
          std::function<void()> onCancel);
 
+   // Clear license server
+   core::Error clearLicenseServer(
+         QWidget* pParentWidget,
+         std::function<void()> onServerCleared,
+         std::function<void()> onError,
+         std::function<void()> onCancel);
+
    void showLicenseDialog();
 
 private:

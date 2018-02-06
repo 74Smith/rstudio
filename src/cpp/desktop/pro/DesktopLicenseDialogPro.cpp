@@ -40,6 +40,10 @@ DesktopLicenseDialogPro::DesktopLicenseDialogPro(QWidget *parent) :
            this, &DesktopLicenseDialogPro::licenseServer);
    connect(ui->deactivateButton, &QPushButton::clicked,
            this, &DesktopLicenseDialogPro::deactivate);
+   connect(ui->editServerButton, &QPushButton::clicked,
+           this, &DesktopLicenseDialogPro::editServer);
+   connect(ui->clearServerButton, &QPushButton::clicked,
+           this, &DesktopLicenseDialogPro::clearServer);
 
    connect(ui->licenseTypeTab, &QTabWidget::currentChanged,
            this, &DesktopLicenseDialogPro::currentTabChanged);
@@ -52,8 +56,6 @@ DesktopLicenseDialogPro::~DesktopLicenseDialogPro()
 
 void DesktopLicenseDialogPro::updateDisplay()
 {
-   ui->statusText->setPlainText(QString::fromStdString(desktop::activation().licenseStatus()));
-
    QString subtabName;
    auto mode = desktop::activation().getLicenseManager().getLicenseMode();
    switch (mode)
@@ -70,6 +72,31 @@ void DesktopLicenseDialogPro::updateDisplay()
    case core::activation::LICENSE_REMOTE_ENV:
       subtabName = QStringLiteral("serverPage");
       ui->licenseServerLineEdit->setText(desktop::activation().getLicenseManager().getLicenseServer());
+
+      if (mode == core::activation::LICENSE_REMOTE)
+      {
+         ui->editServerButton->setVisible(true);
+         ui->editServerButton->setEnabled(true);
+         ui->clearServerButton->setVisible(true);
+         ui->clearServerButton->setEnabled(true);
+         ui->serverMsgLabel->setText(QString());
+      }
+      else if (mode == core::activation::LICENSE_REMOTE_ENV)
+      {
+         ui->editServerButton->setEnabled(false);
+         ui->editServerButton->setVisible(false);
+         ui->clearServerButton->setEnabled(false);
+         ui->clearServerButton->setVisible(false);
+         ui->serverMsgLabel->setText(tr("The license server was configured by your administrator and cannot be modified here."));
+      }
+      else if (mode == core::activation::LICENSE_REMOTE_AUTO)
+      {
+         ui->editServerButton->setEnabled(false);
+         ui->editServerButton->setVisible(false);
+         ui->clearServerButton->setEnabled(false);
+         ui->clearServerButton->setVisible(false);
+         ui->serverMsgLabel->setText(tr("The license server was autodetected and cannot be modified here."));
+      }
       break;
 
    case core::activation::LICENSE_TRIAL:
@@ -179,6 +206,40 @@ void DesktopLicenseDialogPro::deactivate()
          LOG_ERROR(error);
       }
    }
+}
+
+void DesktopLicenseDialogPro::editServer()
+{
+
+}
+
+void DesktopLicenseDialogPro::clearServer()
+{
+   if (showYesNoDialog(
+          QMessageBox::Question,
+          this,
+          tr("Clear RStudio License Server"),
+          tr("Are you sure you want to clear your license server setting?"),
+          tr("You may need to reconfigure a license server or enter a license key to continue using RStudio Pro."),
+          false))
+   {
+      core::Error error = desktop::activation().getLicenseManager().clearLicenseServer(
+         this,
+         [this]() { // onCleared
+            showInfo(this, tr("Request Completed"), tr("License Server was cleared."));
+            close();
+            desktop::activation().emitDetectLicense();
+         },
+         []() { // onError
+         },
+         []() { // onCancel
+         });
+      if (error)
+      {
+         LOG_ERROR(error);
+      }
+   }
+
 }
 
 } // desktop
