@@ -874,7 +874,7 @@ int ActivationContextLocal::deactivate()
    HRESULT hr = ::TA_Deactivate(handle(), 1);
    if (hr != TA_OK)
    {
-      reportError("deactivating product key", hr);
+      reportFailed("deactivating product key", hr);
       return EXIT_FAILURE;
    }
 
