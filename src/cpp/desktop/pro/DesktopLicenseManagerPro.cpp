@@ -456,10 +456,40 @@ Error DesktopLicenseManager::activateLicenseKey(
          args, title, msg, true,
          [this, pParentWidget, onSet, onError, onCancel, title, msg](
             const json::Object& json, core::activation::LicError code, const QString& errorMsg) {
+
             switch (code)
             {
             case core::activation::LicError::OK:
-               onSet();
+               {
+                  // check if the key that was activated has expired
+                  std::string status;
+                  Error error = core::json::readObject(json, "status", &status);
+                  if (error)
+                  {
+                     emitLaunchError(tr("Unable to determine license key expiration status"));
+                     return;
+                  }
+                  if (status == "expired")
+                  {
+                     emitLaunchError(tr("License key has expired"));
+                     return;
+                  }
+                  else if (status == "evaluation")
+                  {
+                     emitLaunchError(tr("Tried to activate with evaluation key"));
+                     return;
+                  }
+                  else if (status == "activated")
+                  {
+                     onSet();
+                     return;
+                  }
+                  else
+                  {
+                     emitLaunchError(tr("Unknown activation status"));
+                     return;
+                  }
+               }
                break;
             default:
                onError();
