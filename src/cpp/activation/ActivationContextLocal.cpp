@@ -777,7 +777,7 @@ int ActivationContextLocal::activate(const std::string& key)
    HRESULT hr = ::TA_Activate(handle(), nullptr);
    if (hr != TA_OK)
    {
-      reportError("activating product key", hr);
+      reportFailed("activating product key", hr);
       return EXIT_FAILURE;
    }
 
