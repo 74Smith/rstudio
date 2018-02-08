@@ -50,7 +50,7 @@ private:
 
 private:
    Ui::DesktopLicenseDialogPro *ui;
-   DesktopLicenseCommand licenseInvoker_;
+   LicenseCommand licenseInvoker_;
 };
 
 } // desktop

@@ -38,9 +38,9 @@ const int kShowDialogDelayMs = 1000;
 
 } // anonymous namespace
 
-DesktopLicenseCommand::DesktopLicenseCommand()
+LicenseCommand::LicenseCommand()
 {
-   connect(&stalledTimer_, &QTimer::timeout, this, &DesktopLicenseCommand::onStalled);
+   connect(&stalledTimer_, &QTimer::timeout, this, &LicenseCommand::onStalled);
    stalledTimer_.setSingleShot(true);
 
    licenseManagerProcess_.setProcessChannelMode(QProcess::SeparateChannels);
@@ -48,17 +48,17 @@ DesktopLicenseCommand::DesktopLicenseCommand()
            SIGNAL(finished(int, QProcess::ExitStatus)),
            this, SLOT(onLicenseManagerExited(int, QProcess::ExitStatus)));
    connect(&licenseManagerProcess_, &QProcess::readyReadStandardOutput,
-           this, &DesktopLicenseCommand::onReadyReadStdOut);
+           this, &LicenseCommand::onReadyReadStdOut);
    connect(&licenseManagerProcess_, &QProcess::readyReadStandardError,
-           this, &DesktopLicenseCommand::onReadyReadStdErr);
+           this, &LicenseCommand::onReadyReadStdErr);
 }
 
-DesktopLicenseCommand::~DesktopLicenseCommand()
+LicenseCommand::~LicenseCommand()
 {
    abort();
 }
 
-core::Error DesktopLicenseCommand::runLicenseCommand(
+core::Error LicenseCommand::runLicenseCommand(
       QWidget* pParent,
       const QString& command,
       const QStringList& args,
@@ -105,7 +105,7 @@ core::Error DesktopLicenseCommand::runLicenseCommand(
    return Success();
 }
 
-core::Error DesktopLicenseCommand::runLicenseCommand(
+core::Error LicenseCommand::runLicenseCommand(
       QWidget* pParentWidget,
       const QString& command,
       const QStringList& args,
@@ -163,12 +163,12 @@ core::Error DesktopLicenseCommand::runLicenseCommand(
       });
 }
 
-bool DesktopLicenseCommand::isRunning() const
+bool LicenseCommand::isRunning() const
 {
    return licenseManagerProcess_.state() != QProcess::NotRunning;
 }
 
-void DesktopLicenseCommand::onLicenseManagerExited(int exitCode, QProcess::ExitStatus exitStatus)
+void LicenseCommand::onLicenseManagerExited(int exitCode, QProcess::ExitStatus exitStatus)
 {
    Q_UNUSED(exitCode);
    Q_UNUSED(exitStatus);
@@ -189,18 +189,18 @@ void DesktopLicenseCommand::onLicenseManagerExited(int exitCode, QProcess::ExitS
    }
 }
 
-void DesktopLicenseCommand::onReadyReadStdOut()
+void LicenseCommand::onReadyReadStdOut()
 {
    response_ += licenseManagerProcess_.readAllStandardOutput().constData();
 }
 
-void DesktopLicenseCommand::onReadyReadStdErr()
+void LicenseCommand::onReadyReadStdErr()
 {
    std::string output = licenseManagerProcess_.readAllStandardError().constData();
    LOG_WARNING_MESSAGE(output);
 }
 
-void DesktopLicenseCommand::onStalled()
+void LicenseCommand::onStalled()
 {
    // During startup, we don't have the main window yet, so prevent dismissing this
    // messagebox from terminating the app so caller can decide if app should
@@ -215,11 +215,11 @@ void DesktopLicenseCommand::onStalled()
    pWaitingMsgBox_->setStandardButtons(QMessageBox::Cancel);
 
    connect(pWaitingMsgBox_.get(), &QDialog::finished,
-           this, &DesktopLicenseCommand::onWaitingDialogFinished);
+           this, &LicenseCommand::onWaitingDialogFinished);
    pWaitingMsgBox_->show();
 }
 
-void DesktopLicenseCommand::onWaitingDialogFinished(int result)
+void LicenseCommand::onWaitingDialogFinished(int result)
 {
    if (commandFinished_ || abort_)
    {
@@ -237,7 +237,7 @@ void DesktopLicenseCommand::onWaitingDialogFinished(int result)
    }
 }
 
-void DesktopLicenseCommand::abort()
+void LicenseCommand::abort()
 {
    abort_ = true;
    stalledTimer_.stop();
@@ -267,7 +267,7 @@ void DesktopLicenseCommand::abort()
 }
 
 /*static*/
-core::Error DesktopLicenseCommand::parseJsonResponse(const std::string& response,
+core::Error LicenseCommand::parseJsonResponse(const std::string& response,
                                                      json::Object* pJsonObject)
 {
    std::string output = boost::algorithm::trim_copy(response);
@@ -288,7 +288,7 @@ core::Error DesktopLicenseCommand::parseJsonResponse(const std::string& response
 }
 
 /*static*/
-bool DesktopLicenseCommand::commandSucceeded(
+bool LicenseCommand::commandSucceeded(
       QWidget* pParent,
       const std::string& response,
       const QString& title,
@@ -322,7 +322,7 @@ bool DesktopLicenseCommand::commandSucceeded(
 }
 
 /* static */
-void DesktopLicenseCommand::showInvalidResponseMsgBox(
+void LicenseCommand::showInvalidResponseMsgBox(
       QWidget* pParent,
       const std::string& response,
       const QString& title,
@@ -350,7 +350,7 @@ void DesktopLicenseCommand::showInvalidResponseMsgBox(
 }
 
 /* static */
-void DesktopLicenseCommand::showErrorResponseMsgBox(
+void LicenseCommand::showErrorResponseMsgBox(
       QWidget* pParent,
       const QString& title,
       const QString& operation,
@@ -366,7 +366,7 @@ void DesktopLicenseCommand::showErrorResponseMsgBox(
    msgBox.exec();
 }
 
-QString DesktopLicenseCommand::extractDetailedError(const json::Object& statusJson)
+QString LicenseCommand::extractDetailedError(const json::Object& statusJson)
 {
    int licResult;
    Error error = json::readObject(statusJson, "result", &licResult);
@@ -392,7 +392,7 @@ QString DesktopLicenseCommand::extractDetailedError(const json::Object& statusJs
 }
 
 /* static */
-void DesktopLicenseCommand::showDetailedErrorMsgBox(
+void LicenseCommand::showDetailedErrorMsgBox(
       QWidget*pParent,
       const json::Object& statusJson,
       const QString& title,

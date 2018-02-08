@@ -40,7 +40,7 @@ const int kGracePeriodDays = 30;
 
 DesktopLicenseManager::DesktopLicenseManager()
 {
-   pLicenseInvoker_ = std::make_shared<DesktopLicenseCommand>();
+   pLicenseInvoker_ = std::make_shared<LicenseCommand>();
 }
 
 DesktopLicenseManager::~DesktopLicenseManager()
@@ -76,7 +76,7 @@ void DesktopLicenseManager::detectLicense()
          pMainWindow_, QStringLiteral("get-verify"), args, title, message,
          [this](const std::string& result) {
             json::Object json;
-            Error error = DesktopLicenseCommand::parseJsonResponse(result, &json);
+            Error error = LicenseCommand::parseJsonResponse(result, &json);
             if (error)
             {
                emitLaunchError(tr("Unable to determine initial licensing mode"));
@@ -132,7 +132,7 @@ void DesktopLicenseManager::initializeLicenseSystem()
          QStringLiteral("initialize"),
          args, title, msg,
          [this, title, msg](const std::string& result) {
-            if (DesktopLicenseCommand::commandSucceeded(nullptr, result, title, msg))
+            if (LicenseCommand::commandSucceeded(nullptr, result, title, msg))
             {
                licenseManager_.userspace_ = true;
                checkForLicenseKey();
@@ -165,7 +165,7 @@ void DesktopLicenseManager::checkForLicenseKey()
          QStringLiteral("status-offline"), args, title, message,
          [this](const std::string& result) {
             json::Object json;
-            Error error = DesktopLicenseCommand::parseJsonResponse(result, &json);
+            Error error = LicenseCommand::parseJsonResponse(result, &json);
             if (error)
             {
                emitLaunchError(tr("Unable to check if there is a license key"));
@@ -376,7 +376,7 @@ Error DesktopLicenseManager::getSavedLicenseServer(
          [onGotServer](const std::string& result) {
             std::string server;
             json::Object json;
-            Error error = DesktopLicenseCommand::parseJsonResponse(result, &json);
+            Error error = LicenseCommand::parseJsonResponse(result, &json);
             if (error)
             {
                LOG_ERROR(error);
@@ -418,7 +418,7 @@ Error DesktopLicenseManager::setLicenseServer(
          pParentWidget, QStringLiteral("license-server"),
          args, title, msg,
          [onSet, onError, title, msg, pParentWidget](const std::string& result) {
-            if (DesktopLicenseCommand::commandSucceeded(pParentWidget, result, title, msg))
+            if (LicenseCommand::commandSucceeded(pParentWidget, result, title, msg))
             {
                onSet();
             }
@@ -492,7 +492,7 @@ Error DesktopLicenseManager::activateLicenseKey(
                }
                break;
             case core::activation::LicError::INET:
-               DesktopLicenseCommand::showErrorResponseMsgBox(
+               LicenseCommand::showErrorResponseMsgBox(
                         pParentWidget, title,
                         tr("Connection to Server Failed"),
                         tr("Ensure that you have a working Internet connection and that you've "
@@ -502,7 +502,7 @@ Error DesktopLicenseManager::activateLicenseKey(
                onError();
                break;
             case core::activation::LicError::FAIL:
-               DesktopLicenseCommand::showErrorResponseMsgBox(
+               LicenseCommand::showErrorResponseMsgBox(
                         pParentWidget, title,
                         tr("Activation failed"),
                         tr("Please check that you have entered the product key correctly and try again."));
@@ -510,7 +510,7 @@ Error DesktopLicenseManager::activateLicenseKey(
                break;
 
             default:
-               DesktopLicenseCommand::showDetailedErrorMsgBox(pParentWidget, json, title, msg);
+               LicenseCommand::showDetailedErrorMsgBox(pParentWidget, json, title, msg);
                onError();
                break;
             }

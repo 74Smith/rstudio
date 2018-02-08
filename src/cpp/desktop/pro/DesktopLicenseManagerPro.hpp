@@ -120,7 +120,7 @@ private:
 
 private:
    core::activation::LicenseManager licenseManager_;
-   std::shared_ptr<DesktopLicenseCommand> pLicenseInvoker_;
+   std::shared_ptr<LicenseCommand> pLicenseInvoker_;
 
    boost::scoped_ptr<DesktopLocalLicense> localLicense_;
    boost::scoped_ptr<DesktopRemoteLicense> remoteLicense_;

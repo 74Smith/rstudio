@@ -42,12 +42,12 @@ namespace desktop {
  * Shows a modal dialog with option to cancel after a brief delay (so user can stop a
  * stalled license-manager operation).
  */
-class DesktopLicenseCommand : public QObject
+class LicenseCommand : public QObject
 {
    Q_OBJECT
 public:
-   DesktopLicenseCommand();
-   ~DesktopLicenseCommand() override;
+   LicenseCommand();
+   ~LicenseCommand() override;
 
    // Run command, get raw response text
    core::Error runLicenseCommand(
