@@ -34,7 +34,7 @@ namespace desktop {
 
 namespace {
 
-const int kShowDialogDelayMs = 1000;
+const int kShowDialogDelayMs = 2000;
 
 } // anonymous namespace
 

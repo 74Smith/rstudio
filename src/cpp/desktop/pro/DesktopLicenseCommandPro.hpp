@@ -39,8 +39,8 @@ namespace desktop {
 
 /**
  * Runs license-manager, waits for completion, and invokes a callback with the response.
- * Shows a modal dialog with option to cancel after a brief delay (so user can stop a
- * stalled license-manager operation).
+ * Shows a modal dialog with option to cancel after a brief delay (so user knows something
+ * is happening and can stop a stalled license-manager operation).
  */
 class LicenseCommand : public QObject
 {
@@ -49,7 +49,8 @@ public:
    LicenseCommand();
    ~LicenseCommand() override;
 
-   // Run command, get raw response text
+   // Run command, get raw response text. Invokes onDone when completed, onCancel if the user
+   // cancels the operation.
    core::Error runLicenseCommand(
          QWidget* pParent,
          const QString& command,
@@ -59,9 +60,22 @@ public:
          std::function<void(const std::string&)> onDone,
          std::function<void()> onCancel);
 
-   // Run command, get JSON response; this will show an error dialog if the response
-   // isn't valid JSON (at a minimum, must be JSON, must have a "result" code). Optionally
-   // shows an error dialog when JSON result is non-success.
+   // Run license-manager command, expects JSON response.
+   //
+   // If license-manager returns valid JSON, it will invoke the onDone callback with the JSON
+   // object as well as the extracted LicError code (including OK) and error message, if any.
+   // That is, if the license-manager returns a failure code via proper JSON, onDone is called,
+   // not onError. Caller should inspect the returned LicError code to determine success/failure.
+   //
+   // If "showMsgOnError" is true, then will show an error message dialog if the JSON's result
+   // code is not LicError::OK, using the error text from the JSON response, if any. It will still
+   // invoke onDone after showing that error.
+   //
+   // If the response isn't valid JSON (at a minimum, must be JSON and must have a "result" code)
+   // will always show a modal error dialog, then fire the onError callback.
+   //
+   // If the user cancels the operation (via the dialog shown if the license-manager is taking
+   // "a while" to respond), the onCancel callback is invoked.
    core::Error runLicenseCommand(
          QWidget* pParent,
          const QString& command,
