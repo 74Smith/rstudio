@@ -453,7 +453,7 @@ Error DesktopLicenseManager::activateLicenseKey(
 
    return pLicenseInvoker_->runLicenseCommand(
          pParentWidget, QStringLiteral("activate"),
-         args, title, msg, true,
+         args, title, msg, false,
          [this, pParentWidget, onSet, onError, onCancel, title, msg](
             const json::Object& json, core::activation::LicError code, const QString& errorMsg) {
 
@@ -491,7 +491,26 @@ Error DesktopLicenseManager::activateLicenseKey(
                   }
                }
                break;
+            case core::activation::LicError::INET:
+               DesktopLicenseCommand::showErrorResponseMsgBox(
+                        pParentWidget, title,
+                        tr("Connection to Server Failed"),
+                        tr("Ensure that you have a working Internet connection and that you've "
+                           "configured any required proxies.\n\nIf this computer cannot be "
+                           "connected to the Internet, please use the \"Offline Activation\" "
+                           "button, instead."));
+               onError();
+               break;
+            case core::activation::LicError::FAIL:
+               DesktopLicenseCommand::showErrorResponseMsgBox(
+                        pParentWidget, title,
+                        tr("Activation failed"),
+                        tr("Please check that you have entered the product key correctly and try again."));
+               onError();
+               break;
+
             default:
+               DesktopLicenseCommand::showDetailedErrorMsgBox(pParentWidget, json, title, msg);
                onError();
                break;
             }

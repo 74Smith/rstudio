@@ -92,7 +92,7 @@ public:
          const QString& title, // title of error dialog
          const QString& message); // message to include with error details
 
-   // Show error message for un-parsable responds from license-manager
+   // Show error message for un-parsable response from license-manager
    static void showInvalidResponseMsgBox(
          QWidget* pParent,
          const std::string& response,
@@ -100,12 +100,22 @@ public:
          const QString& operation,
          const QString& errorMsg);
 
-   // Show error message for error response from license-manager
+   // Show error message box with information text
    static void showErrorResponseMsgBox(
       QWidget* pParent,
       const QString& title,
       const QString& operation,
       const QString& errorMsg);
+
+   // Build formatted error message from a response
+   static QString extractDetailedError(const core::json::Object& statusJson);
+
+   // Show a detailed error message box for a non-successful license-manager response
+   static void showDetailedErrorMsgBox(
+      QWidget*pParent,
+      const core::json::Object& statusJson,
+      const QString& title,
+      const QString& msg);
 
 public Q_SLOTS:
    void onLicenseManagerExited(int exitCode, QProcess::ExitStatus exitStatus);

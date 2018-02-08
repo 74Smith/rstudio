@@ -29,6 +29,7 @@ DesktopActivateDialogPro::DesktopActivateDialogPro(QWidget *parent) :
 {
    ui->setupUi(this);
    ui->buttonBox->button(QDialogButtonBox::Ok)->setEnabled(false);
+   ui->buttonBox->button(QDialogButtonBox::Ok)->setText(tr("Activate"));
    connect(ui->licenseKeyLineEdit, &QLineEdit::textEdited,
            this, &DesktopActivateDialogPro::textEdited);
 }

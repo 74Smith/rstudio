@@ -149,18 +149,7 @@ core::Error DesktopLicenseCommand::runLicenseCommand(
             break;
          default:
             // extract the detailed error message, if any
-            std::string rawErrMsg;
-            json::readObject(statusJson, "message", &rawErrMsg);
-            std::stringstream msgStream;
-            if (rawErrMsg.empty())
-            {
-               msgStream << "Licensing error code: " << licResult;
-            }
-            else
-            {
-               msgStream << "(" << licResult << ") " << rawErrMsg;
-            }
-            errorMessage = QString::fromStdString(msgStream.str());
+            errorMessage = extractDetailedError(statusJson);
             if (showMsgOnError)
             {
                showErrorResponseMsgBox(pParentWidget, title, msg, errorMessage);
@@ -326,16 +315,7 @@ bool DesktopLicenseCommand::commandSucceeded(
    auto code = static_cast<core::activation::LicError>(licResult);
    if (code != core::activation::LicError::OK)
    {
-      // extract the detailed error message, if any
-      std::string errorMessage;
-      json::readObject(statusJson, "message", &errorMessage);
-      if (errorMessage.empty())
-      {
-         std::stringstream msgStream;
-         msgStream << "Licensing error code: " << licResult;
-         errorMessage = msgStream.str();
-      }
-      showErrorResponseMsgBox(pParent, title, message, QString::fromStdString(errorMessage));
+      showDetailedErrorMsgBox(pParent, statusJson, title, message);
       return false;
    }
    return true;
@@ -384,6 +364,42 @@ void DesktopLicenseCommand::showErrorResponseMsgBox(
    msgBox.addButton(QMessageBox::Close);
    msgBox.setDefaultButton(QMessageBox::Close);
    msgBox.exec();
+}
+
+QString DesktopLicenseCommand::extractDetailedError(const json::Object& statusJson)
+{
+   int licResult;
+   Error error = json::readObject(statusJson, "result", &licResult);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return QString();
+   }
+
+   // extract the detailed error message, if any
+   std::string rawErrMsg;
+   json::readObject(statusJson, "message", &rawErrMsg);
+   std::stringstream msgStream;
+   if (rawErrMsg.empty())
+   {
+      msgStream << "Licensing error code: " << licResult;
+   }
+   else
+   {
+      msgStream << "(" << licResult << ") " << rawErrMsg;
+   }
+   return QString::fromStdString(msgStream.str());
+}
+
+/* static */
+void DesktopLicenseCommand::showDetailedErrorMsgBox(
+      QWidget*pParent,
+      const json::Object& statusJson,
+      const QString& title,
+      const QString& msg)
+{
+   QString errorMessage = extractDetailedError(statusJson);
+   showErrorResponseMsgBox(pParent, title, msg, errorMessage);
 }
 
 } // namespace desktop
