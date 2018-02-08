@@ -64,7 +64,7 @@ void DesktopActivation::getInitialLicense(const QStringList& arguments,
                                           bool devMode)
 {
    connect(this, &DesktopActivation::detectLicense,
-           &licenseManager_, &DesktopLicenseManager::detectLicense);
+           &licenseManager_, &LicenseManager::detectLicense);
 
    if (licenseManager_.locateLicenseManager(arguments, installPath, devMode))
    {
@@ -112,7 +112,7 @@ void DesktopActivation::emitDetectLicense()
 // Private implementation below here to simplify merging with Open Source
 /////////////////////////////////////////////////////////////////////////
 
-DesktopLicenseManager& DesktopActivation::getLicenseManager()
+LicenseManager& DesktopActivation::getLicenseManager()
 {
    return licenseManager_;
 }

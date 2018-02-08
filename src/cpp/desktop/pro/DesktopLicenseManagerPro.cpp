@@ -38,16 +38,16 @@ const int kGracePeriodDays = 30;
 
 } // anonymous namespace
 
-DesktopLicenseManager::DesktopLicenseManager()
+LicenseManager::LicenseManager()
 {
    pLicenseInvoker_ = std::make_shared<LicenseCommand>();
 }
 
-DesktopLicenseManager::~DesktopLicenseManager()
+LicenseManager::~LicenseManager()
 {
 }
 
-bool DesktopLicenseManager::locateLicenseManager(
+bool LicenseManager::locateLicenseManager(
       const QStringList& arguments,
       const core::FilePath& installPath,
       bool devMode)
@@ -65,7 +65,7 @@ bool DesktopLicenseManager::locateLicenseManager(
    return true;
 }
 
-void DesktopLicenseManager::detectLicense()
+void LicenseManager::detectLicense()
 {
    desktop::setProxy(&licenseManager_);
 
@@ -120,7 +120,7 @@ void DesktopLicenseManager::detectLicense()
    }
 }
 
-void DesktopLicenseManager::initializeLicenseSystem()
+void LicenseManager::initializeLicenseSystem()
 {
    // "license-manager initialize --userspace"
    QString title = tr("RStudio Pro");
@@ -154,7 +154,7 @@ void DesktopLicenseManager::initializeLicenseSystem()
    }
 }
 
-void DesktopLicenseManager::checkForLicenseKey()
+void LicenseManager::checkForLicenseKey()
 {
    // TODO (gary) also detect if we're using LICENSE_LOCAL_FILE
    QString title = tr("RStudio Pro");
@@ -197,7 +197,7 @@ void DesktopLicenseManager::checkForLicenseKey()
    }
 }
 
-void DesktopLicenseManager::checkServerAdminConfig()
+void LicenseManager::checkServerAdminConfig()
 {
    // Get currently saved license-server, if any
    Error error = getSavedLicenseServer(pMainWindow_,
@@ -252,7 +252,7 @@ void DesktopLicenseManager::checkServerAdminConfig()
    }
 }
 
-void DesktopLicenseManager::autodetectServer()
+void LicenseManager::autodetectServer()
 {
    // TODO (gary)
    // - see if autodetect is disabled via environment variable and/or a setting
@@ -270,7 +270,7 @@ void DesktopLicenseManager::autodetectServer()
    checkLicenseStatus();
 }
 
-void DesktopLicenseManager::checkLicenseStatus()
+void LicenseManager::checkLicenseStatus()
 {
    if (desktop::optionsPro().editLicense())
    {
@@ -301,28 +301,28 @@ void DesktopLicenseManager::checkLicenseStatus()
    }
 }
 
-void DesktopLicenseManager::emitLaunchError(QString message)
+void LicenseManager::emitLaunchError(QString message)
 {
    desktop::activation().emitLaunchError(message);
 
 }
 
-void DesktopLicenseManager::emitLaunchError()
+void LicenseManager::emitLaunchError()
 {
    desktop::activation().emitLaunchError();
 }
 
-bool DesktopLicenseManager::allowProductUsage()
+bool LicenseManager::allowProductUsage()
 {
    return core::activation::allowProductUsage(kGracePeriodDays);
 }
 
-std::string DesktopLicenseManager::currentLicenseStateMessage()
+std::string LicenseManager::currentLicenseStateMessage()
 {
    return core::activation::currentLicenseStateMessage(kGracePeriodDays, kWarningWindowDays);
 }
 
-std::string DesktopLicenseManager::licenseStatus()
+std::string LicenseManager::licenseStatus()
 {
    switch (licenseManager_.mode)
    {
@@ -339,32 +339,32 @@ std::string DesktopLicenseManager::licenseStatus()
          kGracePeriodDays, kWarningWindowDays, true /*includeNonAlert*/);
  }
 
-core::FilePath DesktopLicenseManager::licenseManagerPath() const
+core::FilePath LicenseManager::licenseManagerPath() const
 {
    return licenseManager_.licenseManagerPath;
 }
 
-void DesktopLicenseManager::setMainWindow(QWidget* pMainWindow)
+void LicenseManager::setMainWindow(QWidget* pMainWindow)
 {
    pMainWindow_ = pMainWindow;
 }
 
-core::activation::LicenseMode DesktopLicenseManager::getLicenseMode() const
+core::activation::LicenseMode LicenseManager::getLicenseMode() const
 {
    return licenseManager_.mode;
 }
 
-QString DesktopLicenseManager::getLicenseServer() const
+QString LicenseManager::getLicenseServer() const
 {
    return QString::fromStdString(licenseManager_.licenseServer);
 }
 
-QString DesktopLicenseManager::getLicenseKey() const
+QString LicenseManager::getLicenseKey() const
 {
    return licenseKey_;
 }
 
-Error DesktopLicenseManager::getSavedLicenseServer(
+Error LicenseManager::getSavedLicenseServer(
       QWidget* pParentWidget,
       std::function<void(const std::string& server)> onGotServer,
       std::function<void()> onCancel)
@@ -402,7 +402,7 @@ Error DesktopLicenseManager::getSavedLicenseServer(
    return Success();
 }
 
-Error DesktopLicenseManager::setLicenseServer(
+Error LicenseManager::setLicenseServer(
       QWidget* pParentWidget,
       const std::string& licenseServer,
       std::function<void()> onSet,
@@ -438,7 +438,7 @@ Error DesktopLicenseManager::setLicenseServer(
    return Success();
 }
 
-Error DesktopLicenseManager::activateLicenseKey(
+Error LicenseManager::activateLicenseKey(
       QWidget* pParentWidget,
       const std::string& licenseKey,
       std::function<void()> onSet,
@@ -523,7 +523,7 @@ Error DesktopLicenseManager::activateLicenseKey(
          });
 }
 
-Error DesktopLicenseManager::deactivateLicenseKey(
+Error LicenseManager::deactivateLicenseKey(
       QWidget* pParentWidget,
       std::function<void()> onDeactivated,
       std::function<void()> onError,
@@ -557,7 +557,7 @@ Error DesktopLicenseManager::deactivateLicenseKey(
          });
 }
 
-Error DesktopLicenseManager::clearLicenseServer(
+Error LicenseManager::clearLicenseServer(
       QWidget* pParentWidget,
       std::function<void()> onServerCleared,
       std::function<void()> onError,
@@ -591,7 +591,7 @@ Error DesktopLicenseManager::clearLicenseServer(
          });
 }
 
-void DesktopLicenseManager::showLicenseDialog()
+void LicenseManager::showLicenseDialog()
 {
    DesktopLicenseDialogPro dialog(pMainWindow_);
    dialog.exec();

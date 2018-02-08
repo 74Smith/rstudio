@@ -84,10 +84,10 @@ public:
 /////////////////////////////////////////////////////////////////////////
 
 public:
-   DesktopLicenseManager& getLicenseManager();
+   LicenseManager& getLicenseManager();
 
 private:
-   DesktopLicenseManager licenseManager_;
+   LicenseManager licenseManager_;
 };
 
 } // namespace desktop

@@ -26,10 +26,10 @@ namespace rstudio {
 namespace desktop {
 
 /**
- * DesktopLicenseManager: responsible for detecting and monitoring license status by launching
+ * LicenseManager: responsible for detecting and monitoring license status by launching
  * license-manager and parsing the results.
  */
-class DesktopLicenseManager : public QObject
+class LicenseManager : public QObject
 {
    Q_OBJECT
 
@@ -37,8 +37,8 @@ public Q_SLOTS:
    void detectLicense();
 
 public:
-   DesktopLicenseManager();
-   ~DesktopLicenseManager() override;
+   LicenseManager();
+   ~LicenseManager() override;
 
    // Locate license manager
    bool locateLicenseManager(
