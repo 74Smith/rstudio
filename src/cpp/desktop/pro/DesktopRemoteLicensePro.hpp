@@ -42,7 +42,7 @@ namespace rstudio {
 namespace desktop {
 
 /**
- * DesktopRemoteLicense class deals with floating licenses. Obtains an initial license
+ * RemoteLicense class deals with floating licenses. Obtains an initial license
  * from license-manager then keeps it running and watches for changes in license state.
  *
  * The acquireLicense call can take time due to network conditions, etc., so it will
@@ -52,12 +52,12 @@ namespace desktop {
  * knows what's up, and gives them opportunity to cancel or bring up the license-management
  * dialog if they get tired of waiting. This dialog goes away once a response is received.
  */
-class DesktopRemoteLicense : public QObject
+class RemoteLicense : public QObject
 {
    Q_OBJECT
 public:
-   DesktopRemoteLicense();
-   ~DesktopRemoteLicense() override;
+   RemoteLicense();
+   ~RemoteLicense() override;
 
    void acquireLicense(
          const core::activation::LicenseManager& licenseManager,

@@ -68,11 +68,11 @@ private:
 
 } // anonymous namespace
 
-DesktopRemoteLicense::DesktopRemoteLicense()
+RemoteLicense::RemoteLicense()
 {
 }
 
-DesktopRemoteLicense::~DesktopRemoteLicense()
+RemoteLicense::~RemoteLicense()
 {
    checkInitialLicenseTimer_.stop();
    recheckLicenseTimer_.stop();
@@ -98,7 +98,7 @@ DesktopRemoteLicense::~DesktopRemoteLicense()
    }
 }
 
-void DesktopRemoteLicense::acquireLicense(
+void RemoteLicense::acquireLicense(
       const core::activation::LicenseManager& licenseManager,
       bool firstSession)
 {
@@ -109,12 +109,12 @@ void DesktopRemoteLicense::acquireLicense(
    core::activation::acquireLicense(
       licenseManager,
       safe_convert::numberToString(desktop::optionsPro().getLicenseServerRetrySeconds()),
-      boost::bind(&DesktopRemoteLicense::runLicenseManager, this, _1, _2, _3, _4));
+      boost::bind(&RemoteLicense::runLicenseManager, this, _1, _2, _3, _4));
 
 }
 
 // adapter from Qt Process Handling to core::activation::RunProgramFunction
-core::Error DesktopRemoteLicense::runLicenseManager(
+core::Error RemoteLicense::runLicenseManager(
       const std::string& exe,
       const std::vector<std::string>& args,
       const core::system::ProcessOptions& options,
@@ -154,15 +154,15 @@ core::Error DesktopRemoteLicense::runLicenseManager(
            SIGNAL(finished(int, QProcess::ExitStatus)),
            this, SLOT(onLicenseManagerExited(int, QProcess::ExitStatus)));
    connect(pLicenseManagerProcess_.get(), &QProcess::readyReadStandardOutput,
-           this, &DesktopRemoteLicense::onReadyReadStdOut);
+           this, &RemoteLicense::onReadyReadStdOut);
    connect(pLicenseManagerProcess_.get(), &QProcess::readyReadStandardError,
-           this, &DesktopRemoteLicense::onReadyReadStdErr);
+           this, &RemoteLicense::onReadyReadStdErr);
 
    // Obtaining the response from the intial lease request can take a while if there
    // are network issues, or server is having issues, etc. Check via a timer, and after
    // a brief period, show a status dialog giving user the option to wait or cancel.
    connect(&checkInitialLicenseTimer_, &QTimer::timeout,
-           this, &DesktopRemoteLicense::onCheckForInitialLeaseResponse);
+           this, &RemoteLicense::onCheckForInitialLeaseResponse);
    checkInitialLicenseTimer_.start(0 /*fire when idle*/);
 
    startLeaseAcquisitionTimer_.restart();
@@ -171,7 +171,7 @@ core::Error DesktopRemoteLicense::runLicenseManager(
    return Success();
 }
 
-void DesktopRemoteLicense::onCheckLicense()
+void RemoteLicense::onCheckLicense()
 {
    if (!activation().allowProductUsage())
    {
@@ -180,7 +180,7 @@ void DesktopRemoteLicense::onCheckLicense()
    }
 }
 
-void DesktopRemoteLicense::onLicenseManagerExited(int exitCode, QProcess::ExitStatus exitStatus)
+void RemoteLicense::onLicenseManagerExited(int exitCode, QProcess::ExitStatus exitStatus)
 {
    checkInitialLicenseTimer_.stop();
    recheckLicenseTimer_.stop();
@@ -192,7 +192,7 @@ void DesktopRemoteLicense::onLicenseManagerExited(int exitCode, QProcess::ExitSt
    }
 }
 
-void DesktopRemoteLicense::onReadyReadStdOut()
+void RemoteLicense::onReadyReadStdOut()
 {
    if (cb_.onStdout)
    {
@@ -202,7 +202,7 @@ void DesktopRemoteLicense::onReadyReadStdOut()
    }
 }
 
-void DesktopRemoteLicense::onReadyReadStdErr()
+void RemoteLicense::onReadyReadStdErr()
 {
    if (cb_.onStderr)
    {
@@ -212,7 +212,7 @@ void DesktopRemoteLicense::onReadyReadStdErr()
    }
 }
 
-void DesktopRemoteLicense::onCheckForInitialLeaseResponse()
+void RemoteLicense::onCheckForInitialLeaseResponse()
 {
    if (core::activation::leaseResponse())
    {
@@ -253,12 +253,12 @@ void DesktopRemoteLicense::onCheckForInitialLeaseResponse()
       pWaitingMsgBox_->setInformativeText(tr("Please wait..."));
       pWaitingMsgBox_->setStandardButtons(QMessageBox::Cancel);
       connect(pWaitingMsgBox_.get(), &QDialog::finished,
-                              this, &DesktopRemoteLicense::onWaitingDialogFinished);
+                              this, &RemoteLicense::onWaitingDialogFinished);
       pWaitingMsgBox_->show();
    }
 }
 
-void DesktopRemoteLicense::onWaitingDialogFinished(int result)
+void RemoteLicense::onWaitingDialogFinished(int result)
 {
    if (core::activation::leaseResponse())
    {

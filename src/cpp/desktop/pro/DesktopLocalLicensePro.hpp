@@ -29,11 +29,11 @@ namespace desktop {
 /**
  * Validates a local (product-key based) license, and periodically rechecks it.
  */
-class DesktopLocalLicense : public QObject
+class LocalLicense : public QObject
 {
    Q_OBJECT
 public:
-   DesktopLocalLicense();
+   LocalLicense();
 
    void acquireLicense(const core::activation::LicenseManager& licenseManager,
                        bool firstSession);

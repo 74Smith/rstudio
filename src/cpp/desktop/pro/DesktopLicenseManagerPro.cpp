@@ -282,7 +282,7 @@ void LicenseManager::checkLicenseStatus()
    case core::activation::LICENSE_TRIAL:
    case core::activation::LICENSE_LOCAL:
    case core::activation::LICENSE_LOCAL_FILE:
-      localLicense_.reset(new DesktopLocalLicense());
+      localLicense_.reset(new LocalLicense());
       localLicense_->acquireLicense(licenseManager_, pMainWindow_ == nullptr);
       break;
 
@@ -290,7 +290,7 @@ void LicenseManager::checkLicenseStatus()
    case core::activation::LICENSE_REMOTE_ENV:
    case core::activation::LICENSE_REMOTE_AUTO:
       // acquire our initial lease on the floating license
-      remoteLicense_.reset(new DesktopRemoteLicense());
+      remoteLicense_.reset(new RemoteLicense());
       remoteLicense_->acquireLicense(licenseManager_, pMainWindow_ == nullptr);
       break;
 

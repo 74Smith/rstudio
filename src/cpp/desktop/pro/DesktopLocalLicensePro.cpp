@@ -35,11 +35,11 @@ int localRefreshIntervalMS()
 
 } // anonymous namespace
 
-DesktopLocalLicense::DesktopLocalLicense()
+LocalLicense::LocalLicense()
 {
 }
 
-void DesktopLocalLicense::acquireLicense(
+void LocalLicense::acquireLicense(
       const core::activation::LicenseManager& licenseManager,
       bool firstSession)
 {
@@ -56,20 +56,20 @@ void DesktopLocalLicense::acquireLicense(
 
    pUpdateLicenseTimer_.reset(new QTimer());
    connect(pUpdateLicenseTimer_.get(), &QTimer::timeout,
-           this, &DesktopLocalLicense::onUpdateLicenseState);
+           this, &LocalLicense::onUpdateLicenseState);
    pUpdateLicenseTimer_->start(localRefreshIntervalMS());
    if (firstSession)
       activation().emitLaunchFirstSession();
 }
 
-void DesktopLocalLicense::onUpdateLicenseState()
+void LocalLicense::onUpdateLicenseState()
 {
    updateLicenseState();
    if (!activation().allowProductUsage())
    {
       pUpdateLicenseTimer_->stop();
       disconnect(pUpdateLicenseTimer_.get(), &QTimer::timeout,
-                 this, &DesktopLocalLicense::onUpdateLicenseState);
+                 this, &LocalLicense::onUpdateLicenseState);
 
       // License was lost while using the product. We give an error message and then the
       // application is exited. Upon restart, the user will have the option to manage the
@@ -78,7 +78,7 @@ void DesktopLocalLicense::onUpdateLicenseState()
    }
 }
 
-bool DesktopLocalLicense::updateLicenseState()
+bool LocalLicense::updateLicenseState()
 {
    return core::activation::updateLicenseState(licenseManager_);
 }
