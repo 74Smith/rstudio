@@ -268,12 +268,13 @@ list(REMOVE_ITEM MOC_DESKTOP_HEADER_FILES
 # Pro source files
 set(DESKTOP_SOURCE_FILES ${DESKTOP_SOURCE_FILES}
    pro/DesktopActivateDialogPro.cpp
+   pro/DesktopExtendTrialDialogPro.cpp
    pro/DesktopLicenseCommandPro.cpp
+   pro/DesktopLicenseDialogPro.cpp
    pro/DesktopLicenseManagerPro.cpp
    pro/DesktopLicenseServerDialogPro.cpp
-   pro/DesktopLicenseDialogPro.cpp
-   pro/DesktopExtendTrialDialogPro.cpp
    pro/DesktopLocalLicensePro.cpp
+   pro/DesktopOfflineActivationDialogPro.cpp
    pro/DesktopOptionsPro.cpp
    pro/DesktopRemoteLicensePro.cpp
    pro/DesktopUtilsPro.cpp
@@ -294,9 +295,10 @@ qt5_wrap_ui(DESKTOP_UI_SOURCES
    DesktopChooseRHome.ui
    DesktopInputDialog.ui
    pro/DesktopActivateDialogPro.ui
+   pro/DesktopExtendTrialDialogPro.ui
    pro/DesktopLicenseDialogPro.ui
    pro/DesktopLicenseServerDialogPro.ui
-   pro/DesktopExtendTrialDialogPro.ui
+   pro/DesktopOfflineActivationDialogPro.ui
 )
 
 set(DESKTOP_RESOURCES_FILES desktop.qrc)

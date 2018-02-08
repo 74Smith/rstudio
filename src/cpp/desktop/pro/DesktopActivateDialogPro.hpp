@@ -38,6 +38,7 @@ public:
 public Q_SLOTS:
    void accept();
    void textEdited(const QString& text);
+   void offlineActivation();
 
 Q_SIGNALS:
 

@@ -22,6 +22,9 @@
   <property name="windowTitle">
    <string>Manage RStudio License</string>
   </property>
+  <property name="modal">
+   <bool>true</bool>
+  </property>
   <layout class="QVBoxLayout" name="verticalLayout_3">
    <item>
     <widget class="QTabWidget" name="licenseTypeTab">

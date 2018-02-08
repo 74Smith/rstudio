@@ -19,6 +19,7 @@
 #include <QPushButton>
 #include "DesktopActivationOverlay.hpp"
 #include "DesktopUtils.hpp"
+#include "pro/DesktopOfflineActivationDialogPro.hpp"
 
 namespace rstudio {
 namespace desktop {
@@ -30,6 +31,12 @@ DesktopActivateDialogPro::DesktopActivateDialogPro(QWidget *parent) :
    ui->setupUi(this);
    ui->buttonBox->button(QDialogButtonBox::Ok)->setEnabled(false);
    ui->buttonBox->button(QDialogButtonBox::Ok)->setText(tr("Activate"));
+
+   QPushButton* pOfflineActivate = new QPushButton(tr("Offline Activation..."));
+   ui->buttonBox->addButton(pOfflineActivate, QDialogButtonBox::ActionRole);
+   connect(pOfflineActivate, &QPushButton::clicked,
+           this, &DesktopActivateDialogPro::offlineActivation);
+
    connect(ui->licenseKeyLineEdit, &QLineEdit::textEdited,
            this, &DesktopActivateDialogPro::textEdited);
 }
@@ -66,6 +73,13 @@ void DesktopActivateDialogPro::textEdited(const QString& text)
 bool DesktopActivateDialogPro::didActivate() const
 {
    return didActivate_;
+}
+
+void DesktopActivateDialogPro::offlineActivation()
+{
+   QString key = ui->licenseKeyLineEdit->text().trimmed();
+   OfflineActivationDialog dialog(this, key);
+   dialog.exec();
 }
 
 } // desktop
