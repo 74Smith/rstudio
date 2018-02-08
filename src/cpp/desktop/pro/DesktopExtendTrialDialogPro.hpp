@@ -19,24 +19,22 @@
 #include <QDialog>
 
 namespace Ui {
-class DesktopExtendTrialDialogPro;
+class ExtendTrialDialog;
 }
 
 namespace rstudio {
 namespace desktop {
 
-void showExtendTrialDialog(QWidget* pParent);
-
-class DesktopExtendTrialDialogPro : public QDialog
+class ExtendTrialDialog : public QDialog
 {
    Q_OBJECT
 
 public:
-   explicit DesktopExtendTrialDialogPro(QWidget *parent = 0);
-   ~DesktopExtendTrialDialogPro();
+   explicit ExtendTrialDialog(QWidget *parent = 0);
+   ~ExtendTrialDialog();
 
 private:
-   Ui::DesktopExtendTrialDialogPro *ui;
+   Ui::ExtendTrialDialog *ui;
 };
 
 } // desktop

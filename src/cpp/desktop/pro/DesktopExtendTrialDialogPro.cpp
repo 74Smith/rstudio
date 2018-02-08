@@ -1,5 +1,5 @@
 /*
- * DesktopExtendTrialDialogPro.cpp
+ * DialogExtendTrialDialogPro.cpp
  *
  * Copyright (C) 2009-18 by RStudio, Inc.
  *
@@ -19,20 +19,14 @@
 namespace rstudio {
 namespace desktop {
 
-void showExtendTrialDialog(QWidget* pParent)
-{
-   DesktopExtendTrialDialogPro dialog(pParent);
-   dialog.exec();
-}
-
-DesktopExtendTrialDialogPro::DesktopExtendTrialDialogPro(QWidget *parent) :
+ExtendTrialDialog::ExtendTrialDialog(QWidget *parent) :
    QDialog(parent),
-   ui(new Ui::DesktopExtendTrialDialogPro)
+   ui(new Ui::ExtendTrialDialog)
 {
    ui->setupUi(this);
 }
 
-DesktopExtendTrialDialogPro::~DesktopExtendTrialDialogPro()
+ExtendTrialDialog::~ExtendTrialDialog()
 {
    delete ui;
 }

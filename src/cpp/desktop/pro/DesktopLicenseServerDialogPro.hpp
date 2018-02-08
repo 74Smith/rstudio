@@ -19,13 +19,13 @@
 #include <QDialog>
 
 namespace Ui {
-class DesktopLicenseServerDialogPro;
+class LicenseServerDialog;
 }
 
 namespace rstudio {
 namespace desktop {
 
-class DesktopLicenseServerDialogPro : public QDialog
+class LicenseServerDialog : public QDialog
 {
    Q_OBJECT
 
@@ -34,13 +34,13 @@ public Q_SLOTS:
    void textEdited(const QString& text);
 
 public:
-   explicit DesktopLicenseServerDialogPro(QWidget *parent = 0);
-   ~DesktopLicenseServerDialogPro();
+   explicit LicenseServerDialog(QWidget *parent = 0);
+   ~LicenseServerDialog();
 
    bool didChangeServer() const;
 
 private:
-   Ui::DesktopLicenseServerDialogPro *ui;
+   Ui::LicenseServerDialog *ui;
    bool didChange_ = false;
    QString originalServer_;
 };

@@ -25,36 +25,36 @@
 namespace rstudio {
 namespace desktop {
 
-DesktopLicenseDialogPro::DesktopLicenseDialogPro(QWidget *parent) :
+LicenseDialog::LicenseDialog(QWidget *parent) :
    QDialog(parent),
-   ui(new Ui::DesktopLicenseDialogPro)
+   ui(new Ui::LicenseDialog)
 {
    ui->setupUi(this);
    updateDisplay();
 
    connect(ui->extendTrialButton, &QPushButton::clicked,
-           this, &DesktopLicenseDialogPro::extendTrial);
+           this, &LicenseDialog::extendTrial);
    connect(ui->activateButton, &QPushButton::clicked,
-           this, &DesktopLicenseDialogPro::activate);
+           this, &LicenseDialog::activate);
    connect(ui->serverButton, &QPushButton::clicked,
-           this, &DesktopLicenseDialogPro::editServer);
+           this, &LicenseDialog::editServer);
    connect(ui->deactivateButton, &QPushButton::clicked,
-           this, &DesktopLicenseDialogPro::deactivate);
+           this, &LicenseDialog::deactivate);
    connect(ui->editServerButton, &QPushButton::clicked,
-           this, &DesktopLicenseDialogPro::editServer);
+           this, &LicenseDialog::editServer);
    connect(ui->clearServerButton, &QPushButton::clicked,
-           this, &DesktopLicenseDialogPro::clearServer);
+           this, &LicenseDialog::clearServer);
 
    connect(ui->licenseTypeTab, &QTabWidget::currentChanged,
-           this, &DesktopLicenseDialogPro::currentTabChanged);
+           this, &LicenseDialog::currentTabChanged);
 }
 
-DesktopLicenseDialogPro::~DesktopLicenseDialogPro()
+LicenseDialog::~LicenseDialog()
 {
    delete ui;
 }
 
-void DesktopLicenseDialogPro::updateDisplay()
+void LicenseDialog::updateDisplay()
 {
    QString subtabName;
    auto mode = desktop::activation().getLicenseManager().getLicenseMode();
@@ -122,7 +122,7 @@ void DesktopLicenseDialogPro::updateDisplay()
    }
 }
 
-void DesktopLicenseDialogPro::currentTabChanged(int index)
+void LicenseDialog::currentTabChanged(int index)
 {
    Q_UNUSED(index);
    QWidget* pCurrentTab = ui->licenseTypeTab->currentWidget();
@@ -162,14 +162,15 @@ void DesktopLicenseDialogPro::currentTabChanged(int index)
    }
 }
 
-void DesktopLicenseDialogPro::extendTrial()
+void LicenseDialog::extendTrial()
 {
-   showExtendTrialDialog(this);
+   ExtendTrialDialog dialog(this);
+   dialog.exec();
 }
 
-void DesktopLicenseDialogPro::activate()
+void LicenseDialog::activate()
 {
-   DesktopActivateDialogPro dialog(this);
+   ActivateDialog dialog(this);
    dialog.exec();
    if (dialog.didActivate())
    {
@@ -178,7 +179,7 @@ void DesktopLicenseDialogPro::activate()
    }
 }
 
-void DesktopLicenseDialogPro::deactivate()
+void LicenseDialog::deactivate()
 {
    if (showYesNoDialog(
           QMessageBox::Question,
@@ -206,9 +207,9 @@ void DesktopLicenseDialogPro::deactivate()
    }
 }
 
-void DesktopLicenseDialogPro::editServer()
+void LicenseDialog::editServer()
 {
-   DesktopLicenseServerDialogPro dialog(this);
+   LicenseServerDialog dialog(this);
    dialog.exec();
    if (dialog.didChangeServer())
    {
@@ -217,7 +218,7 @@ void DesktopLicenseDialogPro::editServer()
    }
 }
 
-void DesktopLicenseDialogPro::clearServer()
+void LicenseDialog::clearServer()
 {
    if (showYesNoDialog(
           QMessageBox::Question,

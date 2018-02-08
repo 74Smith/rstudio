@@ -24,9 +24,9 @@
 namespace rstudio {
 namespace desktop {
 
-DesktopActivateDialogPro::DesktopActivateDialogPro(QWidget *parent) :
+ActivateDialog::ActivateDialog(QWidget *parent) :
    QDialog(parent),
-   ui(new Ui::DesktopActivateDialogPro)
+   ui(new Ui::ActivateDialog)
 {
    ui->setupUi(this);
    ui->buttonBox->button(QDialogButtonBox::Ok)->setEnabled(false);
@@ -35,18 +35,18 @@ DesktopActivateDialogPro::DesktopActivateDialogPro(QWidget *parent) :
    QPushButton* pOfflineActivate = new QPushButton(tr("Offline Activation..."));
    ui->buttonBox->addButton(pOfflineActivate, QDialogButtonBox::ActionRole);
    connect(pOfflineActivate, &QPushButton::clicked,
-           this, &DesktopActivateDialogPro::offlineActivation);
+           this, &ActivateDialog::offlineActivation);
 
    connect(ui->licenseKeyLineEdit, &QLineEdit::textEdited,
-           this, &DesktopActivateDialogPro::textEdited);
+           this, &ActivateDialog::textEdited);
 }
 
-DesktopActivateDialogPro::~DesktopActivateDialogPro()
+ActivateDialog::~ActivateDialog()
 {
    delete ui;
 }
 
-void DesktopActivateDialogPro::accept()
+void ActivateDialog::accept()
 {
    QString key = ui->licenseKeyLineEdit->text().trimmed();
    core::Error error = desktop::activation().getLicenseManager().activateLicenseKey(
@@ -63,19 +63,19 @@ void DesktopActivateDialogPro::accept()
          });
 }
 
-void DesktopActivateDialogPro::textEdited(const QString& text)
+void ActivateDialog::textEdited(const QString& text)
 {
    QString key = ui->licenseKeyLineEdit->text().trimmed();
    bool haveText = key.length() > 0;
    ui->buttonBox->button(QDialogButtonBox::Ok)->setEnabled(haveText);
 }
 
-bool DesktopActivateDialogPro::didActivate() const
+bool ActivateDialog::didActivate() const
 {
    return didActivate_;
 }
 
-void DesktopActivateDialogPro::offlineActivation()
+void ActivateDialog::offlineActivation()
 {
    QString key = ui->licenseKeyLineEdit->text().trimmed();
    OfflineActivationDialog dialog(this, key);

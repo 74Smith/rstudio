@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ui version="4.0">
- <class>DesktopExtendTrialDialogPro</class>
- <widget class="QDialog" name="DesktopExtendTrialDialogPro">
+ <class>ExtendTrialDialog</class>
+ <widget class="QDialog" name="ExtendTrialDialog">
   <property name="geometry">
    <rect>
     <x>0</x>
@@ -51,7 +51,7 @@
   <connection>
    <sender>buttonBox</sender>
    <signal>accepted()</signal>
-   <receiver>DesktopExtendTrialDialogPro</receiver>
+   <receiver>ExtendTrialDialog</receiver>
    <slot>accept()</slot>
    <hints>
     <hint type="sourcelabel">
@@ -67,7 +67,7 @@
   <connection>
    <sender>buttonBox</sender>
    <signal>rejected()</signal>
-   <receiver>DesktopExtendTrialDialogPro</receiver>
+   <receiver>ExtendTrialDialog</receiver>
    <slot>reject()</slot>
    <hints>
     <hint type="sourcelabel">

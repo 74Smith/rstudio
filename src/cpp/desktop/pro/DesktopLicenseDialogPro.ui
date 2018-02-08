@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ui version="4.0">
- <class>DesktopLicenseDialogPro</class>
- <widget class="QDialog" name="DesktopLicenseDialogPro">
+ <class>LicenseDialog</class>
+ <widget class="QDialog" name="LicenseDialog">
   <property name="windowModality">
    <enum>Qt::WindowModal</enum>
   </property>
@@ -370,7 +370,7 @@
   <connection>
    <sender>buttonBox</sender>
    <signal>accepted()</signal>
-   <receiver>DesktopLicenseDialogPro</receiver>
+   <receiver>LicenseDialog</receiver>
    <slot>accept()</slot>
    <hints>
     <hint type="sourcelabel">
@@ -386,7 +386,7 @@
   <connection>
    <sender>buttonBox</sender>
    <signal>rejected()</signal>
-   <receiver>DesktopLicenseDialogPro</receiver>
+   <receiver>LicenseDialog</receiver>
    <slot>reject()</slot>
    <hints>
     <hint type="sourcelabel">

@@ -22,9 +22,9 @@
 namespace rstudio {
 namespace desktop {
 
-DesktopLicenseServerDialogPro::DesktopLicenseServerDialogPro(QWidget *parent) :
+LicenseServerDialog::LicenseServerDialog(QWidget *parent) :
    QDialog(parent),
-   ui(new Ui::DesktopLicenseServerDialogPro)
+   ui(new Ui::LicenseServerDialog)
 {
    ui->setupUi(this);
    ui->buttonBox->button(QDialogButtonBox::Ok)->setEnabled(false);
@@ -32,15 +32,15 @@ DesktopLicenseServerDialogPro::DesktopLicenseServerDialogPro(QWidget *parent) :
    ui->licenseServerLineEdit->setText(originalServer_);
 
    connect(ui->licenseServerLineEdit, &QLineEdit::textEdited,
-           this, &DesktopLicenseServerDialogPro::textEdited);
+           this, &LicenseServerDialog::textEdited);
 }
 
-DesktopLicenseServerDialogPro::~DesktopLicenseServerDialogPro()
+LicenseServerDialog::~LicenseServerDialog()
 {
    delete ui;
 }
 
-void DesktopLicenseServerDialogPro::accept()
+void LicenseServerDialog::accept()
 {
    QString server = ui->licenseServerLineEdit->text().trimmed();
    if (originalServer_ == server)
@@ -63,13 +63,13 @@ void DesktopLicenseServerDialogPro::accept()
          });
 }
 
-void DesktopLicenseServerDialogPro::textEdited(const QString& text)
+void LicenseServerDialog::textEdited(const QString& text)
 {
    QString server = ui->licenseServerLineEdit->text().trimmed();
    bool haveText = server.length() > 0;
    ui->buttonBox->button(QDialogButtonBox::Ok)->setEnabled(haveText);
 }
-bool DesktopLicenseServerDialogPro::didChangeServer() const
+bool LicenseServerDialog::didChangeServer() const
 {
    return didChange_;
 }

@@ -593,7 +593,7 @@ Error LicenseManager::clearLicenseServer(
 
 void LicenseManager::showLicenseDialog()
 {
-   DesktopLicenseDialogPro dialog(pMainWindow_);
+   LicenseDialog dialog(pMainWindow_);
    dialog.exec();
 }
 

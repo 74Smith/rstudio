@@ -19,19 +19,19 @@
 #include <QDialog>
 
 namespace Ui {
-class DesktopActivateDialogPro;
+class ActivateDialog;
 }
 
 namespace rstudio {
 namespace desktop {
 
-class DesktopActivateDialogPro : public QDialog
+class ActivateDialog : public QDialog
 {
    Q_OBJECT
 
 public:
-   explicit DesktopActivateDialogPro(QWidget *parent = 0);
-   ~DesktopActivateDialogPro();
+   explicit ActivateDialog(QWidget *parent = 0);
+   ~ActivateDialog();
 
    bool didActivate() const;
 
@@ -43,7 +43,7 @@ public Q_SLOTS:
 Q_SIGNALS:
 
 private:
-   Ui::DesktopActivateDialogPro *ui;
+   Ui::ActivateDialog *ui;
    bool didActivate_ = false;
 };
 
