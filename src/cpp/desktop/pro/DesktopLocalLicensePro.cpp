@@ -41,9 +41,10 @@ LocalLicense::LocalLicense()
 
 void LocalLicense::acquireLicense(
       const core::activation::LicenseManager& licenseManager,
-      bool firstSession)
+      QWidget* pMainWindow)
 {
    licenseManager_ = licenseManager;
+   pMainWindow_ = pMainWindow;
    updateLicenseState();
 
    if (!activation().allowProductUsage())
@@ -54,12 +55,16 @@ void LocalLicense::acquireLicense(
       return;
    }
 
-   pUpdateLicenseTimer_.reset(new QTimer());
-   connect(pUpdateLicenseTimer_.get(), &QTimer::timeout,
+   connect(&updateLicenseTimer_, &QTimer::timeout,
            this, &LocalLicense::onUpdateLicenseState);
-   pUpdateLicenseTimer_->start(localRefreshIntervalMS());
-   if (firstSession)
+   updateLicenseTimer_.start(localRefreshIntervalMS());
+   if (!pMainWindow) // no main window yet
       activation().emitLaunchFirstSession();
+}
+
+void LocalLicense::setMainWindow(QWidget* pMainWindow)
+{
+   pMainWindow_ = pMainWindow;
 }
 
 void LocalLicense::onUpdateLicenseState()
@@ -67,13 +72,11 @@ void LocalLicense::onUpdateLicenseState()
    updateLicenseState();
    if (!activation().allowProductUsage())
    {
-      pUpdateLicenseTimer_->stop();
-      disconnect(pUpdateLicenseTimer_.get(), &QTimer::timeout,
-                 this, &LocalLicense::onUpdateLicenseState);
+      updateLicenseTimer_.stop();
 
       // License was lost while using the product. We give an error message and then the
       // application is exited. Upon restart, the user will have the option to manage the
-      // license. Overall this will be a rare occurence.
+      // license. This should be a rare occurence.
       activation().emitLicenseLostSignal();
    }
 }
@@ -82,7 +85,6 @@ bool LocalLicense::updateLicenseState()
 {
    return core::activation::updateLicenseState(licenseManager_);
 }
-
 
 } // namespace desktop
 } // namespace rstudio

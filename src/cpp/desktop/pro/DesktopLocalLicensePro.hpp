@@ -19,8 +19,6 @@
 #include <QObject>
 #include <QTimer>
 
-#include <boost/scoped_ptr.hpp>
-
 #include <core/activation/LicenseManager.hpp>
 
 namespace rstudio {
@@ -36,7 +34,9 @@ public:
    LocalLicense();
 
    void acquireLicense(const core::activation::LicenseManager& licenseManager,
-                       bool firstSession);
+                       QWidget* pMainWindow);
+
+   void setMainWindow(QWidget* pMainWindow);
 
 private Q_SLOTS:
    void onUpdateLicenseState();
@@ -46,7 +46,8 @@ private:
 
 private:
    core::activation::LicenseManager licenseManager_;
-   boost::scoped_ptr<QTimer> pUpdateLicenseTimer_;
+   QTimer updateLicenseTimer_;
+   QWidget* pMainWindow_ = nullptr;
 };
 
 } // namespace desktop

@@ -100,9 +100,9 @@ RemoteLicense::~RemoteLicense()
 
 void RemoteLicense::acquireLicense(
       const core::activation::LicenseManager& licenseManager,
-      bool firstSession)
+      QWidget* pMainWindow)
 {
-   firstSession_ = firstSession;
+   pMainWindow_ = pMainWindow;
 
    // Floating license server keeps running once started. We supply a function to
    // perform the startup.
@@ -110,7 +110,11 @@ void RemoteLicense::acquireLicense(
       licenseManager,
       safe_convert::numberToString(desktop::optionsPro().getLicenseServerRetrySeconds()),
       boost::bind(&RemoteLicense::runLicenseManager, this, _1, _2, _3, _4));
+}
 
+void RemoteLicense::setMainWindow(QWidget* pMainWindow)
+{
+   pMainWindow_ = pMainWindow;
 }
 
 // adapter from Qt Process Handling to core::activation::RunProgramFunction
@@ -225,10 +229,9 @@ void RemoteLicense::onCheckForInitialLeaseResponse()
 
       if (activation().allowProductUsage())
       {
-         if (firstSession_)
+         if (!pMainWindow_)
          {
             activation().emitLaunchFirstSession();
-            firstSession_ = false;
          }
 
          // schedule periodic tests of license state (to catch losing the lease)

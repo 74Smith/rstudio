@@ -61,7 +61,9 @@ public:
 
    void acquireLicense(
          const core::activation::LicenseManager& licenseManager,
-         bool firstSession);
+         QWidget* pMainWindow);
+
+   void setMainWindow(QWidget* pMainWindow);
 
 public Q_SLOTS:
    void onLicenseManagerExited(int exitCode, QProcess::ExitStatus exitStatus);
@@ -88,7 +90,7 @@ private:
    core::system::ProcessCallbacks cb_;
    QElapsedTimer startLeaseAcquisitionTimer_;
    boost::scoped_ptr<QMessageBox> pWaitingMsgBox_;
-   bool firstSession_ = true;
+   QWidget* pMainWindow_ = nullptr;
 };
 
 } // namespace desktop

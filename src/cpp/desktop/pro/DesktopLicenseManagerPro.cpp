@@ -67,6 +67,9 @@ bool LicenseManager::locateLicenseManager(
 
 void LicenseManager::detectLicense()
 {
+   pLocalLicense_.reset(nullptr);
+   pRemoteLicense_.reset(nullptr);
+
    desktop::setProxy(&licenseManager_);
 
    QString title = tr("RStudio Pro");
@@ -282,16 +285,16 @@ void LicenseManager::checkLicenseStatus()
    case core::activation::LICENSE_TRIAL:
    case core::activation::LICENSE_LOCAL:
    case core::activation::LICENSE_LOCAL_FILE:
-      localLicense_.reset(new LocalLicense());
-      localLicense_->acquireLicense(licenseManager_, pMainWindow_ == nullptr);
+      pLocalLicense_.reset(new LocalLicense());
+      pLocalLicense_->acquireLicense(licenseManager_, pMainWindow_);
       break;
 
    case core::activation::LICENSE_REMOTE:
    case core::activation::LICENSE_REMOTE_ENV:
    case core::activation::LICENSE_REMOTE_AUTO:
       // acquire our initial lease on the floating license
-      remoteLicense_.reset(new RemoteLicense());
-      remoteLicense_->acquireLicense(licenseManager_, pMainWindow_ == nullptr);
+      pRemoteLicense_.reset(new RemoteLicense());
+      pRemoteLicense_->acquireLicense(licenseManager_, pMainWindow_);
       break;
 
    case core::activation::LICENSE_UNKNOWN:
@@ -347,6 +350,10 @@ core::FilePath LicenseManager::licenseManagerPath() const
 void LicenseManager::setMainWindow(QWidget* pMainWindow)
 {
    pMainWindow_ = pMainWindow;
+   if (pLocalLicense_)
+      pLocalLicense_->setMainWindow(pMainWindow);
+   if (pRemoteLicense_)
+      pRemoteLicense_->setMainWindow(pMainWindow);
 }
 
 core::activation::LicenseMode LicenseManager::getLicenseMode() const

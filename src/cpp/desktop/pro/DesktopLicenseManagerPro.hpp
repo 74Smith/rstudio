@@ -122,8 +122,8 @@ private:
    core::activation::LicenseManager licenseManager_;
    std::shared_ptr<LicenseCommand> pLicenseInvoker_;
 
-   boost::scoped_ptr<LocalLicense> localLicense_;
-   boost::scoped_ptr<RemoteLicense> remoteLicense_;
+   std::unique_ptr<LocalLicense> pLocalLicense_;
+   std::unique_ptr<RemoteLicense> pRemoteLicense_;
 
    QString licenseKey_;
 
