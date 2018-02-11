@@ -17,7 +17,6 @@
 
 #include <core/system/Environment.hpp>
 #include <core/activation/Activation.hpp>
-#include <core/activation/LicenseError.hpp>
 
 #include <boost/algorithm/string/trim.hpp>
 
@@ -67,9 +66,7 @@ bool LicenseManager::locateLicenseManager(
 
 void LicenseManager::detectLicense()
 {
-   pLocalLicense_.reset(nullptr);
-   pRemoteLicense_.reset(nullptr);
-
+   pLicense_.reset(nullptr);
    desktop::setProxy(&licenseManager_);
 
    QString title = tr("RStudio Pro");
@@ -285,23 +282,24 @@ void LicenseManager::checkLicenseStatus()
    case core::activation::LICENSE_TRIAL:
    case core::activation::LICENSE_LOCAL:
    case core::activation::LICENSE_LOCAL_FILE:
-      pLocalLicense_.reset(new LocalLicense());
-      pLocalLicense_->acquireLicense(licenseManager_, pMainWindow_);
+      pLicense_.reset(new LocalLicense(licenseManager_, pMainWindow_));
       break;
 
    case core::activation::LICENSE_REMOTE:
    case core::activation::LICENSE_REMOTE_ENV:
    case core::activation::LICENSE_REMOTE_AUTO:
-      // acquire our initial lease on the floating license
-      pRemoteLicense_.reset(new RemoteLicense());
-      pRemoteLicense_->acquireLicense(licenseManager_, pMainWindow_);
+      pLicense_.reset(new RemoteLicense(licenseManager_, pMainWindow_));
       break;
 
    case core::activation::LICENSE_UNKNOWN:
    default:
       emitLaunchError(tr("Unsupported license type."));
-      break;
+      return;
    }
+
+   // obtain initial license; if successful will trigger first session, if needed; otherwise
+   // shows the license dialog (or exits if there's a critical error)
+   pLicense_->acquireLicense();
 }
 
 void LicenseManager::emitLaunchError(QString message)
@@ -350,10 +348,8 @@ core::FilePath LicenseManager::licenseManagerPath() const
 void LicenseManager::setMainWindow(QWidget* pMainWindow)
 {
    pMainWindow_ = pMainWindow;
-   if (pLocalLicense_)
-      pLocalLicense_->setMainWindow(pMainWindow);
-   if (pRemoteLicense_)
-      pRemoteLicense_->setMainWindow(pMainWindow);
+   if (pLicense_)
+      pLicense_->setMainWindow(pMainWindow);
 }
 
 core::activation::LicenseMode LicenseManager::getLicenseMode() const

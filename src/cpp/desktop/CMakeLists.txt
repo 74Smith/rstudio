@@ -269,6 +269,7 @@ list(REMOVE_ITEM MOC_DESKTOP_HEADER_FILES
 set(DESKTOP_SOURCE_FILES ${DESKTOP_SOURCE_FILES}
    pro/DesktopActivateDialogPro.cpp
    pro/DesktopExtendTrialDialogPro.cpp
+   pro/DesktopLicensePro.cpp
    pro/DesktopLicenseCommandPro.cpp
    pro/DesktopLicenseDialogPro.cpp
    pro/DesktopLicenseManagerPro.cpp

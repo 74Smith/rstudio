@@ -15,23 +15,11 @@
 
 #include "DesktopUtils.hpp"
 
-#include <QPointer>
-#include <QProcess>
 #include <QPushButton>
 #include <QTimer>
-#include <QEventLoop>
 #include <QDesktopServices>
 
-#include <boost/atomic.hpp>
-#include <boost/foreach.hpp>
-#include <boost/thread.hpp>
-#include <boost/ref.hpp>
-
-#include <core/Error.hpp>
-#include <core/FilePath.hpp>
 #include <core/FileSerializer.hpp>
-#include <core/system/Process.hpp>
-#include <core/system/System.hpp>
 #include <core/system/Environment.hpp>
 
 #include "DesktopOptions.hpp"

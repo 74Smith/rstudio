@@ -121,12 +121,8 @@ private:
 private:
    core::activation::LicenseManager licenseManager_;
    std::shared_ptr<LicenseCommand> pLicenseInvoker_;
-
-   std::unique_ptr<LocalLicense> pLocalLicense_;
-   std::unique_ptr<RemoteLicense> pRemoteLicense_;
-
+   std::unique_ptr<License> pLicense_;
    QString licenseKey_;
-
    QWidget* pMainWindow_ = nullptr;
 };
 

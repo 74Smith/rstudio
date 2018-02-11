@@ -26,7 +26,7 @@
 
 #include <core/system/Process.hpp>
 
-#include "DesktopOptionsPro.hpp"
+#include "pro/DesktopLicensePro.hpp"
 
 namespace rstudio {
 namespace core {
@@ -52,18 +52,18 @@ namespace desktop {
  * knows what's up, and gives them opportunity to cancel or bring up the license-management
  * dialog if they get tired of waiting. This dialog goes away once a response is received.
  */
-class RemoteLicense : public QObject
+class RemoteLicense final : public License
 {
    Q_OBJECT
-public:
-   RemoteLicense();
-   ~RemoteLicense() override;
 
-   void acquireLicense(
+public:
+   RemoteLicense(
          const core::activation::LicenseManager& licenseManager,
          QWidget* pMainWindow);
 
-   void setMainWindow(QWidget* pMainWindow);
+   ~RemoteLicense() override;
+
+   void acquireLicense() override;
 
 public Q_SLOTS:
    void onLicenseManagerExited(int exitCode, QProcess::ExitStatus exitStatus);
@@ -90,7 +90,6 @@ private:
    core::system::ProcessCallbacks cb_;
    QElapsedTimer startLeaseAcquisitionTimer_;
    boost::scoped_ptr<QMessageBox> pWaitingMsgBox_;
-   QWidget* pMainWindow_ = nullptr;
 };
 
 } // namespace desktop

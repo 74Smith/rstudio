@@ -23,17 +23,12 @@
 #include <core/FileSerializer.hpp>
 #include <core/system/Environment.hpp>
 #include <core/system/ParentProcessMonitor.hpp>
-#include <core/system/System.hpp>
 #include <core/r_util/RUserData.hpp>
 
-#include <QProcess>
 #include <QPushButton>
-#include <QtNetwork/QTcpSocket>
 
-#include "DesktopUtils.hpp"
 #include "DesktopOptions.hpp"
 #include "DesktopSlotBinders.hpp"
-#include "DesktopGwtCallback.hpp"
 #include "DesktopActivationOverlay.hpp"
 
 #define RUN_DIAGNOSTICS_LOG(message) if (desktop::options().runDiagnostics()) \

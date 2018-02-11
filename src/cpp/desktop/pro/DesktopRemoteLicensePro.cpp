@@ -16,14 +16,11 @@
 #include "DesktopRemoteLicensePro.hpp"
 
 #include <QApplication>
-#include <QPushButton>
 
 #include <boost/bind.hpp>
 
 #include <core/activation/Activation.hpp>
-#include <core/Error.hpp>
 #include <core/SafeConvert.hpp>
-#include <core/activation/LicenseManager.hpp>
 
 #include "DesktopActivationOverlay.hpp"
 #include "DesktopUtils.hpp"
@@ -68,7 +65,10 @@ private:
 
 } // anonymous namespace
 
-RemoteLicense::RemoteLicense()
+RemoteLicense::RemoteLicense(
+      const core::activation::LicenseManager& licenseManager,
+      QWidget* pMainWindow) :
+   License(licenseManager, pMainWindow)
 {
 }
 
@@ -98,23 +98,14 @@ RemoteLicense::~RemoteLicense()
    }
 }
 
-void RemoteLicense::acquireLicense(
-      const core::activation::LicenseManager& licenseManager,
-      QWidget* pMainWindow)
+void RemoteLicense::acquireLicense()
 {
-   pMainWindow_ = pMainWindow;
-
    // Floating license server keeps running once started. We supply a function to
    // perform the startup.
    core::activation::acquireLicense(
-      licenseManager,
+      licenseManager_,
       safe_convert::numberToString(desktop::optionsPro().getLicenseServerRetrySeconds()),
       boost::bind(&RemoteLicense::runLicenseManager, this, _1, _2, _3, _4));
-}
-
-void RemoteLicense::setMainWindow(QWidget* pMainWindow)
-{
-   pMainWindow_ = pMainWindow;
 }
 
 // adapter from Qt Process Handling to core::activation::RunProgramFunction

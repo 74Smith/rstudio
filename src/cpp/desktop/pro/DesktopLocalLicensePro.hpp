@@ -20,6 +20,7 @@
 #include <QTimer>
 
 #include <core/activation/LicenseManager.hpp>
+#include "pro/DesktopLicensePro.hpp"
 
 namespace rstudio {
 namespace desktop {
@@ -27,16 +28,15 @@ namespace desktop {
 /**
  * Validates a local (product-key based) license, and periodically rechecks it.
  */
-class LocalLicense : public QObject
+class LocalLicense final : public License
 {
    Q_OBJECT
+
 public:
-   LocalLicense();
+   LocalLicense(const core::activation::LicenseManager& licenseManager,
+                QWidget* pMainWindow);
 
-   void acquireLicense(const core::activation::LicenseManager& licenseManager,
-                       QWidget* pMainWindow);
-
-   void setMainWindow(QWidget* pMainWindow);
+   void acquireLicense() override;
 
 private Q_SLOTS:
    void onUpdateLicenseState();
@@ -45,9 +45,7 @@ private:
    bool updateLicenseState();
 
 private:
-   core::activation::LicenseManager licenseManager_;
    QTimer updateLicenseTimer_;
-   QWidget* pMainWindow_ = nullptr;
 };
 
 } // namespace desktop

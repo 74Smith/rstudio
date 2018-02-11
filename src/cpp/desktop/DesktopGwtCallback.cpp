@@ -15,20 +15,16 @@
 
 #include "DesktopGwtCallback.hpp"
 
-#include <algorithm>
-
 #ifdef _WIN32
 #include <shlobj.h>
 #endif
 
 #include <boost/foreach.hpp>
 
-#include <QClipboard>
 #include <QFileDialog>
 #include <QMessageBox>
 #include <QApplication>
 #include <QAbstractButton>
-#include <QJsonObject>
 
 #include <QtPrintSupport/QPrinter>
 #include <QtPrintSupport/QPrintPreviewDialog>

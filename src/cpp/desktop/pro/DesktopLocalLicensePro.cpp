@@ -35,16 +35,14 @@ int localRefreshIntervalMS()
 
 } // anonymous namespace
 
-LocalLicense::LocalLicense()
+LocalLicense::LocalLicense(
+      const core::activation::LicenseManager& licenseManager, QWidget* pMainWindow)
+   : License(licenseManager, pMainWindow)
 {
 }
 
-void LocalLicense::acquireLicense(
-      const core::activation::LicenseManager& licenseManager,
-      QWidget* pMainWindow)
+void LocalLicense::acquireLicense()
 {
-   licenseManager_ = licenseManager;
-   pMainWindow_ = pMainWindow;
    updateLicenseState();
 
    if (!activation().allowProductUsage())
@@ -58,13 +56,8 @@ void LocalLicense::acquireLicense(
    connect(&updateLicenseTimer_, &QTimer::timeout,
            this, &LocalLicense::onUpdateLicenseState);
    updateLicenseTimer_.start(localRefreshIntervalMS());
-   if (!pMainWindow) // no main window yet
+   if (!pMainWindow_) // no main window yet
       activation().emitLaunchFirstSession();
-}
-
-void LocalLicense::setMainWindow(QWidget* pMainWindow)
-{
-   pMainWindow_ = pMainWindow;
 }
 
 void LocalLicense::onUpdateLicenseState()
