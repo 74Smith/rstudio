@@ -39,8 +39,8 @@ namespace desktop {
 
 /**
  * Runs license-manager, waits for completion, and invokes a callback with the response.
- * Shows a modal dialog with option to cancel after a brief delay (so user knows something
- * is happening and can stop a stalled license-manager operation).
+ * Shows a modal dialog with option to cancel (after a specified delay) so user knows something
+ * is happening and can stop a stalled license-manager operation.
  */
 class LicenseCommand : public QObject
 {
@@ -50,7 +50,19 @@ public:
    ~LicenseCommand() override;
 
    // Run command, get raw response text. Invokes onDone when completed, onCancel if the user
-   // cancels the operation.
+   // cancels the operation. Shows a cancelable progress dialog after specified showDialogDelayMs
+   // interval has gone by.
+   core::Error runLicenseCommand(
+         QWidget* pParent,
+         const QString& command,
+         const QStringList& args,
+         const QString& title,
+         const QString& message,
+         int showDialogDelayMs,
+         std::function<void(const std::string&)> onDone,
+         std::function<void()> onCancel);
+
+   // Same as above but with a default 2 second delay before showing the dialog
    core::Error runLicenseCommand(
          QWidget* pParent,
          const QString& command,
@@ -75,7 +87,22 @@ public:
    // will always show a modal error dialog, then fire the onError callback.
    //
    // If the user cancels the operation (via the dialog shown if the license-manager is taking
-   // "a while" to respond), the onCancel callback is invoked.
+   // longer than showMsgOnErrorMs to respond), the onCancel callback is invoked.
+   core::Error runLicenseCommand(
+         QWidget* pParent,
+         const QString& command,
+         const QStringList& args,
+         const QString& title,
+         const QString& message,
+         bool showMsgOnError,
+         int showDialogDelayMs,
+         std::function<void(const core::json::Object& json,
+                            core::activation::LicError code,
+                            const QString& errorMsg)> onDone,
+         std::function<void()> onError,
+         std::function<void()> onCancel);
+
+   // Same as above, but with a default 2-second delay for showing dialog
    core::Error runLicenseCommand(
          QWidget* pParent,
          const QString& command,

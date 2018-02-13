@@ -452,7 +452,7 @@ Error LicenseManager::activateLicenseKey(
 
    return pLicenseInvoker_->runLicenseCommand(
          pParentWidget, QStringLiteral("activate"),
-         args, title, msg, false,
+         args, title, msg, false, 0/*showDialogDelayMs*/,
          [this, pParentWidget, onSet, onError, onCancel, title, msg](
             const json::Object& json, core::activation::LicError code, const QString& errorMsg) {
 
@@ -535,7 +535,7 @@ Error LicenseManager::deactivateLicenseKey(
 
    return pLicenseInvoker_->runLicenseCommand(
          pParentWidget, QStringLiteral("deactivate"),
-         args, title, msg, true,
+         args, title, msg, true, 0/*showDialogDelayMs*/,
          [this, pParentWidget, onDeactivated, onError, onCancel, title, msg](
             const json::Object& json, core::activation::LicError code, const QString& errorMsg) {
             switch (code)

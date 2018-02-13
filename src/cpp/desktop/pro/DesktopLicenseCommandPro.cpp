@@ -29,14 +29,14 @@
 
 using namespace rstudio::core;
 
-namespace rstudio {
-namespace desktop {
-
 namespace {
 
 const int kShowDialogDelayMs = 2000;
 
 } // anonymous namespace
+
+namespace rstudio {
+namespace desktop {
 
 LicenseCommand::LicenseCommand()
 {
@@ -64,6 +64,7 @@ core::Error LicenseCommand::runLicenseCommand(
       const QStringList& args,
       const QString& title,
       const QString& message,
+      int showDialogDelayMs,
       std::function<void(const std::string&)> onDone,
       std::function<void()> onCancel)
 {
@@ -97,12 +98,25 @@ core::Error LicenseCommand::runLicenseCommand(
    licenseManagerProcess_.setWorkingDirectory(
             QString::fromStdString(licenseManagerPath.parent().absolutePath()));
 
-   stalledTimer_.start(kShowDialogDelayMs);
+   stalledTimer_.start(showDialogDelayMs);
    licenseManagerProcess_.start(
             QString::fromStdString(licenseManagerPath.absolutePath()),
             argList);
 
    return Success();
+}
+
+core::Error LicenseCommand::runLicenseCommand(
+      QWidget* pParent,
+      const QString& command,
+      const QStringList& args,
+      const QString& title,
+      const QString& message,
+      std::function<void(const std::string&)> onDone,
+      std::function<void()> onCancel)
+{
+   return runLicenseCommand(
+            pParent, command, args, title, message, kShowDialogDelayMs, onDone, onCancel);
 }
 
 core::Error LicenseCommand::runLicenseCommand(
@@ -112,6 +126,7 @@ core::Error LicenseCommand::runLicenseCommand(
       const QString& title,
       const QString& msg,
       bool showMsgOnError,
+      int showDialogDelayMs,
       std::function<void(const core::json::Object& json,
                          core::activation::LicError code,
                          const QString& errorMsg)> onDone,
@@ -119,7 +134,7 @@ core::Error LicenseCommand::runLicenseCommand(
       std::function<void()> onCancel)
 {
    return runLicenseCommand(
-      pParentWidget, command, args, title, msg,
+      pParentWidget, command, args, title, msg, showDialogDelayMs,
       [this, pParentWidget, title, msg, showMsgOnError, onDone, onError](const std::string& result) {
          json::Object statusJson;
          Error error = parseJsonResponse(result, &statusJson);
@@ -163,6 +178,23 @@ core::Error LicenseCommand::runLicenseCommand(
       });
 }
 
+core::Error LicenseCommand::runLicenseCommand(
+      QWidget* pParentWidget,
+      const QString& command,
+      const QStringList& args,
+      const QString& title,
+      const QString& msg,
+      bool showMsgOnError,
+      std::function<void(const core::json::Object& json,
+                         core::activation::LicError code,
+                         const QString& errorMsg)> onDone,
+      std::function<void()> onError,
+      std::function<void()> onCancel)
+{
+   return runLicenseCommand(
+            pParentWidget, command, args, title, msg, showMsgOnError, kShowDialogDelayMs,
+            onDone, onError, onCancel);
+}
 bool LicenseCommand::isRunning() const
 {
    return licenseManagerProcess_.state() != QProcess::NotRunning;
