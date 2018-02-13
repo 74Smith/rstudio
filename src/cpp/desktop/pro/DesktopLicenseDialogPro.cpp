@@ -190,7 +190,7 @@ void LicenseDialog::activate()
    dialog.exec();
    if (dialog.didActivate())
    {
-      close();
+      accept();
       desktop::activation().emitDetectLicense();
    }
 }
@@ -209,7 +209,7 @@ void LicenseDialog::deactivate()
          this,
          [this]() { // onDeactivated
             showInfo(this, tr("Request Completed"), tr("License key was deactivated."));
-            close();
+            accept();
             desktop::activation().emitDetectLicense();
          },
          []() { // onError
@@ -229,7 +229,7 @@ void LicenseDialog::editServer()
    dialog.exec();
    if (dialog.didChangeServer())
    {
-      close();
+      accept();
       desktop::activation().emitDetectLicense();
    }
 }
@@ -248,7 +248,7 @@ void LicenseDialog::clearServer()
          this,
          [this]() { // onCleared
             showInfo(this, tr("Request Completed"), tr("License Server was cleared."));
-            close();
+            accept();
             desktop::activation().emitDetectLicense();
          },
          []() { // onError
@@ -280,10 +280,8 @@ void LicenseDialog::reject()
       quit();
       return;
    }
-
    QDialog::reject();
 }
-
 
 } // desktop
 } // rstudio

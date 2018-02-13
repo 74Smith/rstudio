@@ -302,7 +302,6 @@ void LicenseManager::checkLicenseStatus()
 void LicenseManager::emitLaunchError(QString message)
 {
    desktop::activation().emitLaunchError(message);
-
 }
 
 void LicenseManager::emitLaunchError()
