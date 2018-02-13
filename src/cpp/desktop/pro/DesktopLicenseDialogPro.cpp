@@ -35,7 +35,9 @@ LicenseDialog::LicenseDialog(QWidget *parent, bool showQuitButton) :
    // Dialog emits a signal when it is done, either emitDetectLicense or
    // emitLaunchError, and we don't want the closure of the license dialog to
    // cause Qt to exit the main loop if we don't yet have a main window.
-   qApp->setQuitOnLastWindowClosed(false);
+   if (parent == nullptr)
+      qApp->setQuitOnLastWindowClosed(false);
+
    updateDisplay();
 
    connect(ui->extendTrialButton, &QPushButton::clicked,
