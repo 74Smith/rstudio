@@ -178,7 +178,9 @@ std::vector<std::string> getSpawnerLauncherArgs()
 
 Error spawnerSessionLaunch(boost::asio::io_service& ioService,
                            const r_util::SessionLaunchProfile& profile,
-                           const http::Request& request)
+                           const http::Request& request,
+                           const http::ResponseHandler& onLaunch,
+                           const http::ErrorHandler& onError)
 {
    // add credentials (if possible) to the launch profile
    r_util::SessionLaunchProfile launchProfile = profile;
@@ -188,7 +190,8 @@ Error spawnerSessionLaunch(boost::asio::io_service& ioService,
       return error;
 
    return spawner::launchSession(ioService, launchProfile, getSpawnerLauncherArgs(),
-                                 request, handleLaunchResponse, handleLaunchError);
+                                 request, onLaunch ? onLaunch : handleLaunchResponse,
+                                 onError ? onError : handleLaunchError);
 }
 
 Error enqueueSessionLaunch(
@@ -196,12 +199,14 @@ Error enqueueSessionLaunch(
       UidType serverUserUid,
       boost::asio::io_service& ioService,
       const r_util::SessionLaunchProfile& profile,
-      const http::Request& request)
+      const http::Request& request,
+      const http::ResponseHandler& onLaunch,
+      const http::ErrorHandler& onError)
 {
    // short circuit - if we are in Spawner mode and this is a request to launch an actual session
    // use the spawnerSessionLaunch function to route this request through the Job Spawner
    if (useSpawner() && profile.executablePath.find("rsession") != std::string::npos)
-      return spawnerSessionLaunch(ioService, profile, request);
+      return spawnerSessionLaunch(ioService, profile, request, onLaunch, onError);
 
    // otherwise, use the traditional launching mechanism
    std::string profileStr;
@@ -221,7 +226,7 @@ Error enqueueSessionLaunch(
    req.setBody(profileStr);
    req.addHeader(http::Header(kLauncherSharedSecretHeader, 
             ptrSecrets->get(kLauncherSharedSecretEnvVar)));
-   pClient->execute(handleLaunchResponse, handleLaunchError);
+   pClient->execute(onLaunch ? onLaunch : handleLaunchResponse, onError ? onError : handleLaunchError);
 
    return Success();
 }
@@ -247,7 +252,7 @@ Error initialize()
 
    // install a custom handler for session launching
    sessionManager().setSessionLaunchFunction(
-            boost::bind(enqueueSessionLaunch, ptrSecrets, serverUser.userId, _1, _2, _3));
+            boost::bind(enqueueSessionLaunch, ptrSecrets, serverUser.userId, _1, _2, _3, _4, _5));
 
    std::vector<std::string> args = getLauncherArgs();
 

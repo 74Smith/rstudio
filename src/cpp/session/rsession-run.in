@@ -129,6 +129,8 @@ emitDiagnostic "$(printenv)"
 /bin/bash --login $RSESSION_PROFILE_OPTIONS -c "$(getDiagnosticsPrintenv) $RSESSION_EXEC_COMMAND $(getDiagnosticSessionLdd) $(getDiagnosticSessionOptions) $RSESSION_EXEC_COMMAND $(getDiagnosticSessionStrace) ${CMAKE_INSTALL_PREFIX}/bin/rsession $RSESSION_ARGS" $(getDiagnosticSessionRedirection)
 
 # dump the session return code and end time
+RSESSION_EXIT_CODE=$?
 emitDiagnostic "---- exit code ----"
-emitDiagnostic "$?"
+emitDiagnostic "$${EMPTY}{RSESSION_EXIT_CODE}"
 
+exit $${EMPTY}{RSESSION_EXIT_CODE}

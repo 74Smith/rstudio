@@ -106,14 +106,16 @@ void handleGetJobNetworkResponse(const http::Response& response,
    json::Value val;
    if (!json::parse(response.body(), &val))
    {
-      LOG_ERROR_MESSAGE("Spawner job network endpoint returned invalid response: " + response.body());
+      LOG_ERROR_MESSAGE("Spawner job network endpoint returned invalid response: " +
+                        response.statusMessage() + " " + response.body());
       onComplete(std::vector<std::string>());
       return;
    }
 
    if (val.type() != json::ObjectType)
    {
-      LOG_ERROR_MESSAGE("Spawner job network endpoint returned invalid response: " + response.body());
+      LOG_ERROR_MESSAGE("Spawner job network endpoint returned invalid response: " +
+                        response.statusMessage() + " " + response.body());
       onComplete(std::vector<std::string>());
       return;
    }
@@ -123,7 +125,8 @@ void handleGetJobNetworkResponse(const http::Response& response,
    auto iter = responseJson.find("ipAddresses");
    if (iter == responseJson.end())
    {
-      LOG_ERROR_MESSAGE("Spawner job network endpoint returned invalid response: " + response.body());
+      LOG_ERROR_MESSAGE("Spawner job network endpoint returned invalid response: " +
+                        response.statusMessage() + " " + response.body());
       onComplete(std::vector<std::string>());
       return;
    }
@@ -188,20 +191,58 @@ void getJobNetwork(boost::asio::io_service& ioService,
    pClient->execute(boost::bind(handleGetJobNetworkResponse, _1, onComplete), errorHandler);
 }
 
+void handleGetJobResponse(const http::Response& response,
+                          const GetJobCompletionHandler& onComplete)
+{
+   json::Value val;
+   if (!json::parse(response.body(), &val))
+   {
+      LOG_ERROR_MESSAGE("Spawner get job endpoint returned invalid response: " +
+                        response.statusMessage() + " " + response.body());
+      onComplete(rstudio::spawner::impls::JobPtr());
+      return;
+   }
+
+   if (val.type() != json::ObjectType)
+   {
+      LOG_ERROR_MESSAGE("Spawner get job endpoint returned invalid response: " +
+                        response.statusMessage() + " " + response.body());
+      onComplete(rstudio::spawner::impls::JobPtr());
+      return;
+   }
+
+   const json::Object& jobObj = val.get_obj();
+   rstudio::spawner::impls::JobPtr job;
+
+   Error error = rstudio::spawner::impls::Job::fromJson(jobObj, &job);
+   if (error)
+   {
+      LOG_ERROR_MESSAGE("Spawner get job endpoint returned invalid job: " +
+                        response.statusMessage() + " " + response.body());
+      LOG_ERROR(error);
+      onComplete(rstudio::spawner::impls::JobPtr());
+      return;
+   }
+
+   onComplete(job);
+}
+
 void handleGetJobsResponse(const http::Response& response,
                            const GetJobsCompletionHandler& onComplete)
 {
    json::Value val;
    if (!json::parse(response.body(), &val))
    {
-      LOG_ERROR_MESSAGE("Spawner get jobs endpoint returned invalid response: " + response.body());
+      LOG_ERROR_MESSAGE("Spawner get jobs endpoint returned invalid response: " +
+                        response.statusMessage() + " " + response.body());
       onComplete(std::vector<rstudio::spawner::impls::JobPtr>());
       return;
    }
 
    if (val.type() != json::ArrayType)
    {
-      LOG_ERROR_MESSAGE("Spawner get jobs endpoint returned invalid response: " + response.body());
+      LOG_ERROR_MESSAGE("Spawner get jobs endpoint returned invalid response: " +
+                        response.statusMessage() + " " + response.body());
       onComplete(std::vector<rstudio::spawner::impls::JobPtr>());
       return;
    }
@@ -450,6 +491,24 @@ void getSessionEndpoints(boost::asio::io_service& ioService,
         }, errorHandler);
 
     }, errorHandler);
+}
+
+void getJobState(boost::asio::io_service& ioService,
+                 const std::string& username,
+                 const std::string& jobId,
+                 const GetJobCompletionHandler& onComplete,
+                 const http::ErrorHandler& errorHandler)
+{
+   boost::shared_ptr<http::IAsyncClient> pClient = spawnerClient(ioService);
+
+   std::string requestUri = "/v1/jobs/" + jobId;
+
+   http::Request& req = pClient->request();
+   req.setMethod("GET");
+   req.setUri(requestUri);
+   req.setHeader("Cookie", createSpawnerAuthCookie(username, req));
+
+   pClient->execute(boost::bind(handleGetJobResponse, _1, onComplete), errorHandler);
 }
 
 Error signRequest(http::Request& request)

@@ -381,6 +381,16 @@ bool verifyRequestSignature(const core::http::Request& request)
       return false;
    }
 
+   // ensure the user matches the session process owner
+   std::string runningUser = core::system::username();
+   if (username != runningUser)
+   {
+      LOG_ERROR_MESSAGE("Request from invalid user " + username +
+                        " for session " + options().sessionContext().scope.id() +
+                        " owned by user " + runningUser);
+      return false;
+   }
+
    // calculate expected signature
    std::string payload = username + "\n" + date + "\n" + request.body();
 

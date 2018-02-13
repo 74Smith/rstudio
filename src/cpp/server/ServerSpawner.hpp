@@ -29,7 +29,9 @@ namespace spawner {
 typedef std::pair<std::string, std::string> SessionEndpoint;
 typedef std::vector<SessionEndpoint> SessionEndpoints;
 
+typedef boost::function<void(const rstudio::spawner::impls::JobPtr&)> GetJobCompletionHandler;
 typedef boost::function<void(const SessionEndpoints&)> GetSessionEndpointsCompletionHandler;
+typedef boost::function<void(int)> GetSessionExitCodeCompletionHandler;
 
 core::Error launchSession(boost::asio::io_service& ioService,
                           core::r_util::SessionLaunchProfile profile,
@@ -43,6 +45,18 @@ void getSessionEndpoints(boost::asio::io_service& ioService,
                          const std::string& username,
                          const GetSessionEndpointsCompletionHandler& onComplete,
                          const core::http::ErrorHandler& errorHandler);
+
+void getSessionExitCode(boost::asio::io_service& ioService,
+                        const std::string& sessionIdentifier,
+                        const std::string& username,
+                        const GetSessionExitCodeCompletionHandler& onComplete,
+                        const core::http::ErrorHandler& errorHandler);
+
+void getJobState(boost::asio::io_service& ioService,
+                 const std::string& username,
+                 const std::string& jobId,
+                 const GetJobCompletionHandler& onComplete,
+                 const core::http::ErrorHandler& errorHandler);
 
 core::Error signRequest(core::http::Request& request);
 

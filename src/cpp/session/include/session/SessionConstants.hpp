@@ -61,6 +61,7 @@
 
 #define kVerifySignaturesSessionOption    "verify-signatures"
 #define kStandaloneSessionOption          "standalone"
+#define kSpawnerSessionOption             "spawner-session"
 #define kWwwAddressSessionOption          "www-address"
 #define kWwwPortSessionOption             "www-port"
 
@@ -102,6 +103,12 @@ const char * const kSuspendSession = "suspend_session";
 const char * const kInterrupt = "interrupt";
 const char * const kConsoleInput = "console_input";
 const char * const kRStudioAPIShowDialogMethod = "rstudio_api_show_dialog";
+
+// session exit codes - note max value supported by Linux is 255
+#define SESSION_EXIT_CODE_OFFSET              200
+#define SESSION_EXIT_SCOPE_INVALID_SESSION    SESSION_EXIT_CODE_OFFSET + 1
+#define SESSION_EXIT_SCOPE_INVALID_PROJECT    SESSION_EXIT_CODE_OFFSET + 2
+#define SESSION_EXIT_SCOPE_MISSING_PROJECT    SESSION_EXIT_CODE_OFFSET + 3
 
 #endif // SESSION_CONSTANTS_HPP
 

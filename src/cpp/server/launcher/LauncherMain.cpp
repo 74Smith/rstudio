@@ -191,6 +191,7 @@ Error launchSpawnerSession(r_util::SessionLaunchProfile& profile,
    // this ensures that out-of-proc rserver instances can connect to it via TCP/IP
    profile.config.args.push_back(std::make_pair("--" kVerifySignaturesSessionOption, "1"));
    profile.config.args.push_back(std::make_pair("--" kStandaloneSessionOption, "1"));
+   profile.config.args.push_back(std::make_pair("--" kSpawnerSessionOption, "1"));
    profile.config.args.push_back(std::make_pair("--" kWwwAddressSessionOption, "0.0.0.0"));
    profile.config.args.push_back(std::make_pair("--" kWwwPortSessionOption, "0"));
 

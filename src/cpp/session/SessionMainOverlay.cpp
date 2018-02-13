@@ -18,8 +18,10 @@
 #include <core/FilePath.hpp>
 #include <core/system/PosixSystem.hpp>
 #include <core/system/FileMode.hpp>
+#include <core/SafeConvert.hpp>
 
 #include <session/projects/SessionProjects.hpp>
+#include <session/SessionConstants.hpp>
 #include <session/SessionScopes.hpp>
 #include <session/SessionOptions.hpp>
 #include <session/SessionInvalidScope.hpp>
@@ -167,9 +169,21 @@ Error initialize()
    // file and exit with an error
    if (options().scopeState() != r_util::ScopeValid)
    {
-      // write file
-      session::writeInvalidScope(options().sessionContext(),
-                                 options().scopeState());
+      if (options().spawnerSession())
+      {
+         // inform the server routing that we are exiting due to
+         // invalid session scope via immediate process exit
+         std::cerr << "Invalid session scope "
+                   << safe_convert::numberToString(options().scopeState())
+                   <<  std::endl;
+         ::_exit(SESSION_EXIT_CODE_OFFSET + options().scopeState());
+      }
+      else
+      {
+         // write file
+         session::writeInvalidScope(options().sessionContext(),
+                                    options().scopeState());
+      }
 
       // exit with error (set expected=true to prevent logging)
       Error error = core::pathNotFoundError(ERROR_LOCATION);
