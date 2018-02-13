@@ -55,7 +55,7 @@ public:
    // Set main window, so we can supply it as default parent of message boxes
    void setMainWindow(QWidget* pWidget);
 
-   void showLicenseDialog();
+   void showLicenseDialog(bool showQuitButton);
 
 Q_SIGNALS:
    void licenseLost(QString licenseMessage);

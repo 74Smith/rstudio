@@ -92,7 +92,7 @@ public:
          std::function<void()> onError,
          std::function<void()> onCancel);
 
-   void showLicenseDialog();
+   void showLicenseDialog(bool showQuitButton);
 
 private:
    // steps performed to initialize license system and check for a license

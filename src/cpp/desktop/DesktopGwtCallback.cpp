@@ -1226,7 +1226,7 @@ void GwtCallback::setZoomLevel(double zoomLevel)
 
 void GwtCallback::showLicenseDialog()
 {
-   activation().showLicenseDialog();
+   activation().showLicenseDialog(false /*showQuitButton*/);
 }
 
 QString GwtCallback::getInitMessages()

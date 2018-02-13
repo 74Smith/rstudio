@@ -77,10 +77,10 @@ void DesktopActivation::setMainWindow(QWidget* pWidget)
    licenseManager_.setMainWindow(pWidget);
 }
 
-void DesktopActivation::showLicenseDialog()
+void DesktopActivation::showLicenseDialog(bool showQuitButton)
 {
    if (!rstudio::desktop::options().runDiagnostics())
-      licenseManager_.showLicenseDialog();
+      licenseManager_.showLicenseDialog(showQuitButton);
 }
 
 void DesktopActivation::emitLicenseLostSignal()

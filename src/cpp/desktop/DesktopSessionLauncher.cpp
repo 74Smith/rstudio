@@ -337,6 +337,7 @@ Error SessionLauncher::launchSession(const QStringList& argList,
 
 void SessionLauncher::onLaunchError(QString message)
 {
+   qApp->setQuitOnLastWindowClosed(true);
    if (!message.isEmpty())
    {
       QMessageBox errorMsg(safeMessageBoxIcon(QMessageBox::Critical),

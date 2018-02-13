@@ -32,8 +32,11 @@ class LicenseDialog : public QDialog
    Q_OBJECT
 
 public:
-   explicit LicenseDialog(QWidget* pParent = nullptr);
+   explicit LicenseDialog(QWidget* pParent, bool showQuitButton);
    ~LicenseDialog() override;
+
+   void accept() override;
+   void reject() override;
 
 public Q_SLOTS:
    void currentTabChanged(int index);
@@ -42,6 +45,7 @@ public Q_SLOTS:
    void deactivate();
    void editServer();
    void clearServer();
+   void quit();
 
 Q_SIGNALS:
 
@@ -51,6 +55,7 @@ private:
 private:
    Ui::LicenseDialog *ui;
    LicenseCommand licenseInvoker_;
+   bool showQuitButton_;
 };
 
 } // desktop

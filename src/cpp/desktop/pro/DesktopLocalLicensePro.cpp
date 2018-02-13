@@ -47,9 +47,7 @@ void LocalLicense::acquireLicense()
 
    if (!activation().allowProductUsage())
    {
-      activation().showLicenseDialog();
-      // TODO (gary) handle restarting after changing license info
-      activation().emitLaunchError();
+      activation().showLicenseDialog(true/*showQuitButton*/);
       return;
    }
 

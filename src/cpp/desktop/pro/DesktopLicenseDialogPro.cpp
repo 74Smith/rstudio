@@ -25,11 +25,17 @@
 namespace rstudio {
 namespace desktop {
 
-LicenseDialog::LicenseDialog(QWidget *parent) :
+LicenseDialog::LicenseDialog(QWidget *parent, bool showQuitButton) :
    QDialog(parent),
-   ui(new Ui::LicenseDialog)
+   ui(new Ui::LicenseDialog),
+   showQuitButton_(showQuitButton)
 {
    ui->setupUi(this);
+
+   // Dialog emits a signal when it is done, either emitDetectLicense or
+   // emitLaunchError, and we don't want the closure of the license dialog to
+   // cause Qt to exit the main loop if we don't yet have a main window.
+   qApp->setQuitOnLastWindowClosed(false);
    updateDisplay();
 
    connect(ui->extendTrialButton, &QPushButton::clicked,
@@ -56,6 +62,16 @@ LicenseDialog::~LicenseDialog()
 
 void LicenseDialog::updateDisplay()
 {
+   if (showQuitButton_)
+   {
+      QPushButton* pQuitButton = new QPushButton(tr("Quit"));
+      ui->buttonBox->addButton(pQuitButton, QDialogButtonBox::RejectRole);
+      connect(pQuitButton, &QPushButton::clicked,
+              this, &LicenseDialog::quit);
+
+      ui->buttonBox->button(QDialogButtonBox::Ok)->setEnabled(false);
+   }
+
    QString subtabName;
    auto mode = desktop::activation().getLicenseManager().getLicenseMode();
    switch (mode)
@@ -142,7 +158,7 @@ void LicenseDialog::currentTabChanged(int index)
             QStringLiteral("status"),
             QStringList(),
             tr("RStudio Pro"),
-            tr("Loading license diagnostics. Please wait..."),
+            tr("Loading license diagnostics."),
             [this] (const std::string& result) {
                ui->diagnosticsText->setPlainText(QString::fromStdString(result));
             },
@@ -244,8 +260,30 @@ void LicenseDialog::clearServer()
          LOG_ERROR(error);
       }
    }
-
 }
+
+void LicenseDialog::accept()
+{
+   QDialog::accept();
+}
+
+void LicenseDialog::quit()
+{
+   desktop::activation().emitLaunchError();
+}
+
+void LicenseDialog::reject()
+{
+   // if we have a quit button, then closing via [x] or hitting ESC should trigger it
+   if (showQuitButton_)
+   {
+      quit();
+      return;
+   }
+
+   QDialog::reject();
+}
+
 
 } // desktop
 } // rstudio

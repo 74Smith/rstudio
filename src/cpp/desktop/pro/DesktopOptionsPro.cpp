@@ -25,7 +25,6 @@ const int kServerLicenseRetrySeconds = 0;
 
 #define kServerLicenseRetry "license.retry"
 #define kProxy "license.proxy"
-#define kEditLicense "--edit-license"
 
 } // anonymous namespace
 
@@ -37,14 +36,8 @@ OptionsPro& optionsPro()
    return singleton;
 }
 
-void OptionsPro::initFromCommandLine(const QStringList& arguments)
+void OptionsPro::initFromCommandLine(const QStringList& /*arguments*/)
 {
-   for (int i = 1; i < arguments.size(); i++)
-   {
-      QString arg = arguments.at(i);
-      if (arg == QLatin1Literal(kEditLicense))
-         editLicense_ = true;
-   }
 }
 
 void OptionsPro::setLicenseServerRetrySeconds(int seconds)
@@ -66,11 +59,6 @@ void OptionsPro::setLicenseProxy(const std::string& proxy)
 std::string OptionsPro::getLicenseProxy() const
 {
    return settings_.value(QLatin1String(kProxy)).toString().toUtf8().constData();
-}
-
-bool OptionsPro::editLicense() const
-{
-   return editLicense_;
 }
 
 } // namespace desktop

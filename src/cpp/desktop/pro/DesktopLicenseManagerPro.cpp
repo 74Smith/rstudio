@@ -66,8 +66,10 @@ bool LicenseManager::locateLicenseManager(
 
 void LicenseManager::detectLicense()
 {
+   pLicenseInvoker_->abort();
    pLicense_.reset(nullptr);
    desktop::setProxy(&licenseManager_);
+   licenseKey_.clear();
 
    QString title = tr("RStudio Pro");
    QStringList args;
@@ -272,11 +274,6 @@ void LicenseManager::autodetectServer()
 
 void LicenseManager::checkLicenseStatus()
 {
-   if (desktop::optionsPro().editLicense())
-   {
-      showLicenseDialog();
-   }
-
    switch (licenseManager_.mode)
    {
    case core::activation::LICENSE_TRIAL:
@@ -594,9 +591,9 @@ Error LicenseManager::clearLicenseServer(
          });
 }
 
-void LicenseManager::showLicenseDialog()
+void LicenseManager::showLicenseDialog(bool showQuitButton)
 {
-   LicenseDialog dialog(pMainWindow_);
+   LicenseDialog dialog(pMainWindow_, showQuitButton);
    dialog.exec();
 }
 

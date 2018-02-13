@@ -45,19 +45,16 @@ public:
    void setLicenseProxy(const std::string& proxy);
    std::string getLicenseProxy() const;
 
-   bool editLicense() const;
-
 private:
-   OptionsPro() : settings_(FORMAT, QSettings::UserScope,
-                         QString::fromUtf8("RStudio"),
-                         QString::fromUtf8("desktopPro")),
-                  editLicense_(false)
+   OptionsPro() : settings_(
+                     FORMAT, QSettings::UserScope,
+                     QString::fromUtf8("RStudio"),
+                     QString::fromUtf8("desktopPro"))
    {
    }
    friend OptionsPro& optionsPro();
 
    QSettings settings_;
-   bool editLicense_;
 };
 
 } // namespace desktop
