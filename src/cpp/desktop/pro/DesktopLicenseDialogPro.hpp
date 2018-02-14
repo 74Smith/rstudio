@@ -47,6 +47,7 @@ public Q_SLOTS:
    void clearServer();
    void quit();
    void refreshLicenseActivation();
+   void editProxy();
 
 Q_SIGNALS:
 

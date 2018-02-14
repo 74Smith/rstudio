@@ -24,6 +24,7 @@ ExtendTrialDialog::ExtendTrialDialog(QWidget *parent) :
    ui(new Ui::ExtendTrialDialog)
 {
    ui->setupUi(this);
+   setWindowModality(Qt::WindowModal);
 }
 
 ExtendTrialDialog::~ExtendTrialDialog()

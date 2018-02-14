@@ -64,7 +64,7 @@ void LicenseEngine::detectLicense()
 {
    pLicenseInvoker_->abort();
    pLicense_.reset(nullptr);
-   desktop::setProxy(&licenseManager_);
+   desktop::configureProxy(&licenseManager_, &proxySetByAdmin_);
    licenseKey_.clear();
 
    QString title = tr("RStudio Pro");
@@ -598,6 +598,22 @@ void LicenseEngine::showLicenseDialog(bool showQuitButton)
 const core::activation::LicenseManager& LicenseEngine::getLicenseManager()
 {
    return licenseManager_;
+}
+
+bool LicenseEngine::proxySetByAdmin() const
+{
+   return proxySetByAdmin_;
+}
+
+QString LicenseEngine::getProxy() const
+{
+   return QString::fromStdString(licenseManager_.proxy);
+}
+
+void LicenseEngine::setProxy(const QString& proxy)
+{
+   licenseManager_.proxy = proxy.toUtf8().constData();
+   desktop::optionsPro().setLicenseProxy(licenseManager_.proxy);
 }
 
 } // namespace desktop

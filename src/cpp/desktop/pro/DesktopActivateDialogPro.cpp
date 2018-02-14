@@ -29,6 +29,7 @@ ActivateDialog::ActivateDialog(QWidget *parent) :
    ui(new Ui::ActivateDialog)
 {
    ui->setupUi(this);
+   setWindowModality(Qt::WindowModal);
    ui->buttonBox->button(QDialogButtonBox::Ok)->setEnabled(false);
    ui->buttonBox->button(QDialogButtonBox::Ok)->setText(tr("Activate"));
 

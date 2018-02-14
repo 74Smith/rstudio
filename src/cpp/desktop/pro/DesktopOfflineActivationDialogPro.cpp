@@ -25,6 +25,7 @@ OfflineActivationDialog::OfflineActivationDialog(QWidget *parent, const QString&
 {
    Q_UNUSED(key); // TODO (gary) seed license key field with this
    ui->setupUi(this);
+   setWindowModality(Qt::WindowModal);
 }
 
 OfflineActivationDialog::~OfflineActivationDialog()

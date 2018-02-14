@@ -60,14 +60,19 @@ FilePath findLicenseManagerPath(const core::FilePath& installPath, bool devMode)
    return activationPath;
 }
 
-void setProxy(core::activation::LicenseManager* pLicenseManager)
+void configureProxy(core::activation::LicenseManager* pLicenseManager, bool* pSetByAdmin)
 {
    // proxy set via environment variable overrides existing setting
    std::string proxy = system::getenv("RSTUDIO_PRO_LICENSE_PROXY");
    boost::algorithm::trim(proxy);
    if (!proxy.empty())
    {
+      *pSetByAdmin = true;
       desktop::optionsPro().setLicenseProxy(proxy);
+   }
+   else
+   {
+      *pSetByAdmin = false;
    }
    pLicenseManager->proxy = desktop::optionsPro().getLicenseProxy();
 }

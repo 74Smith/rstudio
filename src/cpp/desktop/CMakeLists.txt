@@ -277,6 +277,7 @@ set(DESKTOP_SOURCE_FILES ${DESKTOP_SOURCE_FILES}
    pro/DesktopLocalLicensePro.cpp
    pro/DesktopOfflineActivationDialogPro.cpp
    pro/DesktopOptionsPro.cpp
+   pro/DesktopProxyDialogPro.cpp
    pro/DesktopRemoteLicensePro.cpp
    pro/DesktopUtilsPro.cpp
 )
@@ -300,6 +301,7 @@ qt5_wrap_ui(DESKTOP_UI_SOURCES
    pro/DesktopLicenseDialogPro.ui
    pro/DesktopLicenseServerDialogPro.ui
    pro/DesktopOfflineActivationDialogPro.ui
+   pro/DesktopProxyDialogPro.ui
 )
 
 set(DESKTOP_RESOURCES_FILES desktop.qrc)
@@ -554,7 +556,7 @@ if(RSTUDIO_BUNDLE_QT)
          "${CMAKE_CURRENT_BINARY_DIR}/install/LinuxInstallQt.sh")
 
    endif()
-          
+
 endif(RSTUDIO_BUNDLE_QT)
 
 if (UNIX AND NOT APPLE)

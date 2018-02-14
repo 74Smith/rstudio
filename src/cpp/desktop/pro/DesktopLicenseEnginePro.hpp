@@ -55,6 +55,10 @@ public:
    QString getLicenseKey() const;
    QString getLicenseServer() const;
 
+   bool proxySetByAdmin() const;
+   QString getProxy() const;
+   void setProxy(const QString& proxy);
+
    // Query license-manager for the saved license server. Returns an empty string if no
    // license server is set.
    core::Error getSavedLicenseServer(
@@ -128,6 +132,7 @@ private:
    std::unique_ptr<License> pLicense_;
    QString licenseKey_;
    QWidget* pMainWindow_ = nullptr;
+   bool proxySetByAdmin_ = false;
 };
 
 } // namespace desktop

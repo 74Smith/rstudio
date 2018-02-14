@@ -39,7 +39,10 @@ int timerValueMS(int hours, int minutes, int seconds);
 
 core::FilePath findLicenseManagerPath(const core::FilePath& installPath, bool devMode);
 
-void setProxy(core::activation::LicenseManager* pLicenseManager);
+
+// Configure the LicenseManager with the current proxy setting. If the setting was made
+// by the administrator (e.g. via an environment variable) sets pSetByAdmin to true.
+void configureProxy(core::activation::LicenseManager* pLicenseManager, bool* pSetByAdmin);
 
 } // namespace desktop
 } // namespace rstudio

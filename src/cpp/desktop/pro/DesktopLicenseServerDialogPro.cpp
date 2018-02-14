@@ -27,6 +27,7 @@ LicenseServerDialog::LicenseServerDialog(QWidget *parent) :
    ui(new Ui::LicenseServerDialog)
 {
    ui->setupUi(this);
+   setWindowModality(Qt::WindowModal);
    ui->buttonBox->button(QDialogButtonBox::Ok)->setEnabled(false);
    originalServer_ = desktop::activation().getLicenseEngine().getLicenseServer().trimmed();
    ui->licenseServerLineEdit->setText(originalServer_);

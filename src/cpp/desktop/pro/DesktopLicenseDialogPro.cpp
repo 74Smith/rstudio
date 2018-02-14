@@ -21,6 +21,7 @@
 #include "pro/DesktopActivateDialogPro.hpp"
 #include "pro/DesktopExtendTrialDialogPro.hpp"
 #include "pro/DesktopLicenseServerDialogPro.hpp"
+#include "pro/DesktopProxyDialogPro.hpp"
 
 namespace rstudio {
 namespace desktop {
@@ -31,6 +32,7 @@ LicenseDialog::LicenseDialog(QWidget *parent, bool showQuitButton) :
    showQuitButton_(showQuitButton)
 {
    ui->setupUi(this);
+   setWindowModality(Qt::WindowModal);
 
    // Dialog emits a signal when it is done, either emitDetectLicense or
    // emitLaunchError, and we don't want the closure of the license dialog to
@@ -54,6 +56,8 @@ LicenseDialog::LicenseDialog(QWidget *parent, bool showQuitButton) :
            this, &LicenseDialog::clearServer);
    connect(ui->refreshLicenseButton, &QPushButton::clicked,
            this, &LicenseDialog::refreshLicenseActivation);
+   connect(ui->editProxyButton, &QPushButton::clicked,
+           this, &LicenseDialog::editProxy);
 
    connect(ui->licenseTypeTab, &QTabWidget::currentChanged,
            this, &LicenseDialog::currentTabChanged);
@@ -140,6 +144,9 @@ void LicenseDialog::updateDisplay()
          break;
       }
    }
+
+   ui->proxyAdminLabel->setVisible(activation().getLicenseEngine().proxySetByAdmin());
+   ui->editProxyButton->setVisible(!activation().getLicenseEngine().proxySetByAdmin());
 }
 
 void LicenseDialog::currentTabChanged(int index)
@@ -155,6 +162,13 @@ void LicenseDialog::currentTabChanged(int index)
    licenseInvoker_.abort();
 
    std::string currentTabName = pCurrentTab->objectName().toStdString();
+
+   if (currentTabName != "diagnosticsTab")
+   {
+      // we reload the diagnostics text every time it is shown
+      ui->diagnosticsText->setPlainText(tr(""));
+   }
+
    if (currentTabName == "diagnosticsTab")
    {
       core::Error error = licenseInvoker_.runLicenseCommand(
@@ -175,10 +189,9 @@ void LicenseDialog::currentTabChanged(int index)
          licenseInvoker_.abort();
       }
    }
-   else
+   else if (currentTabName == "proxyTab")
    {
-      // we reload the diagnostics text every time it is shown
-      ui->diagnosticsText->setPlainText(tr(""));
+      ui->proxyLineEdit->setText(QString::fromStdString(desktop::optionsPro().getLicenseProxy()));
    }
 }
 
@@ -325,6 +338,12 @@ void LicenseDialog::refreshLicenseActivation()
    }
 }
 
+void LicenseDialog::editProxy()
+{
+   ProxyDialog dialog(this);
+   dialog.exec();
+   ui->proxyLineEdit->setText(QString::fromStdString(desktop::optionsPro().getLicenseProxy()));
+}
+
 } // desktop
 } // rstudio
-

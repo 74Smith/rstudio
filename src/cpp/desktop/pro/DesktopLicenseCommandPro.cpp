@@ -246,6 +246,7 @@ void LicenseCommand::onStalled()
    pWaitingMsgBox_->setText(message_);
    pWaitingMsgBox_->setInformativeText(tr("Please wait..."));
    pWaitingMsgBox_->setStandardButtons(QMessageBox::Cancel);
+   pWaitingMsgBox_->setWindowModality(Qt::WindowModal);
 
    connect(pWaitingMsgBox_.get(), &QDialog::finished,
            this, &LicenseCommand::onWaitingDialogFinished);
