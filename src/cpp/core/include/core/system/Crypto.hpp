@@ -20,6 +20,7 @@
 #include <vector>
 
 #include <core/Error.hpp>
+#include <core/FilePath.hpp>
 
 namespace rstudio {
 namespace core {
@@ -58,6 +59,9 @@ core::Error rsaSign(const std::string& message,
 core::Error rsaVerify(const std::string& message,
                       const std::string& signature,
                       const std::string& pemPublicKey);
+
+core::Error generateRsaKeyFiles(const FilePath& publicKeyPath,
+                                const FilePath& privateKeyPath);
 
 void rsaPublicKey(std::string* pExponent, std::string* pModulo);
 

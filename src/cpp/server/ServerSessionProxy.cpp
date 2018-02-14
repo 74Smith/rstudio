@@ -564,7 +564,9 @@ Error userIdForUsername(const std::string& username, UidType* pUID)
 }
 
 typedef std::map<std::string, spawner::SessionEndpoint> EndpointCache;
+typedef std::queue<std::string> KeyQueue;
 EndpointCache s_endpointCache;
+KeyQueue s_keyQueue;
 boost::mutex s_mutex;
 
 bool getCachedSessionEndpoint(const std::string& sessionId,
@@ -590,10 +592,15 @@ void cacheSessionEndpoint(const std::string& sessionId,
 {
    LOCK_MUTEX(s_mutex)
    {
-      // poor man's cache invalidation - simply make sure
-      // that the cache does not get too big (TODO: make this more intelligent?)
       if (s_endpointCache.size() >= 1000)
-         s_endpointCache.clear();
+      {
+         // the cache has reached maximum size
+         // remove the oldest key from the cache
+         std::string expiredKey = s_keyQueue.front();
+         s_keyQueue.pop();
+
+         s_endpointCache.erase(expiredKey);
+      }
 
       s_endpointCache[sessionId + "." + username] = endpoint;
    }

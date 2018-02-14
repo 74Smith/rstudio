@@ -28,6 +28,7 @@
 
 #include <session/SessionConstants.hpp>
 
+#include "load_balancer/LoadBalancer.hpp"
 #include "ServerSpawner.hpp"
 
 #define kPrivateKey "pk"
@@ -53,15 +54,14 @@ Error keyFileNotFoundError(const FilePath& keyFile)
    return systemError(
       boost::system::errc::no_such_file_or_directory,
       "The RSA key file " + keyFile.absolutePath() + " must be "
-      "provided for all servers defined as load-balancer nodes, or for this server "
-      "specifically if load balancing is not in use. The keys must match. "
+      "provided for all servers defined as load-balancer nodes and the keys must match. "
       "Create the private RSA key file by generating an openssl RSA key, "
       "then extract its public key and ensure "
       "that the private key is owned by root with 0600 permissions. "
       "This can be accomplished with the following commands: "
-      "sudo openssl genpkey -algorithm RSA -out /etc/rstudio/rsa.pem -pkeyopt rsa_keygen_bits:2048 && "
-      "sudo openssl rsa -in /etc/rstudio/rsa.pem -pubout > /etc/rstudio/rsa.pub && "
-      "sudo chmod 0600 /etc/rstudio/rsa.pem",
+      "sudo openssl genpkey -algorithm RSA -out /etc/rstudio/spawner.pem -pkeyopt rsa_keygen_bits:2048 && "
+      "sudo openssl rsa -in /etc/rstudio/spawner.pem -pubout > /etc/rstudio/spawner.pub && "
+      "sudo chmod 0600 /etc/rstudio/spawner.pem",
       ERROR_LOCATION);
 }
 
@@ -378,6 +378,26 @@ void getSessionPort(boost::asio::io_service& ioService,
     });
 }
 
+Error generateKeyFiles(const FilePath& publicKeyPath,
+                       const FilePath& privateKeyPath)
+{
+   Error error = core::system::crypto::generateRsaKeyFiles(publicKeyPath, privateKeyPath);
+   if (error)
+      return error;
+
+   // change modes so public key is readable by all
+   error = changeFileMode(publicKeyPath, core::system::UserReadWriteGroupEveryoneReadMode);
+   if (error)
+      return error;
+
+   // change mode so private key is only readable by user
+   error = changeFileMode(privateKeyPath, core::system::UserReadWriteMode);
+   if (error)
+      return error;
+
+   return Success();
+}
+
 } // anonymous namespace
 
 Error launchSession(boost::asio::io_service& ioService,
@@ -554,13 +574,22 @@ Error initialize()
    using namespace core::system;
 
    // validate that the rsa public/private keys exist
-   FilePath privateKey("/etc/rstudio/rsa.pem");
-   if (!privateKey.exists())
+   FilePath privateKey("/etc/rstudio/spawner.pem");
+   FilePath publicKey("/etc/rstudio/spawner.pub");
+
+   // if we are in load balancing mode and the keys are not generated
+   // return an error as the admin needs to set up the keys across nodes
+   bool missingKey = !(privateKey.exists() && publicKey.exists());
+   if (load_balancer::isLoadBalanced() && missingKey)
       return keyFileNotFoundError(privateKey);
 
-   FilePath publicKey("/etc/rstudio/rsa.pub");
-   if (!publicKey.exists())
-      return keyFileNotFoundError(publicKey);
+   // otherwise generate them automatically if they do not exist
+   if (missingKey)
+   {
+      Error error = generateKeyFiles(publicKey, privateKey);
+      if (error)
+         return error;
+   }
 
    // ensure the private key is only user-readable
    FileMode fileMode = UserReadWriteGroupEveryoneReadMode;

@@ -39,6 +39,8 @@
 #include <core/Log.hpp>
 #include <core/Error.hpp>
 
+#include <memory>
+
 // openssl calls on lion are are all marked as deprecated
 #ifdef __clang__
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
@@ -369,108 +371,126 @@ Error rsaSign(const std::string& message,
               const std::string& pemPrivateKey,
               std::string* pOutSignature)
 {
-   Error returnValue = Success();
-
-   int ret = 0;
-   unsigned int sigLen = 0;
-   unsigned char* signature;
-
    // create a sha256 hash of the message first which is what we will sign
    // this prevents attackers from being able to back into creating a valid message
    std::string hash;
-   returnValue = sha256(message, &hash);
-   if (returnValue)
-      return returnValue;
+   Error error = sha256(message, &hash);
+   if (error)
+      return error;
 
-   // dynamic memory allocation begins here
    // convert the key into an RSA structure
-   BIO* keyBuff = BIO_new_mem_buf(const_cast<char*>(pemPrivateKey.c_str()), pemPrivateKey.size());
-   if (keyBuff == NULL)
+   std::unique_ptr<BIO, decltype(&BIO_free)> pKeyBuff(BIO_new_mem_buf(const_cast<char*>(pemPrivateKey.c_str()),
+                                                      pemPrivateKey.size()),
+                                                      BIO_free);
+   if (!pKeyBuff)
       return systemError(boost::system::errc::not_enough_memory, ERROR_LOCATION);
 
-   RSA* rsa = PEM_read_bio_RSAPrivateKey(keyBuff, NULL, NULL, NULL);
-   if (rsa == NULL)
-   {
-      returnValue = systemError(boost::system::errc::not_enough_memory, ERROR_LOCATION);
-      goto cleanup;
-   }
+
+   std::unique_ptr<RSA, decltype(&RSA_free)> pRsa(PEM_read_bio_RSAPrivateKey(pKeyBuff.get(), NULL, NULL, NULL),
+                                                  RSA_free);
+   if (!pRsa)
+      return systemError(boost::system::errc::not_enough_memory, ERROR_LOCATION);
+
 
    // sign the message hash
-   signature = (unsigned char*)malloc(RSA_size(rsa));
-   if (signature == NULL)
-   {
-      returnValue = systemError(boost::system::errc::not_enough_memory, ERROR_LOCATION);
-      goto cleanup;
-   }
+   std::unique_ptr<unsigned char, decltype(&free)> pSignature((unsigned char*)malloc(RSA_size(pRsa.get())),
+                                                              free);
+   if (!pSignature)
+      return systemError(boost::system::errc::not_enough_memory, ERROR_LOCATION);
 
-   ret = RSA_sign(NID_sha256, (const unsigned char*)hash.c_str(),
-                  hash.size(), signature, &sigLen, rsa);
+   unsigned int sigLen = 0;
+   int ret = RSA_sign(NID_sha256, (const unsigned char*)hash.c_str(),
+                      hash.size(), pSignature.get(), &sigLen, pRsa.get());
    if (ret != 1)
-   {
-      returnValue = lastCryptoError(ERROR_LOCATION);
-      goto cleanup;
-   }
+      return lastCryptoError(ERROR_LOCATION);
 
    // store signature in output param
-   *pOutSignature = std::string((const char*)signature, sigLen);
+   *pOutSignature = std::string((const char*)pSignature.get(), sigLen);
 
-cleanup:
-   // free memory
-   if (signature != NULL)
-      free(signature);
-   if (rsa != NULL)
-      RSA_free(rsa);
-   if (keyBuff != NULL)
-      BIO_free(keyBuff);
-
-   return returnValue;
+   return Success();
 }
 
 Error rsaVerify(const std::string& message,
                 const std::string& signature,
                 const std::string& pemPublicKey)
 {
-   Error returnValue = Success();
-
-   int ret = 0;
-
    // create a sha256 hash of the message first which is what we will verify
    // this prevents attackers from being able to back into creating a valid message
    std::string hash;
-   returnValue = sha256(message, &hash);
-   if (returnValue)
-      return returnValue;
+   Error error = sha256(message, &hash);
+   if (error)
+      return error;
 
-   // dynamic memory allocation begins here
    // convert the key into an RSA structure
-   BIO* keyBuff = BIO_new_mem_buf(const_cast<char*>(pemPublicKey.c_str()), pemPublicKey.size());
-   if (keyBuff == NULL)
+   std::unique_ptr<BIO, decltype(&BIO_free)> pKeyBuff(
+            BIO_new_mem_buf(const_cast<char*>(pemPublicKey.c_str()), pemPublicKey.size()),
+            BIO_free);
+   if (!pKeyBuff)
       return systemError(boost::system::errc::not_enough_memory, ERROR_LOCATION);
 
-   RSA* rsa = PEM_read_bio_RSA_PUBKEY(keyBuff, NULL, NULL, NULL);
-   if (rsa == NULL)
-   {
-      returnValue = systemError(boost::system::errc::not_enough_memory, ERROR_LOCATION);
-      goto cleanup;
-   }
+   std::unique_ptr<RSA, decltype(&RSA_free)> pRsa(PEM_read_bio_RSA_PUBKEY(pKeyBuff.get(), NULL, NULL, NULL),
+                                                  RSA_free);
+   if (!pRsa)
+      return systemError(boost::system::errc::not_enough_memory, ERROR_LOCATION);
 
    // verify the message hash
-   ret = RSA_verify(NID_sha256, (const unsigned char*)hash.c_str(), hash.size(),
-                    (const unsigned char*)signature.c_str(), signature.size(), rsa);
+   int ret = RSA_verify(NID_sha256, (const unsigned char*)hash.c_str(), hash.size(),
+                       (const unsigned char*)signature.c_str(), signature.size(), pRsa.get());
    if (ret != 1)
-   {
-      returnValue = lastCryptoError(ERROR_LOCATION);
-      goto cleanup;
-   }
+      return lastCryptoError(ERROR_LOCATION);
 
-cleanup:
-   // free memory
-   if (rsa != NULL)
-      RSA_free(rsa);
-   if (keyBuff != NULL)
-      BIO_free(keyBuff);
+   return Success();
+}
 
-   return returnValue;
+Error generateRsaKeyFiles(const FilePath& publicKeyPath,
+                          const FilePath& privateKeyPath)
+{
+   std::unique_ptr<RSA, decltype(&RSA_free)> pRsa(RSA_new(), RSA_free);
+   if (!pRsa)
+      return systemError(boost::system::errc::not_enough_memory, ERROR_LOCATION);
+
+   std::unique_ptr<BIGNUM, decltype(&BN_free)> pBigNum(BN_new(), BN_free);
+   if (!pBigNum)
+      return systemError(boost::system::errc::not_enough_memory, ERROR_LOCATION);
+
+   std::unique_ptr<BIO, decltype(&BIO_free)> pBioPub(BIO_new_file(publicKeyPath.absolutePath().c_str(), "w"),
+                                                     BIO_free);
+   if (!pBioPub)
+      return systemError(boost::system::errc::not_enough_memory, ERROR_LOCATION);
+
+   std::unique_ptr<BIO, decltype(&BIO_free)> pBioPem(BIO_new_file(privateKeyPath.absolutePath().c_str(), "w"),
+                                                     BIO_free);
+   if (!pBioPem)
+      return systemError(boost::system::errc::not_enough_memory, ERROR_LOCATION);
+
+   int ret = BN_set_word(pBigNum.get(), RSA_F4);
+   if (ret != 1)
+      return lastCryptoError(ERROR_LOCATION);
+
+   ret = RSA_generate_key_ex(pRsa.get(), 2048, pBigNum.get(), NULL);
+   if (ret != 1)
+      return lastCryptoError(ERROR_LOCATION);
+
+   // Convert RSA to PKEY
+   std::unique_ptr<EVP_PKEY, decltype(&EVP_PKEY_free)> pKey(EVP_PKEY_new(), EVP_PKEY_free);
+   if (!pKey)
+      return systemError(boost::system::errc::not_enough_memory, ERROR_LOCATION);
+
+   ret = EVP_PKEY_set1_RSA(pKey.get(), pRsa.get());
+   if (ret != 1)
+      return lastCryptoError(ERROR_LOCATION);
+
+   // Write public key in PEM format
+   ret = PEM_write_bio_PUBKEY(pBioPub.get(), pKey.get());
+   if (ret != 1)
+      return lastCryptoError(ERROR_LOCATION);
+
+   // Write private key in PEM format
+   ret = PEM_write_bio_PrivateKey(pBioPem.get(), pKey.get(), NULL, NULL, 0, NULL, NULL);
+   if (ret != 1)
+      return lastCryptoError(ERROR_LOCATION);
+
+   return Success();
 }
 
 namespace {
