@@ -52,6 +52,8 @@ LicenseDialog::LicenseDialog(QWidget *parent, bool showQuitButton) :
            this, &LicenseDialog::editServer);
    connect(ui->clearServerButton, &QPushButton::clicked,
            this, &LicenseDialog::clearServer);
+   connect(ui->refreshLicenseButton, &QPushButton::clicked,
+           this, &LicenseDialog::refreshLicenseActivation);
 
    connect(ui->licenseTypeTab, &QTabWidget::currentChanged,
            this, &LicenseDialog::currentTabChanged);
@@ -283,6 +285,44 @@ void LicenseDialog::reject()
       return;
    }
    QDialog::reject();
+}
+
+void LicenseDialog::refreshLicenseActivation()
+{
+   if (showYesNoDialog(
+          QMessageBox::Question,
+          this,
+          tr("Refresh License"),
+          tr("This will deactivate and then reactivate the existing license key. "
+            "Use to refresh the expiration date of your license after renewing with RStudio."),
+          tr("Are you sure you want to refresh your license?"),
+          true /*yesDefault*/))
+   {
+      QString key = desktop::activation().getLicenseEngine().getLicenseKey().trimmed();
+      if (key.length() > 0)
+      {
+         core::Error error = desktop::activation().getLicenseEngine().deactivateLicenseKey(
+            this,
+            [this, key]() { // onDeactivated
+               core::Error error = desktop::activation().getLicenseEngine().activateLicenseKey(
+                  this,
+                  key.toUtf8().constData(),
+                  [this] () { // onSet
+                     showInfo(this, tr("Request Completed"), tr("RStudio Pro successfully reactivated."));
+                     accept();
+                     desktop::activation().emitDetectLicense();
+                  },
+                  [] () { // onError
+                  },
+                  [] () { // onCancel
+                  });
+            },
+            []() { // onError
+            },
+            []() { // onCancel
+            });
+      }
+   }
 }
 
 } // desktop
