@@ -18,8 +18,6 @@
 
 #include <QObject>
 
-#include <core/activation/LicenseManager.hpp>
-
 namespace rstudio {
 namespace desktop {
 
@@ -28,24 +26,13 @@ class License : public QObject
    Q_OBJECT
 
 public:
-   License(const core::activation::LicenseManager& licenseManager,
-           QWidget* pMainWindow);
+   License() = default;
+   ~License() override = default;
 
    License(const License&) = delete;
    License& operator=(const License&) = delete;
 
-   virtual ~License() = default;
-
    virtual void acquireLicense() = 0;
-
-   // Update main window, i.e. when initial license was obtained before main
-   // window was loaded the pMainWindow is nullptr, but after main window is loaded
-   // it is set to non-null
-   void setMainWindow(QWidget* pMainWindow);
-
-protected:
-   core::activation::LicenseManager licenseManager_;
-   QWidget* pMainWindow_ = nullptr;
 };
 
 } // desktop

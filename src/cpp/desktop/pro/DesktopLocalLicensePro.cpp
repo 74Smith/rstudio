@@ -35,12 +35,6 @@ int localRefreshIntervalMS()
 
 } // anonymous namespace
 
-LocalLicense::LocalLicense(
-      const core::activation::LicenseManager& licenseManager, QWidget* pMainWindow)
-   : License(licenseManager, pMainWindow)
-{
-}
-
 void LocalLicense::acquireLicense()
 {
    updateLicenseState();
@@ -54,7 +48,7 @@ void LocalLicense::acquireLicense()
    connect(&updateLicenseTimer_, &QTimer::timeout,
            this, &LocalLicense::onUpdateLicenseState);
    updateLicenseTimer_.start(localRefreshIntervalMS());
-   if (!pMainWindow_) // no main window yet
+   if (!activation().getLicenseEngine().getMainWindow()) // no main window yet
       activation().emitLaunchFirstSession();
 }
 
@@ -67,14 +61,14 @@ void LocalLicense::onUpdateLicenseState()
 
       // License was lost while using the product. We give an error message and then the
       // application is exited. Upon restart, the user will have the option to manage the
-      // license. This should be a rare occurence.
+      // license. This should be a rare occurrence.
       activation().emitLicenseLostSignal();
    }
 }
 
 bool LocalLicense::updateLicenseState()
 {
-   return core::activation::updateLicenseState(licenseManager_);
+   return core::activation::updateLicenseState(activation().getLicenseEngine().getLicenseManager());
 }
 
 } // namespace desktop

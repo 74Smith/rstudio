@@ -20,7 +20,7 @@
 
 #include <core/FilePath.hpp>
 
-#include "pro/DesktopLicenseManagerPro.hpp"
+#include "pro/DesktopLicenseEnginePro.hpp"
 
 namespace rstudio {
 namespace core {
@@ -84,10 +84,10 @@ public:
 /////////////////////////////////////////////////////////////////////////
 
 public:
-   LicenseManager& getLicenseManager();
+   LicenseEngine& getLicenseEngine();
 
 private:
-   LicenseManager licenseManager_;
+   LicenseEngine licenseEngine_;
 };
 
 } // namespace desktop

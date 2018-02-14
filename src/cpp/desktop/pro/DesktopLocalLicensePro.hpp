@@ -33,8 +33,8 @@ class LocalLicense final : public License
    Q_OBJECT
 
 public:
-   LocalLicense(const core::activation::LicenseManager& licenseManager,
-                QWidget* pMainWindow);
+   LocalLicense() = default;
+   ~LocalLicense() override = default;
 
    void acquireLicense() override;
 

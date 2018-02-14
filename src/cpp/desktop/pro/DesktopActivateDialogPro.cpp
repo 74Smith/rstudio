@@ -49,7 +49,7 @@ ActivateDialog::~ActivateDialog()
 void ActivateDialog::accept()
 {
    QString key = ui->licenseKeyLineEdit->text().trimmed();
-   core::Error error = desktop::activation().getLicenseManager().activateLicenseKey(
+   core::Error error = desktop::activation().getLicenseEngine().activateLicenseKey(
          this,
          key.toUtf8().constData(),
          [this] () { // onSet

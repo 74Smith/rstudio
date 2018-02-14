@@ -35,7 +35,7 @@ LicenseDialog::LicenseDialog(QWidget *parent, bool showQuitButton) :
    // Dialog emits a signal when it is done, either emitDetectLicense or
    // emitLaunchError, and we don't want the closure of the license dialog to
    // cause Qt to exit the main loop if we don't yet have a main window.
-   if (parent == nullptr)
+   if (!activation().getLicenseEngine().getMainWindow())
       qApp->setQuitOnLastWindowClosed(false);
 
    updateDisplay();
@@ -75,15 +75,15 @@ void LicenseDialog::updateDisplay()
    }
 
    QString subtabName;
-   auto mode = desktop::activation().getLicenseManager().getLicenseMode();
+   auto mode = desktop::activation().getLicenseEngine().getLicenseMode();
    switch (mode)
    {
    case core::activation::LICENSE_LOCAL:
    case core::activation::LICENSE_LOCAL_FILE:
       subtabName = QStringLiteral("keyPage");
       ui->licenseKeyStatusLabel->setText(
-               QString::fromStdString(desktop::activation().getLicenseManager().licenseStatus()));
-      ui->licenseKeyLineEdit->setText(desktop::activation().getLicenseManager().getLicenseKey());
+               QString::fromStdString(desktop::activation().getLicenseEngine().licenseStatus()));
+      ui->licenseKeyLineEdit->setText(desktop::activation().getLicenseEngine().getLicenseKey());
       ui->deactivateButton->setVisible(mode != core::activation::LICENSE_LOCAL_FILE);
       break;
 
@@ -91,7 +91,7 @@ void LicenseDialog::updateDisplay()
    case core::activation::LICENSE_REMOTE_AUTO:
    case core::activation::LICENSE_REMOTE_ENV:
       subtabName = QStringLiteral("serverPage");
-      ui->licenseServerLineEdit->setText(desktop::activation().getLicenseManager().getLicenseServer());
+      ui->licenseServerLineEdit->setText(desktop::activation().getLicenseEngine().getLicenseServer());
 
       if (mode == core::activation::LICENSE_REMOTE)
       {
@@ -121,7 +121,7 @@ void LicenseDialog::updateDisplay()
 
    case core::activation::LICENSE_TRIAL:
       ui->trialStatusLabel->setText(
-               QString::fromStdString(desktop::activation().getLicenseManager().licenseStatus()));
+               QString::fromStdString(desktop::activation().getLicenseEngine().licenseStatus()));
       subtabName = QStringLiteral("trialPage");
       break;
 
@@ -204,10 +204,10 @@ void LicenseDialog::deactivate()
           this,
           tr("Deactivate RStudio License Key"),
           tr("Are you sure you want to deactivate your license key?"),
-          desktop::activation().getLicenseManager().getLicenseKey(),
+          desktop::activation().getLicenseEngine().getLicenseKey(),
           false))
    {
-      core::Error error = desktop::activation().getLicenseManager().deactivateLicenseKey(
+      core::Error error = desktop::activation().getLicenseEngine().deactivateLicenseKey(
          this,
          [this]() { // onDeactivated
             showInfo(this, tr("Request Completed"), tr("License key was deactivated."));
@@ -246,7 +246,7 @@ void LicenseDialog::clearServer()
           tr("You may need to reconfigure a license server or enter a license key to continue using RStudio Pro."),
           false))
    {
-      core::Error error = desktop::activation().getLicenseManager().clearLicenseServer(
+      core::Error error = desktop::activation().getLicenseEngine().clearLicenseServer(
          this,
          [this]() { // onCleared
             showInfo(this, tr("Request Completed"), tr("License Server was cleared."));

@@ -28,7 +28,7 @@ LicenseServerDialog::LicenseServerDialog(QWidget *parent) :
 {
    ui->setupUi(this);
    ui->buttonBox->button(QDialogButtonBox::Ok)->setEnabled(false);
-   originalServer_ = desktop::activation().getLicenseManager().getLicenseServer().trimmed();
+   originalServer_ = desktop::activation().getLicenseEngine().getLicenseServer().trimmed();
    ui->licenseServerLineEdit->setText(originalServer_);
 
    connect(ui->licenseServerLineEdit, &QLineEdit::textEdited,
@@ -49,7 +49,7 @@ void LicenseServerDialog::accept()
       close();
    }
 
-   core::Error error = desktop::activation().getLicenseManager().setLicenseServer(
+   core::Error error = desktop::activation().getLicenseEngine().setLicenseServer(
          this,
          server.toUtf8().constData(),
          [this] () { // onSet

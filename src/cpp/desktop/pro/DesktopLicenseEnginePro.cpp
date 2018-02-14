@@ -1,5 +1,5 @@
 /*
- * DesktopLicenseManagerPro.cpp
+ * DesktopLicenseEnginePro.cpp
  *
  * Copyright (C) 2009-18 by RStudio, Inc.
  *
@@ -13,7 +13,7 @@
  *
  */
 
-#include "DesktopLicenseManagerPro.hpp"
+#include "DesktopLicenseEnginePro.hpp"
 
 #include <core/system/Environment.hpp>
 #include <core/activation/Activation.hpp>
@@ -37,16 +37,12 @@ const int kGracePeriodDays = 30;
 
 } // anonymous namespace
 
-LicenseManager::LicenseManager()
+LicenseEngine::LicenseEngine()
 {
    pLicenseInvoker_ = std::make_shared<LicenseCommand>();
 }
 
-LicenseManager::~LicenseManager()
-{
-}
-
-bool LicenseManager::locateLicenseManager(
+bool LicenseEngine::locateLicenseManager(
       const QStringList& arguments,
       const core::FilePath& installPath,
       bool devMode)
@@ -64,7 +60,7 @@ bool LicenseManager::locateLicenseManager(
    return true;
 }
 
-void LicenseManager::detectLicense()
+void LicenseEngine::detectLicense()
 {
    pLicenseInvoker_->abort();
    pLicense_.reset(nullptr);
@@ -122,7 +118,7 @@ void LicenseManager::detectLicense()
    }
 }
 
-void LicenseManager::initializeLicenseSystem()
+void LicenseEngine::initializeLicenseSystem()
 {
    // "license-manager initialize --userspace"
    QString title = tr("RStudio Pro");
@@ -156,7 +152,7 @@ void LicenseManager::initializeLicenseSystem()
    }
 }
 
-void LicenseManager::checkForLicenseKey()
+void LicenseEngine::checkForLicenseKey()
 {
    // TODO (gary) also detect if we're using LICENSE_LOCAL_FILE
    QString title = tr("RStudio Pro");
@@ -199,7 +195,7 @@ void LicenseManager::checkForLicenseKey()
    }
 }
 
-void LicenseManager::checkServerAdminConfig()
+void LicenseEngine::checkServerAdminConfig()
 {
    // Get currently saved license-server, if any
    Error error = getSavedLicenseServer(pMainWindow_,
@@ -254,7 +250,7 @@ void LicenseManager::checkServerAdminConfig()
    }
 }
 
-void LicenseManager::autodetectServer()
+void LicenseEngine::autodetectServer()
 {
    // TODO (gary)
    // - see if autodetect is disabled via environment variable and/or a setting
@@ -272,20 +268,20 @@ void LicenseManager::autodetectServer()
    checkLicenseStatus();
 }
 
-void LicenseManager::checkLicenseStatus()
+void LicenseEngine::checkLicenseStatus()
 {
    switch (licenseManager_.mode)
    {
    case core::activation::LICENSE_TRIAL:
    case core::activation::LICENSE_LOCAL:
    case core::activation::LICENSE_LOCAL_FILE:
-      pLicense_.reset(new LocalLicense(licenseManager_, pMainWindow_));
+      pLicense_.reset(new LocalLicense());
       break;
 
    case core::activation::LICENSE_REMOTE:
    case core::activation::LICENSE_REMOTE_ENV:
    case core::activation::LICENSE_REMOTE_AUTO:
-      pLicense_.reset(new RemoteLicense(licenseManager_, pMainWindow_));
+      pLicense_.reset(new RemoteLicense());
       break;
 
    case core::activation::LICENSE_UNKNOWN:
@@ -299,27 +295,27 @@ void LicenseManager::checkLicenseStatus()
    pLicense_->acquireLicense();
 }
 
-void LicenseManager::emitLaunchError(QString message)
+void LicenseEngine::emitLaunchError(QString message)
 {
    desktop::activation().emitLaunchError(message);
 }
 
-void LicenseManager::emitLaunchError()
+void LicenseEngine::emitLaunchError()
 {
    desktop::activation().emitLaunchError();
 }
 
-bool LicenseManager::allowProductUsage()
+bool LicenseEngine::allowProductUsage()
 {
    return core::activation::allowProductUsage(kGracePeriodDays);
 }
 
-std::string LicenseManager::currentLicenseStateMessage()
+std::string LicenseEngine::currentLicenseStateMessage()
 {
    return core::activation::currentLicenseStateMessage(kGracePeriodDays, kWarningWindowDays);
 }
 
-std::string LicenseManager::licenseStatus()
+std::string LicenseEngine::licenseStatus()
 {
    switch (licenseManager_.mode)
    {
@@ -336,34 +332,32 @@ std::string LicenseManager::licenseStatus()
          kGracePeriodDays, kWarningWindowDays, true /*includeNonAlert*/);
  }
 
-core::FilePath LicenseManager::licenseManagerPath() const
+core::FilePath LicenseEngine::licenseManagerPath() const
 {
    return licenseManager_.licenseManagerPath;
 }
 
-void LicenseManager::setMainWindow(QWidget* pMainWindow)
+void LicenseEngine::setMainWindow(QWidget* pMainWindow)
 {
    pMainWindow_ = pMainWindow;
-   if (pLicense_)
-      pLicense_->setMainWindow(pMainWindow);
 }
 
-core::activation::LicenseMode LicenseManager::getLicenseMode() const
+core::activation::LicenseMode LicenseEngine::getLicenseMode() const
 {
    return licenseManager_.mode;
 }
 
-QString LicenseManager::getLicenseServer() const
+QString LicenseEngine::getLicenseServer() const
 {
    return QString::fromStdString(licenseManager_.licenseServer);
 }
 
-QString LicenseManager::getLicenseKey() const
+QString LicenseEngine::getLicenseKey() const
 {
    return licenseKey_;
 }
 
-Error LicenseManager::getSavedLicenseServer(
+Error LicenseEngine::getSavedLicenseServer(
       QWidget* pParentWidget,
       std::function<void(const std::string& server)> onGotServer,
       std::function<void()> onCancel)
@@ -401,7 +395,7 @@ Error LicenseManager::getSavedLicenseServer(
    return Success();
 }
 
-Error LicenseManager::setLicenseServer(
+Error LicenseEngine::setLicenseServer(
       QWidget* pParentWidget,
       const std::string& licenseServer,
       std::function<void()> onSet,
@@ -437,7 +431,7 @@ Error LicenseManager::setLicenseServer(
    return Success();
 }
 
-Error LicenseManager::activateLicenseKey(
+Error LicenseEngine::activateLicenseKey(
       QWidget* pParentWidget,
       const std::string& licenseKey,
       std::function<void()> onSet,
@@ -522,7 +516,7 @@ Error LicenseManager::activateLicenseKey(
          });
 }
 
-Error LicenseManager::deactivateLicenseKey(
+Error LicenseEngine::deactivateLicenseKey(
       QWidget* pParentWidget,
       std::function<void()> onDeactivated,
       std::function<void()> onError,
@@ -556,7 +550,7 @@ Error LicenseManager::deactivateLicenseKey(
          });
 }
 
-Error LicenseManager::clearLicenseServer(
+Error LicenseEngine::clearLicenseServer(
       QWidget* pParentWidget,
       std::function<void()> onServerCleared,
       std::function<void()> onError,
@@ -590,10 +584,20 @@ Error LicenseManager::clearLicenseServer(
          });
 }
 
-void LicenseManager::showLicenseDialog(bool showQuitButton)
+QWidget* LicenseEngine::getMainWindow()
+{
+   return pMainWindow_;
+}
+
+void LicenseEngine::showLicenseDialog(bool showQuitButton)
 {
    LicenseDialog dialog(pMainWindow_, showQuitButton);
    dialog.exec();
+}
+
+const core::activation::LicenseManager& LicenseEngine::getLicenseManager()
+{
+   return licenseManager_;
 }
 
 } // namespace desktop

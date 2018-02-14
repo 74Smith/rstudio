@@ -18,18 +18,7 @@
 namespace rstudio {
 namespace desktop {
 
-License::License(
-      const core::activation::LicenseManager& licenseManager,
-      QWidget* pMainWindow) :
-   licenseManager_(licenseManager),
-   pMainWindow_(pMainWindow)
-{
-}
-
-void License::setMainWindow(QWidget* pMainWindow)
-{
-   pMainWindow_ = pMainWindow;;
-}
+// no code in abstract License class
 
 } // desktop
 } // rstudio

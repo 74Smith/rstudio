@@ -57,10 +57,7 @@ class RemoteLicense final : public License
    Q_OBJECT
 
 public:
-   RemoteLicense(
-         const core::activation::LicenseManager& licenseManager,
-         QWidget* pMainWindow);
-
+   RemoteLicense() = default;
    ~RemoteLicense() override;
 
    void acquireLicense() override;

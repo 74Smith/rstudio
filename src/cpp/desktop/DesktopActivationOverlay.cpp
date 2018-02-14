@@ -40,23 +40,21 @@ DesktopActivation& activation()
    return singleton;
 }
 
-DesktopActivation::DesktopActivation()
-{
-}
+DesktopActivation::DesktopActivation() = default;
 
 bool DesktopActivation::allowProductUsage()
 {
-   return licenseManager_.allowProductUsage();
+   return licenseEngine_.allowProductUsage();
 }
 
 std::string DesktopActivation::currentLicenseStateMessage()
 {
-   return licenseManager_.currentLicenseStateMessage();
+   return licenseEngine_.currentLicenseStateMessage();
 }
 
 std::string DesktopActivation::licenseStatus()
 {
-   return licenseManager_.licenseStatus();
+   return licenseEngine_.licenseStatus();
 }
 
 void DesktopActivation::getInitialLicense(const QStringList& arguments,
@@ -64,9 +62,9 @@ void DesktopActivation::getInitialLicense(const QStringList& arguments,
                                           bool devMode)
 {
    connect(this, &DesktopActivation::detectLicense,
-           &licenseManager_, &LicenseManager::detectLicense);
+           &licenseEngine_, &LicenseEngine::detectLicense);
 
-   if (licenseManager_.locateLicenseManager(arguments, installPath, devMode))
+   if (licenseEngine_.locateLicenseManager(arguments, installPath, devMode))
    {
       emit detectLicense();
    }
@@ -74,13 +72,13 @@ void DesktopActivation::getInitialLicense(const QStringList& arguments,
 
 void DesktopActivation::setMainWindow(QWidget* pWidget)
 {
-   licenseManager_.setMainWindow(pWidget);
+   licenseEngine_.setMainWindow(pWidget);
 }
 
 void DesktopActivation::showLicenseDialog(bool showQuitButton)
 {
    if (!rstudio::desktop::options().runDiagnostics())
-      licenseManager_.showLicenseDialog(showQuitButton);
+      licenseEngine_.showLicenseDialog(showQuitButton);
 }
 
 void DesktopActivation::emitLicenseLostSignal()
@@ -112,9 +110,9 @@ void DesktopActivation::emitDetectLicense()
 // Private implementation below here to simplify merging with Open Source
 /////////////////////////////////////////////////////////////////////////
 
-LicenseManager& DesktopActivation::getLicenseManager()
+LicenseEngine& DesktopActivation::getLicenseEngine()
 {
-   return licenseManager_;
+   return licenseEngine_;
 }
 
 } // namespace desktop

@@ -45,32 +45,25 @@ public:
    ProcessOps() { }
 
 private:
-   virtual Error writeToStdin(const std::string& input, bool eof) {
+   Error writeToStdin(const std::string& input, bool eof) override {
       return systemError(boost::system::errc::not_supported, ERROR_LOCATION);
    }
-   virtual Error ptySetSize(int cols, int rows) {
+   Error ptySetSize(int cols, int rows) override {
       return systemError(boost::system::errc::not_supported, ERROR_LOCATION);
    }
-   virtual Error ptyInterrupt() {
+   Error ptyInterrupt() override {
       return systemError(boost::system::errc::not_supported, ERROR_LOCATION);
    }
-   virtual Error terminate() {
+   Error terminate() override {
       return systemError(boost::system::errc::not_supported, ERROR_LOCATION);
    }
-   virtual PidType getPid() {
+   PidType getPid() override {
       LOG_ERROR_MESSAGE("Unexpected call to ProcessOperations::getPid");
       return -1;
    }
 };
 
 } // anonymous namespace
-
-RemoteLicense::RemoteLicense(
-      const core::activation::LicenseManager& licenseManager,
-      QWidget* pMainWindow) :
-   License(licenseManager, pMainWindow)
-{
-}
 
 RemoteLicense::~RemoteLicense()
 {
@@ -103,7 +96,7 @@ void RemoteLicense::acquireLicense()
    // Floating license server keeps running once started. We supply a function to
    // perform the startup.
    core::activation::acquireLicense(
-      licenseManager_,
+      activation().getLicenseEngine().getLicenseManager(),
       safe_convert::numberToString(desktop::optionsPro().getLicenseServerRetrySeconds()),
       boost::bind(&RemoteLicense::runLicenseManager, this, _1, _2, _3, _4));
 }
@@ -126,7 +119,7 @@ core::Error RemoteLicense::runLicenseManager(
    cb_ = cb;
 
    QStringList argList;
-   for (auto arg : args)
+   for (const auto &arg : args)
    {
       argList.push_back(QString::fromStdString(arg));
    }
@@ -175,7 +168,7 @@ void RemoteLicense::onCheckLicense()
    }
 }
 
-void RemoteLicense::onLicenseManagerExited(int exitCode, QProcess::ExitStatus exitStatus)
+void RemoteLicense::onLicenseManagerExited(int exitCode, QProcess::ExitStatus /*exitStatus*/)
 {
    checkInitialLicenseTimer_.stop();
    recheckLicenseTimer_.stop();
@@ -220,7 +213,7 @@ void RemoteLicense::onCheckForInitialLeaseResponse()
 
       if (activation().allowProductUsage())
       {
-         if (!pMainWindow_)
+         if (!activation().getLicenseEngine().getMainWindow())
          {
             activation().emitLaunchFirstSession();
          }
@@ -239,7 +232,8 @@ void RemoteLicense::onCheckForInitialLeaseResponse()
    }
    else if (!pWaitingMsgBox_ && startLeaseAcquisitionTimer_.hasExpired(1000 /*ms*/))
    {
-      qApp->setQuitOnLastWindowClosed(false);
+      if (!activation().getLicenseEngine().getMainWindow())
+         qApp->setQuitOnLastWindowClosed(false);
       pWaitingMsgBox_.reset(new QMessageBox());
       pWaitingMsgBox_->setIcon(safeMessageBoxIcon(QMessageBox::Information));
       pWaitingMsgBox_->setWindowTitle(tr("RStudio Pro"));

@@ -94,7 +94,7 @@ core::Error LicenseCommand::runLicenseCommand(
       argList.push_back(QString::fromStdString(proxyOpt));
    }
 
-   FilePath licenseManagerPath = desktop::activation().getLicenseManager().licenseManagerPath();
+   FilePath licenseManagerPath = desktop::activation().getLicenseEngine().licenseManagerPath();
    licenseManagerProcess_.setWorkingDirectory(
             QString::fromStdString(licenseManagerPath.parent().absolutePath()));
 
@@ -237,7 +237,8 @@ void LicenseCommand::onStalled()
    // During startup, we don't have the main window yet, so prevent dismissing this
    // messagebox from terminating the app so caller can decide if app should
    // close or not after cancelling a licensing operation.
-   qApp->setQuitOnLastWindowClosed(false);
+   if (!activation().getLicenseEngine().getMainWindow())
+      qApp->setQuitOnLastWindowClosed(false);
 
    pWaitingMsgBox_.reset(new QMessageBox(pParentWidget_));
    pWaitingMsgBox_->setIcon(safeMessageBoxIcon(QMessageBox::Information));

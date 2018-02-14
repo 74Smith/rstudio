@@ -272,7 +272,7 @@ set(DESKTOP_SOURCE_FILES ${DESKTOP_SOURCE_FILES}
    pro/DesktopLicensePro.cpp
    pro/DesktopLicenseCommandPro.cpp
    pro/DesktopLicenseDialogPro.cpp
-   pro/DesktopLicenseManagerPro.cpp
+   pro/DesktopLicenseEnginePro.cpp
    pro/DesktopLicenseServerDialogPro.cpp
    pro/DesktopLocalLicensePro.cpp
    pro/DesktopOfflineActivationDialogPro.cpp

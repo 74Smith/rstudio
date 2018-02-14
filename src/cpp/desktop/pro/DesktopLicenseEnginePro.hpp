@@ -1,5 +1,5 @@
 /*
- * DesktopLicenseManagerPro.hpp
+ * DesktopLicenseEnginePro.hpp
  *
  * Copyright (C) 2009-18 by RStudio, Inc.
  *
@@ -13,8 +13,8 @@
  *
  */
 
-#ifndef DESKTOP_LICENSE_MANAGER_PRO_HPP
-#define DESKTOP_LICENSE_MANAGER_PRO_HPP
+#ifndef DESKTOP_LICENSE_ENGINE_PRO_HPP
+#define DESKTOP_LICENSE_ENGINE_PRO_HPP
 
 #include <core/activation/LicenseManager.hpp>
 
@@ -26,10 +26,10 @@ namespace rstudio {
 namespace desktop {
 
 /**
- * LicenseManager: responsible for detecting and monitoring license status by launching
+ * LicenseEngine: responsible for detecting and monitoring license status by launching
  * license-manager and parsing the results.
  */
-class LicenseManager : public QObject
+class LicenseEngine : public QObject
 {
    Q_OBJECT
 
@@ -37,8 +37,8 @@ public Q_SLOTS:
    void detectLicense();
 
 public:
-   LicenseManager();
-   ~LicenseManager() override;
+   LicenseEngine();
+   ~LicenseEngine() override = default;
 
    // Locate license manager
    bool locateLicenseManager(
@@ -92,7 +92,11 @@ public:
          std::function<void()> onError,
          std::function<void()> onCancel);
 
+   QWidget* getMainWindow();
+
    void showLicenseDialog(bool showQuitButton);
+
+   const core::activation::LicenseManager& getLicenseManager();
 
 private:
    // steps performed to initialize license system and check for a license
@@ -129,4 +133,4 @@ private:
 } // namespace desktop
 } // namespace rstudio
 
-#endif // DESKTOP_LICENSE_MANAGER_PRO_HPP
+#endif // DESKTOP_LICENSE_ENGINE_PRO_HPP
