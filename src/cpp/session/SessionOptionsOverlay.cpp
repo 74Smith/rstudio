@@ -56,7 +56,11 @@ void Options::addOverlayOptions(
       (kTimeoutSessionKillOption,
        value<std::string>(&overlayOptions_[kTimeoutSessionKillOption])
                           ->default_value("0"),
-       "session timeout kill (hours)");
+       "session timeout kill (hours)")
+      (kSpawnerSessionOption,
+         value<std::string>(&overlayOptions_[kSpawnerSessionOption])
+                            ->default_value("0"),
+         "spawner session mode");
 }
 
 bool isLoadBalanced()

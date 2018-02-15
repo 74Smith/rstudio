@@ -497,11 +497,6 @@ public:
       return standalone_;
    }
 
-   bool spawnerSession() const
-   {
-      return spawnerSession_;
-   }
-
    std::string launcherToken() const
    {
       return launcherToken_;
@@ -590,7 +585,6 @@ private:
    bool rProfileOnResumeDefault_;
    int saveActionDefault_;
    bool standalone_;
-   bool spawnerSession_;
    std::string authRequiredUserGroup_;
    unsigned int authMinimumUserId_;
    std::string defaultWorkingDir_;

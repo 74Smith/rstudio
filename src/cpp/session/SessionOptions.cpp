@@ -170,9 +170,6 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
       (kStandaloneSessionOption,
          value<bool>(&standalone_)->default_value(false),
          "run standalone")
-      (kSpawnerSessionOption,
-         value<bool>(&spawnerSession_)->default_value(false),
-         "spawner session mode")
       (kVerifySignaturesSessionOption,
          value<bool>(&verifySignatures_)->default_value(false),
          "verify signatures on incoming requests");

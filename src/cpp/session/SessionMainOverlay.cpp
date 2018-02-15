@@ -169,7 +169,7 @@ Error initialize()
    // file and exit with an error
    if (options().scopeState() != r_util::ScopeValid)
    {
-      if (options().spawnerSession())
+      if (options().getBoolOverlayOption(kSpawnerSessionOption))
       {
          // inform the server routing that we are exiting due to
          // invalid session scope via immediate process exit

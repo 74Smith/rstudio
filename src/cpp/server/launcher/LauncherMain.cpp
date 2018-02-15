@@ -33,6 +33,7 @@
 
 #include <monitor/MonitorClient.hpp>
 
+#include <session/SessionOptionsOverlay.hpp>
 #include <session/SessionProcessConfigFilter.hpp>
 
 #include "LauncherServer.hpp"
