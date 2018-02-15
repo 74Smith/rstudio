@@ -16,6 +16,8 @@
 #include "DesktopOfflineActivationDialogPro.hpp"
 #include "ui_DesktopOfflineActivationDialogPro.h"
 
+#include "DesktopUtils.hpp"
+
 namespace rstudio {
 namespace desktop {
 
@@ -23,14 +25,48 @@ OfflineActivationDialog::OfflineActivationDialog(QWidget *parent, const QString&
    QDialog(parent),
    ui(new Ui::OfflineActivationDialog)
 {
-   Q_UNUSED(key); // TODO (gary) seed license key field with this
+   Q_UNUSED(key);
    ui->setupUi(this);
    setWindowModality(Qt::WindowModal);
+
+   ui->licenseKeyLineEdit->setText(key.trimmed());
+   ui->generateButton->setEnabled(ui->licenseKeyLineEdit->text().length() > 0);
+   ui->activateButton->setEnabled(false);
+
+   connect(ui->generateButton, &QPushButton::clicked,
+           this, &OfflineActivationDialog::generate);
+   connect(ui->activateButton, &QPushButton::clicked,
+           this, &OfflineActivationDialog::activate);
+
+   connect(ui->licenseKeyLineEdit, &QLineEdit::textEdited,
+           this, &OfflineActivationDialog::keyTextEdited);
+   connect(ui->responseLineEdit, &QLineEdit::textEdited,
+           this, &OfflineActivationDialog::responseTextEdited);
 }
 
 OfflineActivationDialog::~OfflineActivationDialog()
 {
    delete ui;
+}
+
+void OfflineActivationDialog::keyTextEdited(const QString& text)
+{
+   ui->generateButton->setEnabled(ui->licenseKeyLineEdit->text().trimmed().length() > 0);
+}
+
+void OfflineActivationDialog::responseTextEdited(const QString& text)
+{
+   ui->activateButton->setEnabled(ui->responseLineEdit->text().trimmed().length() > 0);
+}
+
+void OfflineActivationDialog::generate()
+{
+   showInfo(this, tr("Not Implemented"), tr("Work in progress, you clicked generate"));
+}
+
+void OfflineActivationDialog::activate()
+{
+   showInfo(this, tr("Not Implemented"), tr("Work in progress, you clicked activate"));
 }
 
 } // desktop

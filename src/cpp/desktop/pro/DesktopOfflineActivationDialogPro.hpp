@@ -33,6 +33,14 @@ public:
    OfflineActivationDialog(QWidget *parent, const QString& key);
    ~OfflineActivationDialog();
 
+public Q_SLOTS:
+   void keyTextEdited(const QString& text);
+   void responseTextEdited(const QString& text);
+   void generate();
+   void activate();
+
+Q_SIGNALS:
+
 private:
    Ui::OfflineActivationDialog *ui;
 };
