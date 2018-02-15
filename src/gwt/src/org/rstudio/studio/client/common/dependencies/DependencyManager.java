@@ -212,6 +212,10 @@ public class DependencyManager implements InstallShinyEvent.Handler,
               session_.getSessionInfo().setRMarkdownPackageAvailable(true);
               session_.getSessionInfo().setKnitWorkingDirAvailable(true);
               
+              // TODO (jmcphers): Enable this once we require rmarkdown 1.8.10+
+              // and pandoc 2.0.5+
+              // session_.getSessionInfo().setPptAvailable(true);
+              
               // restore removed commands
               commands_.knitWithParameters().restore();
            }
@@ -667,6 +671,27 @@ public class DependencyManager implements InstallShinyEvent.Handler,
            {
               if (succeeded)
                  operation.execute();
+           }
+        }
+     );
+   }
+
+   public void withKeyring(final Command command)
+   {
+     withDependencies(
+        "Preparing Keyring",
+        "Using keyring", 
+        new Dependency[] {
+           Dependency.cranPackage("keyring", "1.0.0", true)
+        }, 
+        true, // update keyring if needed
+        new CommandWithArg<Boolean>()
+        {
+           @Override
+           public void execute(Boolean succeeded)
+           {
+              if (succeeded)
+                 command.execute();
            }
         }
      );

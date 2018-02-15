@@ -47,6 +47,7 @@ const char* ActivationContextLocal::s_supportedCommands[] = {
       "extend-evaluation",
       "extend-evaluation-offline",
       "extend-evaluation-request",
+      "get-verify",
       "initialize",
       "status",
       "status-offline",

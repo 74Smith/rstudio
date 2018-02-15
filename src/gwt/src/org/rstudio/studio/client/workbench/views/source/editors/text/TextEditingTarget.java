@@ -3725,6 +3725,14 @@ public class TextEditingTarget implements
                {
                   continue;
                }
+               
+               // hide powerpoint if not available
+               if (!session_.getSessionInfo().getPptAvailable() &&
+                    StringUtil.equals(formats.get(i).getName(), 
+                                      RmdOutputFormat.OUTPUT_PPT_PRESENTATION))
+               {
+                  continue;
+               }
 
                String uiName = formats.get(i).getUiName();
                formatList.add(uiName);
@@ -4012,7 +4020,7 @@ public class TextEditingTarget implements
    @Handler
    void onProfileCodeWithoutFocus()
    {
-      dependencyManager_.withProfvis("Preparing profiler", new Command()
+      dependencyManager_.withProfvis("The profiler", new Command()
       {
          @Override
          public void execute()
@@ -4906,7 +4914,7 @@ public class TextEditingTarget implements
    @Handler
    void onProfileCode()
    {
-      dependencyManager_.withProfvis("Preparing profiler", new Command()
+      dependencyManager_.withProfvis("The profiler", new Command()
       {
          @Override
          public void execute()
@@ -6679,15 +6687,9 @@ public class TextEditingTarget implements
       }
    }
    
-   public void setIntendedAsReadOnly(String alternative)
+   public void setIntendedAsReadOnly(List<String> alternatives)
    {
-      String msg = "This file is read only.";
-      if (!StringUtil.isNullOrEmpty(alternative))
-      {
-         msg += " Consider editing the file at '" + alternative + "' instead.";
-      }
-      
-      view_.showWarningBar(msg);
+      view_.showReadOnlyWarning(alternatives);
    }
    
    private StatusBar statusBar_;

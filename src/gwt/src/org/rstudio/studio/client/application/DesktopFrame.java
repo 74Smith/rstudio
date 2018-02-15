@@ -18,7 +18,6 @@ import org.rstudio.core.client.CommandWithArg;
 import org.rstudio.core.client.Point;
 import org.rstudio.core.client.js.BaseExpression;
 import org.rstudio.core.client.js.JavaScriptPassthrough;
-import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Position;
 
 import com.google.gwt.user.client.Command;
 
@@ -75,6 +74,8 @@ public interface DesktopFrame extends JavaScriptPassthrough
    void showWordDoc(String path);
    void showPDF(String path, int pdfPage);
    void prepareShowWordDoc();
+   void prepareShowPptPresentation();
+   void showPptPresentation(String path);
    void openMinimalWindow(String name, String url, int width, int height);
    void activateMinimalWindow(String name);
    void activateSatelliteWindow(String name);

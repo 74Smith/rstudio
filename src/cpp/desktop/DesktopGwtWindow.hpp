@@ -34,6 +34,7 @@ public:
    const std::vector<double>& zoomLevels() const { return zoomLevels_; }
 
 public Q_SLOTS:
+   void zoomActualSize();
    void zoomIn();
    void zoomOut();
 
@@ -52,6 +53,7 @@ private:
 
    std::vector<double> zoomLevels_;
    double zoomLevel_;
+   QElapsedTimer lastZoomTimer_;
 };
 
 } // namespace desktop

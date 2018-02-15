@@ -389,7 +389,6 @@ bool proxyRequest(
 
    // overlay has proxied the request
    return true;
-
 }
 
 bool proxyLocalhostRequest(
@@ -442,5 +441,3 @@ bool proxyLocalhostRequest(
 } // namespace session_proxy
 } // namespace server
 } // namespace rstudio
-
-

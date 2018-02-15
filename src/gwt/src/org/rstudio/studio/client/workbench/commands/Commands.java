@@ -242,6 +242,7 @@ public abstract class
    public abstract AppCommand vcsOpen();
    public abstract AppCommand vcsIgnore();
    public abstract AppCommand vcsPull();
+   public abstract AppCommand vcsPullRebase();
    public abstract AppCommand vcsPush();
    public abstract AppCommand vcsCleanup();
    public abstract AppCommand vcsAddFiles();
@@ -277,6 +278,7 @@ public abstract class
    public abstract AppCommand showToolbar();
    public abstract AppCommand hideToolbar();
    public abstract AppCommand toggleToolbar();
+   public abstract AppCommand zoomActualSize();
    public abstract AppCommand zoomIn();
    public abstract AppCommand zoomOut();
    public abstract AppCommand jumpTo();
