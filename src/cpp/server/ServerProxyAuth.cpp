@@ -105,30 +105,6 @@ std::string userIdentifierToLocalUsername(const std::string& userIdentifier)
    return userIdentifier;
 }
 
-bool isValidDate(const std::string& date)
-{
-   std::string dateRegex = std::string() +
-         "(Mon|Tue|Wed|Thu|Fri|Sat|Sun)" +                     // day of week
-         "," +                                                 // comma
-         "\\s" +                                               // space
-         "\\d{2}" +                                            // date of month
-         "\\s" +                                               // space
-         "(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)" + // month
-         "\\s" +                                               // space
-         "\\d{4}" +                                            // year
-         "\\s" +                                               // space
-         "\\d{2}" +                                            // hour
-         ":" +                                                 // colon
-         "\\d{2}" +                                            // minute
-         ":" +                                                 // colon
-         "\\d{2}" +                                            // second
-         "\\s" +                                               // space
-         "GMT";
-
-   boost::regex reDate(dateRegex);
-   return regex_utils::textMatches(date, reDate, false, true);
-}
-
 bool isMessageSigned(const http::Request& request)
 {
    // get the message signature from the header and fail out if it's not there
@@ -149,7 +125,7 @@ bool isMessageSigned(const http::Request& request)
    // verify the date is in the correct format
    // if not, we will fail out to ensure that an attacker can not supply
    // invalid dates that can exploit the integrity of the system
-   if (!isValidDate(date))
+   if (!http::util::isValidDate(date))
    {
       std::string error = "Proxy request specified an invalid date: " + date +
                           ". Only HTTP Dates are supported (see HTTP spec for more details)";

@@ -41,7 +41,8 @@ struct RequestType
       JobStatusRequest = 4,
       JobControlRequest = 5,
       JobOutputRequest = 6,
-      JobResourceUtilizationRequest = 7
+      JobResourceUtilizationRequest = 7,
+      JobNetworkRequest = 8
    };
 };
 
@@ -158,8 +159,10 @@ struct JobStateRequest : public PluginRequest
 {
    JobStateRequest(uint64_t requestId, const std::string& username,
                    const std::string& jobId,
+                   const boost::optional<std::vector<std::string> >& tags = boost::none,
                    const boost::optional<std::string>& startTime = boost::none,
-                   const boost::optional<std::string>& endTime = boost::none);
+                   const boost::optional<std::string>& endTime = boost::none,
+                   const boost::optional<std::string>& status = boost::none);
    JobStateRequest(const core::json::Object& json);
 
    virtual int messageType() const { return RequestType::JobStateRequest; }
@@ -168,10 +171,17 @@ struct JobStateRequest : public PluginRequest
    // a * represents all jobs for the particular user
    std::string jobId;
 
+   // tag filtering
+   // only applicable when jobId is * (all jobs)
+   boost::optional<std::vector<std::string> > tags;
+
    // optional date range filtering
    // only applicable when jobId is * (all jobs)
    boost::optional<std::string> startTime;
    boost::optional<std::string> endTime;
+
+   // optional status filtering
+   boost::optional<std::string> status;
 };
 
 typedef boost::function<void(boost::shared_ptr<JobStateRequest>)> JobStateRequestHandler;
@@ -257,6 +267,21 @@ struct JobResourceUtilizationRequest : public PluginRequest
 
 typedef boost::function<void(boost::shared_ptr<JobResourceUtilizationRequest>)>
 JobResourceUtilizationRequestHandler;
+
+// JobNetworkRequest
+// used to get network information for the host running a job
+struct JobNetworkRequest : public PluginRequest
+{
+   JobNetworkRequest(uint64_t requestId, const std::string& username, const std::string& jobId);
+   JobNetworkRequest(const core::json::Object& json);
+
+   virtual int messageType() const { return RequestType::JobNetworkRequest; }
+
+   std::string jobId;
+};
+
+typedef boost::function<void(boost::shared_ptr<JobNetworkRequest>)>
+JobNetworkRequestHandler;
 
 } // namespace plugins
 } // namespace spawner

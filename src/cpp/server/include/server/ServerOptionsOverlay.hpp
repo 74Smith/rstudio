@@ -93,6 +93,11 @@
 
 #define kServerSessionReaperPath             "rserver-session-reaper"
 
+#define kSpawnerAddress                      "spawner-address"
+#define kSpawnerPort                         "spawner-port"
+#define kSpawnerSessionsEnabled              "spawner-sessions-enabled"
+#define kSpawnerDefaultCluster               "spawner-default-cluster"
+
 namespace rstudio {
 namespace core {
    class FilePath;

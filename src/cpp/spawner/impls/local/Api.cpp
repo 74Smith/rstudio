@@ -60,8 +60,17 @@ Error Api::init()
    comms_->registerRequestHandler((JobOutputRequestHandler)boost::bind(&Api::getJobOutput, this, _1));
    comms_->registerRequestHandler((JobResourceUtilizationRequestHandler)
                                   boost::bind(&Api::getJobResourceUtilization, this, _1));
+   comms_->registerRequestHandler((JobNetworkRequestHandler)boost::bind(&Api::getJobNetwork, this, _1));
 
-   Error error = fileUtils_.init();
+   Error error = populateHost();
+   if (error)
+      return error;
+
+   error = populateIpAddresses();
+   if (error)
+      return error;
+
+   error = fileUtils_.init();
    if (error)
       return error;
 
@@ -79,6 +88,40 @@ Error Api::init()
                                                           _1, _2)));
 
    restartPruneTimer();
+
+   return Success();
+}
+
+Error Api::populateHost()
+{
+   char hostname[HOST_NAME_MAX + 1];
+
+   int res = gethostname(hostname, HOST_NAME_MAX + 1);
+   if (res != 0)
+      return systemError(errno, ERROR_LOCATION);
+
+   hostname_ = std::string(hostname);
+   return Success();
+}
+
+Error Api::populateIpAddresses()
+{
+   std::vector<IpAddress> addrs;
+   Error error = core::system::ipAddresses(&addrs, true);
+   if (error)
+      return error;
+
+   // copy addresses to ip address list
+   for (const IpAddress& addr : addrs)
+   {
+      // remove loop-back and link local addresses
+      if (addr.addr.find("127") != 0 &&
+          addr.addr.find("::1") != 0 &&
+          addr.addr.find("%") == std::string::npos)
+      {
+         ipAddresses_.push_back(addr.addr);
+      }
+   }
 
    return Success();
 }
@@ -247,6 +290,9 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
    // set the submission time of the job
    pJob->submissionTime = boost::posix_time::microsec_clock::universal_time();
 
+   // set the host that the job will be running on
+   pJob->host = hostname_;
+
    // get username to run the job as
    std::string username = request->username;
 
@@ -323,6 +369,7 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
 
    std::string command = !pJob->command.empty() ? pJob->command : pJob->exe;
    const std::vector<std::string>& jobArgs = pJob->args;
+   const std::string& stdin = pJob->stdin;
    const std::vector<std::pair<std::string, std::string> >& environment = pJob->environment;
    const std::string& workingDirectory = pJob->workingDirectory;
    const std::vector<Mount>& mounts = pJob->mounts;
@@ -377,7 +424,7 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
    boost::posix_time::ptime invocationTime = boost::posix_time::microsec_clock::universal_time();
 
    boost::shared_ptr<AsioAsyncChildProcess> child;
-   error = process_spawning::runCommandAsync(supervisor_, command, jobArgs, environment, username,
+   error = process_spawning::runCommandAsync(supervisor_, command, jobArgs, stdin, environment, username,
                                              stdoutFile.absolutePath(), stderrFile.absolutePath(),
                                              workingDirectory, pamProfile, decryptedPassword,
                                              mounts, callbacks, &child);
@@ -407,7 +454,7 @@ void Api::submitJob(boost::shared_ptr<SubmitJobRequest> request)
 }
 
 void Api::getJobState(boost::shared_ptr<JobStateRequest> request)
-{
+{  
    // parse date ranges
    const boost::optional<std::string>& optionalStartTime = request->startTime;
    const boost::optional<std::string>& optionalEndTime = request->endTime;
@@ -441,6 +488,9 @@ void Api::getJobState(boost::shared_ptr<JobStateRequest> request)
       }
    }
 
+   // get optional status filter
+   const boost::optional<std::string>& optionalStatus = request->status;
+
    // check username
    const std::string& user = request->username;
    bool superUser = user == "*";
@@ -449,6 +499,12 @@ void Api::getJobState(boost::shared_ptr<JobStateRequest> request)
    // this can either be a single job or all jobs (*)
    const std::string& jobId = request->jobId;
    bool allJobs = jobId == "*";
+
+   util::debugLog([&]{return "Received getJobState request for " + user +
+                             ": jobID: " + jobId +
+                             " startTime: " + (optionalStartTime ? optionalStartTime.get() : "none") +
+                             " endTime: " + (optionalEndTime ? optionalEndTime.get() : "none") +
+                             " status: " + (optionalStatus ? optionalStatus.get() : "none");});
 
    std::vector<JobPtr> jobs;
 
@@ -461,6 +517,8 @@ void Api::getJobState(boost::shared_ptr<JobStateRequest> request)
       boost::shared_lock<boost::shared_mutex> lock(jobsMutex_);
       JobMap mapCopy = jobs_;
       lock.unlock();
+
+      const boost::optional<std::vector<std::string> >& optionalTags = request->tags;
 
       for (JobMap::const_iterator iter = mapCopy.begin(); iter != mapCopy.end(); ++iter)
       {
@@ -479,6 +537,24 @@ void Api::getJobState(boost::shared_ptr<JobStateRequest> request)
                 job->submissionTime > endTime)
             {
                continue;
+            }
+
+            // filter out job if it does not match all requested tags
+            if (optionalTags)
+            {
+               if (!job->matchesTags(optionalTags.get()))
+               {
+                  continue;
+               }
+            }
+
+            // filter out jobs that don't match required status
+            if (optionalStatus)
+            {
+               if (!boost::iequals(job->status, optionalStatus.get()))
+               {
+                  continue;
+               }
             }
 
             jobs.push_back(job);
@@ -511,6 +587,9 @@ void Api::getJobStatus(boost::shared_ptr<JobStatusRequest> request)
    const std::string& username = request->username;
    const std::string& jobId = request->jobId;
    bool cancel = request->cancel;
+
+   util::debugLog([&]{return "Received getJobStatus request for " + username +
+                             ": jobID: " + jobId + " cancel: " + (cancel ? "true" : "false");});
 
    // remove this request from the stream
    if (cancel)
@@ -561,6 +640,9 @@ void Api::controlJob(boost::shared_ptr<JobControlRequest> request)
    const std::string& username = request->username;
    const std::string& jobId = request->jobId;
    int operation = request->operation;
+
+   util::debugLog([&]{return "Received controlJob request for " + username +
+                             ": jobID: " + jobId + " operation " + safe_convert::numberToString(operation);});
 
    // verify user can access job
    JobPtr pJob;
@@ -759,6 +841,10 @@ void Api::getJobOutput(boost::shared_ptr<JobOutputRequest> request)
    int outputType = request->outputType;
    bool cancel = request->cancel;
 
+   util::debugLog([&]{return "Received getJobOutput request for " + username +
+                             ": jobID: " + jobId + " outputType: " + safe_convert::numberToString(outputType) +
+                             " cancel: " + (cancel ? "true" : "false");});
+
    // stop the existing output stream (if any)
    if (cancel)
    {
@@ -907,6 +993,9 @@ void Api::getJobResourceUtilization(boost::shared_ptr<JobResourceUtilizationRequ
    const std::string& jobId = request->jobId;
    bool cancel = request->cancel;
 
+   util::debugLog([&]{return "Received getJobResourceUtilization request for " + username +
+                             ": jobID: " + jobId + " cancel: " + (cancel ? "true" : "false");});
+
    // stop the existing resource stream (if any)
    if (cancel)
    {
@@ -1013,6 +1102,15 @@ void Api::onResourceData(uint64_t requestId, const std::string& jobId,
       boost::unique_lock<boost::shared_mutex> lock(resourceStreamsMutex_);
       resourceStreams_.erase(mapKey);
    }
+}
+
+void Api::getJobNetwork(boost::shared_ptr<JobNetworkRequest> request)
+{
+   util::debugLog([&]{return "Received getJobNetwork request for " + request->username +
+                             ": jobID: " + safe_convert::numberToString(request->jobId);});
+
+   JobNetworkResponse response(request->requestId, nextResponseId(), hostname_, ipAddresses_);
+   comms_->sendResponse(response);
 }
 
 void Api::sendJobNotRunningError(uint64_t requestId)

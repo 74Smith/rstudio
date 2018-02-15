@@ -18,8 +18,9 @@
 #include <boost/algorithm/string.hpp>
 
 #include <core/SafeConvert.hpp>
-#include <core/system/ShellUtils.hpp>
 #include <core/StringUtils.hpp>
+#include <core/system/Environment.hpp>
+#include <core/system/ShellUtils.hpp>
 
 #include "Constants.hpp"
 #include "ProcessSpawning.hpp"
@@ -39,13 +40,15 @@ bool s_unprivilegedMode = false;
 std::string s_sandboxPath = kSandboxPath;
 
 std::string createSandboxLaunchProfile(const std::string& username,
-                                       const std::string& password = std::string())
+                                       const std::string& password = std::string(),
+                                       const std::string& stdin = std::string())
 {
    // create a launch profile for invoking the sandbox
    // the launch profile is needed to specify various options to rsandbox
    r_util::SessionLaunchProfile profile;
    profile.context.username = username;
    profile.password = password;
+   profile.config.stdInput = stdin;
 
    // serialize to json
    json::Object profileJson = r_util::sessionLaunchProfileToJson(profile);
@@ -157,6 +160,7 @@ Error runCommand(const std::string& command, const std::string& username,
 
 Error runCommandAsync(AsioProcessSupervisor& supervisor,
                       const std::string& command, const std::vector<std::string>& args,
+                      const std::string& stdin,
                       const std::vector<std::pair<std::string, std::string> >& environment,
                       const std::string& username, const std::string& stdoutFile,
                       const std::string& stderrFile, const std::string& workingDirectory,
@@ -169,13 +173,37 @@ Error runCommandAsync(AsioProcessSupervisor& supervisor,
                                                            workingDirectory, pamProfile, mounts);
 
    // create a launch profile, which is required by rsandbox to supply various options
-   std::string launchProfile = createSandboxLaunchProfile(username, password);
+   std::string launchProfile = createSandboxLaunchProfile(username, password, stdin);
 
-   // spawn an asynchronous rsandbox child process
+   // set up process options
    ProcessOptions options;
    options.threadSafe = true;
-   options.environment = environment;
 
+   // add current PATH to environment if it is not explicitly set
+   // users would assume that they have some sort of default PATH to work with
+   // if they do not specify it, so we should provide it here
+   bool pathSet = false;
+   for (const std::pair<std::string, std::string>& pair : environment)
+   {
+      if (pair.first == "PATH")
+      {
+         pathSet = true;
+         break;
+      }
+   }
+
+   if (!pathSet)
+   {
+      std::vector<std::pair<std::string, std::string> > envCopy = environment;
+      envCopy.push_back(std::make_pair("PATH", core::system::getenv("PATH")));
+      options.environment = envCopy;
+   }
+   else
+   {
+      options.environment = environment;
+   }
+
+   // spawn an asynchronous rsandbox child process
    boost::shared_ptr<AsioAsyncChildProcess> child;
    Error error = supervisor.runProgram(s_sandboxPath, sandboxArgs, options, callbacks, &child);
    if (error)
@@ -199,7 +227,7 @@ Error runCommandAsync(AsioProcessSupervisor& supervisor,
                       boost::shared_ptr<AsioAsyncChildProcess>* pChild)
 {
    std::string empty;
-   return runCommandAsync(supervisor, command, std::vector<std::string>(), Options(), username,
+   return runCommandAsync(supervisor, command, std::vector<std::string>(), empty, Options(), username,
                           empty, empty, empty, empty, empty, std::vector<Mount>(), callbacks, pChild);
 }
 

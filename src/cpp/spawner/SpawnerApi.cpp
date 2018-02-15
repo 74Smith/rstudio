@@ -276,15 +276,31 @@ void getJobs(boost::shared_ptr<ConnectionContext> pContext)
 
    boost::optional<std::string> startTimeOption;
    boost::optional<std::string> endTimeOption;
+   boost::optional<std::string> statusOption;
+   boost::optional<std::vector<std::string> > tags;
 
    // get query params (if specified)
    std::string startTime = request.queryParamValue("startTime");
    std::string endTime = request.queryParamValue("endTime");
+   std::string status = request.queryParamValue("status");
 
    if (!startTime.empty())
       startTimeOption = startTime;
    if (!endTime.empty())
       endTimeOption = endTime;
+   if (!status.empty())
+      statusOption = status;
+
+   for (const Field& field : request.queryParams())
+   {
+      if (field.first == "tag")
+      {
+         if (!tags)
+            tags = std::vector<std::string>();
+
+         tags->push_back(field.second);
+      }
+   }
 
    // create a json array buffer to store responses as they come in
    // we do this "buffering" because we could potentially be waiting on responses
@@ -314,7 +330,7 @@ void getJobs(boost::shared_ptr<ConnectionContext> pContext)
    };
 
    // send request to all clusters (*) and get all jobs (*)
-   JobStateRequest jobRequest(pContext->id(), pContext->user(), "*", startTimeOption, endTimeOption);
+   JobStateRequest jobRequest(pContext->id(), pContext->user(), "*", tags, startTimeOption, endTimeOption, statusOption);
    Error error = pluginManager()->sendRequest("*", jobRequest, onResponse,
                                               boost::bind(errorCallback, _1, pContext), onComplete);
    if (error)
@@ -613,6 +629,36 @@ void getJobResourceUtilization(boost::shared_ptr<ConnectionContext> pContext, co
    // when the client disconnects, the cancellation handle will go out of scope and
    // the stream will be canceled automatically
    pContext->setConnectionClosedCallback(boost::bind(&connectionClosedCallback, pContext, cancelHandle));
+}
+
+void getJobNetwork(boost::shared_ptr<ConnectionContext> pContext, const PathParams& params)
+{
+   // get cluster and real job ids
+   std::string cluster;
+   std::string realJobId;
+   if (!getJobIdAndClusterFromPathParams(params, pContext, &cluster, &realJobId))
+      return;
+
+   // create response callback
+   JobNetworkResponseHandler onResponse =
+   [=](const boost::shared_ptr<JobNetworkResponse>& response)
+   {
+      json::Object responseObject = scrubResponseObject(response->data);
+      writeJsonResponse(responseObject, pContext);
+   };
+
+   // construct request
+   JobNetworkRequest request(pContext->id(), pContext->user(), realJobId);
+
+   // send request
+   Error error = pluginManager()->sendRequest(cluster, request, onResponse,
+                                              boost::bind(errorCallback, _1, pContext));
+   if (error)
+   {
+      writeErrorResponse(ApiError(error.code().value(), error.code().value(),
+                                  error.getProperty("description")), pContext);
+      return;
+   }
 }
 
 // cluster endpoints

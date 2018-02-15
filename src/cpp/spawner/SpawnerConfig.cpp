@@ -26,6 +26,7 @@
 #include <core/Error.hpp>
 #include <core/FilePath.hpp>
 #include <core/FileSerializer.hpp>
+#include <core/http/Util.hpp>
 #include <core/Log.hpp>
 #include <core/ProgramOptions.hpp>
 #include <core/system/FileMode.hpp>
@@ -188,7 +189,7 @@ private:
    {
       // ensure that if the specified address is an IP and not a socket path
       // that the port was also specified
-      if (util::isIpAddress(address_) && port_.empty())
+      if (http::util::isIpAddress(address_) && port_.empty())
       {
          std::set<std::string> missingFields;
          missingFields.insert("port");

@@ -68,6 +68,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerSessionRpc.cpp
    ServerSharedStorage.cpp
    ServerUserProfiles.cpp
+   ServerSpawner.cpp
    google_auth/AccountsMapping.cpp
    google_auth/ServerGoogleOAuth.cpp
    load_balancer/CityHash.cpp
@@ -154,6 +155,7 @@ include_directories(
    ${MONITOR_SOURCE_DIR}/include
    ${ACLS_SOURCE_DIR}/include
    ${SESSION_SOURCE_DIR}/include
+   ${SPAWNER_IMPLS_SOURCE_DIR}/include
 )
 
 # define executable
@@ -170,6 +172,7 @@ endif()
 target_link_libraries(rserver
    rstudio-core
    rstudio-monitor
+   rstudio-spawner-impls-lib
    ${SERVER_SYSTEM_LIBRARIES}
 )
 

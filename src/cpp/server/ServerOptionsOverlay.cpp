@@ -22,6 +22,7 @@
 #include <core/FilePath.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/FileSerializer.hpp>
+#include <core/http/Util.hpp>
 
 #include <core/system/FileMode.hpp>
 #include <core/system/System.hpp>
@@ -224,7 +225,23 @@ void Options::addOverlayOptions(
       (kServerSessionReaperPath,
        value<std::string>(&overlayOptions_[kServerSessionReaperPath])
                                    ->default_value("bin/rserver-session-reaper"),
-       "path to rserver-session-reaper process");
+       "path to rserver-session-reaper process")
+      (kSpawnerAddress,
+       value<std::string>(&overlayOptions_[kSpawnerAddress])
+                                   ->default_value(""),
+       "spawner address (local unix domain socket file or ip address)")
+      (kSpawnerPort,
+       value<std::string>(&overlayOptions_[kSpawnerPort])
+                                   ->default_value(""),
+       "spawner port (if not using unix domain socket)")
+      (kSpawnerSessionsEnabled,
+       value<std::string>(&overlayOptions_[kSpawnerSessionsEnabled])
+                                   ->default_value("0"),
+       "create new sessions using the Job Spawner")
+      (kSpawnerDefaultCluster,
+       value<std::string>(&overlayOptions_[kSpawnerDefaultCluster])
+                                   ->default_value(""),
+       "default Spawner cluster to spawn jobs in");
 
    pRSession->add_options()
        (kRSessionExecCommand,
@@ -681,6 +698,17 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
          }
       }
    }
+
+   // validation if spawner sessions are enabled
+   if (getServerBoolOption(kSpawnerSessionsEnabled))
+   {
+      if (http::util::isIpAddress(kSpawnerAddress) && getServerStringOption(kSpawnerPort).empty())
+      {
+         *pErrMsg = "IP Address specified for Spawner address but no port was specified.";
+         return false;
+      }
+   }
+
    return true;
 }
 

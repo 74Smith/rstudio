@@ -57,16 +57,22 @@ ProgramStatus Options::read(int argc, char * const argv[])
        value<std::string>(&serverUser_),
        "user to run server as")
       ("pam-profile",
-       value<std::string>(&pamProfile_),
+       value<std::string>(&pamProfile_)->default_value(""),
        "pam profile to use for sessions")
       ("pam-sessions-close",
-       value<bool>(&pamSessionsClose_),
+       value<bool>(&pamSessionsClose_)->default_value(true),
        "close PAM session when R session exits")
+      ("spawner-pam-sessions",
+       value<bool>(&pamSessionsEnabled_)->default_value(true),
+       "whether or not to use PAM sessions (only used for Spawner launching)")
       (kSharedStoragePath,
        value<std::string>(&sharedStoragePath_)->default_value(""))
       (kServerProjectSharing,
        value<bool>(&projectSharingEnabled_),
-       "allow project sharing");
+       "allow project sharing")
+      (kLauncherStdinMode,
+       bool_switch(&stdinMode_)->default_value(false),
+       "read from stdin instead of socket");
    
    // define program options (allow positional specification)
    program_options::OptionsDescription optionsDesc("rserver-launcher");

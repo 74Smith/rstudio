@@ -49,6 +49,7 @@
 #include "ServerRVersions.hpp"
 #include "ServerAcls.hpp"
 #include "ServerSessionRpc.hpp"
+#include "ServerSpawner.hpp"
 #include "load_balancer/LoadBalancer.hpp"
 #include "workspaces/Workspaces.hpp"
 
@@ -192,7 +193,8 @@ Error initialize()
       (server::r_versions::initialize)
       (server::session_rpc::initialize)
       (server::acls::initialize)
-      (server::distributed_events::initialize);
+      (server::distributed_events::initialize)
+      (server::spawner::initialize);
    return exec.execute();
 }
 

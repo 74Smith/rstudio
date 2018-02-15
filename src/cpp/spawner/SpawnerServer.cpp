@@ -19,6 +19,7 @@
 #include <core/http/TcpIpAsyncServer.hpp>
 #include <core/http/LocalStreamAsyncServer.hpp>
 #include <core/http/SecureCookie.hpp>
+#include <core/http/Util.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/SafeConvert.hpp>
 #include <core/text/TemplateFilter.hpp>
@@ -78,7 +79,7 @@ Server& server()
 
    // parse the URI we are supposed to listen on and determine what type of server to use
    const std::string& address = config.address();
-   if (util::isIpAddress(address))
+   if (http::util::isIpAddress(address))
       s_instance = new Server(address, config.port(), config.authEnabled(), config.adminUsers());
    else
       s_instance = new Server(address, config.authEnabled(), config.adminUsers());
@@ -142,6 +143,7 @@ Error Server::init()
    registerDynamicEndpoint("POST", "/jobs/{jobId}/control", api::v1::controlJob);
    registerDynamicEndpoint("GET", "/jobs/{jobId}/output", api::v1::getJobOutput);
    registerDynamicEndpoint("GET", "/jobs/{jobId}/resourceUtilization", api::v1::getJobResourceUtilization);
+   registerDynamicEndpoint("GET", "/jobs/{jobId}/network", api::v1::getJobNetwork);
 
    // cluster endpoints
    registerStaticEndpoint("GET", "/clusters", api::v1::getClusters);
