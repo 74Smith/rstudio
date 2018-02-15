@@ -29,6 +29,9 @@ namespace activation {
 
 namespace {
 
+// for indexing tuple returnd by following function
+enum VCInfo { kPath, kIsUserspace };
+
 std::tuple<std::string/*path*/, bool/*userspace*/> getExistingVerifyConfigPath()
 {
    FilePath adminConfig = FilePath(LICENSE_MANAGER_VERIFY_CONFIG);
@@ -36,7 +39,7 @@ std::tuple<std::string/*path*/, bool/*userspace*/> getExistingVerifyConfigPath()
    {
       return std::make_tuple(adminConfig.absolutePathNative(), false);
    }
-   
+
    FilePath userConfig = core::system::userSettingsPath(
                                          core::system::userHomePath("R_USER|HOME"),
                                          LICENSE_MANAGER_USER_VERIFY_CONFIG).complete("verify");
@@ -44,7 +47,7 @@ std::tuple<std::string/*path*/, bool/*userspace*/> getExistingVerifyConfigPath()
    {
       return std::make_tuple(userConfig.absolutePathNative(), true );
    }
-   
+
    return std::make_tuple(std::string(), false);
 }
 
@@ -71,7 +74,7 @@ core::Error VerifyConfig::init(bool initialize, bool userspaceInit)
       LOG_ERROR(error);
       return error;
    }
-   
+
    if (initialize)
    {
       // initialize command; write determined userspace mode
@@ -112,7 +115,7 @@ FilePath VerifyConfig::getVerifyConfigPath(bool userspaceInit)
    {
       return adminConfig;
    }
-   
+
    FilePath userConfig = core::system::userSettingsPath(
                                          core::system::userHomePath("R_USER|HOME"),
                                          LICENSE_MANAGER_USER_VERIFY_CONFIG).complete("verify");
@@ -122,7 +125,7 @@ FilePath VerifyConfig::getVerifyConfigPath(bool userspaceInit)
       userspace_ = true;
       return userConfig;
    }
-   
+
    // default to admin mode
    return adminConfig;
 }
@@ -132,10 +135,10 @@ void VerifyConfig::reportVerifyPath()
 {
    auto pathInfo = getExistingVerifyConfigPath();
    json::Object json;
-   
-   std::string path = std::get<0>(pathInfo);
+
+   std::string path = std::get<VCInfo::kPath>(pathInfo);
    json["path"] = path;
-   json["userspace"] = std::get<1>(pathInfo);
+   json["userspace"] = std::get<VCInfo::kIsUserspace>(pathInfo);
    json["initialized"] = !path.empty();
    json["result"] = static_cast<int>(core::activation::LicError::OK);
 
