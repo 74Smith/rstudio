@@ -30,11 +30,25 @@ class ExtendTrialDialog : public QDialog
    Q_OBJECT
 
 public:
-   explicit ExtendTrialDialog(QWidget *parent = 0);
+   ExtendTrialDialog(
+         QWidget *parent,
+         std::function<void()> onSet,
+         std::function<void()> onError,
+         std::function<void()> onCancel);
+
    ~ExtendTrialDialog();
+
+public Q_SLOTS:
+   void accept();
+   void reject();
+
+Q_SIGNALS:
 
 private:
    Ui::ExtendTrialDialog *ui;
+   std::function<void()> onSet_;
+   std::function<void()> onError_;
+   std::function<void()> onCancel_;
 };
 
 } // desktop

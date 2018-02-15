@@ -22,9 +22,16 @@
 namespace rstudio {
 namespace desktop {
 
-LicenseServerDialog::LicenseServerDialog(QWidget *parent) :
+LicenseServerDialog::LicenseServerDialog(
+      QWidget *parent,
+      std::function<void()> onSet,
+      std::function<void()> onError,
+      std::function<void()> onCancel) :
    QDialog(parent),
-   ui(new Ui::LicenseServerDialog)
+   ui(new Ui::LicenseServerDialog),
+   onSet_(onSet),
+   onError_(onError),
+   onCancel_(onCancel)
 {
    ui->setupUi(this);
    setWindowModality(Qt::WindowModal);
@@ -46,8 +53,8 @@ void LicenseServerDialog::accept()
    QString server = ui->licenseServerLineEdit->text().trimmed();
    if (originalServer_ == server)
    {
-      didChange_ = false;
       close();
+      onCancel_();
    }
 
    core::Error error = desktop::activation().getLicenseEngine().setLicenseServer(
@@ -55,13 +62,21 @@ void LicenseServerDialog::accept()
          server.toUtf8().constData(),
          [this] () { // onSet
             showInfo(this, tr("Request Completed"), tr("License server set."), QString());
-            didChange_ = true;
             close();
+            onSet_();
          },
-         [] () { // onError
+         [this] () { // onError
+            onError_();
          },
-         [] () { // onCancel
+         [this] () { // onCancel
+            onCancel_();
          });
+}
+
+void LicenseServerDialog::reject()
+{
+   QDialog::reject();
+   onCancel_();
 }
 
 void LicenseServerDialog::textEdited(const QString& text)
@@ -69,10 +84,6 @@ void LicenseServerDialog::textEdited(const QString& text)
    QString server = ui->licenseServerLineEdit->text().trimmed();
    bool haveText = server.length() > 0;
    ui->buttonBox->button(QDialogButtonBox::Ok)->setEnabled(haveText);
-}
-bool LicenseServerDialog::didChangeServer() const
-{
-   return didChange_;
 }
 
 } // desktop

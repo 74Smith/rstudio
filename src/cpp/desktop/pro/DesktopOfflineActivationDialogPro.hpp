@@ -30,10 +30,18 @@ class OfflineActivationDialog : public QDialog
    Q_OBJECT
 
 public:
-   OfflineActivationDialog(QWidget *parent, const QString& key);
+   OfflineActivationDialog(
+         QWidget *parent,
+         const QString& key,
+         std::function<void()> onActivated,
+         std::function<void()> onError,
+         std::function<void()> onCancel);
+
    ~OfflineActivationDialog();
 
 public Q_SLOTS:
+   void accept();
+   void reject();
    void keyTextEdited(const QString& text);
    void responseTextEdited(const QString& text);
    void generate();
@@ -43,6 +51,9 @@ Q_SIGNALS:
 
 private:
    Ui::OfflineActivationDialog *ui;
+   std::function<void()> onActivated_;
+   std::function<void()> onError_;
+   std::function<void()> onCancel_;
 };
 
 } // desktop

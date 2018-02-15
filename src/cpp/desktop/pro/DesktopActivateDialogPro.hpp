@@ -30,13 +30,17 @@ class ActivateDialog : public QDialog
    Q_OBJECT
 
 public:
-   explicit ActivateDialog(QWidget *parent = 0);
-   ~ActivateDialog();
+   ActivateDialog(
+         QWidget *parent,
+         std::function<void()> onSet,
+         std::function<void()> onError,
+         std::function<void()> onCancel);
 
-   bool didActivate() const;
+   ~ActivateDialog();
 
 public Q_SLOTS:
    void accept();
+   void reject();
    void textEdited(const QString& text);
    void offlineActivation();
 
@@ -44,7 +48,9 @@ Q_SIGNALS:
 
 private:
    Ui::ActivateDialog *ui;
-   bool didActivate_ = false;
+   std::function<void()> onSet_;
+   std::function<void()> onError_;
+   std::function<void()> onCancel_;
 };
 
 } // desktop

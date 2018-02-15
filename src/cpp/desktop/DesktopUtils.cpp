@@ -211,6 +211,14 @@ void showMessageBox(QMessageBox::Icon icon,
    messageBox.exec();
 }
 
+void showError(QWidget *parent,
+               const QString &title,
+               const QString& text,
+               const QString& informativeText)
+{
+   showMessageBox(QMessageBox::Critical, parent, title, text, informativeText);
+}
+
 void showWarning(QWidget *parent,
                  const QString &title,
                  const QString& text,

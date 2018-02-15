@@ -65,6 +65,11 @@ void showMessageBox(QMessageBox::Icon icon,
                     const QString& text,
                     const QString& informativeText);
 
+void showError(QWidget *parent,
+               const QString &title,
+               const QString& text,
+               const QString& informativeText);
+
 void showWarning(QWidget *parent,
                  const QString &title,
                  const QString& text,

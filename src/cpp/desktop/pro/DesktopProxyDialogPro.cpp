@@ -22,9 +22,16 @@
 namespace rstudio {
 namespace desktop {
 
-ProxyDialog::ProxyDialog(QWidget *parent) :
+ProxyDialog::ProxyDialog(
+      QWidget *parent,
+      std::function<void()> onSet,
+      std::function<void()> onError,
+      std::function<void()> onCancel) :
    QDialog(parent),
-   ui(new Ui::ProxyDialog)
+   ui(new Ui::ProxyDialog),
+   onSet_(onSet),
+   onError_(onError),
+   onCancel_(onCancel)
 {
    ui->setupUi(this);
    setWindowModality(Qt::WindowModal);
@@ -41,6 +48,13 @@ void ProxyDialog::accept()
    QString proxy = ui->proxyLineEdit->text().trimmed();
    desktop::activation().getLicenseEngine().setProxy(proxy);
    close();
+   onSet_();
+}
+
+void ProxyDialog::reject()
+{
+   QDialog::reject();
+   onCancel_();
 }
 
 } // desktop

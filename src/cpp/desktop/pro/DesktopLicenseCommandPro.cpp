@@ -119,7 +119,7 @@ core::Error LicenseCommand::runLicenseCommand(
             pParent, command, args, title, message, kShowDialogDelayMs, onDone, onCancel);
 }
 
-core::Error LicenseCommand::runLicenseCommand(
+core::Error LicenseCommand::runLicenseJSONCommand(
       QWidget* pParentWidget,
       const QString& command,
       const QStringList& args,
@@ -167,7 +167,7 @@ core::Error LicenseCommand::runLicenseCommand(
             errorMessage = extractDetailedError(statusJson);
             if (showMsgOnError)
             {
-               showErrorResponseMsgBox(pParentWidget, title, msg, errorMessage);
+               showError(pParentWidget, title, msg, errorMessage);
             }
             break;
          }
@@ -178,7 +178,7 @@ core::Error LicenseCommand::runLicenseCommand(
       });
 }
 
-core::Error LicenseCommand::runLicenseCommand(
+core::Error LicenseCommand::runLicenseJSONCommand(
       QWidget* pParentWidget,
       const QString& command,
       const QStringList& args,
@@ -191,7 +191,7 @@ core::Error LicenseCommand::runLicenseCommand(
       std::function<void()> onError,
       std::function<void()> onCancel)
 {
-   return runLicenseCommand(
+   return runLicenseJSONCommand(
             pParentWidget, command, args, title, msg, showMsgOnError, kShowDialogDelayMs,
             onDone, onError, onCancel);
 }
@@ -383,23 +383,6 @@ void LicenseCommand::showInvalidResponseMsgBox(
    msgBox.exec();
 }
 
-/* static */
-void LicenseCommand::showErrorResponseMsgBox(
-      QWidget* pParent,
-      const QString& title,
-      const QString& operation,
-      const QString& errorMsg)
-{
-   QMessageBox msgBox(pParent);
-   msgBox.setWindowTitle(title);
-   msgBox.setIcon(safeMessageBoxIcon(QMessageBox::Critical));
-   msgBox.setText(operation);
-   msgBox.setInformativeText(errorMsg);
-   msgBox.addButton(QMessageBox::Close);
-   msgBox.setDefaultButton(QMessageBox::Close);
-   msgBox.exec();
-}
-
 QString LicenseCommand::extractDetailedError(const json::Object& statusJson)
 {
    int licResult;
@@ -433,7 +416,7 @@ void LicenseCommand::showDetailedErrorMsgBox(
       const QString& msg)
 {
    QString errorMessage = extractDetailedError(statusJson);
-   showErrorResponseMsgBox(pParent, title, msg, errorMessage);
+   showError(pParent, title, msg, errorMessage);
 }
 
 } // namespace desktop

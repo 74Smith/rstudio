@@ -22,6 +22,7 @@
 
 #include "DesktopOptions.hpp"
 #include "DesktopActivationOverlay.hpp"
+#include "DesktopUtils.hpp"
 #include "pro/DesktopLicenseDialogPro.hpp"
 #include "pro/DesktopUtilsPro.hpp"
 
@@ -444,7 +445,7 @@ Error LicenseEngine::activateLicenseKey(
    QStringList args;
    args.push_back(QString::fromStdString(licenseKey));
 
-   return pLicenseInvoker_->runLicenseCommand(
+   return pLicenseInvoker_->runLicenseJSONCommand(
          pParentWidget, QStringLiteral("activate"),
          args, title, msg, false, 0/*showDialogDelayMs*/,
          [this, pParentWidget, onSet, onError, onCancel, title, msg](
@@ -459,17 +460,22 @@ Error LicenseEngine::activateLicenseKey(
                   Error error = core::json::readObject(json, "status", &status);
                   if (error)
                   {
-                     emitLaunchError(tr("Unable to determine license key expiration status"));
+                     showError(pParentWidget, title,
+                               tr("Unable to determine license key expiration status"), QString());
+                     onSet(); // in this unlikely scenario we've activated a key but response is
+                              // missing some needed metadata
                      return;
                   }
                   if (status == "expired")
                   {
-                     emitLaunchError(tr("License key has expired"));
+                     showError(pParentWidget, title, tr("License key has expired."), QString());
+                     onSet(); // we did activate (though the key is expired)
                      return;
                   }
                   else if (status == "evaluation")
                   {
-                     emitLaunchError(tr("Tried to activate with evaluation key"));
+                     showError(pParentWidget, title, tr("Tried to activate with evaluation key"), QString());
+                     onError();
                      return;
                   }
                   else if (status == "activated")
@@ -479,26 +485,27 @@ Error LicenseEngine::activateLicenseKey(
                   }
                   else
                   {
-                     emitLaunchError(tr("Unknown activation status"));
+                     showError(pParentWidget, title, tr("Unknown activation status"), QString());
+                     onError();
                      return;
                   }
                }
                break;
             case core::activation::LicError::INET:
-               LicenseCommand::showErrorResponseMsgBox(
-                        pParentWidget, title,
-                        tr("Connection to Server Failed"),
-                        tr("Ensure that you have a working Internet connection and that you've "
-                           "configured any required proxies.\n\nIf this computer cannot be "
-                           "connected to the Internet, please use the \"Offline Activation\" "
-                           "button, instead."));
+               showError(
+                     pParentWidget, title,
+                     tr("Connection to Server Failed"),
+                     tr("Ensure that you have a working Internet connection and that you've "
+                        "configured any required proxies.\n\nIf this computer cannot be "
+                        "connected to the Internet, please use the \"Offline Activation\" "
+                        "button, instead."));
                onError();
                break;
             case core::activation::LicError::FAIL:
-               LicenseCommand::showErrorResponseMsgBox(
-                        pParentWidget, title,
-                        tr("Activation failed"),
-                        tr("Please check that you have entered the product key correctly and try again."));
+               showError(
+                     pParentWidget, title,
+                     tr("Activation failed"),
+                     tr("Please check that you have entered the product key correctly and try again."));
                onError();
                break;
 
@@ -527,7 +534,7 @@ Error LicenseEngine::deactivateLicenseKey(
 
    QStringList args;
 
-   return pLicenseInvoker_->runLicenseCommand(
+   return pLicenseInvoker_->runLicenseJSONCommand(
          pParentWidget, QStringLiteral("deactivate"),
          args, title, msg, true, 0/*showDialogDelayMs*/,
          [this, pParentWidget, onDeactivated, onError, onCancel, title, msg](
@@ -561,7 +568,7 @@ Error LicenseEngine::clearLicenseServer(
 
    QStringList args;
 
-   return pLicenseInvoker_->runLicenseCommand(
+   return pLicenseInvoker_->runLicenseJSONCommand(
          pParentWidget, QStringLiteral("clear-license-server"),
          args, title, msg, true,
          [this, pParentWidget, onServerCleared, onError, onCancel, title, msg](

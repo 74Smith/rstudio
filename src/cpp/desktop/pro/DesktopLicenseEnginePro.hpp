@@ -50,7 +50,12 @@ public:
    std::string currentLicenseStateMessage();
    std::string licenseStatus();
    core::FilePath licenseManagerPath() const;
+
+   // license engine tracks if we have a main window; used to know if we're performing a
+   // licensing operation in the context of starting up, or in the context where we've already
+   // got a window/session.
    void setMainWindow(QWidget* pMainWindow);
+
    core::activation::LicenseMode getLicenseMode() const;
    QString getLicenseKey() const;
    QString getLicenseServer() const;

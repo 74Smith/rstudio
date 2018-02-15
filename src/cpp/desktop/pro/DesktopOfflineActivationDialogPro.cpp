@@ -21,9 +21,18 @@
 namespace rstudio {
 namespace desktop {
 
-OfflineActivationDialog::OfflineActivationDialog(QWidget *parent, const QString& key) :
+OfflineActivationDialog::OfflineActivationDialog(
+      QWidget *parent,
+      const QString& key,
+      std::function<void()> onActivated,
+      std::function<void()> onError,
+      std::function<void()> onCancel) :
    QDialog(parent),
-   ui(new Ui::OfflineActivationDialog)
+   ui(new Ui::OfflineActivationDialog),
+   onActivated_(onActivated),
+   onError_(onError),
+   onCancel_(onCancel)
+
 {
    Q_UNUSED(key);
    ui->setupUi(this);
@@ -67,6 +76,18 @@ void OfflineActivationDialog::generate()
 void OfflineActivationDialog::activate()
 {
    showInfo(this, tr("Not Implemented"), tr("Work in progress, you clicked activate"), QString());
+}
+
+void OfflineActivationDialog::accept()
+{
+   QDialog::accept();
+   onActivated_();
+}
+
+void OfflineActivationDialog::reject()
+{
+   QDialog::reject();
+   onCancel_();
 }
 
 } // desktop

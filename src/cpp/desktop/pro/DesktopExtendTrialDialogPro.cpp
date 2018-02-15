@@ -19,9 +19,16 @@
 namespace rstudio {
 namespace desktop {
 
-ExtendTrialDialog::ExtendTrialDialog(QWidget *parent) :
+ExtendTrialDialog::ExtendTrialDialog(
+      QWidget *parent,
+      std::function<void()> onSet,
+      std::function<void()> onError,
+      std::function<void()> onCancel) :
    QDialog(parent),
-   ui(new Ui::ExtendTrialDialog)
+   ui(new Ui::ExtendTrialDialog),
+   onSet_(onSet),
+   onError_(onError),
+   onCancel_(onCancel)
 {
    ui->setupUi(this);
    setWindowModality(Qt::WindowModal);
@@ -30,6 +37,18 @@ ExtendTrialDialog::ExtendTrialDialog(QWidget *parent) :
 ExtendTrialDialog::~ExtendTrialDialog()
 {
    delete ui;
+}
+
+void ExtendTrialDialog::accept()
+{
+   QDialog::accept();
+   onSet_();
+}
+
+void ExtendTrialDialog::reject()
+{
+   QDialog::reject();
+   onCancel_();
 }
 
 } // desktop

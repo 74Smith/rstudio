@@ -88,7 +88,7 @@ public:
    //
    // If the user cancels the operation (via the dialog shown if the license-manager is taking
    // longer than showMsgOnErrorMs to respond), the onCancel callback is invoked.
-   core::Error runLicenseCommand(
+   core::Error runLicenseJSONCommand(
          QWidget* pParent,
          const QString& command,
          const QStringList& args,
@@ -103,7 +103,7 @@ public:
          std::function<void()> onCancel);
 
    // Same as above, but with a default 2-second delay for showing dialog
-   core::Error runLicenseCommand(
+   core::Error runLicenseJSONCommand(
          QWidget* pParent,
          const QString& command,
          const QStringList& args,
@@ -140,13 +140,6 @@ public:
          const QString& title,
          const QString& operation,
          const QString& errorMsg);
-
-   // Show error message box with information text
-   static void showErrorResponseMsgBox(
-      QWidget* pParent,
-      const QString& title,
-      const QString& operation,
-      const QString& errorMsg);
 
    // Build formatted error message from a response
    static QString extractDetailedError(const core::json::Object& statusJson);

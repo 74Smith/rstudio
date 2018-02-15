@@ -24,9 +24,16 @@
 namespace rstudio {
 namespace desktop {
 
-ActivateDialog::ActivateDialog(QWidget *parent) :
+ActivateDialog::ActivateDialog(
+      QWidget *parent,
+      std::function<void()> onSet,
+      std::function<void()> onError,
+      std::function<void()> onCancel) :
    QDialog(parent),
-   ui(new Ui::ActivateDialog)
+   ui(new Ui::ActivateDialog),
+   onSet_(onSet),
+   onError_(onError),
+   onCancel_(onCancel)
 {
    ui->setupUi(this);
    setWindowModality(Qt::WindowModal);
@@ -54,14 +61,22 @@ void ActivateDialog::accept()
          this,
          key.toUtf8().constData(),
          [this] () { // onSet
-            showInfo(this, tr("Request Completed"), tr("RStudio Pro successfully activated."), QString());
-            didActivate_ = true;
+            showInfo(this, tr("RStudio Pro"), tr("RStudio Pro successfully activated."), QString());
             close();
+            onSet_();
          },
-         [] () { // onError
+         [this] () { // onError
+            onError_();
          },
-         [] () { // onCancel
+         [this] () { // onCancel
+            onCancel_();
          });
+}
+
+void ActivateDialog::reject()
+{
+   QDialog::reject();
+   onCancel_();
 }
 
 void ActivateDialog::textEdited(const QString& text)
@@ -71,15 +86,22 @@ void ActivateDialog::textEdited(const QString& text)
    ui->buttonBox->button(QDialogButtonBox::Ok)->setEnabled(haveText);
 }
 
-bool ActivateDialog::didActivate() const
-{
-   return didActivate_;
-}
-
 void ActivateDialog::offlineActivation()
 {
    QString key = ui->licenseKeyLineEdit->text().trimmed();
-   OfflineActivationDialog dialog(this, key);
+   OfflineActivationDialog dialog(
+         this,
+         key,
+         [this]() { // onActivated
+            showInfo(this, tr("RStudio Pro"), tr("RStudio Pro successfully activated (offline)."), QString());
+            close();
+            onSet_();
+         },
+         [this]() { // onError
+            onError_();
+         },
+         []() { // onCancel
+         });
    dialog.exec();
 }
 

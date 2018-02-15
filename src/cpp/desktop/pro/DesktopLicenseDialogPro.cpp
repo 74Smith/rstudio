@@ -197,19 +197,38 @@ void LicenseDialog::currentTabChanged(int index)
 
 void LicenseDialog::extendTrial()
 {
-   ExtendTrialDialog dialog(this);
+   ExtendTrialDialog dialog(
+         this,
+         [this](){ // onSet
+            accept();
+            desktop::activation().emitDetectLicense();
+         },
+         [this](){ // onError
+            accept();
+            desktop::activation().emitDetectLicense();
+         },
+         [](){ // onCancel
+         });
+
    dialog.exec();
 }
 
 void LicenseDialog::activate()
 {
-   ActivateDialog dialog(this);
+   ActivateDialog dialog(
+         this,
+         [this]() { // onSet
+            accept();
+            desktop::activation().emitDetectLicense();
+         },
+         [this]() { // onError
+            accept();
+            desktop::activation().emitDetectLicense();
+         },
+         []() { // onCancel
+         });
+
    dialog.exec();
-   if (dialog.didActivate())
-   {
-      accept();
-      desktop::activation().emitDetectLicense();
-   }
 }
 
 void LicenseDialog::deactivate()
@@ -242,13 +261,20 @@ void LicenseDialog::deactivate()
 
 void LicenseDialog::editServer()
 {
-   LicenseServerDialog dialog(this);
+   LicenseServerDialog dialog(
+         this,
+         [this]() { // onSet
+            accept();
+            desktop::activation().emitDetectLicense();
+         },
+         [this]() { // onError
+
+         },
+         [this]() { // onCancel
+
+         });
+
    dialog.exec();
-   if (dialog.didChangeServer())
-   {
-      accept();
-      desktop::activation().emitDetectLicense();
-   }
 }
 
 void LicenseDialog::clearServer()
@@ -343,9 +369,18 @@ void LicenseDialog::refreshLicenseActivation()
 
 void LicenseDialog::editProxy()
 {
-   ProxyDialog dialog(this);
+   ProxyDialog dialog(
+         this,
+         [this]() { // onSet
+            ui->proxyLineEdit->setText(QString::fromStdString(desktop::optionsPro().getLicenseProxy()));
+         },
+         [this]() { // on Error
+         },
+         [this]() { // onCancel
+         });
+
    dialog.exec();
-   ui->proxyLineEdit->setText(QString::fromStdString(desktop::optionsPro().getLicenseProxy()));
+
 }
 
 } // desktop

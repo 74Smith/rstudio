@@ -30,13 +30,22 @@ class ProxyDialog : public QDialog
    Q_OBJECT
 
 public:
-   explicit ProxyDialog(QWidget *parent = 0);
+   ProxyDialog(
+         QWidget *parent,
+         std::function<void()> onSet,
+         std::function<void()> onError,
+         std::function<void()> onCancel);
+
    ~ProxyDialog();
 
    void accept() override;
+   void reject() override;
 
 private:
    Ui::ProxyDialog *ui;
+   std::function<void()> onSet_;
+   std::function<void()> onError_;
+   std::function<void()> onCancel_;
 };
 
 } // desktop

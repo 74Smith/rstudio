@@ -31,18 +31,23 @@ class LicenseServerDialog : public QDialog
 
 public Q_SLOTS:
    void accept();
+   void reject();
    void textEdited(const QString& text);
 
 public:
-   explicit LicenseServerDialog(QWidget *parent = 0);
-   ~LicenseServerDialog();
+   LicenseServerDialog(QWidget *parent,
+         std::function<void()> onSet,
+         std::function<void()> onError,
+         std::function<void()> onCancel);
 
-   bool didChangeServer() const;
+   ~LicenseServerDialog();
 
 private:
    Ui::LicenseServerDialog *ui;
-   bool didChange_ = false;
    QString originalServer_;
+   std::function<void()> onSet_;
+   std::function<void()> onError_;
+   std::function<void()> onCancel_;
 };
 
 } // desktop
