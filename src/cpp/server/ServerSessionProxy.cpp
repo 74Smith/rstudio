@@ -60,7 +60,6 @@
 #include <server/auth/ServerAuthHandler.hpp>
 
 #include <server/ServerOptions.hpp>
-#include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerErrorCategory.hpp>
 
 #include <server/ServerSessionManager.hpp>
