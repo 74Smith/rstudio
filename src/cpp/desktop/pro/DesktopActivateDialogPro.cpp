@@ -54,7 +54,7 @@ void ActivateDialog::accept()
          this,
          key.toUtf8().constData(),
          [this] () { // onSet
-            showInfo(this, tr("Request Completed"), tr("RStudio Pro successfully activated."));
+            showInfo(this, tr("Request Completed"), tr("RStudio Pro successfully activated."), QString());
             didActivate_ = true;
             close();
          },

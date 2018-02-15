@@ -54,7 +54,7 @@ void LicenseServerDialog::accept()
          this,
          server.toUtf8().constData(),
          [this] () { // onSet
-            showInfo(this, tr("Request Completed"), tr("License server set."));
+            showInfo(this, tr("Request Completed"), tr("License server set."), QString());
             didChange_ = true;
             close();
          },

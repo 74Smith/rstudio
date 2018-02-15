@@ -203,7 +203,7 @@ void SessionLauncher::onRSessionExited(int, QProcess::ExitStatus)
          showMessageBox(QMessageBox::Critical,
                         pMainWindow_,
                         QString::fromUtf8("RStudio"),
-                        launchFailedErrorMessage());
+                        launchFailedErrorMessage(), QString());
       }
    }
 
@@ -227,7 +227,7 @@ void SessionLauncher::onRSessionExited(int, QProcess::ExitStatus)
          showMessageBox(QMessageBox::Critical,
                         pMainWindow_,
                         QString::fromUtf8("RStudio"),
-                        QString::fromUtf8(message.c_str()));
+                        QString::fromUtf8(message.c_str()), QString());
          closeAllSatellites();
          pMainWindow_->quit();
          return;
@@ -247,7 +247,7 @@ void SessionLauncher::onRSessionExited(int, QProcess::ExitStatus)
          showMessageBox(QMessageBox::Critical,
                         pMainWindow_,
                         QString::fromUtf8("RStudio"),
-                        launchFailedErrorMessage());
+                        launchFailedErrorMessage(), QString());
 
          pMainWindow_->quit();
       }

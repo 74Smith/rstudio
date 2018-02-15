@@ -37,7 +37,7 @@ void showRNotFoundError(const std::string& msg)
    showMessageBox(QMessageBox::Critical,
                   nullptr,
                   QString::fromUtf8("R Not Found"),
-                  QString::fromUtf8(msg.c_str()));
+                  QString::fromUtf8(msg.c_str()), QString());
 }
 
 } // anonymous namespace

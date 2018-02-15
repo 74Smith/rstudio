@@ -225,7 +225,7 @@ void LicenseDialog::deactivate()
       core::Error error = desktop::activation().getLicenseEngine().deactivateLicenseKey(
          this,
          [this]() { // onDeactivated
-            showInfo(this, tr("Request Completed"), tr("License key was deactivated."));
+            showInfo(this, tr("Request Completed"), tr("License key was deactivated."), QString());
             accept();
             desktop::activation().emitDetectLicense();
          },
@@ -264,7 +264,7 @@ void LicenseDialog::clearServer()
       core::Error error = desktop::activation().getLicenseEngine().clearLicenseServer(
          this,
          [this]() { // onCleared
-            showInfo(this, tr("Request Completed"), tr("License Server was cleared."));
+            showInfo(this, tr("Request Completed"), tr("License Server was cleared."), QString());
             accept();
             desktop::activation().emitDetectLicense();
          },
@@ -321,7 +321,10 @@ void LicenseDialog::refreshLicenseActivation()
                   this,
                   key.toUtf8().constData(),
                   [this] () { // onSet
-                     showInfo(this, tr("Request Completed"), tr("RStudio Pro successfully reactivated."));
+                     showInfo(this,
+                              tr("Request Completed"),
+                              tr("RStudio Pro successfully reactivated."),
+                              QString());
                      accept();
                      desktop::activation().emitDetectLicense();
                   },

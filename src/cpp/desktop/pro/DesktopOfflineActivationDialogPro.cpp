@@ -61,12 +61,12 @@ void OfflineActivationDialog::responseTextEdited(const QString& text)
 
 void OfflineActivationDialog::generate()
 {
-   showInfo(this, tr("Not Implemented"), tr("Work in progress, you clicked generate"));
+   showInfo(this, tr("Not Implemented"), tr("Work in progress, you clicked generate"), QString());
 }
 
 void OfflineActivationDialog::activate()
 {
-   showInfo(this, tr("Not Implemented"), tr("Work in progress, you clicked activate"));
+   showInfo(this, tr("Not Implemented"), tr("Work in progress, you clicked activate"), QString());
 }
 
 } // desktop

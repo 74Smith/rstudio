@@ -167,7 +167,7 @@ bool showYesNoDialog(QMessageBox::Icon icon,
                      QWidget *parent,
                      const QString &title,
                      const QString& text,
-                     const QString& informationalText,
+                     const QString& informativeText,
                      bool yesDefault)
 {
    // basic message box attributes
@@ -175,7 +175,8 @@ bool showYesNoDialog(QMessageBox::Icon icon,
    messageBox.setIcon(safeMessageBoxIcon(icon));
    messageBox.setWindowTitle(title);
    messageBox.setText(text);
-   messageBox.setInformativeText(informationalText);
+   if (informativeText.length() > 0)
+      messageBox.setInformativeText(informativeText);
    messageBox.setWindowModality(Qt::WindowModal);
 
    // initialize buttons
@@ -196,27 +197,34 @@ bool showYesNoDialog(QMessageBox::Icon icon,
 void showMessageBox(QMessageBox::Icon icon,
                     QWidget *parent,
                     const QString &title,
-                    const QString& text)
+                    const QString& text,
+                    const QString& informativeText)
 {
-   // basic message box attributes
-   QMessageBox messageBox(safeMessageBoxIcon(icon),
-                          title,
-                          text,
-                          QMessageBox::NoButton,
-                          parent);
+   QMessageBox messageBox(parent);
+   messageBox.setIcon(safeMessageBoxIcon(icon));
+   messageBox.setWindowTitle(title);
+   messageBox.setText(text);
+   if (informativeText.length() > 0)
+      messageBox.setInformativeText(informativeText);
    messageBox.setWindowModality(Qt::WindowModal);
    messageBox.addButton(new QPushButton(QString::fromUtf8("OK")), QMessageBox::AcceptRole);
    messageBox.exec();
 }
 
-void showWarning(QWidget *parent, const QString &title, const QString& text)
+void showWarning(QWidget *parent,
+                 const QString &title,
+                 const QString& text,
+                 const QString& informativeText)
 {
-   showMessageBox(QMessageBox::Warning, parent, title, text);
+   showMessageBox(QMessageBox::Warning, parent, title, text, informativeText);
 }
 
-void showInfo(QWidget* parent, const QString& title, const QString& text)
+void showInfo(QWidget* parent,
+              const QString& title,
+              const QString& text,
+              const QString& informativeText)
 {
-   showMessageBox(QMessageBox::Information, parent, title, text);
+   showMessageBox(QMessageBox::Information, parent, title, text, informativeText);
 }
 
 void showFileError(const QString& action,
@@ -229,7 +237,8 @@ void showFileError(const QString& action,
    showMessageBox(QMessageBox::Critical,
                   nullptr,
                   QString::fromUtf8("File Error"),
-                  msg);
+                  msg,
+                  QString());
 }
 
 bool isFixedWidthFont(const QFont& font)

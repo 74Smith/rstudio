@@ -30,7 +30,7 @@ bool handleReplyError(QNetworkReply* pReply)
       showWarning(nullptr,
                   QString::fromUtf8("Download Failed"),
                   QString::fromUtf8("An error occurred during download:\n\n")
-                  + pReply->errorString());
+                  + pReply->errorString(), QString());
       return false;
    }
    else
