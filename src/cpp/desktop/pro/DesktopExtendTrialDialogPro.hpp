@@ -17,6 +17,7 @@
 #define DESKTOP_EXTEND_TRIAL_DIALOG_PRO_HPP
 
 #include <QDialog>
+#include <functional>
 
 namespace Ui {
 class ExtendTrialDialog;

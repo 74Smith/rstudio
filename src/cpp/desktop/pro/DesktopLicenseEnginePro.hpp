@@ -18,6 +18,8 @@
 
 #include <core/activation/LicenseManager.hpp>
 
+#include <functional>
+
 #include "pro/DesktopLicenseCommandPro.hpp"
 #include "pro/DesktopLocalLicensePro.hpp"
 #include "pro/DesktopRemoteLicensePro.hpp"
