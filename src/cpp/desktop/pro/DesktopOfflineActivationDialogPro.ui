@@ -25,7 +25,7 @@
      <item>
       <widget class="QLabel" name="label">
        <property name="text">
-        <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If this computer has no connection to the internet you can perform an &lt;span style=&quot; font-weight:600;&quot;&gt;offline activation&lt;/span&gt; with the aid of a separate computer able to browse this website:&lt;/p&gt;&lt;pre style=&quot; margin-top:12px; margin-bottom:12px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;&lt;a href=&quot;https://www.rstudio.org/links/offline_activation&quot;&gt;&lt;span style=&quot; font-family:'Monaco'; text-decoration: underline; color:#0000ff;&quot;&gt;https://www.rstudio.org/links/offline_activation&lt;/span&gt;&lt;/a&gt;&lt;/pre&gt;&lt;p&gt;Enter the license key and click &lt;span style=&quot; font-weight:600;&quot;&gt;Generate Request Text&lt;/span&gt;.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+        <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If this computer has no connection to the internet you can perform an &lt;span style=&quot; font-weight:600;&quot;&gt;offline activation&lt;/span&gt; with the aid of a separate computer able to connect the internet and browse the web or send e-mail.&lt;/p&gt;&lt;p&gt;First, enter the license key and click &lt;span style=&quot; font-weight:600;&quot;&gt;Generate Request Text&lt;/span&gt;.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
        </property>
        <property name="textFormat">
         <enum>Qt::RichText</enum>
@@ -68,6 +68,9 @@
          <property name="text">
           <string>Generate Request Text...</string>
          </property>
+         <property name="autoDefault">
+          <bool>false</bool>
+         </property>
         </widget>
        </item>
       </layout>
@@ -75,7 +78,7 @@
      <item>
       <widget class="QLabel" name="label_2">
        <property name="text">
-        <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Once you have received approval from the RStudio Offline Activation tool, paste response here and click &lt;span style=&quot; font-weight:600;&quot;&gt;Activate&lt;/span&gt;.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+        <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Once you have received approval via the RStudio Offline Activation website, or via customer support, paste response here and click &lt;span style=&quot; font-weight:600;&quot;&gt;Activate&lt;/span&gt;.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
        </property>
        <property name="textFormat">
         <enum>Qt::RichText</enum>
@@ -114,6 +117,9 @@
         <widget class="QPushButton" name="activateButton">
          <property name="text">
           <string>Activate...</string>
+         </property>
+         <property name="autoDefault">
+          <bool>false</bool>
          </property>
         </widget>
        </item>

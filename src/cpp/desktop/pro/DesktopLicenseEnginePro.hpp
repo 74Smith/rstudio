@@ -101,6 +101,14 @@ public:
          std::function<void()> onError,
          std::function<void()> onCancel);
 
+   // Generate an offline activation request
+   core::Error activateOfflineRequest(
+         QWidget* pParentWidget,
+         const QString& key,
+         std::function<void(const QString& requestText)> onGenerated,
+         std::function<void()> onError,
+         std::function<void()> onCancel);
+
    QWidget* getMainWindow();
 
    void showLicenseDialog(bool showQuitButton);

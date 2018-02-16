@@ -17,6 +17,8 @@
 #include "ui_DesktopOfflineActivationDialogPro.h"
 
 #include "DesktopUtils.hpp"
+#include "pro/DesktopOfflineRequestDialogPro.hpp"
+#include "DesktopActivationOverlay.hpp"
 
 namespace rstudio {
 namespace desktop {
@@ -34,10 +36,10 @@ OfflineActivationDialog::OfflineActivationDialog(
    onCancel_(onCancel)
 
 {
-   Q_UNUSED(key);
    ui->setupUi(this);
    setWindowModality(Qt::WindowModal);
 
+   ui->buttonBox->button(QDialogButtonBox::Close)->setAutoDefault(false);
    ui->licenseKeyLineEdit->setText(key.trimmed());
    ui->generateButton->setEnabled(ui->licenseKeyLineEdit->text().length() > 0);
    ui->activateButton->setEnabled(false);
@@ -70,7 +72,20 @@ void OfflineActivationDialog::responseTextEdited(const QString& text)
 
 void OfflineActivationDialog::generate()
 {
-   showInfo(this, tr("Not Implemented"), tr("Work in progress, you clicked generate"), QString());
+   core::Error error = desktop::activation().getLicenseEngine().activateOfflineRequest(
+      this, ui->licenseKeyLineEdit->text().trimmed(),
+      [this](const QString& requestText) {
+         OfflineRequestDialog dialog(this, requestText);
+         dialog.exec();
+      },
+      []() { // onError
+      },
+      []() { // onCancel
+      });
+   if (error)
+   {
+      LOG_ERROR(error);
+   }
 }
 
 void OfflineActivationDialog::activate()

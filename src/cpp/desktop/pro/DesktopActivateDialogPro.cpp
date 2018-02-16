@@ -42,6 +42,8 @@ ActivateDialog::ActivateDialog(
 
    QPushButton* pOfflineActivate = new QPushButton(tr("Offline Activation..."));
    ui->buttonBox->addButton(pOfflineActivate, QDialogButtonBox::ActionRole);
+   pOfflineActivate->setAutoDefault(false);
+
    connect(pOfflineActivate, &QPushButton::clicked,
            this, &ActivateDialog::offlineActivation);
 
@@ -90,7 +92,7 @@ void ActivateDialog::offlineActivation()
 {
    QString key = ui->licenseKeyLineEdit->text().trimmed();
    OfflineActivationDialog dialog(
-         this,
+         parentWidget(),
          key,
          [this]() { // onActivated
             showInfo(this, tr("RStudio Pro"), tr("RStudio Pro successfully activated (offline)."), QString());
@@ -102,6 +104,7 @@ void ActivateDialog::offlineActivation()
          },
          []() { // onCancel
          });
+   close();
    dialog.exec();
 }
 
