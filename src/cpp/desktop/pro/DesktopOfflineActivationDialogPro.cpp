@@ -108,12 +108,6 @@ void OfflineActivationDialog::activate()
    }
 }
 
-void OfflineActivationDialog::accept()
-{
-   QDialog::accept();
-   onActivated_();
-}
-
 void OfflineActivationDialog::reject()
 {
    QDialog::reject();
@@ -125,7 +119,7 @@ void OfflineActivationDialog::save(const QString& requestText)
    if (requestText.length() == 0)
       return;
 
-   std::string savePath = core::system::userHomePath().complete("rstudio-offline").absolutePathNative();
+   std::string savePath = core::system::userHomePath().complete("offline-activate").absolutePathNative();
    QString fileName = QFileDialog::getSaveFileName(
             this,
             tr("Save Offline Request File"),

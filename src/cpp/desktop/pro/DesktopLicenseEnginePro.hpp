@@ -119,6 +119,13 @@ public:
          std::function<void()> onError,
          std::function<void()> onCancel);
 
+   // Perform offline deactivation
+   core::Error deactivateOffline(
+         QWidget* pParentWidget,
+         std::function<void(const QString& requestText)> onDeactivated,
+         std::function<void()> onError,
+         std::function<void()> onCancel);
+
    QWidget* getMainWindow();
 
    void showLicenseDialog(bool showQuitButton);

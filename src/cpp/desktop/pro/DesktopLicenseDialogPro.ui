@@ -250,6 +250,16 @@
                </property>
               </widget>
              </item>
+             <item row="4" column="1">
+              <widget class="QPushButton" name="offlineDeactivateButton">
+               <property name="text">
+                <string>Offline Deactivation...</string>
+               </property>
+               <property name="autoDefault">
+                <bool>false</bool>
+               </property>
+              </widget>
+             </item>
             </layout>
            </item>
           </layout>

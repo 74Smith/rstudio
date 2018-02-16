@@ -677,6 +677,54 @@ core::Error LicenseEngine::activateOffline(
          });
 }
 
+core::Error LicenseEngine::deactivateOffline(
+         QWidget* pParentWidget,
+         std::function<void(const QString& requestText)> onDeactivated,
+         std::function<void()> onError,
+         std::function<void()> onCancel)
+{
+   QString title = tr("RStudio Pro");
+   QString msg = tr("Performing Offline Deactivation");
+
+   QStringList args;
+   return pLicenseInvoker_->runLicenseJSONCommand(
+         pParentWidget, QStringLiteral("deactivate-offline"),
+         args, title, msg, false,
+         [this, pParentWidget, onDeactivated, onError, onCancel, title, msg](
+            const json::Object& json, core::activation::LicError code, const QString& errorMsg) {
+            switch (code)
+            {
+            case core::activation::LicError::OK:
+               {
+                  std::string request;
+                  Error error = core::json::readObject(json, "request", &request);
+                  if (error)
+                  {
+                     showError(pParentWidget, title,
+                               tr("Unable to generate offline deactivation request."),
+                               tr("Request not received."));
+                     onError();
+                  }
+                  onDeactivated(QString::fromStdString(request));
+               }
+               break;
+
+            default:
+               showError(pParentWidget, title,
+                         tr("Unable to generate offline deactivation request."),
+                         tr("Please contact RStudio Support to have license key deactivated."));
+               onError();
+               break;
+            }
+          },
+          [onError]() {
+            onError();
+         },
+         [onCancel]() {
+            onCancel();
+         });
+}
+
 QWidget* LicenseEngine::getMainWindow()
 {
    return pMainWindow_;

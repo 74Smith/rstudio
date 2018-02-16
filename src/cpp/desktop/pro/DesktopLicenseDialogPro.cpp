@@ -22,6 +22,7 @@
 #include "pro/DesktopExtendTrialDialogPro.hpp"
 #include "pro/DesktopLicenseServerDialogPro.hpp"
 #include "pro/DesktopProxyDialogPro.hpp"
+#include "pro/DesktopOfflineDeactivationDialogPro.hpp"
 
 namespace rstudio {
 namespace desktop {
@@ -46,6 +47,8 @@ LicenseDialog::LicenseDialog(QWidget *parent, bool showQuitButton) :
            this, &LicenseDialog::extendTrial);
    connect(ui->activateButton, &QPushButton::clicked,
            this, &LicenseDialog::activate);
+   connect(ui->offlineDeactivateButton, &QPushButton::clicked,
+           this, &LicenseDialog::deactivateOffline);
    connect(ui->serverButton, &QPushButton::clicked,
            this, &LicenseDialog::editServer);
    connect(ui->deactivateButton, &QPushButton::clicked,
@@ -381,6 +384,26 @@ void LicenseDialog::editProxy()
 
    dialog.exec();
 
+}
+
+void LicenseDialog::deactivateOffline()
+{
+   OfflineDeactivationDialog dialog(
+         this,
+         [this](const core::FilePath& saveFile) { // onDeactivated
+            showInfo(this,
+                     tr("RStudio Pro"),
+                     tr("RStudio deactivated offline: make sure to submit the contents of the generated file via RStudio deactivation tool to free the license for reuse."),
+                     QString::fromStdString(saveFile.absolutePathNative()));
+            accept();
+            desktop::activation().emitDetectLicense();
+         },
+         []() { // onError
+         },
+         []() { // onCancel
+         });
+
+   dialog.exec();
 }
 
 } // desktop

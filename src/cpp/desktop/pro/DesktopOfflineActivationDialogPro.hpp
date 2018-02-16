@@ -41,7 +41,6 @@ public:
    ~OfflineActivationDialog() override;
 
 public Q_SLOTS:
-   void accept() override;
    void reject() override;
    void keyTextEdited(const QString& text);
    void generate();
