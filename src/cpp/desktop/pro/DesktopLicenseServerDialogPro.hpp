@@ -17,6 +17,7 @@
 #define DESKTOP_LICENSE_SERVER_DIALOG_PRO_HPP
 
 #include <QDialog>
+#include <functional>
 
 namespace Ui {
 class LicenseServerDialog;
