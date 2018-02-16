@@ -30,6 +30,7 @@ typedef std::pair<std::string, std::string> SessionEndpoint;
 typedef std::vector<SessionEndpoint> SessionEndpoints;
 
 typedef boost::function<void(const rstudio::spawner::impls::JobPtr&)> GetJobCompletionHandler;
+typedef boost::function<void(const std::vector<rstudio::spawner::impls::JobPtr>&)> GetJobsCompletionHandler;
 typedef boost::function<void(const SessionEndpoints&)> GetSessionEndpointsCompletionHandler;
 typedef boost::function<void(int)> GetSessionExitCodeCompletionHandler;
 
@@ -46,6 +47,12 @@ void getSessionEndpoints(boost::asio::io_service& ioService,
                          const GetSessionEndpointsCompletionHandler& onComplete,
                          const core::http::ErrorHandler& errorHandler);
 
+void getJobSessionEndpoints(boost::asio::io_service& ioService,
+                            const std::string& jobId,
+                            const std::string& username,
+                            const GetSessionEndpointsCompletionHandler& onComplete,
+                            const core::http::ErrorHandler& errorHandler);
+
 void getSessionExitCode(boost::asio::io_service& ioService,
                         const std::string& sessionIdentifier,
                         const std::string& username,
@@ -57,6 +64,19 @@ void getJobState(boost::asio::io_service& ioService,
                  const std::string& jobId,
                  const GetJobCompletionHandler& onComplete,
                  const core::http::ErrorHandler& errorHandler);
+
+void getJobsWithTags(boost::asio::io_service& ioService,
+                     const std::vector<std::string>& tags,
+                     const std::string& username,
+                     const GetJobsCompletionHandler& onComplete,
+                     const core::http::ErrorHandler& errorHandler);
+
+core::Error sendJobSessionRequest(boost::asio::io_service& ioService,
+                                  const core::http::Request& request,
+                                  const std::string& username,
+                                  const std::string& jobId,
+                                  const core::http::ResponseHandler& onResponse,
+                                  const core::http::ErrorHandler& onError);
 
 core::Error signRequest(core::http::Request& request);
 
